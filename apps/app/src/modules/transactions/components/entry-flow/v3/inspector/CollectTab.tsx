@@ -12,7 +12,7 @@ import {
   CheckIcon,
   CopyIcon,
   ShareIcon,
-  Loader2Icon,
+  LoaderIcon,
   CheckCircle2Icon,
   ReceiptIcon,
   SlidersIcon,
@@ -86,8 +86,12 @@ export function CollectTab({
 
   // Manual payment recording modal state
   const [manualPayOpen, setManualPayOpen] = React.useState(false);
-  const [payMode, setPayMode] = React.useState<"upi" | "bank" | "cash" | "cheque">("upi");
-  const [payDate, setPayDate] = React.useState(new Date().toISOString().slice(0, 10));
+  const [payMode, setPayMode] = React.useState<
+    "upi" | "bank" | "cash" | "cheque"
+  >("upi");
+  const [payDate, setPayDate] = React.useState(
+    new Date().toISOString().slice(0, 10),
+  );
   const [payAmount, setPayAmount] = React.useState(totalAmount || "0.00");
   const [payReference, setPayReference] = React.useState("");
   const [tdsDeducted, setTdsDeducted] = React.useState(false);
@@ -146,7 +150,9 @@ export function CollectTab({
         setErrorMessage(res.error);
       }
     } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : "Failed to generate payment link.");
+      setErrorMessage(
+        err instanceof Error ? err.message : "Failed to generate payment link.",
+      );
     } finally {
       setIsGenerating(false);
     }
@@ -176,7 +182,9 @@ export function CollectTab({
         setErrorMessage(res.error);
       }
     } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : "Failed to record payment.");
+      setErrorMessage(
+        err instanceof Error ? err.message : "Failed to record payment.",
+      );
     } finally {
       setIsRecording(false);
     }
@@ -197,7 +205,9 @@ export function CollectTab({
             </h3>
           </div>
           <Badge
-            variant={isPaid ? "success-light" : isConfigured ? "secondary" : "outline"}
+            variant={
+              isPaid ? "success-light" : isConfigured ? "secondary" : "outline"
+            }
             className="shrink-0 text-caption"
           >
             {isPaid ? "PAID ✓" : isConfigured ? "GATEWAY READY" : "UPI ONLY"}
@@ -224,7 +234,10 @@ export function CollectTab({
                     <span className="text-caption font-semibold text-foreground">
                       Payment Link Active
                     </span>
-                    <Badge variant="outline" className="text-caption text-info-foreground">
+                    <Badge
+                      variant="outline"
+                      className="text-caption text-info-foreground"
+                    >
                       ₹{totalAmount}
                     </Badge>
                   </div>
@@ -266,7 +279,8 @@ export function CollectTab({
               ) : (
                 <div className="space-y-2">
                   <p className="text-caption text-muted-foreground">
-                    Generate an instant payment link for your customer with UPI QR, Netbanking, and Cards.
+                    Generate an instant payment link for your customer with UPI
+                    QR, Netbanking, and Cards.
                   </p>
                   <Button
                     type="button"
@@ -278,7 +292,7 @@ export function CollectTab({
                   >
                     {isGenerating ? (
                       <>
-                        <Loader2Icon className="size-3 animate-spin" />
+                        <LoaderIcon className="size-3 animate-spin" />
                         <span>Generating Link...</span>
                       </>
                     ) : (
@@ -342,7 +356,11 @@ export function CollectTab({
 
         <SettingRow
           label="Show bank details"
-          description={hasBankConfigured ? "Print Account No. & IFSC on invoice" : "Add bank details in profile first"}
+          description={
+            hasBankConfigured
+              ? "Print Account No. & IFSC on invoice"
+              : "Add bank details in profile first"
+          }
           control={
             <Switch
               data-testid="toggle-bank"
@@ -356,7 +374,11 @@ export function CollectTab({
 
         <SettingRow
           label="Show UPI QR code"
-          description={hasUpiConfigured ? "Print dynamic or UPI scan-to-pay QR" : "Add UPI ID in profile first"}
+          description={
+            hasUpiConfigured
+              ? "Print dynamic or UPI scan-to-pay QR"
+              : "Add UPI ID in profile first"
+          }
           control={
             <Switch
               data-testid="toggle-upi"
@@ -446,7 +468,8 @@ export function CollectTab({
                 Record Payment Received
               </DialogTitle>
               <p className="text-xs text-muted-foreground">
-                Record offline or customer direct settlement for Invoice {voucherNumber}.
+                Record offline or customer direct settlement for Invoice{" "}
+                {voucherNumber}.
               </p>
             </DialogHeader>
 
@@ -457,7 +480,10 @@ export function CollectTab({
                   <Select
                     items={[
                       { value: "upi", label: "UPI (GPay / PhonePe / Paytm)" },
-                      { value: "bank", label: "Bank Transfer (NEFT / RTGS / IMPS)" },
+                      {
+                        value: "bank",
+                        label: "Bank Transfer (NEFT / RTGS / IMPS)",
+                      },
                       { value: "cash", label: "Cash in hand" },
                       { value: "cheque", label: "Cheque" },
                     ]}
@@ -468,8 +494,12 @@ export function CollectTab({
                       <SelectValue placeholder="Mode" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="upi">UPI (GPay / PhonePe / Paytm)</SelectItem>
-                      <SelectItem value="bank">Bank Transfer (NEFT / RTGS / IMPS)</SelectItem>
+                      <SelectItem value="upi">
+                        UPI (GPay / PhonePe / Paytm)
+                      </SelectItem>
+                      <SelectItem value="bank">
+                        Bank Transfer (NEFT / RTGS / IMPS)
+                      </SelectItem>
                       <SelectItem value="cash">Cash in hand</SelectItem>
                       <SelectItem value="cheque">Cheque</SelectItem>
                     </SelectContent>
@@ -490,7 +520,9 @@ export function CollectTab({
 
               <div className="grid grid-cols-2 gap-2">
                 <div className="space-y-1">
-                  <Label className="text-xs font-medium">Amount Received (₹)</Label>
+                  <Label className="text-xs font-medium">
+                    Amount Received (₹)
+                  </Label>
                   <Input
                     type="text"
                     value={payAmount}
@@ -501,7 +533,9 @@ export function CollectTab({
                 </div>
 
                 <div className="space-y-1">
-                  <Label className="text-xs font-medium">Ref / UTR / Cheque No.</Label>
+                  <Label className="text-xs font-medium">
+                    Ref / UTR / Cheque No.
+                  </Label>
                   <Input
                     type="text"
                     value={payReference}
@@ -531,7 +565,9 @@ export function CollectTab({
 
                 {tdsDeducted && (
                   <div className="pt-2 border-t border-border flex items-center gap-2">
-                    <span className="text-caption text-muted-foreground shrink-0">TDS Rate:</span>
+                    <span className="text-caption text-muted-foreground shrink-0">
+                      TDS Rate:
+                    </span>
                     <div className="flex items-center gap-1">
                       {["0.1", "1", "2", "10"].map((rate) => (
                         <Button
@@ -568,7 +604,7 @@ export function CollectTab({
                 className="gap-1.5"
               >
                 {isRecording ? (
-                  <Loader2Icon className="size-3.5 animate-spin" />
+                  <LoaderIcon className="size-3.5 animate-spin" />
                 ) : (
                   <CheckIcon className="size-3.5" />
                 )}

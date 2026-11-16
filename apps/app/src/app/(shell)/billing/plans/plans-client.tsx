@@ -25,7 +25,7 @@ import { SubscribeModal } from "@/modules/billing/subscribe-modal";
 export function PlansClient({ currentPlanId = "starter" }: { currentPlanId?: string }) {
   const [billingInterval, setBillingInterval] = useState<BillingInterval>("yearly");
   const [modalOpen, setModalOpen] = useState(false);
-  const [modalPlanId, setModalPlanId] = useState<"starter" | "growth" | "pro" | "enterprise">("pro");
+  const [modalPlanId, setModalPlanId] = useState<"starter" | "growth" | "pro" | "enterprise">("growth");
 
   function handleSelectPlan(planId: "starter" | "growth" | "pro" | "enterprise") {
     setModalPlanId(planId);
@@ -60,9 +60,9 @@ export function PlansClient({ currentPlanId = "starter" }: { currentPlanId?: str
               type="button"
               onClick={() => setBillingInterval("monthly")}
               variant={billingInterval === "monthly" ? "secondary" : "ghost"}
-              className={`px-4 py-1.5 rounded-lg text-xs font-medium transition-all ${
+              className={`px-4 rounded-control transition-colors ${
                 billingInterval === "monthly"
-                  ? "bg-card text-foreground shadow-(--p-shadow-100) font-semibold"
+                  ? "bg-card text-foreground shadow-100 font-semibold"
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
@@ -73,14 +73,14 @@ export function PlansClient({ currentPlanId = "starter" }: { currentPlanId?: str
               type="button"
               onClick={() => setBillingInterval("yearly")}
               variant={billingInterval === "yearly" ? "secondary" : "ghost"}
-              className={`px-4 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 ${
+              className={`px-4 rounded-control text-label font-medium transition-colors flex items-center gap-1.5 ${
                 billingInterval === "yearly"
-                  ? "bg-card text-foreground shadow-(--p-shadow-100) font-semibold"
+                  ? "bg-card text-foreground shadow-100 font-semibold"
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
               <span>Yearly billing</span>
-              <span className="text-3xs bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 px-1.5 py-0.5 rounded-full font-bold">
+              <span className="text-badge bg-badge-success text-badge-success-foreground px-1.5 py-0.5 rounded-full font-semibold">
                 Save 20%
               </span>
             </Button>
@@ -97,18 +97,18 @@ export function PlansClient({ currentPlanId = "starter" }: { currentPlanId?: str
           return (
             <div
               key={plan.id}
-              className={`rounded-2xl border p-6 flex flex-col justify-between transition-all relative bg-card ${
+              className={`rounded-card border-0 p-[var(--space-gutter)] flex flex-col justify-between transition-shadow relative bg-card ${
                 plan.highlighted
-                  ? "shadow-(--p-shadow-popover) ring-1 ring-primary"
-                  : "shadow-(--p-shadow-container)"
+                  ? "shadow-popover ring-1 ring-primary"
+                  : "shadow-container"
               }`}
             >
               {plan.badge && (
                 <div className="absolute -top-3 left-1/2 -translate-x-1/2">
                   <Badge
-                    variant="outline"
+                    variant="default"
                     size="sm"
-                    className="bg-primary text-primary-foreground font-semibold px-2.5 shadow-(--p-shadow-100)"
+                    className="font-semibold px-2.5 shadow-100"
                   >
                     {plan.badge}
                   </Badge>
@@ -118,16 +118,16 @@ export function PlansClient({ currentPlanId = "starter" }: { currentPlanId?: str
               <div className="space-y-4">
                 <div className="space-y-1">
                   <div className="flex items-center justify-between">
-                    <h2 className="text-base font-semibold text-foreground">
+                    <h2 className="text-heading-sm text-foreground">
                       {plan.name}
                     </h2>
                     {isCurrent && (
-                      <Badge variant="outline" size="sm" className="bg-surface-subdued text-text-secondary">
+                      <Badge variant="neutral" size="sm">
                         Active
                       </Badge>
                     )}
                   </div>
-                  <p className="text-xs text-text-secondary min-h-[32px] leading-relaxed">
+                  <p className="text-caption min-h-[32px] leading-relaxed">
                     {plan.description}
                   </p>
                 </div>
@@ -135,30 +135,30 @@ export function PlansClient({ currentPlanId = "starter" }: { currentPlanId?: str
                 {/* Price Display */}
                 <div className="py-3 border-y border-border">
                   <div className="flex items-baseline gap-1">
-                    <span className="text-2xl font-bold tracking-tight text-foreground">
+                    <span className="text-title tracking-tight text-foreground tabular-nums">
                       {price === 0 ? "Free" : formatINR(String(price))}
                     </span>
                     {price > 0 && (
-                      <span className="text-xs text-muted-foreground font-normal">
+                      <span className="text-caption font-normal">
                         / mo
                       </span>
                     )}
                   </div>
-                  <p className="text-3xs text-text-secondary mt-1">
+                  <p className="text-caption mt-1">
                     {price === 0
                       ? "Free forever with core accounting"
                       : billingInterval === "yearly"
                       ? `Billed annually at ${formatINR(String(price * 12))}/yr`
                       : "Billed monthly, cancel anytime"}
                   </p>
-                  <p className="text-3xs text-primary font-medium mt-0.5">
+                  <p className="text-caption text-primary font-medium mt-0.5">
                     {plan.limitsSummary}
                   </p>
                 </div>
 
                 {/* Features list */}
                 <div className="space-y-2.5 pt-1">
-                  <span className="text-2xs font-semibold uppercase tracking-wider text-text-secondary">
+                  <span className="text-caption font-semibold uppercase tracking-wider">
                     Included features
                   </span>
                   <ul className="space-y-2 text-xs">
@@ -216,8 +216,8 @@ export function PlansClient({ currentPlanId = "starter" }: { currentPlanId?: str
                     variant={plan.highlighted ? "default" : "outline"}
                     size="default"
                     onClick={() => handleSelectPlan(plan.id)}
-                    className={`w-full justify-center h-10 text-xs font-semibold gap-1.5 rounded-full ${
-                      plan.highlighted ? "bg-primary text-primary-foreground shadow-(--p-shadow-100)" : ""
+                    className={`w-full justify-center gap-1.5 ${
+                      plan.highlighted ? "bg-primary text-primary-foreground shadow-100" : ""
                     }`}
                   >
                     <span>{plan.ctaText}</span>
@@ -242,77 +242,70 @@ export function PlansClient({ currentPlanId = "starter" }: { currentPlanId?: str
           </p>
         </div>
 
-        <div className="overflow-hidden rounded-2xl bg-card shadow-(--p-shadow-container)">
+        <div className="overflow-hidden rounded-card border-0 bg-card shadow-container">
           <Table>
             <TableHeader className="bg-surface-subdued">
               <TableRow>
                 <TableHead className="w-[30%]">Feature / Limit</TableHead>
                 <TableHead className="text-center">Starter</TableHead>
-                <TableHead className="text-center">Growth</TableHead>
-                <TableHead className="text-center font-semibold text-foreground">Pro (Recommended)</TableHead>
-                <TableHead className="text-center">Enterprise</TableHead>
+                <TableHead className="text-center font-semibold text-foreground">Growth (Most Popular)</TableHead>
+                <TableHead className="text-center">Business</TableHead>
+                <TableHead className="text-center">Practice / Enterprise</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody className="text-xs">
               <TableRow>
-                <TableCell className="font-medium">User accounts</TableCell>
+                <TableCell className="font-medium">Companies / GSTINs</TableCell>
+                <TableCell className="text-center">1 Company</TableCell>
+                <TableCell className="text-center font-medium">Up to 3 Companies</TableCell>
+                <TableCell className="text-center font-medium">Up to 10 Companies</TableCell>
+                <TableCell className="text-center font-semibold text-emerald-600">50 Client Companies</TableCell>
+              </TableRow>
+              <TableRow>
+                <TableCell className="font-medium">User accounts & roles</TableCell>
                 <TableCell className="text-center">1 user</TableCell>
-                <TableCell className="text-center">3 users</TableCell>
-                <TableCell className="text-center font-medium">10 users</TableCell>
+                <TableCell className="text-center font-medium">5 users</TableCell>
+                <TableCell className="text-center font-medium">15 users</TableCell>
                 <TableCell className="text-center font-semibold text-emerald-600">Unlimited</TableCell>
               </TableRow>
               <TableRow>
-                <TableCell className="font-medium">Monthly entries</TableCell>
-                <TableCell className="text-center">100 / mo</TableCell>
-                <TableCell className="text-center">1,000 / mo</TableCell>
-                <TableCell className="text-center font-semibold text-emerald-600">Unlimited</TableCell>
-                <TableCell className="text-center font-semibold text-emerald-600">Unlimited</TableCell>
+                <TableCell className="font-medium">Sales, Purchase & Accounting Books</TableCell>
+                <TableCell className="text-center">Unlimited</TableCell>
+                <TableCell className="text-center">Unlimited</TableCell>
+                <TableCell className="text-center">Unlimited</TableCell>
+                <TableCell className="text-center">Unlimited</TableCell>
               </TableRow>
               <TableRow>
-                <TableCell className="font-medium">Inventory items</TableCell>
-                <TableCell className="text-center">100 items</TableCell>
-                <TableCell className="text-center">2,500 items</TableCell>
-                <TableCell className="text-center font-semibold text-emerald-600">Unlimited</TableCell>
-                <TableCell className="text-center font-semibold text-emerald-600">Unlimited</TableCell>
+                <TableCell className="font-medium">Inventory & Multi-Branch Tracking</TableCell>
+                <TableCell className="text-center text-muted-foreground">Basic</TableCell>
+                <TableCell className="text-center font-medium text-foreground">Batches, Warehouses & Alerts</TableCell>
+                <TableCell className="text-center font-medium text-foreground">Multi-Branch & Cost Centers</TableCell>
+                <TableCell className="text-center font-medium text-foreground">Multi-Entity Portal</TableCell>
               </TableRow>
               <TableRow>
-                <TableCell className="font-medium">Assistant AI copilot</TableCell>
-                <TableCell className="text-center text-muted-foreground">—</TableCell>
-                <TableCell className="text-center">50 queries / mo</TableCell>
+                <TableCell className="font-medium">Assistant AI & Receipt OCR</TableCell>
+                <TableCell className="text-center">50 / mo</TableCell>
+                <TableCell className="text-center font-semibold text-primary">500 / mo</TableCell>
                 <TableCell className="text-center font-semibold text-primary">Unlimited</TableCell>
                 <TableCell className="text-center font-semibold text-primary">Unlimited</TableCell>
               </TableRow>
               <TableRow>
-                <TableCell className="font-medium">GST E-invoicing (IRN) & E-way bills</TableCell>
-                <TableCell className="text-center text-muted-foreground">—</TableCell>
-                <TableCell className="text-center">100 / mo</TableCell>
-                <TableCell className="text-center font-semibold text-emerald-600">Unlimited</TableCell>
-                <TableCell className="text-center font-semibold text-emerald-600">Unlimited</TableCell>
+                <TableCell className="font-medium">GST Exports, E-Invoicing (IRN) & E-Way Bills</TableCell>
+                <TableCell className="text-center">GSTR-1/2B/3B</TableCell>
+                <TableCell className="text-center font-semibold text-emerald-600">1-Click IRN & E-Way Bill</TableCell>
+                <TableCell className="text-center font-semibold text-emerald-600">IRN + Approvals & Audit Trail</TableCell>
+                <TableCell className="text-center font-semibold text-emerald-600">Bulk GST + CA Client Portal</TableCell>
               </TableRow>
               <TableRow>
                 <TableCell className="font-medium">
-                  Bank statement reconciliation
+                  Bank reconciliation & reminders
                 </TableCell>
                 <TableCell className="text-center text-muted-foreground">
                   —
                 </TableCell>
-                <TableCell className="text-center">CSV import</TableCell>
-                <TableCell className="text-center font-medium text-foreground">Auto-match feeds</TableCell>
-                <TableCell className="text-center font-medium text-foreground">Direct Bank API</TableCell>
-              </TableRow>
-              <TableRow>
-                <TableCell className="font-medium">Multi-location & Godown stock</TableCell>
-                <TableCell className="text-center text-muted-foreground">—</TableCell>
-                <TableCell className="text-center text-muted-foreground">—</TableCell>
-                <TableCell className="text-center font-medium text-foreground">Full support</TableCell>
-                <TableCell className="text-center font-medium text-foreground">Full support</TableCell>
-              </TableRow>
-              <TableRow>
-                <TableCell className="font-medium">Support channel</TableCell>
-                <TableCell className="text-center text-muted-foreground">Community</TableCell>
-                <TableCell className="text-center">Email & Chat</TableCell>
-                <TableCell className="text-center font-medium">Priority WhatsApp</TableCell>
-                <TableCell className="text-center font-medium">Dedicated CA Manager</TableCell>
+                <TableCell className="text-center font-medium text-foreground">Statement Import & Auto-Match</TableCell>
+                <TableCell className="text-center font-medium text-foreground">WhatsApp Reminders & Webhooks</TableCell>
+                <TableCell className="text-center font-medium text-foreground">API, IP Locks & Daily Backups</TableCell>
               </TableRow>
             </TableBody>
           </Table>
@@ -334,10 +327,10 @@ export function PlansClient({ currentPlanId = "starter" }: { currentPlanId?: str
         <Button
           variant="outline"
           size="sm"
-          onClick={() => handleSelectPlan("pro")}
-          className="rounded-full px-5 h-9 font-semibold shrink-0"
+          onClick={() => handleSelectPlan("growth")}
+          className="rounded-full px-5 font-semibold shrink-0"
         >
-          Start 14-day free trial
+          Start 14-day Growth trial
         </Button>
       </div>
 

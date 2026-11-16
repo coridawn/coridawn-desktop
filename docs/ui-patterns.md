@@ -133,54 +133,56 @@ This document describes the canonical UI patterns used across Indisoftpro. Every
 
 ## 3. Data Display
 
-### 3.1 DataGrid (Primary List)
+### 3.1 DataGrid (Operational Record Lists)
 
-**Component:** `DataGrid` (packages/ui/components/ui/data-grid.tsx)
+**Component:** ReUI `DataGrid` (`packages/ui/src/components/reui/data-grid`)
+
+Use the TanStack-backed ReUI DataGrid for operational record lists that need
+consistent sorting, row rendering, scrolling, and pagination. Keep the table's
+data and columns typed, and provide a stable row ID:
 
 ```tsx
+const table = useTable({
+  features: dataGridFeatures,
+  data: rows,
+  columns,
+  getRowId: (row) => row.id,
+});
+
 <DataGrid
-  data={rows}
-  columns={columnDefs}
-  density="comfortable"
-  showToolbar
-  showPagination
-  editable
-  enableRowSelection
-  enableRowExpansion
-  renderRowExpansion={...}
-  keyboardShortcuts
-  showShortcutsOverlay
-/>
+  table={table}
+  recordCount={rows.length}
+  tableLayout={RECORD_TABLE_LAYOUT}
+>
+  <DataGridContainer>
+    <DataGridScrollArea>
+      <DataGridTable />
+    </DataGridScrollArea>
+  </DataGridContainer>
+  <DataGridPagination />
+</DataGrid>
 ```
 
-**Features:**
+In the app, `RECORD_TABLE_LAYOUT` from `apps/app/src/lib/record-table-layout.ts`
+is the shared compact, bordered-row preset. Configure page-specific columns,
+selection, totals, and actions on top of it. Use the same ReUI DataGrid for
+items, vouchers, parties, banking, stock, and other operational record lists.
 
-- TanStack Table v8 + TanStack Virtual
-- Toolbar: density, columns, filters, search, export
-- Inline edit (Enter/F2, Tab/Shift+Tab commit)
-- Copy/paste as TSV (Ctrl+C/Ctrl+V)
-- Fill down (Ctrl+D), fill right (Ctrl+R)
-- Undo/redo (Ctrl+Z / Ctrl+Shift+Z)
-- Row selection (checkbox, shift-click range)
-- Row expansion (renderRowExpansion)
-- Context menu (pin, filter, sort, hide)
-- Keyboard shortcuts overlay (Shift+?)
-- Virtualized for 100k+ rows
-- Server-side mode via `useServerSide` hook
-
-**ColumnDef Cell Types:**
-
-- `text`, `number`, `money`, `quantity`, `percent`, `date`, `datetime`
-- `enum` (select), `status` (badge), `gstRate`, `boolean`
-- `reference` (combobox), `tags`, `richtext`, `file`
+Keep purpose-built `Table` compositions for editable voucher line items,
+printed or preview documents, compact dashboard summaries, and report or
+statutory aggregates with a fixed presentation; those are not record-list grids.
 
 ### 3.2 Table (Simple Read-Only)
 
 **Component:** `Table` (packages/ui/components/ui/table.tsx)
 
-- Head/Body/Row/Cell/Head components
-- Used for reports, static lists, tie-outs
-- No editing, no virtualization
+- Use only when the region is intentionally static and does not need sorting,
+  filtering, row actions, or pagination (for example, chart detail expansions,
+  short dashboard summaries, and document previews).
+- Use `DataGrid` for record lists and operational tie-outs, even when they are
+  read-only.
+- Keep formatting requirements specific to report and statutory output in
+  their purpose-built compositions rather than forcing them into a record grid.
 
 ### 3.3 Card / CardPanel / CardHeader / CardTitle
 
@@ -322,7 +324,7 @@ identity, and must include a matching `dark:` value.
 - **Header**: SceneHeader with entity icon, name, star, actions
 - **Tabs**: Overview / Activity / Linked Documents / Attachments
 - **Overview**: FormKit in read-only mode (Field with readOnly Input)
-- **Activity**: `Table` with audit_log rows (user, action, before/after, timestamp)
+- **Activity**: DataGrid with audit-log rows (user, action, before/after, timestamp)
 - **Linked Documents**: DataGrid of related vouchers, bills, allocations
 - **Attachments**: Gallery view of files with upload/delete
 
@@ -375,7 +377,7 @@ toastManager.add({ title: "Saved", description: "Party created." });
 **Package:** `@indisoftpro/ui/components/ui/icons`
 
 - **Stroke** → Hugeicons (`Stroke.*`): ActivityIcon, ChevronDownIcon, PlusIcon, etc.
-- **Filled/Duotone** → Phosphor (`Fill.*`): SparklesIcon, Loader2Icon, CheckCircle2Icon, AlertTriangleIcon
+- **Filled/Duotone** → Phosphor (`Fill.*`): SparklesIcon, LoaderIcon, CheckCircle2Icon, AlertTriangleIcon
 - **Never** import `@hugeicons/*` or `@phosphor-icons/*` directly (lint rule: `no-direct-icon-imports`)
 - Size: 20px default, `strokeWidth={1.5}` for 14px text density
 

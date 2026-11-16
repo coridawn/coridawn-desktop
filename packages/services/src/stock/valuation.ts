@@ -409,7 +409,7 @@ export function createStockValuation(): StockValuation {
                           JOIN voucher v ON v.id = vl.voucher_id
                         WHERE vl.account_id = a.id
                           AND vl.company_id = a.company_id
-                          AND v.status = 'posted'
+                          AND v.status IN ('posted', 'reversed', 'amended')
                           AND v.date <= ${asOf}
                       ), 0))::text AS balance
             FROM account a

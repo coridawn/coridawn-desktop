@@ -46,6 +46,12 @@ export function EntryStudio({
   onPrintPreview,
   onDeleteDraft,
   onChangeVoucherType,
+  showSaveDraft,
+  disableSaveDraft,
+  showPostOptions,
+  primaryActionLabel,
+  primaryPendingLabel,
+  postTooltip,
   onReplayTour,
   viewMode = "paper",
   onViewModeChange,
@@ -121,12 +127,18 @@ export function EntryStudio({
         onPrintPreview={onPrintPreview}
         onDeleteDraft={onDeleteDraft}
         onChangeVoucherType={onChangeVoucherType}
+        showSaveDraft={showSaveDraft}
+        disableSaveDraft={disableSaveDraft}
+        showPostOptions={showPostOptions}
+        primaryActionLabel={primaryActionLabel}
+        primaryPendingLabel={primaryPendingLabel}
+        postTooltip={postTooltip}
         viewMode={viewMode}
         onViewModeChange={onViewModeChange}
       />
 
       {/* Main Studio Viewport (Remaining Height) */}
-      <div className="relative flex flex-1 overflow-hidden">
+      <div className="relative flex flex-1 overflow-hidden print:overflow-visible">
         {/* Mobile View (< 768px): Stacked Cards Form */}
         {mobileFormContent && (
           <div className="flex md:hidden flex-1 flex-col overflow-y-auto overflow-x-hidden w-full bg-background">
@@ -144,7 +156,7 @@ export function EntryStudio({
         {/* Desktop / Tablet Viewport: Paper Desk or Form View */}
         <div
           className={cn(
-            "flex-1 overflow-hidden relative",
+            "flex-1 overflow-hidden relative print:overflow-visible",
             mobileFormContent ? "hidden md:flex" : "flex",
           )}
         >

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useTable, type ColumnDef } from "@tanstack/react-table";
 import { formatINR } from "@indisoftpro/i18n";
 import {
   Alert,
@@ -29,15 +30,19 @@ import {
   ProgressTrack,
 } from "@indisoftpro/ui/components/ui/progress";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@indisoftpro/ui/components/ui/table";
+  DataGrid,
+  DataGridContainer,
+  dataGridFeatures,
+  type DataGridFeatures,
+} from "@indisoftpro/ui/components/reui/data-grid/data-grid";
+import { DataGridColumnHeader } from "@indisoftpro/ui/components/reui/data-grid/data-grid-column-header";
+import { DataGridPagination } from "@indisoftpro/ui/components/reui/data-grid/data-grid-pagination";
+import { DataGridScrollArea } from "@indisoftpro/ui/components/reui/data-grid/data-grid-scroll-area";
+import { DataGridTable } from "@indisoftpro/ui/components/reui/data-grid/data-grid-table";
 import type { EntityKind, ImportSummary } from "@indisoftpro/kernel";
 import { SceneHeader } from "@/components/shell/scene-header";
+import { compareDecimalValues } from "@/lib/data-grid-state";
+import { RECORD_TABLE_LAYOUT } from "@/lib/record-table-layout";
 
 interface ImportCentreViewProps {
   jobId: string;
@@ -58,23 +63,28 @@ interface ImportCentreViewProps {
 
 function statusVariant(
   status: string,
-): "success" | "warning" | "destructive-light" | "secondary" | "info" {
+):
+  | "success-light"
+  | "warning-light"
+  | "destructive-light"
+  | "outline"
+  | "info-light" {
   switch (status) {
     case "complete":
     case "done":
     case "matched":
-      return "success";
+      return "success-light";
     case "quarantined":
     case "needs_review":
     case "mismatch":
-      return "warning";
+      return "warning-light";
     case "failed":
       return "destructive-light";
     case "staged":
     case "pending":
-      return "info";
+      return "info-light";
     default:
-      return "secondary";
+      return "outline";
   }
 }
 
@@ -217,6 +227,218 @@ export function ImportCentreView({
     summary.progress.some((row) => row.sourceTotal > 0) || totals.committed > 0;
   const awaitingBridge = stage === "awaiting_data" && !hasData;
   const readyToRun = hasData && totals.committed === 0;
+
+  const progressColumns = useMemo<
+    ColumnDef<DataGridFeatures, ImportSummary["progress"][number], unknown>[]
+  >(
+    () => [
+      {
+        accessorKey: "entity",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Record type" />
+        ),
+        cell: ({ row }) =>
+          labels.entities[row.original.entity] ?? row.original.entity,
+      },
+      {
+        accessorKey: "sourceTotal",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Received" />
+        ),
+        meta: { headerClassName: "text-right tabular-nums" },
+      },
+      {
+        accessorKey: "committed",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Committed" />
+        ),
+        meta: { headerClassName: "text-right tabular-nums" },
+      },
+      {
+        accessorKey: "quarantined",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Quarantined" />
+        ),
+        cell: ({ row }) =>
+          row.original.quarantined > 0 ? (
+            <Badge variant="warning-light">{row.original.quarantined}</Badge>
+          ) : (
+            row.original.quarantined
+          ),
+        meta: { headerClassName: "text-right tabular-nums" },
+      },
+      {
+        accessorKey: "status",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Status" />
+        ),
+        cell: ({ row }) => (
+          <Badge variant={statusVariant(row.original.status)}>
+            {row.original.status.replace(/_/g, " ")}
+          </Badge>
+        ),
+      },
+    ],
+    [labels.entities],
+  );
+  const progressTable = useTable({
+    features: dataGridFeatures,
+    data: summary.progress,
+    columns: progressColumns,
+    getRowId: (row) => row.entity,
+  });
+
+  const controlColumns = useMemo<
+    ColumnDef<DataGridFeatures, ImportSummary["controls"][number], unknown>[]
+  >(
+    () => [
+      {
+        accessorKey: "name",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Check" />
+        ),
+        cell: ({ row }) => (
+          <div className="font-medium">
+            {row.original.name.startsWith("ledger:")
+              ? row.original.name.slice("ledger:".length)
+              : row.original.name.replace("control:", "").replace(/_/g, " ")}
+            <span className="ms-2 text-muted-foreground text-xs">
+              {row.original.kind}
+            </span>
+          </div>
+        ),
+      },
+      {
+        accessorKey: "source",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Tally" />
+        ),
+        cell: ({ row }) => formatINR(row.original.source),
+        sortFn: compareDecimalValues,
+        meta: { headerClassName: "text-right tabular-nums" },
+      },
+      {
+        accessorKey: "imported",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Indisoftpro" />
+        ),
+        cell: ({ row }) => formatINR(row.original.imported),
+        sortFn: compareDecimalValues,
+        meta: { headerClassName: "text-right tabular-nums" },
+      },
+      {
+        accessorKey: "difference",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Difference" />
+        ),
+        cell: ({ row }) => formatINR(row.original.difference),
+        sortFn: compareDecimalValues,
+        meta: { headerClassName: "text-right tabular-nums" },
+      },
+      {
+        accessorKey: "status",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Result" />
+        ),
+        cell: ({ row }) => (
+          <Badge variant={statusVariant(row.original.status)}>
+            {row.original.status === "matched" ? (
+              <>
+                <Tick02Icon aria-hidden="true" /> matched
+              </>
+            ) : (
+              row.original.status
+            )}
+          </Badge>
+        ),
+      },
+    ],
+    [],
+  );
+  const controlTable = useTable({
+    features: dataGridFeatures,
+    data: summary.controls,
+    columns: controlColumns,
+    getRowId: (row) => row.name,
+  });
+
+  const quarantineColumns = useMemo<
+    ColumnDef<DataGridFeatures, ImportSummary["quarantine"][number], unknown>[]
+  >(
+    () => [
+      {
+        accessorKey: "sourceName",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Record" />
+        ),
+        cell: ({ row }) => (
+          <span className="font-medium">
+            {row.original.sourceName ?? "—"}
+          </span>
+        ),
+      },
+      {
+        accessorKey: "entity",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Record type" />
+        ),
+        cell: ({ row }) => (
+          <span className="text-muted-foreground text-xs">
+            {labels.entities[row.original.entity as EntityKind] ??
+              row.original.entity}
+          </span>
+        ),
+      },
+      {
+        id: "reason",
+        accessorFn: (row) =>
+          `${row.reasonCode ?? "UNKNOWN"} ${row.reasonDetail ?? ""}`,
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Reason" />
+        ),
+        cell: ({ row }) => (
+          <>
+            <Badge variant="warning-light">
+              {row.original.reasonCode ?? "UNKNOWN"}
+            </Badge>
+            <p className="mt-1 text-muted-foreground text-xs">
+              {row.original.reasonDetail ??
+                labels.reasons[row.original.reasonCode ?? ""] ??
+                "No detail was recorded for this record."}
+            </p>
+          </>
+        ),
+      },
+      {
+        id: "action",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Action" />
+        ),
+        enableSorting: false,
+        cell: ({ row }) => (
+          <Button
+            type="button"
+            disabled={busy !== null || !online || !canRun}
+            onClick={() => retry(row.original.id)}
+            size="sm"
+            variant="outline"
+          >
+            {busy === row.original.id && (
+              <RefreshCwIcon className="animate-spin" aria-hidden="true" />
+            )}
+            Retry
+          </Button>
+        ),
+      },
+    ],
+    [busy, canRun, labels.entities, labels.reasons, online, retry],
+  );
+  const quarantineTable = useTable({
+    features: dataGridFeatures,
+    data: summary.quarantine,
+    columns: quarantineColumns,
+    getRowId: (row) => row.id,
+  });
 
   return (
     <main className="flex flex-col gap-4 px-5 py-4">
@@ -408,44 +630,24 @@ export function ImportCentreView({
           </div>
         ) : (
           <div className="overflow-hidden rounded-xl border border-border bg-card">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="ps-4">Record type</TableHead>
-                  <TableHead className="text-end">Received</TableHead>
-                  <TableHead className="text-end">Committed</TableHead>
-                  <TableHead className="text-end">Quarantined</TableHead>
-                  <TableHead className="pe-4">Status</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {summary.progress.map((row) => (
-                  <TableRow key={row.entity}>
-                    <TableCell className="ps-4 font-medium">
-                      {labels.entities[row.entity] ?? row.entity}
-                    </TableCell>
-                    <TableCell className="text-end tabular-nums">
-                      {row.sourceTotal}
-                    </TableCell>
-                    <TableCell className="text-end tabular-nums">
-                      {row.committed}
-                    </TableCell>
-                    <TableCell className="text-end tabular-nums">
-                      {row.quarantined > 0 ? (
-                        <Badge variant="warning">{row.quarantined}</Badge>
-                      ) : (
-                        row.quarantined
-                      )}
-                    </TableCell>
-                    <TableCell className="pe-4">
-                      <Badge variant={statusVariant(row.status)}>
-                        {row.status.replace(/_/g, " ")}
-                      </Badge>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+            <DataGrid
+              table={progressTable}
+              recordCount={summary.progress.length}
+              tableLayout={{
+                ...RECORD_TABLE_LAYOUT,
+                columnsResizable: true,
+                columnsVisibility: false,
+              }}
+            >
+              <DataGridContainer>
+                <DataGridScrollArea>
+                  <DataGridTable />
+                </DataGridScrollArea>
+              </DataGridContainer>
+              <div className="border-t border-border px-3.5">
+                <DataGridPagination />
+              </div>
+            </DataGrid>
           </div>
         )}
       </section>
@@ -470,53 +672,24 @@ export function ImportCentreView({
           </div>
         ) : (
           <div className="overflow-hidden rounded-xl border border-border bg-card">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="ps-4">Check</TableHead>
-                  <TableHead className="text-end">Tally</TableHead>
-                  <TableHead className="text-end">Indisoftpro</TableHead>
-                  <TableHead className="text-end">Difference</TableHead>
-                  <TableHead className="pe-4">Result</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {summary.controls.map((control) => (
-                  <TableRow key={control.name}>
-                    <TableCell className="ps-4 font-medium">
-                      {control.name.startsWith("ledger:")
-                        ? control.name.slice("ledger:".length)
-                        : control.name
-                            .replace("control:", "")
-                            .replace(/_/g, " ")}
-                      <span className="ms-2 text-muted-foreground text-xs">
-                        {control.kind}
-                      </span>
-                    </TableCell>
-                    <TableCell className="text-end tabular-nums text-xs tabular-nums">
-                      {formatINR(control.source)}
-                    </TableCell>
-                    <TableCell className="text-end tabular-nums text-xs tabular-nums">
-                      {formatINR(control.imported)}
-                    </TableCell>
-                    <TableCell className="text-end tabular-nums text-xs tabular-nums">
-                      {formatINR(control.difference)}
-                    </TableCell>
-                    <TableCell className="pe-4">
-                      <Badge variant={statusVariant(control.status)}>
-                        {control.status === "matched" ? (
-                          <>
-                            <Tick02Icon aria-hidden="true" /> matched
-                          </>
-                        ) : (
-                          control.status
-                        )}
-                      </Badge>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+            <DataGrid
+              table={controlTable}
+              recordCount={summary.controls.length}
+              tableLayout={{
+                ...RECORD_TABLE_LAYOUT,
+                columnsResizable: true,
+                columnsVisibility: false,
+              }}
+            >
+              <DataGridContainer>
+                <DataGridScrollArea>
+                  <DataGridTable />
+                </DataGridScrollArea>
+              </DataGridContainer>
+              <div className="border-t border-border px-3.5">
+                <DataGridPagination />
+              </div>
+            </DataGrid>
           </div>
         )}
       </section>
@@ -547,54 +720,24 @@ export function ImportCentreView({
           </div>
         ) : (
           <div className="overflow-hidden rounded-xl border border-border bg-card">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="ps-4">Record</TableHead>
-                  <TableHead>Record type</TableHead>
-                  <TableHead>Reason</TableHead>
-                  <TableHead className="pe-4 text-end">Action</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {summary.quarantine.map((row) => (
-                  <TableRow key={row.id}>
-                    <TableCell className="ps-4 font-medium">
-                      {row.sourceName ?? "—"}
-                    </TableCell>
-                    <TableCell className="text-muted-foreground text-xs">
-                      {labels.entities[row.entity as EntityKind] ?? row.entity}
-                    </TableCell>
-                    <TableCell className="max-w-md">
-                      <Badge variant="warning">
-                        {row.reasonCode ?? "UNKNOWN"}
-                      </Badge>
-                      <p className="mt-1 text-muted-foreground text-xs">
-                        {row.reasonDetail ??
-                          labels.reasons[row.reasonCode ?? ""] ??
-                          "No detail was recorded for this record."}
-                      </p>
-                    </TableCell>
-                    <TableCell className="pe-4 text-end">
-                      <Button
-                        disabled={busy !== null || !online || !canRun}
-                        onClick={() => retry(row.id)}
-                        size="sm"
-                        variant="outline"
-                      >
-                        {busy === row.id && (
-                          <RefreshCwIcon
-                            className="animate-spin"
-                            aria-hidden="true"
-                          />
-                        )}
-                        Retry
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+            <DataGrid
+              table={quarantineTable}
+              recordCount={summary.quarantine.length}
+              tableLayout={{
+                ...RECORD_TABLE_LAYOUT,
+                columnsResizable: true,
+                columnsVisibility: false,
+              }}
+            >
+              <DataGridContainer>
+                <DataGridScrollArea>
+                  <DataGridTable />
+                </DataGridScrollArea>
+              </DataGridContainer>
+              <div className="border-t border-border px-3.5">
+                <DataGridPagination />
+              </div>
+            </DataGrid>
           </div>
         )}
       </section>

@@ -429,7 +429,6 @@ export function OverviewTab() {
                 placeholder="Select group..."
                 searchPlaceholder="Search groups..."
                 showPathInTrigger
-                size="sm"
                 value={data.stockGroupId}
               />
               {groupCreateError && (

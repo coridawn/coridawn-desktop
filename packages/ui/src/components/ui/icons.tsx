@@ -72,6 +72,7 @@ import {
   LifebuoyIcon as LifebuoyData,
   Link,
   ListTreeIcon as ListTreeData,
+  LoaderCircleIcon,
   LockKeyhole as Lock,
   LogOut,
   Mail01Icon as MailData,
@@ -471,6 +472,9 @@ export const LockIcon = (props: React.SVGAttributes<SVGElement>) => (
 );
 export const KeyIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={KeyData} {...props} />
+);
+export const LoaderIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={LoaderCircleIcon} {...props} />
 );
 export const LogOutIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={LogOut} {...props} />

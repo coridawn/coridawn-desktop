@@ -3,7 +3,11 @@
 import * as React from "react";
 import Link from "next/link";
 import { z } from "zod";
-import { Alert, AlertDescription, AlertTitle } from "@indisoftpro/ui/components/ui/alert";
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+} from "@indisoftpro/ui/components/ui/alert";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import {
@@ -13,7 +17,7 @@ import {
   CardHeader,
   CardPanel,
   CardTitle,
-} from "@indisoftpro/ui/components/ui/card";
+} from "@indisoftpro/ui/components/patterns";
 import { FileUpload } from "@indisoftpro/ui/components/ui/file-upload";
 import { DateField } from "@indisoftpro/ui/components/patterns/date-field";
 import { Input } from "@indisoftpro/ui/components/ui/input";
@@ -28,8 +32,16 @@ import {
 import { Separator } from "@indisoftpro/ui/components/ui/separator";
 import { Stepper } from "@indisoftpro/ui/components/ui/stepper";
 import { Switch } from "@indisoftpro/ui/components/ui/switch";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@indisoftpro/ui/components/ui/tabs";
-import { Timeline, type TimelineEntry } from "@indisoftpro/ui/components/ui/timeline";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@indisoftpro/ui/components/ui/tabs";
+import {
+  Timeline,
+  type TimelineEntry,
+} from "@indisoftpro/ui/components/ui/timeline";
 import {
   AlertTriangleIcon,
   ArrowLeftIcon,
@@ -38,7 +50,7 @@ import {
   CheckCircle2Icon,
   CheckIcon,
   LandmarkIcon,
-  Loader2Icon,
+  LoaderIcon,
   RefreshCwIcon,
   UploadIcon,
   WarehouseIcon,
@@ -52,7 +64,8 @@ import {
 } from "@indisoftpro/tax";
 
 type OnboardingMode = "choose" | "fresh" | "erp";
-type Constitution = "proprietorship" | "partnership" | "llp" | "pvt_ltd" | "opc";
+type Constitution =
+  "proprietorship" | "partnership" | "llp" | "pvt_ltd" | "opc";
 type GstStatus = "regular" | "composition" | "unregistered";
 
 interface ExtractedProfile {
@@ -148,11 +161,16 @@ const BUSINESS_TYPE_OPTIONS = [
 ];
 
 const freshStepA1Schema = z.object({
-  tradeName: z.string().trim().min(2, "Enter your Business / Trade Name (min 2 chars)"),
+  tradeName: z
+    .string()
+    .trim()
+    .min(2, "Enter your Business / Trade Name (min 2 chars)"),
   legalName: z.string().trim().optional(),
   gstRegistrationType: z.enum(["regular", "composition", "unregistered"]),
   gstin: z.string().trim().optional(),
-  stateCode: z.string().regex(/^\d{2}$/, "Select your Indian State / Union Territory"),
+  stateCode: z
+    .string()
+    .regex(/^\d{2}$/, "Select your Indian State / Union Territory"),
   pan: z.string().trim().optional(),
   pincode: z
     .string()
@@ -161,13 +179,22 @@ const freshStepA1Schema = z.object({
   email: z
     .string()
     .trim()
-    .refine((v) => v === "" || z.string().email().safeParse(v).success, "Enter a valid email"),
+    .refine(
+      (v) => v === "" || z.string().email().safeParse(v).success,
+      "Enter a valid email",
+    ),
 });
 
 const freshStepA2Schema = z.object({
   fyStart: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD format"),
-  booksBeginDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD format"),
-  defaultInvoicePrefix: z.string().trim().min(1, "Enter an invoice prefix").max(24),
+  booksBeginDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD format"),
+  defaultInvoicePrefix: z
+    .string()
+    .trim()
+    .min(1, "Enter an invoice prefix")
+    .max(24),
 });
 
 const freshStepA3Schema = z.object({
@@ -226,7 +253,8 @@ export function DualPathOnboardingWizard({
   // Path A form state
   const [tradeName, setTradeName] = React.useState("");
   const [legalName, setLegalName] = React.useState("");
-  const [constitution, setConstitution] = React.useState<Constitution>("proprietorship");
+  const [constitution, setConstitution] =
+    React.useState<Constitution>("proprietorship");
   const [gstStatus, setGstStatus] = React.useState<GstStatus>("regular");
   const [gstin, setGstin] = React.useState("");
   const [stateCode, setStateCode] = React.useState("");
@@ -242,7 +270,8 @@ export function DualPathOnboardingWizard({
   const [booksBeginDate, setBooksBeginDate] = React.useState("2026-04-01");
   const [businessType, setBusinessType] = React.useState("retail");
   const [enableGodowns, setEnableGodowns] = React.useState(false);
-  const [defaultInvoicePrefix, setDefaultInvoicePrefix] = React.useState("INV/26-27/");
+  const [defaultInvoicePrefix, setDefaultInvoicePrefix] =
+    React.useState("INV/26-27/");
 
   // Step A3
   const [bankName, setBankName] = React.useState("");
@@ -253,17 +282,24 @@ export function DualPathOnboardingWizard({
   const [openingCashBalance, setOpeningCashBalance] = React.useState("");
 
   // Path B: Live Bridge + File state
-  const [bridgeSystem, setBridgeSystem] = React.useState<"tally" | "busy">("tally");
+  const [bridgeSystem, setBridgeSystem] = React.useState<"tally" | "busy">(
+    "tally",
+  );
   const [bridgeHost, setBridgeHost] = React.useState("127.0.0.1");
   const [bridgePort, setBridgePort] = React.useState("9000");
   const [fromDate, setFromDate] = React.useState("2026-04-01");
   const [toDate, setToDate] = React.useState("2027-03-31");
   const [testingBridge, setTestingBridge] = React.useState(false);
-  const [bridgeConnected, setBridgeConnected] = React.useState<boolean | null>(null);
+  const [bridgeConnected, setBridgeConnected] = React.useState<boolean | null>(
+    null,
+  );
   const [bridgeLatency, setBridgeLatency] = React.useState<number | null>(null);
   const [bridgeVersion, setBridgeVersion] = React.useState<string | null>(null);
-  const [bridgeCompanies, setBridgeCompanies] = React.useState<TallyHandshakeCompany[]>([]);
-  const [selectedBridgeCompany, setSelectedBridgeCompany] = React.useState<string>("");
+  const [bridgeCompanies, setBridgeCompanies] = React.useState<
+    TallyHandshakeCompany[]
+  >([]);
+  const [selectedBridgeCompany, setSelectedBridgeCompany] =
+    React.useState<string>("");
   const [syncingBridge, setSyncingBridge] = React.useState(false);
   const [phaseLogs, setPhaseLogs] = React.useState<PhaseLog[]>([]);
 
@@ -285,7 +321,10 @@ export function DualPathOnboardingWizard({
   }, [gstin]);
 
   const handleGstinChange = (raw: string) => {
-    const upper = raw.toUpperCase().replace(/[^0-9A-Z]/g, "").slice(0, 15);
+    const upper = raw
+      .toUpperCase()
+      .replace(/[^0-9A-Z]/g, "")
+      .slice(0, 15);
     setGstin(upper);
     if (upper.length >= 2) {
       const code = upper.slice(0, 2);
@@ -378,8 +417,14 @@ export function DualPathOnboardingWizard({
         setErrorMsg(check.error.issues[0]?.message ?? "Check banking inputs.");
         return;
       }
-      if (Number(openingBankBalance || 0) > 0 && !bankName.trim() && !bankAccountNumber.trim()) {
-        setErrorMsg("Enter a Primary Bank Name when specifying an Opening Bank Balance.");
+      if (
+        Number(openingBankBalance || 0) > 0 &&
+        !bankName.trim() &&
+        !bankAccountNumber.trim()
+      ) {
+        setErrorMsg(
+          "Enter a Primary Bank Name when specifying an Opening Bank Balance.",
+        );
         return;
       }
       setFreshStep(3);
@@ -391,7 +436,9 @@ export function DualPathOnboardingWizard({
     setTestingBridge(true);
     try {
       const endpoint =
-        bridgeSystem === "busy" ? "/api/erp-bridge/busy" : "/api/erp-bridge/tally";
+        bridgeSystem === "busy"
+          ? "/api/erp-bridge/busy"
+          : "/api/erp-bridge/tally";
       const payload =
         bridgeSystem === "busy"
           ? { action: "status", host: bridgeHost, port: Number(bridgePort) }
@@ -442,7 +489,9 @@ export function DualPathOnboardingWizard({
     } catch (err) {
       setBridgeConnected(false);
       setErrorMsg(
-        err instanceof Error ? err.message : "Could not connect to local ERP bridge.",
+        err instanceof Error
+          ? err.message
+          : "Could not connect to local ERP bridge.",
       );
     } finally {
       setTestingBridge(false);
@@ -496,7 +545,9 @@ export function DualPathOnboardingWizard({
       setErpStep(1);
     } catch (err) {
       setErrorMsg(
-        err instanceof Error ? err.message : "Failed to extract Tally masters & vouchers.",
+        err instanceof Error
+          ? err.message
+          : "Failed to extract Tally masters & vouchers.",
       );
     } finally {
       setSyncingBridge(false);
@@ -543,7 +594,9 @@ export function DualPathOnboardingWizard({
       setErpStep(1);
     } catch (err) {
       setErrorMsg(
-        err instanceof Error ? err.message : "Failed to process ERP file upload.",
+        err instanceof Error
+          ? err.message
+          : "Failed to process ERP file upload.",
       );
     } finally {
       setUploadingFile(false);
@@ -559,7 +612,9 @@ export function DualPathOnboardingWizard({
       }
       const resolvedLegal = legalName.trim() || tradeName.trim();
       if (!resolvedLegal) {
-        throw new Error("Business / Legal name is required before provisioning.");
+        throw new Error(
+          "Business / Legal name is required before provisioning.",
+        );
       }
 
       const payload = {
@@ -614,7 +669,9 @@ export function DualPathOnboardingWizard({
       window.location.href = json.redirectUrl || "/";
     } catch (err) {
       setErrorMsg(
-        err instanceof Error ? err.message : "Could not complete company setup.",
+        err instanceof Error
+          ? err.message
+          : "Could not complete company setup.",
       );
       setSubmitting(false);
     }
@@ -682,11 +739,7 @@ export function DualPathOnboardingWizard({
             </Button>
           ) : null}
           {existingCompanyCount > 0 ? (
-            <Button
-              variant="ghost"
-              size="sm"
-              render={<Link href="/" />}
-            >
+            <Button variant="ghost" size="sm" render={<Link href="/" />}>
               Back to workspace
             </Button>
           ) : null}
@@ -714,7 +767,8 @@ export function DualPathOnboardingWizard({
               Set up your Indian accounting books
             </h1>
             <p className="text-sm text-muted-foreground">
-              Start fresh in under 60 seconds or bring all masters, ledgers, and vouchers from Tally / BUSY without data loss.
+              Start fresh in under 60 seconds or bring all masters, ledgers, and
+              vouchers from Tally / BUSY without data loss.
             </p>
           </div>
 
@@ -724,19 +778,27 @@ export function DualPathOnboardingWizard({
                 <div className="flex items-center justify-between gap-2">
                   <Badge variant="info-light">Recommended · 60 sec</Badge>
                 </div>
-                <CardTitle className="mt-2">Start Fresh with IndisoftPro</CardTitle>
+                <CardTitle className="mt-2">
+                  Start Fresh with IndisoftPro
+                </CardTitle>
                 <CardDescription>
-                  Guided setup for Indian businesses with GSTIN validation, statutory Chart of Accounts, bank setup, and FY 2026-27 sequences.
+                  Guided setup for Indian businesses with GSTIN validation,
+                  statutory Chart of Accounts, bank setup, and FY 2026-27
+                  sequences.
                 </CardDescription>
               </CardHeader>
               <CardPanel className="flex flex-col gap-2 text-xs text-muted-foreground">
                 <div className="flex items-center gap-2">
                   <CheckCircle2Icon className="size-3.5 text-success" />
-                  <span>Auto State &amp; PAN extraction from 15-char GSTIN</span>
+                  <span>
+                    Auto State &amp; PAN extraction from 15-char GSTIN
+                  </span>
                 </div>
                 <div className="flex items-center gap-2">
                   <CheckCircle2Icon className="size-3.5 text-success" />
-                  <span>Complete Schedule III Indian CoA &amp; GST ledgers</span>
+                  <span>
+                    Complete Schedule III Indian CoA &amp; GST ledgers
+                  </span>
                 </div>
                 <div className="flex items-center gap-2">
                   <CheckCircle2Icon className="size-3.5 text-success" />
@@ -768,7 +830,8 @@ export function DualPathOnboardingWizard({
                   Import from Tally, TallyPrime, or BUSY
                 </CardTitle>
                 <CardDescription>
-                  Connect live over local port 9000 or upload XML / JSON / CSV exports with Trial Balance reconciliation before commit.
+                  Connect live over local port 9000 or upload XML / JSON / CSV
+                  exports with Trial Balance reconciliation before commit.
                 </CardDescription>
               </CardHeader>
               <CardPanel className="flex flex-col gap-2 text-xs text-muted-foreground">
@@ -809,7 +872,8 @@ export function DualPathOnboardingWizard({
       {mode === "fresh" ? (
         <Card
           onKeyDown={(e) => {
-            if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
+            if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing)
+              return;
             const target = e.target as HTMLElement | null;
             if (!target) return;
             const tag = target.tagName.toLowerCase();
@@ -855,7 +919,9 @@ export function DualPathOnboardingWizard({
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="flex flex-col gap-1.5">
                   <div className="flex items-baseline justify-between gap-2">
-                    <Label htmlFor="onb-trade-name">Business / Trade Name *</Label>
+                    <Label htmlFor="onb-trade-name">
+                      Business / Trade Name *
+                    </Label>
                     <span className="text-xs text-muted-foreground">
                       Shown on invoices
                     </span>
@@ -884,7 +950,9 @@ export function DualPathOnboardingWizard({
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="onb-constitution">Business Constitution</Label>
+                  <Label htmlFor="onb-constitution">
+                    Business Constitution
+                  </Label>
                   <Select
                     items={CONSTITUTION_OPTIONS}
                     value={constitution}
@@ -906,7 +974,9 @@ export function DualPathOnboardingWizard({
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="onb-gst-status">GST Registration Status</Label>
+                  <Label htmlFor="onb-gst-status">
+                    GST Registration Status
+                  </Label>
                   <Select
                     items={GST_STATUS_OPTIONS}
                     value={gstStatus}
@@ -933,7 +1003,8 @@ export function DualPathOnboardingWizard({
                     {liveGstinCheck ? (
                       liveGstinCheck.valid ? (
                         <Badge variant="success-light">
-                          Verified · {liveGstinCheck.stateName} ({liveGstinCheck.stateCode})
+                          Verified · {liveGstinCheck.stateName} (
+                          {liveGstinCheck.stateCode})
                         </Badge>
                       ) : (
                         <Badge variant="warning-light">
@@ -1058,7 +1129,9 @@ export function DualPathOnboardingWizard({
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="flex flex-col gap-1.5">
                   <div className="flex items-baseline justify-between gap-2">
-                    <Label htmlFor="onb-fy-start">Financial Year Beginning *</Label>
+                    <Label htmlFor="onb-fy-start">
+                      Financial Year Beginning *
+                    </Label>
                     <Badge variant="info-light">FY 2026-27</Badge>
                   </div>
                   <DateField
@@ -1071,7 +1144,9 @@ export function DualPathOnboardingWizard({
 
                 <div className="flex flex-col gap-1.5">
                   <div className="flex items-baseline justify-between gap-2">
-                    <Label htmlFor="onb-books-begin">Books Beginning From *</Label>
+                    <Label htmlFor="onb-books-begin">
+                      Books Beginning From *
+                    </Label>
                     <span className="text-xs text-muted-foreground">
                       DD/MM/YYYY
                     </span>
@@ -1132,14 +1207,17 @@ export function DualPathOnboardingWizard({
                         Enable Godown / Multi-Location Tracking
                       </Label>
                       <span className="text-xs text-muted-foreground">
-                        Track weighted-average stock across warehouses, depots, and retail counters.
+                        Track weighted-average stock across warehouses, depots,
+                        and retail counters.
                       </span>
                     </div>
                   </div>
                   <Switch
                     id="onb-godowns"
                     checked={enableGodowns}
-                    onCheckedChange={(checked) => setEnableGodowns(Boolean(checked))}
+                    onCheckedChange={(checked) =>
+                      setEnableGodowns(Boolean(checked))
+                    }
                   />
                 </div>
               </div>
@@ -1150,9 +1228,14 @@ export function DualPathOnboardingWizard({
               <div className="flex flex-col gap-4">
                 <Alert variant="info">
                   <LandmarkIcon className="size-4" />
-                  <AlertTitle>Optional Banking &amp; Opening Balances</AlertTitle>
+                  <AlertTitle>
+                    Optional Banking &amp; Opening Balances
+                  </AlertTitle>
                   <AlertDescription>
-                    Enter your primary business bank and UPI handle to display dynamic payment QR codes on GST invoices. Non-zero opening cash or bank balances automatically post a balanced Journal Entry.
+                    Enter your primary business bank and UPI handle to display
+                    dynamic payment QR codes on GST invoices. Non-zero opening
+                    cash or bank balances automatically post a balanced Journal
+                    Entry.
                   </AlertDescription>
                 </Alert>
 
@@ -1213,7 +1296,9 @@ export function DualPathOnboardingWizard({
                   </div>
 
                   <div className="flex flex-col gap-1.5">
-                    <Label htmlFor="onb-open-bank">Opening Bank Balance (₹)</Label>
+                    <Label htmlFor="onb-open-bank">
+                      Opening Bank Balance (₹)
+                    </Label>
                     <Input
                       id="onb-open-bank"
                       inputMode="decimal"
@@ -1248,13 +1333,19 @@ export function DualPathOnboardingWizard({
                   <CheckCircle2Icon className="size-4" />
                   <AlertTitle>Atomic Books Provisioning Ready</AlertTitle>
                   <AlertDescription>
-                    In a single transactional write, we will create your company, assign you as Owner, seed Schedule III &amp; GST Chart of Accounts, configure {defaultInvoicePrefix || "INV/26-27/"} series, and initialize opening balances.
+                    In a single transactional write, we will create your
+                    company, assign you as Owner, seed Schedule III &amp; GST
+                    Chart of Accounts, configure{" "}
+                    {defaultInvoicePrefix || "INV/26-27/"} series, and
+                    initialize opening balances.
                   </AlertDescription>
                 </Alert>
 
                 <div className="grid grid-cols-1 gap-3 rounded-md border border-border p-4 text-sm sm:grid-cols-2">
                   <div className="flex flex-col gap-0.5">
-                    <span className="text-xs text-muted-foreground">Business Name</span>
+                    <span className="text-xs text-muted-foreground">
+                      Business Name
+                    </span>
                     <span className="font-medium text-foreground">
                       {tradeName}
                     </span>
@@ -1264,7 +1355,9 @@ export function DualPathOnboardingWizard({
                       GST &amp; State
                     </span>
                     <span className="font-medium text-foreground tabular-nums">
-                      {gstin || GST_STATUS_OPTIONS.find((s) => s.value === gstStatus)?.label}{" "}
+                      {gstin ||
+                        GST_STATUS_OPTIONS.find((s) => s.value === gstStatus)
+                          ?.label}{" "}
                       · {GST_STATE_MAP.get(stateCode) ?? stateCode}
                     </span>
                   </div>
@@ -1319,7 +1412,7 @@ export function DualPathOnboardingWizard({
               >
                 {submitting ? (
                   <>
-                    <Loader2Icon className="size-4 animate-spin" />
+                    <LoaderIcon className="size-4 animate-spin" />
                     Provisioning Company…
                   </>
                 ) : (
@@ -1371,14 +1464,23 @@ export function DualPathOnboardingWizard({
                   </TabsTrigger>
                 </TabsList>
 
-                <TabsContent value="bridge" className="mt-4 flex flex-col gap-4">
+                <TabsContent
+                  value="bridge"
+                  className="mt-4 flex flex-col gap-4"
+                >
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                     <div className="flex flex-col gap-1.5">
                       <Label htmlFor="bridge-erp">Desktop ERP Engine</Label>
                       <Select
                         items={[
-                          { value: "tally", label: "Tally.ERP 9 / TallyPrime (Port 9000)" },
-                          { value: "busy", label: "BUSY Accounting Relay (Port 9100)" },
+                          {
+                            value: "tally",
+                            label: "Tally.ERP 9 / TallyPrime (Port 9000)",
+                          },
+                          {
+                            value: "busy",
+                            label: "BUSY Accounting Relay (Port 9100)",
+                          },
                         ]}
                         value={bridgeSystem}
                         onValueChange={(v) => {
@@ -1455,7 +1557,8 @@ export function DualPathOnboardingWizard({
                         </span>
                         {bridgeConnected === true ? (
                           <Badge variant="success-light">
-                            Connected {bridgeVersion ? `· ${bridgeVersion}` : ""}
+                            Connected{" "}
+                            {bridgeVersion ? `· ${bridgeVersion}` : ""}
                           </Badge>
                         ) : bridgeConnected === false ? (
                           <Badge variant="destructive-light">Offline</Badge>
@@ -1469,7 +1572,9 @@ export function DualPathOnboardingWizard({
                         ) : null}
                       </div>
                       <span className="text-xs text-muted-foreground">
-                        Ensure F12 &gt; Client/Server XML Server is enabled on port {bridgePort}, or switch to Zero-Install File Ingestion.
+                        Ensure F12 &gt; Client/Server XML Server is enabled on
+                        port {bridgePort}, or switch to Zero-Install File
+                        Ingestion.
                       </span>
                     </div>
 
@@ -1480,7 +1585,7 @@ export function DualPathOnboardingWizard({
                       onClick={handleTestBridge}
                     >
                       {testingBridge ? (
-                        <Loader2Icon className="size-4 animate-spin" />
+                        <LoaderIcon className="size-4 animate-spin" />
                       ) : (
                         <RefreshCwIcon className="size-4" />
                       )}
@@ -1490,7 +1595,9 @@ export function DualPathOnboardingWizard({
 
                   {bridgeCompanies.length > 0 ? (
                     <div className="flex flex-col gap-3 rounded-md border border-border p-4">
-                      <Label htmlFor="bridge-company">Select Open Company</Label>
+                      <Label htmlFor="bridge-company">
+                        Select Open Company
+                      </Label>
                       <Select
                         items={bridgeCompanies.map((comp) => ({
                           value: comp.name,
@@ -1520,7 +1627,7 @@ export function DualPathOnboardingWizard({
                       >
                         {syncingBridge ? (
                           <>
-                            <Loader2Icon className="size-4 animate-spin" />
+                            <LoaderIcon className="size-4 animate-spin" />
                             Extracting 4 Sequential Phases…
                           </>
                         ) : (
@@ -1571,11 +1678,14 @@ export function DualPathOnboardingWizard({
                     </Badge>
                     {reconciliation.voucherBalanceCheck.passed ? (
                       <Badge variant="success-light">
-                        Double-Entry Verified ({reconciliation.voucherBalanceCheck.checkedCount} vouchers)
+                        Double-Entry Verified (
+                        {reconciliation.voucherBalanceCheck.checkedCount}{" "}
+                        vouchers)
                       </Badge>
                     ) : (
                       <Badge variant="warning-light">
-                        {reconciliation.voucherBalanceCheck.unbalancedCount} unbalanced quarantined
+                        {reconciliation.voucherBalanceCheck.unbalancedCount}{" "}
+                        unbalanced quarantined
                       </Badge>
                     )}
                   </div>
@@ -1587,25 +1697,33 @@ export function DualPathOnboardingWizard({
                 {/* Staged Counts KPI Strip */}
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                   <div className="rounded-md border border-border p-3">
-                    <span className="text-xs text-muted-foreground">Groups</span>
+                    <span className="text-xs text-muted-foreground">
+                      Groups
+                    </span>
                     <div className="text-lg font-semibold text-foreground tabular-nums">
                       {reconciliation.counts.groups}
                     </div>
                   </div>
                   <div className="rounded-md border border-border p-3">
-                    <span className="text-xs text-muted-foreground">Ledgers</span>
+                    <span className="text-xs text-muted-foreground">
+                      Ledgers
+                    </span>
                     <div className="text-lg font-semibold text-foreground tabular-nums">
                       {reconciliation.counts.ledgers}
                     </div>
                   </div>
                   <div className="rounded-md border border-border p-3">
-                    <span className="text-xs text-muted-foreground">Items &amp; HSN</span>
+                    <span className="text-xs text-muted-foreground">
+                      Items &amp; HSN
+                    </span>
                     <div className="text-lg font-semibold text-foreground tabular-nums">
                       {reconciliation.counts.items}
                     </div>
                   </div>
                   <div className="rounded-md border border-border p-3">
-                    <span className="text-xs text-muted-foreground">Vouchers</span>
+                    <span className="text-xs text-muted-foreground">
+                      Vouchers
+                    </span>
                     <div className="text-lg font-semibold text-foreground tabular-nums">
                       {reconciliation.counts.vouchers}
                     </div>
@@ -1618,12 +1736,14 @@ export function DualPathOnboardingWizard({
                     <span className="text-sm font-medium text-foreground">
                       Opening Trial Balance Check
                     </span>
-                    {reconciliation.openingBalances.differenceType === "Balanced" ? (
+                    {reconciliation.openingBalances.differenceType ===
+                    "Balanced" ? (
                       <Badge variant="success-light">Balanced ₹0.00</Badge>
                     ) : (
                       <Badge variant="warning-light">
-                        Diff {formatInr(reconciliation.openingBalances.difference)}{" "}
-                        ({reconciliation.openingBalances.differenceType})
+                        Diff{" "}
+                        {formatInr(reconciliation.openingBalances.difference)} (
+                        {reconciliation.openingBalances.differenceType})
                       </Badge>
                     )}
                   </div>
@@ -1649,7 +1769,8 @@ export function DualPathOnboardingWizard({
                   </div>
                   {reconciliation.openingBalances.willAutoBalanceToSuspense ? (
                     <span className="text-xs text-muted-foreground">
-                      Any opening imbalance is automatically offset to the statutory{" "}
+                      Any opening imbalance is automatically offset to the
+                      statutory{" "}
                       <strong className="text-foreground">
                         Opening Balance Difference
                       </strong>{" "}
@@ -1679,7 +1800,9 @@ export function DualPathOnboardingWizard({
                       />
                     </div>
                     <div className="flex flex-col gap-1.5">
-                      <Label htmlFor="erp-gstin">GSTIN (extracted / edit)</Label>
+                      <Label htmlFor="erp-gstin">
+                        GSTIN (extracted / edit)
+                      </Label>
                       <Input
                         id="erp-gstin"
                         value={gstin}
@@ -1777,7 +1900,7 @@ export function DualPathOnboardingWizard({
               >
                 {submitting ? (
                   <>
-                    <Loader2Icon className="size-4 animate-spin" />
+                    <LoaderIcon className="size-4 animate-spin" />
                     Committing ERP Migration…
                   </>
                 ) : (

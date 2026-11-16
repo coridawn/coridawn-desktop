@@ -11,15 +11,16 @@ export const segmentedControlItemSizeClassNames: Record<
   SegmentedControlSize,
   string
 > = {
-  default: "h-9 px-3 text-sm",
-  lg: "h-9 px-4 text-sm font-medium",
-  sm: "h-7 text-xs px-2.5",
+  default: "h-6 px-3 text-label",
+  lg: "h-7 px-3.5 text-body font-medium",
+  sm: "h-6 px-3 text-label",
 };
 
 export const segmentedControlItemLayoutClassName =
-  "gap-1.5 [&_svg:not([class*='opacity-'])]:opacity-80 [&_svg:not([class*='size-'])]:size-4.5 sm:[&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:-mx-0.5 [&_svg]:shrink-0";
+  "gap-1.5 [&_svg:not([class*='opacity-'])]:opacity-80 [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:-mx-0.5 [&_svg]:shrink-0";
 
-export const segmentedControlIndicatorSurfaceClassName = "rounded-md bg-card";
+export const segmentedControlIndicatorSurfaceClassName =
+  "rounded-full bg-surface text-foreground shadow-100";
 
 const SegmentedControlContext: React.Context<SegmentedControlSize> =
   React.createContext<SegmentedControlSize>("default");
@@ -41,7 +42,7 @@ export function SegmentedControl({
       </>
     ),
     className: cn(
-      "relative z-0 flex w-fit items-center justify-center gap-0.5 rounded-lg bg-muted p-0.5",
+      "relative z-0 flex h-[var(--control-h-compact)] data-[size=lg]:h-[var(--control-h-default)] w-fit items-center justify-center gap-0.5 rounded-full bg-[var(--fill-secondary)] border-0 p-0.5",
       className,
     ),
     "data-size": size,
@@ -74,10 +75,10 @@ export function SegmentedControlItem({
 
   const defaultProps = {
     className: cn(
-      "relative inline-flex shrink-0 cursor-pointer select-none items-center justify-center whitespace-nowrap rounded-md border border-transparent font-medium text-xs text-muted-foreground/72 outline-2 outline-transparent transition-[color,outline-color] hover:bg-transparent hover:text-muted-foreground focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-64 data-disabled:pointer-events-none data-disabled:opacity-64",
-      "data-checked:bg-background data-checked:text-foreground data-checked:shadow-(--p-shadow-button-inset) dark:data-checked:bg-input",
-      "aria-[current=page]:bg-background aria-[current=page]:text-foreground aria-[current=page]:shadow-(--p-shadow-button-inset) dark:aria-[current=page]:bg-input",
-      "data-pressed:bg-background data-pressed:text-foreground data-pressed:shadow-(--p-shadow-button-inset) dark:data-pressed:bg-input",
+      "relative inline-flex shrink-0 cursor-pointer select-none items-center justify-center whitespace-nowrap rounded-full border-0 font-medium text-label text-muted-foreground outline-none transition-colors hover:bg-transparent hover:text-foreground focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 data-disabled:pointer-events-none data-disabled:opacity-50",
+      "data-checked:bg-surface data-checked:text-foreground data-checked:shadow-100",
+      "aria-[current=page]:bg-surface aria-[current=page]:text-foreground aria-[current=page]:shadow-100",
+      "data-pressed:bg-surface data-pressed:text-foreground data-pressed:shadow-100",
       "[:has(>[data-slot=segmented-control-indicator]:not([hidden]))>&]:bg-transparent! [:has(>[data-slot=segmented-control-indicator]:not([hidden]))>&]:shadow-none!",
       segmentedControlItemLayoutClassName,
       segmentedControlItemSizeClassNames[resolvedSize],

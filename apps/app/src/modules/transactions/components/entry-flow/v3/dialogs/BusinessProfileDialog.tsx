@@ -22,7 +22,7 @@ import {
 import {
   BuildingIcon,
   CheckIcon,
-  Loader2Icon,
+  LoaderIcon,
   CreditCardIcon,
   QrCodeIcon,
   EditIcon,
@@ -305,7 +305,8 @@ export function BusinessProfileDialog({
                         Company Brand Logo
                       </span>
                       <p className="text-xs text-muted-foreground">
-                        Printed at the top of tax invoices. PNG, SVG, WEBP or JPG up to 512 KB.
+                        Printed at the top of tax invoices. PNG, SVG, WEBP or
+                        JPG up to 512 KB.
                       </p>
                     </div>
                   </div>
@@ -711,7 +712,7 @@ export function BusinessProfileDialog({
               >
                 {isSaving ? (
                   <>
-                    <Loader2Icon className="size-3.5 animate-spin" />
+                    <LoaderIcon className="size-3.5 animate-spin" />
                     <span>Saving…</span>
                   </>
                 ) : (

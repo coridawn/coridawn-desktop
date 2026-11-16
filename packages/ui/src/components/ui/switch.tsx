@@ -19,12 +19,12 @@ export function Switch({
         "h-4 w-8.5 p-0.5",
 
         // Appearance
-        "rounded-full outline-none",
-        "transition-colors duration-200",
+        "rounded-full border-0 outline-none shadow-control-inset",
+        "transition-colors duration-[var(--duration-normal)]",
 
         // States
-        "data-checked:bg-primary",
-        "data-unchecked:bg-input",
+        "data-checked:bg-primary data-[checked]:bg-primary",
+        "data-unchecked:bg-surface-selected",
 
         // Focus
         "focus-visible:outline-none",
@@ -33,7 +33,7 @@ export function Switch({
 
         // Disabled
         "data-disabled:cursor-not-allowed",
-        "data-disabled:opacity-64",
+        "data-disabled:opacity-50",
 
         // Custom styles
         className,
@@ -47,13 +47,13 @@ export function Switch({
           "block h-3 w-4 shrink-0",
 
           // Appearance
-          "rounded-full bg-background shadow-(--p-shadow-control-knob)",
+          "rounded-full bg-surface shadow-control-knob",
 
           // Position
           "translate-x-0",
 
           // Animation
-          "transition-transform duration-150 ease-in-out",
+          "transition-transform duration-[var(--duration-fast)] ease-[var(--ease-standard)]",
 
           // Checked state
           "data-checked:translate-x-[14px]",

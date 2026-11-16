@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { formatINR, formatINRCompact } from "@indisoftpro/i18n";
+import { formatINR, formatINRCompact, formatNumber } from "@indisoftpro/i18n";
 import { Decimal } from "decimal.js";
 import { cn } from "@indisoftpro/ui/lib/utils";
 import { Input } from "@indisoftpro/ui/components/ui/input";
@@ -131,12 +131,25 @@ export function MoneyInput({
   id?: string;
   "aria-label"?: string;
 }) {
+  const formatDisplay = React.useCallback((raw: string): string => {
+    const cleaned = raw.trim().replace(/[₹,\s]/g, "");
+    if (!cleaned) return "";
+    try {
+      return formatNumber(cleaned, 2);
+    } catch {
+      return raw;
+    }
+  }, []);
+
+  const [isFocused, setIsFocused] = React.useState(false);
   const [prevValue, setPrevValue] = React.useState(value);
-  const [text, setText] = React.useState(value);
+  const [text, setText] = React.useState(() => formatDisplay(value));
 
   if (value !== prevValue) {
     setPrevValue(value);
-    setText(value);
+    if (!isFocused) {
+      setText(formatDisplay(value));
+    }
   }
 
   const parseShorthand = (input: string): string => {
@@ -174,7 +187,7 @@ export function MoneyInput({
   return (
     <div className={cn("relative flex flex-col gap-1 w-full", className)}>
       <div className="relative flex items-center">
-        <span className="pointer-events-none absolute left-3 z-10 text-muted-foreground text-sm font-medium">
+        <span className="pointer-events-none absolute inset-y-0 start-0 z-10 flex items-center ps-3 pe-1.5 text-label font-medium text-muted-foreground select-none">
           ₹
         </span>
         <Input
@@ -187,15 +200,20 @@ export function MoneyInput({
           required={required}
           placeholder={placeholder}
           aria-invalid={error ? true : undefined}
-          className="w-full h-9 [&_input]:pl-7 [&_input]:text-right [&_input]:tabular-nums"
+          className="w-full [&_input]:ps-7 [&_input]:pe-3 [&_input]:text-left [&_input]:tabular-nums"
+          onFocus={() => {
+            setIsFocused(true);
+            setText((curr) => curr.replace(/[₹,\s]/g, ""));
+          }}
           onChange={(e) => {
             const raw = e.target.value;
             setText(raw);
             onChange(parseShorthand(raw));
           }}
           onBlur={() => {
+            setIsFocused(false);
             const parsed = parseShorthand(text);
-            setText(parsed);
+            setText(formatDisplay(parsed));
             onChange(parsed);
           }}
         />

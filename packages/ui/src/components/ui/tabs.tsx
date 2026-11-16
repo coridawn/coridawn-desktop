@@ -5,7 +5,6 @@ import * as React from "react";
 import { cn } from "@indisoftpro/ui/lib/utils";
 import {
   type SegmentedControlSize,
-  segmentedControlIndicatorSurfaceClassName,
   segmentedControlItemLayoutClassName,
   segmentedControlItemSizeClassNames,
 } from "@indisoftpro/ui/components/ui/segmented-control";
@@ -45,11 +44,11 @@ export function TabsList({
   return (
     <TabsPrimitive.List
       className={cn(
-        "relative z-0 flex w-fit items-center justify-center gap-x-0.5 text-muted-foreground",
+        "relative z-0 flex w-fit items-center justify-center text-muted-foreground",
         "data-[orientation=vertical]:flex-col",
         variant === "default"
-          ? "rounded-lg bg-muted p-1 text-muted-foreground"
-          : "data-[orientation=vertical]:px-1 data-[orientation=horizontal]:py-1 *:data-[slot=tabs-tab]:hover:bg-accent",
+          ? "h-[var(--control-h-compact)] data-[size=lg]:h-[var(--control-h-default)] gap-0.5 rounded-full bg-[var(--fill-secondary)] p-0.5 border-0"
+          : "gap-x-0.5 data-[orientation=vertical]:px-1 data-[orientation=horizontal]:py-1 *:data-[slot=tabs-tab]:hover:bg-surface-hover",
         className,
       )}
       data-size={size}
@@ -62,10 +61,10 @@ export function TabsList({
       </TabsListContext.Provider>
       <TabsPrimitive.Indicator
         className={cn(
-          "absolute bottom-0 left-0 h-(--active-tab-height) w-(--active-tab-width) translate-x-(--active-tab-left) -translate-y-(--active-tab-bottom) transition-[width,translate] duration-200 ease-in-out motion-reduce:transition-none",
+          "absolute bottom-0 left-0 h-(--active-tab-height) w-(--active-tab-width) translate-x-(--active-tab-left) -translate-y-(--active-tab-bottom) transition-[width,translate] duration-[var(--duration-normal)] ease-[var(--ease-standard)] motion-reduce:transition-none",
           variant === "underline"
             ? "z-10 bg-primary data-[orientation=horizontal]:h-0.5 data-[orientation=vertical]:w-0.5 data-[orientation=vertical]:-translate-x-px data-[orientation=horizontal]:translate-y-px"
-            : cn("-z-1", segmentedControlIndicatorSurfaceClassName),
+            : "-z-1 rounded-full bg-surface shadow-100",
         )}
         data-slot="tab-indicator"
       />
@@ -86,9 +85,10 @@ export function TabsTab({
   return (
     <TabsPrimitive.Tab
       className={cn(
-        "relative flex shrink-0 in-data-[variant=default]:grow cursor-pointer items-center justify-center whitespace-nowrap rounded-md border border-transparent font-medium text-sm outline-none transition-[color,background-color,box-shadow] hover:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring data-disabled:pointer-events-none data-[orientation=vertical]:w-full data-[orientation=vertical]:justify-start data-active:text-foreground in-data-[variant=underline]:data-active:text-primary data-disabled:opacity-64 sm:text-sm",
+        "relative flex shrink-0 in-data-[variant=default]:grow cursor-pointer items-center justify-center whitespace-nowrap rounded-full border-0 font-medium text-label outline-none transition-[color,background-color,box-shadow] hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-disabled:pointer-events-none data-[orientation=vertical]:w-full data-[orientation=vertical]:justify-start data-active:text-foreground in-data-[variant=underline]:data-active:text-primary data-disabled:opacity-50",
         segmentedControlItemLayoutClassName,
         segmentedControlItemSizeClassNames[resolvedSize],
+        "in-data-[variant=default]:h-6 in-data-[variant=default]:px-3",
         className,
       )}
       data-size={resolvedSize}

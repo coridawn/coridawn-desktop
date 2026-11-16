@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { groupIndian } from "@indisoftpro/i18n";
 import { cn } from "@indisoftpro/ui/lib/utils";
 import {
   InputGroup,
@@ -23,6 +24,19 @@ export interface CurrencyInputProps {
   autoFocus?: boolean;
 }
 
+function formatIndianCurrencyInput(raw: string | null | undefined): string {
+  if (!raw) return "";
+  const cleaned = raw.trim().replace(/[₹,\s]/g, "");
+  if (!cleaned) return "";
+  const match = /^(-?)(\d*)(?:\.(\d*))?$/.exec(cleaned);
+  if (!match) return cleaned;
+  const [, sign, intPart, fracPart] = match;
+  const groupedInt = intPart ? groupIndian(intPart) : "0";
+  return fracPart !== undefined
+    ? `${sign}${groupedInt}.${fracPart}`
+    : `${sign}${groupedInt}`;
+}
+
 export function CurrencyInput({
   id,
   name,
@@ -35,10 +49,14 @@ export function CurrencyInput({
   size = "default",
   autoFocus = false,
 }: CurrencyInputProps) {
+  const [isFocused, setIsFocused] = React.useState(false);
+  const [draft, setDraft] = React.useState(() => (value ?? "").replace(/[₹,\s]/g, ""));
+
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const raw = e.target.value;
+    const raw = e.target.value.replace(/[₹,\s]/g, "");
     // Allow empty, digits, and a single decimal point
     if (raw === "" || /^\d*\.?\d*$/.test(raw)) {
+      setDraft(raw);
       onChange(raw === "" ? null : raw);
     }
   };
@@ -46,7 +64,7 @@ export function CurrencyInput({
   return (
     <InputGroup
       className={cn(
-        "w-full h-9",
+        "w-full",
         isAi && [
           "border-ai/60 bg-ai-surface/40",
           "focus-within:border-ai focus-within:ring-ai/20",
@@ -57,9 +75,9 @@ export function CurrencyInput({
     >
       <InputGroupAddon
         align="inline-start"
-        className="ps-3 text-muted-foreground select-none"
+        className="ps-3 pe-1.5 text-muted-foreground select-none"
       >
-        <InputGroupText className="font-sans font-medium text-xs sm:text-sm">
+        <InputGroupText className="font-sans font-medium text-label">
           ₹
         </InputGroupText>
       </InputGroupAddon>
@@ -70,15 +88,20 @@ export function CurrencyInput({
         type="text"
         inputMode="decimal"
         placeholder={placeholder}
-        value={value ?? ""}
+        value={isFocused ? draft : formatIndianCurrencyInput(value)}
+        onFocus={() => {
+          setIsFocused(true);
+          setDraft((value ?? "").replace(/[₹,\s]/g, ""));
+        }}
+        onBlur={() => setIsFocused(false)}
         onChange={handleChange}
         disabled={disabled}
         autoFocus={autoFocus}
         size={size}
         className={cn(
-          "w-full bg-transparent pr-2 pl-1 tabular-nums text-foreground outline-none",
-          "[&>input]:px-1!",
-          "text-sm",
+          "w-full bg-transparent text-left tabular-nums text-foreground outline-none",
+          "[&>input]:ps-0! [&>input]:pe-3!",
+          "text-label",
         )}
       />
 

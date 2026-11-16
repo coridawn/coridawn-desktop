@@ -84,6 +84,7 @@ import {
   resolveTableUpdater,
   toSortingState,
 } from "@/lib/data-grid-state";
+import { RECORD_TABLE_LAYOUT } from "@/lib/record-table-layout";
 
 type Upload = { name: string; text?: string; base64?: string };
 type Feedback = { kind: "ok" | "error"; text: string };
@@ -284,7 +285,7 @@ export function BankScreen({
   const [search, setSearch] = useState("");
   const [activeFilters, setActiveFilters] = useState<ActiveFilter[]>([]);
   const [sorts, setSorts] = useState<SortSpec[]>([]);
-  const [density, setDensity] = useState<"comfortable" | "compact">("comfortable");
+  const [density, setDensity] = useState<"comfortable" | "compact">("compact");
 
   const filterFields = useMemo<FilterFieldDef[]>(
     () => [
@@ -705,7 +706,7 @@ export function BankScreen({
           description="No statement lines imported yet. Use Import statement above to upload a CSV or Excel statement."
         />
       ) : (
-        <DataGridContainer>
+        <DataGridContainer className="rounded-xl border border-border bg-card">
           <DataGrid
             table={table}
             recordCount={filteredRows.length}
@@ -735,11 +736,8 @@ export function BankScreen({
                 : "No statement lines in this filter view."
             }
             tableLayout={{
+              ...RECORD_TABLE_LAYOUT,
               dense: density === "compact",
-              rowBorder: true,
-              headerBackground: true,
-              headerBorder: true,
-              headerSticky: true,
               columnsVisibility: true,
               columnsResizable: true,
               columnsPinnable: true,
@@ -1234,7 +1232,7 @@ function MatchDialog({
                     <span className="font-medium text-foreground">
                       {s.voucherNumber} · {s.partyName || "Direct entry"}
                     </span>
-                    <span className="text-muted-foreground text-2xs">
+                    <span className="text-caption">
                       Date: <DateText value={s.date} /> · {s.reason}
                     </span>
                   </div>
@@ -1246,8 +1244,7 @@ function MatchDialog({
                       <div className="flex items-center gap-1">
                         <Button
                           disabled={pending}
-                          size="sm"
-                          className="h-7 text-xs px-2"
+                          size="xs"
                           onClick={() => confirm(s)}
                         >
                           Confirm

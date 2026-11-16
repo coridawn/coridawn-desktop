@@ -45,6 +45,7 @@ import {
 import { BillAllocationModal } from "./bill-allocation-modal";
 import { InventoryLinesTable } from "./inventory-lines-table";
 import { VoucherPreviewModal } from "./voucher-preview-modal";
+import { EntryStudio } from "@/modules/transactions/components/entry-flow/v3/EntryStudio";
 import {
   previewVoucherEffectsAction,
   createDraftVoucherAction,
@@ -148,6 +149,9 @@ export function VoucherEntryForm({
 }: VoucherEntryFormProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const [pendingAction, setPendingAction] = useState<
+    "preview" | "draft" | "post" | null
+  >(null);
 
   // Core state
   const [voucherType, setVoucherType] = useState<VoucherType>(() =>
@@ -366,14 +370,19 @@ export function VoucherEntryForm({
     setFeedback(null);
     const payload = buildPayload();
 
+    setPendingAction("preview");
     startTransition(async () => {
-      const res = await previewVoucherEffectsAction(payload);
-      if (!res.ok) {
-        setFeedback({ type: "error", msg: res.error });
-        return;
+      try {
+        const res = await previewVoucherEffectsAction(payload);
+        if (!res.ok) {
+          setFeedback({ type: "error", msg: res.error });
+          return;
+        }
+        setPreviewData(res.data);
+        setPreviewOpen(true);
+      } finally {
+        setPendingAction(null);
       }
-      setPreviewData(res.data);
-      setPreviewOpen(true);
     });
   };
 
@@ -382,22 +391,27 @@ export function VoucherEntryForm({
     setFeedback(null);
     const payload = buildPayload();
 
+    setPendingAction("draft");
     startTransition(async () => {
-      if (draftId) {
-        const res = await updateDraftVoucherAction(draftId, payload);
-        if (!res.ok) {
-          setFeedback({ type: "error", msg: res.error });
-          return;
+      try {
+        if (draftId) {
+          const res = await updateDraftVoucherAction(draftId, payload);
+          if (!res.ok) {
+            setFeedback({ type: "error", msg: res.error });
+            return;
+          }
+          setFeedback({ type: "success", msg: "Draft updated successfully." });
+        } else {
+          const res = await createDraftVoucherAction(payload);
+          if (!res.ok) {
+            setFeedback({ type: "error", msg: res.error });
+            return;
+          }
+          setDraftId(res.data.voucher.id);
+          setFeedback({ type: "success", msg: "Saved as Draft voucher." });
         }
-        setFeedback({ type: "success", msg: "Draft updated successfully." });
-      } else {
-        const res = await createDraftVoucherAction(payload);
-        if (!res.ok) {
-          setFeedback({ type: "error", msg: res.error });
-          return;
-        }
-        setDraftId(res.data.voucher.id);
-        setFeedback({ type: "success", msg: "Saved as Draft voucher." });
+      } finally {
+        setPendingAction(null);
       }
     });
   };
@@ -406,62 +420,79 @@ export function VoucherEntryForm({
   const handleConfirmPost = async () => {
     const payload = buildPayload();
 
+    setPendingAction("post");
     startTransition(async () => {
-      if (amendingVoucherId) {
-        const amendRes = await amendVoucherAction(amendingVoucherId, payload);
-        if (!amendRes.ok) {
-          setFeedback({ type: "error", msg: amendRes.error });
+      try {
+        if (amendingVoucherId) {
+          const amendRes = await amendVoucherAction(amendingVoucherId, payload);
+          if (!amendRes.ok) {
+            setFeedback({ type: "error", msg: amendRes.error });
+            setPreviewOpen(false);
+            return;
+          }
+
+          setPreviewOpen(false);
+          router.push(`/vouchers/${amendRes.data.id}`);
+          return;
+        }
+
+        let vId = draftId;
+        if (!vId) {
+          const createRes = await createDraftVoucherAction(payload);
+          if (!createRes.ok) {
+            setFeedback({ type: "error", msg: createRes.error });
+            setPreviewOpen(false);
+            return;
+          }
+          vId = createRes.data.voucher.id;
+        } else {
+          const updateRes = await updateDraftVoucherAction(vId, payload);
+          if (!updateRes.ok) {
+            setFeedback({ type: "error", msg: updateRes.error });
+            setPreviewOpen(false);
+            return;
+          }
+        }
+
+        const postRes = await postVoucherAction(vId!);
+        if (!postRes.ok) {
+          setFeedback({ type: "error", msg: postRes.error });
           setPreviewOpen(false);
           return;
         }
 
+        localStorage.removeItem(`draft:voucher:${voucherType}`);
         setPreviewOpen(false);
-        router.push(`/vouchers/${amendRes.data.id}`);
-        return;
+        router.push(`/vouchers/${vId}`);
+        router.refresh();
+      } finally {
+        setPendingAction(null);
       }
-
-      let vId = draftId;
-      if (!vId) {
-        const createRes = await createDraftVoucherAction(payload);
-        if (!createRes.ok) {
-          setFeedback({ type: "error", msg: createRes.error });
-          setPreviewOpen(false);
-          return;
-        }
-        vId = createRes.data.voucher.id;
-      } else {
-        const updateRes = await updateDraftVoucherAction(vId, payload);
-        if (!updateRes.ok) {
-          setFeedback({ type: "error", msg: updateRes.error });
-          setPreviewOpen(false);
-          return;
-        }
-      }
-
-      const postRes = await postVoucherAction(vId!);
-      if (!postRes.ok) {
-        setFeedback({ type: "error", msg: postRes.error });
-        setPreviewOpen(false);
-        return;
-      }
-
-      // Clear local storage draft
-      localStorage.removeItem(`draft:voucher:${voucherType}`);
-      setPreviewOpen(false);
-
-      // Navigate directly to the posted voucher detail page
-      router.push(`/vouchers/${vId}`);
-      router.refresh();
     });
   };
 
-  return (
-    <div className="flex flex-col min-h-[calc(100vh-8rem)]">
+  const voucherTypeLabel = voucherType
+    .split("_")
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
+  const reviewIssues = isBalanced
+    ? []
+    : [
+        {
+          id: "accounting-lines-balance",
+          type: "blocking" as const,
+          title: "Entry is out of balance",
+          description: `Debit and credit differ by ₹${difference.toFixed(2)}.`,
+          targetId: "accounting-lines",
+        },
+      ];
+  const formViewContent = (
+    <div className="flex h-full w-full flex-col overflow-hidden bg-muted">
       {/* Top Banner / Type Selector */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b bg-card p-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border bg-surface p-4">
         <div className="flex items-center gap-3">
           <span className="text-xs uppercase font-bold tracking-wider text-muted-foreground">
-            Voucher Entry
+            Voucher details
           </span>
           <Select
             items={[
@@ -542,35 +573,12 @@ export function VoucherEntryForm({
               <ClockIcon className="size-3" /> Autosaved {lastAutosave}
             </span>
           )}
-
-          {!amendingVoucherId && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={handleSaveDraft}
-              disabled={isPending}
-              className="text-xs"
-            >
-              Save Draft (Ctrl+S)
-            </Button>
-          )}
-
-          <Button
-            type="button"
-            size="sm"
-            onClick={handleTriggerPreview}
-            disabled={isPending || !isBalanced}
-            className="text-xs gap-1.5"
-          >
-            <CheckIcon className="size-4" />
-            <span>Preview & Post (Alt+A)</span>
-          </Button>
         </div>
       </div>
 
       {feedback && (
         <div
+          role={feedback.type === "error" ? "alert" : "status"}
           className={`p-3 text-xs border-b flex items-center gap-2 ${
             feedback.type === "error"
               ? "bg-destructive/10 text-destructive border-destructive/20"
@@ -587,10 +595,10 @@ export function VoucherEntryForm({
       )}
 
       {/* Main Form Fields */}
-      <div className="flex-1 p-6 space-y-6 max-w-6xl mx-auto w-full">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 p-4 rounded-lg border bg-card/60">
-          <div>
-            <label className="text-xs font-medium text-muted-foreground block mb-1">
+      <div className="min-h-0 min-w-0 flex-1 overflow-y-auto p-4 sm:p-6 mx-auto w-full max-w-4xl flex flex-col gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 rounded-card border-0 bg-card p-[var(--space-card-pad)] shadow-container">
+          <div className="flex flex-col gap-1">
+            <label className="text-xs font-medium text-muted-foreground">
               Date (dd/mm/yyyy)
             </label>
             <DateField
@@ -600,8 +608,8 @@ export function VoucherEntryForm({
             />
           </div>
 
-          <div>
-            <label className="text-xs font-medium text-muted-foreground block mb-1">
+          <div className="flex flex-col gap-1">
+            <label className="text-xs font-medium text-muted-foreground">
               Ref / Supplier Invoice No.
             </label>
             <Input
@@ -613,8 +621,8 @@ export function VoucherEntryForm({
           </div>
 
           {isSingleEntry && (
-            <div>
-              <label className="text-xs font-medium text-muted-foreground block mb-1">
+            <div className="flex flex-col gap-1">
+              <label className="text-xs font-medium text-muted-foreground">
                 Account (Bank / Cash)
               </label>
               <Select
@@ -640,8 +648,8 @@ export function VoucherEntryForm({
           )}
 
           {isPostDated && (
-            <div>
-              <label className="text-xs font-medium text-muted-foreground block mb-1">
+            <div className="flex flex-col gap-1">
+              <label className="text-xs font-medium text-muted-foreground">
                 Effective Date
               </label>
               <DateField
@@ -654,8 +662,11 @@ export function VoucherEntryForm({
         </div>
 
         {/* Double-Entry Ledger Lines Grid */}
-        <div className="rounded-lg bg-card overflow-hidden shadow-(--p-shadow-100)">
-          <div className="p-3 bg-muted/40 border-b flex items-center justify-between">
+        <section
+          id="accounting-lines"
+          className="rounded-card border-0 bg-card p-[var(--space-card-pad)] shadow-container"
+        >
+          <div className="flex items-center justify-between gap-3 border-b border-border pb-3">
             <h3 className="text-xs font-semibold uppercase tracking-wider text-foreground">
               Accounting Particulars (Double-Entry)
             </h3>
@@ -664,7 +675,7 @@ export function VoucherEntryForm({
             </span>
           </div>
 
-          <Table className="w-full text-xs border-collapse">
+          <Table className="w-full min-w-max text-xs border-collapse">
             <TableHeader>
               <TableRow className="border-b text-muted-foreground bg-muted/20 text-left">
                 <TableHead className="py-2.5 px-3 font-medium w-20">
@@ -838,7 +849,7 @@ export function VoucherEntryForm({
               </TableRow>
             </TableFooter>
           </Table>
-        </div>
+        </section>
 
         {/* Inventory Lines Table (if applicable) */}
         {INVENTORY_VOUCHER_TYPES.has(voucherType) && (
@@ -851,8 +862,8 @@ export function VoucherEntryForm({
         )}
 
         {/* Overall Narration Field */}
-        <div className="rounded-lg border bg-card p-4 space-y-2">
-          <label className="text-xs font-semibold text-foreground uppercase tracking-wider block">
+        <section className="flex flex-col gap-3 rounded-card border-0 bg-card p-[var(--space-card-pad)] shadow-container">
+          <label className="text-xs font-semibold text-foreground uppercase tracking-wider">
             Voucher Narration
           </label>
           <Input
@@ -861,7 +872,7 @@ export function VoucherEntryForm({
             placeholder="Detailed description of the transaction..."
             className="text-xs"
           />
-        </div>
+        </section>
       </div>
 
       {/* Bill Allocation Modal */}
@@ -895,5 +906,85 @@ export function VoucherEntryForm({
         isPosting={isPending}
       />
     </div>
+  );
+
+  return (
+    <EntryStudio
+      title={
+        amendingVoucherId
+          ? `Amend ${voucherTypeLabel}`
+          : `Edit ${voucherTypeLabel} voucher`
+      }
+      status="draft"
+      saveStatus={
+        pendingAction === "draft"
+          ? "saving"
+          : amendingVoucherId
+            ? "dirty"
+            : "clean"
+      }
+      lastSavedAt={null}
+      reviewIssues={reviewIssues}
+      isPosting={isPending}
+      isSavingDraft={pendingAction === "draft"}
+      canPost={isBalanced}
+      onSaveDraft={handleSaveDraft}
+      onPost={() => void handleTriggerPreview()}
+      showSaveDraft={!amendingVoucherId}
+      disableSaveDraft={isPending}
+      showPostOptions={false}
+      primaryActionLabel="Preview & Post"
+      primaryPendingLabel={
+        pendingAction === "preview" ? "Previewing..." : "Posting..."
+      }
+      postTooltip={
+        amendingVoucherId
+          ? "Preview the amendment before replacing the posted voucher."
+          : "Review ledger impact before posting."
+      }
+      viewMode="form"
+      formViewContent={formViewContent}
+      railContent={
+        <div className="flex flex-col gap-4 p-4">
+          <div className="flex flex-col gap-1">
+            <h2 className="text-sm font-semibold text-foreground">
+              Ledger summary
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              {amendingVoucherId
+                ? `Replacing ${initialVoucher?.voucher?.voucherNumber ?? "the posted voucher"} after confirmation.`
+                : "Review debit and credit totals before posting."}
+            </p>
+          </div>
+          <dl className="flex flex-col gap-2 text-sm">
+            <div className="flex items-center justify-between gap-3">
+              <dt className="text-muted-foreground">Debit</dt>
+              <dd className="tabular-nums text-foreground">
+                ₹{totalDebit.toFixed(2)}
+              </dd>
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <dt className="text-muted-foreground">Credit</dt>
+              <dd className="tabular-nums text-foreground">
+                ₹{totalCredit.toFixed(2)}
+              </dd>
+            </div>
+            <div className="flex items-center justify-between gap-3 border-t border-border pt-2">
+              <dt className="font-medium text-foreground">Difference</dt>
+              <dd className="tabular-nums font-medium text-foreground">
+                ₹{difference.toFixed(2)}
+              </dd>
+            </div>
+          </dl>
+          <p className="text-xs text-muted-foreground">
+            {amendingVoucherId
+              ? "The original remains posted until the amended entry is confirmed."
+              : "The preview shows the ledger effects before they are committed."}
+          </p>
+        </div>
+      }
+    >
+      {null}
+    </EntryStudio>
   );
 }

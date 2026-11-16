@@ -484,7 +484,7 @@ export function HierarchicalCombobox<T = unknown>({
           className={cn(
             selectTriggerVariants({ size, variant }),
             showClearButton && "pe-14",
-            invalid && "border-destructive/50",
+            invalid && "shadow-input-critical focus-visible:shadow-input-critical-focus",
             className,
           )}
           data-slot="hierarchical-combobox-trigger"
@@ -525,14 +525,14 @@ export function HierarchicalCombobox<T = unknown>({
         <PopoverContent
           align="start"
           className={cn(
-            "max-w-(--available-width) min-w-[max(var(--anchor-width),18rem)] gap-0 overflow-hidden rounded-xl p-0 shadow-(--p-shadow-popover)",
+            "max-w-(--available-width) min-w-[max(var(--anchor-width),18rem)] gap-0 overflow-hidden rounded-popover border-0 p-1 shadow-popover",
             popupClassName,
           )}
           initialFocus={inputRef}
           sideOffset={4}
         >
           {/* Search row — first in DOM so it receives initial focus */}
-          <div className="relative flex shrink-0 items-center border-b border-border">
+          <div className="relative -mx-1 -mt-1 mb-1 flex shrink-0 items-center border-b border-border">
             <SearchIcon className="pointer-events-none absolute start-3 size-4 text-muted-foreground" />
             <input
               aria-activedescendant={activeDescendant}
@@ -541,7 +541,7 @@ export function HierarchicalCombobox<T = unknown>({
               aria-expanded
               aria-label={searchPlaceholder}
               autoComplete="off"
-              className="h-10 w-full min-w-0 bg-transparent ps-9 pe-9 text-sm text-foreground outline-none placeholder:text-muted-foreground/72"
+              className="h-[var(--control-h-default)] w-full min-w-0 bg-transparent ps-9 pe-9 text-label text-foreground outline-none focus-visible:outline-none placeholder:text-text-disabled"
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={onInputKeyDown}
               placeholder={searchPlaceholder}
@@ -624,7 +624,7 @@ export function HierarchicalCombobox<T = unknown>({
                     key={`create-${row.query}`}
                     {...rowProps}
                     aria-selected={false}
-                    className="flex min-h-9 w-full cursor-pointer select-none items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-medium text-foreground data-highlighted:bg-surface-secondary"
+                    className="flex min-h-7 w-full cursor-pointer select-none items-center gap-2 rounded-control px-2.5 py-1.5 text-label font-medium text-foreground hover:bg-surface-hover data-highlighted:bg-surface-hover"
                   >
                     <span className="inline-flex size-4 shrink-0 items-center justify-center text-muted-foreground">
                       +
@@ -654,8 +654,8 @@ export function HierarchicalCombobox<T = unknown>({
                   aria-disabled={option.disabled || undefined}
                   aria-selected={isSelected}
                   className={cn(
-                    "flex w-full cursor-pointer select-none items-center gap-2 rounded-lg px-2 py-1.5 text-sm text-foreground transition-colors data-highlighted:bg-surface-secondary",
-                    description ? "min-h-11" : "min-h-9",
+                    "flex w-full cursor-pointer select-none items-center gap-2 rounded-control px-2.5 py-1.5 text-label text-foreground transition-colors hover:bg-surface-hover data-highlighted:bg-surface-hover data-[selected]:bg-surface-selected",
+                    description ? "min-h-10 items-start py-2" : "min-h-7",
                     option.disabled && "pointer-events-none opacity-40",
                     row.kind === "self" && "font-medium",
                   )}

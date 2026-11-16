@@ -116,7 +116,7 @@ export default async function PayPage({ params }: PayPageProps) {
       <div className="mx-auto max-w-md">
         {/* Merchant Branding */}
         <div className="mb-6 flex flex-col items-center text-center">
-          <div className="mb-3 flex size-14 items-center justify-center rounded-2xl bg-card shadow-xs ring-1 ring-border">
+          <div className="mb-3 flex size-14 items-center justify-center rounded-card border-0 bg-card shadow-container">
             {record.companyLogo ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
@@ -141,7 +141,7 @@ export default async function PayPage({ params }: PayPageProps) {
         </div>
 
         {/* Invoice Payment Card */}
-        <div className="rounded-2xl bg-card p-6 shadow-xs">
+        <div className="rounded-card border-0 bg-card p-[var(--space-gutter)] shadow-container">
           <div className="flex items-center justify-between pb-4 border-b border-border">
             <div>
               <span className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">
@@ -209,7 +209,7 @@ export default async function PayPage({ params }: PayPageProps) {
                   <span className="text-xs font-semibold text-muted-foreground">
                     {upiUri ? "Scan with any UPI App" : "Scan to Pay Online"}
                   </span>
-                  <div className="rounded-lg bg-card p-2.5 shadow-xs">
+                  <div className="rounded-card border-0 bg-card p-2.5 shadow-container">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={qrDataUrl}

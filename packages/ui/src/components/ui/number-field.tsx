@@ -26,7 +26,7 @@ export function NumberField({
   return (
     <NumberFieldContext.Provider value={{ fieldId }}>
       <NumberFieldPrimitive.Root
-        className={cn("flex w-full flex-col items-start gap-2", className)}
+        className={cn("flex w-full flex-col items-start gap-[var(--space-label-gap)]", className)}
         data-size={size}
         data-slot="number-field"
         id={fieldId}
@@ -43,7 +43,7 @@ export function NumberFieldGroup({
   return (
     <NumberFieldPrimitive.Group
       className={cn(
-        "relative flex h-9 w-full justify-between rounded-md bg-card not-dark:bg-clip-padding text-sm text-foreground shadow-(--p-shadow-100) ring-ring/24 transition-shadow focus-within:ring-[3px] focus-within:has-aria-invalid:ring-destructive/16 data-disabled:pointer-events-none data-disabled:opacity-64 dark:bg-input/32 dark:has-aria-invalid:ring-destructive/24 [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0 [[data-disabled],:focus-within,[aria-invalid]]:shadow-none",
+        "relative flex h-[var(--control-h-default)] in-data-[size=sm]:h-[var(--control-h-compact)] in-data-[size=lg]:h-[var(--control-h-lg)] w-full justify-between rounded-control border-0 bg-surface text-label in-data-[size=lg]:text-body text-foreground shadow-input transition-shadow duration-[var(--duration-fast)] hover:shadow-input-strong focus-within:shadow-input-focus has-aria-invalid:shadow-input-critical has-focus-visible:has-aria-invalid:shadow-input-critical-focus data-disabled:pointer-events-none data-disabled:bg-surface-subdued data-disabled:text-text-disabled data-disabled:shadow-input-disabled [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
         className,
       )}
       data-slot="input-control"
@@ -59,7 +59,7 @@ export function NumberFieldDecrement({
   return (
     <NumberFieldPrimitive.Decrement
       className={cn(
-        "relative flex h-full shrink-0 cursor-pointer items-center justify-center rounded-s-md in-data-[size=sm]:px-2.5 px-3 transition-colors hover:bg-accent",
+        "relative flex h-full shrink-0 cursor-pointer items-center justify-center rounded-s-control in-data-[size=sm]:px-2.5 px-3 transition-colors hover:bg-surface-hover",
         className,
       )}
       data-slot="number-field-decrement"
@@ -77,7 +77,7 @@ export function NumberFieldIncrement({
   return (
     <NumberFieldPrimitive.Increment
       className={cn(
-        "relative flex h-full shrink-0 cursor-pointer items-center justify-center rounded-e-md in-data-[size=sm]:px-2.5 px-3 transition-colors hover:bg-accent",
+        "relative flex h-full shrink-0 cursor-pointer items-center justify-center rounded-e-control in-data-[size=sm]:px-2.5 px-3 transition-colors hover:bg-surface-hover",
         className,
       )}
       data-slot="number-field-increment"
@@ -90,12 +90,20 @@ export function NumberFieldIncrement({
 
 export function NumberFieldInput({
   className,
+  align = "left",
   ...props
-}: NumberFieldPrimitive.Input.Props): React.ReactElement {
+}: NumberFieldPrimitive.Input.Props & {
+  align?: "left" | "center" | "right";
+}): React.ReactElement {
   return (
     <NumberFieldPrimitive.Input
       className={cn(
-        "h-full w-full min-w-0 grow bg-transparent in-data-[size=sm]:px-2.5 px-3 text-center text-foreground tabular-nums outline-none",
+        "h-full w-full min-w-0 grow bg-transparent in-data-[size=sm]:px-2.5 px-3 text-foreground tabular-nums outline-none focus-visible:outline-none",
+        align === "right"
+          ? "text-right"
+          : align === "center"
+            ? "text-center"
+            : "text-left",
         className,
       )}
       data-slot="number-field-input"
@@ -141,9 +149,9 @@ export function CursorGrowIcon(
   return (
     <svg
       aria-hidden="true"
-      fill="black"
+      fill="currentColor"
       height="14"
-      stroke="white"
+      stroke="var(--surface)"
       viewBox="0 0 24 14"
       width="26"
       xmlns="http://www.w3.org/2000/svg"

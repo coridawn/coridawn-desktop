@@ -771,3 +771,30 @@ export function dueDateFrom(date: string, days: number | null): string | null {
   parsed.setUTCDate(parsed.getUTCDate() + days);
   return parsed.toISOString().slice(0, 10);
 }
+
+const VOUCHER_TYPE_OR_ALIAS_TO_FLOW: Record<string, FlowId> = {
+  sales: "sale",
+  sale: "sale",
+  purchases: "purchase",
+  purchase: "purchase",
+  receipt: "money-in",
+  "money-in": "money-in",
+  payment: "money-out",
+  "money-out": "money-out",
+  journal: "adjustment",
+  adjustment: "adjustment",
+  contra: "transfer",
+  transfer: "transfer",
+  credit_note: "sale-return",
+  "sale-return": "sale-return",
+  debit_note: "purchase-return",
+  "purchase-return": "purchase-return",
+};
+
+/** Maps a kernel `voucherType` or URL `flow`/`type` param into an EntryFlow definition. */
+export function resolveEntryFlow(typeOrFlow: string | null | undefined): EntryFlow | null {
+  if (!typeOrFlow) return null;
+  const flowId = VOUCHER_TYPE_OR_ALIAS_TO_FLOW[typeOrFlow.trim().toLowerCase()];
+  if (!flowId) return null;
+  return ENTRY_FLOWS.find((f) => f.id === flowId) ?? null;
+}

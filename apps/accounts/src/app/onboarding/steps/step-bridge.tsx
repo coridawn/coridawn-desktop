@@ -13,7 +13,7 @@ import {
 import {
   CopyIcon,
   CheckIcon,
-  Loader2Icon,
+  LoaderIcon,
   ChevronLeftIcon,
   TerminalIcon,
   ChevronRightIcon,
@@ -284,7 +284,7 @@ export function StepBridge({ onBack, onProfileReceived }: StepBridgeProps) {
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
             {status === "waiting_bridge" && (
               <span className="flex items-center gap-1 rounded-full font-semibold bg-card px-2 py-1.5 text-xs">
-                <Loader2Icon className="size-4 animate-spin text-primary" />
+                <LoaderIcon className="size-4 animate-spin text-primary" />
                 Waiting for bridge to connect
               </span>
             )}

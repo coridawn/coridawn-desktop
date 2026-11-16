@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { useTransition } from "react";
+import { useMemo, useTransition } from "react";
+import { useTable, type ColumnDef } from "@tanstack/react-table";
 import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
@@ -9,13 +10,15 @@ import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
 import { Switch } from "@indisoftpro/ui/components/ui/switch";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@indisoftpro/ui/components/ui/table";
+  DataGrid,
+  DataGridContainer,
+  dataGridFeatures,
+  type DataGridFeatures,
+} from "@indisoftpro/ui/components/reui/data-grid/data-grid";
+import { DataGridColumnHeader } from "@indisoftpro/ui/components/reui/data-grid/data-grid-column-header";
+import { DataGridPagination } from "@indisoftpro/ui/components/reui/data-grid/data-grid-pagination";
+import { DataGridScrollArea } from "@indisoftpro/ui/components/reui/data-grid/data-grid-scroll-area";
+import { DataGridTable } from "@indisoftpro/ui/components/reui/data-grid/data-grid-table";
 import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
 import {
   CopyIcon,
@@ -28,6 +31,7 @@ import {
   updateTemplateSettingsAction,
   type SettingsBundleData,
 } from "@/app/(shell)/settings/[[...section]]/actions";
+import { RECORD_TABLE_LAYOUT } from "@/lib/record-table-layout";
 
 function CopyReadonlyField({
   label,
@@ -413,6 +417,58 @@ export function TeamSettingsPanel({
 }: {
   bundle: SettingsBundleData;
 }) {
+  const columns = useMemo<
+    ColumnDef<DataGridFeatures, SettingsBundleData["members"][number], unknown>[]
+  >(
+    () => [
+      {
+        accessorFn: (member) => member.name || "Team Member",
+        id: "name",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Name" />
+        ),
+        cell: ({ row }) => (
+          <span className="font-medium">
+            {row.original.name || "Team Member"}
+          </span>
+        ),
+      },
+      {
+        accessorKey: "email",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Email" />
+        ),
+      },
+      {
+        accessorKey: "role",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Role" />
+        ),
+        cell: ({ row }) => (
+          <span className="capitalize">{row.original.role}</span>
+        ),
+      },
+      {
+        accessorKey: "isActive",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Status" />
+        ),
+        cell: ({ row }) => (
+          <Badge variant={row.original.isActive ? "success-light" : "outline"}>
+            {row.original.isActive ? "Active" : "Inactive"}
+          </Badge>
+        ),
+      },
+    ],
+    [],
+  );
+  const table = useTable({
+    features: dataGridFeatures,
+    data: bundle.members,
+    columns,
+    getRowId: (member) => member.id,
+  });
+
   return (
     <section className="flex flex-col gap-5 rounded-xl bg-card p-5 shadow-(--p-shadow-container)">
       <div className="flex items-center justify-between">
@@ -427,34 +483,25 @@ export function TeamSettingsPanel({
         </Badge>
       </div>
       <div className="overflow-hidden rounded-md border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="text-th">Name</TableHead>
-              <TableHead className="text-th">Email</TableHead>
-              <TableHead className="text-th">Role</TableHead>
-              <TableHead className="text-th text-right">Status</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {bundle.members.map((member) => (
-              <TableRow key={member.id}>
-                <TableCell className="font-medium text-table">
-                  {member.name || "Team Member"}
-                </TableCell>
-                <TableCell className="text-muted-foreground text-table">
-                  {member.email}
-                </TableCell>
-                <TableCell className="text-table capitalize">{member.role}</TableCell>
-                <TableCell className="text-right">
-                  <Badge variant={member.isActive ? "success-light" : "secondary"}>
-                    {member.isActive ? "Active" : "Inactive"}
-                  </Badge>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+        <DataGrid
+          table={table}
+          recordCount={bundle.members.length}
+          emptyMessage="No team members are configured."
+          tableLayout={{
+            ...RECORD_TABLE_LAYOUT,
+            columnsResizable: true,
+            columnsVisibility: false,
+          }}
+        >
+          <DataGridContainer>
+            <DataGridScrollArea>
+              <DataGridTable />
+            </DataGridScrollArea>
+          </DataGridContainer>
+          <div className="border-t border-border px-3.5">
+            <DataGridPagination />
+          </div>
+        </DataGrid>
       </div>
     </section>
   );

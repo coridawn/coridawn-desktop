@@ -97,44 +97,34 @@ export function renderSelectDot(
 export const selectTriggerVariants = cva(
   [
     // Base & Layout
-    "group/select relative inline-flex min-w-0 select-none items-center justify-between gap-2 border text-left text-foreground outline-none",
-    // Transition & Depth
-    "transition-colors",
-    "before:pointer-events-none before:absolute before:inset-0 before:rounded-[calc(var(--radius-md)-1px)]",
-    "not-data-disabled:not-focus-visible:not-data-popup-open:not-aria-invalid:before:shadow-[0_1px_--theme(--color-black/4%)]",
-    // Focus & Popup Open
-    "focus-visible:border-focus focus-visible:inset-ring-1 focus-visible:inset-ring-focus focus-visible:ring-3 focus-visible:ring-focus/15",
-    "data-popup-open:border-focus data-popup-open:inset-ring-1 data-popup-open:inset-ring-focus data-popup-open:ring-3 data-popup-open:ring-focus/15",
-    // Misc States
-    "data-disabled:pointer-events-none data-disabled:opacity-50",
-    "focus-visible:shadow-none data-popup-open:shadow-none",
+    "group/select relative inline-flex min-w-0 select-none items-center justify-between gap-2 border-0 rounded-control text-left text-foreground outline-none focus-visible:outline-none",
+    // Transition & Elevation
+    "transition-shadow duration-[var(--duration-fast)]",
+    // Disabled
+    "data-disabled:pointer-events-none data-disabled:bg-surface-subdued data-disabled:text-text-disabled data-disabled:shadow-input-disabled",
+    // Invalid
+    "aria-invalid:shadow-input-critical aria-invalid:focus-visible:shadow-input-critical-focus",
     // Icons
     "[&_svg]:pointer-events-none [&_svg]:shrink-0",
   ],
   {
-    compoundVariants: [
-      {
-        className: "rounded-md",
-        size: ["sm", "default", "lg"],
-        variant: ["soft", "ghost"],
-      },
-    ],
     defaultVariants: {
       size: "default",
       variant: "outline",
     },
     variants: {
       size: {
-        xs: "h-7 gap-1.5 rounded-md px-2 text-xs",
-        sm: "h-7 gap-1.5 rounded-md px-2.5 text-xs",
-        default: "h-8 rounded-md px-3 text-xs",
-        lg: "h-9 rounded-md px-3.5 text-sm",
+        xs: "h-[var(--control-h-compact)] gap-1.5 rounded-control px-2.5 text-label",
+        sm: "h-[var(--control-h-compact)] gap-1.5 rounded-control px-2.5 text-label",
+        default: "h-[var(--control-h-default)] rounded-control px-3 text-label",
+        lg: "h-[var(--control-h-lg)] rounded-control px-3.5 text-body",
       },
       variant: {
-        outline: "w-full border-input bg-card hover:bg-surface-hover",
-        soft: "w-auto border-transparent bg-muted before:shadow-none! hover:bg-muted/70 focus-visible:bg-card data-popup-open:bg-card",
+        outline:
+          "w-full bg-surface text-foreground shadow-input hover:shadow-input-strong focus-visible:shadow-input-focus data-popup-open:shadow-input-focus",
+        soft: "w-auto bg-surface-secondary text-foreground shadow-none hover:bg-surface-hover focus-visible:bg-surface focus-visible:shadow-input-focus data-popup-open:bg-surface data-popup-open:shadow-input-focus",
         ghost:
-          "w-auto border-transparent bg-transparent before:shadow-none! hover:bg-muted focus-visible:bg-card data-popup-open:bg-card",
+          "w-auto bg-transparent text-foreground shadow-none hover:bg-surface-hover focus-visible:bg-surface focus-visible:shadow-input-focus data-popup-open:bg-surface data-popup-open:shadow-input-focus",
       },
     },
   },
@@ -300,7 +290,7 @@ export function SelectPopup({
       >
         <SelectPrimitive.Popup
           className={cn(
-            "relative z-50 min-w-[max(var(--anchor-width,220px),220px)] max-h-[320px] origin-(--transform-origin) overflow-hidden rounded-xl bg-popover p-0.5 text-foreground shadow-(--p-shadow-popover) outline-none duration-100 data-[side=bottom]:slide-in-from-top-2 data-[side=inline-end]:slide-in-from-left-2 data-[side=inline-start]:slide-in-from-right-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+            "relative z-50 min-w-[max(var(--anchor-width,220px),220px)] max-h-[320px] origin-(--transform-origin) overflow-hidden rounded-popover border-0 bg-popover p-1 text-popover-foreground shadow-popover outline-none duration-100 data-[side=bottom]:slide-in-from-top-2 data-[side=inline-end]:slide-in-from-left-2 data-[side=inline-start]:slide-in-from-right-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
             className,
           )}
           data-slot="select-popup"
@@ -313,7 +303,7 @@ export function SelectPopup({
             <ChevronUpIcon className="size-4" />
           </SelectPrimitive.ScrollUpArrow>
           <SelectPrimitive.List
-            className="max-h-[300px] overflow-y-auto p-0.5 space-y-0.5"
+            className="max-h-[300px] overflow-y-auto space-y-0.5"
             data-slot="select-list"
           >
             {children}
@@ -354,8 +344,8 @@ export function SelectItem({
   return (
     <SelectPrimitive.Item
       className={cn(
-        "relative flex h-8 min-h-7 w-full cursor-pointer select-none items-center justify-between gap-2 rounded-md px-2 py-1 text-sm text-foreground outline-none transition-colors",
-        "data-highlighted:bg-surface-secondary data-highlighted:text-foreground",
+        "relative flex min-h-7 w-full cursor-pointer select-none items-center justify-between gap-2 rounded-[var(--radius-option)] px-2.5 py-1.5 text-label text-foreground outline-none transition-colors",
+        "hover:bg-surface-hover focus:bg-surface-hover data-highlighted:bg-surface-hover data-highlighted:text-foreground data-[selected]:bg-surface-selected",
         "data-disabled:pointer-events-none data-disabled:opacity-40",
         description && "h-auto items-start py-2",
         className,

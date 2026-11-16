@@ -73,12 +73,12 @@ export function ReviewPopover({
             size="sm"
             data-testid="review-issues-trigger"
             className={cn(
-              "h-8 gap-1.5 rounded-control px-2.5 text-caption font-medium",
+              "h-[var(--control-h-compact)] gap-1.5 rounded-full px-3 text-label font-medium border-0",
               isClean
-                ? "border-success-border bg-success-soft text-success-foreground hover:bg-success-soft/80"
+                ? "bg-badge-success text-badge-success-foreground hover:bg-badge-success/80"
                 : blockingCount > 0
-                  ? "border-destructive/40 bg-destructive/10 text-destructive hover:bg-destructive/15"
-                  : "border-warning-border bg-warning-soft text-warning-foreground hover:bg-warning-soft/80",
+                  ? "bg-badge-critical text-badge-critical-foreground hover:bg-badge-critical/80"
+                  : "bg-badge-warning text-badge-warning-foreground hover:bg-badge-warning/80",
               className,
             )}
           />
@@ -114,7 +114,7 @@ export function ReviewPopover({
         )}
       </PopoverTrigger>
 
-      <PopoverContent align="end" className="w-80 rounded-popover p-0 shadow-(--p-shadow-popover)">
+      <PopoverContent align="end" className="w-80 rounded-popover border-0 p-0 shadow-popover">
         <div className="flex items-center justify-between border-b border-border px-3.5 py-2.5">
           <div>
             <p className="text-body font-semibold text-foreground">Pre-Post Checklist</p>

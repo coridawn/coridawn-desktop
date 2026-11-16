@@ -9,7 +9,7 @@ import {
   XIcon,
   CheckIcon,
   ArrowRightIcon,
-  Loader2Icon,
+  LoaderIcon,
   AlertTriangleIcon,
   UsersIcon,
   PlusIcon,
@@ -72,12 +72,18 @@ const QUICK_PROMPTS = [
 ];
 
 const CITY_STATE_MAP: Array<{ pattern: RegExp; stateCode: string }> = [
-  { pattern: /\b(mumbai|pune|nagpur|thane|nashik|maharashtra)\b/i, stateCode: "27" },
+  {
+    pattern: /\b(mumbai|pune|nagpur|thane|nashik|maharashtra)\b/i,
+    stateCode: "27",
+  },
   { pattern: /\b(delhi|new delhi)\b/i, stateCode: "07" },
   { pattern: /\b(bengaluru|bangalore|mysore|karnataka)\b/i, stateCode: "29" },
   { pattern: /\b(chennai|coimbatore|madurai|tamil nadu)\b/i, stateCode: "33" },
   { pattern: /\b(hyderabad|telangana)\b/i, stateCode: "36" },
-  { pattern: /\b(ahmedabad|surat|vadodara|rajkot|gujarat)\b/i, stateCode: "24" },
+  {
+    pattern: /\b(ahmedabad|surat|vadodara|rajkot|gujarat)\b/i,
+    stateCode: "24",
+  },
   { pattern: /\b(kolkata|howrah|west bengal)\b/i, stateCode: "19" },
   { pattern: /\b(jaipur|udaipur|rajasthan)\b/i, stateCode: "08" },
   { pattern: /\b(noida|lucknow|kanpur|uttar pradesh)\b/i, stateCode: "09" },
@@ -90,7 +96,8 @@ function inferHsnCode(name: string): string {
   if (/monitor|display|screen/.test(lower)) return "8528";
   if (/laptop|computer|desktop|pc\b|server/.test(lower)) return "8471";
   if (/printer|scanner/.test(lower)) return "8443";
-  if (/consult|software|design|develop|service|retainer/.test(lower)) return "998314";
+  if (/consult|software|design|develop|service|retainer/.test(lower))
+    return "998314";
   if (/freight|shipping|courier/.test(lower)) return "9965";
   if (/chair|desk|table|furniture/.test(lower)) return "9403";
   return "";
@@ -107,11 +114,15 @@ function extractPromptExtras(rawPrompt: string) {
 
   let discountPercent: string | undefined;
   let discountAmount: string | undefined;
-  const pctDiscMatch = rawPrompt.match(/(\d+(?:\.\d+)?)\s*%\s*(?:disc|discount)/i);
+  const pctDiscMatch = rawPrompt.match(
+    /(\d+(?:\.\d+)?)\s*%\s*(?:disc|discount)/i,
+  );
   if (pctDiscMatch?.[1]) {
     discountPercent = pctDiscMatch[1];
   } else {
-    const amtDiscMatch = rawPrompt.match(/(?:₹|rs\.?|inr)\s*([\d,]+(?:\.\d+)?)\s*(?:disc|discount)/i);
+    const amtDiscMatch = rawPrompt.match(
+      /(?:₹|rs\.?|inr)\s*([\d,]+(?:\.\d+)?)\s*(?:disc|discount)/i,
+    );
     if (amtDiscMatch?.[1]) {
       discountAmount = amtDiscMatch[1].replace(/,/g, "");
     }
@@ -125,7 +136,12 @@ function extractPromptExtras(rawPrompt: string) {
     creditDays = 0;
   }
 
-  return { placeOfSupplyStateCode, discountPercent, discountAmount, creditDays };
+  return {
+    placeOfSupplyStateCode,
+    discountPercent,
+    discountAmount,
+    creditDays,
+  };
 }
 
 function buildClientFallbackResult(
@@ -166,7 +182,9 @@ function buildClientFallbackResult(
       stockItemId: matchedStock?.id ?? null,
       description: matchedStock?.name ?? desc,
       quantity: qty,
-      unit: matchedStock?.baseUnit ?? (/hrs|hours|consult/i.test(rawPrompt) ? "Hrs" : "Nos"),
+      unit:
+        matchedStock?.baseUnit ??
+        (/hrs|hours|consult/i.test(rawPrompt) ? "Hrs" : "Nos"),
       rate: Number(rate).toFixed(2),
       gstPercent,
       discount: "0",
@@ -175,7 +193,9 @@ function buildClientFallbackResult(
     });
   }
 
-  const flowId = /purchase|bought|supplier/i.test(rawPrompt) ? "purchase" : "sale";
+  const flowId = /purchase|bought|supplier/i.test(rawPrompt)
+    ? "purchase"
+    : "sale";
 
   return {
     flowId,
@@ -212,7 +232,9 @@ export function AssistantBar({
   const [error, setError] = React.useState<string | null>(null);
 
   const [creatingParty, setCreatingParty] = React.useState(false);
-  const [creatingItemIdx, setCreatingItemIdx] = React.useState<number | null>(null);
+  const [creatingItemIdx, setCreatingItemIdx] = React.useState<number | null>(
+    null,
+  );
   const inputRef = React.useRef<HTMLInputElement | null>(null);
 
   React.useEffect(() => {
@@ -265,7 +287,11 @@ export function AssistantBar({
         taxRates: taxRates.map((t) => ({ id: t.id, rate: t.rate })),
       });
 
-      if (res.ok && res.data && (res.data.items.length > 0 || res.data.partyName || res.data.amount)) {
+      if (
+        res.ok &&
+        res.data &&
+        (res.data.items.length > 0 || res.data.partyName || res.data.amount)
+      ) {
         const enrichedItems = res.data.items.map((itm) => ({
           ...itm,
           hsnSac: itm.hsnSac || inferHsnCode(itm.description) || undefined,
@@ -280,7 +306,11 @@ export function AssistantBar({
         if (fallback.items.length > 0 || fallback.partyName) {
           setParsedResult(fallback);
         } else {
-          setError(res.ok ? "Try including customer name, quantity, rate, and GST %." : res.error);
+          setError(
+            res.ok
+              ? "Try including customer name, quantity, rate, and GST %."
+              : res.error,
+          );
         }
       }
     } catch {
@@ -316,7 +346,8 @@ export function AssistantBar({
           unit: matchedStock?.baseUnit ?? itm.unit,
           rate: itm.rate,
           discount: itm.discount,
-          hsnSac: matchedStock?.hsnSac ?? itm.hsnSac ?? inferHsnCode(itm.description),
+          hsnSac:
+            matchedStock?.hsnSac ?? itm.hsnSac ?? inferHsnCode(itm.description),
           stockItemId: matchedStock?.id ?? itm.stockItemId ?? null,
           taxRateId: matchedTax?.id ?? null,
         };
@@ -338,7 +369,7 @@ export function AssistantBar({
         data-testid="ai-assistant-trigger"
         onClick={() => setIsOpen(true)}
         className={cn(
-          "h-11 gap-2.5 rounded-full bg-popover/95 px-4 text-body font-medium text-foreground shadow-(--p-shadow-input-ai) backdrop-blur-md transition-[transform,background-color] hover:bg-popover active:scale-[0.985]",
+          "h-[var(--control-h-lg)] gap-2.5 rounded-full bg-popover/95 px-4 text-body font-medium text-foreground shadow-input-ai backdrop-blur-md transition-[transform,background-color] hover:bg-popover active:scale-[0.985]",
           className,
         )}
       >
@@ -349,7 +380,8 @@ export function AssistantBar({
           Work with Assistant
         </span>
         <span className="hidden sm:inline text-caption text-muted-foreground">
-          Describe an invoice, e.g. &ldquo;5 Dell Monitors at ₹18,500 + 18% GST&rdquo;
+          Describe an invoice, e.g. &ldquo;5 Dell Monitors at ₹18,500 + 18%
+          GST&rdquo;
         </span>
         <kbd className="ml-1 rounded-control border border-border bg-surface-secondary px-1.5 py-0.5 tabular-nums text-caption text-muted-foreground">
           Ctrl K
@@ -368,7 +400,7 @@ export function AssistantBar({
       <div
         data-testid="ai-assistant-panel"
         className={cn(
-          "relative z-50 w-full max-w-2xl rounded-card bg-popover p-4 shadow-(--p-shadow-input-ai)",
+          "relative z-50 w-full max-w-2xl rounded-card border-0 bg-popover p-4 shadow-input-ai",
           className,
         )}
       >
@@ -447,7 +479,7 @@ export function AssistantBar({
               className="shrink-0 rounded-control"
             >
               {isParsing ? (
-                <Loader2Icon className="size-4 animate-spin" />
+                <LoaderIcon className="size-4 animate-spin" />
               ) : (
                 <ArrowRightIcon className="size-4" />
               )}
@@ -487,70 +519,76 @@ export function AssistantBar({
             </div>
 
             <div className="space-y-2 text-caption">
-              {parsedResult.partyName && (() => {
-                const matchedParty = parties.find(
-                  (p) => p.name.toLowerCase() === parsedResult.partyName?.toLowerCase(),
-                );
-                return (
-                  <div className="flex items-center justify-between gap-2 rounded-control border border-border bg-surface px-2.5 py-2">
-                    <span className="text-muted-foreground">Party:</span>
-                    <div className="flex items-center gap-2">
-                      <span className="font-semibold text-foreground">
-                        {parsedResult.partyName}
-                      </span>
-                      {matchedParty ? (
-                        <Badge variant="success-light" className="text-badge">
-                          Matched Ledger
-                        </Badge>
-                      ) : (
-                        <div className="flex items-center gap-1.5">
-                          <Badge variant="warning-light" className="text-badge">
-                            New Party
+              {parsedResult.partyName &&
+                (() => {
+                  const matchedParty = parties.find(
+                    (p) =>
+                      p.name.toLowerCase() ===
+                      parsedResult.partyName?.toLowerCase(),
+                  );
+                  return (
+                    <div className="flex items-center justify-between gap-2 rounded-control border border-border bg-surface px-2.5 py-2">
+                      <span className="text-muted-foreground">Party:</span>
+                      <div className="flex items-center gap-2">
+                        <span className="font-semibold text-foreground">
+                          {parsedResult.partyName}
+                        </span>
+                        {matchedParty ? (
+                          <Badge variant="success-light" className="text-badge">
+                            Matched Ledger
                           </Badge>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="xs"
-                            disabled={creatingParty}
-                            onClick={async () => {
-                              setCreatingParty(true);
-                              try {
-                                const res = await createPartyAction({
-                                  name: parsedResult.partyName!,
-                                  partyType:
-                                    parsedResult.flowId === "purchase"
-                                      ? "creditor"
-                                      : "debtor",
-                                });
-                                if (res.ok && res.data) {
-                                  onPartyCreated?.({
-                                    id: res.data.id,
-                                    name: res.data.name,
+                        ) : (
+                          <div className="flex items-center gap-1.5">
+                            <Badge
+                              variant="warning-light"
+                              className="text-badge"
+                            >
+                              New Party
+                            </Badge>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="xs"
+                              disabled={creatingParty}
+                              onClick={async () => {
+                                setCreatingParty(true);
+                                try {
+                                  const res = await createPartyAction({
+                                    name: parsedResult.partyName!,
                                     partyType:
                                       parsedResult.flowId === "purchase"
                                         ? "creditor"
                                         : "debtor",
                                   });
+                                  if (res.ok && res.data) {
+                                    onPartyCreated?.({
+                                      id: res.data.id,
+                                      name: res.data.name,
+                                      partyType:
+                                        parsedResult.flowId === "purchase"
+                                          ? "creditor"
+                                          : "debtor",
+                                    });
+                                  }
+                                } finally {
+                                  setCreatingParty(false);
                                 }
-                              } finally {
-                                setCreatingParty(false);
-                              }
-                            }}
-                            className="h-6 gap-1 px-2 text-caption font-semibold"
-                          >
-                            {creatingParty ? (
-                              <Loader2Icon className="size-3 animate-spin" />
-                            ) : (
-                              <UsersIcon className="size-3" />
-                            )}
-                            <span>Save Ledger</span>
-                          </Button>
-                        </div>
-                      )}
+                              }}
+                              className="h-6 gap-1 px-2 text-caption font-semibold"
+                            >
+                              {creatingParty ? (
+                                <LoaderIcon className="size-3 animate-spin" />
+                              ) : (
+                                <UsersIcon className="size-3" />
+                              )}
+                              <span>Save Ledger</span>
+                            </Button>
+                          </div>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                );
-              })()}
+                  );
+                })()}
 
               {parsedResult.items.length > 0 && (
                 <div className="space-y-1.5">
@@ -574,8 +612,8 @@ export function AssistantBar({
                             {itm.description}
                           </p>
                           <p className="text-caption tabular-nums text-muted-foreground tabular-nums">
-                            {itm.quantity} {itm.unit} × {formatInr(itm.rate)} · GST{" "}
-                            {itm.gstPercent}%
+                            {itm.quantity} {itm.unit} × {formatInr(itm.rate)} ·
+                            GST {itm.gstPercent}%
                             {itm.hsnSac ? ` · HSN ${itm.hsnSac}` : ""}
                           </p>
                         </div>
@@ -615,7 +653,7 @@ export function AssistantBar({
                               className="h-6 gap-1 px-2 text-caption"
                             >
                               {creatingItemIdx === idx ? (
-                                <Loader2Icon className="size-3 animate-spin" />
+                                <LoaderIcon className="size-3 animate-spin" />
                               ) : (
                                 <PlusIcon className="size-3" />
                               )}

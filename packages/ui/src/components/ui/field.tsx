@@ -10,7 +10,7 @@ export function Field({
 }: FieldPrimitive.Root.Props): React.ReactElement {
   return (
     <FieldPrimitive.Root
-      className={cn("flex flex-col items-start gap-1.5 w-full", className)}
+      className={cn("flex flex-col items-start gap-[var(--space-label-gap)] w-full", className)}
       data-slot="field"
       {...props}
     />
@@ -52,7 +52,7 @@ export function FieldDescription({
 }: FieldPrimitive.Description.Props): React.ReactElement {
   return (
     <FieldPrimitive.Description
-      className={cn("text-muted-foreground text-xs leading-4", className)}
+      className={cn("text-caption", className)}
       data-slot="field-description"
       {...props}
     />
@@ -65,7 +65,7 @@ export function FieldError({
 }: FieldPrimitive.Error.Props): React.ReactElement {
   return (
     <FieldPrimitive.Error
-      className={cn("text-destructive text-xs leading-4 font-medium", className)}
+      className={cn("text-caption text-destructive font-medium", className)}
       data-slot="field-error"
       {...props}
     />

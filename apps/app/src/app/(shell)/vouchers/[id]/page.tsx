@@ -7,7 +7,12 @@ import {
   getInventoryMastersAction,
   type VoucherDetail,
 } from "../actions";
-import { getTimelineAction } from "../flow-actions";
+import {
+  getFlowAccountsAction,
+  getCompanyInvoiceProfileAction,
+  getTimelineAction,
+} from "../flow-actions";
+import { getTaxRatesAction } from "../../gst/actions";
 import { and, eq } from "drizzle-orm";
 import { createSql, schema, withTenantTx } from "@indisoftpro/db";
 import { resolveTenant } from "@/lib/tenant-context";
@@ -23,26 +28,45 @@ export const metadata: Metadata = {
 
 interface VoucherPageProps {
   params: Promise<{ id: string }>;
+  searchParams?: Promise<{ mode?: string }>;
 }
 
 async function VoucherDetailContent({
   id,
   data,
+  initialMode,
 }: {
   id: string;
   data: VoucherDetail;
+  initialMode?: "amend" | "edit";
 }) {
-  const [accRes, invRes, timelineRes, tenantRes] = await Promise.all([
+  const [
+    accRes,
+    invRes,
+    timelineRes,
+    tenantRes,
+    flowAccountsRes,
+    taxRatesRes,
+    companyProfileRes,
+  ] = await Promise.all([
     getAccountsForVoucherAction(),
-    getInventoryMastersAction(),
+    getInventoryMastersAction({ includeInactive: true }),
     getTimelineAction(id),
     resolveTenant(),
+    getFlowAccountsAction(),
+    getTaxRatesAction(),
+    getCompanyInvoiceProfileAction(),
   ]);
   const { voucher, lines, stockLines, billAllocations } = data;
   const accounts = accRes.ok ? accRes.data : [];
   const stockItems = invRes.ok ? invRes.data.stockItems : [];
   const godowns = invRes.ok ? invRes.data.godowns : [];
   const timeline = timelineRes.ok ? timelineRes.data : [];
+  const flowAccounts = flowAccountsRes.ok ? flowAccountsRes.data : [];
+  const taxRates = taxRatesRes.ok ? taxRatesRes.data : [];
+  const companyProfile = companyProfileRes.ok
+    ? companyProfileRes.data
+    : undefined;
   const panelRes =
     voucher.voucherType === "sales" && voucher.status === "posted"
       ? await getEInvoicePanelAction(id)
@@ -81,7 +105,7 @@ async function VoucherDetailContent({
         )
       : null;
 
-  // Render detail view for all statuses (including draft, which provides explicit Edit draft & Post actions)
+  // Render detail view for all statuses (or open directly into Studio edit/amend if requested via ?mode=)
   return (
     <VoucherDetailClient
       voucher={voucher}
@@ -89,8 +113,12 @@ async function VoucherDetailContent({
       stockLines={stockLines}
       billAllocations={billAllocations}
       accounts={accounts}
+      flowAccounts={flowAccounts}
       stockItems={stockItems}
       godowns={godowns}
+      taxRates={taxRates}
+      companyProfile={companyProfile}
+      initialMode={initialMode}
       timeline={timeline}
       taxDocuments={taxDocuments}
       companyName={tenantRes.ok ? tenantRes.tenant.companyName : undefined}
@@ -99,14 +127,30 @@ async function VoucherDetailContent({
   );
 }
 
-export default async function VoucherDetailPage({ params }: VoucherPageProps) {
-  const { id } = await params;
+export default async function VoucherDetailPage({
+  params,
+  searchParams,
+}: VoucherPageProps) {
+  const [{ id }, query] = await Promise.all([
+    params,
+    searchParams ?? Promise.resolve({} as { mode?: string }),
+  ]);
+  const initialMode =
+    query.mode === "amend"
+      ? "amend"
+      : query.mode === "edit"
+        ? "edit"
+        : undefined;
   const result = await getVoucherByIdAction(id);
   if (!result.ok) notFound();
 
   return (
     <Suspense fallback={<VoucherDetailLoading />}>
-      <VoucherDetailContent data={result.data} id={id} />
+      <VoucherDetailContent
+        data={result.data}
+        id={id}
+        initialMode={initialMode}
+      />
     </Suspense>
   );
 }

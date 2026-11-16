@@ -3,9 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import Decimal from "decimal.js";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { DateText } from "@indisoftpro/ui/components/ui/date-text";
 import {
-  ArrowRightIcon,
   BuildingIcon,
   ChevronDownIcon,
   ChevronUpIcon,
@@ -17,17 +15,10 @@ import {
   PrinterIcon,
   StoreIcon,
 } from "@indisoftpro/ui/components/ui/icons";
+import { DateText } from "@indisoftpro/ui/components/ui/date-text";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Money } from "@indisoftpro/ui/components/ui/money";
 import { Quantity } from "@indisoftpro/ui/components/ui/quantity";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@indisoftpro/ui/components/ui/table";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 
 import { EmptyState } from "@indisoftpro/ui/components/patterns/states";
@@ -36,15 +27,13 @@ import { SceneHeader } from "@/components/shell/scene-header";
 import { resolveTenant } from "@/lib/tenant-context";
 import { getItemViewAction, getMastersAction } from "../actions";
 import { ItemFormClient } from "../item-form-client";
+import {
+  GodownStockGrid,
+  ItemMovementGrid,
+  KIND_LABEL,
+} from "../item-detail-grids";
 
 export const metadata: Metadata = { title: "Item — Indisoftpro" };
-
-const KIND_LABEL: Record<string, string> = {
-  document: "Entry",
-  opening: "Opening stock",
-  transfer: "Transfer",
-  count: "Stock count",
-};
 
 export default async function ItemPage({
   params,
@@ -249,47 +238,7 @@ export default async function ItemPage({
               </Button>
             </div>
 
-            <div className="rounded-lg border border-border bg-card overflow-hidden">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Godown</TableHead>
-                    <TableHead className="text-end">Quantity</TableHead>
-                    <TableHead className="text-end">Average rate</TableHead>
-                    <TableHead className="text-end">Value</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {levels.map((level) => (
-                    <TableRow key={level.godownId ?? "primary"}>
-                      <TableCell className="font-medium text-foreground">
-                        {level.godownName ?? "Primary"}
-                      </TableCell>
-                      <TableCell className="text-end">
-                        <Quantity
-                          decimals={4}
-                          showUnit
-                          value={level.quantity}
-                        />
-                      </TableCell>
-                      <TableCell className="text-end">
-                        <Money tabular value={level.valuationRate} />
-                      </TableCell>
-                      <TableCell className="text-end">
-                        <Money tabular value={level.value} />
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                  {levels.length === 0 && (
-                    <TableRow>
-                      <TableCell className="text-muted-foreground" colSpan={4}>
-                        Nothing in stock for this item.
-                      </TableCell>
-                    </TableRow>
-                  )}
-                </TableBody>
-              </Table>
-            </div>
+            <GodownStockGrid levels={levels} />
           </section>
 
           {/* Stacked Card 2: Valuation Summary Card with Label/Amount Rows and Bold Total (Twins 10 & 11) */}
@@ -361,81 +310,7 @@ export default async function ItemPage({
                 Movement history
               </h2>
             </div>
-            <div className="overflow-x-auto">
-              <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Source</TableHead>
-                  <TableHead>Godown</TableHead>
-                  <TableHead className="text-end">In</TableHead>
-                  <TableHead className="text-end">Out</TableHead>
-                  <TableHead className="text-end">Rate</TableHead>
-                  <TableHead className="text-end">Balance</TableHead>
-                  <TableHead className="text-end">Value</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {movements.map((row) => (
-                  <TableRow key={row.id}>
-                    <TableCell>
-                      <DateText value={row.occurredOn} />
-                    </TableCell>
-                    <TableCell>
-                      {row.voucherId ? (
-                        <Link
-                          className="inline-flex items-center gap-1 hover:underline text-foreground font-medium"
-                          href={`/vouchers/${row.voucherId}`}
-                        >
-                          {KIND_LABEL[row.kind] ?? row.kind}
-                          <ArrowRightIcon
-                            aria-hidden="true"
-                            className="size-3.5"
-                          />
-                        </Link>
-                      ) : (
-                        (KIND_LABEL[row.kind] ?? row.kind)
-                      )}
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {row.godownName ?? "Primary"}
-                    </TableCell>
-                    <TableCell className="text-end">
-                      {row.direction === "in" ? (
-                        <Quantity decimals={4} value={row.quantity} />
-                      ) : (
-                        "—"
-                      )}
-                    </TableCell>
-                    <TableCell className="text-end">
-                      {row.direction === "out" ? (
-                        <Quantity decimals={4} value={row.quantity} />
-                      ) : (
-                        "—"
-                      )}
-                    </TableCell>
-                    <TableCell className="text-end">
-                      <Money decimals={4} tabular value={row.rate} />
-                    </TableCell>
-                    <TableCell className="text-end">
-                      <Quantity decimals={4} value={row.runningQuantity} />
-                    </TableCell>
-                    <TableCell className="text-end">
-                      <Money tabular value={row.runningValue} />
-                    </TableCell>
-                  </TableRow>
-                ))}
-                {movements.length === 0 && (
-                  <TableRow>
-                    <TableCell className="text-muted-foreground" colSpan={8}>
-                      No movements yet. Stock appears here once an entry, a
-                      count or a transfer touches this item.
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-              </Table>
-            </div>
+            <ItemMovementGrid movements={movements} />
           </section>
         </div>
 

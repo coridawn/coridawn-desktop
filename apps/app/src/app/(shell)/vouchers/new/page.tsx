@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   ENTRY_FLOWS,
-  isFlowId,
+  resolveEntryFlow,
 } from "@indisoftpro/services/transactions/flows";
 import {
   getFlowAccountsAction,
@@ -31,30 +31,10 @@ export default async function NewVoucherPage({
 }: NewVoucherPageProps) {
   const params = await searchParams;
 
-  const typeToFlow: Record<string, string> = {
-    sales: "sale",
-    sale: "sale",
-    purchases: "purchase",
-    purchase: "purchase",
-    receipt: "money-in",
-    "money-in": "money-in",
-    payment: "money-out",
-    "money-out": "money-out",
-    journal: "adjustment",
-    adjustment: "adjustment",
-    contra: "transfer",
-    transfer: "transfer",
-    credit_note: "sale-return",
-    "sale-return": "sale-return",
-    debit_note: "purchase-return",
-    "purchase-return": "purchase-return",
-  };
-  const activeFlowId =
-    params.flow ?? (params.type ? typeToFlow[params.type] : undefined);
+  const rawTypeOrFlow = params.flow ?? params.type;
+  if (rawTypeOrFlow && !resolveEntryFlow(rawTypeOrFlow)) notFound();
 
-  if (activeFlowId && !isFlowId(activeFlowId)) notFound();
-
-  const flow = ENTRY_FLOWS.find((f) => f.id === activeFlowId);
+  const flow = resolveEntryFlow(rawTypeOrFlow);
 
   if (!flow) {
     return (

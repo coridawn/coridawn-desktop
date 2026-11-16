@@ -15,21 +15,12 @@ import { cn } from "@indisoftpro/ui/lib/utils";
  */
 export const inputControlVariants = cva(
   [
-    // layout
-    "relative inline-flex w-full items-center border text-sm not-dark:bg-clip-padding",
-    // resting depth
-    "transition-colors",
-    "before:pointer-events-none before:absolute before:inset-0 before:rounded-[calc(var(--radius-md)-1px)]",
-    "not-has-disabled:not-has-focus:not-has-aria-invalid:before:shadow-[0_1px_--theme(--color-black/4%)]",
-    // focus: 2px blue border (1px border + 1px inset ring) + flat 3px soft-blue ring
-    "has-focus:border-focus has-focus:inset-ring-focus",
-    "has-focus:ring-2 has-focus:ring-focus/15",
-    // invalid
-    "has-aria-invalid:border-destructive/36",
-    "has-focus:has-aria-invalid:border-destructive/64 has-focus:has-aria-invalid:inset-ring-destructive/64 has-focus:has-aria-invalid:ring-destructive/16",
-    // misc states
-    "has-autofill:bg-foreground/4 has-disabled:opacity-64",
-    "has-[:disabled,:focus,[aria-invalid]]:shadow-none",
+    "relative inline-flex w-full items-center border-0 rounded-control transition-shadow duration-[var(--duration-fast)]",
+    "hover:shadow-input-strong",
+    "has-focus:shadow-input-focus focus-within:shadow-input-focus focus-visible:outline-none",
+    "has-aria-invalid:shadow-input-critical has-focus:has-aria-invalid:shadow-input-critical-focus",
+    "data-[ai=true]:shadow-input-ai has-[[data-ai=true]]:shadow-input-ai data-[ai=true]:has-focus:shadow-input-ai-focus has-[[data-ai=true]]:has-focus:shadow-input-ai-focus",
+    "has-disabled:bg-surface-subdued has-disabled:text-text-disabled has-disabled:shadow-input-disabled has-disabled:cursor-not-allowed",
   ],
   {
     defaultVariants: {
@@ -38,18 +29,17 @@ export const inputControlVariants = cva(
     },
     variants: {
       size: {
-        xs: "h-7 rounded-md text-xs",
-        sm: "h-7 rounded-md text-xs",
-        default: "h-8 rounded-md text-xs",
-        lg: "h-9 rounded-md text-sm",
-        // Only ever used with a className height override in the app today (title input).
-        xl: "h-10 rounded-md",
+        xs: "h-[var(--control-h-compact)] rounded-control text-label",
+        sm: "h-[var(--control-h-compact)] rounded-control text-label",
+        default: "h-[var(--control-h-default)] rounded-control text-label",
+        lg: "h-[var(--control-h-lg)] rounded-control text-body",
+        xl: "h-[var(--control-h-lg)] rounded-control text-body",
       },
       variant: {
-        outline: "border-input bg-card hover:bg-surface-hover",
-        soft: "border-transparent bg-muted before:shadow-none! hover:bg-muted/70 has-focus:bg-card",
+        outline: "bg-surface text-foreground shadow-input",
+        soft: "bg-surface-secondary text-foreground shadow-none hover:shadow-none hover:bg-surface-hover has-focus:bg-surface has-focus:shadow-input-focus",
         ghost:
-          "border-transparent bg-transparent before:shadow-none! hover:bg-muted/60 has-focus:bg-card",
+          "bg-transparent text-foreground shadow-none hover:shadow-none hover:bg-surface-hover has-focus:bg-surface has-focus:shadow-input-focus",
       },
     },
   },
@@ -57,11 +47,11 @@ export const inputControlVariants = cva(
 
 /** Horizontal padding + type size for the inner <input>, per size. */
 const inputTextSize = {
-  xs: "px-2 text-xs",
-  sm: "px-2.5 text-xs",
-  default: "px-3 text-xs",
-  lg: "px-3.5 text-sm",
-  xl: "px-3 text-sm",
+  xs: "px-2.5 text-label",
+  sm: "px-2.5 text-label",
+  default: "px-3 text-label",
+  lg: "px-3.5 text-body",
+  xl: "px-3.5 text-body",
 } as const;
 
 export type InputSize = NonNullable<
@@ -95,9 +85,9 @@ export function Input({
 
   const inputClassName = cn(
     // base
-    "h-full w-full min-w-0 rounded-inherit text-foreground outline-none",
+    "h-full w-full min-w-0 rounded-[inherit] bg-transparent text-foreground outline-none focus-visible:outline-none",
     inputTextSize[sizeKey],
-    "placeholder:text-muted-foreground/72",
+    "placeholder:text-text-disabled",
     "autofill:[-webkit-text-fill-color:var(--foreground)]",
     // native types
     props.type === "search" && [

@@ -23,24 +23,12 @@ export function Textarea({
       className={
         cn(
           !unstyled && [
-            // layout + surface
-            "relative inline-flex w-full items-center rounded-lg border border-input bg-card overflow-hidden text-sm",
-
-            "hover:bg-surface-hover",
-
-            // resting depth
-            "transition-colors",
-            "before:pointer-events-none before:absolute before:inset-0 before:rounded-[calc(var(--radius-md)-1px)]",
-            "not-has-disabled:not-has-focus-visible:not-has-aria-invalid:before:shadow-[0_1px_--theme(--color-black/4%)]",
-            // focus: 2px blue border (1px border + 1px inset ring) + flat 3px soft-blue ring
-            "has-focus-visible:border-focus has-focus-visible:inset-ring-1 has-focus-visible:inset-ring-focus",
-            "has-focus-visible:ring-3 has-focus-visible:ring-focus/15",
-            // invalid
-            "has-aria-invalid:border-destructive/36",
-            "has-focus-visible:has-aria-invalid:border-destructive/64 has-focus-visible:has-aria-invalid:inset-ring-destructive/64 has-focus-visible:has-aria-invalid:ring-destructive/16",
-            // misc states
-            "has-autofill:bg-foreground/4 has-disabled:opacity-64",
-            "has-[:disabled,:focus-visible,[aria-invalid]]:shadow-none",
+            "relative inline-flex w-full items-center rounded-control border-0 bg-surface text-body text-foreground shadow-input transition-shadow duration-[var(--duration-fast)]",
+            "hover:shadow-input-strong",
+            "has-focus-visible:shadow-input-focus focus-within:shadow-input-focus",
+            "has-aria-invalid:shadow-input-critical has-focus-visible:has-aria-invalid:shadow-input-critical-focus",
+            "data-[ai=true]:shadow-input-ai has-[[data-ai=true]]:shadow-input-ai data-[ai=true]:has-focus-visible:shadow-input-ai-focus has-[[data-ai=true]]:has-focus-visible:shadow-input-ai-focus",
+            "has-disabled:bg-surface-subdued has-disabled:text-text-disabled has-disabled:shadow-input-disabled has-disabled:cursor-not-allowed",
           ],
           className,
         ) || undefined
@@ -58,11 +46,11 @@ export function Textarea({
         render={(defaultProps: React.ComponentProps<"textarea">) => (
           <textarea
             className={cn(
-              "field-sizing-content min-h-17.5 w-full rounded-[inherit] px-[calc(--spacing(3)-1px)] py-[calc(--spacing(1.5)-1px)] text-foreground outline-none placeholder:text-muted-foreground/72 max-sm:min-h-20.5",
+              "field-sizing-content min-h-18 w-full rounded-[inherit] bg-transparent px-3 py-2 text-body text-foreground outline-none focus-visible:outline-none placeholder:text-text-disabled max-sm:min-h-20",
               size === "sm" &&
-                "min-h-16.5 px-[calc(--spacing(2.5)-1px)] py-[calc(--spacing(1)-1px)] max-sm:min-h-19.5",
+                "min-h-16 px-2.5 py-1.5 text-label max-sm:min-h-20",
               size === "lg" &&
-                "min-h-18.5 py-[calc(--spacing(2)-1px)] max-sm:min-h-21.5",
+                "min-h-20 px-3.5 py-2 text-body max-sm:min-h-22",
             )}
             data-slot="textarea"
             {...mergeProps(defaultProps, props)}

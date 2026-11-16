@@ -61,7 +61,7 @@ export function TooltipHelp({
             {children}
           </div>
           {statutoryRef && (
-            <div className="border-t border-border pt-1.5 text-2xs font-medium text-foreground">
+            <div className="border-t border-border pt-1.5 text-caption font-medium text-foreground">
               Reference: {statutoryRef}
             </div>
           )}

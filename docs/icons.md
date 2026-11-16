@@ -52,7 +52,7 @@ Used sparingly for specific UI states where a filled or duotone style provides b
 
 | Concept          | Phosphor Icon                    | Weight  | Usage                            |
 | ---------------- | -------------------------------- | ------- | -------------------------------- |
-| Loading/Spinner  | `Loader2Icon` (Spinner)          | regular | Loading states, async operations |
+| Loading/Spinner  | `LoaderIcon` (Spinner)          | regular | Loading states, async operations |
 | Success/Complete | `CheckCircle2Icon` (CheckCircle) | fill    | Success states, completed items  |
 | Warning/Alert    | `AlertTriangleIcon` (Warning)    | fill    | Critical warnings, errors        |
 
@@ -107,6 +107,6 @@ The following Lucide icons have been replaced with Hugeicons equivalents:
 | `Circle`         | `CircleIcon`                              | Direct equivalent        |
 | `Rocket`         | `RocketIcon`                              | Direct equivalent        |
 | `ArrowRight`     | `ArrowRightIcon`                          | Direct equivalent        |
-| `Loader2`        | `Loader2Icon` (Phosphor Spinner)          | Filled for loading state |
+| `Loader2`        | `LoaderIcon` (Phosphor Spinner)          | Filled for loading state |
 | `CheckCircle2`   | `CheckCircle2Icon` (Phosphor CheckCircle) | Filled for success state |
 | `AlertTriangle`  | `AlertTriangleIcon` (Phosphor Warning)    | Filled for warning state |

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
+import { useTable, type ColumnDef } from "@tanstack/react-table";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { DateField } from "@indisoftpro/ui/components/patterns/date-field";
 import {
@@ -14,19 +15,23 @@ import {
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@indisoftpro/ui/components/ui/table";
+  DataGrid,
+  DataGridContainer,
+  dataGridFeatures,
+  type DataGridFeatures,
+} from "@indisoftpro/ui/components/reui/data-grid/data-grid";
+import { DataGridColumnHeader } from "@indisoftpro/ui/components/reui/data-grid/data-grid-column-header";
+import { DataGridPagination } from "@indisoftpro/ui/components/reui/data-grid/data-grid-pagination";
+import { DataGridScrollArea } from "@indisoftpro/ui/components/reui/data-grid/data-grid-scroll-area";
+import { DataGridTable } from "@indisoftpro/ui/components/reui/data-grid/data-grid-table";
 import type { GateResult } from "@/lib/tenant-gate";
 import {
   createFiscalYearAction,
   setFiscalYearClosedAction,
+  type FiscalYearRow,
   type FiscalYearSettingsData,
 } from "@/app/(shell)/settings/[[...section]]/actions";
+import { RECORD_TABLE_LAYOUT } from "@/lib/record-table-layout";
 
 type YearStatusChange = {
   id: string;
@@ -90,6 +95,64 @@ export function FiscalYearSettings({
     });
   }
 
+  const columns = useMemo<ColumnDef<DataGridFeatures, FiscalYearRow, unknown>[]>(
+    () => [
+      {
+        accessorKey: "name",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Name" />
+        ),
+      },
+      {
+        accessorKey: "startDate",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Start date" />
+        ),
+      },
+      {
+        accessorKey: "endDate",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="End date" />
+        ),
+      },
+      {
+        accessorKey: "isClosed",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Status" />
+        ),
+        cell: ({ row }) => (row.original.isClosed ? "Closed" : "Open"),
+      },
+      ...(canManage
+        ? [
+            {
+              id: "actions",
+              header: "Actions",
+              enableSorting: false,
+              cell: ({ row }) => (
+                <Button
+                  type="button"
+                  aria-label={`${row.original.isClosed ? "Reopen" : "Close"} ${row.original.name}`}
+                  disabled={pending}
+                  onClick={() => setStatusChange(row.original)}
+                  size="sm"
+                  variant={row.original.isClosed ? "outline" : "ghost"}
+                >
+                  {row.original.isClosed ? "Reopen" : "Close"}
+                </Button>
+              ),
+            } satisfies ColumnDef<DataGridFeatures, FiscalYearRow, unknown>,
+          ]
+        : []),
+    ],
+    [canManage, pending],
+  );
+  const table = useTable({
+    features: dataGridFeatures,
+    data: years,
+    columns,
+    getRowId: (year) => year.id,
+  });
+
   if (!initial.ok) {
     return (
       <p className="text-sm text-destructive" role="alert">
@@ -112,58 +175,25 @@ export function FiscalYearSettings({
             Financial years
           </h2>
         </div>
-        <div>
-          {years.length ? (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="text-th">Name</TableHead>
-                  <TableHead className="text-th">Start date</TableHead>
-                  <TableHead className="text-th">End date</TableHead>
-                  <TableHead className="text-th">Status</TableHead>
-                  {canManage && (
-                    <TableHead className="text-th text-end">Actions</TableHead>
-                  )}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {years.map((year) => (
-                  <TableRow key={year.id}>
-                    <TableCell className="font-medium text-table">
-                      {year.name}
-                    </TableCell>
-                    <TableCell className="tabular-nums text-table">
-                      {year.startDate}
-                    </TableCell>
-                    <TableCell className="tabular-nums text-table">
-                      {year.endDate}
-                    </TableCell>
-                    <TableCell className="text-table">
-                      {year.isClosed ? "Closed" : "Open"}
-                    </TableCell>
-                    {canManage && (
-                      <TableCell className="text-end">
-                        <Button
-                          aria-label={`${year.isClosed ? "Reopen" : "Close"} ${year.name}`}
-                          disabled={pending}
-                          onClick={() => setStatusChange(year)}
-                          size="sm"
-                          variant={year.isClosed ? "outline" : "ghost"}
-                        >
-                          {year.isClosed ? "Reopen" : "Close"}
-                        </Button>
-                      </TableCell>
-                    )}
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              No financial years are configured for this company.
-            </p>
-          )}
-        </div>
+        <DataGrid
+          table={table}
+          recordCount={years.length}
+          emptyMessage="No financial years are configured for this company."
+          tableLayout={{
+            ...RECORD_TABLE_LAYOUT,
+            columnsResizable: true,
+            columnsVisibility: false,
+          }}
+        >
+          <DataGridContainer>
+            <DataGridScrollArea>
+              <DataGridTable />
+            </DataGridScrollArea>
+          </DataGridContainer>
+          <div className="border-t border-border px-3.5">
+            <DataGridPagination />
+          </div>
+        </DataGrid>
       </section>
 
       {canManage && (

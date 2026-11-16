@@ -169,9 +169,7 @@ export function VoucherShareDialog({
             </div>
             <div className="flex justify-end pt-2">
               <Button
-                className="h-9"
                 data-primary-cta
-                size="sm"
                 onClick={handleOpenWhatsApp}
               >
                 Send on WhatsApp
@@ -198,15 +196,15 @@ export function VoucherShareDialog({
                 id="email-subject"
                 readOnly
                 defaultValue={`Tax Invoice ${voucherNumber}${companyName ? ` from ${companyName}` : ""}`}
-                className="bg-muted/30 text-xs"
+                className="bg-surface-subdued"
               />
             </div>
-            <div className="flex items-center gap-2 rounded-md border p-2 text-xs text-muted-foreground">
+            <div className="flex items-center gap-2 rounded-control border border-border p-2.5 text-caption">
               <MailIcon aria-hidden className="size-4" />
               <span>Includes PDF attachment: {voucherNumber}.pdf</span>
             </div>
             <div className="flex justify-end pt-2">
-              <Button className="h-9" data-primary-cta size="sm">
+              <Button data-primary-cta>
                 Send invoice email
               </Button>
             </div>
@@ -220,7 +218,7 @@ export function VoucherShareDialog({
               Anyone with this link can view and download the official invoice.
             </p>
             <div className="flex gap-2">
-              <Input readOnly value={shareUrl} className="text-xs" />
+              <Input readOnly value={shareUrl} />
               <Button size="icon" variant="outline" onClick={handleCopy}>
                 {copied ? (
                   <Tick02Icon aria-hidden className="size-4 text-success-foreground" />
@@ -231,9 +229,7 @@ export function VoucherShareDialog({
             </div>
             <div className="flex justify-end pt-2">
               <Button
-                className="h-9"
                 data-primary-cta
-                size="sm"
                 onClick={handleCopy}
               >
                 {copied ? "Copied!" : "Copy link"}
@@ -297,9 +293,7 @@ export function VoucherShareDialog({
             </div>
             <div className="flex justify-end pt-2">
               <Button
-                className="h-9"
                 data-primary-cta
-                size="sm"
                 render={
                   <a
                     href={`/vouchers/${voucherId}/print?format=tax-invoice`}

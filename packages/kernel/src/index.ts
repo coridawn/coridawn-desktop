@@ -1244,6 +1244,7 @@ export async function reverseVoucher(
   userId: string,
   voucherId: string,
   narration?: string,
+  options?: { date?: string },
 ) {
   const [v] = await tx
     .select()
@@ -1259,7 +1260,13 @@ export async function reverseVoucher(
   if (v.status !== "posted")
     throw new Error("Only posted vouchers can be reversed");
 
+  // Default reversal date to original voucher date so original + reversal cancel
+  // cleanly within the same period and financial-year numbering series.
+  const revDate = options?.date ?? v.date;
   await assertNotPeriodLocked(tx, companyId, v.date);
+  if (revDate !== v.date) {
+    await assertNotPeriodLocked(tx, companyId, revDate);
+  }
 
   const lines = await tx
     .select()
@@ -1267,12 +1274,11 @@ export async function reverseVoucher(
     .where(eq(schema.voucherLine.voucherId, voucherId));
 
   // Create reversal voucher with gapless journal sequence
-  const today = new Date().toISOString().slice(0, 10);
   const voucherNumber = await getNextVoucherNumber(
     tx,
     companyId,
     "journal",
-    today,
+    revDate,
   );
 
   const [revVoucher] = await tx
@@ -1281,7 +1287,7 @@ export async function reverseVoucher(
       companyId,
       voucherType: "journal",
       voucherNumber,
-      date: today,
+      date: revDate,
       narration: narration || `Reversal of voucher ${v.voucherNumber}`,
       status: "posted",
       referenceId: v.id,

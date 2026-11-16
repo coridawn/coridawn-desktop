@@ -16,7 +16,7 @@ import {
   CheckCircle2Icon,
   EditIcon,
   ImageAdd02Icon,
-  Loader2Icon,
+  LoaderIcon,
   TriangleAlertIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { Input } from "@indisoftpro/ui/components/ui/input";
@@ -51,7 +51,10 @@ export interface HeaderSectionProps {
   voucherNumber: string;
   onVoucherNumberChange: (num: string) => void;
   savedVoucherId: string | null;
-  onVoucherNumberStatusChange?: (unique: boolean, message: string | null) => void;
+  onVoucherNumberStatusChange?: (
+    unique: boolean,
+    message: string | null,
+  ) => void;
 }
 
 /**
@@ -73,7 +76,9 @@ export function HeaderSection({
 }: HeaderSectionProps) {
   const [editBusinessOpen, setEditBusinessOpen] = React.useState(false);
   const [numberChecking, setNumberChecking] = React.useState(false);
-  const [asyncNumberError, setAsyncNumberError] = React.useState<string | null>(null);
+  const [asyncNumberError, setAsyncNumberError] = React.useState<string | null>(
+    null,
+  );
 
   const numberError = React.useMemo(() => {
     const trimmed = voucherNumber.trim();
@@ -123,11 +128,19 @@ export function HeaderSection({
 
   // Profile modal state
   const [draftName, setDraftName] = React.useState(companyProfile.legalName);
-  const [draftGstin, setDraftGstin] = React.useState(companyProfile.gstin ?? "");
-  const [draftState, setDraftState] = React.useState(companyProfile.stateCode ?? "");
-  const [draftAddress, setDraftAddress] = React.useState(companyProfile.address ?? "");
+  const [draftGstin, setDraftGstin] = React.useState(
+    companyProfile.gstin ?? "",
+  );
+  const [draftState, setDraftState] = React.useState(
+    companyProfile.stateCode ?? "",
+  );
+  const [draftAddress, setDraftAddress] = React.useState(
+    companyProfile.address ?? "",
+  );
   const [savingProfile, startSavingProfile] = React.useTransition();
-  const [profileSaveError, setProfileSaveError] = React.useState<string | null>(null);
+  const [profileSaveError, setProfileSaveError] = React.useState<string | null>(
+    null,
+  );
 
   const isProfileIncomplete = !companyProfile.address || !companyProfile.gstin;
 
@@ -212,7 +225,12 @@ export function HeaderSection({
 
             <div className="flex items-center gap-2 text-caption">
               {companyProfile.gstin ? (
-                <span>GSTIN: <strong className="tabular-nums text-foreground">{companyProfile.gstin}</strong></span>
+                <span>
+                  GSTIN:{" "}
+                  <strong className="tabular-nums text-foreground">
+                    {companyProfile.gstin}
+                  </strong>
+                </span>
               ) : null}
 
               {companyProfile.stateCode ? (
@@ -258,14 +276,16 @@ export function HeaderSection({
             />
 
             {numberChecking ? (
-              <Loader2Icon className="size-3 animate-spin text-muted-foreground print:hidden" />
+              <LoaderIcon className="size-3 animate-spin text-muted-foreground print:hidden" />
             ) : numberError ? (
               <span
                 title={numberError}
                 className="flex items-center gap-1 text-caption text-destructive print:hidden"
               >
                 <TriangleAlertIcon className="size-3 shrink-0" />
-                <span className="hidden md:inline truncate max-w-[120px]">{numberError}</span>
+                <span className="hidden md:inline truncate max-w-[120px]">
+                  {numberError}
+                </span>
               </span>
             ) : (
               <span
@@ -285,7 +305,8 @@ export function HeaderSection({
           <DialogHeader>
             <DialogTitle>Edit business information</DialogTitle>
             <DialogDescription>
-              Updates printed on invoices for {flow.label.toLowerCase()} documents.
+              Updates printed on invoices for {flow.label.toLowerCase()}{" "}
+              documents.
             </DialogDescription>
           </DialogHeader>
 
@@ -333,7 +354,9 @@ export function HeaderSection({
                     label: `${s.code} — ${s.name}`,
                   }))}
                   value={draftState}
-                  onValueChange={(val: string | null) => setDraftState(val ?? "")}
+                  onValueChange={(val: string | null) =>
+                    setDraftState(val ?? "")
+                  }
                 >
                   <SelectTrigger id="biz-state" className="w-full text-xs">
                     <SelectValue placeholder="Select state" />

@@ -1449,7 +1449,7 @@ function DataGridTableHeadRowCell<TData extends object>({
         isLastStartPinned ? "start" : isFirstEndPinned ? "end" : undefined
       }
       className={cn(
-        "text-foreground relative h-10 text-left align-middle font-medium rtl:text-right [&:has([role=checkbox])]:pe-0",
+        "text-th relative h-9 text-left align-middle font-medium rtl:text-right [&:has([role=checkbox])]:pe-0",
         headerCellSpacing,
         isBanded && "align-bottom",
         props.tableLayout?.headerBackground && "bg-grid-header-bg",
@@ -1512,8 +1512,8 @@ function DataGridTableHeadRowCell<TData extends object>({
                 ? "h-[calc(--spacing(8)-1px)]"
                 : "h-8"
               : props.tableLayout?.headerBorder
-                ? "h-[calc(--spacing(10)-1px)]"
-                : "h-10",
+                ? "h-[calc(--spacing(9)-1px)]"
+                : "h-9",
           )}
         >
           <div className="table-cell align-middle">{children}</div>
@@ -1856,7 +1856,7 @@ function DataGridTableResizeIndicator({
       <div className="bg-primary/85 absolute inset-y-0 left-0 w-px -translate-x-1/2" />
       <div
         ref={indicatorHeadRef}
-        className="bg-primary rounded-b-sm absolute top-0 left-0 -translate-x-1/2 shadow-(--p-shadow-100)"
+        className="bg-primary rounded-b-control absolute top-0 left-0 -translate-x-1/2 shadow-100"
         style={{ width: 5 }}
       />
     </div>
@@ -2604,7 +2604,7 @@ function DataGridTableLoader() {
 
   return (
     <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
-      <div className="text-muted-foreground bg-card rounded-lg flex items-center gap-2 border px-4 py-2 text-sm leading-none font-medium">
+      <div className="text-muted-foreground bg-card rounded-control border-0 shadow-popover flex items-center gap-2 px-4 py-2 text-label leading-none font-medium">
         <Spinner className="size-5 opacity-60" />
         {props.loadingMessage || i18n.labels.loading}
       </div>
@@ -2637,7 +2637,7 @@ function DataGridTableRowPin<TData extends object>({
         }
       }}
       className={cn(
-        "text-muted-foreground hover:text-foreground rounded-lg inline-flex size-7 items-center justify-center transition-colors",
+        "text-muted-foreground hover:text-foreground rounded-control inline-flex size-[var(--control-h-compact)] items-center justify-center transition-colors",
         isPinned && "text-primary hover:text-primary/80",
       )}
     >
@@ -2785,7 +2785,7 @@ function DataGridTableRowExpand<TData extends object>({
             row.toggleExpanded();
           }}
           className={cn(
-            "text-muted-foreground hover:text-foreground rounded-lg inline-flex items-center justify-center transition-colors",
+            "text-muted-foreground hover:text-foreground rounded-control inline-flex items-center justify-center transition-colors",
             controlSize,
           )}
         >

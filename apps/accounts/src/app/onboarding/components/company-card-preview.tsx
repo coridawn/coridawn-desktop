@@ -45,20 +45,20 @@ export function CompanyCardPreview({
   }, [fyStart]);
 
   return (
-    <div className="flex w-full flex-col gap-4 rounded-xl bg-card p-5 shadow-(--p-shadow-100)">
+    <div className="flex w-full flex-col gap-4 rounded-card border-0 bg-card p-[var(--space-card-pad)] shadow-container">
       <div className="flex items-center justify-between border-b border-border pb-3">
-        <span className="font-medium text-xs text-muted-foreground uppercase tracking-wider">
+        <span className="font-medium text-caption uppercase tracking-wider">
           Company Card Preview
         </span>
         {sourceBadge && (
-          <Badge variant="secondary" className="text-xs">
+          <Badge variant="secondary">
             {sourceBadge}
           </Badge>
         )}
       </div>
 
       <div className="flex items-start gap-3.5">
-        <div className="relative flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-surface">
+        <div className="relative flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-control border border-border bg-surface">
           {logoDataUri ? (
             <Image
               src={logoDataUri}
@@ -93,8 +93,8 @@ export function CompanyCardPreview({
               {gstin?.trim() || "No GSTIN entered"}
             </span>
             {gstinStatus?.valid && (
-              <Badge variant="success" className="h-4 gap-1 px-1.5 text-2xs">
-                <CheckCircle2Icon className="size-2.5" />
+              <Badge variant="success" size="xs">
+                <CheckCircle2Icon className="size-3" />
                 Verified
               </Badge>
             )}

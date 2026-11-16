@@ -1,0 +1,244 @@
+"use client";
+
+import { useMemo } from "react";
+import { useTable, type ColumnDef } from "@tanstack/react-table";
+import type { StockLevel } from "@indisoftpro/contracts";
+import type { ItemMovementRow } from "@indisoftpro/services/stock";
+import { DateText } from "@indisoftpro/ui/components/ui/date-text";
+import { Money } from "@indisoftpro/ui/components/ui/money";
+import { Quantity } from "@indisoftpro/ui/components/ui/quantity";
+import {
+  DataGrid,
+  DataGridContainer,
+  dataGridFeatures,
+  type DataGridFeatures,
+} from "@indisoftpro/ui/components/reui/data-grid/data-grid";
+import { DataGridColumnHeader } from "@indisoftpro/ui/components/reui/data-grid/data-grid-column-header";
+import { DataGridPagination } from "@indisoftpro/ui/components/reui/data-grid/data-grid-pagination";
+import { DataGridScrollArea } from "@indisoftpro/ui/components/reui/data-grid/data-grid-scroll-area";
+import { DataGridTable } from "@indisoftpro/ui/components/reui/data-grid/data-grid-table";
+import { ArrowRightIcon } from "@indisoftpro/ui/components/ui/icons";
+import Link from "next/link";
+import { compareDecimalValues } from "@/lib/data-grid-state";
+import { RECORD_TABLE_LAYOUT } from "@/lib/record-table-layout";
+
+export const KIND_LABEL: Record<string, string> = {
+  document: "Entry",
+  opening: "Opening stock",
+  transfer: "Transfer",
+  count: "Stock count",
+};
+
+export function GodownStockGrid({ levels }: { levels: StockLevel[] }) {
+  const columns = useMemo<ColumnDef<DataGridFeatures, StockLevel, unknown>[]>(
+    () => [
+      {
+        id: "godown",
+        accessorFn: (row) => row.godownName ?? "Primary",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Godown" />
+        ),
+      },
+      {
+        accessorKey: "quantity",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Quantity" />
+        ),
+        cell: ({ row }) => (
+          <Quantity decimals={4} showUnit value={row.original.quantity} />
+        ),
+        sortFn: compareDecimalValues,
+        meta: { headerClassName: "text-right tabular-nums" },
+      },
+      {
+        accessorKey: "valuationRate",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Average rate" />
+        ),
+        cell: ({ row }) => (
+          <Money tabular value={row.original.valuationRate} />
+        ),
+        sortFn: compareDecimalValues,
+        meta: { headerClassName: "text-right tabular-nums" },
+      },
+      {
+        accessorKey: "value",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Value" />
+        ),
+        cell: ({ row }) => <Money tabular value={row.original.value} />,
+        sortFn: compareDecimalValues,
+        meta: { headerClassName: "text-right tabular-nums" },
+      },
+    ],
+    [],
+  );
+  const table = useTable({
+    features: dataGridFeatures,
+    data: levels,
+    columns,
+    getRowId: (row) => row.godownId ?? "primary",
+  });
+
+  return (
+    <DataGrid
+      table={table}
+      recordCount={levels.length}
+      emptyMessage="Nothing in stock for this item."
+      tableLayout={{
+        ...RECORD_TABLE_LAYOUT,
+        columnsVisibility: false,
+        columnsResizable: true,
+      }}
+    >
+      <DataGridContainer>
+        <DataGridScrollArea>
+          <DataGridTable />
+        </DataGridScrollArea>
+      </DataGridContainer>
+      <div className="border-t border-border px-3.5">
+        <DataGridPagination />
+      </div>
+    </DataGrid>
+  );
+}
+
+export function ItemMovementGrid({
+  movements,
+}: {
+  movements: ItemMovementRow[];
+}) {
+  const columns = useMemo<
+    ColumnDef<DataGridFeatures, ItemMovementRow, unknown>[]
+  >(
+    () => [
+      {
+        accessorKey: "occurredOn",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Date" />
+        ),
+        cell: ({ row }) => <DateText value={row.original.occurredOn} />,
+      },
+      {
+        id: "source",
+        accessorFn: (row) => KIND_LABEL[row.kind] ?? row.kind,
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Source" />
+        ),
+        cell: ({ row }) =>
+          row.original.voucherId ? (
+            <Link
+              className="inline-flex items-center gap-1 font-medium text-foreground hover:underline"
+              href={`/vouchers/${row.original.voucherId}`}
+            >
+              {KIND_LABEL[row.original.kind] ?? row.original.kind}
+              <ArrowRightIcon aria-hidden="true" className="size-3.5" />
+            </Link>
+          ) : (
+            (KIND_LABEL[row.original.kind] ?? row.original.kind)
+          ),
+      },
+      {
+        id: "godown",
+        accessorFn: (row) => row.godownName ?? "Primary",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Godown" />
+        ),
+      },
+      {
+        id: "in",
+        accessorFn: (row) =>
+          row.direction === "in" ? row.quantity : undefined,
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="In" />
+        ),
+        cell: ({ row }) =>
+          row.original.direction === "in" ? (
+            <Quantity decimals={4} value={row.original.quantity} />
+          ) : (
+            "—"
+          ),
+        sortFn: compareDecimalValues,
+        meta: { headerClassName: "text-right tabular-nums" },
+      },
+      {
+        id: "out",
+        accessorFn: (row) =>
+          row.direction === "out" ? row.quantity : undefined,
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Out" />
+        ),
+        cell: ({ row }) =>
+          row.original.direction === "out" ? (
+            <Quantity decimals={4} value={row.original.quantity} />
+          ) : (
+            "—"
+          ),
+        sortFn: compareDecimalValues,
+        meta: { headerClassName: "text-right tabular-nums" },
+      },
+      {
+        accessorKey: "rate",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Rate" />
+        ),
+        cell: ({ row }) => (
+          <Money decimals={4} tabular value={row.original.rate} />
+        ),
+        sortFn: compareDecimalValues,
+        meta: { headerClassName: "text-right tabular-nums" },
+      },
+      {
+        accessorKey: "runningQuantity",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Balance" />
+        ),
+        cell: ({ row }) => (
+          <Quantity decimals={4} value={row.original.runningQuantity} />
+        ),
+        sortFn: compareDecimalValues,
+        meta: { headerClassName: "text-right tabular-nums" },
+      },
+      {
+        accessorKey: "runningValue",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Value" />
+        ),
+        cell: ({ row }) => (
+          <Money tabular value={row.original.runningValue} />
+        ),
+        sortFn: compareDecimalValues,
+        meta: { headerClassName: "text-right tabular-nums" },
+      },
+    ],
+    [],
+  );
+  const table = useTable({
+    features: dataGridFeatures,
+    data: movements,
+    columns,
+    getRowId: (row) => row.id,
+  });
+
+  return (
+    <DataGrid
+      table={table}
+      recordCount={movements.length}
+      emptyMessage="No movements yet. Stock appears here once an entry, a count or a transfer touches this item."
+      tableLayout={{
+        ...RECORD_TABLE_LAYOUT,
+        columnsVisibility: false,
+        columnsResizable: true,
+      }}
+    >
+      <DataGridContainer>
+        <DataGridScrollArea>
+          <DataGridTable />
+        </DataGridScrollArea>
+      </DataGridContainer>
+      <div className="border-t border-border px-3.5">
+        <DataGridPagination />
+      </div>
+    </DataGrid>
+  );
+}

@@ -30,9 +30,11 @@ import type {
 import { useVoucherCalculations } from "./hooks/useVoucherCalculations";
 import {
   type InventoryMasters,
+  type VoucherDetail,
   quickCreateItemAction,
 } from "@/app/(shell)/vouchers/actions";
 import {
+  amendFlowAction,
   checkVoucherNumberAction,
   createPartyAction,
   getLastVoucherForPartyAction,
@@ -41,6 +43,7 @@ import {
   previewFlowAction,
   saveFlowDraftAction,
 } from "@/app/(shell)/vouchers/flow-actions";
+import { hydrateFlowStateFromVoucher } from "./hydrate-initial-flow";
 import { checkVoucherAnomaliesAction } from "@/app/(shell)/vouchers/ai-actions";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
@@ -156,6 +159,9 @@ export interface EntryFlowFormProps {
   stockItemsError?: string;
   taxRates: TaxRateOption[];
   companyProfile?: CompanyInvoiceProfile;
+  mode?: "create" | "edit-draft" | "amend";
+  initialVoucher?: VoucherDetail;
+  onCancelMode?: () => void;
 }
 
 export function EntryFlowForm({
@@ -166,6 +172,9 @@ export function EntryFlowForm({
   stockItemsError,
   taxRates,
   companyProfile: initialCompanyProfile,
+  mode = "create",
+  initialVoucher,
+  onCancelMode,
 }: EntryFlowFormProps) {
   const router = useRouter();
 
@@ -191,6 +200,25 @@ export function EntryFlowForm({
     [accounts, flow.id],
   );
 
+  const hydrated = useMemo(
+    () =>
+      initialVoucher && mode !== "create"
+        ? hydrateFlowStateFromVoucher({
+            detail: initialVoucher,
+            flow,
+            mode,
+            accounts,
+            stockItems,
+            taxRates,
+            defaultLedger,
+            companyStateCode: initialCompanyProfile?.stateCode ?? "27",
+          })
+        : null,
+    // Hydrate once per initialVoucher / mode mount so live edits are never overwritten
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [initialVoucher?.voucher.id, mode],
+  );
+
   const getTodayIst = (): string => {
     try {
       return new Intl.DateTimeFormat("en-CA", {
@@ -204,20 +232,32 @@ export function EntryFlowForm({
     }
   };
 
-  const [partyAccountId, setPartyAccountId] = useState("");
-  const [cashAccountId, setCashAccountId] = useState(cashAccounts[0]?.id ?? "");
-  const [toAccountId, setToAccountId] = useState(cashAccounts[1]?.id ?? "");
-  const [date, setDate] = useState(() => getTodayIst());
+  const [partyAccountId, setPartyAccountId] = useState(
+    hydrated?.partyAccountId ?? "",
+  );
+  const [cashAccountId, setCashAccountId] = useState(
+    hydrated?.cashAccountId ?? cashAccounts[0]?.id ?? "",
+  );
+  const [toAccountId, setToAccountId] = useState(
+    hydrated?.toAccountId ?? cashAccounts[1]?.id ?? "",
+  );
+  const [date, setDate] = useState(() => hydrated?.date ?? getTodayIst());
   const [businessProfileOpen, setBusinessProfileOpen] = useState(false);
   const [signatureModalOpen, setSignatureModalOpen] = useState(false);
-  const [reference, setReference] = useState("");
-  const [narration, setNarration] = useState("");
-  const [amount, setAmount] = useState("0.00");
+  const [reference, setReference] = useState(hydrated?.reference ?? "");
+  const [narration, setNarration] = useState(hydrated?.narration ?? "");
+  const [amount, setAmount] = useState(hydrated?.amount ?? "0.00");
   const [taxInclusive, setTaxInclusive] = useState(false);
   const [items, setItems] = useState<FlowLine[]>(() =>
-    flow.hasItems ? [emptyLine(defaultLedger, "line-1")] : [],
+    hydrated
+      ? hydrated.items
+      : flow.hasItems
+        ? [emptyLine(defaultLedger, "line-1")]
+        : [],
   );
-  const [lineMeta, setLineMeta] = useState<Record<string, LineExtraMeta>>({});
+  const [lineMeta, setLineMeta] = useState<Record<string, LineExtraMeta>>(
+    () => hydrated?.lineMeta ?? {},
+  );
   const [createdStockItems, setCreatedStockItems] = useState<
     InventoryMasters["stockItems"]
   >([]);
@@ -292,19 +332,28 @@ export function EntryFlowForm({
   const [journal, setJournal] = useState<
     Array<{ accountId: string; debit: string; credit: string }>
   >(() =>
-    flow.id === "adjustment"
-      ? [
-          { accountId: accounts[0]?.id ?? "", debit: "0.00", credit: "0.00" },
-          { accountId: accounts[1]?.id ?? "", debit: "0.00", credit: "0.00" },
-        ]
-      : [],
+    hydrated
+      ? hydrated.journal
+      : flow.id === "adjustment"
+        ? [
+            { accountId: accounts[0]?.id ?? "", debit: "0.00", credit: "0.00" },
+            { accountId: accounts[1]?.id ?? "", debit: "0.00", credit: "0.00" },
+          ]
+        : [],
   );
-  const [settleMode, _setSettleMode] = useState<SettleMode>("invoices");
+  const [settleMode, _setSettleMode] = useState<SettleMode>(
+    hydrated?.settleMode ?? "invoices",
+  );
   const [openBills, setOpenBills] = useState<OpenBill[]>([]);
-  const [allocated, setAllocated] = useState<Record<string, string>>({});
+  const [allocated, setAllocated] = useState<Record<string, string>>(
+    () => hydrated?.allocated ?? {},
+  );
+  const preserveInitialAllocRef = useRef(
+    Boolean(hydrated && Object.keys(hydrated.allocated).length > 0),
+  );
   const [settlementMode, setSettlementMode] = useState<
     "on_credit" | "paid_full" | "partly_paid"
-  >("on_credit");
+  >(hydrated?.settlementMode ?? "on_credit");
   const [settlementUserTouched, setSettlementUserTouched] = useState(false);
   const [amountPaidNow, setAmountPaidNow] = useState("0.00");
   const defaultGodown = useMemo(
@@ -315,6 +364,12 @@ export function EntryFlowForm({
     [godowns],
   );
   const [selectedGodownId, setSelectedGodownId] = useState<string>(() => {
+    if (
+      hydrated?.selectedGodownId &&
+      godowns.some((g) => g.id === hydrated.selectedGodownId)
+    ) {
+      return hydrated.selectedGodownId;
+    }
     if (typeof window !== "undefined") {
       try {
         const saved = window.localStorage.getItem("isp:lastGodownId");
@@ -335,7 +390,7 @@ export function EntryFlowForm({
   const [attemptedSubmit, setAttemptedSubmit] = useState(false);
   const [serverErrors, setServerErrors] = useState<MappedErrorItem[]>([]);
   const [savedVoucherId, setSavedVoucherId] = useState<string | undefined>(
-    undefined,
+    mode === "edit-draft" ? initialVoucher?.voucher.id : undefined,
   );
   const [newPartyOpen, setNewPartyOpen] = useState(false);
   const [newPartyInitialName, setNewPartyInitialName] = useState("");
@@ -374,15 +429,23 @@ export function EntryFlowForm({
     return `${prefix}/26-27/0001`;
   }, [flow.id]);
 
-  const [voucherNumber, setVoucherNumber] = useState(defaultSeriesNumber);
-  const [isCustomVoucherNumber, setIsCustomVoucherNumber] = useState(false);
+  const [voucherNumber, setVoucherNumber] = useState(
+    hydrated?.voucherNumber ?? defaultSeriesNumber,
+  );
+  const [isCustomVoucherNumber, setIsCustomVoucherNumber] = useState(
+    hydrated?.isCustomVoucherNumber ?? false,
+  );
   const [voucherNumberUnique, setVoucherNumberUnique] = useState(true);
   const [voucherNumberValidFormat, setVoucherNumberValidFormat] = useState(true);
-  const [dueDateOverride, setDueDateOverride] = useState<string | null>(null);
+  const [dueDateOverride, setDueDateOverride] = useState<string | null>(
+    hydrated?.dueDateOverride ?? null,
+  );
   const [poNumber, setPoNumber] = useState("");
-  const [supplyCategory, setSupplyCategory] = useState<SupplyCategory>("B2B");
+  const [supplyCategory, setSupplyCategory] = useState<SupplyCategory>(
+    hydrated?.supplyCategory ?? "B2B",
+  );
   const [placeOfSupplyStateCode, setPlaceOfSupplyStateCode] = useState(
-    initialCompanyProfile?.stateCode ?? "27",
+    hydrated?.placeOfSupplyStateCode ?? initialCompanyProfile?.stateCode ?? "27",
   );
   const [billingAddress, setBillingAddress] = useState("");
   const [shippingAddress, setShippingAddress] = useState("");
@@ -399,13 +462,17 @@ export function EntryFlowForm({
     vehicleNo?: string;
     distanceKm?: string;
   }>({});
-  const [overallDiscount, setOverallDiscount] = useState("0.00");
+  const [overallDiscount, setOverallDiscount] = useState(
+    hydrated?.overallDiscount ?? "0.00",
+  );
   const [discountMode, setDiscountMode] = useState<"amount" | "percent">(
     "amount",
   );
   const [reverseCharge, setReverseCharge] = useState(false);
   const [autoRoundOff, setAutoRoundOff] = useState(true);
-  const [paymentTermsDays, setPaymentTermsDays] = useState<number>(30);
+  const [paymentTermsDays, setPaymentTermsDays] = useState<number>(
+    hydrated?.paymentTermsDays ?? 30,
+  );
   const [charges, setCharges] = useState<
     Array<{ label: string; amount: string }>
   >([]);
@@ -589,6 +656,7 @@ export function EntryFlowForm({
   const [tourStep, setTourStep] = useState<number | null>(null);
 
   useEffect(() => {
+    if (mode !== "create") return;
     try {
       const completed = window.localStorage.getItem(
         "indisoftpro:voucher-studio-tour",
@@ -599,7 +667,7 @@ export function EntryFlowForm({
     } catch {
       // ignore storage error
     }
-  }, []);
+  }, [mode]);
   const [_showAdvanced, _setShowAdvanced] = useState(false);
 
   const handleDismissTour = () => {
@@ -813,9 +881,13 @@ export function EntryFlowForm({
       if (cancelled) return;
       if (res.ok) {
         setOpenBills(res.data);
-        setAllocated(
-          Object.fromEntries(res.data.map((b) => [b.billName, b.outstanding])),
-        );
+        if (preserveInitialAllocRef.current) {
+          preserveInitialAllocRef.current = false;
+        } else {
+          setAllocated(
+            Object.fromEntries(res.data.map((b) => [b.billName, b.outstanding])),
+          );
+        }
         setBillsFor(partyAccountId);
       } else {
         setError(res.error);
@@ -1347,7 +1419,7 @@ export function EntryFlowForm({
   }, [flow.id, savedVoucherId, submission]);
 
   const handlePost = useCallback(
-    (mode: "default" | "send" | "print" | "new" = "default") => {
+    (submitMode: "default" | "send" | "print" | "new" = "default") => {
       setAttemptedSubmit(true);
       setServerErrors([]);
 
@@ -1376,10 +1448,22 @@ export function EntryFlowForm({
       setError(null);
       startPost(async () => {
         try {
-          const res = await postFlowAction(flow.id, {
-            ...submission,
-            reminders,
-          });
+          const res =
+            mode === "amend" && initialVoucher?.voucher.id
+              ? await amendFlowAction(flow.id, initialVoucher.voucher.id, {
+                  ...submission,
+                  reminders,
+                })
+              : await postFlowAction(
+                  flow.id,
+                  {
+                    ...submission,
+                    reminders,
+                  },
+                  mode === "edit-draft"
+                    ? { draftVoucherId: savedVoucherId }
+                    : undefined,
+                );
           if (!res.ok) {
             const mapped = mapRawErrorToHuman(res.error);
             setServerErrors(mapped);
@@ -1394,12 +1478,12 @@ export function EntryFlowForm({
           setSaveStatus("saved");
           setVoucherNumber(res.data.voucherNumber);
 
-          if (mode === "send") {
+          if (submitMode === "send") {
             setSendDialogOpen(true);
-          } else if (mode === "print") {
+          } else if (submitMode === "print") {
             window.open(`/vouchers/${res.data.voucherId}/print`, "_blank");
             router.push(`/vouchers/${res.data.voucherId}`);
-          } else if (mode === "new") {
+          } else if (submitMode === "new") {
             router.push(`/vouchers/new?type=${flow.id}`);
             router.refresh();
           } else {
@@ -1426,24 +1510,28 @@ export function EntryFlowForm({
       docCalculated.balanceDue,
       docCalculated.totals.grandTotal,
       flow.id,
+      initialVoucher?.voucher.id,
       isPosting,
+      mode,
       negativeStockWarnings.length,
       preview?.total,
       reminders,
       reviewIssues,
       router,
+      savedVoucherId,
       serverErrors,
       submission,
     ],
   );
 
   /**
-   * 20-second dirty autosave draft timer. Only fires when the user has entered
-   * valid lines + party and has paused editing for 20 seconds.
+   * 20-second dirty autosave draft timer. Only fires in create/edit-draft when valid
+   * lines + party exist and the user pauses editing for 20 seconds.
    */
   useEffect(() => {
     if (autosaveTimerRef.current) clearTimeout(autosaveTimerRef.current);
     if (
+      mode === "amend" ||
       saveStatus !== "dirty" ||
       !hasPartyOrNotRequired ||
       !hasValidLines ||
@@ -1480,6 +1568,7 @@ export function EntryFlowForm({
     hasValidLines,
     isPosting,
     isSavingDraft,
+    mode,
     saveStatus,
     savedVoucherId,
     submission,
@@ -1562,10 +1651,43 @@ export function EntryFlowForm({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [allExpanded, handlePost, handleSaveDraft, postBlockReason]);
 
+  const studioTitle =
+    mode === "amend"
+      ? `Amend ${flow.noun.toLowerCase()}`
+      : mode === "edit-draft"
+        ? `Edit ${flow.noun.toLowerCase()}`
+        : flow.label;
+
   return (
     <div className="flex h-full w-full flex-col overflow-hidden">
+      {mode !== "create" && initialVoucher && (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-card px-4 py-2 text-xs sm:px-6 voucher-no-print">
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant="warning-light">
+              {mode === "amend"
+                ? `Amending ${initialVoucher.voucher.voucherNumber}`
+                : "Editing draft"}
+            </Badge>
+            <span className="text-muted-foreground">
+              {mode === "amend"
+                ? "Posting atomically reverses the original entry and records this amended entry."
+                : "Make your changes, then save the draft or post to the ledger."}
+            </span>
+          </div>
+          {onCancelMode && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={onCancelMode}
+            >
+              {mode === "amend" ? "Cancel amendment" : "Back to draft details"}
+            </Button>
+          )}
+        </div>
+      )}
       <EntryStudio
-        title={flow.label}
+        title={studioTitle}
         status={isVoucherPosted ? "posted" : "draft"}
         saveStatus={saveStatus}
         lastSavedAt={lastSavedAt}
@@ -1573,6 +1695,10 @@ export function EntryFlowForm({
         isPosting={isPosting}
         isSavingDraft={isSavingDraft}
         canPost={true}
+        showSaveDraft={mode !== "amend"}
+        showPostOptions={mode !== "amend"}
+        primaryActionLabel={mode === "amend" ? "Post amendment" : "Post"}
+        primaryPendingLabel={mode === "amend" ? "Amending..." : "Posting..."}
         onSaveDraft={handleSaveDraft}
         onPost={(opts) => {
           if (opts?.andSend) handlePost("send");
@@ -1584,7 +1710,9 @@ export function EntryFlowForm({
         onOpenShortcuts={() => setShortcutsOpen(true)}
         onReplayTour={handleReplayTour}
         onPrintPreview={() => window.print()}
-        onChangeVoucherType={() => router.push("/vouchers/new")}
+        onChangeVoucherType={
+          mode === "create" ? () => router.push("/vouchers/new") : undefined
+        }
         templateId={styleConfig.templateId}
         viewMode={viewMode}
         onViewModeChange={handleViewModeChange}
@@ -2840,9 +2968,15 @@ export function EntryFlowForm({
 
       <PostSuccessModal
         open={postSuccessData.open}
-        onOpenChange={(open) =>
-          setPostSuccessData((prev) => ({ ...prev, open }))
-        }
+        onOpenChange={(open) => {
+          setPostSuccessData((prev) => ({ ...prev, open }));
+          if (!open && mode === "amend" && postSuccessData.voucherId) {
+            router.push(`/vouchers/${postSuccessData.voucherId}`);
+          } else if (!open && mode === "edit-draft" && postSuccessData.voucherId) {
+            if (onCancelMode) onCancelMode();
+            router.refresh();
+          }
+        }}
         voucherId={postSuccessData.voucherId}
         voucherNumber={postSuccessData.voucherNumber}
         voucherType={flow.voucherType}
@@ -2865,6 +2999,10 @@ export function EntryFlowForm({
         }}
         onCreateAnother={() => {
           setPostSuccessData((prev) => ({ ...prev, open: false }));
+          if (mode !== "create") {
+            router.push(`/vouchers/new?type=${flow.id}`);
+            return;
+          }
           setSavedVoucherId(undefined);
           setPartyAccountId("");
           setItems([emptyLine(defaultLedger, "line-1")]);

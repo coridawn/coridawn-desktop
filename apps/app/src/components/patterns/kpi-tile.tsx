@@ -20,7 +20,7 @@ export function KpiTile({
 }) {
   const change = kpi.previousValue === null ? null : kpi.changePercent;
   return (
-    <div className="rounded-md border border-border bg-card p-4 flex flex-col gap-1.5 justify-between">
+    <div className="rounded-card border-0 bg-card p-[var(--space-card-pad-sm)] shadow-container flex flex-col gap-1.5 justify-between">
       <div className="flex items-start gap-2">
         <span className="text-th text-muted-foreground">{kpi.label}</span>
         <Button

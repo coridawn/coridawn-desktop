@@ -1,9 +1,9 @@
 import { cn } from "@indisoftpro/ui/lib/utils";
-import { Loader2Icon } from "./icons";
+import { LoaderIcon } from "./icons";
 
 function Spinner({ className, ...props }: React.ComponentProps<"svg">) {
   return (
-    <Loader2Icon
+    <LoaderIcon
       role="status"
       aria-label="Loading"
       className={cn("size-4 animate-spin", className)}

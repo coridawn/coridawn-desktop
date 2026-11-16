@@ -216,7 +216,7 @@ export function SetupGuide({
   return (
     <div
       data-slot="card"
-      className="w-full max-w-[860px] rounded-xl bg-card p-5 sm:p-6 shadow-(--p-shadow-100)"
+      className="w-full max-w-[860px] rounded-card border-0 bg-card p-[var(--space-card-pad)] sm:p-[var(--space-gutter)] shadow-container"
     >
       {/* Setup Guide Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between pb-4 border-b border-border/80">
@@ -272,7 +272,7 @@ export function SetupGuide({
           {allCompleted && (
             <div className="my-3 flex items-center justify-between rounded-xl bg-surface-secondary/70 p-3.5 border border-border">
               <div className="flex items-center gap-2.5">
-                <div className="flex size-7 items-center justify-center rounded-full bg-success text-white shadow-(--p-shadow-100)">
+                <div className="flex size-7 items-center justify-center rounded-full bg-success text-primary-foreground shadow-100">
                   <CheckIcon className="size-4" />
                 </div>
                 <div>
@@ -359,10 +359,9 @@ export function SetupGuide({
                         {/* Action buttons */}
                         <div className="flex flex-wrap items-center gap-2.5 pt-1">
                           <Button
-                            variant="default"
-                            size="sm"
+                            variant="primary"
+                            size="default"
                             render={<Link href={task.primaryAction.href} />}
-                            className="h-8 rounded-md px-3 text-xs font-semibold bg-primary text-primary-foreground hover:bg-primary-hover shadow-(--p-shadow-button-primary)"
                           >
                             <span>{task.primaryAction.label}</span>
                             <ArrowRightIcon className="size-3.5 ml-1" />
@@ -371,9 +370,8 @@ export function SetupGuide({
                           {task.secondaryAction && (
                             <Button
                               variant="outline"
-                              size="sm"
+                              size="default"
                               render={<Link href={task.secondaryAction.href} />}
-                              className="rounded-md px-3.5 text-xs font-medium text-foreground hover:bg-surface-secondary"
                             >
                               {task.secondaryAction.label}
                             </Button>
@@ -382,7 +380,7 @@ export function SetupGuide({
                       </div>
 
                       {/* Right illustrative badge tile (Brand rule: icons barrel only) */}
-                      <div className="hidden sm:flex size-20 shrink-0 items-center justify-center rounded-2xl bg-card shadow-(--p-shadow-100)">
+                      <div className="hidden sm:flex size-20 shrink-0 items-center justify-center rounded-card bg-card shadow-100">
                         <Icon className={cn("size-8", task.accentColor)} />
                       </div>
                     </div>

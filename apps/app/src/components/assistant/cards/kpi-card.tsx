@@ -41,30 +41,30 @@ export function KpiCard({
   return (
     <div
       data-testid="assistant-kpi-card"
-      className={`rounded-xl bg-card p-4 shadow-(--p-shadow-100) transition-colors ${className}`}
+      className={`rounded-card border-0 bg-card p-[var(--space-card-pad-sm)] shadow-container transition-colors ${className}`}
     >
       <div className="flex items-center justify-between gap-2 mb-1">
-        <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+        <span className="text-caption font-medium uppercase tracking-wider">
           {label}
         </span>
         {period && (
-          <span className="text-xs text-muted-foreground font-normal">
+          <span className="text-caption font-normal">
             {period}
           </span>
         )}
       </div>
 
       <div className="flex items-baseline justify-between gap-3 mt-1">
-        <div className="text-2xl font-bold tracking-tight text-foreground tabular-nums">
+        <div className="text-kpi text-foreground tabular-nums">
           {isMoney ? <Money value={value} tabular /> : value}
         </div>
 
         {change && (
           <span
-            className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold ${
+            className={`inline-flex items-center rounded-full border px-2 py-0.5 text-badge tabular-nums font-medium ${
               isPositive
-                ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400"
-                : "bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-400"
+                ? "bg-badge-success text-badge-success-foreground border-badge-success-border"
+                : "bg-badge-critical text-badge-critical-foreground border-badge-critical-border"
             }`}
           >
             {isPositive ? `+${change}` : change}

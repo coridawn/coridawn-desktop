@@ -76,27 +76,27 @@ function NavListInner({
             <SidebarMenuButton
               aria-label={label}
               isActive={isActive}
-              render={<Link href={href} />}
+              render={<Link href={href} prefetch={false} />}
               tooltip={label}
               className={cn(
                 "h-7 rounded-lg px-2 text-nav font-medium transition-colors cursor-pointer group-data-[collapsible=icon]:justify-center",
                 isActive
-                  ? "bg-shell-active-bg border-t border-shell-border/40 text-gray-100 font-medium"
-                  : "text-shell-text-hover hover:bg-shell-nav-hover-bg hover:text-gray-100 hover:[&>svg]:text-gray-100",
+                  ? "bg-shell-active-bg border-t border-shell-border/40 text-shell-hover-text font-medium"
+                  : "text-shell-text-hover hover:bg-shell-nav-hover-bg hover:text-shell-hover-text hover:[&>svg]:text-shell-hover-text",
               )}
             >
               <Icon
                 aria-hidden="true"
                 className={cn(
                   "size-4 shrink-0",
-                  isActive ? "text-gray-100" : "text-shell-text",
+                  isActive ? "text-shell-hover-text" : "text-shell-text",
                 )}
               />
               <span className="group-data-[collapsible=icon]:hidden truncate">
                 {label}
               </span>
               {badge && (
-                <span className="ms-auto rounded-full bg-shell-active-bg px-1.5 py-0.5 text-xs font-semibold text-white group-data-[collapsible=icon]:hidden tabular-nums">
+                <span className="ms-auto rounded-full bg-shell-active-bg px-1.5 py-0.5 text-badge font-semibold text-shell-hover-text group-data-[collapsible=icon]:hidden tabular-nums">
                   {badge}
                 </span>
               )}
@@ -194,7 +194,7 @@ export function AppSidebar({
         <Collapsible defaultOpen>
           <SidebarGroup className="p-0 pt-3 group-data-[collapsible=icon]:pt-1">
             <SidebarGroupLabel
-              className="h-7 px-2 text-xs font-medium normal-case tracking-normal text-shell-text-muted hover:text-white transition-colors cursor-pointer group-data-[collapsible=icon]:hidden"
+              className="h-7 px-2 text-caption font-medium normal-case tracking-normal text-shell-text-muted hover:text-shell-hover-text transition-colors cursor-pointer group-data-[collapsible=icon]:hidden"
               render={<CollapsibleTrigger />}
             >
               <span>Business</span>
@@ -214,7 +214,7 @@ export function AppSidebar({
           <Collapsible defaultOpen>
             <SidebarGroup className="p-0 pt-2 group-data-[collapsible=icon]:pt-1">
               <SidebarGroupLabel
-                className="h-7 px-2 text-xs font-medium normal-case tracking-normal text-shell-text-muted hover:text-white transition-colors cursor-pointer group-data-[collapsible=icon]:hidden"
+                className="h-7 px-2 text-caption font-medium normal-case tracking-normal text-shell-text-muted hover:text-shell-hover-text transition-colors cursor-pointer group-data-[collapsible=icon]:hidden"
                 render={<CollapsibleTrigger />}
               >
                 <span>Books</span>
@@ -232,19 +232,19 @@ export function AppSidebar({
       </SidebarContent>
 
       <SidebarFooter className="relative z-10 px-3 py-4 space-y-3 group-data-[collapsible=icon]:px-2">
-        <SidebarMenu className="gap-1 border-b border-white/10 pb-5">
+        <SidebarMenu className="gap-1 border-b border-shell-border pb-5">
           {hasActiveCompany && (
             <SidebarMenuItem className="h-7 flex items-center group-data-[collapsible=icon]:justify-center">
               <SidebarMenuButton
                 aria-label="Settings"
                 isActive={pathname.startsWith("/settings")}
-                render={<Link href="/settings" />}
+                render={<Link href="/settings" prefetch={false} />}
                 tooltip="Settings"
                 className={cn(
                   "h-7 rounded-lg px-2 text-nav font-medium transition-colors cursor-pointer group-data-[collapsible=icon]:justify-center",
                   pathname.startsWith("/settings")
-                    ? "bg-shell-active-bg border-t border-shell-border/40 text-gray-100 font-medium"
-                    : "text-shell-text-hover hover:bg-shell-nav-hover-bg hover:text-gray-100 hover:[&>svg]:text-gray-100",
+                    ? "bg-shell-active-bg border-t border-shell-border/40 text-shell-hover-text font-medium"
+                    : "text-shell-text-hover hover:bg-shell-nav-hover-bg hover:text-shell-hover-text hover:[&>svg]:text-shell-hover-text",
                 )}
               >
                 <SettingsIcon aria-hidden="true" className="size-4 shrink-0" />
@@ -264,7 +264,7 @@ export function AppSidebar({
               }
               onClick={toggleAdvanced}
               tooltip={advancedMode ? "Simple mode" : "Advanced mode"}
-              className="h-7 rounded-lg px-2 text-nav font-medium transition-colors cursor-pointer group-data-[collapsible=icon]:justify-center text-shell-text-hover hover:bg-shell-nav-hover-bg hover:text-gray-100 hover:[&>svg]:text-gray-100"
+              className="h-7 rounded-lg px-2 text-nav font-medium transition-colors cursor-pointer group-data-[collapsible=icon]:justify-center text-shell-text-hover hover:bg-shell-nav-hover-bg hover:text-shell-hover-text hover:[&>svg]:text-shell-hover-text"
             >
               <SlidersIcon aria-hidden="true" className="size-4 shrink-0" />
               <span className="group-data-[collapsible=icon]:hidden">
@@ -279,18 +279,18 @@ export function AppSidebar({
               aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
               onClick={toggleSidebar}
               tooltip={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-              className="h-7 rounded-lg px-2 text-nav font-medium transition-colors cursor-pointer group-data-[collapsible=icon]:justify-center text-shell-text-hover hover:bg-shell-nav-hover-bg hover:text-gray-100 hover:[&>svg]:text-gray-100"
+              className="h-7 rounded-lg px-2 text-nav font-medium transition-colors cursor-pointer group-data-[collapsible=icon]:justify-center text-shell-text-hover hover:bg-shell-nav-hover-bg hover:text-shell-hover-text hover:[&>svg]:text-shell-hover-text"
             >
               <PanelLeftIcon aria-hidden="true" className="size-4 shrink-0" />
               <span className="text-nowrap group-data-[collapsible=icon]:hidden">
                 {collapsed ? "Expand sidebar" : "Collapse sidebar"}
               </span>
               {!collapsed && (
-                <KbdGroup className="ms-auto opacity-50">
-                  <Kbd className="bg-white/20 text-3xs text-sidebar-foreground">
+                <KbdGroup className="ms-auto opacity-70">
+                  <Kbd className="bg-shell-active-bg text-badge text-shell-text">
                     Ctrl
                   </Kbd>
-                  <Kbd className="bg-white/20 text-3xs text-sidebar-foreground">
+                  <Kbd className="bg-shell-active-bg text-badge text-shell-text">
                     B
                   </Kbd>
                 </KbdGroup>
@@ -302,15 +302,15 @@ export function AppSidebar({
         {isBillingEnabled() && (
           <div className="group-data-[collapsible=icon]:hidden space-y-3 px-2">
             <div className="flex items-center justify-between gap-2 font-medium">
-              <Badge variant="success-light" className="gap-1.5">
+              <Badge variant="success-light" className="gap-1.5 whitespace-nowrap">
                 <span className="size-1.5 rounded-full bg-success" />
                 14-day free trial
               </Badge>
-              <span className="text-xs text-sidebar-foreground/80">Pro tier</span>
+              <span className="whitespace-nowrap text-xs font-medium text-shell-text-active">Growth</span>
             </div>
-            <Link href="/billing/plans">
-              <Button variant="default" size="sm" className="w-full h-8">
-                Subscribe for ₹20
+            <Link href="/billing/plans" prefetch={false}>
+              <Button variant="outline" size="default" className="w-full">
+                Plans from ₹299/mo
               </Button>
             </Link>
           </div>

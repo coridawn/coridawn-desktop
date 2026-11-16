@@ -150,7 +150,7 @@ export function InlineSelect({
                 ? "rounded-full bg-paper-accent px-2.5 py-0.5"
                 : "rounded-control bg-transparent pl-2 pr-1.5 py-1 -my-1",
               open &&
-                "bg-surface text-foreground ring-1 ring-focus shadow-(--p-shadow-input-focus)",
+                "bg-surface text-foreground shadow-input-focus",
               aiFilled && "bg-badge-ai/25 ring-1 ring-badge-ai-border/80",
               align === "end"
                 ? "justify-end text-right"
@@ -193,7 +193,7 @@ export function InlineSelect({
       <PopoverContent
         align={popoverAlign}
         className={cn(
-          "w-96 max-w-none rounded-popover gap-0 bg-popover p-0 overflow-hidden text-popover-foreground shadow-(--p-shadow-popover)",
+          "w-96 max-w-none rounded-popover border-0 gap-0 bg-popover p-0 overflow-hidden text-popover-foreground shadow-popover",
           popoverWidthClass,
         )}
       >

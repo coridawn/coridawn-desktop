@@ -28,6 +28,7 @@ import {
 export type { TimelineEvent };
 import {
   ENTRY_FLOWS,
+  type EntryFlow,
   type FlowId,
 } from "@indisoftpro/services/transactions/flows";
 import { reportScope, resolveTenant, type Tenant } from "@/lib/tenant-context";
@@ -192,8 +193,91 @@ export async function previewFlowAction(
   }
 }
 
+async function scheduleRemindersForPostedFlow(
+  scope: ReportScope,
+  flow: EntryFlow,
+  submission: FlowSubmission & { reminders?: ReminderScheduleState },
+  posted: PostedFlow,
+): Promise<void> {
+  if (!submission.reminders || (flow.id !== "sale" && flow.id !== "purchase")) {
+    return;
+  }
+  await withTenantTx(
+    pgSql,
+    scope.companyId,
+    scope.userId,
+    async (tx) => {
+      let recipientEmail: string | null = null;
+      let recipientPhone: string | null = null;
+      if (
+        submission.partyAccountId &&
+        submission.partyAccountId !== "walk-in"
+      ) {
+        const partyRows = await tx.execute<{
+          email: string | null;
+          phone: string | null;
+        }>(sql`
+          SELECT email, phone FROM account
+          WHERE id = ${submission.partyAccountId}::uuid
+            AND company_id = ${scope.companyId}::uuid
+          LIMIT 1
+        `);
+        recipientEmail = partyRows[0]?.email ?? null;
+        recipientPhone = partyRows[0]?.phone ?? null;
+      }
+
+      await scheduleVoucherRemindersInTx(tx, scope, {
+        voucherId: posted.voucherId,
+        voucherNumber: posted.voucherNumber,
+        dueDate: submission.dueDate ?? null,
+        enabled: submission.reminders!.enabled,
+        rules: submission.reminders!.rules,
+        recipientEmail,
+        recipientPhone,
+        repeatEveryDays: submission.reminders!.repeatEveryDays ?? null,
+        autoEmailPdfOnPost: submission.reminders!.autoEmailPdfOnPost,
+      });
+    },
+  );
+}
+
 export async function postFlowAction(
   flowId: FlowId,
+  submission: FlowSubmission & {
+    reminders?: ReminderScheduleState;
+  },
+  options?: { draftVoucherId?: string },
+): Promise<ServerActionResult<PostedFlow>> {
+  const gate = await writeGate();
+  if (!gate.ok) return { ok: false, error: gate.error, code: gate.code };
+  const flow = flowFor(flowId);
+  if (!flow) {
+    return { ok: false, error: "Unknown entry type.", code: "BAD_FLOW" };
+  }
+  try {
+    const posted = await service.postFlow(
+      gate.scope,
+      { ...submission, flow },
+      options,
+    );
+    await scheduleRemindersForPostedFlow(gate.scope, flow, submission, posted);
+    return {
+      ok: true,
+      data: posted,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      error:
+        err instanceof Error ? err.message : "This entry could not be posted.",
+      code: "POST_FAILED",
+    };
+  }
+}
+
+export async function amendFlowAction(
+  flowId: FlowId,
+  originalVoucherId: string,
   submission: FlowSubmission & {
     reminders?: ReminderScheduleState;
   },
@@ -205,58 +289,22 @@ export async function postFlowAction(
     return { ok: false, error: "Unknown entry type.", code: "BAD_FLOW" };
   }
   try {
-    const posted = await service.postFlow(gate.scope, { ...submission, flow });
-
-    if (submission.reminders && (flow.id === "sale" || flow.id === "purchase")) {
-      await withTenantTx(
-        pgSql,
-        gate.scope.companyId,
-        gate.scope.userId,
-        async (tx) => {
-          let recipientEmail: string | null = null;
-          let recipientPhone: string | null = null;
-          if (
-            submission.partyAccountId &&
-            submission.partyAccountId !== "walk-in"
-          ) {
-            const partyRows = await tx.execute<{
-              email: string | null;
-              phone: string | null;
-            }>(sql`
-              SELECT email, phone FROM account
-              WHERE id = ${submission.partyAccountId}::uuid
-                AND company_id = ${gate.scope.companyId}::uuid
-              LIMIT 1
-            `);
-            recipientEmail = partyRows[0]?.email ?? null;
-            recipientPhone = partyRows[0]?.phone ?? null;
-          }
-
-          await scheduleVoucherRemindersInTx(tx, gate.scope, {
-            voucherId: posted.voucherId,
-            voucherNumber: posted.voucherNumber,
-            dueDate: submission.dueDate ?? null,
-            enabled: submission.reminders!.enabled,
-            rules: submission.reminders!.rules,
-            recipientEmail,
-            recipientPhone,
-            repeatEveryDays: submission.reminders!.repeatEveryDays ?? null,
-            autoEmailPdfOnPost: submission.reminders!.autoEmailPdfOnPost,
-          });
-        },
-      );
-    }
-
+    const amended = await service.amendFlow(
+      gate.scope,
+      originalVoucherId,
+      { ...submission, flow },
+    );
+    await scheduleRemindersForPostedFlow(gate.scope, flow, submission, amended);
     return {
       ok: true,
-      data: posted,
+      data: amended,
     };
   } catch (err) {
     return {
       ok: false,
       error:
-        err instanceof Error ? err.message : "This entry could not be posted.",
-      code: "POST_FAILED",
+        err instanceof Error ? err.message : "This entry could not be amended.",
+      code: "AMEND_FAILED",
     };
   }
 }

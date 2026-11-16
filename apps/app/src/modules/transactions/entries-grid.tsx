@@ -40,6 +40,8 @@ import {
   DataGridTableRowSelect,
   DataGridTableRowSelectAll,
 } from "@indisoftpro/ui/components/reui/data-grid/data-grid-table";
+import { DataGridPagination } from "@indisoftpro/ui/components/reui/data-grid/data-grid-pagination";
+import { DataGridScrollArea } from "@indisoftpro/ui/components/reui/data-grid/data-grid-scroll-area";
 import { DataGridColumnHeader } from "@indisoftpro/ui/components/reui/data-grid/data-grid-column-header";
 import { DataToolbar } from "@indisoftpro/ui/components/patterns/data-toolbar";
 import {
@@ -64,6 +66,7 @@ import {
   toSortingState,
   updateSelectedIds,
 } from "@/lib/data-grid-state";
+import { RECORD_TABLE_LAYOUT } from "@/lib/record-table-layout";
 
 /** One row of the day book. Money stays a decimal string all the way to the cell. */
 export type EntryRow = {
@@ -149,9 +152,7 @@ export function EntriesGrid({ rows, error }: EntriesGridProps) {
     "status",
     "actions",
   ]);
-  const [density, setDensity] = useState<"comfortable" | "compact">(
-    "comfortable",
-  );
+  const [density, setDensity] = useState<"comfortable" | "compact">("compact");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
   const draftCount = useMemo(
@@ -174,7 +175,9 @@ export function EntriesGrid({ rows, error }: EntriesGridProps) {
 
   const filterFields = useMemo<FilterFieldDef[]>(() => {
     const uniqueParties = Array.from(
-      new Set(rows.map((r) => r.partyName).filter((p): p is string => Boolean(p))),
+      new Set(
+        rows.map((r) => r.partyName).filter((p): p is string => Boolean(p)),
+      ),
     ).sort();
 
     return [
@@ -284,7 +287,15 @@ export function EntriesGrid({ rows, error }: EntriesGridProps) {
 
   const downloadExport = (subset?: EntryRow[], ext: "csv" | "xls" = "csv") => {
     const targetRows = subset ?? filteredRows;
-    const headers = ["Number", "Date", "Type", "Party", "Note", "Amount", "Status"];
+    const headers = [
+      "Number",
+      "Date",
+      "Type",
+      "Party",
+      "Note",
+      "Amount",
+      "Status",
+    ];
     const dataMatrix = targetRows.map((r) => [
       r.voucherNumber,
       r.date,
@@ -371,7 +382,7 @@ export function EntriesGrid({ rows, error }: EntriesGridProps) {
           <DataGridColumnHeader column={column} title="Party" visibility />
         ),
         cell: ({ row }) => (
-          <span className="truncate max-w-[200px] block">
+          <span className="truncate max-w-50 block">
             {row.original.partyName ?? "—"}
           </span>
         ),
@@ -385,7 +396,7 @@ export function EntriesGrid({ rows, error }: EntriesGridProps) {
           <DataGridColumnHeader column={column} title="Note" visibility />
         ),
         cell: ({ row }) => (
-          <span className="text-muted-foreground truncate max-w-[240px] block">
+          <span className="text-muted-foreground truncate max-w-60 block">
             {row.original.narration ?? row.original.referenceNo ?? "—"}
           </span>
         ),
@@ -550,9 +561,7 @@ export function EntriesGrid({ rows, error }: EntriesGridProps) {
   }, [columnOrder, hiddenColumnIds]);
 
   const hasActiveFilters =
-    Boolean(search.trim()) ||
-    activeFilters.length > 0 ||
-    activeTab !== "all";
+    Boolean(search.trim()) || activeFilters.length > 0 || activeTab !== "all";
 
   return (
     <div className="flex flex-col gap-6">
@@ -638,7 +647,11 @@ export function EntriesGrid({ rows, error }: EntriesGridProps) {
           onExportExcel={() => downloadExport(undefined, "xls")}
         />
 
-        <div role="region" aria-label="Accounting entries">
+        <div
+          role="region"
+          aria-label="Accounting entries"
+          className="space-y-0 overflow-hidden rounded-xl border border-border bg-card"
+        >
           {selectedIds.length > 0 && (
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-muted/40 px-4 py-2">
               <span className="text-xs font-medium text-foreground">
@@ -652,7 +665,9 @@ export function EntriesGrid({ rows, error }: EntriesGridProps) {
                   variant="outline"
                   onClick={() =>
                     downloadExport(
-                      filteredRows.filter((row) => selectedIds.includes(row.id)),
+                      filteredRows.filter((row) =>
+                        selectedIds.includes(row.id),
+                      ),
                       "csv",
                     )
                   }
@@ -671,89 +686,93 @@ export function EntriesGrid({ rows, error }: EntriesGridProps) {
               </div>
             </div>
           )}
-          <DataGridContainer>
-            <DataGrid
-              table={table}
-              recordCount={filteredRows.length}
-              onRowClick={(row) => router.push(`/vouchers/${row.id}`)}
-              emptyMessage={
-                hasActiveFilters ? (
-                  <div className="flex flex-col items-center justify-center gap-2">
-                    <p className="text-sm font-medium text-foreground">
-                      No entries match your active filters or search.
-                    </p>
+          <DataGrid
+            table={table}
+            recordCount={filteredRows.length}
+            onRowClick={(row) => router.push(`/vouchers/${row.id}`)}
+            emptyMessage={
+              hasActiveFilters ? (
+                <div className="flex flex-col items-center justify-center gap-2">
+                  <p className="text-sm font-medium text-foreground">
+                    No entries match your active filters or search.
+                  </p>
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant="outline"
+                    onClick={() => {
+                      setSearch("");
+                      setActiveFilters([]);
+                      setActiveTab("all");
+                    }}
+                  >
+                    Clear filters
+                  </Button>
+                </div>
+              ) : (
+                <EmptyState
+                  icon={ReceiptIcon}
+                  title="Nothing recorded yet"
+                  description="Add a sale or a payment and it appears here, posted through the accounting kernel."
+                  primaryAction={
                     <Button
-                      type="button"
-                      size="xs"
-                      variant="outline"
-                      onClick={() => {
-                        setSearch("");
-                        setActiveFilters([]);
-                        setActiveTab("all");
-                      }}
+                      render={<Link href="/vouchers/new?type=sales" />}
+                      size="default"
+                      variant="secondary"
                     >
-                      Clear filters
+                      Add sale
                     </Button>
-                  </div>
-                ) : (
-                  <EmptyState
-                    icon={ReceiptIcon}
-                    title="Nothing recorded yet"
-                    description="Add a sale or a payment and it appears here, posted through the accounting kernel."
-                    primaryAction={
-                      <Button
-                        render={<Link href="/vouchers/new?type=sales" />}
-                        size="default"
-                        variant="secondary"
-                      >
-                        Add sale
-                      </Button>
-                    }
-                  />
-                )
-              }
-              tableLayout={{
-                dense: density === "compact",
-                rowBorder: true,
-                headerBackground: true,
-                headerBorder: true,
-                headerSticky: true,
-                columnsVisibility: true,
-                columnsResizable: true,
-                columnsPinnable: true,
-                columnsMovable: true,
-                cellSelection: true,
-              }}
-            >
-              <DataGridTable
-                footerContent={
-                  visibleRows.length > 0 ? (
-                    <DataGridTableFootRow>
-                      {table.getVisibleLeafColumns().map((column, index) => (
-                        <DataGridTableFootRowCell
-                          key={column.id}
-                          className={
-                            column.id === "totalAmount"
-                              ? "text-right tabular-nums"
-                              : undefined
-                          }
-                        >
-                          {column.id === "totalAmount" ? (
-                            <Money value={totalAmount.toFixed(2)} />
-                          ) : column.id === "voucherNumber" ||
-                            (index === 0 && column.id !== "__select") ? (
-                            `Total (${visibleRows.length} ${
-                              visibleRows.length === 1 ? "row" : "rows"
-                            })`
-                          ) : null}
-                        </DataGridTableFootRowCell>
-                      ))}
-                    </DataGridTableFootRow>
-                  ) : undefined
-                }
-              />
-            </DataGrid>
-          </DataGridContainer>
+                  }
+                />
+              )
+            }
+            tableLayout={{
+              ...RECORD_TABLE_LAYOUT,
+              dense: density === "compact",
+              width: "fixed",
+              columnsResizable: true,
+              columnsMovable: false,
+              columnsPinnable: false,
+              columnsVisibility: false,
+              cellSelection: false,
+            }}
+          >
+            <DataGridContainer>
+              <DataGridScrollArea>
+                <DataGridTable
+                  footerContent={
+                    visibleRows.length > 0 ? (
+                      <DataGridTableFootRow>
+                        {table.getVisibleLeafColumns().map((column, index) => (
+                          <DataGridTableFootRowCell
+                            key={column.id}
+                            className={
+                              column.id === "totalAmount"
+                                ? "text-right tabular-nums"
+                                : undefined
+                            }
+                          >
+                            {column.id === "totalAmount" ? (
+                              <Money value={totalAmount.toFixed(2)} />
+                            ) : column.id === "voucherNumber" ||
+                              (index === 0 && column.id !== "__select") ? (
+                              `Total (${visibleRows.length} ${
+                                visibleRows.length === 1 ? "row" : "rows"
+                              })`
+                            ) : null}
+                          </DataGridTableFootRowCell>
+                        ))}
+                      </DataGridTableFootRow>
+                    ) : undefined
+                  }
+                />
+              </DataGridScrollArea>
+            </DataGridContainer>
+
+            <div className="border-t border-border px-3.5">
+              <DataGridPagination />
+            </div>
+          </DataGrid>
         </div>
       </div>
     </div>

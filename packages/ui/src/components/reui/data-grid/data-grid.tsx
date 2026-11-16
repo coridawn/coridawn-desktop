@@ -1139,7 +1139,7 @@ function DataGridProvider<TData extends object>({
   // controller with it would reset its applied-once bookkeeping mid-drag.
   const autoSize = useMemo(
     () => createDataGridAutoSizeController(() => tableRef.current),
-    [table.store],
+    [],
   );
 
   // A new context value re-renders every useDataGrid reader, every cell

@@ -18,7 +18,7 @@ import {
   FileTextIcon,
   TrashIcon,
   CheckIcon,
-  Loader2Icon,
+  LoaderIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { cn } from "@indisoftpro/ui/lib/utils";
 import type { CompanyInvoiceProfile } from "../../types";
@@ -45,22 +45,28 @@ export function DigitalSignatureDialog({
   );
   const [designation, setDesignation] = React.useState("Authorised Signatory");
   const [inkColor, setInkColor] = React.useState<"slate" | "navy">("navy");
-  const [typedFont, setTypedFont] = React.useState<"script" | "formal" | "handwriting">("script");
+  const [typedFont, setTypedFont] = React.useState<
+    "script" | "formal" | "handwriting"
+  >("script");
   const [signaturePreview, setSignaturePreview] = React.useState<string | null>(
     profile.signatoryImageUrl || null,
   );
   const [isSaving, setIsSaving] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
-  const resolveCanvasInk = React.useCallback((tone: "slate" | "navy"): string => {
-    if (typeof window === "undefined") return "currentColor";
-    const probe = document.createElement("span");
-    probe.className = tone === "navy" ? "text-info-foreground" : "text-foreground";
-    document.body.appendChild(probe);
-    const resolved = window.getComputedStyle(probe).color || "currentColor";
-    probe.remove();
-    return resolved;
-  }, []);
+  const resolveCanvasInk = React.useCallback(
+    (tone: "slate" | "navy"): string => {
+      if (typeof window === "undefined") return "currentColor";
+      const probe = document.createElement("span");
+      probe.className =
+        tone === "navy" ? "text-info-foreground" : "text-foreground";
+      document.body.appendChild(probe);
+      const resolved = window.getComputedStyle(probe).color || "currentColor";
+      probe.remove();
+      return resolved;
+    },
+    [],
+  );
 
   // Canvas drawing state
   const canvasRef = React.useRef<HTMLCanvasElement | null>(null);
@@ -91,15 +97,24 @@ export function DigitalSignatureDialog({
     }
   }, [open, activeTab, inkColor, resolveCanvasInk]);
 
-  const startDrawing = (e: React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>) => {
+  const startDrawing = (
+    e:
+      React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>,
+  ) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
     const rect = canvas.getBoundingClientRect();
-    const x = ("touches" in e && e.touches[0]) ? e.touches[0].clientX - rect.left : (e as React.MouseEvent).clientX - rect.left;
-    const y = ("touches" in e && e.touches[0]) ? e.touches[0].clientY - rect.top : (e as React.MouseEvent).clientY - rect.top;
+    const x =
+      "touches" in e && e.touches[0]
+        ? e.touches[0].clientX - rect.left
+        : (e as React.MouseEvent).clientX - rect.left;
+    const y =
+      "touches" in e && e.touches[0]
+        ? e.touches[0].clientY - rect.top
+        : (e as React.MouseEvent).clientY - rect.top;
 
     ctx.beginPath();
     ctx.moveTo(x, y);
@@ -107,7 +122,10 @@ export function DigitalSignatureDialog({
     setHasDrawn(true);
   };
 
-  const draw = (e: React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>) => {
+  const draw = (
+    e:
+      React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>,
+  ) => {
     if (!isDrawing) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -115,8 +133,14 @@ export function DigitalSignatureDialog({
     if (!ctx) return;
 
     const rect = canvas.getBoundingClientRect();
-    const x = ("touches" in e && e.touches[0]) ? e.touches[0].clientX - rect.left : (e as React.MouseEvent).clientX - rect.left;
-    const y = ("touches" in e && e.touches[0]) ? e.touches[0].clientY - rect.top : (e as React.MouseEvent).clientY - rect.top;
+    const x =
+      "touches" in e && e.touches[0]
+        ? e.touches[0].clientX - rect.left
+        : (e as React.MouseEvent).clientX - rect.left;
+    const y =
+      "touches" in e && e.touches[0]
+        ? e.touches[0].clientY - rect.top
+        : (e as React.MouseEvent).clientY - rect.top;
 
     ctx.lineTo(x, y);
     ctx.stroke();
@@ -153,7 +177,8 @@ export function DigitalSignatureDialog({
     ctx.fillStyle = resolveCanvasInk(inkColor);
 
     if (typedFont === "script") {
-      ctx.font = "italic 36px 'Brush Script MT', 'Segoe Script', cursive, sans-serif";
+      ctx.font =
+        "italic 36px 'Brush Script MT', 'Segoe Script', cursive, sans-serif";
     } else if (typedFont === "formal") {
       ctx.font = "italic bold 30px Georgia, serif";
     } else {
@@ -162,7 +187,11 @@ export function DigitalSignatureDialog({
 
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(signatoryName.trim(), offscreen.width / 2, offscreen.height / 2);
+    ctx.fillText(
+      signatoryName.trim(),
+      offscreen.width / 2,
+      offscreen.height / 2,
+    );
     setSignaturePreview(offscreen.toDataURL("image/png"));
   }, [signatoryName, inkColor, typedFont, resolveCanvasInk]);
 
@@ -198,7 +227,12 @@ export function DigitalSignatureDialog({
         if (!ctx) return;
 
         ctx.drawImage(img, 0, 0);
-        const imgData = ctx.getImageData(0, 0, offscreen.width, offscreen.height);
+        const imgData = ctx.getImageData(
+          0,
+          0,
+          offscreen.width,
+          offscreen.height,
+        );
         const data = imgData.data;
 
         // Auto make pure white or near-white pixels transparent
@@ -296,9 +330,12 @@ export function DigitalSignatureDialog({
               <EditIcon className="size-4.5" />
             </div>
             <div>
-              <DialogTitle className="text-base font-semibold">Authorised Signature</DialogTitle>
+              <DialogTitle className="text-base font-semibold">
+                Authorised Signature
+              </DialogTitle>
               <p className="text-xs text-muted-foreground">
-                Appears on your printed invoices and PDFs above &apos;Authorised Signatory&apos;.
+                Appears on your printed invoices and PDFs above &apos;Authorised
+                Signatory&apos;.
               </p>
             </div>
           </div>
@@ -431,7 +468,9 @@ export function DigitalSignatureDialog({
           {activeTab === "type" && (
             <div className="space-y-3">
               <div className="space-y-1">
-                <Label htmlFor="sig-type-name" className="text-xs font-medium">Name</Label>
+                <Label htmlFor="sig-type-name" className="text-xs font-medium">
+                  Name
+                </Label>
                 <Input
                   size="sm"
                   id="sig-type-name"
@@ -476,10 +515,15 @@ export function DigitalSignatureDialog({
             <div className="space-y-3">
               <div className="flex flex-col items-center justify-center rounded-lg border-2 border-solid border-border bg-muted/50 p-4 text-center hover:bg-muted transition-colors">
                 <UploadIcon className="size-6 text-muted-foreground mb-1" />
-                <Label htmlFor="sig-file" className="cursor-pointer text-xs font-semibold text-info-foreground hover:underline">
+                <Label
+                  htmlFor="sig-file"
+                  className="cursor-pointer text-xs font-semibold text-info-foreground hover:underline"
+                >
                   Choose signature image file
                 </Label>
-                <span className="text-caption text-muted-foreground mt-0.5">PNG, JPG, or SVG (white background auto-removed)</span>
+                <span className="text-caption text-muted-foreground mt-0.5">
+                  PNG, JPG, or SVG (white background auto-removed)
+                </span>
                 <Input
                   id="sig-file"
                   type="file"
@@ -505,7 +549,9 @@ export function DigitalSignatureDialog({
           {/* Signatory Name & Designation Fields */}
           <div className="grid grid-cols-2 gap-3 pt-2 border-t border-border">
             <div className="space-y-1">
-              <Label htmlFor="sig-name" className="text-xs font-medium">Signatory Name</Label>
+              <Label htmlFor="sig-name" className="text-xs font-medium">
+                Signatory Name
+              </Label>
               <Input
                 size="sm"
                 id="sig-name"
@@ -515,7 +561,9 @@ export function DigitalSignatureDialog({
               />
             </div>
             <div className="space-y-1">
-              <Label htmlFor="sig-desig" className="text-xs font-medium">Designation</Label>
+              <Label htmlFor="sig-desig" className="text-xs font-medium">
+                Designation
+              </Label>
               <Input
                 size="sm"
                 id="sig-desig"
@@ -574,7 +622,7 @@ export function DigitalSignatureDialog({
             >
               {isSaving ? (
                 <>
-                  <Loader2Icon className="size-3.5 animate-spin" />
+                  <LoaderIcon className="size-3.5 animate-spin" />
                   <span>Saving…</span>
                 </>
               ) : (

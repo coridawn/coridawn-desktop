@@ -4,6 +4,7 @@ import Decimal from "decimal.js";
 import type { Period, ReportScope } from "@indisoftpro/contracts";
 import { createSql, seedCompanyMasters, withTenantTx } from "@indisoftpro/db";
 import { ENTRY_FLOWS, type EntryFlow } from "../transactions/flows";
+import { createReportQueries } from "../report-queries";
 import {
   createTransactionService,
   type FlowSubmission,
@@ -11,6 +12,7 @@ import {
 
 const client = createSql();
 const service = createTransactionService();
+const reports = createReportQueries();
 const userId = "entry_flows_tester";
 const stamp = Date.now();
 
@@ -581,5 +583,106 @@ describe("S-07 cash-sale settlement & negative round-off totals", () => {
     const bal = sides(lines);
     expect(bal.debit).toBe(bal.credit);
     expect(bal.debit).toBe("47.20");
+  });
+
+  it("atomically amends a posted sale via amendFlow without double-counting books or GST", async () => {
+    const rateRows = await withTenantTx(client, companyId, userId, (tx) =>
+      tx.execute<{ id: string }>(sql`
+        SELECT id FROM tax_rate
+        WHERE company_id = ${companyId}::uuid AND rate = 18
+        LIMIT 1
+      `),
+    );
+    const gst18Id = rateRows[0]?.id ?? null;
+
+    const pnlBefore = await reports.getProfitAndLoss(scope);
+    const salesBefore = new Decimal(
+      pnlBefore.income.find((r) => r.accountName === "Sales Account")?.amount ?? "0",
+    );
+
+    const orig = await service.postFlow(
+      scope,
+      submit("sale", {
+        reference: "",
+        items: [
+          {
+            key: "a1",
+            accountId: id["Sales Account"]!,
+            description: "Pump Unit",
+            quantity: "1",
+            rate: "1000.00",
+            discount: "0.00",
+            stockItemId: null,
+            taxRateId: gst18Id,
+          },
+        ],
+      }),
+    );
+    expect(orig.total).toBe("1180.00");
+
+    const amended = await service.amendFlow(
+      scope,
+      orig.voucherId,
+      submit("sale", {
+        reference: "",
+        items: [
+          {
+            key: "a2",
+            accountId: id["Sales Account"]!,
+            description: "Pump Unit",
+            quantity: "2",
+            rate: "1000.00",
+            discount: "0.00",
+            stockItemId: null,
+            taxRateId: gst18Id,
+          },
+        ],
+      }),
+    );
+
+    expect(amended.voucherId).not.toBe(orig.voucherId);
+    expect(amended.voucherNumber).not.toBe(orig.voucherNumber);
+    expect(amended.total).toBe("2360.00");
+
+    const checkRows = await withTenantTx(client, companyId, userId, async (tx) => {
+      const origRow = await tx.execute<{ status: string }>(sql`
+        SELECT status FROM voucher WHERE id = ${orig.voucherId}::uuid
+      `);
+      const amendedRow = await tx.execute<{
+        status: string;
+        reference_id: string | null;
+      }>(sql`
+        SELECT status, reference_id::text FROM voucher WHERE id = ${amended.voucherId}::uuid
+      `);
+      const oldGst = await tx.execute<{ id: string }>(sql`
+        SELECT id FROM gst_document WHERE voucher_id = ${orig.voucherId}::uuid
+      `);
+      const newGst = await tx.execute<{ grand_total: string }>(sql`
+        SELECT grand_total::text FROM gst_document WHERE voucher_id = ${amended.voucherId}::uuid
+      `);
+      return {
+        origStatus: origRow[0]?.status,
+        amendedStatus: amendedRow[0]?.status,
+        amendedRefId: amendedRow[0]?.reference_id,
+        oldGstCount: oldGst.length,
+        newGstTotal: newGst[0]?.grand_total,
+      };
+    });
+
+    expect(checkRows.origStatus).toBe("amended");
+    expect(checkRows.amendedStatus).toBe("posted");
+    expect(checkRows.amendedRefId).toBe(orig.voucherId);
+    expect(checkRows.oldGstCount).toBe(0);
+    expect(new Decimal(checkRows.newGstTotal ?? "0").toFixed(2)).toBe("2360.00");
+
+    const [pnlAfter, tbAfter] = await Promise.all([
+      reports.getProfitAndLoss(scope),
+      reports.getTrialBalance(scope, period.to),
+    ]);
+    const salesAfter = new Decimal(
+      pnlAfter.income.find((r) => r.accountName === "Sales Account")?.amount ?? "0",
+    );
+    expect(salesAfter.minus(salesBefore).toFixed(2)).toBe("2000.00");
+    expect(tbAfter.isBalanced).toBe(true);
   });
 });

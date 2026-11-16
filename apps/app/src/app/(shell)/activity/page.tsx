@@ -1,18 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { formatDate } from "@indisoftpro/i18n";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@indisoftpro/ui/components/ui/table";
 import {
   ActivityIcon,
   BellIcon,
@@ -23,6 +13,7 @@ import { TenantBlocked } from "@/components/patterns/tenant-blocked";
 import { SceneHeader } from "@/components/shell/scene-header";
 import { resolveTenant } from "@/lib/tenant-context";
 import { getActivityAction } from "../automation/actions";
+import { ActivityGrid } from "./activity-grid";
 
 export const metadata = {
   title: "Activity — Indisoftpro",
@@ -31,15 +22,6 @@ export const metadata = {
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const first = (value: string | string[] | undefined) =>
   Array.isArray(value) ? value[0] : value;
-
-function actionVariant(
-  action: string,
-): "success" | "info" | "warning" | "secondary" {
-  if (action === "create") return "success";
-  if (action === "update") return "info";
-  if (action === "delete") return "warning";
-  return "secondary";
-}
 
 export default async function ActivityPage({
   searchParams,
@@ -179,51 +161,7 @@ export default async function ActivityPage({
             </span>
           </h2>
         </div>
-        {rows.length === 0 ? (
-          <p className="px-4 py-8 text-sm text-muted-foreground">
-            No changes match these filters. Clear them to see everything.
-          </p>
-        ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>When</TableHead>
-                <TableHead>Action</TableHead>
-                <TableHead>What</TableHead>
-                <TableHead>Reference</TableHead>
-                <TableHead>Details</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rows.map((row) => (
-                <TableRow key={row.id}>
-                  <TableCell className="whitespace-nowrap text-xs">
-                    {formatDate(row.createdAt)}
-                  </TableCell>
-                  <TableCell>
-                    <Badge size="sm" variant={actionVariant(row.action)}>
-                      {row.action}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-xs">{row.entityType}</TableCell>
-                  <TableCell className="tabular-nums text-xs text-muted-foreground">
-                    {row.entityId.slice(0, 8)}
-                  </TableCell>
-                  <TableCell className="max-w-96">
-                    <details>
-                      <summary className="cursor-pointer text-xs text-muted-foreground">
-                        Show
-                      </summary>
-                      <pre className="mt-1 max-h-40 overflow-auto rounded-sm bg-muted/50 p-2 text-xs">
-                        {JSON.stringify(row.changes, null, 2)}
-                      </pre>
-                    </details>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        )}
+        <ActivityGrid rows={rows} />
       </section>
 
       <p className="text-xs text-muted-foreground">

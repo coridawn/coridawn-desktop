@@ -58,7 +58,7 @@ export function RailCard({
       id={id}
       aria-label={title}
       className={cn(
-        "rounded-xl bg-surface shadow-2xs transition-colors",
+        "rounded-card border-0 bg-card shadow-container transition-colors",
         className,
       )}
     >
@@ -68,7 +68,7 @@ export function RailCard({
         variant="ghost"
         onClick={toggle}
         aria-expanded={open}
-        className="flex h-12 w-full items-center justify-between px-4 text-left font-normal hover:bg-muted/70 rounded-none rounded-t-xl"
+        className="flex h-12 w-full items-center justify-between px-4 text-left font-normal hover:bg-surface-hover rounded-none rounded-t-[var(--radius-card)]"
       >
         <div className="flex items-center gap-2.5 min-w-0">
           {icon && (

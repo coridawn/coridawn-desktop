@@ -76,7 +76,7 @@ export function DraftConfirmationCard({
 
   if (status === "discarded") {
     return (
-      <div className="rounded-xl border border-border/60 bg-muted/30 p-4 text-xs text-muted-foreground flex items-center justify-between">
+      <div className="rounded-card border border-border bg-surface-secondary p-[var(--space-card-pad-sm)] text-caption flex items-center justify-between">
         <span>Draft {entity} was discarded.</span>
       </div>
     );
@@ -84,9 +84,9 @@ export function DraftConfirmationCard({
 
   if (status === "approved") {
     return (
-      <div className="rounded-xl border border-emerald-500/30 bg-emerald-50/50 dark:bg-emerald-950/20 p-4 text-xs text-emerald-800 dark:text-emerald-300 flex items-center justify-between">
+      <div className="rounded-card border border-badge-success-border bg-badge-success/40 p-[var(--space-card-pad-sm)] text-label text-badge-success-foreground flex items-center justify-between">
         <span className="flex items-center gap-2 font-medium">
-          <CheckIcon className="size-4 text-emerald-600" />
+          <CheckIcon className="size-4 text-badge-success-foreground" />
           Draft confirmed and queued for posting.
         </span>
         <Button size="xs" variant="outline" render={<Link href={reviewUrl} />}>
@@ -99,7 +99,7 @@ export function DraftConfirmationCard({
   return (
     <div
       data-testid="assistant-draft-confirmation-card"
-      className={`rounded-xl bg-card p-4 shadow-(--p-shadow-100) space-y-3 ${className}`}
+      className={`rounded-card border-0 bg-card p-[var(--space-card-pad-sm)] shadow-container space-y-3 ${className}`}
     >
       <div className="flex items-center justify-between gap-2 border-b border-border/50 pb-2.5">
         <div className="flex items-center gap-2">
@@ -133,16 +133,16 @@ export function DraftConfirmationCard({
           </div>
 
           {Array.isArray(data.items) && data.items.length > 0 && (
-            <div className="rounded-lg border border-border/60 overflow-hidden mt-2">
-              <Table className="text-xs">
-                <TableHeader className="bg-surface-secondary/50 text-xs text-muted-foreground">
+            <div className="mt-2">
+              <Table className="text-table">
+                <TableHeader>
                   <TableRow>
-                    <TableHead className="px-2.5 py-1.5 font-medium">Description</TableHead>
-                    <TableHead className="px-2.5 py-1.5 font-medium text-right">Qty</TableHead>
-                    <TableHead className="px-2.5 py-1.5 font-medium text-right">Rate</TableHead>
+                    <TableHead>Description</TableHead>
+                    <TableHead className="text-right">Qty</TableHead>
+                    <TableHead className="text-right">Rate</TableHead>
                   </TableRow>
                 </TableHeader>
-                <TableBody className="divide-y divide-border/40">
+                <TableBody>
                   {data.items.map((it: DraftConfirmationLineItem, idx: number) => (
                     <TableRow key={idx}>
                       <TableCell className="px-2.5 py-1.5 text-foreground">{it.description}</TableCell>

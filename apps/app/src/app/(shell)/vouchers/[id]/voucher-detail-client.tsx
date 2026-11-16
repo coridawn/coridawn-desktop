@@ -5,7 +5,16 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Decimal from "decimal.js";
 import { formatDate, formatINR } from "@indisoftpro/i18n";
-import type { TimelineEvent } from "@indisoftpro/services/transactions";
+import type {
+  FlowAccount,
+  TimelineEvent,
+} from "@indisoftpro/services/transactions";
+import { resolveEntryFlow } from "@indisoftpro/services/transactions/flows";
+import { EntryFlowForm } from "@/modules/transactions/entry-flow-form";
+import type {
+  CompanyInvoiceProfile,
+  TaxRateOption,
+} from "@/modules/transactions/components/entry-flow/types";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Input } from "@indisoftpro/ui/components/ui/input";
@@ -60,8 +69,12 @@ import { GST_STATE_MAP } from "@indisoftpro/tax";
 
 interface VoucherDetailClientProps extends VoucherDetail {
   accounts: VoucherAccountOption[];
+  flowAccounts?: FlowAccount[];
   stockItems: InventoryMasters["stockItems"];
   godowns: InventoryMasters["godowns"];
+  taxRates?: TaxRateOption[];
+  companyProfile?: CompanyInvoiceProfile;
+  initialMode?: "amend" | "edit";
   timeline: TimelineEvent[];
   taxDocuments: TaxDocumentsInitial | null;
   companyName?: string;
@@ -95,8 +108,12 @@ export function VoucherDetailClient({
   stockLines,
   billAllocations,
   accounts,
+  flowAccounts = [],
   stockItems,
   godowns,
+  taxRates = [],
+  companyProfile,
+  initialMode,
   timeline,
   taxDocuments,
   companyName,
@@ -105,8 +122,13 @@ export function VoucherDetailClient({
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
-  const [isAmending, setIsAmending] = useState(false);
-  const [isEditingDraft, setIsEditingDraft] = useState(false);
+  const [isAmending, setIsAmending] = useState(
+    initialMode === "amend" && voucher.status === "posted",
+  );
+  const [isEditingDraft, setIsEditingDraft] = useState(
+    initialMode === "edit" && voucher.status === "draft",
+  );
+  const matchedFlow = resolveEntryFlow(voucher.voucherType);
   const [reverseModalOpen, setReverseModalOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [reversalNarration, setReversalNarration] = useState(
@@ -194,17 +216,33 @@ export function VoucherDetailClient({
   };
 
   if (isEditingDraft && voucher.status === "draft") {
+    if (matchedFlow && flowAccounts.length > 0) {
+      return (
+        <div className="flex h-full w-full flex-col overflow-hidden min-h-0">
+          <EntryFlowForm
+            flow={matchedFlow}
+            mode="edit-draft"
+            initialVoucher={{ voucher, lines, stockLines, billAllocations }}
+            accounts={flowAccounts}
+            stockItems={stockItems}
+            godowns={godowns}
+            taxRates={taxRates}
+            companyProfile={companyProfile}
+            onCancelMode={() => setIsEditingDraft(false)}
+          />
+        </div>
+      );
+    }
     return (
       <main className="flex-1 flex flex-col">
-        <div className="bg-warning/10 border-b border-warning/20 px-6 py-2.5 text-xs text-foreground flex items-center justify-between gap-3">
+        <div className="border-b border-border bg-card px-6 py-2.5 text-xs text-foreground flex items-center justify-between gap-3">
           <span>
             Editing Draft Voucher. Make changes and click Post to commit to ledger.
           </span>
           <Button
             type="button"
-            variant="link"
+            variant="outline"
             size="sm"
-            className="h-auto p-0 text-xs font-medium"
             onClick={() => setIsEditingDraft(false)}
           >
             Back to draft details
@@ -221,9 +259,26 @@ export function VoucherDetailClient({
   }
 
   if (isAmending && voucher.status === "posted") {
+    if (matchedFlow && flowAccounts.length > 0) {
+      return (
+        <div className="flex h-full w-full flex-col overflow-hidden min-h-0">
+          <EntryFlowForm
+            flow={matchedFlow}
+            mode="amend"
+            initialVoucher={{ voucher, lines, stockLines, billAllocations }}
+            accounts={flowAccounts}
+            stockItems={stockItems}
+            godowns={godowns}
+            taxRates={taxRates}
+            companyProfile={companyProfile}
+            onCancelMode={() => setIsAmending(false)}
+          />
+        </div>
+      );
+    }
     return (
       <main className="flex-1 flex flex-col">
-        <div className="border-b px-6 py-2.5 text-xs flex items-center justify-between gap-3">
+        <div className="border-b border-border bg-card px-6 py-2.5 text-xs flex items-center justify-between gap-3">
           <span>
             Amending entry <strong>{voucher.voucherNumber}</strong>.
             Submitting will atomically reverse this original entry and post the
@@ -231,9 +286,8 @@ export function VoucherDetailClient({
           </span>
           <Button
             type="button"
-            variant="link"
+            variant="outline"
             size="sm"
-            className="h-auto p-0 text-xs font-medium"
             onClick={() => setIsAmending(false)}
           >
             Cancel Amendment

@@ -24,6 +24,7 @@ export const ignores = {
   ignores: [
     "**/node_modules/**",
     "**/.next/**",
+    "**/.next*/**",
     "**/dist/**",
     "**/.turbo/**",
     "**/coverage/**",

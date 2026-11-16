@@ -85,9 +85,9 @@ export function PartyChip({
     <div
       className={cn(
         "inline-flex items-center",
-        "bg-card border border-border rounded-lg",
+        "bg-[var(--fill-secondary)] text-label text-foreground border-0 rounded-full",
         "transition-colors",
-        onClick && "cursor-pointer hover:bg-accent",
+        onClick && "cursor-pointer hover:bg-[var(--fill-secondary-hover)]",
         sizeClasses[size],
         className,
       )}
@@ -106,7 +106,7 @@ export function PartyChip({
         {name}
       </span>
       {showType && (
-        <Badge variant={config.variant} className="text-2xs px-1.5 py-0.5">
+        <Badge variant={config.variant} size="sm">
           {config.label}
         </Badge>
       )}
@@ -120,8 +120,8 @@ export function PartyChip({
       {state && (
         <span
           className={cn(
-            "text-2xs px-1.5 py-0.5",
-            "bg-muted text-muted-foreground rounded",
+            "text-badge px-1.5 py-0.5",
+            "bg-surface-secondary text-muted-foreground rounded-control",
             "font-medium",
           )}
         >

@@ -84,7 +84,7 @@ export function QuickAddMenu({
               <SalesIcon className="size-4 text-primary" />
               <span>Add sale</span>
             </div>
-            <kbd className="text-2xs text-muted-foreground uppercase">
+            <kbd className="text-caption uppercase">
               Alt+S
             </kbd>
           </MenuItem>
@@ -96,7 +96,7 @@ export function QuickAddMenu({
               <PurchasesIcon className="size-4 text-primary" />
               <span>Add purchase</span>
             </div>
-            <kbd className="text-2xs text-muted-foreground uppercase">
+            <kbd className="text-caption uppercase">
               Alt+P
             </kbd>
           </MenuItem>
@@ -111,7 +111,7 @@ export function QuickAddMenu({
               <MoneyInIcon className="size-4 text-success" />
               <span>Money in</span>
             </div>
-            <kbd className="text-2xs text-muted-foreground uppercase">
+            <kbd className="text-caption uppercase">
               Alt+I
             </kbd>
           </MenuItem>
@@ -123,7 +123,7 @@ export function QuickAddMenu({
               <MoneyOutIcon className="size-4 text-warning" />
               <span>Money out</span>
             </div>
-            <kbd className="text-2xs text-muted-foreground uppercase">
+            <kbd className="text-caption uppercase">
               Alt+O
             </kbd>
           </MenuItem>

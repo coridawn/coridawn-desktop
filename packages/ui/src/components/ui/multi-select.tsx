@@ -117,10 +117,10 @@ export function MultiSelect({
         type="button"
         disabled={disabled}
         className={cn(
-          "relative flex min-h-9 w-full cursor-pointer select-none flex-wrap items-center justify-between gap-1.5 rounded-md border border-border bg-card p-1 px-2.5 text-left text-sm text-foreground outline-none transition-all",
-          "hover:border-border-strong",
-          "focus-visible:border-border-strong focus-visible:ring-2 focus-visible:ring-interactive/40 focus-visible:ring-offset-1",
-          "disabled:pointer-events-none disabled:opacity-40",
+          "relative flex min-h-[var(--control-h-default)] w-full cursor-pointer select-none flex-wrap items-center justify-between gap-1.5 rounded-control border-0 bg-surface p-1 px-3 text-left text-label text-foreground shadow-input outline-none transition-shadow duration-[var(--duration-fast)]",
+          "hover:shadow-input-strong",
+          "focus-visible:outline-none focus-visible:shadow-input-focus",
+          "disabled:pointer-events-none disabled:bg-surface-subdued disabled:text-text-disabled disabled:shadow-input-disabled",
           className,
         )}
         data-slot="multi-select-trigger"
@@ -134,7 +134,7 @@ export function MultiSelect({
               {displayedOptions.map((opt) => (
                 <span
                   key={opt.value}
-                  className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-foreground"
+                  className="inline-flex items-center gap-1 rounded-control bg-surface-secondary px-2 py-0.5 text-caption font-medium text-foreground"
                   data-slot="multi-select-chip"
                 >
                   <span className="truncate max-w-[120px]">{opt.label}</span>
@@ -156,7 +156,7 @@ export function MultiSelect({
                 </span>
               ))}
               {overflowCount > 0 && (
-                <span className="rounded-md bg-muted px-1.5 py-0.5 text-xs text-muted-foreground font-medium">
+                <span className="rounded-control bg-surface-secondary px-1.5 py-0.5 text-caption font-medium text-muted-foreground tabular-nums">
                   +{overflowCount} more
                 </span>
               )}
@@ -169,7 +169,7 @@ export function MultiSelect({
       <PopoverContent
         align="start"
         sideOffset={6}
-        className="w-72 max-w-[calc(100vw-2rem)] rounded-xl bg-popover p-1 shadow-(--p-shadow-popover)"
+        className="w-72 max-w-[calc(100vw-2rem)] rounded-popover border-0 bg-popover p-1 shadow-popover"
         data-slot="multi-select-content"
       >
         {shouldShowSearch && (
@@ -180,7 +180,7 @@ export function MultiSelect({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search options…"
-              className="w-full h-8 rounded-lg border border-border bg-card pl-8 pr-2.5 text-xs text-foreground outline-none focus:border-border-strong focus:ring-1 focus:ring-interactive/30"
+              className="w-full h-[var(--control-h-compact)] rounded-control border-0 bg-surface pl-8 pr-2.5 text-label text-foreground shadow-input outline-none focus-visible:outline-none focus-visible:shadow-input-focus placeholder:text-text-disabled"
               autoFocus
             />
           </div>
@@ -220,26 +220,26 @@ export function MultiSelect({
                   disabled={opt.disabled}
                   onClick={() => handleToggle(opt.value)}
                   className={cn(
-                    "flex h-9 min-h-[36px] w-full cursor-pointer select-none items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-xs text-foreground outline-none transition-colors",
-                    "hover:bg-surface-secondary",
-                    "focus-visible:bg-surface-secondary",
+                    "flex min-h-7 w-full cursor-pointer select-none items-center gap-2 rounded-control px-2.5 py-1.5 text-left text-label text-foreground outline-none transition-colors",
+                    "hover:bg-surface-hover",
+                    "focus-visible:bg-surface-hover",
                     "disabled:pointer-events-none disabled:opacity-40",
                   )}
                   data-slot="multi-select-item"
                 >
                   <div
                     className={cn(
-                      "flex size-4 shrink-0 items-center justify-center rounded-[4px] border transition-colors",
+                      "flex size-4 shrink-0 items-center justify-center rounded-[4px] border-0 transition-shadow",
                       isChecked
-                        ? "border-primary bg-primary text-primary-foreground"
-                        : "border-border bg-card",
+                        ? "bg-primary text-primary-foreground shadow-[var(--p-shadow-choice-checked)]"
+                        : "bg-surface shadow-input",
                     )}
                   >
                     {isChecked && <CheckIcon className="size-3 stroke-[3]" />}
                   </div>
                   <span className="flex-1 truncate">{opt.label}</span>
                   {opt.meta && (
-                    <span className="text-2xs text-muted-foreground tabular-nums shrink-0">
+                    <span className="text-caption tabular-nums shrink-0">
                       {opt.meta}
                     </span>
                   )}

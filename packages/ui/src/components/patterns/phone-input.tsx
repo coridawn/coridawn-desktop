@@ -38,12 +38,12 @@ export function PhoneInput({
     <div
       data-slot="input-control"
       className={cn(
-        "flex items-center rounded-md bg-card shadow-(--p-shadow-100) transition-colors focus-within:ring-2 focus-within:ring-interactive/20 overflow-hidden h-9",
-        disabled && "opacity-64 pointer-events-none",
+        "flex items-center rounded-control border-0 bg-surface shadow-input transition-shadow duration-[var(--duration-fast)] hover:shadow-input-strong focus-within:shadow-input-focus overflow-hidden h-[var(--control-h-default)]",
+        disabled && "bg-surface-subdued text-text-disabled shadow-input-disabled pointer-events-none",
         className,
       )}
     >
-      <div className="flex items-center px-2.5 text-xs font-semibold text-text-secondary border-r border-border bg-surface-secondary select-none h-full">
+      <div className="flex items-center px-2.5 text-label font-semibold text-text-secondary border-r border-border bg-surface-secondary select-none h-full">
         +91
       </div>
       <Input

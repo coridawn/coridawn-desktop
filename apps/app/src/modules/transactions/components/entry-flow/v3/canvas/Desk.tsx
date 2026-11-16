@@ -107,7 +107,7 @@ export function Desk({
       >
         <div
           data-testid="voucher-desk-paper-stage"
-          className="min-w-0 flex flex-col items-center pb-28 print:pb-0"
+          className="min-w-0 flex flex-col items-center pb-28 print:transform-none print:overflow-visible print:p-0 print:m-0"
           style={{ zoom: scale }}
         >
           {children}

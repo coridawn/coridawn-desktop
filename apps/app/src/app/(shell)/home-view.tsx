@@ -1358,7 +1358,7 @@ export function HomeView({
       {/* Centered Composer Card */}
       <div
         data-home-composer=""
-        className="w-full max-w-2xl rounded-xl bg-card px-4 pt-3.5 pb-3 shadow-(--p-shadow-100) transition-colors focus-within:shadow-(--p-shadow-input-focus)"
+        className="w-full max-w-2xl rounded-card border-0 bg-card px-4 pt-3.5 pb-3 shadow-container transition-shadow focus-within:shadow-input-focus"
       >
         <Input
           aria-label="Work with Assistant"
@@ -1367,7 +1367,8 @@ export function HomeView({
           onFocus={() => setIsFocused(true)}
           onKeyDown={handleKeyDown}
           placeholder="Work with Assistant"
-          className="h-9 border-0! bg-transparent px-0 text-sm text-foreground shadow-none! ring-0! placeholder:text-muted-foreground focus-visible:border-transparent! focus-visible:ring-0!"
+          unstyled
+          className="flex h-[var(--control-h-lg)] w-full items-center [&_input]:bg-transparent [&_input]:px-0 [&_input]:text-body [&_input]:text-foreground [&_input]:placeholder:text-text-disabled [&_input]:focus-visible:outline-none"
         />
 
         <div className="mt-3 flex items-center justify-between">
@@ -1473,10 +1474,10 @@ export function HomeView({
             <div
               key={card.id}
               data-slot="card"
-              className="flex flex-col justify-between rounded-xl bg-card p-3 shadow-(--p-shadow-100)"
+              className="flex flex-col justify-between rounded-card border-0 bg-card p-3 shadow-container"
             >
               <div>
-                <div className="relative mb-3.5 flex h-36 w-full items-center justify-center overflow-hidden rounded-xl bg-surface-secondary">
+                <div className="relative mb-3.5 flex h-36 w-full items-center justify-center overflow-hidden rounded-card bg-surface-secondary">
                   {card.badge && (
                     <Badge
                       variant={card.done ? "success-light" : "secondary"}
@@ -1486,7 +1487,7 @@ export function HomeView({
                       <span>{card.badge}</span>
                     </Badge>
                   )}
-                  <div className="flex size-16 items-center justify-center rounded-2xl bg-card shadow-(--p-shadow-100)">
+                  <div className="flex size-16 items-center justify-center rounded-card bg-card shadow-100">
                     <Icon className={cn("size-6", card.accentClass)} />
                   </div>
                 </div>

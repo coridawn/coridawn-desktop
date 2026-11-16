@@ -37,28 +37,28 @@ export function RightPanel({
       data-slot="right-panel"
       aria-label="Assistant panel"
       className={cn(
-        "fixed inset-y-0 right-0 z-40 flex flex-col w-full sm:w-[380px] lg:w-[35%] lg:max-w-[480px] bg-card shadow-(--p-shadow-container) transition-transform animate-in slide-in-from-right duration-200",
+        "fixed inset-y-0 right-0 z-40 flex flex-col w-full sm:w-[380px] lg:w-[35%] lg:max-w-[480px] border-0 bg-card shadow-container transition-transform animate-in slide-in-from-right duration-200",
         className,
       )}
     >
       {/* Header bar with tabs and close button */}
       <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
-        <div className="flex items-center gap-1 bg-tint/60 rounded-md p-0.5">
+        <div className="flex items-center gap-1 bg-surface-secondary rounded-control border border-border-subdued p-0.5">
           <Button
-            size="sm"
-            variant={activeTab === "assistant" ? "chunky" : "ghost"}
+            size="xs"
+            variant={activeTab === "assistant" ? "secondary" : "ghost"}
             onClick={() => onTabChange?.("assistant")}
-            className="h-7 px-2.5 text-xs gap-1.5"
+            className="gap-1.5"
             aria-label="Assistant tab"
           >
             <SparklesIcon className="size-3.5 text-accent-purple" />
             <span>Assistant</span>
           </Button>
           <Button
-            size="sm"
-            variant={activeTab === "activity" ? "chunky" : "ghost"}
+            size="xs"
+            variant={activeTab === "activity" ? "secondary" : "ghost"}
             onClick={() => onTabChange?.("activity")}
-            className="h-7 px-2.5 text-xs gap-1.5"
+            className="gap-1.5"
             aria-label="Activity tab"
           >
             <ActivityIcon className="size-3.5 text-muted-foreground" />

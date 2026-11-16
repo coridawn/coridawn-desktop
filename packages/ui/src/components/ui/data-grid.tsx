@@ -67,7 +67,7 @@ import {
   SearchIcon,
   XIcon,
   LockIcon,
-  Loader2Icon,
+  LoaderIcon,
   AlertTriangleIcon,
   MoreHorizontalIcon,
   FilterIcon,
@@ -360,7 +360,7 @@ function HeaderCell({
   const isSorted = column.getIsSorted();
   const canSort = column.getCanSort();
   const isFiltered = table.getColumn(id)?.getIsFiltered() ?? false;
-  const headHeightClass = density === "compact" ? "h-8" : "h-10";
+  const headHeightClass = density === "compact" ? "h-8" : "h-9";
 
   const handleDragStart = useCallback(
     (e: React.DragEvent) => {
@@ -649,7 +649,7 @@ function DataGridCell({
         <>
           {isSaving && (
             <div className="absolute inset-0 flex items-center justify-center bg-background/80 z-10">
-              <Loader2Icon className="h-4 w-4 animate-spin" />
+              <LoaderIcon className="h-4 w-4 animate-spin" />
             </div>
           )}
           {hasError && (
@@ -1157,11 +1157,11 @@ function InlineContextMenu({
       onKeyDown={handleKeyDown}
       onMouseDown={(e) => e.stopPropagation()}
       className={cn(
-        "fixed z-50 min-w-[220px] rounded-md bg-popover p-1 text-sm text-foreground shadow-(--p-shadow-popover) outline-none",
+        "fixed z-50 min-w-[220px] rounded-popover border-0 bg-popover p-1 text-label text-popover-foreground shadow-popover outline-none",
         open
           ? "opacity-100 scale-100"
           : "opacity-0 scale-95 pointer-events-none invisible",
-        "transition-all duration-100",
+        "transition-[opacity,transform] duration-[var(--duration-fast)]",
       )}
       style={{ left: x, top: y }}
     >
@@ -1656,7 +1656,7 @@ function DataGridToolbar({
               value={globalFilter}
               onChange={(e) => onGlobalFilterChange(e.target.value)}
               placeholder="Search..."
-              className="w-full pl-8 pr-3 py-1.5 text-sm border border-input bg-background rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent"
+              className="w-full h-[var(--control-h-compact)] pl-8 pr-3 text-label border-0 bg-surface rounded-control shadow-input focus-visible:outline-none focus-visible:shadow-input-focus placeholder:text-text-disabled"
               aria-label="Search table"
             />
           </div>
@@ -2707,7 +2707,7 @@ const DataGrid = forwardRef<
       return (
         <div
           className={cn(
-            "rounded-lg border border-border bg-background",
+            "rounded-card border-0 bg-card shadow-container",
             className,
           )}
         >
@@ -2719,7 +2719,7 @@ const DataGrid = forwardRef<
       return (
         <div
           className={cn(
-            "rounded-lg border border-border bg-background",
+            "rounded-card border-0 bg-card shadow-container",
             className,
           )}
         >
@@ -2731,7 +2731,7 @@ const DataGrid = forwardRef<
       return (
         <div
           className={cn(
-            "rounded-lg border border-border bg-background",
+            "rounded-card border-0 bg-card shadow-container",
             className,
           )}
         >
@@ -2750,7 +2750,7 @@ const DataGrid = forwardRef<
       return (
         <div
           className={cn(
-            "rounded-lg border border-border bg-background",
+            "rounded-card border-0 bg-card shadow-container",
             className,
           )}
         >
@@ -2815,7 +2815,7 @@ const DataGrid = forwardRef<
 
         <div
           ref={containerRef}
-          className="relative w-full overflow-auto max-h-[60vh] border border-border/50 rounded-lg bg-background"
+          className="relative w-full overflow-auto max-h-[60vh] border-0 rounded-card bg-card shadow-container"
         >
           <div className="relative min-w-full">
             <Table className={tableClasses}>
@@ -2826,7 +2826,7 @@ const DataGrid = forwardRef<
                     key={headerGroup.id}
                     className={
                       enableStickyHeader && headerGroup.depth === 0
-                        ? "sticky top-0 z-20 bg-background shadow-(--p-shadow-100)"
+                        ? "sticky top-0 z-20 bg-grid-header-bg shadow-100"
                         : ""
                     }
                   >

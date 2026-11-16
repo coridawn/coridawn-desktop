@@ -3,7 +3,7 @@ import type * as React from "react";
 import { cn } from "@indisoftpro/ui/lib/utils";
 
 const alertVariants = cva(
-  "relative grid w-full items-start gap-x-2.5 gap-y-1 rounded-xl bg-card px-4 py-3 text-card-foreground text-xs shadow-(--p-shadow-100) has-[>svg]:grid-cols-[calc(var(--spacing)*4)_1fr] sm:has-data-[slot=alert-action]:grid-cols-[1fr_auto] sm:has-[>svg]:has-data-[slot=alert-action]:grid-cols-[calc(var(--spacing)*4)_1fr_auto] [&>svg]:mt-0.5 [&>svg]:size-4",
+  "relative grid w-full items-start gap-x-2.5 gap-y-1 rounded-card border-0 bg-card p-[var(--space-card-pad-sm)] text-card-foreground text-label shadow-banner has-[>svg]:grid-cols-[calc(var(--spacing)*4)_1fr] sm:has-data-[slot=alert-action]:grid-cols-[1fr_auto] sm:has-[>svg]:has-data-[slot=alert-action]:grid-cols-[calc(var(--spacing)*4)_1fr_auto] [&>svg]:mt-0.5 [&>svg]:size-4",
   {
     defaultVariants: {
       variant: "default",
@@ -11,12 +11,12 @@ const alertVariants = cva(
     variants: {
       variant: {
         default:
-          "bg-transparent dark:bg-input/32 [&>svg]:text-muted-foreground",
+          "bg-card text-card-foreground [&>svg]:text-muted-foreground",
         error:
-          "border-destructive/32 bg-destructive/4 [&>svg]:text-destructive",
-        info: "border-info/32 bg-info/4 [&>svg]:text-info",
-        success: "border-success/32 bg-success/4 [&>svg]:text-success",
-        warning: "border-warning/32 bg-warning/4 [&>svg]:text-warning",
+          "bg-badge-critical/25 text-badge-critical-foreground [&>svg]:text-destructive",
+        info: "bg-badge-info/25 text-badge-info-foreground [&>svg]:text-info",
+        success: "bg-badge-success/25 text-badge-success-foreground [&>svg]:text-success",
+        warning: "bg-badge-warning/25 text-badge-warning-foreground [&>svg]:text-warning",
       },
     },
   },

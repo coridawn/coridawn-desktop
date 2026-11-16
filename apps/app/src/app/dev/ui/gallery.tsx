@@ -2,12 +2,6 @@
 
 import { formatINR } from "@indisoftpro/i18n";
 import {
-  Badge as PolarisBadge,
-  Banner as PolarisBanner,
-  DataTable,
-  LegacyCard,
-} from "@shopify/polaris";
-import {
   useTable,
   type ColumnDef,
   type RowSelectionState,
@@ -52,6 +46,8 @@ import {
 } from "@indisoftpro/ui/components/ui/percent-text";
 import { DateText } from "@indisoftpro/ui/components/ui/date-text";
 import {
+  Card,
+  CardPanel,
   PageHeader,
   Section as PatternSection,
   StatStrip,
@@ -564,36 +560,44 @@ export function Gallery() {
                 </div>
               </Section>
 
-              <Section id="polaris-admin" title="Polaris Admin components">
+              <Section id="admin-surface" title="Admin card & table summary">
                 <div className="flex flex-col gap-4">
-                  <PolarisBanner
-                    title="Polaris Admin runtime active"
-                    tone="info"
-                  />
-                  <LegacyCard>
-                    <DataTable
-                      columnContentTypes={["text", "text", "numeric", "text"]}
-                      headings={["Invoice #", "GSTIN", "Amount (INR)", "Status"]}
-                      rows={[
-                        [
-                          "INV-2026-001",
-                          "22AAAAA0000A1Z5",
-                          "₹45,000.00",
-                          <PolarisBadge key="1" tone="success">
-                            Paid
-                          </PolarisBadge>,
-                        ],
-                        [
-                          "INV-2026-002",
-                          "27AAAAA0000A1Z5",
-                          "₹18,500.00",
-                          <PolarisBadge key="2" tone="attention">
-                            Pending
-                          </PolarisBadge>,
-                        ],
-                      ]}
-                    />
-                  </LegacyCard>
+                  <Alert variant="info">
+                    <InfoIcon aria-hidden="true" />
+                    <AlertTitle>Admin design system active</AlertTitle>
+                  </Alert>
+                  <Card>
+                    <CardPanel className="p-0 overflow-hidden">
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead>Invoice #</TableHead>
+                            <TableHead>GSTIN</TableHead>
+                            <TableHead className="text-right">Amount (INR)</TableHead>
+                            <TableHead>Status</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          <TableRow>
+                            <TableCell className="tabular-nums font-medium">INV-2026-001</TableCell>
+                            <TableCell className="tabular-nums">22AAAAA0000A1Z5</TableCell>
+                            <TableCell className="text-right tabular-nums">{formatINR("45000.00")}</TableCell>
+                            <TableCell>
+                              <Badge variant="success-light">Paid</Badge>
+                            </TableCell>
+                          </TableRow>
+                          <TableRow>
+                            <TableCell className="tabular-nums font-medium">INV-2026-002</TableCell>
+                            <TableCell className="tabular-nums">27AAAAA0000A1Z5</TableCell>
+                            <TableCell className="text-right tabular-nums">{formatINR("18500.00")}</TableCell>
+                            <TableCell>
+                              <Badge variant="warning-light">Pending</Badge>
+                            </TableCell>
+                          </TableRow>
+                        </TableBody>
+                      </Table>
+                    </CardPanel>
+                  </Card>
                 </div>
               </Section>
 
@@ -1703,34 +1707,33 @@ export function Gallery() {
                     {/* 4-Card Plan Grid (Twin 07) */}
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 items-stretch">
                       {/* Card 1: Basic */}
-                      <div className="rounded-xl border border-border bg-card p-6 flex flex-col justify-between space-y-6">
+                      <div className="rounded-card border-0 bg-card p-[var(--space-gutter)] shadow-container flex flex-col justify-between space-y-6">
                         <div className="space-y-4">
                           <div className="flex items-center justify-between">
-                            <h3 className="text-lg font-semibold text-foreground">Basic</h3>
-                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-2xs font-medium bg-surface-secondary border border-border text-foreground">
-                              14-day trial
-                            </span>
+                            <h3 className="text-heading-sm text-foreground">Basic</h3>
+                            <Badge variant="neutral">14-day trial</Badge>
                           </div>
-                          <p className="text-xs text-muted-foreground min-h-[32px]">
+                          <p className="text-caption min-h-[32px]">
                             Everything you need to create invoices, track stock and file GST.
                           </p>
                           <div className="space-y-1">
-                            <div className="text-3xl font-bold tracking-tight text-foreground">₹999</div>
-                            <div className="text-2xs text-muted-foreground uppercase font-medium">INR / month</div>
+                            <div className="text-kpi text-foreground">₹999</div>
+                            <div className="text-caption uppercase font-medium">INR / month</div>
                           </div>
                         </div>
 
                         <div className="space-y-6">
                           <Button
                             type="button"
-                            className="w-full h-8 rounded-md bg-primary text-primary-foreground font-semibold shadow-(--p-shadow-100) hover:opacity-90"
+                            variant="primary"
+                            className="w-full"
                             onClick={() => setSubscribeModalOpen(true)}
                           >
                             Try Basic
                           </Button>
 
                           <div className="border-t border-border pt-4 space-y-2.5">
-                            <div className="text-2xs font-semibold uppercase tracking-wider text-muted-foreground">Features:</div>
+                            <div className="text-caption font-semibold uppercase tracking-wider">Features:</div>
                             <ul className="space-y-2 text-xs text-foreground">
                               <li className="flex items-start gap-2">
                                 <CheckIcon className="size-4 text-foreground shrink-0 mt-0.5" />
@@ -1754,34 +1757,33 @@ export function Gallery() {
                       </div>
 
                       {/* Card 2: Grow (Popular) */}
-                      <div className="rounded-xl bg-card p-6 flex flex-col justify-between space-y-6 relative shadow-(--p-shadow-100)">
+                      <div className="rounded-card border-0 bg-card p-[var(--space-gutter)] flex flex-col justify-between space-y-6 relative shadow-popover ring-1 ring-primary">
                         <div className="space-y-4">
                           <div className="flex items-center justify-between">
-                            <h3 className="text-lg font-semibold text-foreground">Grow</h3>
-                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-2xs font-semibold bg-foreground text-background">
-                              Most popular
-                            </span>
+                            <h3 className="text-heading-sm text-foreground">Grow</h3>
+                            <Badge variant="default">Most popular</Badge>
                           </div>
-                          <p className="text-xs text-muted-foreground min-h-[32px]">
+                          <p className="text-caption min-h-[32px]">
                             For growing retail and wholesale businesses needing collaboration.
                           </p>
                           <div className="space-y-1">
-                            <div className="text-3xl font-bold tracking-tight text-foreground">₹1,999</div>
-                            <div className="text-2xs text-muted-foreground uppercase font-medium">INR / month</div>
+                            <div className="text-kpi text-foreground">₹1,999</div>
+                            <div className="text-caption uppercase font-medium">INR / month</div>
                           </div>
                         </div>
 
                         <div className="space-y-6">
                           <Button
                             type="button"
-                            className="w-full h-8 rounded-md bg-primary text-primary-foreground font-semibold shadow-(--p-shadow-100) hover:opacity-90"
+                            variant="primary"
+                            className="w-full"
                             onClick={() => setSubscribeModalOpen(true)}
                           >
                             Try Grow
                           </Button>
 
                           <div className="border-t border-border pt-4 space-y-2.5">
-                            <div className="text-2xs font-semibold uppercase tracking-wider text-muted-foreground">Everything in Basic, plus:</div>
+                            <div className="text-caption font-semibold uppercase tracking-wider">Everything in Basic, plus:</div>
                             <ul className="space-y-2 text-xs text-foreground">
                               <li className="flex items-start gap-2">
                                 <CheckIcon className="size-4 text-foreground shrink-0 mt-0.5" />
@@ -1805,34 +1807,33 @@ export function Gallery() {
                       </div>
 
                       {/* Card 3: Advanced */}
-                      <div className="rounded-xl border border-border bg-card p-6 flex flex-col justify-between space-y-6">
+                      <div className="rounded-card border-0 bg-card p-[var(--space-gutter)] shadow-container flex flex-col justify-between space-y-6">
                         <div className="space-y-4">
                           <div className="flex items-center justify-between">
-                            <h3 className="text-lg font-semibold text-foreground">Advanced</h3>
-                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-2xs font-medium bg-surface-secondary border border-border text-foreground">
-                              14-day trial
-                            </span>
+                            <h3 className="text-heading-sm text-foreground">Advanced</h3>
+                            <Badge variant="neutral">14-day trial</Badge>
                           </div>
-                          <p className="text-xs text-muted-foreground min-h-[32px]">
+                          <p className="text-caption min-h-[32px]">
                             For high-volume retail chains and multi-branch operations.
                           </p>
                           <div className="space-y-1">
-                            <div className="text-3xl font-bold tracking-tight text-foreground">₹3,999</div>
-                            <div className="text-2xs text-muted-foreground uppercase font-medium">INR / month</div>
+                            <div className="text-kpi text-foreground">₹3,999</div>
+                            <div className="text-caption uppercase font-medium">INR / month</div>
                           </div>
                         </div>
 
                         <div className="space-y-6">
                           <Button
                             type="button"
-                            className="w-full h-8 rounded-md bg-primary text-primary-foreground font-semibold shadow-(--p-shadow-100) hover:opacity-90"
+                            variant="primary"
+                            className="w-full"
                             onClick={() => setSubscribeModalOpen(true)}
                           >
                             Try Advanced
                           </Button>
 
                           <div className="border-t border-border pt-4 space-y-2.5">
-                            <div className="text-2xs font-semibold uppercase tracking-wider text-muted-foreground">Everything in Grow, plus:</div>
+                            <div className="text-caption font-semibold uppercase tracking-wider">Everything in Grow, plus:</div>
                             <ul className="space-y-2 text-xs text-foreground">
                               <li className="flex items-start gap-2">
                                 <CheckIcon className="size-4 text-foreground shrink-0 mt-0.5" />
@@ -1856,34 +1857,33 @@ export function Gallery() {
                       </div>
 
                       {/* Card 4: Plus */}
-                      <div className="rounded-xl border border-border bg-card p-6 flex flex-col justify-between space-y-6">
+                      <div className="rounded-card border-0 bg-card p-[var(--space-gutter)] shadow-container flex flex-col justify-between space-y-6">
                         <div className="space-y-4">
                           <div className="flex items-center justify-between">
-                            <h3 className="text-lg font-semibold text-foreground">Plus</h3>
-                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-2xs font-medium bg-surface-secondary border border-border text-foreground">
-                              Enterprise
-                            </span>
+                            <h3 className="text-heading-sm text-foreground">Plus</h3>
+                            <Badge variant="neutral">Enterprise</Badge>
                           </div>
-                          <p className="text-xs text-muted-foreground min-h-[32px]">
+                          <p className="text-caption min-h-[32px]">
                             Custom multi-branch enterprise setup with dedicated account managers.
                           </p>
                           <div className="space-y-1">
-                            <div className="text-3xl font-bold tracking-tight text-foreground">₹7,999</div>
-                            <div className="text-2xs text-muted-foreground uppercase font-medium">INR / month</div>
+                            <div className="text-kpi text-foreground">₹7,999</div>
+                            <div className="text-caption uppercase font-medium">INR / month</div>
                           </div>
                         </div>
 
                         <div className="space-y-6">
                           <Button
                             type="button"
-                            className="w-full h-8 rounded-md bg-primary text-primary-foreground font-semibold shadow-(--p-shadow-100) hover:opacity-90"
+                            variant="primary"
+                            className="w-full"
                             onClick={() => setSubscribeModalOpen(true)}
                           >
                             Contact sales
                           </Button>
 
                           <div className="border-t border-border pt-4 space-y-2.5">
-                            <div className="text-2xs font-semibold uppercase tracking-wider text-muted-foreground">Enterprise features:</div>
+                            <div className="text-caption font-semibold uppercase tracking-wider">Enterprise features:</div>
                             <ul className="space-y-2 text-xs text-foreground">
                               <li className="flex items-start gap-2">
                                 <CheckIcon className="size-4 text-foreground shrink-0 mt-0.5" />

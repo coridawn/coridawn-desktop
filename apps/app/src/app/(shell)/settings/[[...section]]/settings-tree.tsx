@@ -120,7 +120,7 @@ export function SettingsTree({ active }: { active: string }) {
   return (
     <nav
       aria-label="Settings navigation"
-      className="flex w-full shrink-0 flex-col gap-1 overflow-y-auto rounded-xl bg-card p-2 pt-2.5 shadow-(--p-shadow-container) md:sticky md:top-4 md:max-h-[calc(100dvh-5rem)] md:w-[240px] md:self-start"
+      className="flex w-full shrink-0 flex-col gap-1 overflow-y-auto rounded-card border-0 bg-card p-2 pt-2.5 shadow-container md:sticky md:top-4 md:max-h-[calc(100dvh-5rem)] md:w-[240px] md:self-start"
     >
       <div className="px-3 py-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
         Settings

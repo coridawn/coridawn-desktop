@@ -22,7 +22,7 @@ import {
   PackageIcon,
   FileTextIcon,
   SparklesIcon,
-  Loader2Icon,
+  LoaderIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { cn } from "@indisoftpro/ui/lib/utils";
 import type { StockItemOption } from "@/app/(shell)/vouchers/actions";
@@ -365,7 +365,10 @@ export function QuickCreateItemDialog({
                   GST Rate
                 </Label>
                 <Select
-                  items={GST_SLABS.map((s) => ({ value: s.value, label: s.label }))}
+                  items={GST_SLABS.map((s) => ({
+                    value: s.value,
+                    label: s.label,
+                  }))}
                   value={gstRate}
                   onValueChange={(val) => setGstRate(val ?? "18")}
                 >
@@ -446,7 +449,7 @@ export function QuickCreateItemDialog({
             >
               {isSubmitting ? (
                 <>
-                  <Loader2Icon className="size-3.5 animate-spin" />
+                  <LoaderIcon className="size-3.5 animate-spin" />
                   <span>Saving…</span>
                 </>
               ) : (

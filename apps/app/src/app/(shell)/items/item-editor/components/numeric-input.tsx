@@ -48,7 +48,7 @@ export function NumericInput({
     <InputGroup
       className={cn(
         "w-full transition-colors duration-150",
-        "h-9",
+        size === "sm" ? "h-7!" : size === "lg" ? "h-9!" : "h-8!",
         isAi && [
           "border-ai/60 bg-ai-surface/40 dark:bg-ai-surface/20",
           "focus-within:border-ai focus-within:ring-[3px] focus-within:ring-ai/20",

@@ -320,7 +320,7 @@ export function FrameHeader() {
                 {parent.label}
               </Link>
 
-              <span className="text-xs text-gray-300"> / </span>
+              <span className="text-xs text-muted-foreground/60"> / </span>
             </>
           ) : (
             icon && <div className="size-4 shrink-0">{icon}</div>

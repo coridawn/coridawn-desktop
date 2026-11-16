@@ -110,10 +110,8 @@ export function PillSelect({
         type="button"
         disabled={disabled}
         className={cn(
-          "inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium text-foreground outline-none transition-colors",
-          open
-            ? "bg-surface-secondary text-foreground"
-            : "bg-transparent hover:bg-surface-secondary text-text-secondary hover:text-foreground",
+          "inline-flex h-[var(--control-h-compact)] items-center gap-1.5 rounded-full bg-[var(--fill-secondary)] px-3 text-label font-medium text-foreground outline-none transition-colors hover:bg-[var(--fill-secondary-hover)]",
+          open && "bg-[var(--fill-secondary-active)]",
           "focus-visible:ring-2 focus-visible:ring-interactive/40 focus-visible:ring-offset-1",
           "disabled:pointer-events-none disabled:opacity-40",
           className,
@@ -132,7 +130,7 @@ export function PillSelect({
       <PopoverContent
         align={align}
         sideOffset={6}
-        className="w-60 max-w-[calc(100vw-2rem)] rounded-lg bg-popover p-0 shadow-(--p-shadow-popover) overflow-hidden"
+        className="w-60 max-w-[calc(100vw-2rem)] rounded-popover border-0 bg-popover p-0 shadow-popover overflow-hidden"
         data-slot="pill-select-content"
       >
         {shouldShowSearch && (
@@ -174,24 +172,24 @@ export function PillSelect({
                   disabled={opt.disabled}
                   onClick={() => handleSelect(opt.value)}
                   className={cn(
-                    "flex h-8 w-full cursor-pointer select-none items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-xs text-foreground outline-none transition-colors",
-                    "hover:bg-surface-secondary hover:text-foreground",
-                    "focus-visible:bg-surface-secondary",
+                    "flex min-h-7 w-full cursor-pointer select-none items-center justify-between gap-2 rounded-[var(--radius-option)] px-2.5 py-1.5 text-left text-label text-foreground outline-none transition-colors",
+                    "hover:bg-surface-hover hover:text-foreground",
+                    "focus-visible:bg-surface-hover",
                     "disabled:pointer-events-none disabled:opacity-40",
-                    isSelected && "bg-surface-secondary font-medium",
+                    isSelected && "bg-surface-selected font-medium",
                   )}
                   data-slot="pill-select-item"
                 >
                   <div className="flex flex-1 min-w-0 items-center gap-2 truncate">
                     <span className="truncate">{opt.label}</span>
                     {opt.badge && (
-                      <span className="rounded-full bg-muted px-1.5 py-0.2 text-2xs text-muted-foreground">
+                      <span className="rounded-full bg-surface-secondary px-1.5 py-0.5 text-badge text-muted-foreground tabular-nums">
                         {opt.badge}
                       </span>
                     )}
                   </div>
                   {opt.meta && (
-                    <span className="text-2xs text-muted-foreground tabular-nums shrink-0">
+                    <span className="text-caption tabular-nums shrink-0">
                       {opt.meta}
                     </span>
                   )}
@@ -209,7 +207,7 @@ export function PillSelect({
             <button
               type="button"
               onClick={handleCreate}
-              className="flex h-8 w-full cursor-pointer select-none items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs font-semibold text-foreground outline-none transition-colors hover:bg-surface-secondary"
+              className="flex min-h-7 w-full cursor-pointer select-none items-center gap-2 rounded-[var(--radius-option)] px-2.5 py-1.5 text-left text-label font-semibold text-foreground outline-none transition-colors hover:bg-surface-hover"
               data-slot="pill-select-create"
             >
               <span className="flex size-4 items-center justify-center rounded-full border border-text-secondary text-text-secondary shrink-0">

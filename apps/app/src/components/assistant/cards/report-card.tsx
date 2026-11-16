@@ -25,16 +25,16 @@ export function ReportCard({
   return (
     <div
       data-testid="assistant-report-card"
-      className={`rounded-xl bg-card p-4 shadow-(--p-shadow-100) space-y-3 ${className}`}
+      className={`rounded-card border-0 bg-card p-[var(--space-card-pad-sm)] shadow-container space-y-3 ${className}`}
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <div className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-surface-secondary text-foreground">
+          <div className="flex size-7 shrink-0 items-center justify-center rounded-control bg-surface-secondary text-foreground">
             <FileTextIcon className="size-4" />
           </div>
           <div>
-            <h4 className="text-sm font-semibold text-foreground">{title}</h4>
-            <p className="text-xs text-muted-foreground">{summary}</p>
+            <h4 className="text-body font-semibold text-foreground">{title}</h4>
+            <p className="text-caption">{summary}</p>
           </div>
         </div>
 
@@ -52,11 +52,11 @@ export function ReportCard({
       {totals.length > 0 && (
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-2 border-t border-border/40">
           {totals.map((t, idx) => (
-            <div key={idx} className="rounded-lg bg-surface-secondary/50 p-2">
-              <span className="text-xs text-muted-foreground block truncate">
+            <div key={idx} className="rounded-control bg-surface-secondary/50 p-2">
+              <span className="text-caption block truncate">
                 {t.label}
               </span>
-              <span className="text-xs font-semibold text-foreground tabular-nums">
+              <span className="text-label font-semibold text-foreground tabular-nums">
                 {t.kind === "money" ? <Money value={t.value} tabular /> : t.value}
               </span>
             </div>

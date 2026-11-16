@@ -195,6 +195,7 @@ export function DataToolbar({
               <SearchIcon className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground z-10" />
               <Input
                 ref={searchInputRef}
+                size="sm"
                 value={search ?? ""}
                 onChange={(e) => onSearchChange(e.target.value)}
                 onFocus={() => setSearchFocused(true)}
@@ -211,7 +212,7 @@ export function DataToolbar({
                   variant="ghost"
                   aria-label="Clear search"
                   onClick={() => onSearchChange("")}
-                  className="absolute right-1 top-1/2 -translate-y-1/2 rounded-md"
+                  className="absolute right-1 top-1/2 -translate-y-1/2"
                 >
                   <XIcon className="size-3.5" />
                 </Button>
@@ -225,9 +226,9 @@ export function DataToolbar({
                   <div
                     role="listbox"
                     aria-label="Search modifier suggestions"
-                    className="absolute left-0 top-full z-30 mt-1 w-full rounded-xl bg-popover p-2 shadow-(--p-shadow-popover)"
+                    className="absolute left-0 top-full z-30 mt-1 w-full rounded-popover border-0 bg-popover p-2 shadow-popover"
                   >
-                    <div className="px-2 pb-1 text-xs font-medium text-muted-foreground">
+                    <div className="px-2 pb-1 text-caption font-medium">
                       Search modifiers (press / to focus)
                     </div>
                     <div className="flex flex-wrap gap-1">
@@ -244,7 +245,7 @@ export function DataToolbar({
                               : "";
                             onSearchChange(`${prefix}${s.token}`);
                           }}
-                          className="rounded-md px-2.5 text-xs font-normal"
+                          className="font-normal"
                           title={s.hint}
                         >
                           {s.token}
@@ -274,17 +275,16 @@ export function DataToolbar({
                 render={
                   <Button
                     type="button"
-                    size="xs"
+                    size="sm"
                     variant="outline"
                     aria-label="Sort options"
-                    className="rounded-md px-2.5"
                   >
                     <ArrowUpDownIcon className="size-3.5" />
                     <span>Sort</span>
                     {sorts.length > 0 && (
                       <span
                         data-qty=""
-                        className="ml-0.5 inline-flex items-center justify-center rounded-sm bg-surface-selected px-1.5 text-xs font-semibold tabular-nums text-foreground"
+                        className="ml-0.5 inline-flex items-center justify-center rounded-control bg-surface-selected px-1.5 text-badge font-semibold tabular-nums text-foreground"
                       >
                         {sorts.length}
                       </span>
@@ -386,10 +386,9 @@ export function DataToolbar({
                 render={
                   <Button
                     type="button"
-                    size="xs"
+                    size="sm"
                     variant="outline"
                     aria-label="Customize columns"
-                    className="rounded-md px-2.5"
                   >
                     <ColumnsIcon className="size-3.5" />
                     <span>Columns</span>
@@ -416,7 +415,7 @@ export function DataToolbar({
                   {columnOptions.map((col, idx) => (
                     <div
                       key={col.id}
-                      className="flex h-7 items-center justify-between gap-2 rounded-md px-1.5 hover:bg-accent"
+                      className="flex min-h-7 items-center justify-between gap-2 rounded-control px-1.5 hover:bg-surface-hover"
                     >
                       <label className="flex flex-1 cursor-pointer items-center gap-2 text-xs text-foreground">
                         <Checkbox
@@ -462,7 +461,7 @@ export function DataToolbar({
           {onDensityChange && (
             <Button
               type="button"
-              size="xs"
+              size="sm"
               variant="outline"
               aria-label={`Toggle density, currently ${density}`}
               onClick={() =>
@@ -471,12 +470,9 @@ export function DataToolbar({
                 )
               }
               title={`Toggle density (currently ${density})`}
-              className="rounded-md px-2.5"
             >
               <TableIcon className="size-3.5 text-muted-foreground" />
-              <span className="hidden sm:inline capitalize text-xs">
-                {density}
-              </span>
+              <span className="hidden sm:inline capitalize">{density}</span>
             </Button>
           )}
 
@@ -486,10 +482,9 @@ export function DataToolbar({
                 render={
                   <Button
                     type="button"
-                    size="xs"
+                    size="sm"
                     variant="outline"
                     aria-label="Export options"
-                    className="rounded-md px-2.5"
                   >
                     <DownloadIcon className="size-3.5" />
                     <span>Export</span>
@@ -527,7 +522,7 @@ export function DataToolbar({
           {parsedSearch.tokens.map((tok, idx) => (
             <span
               key={`${tok.raw}-${idx}`}
-              className="inline-flex h-7 items-center gap-1 rounded-md bg-card px-2.5 text-xs text-foreground shadow-2xs"
+              className="inline-flex h-[var(--control-h-compact)] items-center gap-1 rounded-control border-0 bg-surface px-2.5 text-label text-foreground shadow-button"
             >
               <span className="font-medium text-muted-foreground">
                 {tok.negated ? `-${tok.key}` : tok.key}:
@@ -541,7 +536,6 @@ export function DataToolbar({
                 variant="ghost"
                 aria-label={`Remove token ${tok.raw}`}
                 onClick={() => handleRemoveToken(tok.raw)}
-                className="rounded-md"
               >
                 <XIcon className="size-3" />
               </Button>
@@ -550,10 +544,10 @@ export function DataToolbar({
           {onFiltersChange && (
             <Button
               type="button"
-              size="xs"
+              size="sm"
               variant="ghost"
               onClick={handleConvertTokensToFilters}
-              className="rounded-md px-2.5 text-xs text-muted-foreground hover:text-foreground"
+              className="rounded-control px-2.5 text-xs text-muted-foreground hover:text-foreground"
             >
               Pin as filter pills
             </Button>

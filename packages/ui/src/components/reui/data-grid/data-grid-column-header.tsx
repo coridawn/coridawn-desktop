@@ -182,7 +182,7 @@ function DataGridColumnHeaderInner<TData extends object, TValue>({
   )
 
   const headerButtonClassName = cn(
-    "text-secondary-foreground/80 hover:bg-secondary data-[state=open]:bg-secondary hover:text-foreground data-[state=open]:text-foreground px-2 font-normal h-6 rounded-lg",
+    "text-th hover:bg-surface-hover data-[state=open]:bg-surface-hover hover:text-foreground data-[state=open]:text-foreground px-2 font-medium h-7 rounded-control",
     className
   )
 
@@ -425,7 +425,7 @@ function DataGridColumnHeaderInner<TData extends object, TValue>({
             <Button
               size="icon-sm"
               variant="ghost"
-              className="rounded-lg size-7"
+              className="rounded-control"
               onClick={(event) => {
                 const scrollArea = event.currentTarget.closest<HTMLElement>(
                   '[data-slot="scroll-area-viewport"]'

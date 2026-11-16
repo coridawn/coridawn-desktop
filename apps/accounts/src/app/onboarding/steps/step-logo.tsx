@@ -6,7 +6,7 @@ import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import {
   RefreshCwIcon,
-  Loader2Icon,
+  LoaderIcon,
   ChevronLeftIcon,
   ArrowRightIcon,
   BuildingIcon,
@@ -230,7 +230,7 @@ export function StepLogo({
               className="gap-2 text-xs"
             >
               {uploading ? (
-                <Loader2Icon className="size-4 animate-spin" />
+                <LoaderIcon className="size-4 animate-spin" />
               ) : (
                 <BuildingIcon className="size-4" />
               )}

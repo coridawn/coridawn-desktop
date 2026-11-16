@@ -252,7 +252,7 @@ export function InlineEntityCombobox({
                       className={cn(
                         "h-auto min-h-0 max-w-full justify-start whitespace-normal rounded-control border-0 bg-transparent px-1.5 py-0.5 -mx-1.5 text-left text-heading-sm text-paper-foreground shadow-none transition-colors hover:bg-paper-accent/70 hover:ring-1 hover:ring-dashed hover:ring-border-strong",
                         open &&
-                          "bg-surface ring-1 ring-focus shadow-(--p-shadow-input-focus)",
+                          "bg-surface shadow-input-focus",
                       )}
                     />
                   }
@@ -401,7 +401,7 @@ export function InlineEntityCombobox({
                       ? "bg-badge-critical/35 text-destructive ring-1 ring-destructive"
                       : "text-info-foreground hover:bg-paper-accent",
                     open &&
-                      "bg-surface text-foreground ring-1 ring-focus shadow-(--p-shadow-input-focus)",
+                      "bg-surface text-foreground shadow-input-focus",
                   )}
                 />
               }
@@ -523,7 +523,7 @@ function PartyPopoverPopup({
   return (
     <PopoverContent
       align="start"
-      className="w-96 max-w-none rounded-popover gap-0 bg-popover p-0 overflow-hidden text-popover-foreground shadow-(--p-shadow-popover)"
+      className="w-96 max-w-none rounded-popover border-0 gap-0 bg-popover p-0 overflow-hidden text-popover-foreground shadow-popover"
     >
       {/* Search Header */}
       <div className="relative h-9 border-b border-border">

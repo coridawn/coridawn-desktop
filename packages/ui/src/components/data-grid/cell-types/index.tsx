@@ -1017,7 +1017,7 @@ function ReferenceEditor({
         placeholder={`Search ${entity ?? "reference"}...`}
       />
       {showDropdown && (
-        <div className="absolute z-10 w-full mt-1 rounded-lg bg-popover shadow-(--p-shadow-popover) max-h-60 overflow-auto">
+        <div className="absolute z-10 w-full mt-1 rounded-popover border-0 bg-popover shadow-popover max-h-60 overflow-auto">
           {filteredOptions.map((opt) => (
             <button
               key={opt.value}

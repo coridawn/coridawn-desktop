@@ -23,7 +23,7 @@ import {
   ViewIcon,
   HelpCircleIcon,
   TrashIcon,
-  Loader2Icon,
+  LoaderIcon,
   SlidersIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { cn } from "@indisoftpro/ui/lib/utils";
@@ -60,6 +60,12 @@ export interface ActionBarProps {
   onViewModeChange?: (mode: "paper" | "form") => void;
   onDeleteDraft?: () => void;
   onChangeVoucherType?: () => void;
+  showSaveDraft?: boolean;
+  disableSaveDraft?: boolean;
+  showPostOptions?: boolean;
+  primaryActionLabel?: string;
+  primaryPendingLabel?: string;
+  postTooltip?: string;
   className?: string;
 }
 
@@ -84,6 +90,12 @@ export function ActionBar({
   onPrintPreview,
   onDeleteDraft,
   onChangeVoucherType,
+  showSaveDraft = true,
+  disableSaveDraft = false,
+  showPostOptions = true,
+  primaryActionLabel = "Post",
+  primaryPendingLabel = "Posting...",
+  postTooltip,
   viewMode = "paper",
   onViewModeChange,
   className,
@@ -109,7 +121,7 @@ export function ActionBar({
       role="banner"
       aria-label="Studio action bar"
       className={cn(
-        "sticky top-0 z-40 flex h-14 w-full items-center justify-between bg-surface px-4 sm:px-6 shadow-2xs voucher-no-print",
+        "sticky top-0 z-40 flex h-14 w-full items-center justify-between bg-surface px-4 sm:px-6 shadow-section voucher-no-print",
         className,
       )}
     >
@@ -139,7 +151,7 @@ export function ActionBar({
           <div
             role="radiogroup"
             aria-label="Document view mode"
-            className="hidden sm:inline-flex items-center rounded-lg border border-border bg-muted p-0.5"
+            className="hidden sm:inline-flex h-[var(--control-h-compact)] items-center gap-0.5 rounded-full border-0 bg-secondary p-0.5"
           >
             <Button
               type="button"
@@ -147,9 +159,9 @@ export function ActionBar({
               size="xs"
               onClick={() => onViewModeChange("paper")}
               className={cn(
-                "h-7 gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors",
+                "h-6 gap-1 rounded-full px-3 text-label font-medium transition-colors",
                 viewMode === "paper"
-                  ? "bg-surface text-foreground shadow-2xs"
+                  ? "bg-surface text-foreground shadow-100"
                   : "text-muted-foreground hover:text-foreground",
               )}
               aria-checked={viewMode === "paper"}
@@ -164,9 +176,9 @@ export function ActionBar({
               size="xs"
               onClick={() => onViewModeChange("form")}
               className={cn(
-                "h-7 gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors",
+                "h-6 gap-1 rounded-full px-3 text-label font-medium transition-colors",
                 viewMode === "form"
-                  ? "bg-surface text-foreground shadow-2xs"
+                  ? "bg-surface text-foreground shadow-100"
                   : "text-muted-foreground hover:text-foreground",
               )}
               aria-checked={viewMode === "form"}
@@ -190,7 +202,6 @@ export function ActionBar({
             variant="outline"
             size="sm"
             onClick={onOpenTemplates}
-            className="h-8 gap-1.5 rounded-lg px-2.5 text-xs font-medium text-foreground hover:text-muted-foreground"
           >
             <FileTextIcon className="size-3.5" />
             <span>Templates</span>
@@ -204,8 +215,8 @@ export function ActionBar({
               <Button
                 type="button"
                 variant="ghost"
-                size="icon"
-                className="size-8 rounded-lg text-muted-foreground hover:text-foreground"
+                size="icon-sm"
+                className="text-muted-foreground hover:text-foreground"
                 aria-label="More voucher actions"
               >
                 <MoreHorizontalIcon className="size-4" />
@@ -269,28 +280,29 @@ export function ActionBar({
           </DropdownMenuContent>
         </DropdownMenu>
 
-        <div className="mx-1 h-4 w-px bg-border" />
+        {showSaveDraft && (
+          <>
+            <div className="mx-1 h-4 w-px bg-border" />
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={onSaveDraft}
+              disabled={isSavingDraft || disableSaveDraft}
+            >
+              {isSavingDraft ? (
+                <>
+                  <LoaderIcon className="mr-1.5 size-3.5 animate-spin" />
+                  <span>Saving...</span>
+                </>
+              ) : (
+                <span>Save draft</span>
+              )}
+            </Button>
+          </>
+        )}
 
-        {/* Save Draft Secondary Action */}
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={onSaveDraft}
-          disabled={isSavingDraft}
-          className="min-h-12 sm:min-h-0 sm:h-8 h-11 min-w-12 rounded-lg px-3 text-xs font-medium text-foreground hover:bg-muted"
-        >
-          {isSavingDraft ? (
-            <>
-              <Loader2Icon className="mr-1.5 size-3.5 animate-spin" />
-              <span>Saving...</span>
-            </>
-          ) : (
-            <span>Save draft</span>
-          )}
-        </Button>
-
-        <div className="flex items-center gap-px">
+        <div className="inline-flex items-center">
           {/* Primary Post Action — Unified segmented button with no stray seams (D18) */}
           <Tooltip>
             <TooltipTrigger
@@ -301,63 +313,65 @@ export function ActionBar({
                   size="sm"
                   onClick={handlePostClick}
                   disabled={isPosting || !canPost}
-                  className="min-h-8 rounded-r-none"
-                  aria-label="Post voucher to double-entry ledgers"
+                  className={cn(showPostOptions && "rounded-s-full rounded-e-none")}
+                  aria-label={primaryActionLabel}
                 >
                   {isPosting ? (
                     <>
-                      <Loader2Icon className="mr-1.5 size-3.5 animate-spin" />
-                      <span>Posting...</span>
+                      <LoaderIcon className="mr-1.5 size-3.5 animate-spin" />
+                      <span>{primaryPendingLabel}</span>
                     </>
                   ) : (
-                    <span>Post</span>
+                    <span>{primaryActionLabel}</span>
                   )}
                 </Button>
               }
             />
             <TooltipPopup>
               {canPost
-                ? "Post entry to books (Ctrl Enter)"
+                ? (postTooltip ?? "Post entry to books (Ctrl Enter)")
                 : "Fix review issues to post"}
             </TooltipPopup>
           </Tooltip>
 
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={
-                <Button
-                  type="button"
-                  variant="solid"
-                  size="sm"
-                  disabled={isPosting}
-                  aria-label="More posting options"
-                  className="min-h-8 rounded-l-none"
+          {showPostOptions && (
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant="solid"
+                    size="sm"
+                    disabled={isPosting}
+                    aria-label="More posting options"
+                    className="rounded-e-full rounded-s-none border-s border-primary-foreground/20 px-2"
+                  >
+                    <ChevronDownIcon className="size-4" />
+                  </Button>
+                }
+              />
+              <DropdownMenuContent align="end" className="w-48">
+                <DropdownMenuItem
+                  onClick={() => onPost({ andSend: true })}
+                  disabled={!canPost}
                 >
-                  <ChevronDownIcon className="size-4" />
-                </Button>
-              }
-            />
-            <DropdownMenuContent align="end" className="w-48">
-              <DropdownMenuItem
-                onClick={() => onPost({ andSend: true })}
-                disabled={!canPost}
-              >
-                <span>Post & send</span>
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onClick={() => onPost({ andPrint: true })}
-                disabled={!canPost}
-              >
-                <span>Post & print</span>
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onClick={() => onPost({ andNew: true })}
-                disabled={!canPost}
-              >
-                <span>Post & new</span>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+                  <span>Post & send</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => onPost({ andPrint: true })}
+                  disabled={!canPost}
+                >
+                  <span>Post & print</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => onPost({ andNew: true })}
+                  disabled={!canPost}
+                >
+                  <span>Post & new</span>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
         </div>
       </div>
     </header>

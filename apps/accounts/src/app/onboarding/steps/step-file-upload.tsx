@@ -5,7 +5,7 @@ import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import {
   FileTextIcon,
-  Loader2Icon,
+  LoaderIcon,
   ChevronLeftIcon,
   AlertTriangleIcon,
 } from "@indisoftpro/ui/components/ui/icons";
@@ -126,7 +126,7 @@ export function StepFileUpload({
 
         <div className="flex size-12 items-center justify-center rounded-full border border-border bg-surface text-primary">
           {uploading ? (
-            <Loader2Icon className="size-6 animate-spin" />
+            <LoaderIcon className="size-6 animate-spin" />
           ) : (
             <FileTextIcon className="size-6 text-muted-foreground" />
           )}

@@ -196,7 +196,7 @@ export function InlineDatePicker({
                 ? "justify-end text-right"
                 : "justify-start text-left",
               open &&
-                "bg-surface text-foreground ring-1 ring-focus shadow-(--p-shadow-input-focus)",
+                "bg-surface text-foreground shadow-input-focus",
               aiFilled && "bg-badge-ai/25 ring-1 ring-badge-ai-border/80",
               textClassName,
               valueClassName,
@@ -216,7 +216,7 @@ export function InlineDatePicker({
 
       <PopoverContent
         align={align}
-        className="w-auto max-w-none rounded-popover bg-popover p-3 text-popover-foreground shadow-(--p-shadow-popover)"
+        className="w-auto max-w-none rounded-popover border-0 bg-popover p-3 text-popover-foreground shadow-popover"
       >
         {showQuickPresets && (
           <div className="mb-2.5 flex flex-col gap-2 border-b border-border pb-2.5">

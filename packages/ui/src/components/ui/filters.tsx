@@ -248,21 +248,20 @@ export function Filters({
           item.operator === "any_of" && item.values?.length
             ? item.values
                 .map(
-                  (v) =>
-                    field?.options?.find((o) => o.value === v)?.label ?? v,
+                  (v) => field?.options?.find((o) => o.value === v)?.label ?? v,
                 )
                 .join(", ")
-            : field?.options?.find((o) => o.value === item.value)?.label ??
+            : (field?.options?.find((o) => o.value === item.value)?.label ??
               (isPresetDateOperator(item.operator)
                 ? ""
                 : item.valueTo
                   ? `${item.value} – ${item.valueTo}`
-                  : item.value);
+                  : item.value));
 
         return (
           <div
             key={`${item.fieldId}-${item.operator}-${item.value}`}
-            className="inline-flex h-7 items-center gap-1 rounded-md bg-card px-2.5 text-xs text-foreground shadow-2xs"
+            className="inline-flex h-[var(--control-h-compact)] items-center gap-1 rounded-full border-0 bg-[var(--fill-secondary)] px-3 text-label text-foreground hover:bg-[var(--fill-secondary-hover)]"
           >
             <span className="font-medium text-muted-foreground">
               {field?.label ?? item.fieldId}
@@ -293,13 +292,15 @@ export function Filters({
                     <Button
                       key={op}
                       type="button"
-                      size="xs"
+                      size="default"
                       variant={item.operator === op ? "secondary" : "ghost"}
                       className="justify-between font-normal"
                       onClick={() => handleUpdateOperator(item.fieldId, op)}
                     >
                       <span>{OPERATOR_LABELS[op]}</span>
-                      {item.operator === op && <CheckIcon className="size-3.5" />}
+                      {item.operator === op && (
+                        <CheckIcon className="size-3.5" />
+                      )}
                     </Button>
                   ))}
                 </div>
@@ -307,7 +308,9 @@ export function Filters({
             </Popover>
 
             {optionLabel && item.operator !== "is_empty" && (
-              <span className="font-semibold text-foreground">{optionLabel}</span>
+              <span className="font-semibold text-foreground">
+                {optionLabel}
+              </span>
             )}
 
             <Button
@@ -316,7 +319,6 @@ export function Filters({
               size="icon-xs"
               aria-label={`Remove ${field?.label ?? item.fieldId} filter`}
               onClick={() => handleRemove(item.fieldId)}
-              className="rounded-md"
             >
               <XIcon className="size-3.5" />
             </Button>
@@ -340,9 +342,9 @@ export function Filters({
               ref={triggerRef}
               type="button"
               variant="outline"
-              size="xs"
+              size="sm"
               aria-label="Add filter"
-              className="rounded-md px-2.5"
+              className="rounded-full h-[var(--control-h-compact)] px-3 border border-solid border-border-strong bg-surface text-label text-foreground shadow-none hover:bg-surface-hover hover:shadow-none"
             >
               <FilterIcon className="size-3.5" />
               <span>Add filter</span>
@@ -350,7 +352,7 @@ export function Filters({
               {value.length > 0 && (
                 <span
                   data-qty=""
-                  className="ml-0.5 inline-flex items-center justify-center rounded-sm bg-surface-selected px-1.5 text-xs font-semibold tabular-nums text-foreground"
+                  className="ml-0.5 inline-flex items-center justify-center rounded-control bg-surface-selected px-1.5 text-badge font-semibold tabular-nums text-foreground"
                 >
                   {value.length}
                 </span>
@@ -400,7 +402,7 @@ export function Filters({
                 <Button
                   type="button"
                   variant="ghost"
-                  size="xs"
+                  size="default"
                   onClick={() => {
                     setSelectedFieldId(null);
                     setDraftValue("");
@@ -415,7 +417,7 @@ export function Filters({
                   <Button
                     key={op}
                     type="button"
-                    size="xs"
+                    size="default"
                     variant={draftOperator === op ? "default" : "outline"}
                     onClick={() => {
                       setDraftOperator(op);
@@ -458,7 +460,7 @@ export function Filters({
                           return (
                             <label
                               key={opt.value}
-                              className="flex h-7 cursor-pointer items-center gap-2 rounded-md px-2 text-xs hover:bg-accent"
+                              className="flex min-h-7 cursor-pointer items-center gap-2 rounded-control px-2.5 text-label hover:bg-surface-hover"
                             >
                               <Checkbox
                                 checked={checked}
@@ -486,7 +488,7 @@ export function Filters({
                             key={opt.value}
                             type="button"
                             variant="ghost"
-                            size="xs"
+                            size="default"
                             className="justify-between font-normal"
                             onClick={() =>
                               commitFilter(
@@ -505,7 +507,7 @@ export function Filters({
                   {draftOperator === "any_of" && (
                     <Button
                       type="button"
-                      size="xs"
+                      size="default"
                       variant="secondary"
                       disabled={draftMultiValues.length === 0}
                       onClick={() =>
@@ -573,7 +575,7 @@ export function Filters({
                       aria-label={`${selectedField.label} filter end value`}
                     />
                   )}
-                  <Button type="submit" size="xs" variant="secondary">
+                  <Button type="submit" size="default" variant="secondary">
                     Apply filter
                   </Button>
                 </form>
@@ -586,10 +588,10 @@ export function Filters({
       {value.length > 0 && (
         <Button
           type="button"
-          size="xs"
+          size="sm"
           variant="ghost"
           onClick={() => onChange([])}
-          className="rounded-md px-2.5 text-xs text-muted-foreground hover:text-foreground"
+          className="text-muted-foreground hover:text-foreground"
         >
           Clear all
         </Button>

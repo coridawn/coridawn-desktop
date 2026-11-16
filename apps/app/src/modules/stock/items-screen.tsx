@@ -76,6 +76,7 @@ import {
 import { EmptyState } from "@indisoftpro/ui/components/patterns/states";
 import { ItemChooserDialog } from "./item-chooser-dialog";
 import type { GateResult } from "@/lib/tenant-gate";
+import { RECORD_TABLE_LAYOUT } from "@/lib/record-table-layout";
 import {
   deleteGodownAction,
   deleteItemAction,
@@ -756,12 +757,8 @@ export function ItemsScreen({
             emptyMessage={emptyMessage}
             onRowClick={(item) => router.push(`/items/${item.id}`)}
             tableLayout={{
+              ...RECORD_TABLE_LAYOUT,
               dense: density === "compact",
-              cellBorder: true,
-              rowBorder: true,
-              headerBackground: true,
-              headerBorder: true,
-              headerSticky: true,
               width: "fixed",
               columnsResizable: true,
               columnsMovable: false,

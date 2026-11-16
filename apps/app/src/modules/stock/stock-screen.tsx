@@ -75,6 +75,7 @@ import {
   resolveTableUpdater,
   toSortingState,
 } from "@/lib/data-grid-state";
+import { RECORD_TABLE_LAYOUT } from "@/lib/record-table-layout";
 
 const POLICIES: { value: NegativeStockPolicy; label: string }[] = [
   { value: "warn", label: "Warn me" },
@@ -100,7 +101,7 @@ export function StockScreen({
   const [search, setSearch] = useState("");
   const [activeFilters, setActiveFilters] = useState<ActiveFilter[]>([]);
   const [sorts, setSorts] = useState<SortSpec[]>([]);
-  const [density, setDensity] = useState<"comfortable" | "compact">("comfortable");
+  const [density, setDensity] = useState<"comfortable" | "compact">("compact");
 
   const filterFields = useMemo<FilterFieldDef[]>(() => {
     const uniqueGodowns = Array.from(
@@ -651,17 +652,14 @@ export function StockScreen({
 
       {/* Tab contents */}
       {activeTab === "low_stock" ? (
-        <DataGridContainer>
+        <DataGridContainer className="rounded-xl border border-border bg-card">
           <DataGrid
             table={lowStockTable}
             recordCount={view.lowStock.length}
             emptyMessage="No items below reorder level. All inventory levels are adequate."
             tableLayout={{
+              ...RECORD_TABLE_LAYOUT,
               dense: true,
-              rowBorder: true,
-              headerBackground: true,
-              headerBorder: true,
-              headerSticky: true,
               columnsVisibility: true,
               columnsResizable: true,
             }}
@@ -670,7 +668,7 @@ export function StockScreen({
           </DataGrid>
         </DataGridContainer>
       ) : (
-        <DataGridContainer>
+        <DataGridContainer className="rounded-xl border border-border bg-card">
           <DataGrid
             table={levelsTable}
             recordCount={filteredLevels.length}
@@ -697,11 +695,8 @@ export function StockScreen({
               )
             }
             tableLayout={{
+              ...RECORD_TABLE_LAYOUT,
               dense: density === "compact",
-              rowBorder: true,
-              headerBackground: true,
-              headerBorder: true,
-              headerSticky: true,
               columnsVisibility: true,
               columnsResizable: true,
               columnsPinnable: true,

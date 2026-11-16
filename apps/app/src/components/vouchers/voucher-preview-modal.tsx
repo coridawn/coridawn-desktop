@@ -55,7 +55,7 @@ export function VoucherPreviewModal({
             <div className="flex items-center gap-2">
               <Badge
                 variant="outline"
-                className="uppercase tabular-nums text-2xs"
+                className="uppercase tabular-nums"
               >
                 {voucherType}
               </Badge>
@@ -78,8 +78,7 @@ export function VoucherPreviewModal({
             </div>
           )}
 
-          <div className="rounded-lg border overflow-hidden">
-            <Table className="w-full text-xs border-collapse">
+          <Table>
               <TableHeader className="bg-muted/60 text-muted-foreground border-b">
                 <TableRow>
                   <TableHead className="py-2.5 px-3 text-left font-medium">
@@ -110,7 +109,7 @@ export function VoucherPreviewModal({
                         {effect.ledgerName}
                       </div>
                       {effect.billAllocationsCount > 0 && (
-                        <span className="text-2xs text-muted-foreground">
+                        <span className="text-caption tabular-nums">
                           {effect.billAllocationsCount} bill allocation(s)
                         </span>
                       )}
@@ -156,11 +155,11 @@ export function VoucherPreviewModal({
                   </TableCell>
                   <TableCell className="py-2.5 px-3 text-right">
                     {preview.isBalanced ? (
-                      <span className="inline-flex items-center gap-1 text-2xs text-success-foreground font-medium">
+                      <span className="inline-flex items-center gap-1 text-caption text-success-foreground font-medium">
                         <CheckIcon className="size-3" /> Balanced
                       </span>
                     ) : (
-                      <span className="text-2xs text-destructive font-medium">
+                      <span className="text-caption text-destructive font-medium tabular-nums">
                         Diff: ₹{preview.difference}
                       </span>
                     )}
@@ -168,9 +167,8 @@ export function VoucherPreviewModal({
                 </TableRow>
               </TableFooter>
             </Table>
-          </div>
 
-          <div className="text-2xs text-muted-foreground leading-relaxed">
+          <div className="text-caption leading-relaxed">
             Posting assigns the next gapless sequential voucher number per CGST
             Rule 46(b) and commits row-level balance updates through the
             accounting kernel.

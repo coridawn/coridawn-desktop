@@ -543,7 +543,7 @@ export function DimensionInput({
           align="center"
           anchor={segmentRefs[shownAxis]}
           aria-hidden="true"
-          className="pointer-events-none w-44 items-center gap-1 rounded-xl p-3 shadow-(--p-shadow-popover)"
+          className="pointer-events-none w-44 items-center gap-1 rounded-popover border-0 p-3 shadow-popover"
           finalFocus={false}
           initialFocus={false}
           side="bottom"

@@ -71,8 +71,11 @@ test.describe("v7 Launch-Readiness Production E2E & Evidence", () => {
 
     // 1. Home (1440x900)
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto(`${appUrl}/`, { waitUntil: "networkidle" });
-    await expect(page.locator("main").first()).toBeVisible({ timeout: 15000 });
+    await page.goto(`${appUrl}/`, { waitUntil: "load" });
+    await expect(page.locator("main").first()).toBeVisible({ timeout: 30000 });
+    await expect(
+      page.getByRole("heading", { name: /Welcome to Indisoftpro/i }),
+    ).toBeVisible({ timeout: 30000 });
     await assertNoOverflow(page);
     await assertNoLeak(page);
     await page.screenshot({
@@ -82,10 +85,10 @@ test.describe("v7 Launch-Readiness Production E2E & Evidence", () => {
 
     // 2. Voucher Studio Draft (1440x900)
     await page.goto(`${appUrl}/vouchers/new?type=sale`, {
-      waitUntil: "networkidle",
+      waitUntil: "load",
     });
     const paper = page.getByTestId("voucher-paper");
-    await expect(paper).toBeVisible({ timeout: 15000 });
+    await expect(paper).toBeVisible({ timeout: 30000 });
     await expect(page.getByText("Draft", { exact: true }).first()).toBeVisible();
 
     // Select customer: Apex Logistics Pvt Ltd
@@ -135,7 +138,8 @@ test.describe("v7 Launch-Readiness Production E2E & Evidence", () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await expect(paper).toBeVisible();
     const postButton = page.getByRole("button", {
-      name: "Post voucher to double-entry ledgers",
+      name: "Post",
+      exact: true,
     });
     await expect(postButton).toBeEnabled();
     await postButton.click();
@@ -177,10 +181,11 @@ test.describe("v7 Launch-Readiness Production E2E & Evidence", () => {
 
     // 5. Print A4 View — check S-03, S-04, S-05
     await page.goto(`${appUrl}/vouchers/${voucherId}/print`, {
-      waitUntil: "networkidle",
+      waitUntil: "load",
     });
     await expect(page.getByTestId("print-grand-total")).toContainText(
       "53,100.00",
+      { timeout: 30000 },
     );
     const bodyTextA4 = await page.locator("article").first().innerText();
     expect(bodyTextA4).toContain(fixture.customers.mhB2b.name);
@@ -210,11 +215,11 @@ test.describe("v7 Launch-Readiness Production E2E & Evidence", () => {
 
     // 6. Print Thermal 80mm via PostSuccessModal ?format=thermal alias
     await page.goto(`${appUrl}/vouchers/${voucherId}/print?format=thermal`, {
-      waitUntil: "networkidle",
+      waitUntil: "load",
     });
     await expect(
       page.getByText(fixture.customers.mhB2b.name).first(),
-    ).toBeVisible();
+    ).toBeVisible({ timeout: 30000 });
     await expect(page.getByText("53,100.00").first()).toBeVisible();
     await assertNoOverflow(page);
     await assertNoLeak(page);
@@ -224,10 +229,10 @@ test.describe("v7 Launch-Readiness Production E2E & Evidence", () => {
     });
 
     // 7. Stock screen — verify moving weighted average deduction (100 - 10 = 90 @ ₹100 = 9,000.00)
-    await page.goto(`${appUrl}/stock`, { waitUntil: "networkidle" });
+    await page.goto(`${appUrl}/stock`, { waitUntil: "load" });
     await expect(
       page.getByRole("heading", { name: "Stock", level: 1 }),
-    ).toBeVisible();
+    ).toBeVisible({ timeout: 30000 });
     const pumpsRow = page
       .getByRole("row")
       .filter({ hasText: fixture.items.pumps.name })
@@ -244,11 +249,11 @@ test.describe("v7 Launch-Readiness Production E2E & Evidence", () => {
 
     // 8. Reports: Profit & Loss
     await page.goto(`${appUrl}/reports/profit-loss?period=this_fy`, {
-      waitUntil: "networkidle",
+      waitUntil: "load",
     });
     await expect(
       page.getByRole("heading", { name: "Did I make money?", level: 1 }),
-    ).toBeVisible();
+    ).toBeVisible({ timeout: 30000 });
     const pnlBody = await page.locator("main").first().innerText();
     expect(pnlBody).toContain("This financial year");
     expect(pnlBody).toContain("Sales");
@@ -264,11 +269,11 @@ test.describe("v7 Launch-Readiness Production E2E & Evidence", () => {
 
     // 9. Reports: Trial Balance
     await page.goto(`${appUrl}/reports/trial-balance?period=this_fy`, {
-      waitUntil: "networkidle",
+      waitUntil: "load",
     });
     await expect(
       page.getByRole("heading", { name: "Account balances check", level: 1 }),
-    ).toBeVisible();
+    ).toBeVisible({ timeout: 30000 });
     const tbBody = await page.locator("main").first().innerText();
     expect(tbBody).toContain("This financial year");
     expect(tbBody).not.toContain("this_fy");
@@ -278,6 +283,72 @@ test.describe("v7 Launch-Readiness Production E2E & Evidence", () => {
       path: path.join(EVIDENCE_DIR, `reports-tb-desktop-${SHORT_SHA}.png`),
       fullPage: false,
     });
+
+    // 10. Amend Flow — verify /vouchers/[id] Amend opens unified Voucher Entry Studio
+    await page.goto(`${appUrl}/vouchers/${voucherId}`, {
+      waitUntil: "load",
+    });
+    await page.getByRole("button", { name: "Amend", exact: true }).click({
+      timeout: 30000,
+    });
+
+    await expect(page.getByText(/Amending INV\/26-27\/0001/i)).toBeVisible({
+      timeout: 30000,
+    });
+    const amendPaper = page.getByTestId("voucher-paper");
+    await expect(amendPaper).toBeVisible();
+    await expect(amendPaper).toContainText(fixture.customers.mhB2b.name);
+    await expect(amendPaper).toContainText(fixture.items.pumps.name);
+    await expect(
+      page.getByRole("button", { name: /Preview & Post \(Alt\+A\)/i }),
+    ).toHaveCount(0);
+
+    await page.screenshot({
+      path: path.join(EVIDENCE_DIR, `studio-amend-desktop-${SHORT_SHA}.png`),
+      fullPage: false,
+    });
+
+    // Change quantity 10 -> 8 (36,000 + 3,240 CGST + 3,240 SGST = 42,480.00)
+    await page.locator("#line-0-qty").click();
+    const amendQtyInput = page.locator("input#line-0-qty");
+    await amendQtyInput.fill("8");
+    await amendQtyInput.press("Enter");
+    await expect(page.getByTestId("totals-grand-total")).toContainText(
+      "42,480.00",
+    );
+
+    const postAmendmentButton = page.getByRole("button", {
+      name: "Post amendment",
+    });
+    await expect(postAmendmentButton).toBeEnabled();
+    await postAmendmentButton.click();
+
+    const amendModal = page.getByRole("dialog");
+    await expect(
+      amendModal.getByText(/Voucher Posted Successfully!/i),
+    ).toBeVisible({ timeout: 20000 });
+    await expect(amendModal).toContainText("42,480.00");
+
+    // Verify Stock matches books after amendment (100 opening - 8 amended sale = 92 @ ₹100 = 9,200.00)
+    await page.goto(`${appUrl}/stock`, { waitUntil: "load" });
+    const amendedPumpsRow = page
+      .getByRole("row")
+      .filter({ hasText: fixture.items.pumps.name })
+      .first();
+    await expect(amendedPumpsRow).toBeVisible({ timeout: 30000 });
+    await expect(amendedPumpsRow).toContainText("92");
+    await expect(amendedPumpsRow).toContainText("9,200.00");
+
+    // Verify P&L reflects amended amounts only (Sales Account 36,000.00, COGS 800.00)
+    await page.goto(`${appUrl}/reports/profit-loss?period=this_fy`, {
+      waitUntil: "load",
+    });
+    await expect(
+      page.getByRole("heading", { name: "Did I make money?", level: 1 }),
+    ).toBeVisible({ timeout: 30000 });
+    const amendedPnlBody = await page.locator("main").first().innerText();
+    expect(amendedPnlBody).toContain("36,000.00");
+    expect(amendedPnlBody).toContain("800.00");
 
     assertNoConsoleErrors(consoleListener);
   });

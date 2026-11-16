@@ -64,7 +64,7 @@ export function StyleTab({
       {/* 1. Active Template & Instant 4-Template Switcher */}
       <section
         aria-label="Document templates"
-        className="rounded-card bg-surface p-4 shadow-(--p-shadow-section)"
+        className="rounded-card border-0 bg-surface p-4 shadow-section"
       >
         <div className="flex items-center justify-between pb-2.5 border-b border-border">
           <div className="flex items-center gap-2">
@@ -143,7 +143,7 @@ export function StyleTab({
       {/* 2. Accent Color Swatches Card */}
       <section
         aria-label="Color theme"
-        className="rounded-card bg-surface p-4 shadow-(--p-shadow-section)"
+        className="rounded-card border-0 bg-surface p-4 shadow-section"
       >
         <h3 className="text-label font-semibold text-foreground pb-1">
           Document Accent Color
@@ -165,7 +165,7 @@ export function StyleTab({
       {/* 3. Document Section Visibility Card */}
       <section
         aria-label="Document sections"
-        className="rounded-card bg-surface p-4 shadow-(--p-shadow-section)"
+        className="rounded-card border-0 bg-surface p-4 shadow-section"
       >
         <h3 className="text-label font-semibold text-foreground pb-2">
           Document Sections

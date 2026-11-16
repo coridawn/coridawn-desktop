@@ -15,7 +15,7 @@ import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import {
   CreditCardIcon,
   CheckIcon,
-  Loader2Icon,
+  LoaderIcon,
   LockIcon,
   CopyIcon,
   AlertTriangleIcon,
@@ -39,18 +39,19 @@ export function PaymentGatewayDialog({
 }: PaymentGatewayDialogProps) {
   const [appId, setAppId] = React.useState(config.cashfreeAppId || "");
   const [secretKey, setSecretKey] = React.useState("");
-  const [environment, setEnvironment] = React.useState<"sandbox" | "production">(
-    config.environment || "sandbox",
-  );
+  const [environment, setEnvironment] = React.useState<
+    "sandbox" | "production"
+  >(config.environment || "sandbox");
   const [verifiedStatus, setVerifiedStatus] = React.useState<
     "not_connected" | "sandbox_verified" | "live_verified"
   >("not_connected");
   const [verifiedAt, setVerifiedAt] = React.useState<string | null>(null);
 
   const [isTesting, setIsTesting] = React.useState(false);
-  const [testResult, setTestResult] = React.useState<{ ok: boolean; message: string } | null>(
-    null,
-  );
+  const [testResult, setTestResult] = React.useState<{
+    ok: boolean;
+    message: string;
+  } | null>(null);
   const [isSaving, setIsSaving] = React.useState(false);
   const [copiedWebhook, setCopiedWebhook] = React.useState(false);
   const [copiedTunnel, setCopiedTunnel] = React.useState(false);
@@ -81,7 +82,8 @@ export function PaymentGatewayDialog({
     if (!appId || !secretKey) {
       setTestResult({
         ok: false,
-        message: "Please enter both your Cashfree App ID and Secret Key to verify.",
+        message:
+          "Please enter both your Cashfree App ID and Secret Key to verify.",
       });
       return;
     }
@@ -89,7 +91,8 @@ export function PaymentGatewayDialog({
     if (isAppIdEmail) {
       setTestResult({
         ok: false,
-        message: "App ID cannot be an email address. Use your Cashfree Client ID.",
+        message:
+          "App ID cannot be an email address. Use your Cashfree Client ID.",
       });
       return;
     }
@@ -140,7 +143,9 @@ export function PaymentGatewayDialog({
 
   const handleCopyTunnel = () => {
     if (typeof navigator !== "undefined" && navigator.clipboard) {
-      navigator.clipboard.writeText("cloudflared tunnel --url http://localhost:3000");
+      navigator.clipboard.writeText(
+        "cloudflared tunnel --url http://localhost:3000",
+      );
       setCopiedTunnel(true);
       setTimeout(() => setCopiedTunnel(false), 2000);
     }
@@ -181,7 +186,8 @@ export function PaymentGatewayDialog({
                   Cashfree Payment Gateway (BYO Keys)
                 </DialogTitle>
                 <p className="text-caption text-muted-foreground">
-                  Direct merchant collections via UPI, Credit/Debit cards &amp; Netbanking
+                  Direct merchant collections via UPI, Credit/Debit cards &amp;
+                  Netbanking
                 </p>
               </div>
             </div>
@@ -192,16 +198,16 @@ export function PaymentGatewayDialog({
                 verifiedStatus === "live_verified"
                   ? "default"
                   : verifiedStatus === "sandbox_verified"
-                  ? "secondary"
-                  : "outline"
+                    ? "secondary"
+                    : "outline"
               }
               className="shrink-0 text-caption px-2 py-0.5"
             >
               {verifiedStatus === "live_verified"
                 ? `Live verified · ${new Date(verifiedAt!).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
                 : verifiedStatus === "sandbox_verified"
-                ? `Sandbox verified · ${new Date(verifiedAt!).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
-                : "Not connected"}
+                  ? `Sandbox verified · ${new Date(verifiedAt!).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
+                  : "Not connected"}
             </Badge>
           </div>
         </DialogHeader>
@@ -215,7 +221,9 @@ export function PaymentGatewayDialog({
                 Direct Merchant Settlement (RBI DPSS.CO.PD.No.1810)
               </p>
               <p className="mt-0.5 text-success-foreground">
-                Customer funds flow directly into your verified bank account. Indisoftpro charges 0% platform fee and never pools merchant funds.
+                Customer funds flow directly into your verified bank account.
+                Indisoftpro charges 0% platform fee and never pools merchant
+                funds.
               </p>
             </div>
           </div>
@@ -238,7 +246,9 @@ export function PaymentGatewayDialog({
                     : "border-border hover:bg-muted text-muted-foreground"
                 }`}
               >
-                <span className="text-xs font-semibold">Sandbox (Test Mode)</span>
+                <span className="text-xs font-semibold">
+                  Sandbox (Test Mode)
+                </span>
                 <span className="text-caption text-muted-foreground mt-0.5">
                   Test UPI &amp; mock payments without real money
                 </span>
@@ -257,7 +267,9 @@ export function PaymentGatewayDialog({
                     : "border-border hover:bg-muted text-muted-foreground"
                 }`}
               >
-                <span className="text-xs font-semibold">Production (Live Collections)</span>
+                <span className="text-xs font-semibold">
+                  Production (Live Collections)
+                </span>
                 <span className="text-caption text-muted-foreground mt-0.5">
                   Live merchant payments from real customers
                 </span>
@@ -268,7 +280,10 @@ export function PaymentGatewayDialog({
           {/* Credentials Inputs */}
           <div className="grid grid-cols-1 gap-3">
             <div className="flex flex-col gap-1">
-              <Label htmlFor="cf_merchant_appid" className="text-xs font-medium">
+              <Label
+                htmlFor="cf_merchant_appid"
+                className="text-xs font-medium"
+              >
                 Cashfree App ID (Client ID)
               </Label>
               <Input
@@ -289,13 +304,17 @@ export function PaymentGatewayDialog({
               />
               {isAppIdEmail && (
                 <p className="text-caption text-destructive font-medium mt-0.5">
-                  ⚠️ App ID cannot be an email address. Enter your Cashfree Client ID from the Cashfree Merchant Dashboard.
+                  ⚠️ App ID cannot be an email address. Enter your Cashfree
+                  Client ID from the Cashfree Merchant Dashboard.
                 </p>
               )}
             </div>
 
             <div className="flex flex-col gap-1">
-              <Label htmlFor="cf_merchant_secret" className="text-xs font-medium">
+              <Label
+                htmlFor="cf_merchant_secret"
+                className="text-xs font-medium"
+              >
                 Cashfree Secret Key
               </Label>
               <Input
@@ -331,7 +350,7 @@ export function PaymentGatewayDialog({
                 >
                   {isTesting ? (
                     <>
-                      <Loader2Icon className="size-3 animate-spin mr-1" />
+                      <LoaderIcon className="size-3 animate-spin mr-1" />
                       Testing credentials...
                     </>
                   ) : (
@@ -351,7 +370,8 @@ export function PaymentGatewayDialog({
                 )}
               </div>
               <p className="text-caption text-muted-foreground">
-                Performs an authenticated ping to the Cashfree {environment} endpoint to verify your API credentials.
+                Performs an authenticated ping to the Cashfree {environment}{" "}
+                endpoint to verify your API credentials.
               </p>
             </div>
           </div>
@@ -383,7 +403,8 @@ export function PaymentGatewayDialog({
               </Button>
             </div>
             <p className="text-caption text-muted-foreground">
-              Register this URL in Cashfree Merchant Dashboard &gt; Developers &gt; Webhooks for automated invoice reconciliation.
+              Register this URL in Cashfree Merchant Dashboard &gt; Developers
+              &gt; Webhooks for automated invoice reconciliation.
             </p>
             <div className="rounded bg-muted/80 px-2 py-1.5 text-caption text-foreground tabular-nums break-all select-all">
               {webhookUrl}
@@ -397,10 +418,13 @@ export function PaymentGatewayDialog({
                   <span>Cashfree can&apos;t reach localhost</span>
                 </div>
                 <p className="mt-1 text-caption text-warning-foreground">
-                  Use a tunnel (cloudflared / ngrok) or deploy to test live webhooks:
+                  Use a tunnel (cloudflared / ngrok) or deploy to test live
+                  webhooks:
                 </p>
                 <div className="mt-1.5 flex items-center justify-between gap-2 rounded bg-warning/20 px-2 py-1 text-caption tabular-nums text-warning-foreground">
-                  <span className="truncate">cloudflared tunnel --url http://localhost:3000</span>
+                  <span className="truncate">
+                    cloudflared tunnel --url http://localhost:3000
+                  </span>
                   <Button
                     type="button"
                     variant="ghost"
@@ -408,7 +432,11 @@ export function PaymentGatewayDialog({
                     onClick={handleCopyTunnel}
                     className="h-6 shrink-0 text-warning-foreground hover:text-warning text-caption font-sans font-medium flex items-center gap-1 px-1.5"
                   >
-                    {copiedTunnel ? <CheckIcon className="size-3" /> : <TerminalIcon className="size-3" />}
+                    {copiedTunnel ? (
+                      <CheckIcon className="size-3" />
+                    ) : (
+                      <TerminalIcon className="size-3" />
+                    )}
                     <span>{copiedTunnel ? "Copied" : "Copy"}</span>
                   </Button>
                 </div>
@@ -434,7 +462,7 @@ export function PaymentGatewayDialog({
             className="gap-1.5"
           >
             {isSaving ? (
-              <Loader2Icon className="size-3.5 animate-spin" />
+              <LoaderIcon className="size-3.5 animate-spin" />
             ) : (
               <CheckIcon className="size-3.5" />
             )}

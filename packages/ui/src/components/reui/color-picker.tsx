@@ -804,8 +804,8 @@ const FOREGROUND_SWITCH = 0.36
 export function getForegroundColor(
   background: string | ColorPickerColor,
   {
-    light = "#ffffff",
-    dark = "#0a0a0a",
+    light = "white",
+    dark = "rgb(10 10 10)",
   }: { light?: string; dark?: string } = {}
 ): string | null {
   const color =
@@ -1228,7 +1228,7 @@ export function ColorPicker({
     const normalized = next && !alpha ? { ...next, alpha: 1 } : next
     const nextValue = normalized ? formatColor(normalized, format) : null
     const previous = latest.current.value
-    /* The same color written another way, `#FF0000` for `#ff0000`, keeps its
+    /* The same color written another way, e.g. uppercase vs lowercase hex, keeps its
        string: no change is emitted that nobody made. */
     const same = nextValue === previous || nextValue === canonical(previous)
     const kept = same ? previous : nextValue
@@ -1929,7 +1929,7 @@ const snap = (value: number, step: number) =>
 
 /* Both ends of the area run 0 to 100: saturation across, brightness up. */
 const AREA_CLASS =
-  "forced-color-adjust-none h-40 w-full touch-none bg-[linear-gradient(to_top,#000,transparent),linear-gradient(to_right,#fff,transparent)] rounded-md"
+  "forced-color-adjust-none h-40 w-full touch-none bg-[linear-gradient(to_top,black,transparent),linear-gradient(to_right,white,transparent)] rounded-md"
 
 export type ColorPickerAreaProps = ComponentProps<"div">
 
@@ -2122,7 +2122,7 @@ export function ColorPickerSlider({
    ring is a masked layer of its own, so the thumb and its focus ring are
    never masked with it. */
 const WHEEL_RING_CLASS =
-  "forced-color-adjust-none pointer-events-none absolute inset-0 rounded-full bg-[conic-gradient(#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)] mask-[radial-gradient(farthest-side,transparent_calc(100%-var(--color-picker-wheel-thickness)),#000_calc(100%-var(--color-picker-wheel-thickness)+1px))]"
+  "forced-color-adjust-none pointer-events-none absolute inset-0 rounded-full bg-[conic-gradient(red,yellow,lime,cyan,blue,magenta,red)] mask-[radial-gradient(farthest-side,transparent_calc(100%-var(--color-picker-wheel-thickness)),black_calc(100%-var(--color-picker-wheel-thickness)+1px))]"
 
 export type ColorPickerWheelProps = ComponentProps<"div">
 
@@ -2924,8 +2924,8 @@ export function ColorPickerSwatchItem({
     formatColor(color, "hex") === formatColor(context.color, "hex")
   /* The check reads like text on the swatch: one rule for both. */
   const check =
-    (color && getForegroundColor(color, { light: "#fff", dark: "#000" })) ??
-    "#000"
+    (color && getForegroundColor(color, { light: "white", dark: "black" })) ??
+    "black"
   const inactive = disabled || !color
 
   return (

@@ -18,6 +18,7 @@ export interface DateSelectorProps {
   onChange?: (isoDate: string) => void;
   placeholder?: string;
   disabled?: boolean;
+  size?: "sm" | "default" | "lg";
   id?: string;
   "aria-label"?: string;
   className?: string;
@@ -45,6 +46,7 @@ export function DateSelector({
   onChange,
   placeholder = "dd/mm/yyyy",
   disabled,
+  size = "default",
   id,
   "aria-label": ariaLabel,
   className,
@@ -71,6 +73,7 @@ export function DateSelector({
       <Input
         id={id}
         aria-label={ariaLabel}
+        size={size}
         value={text}
         disabled={disabled}
         placeholder={placeholder}
@@ -88,7 +91,7 @@ export function DateSelector({
             <Button
               type="button"
               variant="outline"
-              size="icon-sm"
+              size={size === "sm" ? "icon-sm" : size === "lg" ? "icon-lg" : "icon"}
               disabled={disabled}
               aria-label="Choose date from calendar"
             >

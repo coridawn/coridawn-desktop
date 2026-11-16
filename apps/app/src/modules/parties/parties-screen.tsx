@@ -76,6 +76,7 @@ import {
   toSortingState,
   updateSelectedIds,
 } from "@/lib/data-grid-state";
+import { RECORD_TABLE_LAYOUT } from "@/lib/record-table-layout";
 
 type PartyUpload = { name: string; text?: string; base64?: string };
 
@@ -132,7 +133,7 @@ export function PartiesScreen({
     "actions",
   ]);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [density, setDensity] = useState<"comfortable" | "compact">("comfortable");
+  const [density, setDensity] = useState<"comfortable" | "compact">("compact");
   const [activeTab, setActiveTab] = useState<string>(
     side === "debtor" ? "customers" : side === "creditor" ? "suppliers" : "all",
   );
@@ -636,7 +637,7 @@ export function PartiesScreen({
           </div>
         </div>
       )}
-      <DataGridContainer>
+      <DataGridContainer className="rounded-xl border border-border bg-card">
         <DataGrid
           table={table}
           recordCount={filteredRows.length}
@@ -666,11 +667,8 @@ export function PartiesScreen({
             )
           }
           tableLayout={{
+            ...RECORD_TABLE_LAYOUT,
             dense: density === "compact",
-            rowBorder: true,
-            headerBackground: true,
-            headerBorder: true,
-            headerSticky: true,
             columnsVisibility: true,
             columnsResizable: true,
             columnsPinnable: true,

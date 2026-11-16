@@ -187,7 +187,7 @@ async function loadSums(
     return new Map<string, { dr: Decimal; cr: Decimal }>();
   const conditions = [
     sql`v.company_id = ${companyId}`,
-    sql`v.status = 'posted'`,
+    sql`v.status IN ('posted', 'reversed', 'amended')`,
   ];
   if (bounds.from) conditions.push(sql`v.date >= ${bounds.from}`);
   if (bounds.to) conditions.push(sql`v.date <= ${bounds.to}`);
@@ -552,7 +552,7 @@ export function createReportQueries(): ReportQueries {
           FROM voucher_line vl
           JOIN voucher v ON v.id = vl.voucher_id
           WHERE v.company_id = ${scope.companyId}
-            AND v.status = 'posted'
+            AND v.status IN ('posted', 'reversed', 'amended')
             AND vl.account_id = ${accountId}::uuid
             AND v.date BETWEEN ${scope.period.from} AND ${scope.period.to}
           ORDER BY v.date, v.created_at, v.voucher_number`);
@@ -977,7 +977,7 @@ export function createReportQueries(): ReportQueries {
           JOIN account a ON a.id = vl.account_id
           JOIN account_group g ON g.id = a.account_group_id
           WHERE v.company_id = ${scope.companyId}
-            AND v.status = 'posted'
+            AND v.status IN ('posted', 'reversed', 'amended')
             AND v.date BETWEEN ${scope.period.from} AND ${scope.period.to}
             AND g.reserved_key IN ('sales_accounts', 'purchase_accounts')
           GROUP BY 1
@@ -1083,7 +1083,7 @@ export function createReportQueries(): ReportQueries {
           JOIN account a ON a.id = vl.account_id
           JOIN account_group g ON g.id = a.account_group_id
           WHERE v.company_id = ${scope.companyId}
-            AND v.status = 'posted'
+            AND v.status IN ('posted', 'reversed', 'amended')
             AND g.reserved_key IN ('cash_in_hand', 'bank_accounts')
             AND v.date BETWEEN ${scope.period.from} AND ${scope.period.to}
           GROUP BY 1

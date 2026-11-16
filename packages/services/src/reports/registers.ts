@@ -248,11 +248,11 @@ export function createRegisterQueries(): RegisterQueries {
                COALESCE((SELECT SUM(vl.debit) FROM voucher_line vl
                  JOIN voucher v ON v.id = vl.voucher_id
                  WHERE vl.account_id = a.id AND v.company_id = ${scope.companyId}
-                   AND v.status = 'posted' AND v.date < ${from}), 0)::text AS before_dr,
+                   AND v.status IN ('posted', 'reversed', 'amended') AND v.date < ${from}), 0)::text AS before_dr,
                COALESCE((SELECT SUM(vl.credit) FROM voucher_line vl
                  JOIN voucher v ON v.id = vl.voucher_id
                  WHERE vl.account_id = a.id AND v.company_id = ${scope.companyId}
-                   AND v.status = 'posted' AND v.date < ${from}), 0)::text AS before_cr
+                   AND v.status IN ('posted', 'reversed', 'amended') AND v.date < ${from}), 0)::text AS before_cr
         FROM account a
         JOIN account_group g ON g.id = a.account_group_id
         WHERE a.company_id = ${scope.companyId} AND ${inCashLedger}
@@ -276,7 +276,7 @@ export function createRegisterQueries(): RegisterQueries {
         JOIN account_group g ON g.id = a.account_group_id
         WHERE v.company_id = ${scope.companyId}
           AND a.company_id = ${scope.companyId}
-          AND v.status = 'posted'
+          AND v.status IN ('posted', 'reversed', 'amended')
           AND v.date >= ${from} AND v.date <= ${to}
           AND ${inCashLedger}
         ORDER BY v.date, v.voucher_number, a.name
@@ -294,7 +294,7 @@ export function createRegisterQueries(): RegisterQueries {
         JOIN account a ON a.id = vl.account_id
         JOIN account_group g ON g.id = a.account_group_id
         WHERE v.company_id = ${scope.companyId}
-          AND v.status = 'posted'
+          AND v.status IN ('posted', 'reversed', 'amended')
           AND v.date >= ${from} AND v.date <= ${to}
           AND ${inCashLedger}
         GROUP BY vl.account_id

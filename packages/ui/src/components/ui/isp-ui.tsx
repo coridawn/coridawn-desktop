@@ -396,7 +396,7 @@ export function IspCard({
     <Card
       data-slot="isp-card"
       className={cn(
-        "overflow-hidden rounded-xl bg-card shadow-(--isp-shadow-100)",
+        "overflow-hidden rounded-card border-0 bg-card shadow-container",
         className,
       )}
     >
@@ -404,7 +404,7 @@ export function IspCard({
         <CardHeader
           className={cn(
             "flex flex-row items-start justify-between gap-3 border-b border-border/60",
-            padding === "compact" ? "px-4 py-3" : "px-5 py-4",
+            padding === "compact" ? "p-[var(--space-card-pad-sm)]" : "p-[var(--space-card-pad)]",
           )}
         >
           <div className="min-w-0 space-y-0.5">
@@ -558,7 +558,7 @@ export function IspBanner({
   return (
     <Alert
       variant={BANNER_VARIANT_MAP[tone]}
-      className={cn("rounded-xl shadow-(--isp-shadow-100)", className)}
+      className={cn("rounded-card border-0 shadow-banner", className)}
     >
       <Icon className="size-4" />
       {title && <AlertTitle className="text-sm font-semibold">{title}</AlertTitle>}
@@ -871,10 +871,12 @@ export function IspComboboxField({
               disabled={disabled}
               aria-invalid={Boolean(error) || undefined}
               className={cn(
-                "w-full justify-between rounded-lg border-input bg-card px-3 font-normal shadow-none hover:bg-surface-hover",
-                size === "sm" ? "h-8 text-xs" : "h-9 text-sm",
-                !selected && "text-muted-foreground",
-                error && "border-destructive",
+                "w-full justify-between rounded-control border-0 bg-surface px-3 font-normal shadow-input hover:shadow-input-strong focus-visible:outline-none focus-visible:shadow-input-focus",
+                size === "sm"
+                  ? "h-[var(--control-h-compact)] px-2.5 text-label"
+                  : "h-[var(--control-h-default)] text-label",
+                !selected && "text-text-disabled",
+                error && "shadow-input-critical focus-visible:shadow-input-critical-focus",
               )}
             >
               <span className="truncate">
@@ -887,10 +889,10 @@ export function IspComboboxField({
 
         <PopoverPopup
           align="start"
-          className="w-72 rounded-xl p-1.5 shadow-(--p-shadow-popover)"
+          className="w-72 rounded-popover border-0 p-1 shadow-popover"
         >
           <div className="flex flex-col gap-1.5">
-            <InputGroup className="h-8">
+            <InputGroup data-size="sm">
               <InputGroupAddon align="inline-start">
                 <SearchIcon className="size-3.5 text-muted-foreground" />
               </InputGroupAddon>
@@ -899,7 +901,6 @@ export function IspComboboxField({
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={searchPlaceholder ?? i18n.searchPlaceholder}
                 size="sm"
-                className="text-xs"
               />
             </InputGroup>
 
@@ -923,7 +924,7 @@ export function IspComboboxField({
                         setOpen(false);
                       }}
                       className={cn(
-                        "h-auto w-full justify-between rounded-md px-2.5 py-1.5 text-left text-xs font-normal",
+                        "h-auto min-h-7 w-full justify-between rounded-control px-2.5 py-1.5 text-left text-label font-normal",
                         isSelected && "bg-surface-selected font-medium",
                       )}
                     >
@@ -957,7 +958,7 @@ export function IspComboboxField({
                     setQuery("");
                     setOpen(false);
                   }}
-                  className="w-full justify-start gap-1.5 rounded-md px-2.5 text-xs font-medium text-primary"
+                  className="w-full justify-start gap-1.5 rounded-control px-2.5 text-label font-medium text-primary"
                 >
                   <PlusIcon className="size-3.5" />
                   <span>
@@ -1021,13 +1022,13 @@ export function IspDataTable<T extends Record<string, unknown>>({
       <div
         data-slot="isp-data-table-loading"
         className={cn(
-          "flex flex-col gap-2 rounded-xl border border-border bg-card p-4",
+          "flex flex-col gap-2 rounded-card border-0 bg-card p-[var(--space-card-pad-sm)] shadow-container",
           className,
         )}
       >
-        <Skeleton className="h-8 w-full" />
-        <Skeleton className="h-8 w-full" />
-        <Skeleton className="h-8 w-full" />
+        <Skeleton className="h-[var(--control-h-default)] w-full" />
+        <Skeleton className="h-[var(--control-h-default)] w-full" />
+        <Skeleton className="h-[var(--control-h-default)] w-full" />
       </div>
     );
   }
@@ -1036,18 +1037,18 @@ export function IspDataTable<T extends Record<string, unknown>>({
     <div
       data-slot="isp-data-table"
       className={cn(
-        "overflow-hidden rounded-xl border border-border bg-card",
+        "overflow-hidden rounded-card border-0 bg-card shadow-container",
         className,
       )}
     >
       <Table>
-        <TableHeader className="bg-surface-subdued">
+        <TableHeader className="bg-grid-header-bg">
           <TableRow className="hover:bg-transparent">
             {columns.map((col) => (
               <TableHead
                 key={col.key}
                 className={cn(
-                  dense ? "h-9 px-3 text-xs" : "h-10 px-4 text-xs",
+                  dense ? "h-8 px-2.5 text-th" : "h-9 px-3 text-th",
                   col.align === "right" || col.numeric ? "text-right" : "text-left",
                   col.widthClassName,
                 )}

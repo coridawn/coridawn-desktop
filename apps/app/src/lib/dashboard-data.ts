@@ -230,7 +230,7 @@ export async function loadDashboard(
             JOIN account a ON a.id = vl.account_id
             JOIN account_group g ON g.id = a.account_group_id
             WHERE v.company_id = ${tenant.companyId}
-              AND v.status = 'posted'
+              AND v.status IN ('posted', 'reversed', 'amended')
               AND g.reserved_key IN ('cash_in_hand', 'bank_accounts')
               AND v.date BETWEEN ${weeklyFrom} AND ${period.to}
             GROUP BY 1
@@ -244,7 +244,7 @@ export async function loadDashboard(
             JOIN account a ON a.id = vl.account_id
             JOIN account_group g ON g.id = a.account_group_id
             WHERE v.company_id = ${tenant.companyId}
-              AND v.status = 'posted'
+              AND v.status IN ('posted', 'reversed', 'amended')
               AND g.reserved_key IN ('cash_in_hand', 'bank_accounts')
               AND v.date BETWEEN ${monthlyFrom} AND ${period.to}
             GROUP BY 1
@@ -272,7 +272,7 @@ export async function loadDashboard(
             JOIN account a ON a.id = vl.account_id
             JOIN account_group g ON g.id = a.account_group_id
             WHERE v.company_id = ${tenant.companyId}
-              AND v.status = 'posted'
+              AND v.status IN ('posted', 'reversed', 'amended')
               AND g.reserved_key = 'duties_taxes'
               AND v.date BETWEEN ${monthlyFrom} AND ${period.to}
             GROUP BY 1
@@ -284,7 +284,7 @@ export async function loadDashboard(
             JOIN account a ON a.id = vl.account_id
             JOIN account_group g ON g.id = a.account_group_id
             WHERE v.company_id = ${tenant.companyId}
-              AND v.status = 'posted'
+              AND v.status IN ('posted', 'reversed', 'amended')
               AND g.reserved_key IN ('purchase_accounts', 'direct_expenses')
               AND v.date BETWEEN ${period.from} AND ${period.to}`),
         ]);

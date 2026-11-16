@@ -748,3 +748,85 @@ export function createStockEngine(): StockEngine {
 }
 
 export { provision as ensureStockAccounts };
+
+/**
+ * Compensates all stock_movement rows created by an original voucher when it is amended,
+ * and posts matching inverse perpetual stock journals so inventory valuation and Stock-in-hand
+ * remain reconciled to the paisa.
+ */
+export async function reverseVoucherStockMovementsInTx(
+  tx: Tx,
+  scope: ReportScope,
+  originalVoucherId: string,
+  reversalVoucherId: string,
+  occurredOn: IsoDate,
+): Promise<void> {
+  const existing = await tx.execute<{
+    id: string;
+    stock_item_id: string;
+    stock_item_name: string | null;
+    godown_id: string | null;
+    direction: "in" | "out";
+    quantity: string;
+    rate: string;
+    value: string;
+  }>(sql`
+    SELECT m.id::text, m.stock_item_id::text, i.name AS stock_item_name,
+           m.godown_id::text, m.direction, m.quantity::text,
+           m.rate::text, m.value::text
+    FROM stock_movement m
+    LEFT JOIN stock_item i ON i.id = m.stock_item_id
+    WHERE m.company_id = ${scope.companyId}::uuid
+      AND m.voucher_id = ${originalVoucherId}::uuid
+    ORDER BY m.created_at ASC
+  `);
+  if (existing.length === 0) return;
+
+  const config = await provision(tx, scope);
+  const purchaseContra = await purchaseContraInTx(
+    tx,
+    scope.companyId,
+    originalVoucherId,
+  );
+
+  for (const row of existing) {
+    const revDirection: "in" | "out" = row.direction === "in" ? "out" : "in";
+    const inserted = await insertMovement(tx, scope.companyId, {
+      stockItemId: row.stock_item_id,
+      godownId: row.godown_id,
+      direction: revDirection,
+      kind: "document",
+      quantity: row.quantity as Quantity,
+      rate: row.rate,
+      value: row.value as Money,
+      occurredOn,
+      voucherId: reversalVoucherId,
+      idempotencyKey: `amend-rev:${row.id}`,
+    });
+    if (!inserted || new Decimal(row.value || "0").isZero()) continue;
+
+    const label = row.stock_item_name ?? "item";
+    if (row.direction === "out") {
+      await postStockJournal(
+        tx,
+        scope,
+        occurredOn,
+        config.stockAccountId,
+        config.cogsAccountId,
+        row.value as Money,
+        `Reversal COGS for amended entry — ${label}`,
+      );
+    } else {
+      const contra = purchaseContra ?? config.cogsAccountId;
+      await postStockJournal(
+        tx,
+        scope,
+        occurredOn,
+        contra,
+        config.stockAccountId,
+        row.value as Money,
+        `Reversal stock receipt for amended entry — ${label}`,
+      );
+    }
+  }
+}

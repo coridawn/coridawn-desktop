@@ -5,7 +5,7 @@ import Image from "next/image";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import {
-  Loader2Icon,
+  LoaderIcon,
   ChevronLeftIcon,
   RefreshCwIcon,
   AlertTriangleIcon,
@@ -151,7 +151,8 @@ export function StepFinish({
         setErrorDetails({
           message: result.error || "Failed to create company.",
           code: result.code || "UNKNOWN_ERROR",
-          requestId: result.requestId || `req_${crypto.randomUUID().slice(0, 8)}`,
+          requestId:
+            result.requestId || `req_${crypto.randomUUID().slice(0, 8)}`,
         });
         setSubmitting(false);
         return;
@@ -318,7 +319,7 @@ export function StepFinish({
         >
           {submitting ? (
             <>
-              <Loader2Icon className="size-4 animate-spin" />
+              <LoaderIcon className="size-4 animate-spin" />
               Launching Company
             </>
           ) : (
