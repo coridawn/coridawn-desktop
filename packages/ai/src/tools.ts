@@ -211,6 +211,31 @@ export const TOOL_INPUTS: Record<ToolName, z.ZodType<object>> = {
     phone: z.string().max(30).optional(),
     email: z.string().max(120).optional(),
   }),
+  get_business_snapshot: z.object(period),
+  generate_financial_report: z.object({
+    reportType: z.enum([
+      "pnl",
+      "balance_sheet",
+      "trial_balance",
+      "receivables_aging",
+      "payables_aging",
+      "gst_summary",
+      "top_items_and_parties",
+    ]),
+    from: date.optional(),
+    to: date.optional(),
+    limit: z.number().int().min(1).max(25).optional(),
+  }),
+  search_accounting_records: z.object({
+    query: z.string().min(1).max(120),
+    category: z.enum(["all", "vouchers", "parties", "items"]).optional(),
+    limit: z.number().int().min(1).max(25).optional(),
+  }),
+  navigate_to_page: z.object({
+    targetRoute: z.string().min(1).max(120),
+    label: z.string().min(1).max(80).optional(),
+    reason: z.string().max(200).optional(),
+  }),
 };
 
 const toolName = z.enum(TOOL_NAMES as [ToolName, ...ToolName[]]);
@@ -303,9 +328,159 @@ export const TOOL_HINTS: Record<ToolName, string> = {
   draft_voucher: "prepare a draft invoice, bill, receipt or payment for review (never posted automatically)",
   draft_item: "prepare a new stock or service item master draft for review",
   draft_party: "prepare a new customer or supplier contact master draft for review",
+  get_business_snapshot: "live KPI snapshot covering sales, expenses, profit, receivables, payables, GST, and low-stock count",
+  generate_financial_report: "generate structured P&L, balance sheet, trial balance, aging, GST summary, or top items/parties report with KPIs and chart",
+  search_accounting_records: "search vouchers, customers, suppliers, or stock items by name, invoice number, or GSTIN",
+  navigate_to_page: "provide an interactive navigation card to open any verified Indisoftpro screen",
 };
 
 /** Tool list for a model prompt: names plus what they answer. */
 export function describeTools(): string {
   return TOOL_NAMES.map((name) => `${name} — ${TOOL_HINTS[name]}`).join("\n");
+}
+
+const PERIOD_PROPERTIES = {
+  from: { type: "string", description: "Start date YYYY-MM-DD (optional)" },
+  to: { type: "string", description: "End date YYYY-MM-DD (optional)" },
+};
+
+const TOOL_JSON_SCHEMAS: Partial<
+  Record<
+    ToolName,
+    {
+      properties: Record<string, unknown>;
+      required?: string[];
+    }
+  >
+> = {
+  get_business_snapshot: {
+    properties: { ...PERIOD_PROPERTIES },
+  },
+  generate_financial_report: {
+    properties: {
+      reportType: {
+        type: "string",
+        enum: [
+          "pnl",
+          "balance_sheet",
+          "trial_balance",
+          "receivables_aging",
+          "payables_aging",
+          "gst_summary",
+          "top_items_and_parties",
+        ],
+        description: "Financial report template to generate",
+      },
+      ...PERIOD_PROPERTIES,
+      limit: { type: "integer", description: "Row limit (1-25)" },
+    },
+    required: ["reportType"],
+  },
+  search_accounting_records: {
+    properties: {
+      query: { type: "string", description: "Search keyword, party name, invoice number, item or GSTIN" },
+      category: {
+        type: "string",
+        enum: ["all", "vouchers", "parties", "items"],
+        description: "Record category filter",
+      },
+      limit: { type: "integer", description: "Max rows to return (1-25)" },
+    },
+    required: ["query"],
+  },
+  navigate_to_page: {
+    properties: {
+      targetRoute: {
+        type: "string",
+        description: "Target verified app route or screen name (e.g. /reports, /vouchers?type=sales, /vouchers/new, /gst)",
+      },
+      label: { type: "string", description: "Button CTA label shown to the user" },
+      reason: { type: "string", description: "Brief one-line explanation of why to open this page" },
+    },
+    required: ["targetRoute"],
+  },
+  get_sales: { properties: { ...PERIOD_PROPERTIES } },
+  get_expenses: { properties: { ...PERIOD_PROPERTIES } },
+  get_receivables: {
+    properties: {
+      ...PERIOD_PROPERTIES,
+      limit: { type: "integer", description: "Max parties" },
+    },
+  },
+  get_payables: {
+    properties: {
+      ...PERIOD_PROPERTIES,
+      limit: { type: "integer", description: "Max parties" },
+    },
+  },
+  get_gst_summary: { properties: { ...PERIOD_PROPERTIES } },
+  get_stock_position: {
+    properties: {
+      item: { type: "string", description: "Optional item filter" },
+      lowOnly: { type: "boolean", description: "Only return low/out-of-stock items" },
+    },
+  },
+  query_metrics: {
+    properties: {
+      metric: {
+        type: "string",
+        enum: [
+          "sales",
+          "purchases",
+          "receivables",
+          "payables",
+          "gross_margin",
+          "gst_collected",
+          "gst_payable",
+          "stock_value",
+          "expenses",
+          "cash_bank_balance",
+        ],
+      },
+      dimension: {
+        type: "string",
+        enum: ["item", "party", "city", "state", "month", "godown", "none"],
+      },
+      ...PERIOD_PROPERTIES,
+      limit: { type: "integer" },
+    },
+    required: ["metric"],
+  },
+  get_profit_and_loss: { properties: { ...PERIOD_PROPERTIES } },
+  get_balance_sheet: {
+    properties: {
+      asOf: { type: "string", description: "Balance sheet as-on date YYYY-MM-DD" },
+    },
+    required: ["asOf"],
+  },
+  draft_entry: {
+    properties: {
+      kind: { type: "string", enum: ["sale", "purchase"] },
+      party: { type: "string" },
+      item: { type: "string" },
+      quantity: { type: "string" },
+      rate: { type: "string" },
+      date: { type: "string" },
+    },
+    required: ["kind", "party", "quantity", "rate", "date"],
+  },
+};
+
+export function getToolJsonSchema(name: ToolName): {
+  type: "object";
+  properties: Record<string, unknown>;
+  required?: string[];
+} {
+  const custom = TOOL_JSON_SCHEMAS[name];
+  if (custom) {
+    return {
+      type: "object",
+      properties: custom.properties,
+      ...(custom.required ? { required: custom.required } : {}),
+    };
+  }
+  return {
+    type: "object",
+    properties: { ...PERIOD_PROPERTIES },
+  };
 }

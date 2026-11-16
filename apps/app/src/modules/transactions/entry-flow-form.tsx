@@ -28,6 +28,7 @@ import type {
   OpenBill,
 } from "@indisoftpro/services/transactions";
 import { useVoucherCalculations } from "./hooks/useVoucherCalculations";
+import { useAssistantPageContext } from "@/components/shell/ai-panel-context";
 import {
   type InventoryMasters,
   type VoucherDetail,
@@ -235,6 +236,22 @@ export function EntryFlowForm({
   const [partyAccountId, setPartyAccountId] = useState(
     hydrated?.partyAccountId ?? "",
   );
+  const selectedPartyLabel = useMemo(
+    () => parties.find((p) => p.id === partyAccountId)?.name ?? null,
+    [parties, partyAccountId],
+  );
+  useAssistantPageContext({
+    pathname: "/vouchers/new",
+    pageTitle: `Voucher Studio (${flow.label})`,
+    module: "voucher_studio",
+    activeEntity: selectedPartyLabel
+      ? { kind: flow.party === "supplier" ? "supplier" : "customer", name: selectedPartyLabel }
+      : { kind: "flow", name: flow.label },
+    visibleSummary: {
+      flowType: flow.id,
+      mode,
+    },
+  });
   const [cashAccountId, setCashAccountId] = useState(
     hydrated?.cashAccountId ?? cashAccounts[0]?.id ?? "",
   );

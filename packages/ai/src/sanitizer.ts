@@ -1,0 +1,155 @@
+/**
+ * Assistant Security Sanitizer (`packages/ai/src/sanitizer.ts`)
+ *
+ * Strips internal identifiers (UUIDs, tenant/company/user/ledger/voucher IDs),
+ * internal SQL/ORM traces, stack traces, and environment secret names/values
+ * before any tool result enters the LLM context or leaves the API route.
+ */
+
+const UUID_REGEX =
+  /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi;
+
+const UUID_ROUTE_SEGMENT_REGEX =
+  /\/(vouchers|parties|items|accounts|reports\/ai|import|assistant)\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi;
+
+const FORBIDDEN_KEY_NAMES = new Set([
+  "id",
+  "companyid",
+  "company_id",
+  "userid",
+  "user_id",
+  "tenantid",
+  "tenant_id",
+  "ledgerid",
+  "ledger_id",
+  "voucherid",
+  "voucher_id",
+  "accountid",
+  "account_id",
+  "itemid",
+  "item_id",
+  "partyid",
+  "party_id",
+  "createdby",
+  "created_by",
+  "updatedby",
+  "updated_by",
+  "branchid",
+  "branch_id",
+  "organizationid",
+  "organization_id",
+  "chatid",
+  "chat_id",
+  "messageid",
+  "message_id",
+  "stockitemid",
+  "stock_item_id",
+  "taxrateid",
+  "tax_rate_id",
+  "companyids",
+]);
+
+const INTERNAL_LEAK_REGEX = new RegExp(
+  [
+    "\\b(SELECT\\s+[^;]{1,200}\\s+FROM\\s+\\w+)\\b",
+    "\\b(drizzle-orm|pg_catalog|withTenantTx|createSql|packages\\/kernel|packages\\/db)\\b",
+    "\\b(NVIDIA_API_KEY|GEMINI_API_KEY|GROQ_API_KEY|OPENROUTER_API_KEY|DATABASE_URL|BETTER_AUTH_SECRET)\\b",
+    "\\s+at\\s+[A-Za-z0-9_$.<>]+\\s+\\([^)]+:\\d+:\\d+\\)",
+  ].join("|"),
+  "gi",
+);
+
+export function containsRawUuid(value: string): boolean {
+  if (!value) return false;
+  UUID_REGEX.lastIndex = 0;
+  return UUID_REGEX.test(value);
+}
+
+/**
+ * Removes raw UUIDs and internal SQL/stack leakage from text strings.
+ * Preserves safe internal module paths like `/vouchers` or `/parties` without UUID suffixes.
+ */
+export function stripUuidsFromText(text: string): string {
+  if (!text || typeof text !== "string") return text;
+  let cleaned = text.replace(UUID_ROUTE_SEGMENT_REGEX, "/$1");
+  cleaned = cleaned.replace(UUID_REGEX, "").replace(/\s{2,}/g, " ");
+  cleaned = cleaned.replace(INTERNAL_LEAK_REGEX, "");
+  return cleaned.trim();
+}
+
+function isSensitiveKey(key: string): boolean {
+  const normalized = key.trim().toLowerCase();
+  if (FORBIDDEN_KEY_NAMES.has(normalized)) return true;
+  if (normalized.endsWith("_id") && normalized !== "external_id") return true;
+  if (
+    /[a-z]Id$/.test(key) &&
+    !["chartId", "templateId", "stepId"].includes(key)
+  ) {
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Recursively strips raw UUID fields, internal DB keys, and secret/SQL fragments
+ * from any structured payload returned by database tools.
+ */
+export function sanitizeForAssistant<T>(
+  payload: T,
+  depth = 0,
+): T {
+  if (depth > 12 || payload === null || payload === undefined) {
+    return payload;
+  }
+
+  if (typeof payload === "string") {
+    return stripUuidsFromText(payload) as T;
+  }
+
+  if (typeof payload !== "object") {
+    return payload;
+  }
+
+  if (Array.isArray(payload)) {
+    return payload.map((item) => sanitizeForAssistant(item, depth + 1)) as T;
+  }
+
+  const record = payload as Record<string, unknown>;
+  const out: Record<string, unknown> = {};
+
+  for (const [key, val] of Object.entries(record)) {
+    if (isSensitiveKey(key)) {
+      continue;
+    }
+    if (typeof val === "string") {
+      if (containsRawUuid(val) && !val.startsWith("/")) {
+        continue;
+      }
+      out[key] = stripUuidsFromText(val);
+    } else if (typeof val === "object" && val !== null) {
+      out[key] = sanitizeForAssistant(val, depth + 1);
+    } else {
+      out[key] = val;
+    }
+  }
+
+  return out as T;
+}
+
+/**
+ * Converts low-level HTTP / provider exceptions into safe user-facing copy
+ * without leaking API keys, internal endpoints, or raw stack traces.
+ */
+export function sanitizeErrorForClient(err: unknown): string {
+  const msg = err instanceof Error ? err.message : String(err ?? "");
+  if (/429|rate\s*limit|quota/i.test(msg)) {
+    return "The assistant is handling high traffic right now. Please retry in a few seconds.";
+  }
+  if (/401|403|unauthorized|invalid.*key/i.test(msg)) {
+    return "AI service configuration needs attention. Please check your server provider setup.";
+  }
+  if (/timeout|timed out|abort/i.test(msg)) {
+    return "The request took too long to respond. Try a more specific question or retry.";
+  }
+  return "Indi couldn't complete that request right now. Please try again.";
+}

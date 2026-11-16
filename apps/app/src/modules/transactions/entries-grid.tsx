@@ -67,6 +67,7 @@ import {
   updateSelectedIds,
 } from "@/lib/data-grid-state";
 import { RECORD_TABLE_LAYOUT } from "@/lib/record-table-layout";
+import { useAssistantPageContext } from "@/components/shell/ai-panel-context";
 
 /** One row of the day book. Money stays a decimal string all the way to the cell. */
 export type EntryRow = {
@@ -154,6 +155,23 @@ export function EntriesGrid({ rows, error }: EntriesGridProps) {
   ]);
   const [density, setDensity] = useState<"comfortable" | "compact">("compact");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+
+  useAssistantPageContext({
+    pathname: "/vouchers",
+    pageTitle:
+      activeTab === "sales"
+        ? "Sales"
+        : activeTab === "purchase"
+          ? "Purchases"
+          : "All Entries",
+    module: "vouchers",
+    visibleSummary: {
+      viewTab: activeTab,
+      visibleEntries: rows.length,
+      draftCount: rows.filter((r) => r.status === "draft").length,
+      ...(search ? { searchQuery: search } : {}),
+    },
+  });
 
   const draftCount = useMemo(
     () => rows.filter((r) => r.status === "draft").length,

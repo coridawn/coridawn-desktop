@@ -20,6 +20,7 @@ export interface OpenAiCompatibleConfig {
   defaultModel: string;
   fastModel?: string;
   visionModel?: string;
+  candidateModels?: string[];
   contextWindow?: number;
   rateLimitRpm?: number;
   supportsTools?: boolean;
@@ -38,6 +39,7 @@ export class OpenAiCompatibleAdapter implements AiProviderAdapter {
   private defaultModel: string;
   private fastModel: string;
   private visionModel: string;
+  private candidateModels: string[];
   private contextWindow: number;
   private rateLimitRpm: number;
   private supportsTools: boolean;
@@ -55,6 +57,12 @@ export class OpenAiCompatibleAdapter implements AiProviderAdapter {
     this.defaultModel = config.defaultModel;
     this.fastModel = config.fastModel ?? config.defaultModel;
     this.visionModel = config.visionModel ?? config.defaultModel;
+    this.candidateModels = Array.from(
+      new Set([
+        config.defaultModel,
+        ...(config.candidateModels ?? []),
+      ].filter(Boolean)),
+    );
     this.contextWindow = config.contextWindow ?? 128_000;
     this.rateLimitRpm = config.rateLimitRpm ?? 30;
     this.supportsTools = config.supportsTools ?? true;
@@ -128,7 +136,7 @@ export class OpenAiCompatibleAdapter implements AiProviderAdapter {
     const payload: Record<string, unknown> = {
       model: this.resolveModel(options),
       messages: openAiMessages,
-      temperature: options?.temperature ?? 0.1,
+      temperature: options?.temperature ?? 0.2,
       stream,
       ...(options?.maxTokens ? { max_tokens: options.maxTokens } : {}),
     };
@@ -148,32 +156,66 @@ export class OpenAiCompatibleAdapter implements AiProviderAdapter {
     return payload;
   }
 
+  private getModelsToTry(options?: AiChatOptions): string[] {
+    if (options?.model) return [options.model];
+    if (options?.role === "fast") return [this.fastModel];
+    if (options?.role === "vision") return [this.visionModel];
+    return this.candidateModels.length > 0
+      ? this.candidateModels
+      : [this.defaultModel];
+  }
+
   async *streamChat(
     messages: AiMessage[],
     tools: AiToolDefinition[],
     options?: AiChatOptions,
   ): AsyncIterable<AiStreamEvent> {
-    const payload = this.buildPayload(messages, tools, options, true);
-    const timeoutSignal = AbortSignal.timeout(options?.timeoutMs ?? 3500);
-    const signal = options?.signal
-      ? typeof (AbortSignal as unknown as { any?: (signals: AbortSignal[]) => AbortSignal }).any === "function"
-        ? (AbortSignal as unknown as { any: (signals: AbortSignal[]) => AbortSignal }).any([options.signal, timeoutSignal])
-        : options.signal
-      : timeoutSignal;
+    const models = this.getModelsToTry(options);
+    let res: Response | null = null;
+    let lastStatus = 0;
 
-    const res = await this.fetchImpl(this.chatCompletionsUrl, {
-      method: "POST",
-      headers: this.getHeaders(),
-      body: JSON.stringify(payload),
-      signal,
-    });
+    for (const modelName of models) {
+      const payload = this.buildPayload(
+        messages,
+        tools,
+        { ...options, model: modelName },
+        true,
+      );
+      const timeoutSignal = AbortSignal.timeout(options?.timeoutMs ?? 15_000);
+      const signal = options?.signal
+        ? typeof (AbortSignal as unknown as { any?: (signals: AbortSignal[]) => AbortSignal }).any === "function"
+          ? (AbortSignal as unknown as { any: (signals: AbortSignal[]) => AbortSignal }).any([options.signal, timeoutSignal])
+          : options.signal
+        : timeoutSignal;
 
-    if (!res.ok || !res.body) {
-      const errText = await res.text().catch(() => "");
+      try {
+        const attempt = await this.fetchImpl(this.chatCompletionsUrl, {
+          method: "POST",
+          headers: this.getHeaders(),
+          body: JSON.stringify(payload),
+          signal,
+        });
+        if (attempt.ok && attempt.body) {
+          res = attempt;
+          break;
+        }
+        lastStatus = attempt.status;
+        // Retry next candidate model on 404 (unavailable model), 429, or 5xx
+        if (![404, 429, 500, 502, 503, 504].includes(attempt.status)) {
+          res = attempt;
+          break;
+        }
+      } catch (err) {
+        if (options?.signal?.aborted) throw err;
+        lastStatus = 503;
+      }
+    }
+
+    if (!res || !res.ok || !res.body) {
       yield {
         type: "error",
-        error: `${this.displayName} HTTP ${res.status}: ${errText.slice(0, 200)}`,
-        code: String(res.status),
+        error: `${this.displayName} HTTP ${lastStatus || 503}`,
+        code: String(lastStatus || 503),
       };
       return;
     }
@@ -325,24 +367,46 @@ export class OpenAiCompatibleAdapter implements AiProviderAdapter {
     tools?: AiToolDefinition[],
     options?: AiChatOptions,
   ): Promise<AiCompletionResult> {
-    const payload = this.buildPayload(messages, tools ?? [], options, false);
-    const timeoutSignal = AbortSignal.timeout(options?.timeoutMs ?? 3500);
-    const signal = options?.signal
-      ? typeof (AbortSignal as unknown as { any?: (signals: AbortSignal[]) => AbortSignal }).any === "function"
-        ? (AbortSignal as unknown as { any: (signals: AbortSignal[]) => AbortSignal }).any([options.signal, timeoutSignal])
-        : options.signal
-      : timeoutSignal;
+    const models = this.getModelsToTry(options);
+    let res: Response | null = null;
+    let resolvedModel = this.resolveModel(options);
+    let lastStatus = 503;
 
-    const res = await this.fetchImpl(this.chatCompletionsUrl, {
-      method: "POST",
-      headers: this.getHeaders(),
-      body: JSON.stringify(payload),
-      signal,
-    });
+    for (const modelName of models) {
+      resolvedModel = modelName;
+      const payload = this.buildPayload(
+        messages,
+        tools ?? [],
+        { ...options, model: modelName },
+        false,
+      );
+      const timeoutSignal = AbortSignal.timeout(options?.timeoutMs ?? 15_000);
+      const signal = options?.signal
+        ? typeof (AbortSignal as unknown as { any?: (signals: AbortSignal[]) => AbortSignal }).any === "function"
+          ? (AbortSignal as unknown as { any: (signals: AbortSignal[]) => AbortSignal }).any([options.signal, timeoutSignal])
+          : options.signal
+        : timeoutSignal;
 
-    if (!res.ok) {
-      const errText = await res.text().catch(() => "");
-      throw new Error(`${this.displayName} HTTP ${res.status}: ${errText.slice(0, 200)}`);
+      const attempt = await this.fetchImpl(this.chatCompletionsUrl, {
+        method: "POST",
+        headers: this.getHeaders(),
+        body: JSON.stringify(payload),
+        signal,
+      });
+
+      if (attempt.ok) {
+        res = attempt;
+        break;
+      }
+      lastStatus = attempt.status;
+      if (![404, 429, 500, 502, 503, 504].includes(attempt.status)) {
+        res = attempt;
+        break;
+      }
+    }
+
+    if (!res || !res.ok) {
+      throw new Error(`${this.displayName} HTTP ${lastStatus}`);
     }
 
     const data = (await res.json()) as {
@@ -388,7 +452,7 @@ export class OpenAiCompatibleAdapter implements AiProviderAdapter {
             completionTokens: data.usage.completion_tokens,
           }
         : undefined,
-      model: this.resolveModel(options),
+      model: resolvedModel,
       provider: this.id,
     };
   }

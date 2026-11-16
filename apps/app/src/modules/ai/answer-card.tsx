@@ -48,8 +48,9 @@ import { MessageActions } from "@/components/ai-elements/message";
 import { GradientPlanCard } from "@/components/assistant/cards/gradient-plan-card";
 import { KpiCard } from "@/components/assistant/cards/kpi-card";
 import { DraftConfirmationCard } from "@/components/assistant/cards/draft-confirmation-card";
-import { ReportCard } from "@/components/assistant/cards/report-card";
 import {
+  GenerativeReportCard,
+  NavigationActionCard,
   Trace,
   TraceCollapsible,
   TraceCollapsibleContent,
@@ -57,7 +58,7 @@ import {
   TraceIcon,
   TraceLine,
   TraceTitle,
-} from "@/components/ai-elements/trace";
+} from "@indisoftpro/ui/components/ai";
 
 export type ToolTrace = {
   id: string;
@@ -98,6 +99,10 @@ const TOOL_LABELS: Record<string, string> = {
   create_draft_entry: "Prepared a draft entry",
   prepare_reminder_draft: "Prepared a payment reminder draft",
   explain_figure: "Listed the entries behind this figure",
+  get_business_snapshot: "Compiled live business KPI snapshot",
+  generate_financial_report: "Generated financial report",
+  search_accounting_records: "Searched company accounting records",
+  navigate_to_page: "Located verified workspace screen",
 };
 
 function factValue(fact: Fact) {
@@ -387,7 +392,7 @@ export function InteractiveChartBlock({
       const existing = JSON.parse(localStorage.getItem("indisoftpro_pinned_charts") ?? "[]");
       const next = [
         {
-          id: `${block.caption}-${Date.now()}`,
+          id: `${block.caption.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${block.chartType}`,
           title: block.caption,
           chartType: block.chartType,
           points: block.points,
@@ -484,7 +489,7 @@ export function InteractiveChartBlock({
               </div>
               <div className="h-2.5 w-full overflow-hidden rounded-full bg-surface-secondary">
                 <div
-                  className="h-full rounded-full bg-primary transition-all"
+                  className="h-full rounded-full bg-primary transition-opacity"
                   style={{ width: `${Math.max(6, pt.pctOfMax)}%` }}
                 />
               </div>
@@ -496,7 +501,13 @@ export function InteractiveChartBlock({
   );
 }
 
-function Block({ block }: { block: InsightBlock }) {
+function Block({
+  block,
+  onNavigate,
+}: {
+  block: InsightBlock;
+  onNavigate?: (href: string) => void;
+}) {
   if (block.kind === "plan") {
     return (
       <GradientPlanCard
@@ -530,11 +541,16 @@ function Block({ block }: { block: InsightBlock }) {
   }
   if (block.kind === "report") {
     return (
-      <ReportCard
+      <GenerativeReportCard
         title={block.title}
         summary={block.summary}
+        periodLabel={block.periodLabel}
         totals={block.totals}
+        columns={block.columns}
+        rows={block.rows}
+        chart={block.chart}
         link={block.link}
+        onOpenReport={onNavigate}
       />
     );
   }
@@ -562,6 +578,18 @@ function Block({ block }: { block: InsightBlock }) {
     return <InteractiveChartBlock block={block} />;
   }
   if (block.kind === "action") {
+    if (block.variant === "navigation" && block.href) {
+      return (
+        <NavigationActionCard
+          title={block.title}
+          description={block.description}
+          actionLabel={block.actionLabel}
+          href={block.href}
+          moduleLabel={block.moduleLabel}
+          onNavigate={onNavigate}
+        />
+      );
+    }
     return (
       <div
         data-testid="assistant-action-card"
@@ -609,6 +637,7 @@ export function AnswerCard({
   messageId?: string;
   onRetry?: (question: string) => void;
 }) {
+  const router = useRouter();
   const [draftDiscarded, setDraftDiscarded] = useState(false);
   const [noteStatus, setNoteStatus] = useState<"idle" | "saved" | "dismissed">("idle");
 
@@ -626,7 +655,10 @@ export function AnswerCard({
   const reminderFact = envelope.facts.find((f) => f.key === "reminder_text");
 
   return (
-    <div className="flex flex-col gap-3.5 w-full text-foreground pb-2" data-testid="assistant-answer-card">
+    <article
+      className="flex flex-col gap-3.5 w-full text-foreground pb-2"
+      data-testid="assistant-answer-card"
+    >
       {envelope.planning && (
           <div className="rounded-xl border border-border bg-surface-secondary/40 p-3 my-1 text-xs space-y-1.5">
             <p className="font-semibold text-foreground">
@@ -677,7 +709,11 @@ export function AnswerCard({
         )}
 
         {envelope.blocks.map((block, index) => (
-          <Block block={block} key={`${block.kind}-${index}`} />
+          <Block
+            block={block}
+            key={`${block.kind}-${index}`}
+            onNavigate={(href) => router.push(href)}
+          />
         ))}
 
         {envelope.draft && !draftDiscarded && (
@@ -866,7 +902,10 @@ export function AnswerCard({
         <MessageActions
           textToCopy={envelope.skeleton}
           question={question ?? undefined}
+          onRegenerate={
+            question && _onRetry ? () => _onRetry(question) : undefined
+          }
         />
-    </div>
+    </article>
   );
 }

@@ -25,18 +25,18 @@ test("shell AI panel answers a book question and opens the saved conversation", 
     await page.goto(`${appBaseUrl()}/dashboard`);
     await page.getByRole("button", { name: "AI assistant" }).first().click();
 
-    const panel = page.getByRole("complementary", { name: "AI assistant" });
+    const panel = page.getByRole("complementary", { name: "Indi AI assistant" });
     await expect(panel).toBeVisible();
     await panel
-      .getByRole("textbox", { name: "Ask the AI assistant" })
+      .getByRole("textbox", { name: "Ask Indi" })
       .fill("What were my sales this month?");
-    await panel.getByRole("button", { name: "Ask", exact: true }).click();
+    await panel.getByRole("button", { name: "Send message", exact: true }).click();
 
     await expect(panel.getByRole("article")).toBeVisible({
       timeout: 20_000,
     });
     const conversationLink = panel.getByRole("link", {
-      name: "Open full assistant",
+      name: "Expand to full page",
     });
     await expect(conversationLink).toHaveAttribute(
       "href",
@@ -52,8 +52,7 @@ test("shell AI panel answers a book question and opens the saved conversation", 
     await conversationLink.click();
     await expect(page).toHaveURL(/\/assistant\/[0-9a-f-]+$/);
     await expect(
-      page.getByRole("main").last().getByRole("heading", {
-        name: "What were my sales this month?",
+      page.getByRole("main").last().getByText("What were my sales this month?", {
         exact: true,
       }),
     ).toBeVisible();

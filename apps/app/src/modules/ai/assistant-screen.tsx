@@ -467,7 +467,7 @@ export function AssistantScreen({
     chat?.title ??
     (messages[0]?.content
       ? generateConversationTitle(messages[0].content)
-      : "Munshi");
+      : "Indi");
 
   return (
     <div className="flex min-h-[calc(100svh-64px)] w-full flex-col justify-between bg-frame-bg text-frame-text">
@@ -835,7 +835,7 @@ export function AssistantScreen({
                   submit(question);
                 }
               }}
-              placeholder="Ask Munshi… (type / for commands)"
+              placeholder="Ask Indi… (type / for commands)"
               value={question}
             />
             <InputGroupAddon

@@ -1,0 +1,598 @@
+/**
+ * Typed Software Atlas & Route Context Registry (`packages/ai/src/knowledge/app-atlas.ts`)
+ *
+ * Maps every Indisoftpro workspace route, navigation group, keyboard shortcut,
+ * and accounting workflow so Indi stays strictly grounded in real software pages.
+ */
+
+import { stripUuidsFromText } from "../sanitizer";
+
+export type AppNavSection =
+  | "primary"
+  | "business"
+  | "books"
+  | "system"
+  | "studio";
+
+export type AppModuleId =
+  | "home"
+  | "dashboard"
+  | "vouchers"
+  | "voucher_studio"
+  | "banking"
+  | "parties"
+  | "items"
+  | "stock"
+  | "reports"
+  | "gst"
+  | "automation"
+  | "accounts"
+  | "imports"
+  | "activity"
+  | "assistant"
+  | "settings"
+  | "billing"
+  | "portfolio";
+
+export interface AppRouteAtlasEntry {
+  route: string;
+  title: string;
+  module: AppModuleId;
+  navSection: AppNavSection;
+  description: string;
+  workflows: string[];
+  shortcuts?: string[];
+  aliases: string[];
+}
+
+export interface PageContextSnapshot {
+  pathname: string;
+  query?: string;
+  pageTitle: string;
+  module: AppModuleId | string;
+  activeEntity?: {
+    kind: "voucher" | "party" | "item" | "report" | "account" | "settings" | string;
+    name: string;
+    code?: string;
+  };
+  visibleSummary?: Record<string, string | number>;
+}
+
+export const KEYBOARD_SHORTCUTS = [
+  { keys: "Ctrl + K / Cmd + K", action: "Open Command Palette / Global Search" },
+  { keys: "Ctrl + B / Cmd + B", action: "Toggle Sidebar Collapse" },
+  { keys: "Ctrl + J / Cmd + J or Ctrl + /", action: "Open or Close Indi Assistant Panel" },
+  { keys: "Ctrl + S / Cmd + S", action: "Save Entry in Voucher Studio" },
+  { keys: "Alt + A", action: "Add Line Item in Voucher Studio" },
+] as const;
+
+export const APP_ROUTE_ATLAS: AppRouteAtlasEntry[] = [
+  {
+    route: "/",
+    title: "Home",
+    module: "home",
+    navSection: "primary",
+    description: "Daily business launchpad with setup checklist, quick stats, and quick actions.",
+    workflows: ["Review daily cash & sales", "Check pending setup tasks", "Start a new invoice or bill"],
+    aliases: ["home", "launchpad", "start", "main"],
+  },
+  {
+    route: "/dashboard",
+    title: "Business Overview",
+    module: "dashboard",
+    navSection: "business",
+    description: "Executive KPI dashboard with period comparisons, sales, expenses, receivables, and payables.",
+    workflows: ["Compare this month vs last month", "Analyze cash & bank balance", "Drill down into KPIs"],
+    aliases: ["overview", "dashboard", "kpi", "metrics", "performance"],
+  },
+  {
+    route: "/vouchers",
+    title: "All Entries",
+    module: "vouchers",
+    navSection: "books",
+    description: "Complete transaction day book across Sales, Purchases, Receipts, Payments, Journals, and Notes.",
+    workflows: ["Filter entries by status or date", "Inspect voucher totals", "Export transactions"],
+    aliases: ["vouchers", "entries", "day book", "transactions", "invoices", "bills"],
+  },
+  {
+    route: "/vouchers?type=sales",
+    title: "Sales",
+    module: "vouchers",
+    navSection: "primary",
+    description: "Customer tax invoices, credit notes, estimates, and outward revenue register.",
+    workflows: ["Track unpaid sales invoices", "Filter by customer", "Create new tax invoice"],
+    aliases: ["sales", "invoices", "selling", "revenue", "credit notes"],
+  },
+  {
+    route: "/vouchers?type=purchases",
+    title: "Purchases",
+    module: "vouchers",
+    navSection: "primary",
+    description: "Supplier purchase bills, debit notes, and input tax credit (ITC) tracking.",
+    workflows: ["Track supplier bills due", "Verify purchase GST", "Record new supplier bill"],
+    aliases: ["purchases", "bills", "expenses", "vendor bills", "debit notes"],
+  },
+  {
+    route: "/vouchers/new",
+    title: "Voucher Entry Studio",
+    module: "voucher_studio",
+    navSection: "studio",
+    description: "High-speed double-entry invoice & voucher creation studio with AI Describe and live GST split.",
+    workflows: [
+      "Draft invoices with AI Describe bar",
+      "Auto-compute CGST/SGST vs IGST from Place of Supply",
+      "Save draft or post double-entry voucher",
+    ],
+    shortcuts: ["Ctrl+S Save", "Alt+A Add row"],
+    aliases: ["new voucher", "create invoice", "new sale", "new purchase", "voucher studio", "entry studio"],
+  },
+  {
+    route: "/banking",
+    title: "Money & Banking",
+    module: "banking",
+    navSection: "primary",
+    description: "Bank accounts, cash-in-hand, UPI settlements, CSV/Excel statement imports, and smart reconciliation.",
+    workflows: ["Import bank statement CSV/Excel", "Match statement lines to vouchers", "Record receipts & payments"],
+    aliases: ["money", "banking", "bank", "cash", "upi", "reconciliation", "receipts", "payments"],
+  },
+  {
+    route: "/parties",
+    title: "Customers & Suppliers",
+    module: "parties",
+    navSection: "primary",
+    description: "Customer (debtor) and supplier (creditor) directory with GSTIN, PAN, credit limits, and outstanding balances.",
+    workflows: ["Check customer dues", "Review supplier payables", "Inspect party ledger statements"],
+    aliases: ["parties", "customers", "suppliers", "vendors", "debtors", "creditors", "contacts"],
+  },
+  {
+    route: "/items",
+    title: "Items",
+    module: "items",
+    navSection: "primary",
+    description: "Product & service catalogue with HSN/SAC codes, GST tax slabs, and selling/purchase rates.",
+    workflows: ["Manage HSN/SAC codes", "Configure GST tax rates", "Audit catalogue pricing"],
+    aliases: ["items", "products", "services", "catalogue", "catalog", "hsn", "sac", "sku"],
+  },
+  {
+    route: "/items/new",
+    title: "Add Item",
+    module: "items",
+    navSection: "studio",
+    description: "Create a new stock item or service with units, HSN/SAC, and default GST rates.",
+    workflows: ["Create new SKU", "Assign HSN/SAC & GST rate"],
+    aliases: ["new item", "add item", "create item", "new product"],
+  },
+  {
+    route: "/stock",
+    title: "Stock",
+    module: "stock",
+    navSection: "primary",
+    description: "Real-time inventory quantities across godowns/warehouses, valuation, and low-stock reorder alerts.",
+    workflows: ["Check low stock items", "Inspect closing stock valuation", "Manage godown levels"],
+    aliases: ["stock", "inventory", "godown", "warehouse", "reorder", "valuation"],
+  },
+  {
+    route: "/reports",
+    title: "Reports",
+    module: "reports",
+    navSection: "primary",
+    description: "Financial statements & statutory reports hub: P&L, Balance Sheet, Trial Balance, Aging, Cash Flow, and GST.",
+    workflows: ["Generate P&L or Balance Sheet", "Review Trial Balance", "Analyze AR/AP aging"],
+    aliases: ["reports", "financial reports", "aging", "reports hub"],
+  },
+  {
+    route: "/reports/profit-and-loss",
+    title: "Profit & Loss Statement",
+    module: "reports",
+    navSection: "reports" as AppNavSection,
+    description: "Income, direct costs, operating expenses, gross margin, and net profit.",
+    workflows: ["Analyze revenue vs expenses", "Check net profit margin"],
+    aliases: ["profit and loss", "pnl", "p&l", "income statement"],
+  },
+  {
+    route: "/reports/balance-sheet",
+    title: "Balance Sheet",
+    module: "reports",
+    navSection: "reports" as AppNavSection,
+    description: "Assets, liabilities, equity, cash/bank, and working capital position.",
+    workflows: ["Review assets & liabilities", "Check equity & working capital"],
+    aliases: ["balance sheet", "assets", "liabilities"],
+  },
+  {
+    route: "/reports/trial-balance",
+    title: "Trial Balance",
+    module: "reports",
+    navSection: "reports" as AppNavSection,
+    description: "Opening, period debit/credit, and closing balances across every ledger head.",
+    workflows: ["Verify total debits equal total credits"],
+    aliases: ["trial balance", "tb"],
+  },
+  {
+    route: "/gst",
+    title: "GST",
+    module: "gst",
+    navSection: "books",
+    description: "GST compliance workspace covering outward liability, ITC, GSTR-1 (11th), GSTR-3B (20th), and e-Invoices.",
+    workflows: ["Check net GST payable", "Track GSTR-1 / GSTR-3B deadlines", "Manage e-Invoices & rates"],
+    aliases: ["gst", "taxes", "gstr-1", "gstr-3b", "itc", "tax", "e-invoice", "einvoice"],
+  },
+  {
+    route: "/gst/e-invoices",
+    title: "E-Invoices",
+    module: "gst",
+    navSection: "books",
+    description: "IRN / QR generation status and GST e-Invoicing register.",
+    workflows: ["Review IRN status", "Manage e-Invoice eligibility"],
+    aliases: ["e-invoices", "einvoice", "irn"],
+  },
+  {
+    route: "/gst/rates",
+    title: "GST Tax Rates",
+    module: "gst",
+    navSection: "books",
+    description: "Configured GST slabs (0%, 5%, 12%, 18%, 28%) and cess rules.",
+    workflows: ["Inspect configured GST slabs"],
+    aliases: ["gst rates", "tax slabs", "tax rates"],
+  },
+  {
+    route: "/automation",
+    title: "Automations",
+    module: "automation",
+    navSection: "primary",
+    description: "Automated recipes for overdue customer reminders, recurring entries, and low-stock alerts.",
+    workflows: ["Approve payment reminder drafts", "Configure recurring invoices", "Enable stock notices"],
+    aliases: ["automation", "automations", "recipes", "reminders", "recurring"],
+  },
+  {
+    route: "/accounts",
+    title: "Chart of Accounts",
+    module: "accounts",
+    navSection: "books",
+    description: "Double-entry ledger hierarchy across Assets, Liabilities, Equity, Income, and Expenses.",
+    workflows: ["Browse ledger groups", "Inspect account closing balances"],
+    aliases: ["accounts", "chart of accounts", "ledgers", "coa", "books"],
+  },
+  {
+    route: "/imports",
+    title: "Imports",
+    module: "imports",
+    navSection: "books",
+    description: "Import Tally XML/JSON archives, spreadsheets, and opening balances.",
+    workflows: ["Upload Tally backup", "Track import validation jobs"],
+    aliases: ["imports", "import", "tally import", "migration", "upload data"],
+  },
+  {
+    route: "/activity",
+    title: "Activity Log",
+    module: "activity",
+    navSection: "books",
+    description: "Chronological audit trail of created, edited, posted, and voided records.",
+    workflows: ["Audit user actions", "Trace voucher posting timestamps"],
+    aliases: ["activity", "audit log", "history", "changes"],
+  },
+  {
+    route: "/assistant",
+    title: "Indi Full Workspace",
+    module: "assistant",
+    navSection: "system",
+    description: "Full-screen conversational accounting workspace with saved threads and rich reports.",
+    workflows: ["Explore deep financial analysis", "Review saved chat threads"],
+    aliases: ["assistant", "indi", "copilot", "ai workspace", "chat"],
+  },
+  {
+    route: "/settings",
+    title: "Settings",
+    module: "settings",
+    navSection: "system",
+    description: "Company profile, GSTIN, invoice numbering, team roles, AI business notes, and appearance.",
+    workflows: ["Update GSTIN & financial year", "Manage user roles", "Edit saved AI notes"],
+    aliases: ["settings", "preferences", "company profile", "ai notes", "team"],
+  },
+  {
+    route: "/billing",
+    title: "Billing & Subscription",
+    module: "billing",
+    navSection: "system",
+    description: "Subscription plan status, billing history, and plan upgrades.",
+    workflows: ["Check active subscription", "Upgrade or manage billing"],
+    aliases: ["billing", "subscription", "plan", "pricing"],
+  },
+  {
+    route: "/portfolio",
+    title: "All Businesses",
+    module: "portfolio",
+    navSection: "system",
+    description: "Consolidated multi-company portfolio view for owners managing multiple entities.",
+    workflows: ["Switch between businesses", "Compare metrics across entities"],
+    aliases: ["portfolio", "all businesses", "multi company", "companies"],
+  },
+];
+
+/**
+ * Resolves the most specific atlas entry for any pathname + query string.
+ */
+export function resolveRouteAtlasEntry(
+  pathname: string,
+  search = "",
+): AppRouteAtlasEntry {
+  const cleanPath = (pathname || "/").split("?")[0] || "/";
+  const cleanSearch = search.replace(/^\?/, "");
+  const params = new URLSearchParams(cleanSearch);
+  const typeParam = (params.get("type") ?? "").toLowerCase();
+
+  // Query-specific matches first (e.g. /vouchers?type=sales)
+  if (cleanPath === "/vouchers" && (typeParam === "sales" || typeParam === "sale")) {
+    return (
+      APP_ROUTE_ATLAS.find((e) => e.route === "/vouchers?type=sales") ??
+      APP_ROUTE_ATLAS[2]!
+    );
+  }
+  if (
+    cleanPath === "/vouchers" &&
+    (typeParam === "purchases" || typeParam === "purchase")
+  ) {
+    return (
+      APP_ROUTE_ATLAS.find((e) => e.route === "/vouchers?type=purchases") ??
+      APP_ROUTE_ATLAS[2]!
+    );
+  }
+
+  // Exact match
+  const exact = APP_ROUTE_ATLAS.find((e) => e.route === cleanPath);
+  if (exact) return exact;
+
+  // Dynamic detail pages
+  if (cleanPath.startsWith("/vouchers/") && cleanPath !== "/vouchers/new") {
+    return {
+      route: "/vouchers",
+      title: "Voucher Detail",
+      module: "vouchers",
+      navSection: "books",
+      description: "Posted or draft transaction detail with GST breakup and journal impact.",
+      workflows: ["Inspect voucher lines", "Review journal posting", "Print or export"],
+      aliases: ["voucher", "invoice detail", "bill detail"],
+    };
+  }
+  if (cleanPath.startsWith("/parties/")) {
+    return {
+      route: "/parties",
+      title: "Party Ledger",
+      module: "parties",
+      navSection: "primary",
+      description: "Customer or supplier ledger statement, GSTIN details, and ageing.",
+      workflows: ["Check party running balance", "Review unpaid bills"],
+      aliases: ["party ledger", "customer ledger", "supplier ledger"],
+    };
+  }
+  if (cleanPath.startsWith("/items/") && cleanPath !== "/items/new") {
+    return {
+      route: "/items",
+      title: "Item Detail",
+      module: "items",
+      navSection: "primary",
+      description: "Item HSN/SAC, tax slab, pricing, and stock movement summary.",
+      workflows: ["Update GST rate or HSN", "Inspect stock balance"],
+      aliases: ["item detail"],
+    };
+  }
+  if (cleanPath.startsWith("/settings")) {
+    return APP_ROUTE_ATLAS.find((e) => e.route === "/settings")!;
+  }
+  if (cleanPath.startsWith("/billing")) {
+    return APP_ROUTE_ATLAS.find((e) => e.route === "/billing")!;
+  }
+  if (cleanPath.startsWith("/reports")) {
+    return APP_ROUTE_ATLAS.find((e) => e.route === "/reports")!;
+  }
+  if (cleanPath.startsWith("/gst")) {
+    return APP_ROUTE_ATLAS.find((e) => e.route === "/gst")!;
+  }
+  if (cleanPath.startsWith("/assistant")) {
+    return APP_ROUTE_ATLAS.find((e) => e.route === "/assistant")!;
+  }
+
+  // Prefix fallback (longest route first)
+  const prefixMatch = [...APP_ROUTE_ATLAS]
+    .filter((e) => !e.route.includes("?") && e.route !== "/")
+    .sort((a, b) => b.route.length - a.route.length)
+    .find((e) => cleanPath.startsWith(e.route));
+
+  return prefixMatch ?? APP_ROUTE_ATLAS[0]!;
+}
+
+/**
+ * Matches user navigation requests or route slugs against the verified route atlas.
+ * Never returns external URLs or API routes.
+ */
+export function findRoutesByIntent(query: string): AppRouteAtlasEntry[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return [];
+
+  // Direct route match
+  const cleanedRoute = q.startsWith("/") ? q : `/${q}`;
+  const exactRoute = APP_ROUTE_ATLAS.find(
+    (entry) => entry.route.toLowerCase() === cleanedRoute,
+  );
+  if (exactRoute) return [exactRoute];
+
+  const scored: Array<{ entry: AppRouteAtlasEntry; score: number }> = [];
+  for (const entry of APP_ROUTE_ATLAS) {
+    let score = 0;
+    if (entry.title.toLowerCase() === q) score += 100;
+    if (entry.aliases.some((a) => a === q)) score += 90;
+    if (entry.title.toLowerCase().includes(q)) score += 60;
+    if (entry.aliases.some((a) => q.includes(a) || a.includes(q))) score += 50;
+    if (entry.description.toLowerCase().includes(q)) score += 20;
+    if (score > 0) scored.push({ entry, score });
+  }
+
+  return scored
+    .sort((a, b) => b.score - a.score)
+    .map((s) => s.entry);
+}
+
+/**
+ * Compact route summary injected into Indi's system prompt (~25 lines, low token budget).
+ */
+export function buildAtlasSystemSummary(): string {
+  const routesText = APP_ROUTE_ATLAS.map(
+    (r) => `- ${r.title} (${r.route}): ${r.description}`,
+  ).join("\n");
+  const shortcutsText = KEYBOARD_SHORTCUTS.map(
+    (s) => `- ${s.keys}: ${s.action}`,
+  ).join("\n");
+  return `INDISOFTPRO NAVIGATION ATLAS (verified routes only — use navigate_to_page when helpful):\n${routesText}\n\nKEYBOARD SHORTCUTS:\n${shortcutsText}`;
+}
+
+/**
+ * Route-tailored starter suggestion pills shown in Indi's empty state.
+ */
+export function getStarterSuggestionsForRoute(
+  pathname: string,
+  search = "",
+): string[] {
+  const entry = resolveRouteAtlasEntry(pathname, search);
+
+  switch (entry.module) {
+    case "vouchers":
+      if (search.includes("purchases")) {
+        return [
+          "How much do we owe suppliers?",
+          "Show overdue supplier bills",
+          "Summarize input GST (ITC) this month",
+          "Top 5 suppliers by purchases",
+        ];
+      }
+      return [
+        "Show my sales for this FY",
+        "Which customer invoices are overdue?",
+        "Top 5 customers by revenue",
+        "Generate GST summary for this period",
+      ];
+    case "voucher_studio":
+      return [
+        "Verify CGST/SGST vs IGST rules",
+        "Look up customer GSTIN & dues",
+        "Which items have low stock?",
+        "Open all sales entries",
+      ];
+    case "parties":
+      return [
+        "Who owes me the most right now?",
+        "Show receivables aging breakdown",
+        "Who do we owe to suppliers?",
+        "List overdue bills",
+      ];
+    case "items":
+    case "stock":
+      return [
+        "Which items are low or out of stock?",
+        "Show top 5 items by sales",
+        "What is our current stock valuation?",
+        "Generate Stock Summary report",
+      ];
+    case "banking":
+      return [
+        "What is our current cash & bank balance?",
+        "Show receivables vs payables this month",
+        "How do I record a part payment?",
+        "Open Cash Flow & P&L summary",
+      ];
+    case "reports":
+      return [
+        "Generate Profit & Loss summary",
+        "Show Balance Sheet position",
+        "Generate Trial Balance",
+        "Show GST payable vs ITC breakdown",
+      ];
+    case "gst":
+      return [
+        "How much GST is payable this period?",
+        "Compare outward tax vs input tax credit",
+        "Check GSTR-1 and GSTR-3B due dates",
+        "Open GST Tax Rates",
+      ];
+    case "settings":
+    case "billing":
+      return [
+        "Take me to GST settings",
+        "Where do I configure invoice numbering?",
+        "Show business snapshot for this month",
+        "Open financial reports",
+      ];
+    default:
+      return [
+        "Give me a business snapshot for this FY",
+        "Who owes me money right now?",
+        "How much GST is payable this period?",
+        "Generate Profit & Loss report",
+      ];
+  }
+}
+
+/**
+ * Sanitizes client-supplied page context before passing into LLM prompts or persistence.
+ */
+export function sanitizePageContextSnapshot(
+  raw: unknown,
+): PageContextSnapshot | null {
+  if (!raw || typeof raw !== "object") return null;
+  const obj = raw as Record<string, unknown>;
+  const pathnameRaw = typeof obj.pathname === "string" ? obj.pathname.trim() : "/";
+  const cleanPath = stripUuidsFromText(pathnameRaw.split("?")[0] || "/") || "/";
+
+  const queryRaw = typeof obj.query === "string" ? obj.query.trim() : "";
+  const safeQuery = stripUuidsFromText(queryRaw).slice(0, 120);
+
+  const fallback = resolveRouteAtlasEntry(cleanPath, safeQuery);
+  const pageTitle =
+    typeof obj.pageTitle === "string" && obj.pageTitle.trim()
+      ? stripUuidsFromText(obj.pageTitle.trim()).slice(0, 80)
+      : fallback.title;
+
+  const moduleName =
+    typeof obj.module === "string" && obj.module.trim()
+      ? stripUuidsFromText(obj.module.trim()).slice(0, 40)
+      : fallback.module;
+
+  let activeEntity: PageContextSnapshot["activeEntity"];
+  if (obj.activeEntity && typeof obj.activeEntity === "object") {
+    const ent = obj.activeEntity as Record<string, unknown>;
+    const name = typeof ent.name === "string" ? stripUuidsFromText(ent.name).slice(0, 80) : "";
+    const kind = typeof ent.kind === "string" ? stripUuidsFromText(ent.kind).slice(0, 30) : "record";
+    const code = typeof ent.code === "string" ? stripUuidsFromText(ent.code).slice(0, 30) : undefined;
+    if (name) {
+      activeEntity = { kind, name, ...(code ? { code } : {}) };
+    }
+  }
+
+  let visibleSummary: Record<string, string | number> | undefined;
+  if (obj.visibleSummary && typeof obj.visibleSummary === "object") {
+    const cleanSummary: Record<string, string | number> = {};
+    let count = 0;
+    for (const [k, v] of Object.entries(obj.visibleSummary as Record<string, unknown>)) {
+      if (count >= 8) break;
+      const safeKey = k.replace(/[^a-zA-Z0-9_ -]/g, "").slice(0, 32);
+      if (!safeKey) continue;
+      if (typeof v === "number" && Number.isFinite(v)) {
+        cleanSummary[safeKey] = v;
+        count++;
+      } else if (typeof v === "string" && v.trim()) {
+        cleanSummary[safeKey] = stripUuidsFromText(v).slice(0, 60);
+        count++;
+      }
+    }
+    if (Object.keys(cleanSummary).length > 0) {
+      visibleSummary = cleanSummary;
+    }
+  }
+
+  return {
+    pathname: cleanPath,
+    ...(safeQuery ? { query: safeQuery } : {}),
+    pageTitle,
+    module: moduleName,
+    ...(activeEntity ? { activeEntity } : {}),
+    ...(visibleSummary ? { visibleSummary } : {}),
+  };
+}

@@ -25,4 +25,6 @@ export * from "./agent-loop";
 export * from "./assistant.identity";
 export * from "./title-generator";
 export * from "./voucher-parser";
+export * from "./sanitizer";
+export * from "./knowledge/app-atlas";
 

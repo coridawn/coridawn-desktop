@@ -7,9 +7,15 @@ import {
 import { ToastProvider } from "@indisoftpro/ui/components/ui/toast";
 import { TooltipProvider } from "@indisoftpro/ui/components/ui/tooltip";
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import type { PageContextSnapshot } from "@indisoftpro/ai";
 import type { Tenant } from "@/lib/tenant-context";
 import { AiPanel } from "./ai-panel";
-import { AiPanelContext } from "./ai-panel-context";
+import {
+  AssistantContextProvider,
+  buildRouteFallbackContext,
+  type AiPanelContextValue,
+} from "./ai-panel-context";
 import { AppSidebar } from "./app-sidebar";
 import {
   DashboardDrawerProvider,
@@ -50,6 +56,64 @@ function AppFrameContent({
     }
   });
   const [preset, setPreset] = useState<string | null>(null);
+  const [contextEnabled, setContextEnabledState] = useState(() => {
+    if (typeof window === "undefined") return true;
+    try {
+      const saved = localStorage.getItem("indisoftpro_ai_context_enabled");
+      return saved === null ? true : saved === "true";
+    } catch {
+      return true;
+    }
+  });
+  const [screenOverrides, setScreenOverrides] = useState<
+    Record<string, Partial<PageContextSnapshot>>
+  >({});
+
+  const pathname = usePathname() || "/";
+  const routeFallback = useMemo(
+    () => buildRouteFallbackContext(pathname, ""),
+    [pathname],
+  );
+  const [queryString, setQueryString] = useState("");
+
+  const handleSetContextEnabled = useCallback((enabled: boolean) => {
+    setContextEnabledState(enabled);
+    try {
+      localStorage.setItem("indisoftpro_ai_context_enabled", String(enabled));
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const registerScreenContext = useCallback(
+    (id: string, snapshot: Partial<PageContextSnapshot> | null) => {
+      setScreenOverrides((prev) => {
+        if (!snapshot) {
+          if (!(id in prev)) return prev;
+          const next = { ...prev };
+          delete next[id];
+          return next;
+        }
+        return { ...prev, [id]: snapshot };
+      });
+    },
+    [],
+  );
+
+  const pageContext = useMemo<PageContextSnapshot>(() => {
+    const base = buildRouteFallbackContext(pathname, queryString);
+    const overrideList = Object.values(screenOverrides);
+    const latestOverride = overrideList[overrideList.length - 1];
+    if (!latestOverride) return base;
+    return {
+      ...base,
+      ...latestOverride,
+      pathname: latestOverride.pathname ?? routeFallback.pathname,
+      query: latestOverride.query ?? (queryString || undefined),
+      pageTitle: latestOverride.pageTitle ?? base.pageTitle,
+      module: latestOverride.module ?? base.module,
+    };
+  }, [pathname, queryString, routeFallback.pathname, screenOverrides]);
   const handleSetOpen = useCallback(
     (next: boolean | ((prev: boolean) => boolean)) => {
       setOpen((prev) => {
@@ -86,15 +150,38 @@ function AppFrameContent({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [handleSetOpen]);
 
-  const ai = useMemo(
-    () => ({ ask, clearPreset, open, preset, setOpen: handleSetOpen }),
-    [ask, clearPreset, handleSetOpen, open, preset],
+  const ai = useMemo<AiPanelContextValue>(
+    () => ({
+      ask,
+      clearPreset,
+      open,
+      preset,
+      setOpen: handleSetOpen,
+      contextEnabled,
+      setContextEnabled: handleSetContextEnabled,
+      pageContext,
+      registerScreenContext,
+    }),
+    [
+      ask,
+      clearPreset,
+      contextEnabled,
+      handleSetContextEnabled,
+      handleSetOpen,
+      open,
+      pageContext,
+      preset,
+      registerScreenContext,
+    ],
   );
 
   return (
     <TooltipProvider>
       <ToastProvider>
-        <AiPanelContext.Provider value={ai}>
+        <AssistantContextProvider value={ai}>
+          <Suspense fallback={null}>
+            <SearchParamsSync onQueryChange={setQueryString} />
+          </Suspense>
           <SidebarProvider
             data-layer="L0"
             className="bg-shell-bg text-shell-text"
@@ -118,8 +205,21 @@ function AppFrameContent({
               <AiPanel />
             </SidebarInset>
           </SidebarProvider>
-        </AiPanelContext.Provider>
+        </AssistantContextProvider>
       </ToastProvider>
     </TooltipProvider>
   );
+}
+
+function SearchParamsSync({
+  onQueryChange,
+}: {
+  onQueryChange: (q: string) => void;
+}) {
+  const searchParams = useSearchParams();
+  const str = searchParams?.toString() ?? "";
+  useEffect(() => {
+    onQueryChange(str);
+  }, [onQueryChange, str]);
+  return null;
 }

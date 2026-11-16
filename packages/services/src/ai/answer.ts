@@ -5,10 +5,12 @@ import {
   getCurrentIstDate,
   runAgentLoop,
   tableBlock,
+  type AiMessage,
   type CompanyContext,
   type AnswerEnvelope,
   type Fact,
   type InsightBlock,
+  type PageContextSnapshot,
   type Source,
   type ToolName,
   type ToolPlan,
@@ -36,6 +38,11 @@ export type AskInput = {
   /** The signed-in user; in "all" scope only this user's companies are read. */
   userId: string;
   question: string;
+  companyName?: string;
+  gstin?: string | null;
+  history?: AiMessage[];
+  pageContext?: PageContextSnapshot | null;
+  includePageContext?: boolean;
   today?: string;
   scopeMode?: AiScopeMode;
   role?: AiUserRole;
@@ -232,16 +239,23 @@ export async function ask(input: AskInput): Promise<AskResult> {
 
   const companyContext: CompanyContext = {
     companyId: input.scope.companyId,
-    name: scopeMode === "all" ? "All my companies" : "This Business",
+    name:
+      scopeMode === "all"
+        ? "All my companies"
+        : input.companyName || "This Business",
+    gstin: input.gstin ?? undefined,
     currency: "INR (₹)",
     todayIso: today,
+    pageContext: input.pageContext,
+    includePageContext: input.includePageContext,
   };
 
   let answeredCompanies: AiCompany[] | undefined;
   const timeoutMs = input.timeoutMs ?? 30_000;
-  const agentResult = await withTimeout(runAgentLoop(input.question, [], {
-    company: companyContext,
-    adapters,
+  const agentResult = await withTimeout(
+    runAgentLoop(input.question, input.history ?? [], {
+      company: companyContext,
+      adapters,
     executeTool: async (
       toolName: ToolName,
       toolInput: Record<string, unknown>,
@@ -291,6 +305,7 @@ export async function ask(input: AskInput): Promise<AskResult> {
 
   const envelope: AnswerEnvelope = {
     ...agentResult.envelope,
+    modelMeta: router.getActiveModelMeta(),
     ...(proposedNote ? { proposedNote } : {}),
   };
 

@@ -85,6 +85,7 @@ import {
   toSortingState,
 } from "@/lib/data-grid-state";
 import { RECORD_TABLE_LAYOUT } from "@/lib/record-table-layout";
+import { useAssistantPageContext } from "@/components/shell/ai-panel-context";
 
 type Upload = { name: string; text?: string; base64?: string };
 type Feedback = { kind: "ok" | "error"; text: string };
@@ -200,6 +201,17 @@ export function BankScreen({
 
   const canWrite = overview.canWrite;
   const [accountId, setAccountId] = useState(overview.accounts[0]?.id ?? "");
+
+  useAssistantPageContext({
+    pathname: "/banking",
+    pageTitle: "Money & Banking",
+    module: "banking",
+    visibleSummary: {
+      bankAccountCount: overview.accounts.length,
+      statementLines: overview.rows.length,
+      unmatchedLines: overview.rows.filter((r) => r.status === "unmatched").length,
+    },
+  });
   const [upload, setUpload] = useState<Upload | null>(null);
   const [preview, setPreview] = useState<
     (PreviewResult & { mapping: BankMapping }) | null

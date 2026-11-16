@@ -47,10 +47,10 @@ export interface ProviderConfigEntry {
 }
 
 export const DEFAULT_PROVIDER_ORDER: AiProviderId[] = [
-  "gemini",
   "nvidia",
-  "openrouter",
   "groq",
+  "gemini",
+  "openrouter",
   "cerebras",
   "mistral",
 ];
@@ -113,16 +113,14 @@ export const AI_PROVIDERS_CONFIG: Record<
     supportsVision: true,
     candidates: {
       strong: [
-        "nvidia/nemotron-3-ultra-550b-a55b",
         "meta/llama-3.3-70b-instruct",
-        "meta/llama-3.1-70b-instruct",
+        "nvidia/llama-3.3-nemotron-super-49b-v1",
         "qwen/qwen2.5-72b-instruct",
-        "google/gemma-4-31b-it",
+        "meta/llama-3.1-8b-instruct",
       ],
       fast: [
-        "openai/gpt-oss-20b",
         "meta/llama-3.1-8b-instruct",
-        "google/gemma-4-31b-it",
+        "qwen/qwen2.5-72b-instruct",
       ],
       vision: [
         "meta/llama-3.2-90b-vision-instruct",

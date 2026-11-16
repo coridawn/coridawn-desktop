@@ -20,9 +20,12 @@ import {
   chartBlock,
   draftCardBlock,
   figuresBlock,
+  findRoutesByIntent,
   formatDdMmYyyy,
   kpiBlock,
   resolveEntity,
+  resolveRouteAtlasEntry,
+  sanitizeForAssistant,
   sourceFor,
   tableBlock,
   TOOL_TEMPLATES,
@@ -267,6 +270,19 @@ function profitFacts(profit: ProfitAndLoss): Fact[] {
 function salesOf(profit: ProfitAndLoss): Money {
   const sales = profit.income.find((row) => /sale/i.test(row.accountName));
   return sales?.amount ?? profit.totalIncome;
+}
+
+function formatInrString(value: string): string {
+  const dec = new Decimal(value || 0);
+  const neg = dec.isNegative();
+  const abs = dec.abs().toFixed(2);
+  const [intPart = "0", decPart = "00"] = abs.split(".");
+  if (intPart.length <= 3) {
+    return `${neg ? "-" : ""}₹${intPart}.${decPart}`;
+  }
+  const lastThree = intPart.slice(-3);
+  const rest = intPart.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ",");
+  return `${neg ? "-" : ""}₹${rest},${lastThree}.${decPart}`;
 }
 
 async function gstSummaryResult(
@@ -2097,6 +2113,407 @@ async function runCompanyTool(
         ],
         sources: [sourceFor("Draft party master", to, to)],
       };
+    }
+    case "get_business_snapshot": {
+      const [profit, receivable, payable, gstRes, stockRows] = await Promise.all([
+        reports.getProfitAndLoss(window),
+        reports.getReceivables(window, to),
+        reports.getPayables(window, to),
+        gstSummaryResult(scope, from, to).catch(() => null),
+        valuation.listStockValues(window, { asOf: to }).catch(() => []),
+      ]);
+      const salesVal = salesOf(profit);
+      const gstPayableVal =
+        gstRes?.facts.find((f) => f.key === "f_net_payable")?.value ?? "0.00";
+      const lowStockCount = stockRows.filter(
+        (r) => r.isLowStock || new Decimal(r.quantity || 0).lte(0),
+      ).length;
+
+      const kpiTotals: Fact[] = [
+        moneyFact("f_sales", "Sales", salesVal),
+        moneyFact("f_expenses", "Expenses", profit.totalExpenses),
+        moneyFact("f_profit", "Net Profit", profit.netProfit),
+        moneyFact("f_receivable", "Receivables", receivable.total),
+        moneyFact("f_payable", "Payables", payable.total),
+        moneyFact("f_gst", "Net GST Payable", gstPayableVal),
+        countFact("f_low_stock", "Low/Zero Stock SKUs", lowStockCount),
+      ];
+
+      return sanitizeForAssistant({
+        facts: kpiTotals,
+        blocks: [
+          {
+            kind: "report",
+            title: "Business Snapshot",
+            summary: `Period ${formatDdMmYyyy(from)} to ${formatDdMmYyyy(to)}`,
+            periodLabel: `${formatDdMmYyyy(from)} – ${formatDdMmYyyy(to)}`,
+            totals: kpiTotals.slice(0, 4),
+            link: "/dashboard",
+            columns: ["Metric", "Value"],
+            rows: [
+              { Metric: "Sales", Value: formatInrString(salesVal) },
+              { Metric: "Expenses", Value: formatInrString(profit.totalExpenses) },
+              { Metric: "Net Profit", Value: formatInrString(profit.netProfit) },
+              { Metric: "Receivables (Owed to you)", Value: formatInrString(receivable.total) },
+              { Metric: "Payables (You owe)", Value: formatInrString(payable.total) },
+              { Metric: "Net GST Payable", Value: formatInrString(gstPayableVal) },
+              { Metric: "Low/Zero Stock SKUs", Value: String(lowStockCount) },
+            ],
+            chart: {
+              type: "bar",
+              title: "Business Snapshot (INR)",
+              points: [
+                { label: "Sales", value: salesVal },
+                { label: "Expenses", value: profit.totalExpenses },
+                { label: "Profit", value: profit.netProfit },
+                { label: "Receivables", value: receivable.total },
+                { label: "Payables", value: payable.total },
+              ],
+            },
+          },
+        ],
+        sources: [
+          sourceFor("Profit & Loss", from, to),
+          sourceFor("Receivables & Payables", from, to),
+        ],
+      });
+    }
+    case "generate_financial_report": {
+      const reportType = text(input.reportType) || "pnl";
+      const limit = number(input.limit, 10);
+
+      if (reportType === "balance_sheet") {
+        const sheet = await reports.getBalanceSheet(scope, to);
+        const totals: Fact[] = [
+          textFact("f_report", "Report", "Balance Sheet"),
+          moneyFact("f_assets", "Total Assets", sheet.totalAssets),
+          moneyFact("f_liabilities", "Total Liabilities", sheet.totalLiabilities),
+          textFact("f_balanced", "Status", sheet.isBalanced ? "Balanced" : "Check Imbalance"),
+        ];
+        return sanitizeForAssistant({
+          facts: totals,
+          blocks: [
+            {
+              kind: "report",
+              title: "Balance Sheet",
+              summary: `As on ${formatDdMmYyyy(to)}`,
+              periodLabel: `As on ${formatDdMmYyyy(to)}`,
+              totals: totals.slice(1),
+              link: "/reports/balance-sheet",
+              columns: ["Section", "Account", "Amount"],
+              rows: [
+                ...sheet.assets.slice(0, limit).map((a) => ({
+                  Section: "Asset",
+                  Account: a.accountName,
+                  Amount: formatInrString(a.amount),
+                })),
+                ...sheet.liabilities.slice(0, limit).map((l) => ({
+                  Section: "Liability",
+                  Account: l.accountName,
+                  Amount: formatInrString(l.amount),
+                })),
+              ],
+              chart: {
+                type: "bar",
+                title: "Assets vs Liabilities (INR)",
+                points: [
+                  { label: "Total Assets", value: sheet.totalAssets },
+                  { label: "Total Liabilities", value: sheet.totalLiabilities },
+                ],
+              },
+            },
+          ],
+          sources: [sourceFor("Balance Sheet", to, to)],
+        });
+      }
+
+      if (reportType === "trial_balance") {
+        const tb = await reports.getTrialBalance(window, to);
+        const totals: Fact[] = [
+          textFact("f_report", "Report", "Trial Balance"),
+          moneyFact("f_dr", "Total Debits", tb.totalDebit),
+          moneyFact("f_cr", "Total Credits", tb.totalCredit),
+        ];
+        return sanitizeForAssistant({
+          facts: totals,
+          blocks: [
+            {
+              kind: "report",
+              title: "Trial Balance",
+              summary: `As on ${formatDdMmYyyy(to)}`,
+              periodLabel: `${formatDdMmYyyy(from)} – ${formatDdMmYyyy(to)}`,
+              totals: totals.slice(1),
+              link: "/reports/trial-balance",
+              columns: ["Account", "Debit", "Credit"],
+              rows: tb.rows.slice(0, limit).map((r) => ({
+                Account: r.accountName,
+                Debit: formatInrString(r.closingDr),
+                Credit: formatInrString(r.closingCr),
+              })),
+            },
+          ],
+          sources: [sourceFor("Trial Balance", from, to)],
+        });
+      }
+
+      if (reportType === "receivables_aging" || reportType === "payables_aging") {
+        const isAr = reportType === "receivables_aging";
+        const outstanding = isAr
+          ? await reports.getReceivables(window, to)
+          : await reports.getPayables(window, to);
+        const sortedRows = topRows(outstanding.rows, (r) => r.totalDue, limit);
+        const overdueTotal = sum(outstanding.rows.map((r) => r.overdue));
+        const totals: Fact[] = [
+          textFact("f_report", "Report", isAr ? "Receivables Aging" : "Payables Aging"),
+          moneyFact("f_total", isAr ? "Total Receivable" : "Total Payable", outstanding.total),
+          moneyFact("f_overdue", "Overdue", overdueTotal),
+          countFact("f_count", "Open Accounts", outstanding.rows.length),
+        ];
+        return sanitizeForAssistant({
+          facts: totals,
+          blocks: [
+            {
+              kind: "report",
+              title: isAr ? "Receivables Aging" : "Payables Aging",
+              summary: `As on ${formatDdMmYyyy(to)}`,
+              periodLabel: `As on ${formatDdMmYyyy(to)}`,
+              totals: totals.slice(1),
+              link: isAr ? "/reports/receivables" : "/reports/payables",
+              columns: ["Party", "Total Due", "Overdue", "Bills"],
+              rows: sortedRows.map((r) => ({
+                Party: r.partyName,
+                "Total Due": formatInrString(r.totalDue),
+                Overdue: formatInrString(r.overdue),
+                Bills: String(r.openBillCount),
+              })),
+              chart: outstanding.ageing?.length
+                ? {
+                    type: "bar",
+                    title: isAr ? "Receivables Aging (INR)" : "Payables Aging (INR)",
+                    points: outstanding.ageing.map((a) => ({
+                      label: `${a.bucket}d`,
+                      value: a.amount,
+                    })),
+                  }
+                : undefined,
+            },
+          ],
+          sources: [sourceFor(isAr ? "Receivables" : "Payables", from, to)],
+        });
+      }
+
+      if (reportType === "gst_summary") {
+        const gstRes = await gstSummaryResult(scope, from, to);
+        return sanitizeForAssistant({
+          facts: [textFact("f_report", "Report", "GST Summary"), ...gstRes.facts],
+          blocks: [
+            {
+              kind: "report",
+              title: "GST Summary",
+              summary: `${formatDdMmYyyy(from)} to ${formatDdMmYyyy(to)}`,
+              periodLabel: `${formatDdMmYyyy(from)} – ${formatDdMmYyyy(to)}`,
+              totals: gstRes.facts.slice(0, 4),
+              link: "/gst",
+              columns: ["Component", "Amount"],
+              rows: gstRes.facts
+                .filter((f) => f.kind === "money")
+                .map((f) => ({
+                  Component: f.label,
+                  Amount: formatInrString(f.value),
+                })),
+            },
+          ],
+          sources: gstRes.sources,
+        });
+      }
+
+      if (reportType === "top_items_and_parties") {
+        const [rec, entries] = await Promise.all([
+          reports.getReceivables(window, to),
+          reports.listRecentEntries(window, 100),
+        ]);
+        const customerTotals = new Map<string, Decimal>();
+        for (const e of entries) {
+          if (e.voucherType.toLowerCase().includes("sale") && e.partyName) {
+            customerTotals.set(
+              e.partyName,
+              (customerTotals.get(e.partyName) ?? new Decimal(0)).plus(e.amount || 0),
+            );
+          }
+        }
+        const rankedCustomers = Array.from(customerTotals.entries())
+          .sort((a, b) => b[1].comparedTo(a[1]))
+          .slice(0, limit);
+        const topTotal = rankedCustomers.reduce(
+          (acc, [, amt]) => acc.plus(amt),
+          new Decimal(0),
+        );
+        const totals: Fact[] = [
+          textFact("f_report", "Report", "Top Parties & Sales"),
+          moneyFact("f_top_sales", "Top Customer Sales", topTotal.toFixed(2)),
+          moneyFact("f_rec", "Total Receivables", rec.total),
+          countFact("f_cust", "Active Customers", rankedCustomers.length),
+        ];
+        return sanitizeForAssistant({
+          facts: totals,
+          blocks: [
+            {
+              kind: "report",
+              title: "Top Customers & Sales",
+              summary: `${formatDdMmYyyy(from)} to ${formatDdMmYyyy(to)}`,
+              periodLabel: `${formatDdMmYyyy(from)} – ${formatDdMmYyyy(to)}`,
+              totals: totals.slice(1),
+              link: "/parties",
+              columns: ["Customer", "Sales Total"],
+              rows: rankedCustomers.map(([name, amt]) => ({
+                Customer: name,
+                "Sales Total": formatInrString(amt.toFixed(2)),
+              })),
+              chart: rankedCustomers.length
+                ? {
+                    type: "bar",
+                    title: "Top Customers (INR)",
+                    points: rankedCustomers.slice(0, 6).map(([name, amt]) => ({
+                      label: name.slice(0, 18),
+                      value: amt.toFixed(2),
+                    })),
+                  }
+                : undefined,
+            },
+          ],
+          sources: [sourceFor("Sales & Parties", from, to)],
+        });
+      }
+
+      const pnl = await reports.getProfitAndLoss(window);
+      const salesVal = salesOf(pnl);
+      const pnlFacts: Fact[] = [
+        textFact("f_report", "Report", "Profit & Loss Statement"),
+        moneyFact("f_sales", "Total Income", salesVal),
+        moneyFact("f_expenses", "Total Expenses", pnl.totalExpenses),
+        moneyFact("f_profit", "Net Profit", pnl.netProfit),
+      ];
+      return sanitizeForAssistant({
+        facts: pnlFacts,
+        blocks: [
+          {
+            kind: "report",
+            title: "Profit & Loss Statement",
+            summary: `${formatDdMmYyyy(from)} to ${formatDdMmYyyy(to)}`,
+            periodLabel: `${formatDdMmYyyy(from)} – ${formatDdMmYyyy(to)}`,
+            totals: pnlFacts.slice(1),
+            link: "/reports/profit-and-loss",
+            columns: ["Category", "Amount"],
+            rows: [
+              { Category: "Total Income / Sales", Amount: formatInrString(salesVal) },
+              { Category: "Total Expenses", Amount: formatInrString(pnl.totalExpenses) },
+              { Category: "Net Profit", Amount: formatInrString(pnl.netProfit) },
+            ],
+            chart: {
+              type: "bar",
+              title: "Income vs Expenses (INR)",
+              points: [
+                { label: "Income", value: salesVal },
+                { label: "Expenses", value: pnl.totalExpenses },
+                { label: "Net Profit", value: pnl.netProfit },
+              ],
+            },
+          },
+        ],
+        sources: [sourceFor("Profit & Loss", from, to)],
+      });
+    }
+    case "search_accounting_records": {
+      const query = text(input.query).trim();
+      const category = text(input.category) || "all";
+      const limit = number(input.limit, 10);
+      const qLower = query.toLowerCase();
+
+      const [entries, partyRows, itemRows] = await Promise.all([
+        category === "all" || category === "vouchers"
+          ? reports.listRecentEntries(window, 100)
+          : Promise.resolve([]),
+        category === "all" || category === "parties"
+          ? parties.listParties(scope, { search: query })
+          : Promise.resolve([]),
+        category === "all" || category === "items"
+          ? masters.listItems(scope, query)
+          : Promise.resolve([]),
+      ]);
+
+      const matchedVouchers = entries
+        .filter((e) =>
+          `${e.voucherNumber} ${e.partyName ?? ""} ${e.voucherType}`
+            .toLowerCase()
+            .includes(qLower),
+        )
+        .slice(0, limit);
+
+      const combinedRows: Fact[][] = [
+        ...matchedVouchers.map((v) => [
+          textFact("kind", "Kind", v.voucherType),
+          textFact("ref", "Reference", v.voucherNumber),
+          textFact("name", "Party / Name", v.partyName ?? "—"),
+          moneyFact("amount", "Amount", v.amount),
+        ]),
+        ...partyRows.slice(0, limit).map((p) => [
+          textFact("kind", "Kind", p.side === "creditor" ? "Supplier" : "Customer"),
+          textFact("ref", "Reference", p.gstin || "Unregistered"),
+          textFact("name", "Party / Name", p.name),
+          textFact("amount", "Amount", p.stateCode ? `State ${p.stateCode}` : "Active"),
+        ]),
+        ...itemRows.slice(0, limit).map((it) => [
+          textFact("kind", "Kind", "Item"),
+          textFact("ref", "Reference", it.hsnSac || "No HSN"),
+          textFact("name", "Party / Name", it.name),
+          moneyFact("amount", "Amount", it.sellingPrice || "0.00"),
+        ]),
+      ].slice(0, limit);
+
+      return sanitizeForAssistant({
+        facts: [
+          countFact("f_matches", "Matches", combinedRows.length),
+          textFact("f_query", "Query", query),
+        ],
+        blocks: combinedRows.length
+          ? [
+              tableBlock(
+                `Search results for "${query}"`,
+                ["Type", "Ref / HSN / GSTIN", "Name", "Amount / Status"],
+                combinedRows,
+                { reportHref: "/vouchers" },
+              ),
+            ]
+          : [],
+        sources: [sourceFor("Accounting Records", from, to)],
+      });
+    }
+    case "navigate_to_page": {
+      const targetInput = text(input.targetRoute) || "/";
+      const matched = findRoutesByIntent(targetInput);
+      const entry =
+        matched[0] ?? resolveRouteAtlasEntry(targetInput.startsWith("/") ? targetInput : "/");
+      const label = text(input.label) || `Open ${entry.title}`;
+      const reason = text(input.reason) || entry.description;
+
+      return sanitizeForAssistant({
+        facts: [
+          textFact("f_route", "Screen", entry.title),
+          textFact("f_path", "Route", entry.route),
+        ],
+        blocks: [
+          {
+            kind: "action",
+            variant: "navigation",
+            title: entry.title,
+            description: reason,
+            actionLabel: label,
+            href: entry.route,
+            moduleLabel: entry.navSection,
+          },
+        ],
+        sources: [],
+      });
     }
     default:
       return emptyResult("I do not have a tool for that.");

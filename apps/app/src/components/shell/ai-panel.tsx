@@ -1,55 +1,53 @@
 "use client";
 
 import * as React from "react";
-import { useState, useRef, useEffect } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import type { AnswerEnvelope } from "@indisoftpro/ai";
-import { generateConversationTitle } from "@indisoftpro/ai";
+import {
+  generateConversationTitle,
+  getStarterSuggestionsForRoute,
+  type AnswerEnvelope,
+} from "@indisoftpro/ai";
+import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Input } from "@indisoftpro/ui/components/ui/input";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupTextarea,
-} from "@indisoftpro/ui/components/ui/input-group";
+import { Spinner } from "@indisoftpro/ui/components/ui/spinner";
 import {
   Tooltip,
   TooltipPopup,
   TooltipTrigger,
 } from "@indisoftpro/ui/components/ui/tooltip";
 import {
-  ArrowRightIcon,
+  Bubble,
+  BubbleContent,
+  Conversation,
+  ConversationContent,
+  ConversationItem,
+  ConversationProvider,
+  ConversationScrollButton,
+  ConversationViewport,
+  Message,
+  MessageContent,
+  PromptInput,
+  Reasoning,
+  Suggestion,
+  Suggestions,
+} from "@indisoftpro/ui/components/ai";
+import {
   ChevronLeftIcon,
   ClockIcon,
   EditIcon,
   ExternalLinkIcon,
-  MicIcon,
-  PlusIcon,
+  SparklesIcon,
   UploadIcon,
   XIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { AnswerCard, type ToolTrace } from "@/modules/ai/answer-card";
 import { StreamingText } from "@/components/assistant/streaming-text";
-import { Spinner } from "@indisoftpro/ui/components/ui/spinner";
 import {
-  Bubble,
-  BubbleContent,
-  Message,
-  MessageContent,
-} from "@/components/ai-elements/message";
-import {
-  MessageScroller,
-  MessageScrollerButton,
-  MessageScrollerContent,
-  MessageScrollerItem,
-  MessageScrollerProvider,
-  MessageScrollerViewport,
-} from "@/components/ai-elements/message-scroller";
-import { Reasoning } from "@/components/ai-elements/reasoning";
-import {
-  listChatsAction,
-  getChatAction,
   attachBillDraftAction,
+  getChatAction,
+  listChatsAction,
 } from "@/app/(shell)/assistant/actions";
 import { useAiPanel } from "./ai-panel-context";
 
@@ -80,30 +78,47 @@ const ROTATING_STATUSES = [
   "Checking GST schedules…",
   "Reconciling balances…",
   "Inspecting ledgers…",
-  "Totting up figures…",
-  "Balancing the books…",
 ];
 
 export function AiPanel() {
-  const { open, preset, setOpen, clearPreset } = useAiPanel();
+  const {
+    open,
+    preset,
+    setOpen,
+    clearPreset,
+    contextEnabled,
+    setContextEnabled,
+    pageContext,
+  } = useAiPanel();
+
   const [question, setQuestion] = useState("");
   const [scope, setScope] = useState<"company" | "all">("company");
   const [chatId, setChatId] = useState<string | null>(null);
   const [chatTitle, setChatTitle] = useState<string | null>(null);
   const [turns, setTurns] = useState<PanelTurn[]>([]);
-  const [pendingUserQuestion, setPendingUserQuestion] = useState<string | null>(null);
+  const [pendingUserQuestion, setPendingUserQuestion] = useState<string | null>(
+    null,
+  );
   const [pending, setPending] = useState(false);
   const [liveSteps, setLiveSteps] = useState<LiveStep[]>([]);
   const [streamingText, setStreamingText] = useState("");
   const [liveAnnouncement, setLiveAnnouncement] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [lastFailedQuestion, setLastFailedQuestion] = useState<string | null>(
+    null,
+  );
+  const [modelMeta, setModelMeta] = useState<{
+    speedLabel: string;
+    isCloud: boolean;
+  }>({
+    speedLabel: "Indi Fast",
+    isCloud: false,
+  });
 
-  // View state: "chat" or "history" drawer
   const [panelView, setPanelView] = useState<"chat" | "history">("chat");
   const [historyList, setHistoryList] = useState<ChatHistoryItem[]>([]);
   const [historySearch, setHistorySearch] = useState("");
   const [loadingHistory, setLoadingHistory] = useState(false);
-
   const [statusIndex, setStatusIndex] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
 
@@ -134,6 +149,53 @@ export function AiPanel() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [open, setOpen]);
 
+  // Rotate working copy while streaming
+  useEffect(() => {
+    if (!pending) return;
+    const interval = setInterval(() => {
+      setStatusIndex((prev) => (prev + 1) % ROTATING_STATUSES.length);
+    }, 1800);
+    return () => clearInterval(interval);
+  }, [pending]);
+
+  // Execute preset prompt passed from Explain / Quick Ask buttons
+  useEffect(() => {
+    if (preset && open && !submitStateRef.current.pending) {
+      void submitStateRef.current.submit(preset);
+    }
+  }, [preset, open]);
+
+  // Fetch conversation history when drawer opens
+  useEffect(() => {
+    if (panelView !== "history") return;
+    let cancelled = false;
+    void Promise.resolve()
+      .then(() => {
+        if (!cancelled) setLoadingHistory(true);
+        return listChatsAction();
+      })
+      .then((res) => {
+        if (!cancelled && res.ok) setHistoryList(res.history);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingHistory(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [panelView]);
+
+  const starterSuggestions = useMemo(
+    () => getStarterSuggestionsForRoute(pageContext.pathname, pageContext.query),
+    [pageContext.pathname, pageContext.query],
+  );
+
+  const followUpSuggestions = useMemo(() => {
+    if (turns.length === 0) return [];
+    const last = turns[turns.length - 1];
+    return (last?.envelope.chips ?? []).map((c) => c.label).filter(Boolean);
+  }, [turns]);
+
   async function handleAttachBill(file: File) {
     if (!file || pending) return;
     setError(null);
@@ -145,9 +207,8 @@ export function AiPanel() {
         status: "running",
       },
     ]);
-    setStatusIndex(0);
     setPanelView("chat");
-    setLiveAnnouncement(`Scanning bill document: ${file.name}`);
+    setLiveAnnouncement(`Scanning document: ${file.name}`);
 
     try {
       const base64Data = await new Promise<string>((resolve, reject) => {
@@ -178,42 +239,6 @@ export function AiPanel() {
       setPending(false);
     }
   }
-
-  // Rotate status message every 1800ms while pending
-  useEffect(() => {
-    if (!pending) return;
-    const interval = setInterval(() => {
-      setStatusIndex((prev) => (prev + 1) % ROTATING_STATUSES.length);
-    }, 1800);
-    return () => clearInterval(interval);
-  }, [pending]);
-
-  // If preset arrives while open, execute immediately
-  useEffect(() => {
-    if (preset && open && !submitStateRef.current.pending) {
-      void submitStateRef.current.submit(preset);
-    }
-  }, [preset, open]);
-
-  // Load chat history when switching to history view
-  useEffect(() => {
-    if (panelView !== "history") return;
-    let cancelled = false;
-    void Promise.resolve()
-      .then(() => {
-        if (!cancelled) setLoadingHistory(true);
-        return listChatsAction();
-      })
-      .then((res) => {
-        if (!cancelled && res.ok) setHistoryList(res.history);
-      })
-      .finally(() => {
-        if (!cancelled) setLoadingHistory(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [panelView]);
 
   const loadConversation = async (id: string) => {
     setLoadingHistory(true);
@@ -251,6 +276,7 @@ export function AiPanel() {
     const clean = raw.trim();
     if (!clean || pending) return;
     setError(null);
+    setLastFailedQuestion(null);
     clearPreset();
     setQuestion("");
     setPendingUserQuestion(clean);
@@ -262,9 +288,8 @@ export function AiPanel() {
     setStreamingText("");
     setStatusIndex(0);
     setPanelView("chat");
-    setLiveAnnouncement("Munshi is checking your records.");
+    setLiveAnnouncement("Indi is analyzing your books.");
 
-    // Generate concise title from first message if not already titled
     if (!chatTitle) {
       setChatTitle(generateConversationTitle(clean));
     }
@@ -281,18 +306,21 @@ export function AiPanel() {
           chatId: chatId ?? undefined,
           question: clean,
           scopeMode: scope,
+          includePageContext: contextEnabled,
+          pageContext: contextEnabled ? pageContext : undefined,
         }),
         signal: controller.signal,
       });
 
       if (!response.ok) {
-        const errorText = await response.text();
-        setError(`Failed to answer (${response.status}): ${errorText}`);
+        setLastFailedQuestion(clean);
+        setError(`Indi couldn't respond right now (${response.status}).`);
         return;
       }
 
       if (!response.body) {
-        setError("Streaming response is empty.");
+        setLastFailedQuestion(clean);
+        setError("Streaming connection ended unexpectedly.");
         return;
       }
 
@@ -305,7 +333,6 @@ export function AiPanel() {
         if (done) break;
 
         buffer += decoder.decode(value, { stream: true });
-
         const frames = buffer.split("\n\n");
         buffer = frames.pop() ?? "";
 
@@ -332,10 +359,19 @@ export function AiPanel() {
               }
               return [...current, payload];
             });
-          } else if (eventType === "token") {
-            setStreamingText(payload.text ?? "");
+          } else if (eventType === "token" || eventType === "text_delta") {
+            setStreamingText((prev) =>
+              typeof payload.text === "string"
+                ? payload.text.length >= prev.length
+                  ? payload.text
+                  : prev + payload.text
+                : prev,
+            );
           } else if (eventType === "result") {
             setChatId(payload.chatId);
+            if (payload.envelope?.modelMeta) {
+              setModelMeta(payload.envelope.modelMeta);
+            }
             setTurns((current) => [
               ...current,
               {
@@ -348,10 +384,11 @@ export function AiPanel() {
             setPendingUserQuestion(null);
             setStreamingText("");
             setLiveAnnouncement(
-              `Munshi answered: ${payload.envelope.skeleton}`,
+              `Indi answered: ${payload.envelope?.skeleton ?? ""}`,
             );
           } else if (eventType === "error") {
-            setError(payload.error ?? "Assistant failed.");
+            setLastFailedQuestion(clean);
+            setError(payload.message ?? payload.error ?? "Assistant failed.");
           }
         }
       }
@@ -360,9 +397,8 @@ export function AiPanel() {
         setLiveAnnouncement("Generation stopped.");
         return;
       }
-      setError(
-        reason instanceof Error ? reason.message : "The stream disconnected.",
-      );
+      setLastFailedQuestion(clean);
+      setError("The stream disconnected. Please retry.");
     } finally {
       setPending(false);
       setPendingUserQuestion(null);
@@ -376,14 +412,13 @@ export function AiPanel() {
 
   if (!open) return null;
 
-  // Filter history items by search query
   const filteredHistory = historyList.filter((h) =>
     h.title.toLowerCase().includes(historySearch.toLowerCase().trim()),
   );
 
   return (
     <aside
-      aria-label="Munshi AI assistant"
+      aria-label="Indi AI assistant"
       data-ai-panel=""
       data-testid="ai-panel"
       data-state="open"
@@ -398,7 +433,7 @@ export function AiPanel() {
         const file = e.dataTransfer.files?.[0];
         if (file) handleAttachBill(file);
       }}
-      className="fixed inset-y-0 right-0 z-50 flex h-full w-full flex-col overflow-hidden rounded-none bg-frame-bg text-frame-text transition-colors shadow-container sm:max-w-md md:relative md:inset-auto md:z-10 md:w-[23.5%] md:min-w-90 md:max-w-120 md:rounded-frame md:shadow-none"
+      className="fixed inset-y-0 right-0 z-50 flex h-full w-full flex-col overflow-hidden rounded-none bg-frame-bg text-frame-text transition-colors shadow-container sm:max-w-md md:relative md:inset-auto md:z-10 md:w-[24.5%] md:min-w-90 md:max-w-120 md:rounded-frame md:shadow-none"
     >
       <Input
         ref={fileInputRef}
@@ -413,13 +448,13 @@ export function AiPanel() {
       />
 
       {isDragging && (
-        <div className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-card/90 backdrop-blur-sm border-2 border-primary/50 rounded-frame p-6 text-center animate-in fade-in">
-          <UploadIcon className="size-10 text-primary mb-2" />
+        <div className="absolute inset-x-3 inset-y-3 z-50 flex flex-col items-center justify-center rounded-frame border border-primary/40 bg-card/95 p-6 text-center shadow-container">
+          <UploadIcon className="mb-2 size-8 text-primary" aria-hidden="true" />
           <p className="text-sm font-medium text-foreground">
             Drop invoice or bill here
           </p>
-          <p className="text-xs text-muted-foreground mt-1">
-            Images or PDF up to 10MB to scan and create purchase draft
+          <p className="mt-1 text-xs text-muted-foreground">
+            Images or PDF up to 10MB to scan as a purchase draft
           </p>
         </div>
       )}
@@ -433,116 +468,153 @@ export function AiPanel() {
         {liveAnnouncement}
       </div>
 
-      {/* Header (Indisoftpro Assistant layout) */}
-      <div className="flex h-13 items-center justify-between px-4 py-2 border-b border-border/40 bg-frame-bg shrink-0">
-        <div className="flex items-center gap-2 min-w-0">
-          {panelView === "history" ? (
-            <Button
-              type="button"
-              size="icon-xs"
-              variant="ghost"
-              onClick={() => setPanelView("chat")}
-              aria-label="Back to chat"
-              className="size-7 rounded-md text-foreground hover:bg-surface-secondary"
-            >
-              <ChevronLeftIcon className="size-4" />
-            </Button>
-          ) : (
-            <Button
-              type="button"
-              size="icon-xs"
-              variant="ghost"
-              onClick={() => setPanelView("history")}
-              aria-label="View conversations history"
-              className="size-7 rounded-md text-muted-foreground hover:text-foreground hover:bg-surface-secondary"
-            >
-              <ClockIcon className="size-3.5" />
-            </Button>
-          )}
+      {/* Header: Indi badge, speed pill, context toggle pill, actions */}
+      <div className="flex shrink-0 flex-col gap-1.5 border-b border-border/50 bg-frame-bg px-3 py-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-1.5">
+            {panelView === "history" ? (
+              <Button
+                type="button"
+                size="icon-xs"
+                variant="ghost"
+                onClick={() => setPanelView("chat")}
+                aria-label="Back to chat"
+              >
+                <ChevronLeftIcon className="size-4" aria-hidden="true" />
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                size="icon-xs"
+                variant="ghost"
+                onClick={() => setPanelView("history")}
+                aria-label="View conversations history"
+              >
+                <ClockIcon className="size-3.5" aria-hidden="true" />
+              </Button>
+            )}
 
-          <span
-            data-testid="ai-panel-title"
-            className="font-semibold text-sm text-foreground truncate"
-          >
-            {panelView === "history"
-              ? "Conversations"
-              : chatTitle || "Munshi"}
-          </span>
+            <SparklesIcon
+              aria-hidden="true"
+              weight="fill"
+              className="size-4 shrink-0 text-ai"
+            />
+            <span
+              data-testid="ai-panel-title"
+              className="truncate text-sm font-semibold text-foreground"
+            >
+              {panelView === "history"
+                ? "Conversations"
+                : chatTitle || "Indi"}
+            </span>
+            {panelView === "chat" && (
+              <Badge
+                variant="secondary"
+                size="xs"
+                data-testid="ai-model-speed-pill"
+              >
+                {modelMeta.speedLabel}
+              </Badge>
+            )}
+          </div>
+
+          <div className="flex shrink-0 items-center gap-1">
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    aria-label="New chat"
+                    size="icon-xs"
+                    variant="ghost"
+                    onClick={() => {
+                      setChatId(null);
+                      setChatTitle(null);
+                      setTurns([]);
+                      setQuestion("");
+                      setStreamingText("");
+                      setError(null);
+                      setPanelView("chat");
+                    }}
+                  >
+                    <EditIcon className="size-3.5" aria-hidden="true" />
+                  </Button>
+                }
+              />
+              <TooltipPopup>New chat</TooltipPopup>
+            </Tooltip>
+
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    aria-label="Expand to full page"
+                    size="icon-xs"
+                    variant="ghost"
+                    render={
+                      <Link
+                        href={chatId ? `/assistant/${chatId}` : "/assistant"}
+                      />
+                    }
+                  >
+                    <ExternalLinkIcon className="size-3.5" aria-hidden="true" />
+                  </Button>
+                }
+              />
+              <TooltipPopup>Open full workspace</TooltipPopup>
+            </Tooltip>
+
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    aria-label="Close assistant"
+                    size="icon-xs"
+                    variant="ghost"
+                    onClick={() => setOpen(false)}
+                  >
+                    <XIcon className="size-3.5" aria-hidden="true" />
+                  </Button>
+                }
+              />
+              <TooltipPopup>Close (Ctrl+J)</TooltipPopup>
+            </Tooltip>
+          </div>
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <Button
-                  aria-label="New chat"
-                  size="icon-xs"
-                  variant="ghost"
-                  onClick={() => {
-                    setChatId(null);
-                    setChatTitle(null);
-                    setTurns([]);
-                    setQuestion("");
-                    setStreamingText("");
-                    setPanelView("chat");
-                  }}
-                  className="size-7 rounded-md bg-surface-secondary text-foreground hover:bg-muted border-transparent"
-                >
-                  <EditIcon className="size-3.5" />
-                </Button>
-              }
-            />
-            <TooltipPopup>New chat</TooltipPopup>
-          </Tooltip>
-
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <Button
-                  aria-label="Expand to full page"
-                  size="icon-xs"
-                  variant="ghost"
-                  render={
-                    <Link
-                      href={chatId ? `/assistant/${chatId}` : "/assistant"}
-                    />
-                  }
-                  className="size-7 rounded-md bg-surface-secondary text-foreground hover:bg-muted border-transparent"
-                >
-                  <ExternalLinkIcon className="size-3.5" />
-                </Button>
-              }
-            />
-            <TooltipPopup>Full page assistant</TooltipPopup>
-          </Tooltip>
-
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <Button
-                  aria-label="Close assistant"
-                  size="icon-xs"
-                  variant="ghost"
-                  onClick={() => setOpen(false)}
-                  className="size-7 rounded-md bg-surface-secondary text-foreground hover:bg-muted border-transparent"
-                >
-                  <XIcon className="size-3.5" />
-                </Button>
-              }
-            />
-            <TooltipPopup>Close (Ctrl+J)</TooltipPopup>
-          </Tooltip>
-        </div>
+        {panelView === "chat" && (
+          <div className="flex items-center justify-between gap-2">
+            <Button
+              type="button"
+              size="xs"
+              variant={contextEnabled ? "secondary" : "outline"}
+              data-testid="ai-page-context-toggle"
+              aria-pressed={contextEnabled}
+              onClick={() => setContextEnabled(!contextEnabled)}
+              className="rounded-full text-xs"
+            >
+              <span>
+                {contextEnabled
+                  ? `Context: ${pageContext.pageTitle}`
+                  : "Context off"}
+              </span>
+            </Button>
+            {contextEnabled && pageContext.activeEntity && (
+              <span className="truncate text-xs text-muted-foreground">
+                {pageContext.activeEntity.name}
+              </span>
+            )}
+          </div>
+        )}
       </div>
 
-      {/* Main Body: either History List or AI Elements Conversation Stream */}
+      {/* Main Body */}
       {panelView === "history" ? (
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-3 gap-2">
+        <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-3">
           <Input
             value={historySearch}
             onChange={(e) => setHistorySearch(e.target.value)}
             placeholder="Search conversations…"
-            className="h-8 text-xs"
+            size="sm"
             aria-label="Search conversations"
           />
 
@@ -563,7 +635,7 @@ export function AiPanel() {
                   variant="ghost"
                   size="sm"
                   onClick={() => loadConversation(item.id)}
-                  className="flex h-auto w-full flex-col items-start gap-0.5 rounded-lg px-2.5 py-2 text-left text-xs transition-colors hover:bg-surface-secondary"
+                  className="flex h-auto w-full flex-col items-start gap-0.5 rounded-control px-2.5 py-2 text-left text-xs transition-colors hover:bg-surface-secondary"
                 >
                   <span className="truncate font-medium text-foreground">
                     {item.title}
@@ -579,26 +651,50 @@ export function AiPanel() {
           )}
         </div>
       ) : (
-        /* Conversation Stream (Assistant plain prose, user gray pill, zero canned text) */
-        <MessageScrollerProvider>
-          <MessageScroller className="flex-1">
-            <MessageScrollerViewport className="px-3 py-4">
-              <MessageScrollerContent>
+        <ConversationProvider>
+          <Conversation className="flex-1">
+            <ConversationViewport className="px-3 py-4">
+              <ConversationContent>
                 {turns.length === 0 && !pending && !pendingUserQuestion && (
-                  <div className="my-auto flex flex-col items-center justify-center py-16 text-center text-muted-foreground">
-                    <p className="text-xs font-medium text-muted-foreground">
-                      Ask Munshi anything about your books, sales, GST, or inventory.
-                    </p>
+                  <div
+                    data-testid="indi-empty-state"
+                    className="my-auto flex flex-col items-center justify-center gap-4 px-2 py-10 text-center"
+                  >
+                    <div className="flex size-10 items-center justify-center rounded-full bg-[var(--fill-secondary)] text-foreground">
+                      <SparklesIcon
+                        aria-hidden="true"
+                        weight="fill"
+                        className="size-5 text-ai"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <p className="text-sm font-semibold text-foreground">
+                        How can I help with {pageContext.pageTitle}?
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        Ask Indi about your books, GST, inventory, or jump to any screen.
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap justify-center gap-1.5">
+                      {starterSuggestions.map((item) => (
+                        <Suggestion
+                          key={item}
+                          onClick={() => void submit(item)}
+                        >
+                          {item}
+                        </Suggestion>
+                      ))}
+                    </div>
                   </div>
                 )}
 
                 {turns.map((turn) => (
-                  <MessageScrollerItem
+                  <ConversationItem
                     key={turn.id}
                     messageId={turn.id}
                     scrollAnchor
                   >
-                    <div className="flex flex-col gap-5">
+                    <div className="flex flex-col gap-4">
                       <Message align="end">
                         <MessageContent>
                           <Bubble align="end" variant="muted">
@@ -619,11 +715,11 @@ export function AiPanel() {
                         </MessageContent>
                       </Message>
                     </div>
-                  </MessageScrollerItem>
+                  </ConversationItem>
                 ))}
 
                 {pending && pendingUserQuestion && (
-                  <MessageScrollerItem
+                  <ConversationItem
                     messageId="pending-user-message"
                     scrollAnchor
                   >
@@ -636,11 +732,11 @@ export function AiPanel() {
                         </Bubble>
                       </MessageContent>
                     </Message>
-                  </MessageScrollerItem>
+                  </ConversationItem>
                 )}
 
                 {pending && (
-                  <MessageScrollerItem
+                  <ConversationItem
                     messageId="pending-assistant-message"
                     scrollAnchor
                   >
@@ -671,123 +767,78 @@ export function AiPanel() {
                             />
                           )}
                           {streamingText && (
-                            <div className="pt-2 text-foreground">
-                              <StreamingText
-                                text={streamingText}
-                                isStreaming
-                              />
+                            <div
+                              data-testid="assistant-streaming-bubble"
+                              className="pt-1 text-foreground"
+                            >
+                              <StreamingText text={streamingText} isStreaming />
                             </div>
                           )}
                         </div>
                       </MessageContent>
                     </Message>
-                  </MessageScrollerItem>
+                  </ConversationItem>
                 )}
 
                 {error && (
-                  <p className="py-1 text-xs text-destructive" role="alert">
-                    {error}
-                  </p>
+                  <div
+                    role="alert"
+                    className="flex items-center justify-between gap-2 rounded-control border border-badge-critical-border bg-badge-critical px-3 py-2 text-xs text-badge-critical-foreground"
+                  >
+                    <span>{error}</span>
+                    {lastFailedQuestion && (
+                      <Button
+                        type="button"
+                        size="xs"
+                        variant="outline"
+                        onClick={() => void submit(lastFailedQuestion)}
+                      >
+                        Retry
+                      </Button>
+                    )}
+                  </div>
                 )}
-              </MessageScrollerContent>
-            </MessageScrollerViewport>
-            <MessageScrollerButton />
-          </MessageScroller>
-        </MessageScrollerProvider>
+              </ConversationContent>
+            </ConversationViewport>
+            <ConversationScrollButton />
+          </Conversation>
+        </ConversationProvider>
       )}
 
-      {/* Bottom Composer built with shadcn AI Elements */}
-      <form
-        className="bg-frame-bg p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
-        onSubmit={(event) => {
-          event.preventDefault();
-          submit(preset ?? question);
-        }}
-      >
-        <InputGroup>
-          <InputGroupTextarea
-            ref={textareaRef}
+      {/* Horizontal follow-up suggestions + PromptInput composer */}
+      {panelView === "chat" && (
+        <div className="flex shrink-0 flex-col gap-2 border-t border-border/40 bg-frame-bg p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          {!pending && followUpSuggestions.length > 0 && (
+            <Suggestions>
+              {followUpSuggestions.map((label) => (
+                <Suggestion key={label} onClick={() => void submit(label)}>
+                  {label}
+                </Suggestion>
+              ))}
+            </Suggestions>
+          )}
+
+          <PromptInput
             value={preset ?? question}
-            onChange={(event) => {
-              setQuestion(event.target.value);
+            onChange={(next) => {
+              setQuestion(next);
               if (preset !== null) clearPreset();
             }}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" && !event.shiftKey) {
-                event.preventDefault();
-                submit(preset ?? question);
-              }
-            }}
-            placeholder="Ask Munshi…"
-            disabled={pending}
-            maxLength={500}
-            aria-label="Ask Assistant"
-            className="min-h-9 max-h-40 px-1 pt-0.5"
+            onSubmit={(val) => void submit(val)}
+            onStop={handleStopGenerating}
+            onAttachClick={() => fileInputRef.current?.click()}
+            onVoiceClick={() => void submit("Show this month's sales")}
+            scope={scope}
+            onToggleScope={() =>
+              setScope((prev) => (prev === "company" ? "all" : "company"))
+            }
+            pending={pending}
+            placeholder="Ask Indi… (type / for commands)"
+            ariaLabel="Ask Indi"
+            textareaRef={textareaRef}
           />
-          <InputGroupAddon
-            align="block-end"
-            className="flex w-full items-center justify-between gap-2 border-t border-border/60 px-3 py-2"
-          >
-            <div className="flex items-center gap-2">
-              <Button
-                type="button"
-                size="xs"
-                variant="secondary"
-                onClick={() =>
-                  setScope((prev) => (prev === "company" ? "all" : "company"))
-                }
-                aria-label="Toggle business scope"
-                className="h-6 rounded-md px-2 text-xs font-medium"
-              >
-                {scope === "all" ? "All businesses" : "This business"}
-              </Button>
-            </div>
-            <div className="flex items-center gap-1">
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-xs"
-                aria-label="Attach bill or file"
-                onClick={() => fileInputRef.current?.click()}
-                className="size-7 rounded-md text-muted-foreground hover:bg-surface-secondary hover:text-foreground"
-              >
-                <PlusIcon className="size-3.5" />
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-xs"
-                aria-label="Voice input"
-                onClick={() => submit("Show this month's sales")}
-                className="size-7 rounded-md text-muted-foreground hover:bg-surface-secondary hover:text-foreground"
-              >
-                <MicIcon className="size-3.5" />
-              </Button>
-              {pending ? (
-                <Button
-                  type="button"
-                  onClick={handleStopGenerating}
-                  aria-label="Stop generating"
-                  size="icon-sm"
-                  variant="secondary"
-                >
-                  <span className="size-2.5 rounded-2xs bg-foreground" />
-                </Button>
-              ) : (
-                <Button
-                  type="submit"
-                  disabled={(preset ?? question).trim() === ""}
-                  aria-label="Send message"
-                  size="icon-sm"
-                  variant="primary"
-                >
-                  <ArrowRightIcon className="size-4" />
-                </Button>
-              )}
-            </div>
-          </InputGroupAddon>
-        </InputGroup>
-      </form>
+        </div>
+      )}
     </aside>
   );
 }

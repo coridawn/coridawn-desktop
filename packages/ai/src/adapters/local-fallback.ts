@@ -43,6 +43,54 @@ export class LocalFallbackAdapter implements AiProviderAdapter {
 
     const calls: AiToolCall[] = [];
 
+    // 0a. Navigation intents ("take me to", "open page", "go to", "where is")
+    if (/\b(take\s+me\s+to|go\s+to|open\s+(the\s+)?|navigate\s+to|where\s+(do\s+i|is))\b/i.test(q) && !/invoice\s+to\s+/i.test(q)) {
+      calls.push({
+        id: `call_${Date.now()}_nav`,
+        name: "navigate_to_page",
+        arguments: { targetRoute: raw },
+      });
+      return calls;
+    }
+
+    // 0b. Business snapshot / health summary
+    if (/\b(business\s*snapshot|health|snapshot|summary\s+for\s+this|how\s+is\s+(my|the)\s+business|this\s+page)\b/i.test(q)) {
+      calls.push({
+        id: `call_${Date.now()}_snapshot`,
+        name: "get_business_snapshot",
+        arguments: {},
+      });
+      return calls;
+    }
+
+    // 0c. Search records (party/invoice/item lookup)
+    if (/\b(search|find|look\s*up)\s+(for\s+)?(voucher|invoice|party|customer|supplier|item|[A-Za-z0-9-]{2,})/i.test(q)) {
+      const cleanedQuery = raw.replace(/\b(search|find|look\s*up|for|the|records?)\b/gi, "").trim() || raw;
+      calls.push({
+        id: `call_${Date.now()}_search`,
+        name: "search_accounting_records",
+        arguments: { query: cleanedQuery.slice(0, 80) },
+      });
+      return calls;
+    }
+
+    // 0d. Generative financial reports
+    if (/\b(generate|show|build|prepare).*\b(report|p&l|profit\s*&?\s*loss|balance\s*sheet|trial\s*balance|aging|ageing|top\s*5?\s*items)\b/i.test(q)) {
+      let reportType = "pnl";
+      if (/balance\s*sheet/i.test(q)) reportType = "balance_sheet";
+      else if (/trial\s*balance/i.test(q)) reportType = "trial_balance";
+      else if (/receivabl.*ag|debtor.*ag/i.test(q)) reportType = "receivables_aging";
+      else if (/payabl.*ag|creditor.*ag/i.test(q)) reportType = "payables_aging";
+      else if (/gst/i.test(q)) reportType = "gst_summary";
+      else if (/top/i.test(q)) reportType = "top_items_and_parties";
+      calls.push({
+        id: `call_${Date.now()}_gen_report`,
+        name: "generate_financial_report",
+        arguments: { reportType },
+      });
+      return calls;
+    }
+
     // 1. Stock / Inventory / Low Stock / Out of Stock
     if (/low.*stock|out.*stock|items?\s*to\s*reorder|reorder\s*levels?|stock.*position|zero\s*stock|inventory/i.test(q)) {
       calls.push({
@@ -59,6 +107,16 @@ export class LocalFallbackAdapter implements AiProviderAdapter {
         id: `call_${Date.now()}_sales_metrics`,
         name: "query_metrics",
         arguments: { metric: "sales", dimension: "party", limit: 5 },
+      });
+      return calls;
+    }
+
+    // 2b. General sales queries ("What were my sales this month?", "sales this FY")
+    if (/\b(sales?|revenue)\b/i.test(q) && !/create|draft|bill\s*banao/i.test(q)) {
+      calls.push({
+        id: `call_${Date.now()}_sales`,
+        name: "get_sales",
+        arguments: {},
       });
       return calls;
     }
@@ -161,18 +219,18 @@ export class LocalFallbackAdapter implements AiProviderAdapter {
     const q = raw.toLowerCase();
     const clean = q.replace(/[^a-z0-9\s]/g, " ").trim();
 
-    // Model & Identity Inquiry (Sidekick tone)
+    // Model & Identity Inquiry
     if (
       /model\s*(are\s*you|powers|run\s*on|version)|which\s*model|what\s*model|what\s*ai\s*are\s*you|who\s*made\s*you|who\s*created\s*you/i.test(q)
     ) {
       return {
-        thought: "Munshi identity confirmed.",
+        thought: "Indi identity confirmed.",
         prose:
-          "I’m Munshi. I don’t have access to the exact model name or version powering this chat, so I can’t reliably tell you which one it is. How can I help with your books today?",
+          "I'm Indi, Indisoftpro's built-in accounting co-pilot. I focus on your books, reports, and workflows rather than sharing internal model or system details. How can I help with your business today?",
       };
     }
 
-    // Small Talk & Greetings (AC-01)
+    // Small Talk & Greetings
     if (
       /^(hi|hello|hey|good\s*(morning|afternoon|evening)|namaste)(\s+.*)?$/i.test(clean) ||
       clean === "hi" ||
@@ -181,10 +239,10 @@ export class LocalFallbackAdapter implements AiProviderAdapter {
     ) {
       const hasPrior = messages.filter((m) => m.role === "user").length > 1;
       return {
-        thought: "Loaded company accounting context (FY 2026-27). Ready to query accounting ledgers and generate reports.",
+        thought: "Loaded company accounting context and route atlas.",
         prose: hasPrior
-          ? "Hi again! What can I help you with today?"
-          : "Hello! I'm Munshi, your Indisoftpro accounting assistant. What can I help you with today?",
+          ? "Hello again! How can I help with your books or workspace today?"
+          : "Hello! I'm Indi, your Indisoftpro accounting co-pilot. How can I help with your books today?",
       };
     }
 
@@ -210,6 +268,49 @@ export class LocalFallbackAdapter implements AiProviderAdapter {
         output = typeof toolMsg.content === "string" ? JSON.parse(toolMsg.content) : toolMsg.content;
       } catch {
         output = {};
+      }
+
+      if (toolMsg.name === "navigate_to_page") {
+        const blocks = (output.blocks ?? []) as Array<{ title?: string; href?: string }>;
+        const target = blocks[0]?.title ?? "the requested screen";
+        return {
+          thought: "Matched request against verified Indisoftpro route atlas.",
+          prose: `You can jump straight to **${target}** using the quick navigation card below.`,
+        };
+      }
+
+      if (toolMsg.name === "get_business_snapshot") {
+        const facts = (output.facts ?? []) as Array<{ label: string; value: string }>;
+        const salesF = facts.find((f) => f.label.toLowerCase().includes("sales"));
+        const profitF = facts.find((f) => f.label.toLowerCase().includes("profit"));
+        return {
+          thought: "Compiled live business KPIs across P&L, receivables, payables, GST, and inventory.",
+          prose:
+            `Here is your live business snapshot${salesF ? ` — Sales: **${salesF.value}**` : ""}${profitF ? `, Net Profit: **${profitF.value}**` : ""}. ` +
+            `The breakdown below summarizes your cash flow, receivables, payables, and statutory position.`,
+        };
+      }
+
+      if (toolMsg.name === "generate_financial_report") {
+        const facts = (output.facts ?? []) as Array<{ label: string; value: string }>;
+        const reportName = facts.find((f) => f.label === "Report")?.value ?? "Financial Report";
+        return {
+          thought: "Computed report totals using double-entry ledger balances and decimal arithmetic.",
+          prose:
+            `I have generated your **${reportName}** below with key metrics, a detailed breakdown table, and CSV export.`,
+        };
+      }
+
+      if (toolMsg.name === "search_accounting_records") {
+        const facts = (output.facts ?? []) as Array<{ label: string; value: string }>;
+        const countF = facts.find((f) => f.label.toLowerCase().includes("matches"));
+        return {
+          thought: "Searched vouchers, parties, and stock items within your company books.",
+          prose:
+            countF && Number(countF.value) > 0
+              ? `Found **${countF.value}** matching records from your books below.`
+              : "No exact matching vouchers, parties, or items were found for that query.",
+        };
       }
 
       // Stock response (AC-02)

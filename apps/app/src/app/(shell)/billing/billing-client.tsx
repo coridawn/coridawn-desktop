@@ -39,6 +39,7 @@ import type {
 } from "@indisoftpro/services";
 import { compareDecimalValues } from "@/lib/data-grid-state";
 import { RECORD_TABLE_LAYOUT } from "@/lib/record-table-layout";
+import { useAssistantPageContext } from "@/components/shell/ai-panel-context";
 
 export interface BillingClientProps {
   subscription: SubscriptionRecord;
@@ -61,6 +62,18 @@ export function BillingClient({
 
   const isTrial = subscription.status === "trialing";
   const trialDaysLeft = subscription.trialDaysLeft;
+
+  useAssistantPageContext({
+    pathname: "/billing",
+    pageTitle: "Billing & Subscription",
+    module: "billing",
+    visibleSummary: {
+      plan: subscription.planId,
+      status: subscription.status,
+      ...(isTrial ? { trialDaysLeft } : {}),
+      invoiceCount: invoices.length,
+    },
+  });
 
   const invoiceColumns = useMemo<
     ColumnDef<DataGridFeatures, BillingInvoiceRecord, unknown>[]

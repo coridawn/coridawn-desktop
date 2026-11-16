@@ -122,6 +122,13 @@ export class AiProviderRouter {
       const key = this.env[item.envKey];
       if (!key) continue;
       const staticConfig = AI_PROVIDERS_CONFIG[item.id];
+      const nvidiaOverride =
+        item.id === "nvidia" && this.env.NVIDIA_CHAT_MODEL?.trim()
+          ? [this.env.NVIDIA_CHAT_MODEL.trim()]
+          : [];
+      const strongCandidates = Array.from(
+        new Set([...nvidiaOverride, ...staticConfig.candidates.strong]),
+      );
       const adapter = new OpenAiCompatibleAdapter({
         id: item.id,
         displayName: staticConfig.displayName,
@@ -129,9 +136,10 @@ export class AiProviderRouter {
         apiKey: key,
         baseUrl: staticConfig.baseUrl,
         chatCompletionsUrl: staticConfig.chatCompletionsUrl,
-        defaultModel: staticConfig.candidates.strong[0] ?? "default",
+        defaultModel: strongCandidates[0] ?? "default",
         fastModel: staticConfig.candidates.fast[0],
         visionModel: staticConfig.candidates.vision[0],
+        candidateModels: strongCandidates,
         contextWindow: staticConfig.contextWindow,
         rateLimitRpm: staticConfig.rateLimitRpm,
         supportsTools: staticConfig.supportsTools,
@@ -146,7 +154,7 @@ export class AiProviderRouter {
         tier: staticConfig.tier,
         status: "healthy",
         selectedModels: {
-          strong: staticConfig.candidates.strong[0] ?? "default",
+          strong: strongCandidates[0] ?? "default",
           fast: staticConfig.candidates.fast[0] ?? "default",
           vision: staticConfig.candidates.vision[0] ?? "none",
           embedding: staticConfig.candidates.embedding[0] ?? "none",
@@ -219,6 +227,18 @@ export class AiProviderRouter {
   getEnabledProviderCount(): number {
     return Array.from(this.health.values()).filter((h) => h.enabled && h.status === "healthy")
       .length;
+  }
+
+  /** Returns sanitized header pill metadata without leaking credentials. */
+  getActiveModelMeta(): { speedLabel: string; isCloud: boolean } {
+    for (const id of this.providerOrder) {
+      if (id === "local") continue;
+      const health = this.health.get(id);
+      if (health?.enabled && health.status === "healthy") {
+        return { speedLabel: "Indi Cloud", isCloud: true };
+      }
+    }
+    return { speedLabel: "Indi Fast", isCloud: false };
   }
 
   /**

@@ -77,6 +77,7 @@ import {
   updateSelectedIds,
 } from "@/lib/data-grid-state";
 import { RECORD_TABLE_LAYOUT } from "@/lib/record-table-layout";
+import { useAssistantPageContext } from "@/components/shell/ai-panel-context";
 
 type PartyUpload = { name: string; text?: string; base64?: string };
 
@@ -137,6 +138,17 @@ export function PartiesScreen({
   const [activeTab, setActiveTab] = useState<string>(
     side === "debtor" ? "customers" : side === "creditor" ? "suppliers" : "all",
   );
+
+  useAssistantPageContext({
+    pathname: "/parties",
+    pageTitle: "Customers & Suppliers",
+    module: "parties",
+    visibleSummary: {
+      activeTab,
+      partyCount: rows.length,
+      ...(search ? { searchQuery: search } : {}),
+    },
+  });
 
   const filterFields = useMemo<FilterFieldDef[]>(
     () => [

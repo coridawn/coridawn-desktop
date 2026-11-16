@@ -28,6 +28,7 @@ import {
 import { useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { SceneHeader } from "@/components/shell/scene-header";
+import { useAssistantPageContext } from "@/components/shell/ai-panel-context";
 import {
   reportCatalogue,
   reportGroups,
@@ -207,6 +208,17 @@ export function ReportsIndex() {
     () => new Map(reportCatalogue.map((r) => [r.id, r] as const)),
     [],
   );
+
+  useAssistantPageContext({
+    pathname: "/reports",
+    pageTitle: "Reports",
+    module: "reports",
+    visibleSummary: {
+      availableReports: reportCatalogue.length,
+      matchingReports: matches.length,
+      ...(query ? { searchQuery: query } : {}),
+    },
+  });
 
   const toggleFavourite = (id: string) => {
     writeIds(

@@ -145,8 +145,8 @@ test.describe("Workstream D: Assistant Streaming, Interactive Table, Chart & Lea
     await expect(panel.getByText("Try asking:")).toHaveCount(0);
 
     // Verify empty state is clean and composer is ready for input
-    const composer = panel.getByPlaceholder("Ask Munshi…");
+    const composer = panel.getByPlaceholder(/Ask Indi/);
     await expect(composer).toBeVisible();
-    await expect(panel.getByLabel("Munshi assistant (idle)")).toBeVisible();
+    await expect(panel.getByTestId("indi-empty-state")).toBeVisible();
   });
 });

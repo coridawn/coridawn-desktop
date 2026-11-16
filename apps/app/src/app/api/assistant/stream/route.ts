@@ -2,7 +2,14 @@ import { NextResponse } from "next/server";
 import { createAiChatStore } from "@indisoftpro/services/ai";
 import { askForTenant, scopeFor } from "@/lib/ai-context";
 import { resolveTenant } from "@/lib/tenant-context";
-import { generateConversationTitle, type InsightBlock } from "@indisoftpro/ai";
+import {
+  generateConversationTitle,
+  sanitizeErrorForClient,
+  sanitizePageContextSnapshot,
+  stripUuidsFromText,
+  type AiMessage,
+  type InsightBlock,
+} from "@indisoftpro/ai";
 
 export const dynamic = "force-dynamic";
 
@@ -29,6 +36,8 @@ export async function POST(request: Request) {
     question?: string;
     scopeMode?: "company" | "all";
     streamDelayMs?: number;
+    pageContext?: unknown;
+    includePageContext?: boolean;
   };
   try {
     body = (await request.json()) as typeof body;
@@ -36,21 +45,31 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, error: "Invalid request payload." }, { status: 400 });
   }
 
-  const question = (body.question ?? "").trim().slice(0, 500);
+  const question = (body.question ?? "").trim().slice(0, 1000);
   if (!question) {
     return NextResponse.json({ ok: false, error: "Type a question first." }, { status: 400 });
   }
 
   const scopeMode: "company" | "all" = body.scopeMode === "all" ? "all" : "company";
+  const includePageContext = body.includePageContext !== false;
+  const pageContext = includePageContext
+    ? sanitizePageContextSnapshot(body.pageContext)
+    : null;
   const tenant = resolution.tenant;
   const scope = scopeFor(tenant);
   const chats = createAiChatStore();
 
   let chatId = body.chatId;
+  let historyMessages: AiMessage[] = [];
   if (chatId) {
     const existing = await chats.get(scope, chatId);
     if (!existing) {
       chatId = undefined;
+    } else {
+      historyMessages = existing.messages.slice(-8).map((m) => ({
+        role: m.role,
+        content: stripUuidsFromText(m.content),
+      }));
     }
   }
   if (!chatId) {
@@ -100,6 +119,9 @@ export async function POST(request: Request) {
         const answer = await askForTenant(tenant, {
           question,
           scopeMode,
+          history: historyMessages,
+          pageContext,
+          includePageContext,
           onStep(step) {
             try {
               if (step.tool === "thinking") {
@@ -215,13 +237,12 @@ export async function POST(request: Request) {
           }),
         );
       } catch (error) {
+        const safeError = sanitizeErrorForClient(error);
         controller.enqueue(
           sseChunk("error", {
             code: "AGENT_ERROR",
-            message:
-              error instanceof Error
-                ? error.message
-                : "The assistant encountered an unexpected error.",
+            error: safeError,
+            message: safeError,
           }),
         );
       } finally {

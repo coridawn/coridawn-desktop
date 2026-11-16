@@ -4,6 +4,7 @@ import * as React from "react";
 import {
   CheckIcon,
   CopyIcon,
+  RefreshCwIcon,
   ThumbsDownIcon,
   ThumbsUpIcon,
 } from "@indisoftpro/ui/components/ui/icons";
@@ -16,93 +17,13 @@ import {
 import { recordAiFeedbackAction } from "@/app/(shell)/assistant/actions";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 
-export interface MessageProps extends React.HTMLAttributes<HTMLDivElement> {
-  align?: "start" | "end";
-}
-
-export function Message({
-  align = "start",
-  children,
-  className = "",
-  ...props
-}: MessageProps) {
-  return (
-    <div
-      data-slot="message"
-      data-role={align === "end" ? "user" : "assistant"}
-      data-align={align}
-      className={cn(
-        "group/message flex w-full min-w-0 text-sm",
-        className,
-      )}
-      {...props}
-    >
-      {children}
-    </div>
-  );
-}
-
-export function Bubble({
-  align = "start",
-  variant = "default",
-  className,
-  ...props
-}: React.HTMLAttributes<HTMLDivElement> & {
-  align?: "start" | "end";
-  variant?: "default" | "muted";
-}) {
-  return (
-    <div
-      data-slot="bubble"
-      data-align={align}
-      data-variant={variant}
-      className={cn(
-        "group/bubble relative flex w-fit max-w-[80%] min-w-0 flex-col gap-1 rounded-xl",
-        align === "end" && "ms-auto",
-        variant === "default"
-          ? "[&>[data-slot=bubble-content]]:bg-primary [&>[data-slot=bubble-content]]:text-primary-foreground"
-          : "[&>[data-slot=bubble-content]]:bg-surface-secondary [&>[data-slot=bubble-content]]:text-foreground",
-        className,
-      )}
-      {...props}
-    />
-  );
-}
-
-export function BubbleContent({
-  className,
-  ...props
-}: React.HTMLAttributes<HTMLDivElement>) {
-  return (
-    <div
-      data-slot="bubble-content"
-      className={cn(
-        "w-fit max-w-full min-w-0 overflow-hidden rounded-xl border border-transparent px-3 py-2 text-sm leading-relaxed break-words",
-        className,
-      )}
-      {...props}
-    />
-  );
-}
-
-export function MessageContent({
-  children,
-  className,
-  ...props
-}: React.ComponentProps<"div">) {
-  return (
-    <div
-      data-slot="message-content"
-      className={cn(
-        "flex w-full min-w-0 flex-col gap-2.5 text-sm leading-relaxed text-foreground",
-        className,
-      )}
-      {...props}
-    >
-      {children}
-    </div>
-  );
-}
+export {
+  Bubble,
+  BubbleContent,
+  Message,
+  MessageContent,
+  type MessageProps,
+} from "@indisoftpro/ui/components/ai";
 
 export function MessageFooter({
   className,
@@ -121,19 +42,15 @@ export interface MessageActionsProps {
   textToCopy: string;
   question?: string;
   messageId?: string | null;
+  onRegenerate?: () => void;
   className?: string;
 }
 
-/**
- * AI Assistant reaction row: strictly THREE outline buttons:
- * 1. Copy
- * 2. Helpful (Thumbs Up)
- * 3. Not Helpful (Thumbs Down)
- */
 export function MessageActions({
   textToCopy,
   question = "",
   messageId = null,
+  onRegenerate,
   className = "",
 }: MessageActionsProps) {
   const [copied, setCopied] = React.useState(false);
@@ -229,6 +146,24 @@ export function MessageActions({
         />
         <TooltipPopup side="top">Not helpful</TooltipPopup>
       </Tooltip>
+
+      {onRegenerate && (
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                size="icon-sm"
+                variant="ghost"
+                onClick={onRegenerate}
+                aria-label="Regenerate"
+              >
+                <RefreshCwIcon className="size-4" />
+              </Button>
+            }
+          />
+          <TooltipPopup side="top">Regenerate</TooltipPopup>
+        </Tooltip>
+      )}
     </div>
   );
 }

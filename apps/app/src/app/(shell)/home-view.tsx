@@ -96,7 +96,7 @@ import { Skeleton } from "@indisoftpro/ui/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@indisoftpro/ui/components/ui/tabs";
 import { cn } from "@indisoftpro/ui/lib/utils";
 import { SetupGuide, type SetupTask } from "@/components/onboarding/setup-guide";
-import { useAiPanel } from "@/components/shell/ai-panel-context";
+import { useAiPanel, useAssistantPageContext } from "@/components/shell/ai-panel-context";
 import type { DashboardData, GstLiabilityPoint } from "@/lib/dashboard-data";
 
 interface HomeViewProps {
@@ -1058,6 +1058,16 @@ export function HomeView({
 }: HomeViewProps) {
   const router = useRouter();
   const { ask } = useAiPanel();
+  useAssistantPageContext({
+    pathname: "/",
+    pageTitle: "Home",
+    module: "home",
+    activeEntity: { kind: "business", name: companyName },
+    visibleSummary: {
+      checklistDone: `${checklist.filter((c) => c.done).length}/${checklist.length || 5}`,
+      recentEntries: dashboardData.recent.length,
+    },
+  });
   const [prompt, setPrompt] = React.useState("");
   const [isFocused, setIsFocused] = React.useState(false);
   const [isListening, setIsListening] = React.useState(false);

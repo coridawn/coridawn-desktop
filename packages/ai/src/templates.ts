@@ -80,6 +80,14 @@ export const TOOL_TEMPLATES: Record<ToolName, string> = {
     "Prepared a draft item master for {f_name} (HSN: {f_hsn}, Rate: {f_rate}%). Review to create.",
   draft_party:
     "Prepared a draft party master for {f_name} ({f_side}). Review to create.",
+  get_business_snapshot:
+    "Business snapshot — Sales: {f_sales}, Expenses: {f_expenses}, Net Profit: {f_profit}. Receivables: {f_receivable}, Payables: {f_payable}.",
+  generate_financial_report:
+    "Generated the {f_report} report from your company books.",
+  search_accounting_records:
+    "Found {f_matches} matching records for {f_query}.",
+  navigate_to_page:
+    "Open {f_route} ({f_path}) using the card below.",
 };
 
 /** Facts are strings the books produced; `kind` is only for presentation. */

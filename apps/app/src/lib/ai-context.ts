@@ -3,8 +3,10 @@ import {
   hostedProvider,
   ruleProvider,
   verifyGeminiModelsAtBoot,
+  type AiMessage,
   type AiProvider,
   type InsightBlock,
+  type PageContextSnapshot,
 } from "@indisoftpro/ai";
 import {
   ask,
@@ -84,6 +86,9 @@ export async function askForTenant(
   input: {
     question: string;
     scopeMode?: "company" | "all";
+    history?: AiMessage[];
+    pageContext?: PageContextSnapshot | null;
+    includePageContext?: boolean;
     today?: string;
     onStep?: (step: AiStreamStepEvent) => void;
     onTextDelta?: (delta: string) => void;
@@ -117,8 +122,12 @@ export async function askForTenant(
   const result = await ask({
     scope,
     userId: tenant.userId,
+    companyName: tenant.companyName,
     role: tenant.role as AiUserRole,
     question: input.question,
+    history: input.history,
+    pageContext: input.pageContext,
+    includePageContext: input.includePageContext,
     scopeMode: input.scopeMode ?? "company",
     today: input.today,
     provider,

@@ -77,6 +77,7 @@ import { EmptyState } from "@indisoftpro/ui/components/patterns/states";
 import { ItemChooserDialog } from "./item-chooser-dialog";
 import type { GateResult } from "@/lib/tenant-gate";
 import { RECORD_TABLE_LAYOUT } from "@/lib/record-table-layout";
+import { useAssistantPageContext } from "@/components/shell/ai-panel-context";
 import {
   deleteGodownAction,
   deleteItemAction,
@@ -183,6 +184,17 @@ export function ItemsScreen({
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [search, setSearch] = useState("");
+  useAssistantPageContext({
+    pathname: "/items",
+    pageTitle: "Items",
+    module: "items",
+    visibleSummary: {
+      totalItems: bundle.items.length,
+      lowStockItems: bundle.items.filter(isLowStock).length,
+      outOfStockItems: bundle.items.filter(isOutOfStock).length,
+      ...(search ? { searchQuery: search } : {}),
+    },
+  });
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<StockItemRow | null>(null);
   const [form, setForm] = useState<ItemForm>(EMPTY_ITEM);

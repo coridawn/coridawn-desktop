@@ -63,7 +63,11 @@ export type ToolName =
   | "list_records"
   | "draft_voucher"
   | "draft_item"
-  | "draft_party";
+  | "draft_party"
+  | "get_business_snapshot"
+  | "generate_financial_report"
+  | "search_accounting_records"
+  | "navigate_to_page";
 
 export const TOOL_NAMES: ToolName[] = [
   "get_summary",
@@ -104,6 +108,10 @@ export const TOOL_NAMES: ToolName[] = [
   "draft_voucher",
   "draft_item",
   "draft_party",
+  "get_business_snapshot",
+  "generate_financial_report",
+  "search_accounting_records",
+  "navigate_to_page",
 ];
 
 /** A tool call the model (or the rule engine) asked for, arguments included. */
@@ -179,15 +187,25 @@ export type InsightBlock =
       kind: "report";
       title: string;
       summary: string;
+      periodLabel?: string;
       totals: Fact[];
       link: string;
+      columns?: string[];
+      rows?: Array<Record<string, string>>;
+      chart?: {
+        type: "bar" | "area";
+        title: string;
+        points: ChartSeriesPoint[];
+      };
     }
   | {
       kind: "action";
+      variant?: "navigation" | "action";
       title: string;
       description?: string;
       actionLabel: string;
       href?: string;
+      moduleLabel?: string;
       actionPayload?: Record<string, unknown>;
     };
 
@@ -221,6 +239,8 @@ export type AnswerEnvelope = {
   planning?: { total: number; completed: number; steps: string[] };
   /** Set when digit guard rewrote or blocked an unverified model number. */
   digitGuardNote?: string;
+  /** Safe model/speed indicator for header badge (never leaks secrets). */
+  modelMeta?: { speedLabel: string; isCloud: boolean };
   /** Set when the answer was refused, so the UI can explain why. */
   reason?: string;
 };

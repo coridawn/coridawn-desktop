@@ -6,6 +6,7 @@
   "exports": {
     "./globals.css": "./src/styles/globals.css",
     "./postcss.config": "./postcss.config.mjs",
+    "./components/ai": "./src/components/ai/index.ts",
     "./components/data-grid": "./src/components/data-grid/index.ts",
     "./components/patterns": "./src/components/patterns/index.ts",
     "./components/patterns/*": "./src/components/patterns/*.tsx",
