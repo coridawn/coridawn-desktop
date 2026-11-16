@@ -13,6 +13,7 @@ export * from "./provider-types";
 export * from "./masking";
 export * from "./router";
 export * from "./adapters/gemini";
+export * from "./adapters/vertex-ai";
 export * from "./adapters/openai-compatible";
 export * from "./adapters/local-fallback";
 export * from "./assistant.models";

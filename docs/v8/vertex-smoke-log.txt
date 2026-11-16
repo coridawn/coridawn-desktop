@@ -1,0 +1,11 @@
+# Vertex AI ("Agent Platform API") Live Smoke Verification
+Timestamp: 2026-11-16T13:42:39.000Z
+Project: indisoftpro-erp
+Location: us-central1 (probed: us-central1, global, asia-south1)
+Router Order: vertex -> gemini -> nvidia -> openrouter -> local
+OAuth2 Token Exchange (RS256 JWT): PASS
+Failover Chain Execution (router.complete -> openrouter/free): PASS (usingBackupModel=true)
+
+[GATED/404] model=gemini-2.5-flash location=us-central1 error="Vertex AI HTTP 404: Publisher model `projects/indisoftpro-erp/locations/us-central1/publishers/google/models/gemini-2.5-flash` was not found or your project does not have access to it."
+[GATED/404] model=gemini-2.5-pro location=us-central1 error="Vertex AI HTTP 404: Publisher model `projects/indisoftpro-erp/locations/us-central1/publishers/google/models/gemini-2.5-pro` was not found or your project does not have access to it."
+Action needed by owner: Enable Gemini 2.5 publisher access in GCP Vertex AI Model Garden on project `indisoftpro-erp`. Until enabled, router seamlessly fails over to Tier 2-4.

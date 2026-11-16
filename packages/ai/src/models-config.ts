@@ -10,6 +10,7 @@
 export type AiModelRole = "strong" | "fast" | "vision" | "embedding";
 
 export type AiProviderId =
+  | "vertex"
   | "gemini"
   | "nvidia"
   | "openrouter"
@@ -47,6 +48,7 @@ export interface ProviderConfigEntry {
 }
 
 export const DEFAULT_PROVIDER_ORDER: AiProviderId[] = [
+  "vertex",
   "gemini",
   "nvidia",
   "openrouter",
@@ -59,6 +61,37 @@ export const AI_PROVIDERS_CONFIG: Record<
   Exclude<AiProviderId, "local">,
   ProviderConfigEntry
 > = {
+  vertex: {
+    id: "vertex",
+    displayName: "Google Cloud Vertex AI",
+    envKeyName: "GOOGLE_VERTEX_PROJECT",
+    tier: "free",
+    protocol: "gemini",
+    baseUrl: "https://us-central1-aiplatform.googleapis.com/v1",
+    listModelsUrl: "https://us-central1-aiplatform.googleapis.com/v1",
+    chatCompletionsUrl: "https://us-central1-aiplatform.googleapis.com/v1",
+    contextWindow: 1_000_000,
+    rateLimitRpm: 60,
+    supportsTools: true,
+    supportsJson: true,
+    supportsVision: true,
+    candidates: {
+      strong: [
+        "gemini-2.5-flash",
+        "gemini-2.5-pro",
+      ],
+      fast: [
+        "gemini-2.5-flash",
+      ],
+      vision: [
+        "gemini-2.5-flash",
+        "gemini-2.5-pro",
+      ],
+      embedding: [
+        "text-embedding-005",
+      ],
+    },
+  },
   gemini: {
     id: "gemini",
     displayName: "Google Gemini",
@@ -75,25 +108,22 @@ export const AI_PROVIDERS_CONFIG: Record<
     supportsVision: true,
     candidates: {
       strong: [
-        "gemini-2.5-flash",
-        "gemini-2.5-pro",
-        "gemini-2.0-flash",
         "gemini-flash-latest",
+        "gemini-2.5-flash",
+        "gemini-2.5-flash-lite",
+        "gemini-2.0-flash",
       ],
       fast: [
-        "gemini-2.5-flash-lite",
+        "gemini-flash-latest",
         "gemini-2.5-flash",
-        "gemini-2.0-flash-lite",
-        "gemini-2.0-flash",
+        "gemini-2.5-flash-lite",
       ],
       vision: [
         "gemini-2.5-flash",
         "gemini-2.0-flash",
-        "gemini-2.5-pro",
       ],
       embedding: [
         "text-embedding-004",
-        "embedding-001",
       ],
     },
   },
@@ -113,11 +143,10 @@ export const AI_PROVIDERS_CONFIG: Record<
     supportsVision: true,
     candidates: {
       strong: [
-        "nvidia/nemotron-3.5-lightning-30b-a3b",
-        "nvidia/nemotron-3.5-super-vl-120b-a12b",
-        "mistralai/mistral-large-4-1t-a52b",
-        "deepseek-ai/deepseek-v4.1-flash",
         "meta/llama-3.3-70b-instruct",
+        "nvidia/llama-3.3-nemotron-super-49b-v1",
+        "qwen/qwen2.5-72b-instruct",
+        "nvidia/nemotron-3.5-lightning-30b-a3b",
       ],
       fast: [
         "nvidia/nemotron-3.5-bolt-e4b",
@@ -149,14 +178,15 @@ export const AI_PROVIDERS_CONFIG: Record<
     supportsVision: true,
     candidates: {
       strong: [
+        "google/gemini-2.5-flash:free",
+        "meta-llama/llama-3.3-70b-instruct:free",
         "google/gemma-4-31b-it:free",
-        "google/gemma-4-26b-a4b-it:free",
-        "nvidia/nemotron-3.5-lightning:free",
         "openrouter/free",
       ],
       fast: [
+        "google/gemini-2.5-flash:free",
+        "meta-llama/llama-3.3-70b-instruct:free",
         "google/gemma-4-26b-a4b-it:free",
-        "nvidia/nemotron-3.5-lightning:free",
         "openrouter/free",
       ],
       vision: [

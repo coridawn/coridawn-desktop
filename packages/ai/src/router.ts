@@ -6,6 +6,7 @@ import {
 import { GeminiAdapter } from "./adapters/gemini";
 import { LocalFallbackAdapter } from "./adapters/local-fallback";
 import { OpenAiCompatibleAdapter } from "./adapters/openai-compatible";
+import { VertexAiAdapter } from "./adapters/vertex-ai";
 import {
   createMaskingVault,
   maskStructuredValue,
@@ -78,21 +79,71 @@ export class AiProviderRouter {
       lastCheckedAt: new Date().toISOString(),
     });
 
-    // 2. Google Gemini
+    const killSwitch =
+      this.env.AI_PROVIDER_KILL_SWITCH === "true" ||
+      this.env.AI_PROVIDER_KILL_SWITCH === "1";
+    if (killSwitch) {
+      this.providerOrder = ["local"];
+      return;
+    }
+
+    // 2a. Tier 1: Google Cloud Vertex AI ("Agent Platform API")
+    const vertexProject = this.env.GOOGLE_VERTEX_PROJECT?.trim();
+    const vertexEmail = this.env.GOOGLE_CLIENT_EMAIL?.trim();
+    const vertexKey = this.env.GOOGLE_PRIVATE_KEY?.trim();
+    if (vertexProject && vertexEmail && vertexKey) {
+      const vertexLocation = this.env.GOOGLE_VERTEX_LOCATION?.trim() || "us-central1";
+      const vertexConfig = AI_PROVIDERS_CONFIG.vertex;
+      const vertexAdapter = new VertexAiAdapter({
+        projectId: vertexProject,
+        location: vertexLocation,
+        clientEmail: vertexEmail,
+        privateKey: vertexKey,
+        defaultModel: "gemini-2.5-flash",
+        fastModel: "gemini-2.5-flash",
+        proModel: "gemini-2.5-pro",
+        candidateModels: vertexConfig.candidates.strong,
+        fetchImpl: this.fetchImpl,
+      });
+      this.adapters.set("vertex", vertexAdapter);
+      this.health.set("vertex", {
+        id: "vertex",
+        displayName: "Google Cloud Vertex AI",
+        enabled: true,
+        tier: "free",
+        status: "healthy",
+        selectedModels: {
+          strong: "gemini-2.5-pro",
+          fast: "gemini-2.5-flash",
+          vision: "gemini-2.5-flash",
+          embedding: "text-embedding-005",
+        },
+        toolCallingVerified: true,
+        consecutiveFailures: 0,
+        circuitBreakerUntil: null,
+        lastError: null,
+        lastCheckedAt: null,
+      });
+    }
+
+    // 2b. Tier 2: Google AI Studio Free Tier (Flash models only — never sends pro models)
     const geminiKey = this.env.GEMINI_API_KEY;
     if (geminiKey) {
       const geminiConfig = AI_PROVIDERS_CONFIG.gemini;
-      const geminiOverride = this.env.GEMINI_MODEL?.trim()
-        ? [this.env.GEMINI_MODEL.trim()]
-        : [];
+      const rawOverride = this.env.GEMINI_MODEL?.trim();
+      const geminiOverride =
+        rawOverride && !/pro/i.test(rawOverride) ? [rawOverride] : [];
       const geminiCandidates = Array.from(
         new Set([...geminiOverride, ...geminiConfig.candidates.strong]),
-      );
+      ).filter((m) => !/pro/i.test(m));
       const gemini = new GeminiAdapter({
         apiKey: geminiKey,
-        defaultModel: geminiCandidates[0] ?? "gemini-2.5-flash",
-        fastModel: this.env.GEMINI_FAST_MODEL ?? geminiConfig.candidates.fast[0] ?? "gemini-2.5-flash-lite",
-        visionModel: geminiCandidates[0] ?? "gemini-2.5-flash",
+        defaultModel: geminiCandidates[0] ?? "gemini-flash-latest",
+        fastModel:
+          this.env.GEMINI_FAST_MODEL && !/pro/i.test(this.env.GEMINI_FAST_MODEL)
+            ? this.env.GEMINI_FAST_MODEL
+            : "gemini-2.5-flash",
+        visionModel: "gemini-2.5-flash",
         candidateModels: geminiCandidates,
         fetchImpl: this.fetchImpl,
       });
@@ -104,9 +155,9 @@ export class AiProviderRouter {
         tier: "free",
         status: "healthy",
         selectedModels: {
-          strong: geminiCandidates[0] ?? "gemini-2.5-flash",
-          fast: this.env.GEMINI_FAST_MODEL ?? geminiConfig.candidates.fast[0] ?? "gemini-2.5-flash-lite",
-          vision: geminiCandidates[0] ?? "gemini-2.5-flash",
+          strong: geminiCandidates[0] ?? "gemini-flash-latest",
+          fast: "gemini-2.5-flash",
+          vision: "gemini-2.5-flash",
           embedding: "text-embedding-004",
         },
         toolCallingVerified: true,
@@ -258,7 +309,7 @@ export class AiProviderRouter {
     this.bootDiscoveryDone = true;
 
     for (const [id, health] of this.health.entries()) {
-      if (id === "local" || !health.enabled) continue;
+      if (id === "local" || id === "vertex" || !health.enabled) continue;
       const staticConfig =
         AI_PROVIDERS_CONFIG[id as Exclude<AiProviderId, "local">];
       if (!staticConfig) continue;

@@ -159,17 +159,34 @@ describe("Cloud LLM Router & Decimal Precision", () => {
     expect(new Decimal("100000").plus("45000").toFixed(2)).toBe("145000.00");
   });
 
-  it("prioritizes Google Gemini first when GEMINI_API_KEY is configured, followed by NVIDIA and OpenRouter", () => {
+  it("prioritizes Vertex AI -> AI Studio -> NVIDIA -> OpenRouter -> Local 4-tier failover and supports AI_PROVIDER_KILL_SWITCH", () => {
     const router = new AiProviderRouter({
       env: {
+        GOOGLE_VERTEX_PROJECT: "indisoftpro-erp",
+        GOOGLE_VERTEX_LOCATION: "us-central1",
+        GOOGLE_CLIENT_EMAIL: "sa@indisoftpro-erp.iam.gserviceaccount.com",
+        GOOGLE_PRIVATE_KEY: "-----BEGIN PRIVATE KEY-----\\nMOCK\\n-----END PRIVATE KEY-----",
         GEMINI_API_KEY: "secret-gemini",
+        GEMINI_MODEL: "gemini-2.5-pro", // Must still be downgraded to Flash on Tier 2
         NVIDIA_API_KEY: "secret-nvidia",
         OPENROUTER_API_KEY: "secret-openrouter",
       },
     });
     const order = router.getAdaptersInOrder().map((a) => a.id);
-    expect(order.slice(0, 4)).toEqual(["gemini", "nvidia", "openrouter", "local"]);
+    expect(order).toEqual(["vertex", "gemini", "nvidia", "openrouter", "local"]);
+    const geminiHealth = router.getHealthSummary().find((h) => h.id === "gemini");
+    expect(geminiHealth?.selectedModels.strong).not.toContain("pro");
     expect(router.getActiveModelMeta().speedLabel).toBe("Indi Cloud");
+
+    const killedRouter = new AiProviderRouter({
+      env: {
+        GOOGLE_VERTEX_PROJECT: "indisoftpro-erp",
+        GOOGLE_CLIENT_EMAIL: "sa@indisoftpro-erp.iam.gserviceaccount.com",
+        GOOGLE_PRIVATE_KEY: "-----BEGIN PRIVATE KEY-----\\nMOCK\\n-----END PRIVATE KEY-----",
+        AI_PROVIDER_KILL_SWITCH: "true",
+      },
+    });
+    expect(killedRouter.getAdaptersInOrder().map((a) => a.id)).toEqual(["local"]);
   });
 });
 
