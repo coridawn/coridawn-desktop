@@ -1294,7 +1294,7 @@ export async function reverseVoucher(
     revDate,
   );
 
-  const [revVoucher] = await tx
+  const [revDraft] = await tx
     .insert(schema.voucher)
     .values({
       companyId,
@@ -1302,17 +1302,17 @@ export async function reverseVoucher(
       voucherNumber,
       date: revDate,
       narration: narration || `Reversal of voucher ${v.voucherNumber}`,
-      status: "posted",
+      status: "draft",
       referenceId: v.id,
       createdBy: userId,
       totalAmount: v.totalAmount,
     })
     .returning();
 
-  // Swap debits and credits for reversal lines
+  // Swap debits and credits for reversal lines while voucher is still draft
   const revLinesData = lines.map((line: any) => ({
     companyId,
-    voucherId: revVoucher.id,
+    voucherId: revDraft.id,
     accountId: line.accountId,
     debit: line.credit,
     credit: line.debit,
@@ -1323,6 +1323,13 @@ export async function reverseVoucher(
   const revLines = await tx
     .insert(schema.voucherLine)
     .values(revLinesData)
+    .returning();
+
+  // Finalize reversal voucher to posted now that all balanced lines are attached
+  const [revVoucher] = await tx
+    .update(schema.voucher)
+    .set({ status: "posted", updatedAt: new Date() })
+    .where(eq(schema.voucher.id, revDraft.id))
     .returning();
 
   // Update original voucher status to reversed
@@ -1570,6 +1577,449 @@ export function fromSingleEntry(
   }
 
   return lines;
+}
+
+export interface BooksProjectionDrift {
+  accountId: string;
+  accountName: string;
+  projectedDebit: string;
+  actualDebit: string;
+  projectedCredit: string;
+  actualCredit: string;
+}
+
+export interface BooksHealthReport {
+  companyId: string;
+  healthy: boolean;
+  checkedAt: string;
+  postedVoucherCount: number;
+  totalDebit: string;
+  totalCredit: string;
+  openingImbalance: string;
+  unbalancedVoucherIds: string[];
+  projectionDrifts: BooksProjectionDrift[];
+  duplicateNumbers: Array<{ voucherType: string; voucherNumber: string; count: number }>;
+}
+
+/**
+ * WS-A: Verifies full double-entry books integrity inside a tenant transaction:
+ * 1) Every posted non-cancelled voucher balances (SUM(debit) == SUM(credit)).
+ * 2) Materialized `account_balance` equals exact sum of posted non-optional/non-PDC lines.
+ * 3) Opening balances across accounts net to zero (or flags exact suspense drift).
+ * 4) No duplicate active posted voucher numbers exist.
+ */
+export async function verifyBooksHealth(
+  tx: any,
+  companyId: string,
+): Promise<BooksHealthReport> {
+  const [summaryRow] = await tx.execute(sql`
+    SELECT
+      COUNT(DISTINCT v.id)::int AS posted_count,
+      COALESCE(SUM(vl.debit), 0)::text AS total_debit,
+      COALESCE(SUM(vl.credit), 0)::text AS total_credit
+    FROM voucher v
+    LEFT JOIN voucher_line vl ON vl.voucher_id = v.id
+    WHERE v.company_id = ${companyId}::uuid
+      AND v.status IN ('posted', 'reversed', 'amended')
+      AND v.is_cancelled = false
+  `);
+
+  const unbalancedRows = (await tx.execute(sql`
+    SELECT v.id::text AS id
+    FROM voucher v
+    LEFT JOIN voucher_line vl ON vl.voucher_id = v.id
+    WHERE v.company_id = ${companyId}::uuid
+      AND v.status IN ('posted', 'reversed', 'amended')
+      AND v.is_cancelled = false
+    GROUP BY v.id
+    HAVING ABS(COALESCE(SUM(vl.debit), 0) - COALESCE(SUM(vl.credit), 0)) > 0
+  `)) as Array<{ id: string }>;
+
+  const driftRows = (await tx.execute(sql`
+    WITH actual AS (
+      SELECT
+        vl.account_id,
+        COALESCE(SUM(vl.debit), 0) AS debit_total,
+        COALESCE(SUM(vl.credit), 0) AS credit_total
+      FROM voucher_line vl
+      JOIN voucher v ON v.id = vl.voucher_id
+      WHERE v.company_id = ${companyId}::uuid
+        AND v.status IN ('posted', 'reversed', 'amended')
+        AND v.is_cancelled = false
+        AND v.is_optional = false
+        AND v.is_post_dated = false
+        AND v.voucher_type <> 'memorandum'
+      GROUP BY vl.account_id
+    )
+    SELECT
+      COALESCE(ab.account_id, actual.account_id)::text AS account_id,
+      COALESCE(a.name, 'Unknown') AS account_name,
+      COALESCE(ab.debit_total, 0)::text AS projected_debit,
+      COALESCE(actual.debit_total, 0)::text AS actual_debit,
+      COALESCE(ab.credit_total, 0)::text AS projected_credit,
+      COALESCE(actual.credit_total, 0)::text AS actual_credit
+    FROM account_balance ab
+    FULL OUTER JOIN actual
+      ON actual.account_id = ab.account_id
+    LEFT JOIN account a
+      ON a.id = COALESCE(ab.account_id, actual.account_id)
+    WHERE COALESCE(ab.company_id, ${companyId}::uuid) = ${companyId}::uuid
+      AND (
+        ABS(COALESCE(ab.debit_total, 0) - COALESCE(actual.debit_total, 0)) > 0
+        OR ABS(COALESCE(ab.credit_total, 0) - COALESCE(actual.credit_total, 0)) > 0
+      )
+  `)) as Array<{
+    account_id: string;
+    account_name: string;
+    projected_debit: string;
+    actual_debit: string;
+    projected_credit: string;
+    actual_credit: string;
+  }>;
+
+  const [openingRow] = (await tx.execute(sql`
+    SELECT COALESCE(
+      SUM(CASE WHEN opening_balance_type = 'Cr' THEN -opening_balance ELSE opening_balance END),
+      0
+    )::text AS net_opening
+    FROM account
+    WHERE company_id = ${companyId}::uuid
+  `)) as Array<{ net_opening: string }>;
+
+  const dupRows = (await tx.execute(sql`
+    SELECT voucher_type, voucher_number, COUNT(*)::int AS cnt
+    FROM voucher
+    WHERE company_id = ${companyId}::uuid
+      AND status = 'posted'
+      AND is_cancelled = false
+    GROUP BY voucher_type, voucher_number
+    HAVING COUNT(*) > 1
+  `)) as Array<{ voucher_type: string; voucher_number: string; cnt: number }>;
+
+  const totalDebit = new Decimal(summaryRow?.total_debit ?? "0").toFixed(2);
+  const totalCredit = new Decimal(summaryRow?.total_credit ?? "0").toFixed(2);
+  const openingImbalance = new Decimal(openingRow?.net_opening ?? "0").toFixed(2);
+  const unbalancedVoucherIds = unbalancedRows.map((r) => r.id);
+  const projectionDrifts: BooksProjectionDrift[] = driftRows.map((r) => ({
+    accountId: r.account_id,
+    accountName: r.account_name,
+    projectedDebit: new Decimal(r.projected_debit).toFixed(2),
+    actualDebit: new Decimal(r.actual_debit).toFixed(2),
+    projectedCredit: new Decimal(r.projected_credit).toFixed(2),
+    actualCredit: new Decimal(r.actual_credit).toFixed(2),
+  }));
+  const duplicateNumbers = dupRows.map((r) => ({
+    voucherType: r.voucher_type,
+    voucherNumber: r.voucher_number,
+    count: Number(r.cnt),
+  }));
+
+  const healthy =
+    unbalancedVoucherIds.length === 0 &&
+    projectionDrifts.length === 0 &&
+    new Decimal(totalDebit).equals(totalCredit) &&
+    new Decimal(openingImbalance).isZero() &&
+    duplicateNumbers.length === 0;
+
+  return {
+    companyId,
+    healthy,
+    checkedAt: new Date().toISOString(),
+    postedVoucherCount: Number(summaryRow?.posted_count ?? 0),
+    totalDebit,
+    totalCredit,
+    openingImbalance,
+    unbalancedVoucherIds,
+    projectionDrifts,
+    duplicateNumbers,
+  };
+}
+
+/**
+ * WS-A: Recomputes `account_balance` from finalized posted voucher lines and logs the repair.
+ */
+export async function reconcileAccountBalances(
+  tx: any,
+  companyId: string,
+  userId: string,
+): Promise<{ updatedAccounts: number }> {
+  await tx.execute(sql`
+    DELETE FROM account_balance WHERE company_id = ${companyId}::uuid
+  `);
+  const inserted = (await tx.execute(sql`
+    INSERT INTO account_balance (
+      company_id, account_id, debit_total, credit_total, net_balance, net_balance_type, updated_at
+    )
+    SELECT
+      ${companyId}::uuid,
+      vl.account_id,
+      COALESCE(SUM(vl.debit), 0)::numeric(18,2),
+      COALESCE(SUM(vl.credit), 0)::numeric(18,2),
+      ABS(COALESCE(SUM(vl.debit), 0) - COALESCE(SUM(vl.credit), 0))::numeric(18,2),
+      CASE WHEN COALESCE(SUM(vl.debit), 0) >= COALESCE(SUM(vl.credit), 0) THEN 'Dr' ELSE 'Cr' END,
+      NOW()
+    FROM voucher_line vl
+    JOIN voucher v ON v.id = vl.voucher_id
+    WHERE v.company_id = ${companyId}::uuid
+      AND v.status IN ('posted', 'reversed', 'amended')
+      AND v.is_cancelled = false
+      AND v.is_optional = false
+      AND v.is_post_dated = false
+      AND v.voucher_type <> 'memorandum'
+    GROUP BY vl.account_id
+    RETURNING account_id::text AS account_id
+  `)) as Array<{ account_id: string }>;
+
+  await tx.insert(schema.auditLog).values({
+    companyId,
+    userId,
+    action: "RECONCILE_BALANCES",
+    entityType: "account_balance",
+    entityId: companyId,
+    changes: { updatedAccounts: inserted.length },
+  });
+
+  return { updatedAccounts: inserted.length };
+}
+
+/**
+ * WS-A: Year-end closing wizard backend.
+ * Computes net Income vs Expense over [fiscalYear.startDate, fiscalYear.endDate],
+ * posts a balanced closing journal voucher into Retained Earnings / Reserves & Surplus,
+ * closes the fiscal year, and ensures the next FY exists.
+ */
+export async function closeFiscalYearWithClosingEntry(
+  tx: any,
+  params: {
+    companyId: string;
+    userId: string;
+    fiscalYearId: string;
+  },
+): Promise<{
+  closedYear: { id: string; name: string; startDate: string; endDate: string; isClosed: boolean };
+  closingVoucherId: string | null;
+  closingVoucherNumber: string | null;
+  netProfitOrLoss: string;
+  nextYearId: string | null;
+}> {
+  const { companyId, userId, fiscalYearId } = params;
+  const [fy] = await tx
+    .select()
+    .from(schema.fiscalYear)
+    .where(
+      and(
+        eq(schema.fiscalYear.id, fiscalYearId),
+        eq(schema.fiscalYear.companyId, companyId),
+      ),
+    )
+    .for("update");
+
+  if (!fy) throw new Error("Financial year not found.");
+  if (fy.isClosed) throw new Error(`${fy.name} is already closed.`);
+
+  // Compute P&L account movements inside this FY window
+  const plRows = (await tx.execute(sql`
+    SELECT
+      a.id::text AS account_id,
+      a.name AS account_name,
+      ag.nature,
+      (COALESCE(SUM(vl.credit), 0) - COALESCE(SUM(vl.debit), 0))::text AS credit_net
+    FROM voucher_line vl
+    JOIN voucher v ON v.id = vl.voucher_id
+    JOIN account a ON a.id = vl.account_id
+    JOIN account_group ag ON ag.id = a.account_group_id
+    WHERE v.company_id = ${companyId}::uuid
+      AND v.status IN ('posted', 'reversed', 'amended')
+      AND v.is_cancelled = false
+      AND v.is_optional = false
+      AND v.is_post_dated = false
+      AND v.voucher_type <> 'memorandum'
+      AND v.date >= ${fy.startDate}::date
+      AND v.date <= ${fy.endDate}::date
+      AND ag.nature IN ('income', 'expense')
+    GROUP BY a.id, a.name, ag.nature
+    HAVING ABS(COALESCE(SUM(vl.credit), 0) - COALESCE(SUM(vl.debit), 0)) > 0
+    ORDER BY a.name
+  `)) as Array<{
+    account_id: string;
+    account_name: string;
+    nature: string;
+    credit_net: string;
+  }>;
+
+  let closingVoucherId: string | null = null;
+  let closingVoucherNumber: string | null = null;
+  let netProfit = new Decimal(0);
+
+  if (plRows.length > 0) {
+    // Locate Retained Earnings / Reserves & Surplus / Capital Account
+    const eqAccounts = (await tx.execute(sql`
+      SELECT a.id::text AS id, a.name
+      FROM account a
+      JOIN account_group ag ON ag.id = a.account_group_id
+      WHERE a.company_id = ${companyId}::uuid
+        AND (
+          ag.reserved_key IN ('reserves_surplus', 'capital_account')
+          OR ag.nature = 'equity'
+        )
+      ORDER BY
+        CASE
+          WHEN a.name ILIKE '%retained%' OR a.name ILIKE '%reserves%' THEN 0
+          WHEN ag.reserved_key = 'reserves_surplus' THEN 1
+          ELSE 2
+        END,
+        a.name
+      LIMIT 1
+    `)) as Array<{ id: string; name: string }>;
+
+    let equityAccountId = eqAccounts[0]?.id;
+    if (!equityAccountId) {
+      // Fallback: find any equity/capital group and create Reserves & Surplus
+      const eqGroups = (await tx.execute(sql`
+        SELECT id::text AS id FROM account_group
+        WHERE company_id = ${companyId}::uuid AND nature = 'equity'
+        LIMIT 1
+      `)) as Array<{ id: string }>;
+      if (!eqGroups[0]?.id) {
+        throw new Error("No Equity / Capital group found to transfer year-end Profit & Loss.");
+      }
+      const created = await tx
+        .insert(schema.account)
+        .values({
+          companyId,
+          accountGroupId: eqGroups[0].id,
+          name: "Reserves & Surplus",
+          isSystem: true,
+        })
+        .returning({ id: schema.account.id });
+      equityAccountId = created[0]!.id;
+    }
+
+    if (!equityAccountId) {
+      throw new Error("Unable to resolve an Equity / Capital ledger.");
+    }
+
+    const closingLines: VoucherLineInput[] = [];
+    for (const row of plRows) {
+      const creditNet = new Decimal(row.credit_net);
+      netProfit = netProfit.plus(creditNet);
+      if (creditNet.gt(0)) {
+        // Account has net Cr (Income) -> Debit to close it
+        closingLines.push({
+          accountId: row.account_id,
+          debit: creditNet.toFixed(2),
+          credit: "0.00",
+          narration: `Year-end closing transfer (${fy.name})`,
+          ledgerName: row.account_name,
+        });
+      } else {
+        // Account has net Dr (Expense) -> Credit to close it
+        closingLines.push({
+          accountId: row.account_id,
+          debit: "0.00",
+          credit: creditNet.abs().toFixed(2),
+          narration: `Year-end closing transfer (${fy.name})`,
+          ledgerName: row.account_name,
+        });
+      }
+    }
+
+    if (!netProfit.isZero()) {
+      closingLines.push({
+        accountId: equityAccountId,
+        debit: netProfit.lt(0) ? netProfit.abs().toFixed(2) : "0.00",
+        credit: netProfit.gt(0) ? netProfit.toFixed(2) : "0.00",
+        narration: `Net ${netProfit.gt(0) ? "Profit" : "Loss"} transferred for ${fy.name}`,
+      });
+    }
+
+    if (closingLines.length >= 2) {
+      const todayIst = currentIstIsoDate();
+      const closingDate = fy.endDate <= todayIst ? fy.endDate : todayIst;
+      const postedClosing = await createAndPostVoucher(tx, {
+        companyId,
+        userId,
+        voucherType: "journal",
+        date: closingDate,
+        narration: `Year-end closing entry for ${fy.name}`,
+        lines: closingLines,
+      });
+      closingVoucherId = postedClosing.id;
+      closingVoucherNumber = postedClosing.voucherNumber;
+    }
+  }
+
+  const [closedYear] = await tx
+    .update(schema.fiscalYear)
+    .set({ isClosed: true, updatedAt: new Date() })
+    .where(and(eq(schema.fiscalYear.id, fiscalYearId), eq(schema.fiscalYear.companyId, companyId)))
+    .returning({
+      id: schema.fiscalYear.id,
+      name: schema.fiscalYear.name,
+      startDate: schema.fiscalYear.startDate,
+      endDate: schema.fiscalYear.endDate,
+      isClosed: schema.fiscalYear.isClosed,
+    });
+
+  // Compute next FY range cleanly
+  const nextStartDt = new Date(`${fy.endDate}T00:00:00Z`);
+  nextStartDt.setUTCDate(nextStartDt.getUTCDate() + 1);
+  const nextEndDt = new Date(nextStartDt);
+  nextEndDt.setUTCFullYear(nextEndDt.getUTCFullYear() + 1);
+  nextEndDt.setUTCDate(nextEndDt.getUTCDate() - 1);
+  const nextStart = nextStartDt.toISOString().slice(0, 10);
+  const nextEnd = nextEndDt.toISOString().slice(0, 10);
+  const nextName = `FY ${nextStart.slice(0, 4)}-${nextEnd.slice(2, 4)}`;
+
+  const existingNext = await tx
+    .select({ id: schema.fiscalYear.id })
+    .from(schema.fiscalYear)
+    .where(
+      and(
+        eq(schema.fiscalYear.companyId, companyId),
+        lte(schema.fiscalYear.startDate, nextEnd),
+        gte(schema.fiscalYear.endDate, nextStart),
+      ),
+    )
+    .limit(1);
+
+  let nextYearId: string | null = existingNext[0]?.id ?? null;
+  if (!nextYearId) {
+    const [createdNext] = await tx
+      .insert(schema.fiscalYear)
+      .values({
+        companyId,
+        name: nextName,
+        startDate: nextStart,
+        endDate: nextEnd,
+        isClosed: false,
+      })
+      .returning({ id: schema.fiscalYear.id });
+    nextYearId = createdNext?.id ?? null;
+  }
+
+  await tx.insert(schema.auditLog).values({
+    companyId,
+    userId,
+    action: "CLOSE_FISCAL_YEAR",
+    entityType: "fiscal_year",
+    entityId: fiscalYearId,
+    changes: {
+      fiscalYear: fy.name,
+      closingVoucherId,
+      closingVoucherNumber,
+      netProfitOrLoss: netProfit.toFixed(2),
+      nextYearId,
+    },
+  });
+
+  return {
+    closedYear: closedYear!,
+    closingVoucherId,
+    closingVoucherNumber,
+    netProfitOrLoss: netProfit.toFixed(2),
+    nextYearId,
+  };
 }
 /* eslint-enable @typescript-eslint/no-explicit-any */
 

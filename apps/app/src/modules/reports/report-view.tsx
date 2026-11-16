@@ -105,6 +105,50 @@ function buildCsv(model: ReportModel): string {
   return lines.join("\n");
 }
 
+function buildSpreadsheetXml(model: ReportModel): string {
+  const esc = (s: string) =>
+    s
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;");
+  const rows: string[] = [
+    `<Row><Cell><Data ss:Type="String">${esc(model.name)}</Data></Cell><Cell><Data ss:Type="String">${esc(model.period.from)} to ${esc(model.period.to)}</Data></Cell></Row>`,
+  ];
+  for (const grid of model.grids) {
+    if (grid.rows.length === 0) continue;
+    rows.push(`<Row><Cell><Data ss:Type="String">${esc(grid.caption)}</Data></Cell></Row>`);
+    rows.push(
+      `<Row>${grid.columns
+        .map((c) => `<Cell><Data ss:Type="String">${esc(c.header)}</Data></Cell>`)
+        .join("")}</Row>`,
+    );
+    for (const row of grid.rows) {
+      const cellsXml = row.cells
+        .map((c) => {
+          const val = c.value ?? c.text;
+          const isNum = c.value !== undefined && /^-?\d+(\.\d+)?$/.test(c.value);
+          return `<Cell><Data ss:Type="${isNum ? "Number" : "String"}">${esc(val === DASH ? "" : val)}</Data></Cell>`;
+        })
+        .join("");
+      rows.push(`<Row>${cellsXml}</Row>`);
+    }
+  }
+  return `<?xml version="1.0"?><?mso-application progid="Excel.Sheet"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Worksheet ss:Name="Report"><Table>${rows.join("")}</Table></Worksheet></Workbook>`;
+}
+
+function downloadExcel(model: ReportModel) {
+  const blob = new Blob([buildSpreadsheetXml(model)], {
+    type: "application/vnd.ms-excel;charset=utf-8",
+  });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = `${model.csvName}.xls`;
+  anchor.click();
+  URL.revokeObjectURL(url);
+}
+
 function download(model: ReportModel) {
   const blob = new Blob([buildCsv(model)], {
     type: "text/csv;charset=utf-8",
@@ -134,6 +178,13 @@ function ExportMenu({ model }: { model: ReportModel }) {
             className="size-4 text-muted-foreground"
           />
           Download CSV
+        </MenuItem>
+        <MenuItem onClick={() => downloadExcel(model)}>
+          <DownloadIcon
+            aria-hidden="true"
+            className="size-4 text-muted-foreground"
+          />
+          Download Excel (.xls)
         </MenuItem>
         <MenuItem onClick={() => window.print()}>
           <FileTextIcon

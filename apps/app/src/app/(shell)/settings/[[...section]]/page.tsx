@@ -21,10 +21,13 @@ import { FiscalYearSettings } from "@/modules/settings/fiscal-year-settings";
 import { AiSettings } from "@/modules/settings/ai-settings";
 import {
   getAiSettingsAction,
+  getBooksHealthAction,
   getFiscalYearsAction,
+  getSecuritySettingsAction,
   getSettingsBundleAction,
 } from "./actions";
 import {
+  BooksHealthPanel,
   DeveloperSettingsPanel,
   NegativeStockSettingsPanel,
   NumberingSettingsPanel,
@@ -65,15 +68,20 @@ export default async function SettingsPage({
   }
 
   const { tenant } = resolution;
-  const [fiscalYears, aiSettings, bundleRes, stockConfig] = await Promise.all([
-    item.id === "books" ? getFiscalYearsAction() : Promise.resolve(null),
-    item.id === "assistant" ? getAiSettingsAction() : Promise.resolve(null),
-    getSettingsBundleAction(),
-    item.id === "books"
-      ? createStockValuation().getConfig(scopeFor(tenant))
-      : Promise.resolve(null),
-  ]);
+  const [fiscalYears, aiSettings, bundleRes, stockConfig, booksHealthRes, securityRes] =
+    await Promise.all([
+      item.id === "books" ? getFiscalYearsAction() : Promise.resolve(null),
+      item.id === "assistant" ? getAiSettingsAction() : Promise.resolve(null),
+      getSettingsBundleAction(),
+      item.id === "books"
+        ? createStockValuation().getConfig(scopeFor(tenant))
+        : Promise.resolve(null),
+      item.id === "books" ? getBooksHealthAction() : Promise.resolve(null),
+      item.id === "team" ? getSecuritySettingsAction() : Promise.resolve(null),
+    ]);
   const bundle = bundleRes.ok ? bundleRes.data : null;
+  const booksHealth = booksHealthRes?.ok ? booksHealthRes.data : null;
+  const securitySettings = securityRes?.ok ? securityRes.data : null;
 
   return (
     <main className="flex flex-col gap-6 p-6 md:flex-row">
@@ -95,6 +103,12 @@ export default async function SettingsPage({
 
         {item.id === "books" && (
           <div className="flex flex-col gap-6">
+            {booksHealth && (
+              <BooksHealthPanel
+                initialReport={booksHealth}
+                canManage={bundle?.canManage ?? false}
+              />
+            )}
             {fiscalYears && <FiscalYearSettings initial={fiscalYears} />}
             {bundle && <NumberingSettingsPanel bundle={bundle} />}
             {bundle && stockConfig && (
@@ -111,7 +125,7 @@ export default async function SettingsPage({
         )}
 
         {item.id === "team" && bundle && (
-          <TeamSettingsPanel bundle={bundle} />
+          <TeamSettingsPanel bundle={bundle} initialSecurity={securitySettings} />
         )}
 
         {item.id === "assistant" && (

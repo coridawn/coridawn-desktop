@@ -6,6 +6,7 @@ import {
   type ReportScope,
 } from "@indisoftpro/contracts";
 import { reportScope, resolveTenant, type Tenant } from "./tenant-context";
+import { authorize, type Permission } from "@indisoftpro/services/security";
 
 /** This financial year up to today — the window masters and stock are read on. */
 export function thisFy(): Period {
@@ -50,8 +51,8 @@ export async function readGate(): Promise<Gate> {
   };
 }
 
-/** Write gate: viewers may look but never change a master or a stock record. */
-export async function writeGate(): Promise<Gate> {
+/** Write gate: enforces viewer read-only lock plus optional granular RBAC permission check. */
+export async function writeGate(requiredPermission?: Permission): Promise<Gate> {
   const gate = await readGate();
   if (!gate.ok) return gate;
   if (gate.tenant.role === "viewer") {
@@ -60,6 +61,16 @@ export async function writeGate(): Promise<Gate> {
       error: "View-only role cannot change masters or stock.",
       code: "ROLE_FORBIDDEN",
     };
+  }
+  if (requiredPermission) {
+    const authz = authorize(gate.tenant.role, requiredPermission);
+    if (!authz.allowed) {
+      return {
+        ok: false,
+        error: authz.reason ?? "You do not have permission for this action.",
+        code: "ROLE_FORBIDDEN",
+      };
+    }
   }
   return gate;
 }

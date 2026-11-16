@@ -26,6 +26,7 @@ import { DataGridScrollArea } from "@indisoftpro/ui/components/reui/data-grid/da
 import { DataGridTable } from "@indisoftpro/ui/components/reui/data-grid/data-grid-table";
 import type { GateResult } from "@/lib/tenant-gate";
 import {
+  closeAndRolloverFiscalYearAction,
   createFiscalYearAction,
   setFiscalYearClosedAction,
   type FiscalYearRow,
@@ -56,6 +57,7 @@ export function FiscalYearSettings({
     endDate: "",
   });
   const [error, setError] = useState(initial.ok ? null : initial.error);
+  const [notice, setNotice] = useState<string | null>(null);
 
   function createYear() {
     setError(null);
@@ -74,10 +76,31 @@ export function FiscalYearSettings({
     });
   }
 
-  function updateYearStatus() {
+  function updateYearStatus(withClosingTransfer = false) {
     if (!statusChange) return;
     setError(null);
+    setNotice(null);
     startTransition(async () => {
+      if (withClosingTransfer && !statusChange.isClosed) {
+        const res = await closeAndRolloverFiscalYearAction(statusChange.id);
+        if (!res.ok) {
+          setError(res.error);
+          return;
+        }
+        setYears((current) =>
+          current.map((year) =>
+            year.id === res.data.closedYear.id ? res.data.closedYear : year,
+          ),
+        );
+        setNotice(
+          res.data.closingVoucherNumber
+            ? `Closed ${res.data.closedYear.name} and posted P&L transfer ${res.data.closingVoucherNumber} (Net: ₹${res.data.netProfitOrLoss}).`
+            : `Closed ${res.data.closedYear.name} (zero P&L movement). Next FY is ready.`,
+        );
+        setStatusChange(null);
+        return;
+      }
+
       const result = await setFiscalYearClosedAction({
         id: statusChange.id,
         isClosed: !statusChange.isClosed,
@@ -166,6 +189,11 @@ export function FiscalYearSettings({
       {error && (
         <p className="text-sm text-destructive" role="alert">
           {error}
+        </p>
+      )}
+      {notice && (
+        <p className="text-sm text-foreground" role="status">
+          {notice}
         </p>
       )}
 
@@ -285,6 +313,7 @@ export function FiscalYearSettings({
           </DialogHeader>
           <DialogFooter>
             <Button
+              type="button"
               disabled={pending}
               onClick={() => setStatusChange(null)}
               size="sm"
@@ -292,9 +321,21 @@ export function FiscalYearSettings({
             >
               Cancel
             </Button>
+            {statusChange && !statusChange.isClosed && (
+              <Button
+                type="button"
+                disabled={pending}
+                onClick={() => updateYearStatus(true)}
+                size="sm"
+                variant="outline"
+              >
+                {pending ? "Closing…" : "Close & transfer P&L"}
+              </Button>
+            )}
             <Button
+              type="button"
               disabled={pending}
-              onClick={updateYearStatus}
+              onClick={() => updateYearStatus(false)}
               size="sm"
               variant={statusChange?.isClosed ? "default" : "destructive"}
             >
@@ -302,7 +343,7 @@ export function FiscalYearSettings({
                 ? "Saving…"
                 : statusChange?.isClosed
                   ? "Reopen financial year"
-                  : "Close financial year"}
+                  : "Lock period only"}
             </Button>
           </DialogFooter>
         </DialogPopup>

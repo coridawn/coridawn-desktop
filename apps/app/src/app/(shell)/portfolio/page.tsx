@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { BuildingIcon } from "@indisoftpro/ui/components/ui/icons";
 import { Money } from "@indisoftpro/ui/components/ui/money";
 import { EmptyScene } from "@/components/patterns/empty-scene";
+import { InfoBanner } from "@/components/patterns/info-banner";
 import { TenantBlocked } from "@/components/patterns/tenant-blocked";
 import { SceneHeader } from "@/components/shell/scene-header";
 import { portfolioOverview } from "@indisoftpro/services/ai";
@@ -58,12 +59,24 @@ export default async function PortfolioPage() {
     );
   }
 
+  const limitedCompanies = companies.filter(
+    (c) => c.company.role !== "owner" && c.company.role !== "admin",
+  );
+
   return (
     <main className="flex flex-col gap-6 px-6 py-4">
       {header}
       <p className="text-muted-foreground text-sm">
         {fy.from} to {fy.to}
       </p>
+      {limitedCompanies.length > 0 && (
+        <InfoBanner>
+          Note: {limitedCompanies.length}{" "}
+          {limitedCompanies.length === 1 ? "business is" : "businesses are"} in
+          view-only or staff scope ({limitedCompanies.map((c) => c.company.name).join(", ")}).
+          Consolidated totals only reflect companies where you hold active membership.
+        </InfoBanner>
+      )}
 
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Total label="Sales" value={totals.sales} />

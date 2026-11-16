@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Image from "next/image";
 import { useMemo, useTransition } from "react";
 import { useTable, type ColumnDef } from "@tanstack/react-table";
 import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
@@ -33,12 +34,22 @@ import {
   TriangleAlertIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import {
+  getBooksHealthAction,
+  reconcileBooksAction,
+  saveSecurityPolicyAction,
   updateBusinessProfileAction,
+  updateMemberRoleAction,
   updateNumberingRulesAction,
   updateTemplateSettingsAction,
+  enrollTotpAction,
+  verifyAndEnableTotpAction,
+  disableTotpAction,
+  type SecuritySettingsData,
   type SettingsBundleData,
 } from "@/app/(shell)/settings/[[...section]]/actions";
 import { setNegativeStockAction } from "@/app/(shell)/stock/actions";
+import type { BooksHealthReport } from "@indisoftpro/kernel";
+import { ROLE_MATRIX } from "@indisoftpro/services/security";
 import type { NegativeStockPolicy } from "@indisoftpro/services/stock";
 import { RECORD_TABLE_LAYOUT } from "@/lib/record-table-layout";
 
@@ -393,6 +404,112 @@ export function NegativeStockSettingsPanel({
   );
 }
 
+export function BooksHealthPanel({
+  initialReport,
+  canManage,
+}: {
+  initialReport: BooksHealthReport;
+  canManage: boolean;
+}) {
+  const [report, setReport] = React.useState<BooksHealthReport>(initialReport);
+  const [isPending, startTransition] = useTransition();
+  const [status, setStatus] = React.useState<{ type: "ok" | "err"; text: string } | null>(null);
+
+  const handleVerify = () => {
+    setStatus(null);
+    startTransition(async () => {
+      const res = await getBooksHealthAction();
+      if (!res.ok) {
+        setStatus({ type: "err", text: res.error });
+        return;
+      }
+      setReport(res.data);
+      setStatus({
+        type: res.data.healthy ? "ok" : "err",
+        text: res.data.healthy
+          ? "Ledger debits, credits, projections, and voucher numbers are 100% balanced."
+          : "Discrepancy detected. Run Reconcile Projections to rebuild cached account balances.",
+      });
+    });
+  };
+
+  const handleReconcile = () => {
+    setStatus(null);
+    startTransition(async () => {
+      const res = await reconcileBooksAction();
+      if (!res.ok) {
+        setStatus({ type: "err", text: res.error });
+        return;
+      }
+      setReport(res.data.report);
+      setStatus({
+        type: "ok",
+        text: `Rebuilt ${res.data.updatedAccounts} account projections from immutable voucher lines.`,
+      });
+    });
+  };
+
+  return (
+    <section className="flex flex-col gap-4 rounded-xl bg-card p-5 shadow-container">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 className="text-section text-foreground">Books health &amp; ledger integrity</h2>
+          <p className="text-xs text-muted-foreground">
+            Double-entry check comparing posted voucher lines against materialized account balances.
+          </p>
+        </div>
+        <Badge variant={report.healthy ? "success-light" : "warning-light"}>
+          {report.healthy ? "Books balanced" : "Mismatch detected"}
+        </Badge>
+      </div>
+
+      {status && (
+        <Alert variant={status.type === "err" ? "error" : "default"}>
+          <AlertDescription>{status.text}</AlertDescription>
+        </Alert>
+      )}
+
+      <div className="grid gap-3 rounded-lg border border-border p-3 text-xs sm:grid-cols-4">
+        <div className="flex flex-col gap-0.5">
+          <span className="text-muted-foreground">Posted vouchers</span>
+          <span className="font-semibold tabular-nums text-foreground">
+            {report.postedVoucherCount}
+          </span>
+        </div>
+        <div className="flex flex-col gap-0.5">
+          <span className="text-muted-foreground">Total Debits</span>
+          <span className="font-semibold tabular-nums text-foreground">
+            ₹{report.totalDebit}
+          </span>
+        </div>
+        <div className="flex flex-col gap-0.5">
+          <span className="text-muted-foreground">Total Credits</span>
+          <span className="font-semibold tabular-nums text-foreground">
+            ₹{report.totalCredit}
+          </span>
+        </div>
+        <div className="flex flex-col gap-0.5">
+          <span className="text-muted-foreground">Opening drift / Projection drifts</span>
+          <span className="font-semibold tabular-nums text-foreground">
+            ₹{report.openingImbalance} / {report.projectionDrifts.length}
+          </span>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        <Button type="button" size="sm" variant="outline" disabled={isPending} onClick={handleVerify}>
+          Verify now
+        </Button>
+        {canManage && !report.healthy && report.projectionDrifts.length > 0 && (
+          <Button type="button" size="sm" disabled={isPending} onClick={handleReconcile}>
+            {isPending ? "Reconciling…" : "Reconcile projections"}
+          </Button>
+        )}
+      </div>
+    </section>
+  );
+}
+
 export function TemplateSettingsPanel({
   bundle,
 }: {
@@ -494,9 +611,114 @@ export function TemplateSettingsPanel({
 
 export function TeamSettingsPanel({
   bundle,
+  initialSecurity,
 }: {
   bundle: SettingsBundleData;
+  initialSecurity?: SecuritySettingsData | null;
 }) {
+  const [isPending, startTransition] = useTransition();
+  const [members, setMembers] = React.useState(bundle.members);
+  const [teamStatus, setTeamStatus] = React.useState<{ type: "ok" | "err"; text: string } | null>(null);
+
+  const [makerCheckerEnabled, setMakerCheckerEnabled] = React.useState(
+    initialSecurity?.makerCheckerEnabled ?? false,
+  );
+  const [approvalThreshold, setApprovalThreshold] = React.useState(
+    initialSecurity?.approvalThreshold ?? "100000.00",
+  );
+  const [policyStatus, setPolicyStatus] = React.useState<{ type: "ok" | "err"; text: string } | null>(null);
+
+  const [totpEnabled, setTotpEnabled] = React.useState(
+    initialSecurity?.totpEnabled ?? false,
+  );
+  const [enrollData, setEnrollData] = React.useState<{
+    secret: string;
+    qrDataUrl: string;
+  } | null>(null);
+  const [totpCode, setTotpCode] = React.useState("");
+  const [backupCodes, setBackupCodes] = React.useState<string[] | null>(null);
+  const [totpStatus, setTotpStatus] = React.useState<{ type: "ok" | "err"; text: string } | null>(null);
+
+  const canManageTeam = initialSecurity?.canManageTeam ?? false;
+
+  const handleRoleChange = (membershipId: string, role: "admin" | "staff" | "viewer") => {
+    setTeamStatus(null);
+    startTransition(async () => {
+      const res = await updateMemberRoleAction({ membershipId, role });
+      if (!res.ok) {
+        setTeamStatus({ type: "err", text: res.error });
+        return;
+      }
+      setMembers((prev) =>
+        prev.map((m) => (m.id === membershipId ? { ...m, role: res.data.role } : m)),
+      );
+      setTeamStatus({ type: "ok", text: "Member role updated and recorded in audit log." });
+    });
+  };
+
+  const handleSavePolicy = (e: React.FormEvent) => {
+    e.preventDefault();
+    setPolicyStatus(null);
+    startTransition(async () => {
+      const res = await saveSecurityPolicyAction({ makerCheckerEnabled, approvalThreshold });
+      if (!res.ok) {
+        setPolicyStatus({ type: "err", text: res.error });
+        return;
+      }
+      setMakerCheckerEnabled(res.data.makerCheckerEnabled);
+      setApprovalThreshold(res.data.approvalThreshold);
+      setPolicyStatus({ type: "ok", text: "Maker-checker approval policy saved." });
+    });
+  };
+
+  const handleStartTotp = () => {
+    setTotpStatus(null);
+    setBackupCodes(null);
+    startTransition(async () => {
+      const res = await enrollTotpAction();
+      if (!res.ok) {
+        setTotpStatus({ type: "err", text: res.error });
+        return;
+      }
+      setEnrollData({ secret: res.data.secret, qrDataUrl: res.data.qrDataUrl });
+      setTotpCode("");
+    });
+  };
+
+  const handleVerifyTotp = (e: React.FormEvent) => {
+    e.preventDefault();
+    setTotpStatus(null);
+    startTransition(async () => {
+      const res = await verifyAndEnableTotpAction(totpCode);
+      if (!res.ok) {
+        setTotpStatus({ type: "err", text: res.error });
+        return;
+      }
+      setTotpEnabled(true);
+      setEnrollData(null);
+      setBackupCodes(res.data.backupCodes);
+      setTotpStatus({
+        type: "ok",
+        text: "Two-factor authentication is enabled. Store your one-time backup codes safely.",
+      });
+    });
+  };
+
+  const handleDisableTotp = () => {
+    setTotpStatus(null);
+    startTransition(async () => {
+      const res = await disableTotpAction();
+      if (!res.ok) {
+        setTotpStatus({ type: "err", text: res.error });
+        return;
+      }
+      setTotpEnabled(false);
+      setEnrollData(null);
+      setBackupCodes(null);
+      setTotpStatus({ type: "ok", text: "Two-factor authentication turned off." });
+    });
+  };
+
   const columns = useMemo<
     ColumnDef<DataGridFeatures, SettingsBundleData["members"][number], unknown>[]
   >(
@@ -524,9 +746,32 @@ export function TeamSettingsPanel({
         header: ({ column }) => (
           <DataGridColumnHeader column={column} title="Role" />
         ),
-        cell: ({ row }) => (
-          <span className="capitalize">{row.original.role}</span>
-        ),
+        cell: ({ row }) => {
+          const member = row.original;
+          if (!canManageTeam || member.role === "owner") {
+            return <span className="capitalize">{member.role}</span>;
+          }
+          return (
+            <Select
+              disabled={isPending}
+              value={member.role === "admin" || member.role === "staff" || member.role === "viewer" ? member.role : "staff"}
+              onValueChange={(val) => {
+                if (val === "admin" || val === "staff" || val === "viewer") {
+                  handleRoleChange(member.id, val);
+                }
+              }}
+            >
+              <SelectTrigger aria-label={`Role for ${member.email}`} size="sm">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectPopup>
+                <SelectItem value="admin">Accountant / Admin</SelectItem>
+                <SelectItem value="staff">Staff / Clerk</SelectItem>
+                <SelectItem value="viewer">Viewer (Read-only)</SelectItem>
+              </SelectPopup>
+            </Select>
+          );
+        },
       },
       {
         accessorKey: "isActive",
@@ -540,50 +785,210 @@ export function TeamSettingsPanel({
         ),
       },
     ],
-    [],
+    [canManageTeam, isPending],
   );
   const table = useTable({
     features: dataGridFeatures,
-    data: bundle.members,
+    data: members,
     columns,
     getRowId: (member) => member.id,
   });
 
   return (
-    <section className="flex flex-col gap-5 rounded-xl bg-card p-5 shadow-(--p-shadow-container)">
-      <div className="flex items-center justify-between">
+    <div className="flex flex-col gap-6">
+      <section className="flex flex-col gap-5 rounded-xl bg-card p-5 shadow-container">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-section text-foreground">Team members</h2>
+            <p className="text-xs text-muted-foreground">
+              Manage members and access roles for {bundle.company.tradeName || bundle.company.legalName}.
+            </p>
+          </div>
+          <Badge variant="outline">
+            {members.length} {members.length === 1 ? "member" : "members"}
+          </Badge>
+        </div>
+        {teamStatus && (
+          <Alert variant={teamStatus.type === "err" ? "error" : "default"}>
+            <AlertDescription>{teamStatus.text}</AlertDescription>
+          </Alert>
+        )}
+        <div className="overflow-hidden rounded-md border">
+          <DataGrid
+            table={table}
+            recordCount={members.length}
+            emptyMessage="No team members are configured."
+            tableLayout={{
+              ...RECORD_TABLE_LAYOUT,
+              columnsResizable: true,
+              columnsVisibility: false,
+            }}
+          >
+            <DataGridContainer>
+              <DataGridScrollArea>
+                <DataGridTable />
+              </DataGridScrollArea>
+            </DataGridContainer>
+            <div className="border-t border-border px-3.5">
+              <DataGridPagination />
+            </div>
+          </DataGrid>
+        </div>
+      </section>
+
+      <section className="flex flex-col gap-4 rounded-xl bg-card p-5 shadow-container">
         <div>
-          <h2 className="text-section text-foreground">Team members</h2>
+          <h2 className="text-section text-foreground">Role permission matrix</h2>
           <p className="text-xs text-muted-foreground">
-            Manage members and access roles for {bundle.company.tradeName || bundle.company.legalName}.
+            Server-side RBAC enforced on every voucher post, reversal, statutory filing export, and setting change.
           </p>
         </div>
-        <Badge variant="outline">
-          {bundle.members.length} {bundle.members.length === 1 ? "member" : "members"}
-        </Badge>
-      </div>
-      <div className="overflow-hidden rounded-md border">
-        <DataGrid
-          table={table}
-          recordCount={bundle.members.length}
-          emptyMessage="No team members are configured."
-          tableLayout={{
-            ...RECORD_TABLE_LAYOUT,
-            columnsResizable: true,
-            columnsVisibility: false,
-          }}
-        >
-          <DataGridContainer>
-            <DataGridScrollArea>
-              <DataGridTable />
-            </DataGridScrollArea>
-          </DataGridContainer>
-          <div className="border-t border-border px-3.5">
-            <DataGridPagination />
+        <div className="grid gap-3 sm:grid-cols-2">
+          {ROLE_MATRIX.map((r) => (
+            <div key={r.role} className="flex flex-col gap-2 rounded-lg border border-border p-3 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-semibold text-foreground">{r.label}</span>
+                <Badge variant="secondary" size="xs">{r.permissions.length} perms</Badge>
+              </div>
+              <p className="text-muted-foreground">{r.description}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <form
+        onSubmit={handleSavePolicy}
+        className="flex flex-col gap-4 rounded-xl bg-card p-5 shadow-container"
+      >
+        <div>
+          <h2 className="text-section text-foreground">Maker-checker high-value control</h2>
+          <p className="text-xs text-muted-foreground">
+            Require owner or senior sign-off when staff draft/post vouchers above a monetary limit.
+          </p>
+        </div>
+        {policyStatus && (
+          <Alert variant={policyStatus.type === "err" ? "error" : "default"}>
+            <AlertDescription>{policyStatus.text}</AlertDescription>
+          </Alert>
+        )}
+        <div className="flex items-center justify-between rounded-md border p-3">
+          <div>
+            <div className="text-sm font-medium">Require approval above threshold</div>
+            <div className="text-xs text-muted-foreground">
+              Entries exceeding this value route cleanly for maker-checker review.
+            </div>
           </div>
-        </DataGrid>
-      </div>
-    </section>
+          <Switch
+            disabled={!canManageTeam || isPending}
+            checked={makerCheckerEnabled}
+            onCheckedChange={setMakerCheckerEnabled}
+          />
+        </div>
+        <div className="flex flex-col gap-1.5 sm:max-w-xs">
+          <Label htmlFor="maker-threshold">Approval threshold (INR)</Label>
+          <Input
+            id="maker-threshold"
+            disabled={!canManageTeam || isPending}
+            inputMode="decimal"
+            value={approvalThreshold}
+            onChange={(e) => setApprovalThreshold(e.target.value)}
+          />
+        </div>
+        {canManageTeam && (
+          <div className="flex justify-end">
+            <Button type="submit" size="sm" disabled={isPending}>
+              {isPending ? "Saving…" : "Save control policy"}
+            </Button>
+          </div>
+        )}
+      </form>
+
+      <section className="flex flex-col gap-4 rounded-xl bg-card p-5 shadow-container">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-section text-foreground">Two-factor authentication (TOTP)</h2>
+            <p className="text-xs text-muted-foreground">
+              Zero-cost RFC 6238 authenticator app protection (Google Authenticator, 1Password, Authy).
+            </p>
+          </div>
+          <Badge variant={totpEnabled ? "success-light" : "outline"}>
+            {totpEnabled ? "Enabled" : "Not configured"}
+          </Badge>
+        </div>
+
+        {totpStatus && (
+          <Alert variant={totpStatus.type === "err" ? "error" : "default"}>
+            <AlertDescription>{totpStatus.text}</AlertDescription>
+          </Alert>
+        )}
+
+        {!totpEnabled && !enrollData && (
+          <div>
+            <Button type="button" size="sm" variant="outline" disabled={isPending} onClick={handleStartTotp}>
+              Set up authenticator app
+            </Button>
+          </div>
+        )}
+
+        {enrollData && (
+          <form onSubmit={handleVerifyTotp} className="flex flex-col gap-3 rounded-lg border border-border p-4">
+            <div className="flex flex-wrap items-center gap-4">
+              <Image
+                src={enrollData.qrDataUrl}
+                alt="Scan QR in authenticator app"
+                width={144}
+                height={144}
+                unoptimized
+                className="size-36 rounded-md border border-border bg-card p-1"
+              />
+              <div className="flex flex-col gap-2 text-xs">
+                <p className="font-medium text-foreground">
+                  Scan this QR code or enter manual key:
+                </p>
+                <p className="font-semibold tracking-wider text-foreground">
+                  {enrollData.secret}
+                </p>
+                <div className="flex items-center gap-2 pt-1">
+                  <Input
+                    aria-label="6-digit authenticator code"
+                    placeholder="123456"
+                    maxLength={6}
+                    inputMode="numeric"
+                    value={totpCode}
+                    onChange={(e) => setTotpCode(e.target.value)}
+                    className="w-32"
+                  />
+                  <Button type="submit" size="sm" disabled={isPending || totpCode.trim().length !== 6}>
+                    Verify &amp; enable
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </form>
+        )}
+
+        {backupCodes && backupCodes.length > 0 && (
+          <div className="flex flex-col gap-2 rounded-lg border border-border bg-muted/40 p-3 text-xs">
+            <span className="font-medium text-foreground">Save these single-use backup codes:</span>
+            <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+              {backupCodes.map((code) => (
+                <span key={code} className="tabular-nums font-medium text-foreground">
+                  {code}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {totpEnabled && (
+          <div>
+            <Button type="button" size="sm" variant="outline" disabled={isPending} onClick={handleDisableTotp}>
+              Turn off 2FA
+            </Button>
+          </div>
+        )}
+      </section>
+    </div>
   );
 }
 

@@ -5,6 +5,19 @@ import { and, eq, gte, lte, sql } from "drizzle-orm";
 import { createSql, schema, withTenantTx } from "@indisoftpro/db";
 import { validateGstin } from "@indisoftpro/tax";
 import {
+  closeFiscalYearWithClosingEntry,
+  reconcileAccountBalances,
+  verifyBooksHealth,
+  type BooksHealthReport,
+} from "@indisoftpro/kernel";
+import {
+  buildOtpAuthUri,
+  generateBackupCodes,
+  generateTotpSecret,
+  verifyTotpToken,
+} from "@indisoftpro/services/security";
+import QRCode from "qrcode";
+import {
   createAiConfigStore,
   indiaCalendarDate,
   type AiConfig,
@@ -592,5 +605,241 @@ export async function updateTemplateSettingsAction(input: {
 
     revalidatePath("/settings");
     return { saved: true };
+  });
+}
+
+export async function getBooksHealthAction(): Promise<GateResult<BooksHealthReport>> {
+  const gate = await readGate();
+  return attempt(gate, "verify books health", (scope) =>
+    withTenantTx(dbSql, scope.companyId, scope.userId, (tx) =>
+      verifyBooksHealth(tx, scope.companyId),
+    ),
+  );
+}
+
+export async function reconcileBooksAction(): Promise<
+  GateResult<{ updatedAccounts: number; report: BooksHealthReport }>
+> {
+  const gate = await writeGate("settings:manage");
+  return attempt(gate, "reconcile ledger balances", async (scope, tenant) => {
+    const res = await withTenantTx(dbSql, scope.companyId, scope.userId, async (tx) => {
+      const reconciled = await reconcileAccountBalances(tx, scope.companyId, tenant.userId);
+      const report = await verifyBooksHealth(tx, scope.companyId);
+      return { updatedAccounts: reconciled.updatedAccounts, report };
+    });
+    revalidatePath("/settings/books");
+    return res;
+  });
+}
+
+export async function closeAndRolloverFiscalYearAction(fiscalYearId: string): Promise<
+  GateResult<{
+    closedYear: FiscalYearRow;
+    closingVoucherId: string | null;
+    closingVoucherNumber: string | null;
+    netProfitOrLoss: string;
+    nextYearId: string | null;
+  }>
+> {
+  const gate = await writeGate("fiscal_year:close");
+  return attempt(gate, "close financial year and transfer profit or loss", async (scope, tenant) => {
+    const res = await withTenantTx(dbSql, scope.companyId, scope.userId, (tx) =>
+      closeFiscalYearWithClosingEntry(tx, {
+        companyId: scope.companyId,
+        userId: tenant.userId,
+        fiscalYearId,
+      }),
+    );
+    revalidatePath("/settings/books");
+    return res;
+  });
+}
+
+export type SecuritySettingsData = {
+  makerCheckerEnabled: boolean;
+  approvalThreshold: string;
+  totpEnabled: boolean;
+  totpVerifiedAt: string | null;
+  canManageTeam: boolean;
+};
+
+export async function getSecuritySettingsAction(): Promise<GateResult<SecuritySettingsData>> {
+  const gate = await readGate();
+  return attempt(gate, "load security policy", async (scope, tenant) => {
+    return withTenantTx(dbSql, scope.companyId, scope.userId, async (tx) => {
+      const policyRows = (await tx.execute(sql`
+        SELECT maker_checker_enabled, approval_threshold::text AS approval_threshold
+        FROM company_security_policy
+        WHERE company_id = ${scope.companyId}::uuid
+        LIMIT 1
+      `)) as Array<{ maker_checker_enabled: boolean; approval_threshold: string }>;
+
+      const totpRows = (await tx.execute(sql`
+        SELECT enabled, verified_at::text AS verified_at
+        FROM user_totp
+        WHERE user_id = ${tenant.userId}
+        LIMIT 1
+      `)) as Array<{ enabled: boolean; verified_at: string | null }>;
+
+      return {
+        makerCheckerEnabled: policyRows[0]?.maker_checker_enabled ?? false,
+        approvalThreshold: policyRows[0]?.approval_threshold ?? "100000.00",
+        totpEnabled: totpRows[0]?.enabled ?? false,
+        totpVerifiedAt: totpRows[0]?.verified_at ?? null,
+        canManageTeam: tenant.role === "owner",
+      };
+    });
+  });
+}
+
+export async function saveSecurityPolicyAction(input: {
+  makerCheckerEnabled: boolean;
+  approvalThreshold: string;
+}): Promise<GateResult<{ makerCheckerEnabled: boolean; approvalThreshold: string }>> {
+  const gate = await writeGate("team:manage");
+  return attempt(gate, "update maker-checker policy", async (scope, tenant) => {
+    const thresholdNum = Number(input.approvalThreshold);
+    if (!Number.isFinite(thresholdNum) || thresholdNum < 0) {
+      throw new Error("Enter a valid non-negative approval threshold.");
+    }
+    const cleanThreshold = thresholdNum.toFixed(2);
+    await withTenantTx(dbSql, scope.companyId, scope.userId, async (tx) => {
+      await tx.execute(sql`
+        INSERT INTO company_security_policy (company_id, maker_checker_enabled, approval_threshold, updated_by, updated_at)
+        VALUES (${scope.companyId}::uuid, ${Boolean(input.makerCheckerEnabled)}, ${cleanThreshold}::numeric, ${tenant.userId}, NOW())
+        ON CONFLICT (company_id) DO UPDATE SET
+          maker_checker_enabled = EXCLUDED.maker_checker_enabled,
+          approval_threshold = EXCLUDED.approval_threshold,
+          updated_by = EXCLUDED.updated_by,
+          updated_at = NOW()
+      `);
+      await tx.insert(schema.auditLog).values({
+        companyId: scope.companyId,
+        userId: tenant.userId,
+        action: "update",
+        entityType: "company_security_policy",
+        entityId: scope.companyId,
+        changes: { makerCheckerEnabled: Boolean(input.makerCheckerEnabled), approvalThreshold: cleanThreshold },
+      });
+    });
+    revalidatePath("/settings/team");
+    return { makerCheckerEnabled: Boolean(input.makerCheckerEnabled), approvalThreshold: cleanThreshold };
+  });
+}
+
+export async function updateMemberRoleAction(input: {
+  membershipId: string;
+  role: "admin" | "staff" | "viewer";
+}): Promise<GateResult<{ membershipId: string; role: string }>> {
+  const gate = await writeGate("team:manage");
+  return attempt(gate, "update member role", async (scope, tenant) => {
+    if (!["admin", "staff", "viewer"].includes(input.role)) {
+      throw new Error("Choose Accountant/Admin, Staff, or Viewer role.");
+    }
+    await withTenantTx(dbSql, scope.companyId, scope.userId, async (tx) => {
+      const [before] = await tx
+        .select({ id: schema.membership.id, role: schema.membership.role, userId: schema.membership.userId })
+        .from(schema.membership)
+        .where(and(eq(schema.membership.id, input.membershipId), eq(schema.membership.companyId, scope.companyId)))
+        .limit(1);
+      if (!before) throw new Error("Team member not found.");
+      if (before.role === "owner") throw new Error("Company owner role cannot be downgraded here.");
+
+      await tx
+        .update(schema.membership)
+        .set({ role: input.role, updatedAt: new Date() })
+        .where(eq(schema.membership.id, input.membershipId));
+
+      await tx.insert(schema.auditLog).values({
+        companyId: scope.companyId,
+        userId: tenant.userId,
+        action: "update",
+        entityType: "membership",
+        entityId: input.membershipId,
+        changes: { before: { role: before.role }, after: { role: input.role } },
+      });
+    });
+    revalidatePath("/settings/team");
+    return { membershipId: input.membershipId, role: input.role };
+  });
+}
+
+export async function enrollTotpAction(): Promise<
+  GateResult<{ secret: string; otpAuthUri: string; qrDataUrl: string }>
+> {
+  const gate = await readGate();
+  return attempt(gate, "generate 2FA setup QR", async (scope, tenant) => {
+    const secret = generateTotpSecret();
+    const accountName = tenant.userId;
+    const otpAuthUri = buildOtpAuthUri({ secret, accountName, issuer: "Indisoftpro" });
+    const qrDataUrl = await QRCode.toDataURL(otpAuthUri, { margin: 1, width: 160 });
+
+    await withTenantTx(dbSql, scope.companyId, scope.userId, (tx) =>
+      tx.execute(sql`
+        INSERT INTO user_totp (user_id, secret_base32, enabled, updated_at)
+        VALUES (${tenant.userId}, ${secret}, false, NOW())
+        ON CONFLICT (user_id) DO UPDATE SET
+          secret_base32 = EXCLUDED.secret_base32,
+          enabled = false,
+          updated_at = NOW()
+      `),
+    );
+
+    return { secret, otpAuthUri, qrDataUrl };
+  });
+}
+
+export async function verifyAndEnableTotpAction(code: string): Promise<
+  GateResult<{ enabled: true; backupCodes: string[] }>
+> {
+  const gate = await writeGate();
+  return attempt(gate, "enable 2FA", async (scope, tenant) => {
+    const rows = (await dbSql`
+      SELECT secret_base32 FROM user_totp WHERE user_id = ${tenant.userId} LIMIT 1
+    `) as Array<{ secret_base32: string }>;
+    const secret = rows[0]?.secret_base32;
+    if (!secret) throw new Error("Start 2FA setup before verifying a code.");
+    if (!verifyTotpToken(secret, code)) {
+      throw new Error("Invalid 6-digit authenticator code. Check your clock and try again.");
+    }
+    const { plainCodes, hashedCodes } = generateBackupCodes(8);
+    await dbSql`
+      UPDATE user_totp
+      SET enabled = true, backup_codes_hash = ${JSON.stringify(hashedCodes)}::jsonb, verified_at = NOW(), updated_at = NOW()
+      WHERE user_id = ${tenant.userId}
+    `;
+    await withTenantTx(dbSql, scope.companyId, scope.userId, (tx) =>
+      tx.insert(schema.auditLog).values({
+        companyId: scope.companyId,
+        userId: tenant.userId,
+        action: "ENABLE_TOTP_2FA",
+        entityType: "user_totp",
+        entityId: tenant.userId,
+        changes: { enabled: true },
+      }),
+    );
+    revalidatePath("/settings/team");
+    return { enabled: true, backupCodes: plainCodes };
+  });
+}
+
+export async function disableTotpAction(): Promise<GateResult<{ enabled: false }>> {
+  const gate = await writeGate();
+  return attempt(gate, "disable 2FA", async (scope, tenant) => {
+    await dbSql`
+      UPDATE user_totp SET enabled = false, updated_at = NOW() WHERE user_id = ${tenant.userId}
+    `;
+    await withTenantTx(dbSql, scope.companyId, scope.userId, (tx) =>
+      tx.insert(schema.auditLog).values({
+        companyId: scope.companyId,
+        userId: tenant.userId,
+        action: "DISABLE_TOTP_2FA",
+        entityType: "user_totp",
+        entityId: tenant.userId,
+        changes: { enabled: false },
+      }),
+    );
+    revalidatePath("/settings/team");
+    return { enabled: false };
   });
 }
