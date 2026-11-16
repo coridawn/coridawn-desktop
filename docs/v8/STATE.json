@@ -1,0 +1,20 @@
+{
+  "branch": "feat/v8-final-completion",
+  "checkpointTag": "pre-v8-checkpoint",
+  "startedAt": "2026-11-16T17:42:00+05:30",
+  "workstreams": {
+    "AI_INDI_OVERHAUL": { "name": "D-12..D-16 Gemini Primary + shadcn AI Elements Overhaul", "status": "IN_PROGRESS", "lastCommit": "" },
+    "AUDIT_AND_DEFECTS": { "name": "Full Route Audit + D-01..D-11 Fixes", "status": "PENDING", "lastCommit": "" },
+    "WS-A": { "name": "Integrity Engine, Verify Books, Period Lock & Rollover", "status": "PENDING", "lastCommit": "" },
+    "WS-B": { "name": "Organisations, Companies, RBAC, TOTP & Audit Trail", "status": "PENDING", "lastCommit": "" },
+    "WS-C": { "name": "Reports, Multi-Company Consolidation & AI 100-Q Golden Suite", "status": "PENDING", "lastCommit": "" },
+    "WS-D": { "name": "Money/Bank Recon, Parties, Stock, CoA, Home & Taxes", "status": "PENDING", "lastCommit": "" },
+    "WS-E": { "name": "Onboarding & Pluggable Importers + Tally Portability", "status": "PENDING", "lastCommit": "" },
+    "WS-F": { "name": "Integrations & Automations (QStash, Resend, Gmail, WhatsApp)", "status": "PENDING", "lastCommit": "" },
+    "WS-G": { "name": "Performance (100k Dataset, Indexes, Caching & RUM)", "status": "PENDING", "lastCommit": "" },
+    "WS-H": { "name": "Motion, Appearance Settings & Axe Accessibility", "status": "PENDING", "lastCommit": "" },
+    "WS-I": { "name": "P1 Accounting & Productivity Features + DPDP", "status": "PENDING", "lastCommit": "" },
+    "WS-J": { "name": "Plans, Billing & Cashfree Lifecycle", "status": "PENDING", "lastCommit": "" },
+    "QA_RELEASE": { "name": "E2E Evidence, Production Verification & Release Handoff", "status": "PENDING", "lastCommit": "" }
+  }
+}
