@@ -525,6 +525,14 @@ export interface StockMasters {
     stockItemId: string,
     isActive: boolean,
   ): Promise<void>;
+  bulkUpdateHsnGst(
+    scope: ReportScope,
+    input: {
+      itemIds: string[];
+      hsnSac?: string | null;
+      gstRate?: string | null;
+    },
+  ): Promise<number>;
   /** Returns null when the delete went through, otherwise the blocking reason. */
   deleteItem(
     scope: ReportScope,
@@ -1209,6 +1217,67 @@ export function createStockMasters(): StockMasters {
             entityId: stockItemId,
             changes: { isActive },
           });
+        },
+      );
+    },
+
+    async bulkUpdateHsnGst(scope, input) {
+      const uniqueIds = Array.from(
+        new Set(input.itemIds.map((id) => id.trim()).filter(Boolean)),
+      );
+      if (uniqueIds.length === 0) return 0;
+      const cleanHsn =
+        input.hsnSac !== undefined ? input.hsnSac?.trim() || null : undefined;
+      if (cleanHsn && !/^\d{4}(\d{2})?(\d{2})?$/.test(cleanHsn)) {
+        throw new Error(
+          "HSN/SAC code must be 4, 6, or 8 digits (only numeric digits).",
+        );
+      }
+      const cleanRate =
+        input.gstRate !== undefined && input.gstRate !== null && input.gstRate.trim() !== ""
+          ? new Decimal(input.gstRate.trim()).toFixed(2)
+          : input.gstRate === null
+            ? null
+            : undefined;
+      if (cleanHsn === undefined && cleanRate === undefined) return 0;
+
+      return withTenantTx(
+        pgClient,
+        scope.companyId,
+        scope.userId,
+        async (tx) => {
+          let updated = 0;
+          for (const itemId of uniqueIds) {
+            const res = await tx.execute<{ id: string }>(sql`
+              UPDATE stock_item
+              SET
+                hsn_sac = ${cleanHsn === undefined ? sql`hsn_sac` : cleanHsn},
+                gst_rate = ${
+                  cleanRate === undefined
+                    ? sql`gst_rate`
+                    : cleanRate === null
+                      ? sql`NULL`
+                      : sql`${cleanRate}::numeric`
+                },
+                updated_at = NOW()
+              WHERE company_id = ${scope.companyId}::uuid
+                AND id = ${itemId}::uuid
+              RETURNING id::text AS id
+            `);
+            if (res[0]) updated += 1;
+          }
+          await writeAudit(tx, scope, {
+            action: "update",
+            entityType: "stock_item",
+            entityId: uniqueIds[0]!,
+            changes: {
+              bulkCount: updated,
+              itemIds: uniqueIds,
+              ...(cleanHsn !== undefined ? { hsnSac: cleanHsn } : {}),
+              ...(cleanRate !== undefined ? { gstRate: cleanRate } : {}),
+            },
+          });
+          return updated;
         },
       );
     },

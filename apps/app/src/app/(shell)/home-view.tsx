@@ -1167,11 +1167,13 @@ export function HomeView({
   ];
 
   const setupTasks: SetupTask[] = React.useMemo(() => {
-    const openingCheck =
-      checklist.find((c) => c.key === "opening")?.done ?? false;
+    const itemsCheck = checklist.find((c) => c.key === "items")?.done ?? false;
+    const partiesCheck =
+      checklist.find((c) => c.key === "parties")?.done ??
+      dashboardData.topCustomers.length > 0;
     const saleCheck = checklist.find((c) => c.key === "sale")?.done ?? false;
     const bankCheck = checklist.find((c) => c.key === "bank")?.done ?? false;
-    const gstCheck = checklist.find((c) => c.key === "gst")?.done ?? true;
+    const gstCheck = checklist.find((c) => c.key === "gst")?.done ?? false;
 
     return [
       {
@@ -1190,7 +1192,7 @@ export function HomeView({
         },
         icon: PackageIcon,
         accentColor: "text-foreground",
-        serverDone: openingCheck || dashboardData.recent.length > 0,
+        serverDone: itemsCheck,
       },
       {
         id: "sale",
@@ -1208,7 +1210,7 @@ export function HomeView({
         },
         icon: SalesIcon,
         accentColor: "text-brand",
-        serverDone: saleCheck || dashboardData.recent.length > 0,
+        serverDone: saleCheck,
       },
       {
         id: "parties",
@@ -1226,7 +1228,7 @@ export function HomeView({
         },
         icon: UsersIcon,
         accentColor: "text-ai",
-        serverDone: dashboardData.topCustomers.length > 0,
+        serverDone: partiesCheck,
       },
       {
         id: "gst",
@@ -1275,7 +1277,7 @@ export function HomeView({
         "Start with a name, HSN/SAC code, unit, and sale price. You can always add batch or godown details later.",
       href: "/items/new",
       actionText: "Add item",
-      done: dashboardData.recent.length > 0,
+      done: checklist?.find((c) => c.key === "items")?.done ?? false,
       icon: PlusIcon,
       accentClass: "text-foreground",
     },
@@ -1286,7 +1288,7 @@ export function HomeView({
         "Issue a GST-compliant sales invoice with automatic CGST, SGST, or IGST calculation and print layout.",
       href: "/vouchers/new?type=sales",
       actionText: "Create invoice",
-      done: dashboardData.recent.length > 0,
+      done: checklist?.find((c) => c.key === "sale")?.done ?? dashboardData.recent.length > 0,
       icon: SalesIcon,
       accentClass: "text-brand",
     },
@@ -1297,7 +1299,7 @@ export function HomeView({
         "Connect your current account or add a UPI ID so customers can pay you directly from shared invoices.",
       href: "/banking",
       actionText: "Configure banking",
-      done: false,
+      done: checklist?.find((c) => c.key === "bank")?.done ?? false,
       icon: LandmarkIcon,
       accentClass: "text-interactive",
     },
@@ -1308,8 +1310,8 @@ export function HomeView({
         "Verify your state code, GSTIN, default tax slabs, and e-invoice credentials before filing returns.",
       href: "/gst/settings",
       actionText: "Review GST setup",
-      done: true,
-      badge: "GST ready",
+      done: checklist?.find((c) => c.key === "gst")?.done ?? false,
+      badge: checklist?.find((c) => c.key === "gst")?.done ? "GST ready" : "Action needed",
       icon: TaxesIcon,
       accentClass: "text-success",
     },
@@ -1320,7 +1322,9 @@ export function HomeView({
         "Maintain party GSTINs, billing addresses, credit limits, and opening receivable or payable balances.",
       href: "/parties",
       actionText: "Add party",
-      done: dashboardData.topCustomers.length > 0,
+      done:
+        checklist?.find((c) => c.key === "parties")?.done ??
+        dashboardData.topCustomers.length > 0,
       icon: UsersIcon,
       accentClass: "text-ai",
     },
@@ -1368,7 +1372,7 @@ export function HomeView({
       {/* Centered Composer Card */}
       <div
         data-home-composer=""
-        className="w-full max-w-2xl rounded-card border-0 bg-card px-4 pt-3.5 pb-3 shadow-container transition-shadow focus-within:shadow-input-focus"
+        className="w-full max-w-2xl rounded-card border-0 bg-card px-4 pt-3.5 pb-3 shadow-container transition-colors focus-within:shadow-input-focus"
       >
         <Input
           aria-label="Work with Assistant"

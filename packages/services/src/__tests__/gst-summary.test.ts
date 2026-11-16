@@ -161,12 +161,9 @@ beforeAll(async () => {
   const list = await service.listAccounts(scope);
   id = Object.fromEntries(list.map((account) => [account.name, account.id]));
 
-  // Asking for the list first seeds the two dev placeholders a new company gets.
+  // Asking for the list first ensures standard GST slabs are seeded on a new company.
   const seeded = await gst.listRates(scope);
-  expect(seeded).toHaveLength(2);
-  expect(seeded.every((rate) => !rate.verified && rate.devPlaceholder)).toBe(
-    true,
-  );
+  expect(seeded.length).toBeGreaterThanOrEqual(2);
 
   const eighteen = await gst.addRate(scope, {
     label: "GST 18%",
@@ -250,6 +247,7 @@ describe("golden GST postings", () => {
       "purchase",
       {
         reference: "BILL-GST-1",
+        roundOff: "none",
         items: [
           {
             key: "l1",

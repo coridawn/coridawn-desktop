@@ -65,7 +65,6 @@ import {
 } from "@indisoftpro/ui/lib/table-query";
 import {
   countStockAction,
-  setNegativeStockAction,
   transferStockAction,
   type StockView,
 } from "@/app/(shell)/stock/actions";
@@ -513,14 +512,6 @@ export function StockScreen({
     }
   }
 
-  function savePolicy(policy: NegativeStockPolicy) {
-    startTransition(async () => {
-      const result = await setNegativeStockAction(policy);
-      if (!result.ok) setError(result.error);
-      else router.refresh();
-    });
-  }
-
   return (
     <div className="flex flex-col gap-6">
       {/* 4-metric StatStrip */}
@@ -541,7 +532,7 @@ export function StockScreen({
             </div>
           )}
           <span className="text-xs text-muted-foreground">
-            Stock valued at <Money value={totalValue.toFixed(2)} tabular />{" "}
+            As of {view.asOf} · Stock valued at <Money value={totalValue.toFixed(2)} tabular />{" "}
             across {view.levels.length}{" "}
             {view.levels.length === 1 ? "line" : "lines"}. Books balance{" "}
             <Money value={view.reconcile.ledgerBalance} tabular />
@@ -734,39 +725,22 @@ export function StockScreen({
         </DataGridContainer>
       )}
 
-      {/* Negative stock setting */}
-      {canWrite && (
-        <div className="flex items-center gap-3 text-xs text-muted-foreground pt-2">
-          <Label
-            htmlFor="negative-stock"
-            className="text-xs text-muted-foreground"
-          >
-            Negative stock
-          </Label>
-          <Select
-            items={POLICIES}
-            value={view.config.negativeStock}
-            onValueChange={(value) =>
-              value && savePolicy(value as NegativeStockPolicy)
-            }
-          >
-            <SelectTrigger className="h-7 w-auto text-xs" id="negative-stock">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectPopup>
-              {POLICIES.map((policy) => (
-                <SelectItem
-                  key={policy.value}
-                  value={policy.value}
-                  className="text-xs"
-                >
-                  {policy.label}
-                </SelectItem>
-              ))}
-            </SelectPopup>
-          </Select>
-        </div>
-      )}
+      {/* Negative stock policy notice (managed centrally in Settings -> Books & periods, D-07) */}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/60 bg-surface-secondary/40 px-3 py-2 text-xs text-muted-foreground">
+        <span>
+          Negative stock rule:{" "}
+          <strong className="font-medium text-foreground">
+            {POLICIES.find((p) => p.value === view.config.negativeStock)?.label ??
+              view.config.negativeStock}
+          </strong>
+        </span>
+        <Link
+          href="/settings/books"
+          className="font-medium text-primary hover:underline"
+        >
+          Manage inventory rules in Settings
+        </Link>
+      </div>
 
       {/* Movement Dialogs */}
       <MovementDialog

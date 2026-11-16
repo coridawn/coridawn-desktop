@@ -79,6 +79,7 @@ import type { GateResult } from "@/lib/tenant-gate";
 import { RECORD_TABLE_LAYOUT } from "@/lib/record-table-layout";
 import { useAssistantPageContext } from "@/components/shell/ai-panel-context";
 import {
+  bulkUpdateHsnGstAction,
   deleteGodownAction,
   deleteItemAction,
   deleteStockGroupAction,
@@ -202,6 +203,10 @@ export function ItemsScreen({
   const [itemOpen, setItemOpen] = useState(false);
   const [mastersOpen, setMastersOpen] = useState(false);
   const [confirm, setConfirm] = useState<StockItemRow | null>(null);
+  const [bulkTaxOpen, setBulkTaxOpen] = useState(false);
+  const [bulkHsn, setBulkHsn] = useState("");
+  const [bulkGstRate, setBulkGstRate] = useState("");
+  const [bulkTaxError, setBulkTaxError] = useState<string | null>(null);
 
   const openNew = useCallback(() => {
     setEditing(null);
@@ -738,6 +743,21 @@ export function ItemsScreen({
                 selected
               </span>
               <div className="flex items-center gap-1.5">
+                {canWrite && (
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant="outline"
+                    onClick={() => {
+                      setBulkHsn("");
+                      setBulkGstRate("");
+                      setBulkTaxError(null);
+                      setBulkTaxOpen(true);
+                    }}
+                  >
+                    Set HSN &amp; GST
+                  </Button>
+                )}
                 <Button
                   type="button"
                   size="xs"
@@ -749,12 +769,12 @@ export function ItemsScreen({
                       ),
                     )
                   }
-                  className="rounded-md"
                 >
                   Export selected ({selectedIds.length})
                 </Button>
                 <Button
-                  size="sm"
+                  type="button"
+                  size="xs"
                   variant="ghost"
                   onClick={() => setSelectedIds([])}
                 >
@@ -1008,6 +1028,88 @@ export function ItemsScreen({
               onClick={() => confirm && remove(confirm)}
             >
               Delete
+            </Button>
+          </DialogFooter>
+        </DialogPopup>
+      </Dialog>
+
+      <Dialog open={bulkTaxOpen} onOpenChange={setBulkTaxOpen}>
+        <DialogPopup className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>
+              Set HSN &amp; GST ({selectedIds.length} items)
+            </DialogTitle>
+            <DialogDescription>
+              Apply an HSN/SAC code and GST slab to all selected items. Leave a
+              field blank to keep existing values on those items.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col gap-3 px-6 py-2">
+            {bulkTaxError && (
+              <p role="alert" className="text-xs text-destructive">
+                {bulkTaxError}
+              </p>
+            )}
+            <Field id="bulk-hsn" label="HSN / SAC code">
+              <Input
+                id="bulk-hsn"
+                inputMode="numeric"
+                placeholder="e.g. 8471 or 998314"
+                value={bulkHsn}
+                onChange={(e) => setBulkHsn(e.target.value)}
+              />
+            </Field>
+            <Field id="bulk-gst-rate" label="GST rate (%)">
+              <Select
+                value={bulkGstRate}
+                onValueChange={(value) => setBulkGstRate(value ?? "")}
+              >
+                <SelectTrigger id="bulk-gst-rate" size="sm">
+                  <SelectValue placeholder="Keep existing GST rate" />
+                </SelectTrigger>
+                <SelectPopup>
+                  <SelectItem value="">Keep existing rate</SelectItem>
+                  <SelectItem value="0">0% (Exempt / Nil)</SelectItem>
+                  <SelectItem value="5">5% GST</SelectItem>
+                  <SelectItem value="12">12% GST</SelectItem>
+                  <SelectItem value="18">18% GST</SelectItem>
+                  <SelectItem value="28">28% GST</SelectItem>
+                </SelectPopup>
+              </Select>
+            </Field>
+          </div>
+          <DialogFooter>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => setBulkTaxOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              disabled={isPending || (!bulkHsn.trim() && !bulkGstRate)}
+              onClick={() => {
+                setBulkTaxError(null);
+                startTransition(async () => {
+                  const res = await bulkUpdateHsnGstAction({
+                    itemIds: selectedIds,
+                    ...(bulkHsn.trim() ? { hsnSac: bulkHsn.trim() } : {}),
+                    ...(bulkGstRate ? { gstRate: bulkGstRate } : {}),
+                  });
+                  if (!res.ok) {
+                    setBulkTaxError(res.error);
+                    return;
+                  }
+                  setBulkTaxOpen(false);
+                  setSelectedIds([]);
+                  router.refresh();
+                });
+              }}
+            >
+              {isPending ? "Applying…" : "Apply to selected"}
             </Button>
           </DialogFooter>
         </DialogPopup>

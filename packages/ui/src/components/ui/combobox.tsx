@@ -163,8 +163,8 @@ export function ComboboxInput({
         </ComboboxTrigger>
       )}
       {showClear && (
-        <ComboboxClear className={adornmentClassName} {...clearProps}>
-          <XIcon />
+        <ComboboxClear aria-label="Clear selection" className={adornmentClassName} {...clearProps}>
+          <XIcon aria-hidden="true" />
         </ComboboxClear>
       )}
     </ComboboxPrimitive.InputGroup>

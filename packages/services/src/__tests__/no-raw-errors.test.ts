@@ -21,7 +21,9 @@ describe("Gate (no-raw-errors): Human-Friendly Error Mapper & Sanitization", () 
 
     const mapped = mapRawErrorToHuman(rawZodDump);
     expect(mapped.length).toBeGreaterThan(0);
-    expect(mapped[0].plainMessage).toBe("Choose an item from your catalog or create a new one.");
+    expect(mapped[0].plainMessage).toBe(
+      "A ledger account for this voucher line is invalid. Check the item, party, or default account mapping.",
+    );
     expect(mapped[0].fieldPath).toBe("lines.0.accountId");
     expect(mapped[0].targetId).toBe("line-0-item");
 

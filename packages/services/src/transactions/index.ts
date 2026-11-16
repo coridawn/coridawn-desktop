@@ -1115,13 +1115,28 @@ export function createTransactionService(deps?: {
           if (existing[0]) {
             throw new Error(`"${name}" is already in your books.`);
           }
+          const cleanGstin = party.gstin?.trim().toUpperCase() || null;
+          if (cleanGstin) {
+            const dupGstin = await tx.execute<{ id: string; name: string }>(sql`
+              SELECT id, name FROM account
+              WHERE company_id = ${scope.companyId}
+                AND is_party
+                AND upper(gstin) = ${cleanGstin}
+              LIMIT 1
+            `);
+            if (dupGstin[0]) {
+              throw new Error(
+                `A party with GSTIN ${cleanGstin} (${dupGstin[0].name}) already exists in this business.`,
+              );
+            }
+          }
           const inserted = await tx.execute<{ id: string }>(sql`
           INSERT INTO account (
             company_id, account_group_id, name, is_party, party_type,
             gstin, state_code, phone, email, credit_period_days, bill_wise_enabled
           ) VALUES (
             ${scope.companyId}, ${groupId}, ${name}, true, ${party.partyType},
-            ${party.gstin ?? null}, ${party.stateCode ?? null},
+            ${cleanGstin}, ${party.stateCode ?? null},
             ${party.phone ?? null}, ${party.email ?? null},
             ${party.creditPeriodDays ?? null}, true
           )

@@ -1,22 +1,10 @@
-"use client";
+import type { Metadata } from "next";
+import { LogoutClient } from "./logout-client";
 
-import { authClient } from "@indisoftpro/auth/client";
-import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+export const metadata: Metadata = {
+  title: "Signing out — Indisoftpro",
+};
 
 export default function LogoutPage() {
-  const router = useRouter();
-
-  useEffect(() => {
-    void authClient.signOut().finally(() => {
-      router.replace("/");
-      router.refresh();
-    });
-  }, [router]);
-
-  return (
-    <main className="flex min-h-dvh items-center justify-center bg-background px-4">
-      <p className="text-muted-foreground text-sm">Signing you out…</p>
-    </main>
-  );
+  return <LogoutClient />;
 }

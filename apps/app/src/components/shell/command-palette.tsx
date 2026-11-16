@@ -172,7 +172,7 @@ export function CommandPalette() {
         {!collapsed && (
           <>
             <span className="flex-1 text-left font-normal">Search</span>
-            <Kbd className="inline-flex items-center gap-0.5 bg-transparent text-xs font-medium text-shell-text">
+            <Kbd aria-hidden="true" className="inline-flex items-center gap-0.5 bg-transparent text-xs font-medium text-shell-text">
               Ctrl K
             </Kbd>
           </>

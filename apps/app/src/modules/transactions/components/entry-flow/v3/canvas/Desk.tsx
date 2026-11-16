@@ -107,20 +107,20 @@ export function Desk({
       >
         <div
           data-testid="voucher-desk-paper-stage"
-          className="min-w-0 flex flex-col items-center pb-28 print:transform-none print:overflow-visible print:p-0 print:m-0"
+          className="min-w-0 flex flex-col items-center pb-10 print:transform-none print:overflow-visible print:p-0 print:m-0"
           style={{ zoom: scale }}
         >
           {children}
         </div>
       </div>
 
-      {/* Floating Polaris AI Assistant capsule anchored centered above footer */}
+      {/* Dedicated non-overlapping bottom dock above footer so CGST/SGST totals on paper are never obscured (D-10) */}
       {assistantTrigger && (
         <div
           data-testid="floating-ai-assistant-dock"
-          className="pointer-events-none absolute inset-x-0 bottom-12 z-30 flex justify-center px-4 print:hidden"
+          className="relative z-20 flex shrink-0 justify-center border-t border-border/50 bg-card/90 px-4 py-2 backdrop-blur-sm print:hidden"
         >
-          <div className="pointer-events-auto flex w-full max-w-2xl justify-center">
+          <div className="flex w-full max-w-2xl justify-center">
             {assistantTrigger}
           </div>
         </div>

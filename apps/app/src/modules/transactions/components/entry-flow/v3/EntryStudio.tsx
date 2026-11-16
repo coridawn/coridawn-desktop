@@ -161,16 +161,16 @@ export function EntryStudio({
           )}
         >
           {viewMode === "form" && formViewContent ? (
-            <>
-              {formViewContent}
+            <div className="flex h-full w-full flex-col overflow-hidden">
+              <div className="min-h-0 flex-1 overflow-y-auto">{formViewContent}</div>
               {assistantTrigger && (
-                <div className="pointer-events-none absolute inset-x-0 bottom-4 z-30 flex justify-center px-4 voucher-no-print">
-                  <div className="pointer-events-auto flex w-full max-w-2xl justify-center">
+                <div className="relative z-20 flex shrink-0 justify-center border-t border-border/50 bg-card/90 px-4 py-2 voucher-no-print">
+                  <div className="flex w-full max-w-2xl justify-center">
                     {assistantTrigger}
                   </div>
                 </div>
               )}
-            </>
+            </div>
           ) : (
             <Desk
               currentPage={currentPage}

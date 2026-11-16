@@ -981,6 +981,8 @@ export function createAutomationService(deps?: {
       const rows = await tx.execute<{
         companyReady: boolean;
         openingReady: boolean;
+        itemsReady: boolean;
+        partiesReady: boolean;
         saleReady: boolean;
         bankReady: boolean;
         gstReady: boolean;
@@ -989,10 +991,13 @@ export function createAutomationService(deps?: {
           (c.legal_name <> '') AS "companyReady",
           EXISTS (SELECT 1 FROM account a WHERE a.company_id = c.id
                   AND a.opening_balance <> 0) AS "openingReady",
+          EXISTS (SELECT 1 FROM stock_item si WHERE si.company_id = c.id) AS "itemsReady",
+          EXISTS (SELECT 1 FROM account p WHERE p.company_id = c.id AND p.is_party) AS "partiesReady",
           EXISTS (SELECT 1 FROM voucher v WHERE v.company_id = c.id
                   AND v.voucher_type = 'sales' AND v.status = 'posted') AS "saleReady",
           EXISTS (SELECT 1 FROM bank_account b WHERE b.company_id = c.id) AS "bankReady",
-          EXISTS (SELECT 1 FROM gst_settings g WHERE g.company_id = c.id) AS "gstReady"
+          ((c.gstin IS NOT NULL AND c.gstin <> '')
+            OR EXISTS (SELECT 1 FROM gst_settings g WHERE g.company_id = c.id)) AS "gstReady"
         FROM company c WHERE c.id = ${scope.companyId}::uuid
       `);
       const row = rows[0];
@@ -1002,7 +1007,21 @@ export function createAutomationService(deps?: {
           label: "Company details",
           done: Boolean(row?.companyReady),
           hint: "Name, address and financial year.",
-          link: "/settings/general",
+          link: "/settings/profile",
+        },
+        {
+          key: "items",
+          label: "Items & services",
+          done: Boolean(row?.itemsReady),
+          hint: "Add your first product or service with HSN/GST.",
+          link: "/items/new",
+        },
+        {
+          key: "parties",
+          label: "Customers & suppliers",
+          done: Boolean(row?.partiesReady),
+          hint: "Add customer and vendor ledgers.",
+          link: "/parties",
         },
         {
           key: "opening",
@@ -1016,7 +1035,7 @@ export function createAutomationService(deps?: {
           label: "First sale",
           done: Boolean(row?.saleReady),
           hint: "Post one invoice to see the reports fill in.",
-          link: "/vouchers/new",
+          link: "/vouchers/new?type=sales",
         },
         {
           key: "bank",
@@ -1029,7 +1048,7 @@ export function createAutomationService(deps?: {
           key: "gst",
           label: "GST settings",
           done: Boolean(row?.gstReady),
-          hint: "Turn on e-invoices or e-way bills if they apply.",
+          hint: "Configure GSTIN, e-invoices, and e-way bills.",
           link: "/gst/settings",
         },
       ];

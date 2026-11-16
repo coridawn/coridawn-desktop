@@ -192,4 +192,15 @@ describe("Phase A: Masters & Seeds Auto-Provisioning and Idempotency", () => {
     const totalCredit = lines.reduce((acc, l) => acc + Number(l.credit), 0);
     expect(totalDebit).toBeCloseTo(totalCredit, 2);
   });
+
+  it("D-05: rejects creating another party with the same GSTIN in the same company", async () => {
+    await expect(
+      service.createParty(scope, {
+        name: "Duplicate GSTIN Party",
+        gstin: "27ABCDE1234F1Z0",
+        partyType: "creditor",
+        stateCode: "27",
+      }),
+    ).rejects.toThrow(/gstin/i);
+  });
 });

@@ -53,6 +53,10 @@ import { DataGridColumnHeader } from "@indisoftpro/ui/components/reui/data-grid/
 import { SavedViewTabs } from "@indisoftpro/ui/components/patterns/saved-view-tabs";
 import { DataToolbar } from "@indisoftpro/ui/components/patterns/data-toolbar";
 import {
+  StatStrip,
+  type StatItem,
+} from "@indisoftpro/ui/components/patterns/stat-strip";
+import {
   matchesFilterValue,
   parseSearchQuery,
   serializeFormulaSafeCsv,
@@ -65,6 +69,7 @@ import {
   checkGstinAction,
   createPartyAction,
   importPartiesAction,
+  mergePartiesAction,
   previewPartiesAction,
   savePartyAction,
   type GstinCheck,
@@ -118,6 +123,7 @@ export function PartiesScreen({
   asOf: string;
   canWrite: boolean;
 }) {
+  const router = useRouter();
   const [editing, setEditing] = useState<PartyRow | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
@@ -510,17 +516,69 @@ export function PartiesScreen({
     },
   });
   const visibleRows = table.getRowModel().rows.map((row) => row.original);
-  const outstandingTotal = visibleRows.reduce(
-    (total, party) => total.plus(party.outstanding),
-    new Decimal(0),
-  );
+  const toReceiveTotal = visibleRows
+    .filter((p) => p.side === "debtor")
+    .reduce((total, party) => total.plus(party.outstanding), new Decimal(0));
+  const toPayTotal = visibleRows
+    .filter((p) => p.side === "creditor")
+    .reduce((total, party) => total.plus(party.outstanding), new Decimal(0));
+  const netBalance = toReceiveTotal.minus(toPayTotal);
   const overdueTotal = visibleRows.reduce(
     (total, party) => total.plus(party.overdue),
     new Decimal(0),
   );
+  const [mergeError, setMergeError] = useState<string | null>(null);
+  const [merging, startMergeTransition] = useTransition();
+
+  const stats: StatItem[] = [
+    {
+      id: "to_receive",
+      label: "To receive (Customers)",
+      value: <Money value={toReceiveTotal.toFixed(2)} tabular />,
+      sub: `${visibleRows.filter((p) => p.side === "debtor").length} customer accounts`,
+    },
+    {
+      id: "to_pay",
+      label: "To pay (Suppliers)",
+      value: <Money value={toPayTotal.toFixed(2)} tabular />,
+      sub: `${visibleRows.filter((p) => p.side === "creditor").length} supplier accounts`,
+    },
+    {
+      id: "net_balance",
+      label: "Net balance",
+      value: <Money value={netBalance.abs().toFixed(2)} tabular />,
+      sub: netBalance.isZero()
+        ? "Balanced (Recv − Pay)"
+        : netBalance.isNegative()
+          ? "Net payable (Recv − Pay)"
+          : "Net receivable (Recv − Pay)",
+    },
+  ];
+
+  const handleMergeSelected = () => {
+    if (selectedIds.length !== 2) return;
+    const [keepAccountId, mergeAccountId] = selectedIds;
+    if (!keepAccountId || !mergeAccountId) return;
+    setMergeError(null);
+    startMergeTransition(async () => {
+      const res = await mergePartiesAction({ keepAccountId, mergeAccountId });
+      if (!res.ok) {
+        setMergeError(res.error);
+        return;
+      }
+      setSelectedIds([]);
+      router.refresh();
+    });
+  };
 
   return (
     <div className="flex flex-col gap-3">
+      <StatStrip items={stats} />
+      {mergeError && (
+        <p role="alert" className="text-xs text-destructive">
+          {mergeError}
+        </p>
+      )}
       {/* Saved View Tabs */}
       <SavedViewTabs
         value={activeTab}
@@ -624,6 +682,17 @@ export function PartiesScreen({
             {selectedIds.length === 1 ? "party" : "parties"} selected
           </span>
           <div className="flex items-center gap-2">
+            {selectedIds.length === 2 && canWrite && (
+              <Button
+                type="button"
+                size="xs"
+                variant="outline"
+                disabled={merging}
+                onClick={handleMergeSelected}
+              >
+                {merging ? "Merging…" : "Merge duplicate"}
+              </Button>
+            )}
             <Button
               type="button"
               size="xs"
@@ -702,9 +771,22 @@ export function PartiesScreen({
                       }
                     >
                       {column.id === "outstanding" ? (
-                        <Money value={outstandingTotal.toFixed(2)} />
+                        activeTab === "customers" ? (
+                          <Money value={toReceiveTotal.toFixed(2)} tabular />
+                        ) : activeTab === "suppliers" ? (
+                          <Money value={toPayTotal.toFixed(2)} tabular />
+                        ) : (
+                          <span className="tabular-nums">
+                            Net <Money value={netBalance.abs().toFixed(2)} tabular />{" "}
+                            {netBalance.isZero()
+                              ? ""
+                              : netBalance.isNegative()
+                                ? "(Pay)"
+                                : "(Recv)"}
+                          </span>
+                        )
                       ) : column.id === "overdue" ? (
-                        <Money value={overdueTotal.toFixed(2)} />
+                        <Money value={overdueTotal.toFixed(2)} tabular />
                       ) : column.id === "name" ||
                         (index === 0 && column.id !== "__select") ? (
                         `Total (${visibleRows.length} ${

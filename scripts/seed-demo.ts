@@ -21,6 +21,7 @@ import {
 } from "../packages/db/src/index";
 import {
   createAndPostVoucher,
+  currentIstIsoDate,
   type VoucherLineInput,
 } from "../packages/kernel/src/index";
 import { createReportQueries } from "../packages/services/src/index";
@@ -67,7 +68,8 @@ function isoDate(date: Date): string {
 }
 
 function daysAgo(days: number): string {
-  const d = new Date();
+  const istToday = currentIstIsoDate();
+  const d = new Date(`${istToday}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() - days);
   return isoDate(d);
 }
@@ -131,30 +133,47 @@ const NAME_SECOND = [
   "Solutions",
 ] as const;
 
-const ITEM_FIRST = [
-  "Steel",
-  "Copper",
-  "Brass",
-  "Aluminium",
-  "Glass",
-  "Rubber",
-  "Cotton",
-  "Ceramic",
-  "Plastic",
-  "Timber",
-] as const;
-
-const ITEM_SECOND = [
-  "Bearing",
-  "Fastener",
-  "Gasket",
-  "Valve",
-  "Panel",
-  "Sheet",
-  "Wire",
-  "Bracket",
-  "Coupling",
-  "Filter",
+const COHERENT_CATALOG_ITEMS = [
+  "Mild Steel Hex Bolt M10",
+  "Stainless Steel Washer M10",
+  "Brass Compression Valve 15mm",
+  "Copper Cable Lug 16 sqmm",
+  "PVC Electrical Conduit 25mm",
+  "Aluminium Channel Extrusion 2m",
+  "Heavy Duty Ball Bearing 6205",
+  "NBR Rubber O-Ring Seal Kit",
+  "Industrial Check Valve 20mm",
+  "Steel Mounting Bracket L-Type",
+  "MS Welded Wire Mesh Roll",
+  "LED Panel Light 18W Cool White",
+  "LED Flood Light 50W IP65",
+  "MCB Single Pole 16A C-Curve",
+  "Copper Armoured Cable 2.5 sqmm",
+  "Galvanized Pipe Coupling 1 Inch",
+  "Stainless Steel Flange 50mm",
+  "Industrial Air Line Filter 1/2\"",
+  "Hydraulic Oil Filter Element",
+  "Polycarbonate Junction Box IP66",
+  "Corrugated Shipping Carton 18x12",
+  "BOPP Packaging Tape 48mm Brown",
+  "Stretch Wrap Film Roll 500mm",
+  "Thermal Shipping Labels 4x6 (500s)",
+  "A4 Copier Paper 75 GSM (500 Sheets)",
+  "Ballpoint Pen Pack (Blue, 20 pcs)",
+  "Heavy Duty Stapler No. 24/6",
+  "Box File Lever Arch A4",
+  "Double Sided Foam Tape 24mm",
+  "Bubble Wrap Protective Roll 1m",
+  "Safety Helmet HDPE Yellow",
+  "Nitrile Coated Work Gloves (Pair)",
+  "Industrial Safety Goggles Clear",
+  "Reflective Safety Vest Orange",
+  "Stainless Steel Vernier Caliper 150mm",
+  "Digital Multimeter True RMS",
+  "Adjustable Torque Wrench 10-100Nm",
+  "Silicone Sealant Cartridge 280ml",
+  "Anti-Rust Lubricant Spray 400ml",
+  "PTFE Thread Seal Tape 12mm",
 ] as const;
 
 function uniqueNames(
@@ -392,7 +411,7 @@ const summary = await withTenantTx(client, companyId, userId, async (tx) => {
     .values({ companyId, name: "Finished Goods" })
     .returning({ id: schema.stockGroup.id });
 
-  const itemNames = uniqueNames(ITEM_FIRST, ITEM_SECOND, ITEM_COUNT);
+  const itemNames = COHERENT_CATALOG_ITEMS.slice(0, ITEM_COUNT);
   for (const name of itemNames) {
     const sellingPrice = rupees(15000, 900000);
     const cost = new Decimal(sellingPrice).times(0.62).toFixed(2);
@@ -471,10 +490,14 @@ const summary = await withTenantTx(client, companyId, userId, async (tx) => {
   const openCustomerBills: OpenBill[] = [];
   const openSupplierBills: OpenBill[] = [];
 
-  // Sales: 60 invoices. Roughly a third are old enough to be overdue by now.
-  for (let i = 0; i < 60; i++) {
+  // Sales: 60 invoices sorted chronologically so INV-0001..INV-0060 never regress in date (D-04).
+  const saleDates = Array.from({ length: 60 }, (_, i) => {
     const ageDays = i < 20 ? pickInt(35, 85) : pickInt(0, 34);
-    const date = daysAgo(Math.min(ageDays, WINDOW_DAYS));
+    return daysAgo(Math.min(ageDays, WINDOW_DAYS));
+  }).sort((a, b) => a.localeCompare(b));
+
+  for (let i = 0; i < saleDates.length; i++) {
+    const date = saleDates[i]!;
     const customer = pick(customers);
     const amount = rupees(150000, 2500000);
     const dueDate = addDays(date, 30);
@@ -524,9 +547,13 @@ const summary = await withTenantTx(client, companyId, userId, async (tx) => {
     });
   }
 
-  // Purchases: 30 bills.
-  for (let i = 0; i < 30; i++) {
-    const date = daysAgo(pickInt(0, WINDOW_DAYS));
+  // Purchases: 30 bills sorted chronologically.
+  const purchaseDates = Array.from({ length: 30 }, () =>
+    daysAgo(pickInt(0, WINDOW_DAYS)),
+  ).sort((a, b) => a.localeCompare(b));
+
+  for (let i = 0; i < purchaseDates.length; i++) {
+    const date = purchaseDates[i]!;
     const supplier = pick(suppliers);
     const amount = rupees(120000, 1800000);
     const dueDate = addDays(date, 30);
@@ -601,10 +628,8 @@ const summary = await withTenantTx(client, companyId, userId, async (tx) => {
     const amount = Decimal.min(payAmount, remaining).toFixed(2);
     if (new Decimal(amount).lte(0)) continue;
 
-    const date =
-      addDays(bill.date, pickInt(1, 45)) > TODAY
-        ? TODAY
-        : addDays(bill.date, pickInt(1, 45));
+    const rawReceiptDate = addDays(bill.date, pickInt(1, 45));
+    const date = rawReceiptDate > TODAY ? TODAY : rawReceiptDate;
 
     await post({
       voucherType: "receipt",

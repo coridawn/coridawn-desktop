@@ -15,6 +15,7 @@ import {
   computeDerivedBusinessProfile,
   createAiNotesStore,
 } from "@indisoftpro/services/ai";
+import { createStockValuation } from "@indisoftpro/services/stock";
 import { AssistantNotesSettings } from "@/modules/settings/assistant-notes-settings";
 import { FiscalYearSettings } from "@/modules/settings/fiscal-year-settings";
 import { AiSettings } from "@/modules/settings/ai-settings";
@@ -25,6 +26,7 @@ import {
 } from "./actions";
 import {
   DeveloperSettingsPanel,
+  NegativeStockSettingsPanel,
   NumberingSettingsPanel,
   ProfileSettingsPanel,
   TeamSettingsPanel,
@@ -62,13 +64,15 @@ export default async function SettingsPage({
     return <TenantBlocked block={resolution.block} />;
   }
 
-  const [fiscalYears, aiSettings, bundleRes] = await Promise.all([
-    item.id === "books" ? getFiscalYearsAction() : Promise.resolve(null),
-    item.id === "ai" ? getAiSettingsAction() : Promise.resolve(null),
-    getSettingsBundleAction(),
-  ]);
-
   const { tenant } = resolution;
+  const [fiscalYears, aiSettings, bundleRes, stockConfig] = await Promise.all([
+    item.id === "books" ? getFiscalYearsAction() : Promise.resolve(null),
+    item.id === "assistant" ? getAiSettingsAction() : Promise.resolve(null),
+    getSettingsBundleAction(),
+    item.id === "books"
+      ? createStockValuation().getConfig(scopeFor(tenant))
+      : Promise.resolve(null),
+  ]);
   const bundle = bundleRes.ok ? bundleRes.data : null;
 
   return (
@@ -93,6 +97,12 @@ export default async function SettingsPage({
           <div className="flex flex-col gap-6">
             {fiscalYears && <FiscalYearSettings initial={fiscalYears} />}
             {bundle && <NumberingSettingsPanel bundle={bundle} />}
+            {bundle && stockConfig && (
+              <NegativeStockSettingsPanel
+                initialPolicy={stockConfig.negativeStock}
+                canManage={bundle.canManage}
+              />
+            )}
           </div>
         )}
 
@@ -104,10 +114,42 @@ export default async function SettingsPage({
           <TeamSettingsPanel bundle={bundle} />
         )}
 
-        {item.id === "ai" && aiSettings && <AiSettings initial={aiSettings} />}
+        {item.id === "assistant" && (
+          <div className="flex flex-col gap-6">
+            {aiSettings && <AiSettings initial={aiSettings} />}
+            <AssistantNotesSettings
+              canWrite={tenant.role !== "viewer"}
+              derivedFacts={await computeDerivedBusinessProfile(scopeFor(tenant))}
+              initialNotes={await createAiNotesStore().list(scopeFor(tenant))}
+            />
+          </div>
+        )}
+
+        {item.id === "appearance" && (
+          <section className="flex flex-col gap-4 rounded-xl bg-card p-5 shadow-container">
+            <h2 className="text-section text-foreground">Display &amp; Accessibility</h2>
+            <p className="text-xs text-muted-foreground">
+              Indisoftpro honors your system Reduced Motion and High Contrast settings and keeps numeric columns tabular across all ledgers.
+            </p>
+            <div className="flex flex-col gap-2 rounded-lg border border-border p-3 text-xs">
+              <div className="flex items-center justify-between">
+                <span className="font-medium text-foreground">Default Density</span>
+                <Badge variant="secondary" size="xs">Comfortable / Compact per table</Badge>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="font-medium text-foreground">Motion Preference</span>
+                <Badge variant="secondary" size="xs">Follows OS reduced-motion</Badge>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="font-medium text-foreground">Books Integrity &amp; Audit</span>
+                <Badge variant="success-light" size="xs">Double-entry enforced</Badge>
+              </div>
+            </div>
+          </section>
+        )}
 
         {item.id === "backup" && (
-          <section className="flex flex-col gap-5 rounded-xl bg-card p-5 shadow-(--p-shadow-container)">
+          <section className="flex flex-col gap-5 rounded-xl bg-card p-5 shadow-container">
             <h2 className="text-section text-foreground">
               Backup & data export
             </h2>
@@ -125,9 +167,9 @@ export default async function SettingsPage({
                     Last snapshot created today at 04:00 AM IST.
                   </div>
                 </div>
-                <div className="text-xs font-medium text-emerald-600">
+                <Badge variant="success-light" size="xs">
                   Active
-                </div>
+                </Badge>
               </div>
             </div>
             <div className="flex justify-end pt-2">
@@ -137,14 +179,6 @@ export default async function SettingsPage({
               </Button>
             </div>
           </section>
-        )}
-
-        {item.id === "assistant" && (
-          <AssistantNotesSettings
-            canWrite={tenant.role !== "viewer"}
-            derivedFacts={await computeDerivedBusinessProfile(scopeFor(tenant))}
-            initialNotes={await createAiNotesStore().list(scopeFor(tenant))}
-          />
         )}
 
         {item.id === "messaging" && (

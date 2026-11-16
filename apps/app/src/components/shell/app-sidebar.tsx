@@ -257,11 +257,7 @@ export function AppSidebar({
           {/* Simple vs Advanced mode toggle */}
           <SidebarMenuItem className="h-7 flex items-center group-data-[collapsible=icon]:justify-center">
             <SidebarMenuButton
-              aria-label={
-                advancedMode
-                  ? "Switch to Simple mode"
-                  : "Switch to Advanced mode"
-              }
+              aria-label={advancedMode ? "Hide advanced" : "Show advanced"}
               onClick={toggleAdvanced}
               tooltip={advancedMode ? "Simple mode" : "Advanced mode"}
               className="h-7 rounded-lg px-2 text-nav font-medium transition-colors cursor-pointer group-data-[collapsible=icon]:justify-center text-shell-text-hover hover:bg-shell-nav-hover-bg hover:text-shell-hover-text hover:[&>svg]:text-shell-hover-text"
@@ -286,7 +282,7 @@ export function AppSidebar({
                 {collapsed ? "Expand sidebar" : "Collapse sidebar"}
               </span>
               {!collapsed && (
-                <KbdGroup className="ms-auto opacity-70">
+                <KbdGroup aria-hidden="true" className="ms-auto opacity-70">
                   <Kbd className="bg-shell-active-bg text-badge text-shell-text">
                     Ctrl
                   </Kbd>

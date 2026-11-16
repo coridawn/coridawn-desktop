@@ -129,6 +129,18 @@ export async function setItemActiveAction(
   });
 }
 
+export async function bulkUpdateHsnGstAction(input: {
+  itemIds: string[];
+  hsnSac?: string | null;
+  gstRate?: string | null;
+}): Promise<GateResult<{ updatedCount: number }>> {
+  const gate = await writeGate();
+  return attempt(gate, "update HSN and GST for selected items", async (scope) => {
+    const updatedCount = await masters.bulkUpdateHsnGst(scope, input);
+    return { updatedCount };
+  });
+}
+
 export async function deleteItemAction(
   itemId: string,
 ): Promise<GateResult<DeleteOutcome>> {

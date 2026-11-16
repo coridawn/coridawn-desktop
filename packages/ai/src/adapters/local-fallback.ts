@@ -53,12 +53,67 @@ export class LocalFallbackAdapter implements AiProviderAdapter {
       return calls;
     }
 
-    // 0b. Business snapshot / health summary
-    if (/\b(business\s*snapshot|health|snapshot|summary\s+for\s+this|how\s+is\s+(my|the)\s+business|this\s+page)\b/i.test(q)) {
+    // 0b. Multi-company portfolio vs single business snapshot
+    if (/\b(companies\s*look|all\s*(my\s*)?companies|across\s*(all\s*)?(my\s*)?companies|portfolio)\b/i.test(q)) {
+      calls.push({
+        id: `call_${Date.now()}_portfolio`,
+        name: "portfolio_summary",
+        arguments: {},
+      });
+      return calls;
+    }
+
+    if (/\b(business\s*snapshot|health|snapshot|summary\s+for\s+this|how\s+is\s+(my|the)\s+business|this\s+page|gst\s*kitna\s*dena|cash\s*kitna)\b/i.test(q)) {
       calls.push({
         id: `call_${Date.now()}_snapshot`,
         name: "get_business_snapshot",
         arguments: {},
+      });
+      return calls;
+    }
+
+    // 0b2. Party lookup ("find customer contact for Sharma Traders")
+    const findPartyMatch = raw.match(
+      /find\s+(?:customer|supplier|party|vendor|contact)(?:\s+(?:contact|details))?(?:\s+for)?\s+([A-Za-z0-9][A-Za-z0-9\s&.-]*)/i,
+    );
+    if (findPartyMatch?.[1]) {
+      calls.push({
+        id: `call_${Date.now()}_find_party`,
+        name: "find_party",
+        arguments: { name: findPartyMatch[1].trim() },
+      });
+      return calls;
+    }
+
+    // 0b3. Party statement / Hinglish baaki lookup
+    const stmtMatch = raw.match(/statement\s+(?:for|of)\s+([A-Za-z0-9][A-Za-z0-9\s&.-]*)/i);
+    const hinglishBaakiMatch = raw.match(/([A-Za-z][A-Za-z0-9\s&.-]*?)\s+ka\s+kitna\s+(?:baaki|baki|udhaar|due)/i);
+    if (stmtMatch?.[1] || hinglishBaakiMatch?.[1]) {
+      const partyName = (stmtMatch?.[1] ?? hinglishBaakiMatch?.[1] ?? "").trim();
+      calls.push({
+        id: `call_${Date.now()}_ledger`,
+        name: "get_ledger",
+        arguments: { party: partyName },
+      });
+      return calls;
+    }
+
+    // 0b4. Balance Sheet
+    if (/\bbalance\s*sheet\b/i.test(q)) {
+      calls.push({
+        id: `call_${Date.now()}_bs`,
+        name: "get_balance_sheet",
+        arguments: {},
+      });
+      return calls;
+    }
+
+    // 0b5. Period Comparison ("sales this month vs last month", "vs pichle saal")
+    if (/\bvs\b|\bcompare\b/i.test(q)) {
+      calls.push({
+        id: `call_${Date.now()}_compare`,
+        name: "compare_periods",
+        arguments: { metric: "sales" },
       });
       return calls;
     }
@@ -91,8 +146,8 @@ export class LocalFallbackAdapter implements AiProviderAdapter {
       return calls;
     }
 
-    // 1. Stock / Inventory / Low Stock / Out of Stock
-    if (/low.*stock|out.*stock|items?\s*to\s*reorder|reorder\s*levels?|stock.*position|zero\s*stock|inventory/i.test(q)) {
+    // 1. Stock / Inventory / Low Stock / Godown Stock
+    if (/low.*stock|stock\s*kam|out.*stock|items?\s*to\s*reorder|reorder\s*levels?|zero\s*stock/i.test(q)) {
       calls.push({
         id: `call_${Date.now()}_stock`,
         name: "get_stock_position",
@@ -100,9 +155,42 @@ export class LocalFallbackAdapter implements AiProviderAdapter {
       });
       return calls;
     }
+    if (/\b(godown|stock\s*levels?|inventory)\b/i.test(q)) {
+      calls.push({
+        id: `call_${Date.now()}_stock_levels`,
+        name: "get_stock_levels",
+        arguments: {},
+      });
+      return calls;
+    }
 
-    // 2. Sales / Trend / Top Customers / Revenue / Turnover
-    if (/sales.*trend|trend.*sales|top\s*customers?|sales.*breakdown|highest\s*revenue|revenue.*chart|sales.*chart|bikri|turnover|performance/i.test(q)) {
+    // 2. Overdue bills/invoices list
+    if (/list\s*overdue|overdue\s*(bills|invoices)/i.test(q)) {
+      calls.push({
+        id: `call_${Date.now()}_overdue`,
+        name: "list_overdue",
+        arguments: {},
+      });
+      return calls;
+    }
+
+    // 2a. Customer balance rankings / Receivables / Debtors / Overdue / Udhari / Udhaar
+    if (
+      /who\s*owes|owes\s*me|receivables|dues|debtors|overdue|kisse\s*paisa|udhari|udhaar|top\s*\d*\s*customers?(\s*balances?|\s*kaun)?|customer\s*balances?/i.test(
+        q,
+      ) &&
+      !/sales|revenue|turnover/i.test(q)
+    ) {
+      calls.push({
+        id: `call_${Date.now()}_receivables`,
+        name: "get_receivables",
+        arguments: { limit: 10 },
+      });
+      return calls;
+    }
+
+    // 2a. Sales / Trend / Sales by Customer / Revenue / Turnover
+    if (/sales.*trend|trend.*sales|top\s*customers?|sales.*breakdown|highest\s*revenue|revenue.*chart|sales.*chart|turnover|performance/i.test(q)) {
       calls.push({
         id: `call_${Date.now()}_sales_metrics`,
         name: "query_metrics",
@@ -111,22 +199,12 @@ export class LocalFallbackAdapter implements AiProviderAdapter {
       return calls;
     }
 
-    // 2b. General sales queries ("What were my sales this month?", "sales this FY")
-    if (/\b(sales?|revenue)\b/i.test(q) && !/create|draft|bill\s*banao/i.test(q)) {
+    // 2b. General sales queries ("What were my sales this month?", "sales this FY", "kitni bikri hui")
+    if (/\b(sales?|revenue|bikri)\b/i.test(q) && !/create|draft|bill\s*banao/i.test(q)) {
       calls.push({
         id: `call_${Date.now()}_sales`,
         name: "get_sales",
         arguments: {},
-      });
-      return calls;
-    }
-
-    // 3. Receivables / Who owes / Debtors / Overdue / Udhari
-    if (/who\s*owes|owes\s*me|receivables|dues|debtors|overdue|kisse\s*paisa|udhari/i.test(q)) {
-      calls.push({
-        id: `call_${Date.now()}_receivables`,
-        name: "get_receivables",
-        arguments: { limit: 10 },
       });
       return calls;
     }
@@ -137,6 +215,16 @@ export class LocalFallbackAdapter implements AiProviderAdapter {
         id: `call_${Date.now()}_payables`,
         name: "get_payables",
         arguments: { limit: 10 },
+      });
+      return calls;
+    }
+
+    // 4b. Expenses / Spend / Kharcha
+    if (/\b(spend|spent|expenses?|kharcha)\b/i.test(q)) {
+      calls.push({
+        id: `call_${Date.now()}_expenses`,
+        name: "get_expenses",
+        arguments: {},
       });
       return calls;
     }
@@ -173,28 +261,40 @@ export class LocalFallbackAdapter implements AiProviderAdapter {
     }
 
     // 8. General Profit and Loss / P&L
-    if (/report.*profit|profit.*this\s*year|profit\s*and\s*loss|p&l/i.test(q)) {
+    if (/report.*profit|profit.*this\s*(financial\s*)?year|profit\s*and\s*loss|p&l|naafa|munafa/i.test(q)) {
       calls.push({
         id: `call_${Date.now()}_profit_report`,
-        name: "get_report",
-        arguments: { report: "profit_and_loss" },
+        name: "get_profit_and_loss",
+        arguments: {},
       });
       return calls;
     }
 
     // 9. Draft a sale / invoice / bill
     if (/create\s*a?\s*sale|draft\s*a?\s*sale|sell\s+to\s+|bill\s*banao|invoice\s*to/i.test(q)) {
-      const partyMatch = raw.match(/to\s+([A-Za-z0-9\s&.-]+?)(?:\s+for|\s+of|$)/i);
-      const party = partyMatch?.[1]?.trim() || "Vertex Retail";
+      const sysMsg = messages.find((m) => m.role === "system")?.content ?? "";
+      const dateMatch = sysMsg.match(/Today \(IST\):\s*(\d{4}-\d{2}-\d{2})/);
+      const todayIso = dateMatch?.[1] ?? new Date().toISOString().slice(0, 10);
+
+      const partyMatch = raw.match(
+        /\b(?:for|to)\s+([A-Za-z][A-Za-z0-9\s&.-]*?)(?=\s*(?:,|\d|at\b|for\b|of\b|$))/i,
+      );
+      const party = partyMatch?.[1]?.trim() || "Acme Corp";
+
+      const qtyRateMatch = raw.match(/(\d+(?:\.\d+)?)\s*(?:units?|pcs?|nos?)?\s*(?:at|@)\s*(\d+(?:\.\d+)?)/i);
+      const singleAmtMatch = raw.match(/(\d+(?:\.\d+)?)\s*$/);
+      const quantity = qtyRateMatch?.[1] ?? "1";
+      const rate = qtyRateMatch?.[2] ?? singleAmtMatch?.[1] ?? "450";
+
       calls.push({
         id: `call_${Date.now()}_draft`,
         name: "create_draft_entry",
         arguments: {
           kind: "sale",
           party,
-          quantity: "10",
-          rate: "450",
-          date: "2026-11-03",
+          quantity,
+          rate,
+          date: todayIso,
         },
       });
       return calls;
@@ -255,6 +355,18 @@ export class LocalFallbackAdapter implements AiProviderAdapter {
           "1. Open **Money** -> **Receipts** and click **+ New Receipt**.\n" +
           "2. Select the customer, enter the partial amount, and choose Bank or UPI.\n" +
           "3. Link the invoice under bill allocation and click **Post**.",
+      };
+    }
+
+    if (/\b(how\s*(do\s*i|to|can\s*i)|steps?\s*(to|for)|guide)\b.*\b(debit\s*note|credit\s*note)\b/i.test(q)) {
+      const isDebit = /debit\s*note/i.test(q);
+      const label = isDebit ? "Debit Note" : "Credit Note";
+      return {
+        thought: `Matched ${label} workflow from app guide.`,
+        prose:
+          `1. Open **Vouchers** -> **${label}** (or click **Open New ${label}** below).\n` +
+          `2. Select the party, link the original ${isDebit ? "supplier bill" : "customer invoice"} if applicable, and enter the adjustment items or amount.\n` +
+          `3. Verify CGST/SGST or IGST tax adjustment and click **Save as draft** or **Post**.`,
       };
     }
 

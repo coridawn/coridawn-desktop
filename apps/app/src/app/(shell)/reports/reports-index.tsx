@@ -162,7 +162,7 @@ function ReportTable({
                       <div>
                         <Link
                           className="font-semibold hover:underline"
-                          href={`/reports/${r.id}`}
+                          href={r.href ?? `/reports/${r.id}`}
                           onClick={() => onOpen(r.id)}
                         >
                           {r.name}

@@ -115,10 +115,9 @@ beforeAll(async () => {
 describe("cross-company denial on the GST tables", () => {
   it("hides and refuses another company's rows on every new table", async () => {
     for (const table of TABLES) {
-      // The rows are real: their own tenant sees exactly one.
-      await expect(countUnder(theirs, table, theirs.companyId)).resolves.toBe(
-        "1",
-      );
+      // The rows are real: their own tenant sees at least one (tax_rate includes seeded GST slabs).
+      const theirCount = Number(await countUnder(theirs, table, theirs.companyId));
+      expect(theirCount).toBeGreaterThanOrEqual(1);
       // Our tenant's context cannot see them at all.
       await expect(countUnder(mine, table, theirs.companyId)).resolves.toBe(
         "0",

@@ -127,6 +127,24 @@ export const APP_ROUTE_ATLAS: AppRouteAtlasEntry[] = [
     aliases: ["new voucher", "create invoice", "new sale", "new purchase", "voucher studio", "entry studio"],
   },
   {
+    route: "/vouchers/new?type=debit_note",
+    title: "New Debit Note",
+    module: "voucher_studio",
+    navSection: "studio",
+    description: "Create a purchase return or upward price adjustment Debit Note against a supplier bill.",
+    workflows: ["Select supplier and original bill", "Adjust taxable amount and GST", "Save draft or post Debit Note"],
+    aliases: ["debit note", "create debit note", "new debit note", "purchase return"],
+  },
+  {
+    route: "/vouchers/new?type=credit_note",
+    title: "New Credit Note",
+    module: "voucher_studio",
+    navSection: "studio",
+    description: "Create a sales return or credit adjustment Credit Note against a customer invoice.",
+    workflows: ["Select customer and original invoice", "Adjust taxable amount and GST", "Save draft or post Credit Note"],
+    aliases: ["credit note", "create credit note", "new credit note", "sales return"],
+  },
+  {
     route: "/banking",
     title: "Money & Banking",
     module: "banking",
@@ -214,7 +232,7 @@ export const APP_ROUTE_ATLAS: AppRouteAtlasEntry[] = [
     navSection: "books",
     description: "GST compliance workspace covering outward liability, ITC, GSTR-1 (11th), GSTR-3B (20th), and e-Invoices.",
     workflows: ["Check net GST payable", "Track GSTR-1 / GSTR-3B deadlines", "Manage e-Invoices & rates"],
-    aliases: ["gst", "taxes", "gstr-1", "gstr-3b", "itc", "tax", "e-invoice", "einvoice"],
+    aliases: ["gst", "gst settings", "taxes", "gstr-1", "gstr-3b", "itc", "tax", "e-invoice", "einvoice"],
   },
   {
     route: "/gst/e-invoices",
@@ -421,7 +439,15 @@ export function findRoutesByIntent(query: string): AppRouteAtlasEntry[] {
     if (entry.title.toLowerCase() === q) score += 100;
     if (entry.aliases.some((a) => a === q)) score += 90;
     if (entry.title.toLowerCase().includes(q)) score += 60;
-    if (entry.aliases.some((a) => q.includes(a) || a.includes(q))) score += 50;
+    if (entry.aliases.some((a) => q.includes(a) || a.includes(q))) {
+      const bestLen = Math.max(
+        0,
+        ...entry.aliases
+          .filter((a) => q.includes(a) || a.includes(q))
+          .map((a) => a.length),
+      );
+      score += 50 + Math.min(35, bestLen);
+    }
     if (entry.description.toLowerCase().includes(q)) score += 20;
     if (score > 0) scored.push({ entry, score });
   }

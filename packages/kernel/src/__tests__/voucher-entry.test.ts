@@ -858,4 +858,23 @@ describe("Voucher Entry & Kernel Accounting (P6)", () => {
     `;
     expect(cashAfterPostDated.net_balance).toBe(cashBefore.net_balance);
   });
+
+  it("D-03: blocks posting regular future-dated vouchers past IST today unless marked post-dated or optional", async () => {
+    await expect(
+      withTenantTx(sql, testCompanyId, testUserId, async (tx) => {
+        const input: CreateVoucherInput = {
+          companyId: testCompanyId,
+          userId: testUserId,
+          voucherType: "payment",
+          date: "2027-03-20",
+          lines: [
+            { accountId: supplierAccountId, debit: "100.00", credit: "0.00" },
+            { accountId: cashAccountId, debit: "0.00", credit: "100.00" },
+          ],
+        };
+        const { voucher } = await createDraftVoucher(tx, input);
+        return postVoucher(tx, testCompanyId, testUserId, voucher.id);
+      }),
+    ).rejects.toThrow(/future-dated/i);
+  });
 });

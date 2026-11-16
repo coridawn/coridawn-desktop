@@ -247,9 +247,11 @@ export async function runAgentLoop(
   const trimmed = userQuestion.trim();
   const lower = trimmed.toLowerCase();
 
-  // Instant Fast-Path 1: Greetings & Small Talk (sub-second response)
+  // Instant Fast-Path 1: Greetings & Capabilities (sub-second response)
   const isGreeting =
-    /^(hi|hello|hey|namaste|good\s*(morning|afternoon|evening)|kaise\s*ho|indi|munshi)[\s!.,?]*$/i.test(trimmed);
+    /^(hi|hello|hey|namaste|good\s*(morning|afternoon|evening)|kaise\s*ho|indi|munshi)([\s,!.]*(what\s+can\s+you\s+do|help(\s+me)?))?[\s!.,?]*$/i.test(
+      trimmed,
+    );
   if (isGreeting) {
     const hasPriorHistory = history && history.length > 0;
     const greetingText = hasPriorHistory
@@ -486,7 +488,7 @@ export async function runAgentLoop(
           const startTime = Date.now();
           let toolOutput: unknown = null;
           let toolError: string | null = null;
-          let status: "ok" | "failed" = "ok";
+          let status: "ok" | "failed" | "refused" = "ok";
 
           try {
             toolOutput = await executeTool(toolName, input);
@@ -501,8 +503,11 @@ export async function runAgentLoop(
             if (typedOutput.sources) sourcesCollected.push(...typedOutput.sources);
             if (typedOutput.draft) draftResult = typedOutput.draft;
           } catch (err: unknown) {
-            status = "failed";
-            toolError = err instanceof Error ? stripUuidsFromText(err.message) : "Execution error";
+            const msg = err instanceof Error ? stripUuidsFromText(err.message) : "Execution error";
+            const isPermissionRefusal =
+              /viewers have read-only|cannot create drafts|not permitted|permission denied/i.test(msg);
+            status = isPermissionRefusal ? "refused" : "failed";
+            toolError = msg;
             toolOutput = { error: toolError };
           }
 
@@ -522,6 +527,24 @@ export async function runAgentLoop(
             error: toolError,
             elapsedMs,
           });
+
+          if (status === "refused") {
+            const refusalMsg = toolError ?? "This action is not permitted for your role.";
+            callbacks?.onTextDelta?.(refusalMsg);
+            return {
+              envelope: {
+                mode: activeAdapterId === "local" ? "local" : activeAdapterId ? "hosted" : adapter ? "hosted" : "rule",
+                outcome: "refused",
+                skeleton: refusalMsg,
+                facts: sanitizeForAssistant(factsCollected),
+                blocks: sanitizeForAssistant(blocksCollected),
+                sources: sourcesCollected,
+                chips: [],
+              },
+              runs,
+              suggestions: [],
+            };
+          }
 
           // Feed sanitized tool output back to LLM (zero UUIDs, zero internal keys)
           messages.push({
@@ -675,7 +698,16 @@ export async function runAgentLoop(
     suggestions.push("Show my sales for this FY", "Give me a business snapshot");
   }
 
-  const sanitizedBlocks = sanitizeForAssistant(blocksCollected);
+  const sanitizedBlocks = sanitizeForAssistant(blocksCollected).map((block) => {
+    if (
+      draftResult?.voucherId &&
+      block.kind === "action" &&
+      block.title === "Review and post draft"
+    ) {
+      return { ...block, href: `/vouchers/${draftResult.voucherId}` };
+    }
+    return block;
+  });
   const sanitizedFacts = sanitizeForAssistant(factsCollected);
 
   const envelope: AnswerEnvelope = {

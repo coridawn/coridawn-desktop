@@ -97,7 +97,7 @@ export function PlansClient({ currentPlanId = "starter" }: { currentPlanId?: str
           return (
             <div
               key={plan.id}
-              className={`rounded-card border-0 p-[var(--space-gutter)] flex flex-col justify-between transition-shadow relative bg-card ${
+              className={`rounded-card border-0 p-[var(--space-gutter)] flex flex-col justify-between transition-colors relative bg-card ${
                 plan.highlighted
                   ? "shadow-popover ring-1 ring-primary"
                   : "shadow-container"
@@ -168,7 +168,7 @@ export function PlansClient({ currentPlanId = "starter" }: { currentPlanId?: str
                         className={`flex items-start gap-2 ${
                           feature.included
                             ? "text-foreground"
-                            : "text-muted-foreground/60"
+                            : "text-muted-foreground"
                         }`}
                       >
                         {feature.included ? (
@@ -176,13 +176,13 @@ export function PlansClient({ currentPlanId = "starter" }: { currentPlanId?: str
                             className={`size-3.5 shrink-0 mt-0.5 ${
                               feature.highlight
                                 ? "text-primary font-bold"
-                                : "text-emerald-600"
+                                : "text-success"
                             }`}
                             aria-hidden="true"
                           />
                         ) : (
                           <XIcon
-                            className="size-3.5 shrink-0 mt-0.5 text-muted-foreground/40"
+                            className="size-3.5 shrink-0 mt-0.5 text-muted-foreground"
                             aria-hidden="true"
                           />
                         )}

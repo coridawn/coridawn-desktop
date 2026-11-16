@@ -31,3 +31,9 @@ __pycache__/
 *.log
 playwright-report/
 test-results/
+
+# GCP / Firebase service account keys
+*service-account*.json
+*credentials*.json
+*indisoftpro-erp*.json
+*.sa.json

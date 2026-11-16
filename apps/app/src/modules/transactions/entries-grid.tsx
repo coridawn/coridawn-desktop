@@ -541,6 +541,10 @@ export function EntriesGrid({ rows, error }: EntriesGridProps) {
     },
   });
   const visibleRows = table.getRowModel().rows.map((row) => row.original);
+  // D-02: Only aggregate amount column when viewing a homogeneous single voucher type
+  const distinctTypes = new Set(visibleRows.map((r) => r.voucherType));
+  const canAggregateAmount =
+    (activeTab !== "all" && activeTab !== "drafts") || distinctTypes.size <= 1;
   const totalAmount = visibleRows.reduce(
     (total, row) => total.plus(row.totalAmount),
     new Decimal(0),
@@ -771,7 +775,13 @@ export function EntriesGrid({ rows, error }: EntriesGridProps) {
                             }
                           >
                             {column.id === "totalAmount" ? (
-                              <Money value={totalAmount.toFixed(2)} />
+                              canAggregateAmount ? (
+                                <Money value={totalAmount.toFixed(2)} tabular />
+                              ) : (
+                                <span className="text-xs font-normal text-muted-foreground">
+                                  Mixed types
+                                </span>
+                              )
                             ) : column.id === "voucherNumber" ||
                               (index === 0 && column.id !== "__select") ? (
                               `Total (${visibleRows.length} ${

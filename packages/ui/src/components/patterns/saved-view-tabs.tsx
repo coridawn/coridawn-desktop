@@ -143,97 +143,102 @@ export function SavedViewTabs({
   return (
     <div
       data-slot="saved-view-tabs"
-      role="tablist"
-      aria-label="Saved views"
       className={cn(
         "flex flex-wrap items-center justify-start gap-1.5 border-b border-border pb-2",
         className,
       )}
     >
-      {allTabs.map((tab) => {
-        const isActive = tab.id === value;
-        const isCustom = Boolean(tab.isCustom);
+      <div
+        role="tablist"
+        aria-label="Saved views"
+        className="flex flex-wrap items-center gap-1.5"
+      >
+        {allTabs.map((tab) => {
+          const isActive = tab.id === value;
+          const isCustom = Boolean(tab.isCustom);
 
-        if (renamingId === tab.id) {
+          if (renamingId === tab.id) {
+            return (
+              <form
+                key={tab.id}
+                role="none"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  handleRenameSubmit(tab.id);
+                }}
+                className="inline-flex items-center gap-1"
+              >
+                <Input
+                  size="sm"
+                  value={renameText}
+                  onChange={(e) => setRenameText(e.target.value)}
+                  className="w-32"
+                  autoFocus
+                  aria-label="Rename view"
+                />
+                <Button type="submit" size="xs" variant="secondary">
+                  Save
+                </Button>
+              </form>
+            );
+          }
+
           return (
-            <form
-              key={tab.id}
-              onSubmit={(e) => {
-                e.preventDefault();
-                handleRenameSubmit(tab.id);
-              }}
-              className="inline-flex items-center gap-1"
-            >
-              <Input
+            <React.Fragment key={tab.id}>
+              <Button
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                data-active={isActive ? "" : undefined}
                 size="sm"
-                value={renameText}
-                onChange={(e) => setRenameText(e.target.value)}
-                className="w-32"
-                autoFocus
-                aria-label="Rename view"
-              />
-              <Button type="submit" size="xs" variant="secondary">
-                Save
+                variant={isActive ? "default" : "ghost"}
+                onClick={() => onValueChange(tab.id)}
+                className={cn(
+                  "px-2.5 font-medium shadow-none transition-colors",
+                  isActive
+                    ? "border-transparent bg-surface-selected text-foreground font-semibold"
+                    : "border-transparent text-muted-foreground hover:text-foreground hover:bg-surface-hover",
+                )}
+              >
+                <span>{tab.label}</span>
+                {typeof tab.count === "number" && tab.count > 0 && (
+                  <span
+                    data-qty=""
+                    className="ml-1 inline-flex items-center justify-center rounded-full bg-surface-secondary px-1.5 text-badge font-semibold tabular-nums text-foreground"
+                  >
+                    {tab.count}
+                  </span>
+                )}
               </Button>
-            </form>
-          );
-        }
-
-        return (
-          <div key={tab.id} className="inline-flex items-center gap-0.5">
-            <Button
-              type="button"
-              role="tab"
-              aria-selected={isActive}
-              data-active={isActive ? "" : undefined}
-              size="sm"
-              variant={isActive ? "default" : "ghost"}
-              onClick={() => onValueChange(tab.id)}
-              className={cn(
-                "px-2.5 font-medium shadow-none transition-colors",
-                isActive
-                  ? "border-transparent bg-surface-selected text-foreground font-semibold"
-                  : "border-transparent text-muted-foreground hover:text-foreground hover:bg-surface-hover",
-              )}
-            >
-              <span>{tab.label}</span>
-              {typeof tab.count === "number" && tab.count > 0 && (
-                <span
-                  data-qty=""
-                  className="ml-1 inline-flex items-center justify-center rounded-full bg-surface-secondary px-1.5 text-badge font-semibold tabular-nums text-foreground"
-                >
-                  {tab.count}
+              {isCustom && isActive && (
+                <span role="none" className="inline-flex items-center gap-0.5">
+                  <Button
+                    type="button"
+                    size="icon-xs"
+                    variant="ghost"
+                    aria-label={`Rename view ${tab.label}`}
+                    onClick={() => {
+                      setRenamingId(tab.id);
+                      setRenameText(tab.label);
+                    }}
+                  >
+                    <EditIcon className="size-3.5" aria-hidden="true" />
+                  </Button>
+                  <Button
+                    type="button"
+                    size="icon-xs"
+                    variant="ghost"
+                    aria-label={`Delete view ${tab.label}`}
+                    onClick={(e) => handleDelete(tab.id, e)}
+                  >
+                    <XIcon className="size-3.5" aria-hidden="true" />
+                  </Button>
                 </span>
               )}
-            </Button>
-            {isCustom && isActive && (
-              <>
-                <Button
-                  type="button"
-                  size="icon-xs"
-                  variant="ghost"
-                  aria-label={`Rename view ${tab.label}`}
-                  onClick={() => {
-                    setRenamingId(tab.id);
-                    setRenameText(tab.label);
-                  }}
-                >
-                  <EditIcon className="size-3.5" />
-                </Button>
-                <Button
-                  type="button"
-                  size="icon-xs"
-                  variant="ghost"
-                  aria-label={`Delete view ${tab.label}`}
-                  onClick={(e) => handleDelete(tab.id, e)}
-                >
-                  <XIcon className="size-3.5" />
-                </Button>
-              </>
-            )}
-          </div>
-        );
-      })}
+            </React.Fragment>
+          );
+        })}
+      </div>
 
       <Popover open={saveOpen} onOpenChange={setSaveOpen}>
         <PopoverTrigger
@@ -242,11 +247,11 @@ export function SavedViewTabs({
               type="button"
               size="sm"
               variant="ghost"
-              aria-label="Create saved view"
+              aria-label="Save view"
               title="Save current filters as a view"
               className="px-2.5 text-muted-foreground hover:text-foreground"
             >
-              <PlusIcon className="size-3.5" />
+              <PlusIcon className="size-3.5" aria-hidden="true" />
               <span>Save view</span>
             </Button>
           }

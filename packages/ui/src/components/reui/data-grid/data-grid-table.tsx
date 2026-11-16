@@ -1896,6 +1896,8 @@ function DataGridTableFoot({ children }: { children: ReactNode }) {
     <tfoot
       data-slot="data-grid-table-foot"
       className={cn(
+        // Sticky above horizontal scrollbar so bottom totals never collide with scrollbar tracks (D-06).
+        "sticky bottom-[var(--data-grid-scrollbar-size,0px)] z-10 bg-card",
         // The rule between the body and the footer. It used to be drawn by the
         // last body row through an ancestor :has(), which made every style
         // invalidation re-match the whole grid.

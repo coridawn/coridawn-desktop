@@ -64,13 +64,6 @@ export const settingsSections: SettingsSectionDef[] = [
     aliases: ["subscription", "plans"],
   },
   {
-    id: "ai",
-    label: "AI assistant",
-    description: "Hosted model consent, daily request quotas, and capabilities",
-    icon: SparklesIcon,
-    aliases: ["assistant"],
-  },
-  {
     id: "backup",
     label: "Connected accounts & backup",
     description: "Automated backups, bank feeds, and export files",
@@ -79,10 +72,17 @@ export const settingsSections: SettingsSectionDef[] = [
   },
   {
     id: "assistant",
-    label: "Assistant",
-    description: "What the assistant knows, confirmed business notes, and SQL-derived profile",
+    label: "AI assistant",
+    description: "Hosted model consent, quotas, confirmed business notes, and derived profile",
     icon: SparklesIcon,
     aliases: ["ai", "what-the-assistant-knows"],
+  },
+  {
+    id: "appearance",
+    label: "Appearance & Accessibility",
+    description: "Density, reduced motion, and contrast display preferences",
+    icon: SlidersIcon,
+    aliases: ["theme", "accessibility"],
   },
   {
     id: "developer",

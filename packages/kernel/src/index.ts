@@ -1063,6 +1063,12 @@ export async function updateDraftVoucher(
   };
 }
 
+/** Returns current calendar date (YYYY-MM-DD) in India Standard Time (UTC+5:30). */
+export function currentIstIsoDate(now = new Date()): string {
+  const istMs = now.getTime() + 330 * 60 * 1000;
+  return new Date(istMs).toISOString().slice(0, 10);
+}
+
 /**
  * Posts a draft voucher or creates and posts atomically.
  * Updates account balances using exact Decimal calculations.
@@ -1091,6 +1097,13 @@ export async function postVoucher(
   if (v.status === "posted") return v;
   if (v.status !== "draft")
     throw new Error(`Voucher is already ${v.status} and cannot be posted`);
+
+  const todayIst = currentIstIsoDate();
+  if (!v.isPostDated && !v.isOptional && v.date > todayIst) {
+    throw new Error(
+      `Future-dated entry (${v.date}) cannot be posted past today (${todayIst} IST) unless marked post-dated.`,
+    );
+  }
 
   await assertNotPeriodLocked(tx, companyId, v.date);
 

@@ -135,8 +135,11 @@ async function runAcrossCompanies(
   timeoutMs: number,
 ): Promise<{ result: AiToolResult; companies: AiCompany[] }> {
   if (plan.tool === "portfolio_summary" || DRAFT_TOOLS.has(plan.tool)) {
-    const result = await withTimeout(executor.run(scope, plan), timeoutMs);
-    return { result, companies: [] };
+    const [result, companies] = await Promise.all([
+      withTimeout(executor.run(scope, plan), timeoutMs),
+      plan.tool === "portfolio_summary" ? listUserCompanies(userId) : Promise.resolve([]),
+    ]);
+    return { result, companies };
   }
   const companies = await listUserCompanies(userId);
   if (companies.length === 0) {

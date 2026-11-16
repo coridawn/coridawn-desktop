@@ -41,7 +41,6 @@ interface SetupGuideProps {
 }
 
 const STORAGE_COLLAPSED_KEY = "indisoftpro_setup_guide_collapsed";
-const STORAGE_COMPLETED_KEY = "indisoftpro_setup_tasks_overrides";
 
 export function SetupGuide({
   companyName,
@@ -50,7 +49,6 @@ export function SetupGuide({
   // Track open accordion step (default: 0)
   const [activeStep, setActiveStep] = React.useState<number | null>(0);
   const [isCollapsed, setIsCollapsed] = React.useState(false);
-  const [manualDone, setManualDone] = React.useState<Record<string, boolean>>({});
 
   React.useEffect(() => {
     let cancelled = false;
@@ -60,10 +58,6 @@ export function SetupGuide({
         const savedCollapsed = localStorage.getItem(STORAGE_COLLAPSED_KEY);
         if (savedCollapsed !== null) {
           setIsCollapsed(savedCollapsed === "true");
-        }
-        const savedDone = localStorage.getItem(STORAGE_COMPLETED_KEY);
-        if (savedDone) {
-          setManualDone(JSON.parse(savedDone));
         }
       } catch {
         // ignore
@@ -173,29 +167,12 @@ export function SetupGuide({
   const tasks = initialTasks && initialTasks.length > 0 ? initialTasks : defaultTasks;
 
   const isTaskCompleted = (task: SetupTask): boolean => {
-    if (manualDone[task.id] !== undefined) {
-      return Boolean(manualDone[task.id]);
-    }
     return Boolean(task.serverDone);
   };
 
   const completedCount = tasks.filter((t) => isTaskCompleted(t)).length;
   const progressPercent = Math.round((completedCount / tasks.length) * 100);
   const allCompleted = completedCount === tasks.length;
-
-  const toggleTaskDone = (e: React.MouseEvent, taskId: string) => {
-    e.stopPropagation();
-    setManualDone((prev) => {
-      const nextVal = !prev[taskId];
-      const updated = { ...prev, [taskId]: nextVal };
-      try {
-        localStorage.setItem(STORAGE_COMPLETED_KEY, JSON.stringify(updated));
-      } catch {
-        // ignore
-      }
-      return updated;
-    });
-  };
 
   const toggleCollapsed = () => {
     setIsCollapsed((prev) => {
@@ -303,17 +280,18 @@ export function SetupGuide({
                   )}
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    {/* Circular toggle checkbox button (28px compact token) */}
-                    <Button
-                      type="button"
-                      size="icon-xs"
-                      variant={isCompleted ? "solid" : "outline"}
-                      aria-label={isCompleted ? `Mark ${task.title} incomplete` : `Mark ${task.title} complete`}
-                      onClick={(e) => toggleTaskDone(e, task.id)}
-                      className="size-7 shrink-0 rounded-full"
+                    {/* Server-derived completion status indicator */}
+                    <div
+                      aria-hidden="true"
+                      className={cn(
+                        "flex size-7 shrink-0 items-center justify-center rounded-full border",
+                        isCompleted
+                          ? "border-primary bg-primary text-primary-foreground"
+                          : "border-border bg-card text-muted-foreground",
+                      )}
                     >
                       <CheckIcon className={cn("size-3.5", isCompleted ? "opacity-100" : "opacity-0")} />
-                    </Button>
+                    </div>
 
                     <div className="min-w-0">
                       <span

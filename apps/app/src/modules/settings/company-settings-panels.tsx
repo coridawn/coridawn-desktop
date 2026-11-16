@@ -8,6 +8,13 @@ import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
+import {
+  Select,
+  SelectItem,
+  SelectPopup,
+  SelectTrigger,
+  SelectValue,
+} from "@indisoftpro/ui/components/ui/select";
 import { Switch } from "@indisoftpro/ui/components/ui/switch";
 import {
   DataGrid,
@@ -31,6 +38,8 @@ import {
   updateTemplateSettingsAction,
   type SettingsBundleData,
 } from "@/app/(shell)/settings/[[...section]]/actions";
+import { setNegativeStockAction } from "@/app/(shell)/stock/actions";
+import type { NegativeStockPolicy } from "@indisoftpro/services/stock";
 import { RECORD_TABLE_LAYOUT } from "@/lib/record-table-layout";
 
 function CopyReadonlyField({
@@ -310,6 +319,77 @@ export function NumberingSettingsPanel({
         </div>
       )}
     </form>
+  );
+}
+
+const NEGATIVE_STOCK_LABELS: Record<NegativeStockPolicy, string> = {
+  warn: "Warn & confirm before posting",
+  block: "Block negative stock",
+  allow: "Allow silently",
+};
+
+export function NegativeStockSettingsPanel({
+  initialPolicy,
+  canManage,
+}: {
+  initialPolicy: NegativeStockPolicy;
+  canManage: boolean;
+}) {
+  const [isPending, startTransition] = useTransition();
+  const [policy, setPolicy] = React.useState<NegativeStockPolicy>(initialPolicy);
+  const [status, setStatus] = React.useState<{ type: "ok" | "err"; text: string } | null>(null);
+
+  const handleSave = (next: NegativeStockPolicy) => {
+    setPolicy(next);
+    setStatus(null);
+    startTransition(async () => {
+      const res = await setNegativeStockAction(next);
+      if (!res.ok) {
+        setStatus({ type: "err", text: res.error });
+        return;
+      }
+      setPolicy(res.data.negativeStock);
+      setStatus({ type: "ok", text: "Negative stock policy updated." });
+    });
+  };
+
+  return (
+    <section className="flex flex-col gap-4 rounded-xl bg-card p-5 shadow-(--p-shadow-container)">
+      <div>
+        <h2 className="text-section text-foreground">Negative stock policy</h2>
+        <p className="text-xs text-muted-foreground">
+          Control how sales and stock transfers behave when issued quantity exceeds available stock.
+        </p>
+      </div>
+      {status && (
+        <Alert variant={status.type === "err" ? "error" : "default"}>
+          <AlertDescription>{status.text}</AlertDescription>
+        </Alert>
+      )}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Label htmlFor="settings-negative-stock" className="text-sm">
+          When stock goes below zero
+        </Label>
+        <Select
+          disabled={!canManage || isPending}
+          value={policy}
+          onValueChange={(value) => {
+            if (value === "warn" || value === "block" || value === "allow") {
+              handleSave(value);
+            }
+          }}
+        >
+          <SelectTrigger id="settings-negative-stock" size="sm">
+            <SelectValue>{NEGATIVE_STOCK_LABELS[policy]}</SelectValue>
+          </SelectTrigger>
+          <SelectPopup>
+            <SelectItem value="warn">{NEGATIVE_STOCK_LABELS.warn}</SelectItem>
+            <SelectItem value="block">{NEGATIVE_STOCK_LABELS.block}</SelectItem>
+            <SelectItem value="allow">{NEGATIVE_STOCK_LABELS.allow}</SelectItem>
+          </SelectPopup>
+        </Select>
+      </div>
+    </section>
   );
 }
 
