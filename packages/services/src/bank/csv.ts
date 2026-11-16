@@ -1,12 +1,50 @@
 import Decimal from "decimal.js";
 import { statementRowHash } from "../automation/schedule";
-import { normaliseHeader, type ParsedTable } from "../csv";
+import { normaliseHeader, parseDelimitedText, type ParsedTable } from "../csv";
 
 export type { ParsedTable } from "../csv";
-export {
-  normaliseHeader,
-  parseDelimitedText as parseStatementText,
-} from "../csv";
+export { normaliseHeader };
+
+/**
+ * Parses OFX / QFX SGML or XML `<STMTTRN>` blocks into normalized statement columns
+ * so existing mapping, deduplication, and matching work identically to CSV imports.
+ */
+export function parseOfxStatement(ofxText: string): ParsedTable {
+  const headers = ["Date", "Description", "Reference", "Debit", "Credit", "Balance"];
+  const rows: string[][] = [];
+  const blocks = ofxText.match(/<STMTTRN>[\s\S]*?(?:<\/STMTTRN>|(?=<STMTTRN>|<\/BANKTRANLIST>|$))/gi) ?? [];
+
+  const extractTag = (block: string, tag: string): string => {
+    const match = block.match(new RegExp(`<${tag}>([^<\\r\\n]+)`, "i"));
+    return match?.[1]?.trim() ?? "";
+  };
+
+  for (const block of blocks) {
+    const dtRaw = extractTag(block, "DTPOSTED");
+    const y = dtRaw.slice(0, 4);
+    const m = dtRaw.slice(4, 6);
+    const d = dtRaw.slice(6, 8);
+    const isoDate = /^\d{8}/.test(dtRaw) ? `${y}-${m}-${d}` : dtRaw;
+    const trnAmt = extractTag(block, "TRNAMT");
+    const amt = new Decimal(trnAmt || "0");
+    const debit = amt.isNegative() ? amt.abs().toFixed(2) : "";
+    const credit = amt.isPositive() ? amt.toFixed(2) : "";
+    const name = extractTag(block, "NAME");
+    const memo = extractTag(block, "MEMO");
+    const desc = [name, memo].filter(Boolean).join(" — ") || "Bank transaction";
+    const ref = extractTag(block, "CHECKNUM") || extractTag(block, "FITID");
+    rows.push([isoDate, desc, ref, debit, credit, ""]);
+  }
+
+  return { headers, rows, delimiter: "," };
+}
+
+export function parseStatementText(text: string): ParsedTable {
+  if (/<OFX>|<STMTTRN>/i.test(text)) {
+    return parseOfxStatement(text);
+  }
+  return parseDelimitedText(text);
+}
 
 export interface BankMapping {
   date: string;

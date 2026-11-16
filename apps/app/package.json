@@ -20,6 +20,7 @@
     "@indisoftpro/db": "workspace:*",
     "@indisoftpro/i18n": "workspace:*",
     "@indisoftpro/identicon": "workspace:*",
+    "@indisoftpro/importers": "workspace:*",
     "@indisoftpro/kernel": "workspace:*",
     "@indisoftpro/services": "workspace:*",
     "@indisoftpro/tax": "workspace:*",

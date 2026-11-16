@@ -4,11 +4,16 @@ import { createSql, withTenantTx, ensureCompanyMasters } from "@indisoftpro/db";
 import type { ReportScope } from "@indisoftpro/contracts";
 import type { TaxRateRow } from "@indisoftpro/tax";
 import { loadTaxRates } from "./rates";
+import {
+  generateGstr1PortalJson,
+  generateGstr3bPortalJson,
+} from "./portal-json";
 
 export * from "./einvoice";
 export * from "./eway";
 export * from "./einvoice-schema";
 export * from "./gsp-adapter";
+export * from "./portal-json";
 
 const client = createSql();
 
@@ -461,6 +466,40 @@ export function createGstService() {
             : [],
         };
       });
+    },
+
+    async exportGstr1Json(
+      scope: ReportScope,
+      from: string,
+      to: string,
+    ) {
+      const summary = await this.getSummary(scope, from, to);
+      return withTenantTx(client, scope.companyId, scope.userId, (tx) =>
+        generateGstr1PortalJson(
+          tx as unknown as Parameters<typeof generateGstr1PortalJson>[0],
+          scope,
+          from,
+          to,
+          summary,
+        ),
+      );
+    },
+
+    async exportGstr3bJson(
+      scope: ReportScope,
+      from: string,
+      to: string,
+    ) {
+      const summary = await this.getSummary(scope, from, to);
+      return withTenantTx(client, scope.companyId, scope.userId, (tx) =>
+        generateGstr3bPortalJson(
+          tx as unknown as Parameters<typeof generateGstr3bPortalJson>[0],
+          scope,
+          from,
+          to,
+          summary,
+        ),
+      );
     },
 
     loadRates: loadTaxRates,

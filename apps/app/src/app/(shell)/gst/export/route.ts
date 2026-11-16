@@ -148,11 +148,18 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const params = url.searchParams;
   const section = params.get("section");
-  const kind = params.get("kind") === "xls" ? "xls" : "csv";
+  const kindRaw = params.get("kind");
+  const kind = kindRaw === "xls" ? "xls" : kindRaw === "json" ? "json" : "csv";
   const from = params.get("from") ?? "";
   const to = params.get("to") ?? "";
 
-  if (!isSection(section) || !DATE.test(from) || !DATE.test(to) || from > to) {
+  if (!DATE.test(from) || !DATE.test(to) || from > to) {
+    return new Response("The download link is incomplete.", { status: 400 });
+  }
+  if (kind === "json" && section !== "gstr1" && section !== "gstr3b") {
+    return new Response("Choose gstr1 or gstr3b for JSON portal export.", { status: 400 });
+  }
+  if (kind !== "json" && !isSection(section)) {
     return new Response("The download link is incomplete.", { status: 400 });
   }
 
@@ -166,6 +173,31 @@ export async function GET(request: Request) {
     from,
     to,
   });
+
+  if (kind === "json") {
+    try {
+      const payload =
+        section === "gstr1"
+          ? await gst.exportGstr1Json(scope, from, to)
+          : await gst.exportGstr3bJson(scope, from, to);
+      const fileName = `${section}-${from}-to-${to}.json`;
+      return new Response(JSON.stringify(payload, null, 2), {
+        headers: {
+          "Content-Type": "application/json; charset=utf-8",
+          "Content-Disposition": `attachment; filename="${fileName}"`,
+        },
+      });
+    } catch (error) {
+      return new Response(
+        error instanceof Error ? error.message : "The JSON export could not be built.",
+        { status: 500 },
+      );
+    }
+  }
+
+  if (!isSection(section)) {
+    return new Response("Invalid export section.", { status: 400 });
+  }
   let summary: GstSummary;
   try {
     summary = await gst.getSummary(scope, from, to);

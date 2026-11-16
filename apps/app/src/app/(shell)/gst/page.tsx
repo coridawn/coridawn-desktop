@@ -209,7 +209,23 @@ export default async function GstPage({ searchParams }: GstPageProps) {
       icon={<FileTextIcon aria-hidden="true" className="size-5 text-chart-1" />}
       title="Tax summary"
       actions={
-        <div className="flex items-center gap-1">
+        <div className="flex flex-wrap items-center gap-1">
+          <Button
+            variant="outline"
+            size="sm"
+            render={<a href={`/gst/export?${new URLSearchParams({ kind: "json", section: "gstr1", from, to }).toString()}`} />}
+          >
+            <DownloadIcon aria-hidden="true" className="size-3.5" />
+            GSTR-1 JSON
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            render={<a href={`/gst/export?${new URLSearchParams({ kind: "json", section: "gstr3b", from, to }).toString()}`} />}
+          >
+            <DownloadIcon aria-hidden="true" className="size-3.5" />
+            GSTR-3B JSON
+          </Button>
           <Button
             variant="outline"
             size="sm"

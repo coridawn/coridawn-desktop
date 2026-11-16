@@ -831,10 +831,10 @@ export function BankScreen({
                 className="text-xs text-muted-foreground"
                 htmlFor="statement-file"
               >
-                Statement file (.csv, .xlsx)
+                Statement file (.csv, .xlsx, .ofx, .qfx)
               </Label>
               <Input
-                accept=".csv,.xlsx"
+                accept=".csv,.xlsx,.ofx,.qfx"
                 className="cursor-pointer"
                 disabled={!canWrite || !accountId}
                 id="statement-file"

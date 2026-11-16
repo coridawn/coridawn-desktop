@@ -1,0 +1,29 @@
+{
+  "name": "@indisoftpro/importers",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Pluggable accounting importers (Tally XML, BUSY backup, Excel/CSV) and Tally DayBook round-trip XML exporter.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@indisoftpro/kernel": "workspace:*",
+    "@indisoftpro/services": "workspace:*",
+    "@indisoftpro/tax": "workspace:*",
+    "decimal.js": "10.6.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@indisoftpro/config": "workspace:*",
+    "@types/node": "^24.0.0",
+    "eslint": "10.13.0",
+    "typescript": "6.0.3",
+    "vitest": "5.0.5"
+  }
+}

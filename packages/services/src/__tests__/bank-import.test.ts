@@ -190,4 +190,31 @@ describe("bank statement import", () => {
     expect(recon).toMatchObject({ accountId, matched: 2, unmatched: 0 });
     expect(recon!.difference).not.toBeNull();
   });
+
+  it("WS-D1: parses OFX bank statement files and imports credit/debit rows cleanly", async () => {
+    const sampleOfx = `OFXHEADER:100
+<OFX><BANKMSGSRSV1><STMTTRNRS><STMTRS><BANKTRANLIST>
+<STMTTRN><TRNTYPE>CREDIT<DTPOSTED>20260418000000<TRNAMT>2500.00<FITID>OFX-9001<NAME>NEFT RECEIPT<MEMO>From Customer</STMTTRN>
+<STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20260419000000<TRNAMT>-750.50<FITID>OFX-9002<NAME>BANK CHARGES</STMTTRN>
+</BANKTRANLIST></STMTRS></STMTTRNRS></BANKMSGSRSV1></OFX>`;
+
+    const preview = await bank.preview(scope, accountId, {
+      name: "april-statement.ofx",
+      data: sampleOfx,
+    });
+    expect(preview.problems).toEqual([]);
+    expect(preview.rows).toHaveLength(2);
+    expect(preview.rows[0]).toMatchObject({
+      date: "2026-04-18",
+      credit: "2500.00",
+      debit: "0.00",
+      reference: "OFX-9001",
+    });
+    expect(preview.rows[1]).toMatchObject({
+      date: "2026-04-19",
+      debit: "750.50",
+      credit: "0.00",
+      reference: "OFX-9002",
+    });
+  });
 });

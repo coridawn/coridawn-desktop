@@ -1,0 +1,5 @@
+{
+  "extends": "@indisoftpro/config/tsconfig/library.json",
+  "include": ["src", "vitest.d.ts"],
+  "exclude": ["node_modules", "dist", "src/__tests__"]
+}
