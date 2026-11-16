@@ -9,11 +9,27 @@ import type {
   AiToolDefinition,
 } from "../provider-types";
 
+function cleanGeminiSchema(node: unknown): unknown {
+  if (Array.isArray(node)) {
+    return node.map(cleanGeminiSchema);
+  }
+  if (node && typeof node === "object") {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(node as Record<string, unknown>)) {
+      if (k === "additionalProperties" || k === "$schema") continue;
+      out[k] = cleanGeminiSchema(v);
+    }
+    return out;
+  }
+  return node;
+}
+
 export interface GeminiAdapterConfig {
   apiKey: string;
   defaultModel?: string;
   fastModel?: string;
   visionModel?: string;
+  candidateModels?: string[];
   baseUrl?: string;
   fetchImpl?: typeof fetch;
 }
@@ -27,14 +43,20 @@ export class GeminiAdapter implements AiProviderAdapter {
   private defaultModel: string;
   private fastModel: string;
   private visionModel: string;
+  private candidateModels: string[];
   private baseUrl: string;
   private fetchImpl: typeof fetch;
 
   constructor(config: GeminiAdapterConfig) {
     this.apiKey = config.apiKey;
-    this.defaultModel = config.defaultModel ?? "gemini-2.0-flash";
-    this.fastModel = config.fastModel ?? "gemini-2.0-flash-lite";
-    this.visionModel = config.visionModel ?? "gemini-2.0-flash";
+    this.defaultModel = (config.defaultModel ?? "gemini-2.5-flash").replace(/^models\//, "");
+    this.fastModel = (config.fastModel ?? "gemini-2.5-flash-lite").replace(/^models\//, "");
+    this.visionModel = (config.visionModel ?? "gemini-2.5-flash").replace(/^models\//, "");
+    const rawCandidates = [
+      this.defaultModel,
+      ...(config.candidateModels ?? ["gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.0-flash"]),
+    ].map((m) => m.replace(/^models\//, ""));
+    this.candidateModels = Array.from(new Set(rawCandidates.filter(Boolean)));
     this.baseUrl = config.baseUrl ?? "https://generativelanguage.googleapis.com/v1beta";
     this.fetchImpl = config.fetchImpl ?? fetch;
   }
@@ -50,10 +72,21 @@ export class GeminiAdapter implements AiProviderAdapter {
   }
 
   private resolveModel(options?: AiChatOptions): string {
-    if (options?.model) return options.model;
+    if (options?.model) return options.model.replace(/^models\//, "");
     if (options?.role === "fast") return this.fastModel;
     if (options?.role === "vision") return this.visionModel;
     return this.defaultModel;
+  }
+
+  private getModelsToTry(options?: AiChatOptions): string[] {
+    if (options?.model) return [options.model.replace(/^models\//, "")];
+    if (options?.role === "fast") {
+      return Array.from(new Set([this.fastModel, "gemini-2.5-flash", "gemini-2.0-flash-lite"]));
+    }
+    if (options?.role === "vision") {
+      return Array.from(new Set([this.visionModel, "gemini-2.5-flash", "gemini-2.0-flash"]));
+    }
+    return this.candidateModels;
   }
 
   private buildPayload(
@@ -130,7 +163,7 @@ export class GeminiAdapter implements AiProviderAdapter {
           functionDeclarations: tools.map((t) => ({
             name: t.name,
             description: t.description,
-            parameters: t.parameters,
+            parameters: cleanGeminiSchema(t.parameters) as Record<string, unknown>,
           })),
         },
       ];
@@ -149,30 +182,48 @@ export class GeminiAdapter implements AiProviderAdapter {
     tools: AiToolDefinition[],
     options?: AiChatOptions,
   ): AsyncIterable<AiStreamEvent> {
-    const model = this.resolveModel(options);
-    const url = `${this.baseUrl}/models/${model}:streamGenerateContent?alt=sse&key=${encodeURIComponent(this.apiKey)}`;
+    const models = this.getModelsToTry(options);
     const payload = this.buildPayload(messages, tools, options);
+    let res: Response | null = null;
+    let lastStatus = 0;
+    let lastErrText = "";
 
-    const timeoutSignal = AbortSignal.timeout(options?.timeoutMs ?? 3500);
-    const signal = options?.signal
-      ? typeof (AbortSignal as unknown as { any?: (signals: AbortSignal[]) => AbortSignal }).any === "function"
-        ? (AbortSignal as unknown as { any: (signals: AbortSignal[]) => AbortSignal }).any([options.signal, timeoutSignal])
-        : options.signal
-      : timeoutSignal;
+    for (const model of models) {
+      const url = `${this.baseUrl}/models/${model}:streamGenerateContent?alt=sse&key=${encodeURIComponent(this.apiKey)}`;
+      const timeoutSignal = AbortSignal.timeout(options?.timeoutMs ?? 18_000);
+      const signal = options?.signal
+        ? typeof (AbortSignal as unknown as { any?: (signals: AbortSignal[]) => AbortSignal }).any === "function"
+          ? (AbortSignal as unknown as { any: (signals: AbortSignal[]) => AbortSignal }).any([options.signal, timeoutSignal])
+          : options.signal
+        : timeoutSignal;
 
-    const res = await this.fetchImpl(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-      signal,
-    });
+      try {
+        const candidateRes = await this.fetchImpl(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+          signal,
+        });
+        if (candidateRes.ok && candidateRes.body) {
+          res = candidateRes;
+          break;
+        }
+        lastStatus = candidateRes.status;
+        lastErrText = await candidateRes.text().catch(() => "");
+        if (lastStatus === 401 || lastStatus === 402 || lastStatus === 403) {
+          break;
+        }
+      } catch (err) {
+        lastStatus = 0;
+        lastErrText = err instanceof Error ? err.message : "Network error";
+      }
+    }
 
-    if (!res.ok || !res.body) {
-      const errText = await res.text().catch(() => "");
+    if (!res || !res.body) {
       yield {
         type: "error",
-        error: `Gemini HTTP ${res.status}: ${errText.slice(0, 200)}`,
-        code: String(res.status),
+        error: `Gemini HTTP ${lastStatus}: ${lastErrText.slice(0, 200)}`,
+        code: String(lastStatus),
       };
       return;
     }
@@ -268,27 +319,41 @@ export class GeminiAdapter implements AiProviderAdapter {
     tools?: AiToolDefinition[],
     options?: AiChatOptions,
   ): Promise<AiCompletionResult> {
-    const model = this.resolveModel(options);
-    const url = `${this.baseUrl}/models/${model}:generateContent?key=${encodeURIComponent(this.apiKey)}`;
+    const models = this.getModelsToTry(options);
     const payload = this.buildPayload(messages, tools ?? [], options);
+    let res: Response | null = null;
+    let model = this.resolveModel(options);
+    let lastStatus = 0;
+    let lastErrText = "";
 
-    const timeoutSignal = AbortSignal.timeout(options?.timeoutMs ?? 3500);
-    const signal = options?.signal
-      ? typeof (AbortSignal as unknown as { any?: (signals: AbortSignal[]) => AbortSignal }).any === "function"
-        ? (AbortSignal as unknown as { any: (signals: AbortSignal[]) => AbortSignal }).any([options.signal, timeoutSignal])
-        : options.signal
-      : timeoutSignal;
+    for (const candidateModel of models) {
+      const url = `${this.baseUrl}/models/${candidateModel}:generateContent?key=${encodeURIComponent(this.apiKey)}`;
+      const timeoutSignal = AbortSignal.timeout(options?.timeoutMs ?? 18_000);
+      const signal = options?.signal
+        ? typeof (AbortSignal as unknown as { any?: (signals: AbortSignal[]) => AbortSignal }).any === "function"
+          ? (AbortSignal as unknown as { any: (signals: AbortSignal[]) => AbortSignal }).any([options.signal, timeoutSignal])
+          : options.signal
+        : timeoutSignal;
 
-    const res = await this.fetchImpl(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-      signal,
-    });
+      const candidateRes = await this.fetchImpl(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+        signal,
+      });
 
-    if (!res.ok) {
-      const errText = await res.text().catch(() => "");
-      throw new Error(`Gemini HTTP ${res.status}: ${errText.slice(0, 200)}`);
+      if (candidateRes.ok) {
+        res = candidateRes;
+        model = candidateModel;
+        break;
+      }
+      lastStatus = candidateRes.status;
+      lastErrText = await candidateRes.text().catch(() => "");
+      if (lastStatus === 401 || lastStatus === 402 || lastStatus === 403) break;
+    }
+
+    if (!res || !res.ok) {
+      throw new Error(`Gemini HTTP ${lastStatus}: ${lastErrText.slice(0, 200)}`);
     }
 
     const data = (await res.json()) as {

@@ -27,8 +27,8 @@ async function ensureBootModelCheck() {
   try {
     await verifyGeminiModelsAtBoot({
       apiKey: process.env.GEMINI_API_KEY,
-      model: process.env.GEMINI_MODEL ?? "gemini-2.0-flash",
-      fastModel: process.env.GEMINI_FAST_MODEL ?? "gemini-2.0-flash",
+      model: process.env.GEMINI_MODEL ?? "gemini-2.5-flash",
+      fastModel: process.env.GEMINI_FAST_MODEL ?? "gemini-2.5-flash-lite",
       embeddingModel: process.env.GEMINI_EMBEDDING_MODEL ?? "text-embedding-004",
     });
   } catch (err) {
@@ -76,8 +76,8 @@ export function assistantProvider(input: {
   if (!key) return ruleProvider();
   return hostedProvider({
     apiKey: key,
-    model: input.model ?? "gemini-2.0-flash",
-    fastModel: input.fastModel ?? "gemini-2.0-flash",
+    model: input.model ?? "gemini-2.5-flash",
+    fastModel: input.fastModel ?? "gemini-2.5-flash-lite",
   });
 }
 

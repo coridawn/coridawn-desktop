@@ -67,14 +67,84 @@ export function containsRawUuid(value: string): boolean {
 
 /**
  * Removes raw UUIDs and internal SQL/stack leakage from text strings.
- * Preserves safe internal module paths like `/vouchers` or `/parties` without UUID suffixes.
+ * Preserves newlines and safe internal module paths like `/vouchers` or `/parties`.
  */
 export function stripUuidsFromText(text: string): string {
   if (!text || typeof text !== "string") return text;
   let cleaned = text.replace(UUID_ROUTE_SEGMENT_REGEX, "/$1");
-  cleaned = cleaned.replace(UUID_REGEX, "").replace(/\s{2,}/g, " ");
+  cleaned = cleaned.replace(UUID_REGEX, "").replace(/[ \t]{2,}/g, " ");
   cleaned = cleaned.replace(INTERNAL_LEAK_REGEX, "");
   return cleaned.trim();
+}
+
+/**
+ * Streaming-safe sanitizer for incremental SSE delta chunks.
+ * Strips UUIDs and internal leaks WITHOUT trimming leading/trailing whitespace or collapsing newlines,
+ * preventing token gluing ("Here'syour", "forFY") across streamed boundaries.
+ */
+export function stripUuidsFromDelta(delta: string): string {
+  if (!delta || typeof delta !== "string") return delta;
+  let cleaned = delta.replace(UUID_ROUTE_SEGMENT_REGEX, "/$1");
+  cleaned = cleaned.replace(UUID_REGEX, "");
+  cleaned = cleaned.replace(INTERNAL_LEAK_REGEX, "");
+  return cleaned;
+}
+
+/**
+ * Normalizes streamed Markdown before rendering:
+ * - separates glued horizontal rules (`--- ###`) and inline `##..######` headings onto clean blocks
+ * - inserts missing space after `##+` headings (`###Key` -> `### Key`) without touching `#123` invoice numbers
+ * - repairs single-line Markdown pipe tables so `remark-gfm` parses clean table elements
+ */
+export function normalizeStreamingMarkdown(raw: string): string {
+  if (!raw || typeof raw !== "string") return "";
+  let out = raw.replace(/\r\n/g, "\n");
+
+  // Break glued horizontal rules before headings: "--- ### 1." -> "---\n\n### 1."
+  out = out.replace(/([^\n])[ \t]*---[ \t]+(?=#{2,6}\b)/g, "$1\n\n---\n\n");
+
+  // Break glued headings mid-line: "summary: ###Key" -> "summary:\n\n###Key"
+  out = out.replace(/([^\n#\s])[ \t]*(#{2,6}(?=[^\s#\n]))/g, "$1\n\n$2");
+  out = out.replace(/([^\n#\s])[ \t]+(#{2,6}\s+)/g, "$1\n\n$2");
+
+  // Ensure a space after heading hashes (#2..#6 only, preserving `#123` codes)
+  out = out.replace(/(^|\n)(#{2,6})([^\s#\n])/g, "$1$2 $3");
+
+  // Separate inline single-line GFM pipe tables when `|---` separator is glued onto one line
+  if (/\|[ \t]*:?-{2,}/.test(out)) {
+    out = out.replace(
+      /([^\n|])[ \t]+(\|[^|\n]+\|(?:[^|\n]*\|)*[ \t]*\|[ \t]*:?-{2,})/g,
+      "$1\n\n$2",
+    );
+    out = out.replace(/\|[ \t]*(\|[ \t]*:?-{2,})/g, "|\n$1");
+    out = out.replace(/(:?-{2,}[ \t]*\|)[ \t]*(\|)/g, "$1\n$2");
+    // Break consecutive single-line table rows "| cell | | next |" inside table lines
+    out = out
+      .split("\n")
+      .map((line) => {
+        if (/^\s*\|.*\|\s*\|\s*[^-\s|]/.test(line)) {
+          return line.replace(/\|[ \t]+\|[ \t]+(?=[^-\n|])/g, "|\n| ");
+        }
+        return line;
+      })
+      .join("\n");
+  }
+
+  return out;
+}
+
+/**
+ * Strips raw Markdown pipe tables from prose when structured InsightBlock tables/reports
+ * are already attached, eliminating duplicate table rendering (D-15).
+ */
+export function stripDuplicateMarkdownTables(raw: string): string {
+  if (!raw || typeof raw !== "string") return "";
+  const normalized = normalizeStreamingMarkdown(raw);
+  const withoutTables = normalized.replace(
+    /(?:^|\n)[ \t]*\|[^\n]*\|[ \t]*\n[ \t]*\|[\s:|-]+\|[ \t]*(?:\n[ \t]*\|[^\n]*\|[ \t]*)*/g,
+    "\n\n",
+  );
+  return withoutTables.replace(/\n{3,}/g, "\n\n").trim();
 }
 
 function isSensitiveKey(key: string): boolean {

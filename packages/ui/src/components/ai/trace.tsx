@@ -107,13 +107,72 @@ export interface ReasoningStep {
   elapsedMs?: number;
 }
 
+function formatTraceStepLabel(label: string): string {
+  if (!label) return "Checked records";
+  if (!label.includes("_")) return label;
+  const known: Record<string, string> = {
+    get_sales: "Checked Sales Register",
+    get_expenses: "Checked Expense Ledger",
+    get_receivables: "Checked Receivables & Debtors",
+    get_payables: "Checked Payables & Creditors",
+    get_gst_summary: "Checked GST Liability & ITC",
+    get_stock_position: "Checked Inventory & Stock",
+    get_business_snapshot: "Checked Business Snapshot",
+    generate_financial_report: "Generated Financial Report",
+    search_accounting_records: "Searched Accounting Records",
+    navigate_to_page: "Resolved App Route",
+  };
+  if (known[label]) return known[label];
+  return label
+    .split("_")
+    .filter(Boolean)
+    .map((p) => p.charAt(0).toUpperCase() + p.slice(1))
+    .join(" ");
+}
+
+export function Tool({
+  label,
+  status = "done",
+  elapsedMs,
+  className,
+}: {
+  label: string;
+  status?: "running" | "done" | "failed";
+  elapsedMs?: number;
+  className?: string;
+}) {
+  return (
+    <TraceLine status={status} className={className}>
+      <TraceIcon>
+        {status === "running" ? (
+          <Spinner className="size-3.5" aria-hidden="true" />
+        ) : status === "failed" ? (
+          <XIcon className="size-3.5 text-destructive" aria-hidden="true" />
+        ) : (
+          <CheckIcon className="size-3.5 text-success" aria-hidden="true" />
+        )}
+      </TraceIcon>
+      <TraceTitle className="truncate font-normal text-foreground">
+        {formatTraceStepLabel(label)}
+      </TraceTitle>
+      {typeof elapsedMs === "number" && status !== "running" && (
+        <span className="shrink-0 tabular-nums text-xs text-muted-foreground">
+          {elapsedMs} ms
+        </span>
+      )}
+    </TraceLine>
+  );
+}
+
 export function Reasoning({
   steps,
   defaultOpen = true,
+  isStreaming = false,
   className,
 }: {
   steps: ReasoningStep[];
   defaultOpen?: boolean;
+  isStreaming?: boolean;
   className?: string;
 }) {
   const [open, setOpen] = React.useState(defaultOpen);
@@ -121,6 +180,7 @@ export function Reasoning({
 
   const runningCount = steps.filter((s) => s.status === "running").length;
   const doneCount = steps.filter((s) => s.status === "done").length;
+  const activeStep = steps.find((s) => s.status === "running");
 
   return (
     <Trace className={cn("text-xs", className)}>
@@ -131,39 +191,28 @@ export function Reasoning({
           <ChevronDownIcon
             aria-hidden="true"
             className={cn(
-              "size-3.5 transition-transform duration-200",
+              "size-3.5 transition-transform duration-200 motion-reduce:transition-none",
               open ? "rotate-0" : "-rotate-90",
             )}
           />
           <span>
-            {runningCount > 0
-              ? `Working through books (${doneCount}/${steps.length})`
-              : `Completed ${steps.length} ${steps.length === 1 ? "step" : "steps"}`}
+            {runningCount > 0 || isStreaming
+              ? activeStep
+                ? formatTraceStepLabel(activeStep.label)
+                : `Working through books (${doneCount}/${steps.length})`
+              : `${steps.length} ${steps.length === 1 ? "step" : "steps"} completed`}
           </span>
         </TraceCollapsibleTrigger>
 
         <TraceCollapsibleContent>
           <div className="flex flex-col gap-1.5 py-1.5">
             {steps.map((step) => (
-              <TraceLine key={step.id} status={step.status}>
-                <TraceIcon>
-                  {step.status === "running" ? (
-                    <Spinner className="size-3.5" aria-hidden="true" />
-                  ) : step.status === "failed" ? (
-                    <XIcon className="size-3.5 text-destructive" aria-hidden="true" />
-                  ) : (
-                    <CheckIcon className="size-3.5 text-success" aria-hidden="true" />
-                  )}
-                </TraceIcon>
-                <TraceTitle className="truncate font-normal text-foreground">
-                  {step.label}
-                </TraceTitle>
-                {typeof step.elapsedMs === "number" && (
-                  <span className="shrink-0 tabular-nums text-xs text-muted-foreground">
-                    {step.elapsedMs} ms
-                  </span>
-                )}
-              </TraceLine>
+              <Tool
+                key={step.id}
+                label={step.label}
+                status={step.status}
+                elapsedMs={step.elapsedMs}
+              />
             ))}
           </div>
         </TraceCollapsibleContent>

@@ -246,17 +246,35 @@ export class LocalFallbackAdapter implements AiProviderAdapter {
       };
     }
 
-    // Step-by-step guidance for recording part payment (AC-06)
-    if (/record\s*a\s*part\s*payment|part\s*payment|how\s*do\s*i\s*record/i.test(q)) {
+    // Step-by-step guidance (D-14)
+    if (/record\s*a\s*part\s*payment|part\s*payment/i.test(q)) {
       return {
         thought: "Referencing Indisoftpro double-entry banking workflows and partial receipt allocation rules...",
         prose:
           "### How to Record a Part Payment\n\n" +
-          "1. Open **Banking & Payments** or go directly to the customer's ledger.\n" +
-          "2. Click **+ New Receipt** and select the customer name.\n" +
-          "3. Enter the partial amount received (e.g. ₹5,000) and choose the bank account or UPI mode.\n" +
-          "4. Under bill allocation, select the specific unpaid invoice. The system automatically marks the remainder as balance due.\n" +
-          "5. Click **Save and post**. The customer's outstanding balance updates immediately.",
+          "1. Open **Money** -> **Receipts** and click **+ New Receipt**.\n" +
+          "2. Select the customer, enter the partial amount, and choose Bank or UPI.\n" +
+          "3. Link the invoice under bill allocation and click **Post**.",
+      };
+    }
+
+    if (/\b(how\s*(do\s*i|to|can\s*i)|steps?\s*(to|for)|guide)\b.*\b(sale|sales|invoice|voucher)\b/i.test(q)) {
+      return {
+        thought: "Matched sales voucher creation workflow from app guide.",
+        prose:
+          "1. Open **Vouchers** -> **Sales** and click **+ New** in the top-right.\n" +
+          "2. Select the customer party, add line items with HSN, quantity, and rate — CGST/SGST or IGST calculates automatically.\n" +
+          "3. Click **Save as draft** or **Post** to update your sales register and party balance.",
+      };
+    }
+
+    if (/\b(how\s*(do\s*i|to|can\s*i)|steps?\s*(to|for)|guide)\b/i.test(q) && !messages.some((m) => m.role === "tool")) {
+      return {
+        thought: "Matched Indisoftpro workflow guide.",
+        prose:
+          "1. Open the target section from the left navigation rail (or press **Ctrl + K** to jump quickly).\n" +
+          "2. Click **+ New** in the top-right toolbar to enter party, items, or ledger details.\n" +
+          "3. Review the calculated totals and GST split, then click **Save** or **Post**.",
       };
     }
 
@@ -426,10 +444,10 @@ export class LocalFallbackAdapter implements AiProviderAdapter {
 
   async *streamChat(
     messages: AiMessage[],
-    _tools: AiToolDefinition[],
+    tools: AiToolDefinition[],
     _options?: AiChatOptions,
   ): AsyncIterable<AiStreamEvent> {
-    const toolCalls = this.planToolsFromMessages(messages);
+    const toolCalls = tools.length > 0 ? this.planToolsFromMessages(messages) : [];
     if (toolCalls.length > 0) {
       yield { type: "thought-delta", delta: "Analyzing accounting query and identifying tools..." };
       await sleep(15);
@@ -466,10 +484,10 @@ export class LocalFallbackAdapter implements AiProviderAdapter {
 
   async complete(
     messages: AiMessage[],
-    _tools?: AiToolDefinition[],
+    tools?: AiToolDefinition[],
     _options?: AiChatOptions,
   ): Promise<AiCompletionResult> {
-    const toolCalls = this.planToolsFromMessages(messages);
+    const toolCalls = tools && tools.length === 0 ? [] : this.planToolsFromMessages(messages);
     if (toolCalls.length > 0) {
       return {
         text: "",

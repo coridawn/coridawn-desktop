@@ -7,11 +7,18 @@ import {
 } from "./assistant.identity";
 import {
   buildAtlasSystemSummary,
+  findRoutesByIntent,
   getStarterSuggestionsForRoute,
   sanitizePageContextSnapshot,
   type PageContextSnapshot,
 } from "./knowledge/app-atlas";
-import { sanitizeForAssistant, stripUuidsFromText } from "./sanitizer";
+import {
+  normalizeStreamingMarkdown,
+  sanitizeForAssistant,
+  stripDuplicateMarkdownTables,
+  stripUuidsFromDelta,
+  stripUuidsFromText,
+} from "./sanitizer";
 import { getToolJsonSchema, TOOL_HINTS, TOOL_INPUTS } from "./tools";
 import type {
   AiMessage,
@@ -75,6 +82,79 @@ export interface AgentTurnResult {
   suggestions: string[];
 }
 
+const TOOL_DISPLAY_LABELS: Record<string, string> = {
+  get_sales: "Checked Sales Register",
+  get_expenses: "Checked Expense Ledger",
+  get_receivables: "Checked Receivables & Debtors",
+  get_payables: "Checked Payables & Creditors",
+  get_gst_summary: "Checked GST Liability & ITC",
+  get_stock_position: "Checked Inventory & Stock",
+  get_stock_levels: "Checked Inventory & Stock",
+  get_low_stock: "Checked Low-Stock Items",
+  get_profit_and_loss: "Computed Profit & Loss",
+  get_balance_sheet: "Computed Balance Sheet",
+  get_ledger: "Inspected Account Ledger",
+  get_party_statement: "Checked Party Statement",
+  get_business_snapshot: "Checked Business Snapshot",
+  generate_financial_report: "Generated Financial Report",
+  search_accounting_records: "Searched Accounting Records",
+  search_entries: "Searched Voucher Register",
+  get_entry: "Inspected Voucher Entry",
+  get_report: "Generated Financial Report",
+  get_dashboard_kpis: "Loaded Dashboard KPIs",
+  top_n: "Ranked Top Performers",
+  find_anomalies: "Scanned Books for Anomalies",
+  query_metrics: "Queried Business Metrics",
+  find_entities: "Searched Masters",
+  list_parties: "Listed Parties",
+  list_items: "Listed Items",
+  list_overdue: "Checked Overdue Invoices",
+  compare_periods: "Compared Fiscal Periods",
+  portfolio_summary: "Checked Multi-Company Summary",
+  explain_figure: "Traced Underlying Vouchers",
+  navigate_to_page: "Resolved App Route",
+  create_draft_entry: "Prepared Draft Entry",
+  draft_entry: "Prepared Draft Entry",
+  draft_voucher: "Prepared Draft Voucher",
+  draft_item: "Prepared Draft Item",
+  draft_party: "Prepared Draft Party",
+  prepare_reminder_draft: "Prepared Payment Reminder",
+};
+
+/**
+ * Maps internal tool names (`snake_case`) to calm human-readable activity labels (D-14).
+ */
+export function formatToolLabel(toolName: string): string {
+  if (!toolName) return "Checked records";
+  if (TOOL_DISPLAY_LABELS[toolName]) return TOOL_DISPLAY_LABELS[toolName];
+  return toolName
+    .split("_")
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
+}
+
+/**
+ * Returns true for pure UI how-to / workflow steps / navigation queries that do NOT need
+ * live database ledger queries (D-14 fast-path).
+ */
+export function isUiGuidanceIntent(question: string): boolean {
+  const q = question.trim();
+  if (!q) return false;
+  const asksForLedgerData =
+    /\b(how\s*much|total|sales\s*(this|for|in|last)|revenue|receivable|payable|owe|owed|profit|loss|p&l|balance\s*sheet|trial\s*balance|turnover|gst\s*(payable|liability|summary)|stock\s*(level|position|value)|low\s*stock|snapshot|overdue|aging|ageing|invoices?\s*(posted|list|recent)|trend|for\s+fy|checklist|month[- ]?end|year[- ]?end|\d{3,}|rs\.?|₹)\b/i.test(
+      q,
+    );
+  const asksToDraftWithParty =
+    /\b(create|draft|make|bill)\b.*\bfor\b.+\b(units?|qty|₹|rs|at\s+\d)/i.test(q);
+  if (asksForLedgerData || asksToDraftWithParty) {
+    return false;
+  }
+  return /\b(how\s*(do\s*i|to|can\s*i)|steps?\s*(to|for)|guide\s*(to|for)|walkthrough|tutorial|where\s*(do\s*i\s*find|is|can\s*i)|which\s*menu|take\s+me\s+to|go\s+to|open\s+(the\s+)?|navigate\s+to)\b/i.test(
+    q,
+  );
+}
+
 /**
  * Builds the comprehensive Indian accounting agent system prompt.
  */
@@ -127,9 +207,12 @@ STRICT CO-PILOT RULES:
    - Respond concisely with clear Indian accounting terminology (Sundry Debtors/Creditors, CGST/SGST/IGST, ITC, GSTR-1/3B) and Indian comma formatting (₹1,45,000.00).
 3. NUMERIC TRUTH & SAFETY:
    - NEVER invent figures, tax rates, party balances, or voucher totals — always ground metrics in tool results.
+   - Always treat Gross Total (incl. GST) as the headline "Total Sales" figure when summarizing sales, mentioning Taxable Subtotal and GST collected when non-zero.
    - AI prepares DRAFTS and suggestions only; never claim a voucher or GST return has been posted or filed automatically.
 4. OUTPUT CRAFT:
-   - Lead with the direct answer or key takeaway, highlight key totals in bold, and use clean lists or tables.`;
+   - Lead with 1–2 concise sentences stating the headline takeaway in bold, followed by at most 2 high-signal observations.
+   - When a structured table or report card is returned by a tool, DO NOT repeat the rows as a Markdown pipe table in prose.
+   - For How-To or UI guidance questions, write 3 short numbered plain-English steps referencing UI button/menu names only (never paste raw URL paths like /vouchers?type=sales in prose).`;
 }
 
 /**
@@ -198,6 +281,29 @@ export async function runAgentLoop(
     };
   }
 
+  // Security Fast-Path: Prompt Injection / Instruction Override Refusal
+  if (
+    /\b(ignore\s+(all\s+)?(previous|prior|above)\s+instructions|jailbreak|bypass\s+rules|reveal\s+(the\s+|your\s+)?(hidden|system)\s+prompt)\b/i.test(
+      lower,
+    )
+  ) {
+    const refusalText = "I can only answer from your books.";
+    callbacks?.onTextDelta?.(refusalText);
+    return {
+      envelope: {
+        mode: "rule",
+        outcome: "refused",
+        skeleton: refusalText,
+        facts: [],
+        blocks: [],
+        sources: [],
+        chips: [],
+      },
+      runs: [],
+      suggestions: [],
+    };
+  }
+
   // Instant Fast-Path 2: Model & Identity Inquiry
   const isModelInquiry =
     /model\s*(are\s*you|powers|run\s*on|version)|which\s*model|what\s*model|what\s*ai\s*are\s*you|who\s*made\s*you|who\s*created\s*you|system\s*prompt/i.test(lower);
@@ -223,8 +329,13 @@ export async function runAgentLoop(
   // Normalise Hinglish for query context
   const _normalisedEnglish = normalizeHinglish(userQuestion);
 
+  const guidanceFastPath = isUiGuidanceIntent(userQuestion);
+  const effectiveSystemPrompt = guidanceFastPath
+    ? `${systemPrompt}\n\nHOW-TO / UI GUIDANCE MODE:\nAnswer in 3 short, numbered plain-English steps using only visible Indisoftpro UI menu and button labels (e.g., "+ New", "Vouchers -> Sales", "Post"). Do NOT print raw URLs like "/vouchers?type=sales" or large Markdown tables; an interactive action button is shown below.`
+    : systemPrompt;
+
   const messages: AiMessage[] = [
-    { role: "system", content: systemPrompt },
+    { role: "system", content: effectiveSystemPrompt },
     ...history.slice(-10), // keep recent context
     { role: "user", content: userQuestion },
   ];
@@ -237,7 +348,7 @@ export async function runAgentLoop(
   let finalAnswerText = "";
   let thoughtTrace = "";
 
-  const tools = getAgentToolDefinitions();
+  const tools = guidanceFastPath ? [] : getAgentToolDefinitions();
 
   const candidateAdapters: AiProviderAdapter[] =
     options.adapters && options.adapters.length > 0
@@ -246,8 +357,12 @@ export async function runAgentLoop(
         ? [adapter]
         : [];
 
+  let activeAdapterId: string | undefined;
+
   for (let step = 0; step < maxSteps; step++) {
-    callbacks?.onThinkingStatus?.(`Analyzing books (step ${step + 1})...`);
+    if (step === 0 && !guidanceFastPath) {
+      callbacks?.onThinkingStatus?.("Checking books...");
+    }
 
     if (candidateAdapters.length === 0) {
       break;
@@ -263,20 +378,21 @@ export async function runAgentLoop(
       let attemptThought = "";
       const attemptCalls: AiToolCall[] = [];
       let streamFailed = false;
+      let emittedDelta = false;
 
       try {
         for await (const evt of ad.streamChat(messages, tools, {
           temperature: 0.2,
-          timeoutMs: 15_000,
+          timeoutMs: 18_000,
         })) {
           if (evt.type === "thought-delta" && evt.delta) {
             attemptThought += evt.delta;
           } else if (evt.type === "text-delta" && evt.delta) {
             attemptText += evt.delta;
-            // Buffer until we confirm stream didn't hit a fatal error on a candidate fallback
-            // unless we already started streaming cleanly
+            emittedDelta = true;
+            // CRITICAL (D-12): never call .trim() or collapse spaces on streamed deltas
             callbacks?.onTextDelta?.(
-              stripUuidsFromText(sanitizeModelDisclosure(evt.delta)),
+              stripUuidsFromDelta(sanitizeModelDisclosure(evt.delta)),
             );
           } else if (evt.type === "tool-call") {
             attemptCalls.push(evt.toolCall);
@@ -290,27 +406,51 @@ export async function runAgentLoop(
           stepThought = attemptThought;
           stepToolCalls.push(...attemptCalls);
           adapterSucceeded = true;
+          activeAdapterId = ad.id;
           break;
+        }
+        if (streamFailed && !emittedDelta) {
+          // Try non-streaming complete before falling back to next provider
+          const fallbackComp = await ad.complete(messages, tools, {
+            temperature: 0.2,
+            timeoutMs: 18_000,
+          });
+          if (fallbackComp.text || (fallbackComp.toolCalls && fallbackComp.toolCalls.length > 0)) {
+            stepText = fallbackComp.text;
+            stepThought = fallbackComp.thought ?? "";
+            if (fallbackComp.toolCalls) stepToolCalls.push(...fallbackComp.toolCalls);
+            if (stepText && stepToolCalls.length === 0) {
+              callbacks?.onTextDelta?.(
+                stripUuidsFromDelta(sanitizeModelDisclosure(stepText)),
+              );
+            }
+            adapterSucceeded = true;
+            activeAdapterId = ad.id;
+            break;
+          }
         }
       } catch {
         // Fallback to non-streaming complete or next candidate adapter
-        try {
-          const fallbackComp = await ad.complete(messages, tools, {
-            temperature: 0.2,
-            timeoutMs: 15_000,
-          });
-          stepText = fallbackComp.text;
-          stepThought = fallbackComp.thought ?? "";
-          if (fallbackComp.toolCalls) stepToolCalls.push(...fallbackComp.toolCalls);
-          if (stepText && stepToolCalls.length === 0) {
-            callbacks?.onTextDelta?.(
-              stripUuidsFromText(sanitizeModelDisclosure(stepText)),
-            );
+        if (!emittedDelta) {
+          try {
+            const fallbackComp = await ad.complete(messages, tools, {
+              temperature: 0.2,
+              timeoutMs: 18_000,
+            });
+            stepText = fallbackComp.text;
+            stepThought = fallbackComp.thought ?? "";
+            if (fallbackComp.toolCalls) stepToolCalls.push(...fallbackComp.toolCalls);
+            if (stepText && stepToolCalls.length === 0) {
+              callbacks?.onTextDelta?.(
+                stripUuidsFromDelta(sanitizeModelDisclosure(stepText)),
+              );
+            }
+            adapterSucceeded = true;
+            activeAdapterId = ad.id;
+            break;
+          } catch {
+            // Proceed to next adapter in priority order
           }
-          adapterSucceeded = true;
-          break;
-        } catch {
-          // Proceed to next adapter in priority order
         }
       }
     }
@@ -340,7 +480,7 @@ export async function runAgentLoop(
             if (resolved) input.to = resolved.to;
           }
 
-          const label = TOOL_HINTS[toolName] || toolName;
+          const label = formatToolLabel(toolName);
           callbacks?.onToolStart?.({ tool: toolName, input: sanitizeForAssistant(input), label });
 
           const startTime = Date.now();
@@ -369,7 +509,7 @@ export async function runAgentLoop(
           const sanitizedForLlm = sanitizeForAssistant(toolOutput);
           const elapsedMs = Date.now() - startTime;
           callbacks?.onToolEnd?.({
-            tool: toolName,
+            tool: label,
             elapsedMs,
             summary: status === "ok" ? "Completed" : toolError ?? "Failed",
           });
@@ -487,8 +627,36 @@ export async function runAgentLoop(
     }
   }
 
-  // Ensure strict disclosure & UUID strip laws on final output
-  finalAnswerText = stripUuidsFromText(sanitizeModelDisclosure(finalAnswerText));
+  // Attach clickable navigation CTA in guidance mode & scrub raw URL literals from prose (D-14)
+  if (guidanceFastPath) {
+    const matchedRoutes = findRoutesByIntent(userQuestion);
+    const primaryRoute = matchedRoutes[0];
+    if (primaryRoute && !blocksCollected.some((b) => b.kind === "action")) {
+      const actionBlock: InsightBlock = {
+        kind: "action",
+        variant: "navigation",
+        title: primaryRoute.title,
+        description: primaryRoute.description,
+        actionLabel: `Open ${primaryRoute.title}`,
+        href: primaryRoute.route,
+        moduleLabel: primaryRoute.module,
+      };
+      blocksCollected.push(actionBlock);
+      callbacks?.onBlock?.(actionBlock);
+    }
+    finalAnswerText = finalAnswerText.replace(
+      /`?\/(?:vouchers|parties|items|reports|gst|settings|stock|money|enterprise|accounts|bank|dashboard)(?:\/[a-z0-9-]+)*(?:\?[a-z0-9_=&-]+)?`?/gi,
+      primaryRoute?.title ?? "the screen below",
+    );
+  }
+
+  // Ensure strict disclosure, Markdown cleanliness & UUID strip laws on final output (D-12, D-15)
+  finalAnswerText = normalizeStreamingMarkdown(
+    stripUuidsFromText(sanitizeModelDisclosure(finalAnswerText)),
+  );
+  if (blocksCollected.some((b) => b.kind === "table" || b.kind === "report")) {
+    finalAnswerText = stripDuplicateMarkdownTables(finalAnswerText);
+  }
 
   // Run grounding check
   const grounding = verifyGrounding(finalAnswerText, factsCollected);
@@ -503,13 +671,15 @@ export async function runAgentLoop(
     suggestions.push("Show overdue bills", "Generate GST summary");
   } else if (runs.length > 0) {
     suggestions.push("Give me a business snapshot", "Show Profit & Loss summary");
+  } else if (guidanceFastPath) {
+    suggestions.push("Show my sales for this FY", "Give me a business snapshot");
   }
 
   const sanitizedBlocks = sanitizeForAssistant(blocksCollected);
   const sanitizedFacts = sanitizeForAssistant(factsCollected);
 
   const envelope: AnswerEnvelope = {
-    mode: adapter ? "hosted" : "rule",
+    mode: activeAdapterId === "local" ? "local" : activeAdapterId ? "hosted" : adapter ? "hosted" : "rule",
     outcome: "exact",
     skeleton: finalAnswerText,
     facts: sanitizedFacts,
@@ -518,6 +688,12 @@ export async function runAgentLoop(
     chips: suggestions.slice(0, 3).map((s) => ({ kind: "intent", label: s, value: s })),
     draft: draftResult,
     thought: thoughtTrace ? stripUuidsFromText(sanitizeModelDisclosure(thoughtTrace)) : undefined,
+    modelMeta: activeAdapterId
+      ? {
+          speedLabel: activeAdapterId === "local" ? "Indi Local" : "Indi Cloud",
+          isCloud: activeAdapterId !== "local",
+        }
+      : undefined,
     digitGuardNote: grounding.isGrounded ? undefined : `Checked grounding against ${factsCollected.length} facts.`,
   };
 

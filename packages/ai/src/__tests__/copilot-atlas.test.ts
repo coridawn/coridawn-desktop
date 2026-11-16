@@ -158,4 +158,105 @@ describe("Cloud LLM Router & Decimal Precision", () => {
     expect(JSON.stringify(router.getHealthSummary())).not.toContain("secret-nvidia");
     expect(new Decimal("100000").plus("45000").toFixed(2)).toBe("145000.00");
   });
+
+  it("prioritizes Google Gemini first when GEMINI_API_KEY is configured, followed by NVIDIA and OpenRouter", () => {
+    const router = new AiProviderRouter({
+      env: {
+        GEMINI_API_KEY: "secret-gemini",
+        NVIDIA_API_KEY: "secret-nvidia",
+        OPENROUTER_API_KEY: "secret-openrouter",
+      },
+    });
+    const order = router.getAdaptersInOrder().map((a) => a.id);
+    expect(order.slice(0, 4)).toEqual(["gemini", "nvidia", "openrouter", "local"]);
+    expect(router.getActiveModelMeta().speedLabel).toBe("Indi Cloud");
+  });
+});
+
+describe("Indi Streaming Markdown, Delta Preserving & How-To Fast-Path (D-12..D-15)", () => {
+  it("preserves leading spaces and newlines in streamed delta chunks while still stripping UUIDs", async () => {
+    const mod = await import("../index");
+    expect(mod.stripUuidsFromDelta(" your sales summary")).toBe(" your sales summary");
+    expect(mod.stripUuidsFromDelta("\n### Key Figures\n")).toBe("\n### Key Figures\n");
+    expect(mod.stripUuidsFromDelta(" id 550e8400-e29b-41d4-a716-446655440000.")).not.toContain("550e8400");
+    expect(mod.stripUuidsFromText("Line 1\n\n### Heading")).toBe("Line 1\n\n### Heading");
+  });
+
+  it("normalizes glued headings and single-line Markdown tables without touching ₹ figures", async () => {
+    const mod = await import("../index");
+    const messy = "Sales FY 2026-27: --- ###Key Figures Total: ₹1,677.20 | Invoice # | Date | Amount | |---|---|---| | INV/001 | 16/11/2026 | ₹925.00 |";
+    const clean = mod.normalizeStreamingMarkdown(messy);
+    expect(clean).toContain("\n### Key Figures");
+    expect(clean).toContain("₹1,677.20");
+    expect(clean).toContain("| Invoice # | Date | Amount |\n|---|---|---|\n| INV/001 | 16/11/2026 | ₹925.00 |");
+  });
+
+  it("strips duplicate Markdown pipe tables when structured blocks exist (D-15)", async () => {
+    const mod = await import("../index");
+    const withDupTable = [
+      "Sales are **₹1,677.20** (incl. GST) across 5 posted invoices.",
+      "",
+      "| Invoice # | Date | Amount |",
+      "|---|---|---|",
+      "| INV/001 | 16/11/2026 | ₹925.00 |",
+      "",
+      "- 1 draft invoice excluded from total.",
+    ].join("\n");
+    const stripped = mod.stripDuplicateMarkdownTables(withDupTable);
+    expect(stripped).toContain("₹1,677.20");
+    expect(stripped).toContain("1 draft invoice excluded");
+    expect(stripped).not.toContain("| INV/001 |");
+  });
+
+  it("fast-paths pure How-To UI questions with tools=[] and attaches a navigation CTA without raw route URLs in prose (D-14)", async () => {
+    const mod = await import("../index");
+    expect(mod.isUiGuidanceIntent("Give me proper steps to create a new sales voucher entry")).toBe(true);
+    expect(mod.isUiGuidanceIntent("Show my sales for this FY")).toBe(false);
+    expect(mod.formatToolLabel("get_sales")).toBe("Checked Sales Register");
+
+    let receivedToolCount = -1;
+    let dbCalled = false;
+    const mockAdapter = {
+      id: "gemini" as const,
+      displayName: "Google Gemini",
+      tier: "free" as const,
+      getCapabilities: () => ({
+        toolCalling: true,
+        structuredOutput: true,
+        vision: true,
+        contextWindow: 1_000_000,
+        rateLimitRpm: 15,
+      }),
+      async *streamChat(_msgs: unknown, tools: unknown[]) {
+        receivedToolCount = tools.length;
+        yield {
+          type: "text-delta" as const,
+          delta: "1. Open **Vouchers** -> **Sales**.\n2. Click **+ New** and select customer and items.\n3. Review tax split and click **Post**.",
+        };
+        yield { type: "finish" as const, reason: "stop" as const };
+      },
+      async complete() {
+        throw new Error("should stream");
+      },
+    };
+
+    const res = await mod.runAgentLoop(
+      "Give me proper steps to create a new sales voucher entry",
+      [],
+      {
+        company: { companyId: "c1", name: "Demo Business" },
+        adapters: [mockAdapter],
+        executeTool: async () => {
+          dbCalled = true;
+          return {};
+        },
+      },
+    );
+
+    expect(receivedToolCount).toBe(0);
+    expect(dbCalled).toBe(false);
+    expect(res.runs).toHaveLength(0);
+    expect(res.envelope.skeleton).not.toContain("/vouchers?type=sales");
+    expect(res.envelope.blocks.some((b) => b.kind === "action")).toBe(true);
+  });
 });

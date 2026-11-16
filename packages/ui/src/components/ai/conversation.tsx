@@ -40,9 +40,17 @@ export function MessageScrollerProvider({
     const viewport = viewportRef.current;
     if (!viewport) return;
 
+    const overflow = viewport.scrollHeight - viewport.clientHeight;
+    if (overflow <= 40) {
+      wasAtBottomRef.current = true;
+      setIsAtBottom(true);
+      setHasUnread(false);
+      return;
+    }
+
     const distance =
       viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight;
-    const atBottom = distance <= 48;
+    const atBottom = distance <= 40;
     wasAtBottomRef.current = atBottom;
     setIsAtBottom(atBottom);
     if (atBottom) setHasUnread(false);
@@ -65,23 +73,40 @@ export function MessageScrollerProvider({
     const viewport = viewportRef.current;
     if (!viewport) return;
 
-    const observer = new MutationObserver(() => {
+    const syncScroll = () => {
       if (wasAtBottomRef.current) {
-        viewport.scrollTop = viewport.scrollHeight;
-        setIsAtBottom(true);
+        requestAnimationFrame(() => {
+          viewport.scrollTop = viewport.scrollHeight;
+          setIsAtBottom(true);
+          setHasUnread(false);
+        });
       } else {
-        setHasUnread(true);
+        const distance =
+          viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight;
+        const atBottom = distance <= 40;
+        setIsAtBottom(atBottom);
+        if (!atBottom) setHasUnread(true);
       }
-    });
+    };
 
+    const observer = new MutationObserver(syncScroll);
     observer.observe(viewport, {
       childList: true,
       subtree: true,
       characterData: true,
     });
 
-    return () => observer.disconnect();
-  }, []);
+    const resizeObserver =
+      typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(handleScroll)
+        : null;
+    resizeObserver?.observe(viewport);
+
+    return () => {
+      observer.disconnect();
+      resizeObserver?.disconnect();
+    };
+  }, [handleScroll]);
 
   const value = React.useMemo(
     () => ({
@@ -180,22 +205,20 @@ export function MessageScrollerButton({
   if (isAtBottom) return null;
 
   return (
-    <div className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center">
-      <Button
-        type="button"
-        variant="secondary"
-        size="xs"
-        onClick={() => scrollToBottom(true)}
-        className={cn(
-          "pointer-events-auto rounded-full shadow-container",
-          className,
-        )}
-        aria-label="Scroll to latest message"
-      >
-        <ArrowDownIcon className="size-3.5" aria-hidden="true" />
-        <span>{hasUnread ? "New updates" : "Scroll to bottom"}</span>
-      </Button>
-    </div>
+    <Button
+      type="button"
+      variant="secondary"
+      size="xs"
+      onClick={() => scrollToBottom(true)}
+      className={cn(
+        "absolute bottom-3 left-1/2 z-20 -translate-x-1/2 rounded-full shadow-container",
+        className,
+      )}
+      aria-label="Scroll to latest message"
+    >
+      <ArrowDownIcon className="size-3.5" aria-hidden="true" />
+      <span>{hasUnread ? "New updates" : "Scroll to bottom"}</span>
+    </Button>
   );
 }
 

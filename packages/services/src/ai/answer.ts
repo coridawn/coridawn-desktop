@@ -2,6 +2,7 @@ import Decimal from "decimal.js";
 import type { ReportScope } from "@indisoftpro/contracts";
 import {
   AiProviderRouter,
+  formatToolLabel,
   getCurrentIstDate,
   runAgentLoop,
   tableBlock,
@@ -289,7 +290,7 @@ export async function ask(input: AskInput): Promise<AskResult> {
       onToolEnd(tool) {
         input.onStep?.({
           tool: tool.tool,
-          label: tool.tool,
+          label: formatToolLabel(tool.tool),
           status: tool.summary?.includes("Error") ? "failed" : "done",
           elapsedMs: tool.elapsedMs,
         });
@@ -305,7 +306,7 @@ export async function ask(input: AskInput): Promise<AskResult> {
 
   const envelope: AnswerEnvelope = {
     ...agentResult.envelope,
-    modelMeta: router.getActiveModelMeta(),
+    modelMeta: agentResult.envelope.modelMeta ?? router.getActiveModelMeta(),
     ...(proposedNote ? { proposedNote } : {}),
   };
 

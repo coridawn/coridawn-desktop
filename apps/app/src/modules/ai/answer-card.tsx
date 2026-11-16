@@ -5,10 +5,12 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Decimal from "decimal.js";
-import type {
-  AnswerEnvelope,
-  Fact,
-  InsightBlock,
+import {
+  formatToolLabel,
+  stripDuplicateMarkdownTables,
+  type AnswerEnvelope,
+  type Fact,
+  type InsightBlock,
 } from "@indisoftpro/ai";
 import {
   useTable,
@@ -38,6 +40,7 @@ import {
   ExternalLinkIcon,
   XIcon,
 } from "@indisoftpro/ui/components/ui/icons";
+import { Code } from "@indisoftpro/ui/components/ui/code";
 import { Money } from "@indisoftpro/ui/components/ui/money";
 import { Quantity } from "@indisoftpro/ui/components/ui/quantity";
 import {
@@ -108,17 +111,28 @@ const TOOL_LABELS: Record<string, string> = {
 function factValue(fact: Fact) {
   if (fact.kind === "money") return <Money value={fact.value} tabular />;
   if (fact.kind === "quantity") return <Quantity value={fact.value} />;
-  if (fact.href) {
+  const mainNode = fact.href ? (
+    <Link
+      href={fact.href}
+      className="font-medium text-foreground underline decoration-border-strong underline-offset-2 transition-colors hover:text-primary"
+    >
+      {fact.value}
+    </Link>
+  ) : (
+    <span className="font-medium text-foreground">{fact.value}</span>
+  );
+
+  if (fact.subLabel) {
     return (
-      <Link
-        href={fact.href}
-        className="font-medium text-foreground underline decoration-border-strong underline-offset-2 hover:text-primary"
-      >
-        {fact.value}
-      </Link>
+      <div className="flex min-w-0 flex-col gap-0.5">
+        {mainNode}
+        <span className="truncate text-xs text-muted-foreground">
+          {fact.subLabel}
+        </span>
+      </div>
     );
   }
-  return <span className="font-medium text-foreground">{fact.value}</span>;
+  return mainNode;
 }
 
 function downloadBlob(filename: string, content: string, mimeType = "text/csv;charset=utf-8") {
@@ -206,8 +220,12 @@ export function InteractiveTableBlock({
           },
           meta: {
             headerTitle: colName,
-            headerClassName: isNumeric ? "text-right tabular-nums" : undefined,
-            cellClassName: isNumeric ? "text-right tabular-nums" : undefined,
+            headerClassName: isNumeric
+              ? "px-2 text-right text-xs tabular-nums"
+              : "px-2 text-xs",
+            cellClassName: isNumeric
+              ? "px-2 py-1.5 text-right text-xs tabular-nums whitespace-nowrap"
+              : "px-2 py-1.5 text-xs",
           },
         };
       }),
@@ -222,6 +240,11 @@ export function InteractiveTableBlock({
     enableMultiSort: true,
   });
   const visibleRows = table.getRowModel().rows.map((row) => row.original);
+  const unitNoun = block.caption.toLowerCase().includes("invoice")
+    ? visibleRows.length === 1
+      ? "invoice"
+      : "invoices"
+    : "rows";
   const footerContent = block.columns.some(
     (_, index) => block.rows[0]?.cells[index]?.kind === "money",
   ) ? (
@@ -230,9 +253,9 @@ export function InteractiveTableBlock({
         const index = Number(column.id.replace("col-", ""));
         if (block.rows[0]?.cells[index]?.kind !== "money") {
           return (
-            <DataGridTableFootRowCell key={column.id}>
+            <DataGridTableFootRowCell key={column.id} className="font-semibold text-foreground">
               {visibleIndex === 0
-                ? `Total (${visibleRows.length} rows)`
+                ? `Total (${visibleRows.length} ${unitNoun})`
                 : null}
             </DataGridTableFootRowCell>
           );
@@ -245,9 +268,9 @@ export function InteractiveTableBlock({
         return (
           <DataGridTableFootRowCell
             key={column.id}
-            className="text-right tabular-nums"
+            className="text-right font-semibold text-foreground tabular-nums"
           >
-            <Money value={total.toFixed(2)} />
+            <Money value={total.toFixed(2)} tabular />
           </DataGridTableFootRowCell>
         );
       })}
@@ -279,18 +302,21 @@ export function InteractiveTableBlock({
   return (
     <div
       data-testid="assistant-interactive-table"
-      className="flex flex-col gap-2 rounded-xl border border-border bg-card p-4"
+      className="flex flex-col gap-2 rounded-xl border border-border bg-card p-3"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-1.5">
         <p className="text-xs font-semibold text-foreground">{block.caption}</p>
-        <div className="flex flex-wrap items-center gap-1.5">
-          <Input
-            aria-label={`Filter ${block.caption}`}
-            placeholder="Filter rows…"
-            value={filterText}
-            onChange={(e) => setFilterText(e.target.value)}
-            className="h-7 w-36 text-xs"
-          />
+        <div className="flex flex-wrap items-center gap-1">
+          {allRows.length > 4 && (
+            <Input
+              aria-label={`Filter ${block.caption}`}
+              placeholder="Filter rows…"
+              value={filterText}
+              onChange={(e) => setFilterText(e.target.value)}
+              size="sm"
+              className="w-28 text-xs"
+            />
+          )}
           <Button
             type="button"
             size="xs"
@@ -654,6 +680,13 @@ export function AnswerCard({
 
   const reminderFact = envelope.facts.find((f) => f.key === "reminder_text");
 
+  const hasStructuredTableOrReport = envelope.blocks.some(
+    (b) => b.kind === "table" || b.kind === "report",
+  );
+  const displayProse = hasStructuredTableOrReport
+    ? stripDuplicateMarkdownTables(envelope.skeleton)
+    : envelope.skeleton;
+
   return (
     <article
       className="flex flex-col gap-3.5 w-full text-foreground pb-2"
@@ -688,7 +721,7 @@ export function AnswerCard({
         )}
 
         <StreamingText
-          text={envelope.skeleton}
+          text={displayProse}
           facts={envelope.facts}
           thought={envelope.thought}
           thoughtElapsedSeconds={1}
@@ -876,7 +909,7 @@ export function AnswerCard({
                       )}
                     </TraceIcon>
                     <TraceTitle>
-                      {TOOL_LABELS[trace.tool] ?? trace.tool}
+                      {TOOL_LABELS[trace.tool] ?? formatToolLabel(trace.tool)}
                     </TraceTitle>
                     {typeof trace.elapsedMs === "number" && (
                       <span className="shrink-0 tabular-nums text-muted-foreground">
@@ -884,9 +917,9 @@ export function AnswerCard({
                       </span>
                     )}
                     {trace.input && Object.keys(trace.input).length > 0 && (
-                      <code className="rounded-lg bg-card px-1.5 py-0.5 text-xs tabular-nums text-muted-foreground">
+                      <Code className="text-xs tabular-nums text-muted-foreground">
                         {JSON.stringify(trace.input)}
-                      </code>
+                      </Code>
                     )}
                     {trace.status !== "ok" && trace.error && (
                       <span className="font-medium text-destructive">

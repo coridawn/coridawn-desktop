@@ -149,4 +149,49 @@ test.describe("Workstream D: Assistant Streaming, Interactive Table, Chart & Lea
     await expect(composer).toBeVisible();
     await expect(panel.getByTestId("indi-empty-state")).toBeVisible();
   });
+
+  test("D-12..D-16: Indi drawer streams clean Markdown, no duplicate spinners/tables, fast-paths How-To CTA", async ({
+    page,
+  }) => {
+    const v8OutDir = resolve(process.cwd(), "../../docs/v8/evidence");
+    mkdirSync(v8OutDir, { recursive: true });
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`${app}/vouchers?type=sales`, { waitUntil: "networkidle" });
+
+    const openBtn = page.getByLabel("AI assistant").or(page.getByLabel("Open AI assistant"));
+    if ((await openBtn.count()) > 0 && !(await page.getByTestId("ai-panel").isVisible())) {
+      await openBtn.first().click();
+    }
+
+    const panel = page.getByTestId("ai-panel");
+    await expect(panel).toBeVisible();
+
+    const composer = panel.getByPlaceholder(/Ask Indi/);
+    await composer.fill("Show my sales for this FY");
+    await composer.press("Enter");
+
+    const answer1 = panel.getByTestId("assistant-answer-card").first();
+    await expect(answer1).toBeVisible({ timeout: 25000 });
+    const answerText1 = await answer1.innerText();
+    expect(answerText1).not.toMatch(/Here'syour|forFY|TotalSales/i);
+    expect(answerText1).not.toContain("|---|");
+
+    // Structured compact sales summary & invoices block rendered without horizontal clipping
+    const tableBlock = panel.getByTestId("assistant-interactive-table").first();
+    await expect(tableBlock).toBeVisible();
+    await page.screenshot({ path: resolve(v8OutDir, "ai-sales-drawer.png") });
+
+    // How-To fast-path: no DB ledger calls, clean numbered steps + Navigation CTA card
+    await composer.fill("Give me proper steps to create a new sales voucher entry");
+    await composer.press("Enter");
+
+    const answer2 = panel.getByTestId("assistant-answer-card").nth(1);
+    await expect(answer2).toBeVisible({ timeout: 25000 });
+    await expect(answer2.getByTestId("assistant-navigation-card")).toBeVisible();
+    const prose2 = await answer2.locator('[data-slot="message-response"]').innerText();
+    expect(prose2).not.toContain("/vouchers?type=sales");
+    expect(prose2).not.toContain("|---|");
+    await page.screenshot({ path: resolve(v8OutDir, "ai-howto-drawer.png") });
+  });
 });

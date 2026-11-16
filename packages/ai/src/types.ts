@@ -15,6 +15,7 @@ export type Fact = {
   value: string;
   kind: FactKind;
   href?: string;
+  subLabel?: string;
 };
 
 /** Where a fact came from, so every answer can show its sources. */

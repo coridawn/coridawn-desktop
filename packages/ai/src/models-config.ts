@@ -47,10 +47,10 @@ export interface ProviderConfigEntry {
 }
 
 export const DEFAULT_PROVIDER_ORDER: AiProviderId[] = [
-  "nvidia",
-  "groq",
   "gemini",
+  "nvidia",
   "openrouter",
+  "groq",
   "cerebras",
   "mistral",
 ];
@@ -76,20 +76,20 @@ export const AI_PROVIDERS_CONFIG: Record<
     candidates: {
       strong: [
         "gemini-2.5-flash",
+        "gemini-2.5-pro",
         "gemini-2.0-flash",
-        "gemini-1.5-pro",
-        "gemini-1.5-flash",
+        "gemini-flash-latest",
       ],
       fast: [
         "gemini-2.5-flash-lite",
+        "gemini-2.5-flash",
         "gemini-2.0-flash-lite",
         "gemini-2.0-flash",
-        "gemini-1.5-flash",
       ],
       vision: [
         "gemini-2.5-flash",
         "gemini-2.0-flash",
-        "gemini-1.5-flash",
+        "gemini-2.5-pro",
       ],
       embedding: [
         "text-embedding-004",
@@ -113,23 +113,23 @@ export const AI_PROVIDERS_CONFIG: Record<
     supportsVision: true,
     candidates: {
       strong: [
+        "nvidia/nemotron-3.5-lightning-30b-a3b",
+        "nvidia/nemotron-3.5-super-vl-120b-a12b",
+        "mistralai/mistral-large-4-1t-a52b",
+        "deepseek-ai/deepseek-v4.1-flash",
         "meta/llama-3.3-70b-instruct",
-        "nvidia/llama-3.3-nemotron-super-49b-v1",
-        "qwen/qwen2.5-72b-instruct",
-        "meta/llama-3.1-8b-instruct",
       ],
       fast: [
-        "meta/llama-3.1-8b-instruct",
-        "qwen/qwen2.5-72b-instruct",
+        "nvidia/nemotron-3.5-bolt-e4b",
+        "nvidia/nemotron-3.5-lightning-30b-a3b",
       ],
       vision: [
-        "meta/llama-3.2-90b-vision-instruct",
+        "nvidia/nemotron-3.5-super-vl-120b-a12b",
         "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
-        "meta/llama-3.2-11b-vision-instruct",
       ],
       embedding: [
-        "nvidia/nv-embedqa-e5-v5",
-        "baai/bge-m3",
+        "nvidia/nemotron-3.5-embed-1b",
+        "nvidia/nemotron-3.5-embed-8b",
       ],
     },
   },
@@ -149,21 +149,19 @@ export const AI_PROVIDERS_CONFIG: Record<
     supportsVision: true,
     candidates: {
       strong: [
-        "meta-llama/llama-3.3-70b-instruct:free",
-        "qwen/qwen-2.5-72b-instruct:free",
-        "google/gemini-2.0-flash-exp:free",
-        "mistralai/mistral-small-3.1-24b-instruct:free",
+        "google/gemma-4-31b-it:free",
+        "google/gemma-4-26b-a4b-it:free",
+        "nvidia/nemotron-3.5-lightning:free",
         "openrouter/free",
       ],
       fast: [
-        "meta-llama/llama-3.1-8b-instruct:free",
-        "google/gemma-3-27b-it:free",
+        "google/gemma-4-26b-a4b-it:free",
+        "nvidia/nemotron-3.5-lightning:free",
         "openrouter/free",
       ],
       vision: [
-        "google/gemini-2.0-flash-exp:free",
-        "meta-llama/llama-3.2-11b-vision-instruct:free",
-        "qwen/qwen2.5-vl-32b-instruct:free",
+        "google/gemma-4-31b-it:free",
+        "nvidia/nemotron-3.5-super-vl:free",
       ],
       embedding: [],
     },

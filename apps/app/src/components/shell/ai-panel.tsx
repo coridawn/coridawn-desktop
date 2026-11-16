@@ -4,6 +4,7 @@ import * as React from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
+  formatToolLabel,
   generateConversationTitle,
   getStarterSuggestionsForRoute,
   type AnswerEnvelope,
@@ -100,6 +101,7 @@ export function AiPanel() {
     null,
   );
   const [pending, setPending] = useState(false);
+  const [thinkingStatus, setThinkingStatus] = useState("Checking books…");
   const [liveSteps, setLiveSteps] = useState<LiveStep[]>([]);
   const [streamingText, setStreamingText] = useState("");
   const [liveAnnouncement, setLiveAnnouncement] = useState("");
@@ -111,8 +113,8 @@ export function AiPanel() {
     speedLabel: string;
     isCloud: boolean;
   }>({
-    speedLabel: "Indi Fast",
-    isCloud: false,
+    speedLabel: "Indi Cloud",
+    isCloud: true,
   });
 
   const [panelView, setPanelView] = useState<"chat" | "history">("chat");
@@ -284,6 +286,7 @@ export function AiPanel() {
       textareaRef.current.style.height = "auto";
     }
     setPending(true);
+    setThinkingStatus("Checking books…");
     setLiveSteps([]);
     setStreamingText("");
     setStatusIndex(0);
@@ -297,6 +300,8 @@ export function AiPanel() {
     const turnId = ++turnIdRef.current;
     const controller = new AbortController();
     abortRef.current = controller;
+    let accumulatedStreamText = "";
+    let receivedTextDelta = false;
 
     try {
       const response = await fetch("/api/assistant/stream", {
@@ -347,26 +352,49 @@ export function AiPanel() {
             if (payload.chatId && !chatId) {
               setChatId(payload.chatId);
             }
+          } else if (eventType === "thinking_status") {
+            if (typeof payload.status === "string" && payload.status.trim()) {
+              setThinkingStatus(payload.status);
+            }
           } else if (eventType === "step") {
+            if (payload.tool === "thinking") {
+              if (typeof payload.label === "string" && payload.label.trim()) {
+                setThinkingStatus(payload.label);
+              }
+              continue;
+            }
+            const humanLabel =
+              typeof payload.label === "string" && payload.label && !payload.label.includes("_")
+                ? payload.label
+                : formatToolLabel(String(payload.tool ?? ""));
+            const nextStep: LiveStep = {
+              tool: String(payload.tool ?? "step"),
+              label: humanLabel,
+              status: payload.status === "failed" ? "failed" : payload.status === "done" ? "done" : "running",
+              elapsedMs: typeof payload.elapsedMs === "number" ? payload.elapsedMs : undefined,
+            };
             setLiveSteps((current) => {
               const existingIndex = current.findIndex(
-                (s) => s.tool === payload.tool,
+                (s) => s.tool === nextStep.tool,
               );
               if (existingIndex >= 0) {
                 const next = [...current];
-                next[existingIndex] = payload;
+                next[existingIndex] = nextStep;
                 return next;
               }
-              return [...current, payload];
+              return [...current, nextStep];
             });
-          } else if (eventType === "token" || eventType === "text_delta") {
-            setStreamingText((prev) =>
-              typeof payload.text === "string"
-                ? payload.text.length >= prev.length
-                  ? payload.text
-                  : prev + payload.text
-                : prev,
-            );
+          } else if (eventType === "text_delta") {
+            if (typeof payload.text === "string" && payload.text.length > 0) {
+              receivedTextDelta = true;
+              accumulatedStreamText += payload.text;
+              setStreamingText(accumulatedStreamText);
+            }
+          } else if (eventType === "token") {
+            if (!receivedTextDelta && typeof payload.text === "string") {
+              accumulatedStreamText = payload.text;
+              setStreamingText(accumulatedStreamText);
+            }
           } else if (eventType === "result") {
             setChatId(payload.chatId);
             if (payload.envelope?.modelMeta) {
@@ -468,9 +496,9 @@ export function AiPanel() {
         {liveAnnouncement}
       </div>
 
-      {/* Header: Indi badge, speed pill, context toggle pill, actions */}
-      <div className="flex shrink-0 flex-col gap-1.5 border-b border-border/50 bg-frame-bg px-3 py-2.5">
-        <div className="flex items-center justify-between gap-2">
+      {/* Streamlined 48px Header: History · Sparkle · Indi · Model pill · Actions */}
+      <div className="flex shrink-0 flex-col border-b border-border/50 bg-frame-bg">
+        <div className="flex h-12 items-center justify-between gap-2 px-3">
           <div className="flex min-w-0 items-center gap-1.5">
             {panelView === "history" ? (
               <Button
@@ -512,8 +540,15 @@ export function AiPanel() {
                 variant="secondary"
                 size="xs"
                 data-testid="ai-model-speed-pill"
+                className="gap-1.5"
               >
-                {modelMeta.speedLabel}
+                <span
+                  aria-hidden="true"
+                  className={`size-1.5 rounded-full ${
+                    modelMeta.isCloud ? "bg-success" : "bg-muted-foreground"
+                  }`}
+                />
+                <span>{modelMeta.speedLabel}</span>
               </Badge>
             )}
           </div>
@@ -582,7 +617,7 @@ export function AiPanel() {
         </div>
 
         {panelView === "chat" && (
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center justify-between gap-2 px-3 pb-2">
             <Button
               type="button"
               size="xs"
@@ -744,19 +779,11 @@ export function AiPanel() {
                       <MessageContent>
                         <div
                           data-testid="assistant-working-state"
-                          className="flex w-full flex-col gap-2.5 text-xs font-medium"
+                          className="flex w-full flex-col gap-2 text-xs font-medium"
                         >
-                          <div className="flex items-center gap-2 text-xs font-normal text-muted-foreground">
-                            <Spinner className="size-4" aria-hidden="true" />
-                            <span>
-                              {liveSteps.length > 0 &&
-                              liveSteps[liveSteps.length - 1]?.status === "running"
-                                ? `${liveSteps[liveSteps.length - 1]?.label}…`
-                                : ROTATING_STATUSES[statusIndex]}
-                            </span>
-                          </div>
-                          {liveSteps.length > 0 && (
+                          {liveSteps.length > 0 ? (
                             <Reasoning
+                              isStreaming
                               steps={liveSteps.map((step) => ({
                                 id: step.tool,
                                 label: step.label,
@@ -765,11 +792,16 @@ export function AiPanel() {
                                   step.status === "failed" ? "failed" : step.status,
                               }))}
                             />
+                          ) : (
+                            <div className="flex items-center gap-2 text-xs font-normal text-muted-foreground">
+                              <Spinner className="size-3.5" aria-hidden="true" />
+                              <span>{thinkingStatus || ROTATING_STATUSES[statusIndex]}</span>
+                            </div>
                           )}
                           {streamingText && (
                             <div
                               data-testid="assistant-streaming-bubble"
-                              className="pt-1 text-foreground"
+                              className="pt-0.5 text-foreground"
                             >
                               <StreamingText text={streamingText} isStreaming />
                             </div>

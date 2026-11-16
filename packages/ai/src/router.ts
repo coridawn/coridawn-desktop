@@ -81,11 +81,19 @@ export class AiProviderRouter {
     // 2. Google Gemini
     const geminiKey = this.env.GEMINI_API_KEY;
     if (geminiKey) {
+      const geminiConfig = AI_PROVIDERS_CONFIG.gemini;
+      const geminiOverride = this.env.GEMINI_MODEL?.trim()
+        ? [this.env.GEMINI_MODEL.trim()]
+        : [];
+      const geminiCandidates = Array.from(
+        new Set([...geminiOverride, ...geminiConfig.candidates.strong]),
+      );
       const gemini = new GeminiAdapter({
         apiKey: geminiKey,
-        defaultModel: this.env.GEMINI_MODEL ?? "gemini-2.0-flash",
-        fastModel: this.env.GEMINI_FAST_MODEL ?? "gemini-2.0-flash-lite",
-        visionModel: this.env.GEMINI_MODEL ?? "gemini-2.0-flash",
+        defaultModel: geminiCandidates[0] ?? "gemini-2.5-flash",
+        fastModel: this.env.GEMINI_FAST_MODEL ?? geminiConfig.candidates.fast[0] ?? "gemini-2.5-flash-lite",
+        visionModel: geminiCandidates[0] ?? "gemini-2.5-flash",
+        candidateModels: geminiCandidates,
         fetchImpl: this.fetchImpl,
       });
       this.adapters.set("gemini", gemini);
@@ -96,9 +104,9 @@ export class AiProviderRouter {
         tier: "free",
         status: "healthy",
         selectedModels: {
-          strong: this.env.GEMINI_MODEL ?? "gemini-2.0-flash",
-          fast: this.env.GEMINI_FAST_MODEL ?? "gemini-2.0-flash-lite",
-          vision: this.env.GEMINI_MODEL ?? "gemini-2.0-flash",
+          strong: geminiCandidates[0] ?? "gemini-2.5-flash",
+          fast: this.env.GEMINI_FAST_MODEL ?? geminiConfig.candidates.fast[0] ?? "gemini-2.5-flash-lite",
+          vision: geminiCandidates[0] ?? "gemini-2.5-flash",
           embedding: "text-embedding-004",
         },
         toolCallingVerified: true,

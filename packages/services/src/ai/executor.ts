@@ -459,7 +459,15 @@ async function runCompanyTool(
       const profit = await reports.getProfitAndLoss(window);
       const entries = await reports.listRecentEntries(window, 200);
       const sales = entries.filter((row) => /sale|invoice/i.test(row.voucherType) && row.status === "posted");
-      const salesTotal = salesOf(profit);
+      const draftCountExcluded = entries.filter(
+        (row) => /sale|invoice/i.test(row.voucherType) && row.status === "draft",
+      ).length;
+      const taxableSubtotal = salesOf(profit);
+      const grossTotal = sum(sales.map((e) => e.amount));
+      const gstDiff = new Decimal(grossTotal || "0").minus(taxableSubtotal || "0");
+      const gstTotal = (gstDiff.isNegative() ? new Decimal(0) : gstDiff).toFixed(2);
+      // Headline sales metric uses Gross Total (incl. GST) when posted invoices exist so figures, monthly chart, and invoice register reconcile cleanly (D-13)
+      const headlineSales = sales.length > 0 ? grossTotal : taxableSubtotal;
 
       const fyMonths = [
         { label: "Apr", prefix: "04" },
@@ -503,34 +511,40 @@ async function runCompanyTool(
 
       const blocks: InsightBlock[] = [
         figuresBlock("Sales in this period", [
-          moneyFact("sales", "Total Sales", salesTotal),
-          countFact("entries", "Invoices", sales.length),
-          textFact("top_customer", "Top Customer", topCustomerName),
-          moneyFact("top_amount", "Top Customer Amount", topCustomerAmount),
+          moneyFact("sales", "Total Sales (incl. GST)", headlineSales),
+          moneyFact("taxable_sales", "Taxable Sales", taxableSubtotal),
+          moneyFact("gst_total", "GST Collected", gstTotal),
+          countFact("entries", "Posted Invoices", sales.length),
         ]),
         tableBlock(
           "Sales summary",
           ["Measure", "Value"],
           [
-            [textFact("measure", "Measure", "Total Sales"), moneyFact("val", "Value", salesTotal)],
+            [textFact("measure", "Measure", "Total Sales (incl. GST)"), moneyFact("val", "Value", headlineSales)],
+            [textFact("measure", "Measure", "Taxable Subtotal (excl. GST)"), moneyFact("val", "Value", taxableSubtotal)],
+            [textFact("measure", "Measure", "GST Collected"), moneyFact("val", "Value", gstTotal)],
             [textFact("measure", "Measure", "Posted Invoices"), countFact("val", "Value", sales.length)],
+            [textFact("measure", "Measure", "Drafts Excluded"), countFact("val", "Value", draftCountExcluded)],
             [textFact("measure", "Measure", "Net Profit"), moneyFact("val", "Value", profit.netProfit)],
           ],
           { reportHref: "/reports/profit-and-loss" },
         ),
         chartBlock("bar", "Sales & Profit (INR)", "money", [
-          { label: "Total Sales", value: salesTotal },
+          { label: "Gross Sales", value: headlineSales },
+          { label: "Taxable Sales", value: taxableSubtotal },
           { label: "Expenses", value: profit.totalExpenses },
           { label: "Net Profit", value: profit.netProfit },
         ]),
-        chartBlock("bar", "Monthly Sales Trend (INR)", "money", monthPoints),
+        chartBlock("bar", "Monthly Sales Trend (INR, incl. GST)", "money", monthPoints),
         tableBlock(
           "Sales Invoices",
-          ["Date", "Invoice #", "Customer", "Amount"],
+          ["Invoice #", "Date", "Amount"],
           sales.slice(0, 25).map((e) => [
+            {
+              ...textFact("number", "Invoice #", e.voucherNumber),
+              subLabel: e.partyName ?? "Walk-in / Cash Customer",
+            },
             { key: "date", label: "Date", value: formatDdMmYyyy(e.date), kind: "date" as const },
-            textFact("number", "Invoice #", e.voucherNumber),
-            textFact("party", "Customer", e.partyName ?? "—"),
             moneyFact("amount", "Amount", e.amount),
           ]),
           {
@@ -542,8 +556,11 @@ async function runCompanyTool(
 
       return {
         facts: [
-          moneyFact("f_sales", "Sales", salesTotal),
-          countFact("f_count", "Entries", sales.length),
+          moneyFact("f_sales", "Total Sales (incl. GST)", headlineSales),
+          moneyFact("f_taxable_sales", "Taxable Subtotal (excl. GST)", taxableSubtotal),
+          moneyFact("f_gst_total", "GST Collected", gstTotal),
+          countFact("f_count", "Posted Invoices", sales.length),
+          countFact("f_drafts_excluded", "Drafts Excluded", draftCountExcluded),
           textFact("f_top_party", "Top Customer", topCustomerName),
           moneyFact("f_top_amount", "Top Customer Amount", topCustomerAmount),
           moneyFact("f_net_profit", "Net Profit", profit.netProfit),
