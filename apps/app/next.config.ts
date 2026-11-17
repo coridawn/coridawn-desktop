@@ -46,6 +46,7 @@ const nextConfig: NextConfig = {
     "@indisoftpro/ui",
     "@indisoftpro/i18n",
     "@indisoftpro/identicon",
+    "@indisoftpro/validation",
   ],
   poweredByHeader: false,
   reactStrictMode: true,

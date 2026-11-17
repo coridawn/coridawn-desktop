@@ -18,12 +18,14 @@ import { cn } from "@indisoftpro/ui/lib/utils";
 
 export interface ReviewIssue {
   id: string;
-  type?: "blocking" | "warning";
+  type?: "blocking" | "warning" | "info";
   title?: string;
   label?: string;
   description?: string;
+  messageHi?: string;
   targetId?: string;
   fieldId?: string;
+  hasAutoFix?: boolean;
   onFix?: () => void;
 }
 
@@ -31,6 +33,8 @@ interface ReviewPopoverProps {
   issues: ReviewIssue[];
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
+  onFixWithIndi?: () => void;
+  fixableCount?: number;
   className?: string;
 }
 
@@ -38,8 +42,11 @@ export function ReviewPopover({
   issues,
   open,
   onOpenChange,
+  onFixWithIndi,
+  fixableCount = 0,
   className,
 }: ReviewPopoverProps) {
+  const [showHindi, setShowHindi] = React.useState(false);
   const blockingCount = issues.filter((i) => (i.type ?? "blocking") === "blocking").length;
   const warningCount = issues.filter((i) => i.type === "warning").length;
   const isClean = blockingCount === 0 && warningCount === 0;
@@ -124,17 +131,29 @@ export function ReviewPopover({
                 : "Resolve required fields before posting to books."}
             </p>
           </div>
-          <Badge
-            variant={isClean ? "success-light" : blockingCount > 0 ? "destructive-light" : "warning-light"}
-          >
-            {isClean
-              ? "Clear"
-              : blockingCount > 0 && warningCount > 0
-                ? `${blockingCount} err · ${warningCount} warn`
-                : blockingCount > 0
-                  ? `${blockingCount} ${blockingCount === 1 ? "error" : "errors"}`
-                  : `${warningCount} ${warningCount === 1 ? "warning" : "warnings"}`}
-          </Badge>
+          <div className="flex items-center gap-1.5">
+            {!isClean && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="xs"
+                onClick={() => setShowHindi((p) => !p)}
+              >
+                {showHindi ? "EN" : "हिं"}
+              </Button>
+            )}
+            <Badge
+              variant={isClean ? "success-light" : blockingCount > 0 ? "destructive-light" : "warning-light"}
+            >
+              {isClean
+                ? "Clear"
+                : blockingCount > 0 && warningCount > 0
+                  ? `${blockingCount} err · ${warningCount} warn`
+                  : blockingCount > 0
+                    ? `${blockingCount} ${blockingCount === 1 ? "error" : "errors"}`
+                    : `${warningCount} ${warningCount === 1 ? "warning" : "warnings"}`}
+            </Badge>
+          </div>
         </div>
 
         <div className="max-h-72 overflow-y-auto p-2 space-y-1.5">
@@ -147,6 +166,10 @@ export function ReviewPopover({
             issues.map((issue) => {
               const isBlocking = (issue.type ?? "blocking") === "blocking";
               const titleText = issue.title || issue.label || "Check required field";
+              const detailText =
+                showHindi && issue.messageHi
+                  ? issue.messageHi
+                  : issue.description || (issue.title ? issue.label : undefined);
               const canJump = Boolean(issue.onFix || issue.targetId || issue.fieldId);
 
               return (
@@ -171,9 +194,9 @@ export function ReviewPopover({
                         {titleText}
                       </span>
                     </div>
-                    {issue.description && (
+                    {detailText && (
                       <p className="text-caption leading-snug text-muted-foreground">
-                        {issue.description}
+                        {detailText}
                       </p>
                     )}
                   </div>
@@ -186,7 +209,7 @@ export function ReviewPopover({
                       onClick={() => handleFocusIssue(issue)}
                       className="shrink-0 gap-1 px-2 text-caption font-medium"
                     >
-                      <span>Fix</span>
+                      <span>{issue.hasAutoFix ? "Apply" : "Fix"}</span>
                       <ArrowRightIcon className="size-3" />
                     </Button>
                   )}
@@ -195,6 +218,24 @@ export function ReviewPopover({
             })
           )}
         </div>
+        {onFixWithIndi && fixableCount > 0 && (
+          <div className="border-t border-border p-2 flex items-center justify-between gap-2 bg-muted/30">
+            <span className="text-xs text-muted-foreground">
+              {fixableCount} auto-fixable draft issue{fixableCount > 1 ? "s" : ""}
+            </span>
+            <Button
+              type="button"
+              size="xs"
+              variant="default"
+              onClick={() => {
+                onOpenChange?.(false);
+                onFixWithIndi();
+              }}
+            >
+              Fix with Indi
+            </Button>
+          </div>
+        )}
       </PopoverContent>
     </Popover>
   );

@@ -57,7 +57,12 @@ import {
   saveFlowDraftAction,
 } from "@/app/(shell)/vouchers/flow-actions";
 import { hydrateFlowStateFromVoucher } from "./hydrate-initial-flow";
-import { checkVoucherAnomaliesAction } from "@/app/(shell)/vouchers/ai-actions";
+import {
+  checkVoucherAnomaliesAction,
+  fixWithIndiAction,
+  type FixWithIndiResult,
+} from "@/app/(shell)/vouchers/ai-actions";
+import { validateVoucherCandidate } from "@indisoftpro/validation";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Checkbox } from "@indisoftpro/ui/components/ui/checkbox";
@@ -573,6 +578,9 @@ export function EntryFlowForm({
     "one_time" | "recurring" | "milestone"
   >("one_time");
   const [serviceMilestoneLabel, setServiceMilestoneLabel] = useState("");
+  const [fixDialogOpen, setFixDialogOpen] = useState(false);
+  const [fixPlan, setFixPlan] = useState<FixWithIndiResult | null>(null);
+  const [fixLoading, setFixLoading] = useState(false);
   const [roundOff, setRoundOff] = useState("0.00");
   const [viewMode, setViewMode] = useState<"paper" | "form">("paper");
 
@@ -1482,9 +1490,112 @@ export function EntryFlowForm({
     return new Decimal(amount || "0").greaterThan(0);
   }, [amount, flow.hasItems, flow.id, items, journal.length]);
 
+  const applyValidationPatch = useCallback((patch: Record<string, unknown>) => {
+    if (typeof patch.placeOfSupplyStateCode === "string") {
+      setPlaceOfSupplyStateCode(patch.placeOfSupplyStateCode);
+    }
+    if (typeof patch.roundOff === "string") {
+      setRoundOff(patch.roundOff);
+    }
+    if (typeof patch.autoRoundOff === "boolean") {
+      setAutoRoundOff(patch.autoRoundOff);
+    }
+    if (typeof patch.tdsSectionCode === "string") {
+      setTdsSectionCode(patch.tdsSectionCode);
+    }
+    if (typeof patch.tdsRate === "string") {
+      setTdsRate(patch.tdsRate);
+    }
+    if (typeof patch.creditPeriodDays === "number") {
+      setPaymentTermsDays(patch.creditPeriodDays);
+    }
+    if (typeof patch.voucherNumber === "string") {
+      setVoucherNumber(patch.voucherNumber);
+    }
+    setSaveStatus("dirty");
+  }, []);
+
+  const sharedValidationInput = useMemo(
+    () => ({
+      flowId: flow.id,
+      date,
+      voucherNumber,
+      voucherNumberUnique,
+      customVoucherNumber: isCustomVoucherNumber,
+      supplierBillNumber: reference,
+      party: party
+        ? {
+            id: party.id,
+            name: party.name,
+            partyType: party.partyType,
+            gstin: party.gstin,
+            pan: party.pan ?? null,
+            stateCode: party.stateCode,
+            creditPeriodDays: party.creditPeriodDays,
+          }
+        : null,
+      placeOfSupplyStateCode,
+      companyStateCode: companyProfile.stateCode,
+      isServiceVoucher,
+      isReverseCharge: reverseCharge,
+      items: items
+        .filter((item) => !isBlankFlowLine(item))
+        .map((item) => ({
+          key: item.key,
+          description: item.description,
+          quantity: item.quantity,
+          rate: item.rate,
+          stockItemId: item.stockItemId,
+          hsnSac:
+            lineMeta[item.key]?.hsnSac ??
+            allStockItems.find((s) => s.id === item.stockItemId)?.hsnSac ??
+            null,
+        })),
+      journalLines: journal,
+      cashAccountId,
+      toAccountId,
+      grandTotal: docCalculated.totals.grandTotal,
+      roundOff,
+      tdsSectionCode: tdsSectionCode || null,
+      tcsSectionCode: tcsSectionCode || null,
+      creditPeriodDays: paymentTermsDays,
+    }),
+    [
+      allStockItems,
+      cashAccountId,
+      companyProfile.stateCode,
+      date,
+      docCalculated.totals.grandTotal,
+      flow.id,
+      isCustomVoucherNumber,
+      isServiceVoucher,
+      items,
+      journal,
+      lineMeta,
+      party,
+      paymentTermsDays,
+      placeOfSupplyStateCode,
+      reference,
+      reverseCharge,
+      roundOff,
+      tcsSectionCode,
+      tdsSectionCode,
+      toAccountId,
+      voucherNumber,
+      voucherNumberUnique,
+    ],
+  );
+
+  const sharedValidation = useMemo(
+    () => validateVoucherCandidate(sharedValidationInput),
+    [sharedValidationInput],
+  );
+
   const reviewIssues = useMemo((): ReviewIssue[] => {
     const list: ReviewIssue[] = [];
+    const coveredCodes = new Set<string>();
     if (!voucherNumberUnique) {
+      coveredCodes.add("DUPLICATE_VOUCHER_NO");
       list.push({
         id: "dup-no",
         type: "blocking",
@@ -1495,6 +1606,7 @@ export function EntryFlowForm({
       });
     }
     if (isCustomVoucherNumber && !voucherNumberValidFormat) {
+      coveredCodes.add("INVALID_VOUCHER_NO");
       list.push({
         id: "bad-voucher-no-format",
         type: "blocking",
@@ -1506,6 +1618,7 @@ export function EntryFlowForm({
       });
     }
     if (!hasPartyOrNotRequired) {
+      coveredCodes.add("MISSING_PARTY");
       list.push({
         id: "missing-party",
         type: "blocking",
@@ -1516,6 +1629,7 @@ export function EntryFlowForm({
       });
     }
     if (!hasValidLines) {
+      coveredCodes.add("EMPTY_ITEMS");
       list.push({
         id: "missing-lines",
         type: "blocking",
@@ -1527,19 +1641,34 @@ export function EntryFlowForm({
         targetId: flow.hasItems ? "line-0-item" : "voucher-amount-input",
       });
     }
-    if (flow.hasItems) {
+    if (flow.hasItems && !isServiceVoucher) {
       items.forEach((item, idx) => {
         if (!item.stockItemId && !isBlankFlowLine(item)) {
+          coveredCodes.add("ITEM_NOT_IN_CATALOG");
           list.push({
             id: `missing-stock-item-${idx}`,
             type: "blocking",
             title: `Item #${idx + 1} not in catalog`,
             label:
-              "Choose an item from your catalog or click '＋ Add' to create one.",
+              "Choose an item from your catalog, enable Service mode, or click '＋ Add'.",
             fieldId: `line-${idx}-item`,
             targetId: `line-${idx}-item`,
           });
         }
+      });
+    }
+    for (const issue of sharedValidation.issues) {
+      if (coveredCodes.has(issue.code)) continue;
+      list.push({
+        id: issue.id,
+        type: issue.severity,
+        title: issue.title,
+        label: issue.messageEn,
+        messageHi: issue.messageHi,
+        fieldId: issue.targetId,
+        targetId: issue.targetId,
+        hasAutoFix: Boolean(issue.fix),
+        onFix: issue.fix ? () => applyValidationPatch(issue.fix!.patch) : undefined,
       });
     }
     for (const sErr of serverErrors) {
@@ -1563,16 +1692,34 @@ export function EntryFlowForm({
     return list;
   }, [
     anomalies,
+    applyValidationPatch,
     flow.hasItems,
     flow.party,
     hasPartyOrNotRequired,
     hasValidLines,
     isCustomVoucherNumber,
+    isServiceVoucher,
     items,
     serverErrors,
+    sharedValidation.issues,
     voucherNumberUnique,
     voucherNumberValidFormat,
   ]);
+
+  const fixableCount = useMemo(
+    () => sharedValidation.issues.filter((i) => Boolean(i.fix)).length,
+    [sharedValidation.issues],
+  );
+
+  const handleOpenFixWithIndi = useCallback(async () => {
+    setFixLoading(true);
+    setFixDialogOpen(true);
+    const res = await fixWithIndiAction(sharedValidationInput);
+    setFixLoading(false);
+    if (res.ok) {
+      setFixPlan(res.data);
+    }
+  }, [sharedValidationInput]);
 
   const fieldErrors = useMemo(() => {
     const map = buildFieldErrors(serverErrors);
@@ -1957,6 +2104,8 @@ export function EntryFlowForm({
         saveStatus={saveStatus}
         lastSavedAt={lastSavedAt}
         reviewIssues={reviewIssues}
+        onFixWithIndi={handleOpenFixWithIndi}
+        fixableCount={fixableCount}
         isPosting={isPosting}
         isSavingDraft={isSavingDraft}
         canPost={true}
@@ -3566,6 +3715,65 @@ export function EntryFlowForm({
         partyType={flow.party === "supplier" ? "creditor" : "debtor"}
         onCreated={onPartyCreated}
       />
+
+      <Dialog open={fixDialogOpen} onOpenChange={setFixDialogOpen}>
+        <DialogPopup className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Fix with Indi — Draft Review</DialogTitle>
+            <DialogDescription>
+              Review Indi&apos;s proposed fixes before applying them to your draft. Nothing is posted automatically.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col gap-3 p-6 pt-2">
+            {fixLoading ? (
+              <p className="text-xs text-muted-foreground">Inspecting validation issues...</p>
+            ) : !fixPlan || fixPlan.fixes.length === 0 ? (
+              <p className="text-xs text-muted-foreground">
+                No automatic draft fixes are available. Review highlighted fields directly.
+              </p>
+            ) : (
+              <>
+                <p className="text-xs font-medium text-foreground">{fixPlan.summaryText}</p>
+                <div className="flex flex-col gap-2">
+                  {fixPlan.fixes.map((fix) => (
+                    <div
+                      key={fix.issueId}
+                      className="rounded-md border border-border bg-muted/30 p-3 text-xs"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-semibold text-foreground">{fix.title}</span>
+                        <Badge variant="info-light">{fix.label}</Badge>
+                      </div>
+                      <p className="mt-1 text-muted-foreground">
+                        Draft patch: {Object.entries(fix.patch).map(([k, v]) => `${k} -> ${String(v)}`).join(", ")}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
+          <DialogFooter>
+            <Button size="sm" variant="outline" onClick={() => setFixDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              size="sm"
+              disabled={!fixPlan || fixPlan.fixes.length === 0 || fixLoading}
+              onClick={() => {
+                if (fixPlan) {
+                  for (const fix of fixPlan.fixes) {
+                    applyValidationPatch(fix.patch);
+                  }
+                }
+                setFixDialogOpen(false);
+              }}
+            >
+              Apply fixes to draft
+            </Button>
+          </DialogFooter>
+        </DialogPopup>
+      </Dialog>
     </div>
   );
 }

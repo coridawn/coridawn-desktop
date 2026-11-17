@@ -4,6 +4,12 @@ import Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
 import { z } from "zod";
 import { AiProviderRouter, parseVoucherPrompt, type ParsedVoucherResult } from "@indisoftpro/ai";
+import {
+  buildIndiDraftFixPlan,
+  validateVoucherCandidate,
+  type DraftFixProposalItem,
+  type VoucherValidationInput,
+} from "@indisoftpro/validation";
 import { createSql, withTenantTx } from "@indisoftpro/db";
 import { readGate, writeGate } from "@/lib/tenant-gate";
 import type {
@@ -456,4 +462,41 @@ export async function recordAiSuggestionFeedbackAction(
   } catch {
     return { ok: true, data: { recorded: false } };
   }
+}
+
+export interface FixWithIndiResult {
+  mode: "draft";
+  requiresConfirmation: true;
+  fixes: DraftFixProposalItem[];
+  unfixableCount: number;
+  summaryText: string;
+}
+
+/**
+ * Generates draft-only fixes for pre-post voucher validation issues.
+ * Never posts or mutates books; returns proposed field patches for explicit confirmation.
+ */
+export async function fixWithIndiAction(
+  input: VoucherValidationInput,
+): Promise<ServerActionResult<FixWithIndiResult>> {
+  const gate = await readGate();
+  if (!gate.ok) return { ok: false, error: gate.error, code: gate.code };
+
+  const validation = validateVoucherCandidate(input);
+  const plan = buildIndiDraftFixPlan(validation.issues);
+  const summaryText =
+    plan.fixes.length > 0
+      ? `Indi prepared ${plan.fixes.length} draft fix${plan.fixes.length > 1 ? "es" : ""} for your confirmation.`
+      : "No automatic draft fixes are available; review highlighted fields manually.";
+
+  return {
+    ok: true,
+    data: {
+      mode: "draft",
+      requiresConfirmation: true,
+      fixes: plan.fixes,
+      unfixableCount: plan.unfixableCount,
+      summaryText,
+    },
+  };
 }

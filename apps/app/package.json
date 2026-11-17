@@ -27,6 +27,7 @@
     "@indisoftpro/services": "workspace:*",
     "@indisoftpro/tax": "workspace:*",
     "@indisoftpro/ui": "workspace:*",
+    "@indisoftpro/validation": "workspace:*",
     "@tanstack/react-table": "^9.3.1",
     "ai": "^7.0.173",
     "decimal.js": "10.6.0",

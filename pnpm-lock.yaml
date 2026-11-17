@@ -353,6 +353,9 @@ importers:
       '@indisoftpro/ui':
         specifier: workspace:*
         version: link:../../packages/ui
+      '@indisoftpro/validation':
+        specifier: workspace:*
+        version: link:../../packages/validation
       '@tanstack/react-table':
         specifier: ^9.3.1
         version: 9.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -713,6 +716,9 @@ importers:
       '@indisoftpro/tax':
         specifier: workspace:*
         version: link:../tax
+      '@indisoftpro/validation':
+        specifier: workspace:*
+        version: link:../validation
       ai:
         specifier: ^7.0.173
         version: 7.0.173(zod@4.6.7)
@@ -899,6 +905,37 @@ importers:
       typescript:
         specifier: 6.0.3
         version: 6.0.3
+
+  packages/validation:
+    dependencies:
+      '@indisoftpro/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@indisoftpro/tax':
+        specifier: workspace:*
+        version: link:../tax
+      decimal.js:
+        specifier: 10.6.0
+        version: 10.6.0
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@indisoftpro/config':
+        specifier: workspace:*
+        version: link:../config
+      '@types/node':
+        specifier: ^24.0.0
+        version: 24.19.2
+      eslint:
+        specifier: 10.13.0
+        version: 10.13.0(jiti@2.7.0)
+      typescript:
+        specifier: 6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: 5.0.5
+        version: 5.0.5(@types/node@24.19.2)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
 
 packages:
 

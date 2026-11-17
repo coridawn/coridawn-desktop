@@ -12,6 +12,7 @@ import {
   type VoucherLineInput,
 } from "@indisoftpro/kernel";
 import { computeChargeGst, computeTdsOrTcs, createTaxEngine, resolvePartyPan } from "@indisoftpro/tax";
+import { validateVoucherCandidate } from "@indisoftpro/validation";
 import {
   type IsoDate,
   type Money,
@@ -1073,7 +1074,7 @@ export function createTransactionService(deps?: {
     } catch (err) {
       console.error("[ensureCompanyMasters] lazy setup failed in postFlow:", err);
     }
-    const { list, hasStockItems } = await withTenantTx(
+    const { list, hasStockItems, lockedUptoDate } = await withTenantTx(
       pgClient,
       scope.companyId,
       scope.userId,
@@ -1082,11 +1083,57 @@ export function createTransactionService(deps?: {
         const stockRows = await tx.execute<{ count: string }>(sql`
           SELECT COUNT(*)::text AS count FROM stock_item WHERE company_id = ${scope.companyId}
         `);
-        return { list: accs, hasStockItems: Number(stockRows[0]?.count ?? "0") > 0 };
+        const lockRows = await tx.execute<{ locked_upto_date: string }>(sql`
+          SELECT locked_upto_date::text FROM period_lock
+          WHERE company_id = ${scope.companyId}::uuid
+          ORDER BY locked_upto_date DESC LIMIT 1
+        `);
+        return {
+          list: accs,
+          hasStockItems: Number(stockRows[0]?.count ?? "0") > 0,
+          lockedUptoDate: lockRows[0]?.locked_upto_date ?? null,
+        };
       },
     );
     const submission = resolveWalkInParty(preparedSubmission, list);
     assertSubmittable(submission, list, hasStockItems);
+
+    const partyForRule = list.find((a) => a.id === submission.partyAccountId);
+    const sharedCheck = validateVoucherCandidate({
+      flowId: submission.flow.id,
+      date: submission.date,
+      lockedUptoDate,
+      voucherNumber: submission.voucherNumber,
+      customVoucherNumber: submission.customVoucherNumber,
+      party: partyForRule
+        ? {
+            id: partyForRule.id,
+            name: partyForRule.name,
+            partyType: partyForRule.partyType,
+            gstin: partyForRule.gstin,
+            pan: partyForRule.pan,
+            stateCode: partyForRule.stateCode,
+          }
+        : null,
+      isServiceVoucher: submission.isServiceVoucher,
+      isReverseCharge: submission.isReverseCharge,
+      items: submission.items.map((it) => ({
+        key: it.key,
+        description: it.description,
+        quantity: it.quantity,
+        rate: it.rate,
+        stockItemId: it.stockItemId,
+      })),
+      journalLines: submission.journal,
+      cashAccountId: submission.cashAccountId,
+      toAccountId: submission.toAccountId,
+    });
+    const blockingRule = sharedCheck.issues.find(
+      (i) => i.severity === "blocking" && i.code !== "EMPTY_ITEMS" && i.code !== "ITEM_NOT_IN_CATALOG",
+    );
+    if (blockingRule) {
+      throw new Error(blockingRule.messageEn);
+    }
     if (
       submission.customVoucherNumber &&
       submission.voucherNumber?.trim() &&

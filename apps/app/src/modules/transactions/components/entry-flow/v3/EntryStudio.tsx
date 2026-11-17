@@ -36,6 +36,8 @@ export function EntryStudio({
   saveStatus,
   lastSavedAt,
   reviewIssues,
+  onFixWithIndi,
+  fixableCount,
   isPosting,
   isSavingDraft,
   canPost,
@@ -112,6 +114,8 @@ export function EntryStudio({
         saveStatus={saveStatus}
         lastSavedAt={lastSavedAt}
         reviewIssues={reviewIssues}
+        onFixWithIndi={onFixWithIndi}
+        fixableCount={fixableCount}
         isPosting={isPosting}
         isSavingDraft={isSavingDraft}
         canPost={canPost}

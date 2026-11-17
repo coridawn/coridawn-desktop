@@ -11,6 +11,8 @@ import {
 } from "@indisoftpro/ui/components/patterns";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { HsnSacCombobox } from "@/components/patterns/hsn-sac-combobox";
+import { validateItemCandidate } from "@indisoftpro/validation";
+import { FormIssue } from "@/components/patterns/form-issue";
 import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
@@ -1103,6 +1105,16 @@ export function OverviewTab() {
               </AlertDescription>
             </Alert>
           ) : null}
+          <FormIssue
+            issues={
+              validateItemCandidate({
+                name: data.name || "Item",
+                hsnSac: data.hsnSac,
+                itemType: data.itemType === "service" ? "service" : "stock",
+                gstRate: data.gstRate,
+              }).issues
+            }
+          />
         </CardContent>
       </Card>
     </div>

@@ -5,7 +5,9 @@ import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Decimal from "decimal.js";
 import { TDS_TCS_RULES } from "@indisoftpro/tax";
+import { validatePartyCandidate } from "@indisoftpro/validation";
 import { DuplicateNameWarning } from "@/components/patterns/duplicate-name-warning";
+import { FormIssue } from "@/components/patterns/form-issue";
 import {
   useTable,
   type ColumnDef,
@@ -960,6 +962,25 @@ export function EditPartyDialog({
               {error}
             </p>
           )}
+          {(() => {
+            const partyValidation = validatePartyCandidate({
+              name: form.name,
+              gstin: form.gstin,
+              pan: form.pan,
+              stateCode: form.stateCode,
+              bankIfsc: form.bankIfsc,
+            });
+            return partyValidation.issues.length > 0 && form.name ? (
+              <FormIssue
+                issues={partyValidation.issues}
+                onApplyFix={(issue) => {
+                  if (issue.fix?.patch) {
+                    set(issue.fix.patch as Partial<PartyInput>);
+                  }
+                }}
+              />
+            ) : null;
+          })()}
 
           {!party && (
             <Row label="Type">

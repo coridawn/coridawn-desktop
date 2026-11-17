@@ -76,7 +76,7 @@ describe("Procurement: PO -> GRN -> Purchase Bill 3-Way Match", () => {
     const party = await txService.createParty(ownerScope(), {
       name: "Bharat Steel Traders",
       partyType: "creditor",
-      gstin: "27AABCB1234F1Z5",
+      gstin: "27AABCB1234F1Z8",
       stateCode: "27",
       creditPeriodDays: 30,
     });

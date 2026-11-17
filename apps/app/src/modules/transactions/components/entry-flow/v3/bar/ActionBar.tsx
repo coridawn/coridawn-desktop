@@ -39,6 +39,8 @@ export interface ActionBarProps {
   saveStatus: SaveStatus;
   lastSavedAt: string | null;
   reviewIssues: ReviewIssue[];
+  onFixWithIndi?: () => void;
+  fixableCount?: number;
   isPosting: boolean;
   isSavingDraft: boolean;
   canPost: boolean;
@@ -75,6 +77,8 @@ export function ActionBar({
   saveStatus,
   lastSavedAt,
   reviewIssues,
+  onFixWithIndi,
+  fixableCount = 0,
   isPosting,
   isSavingDraft,
   canPost,
@@ -194,6 +198,8 @@ export function ActionBar({
           issues={reviewIssues}
           open={reviewOpen}
           onOpenChange={setReviewOpen}
+          onFixWithIndi={onFixWithIndi}
+          fixableCount={fixableCount}
         />
 
         {onOpenTemplates && (

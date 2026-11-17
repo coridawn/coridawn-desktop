@@ -3,6 +3,8 @@
 import * as React from "react";
 import Image from "next/image";
 import { useMemo, useTransition } from "react";
+import { validateSettingsCandidate } from "@indisoftpro/validation";
+import { FormIssue } from "@/components/patterns/form-issue";
 import { useTable, type ColumnDef } from "@tanstack/react-table";
 import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
@@ -188,6 +190,16 @@ export function ProfileSettingsPanel({
             onChange={(e) => setGstin(e.target.value.toUpperCase())}
             placeholder="22AAAAA0000A1Z5"
             className="uppercase tabular-nums"
+          />
+          <FormIssue
+            issues={
+              validateSettingsCandidate({
+                gstin,
+                stateCode: bundle.company.stateCode,
+                pinCode: pincode,
+              }).issues
+            }
+            field="gstin"
           />
         </div>
         <div className="flex flex-col gap-1.5">
