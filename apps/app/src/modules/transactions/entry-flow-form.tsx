@@ -32,7 +32,14 @@ import {
   PurchaseBillMatchPanel,
   type ImportedProcurementPayload,
 } from "@/modules/procurement/purchase-bill-match-panel";
-import { useVoucherCalculations } from "./hooks/useVoucherCalculations";
+import type { ChargeMasterRow } from "@indisoftpro/services/charges";
+import { TDS_TCS_RULES } from "@indisoftpro/tax";
+import {
+  useVoucherCalculations,
+  type ChargeItemInput,
+} from "./hooks/useVoucherCalculations";
+import { listChargesAction } from "@/app/(shell)/charges/actions";
+import { Switch } from "@indisoftpro/ui/components/ui/switch";
 import { useAssistantPageContext } from "@/components/shell/ai-panel-context";
 import {
   type InventoryMasters,
@@ -555,11 +562,17 @@ export function EntryFlowForm({
   const [paymentTermsDays, setPaymentTermsDays] = useState<number>(
     hydrated?.paymentTermsDays ?? 30,
   );
-  const [charges, setCharges] = useState<
-    Array<{ label: string; amount: string }>
-  >([]);
+  const [charges, setCharges] = useState<ChargeItemInput[]>([]);
+  const [availableCharges, setAvailableCharges] = useState<ChargeMasterRow[]>([]);
   const [tdsRate, setTdsRate] = useState("0");
+  const [tdsSectionCode, setTdsSectionCode] = useState("");
   const [tcsRate, setTcsRate] = useState("0");
+  const [tcsSectionCode, setTcsSectionCode] = useState("");
+  const [isServiceVoucher, setIsServiceVoucher] = useState(false);
+  const [serviceBillingMode, setServiceBillingMode] = useState<
+    "one_time" | "recurring" | "milestone"
+  >("one_time");
+  const [serviceMilestoneLabel, setServiceMilestoneLabel] = useState("");
   const [roundOff, setRoundOff] = useState("0.00");
   const [viewMode, setViewMode] = useState<"paper" | "form">("paper");
 
@@ -903,13 +916,70 @@ export function EntryFlowForm({
     discountValue: overallDiscount,
     charges,
     tdsRate,
+    tdsSectionCode,
     tcsRate,
+    tcsSectionCode,
     taxInclusive,
     reverseCharge,
     autoRoundOff,
     manualRoundOff: roundOff,
     amountPaid: amountPaidNow,
   });
+
+  useEffect(() => {
+    if (!flow.hasItems) return;
+    const dir =
+      flow.id === "purchase" || flow.id === "purchase-return"
+        ? "purchase"
+        : "sale";
+    let active = true;
+    listChargesAction(dir).then((res) => {
+      if (active && res.ok) setAvailableCharges(res.data);
+    });
+    return () => {
+      active = false;
+    };
+  }, [flow.hasItems, flow.id]);
+
+  // Apply party's default TDS/TCS section automatically when party changes
+  useEffect(() => {
+    if (!party) return;
+    if (party.defaultTdsSection && !tdsSectionCode) {
+      const rule = TDS_TCS_RULES.find((r) => r.code === party.defaultTdsSection);
+      if (rule) {
+        setTdsSectionCode(rule.code);
+        setTdsRate(rule.ratePercent);
+      }
+    }
+    if (party.defaultTcsSection && !tcsSectionCode) {
+      const rule = TDS_TCS_RULES.find((r) => r.code === party.defaultTcsSection);
+      if (rule && !rule.isRepealed) {
+        setTcsSectionCode(rule.code);
+        setTcsRate(rule.ratePercent);
+      }
+    }
+  }, [party, tdsSectionCode, tcsSectionCode]);
+
+  const chargeLedgerOptions = useMemo(
+    () =>
+      accounts
+        .filter(
+          (a) =>
+            !a.isParty &&
+            (a.reservedKey === "direct_expenses" ||
+              a.reservedKey === "indirect_expenses" ||
+              a.reservedKey === "indirect_incomes" ||
+              a.reservedKey === "direct_incomes" ||
+              a.reservedKey === "purchase_accounts" ||
+              a.reservedKey === "sales_accounts"),
+        )
+        .map((a) => ({ id: a.id, name: a.name })),
+    [accounts],
+  );
+
+  const handleChargeCreated = useCallback((c: ChargeMasterRow) => {
+    setAvailableCharges((prev) => [...prev, c].sort((a, b) => a.name.localeCompare(b.name)));
+  }, []);
 
   useEffect(() => {
     if (!supportsImmediateSettlement) return;
@@ -1070,7 +1140,9 @@ export function EntryFlowForm({
     const chosenGodown =
       godowns.find((g) => g.id === selectedGodownId) ?? defaultGodown;
     const submittedItems = items.filter((line) => !isBlankFlowLine(line));
-    const stock = submittedItems
+    const stock = isServiceVoucher
+      ? []
+      : submittedItems
       .filter((line) => line.stockItemId !== null)
       .map((line) => {
         const item = allStockItems.find((s) => s.id === line.stockItemId);
@@ -1118,7 +1190,47 @@ export function EntryFlowForm({
             amount: settledAmtStr,
           }
         : undefined,
-      items: submittedItems,
+      items: submittedItems.map((line) => ({
+        ...line,
+        sacCode:
+          lineMeta[line.key]?.hsnSac ??
+          allStockItems.find((s) => s.id === line.stockItemId)?.hsnSac ??
+          null,
+      })),
+      charges: charges
+        .filter((c) => !new Decimal(c.amount || "0").isZero())
+        .map((c) => ({
+          chargeMasterId: c.chargeMasterId ?? null,
+          label: c.label,
+          accountId: c.accountId ?? null,
+          amount: c.amount,
+          gstHandling: c.gstHandling ?? "follow_principal",
+          sacCode: c.sacCode ?? null,
+          gstRate: c.gstRate ?? "0.00",
+          affectsLandedCost: Boolean(c.affectsLandedCost),
+          landedCostBasis: c.landedCostBasis ?? "value",
+        })),
+      tds: tdsSectionCode
+        ? {
+            sectionCode: tdsSectionCode,
+            rate: tdsRate && Number(tdsRate) > 0 && tdsSectionCode === "CUSTOM" ? tdsRate : undefined,
+            partyPan: party?.pan ?? null,
+          }
+        : null,
+      tcs: tcsSectionCode
+        ? {
+            sectionCode: tcsSectionCode,
+            rate: tcsRate && Number(tcsRate) > 0 && tcsSectionCode === "CUSTOM" ? tcsRate : undefined,
+            partyPan: party?.pan ?? null,
+          }
+        : null,
+      isServiceVoucher,
+      isReverseCharge: reverseCharge,
+      serviceBillingMode: isServiceVoucher ? serviceBillingMode : null,
+      serviceMilestoneLabel:
+        isServiceVoucher && serviceBillingMode === "milestone"
+          ? serviceMilestoneLabel.trim() || null
+          : null,
       journal,
       amount: new Decimal(amount || "0").toFixed(2),
       allocations:
@@ -1166,20 +1278,30 @@ export function EntryFlowForm({
     flow,
     godowns,
     isCustomVoucherNumber,
+    isServiceVoucher,
     items,
     journal,
+    lineMeta,
     narration,
     overrideReason,
     party,
     partyAccountId,
     procurementLink,
     reference,
+    reverseCharge,
     selectedGodownId,
+    serviceBillingMode,
+    serviceMilestoneLabel,
     settleMode,
     settlementMode,
     allStockItems,
     supportsImmediateSettlement,
     taxInclusive,
+    charges,
+    tdsRate,
+    tdsSectionCode,
+    tcsRate,
+    tcsSectionCode,
     toAccountId,
     voucherNumber,
   ]);
@@ -2018,10 +2140,25 @@ export function EntryFlowForm({
                       }
                       charges={charges}
                       onChargesChange={setCharges}
+                      availableCharges={availableCharges}
+                      onChargeCreated={handleChargeCreated}
+                      chargeLedgerOptions={chargeLedgerOptions}
+                      isPurchaseFlow={flow.id === "purchase" || flow.id === "purchase-return"}
                       tdsRate={tdsRate}
                       onTdsRateChange={setTdsRate}
+                      tdsSectionCode={tdsSectionCode}
+                      onTdsSectionChange={setTdsSectionCode}
+                      tdsEffectiveRate={docCalculated.tdsEffectiveRate}
+                      tdsPanMissing={docCalculated.tdsPanMissing}
+                      tdsWarning={docCalculated.tdsWarning}
                       tcsRate={tcsRate}
                       onTcsRateChange={setTcsRate}
+                      tcsSectionCode={tcsSectionCode}
+                      onTcsSectionChange={setTcsSectionCode}
+                      tcsEffectiveRate={docCalculated.tcsEffectiveRate}
+                      tcsPanMissing={docCalculated.tcsPanMissing}
+                      tcsWarning={docCalculated.tcsWarning}
+                      landedCostTotal={docCalculated.landedCostTotal}
                       roundOff={roundOff}
                       onRoundOffChange={setRoundOff}
                       total={docCalculated.totals.grandTotal}
@@ -2672,6 +2809,58 @@ export function EntryFlowForm({
 
         {flow.hasItems ? (
           <div className="flex flex-col pb-16 gap-6">
+            {(flow.id === "sale" || flow.id === "purchase") && (
+              <div className="voucher-no-print flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-surface px-4 py-2.5 text-xs">
+                <div className="flex items-center gap-2">
+                  <Switch
+                    id="service-voucher-toggle"
+                    checked={isServiceVoucher}
+                    onCheckedChange={(checked) => {
+                      setIsServiceVoucher(checked);
+                      setSaveStatus("dirty");
+                    }}
+                  />
+                  <Label htmlFor="service-voucher-toggle" className="text-xs font-medium cursor-pointer">
+                    Service entry (SAC, no stock movement)
+                  </Label>
+                  {reverseCharge && (
+                    <Badge variant="warning-light">RCM Liability Active</Badge>
+                  )}
+                </div>
+                {isServiceVoucher && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Label htmlFor="service-billing-mode" className="text-xs text-muted-foreground">
+                      Billing mode
+                    </Label>
+                    <Select
+                      value={serviceBillingMode}
+                      onValueChange={(v) =>
+                        v && setServiceBillingMode(v as "one_time" | "recurring" | "milestone")
+                      }
+                    >
+                      <SelectTrigger id="service-billing-mode" size="sm" className="w-36 text-xs">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="one_time">One-time</SelectItem>
+                        <SelectItem value="recurring">Recurring</SelectItem>
+                        <SelectItem value="milestone">Milestone</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    {serviceBillingMode === "milestone" && (
+                      <Input
+                        aria-label="Milestone label"
+                        size="sm"
+                        value={serviceMilestoneLabel}
+                        onChange={(e) => setServiceMilestoneLabel(e.target.value)}
+                        placeholder="e.g. Phase 1 Sign-off"
+                        className="w-44 text-xs"
+                      />
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
             {paginated.pages.map((pg) => (
               <Paper
                 key={pg.pageNumber}
@@ -2748,10 +2937,25 @@ export function EntryFlowForm({
                           }
                           charges={charges}
                           onChargesChange={setCharges}
+                          availableCharges={availableCharges}
+                          onChargeCreated={handleChargeCreated}
+                          chargeLedgerOptions={chargeLedgerOptions}
+                          isPurchaseFlow={flow.id === "purchase" || flow.id === "purchase-return"}
                           tdsRate={tdsRate}
                           onTdsRateChange={setTdsRate}
+                          tdsSectionCode={tdsSectionCode}
+                          onTdsSectionChange={setTdsSectionCode}
+                          tdsEffectiveRate={docCalculated.tdsEffectiveRate}
+                          tdsPanMissing={docCalculated.tdsPanMissing}
+                          tdsWarning={docCalculated.tdsWarning}
                           tcsRate={tcsRate}
                           onTcsRateChange={setTcsRate}
+                          tcsSectionCode={tcsSectionCode}
+                          onTcsSectionChange={setTcsSectionCode}
+                          tcsEffectiveRate={docCalculated.tcsEffectiveRate}
+                          tcsPanMissing={docCalculated.tcsPanMissing}
+                          tcsWarning={docCalculated.tcsWarning}
+                          landedCostTotal={docCalculated.landedCostTotal}
                           roundOff={roundOff}
                           onRoundOffChange={setRoundOff}
                           total={docCalculated.totals.grandTotal}

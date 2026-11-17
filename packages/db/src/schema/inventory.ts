@@ -167,6 +167,7 @@ export const stockItem = pgTable("stock_item", {
   importJobId: uuid("import_job_id"),
   openingPoId: uuid("opening_po_id"),
   openingGrnId: uuid("opening_grn_id"),
+  unitWeight: numeric("unit_weight", { precision: 12, scale: 4 }),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });

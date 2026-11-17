@@ -14,3 +14,4 @@ export * from "./automation";
 export * from "./bank";
 export * from "./voucher_studio";
 export * from "./procurement";
+export * from "./charges";

@@ -504,6 +504,66 @@ export async function recordStockMovementInTx(
 }
 
 /**
+ * Capitalizes landed-cost charges (freight, packing, handling) into perpetual inventory valuation:
+ * inserts value-only (qty = 0) inward stock_movement rows and posts Dr Stock-in-hand / Cr Charge Expense.
+ */
+export async function capitalizeLandedCostInTx(
+  tx: Tx,
+  scope: ReportScope,
+  input: {
+    voucherId: string;
+    date: IsoDate;
+    chargeAccountId: string;
+    chargeLabel: string;
+    allocations: Array<{
+      lineKey: string;
+      stockItemId: string;
+      itemLabel: string;
+      godownId: string | null;
+      amount: Money;
+    }>;
+  },
+): Promise<void> {
+  const config = await provision(tx, scope);
+  if (!config.stockAccountId) return;
+
+  let totalCapitalized = new Decimal(0);
+  for (const alloc of input.allocations) {
+    const amt = new Decimal(alloc.amount || "0");
+    if (amt.lte(0)) continue;
+    const valStr = money(amt);
+    const inserted = await insertMovement(tx, scope.companyId, {
+      stockItemId: alloc.stockItemId,
+      godownId: alloc.godownId,
+      direction: "in",
+      kind: "document",
+      quantity: "0.0000" as Quantity,
+      rate: "0.0000",
+      value: valStr,
+      occurredOn: input.date,
+      voucherId: input.voucherId,
+      referenceNote: `Landed cost — ${input.chargeLabel}`,
+      idempotencyKey: `${input.voucherId}:lc:${input.chargeAccountId}:${alloc.lineKey}`,
+    });
+    if (inserted) {
+      totalCapitalized = totalCapitalized.plus(amt);
+    }
+  }
+
+  if (totalCapitalized.gt(0)) {
+    await postStockJournal(
+      tx,
+      scope,
+      input.date,
+      config.stockAccountId,
+      input.chargeAccountId,
+      money(totalCapitalized),
+      `Landed cost capitalized — ${input.chargeLabel}`,
+    );
+  }
+}
+
+/**
  * Resolves the purchase account the cost is transferred out of: the voucher line
  * that sits under a purchase-account group.
  */

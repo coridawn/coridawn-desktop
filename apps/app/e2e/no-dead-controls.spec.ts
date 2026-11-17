@@ -45,6 +45,7 @@ const AUTH_ROUTES = [
   "/accounts",
   "/gst",
   "/gst/rates",
+  "/gst/tds-tcs",
   "/gst/settings",
   "/gst/e-invoices",
   "/imports",

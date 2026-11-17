@@ -485,6 +485,35 @@ function partyIsDebit(flow: EntryFlow): boolean {
   return flow.id === "sale" || flow.id === "purchase-return";
 }
 
+export interface FlowCharge {
+  chargeMasterId?: string | null;
+  label: string;
+  accountId: string;
+  amount: string;
+  gstHandling?: "follow_principal" | "sac_rate" | "none";
+  sacCode?: string | null;
+  gstRate?: string;
+  cgst?: string;
+  sgst?: string;
+  igst?: string;
+  affectsLandedCost?: boolean;
+  landedCostBasis?: "value" | "qty" | "weight";
+}
+
+export interface FlowStatutoryTax {
+  kind: "tds" | "tcs";
+  direction: "payable" | "receivable";
+  sectionCode: string;
+  statutoryRef: string;
+  baseAmount: string;
+  rate: string;
+  taxAmount: string;
+  panMissing: boolean;
+  partyPan: string | null;
+  accountId: string;
+  isRcm?: boolean;
+}
+
 export interface BuildFlowArgs {
   flow: EntryFlow;
   accounts: FlowAccounts;
@@ -501,6 +530,11 @@ export interface BuildFlowArgs {
   documentDiscount?: string | null;
   discountLedgerId?: string | null;
   isTaxInclusive?: boolean;
+  charges?: FlowCharge[];
+  tds?: FlowStatutoryTax | null;
+  tcs?: FlowStatutoryTax | null;
+  isReverseCharge?: boolean;
+  rcmPayableAccountId?: string | null;
   /** Free debit/credit lines for Adjustment. */
   journal: Array<{ accountId: string; debit: string; credit: string }>;
   /** Amount for Money in / Money out / Transfer. */
@@ -680,13 +714,33 @@ export function buildFlowLines(args: BuildFlowArgs): FlowPosting {
     }
   }
 
+  let chargesTotal = new Decimal(0);
+  for (const ch of args.charges ?? []) {
+    const chAmt = new Decimal(ch.amount || "0");
+    if (chAmt.isZero() || !ch.accountId) continue;
+    chargesTotal = chargesTotal.plus(chAmt);
+    push(
+      ch.accountId,
+      debitValue ? chAmt : new Decimal(0),
+      debitValue ? new Decimal(0) : chAmt,
+      "other",
+      [],
+      ch.label || args.narration,
+    );
+  }
+
   let taxTotal = new Decimal(0);
+  let rcmLiabilityTotal = new Decimal(0);
   for (const component of tax) {
     const value = new Decimal(component.amount || "0");
     if (value.isZero()) continue;
     const id = accountIdByName(accounts.names, component.accountName);
     if (id === null) continue;
     taxTotal = taxTotal.plus(value);
+    const isRoundOff = component.accountName.toLowerCase().includes("round");
+    if (!isRoundOff && args.isReverseCharge && flow.id === "purchase") {
+      rcmLiabilityTotal = rcmLiabilityTotal.plus(value);
+    }
     const isNegative = value.isNegative();
     const absValue = value.abs();
     if (debitValue) {
@@ -706,19 +760,64 @@ export function buildFlowLines(args: BuildFlowArgs): FlowPosting {
     }
   }
 
-  const total = valueTotal.plus(taxTotal);
-  if (bill.length > 0) bill[0]!.amount = total.toFixed(2);
+  if (args.isReverseCharge && flow.id === "purchase" && rcmLiabilityTotal.gt(0) && args.rcmPayableAccountId) {
+    push(
+      args.rcmPayableAccountId,
+      new Decimal(0),
+      rcmLiabilityTotal,
+      "tax",
+      [],
+      "RCM GST Liability",
+    );
+  }
+
+  const grossInvoiceTotal = valueTotal
+    .plus(chargesTotal)
+    .plus(taxTotal)
+    .minus(rcmLiabilityTotal);
+
+  let netPartyTotal = grossInvoiceTotal;
   const partyDebit = partyIsDebit(flow);
+
+  if (args.tds && new Decimal(args.tds.taxAmount || "0").gt(0) && args.tds.accountId) {
+    const tdsAmt = new Decimal(args.tds.taxAmount);
+    netPartyTotal = Decimal.max(new Decimal(0), netPartyTotal.minus(tdsAmt));
+    const tdsIsDebit = args.tds.direction === "receivable";
+    push(
+      args.tds.accountId,
+      tdsIsDebit ? tdsAmt : new Decimal(0),
+      tdsIsDebit ? new Decimal(0) : tdsAmt,
+      "tax",
+      [],
+      `TDS ${args.tds.sectionCode} @ ${args.tds.rate}%`,
+    );
+  }
+
+  if (args.tcs && new Decimal(args.tcs.taxAmount || "0").gt(0) && args.tcs.accountId) {
+    const tcsAmt = new Decimal(args.tcs.taxAmount);
+    netPartyTotal = netPartyTotal.plus(tcsAmt);
+    const tcsIsDebit = args.tcs.direction === "receivable";
+    push(
+      args.tcs.accountId,
+      tcsIsDebit ? tcsAmt : new Decimal(0),
+      tcsIsDebit ? new Decimal(0) : tcsAmt,
+      "tax",
+      [],
+      `TCS ${args.tcs.sectionCode} @ ${args.tcs.rate}%`,
+    );
+  }
+
+  if (bill.length > 0) bill[0]!.amount = netPartyTotal.toFixed(2);
   push(
     accounts.partyAccountId,
-    partyDebit ? total : new Decimal(0),
-    partyDebit ? new Decimal(0) : total,
+    partyDebit ? netPartyTotal : new Decimal(0),
+    partyDebit ? new Decimal(0) : netPartyTotal,
     "party",
     bill,
     args.narration,
   );
 
-  return finish(lines, effect, total);
+  return finish(lines, effect, grossInvoiceTotal);
 }
 
 function accountIdByName(

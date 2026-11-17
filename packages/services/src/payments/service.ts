@@ -1,4 +1,5 @@
 import Decimal from "decimal.js";
+import { TDS_TCS_RULES } from "@indisoftpro/tax";
 import {
   generateSecurePaymentToken,
   maskSecret,
@@ -148,7 +149,7 @@ export function detectTdsDeduction(
   expectedAmountStr: string,
   receivedAmountStr: string,
 ): {
-  section: "194C" | "194J" | "194Q";
+  section: string;
   ratePercent: number;
   tdsAmount: string;
   grossAmount: string;
@@ -159,36 +160,20 @@ export function detectTdsDeduction(
   if (received.gte(expected) || received.isZero()) return null;
 
   const diff = expected.minus(received);
-  const ratio = diff.dividedBy(expected).toNumber();
+  const ratioPct = diff.dividedBy(expected).times(100).toNumber();
 
-  // 194C: 2% TDS on contractors/services (ratio ~ 0.02)
-  if (Math.abs(ratio - 0.02) < 0.001) {
-    return {
-      section: "194C",
-      ratePercent: 2.0,
-      tdsAmount: diff.toFixed(2),
-      grossAmount: expected.toFixed(2),
-    };
-  }
-
-  // 194J: 10% TDS on professional fees (ratio ~ 0.10)
-  if (Math.abs(ratio - 0.1) < 0.001) {
-    return {
-      section: "194J",
-      ratePercent: 10.0,
-      tdsAmount: diff.toFixed(2),
-      grossAmount: expected.toFixed(2),
-    };
-  }
-
-  // 194Q: 0.1% TDS on purchase of goods (ratio ~ 0.001)
-  if (Math.abs(ratio - 0.001) < 0.0001) {
-    return {
-      section: "194Q",
-      ratePercent: 0.1,
-      tdsAmount: diff.toFixed(2),
-      grossAmount: expected.toFixed(2),
-    };
+  for (const rule of TDS_TCS_RULES) {
+    if (rule.kind !== "tds" || rule.isRepealed) continue;
+    const targetPct = Number(rule.ratePercent);
+    const tol = targetPct < 1 ? 0.01 : 0.1;
+    if (Math.abs(ratioPct - targetPct) < tol) {
+      return {
+        section: rule.legacySection.replace(/\(.*\)/, ""),
+        ratePercent: targetPct,
+        tdsAmount: diff.toFixed(2),
+        grossAmount: expected.toFixed(2),
+      };
+    }
   }
 
   return null;

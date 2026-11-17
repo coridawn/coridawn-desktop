@@ -143,6 +143,13 @@ export const createVoucherSchema = z.object({
   isPostDated: z.boolean().optional().default(false),
   purchaseOrderId: z.string().uuid().optional().nullable(),
   grnId: z.string().uuid().optional().nullable(),
+  isServiceVoucher: z.boolean().optional(),
+  isReverseCharge: z.boolean().optional(),
+  serviceBillingMode: z
+    .enum(["one_time", "recurring", "milestone"])
+    .optional()
+    .nullable(),
+  serviceMilestoneLabel: z.string().max(120).optional().nullable(),
   lines: z
     .array(voucherLineSchema)
     .min(1, { message: "Voucher must have at least 1 line" }),
@@ -791,6 +798,10 @@ export async function createDraftVoucher(tx: any, input: CreateVoucherInput) {
       isPostDated: parsed.isPostDated ?? false,
       purchaseOrderId: parsed.purchaseOrderId ?? null,
       grnId: parsed.grnId ?? null,
+      isServiceVoucher: parsed.isServiceVoucher ?? false,
+      isReverseCharge: parsed.isReverseCharge ?? false,
+      serviceBillingMode: parsed.serviceBillingMode ?? null,
+      serviceMilestoneLabel: parsed.serviceMilestoneLabel ?? null,
       totalAmount: voucherDocumentTotal(parsed.lines, preview.totalDebit),
       status: "draft",
       createdBy: parsed.userId,
@@ -955,6 +966,10 @@ export async function updateDraftVoucher(
       isPostDated: parsed.isPostDated ?? false,
       purchaseOrderId: parsed.purchaseOrderId ?? null,
       grnId: parsed.grnId ?? null,
+      isServiceVoucher: parsed.isServiceVoucher ?? false,
+      isReverseCharge: parsed.isReverseCharge ?? false,
+      serviceBillingMode: parsed.serviceBillingMode ?? null,
+      serviceMilestoneLabel: parsed.serviceMilestoneLabel ?? null,
       totalAmount: voucherDocumentTotal(parsed.lines, preview.totalDebit),
       updatedAt: new Date(),
     })

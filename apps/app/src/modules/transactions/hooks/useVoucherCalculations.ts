@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Decimal from "decimal.js";
+import { computeChargeGst, computeTdsOrTcs } from "@indisoftpro/tax";
 import type { FlowLine } from "@indisoftpro/services/transactions/flows";
 import type { FlowAccount } from "@indisoftpro/services/transactions";
 import {
@@ -12,6 +13,18 @@ import {
 import type { InventoryMasters } from "@/app/(shell)/vouchers/actions";
 import type { TaxRateOption } from "../components/entry-flow/types";
 import type { LineExtraMeta } from "../components/entry-flow/sections/items-section";
+
+export interface ChargeItemInput {
+  chargeMasterId?: string | null;
+  label: string;
+  accountId?: string | null;
+  amount: string;
+  gstHandling?: "follow_principal" | "sac_rate" | "none";
+  sacCode?: string | null;
+  gstRate?: string;
+  affectsLandedCost?: boolean;
+  landedCostBasis?: "value" | "qty" | "weight";
+}
 
 export interface UseVoucherCalculationsInput {
   documentType?:
@@ -34,9 +47,11 @@ export interface UseVoucherCalculationsInput {
   taxRates: TaxRateOption[];
   discountMode: "percent" | "amount";
   discountValue: string;
-  charges: Array<{ label: string; amount: string }>;
+  charges: ChargeItemInput[];
   tdsRate: string;
+  tdsSectionCode?: string;
   tcsRate: string;
+  tcsSectionCode?: string;
   taxInclusive: boolean;
   reverseCharge: boolean;
   autoRoundOff: boolean;
@@ -47,8 +62,19 @@ export interface UseVoucherCalculationsInput {
 export interface VoucherCalculationsResult extends DocumentComputedOutput {
   isInterState: boolean;
   effectiveDiscountAmount: string;
+  chargeGstTotal: string;
+  chargeCgst: string;
+  chargeSgst: string;
+  chargeIgst: string;
+  landedCostTotal: string;
   tdsAmount: string;
+  tdsEffectiveRate: string;
+  tdsPanMissing: boolean;
+  tdsWarning: string | null;
   tcsAmount: string;
+  tcsEffectiveRate: string;
+  tcsPanMissing: boolean;
+  tcsWarning: string | null;
   netPayableTotal: string;
   amountPaid: string;
   balanceDue: string;
@@ -84,7 +110,9 @@ export function useVoucherCalculations(
     discountValue,
     charges,
     tdsRate,
+    tdsSectionCode,
     tcsRate,
+    tcsSectionCode,
     taxInclusive,
     reverseCharge,
     autoRoundOff,
@@ -183,25 +211,106 @@ export function useVoucherCalculations(
       },
     });
 
+    // Charge GST under CGST Act Sec. 8(a) (composite follow_principal) or explicit SAC rate
+    const principalTaxLines = computed.lines.map((l) => ({
+      taxableValue: l.taxableValue,
+      gstRatePercent: String(l.taxRatePct ?? 0),
+    }));
+    let chargeCgstD = new Decimal(0);
+    let chargeSgstD = new Decimal(0);
+    let chargeIgstD = new Decimal(0);
+    let landedCostD = new Decimal(0);
+    for (const ch of charges) {
+      const chAmt = safeD(ch.amount);
+      if (chAmt.lte(0)) continue;
+      if (documentType === "purchase" && ch.affectsLandedCost) {
+        landedCostD = landedCostD.plus(chAmt);
+      }
+      const res = computeChargeGst(
+        {
+          amount: chAmt.toFixed(2),
+          gstHandling: ch.gstHandling ?? "follow_principal",
+          sacRatePercent: ch.gstRate ?? "0",
+        },
+        principalTaxLines,
+        isInterState,
+      );
+      chargeCgstD = chargeCgstD.plus(res.cgst);
+      chargeSgstD = chargeSgstD.plus(res.sgst);
+      chargeIgstD = chargeIgstD.plus(res.igst);
+    }
+    const chargeGstD = chargeCgstD.plus(chargeSgstD).plus(chargeIgstD);
+
+    const totalCgstD = safeD(computed.totals.cgstTotal).plus(chargeCgstD);
+    const totalSgstD = safeD(computed.totals.sgstTotal).plus(chargeSgstD);
+    const totalIgstD = safeD(computed.totals.igstTotal).plus(chargeIgstD);
+    const totalTaxWithChargesD = safeD(computed.totals.totalTax).plus(chargeGstD);
+
     const taxableD = safeD(computed.totals.taxableAmount);
-    const tdsPct = safeD(tdsRate);
-    const tcsPct = safeD(tcsRate);
+    const partyTaxToBillD =
+      documentType === "purchase" && reverseCharge
+        ? new Decimal(0)
+        : totalTaxWithChargesD;
 
-    const tdsAmtD = tdsPct.gt(0)
-      ? taxableD.times(tdsPct).dividedBy(100).toDecimalPlaces(2, Decimal.ROUND_HALF_UP)
-      : new Decimal(0);
+    const rawBeforeRoundD = taxableD.plus(chargesTotal).plus(partyTaxToBillD);
+    let effRoundD = safeD(computed.totals.roundOff);
+    let billGrandD = rawBeforeRoundD.plus(effRoundD);
+    if (autoRoundOff && chargeGstD.gt(0)) {
+      billGrandD = rawBeforeRoundD.toDecimalPlaces(0, Decimal.ROUND_HALF_UP);
+      effRoundD = billGrandD.minus(rawBeforeRoundD);
+    } else if (documentType === "purchase" && reverseCharge) {
+      billGrandD = rawBeforeRoundD;
+      effRoundD = new Decimal(0);
+    }
 
-    const preTcsTotal = safeD(computed.totals.taxableAmount)
-      .plus(safeD(computed.totals.totalTax))
-      .plus(safeD(computed.totals.charges));
+    const tdsComputed = tdsSectionCode
+      ? computeTdsOrTcs({
+          kind: "tds",
+          sectionCode: tdsSectionCode,
+          baseAmount: taxableD.toFixed(2),
+          overrideRatePercent:
+            tdsRate && safeD(tdsRate).gt(0) && tdsSectionCode === "CUSTOM"
+              ? tdsRate
+              : undefined,
+          partyPan: party?.pan ?? null,
+          partyGstin: party?.gstin ?? null,
+        })
+      : null;
 
-    const tcsAmtD = tcsPct.gt(0)
-      ? preTcsTotal.times(tcsPct).dividedBy(100).toDecimalPlaces(2, Decimal.ROUND_HALF_UP)
-      : new Decimal(0);
+    const tcsComputed = tcsSectionCode
+      ? computeTdsOrTcs({
+          kind: "tcs",
+          sectionCode: tcsSectionCode,
+          baseAmount: billGrandD.toFixed(2),
+          overrideRatePercent:
+            tcsRate && safeD(tcsRate).gt(0) && tcsSectionCode === "CUSTOM"
+              ? tcsRate
+              : undefined,
+          partyPan: party?.pan ?? null,
+          partyGstin: party?.gstin ?? null,
+        })
+      : null;
 
-    const baseGrandD = safeD(computed.totals.grandTotal)
-      .plus(tcsAmtD)
-      .minus(tdsAmtD);
+    const tdsPct = tdsComputed
+      ? safeD(tdsComputed.ratePercent)
+      : safeD(tdsRate);
+    const tcsPct = tcsComputed
+      ? safeD(tcsComputed.ratePercent)
+      : safeD(tcsRate);
+
+    const tdsAmtD = tdsComputed
+      ? safeD(tdsComputed.taxAmount)
+      : tdsPct.gt(0)
+        ? taxableD.times(tdsPct).dividedBy(100).toDecimalPlaces(2, Decimal.ROUND_HALF_UP)
+        : new Decimal(0);
+
+    const tcsAmtD = tcsComputed
+      ? safeD(tcsComputed.taxAmount)
+      : tcsPct.gt(0)
+        ? billGrandD.times(tcsPct).dividedBy(100).toDecimalPlaces(2, Decimal.ROUND_HALF_UP)
+        : new Decimal(0);
+
+    const baseGrandD = billGrandD.plus(tcsAmtD).minus(tdsAmtD);
 
     const netPayableD = baseGrandD.gt(0) ? baseGrandD : new Decimal(0);
     const paidD = safeD(amountPaid);
@@ -215,6 +324,11 @@ export function useVoucherCalculations(
       ...computed,
       totals: {
         ...computed.totals,
+        cgstTotal: totalCgstD.toFixed(2),
+        sgstTotal: totalSgstD.toFixed(2),
+        igstTotal: totalIgstD.toFixed(2),
+        totalTax: totalTaxWithChargesD.toFixed(2),
+        roundOff: effRoundD.toFixed(2),
         tdsAmount: tdsAmtD.toFixed(2),
         tcsAmount: tcsAmtD.toFixed(2),
         grandTotal: netPayableStr,
@@ -222,8 +336,19 @@ export function useVoucherCalculations(
       },
       isInterState,
       effectiveDiscountAmount: effectiveDisc.toFixed(2),
+      chargeGstTotal: chargeGstD.toFixed(2),
+      chargeCgst: chargeCgstD.toFixed(2),
+      chargeSgst: chargeSgstD.toFixed(2),
+      chargeIgst: chargeIgstD.toFixed(2),
+      landedCostTotal: landedCostD.toFixed(2),
       tdsAmount: tdsAmtD.toFixed(2),
+      tdsEffectiveRate: tdsPct.toFixed(2),
+      tdsPanMissing: tdsComputed?.panMissing ?? false,
+      tdsWarning: tdsComputed?.warning ?? null,
       tcsAmount: tcsAmtD.toFixed(2),
+      tcsEffectiveRate: tcsPct.toFixed(2),
+      tcsPanMissing: tcsComputed?.panMissing ?? false,
+      tcsWarning: tcsComputed?.warning ?? null,
       netPayableTotal: netPayableStr,
       amountPaid: clampedPaidD.toFixed(2),
       balanceDue: balanceDueStr,
@@ -242,6 +367,7 @@ export function useVoucherCalculations(
     manualRoundOff,
     party?.gstin,
     party?.name,
+    party?.pan,
     partyAccountId,
     placeOfSupplyStateCode,
     reverseCharge,
@@ -250,6 +376,8 @@ export function useVoucherCalculations(
     taxInclusive,
     taxRates,
     tcsRate,
+    tcsSectionCode,
     tdsRate,
+    tdsSectionCode,
   ]);
 }

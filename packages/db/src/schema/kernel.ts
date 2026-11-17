@@ -61,6 +61,9 @@ export const account = pgTable("account", {
   partyType: text("party_type"), // 'debtor' | 'creditor' | null
   gstin: text("gstin"),
   pan: text("pan"),
+  defaultTdsSection: text("default_tds_section"),
+  defaultTcsSection: text("default_tcs_section"),
+  entityStatus: text("entity_status"),
   stateCode: text("state_code"),
   gstRegistrationType: text("gst_registration_type"),
   billWiseEnabled: boolean("bill_wise_enabled").notNull().default(false),
@@ -158,6 +161,10 @@ export const voucher = pgTable("voucher", {
   importJobId: uuid("import_job_id"),
   purchaseOrderId: uuid("purchase_order_id"),
   grnId: uuid("grn_id"),
+  isServiceVoucher: boolean("is_service_voucher").notNull().default(false),
+  isReverseCharge: boolean("is_reverse_charge").notNull().default(false),
+  serviceBillingMode: text("service_billing_mode"),
+  serviceMilestoneLabel: text("service_milestone_label"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 }, (t) => ({

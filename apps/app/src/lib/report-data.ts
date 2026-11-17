@@ -16,6 +16,7 @@ import {
   getSupplierDeliveryPerformanceReport,
   getThreeWayMatchVarianceReport,
 } from "@indisoftpro/services/procurement";
+import { createChargeService } from "@indisoftpro/services/charges";
 import { formatDate, formatINR } from "@indisoftpro/i18n";
 import { identiconDataUri } from "@indisoftpro/identicon";
 import { reportScope, type Tenant } from "./tenant-context";
@@ -958,6 +959,53 @@ async function build(
         },
       ],
       stats: [{ label: "Active suppliers", value: String(perf.length) }],
+      notice: null,
+      total: null,
+    };
+  }
+
+  if (report === "tds-tcs-register") {
+    const reg = await createChargeService().listTdsTcsRegister(scope, {
+      from: scope.period.from,
+      to: scope.period.to,
+    });
+    return {
+      grids: [
+        {
+          caption: "TDS & TCS Register (ITA 2025 Sec. 393 & 394)",
+          columns: [
+            col("Date"),
+            col("Voucher"),
+            col("Party"),
+            col("PAN"),
+            col("Section"),
+            col("Ledger"),
+            num("Base"),
+            num("Rate %"),
+            num("Tax"),
+          ],
+          rows: reg.rows.map((r) => ({
+            id: r.id,
+            cells: [
+              { text: formatDate(r.voucherDate) },
+              { text: r.voucherNumber, href: `/vouchers/${r.voucherId}`, strong: true },
+              { text: r.partyName || "—" },
+              { text: r.panMissing ? "MISSING PAN" : (r.partyPan || "—") },
+              { text: r.sectionCode },
+              { text: r.ledgerName },
+              { text: formatINR(r.baseAmount), value: r.baseAmount },
+              { text: `${r.rate}%`, value: r.rate },
+              { text: formatINR(r.taxAmount), value: r.taxAmount, strong: true },
+            ],
+          })),
+        },
+      ],
+      stats: [
+        { label: "TDS Payable", value: formatINR(reg.totals.tdsPayable) },
+        { label: "TDS Receivable", value: formatINR(reg.totals.tdsReceivable) },
+        { label: "TCS Payable", value: formatINR(reg.totals.tcsPayable) },
+        { label: "Missing PAN", value: String(reg.totals.panMissingCount) },
+      ],
       notice: null,
       total: null,
     };

@@ -3,8 +3,21 @@
 import * as React from "react";
 import Decimal from "decimal.js";
 import { amountToWordsINR } from "@indisoftpro/i18n";
+import { TDS_TCS_RULES } from "@indisoftpro/tax";
+import type { ChargeMasterRow } from "@indisoftpro/services/charges";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
+import {
+  Dialog,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogPopup,
+  DialogTitle,
+} from "@indisoftpro/ui/components/ui/dialog";
+import { Input } from "@indisoftpro/ui/components/ui/input";
+import { Label } from "@indisoftpro/ui/components/ui/label";
+import { Switch } from "@indisoftpro/ui/components/ui/switch";
 import {
   Select,
   SelectContent,
@@ -17,10 +30,12 @@ import { cn } from "@indisoftpro/ui/lib/utils";
 import {
   InlineCurrencyInput,
   InlineNumberInput,
-  InlineTextField,
   PolarisActionPill,
 } from "@/components/voucher/inline-fields";
+import { DuplicateNameWarning } from "@/components/patterns/duplicate-name-warning";
+import { createChargeMasterAction } from "@/app/(shell)/charges/actions";
 import { formatInr } from "../../indian-states";
+import type { ChargeItemInput } from "../../../../hooks/useVoucherCalculations";
 import type { FlowPreview } from "@indisoftpro/services/transactions";
 import type { DocumentComputedOutput } from "@indisoftpro/services/transactions/document-engine";
 import { normalizeTemplateId } from "../templates/registry";
@@ -34,12 +49,27 @@ export interface TotalsStackProps {
   discountMode?: "amount" | "percent";
   onDiscountModeChange?: (mode: "amount" | "percent") => void;
   effectiveDiscountAmount?: string;
-  charges: Array<{ label: string; amount: string }>;
-  onChargesChange: (c: Array<{ label: string; amount: string }>) => void;
+  charges: ChargeItemInput[];
+  onChargesChange: (c: ChargeItemInput[]) => void;
+  availableCharges?: ChargeMasterRow[];
+  onChargeCreated?: (c: ChargeMasterRow) => void;
+  chargeLedgerOptions?: Array<{ id: string; name: string }>;
+  isPurchaseFlow?: boolean;
   tdsRate: string;
   onTdsRateChange: (rate: string) => void;
+  tdsSectionCode?: string;
+  onTdsSectionChange?: (code: string) => void;
+  tdsEffectiveRate?: string;
+  tdsPanMissing?: boolean;
+  tdsWarning?: string | null;
   tcsRate: string;
   onTcsRateChange: (rate: string) => void;
+  tcsSectionCode?: string;
+  onTcsSectionChange?: (code: string) => void;
+  tcsEffectiveRate?: string;
+  tcsPanMissing?: boolean;
+  tcsWarning?: string | null;
+  landedCostTotal?: string;
   roundOff: string;
   onRoundOffChange: (ro: string) => void;
   total: string;
@@ -72,10 +102,25 @@ export function TotalsStack({
   effectiveDiscountAmount,
   charges,
   onChargesChange,
+  availableCharges = [],
+  onChargeCreated,
+  chargeLedgerOptions = [],
+  isPurchaseFlow = false,
   tdsRate,
   onTdsRateChange,
+  tdsSectionCode = "",
+  onTdsSectionChange,
+  tdsEffectiveRate,
+  tdsPanMissing = false,
+  tdsWarning = null,
   tcsRate,
   onTcsRateChange,
+  tcsSectionCode = "",
+  onTcsSectionChange,
+  tcsEffectiveRate,
+  tcsPanMissing = false,
+  tcsWarning = null,
+  landedCostTotal,
   roundOff,
   onRoundOffChange,
   total,
@@ -184,13 +229,104 @@ export function TotalsStack({
     }
   }, [balanceInWords, dueNum]);
 
+  const [chargeDialogOpen, setChargeDialogOpen] = React.useState(false);
+  const [newChargeName, setNewChargeName] = React.useState("");
+  const [newChargeLedgerId, setNewChargeLedgerId] = React.useState(
+    () => chargeLedgerOptions[0]?.id ?? "",
+  );
+  const [newChargeGstHandling, setNewChargeGstHandling] = React.useState<
+    "follow_principal" | "sac_rate" | "none"
+  >("follow_principal");
+  const [newChargeSac, setNewChargeSac] = React.useState("996511");
+  const [newChargeRate, setNewChargeRate] = React.useState("18.00");
+  const [newChargeLanded, setNewChargeLanded] = React.useState(isPurchaseFlow);
+  const [newChargeBasis, setNewChargeBasis] = React.useState<"value" | "qty" | "weight">("value");
+  const [chargeCreateError, setChargeCreateError] = React.useState<string | null>(null);
+  const [creatingCharge, setCreatingCharge] = React.useState(false);
+
+  const tdsRules = React.useMemo(
+    () => TDS_TCS_RULES.filter((r) => r.kind === "tds" && !r.isRepealed),
+    [],
+  );
+  const tcsRules = React.useMemo(
+    () => TDS_TCS_RULES.filter((r) => r.kind === "tcs"),
+    [],
+  );
+
   const handleAddCharge = () => {
+    setShowCharges(true);
+    const first = availableCharges[0];
+    onChargesChange([
+      ...charges,
+      first
+        ? {
+            chargeMasterId: first.id,
+            label: first.name,
+            accountId: first.accountId,
+            amount: "0.00",
+            gstHandling: first.gstHandling,
+            sacCode: first.sacCode,
+            gstRate: first.gstRate,
+            affectsLandedCost: first.affectsLandedCost,
+            landedCostBasis: first.landedCostBasis,
+          }
+        : {
+            label: "Freight & Forwarding",
+            amount: "0.00",
+            gstHandling: "follow_principal",
+            gstRate: "18.00",
+            affectsLandedCost: isPurchaseFlow,
+            landedCostBasis: "value",
+          },
+    ]);
+  };
+
+  async function handleSaveNewCharge() {
+    if (!newChargeName.trim()) {
+      setChargeCreateError("Give the charge a name.");
+      return;
+    }
+    const ledgerId = newChargeLedgerId || chargeLedgerOptions[0]?.id;
+    if (!ledgerId) {
+      setChargeCreateError("Select a linked ledger account.");
+      return;
+    }
+    setCreatingCharge(true);
+    setChargeCreateError(null);
+    const res = await createChargeMasterAction({
+      name: newChargeName.trim(),
+      direction: isPurchaseFlow ? "purchase" : "both",
+      accountId: ledgerId,
+      gstHandling: newChargeGstHandling,
+      sacCode: newChargeSac.trim() || null,
+      gstRate: newChargeRate.trim() || "0.00",
+      affectsLandedCost: newChargeLanded,
+      landedCostBasis: newChargeBasis,
+    });
+    setCreatingCharge(false);
+    if (!res.ok) {
+      setChargeCreateError(res.error);
+      return;
+    }
+    onChargeCreated?.(res.data);
     setShowCharges(true);
     onChargesChange([
       ...charges,
-      { label: "Freight & Packing", amount: "0.00" },
+      {
+        chargeMasterId: res.data.id,
+        label: res.data.name,
+        accountId: res.data.accountId,
+        amount: "0.00",
+        gstHandling: res.data.gstHandling,
+        sacCode: res.data.sacCode,
+        gstRate: res.data.gstRate,
+        affectsLandedCost: res.data.affectsLandedCost,
+        landedCostBasis: res.data.landedCostBasis,
+      },
     ]);
-  };
+    setNewChargeName("");
+    setChargeDialogOpen(false);
+  }
 
   const handleRequestDeposit = () => {
     if (!onAmountPaidChange || computedTotalNum <= 0) return;
@@ -427,110 +563,331 @@ export function TotalsStack({
           </>
         )}
 
-        {/* Additional Charges */}
+        {/* Additional Charges (Ledger-backed Charge Master) */}
         {showCharges &&
           charges.map((ch, idx) => (
-            <div key={idx} className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1 min-w-0">
-                <InlineTextField
-                  ariaLabel={`Charge ${idx + 1} label`}
-                  value={ch.label}
-                  placeholder="Shipping / Handling"
+            <div key={idx} className="flex flex-col gap-1">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1 min-w-0 flex-1">
+                  <Select
+                    value={ch.chargeMasterId ?? "__custom__"}
+                    onValueChange={(val) => {
+                      if (val === "__new__") {
+                        setChargeDialogOpen(true);
+                        return;
+                      }
+                      const chosen = availableCharges.find((c) => c.id === val);
+                      if (!chosen) return;
+                      const next = charges.map((item, i) =>
+                        i === idx
+                          ? {
+                              ...item,
+                              chargeMasterId: chosen.id,
+                              label: chosen.name,
+                              accountId: chosen.accountId,
+                              gstHandling: chosen.gstHandling,
+                              sacCode: chosen.sacCode,
+                              gstRate: chosen.gstRate,
+                              affectsLandedCost: chosen.affectsLandedCost,
+                              landedCostBasis: chosen.landedCostBasis,
+                            }
+                          : item,
+                      );
+                      onChargesChange(next);
+                    }}
+                  >
+                    <SelectTrigger size="sm" className="text-xs w-full max-w-44">
+                      <SelectValue placeholder={ch.label || "Select charge"} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {availableCharges.map((c) => (
+                        <SelectItem key={c.id} value={c.id}>
+                          {c.name}
+                        </SelectItem>
+                      ))}
+                      <SelectItem value="__new__">+ New ledger-backed charge...</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-xs"
+                    onClick={() => {
+                      const next = charges.filter((_, i) => i !== idx);
+                      onChargesChange(next);
+                      if (next.length === 0) setShowCharges(false);
+                    }}
+                    aria-label="Remove charge"
+                    className="text-paper-muted hover:text-destructive voucher-no-print"
+                  >
+                    <XIcon className="size-3" />
+                  </Button>
+                </div>
+
+                <InlineCurrencyInput
+                  ariaLabel={`Charge ${idx + 1} amount`}
+                  value={ch.amount}
                   onChange={(val) => {
                     const next = charges.map((item, i) =>
-                      i === idx ? { ...item, label: val } : item,
+                      i === idx ? { ...item, amount: val } : item,
                     );
                     onChargesChange(next);
                   }}
-                  valueClassName="text-caption text-paper-muted"
+                  align="right"
+                  valueClassName="tabular-nums text-table"
                 />
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground voucher-no-print">
+                <Badge variant="outline" className="text-xs">
+                  {ch.gstHandling === "sac_rate"
+                    ? `SAC ${ch.sacCode || "—"} (${ch.gstRate || "0"}%)`
+                    : ch.gstHandling === "none"
+                      ? "No GST"
+                      : "Composite GST"}
+                </Badge>
+                {isPurchaseFlow && ch.affectsLandedCost && (
+                  <Badge variant="info-light" className="text-xs">
+                    Landed ({ch.landedCostBasis || "value"})
+                  </Badge>
+                )}
+              </div>
+            </div>
+          ))}
+
+        {isPurchaseFlow && Number(landedCostTotal || 0) > 0 && (
+          <div className="flex items-center justify-between text-xs text-muted-foreground voucher-no-print">
+            <span>Capitalized into Stock valuation</span>
+            <span className="tabular-nums font-medium">{formatInr(landedCostTotal || "0.00")}</span>
+          </div>
+        )}
+
+        {/* Statutory TDS / TCS rows (ITA 2025 Sec. 393 / 394) */}
+        {(showTds || Boolean(tdsSectionCode)) && (
+          <div className="flex flex-col gap-1">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1 min-w-0 flex-1 text-caption text-paper-muted">
+                <Select
+                  value={tdsSectionCode || ""}
+                  onValueChange={(val) => {
+                    if (!val) return;
+                    const rule = tdsRules.find((r) => r.code === val);
+                    onTdsSectionChange?.(val);
+                    if (rule) onTdsRateChange(rule.ratePercent);
+                  }}
+                >
+                  <SelectTrigger aria-label="TDS section" size="sm" className="text-xs w-full max-w-48">
+                    <SelectValue placeholder="Choose TDS section (Sec. 393)" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {tdsRules.map((r) => (
+                      <SelectItem key={r.code} value={r.code}>
+                        {r.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
                 <Button
                   type="button"
                   variant="ghost"
                   size="icon-xs"
                   onClick={() => {
-                    const next = charges.filter((_, i) => i !== idx);
-                    onChargesChange(next);
-                    if (next.length === 0) setShowCharges(false);
+                    onTdsSectionChange?.("");
+                    onTdsRateChange("0");
+                    setShowTds(false);
                   }}
-                  aria-label="Remove charge"
+                  aria-label="Remove TDS"
                   className="text-paper-muted hover:text-destructive voucher-no-print"
                 >
                   <XIcon className="size-3" />
                 </Button>
               </div>
-
-              <InlineCurrencyInput
-                ariaLabel={`Charge ${idx + 1} amount`}
-                value={ch.amount}
-                onChange={(val) => {
-                  const next = charges.map((item, i) =>
-                    i === idx ? { ...item, amount: val } : item,
-                  );
-                  onChargesChange(next);
-                }}
-                align="right"
-                valueClassName="tabular-nums text-table"
-              />
+              <span className="tabular-nums text-caption font-medium text-paper-foreground">
+                {tdsEffectiveRate ?? tdsRate ?? "0.00"}%
+              </span>
             </div>
-          ))}
-
-        {/* Optional TDS / TCS rows */}
-        {showTds && (
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1 text-caption text-paper-muted">
-              <span>Less: TDS (%)</span>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-xs"
-                onClick={() => {
-                  onTdsRateChange("0");
-                  setShowTds(false);
-                }}
-                aria-label="Remove TDS"
-                className="text-paper-muted hover:text-destructive voucher-no-print"
-              >
-                <XIcon className="size-3" />
-              </Button>
+            <div className="flex flex-wrap items-center gap-1.5 text-xs voucher-no-print">
+              <Badge variant={tdsPanMissing ? "warning-light" : "outline"}>
+                {isPurchaseFlow ? "TDS Payable (Duties & Taxes)" : "TDS Receivable (Asset)"}
+              </Badge>
+              {tdsWarning && (
+                <Badge variant="warning-light">{tdsWarning}</Badge>
+              )}
             </div>
-            <InlineNumberInput
-              ariaLabel="TDS percentage"
-              value={tdsRate}
-              onChange={onTdsRateChange}
-              align="right"
-              valueClassName="tabular-nums text-caption"
-            />
           </div>
         )}
 
-        {showTcs && (
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1 text-caption text-paper-muted">
-              <span>Add: TCS (%)</span>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-xs"
-                onClick={() => {
-                  onTcsRateChange("0");
-                  setShowTcs(false);
-                }}
-                aria-label="Remove TCS"
-                className="text-paper-muted hover:text-destructive voucher-no-print"
-              >
-                <XIcon className="size-3" />
-              </Button>
+        {(showTcs || Boolean(tcsSectionCode)) && (
+          <div className="flex flex-col gap-1">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1 min-w-0 flex-1 text-caption text-paper-muted">
+                <Select
+                  value={tcsSectionCode || ""}
+                  onValueChange={(val) => {
+                    if (!val) return;
+                    const rule = tcsRules.find((r) => r.code === val);
+                    onTcsSectionChange?.(val);
+                    if (rule) onTcsRateChange(rule.ratePercent);
+                  }}
+                >
+                  <SelectTrigger aria-label="TCS section" size="sm" className="text-xs w-full max-w-48">
+                    <SelectValue placeholder="Choose TCS section (Sec. 394)" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {tcsRules.map((r) => (
+                      <SelectItem key={r.code} value={r.code} disabled={Boolean(r.isRepealed)}>
+                        {r.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-xs"
+                  onClick={() => {
+                    onTcsSectionChange?.("");
+                    onTcsRateChange("0");
+                    setShowTcs(false);
+                  }}
+                  aria-label="Remove TCS"
+                  className="text-paper-muted hover:text-destructive voucher-no-print"
+                >
+                  <XIcon className="size-3" />
+                </Button>
+              </div>
+              <span className="tabular-nums text-caption font-medium text-paper-foreground">
+                {tcsEffectiveRate ?? tcsRate ?? "0.00"}%
+              </span>
             </div>
-            <InlineNumberInput
-              ariaLabel="TCS percentage"
-              value={tcsRate}
-              onChange={onTcsRateChange}
-              align="right"
-              valueClassName="tabular-nums text-caption"
-            />
+            <div className="flex flex-wrap items-center gap-1.5 text-xs voucher-no-print">
+              <Badge variant={tcsPanMissing ? "warning-light" : "outline"}>
+                {isPurchaseFlow ? "TCS Receivable (Asset)" : "TCS Payable (Liability)"}
+              </Badge>
+              {tcsWarning && <Badge variant="warning-light">{tcsWarning}</Badge>}
+            </div>
           </div>
         )}
+
+        {/* Inline New Charge Master Dialog */}
+        <Dialog open={chargeDialogOpen} onOpenChange={setChargeDialogOpen}>
+          <DialogPopup className="max-w-md">
+            <DialogHeader>
+              <DialogTitle>New ledger-backed charge</DialogTitle>
+              <DialogDescription>
+                Link freight, packing, or handling to a real ledger with composite or SAC GST rules.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="flex flex-col gap-3 py-2">
+              {chargeCreateError && (
+                <p role="alert" className="text-xs text-destructive">
+                  {chargeCreateError}
+                </p>
+              )}
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="new-charge-name">Charge name</Label>
+                <Input
+                  id="new-charge-name"
+                  value={newChargeName}
+                  onChange={(e) => setNewChargeName(e.target.value)}
+                  placeholder="e.g. Coolie & Cartage"
+                />
+                <DuplicateNameWarning entity="charge" name={newChargeName} />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="new-charge-ledger">Linked ledger account</Label>
+                <Select
+                  value={newChargeLedgerId || chargeLedgerOptions[0]?.id || ""}
+                  onValueChange={(v) => v && setNewChargeLedgerId(v)}
+                >
+                  <SelectTrigger id="new-charge-ledger">
+                    <SelectValue placeholder="Choose ledger" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {chargeLedgerOptions.map((a) => (
+                      <SelectItem key={a.id} value={a.id}>
+                        {a.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label>GST treatment (CGST Sec. 8 / 15)</Label>
+                <Select
+                  value={newChargeGstHandling}
+                  onValueChange={(v) =>
+                    v && setNewChargeGstHandling(v as "follow_principal" | "sac_rate" | "none")
+                  }
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="follow_principal">Follow principal items (Composite)</SelectItem>
+                    <SelectItem value="sac_rate">Explicit SAC rate</SelectItem>
+                    <SelectItem value="none">No GST / Reimbursement</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              {newChargeGstHandling === "sac_rate" && (
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="new-charge-sac">SAC code</Label>
+                    <Input
+                      id="new-charge-sac"
+                      value={newChargeSac}
+                      onChange={(e) => setNewChargeSac(e.target.value)}
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="new-charge-rate">GST %</Label>
+                    <Input
+                      id="new-charge-rate"
+                      value={newChargeRate}
+                      onChange={(e) => setNewChargeRate(e.target.value)}
+                    />
+                  </div>
+                </div>
+              )}
+              <div className="flex items-center justify-between gap-2 pt-1">
+                <Label htmlFor="new-charge-landed" className="text-sm">
+                  Capitalize into Purchase Landed Cost
+                </Label>
+                <Switch
+                  id="new-charge-landed"
+                  checked={newChargeLanded}
+                  onCheckedChange={setNewChargeLanded}
+                />
+              </div>
+              {newChargeLanded && (
+                <div className="flex flex-col gap-1.5">
+                  <Label>Allocate landed cost across items by</Label>
+                  <Select
+                    value={newChargeBasis}
+                    onValueChange={(v) => v && setNewChargeBasis(v as "value" | "qty" | "weight")}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="value">Item Value (₹)</SelectItem>
+                      <SelectItem value="qty">Item Quantity</SelectItem>
+                      <SelectItem value="weight">Item Weight</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+            </div>
+            <DialogFooter>
+              <Button size="sm" variant="outline" onClick={() => setChargeDialogOpen(false)}>
+                Cancel
+              </Button>
+              <Button size="sm" disabled={creatingCharge} onClick={handleSaveNewCharge}>
+                {creatingCharge ? "Saving..." : "Save charge"}
+              </Button>
+            </DialogFooter>
+          </DialogPopup>
+        </Dialog>
 
         {/* Optional adjustment links */}
         <div className="flex flex-wrap gap-x-4 gap-y-1 pt-0.5 voucher-no-print">

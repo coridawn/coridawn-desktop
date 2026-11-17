@@ -262,6 +262,28 @@ The following status lifecycle governs all items in this register:
   - **Income Tax Record Retention**: [Rule 6F(5) of the Income-tax Rules, 1962](https://www.incometaxindia.gov.in/income-tax-act) — **6 years** from the end of the relevant assessment year (equivalent to 8 previous financial years).
 - **Product Enforcement**: Hard-deletion of historical financial years, posted vouchers, or audit logs within the statutory 8-preceding-FY window is strictly forbidden in code.
 
+### CAS-016 Statutory TDS & TCS Schedule (FY 2026-27 — Income-tax Act, 2025 Sec. 393 & 394)
+
+- **Status**: `AI-VERIFIED` (Pending final human CA sign-off at P16; last_verified: `2026-11-17`)
+- **Source Grade**: **P** ([incometax.gov.in](https://www.incometax.gov.in/), [tdscpc.gov.in](https://www.tdscpc.gov.in/))
+- **Rules Verified**:
+  - **Income-tax Act, 2025 (w.e.f. 2026-04-01)**: Non-salary TDS consolidated into **Section 393(1)** and TCS into **Section 394**, preserving Finance Act 2024/2025 rates & raised thresholds while retaining legacy 1961 Section labels (`194C/194J/194H/194I/194Q/194A/194D/194DA/194O` & `206C`) for voucher clarity.
+  - **Section `206C(1H)` (0.1% TCS on Sale of Goods)**: Withdrawn w.e.f. `2025-04-01` via Finance Act 2025 (flagged `isRepealed: true`).
+  - **Missing PAN Override**: Missing/invalid PAN automatically triggers higher rate (**20%** generally, **5%** under `194Q` / `194O` / `206C`) per Sec. 206AA / Sec. 393(1).
+  - **Accounting**: Purchase TDS -> Credit `TDS Payable` (Duties & Taxes); Sale TDS Receivable (customer-deducted TDS) -> Debit `TDS Receivable` (Current Assets); Sale TCS -> Credit `TCS Payable`; Purchase TCS -> Debit `TCS Receivable`.
+
+### CAS-017 GST Composite Supply on Ancillary Charges (CGST Act Sec. 8(a) & Sec. 15(2)(c))
+
+- **Status**: `AI-VERIFIED` (last_verified: `2026-11-17`)
+- **Source Grade**: **P** ([cbic-gst.gov.in](https://www.cbic.gov.in/))
+- **Rule**: Incidental expenses charged by supplier before/at time of delivery (freight, packing, forwarding, cartage) form part of taxable value under Sec. 15(2)(c) and, when bundled as a composite supply under Sec. 8(a), take the tax rate of the principal supply (`follow_principal` weighted across principal items), unless billed as a distinct standalone service (`sac_rate`).
+
+### CAS-018 Landed Cost Allocation on Purchases (ICAI AS 2 / Ind AS 2)
+
+- **Status**: `AI-VERIFIED` (last_verified: `2026-11-17`)
+- **Source Grade**: **P** (ICAI AS 2 / Ind AS 2 Inventories)
+- **Rule**: Directly attributable inward freight/packing/handling marked `affects_landed_cost = true` on Purchase Bills is capitalized into inventory valuation by `value | qty | weight` (not expensed in P&L), posting `Dr Stock-in-hand` (when perpetual inventory is enabled) and creating `stock_movement` cost adjustments so Stock Valuation & Stock-in-hand stay reconciled to the paisa.
+
 ---
 
 ## 3. Summary Sign-Off Matrix

@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Decimal from "decimal.js";
+import { TDS_TCS_RULES } from "@indisoftpro/tax";
+import { DuplicateNameWarning } from "@/components/patterns/duplicate-name-warning";
 import {
   useTable,
   type ColumnDef,
@@ -856,6 +858,10 @@ export function EditPartyDialog({
   const [form, setForm] = useState<Partial<PartyInput>>(() => ({
     name: party?.name ?? "",
     gstin: party?.gstin ?? "",
+    pan: party?.pan ?? "",
+    entityStatus: party?.entityStatus ?? null,
+    defaultTdsSection: party?.defaultTdsSection ?? "",
+    defaultTcsSection: party?.defaultTcsSection ?? "",
     stateCode: party?.stateCode ?? "",
     email: party?.email ?? "",
     phone: party?.phone ?? "",
@@ -877,6 +883,10 @@ export function EditPartyDialog({
     setForm({
       name: party?.name ?? "",
       gstin: party?.gstin ?? "",
+      pan: party?.pan ?? "",
+      entityStatus: party?.entityStatus ?? null,
+      defaultTdsSection: party?.defaultTdsSection ?? "",
+      defaultTcsSection: party?.defaultTcsSection ?? "",
       stateCode: party?.stateCode ?? "",
       email: party?.email ?? "",
       phone: party?.phone ?? "",
@@ -974,11 +984,20 @@ export function EditPartyDialog({
 
           <div className="grid gap-4 sm:grid-cols-2">
             <Row label="Name" id="party-name">
-              <Input
-                id="party-name"
-                value={form.name ?? ""}
-                onChange={(e) => set({ name: e.target.value })}
-              />
+              <div className="flex flex-col gap-1.5 w-full">
+                <Input
+                  id="party-name"
+                  value={form.name ?? ""}
+                  onChange={(e) => set({ name: e.target.value })}
+                />
+                {!party && (
+                  <DuplicateNameWarning
+                    entity="party"
+                    side={formSide}
+                    name={form.name ?? ""}
+                  />
+                )}
+              </div>
             </Row>
             <Row label="Contact person" id="party-contact-person">
               <Input
@@ -1093,6 +1112,98 @@ export function EditPartyDialog({
                 value={form.address ?? ""}
                 onChange={(e) => set({ address: e.target.value })}
               />
+            </Row>
+            <Row label="PAN" id="party-pan">
+              <Input
+                id="party-pan"
+                maxLength={10}
+                placeholder="AAAAA0000A (or auto from GSTIN)"
+                value={form.pan ?? ""}
+                onChange={(e) => set({ pan: e.target.value.toUpperCase() })}
+              />
+            </Row>
+            <Row label="Entity status">
+              <Select
+                items={[
+                  { value: "", label: "Not specified" },
+                  { value: "individual_huf", label: "Individual / HUF" },
+                  { value: "company_firm_other", label: "Company / Firm / Others" },
+                ]}
+                value={form.entityStatus ?? ""}
+                onValueChange={(val) =>
+                  set({
+                    entityStatus:
+                      val === "individual_huf" || val === "company_firm_other"
+                        ? val
+                        : null,
+                  })
+                }
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectPopup>
+                  <SelectItem value="">Not specified</SelectItem>
+                  <SelectItem value="individual_huf">Individual / HUF</SelectItem>
+                  <SelectItem value="company_firm_other">Company / Firm / Others</SelectItem>
+                </SelectPopup>
+              </Select>
+            </Row>
+            <Row label="Default TDS section">
+              <Select
+                items={[
+                  { value: "", label: "None" },
+                  ...TDS_TCS_RULES.filter((r) => r.kind === "tds" && !r.isRepealed).map(
+                    (r) => ({ value: r.code, label: r.label }),
+                  ),
+                ]}
+                value={form.defaultTdsSection ?? ""}
+                onValueChange={(val) =>
+                  set({ defaultTdsSection: val || null })
+                }
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectPopup>
+                  <SelectItem value="">None</SelectItem>
+                  {TDS_TCS_RULES.filter((r) => r.kind === "tds" && !r.isRepealed).map(
+                    (r) => (
+                      <SelectItem key={r.code} value={r.code}>
+                        {r.label}
+                      </SelectItem>
+                    ),
+                  )}
+                </SelectPopup>
+              </Select>
+            </Row>
+            <Row label="Default TCS section">
+              <Select
+                items={[
+                  { value: "", label: "None" },
+                  ...TDS_TCS_RULES.filter((r) => r.kind === "tcs" && !r.isRepealed).map(
+                    (r) => ({ value: r.code, label: r.label }),
+                  ),
+                ]}
+                value={form.defaultTcsSection ?? ""}
+                onValueChange={(val) =>
+                  set({ defaultTcsSection: val || null })
+                }
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectPopup>
+                  <SelectItem value="">None</SelectItem>
+                  {TDS_TCS_RULES.filter((r) => r.kind === "tcs" && !r.isRepealed).map(
+                    (r) => (
+                      <SelectItem key={r.code} value={r.code}>
+                        {r.label}
+                      </SelectItem>
+                    ),
+                  )}
+                </SelectPopup>
+              </Select>
             </Row>
           </div>
         </div>

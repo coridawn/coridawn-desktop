@@ -36,6 +36,7 @@ import {
 import { Money } from "@indisoftpro/ui/components/ui/money";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
+import { DuplicateNameWarning } from "@/components/patterns/duplicate-name-warning";
 import {
   Select,
   SelectItem,
@@ -973,6 +974,9 @@ function LedgerDialog({
               value={name}
               onChange={(event) => setName(event.target.value)}
             />
+            {!ledger && (
+              <DuplicateNameWarning entity="account" name={name} />
+            )}
           </div>
           <div className="flex flex-col gap-1.5">
             <Label>Account group</Label>

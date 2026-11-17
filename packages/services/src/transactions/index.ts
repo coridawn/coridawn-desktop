@@ -11,7 +11,7 @@ import {
   type CreateVoucherInput,
   type VoucherLineInput,
 } from "@indisoftpro/kernel";
-import { createTaxEngine } from "@indisoftpro/tax";
+import { computeChargeGst, computeTdsOrTcs, createTaxEngine, resolvePartyPan } from "@indisoftpro/tax";
 import {
   type IsoDate,
   type Money,
@@ -21,6 +21,7 @@ import {
   type TaxResult,
 } from "@indisoftpro/contracts";
 import {
+  capitalizeLandedCostInTx,
   cogsContraInTx,
   purchaseContraInTx,
   recordStockMovementInTx,
@@ -40,7 +41,9 @@ import {
   isBalanced,
   type BuildFlowArgs,
   type EntryFlow,
+  type FlowCharge,
   type FlowLine,
+  type FlowStatutoryTax,
   type TaxComponent,
   isBlankFlowLine,
   resolveDefaultFlowLedger,
@@ -65,6 +68,10 @@ export interface FlowAccount {
   creditPeriodDays: number | null;
   stateCode: string | null;
   gstin: string | null;
+  pan?: string | null;
+  defaultTdsSection?: string | null;
+  defaultTcsSection?: string | null;
+  entityStatus?: string | null;
 }
 
 export interface OpenBill {
@@ -121,7 +128,36 @@ export interface FlowSubmission {
     amount?: string | null;
     reference?: string | null;
   };
-  items: FlowLine[];
+  items: Array<FlowLine & { sacCode?: string | null; weight?: string | null }>;
+  charges?: Array<{
+    chargeMasterId?: string | null;
+    label: string;
+    accountId?: string | null;
+    amount: string;
+    gstHandling?: "follow_principal" | "sac_rate" | "none";
+    sacCode?: string | null;
+    gstRate?: string;
+    affectsLandedCost?: boolean;
+    landedCostBasis?: "value" | "qty" | "weight";
+  }>;
+  tds?: {
+    sectionCode: string;
+    baseAmount?: string;
+    rate?: string;
+    partyPan?: string | null;
+    accountId?: string | null;
+  } | null;
+  tcs?: {
+    sectionCode: string;
+    baseAmount?: string;
+    rate?: string;
+    partyPan?: string | null;
+    accountId?: string | null;
+  } | null;
+  isServiceVoucher?: boolean;
+  isReverseCharge?: boolean;
+  serviceBillingMode?: "one_time" | "recurring" | "milestone" | null;
+  serviceMilestoneLabel?: string | null;
   journal: Array<{ accountId: string; debit: string; credit: string }>;
   amount: string;
   allocations: Array<{
@@ -265,6 +301,10 @@ export function createTransactionService(deps?: {
       credit_period_days: number | null;
       state_code: string | null;
       gstin: string | null;
+      pan: string | null;
+      default_tds_section: string | null;
+      default_tcs_section: string | null;
+      entity_status: string | null;
     }>(sql`
       SELECT a.id,
              a.name,
@@ -276,7 +316,11 @@ export function createTransactionService(deps?: {
              COALESCE(b.net_balance_type, a.opening_balance_type, 'Dr') AS balance_type,
              a.credit_period_days,
              a.state_code,
-             a.gstin
+             a.gstin,
+             a.pan,
+             a.default_tds_section,
+             a.default_tcs_section,
+             a.entity_status
       FROM account a
       LEFT JOIN account_group g ON g.id = a.account_group_id
       LEFT JOIN account_balance b ON b.account_id = a.id AND b.company_id = a.company_id
@@ -295,6 +339,10 @@ export function createTransactionService(deps?: {
       creditPeriodDays: r.credit_period_days,
       stateCode: r.state_code,
       gstin: r.gstin,
+      pan: resolvePartyPan({ pan: r.pan, gstin: r.gstin }),
+      defaultTdsSection: r.default_tds_section,
+      defaultTcsSection: r.default_tcs_section,
+      entityStatus: r.entity_status,
     }));
   }
 
@@ -397,7 +445,7 @@ export function createTransactionService(deps?: {
               ? null
               : "1";
 
-    return engine.computeDocumentTax({
+    const docTaxResult = await engine.computeDocumentTax({
       companyId: scope.companyId,
       documentType,
       date: submission.date,
@@ -409,6 +457,75 @@ export function createTransactionService(deps?: {
       lines,
       roundOffTo,
     });
+
+    const validCharges = (submission.charges ?? []).filter((c) =>
+      new Decimal(c.amount || "0").gt(0),
+    );
+    if (validCharges.length === 0) {
+      return docTaxResult;
+    }
+
+    const isInterState =
+      Boolean(companyState) &&
+      Boolean(partyState) &&
+      companyState !== partyState;
+    const principalLines = docTaxResult.lines.map((l) => ({
+      taxableValue: l.taxableValue,
+      gstRatePercent: l.ratePercent,
+    }));
+
+    let extraTaxable = new Decimal(0);
+    let extraCgst = new Decimal(0);
+    let extraSgst = new Decimal(0);
+    let extraIgst = new Decimal(0);
+
+    for (const ch of validCharges) {
+      const chTax = computeChargeGst(
+        {
+          amount: ch.amount,
+          gstHandling: ch.gstHandling ?? "follow_principal",
+          sacRatePercent: ch.gstRate ?? "0",
+        },
+        principalLines,
+        isInterState,
+      );
+      extraTaxable = extraTaxable.plus(chTax.taxableAmount);
+      extraCgst = extraCgst.plus(chTax.cgst);
+      extraSgst = extraSgst.plus(chTax.sgst);
+      extraIgst = extraIgst.plus(chTax.igst);
+    }
+
+    const nextTaxable = new Decimal(docTaxResult.taxableValue).plus(extraTaxable);
+    const nextCgst = new Decimal(docTaxResult.cgst).plus(extraCgst);
+    const nextSgst = new Decimal(docTaxResult.sgst).plus(extraSgst);
+    const nextIgst = new Decimal(docTaxResult.igst).plus(extraIgst);
+    const rawTotal = nextTaxable
+      .plus(nextCgst)
+      .plus(nextSgst)
+      .plus(nextIgst)
+      .plus(docTaxResult.cess);
+
+    let nextRoundOff = new Decimal(0);
+    let nextGrand = rawTotal;
+    if (roundOffTo) {
+      const unit = new Decimal(roundOffTo);
+      nextGrand = rawTotal
+        .dividedBy(unit)
+        .toDecimalPlaces(0, Decimal.ROUND_HALF_UP)
+        .times(unit)
+        .toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
+      nextRoundOff = nextGrand.minus(rawTotal);
+    }
+
+    return {
+      ...docTaxResult,
+      taxableValue: nextTaxable.toFixed(2),
+      cgst: nextCgst.toFixed(2),
+      sgst: nextSgst.toFixed(2),
+      igst: nextIgst.toFixed(2),
+      roundOff: nextRoundOff.toFixed(2),
+      grandTotal: nextGrand.toFixed(2),
+    };
   }
 
   function taxComponents(result: TaxResult, flow: EntryFlow): TaxComponent[] {
@@ -430,6 +547,163 @@ export function createTransactionService(deps?: {
       }));
   }
 
+  function findLedgerByNameOrKey(
+    list: FlowAccount[],
+    targetName: string,
+    fallbackKey?: string,
+  ): string | null {
+    const exact = list.find(
+      (a) => a.name.toLowerCase() === targetName.toLowerCase(),
+    );
+    if (exact) return exact.id;
+    if (fallbackKey) {
+      const byKey = list.find((a) => a.reservedKey === fallbackKey);
+      if (byKey) return byKey.id;
+    }
+    return null;
+  }
+
+  function resolveEnrichedCharges(
+    submission: FlowSubmission,
+    list: FlowAccount[],
+    tax: TaxResult,
+  ): FlowCharge[] {
+    const isInterState = new Decimal(tax.igst || "0").gt(0) &&
+      new Decimal(tax.cgst || "0").isZero();
+    const principalLines = tax.lines.map((l) => ({
+      taxableValue: l.taxableValue,
+      gstRatePercent: l.ratePercent,
+    }));
+    const fallbackLedger =
+      findLedgerByNameOrKey(list, "Freight Charges", "direct_expenses") ??
+      findLedgerByNameOrKey(list, "Other Service Charges", "indirect_incomes") ??
+      resolveDefaultFlowLedger(list, submission.flow.id) ??
+      list[0]?.id ??
+      "";
+
+    return (submission.charges ?? [])
+      .filter((c) => !new Decimal(c.amount || "0").isZero())
+      .map((c) => {
+        const chTax = computeChargeGst(
+          {
+            amount: c.amount,
+            gstHandling: c.gstHandling ?? "follow_principal",
+            sacRatePercent: c.gstRate ?? "0",
+          },
+          principalLines,
+          isInterState,
+        );
+        const byName =
+          (!c.accountId && c.label
+            ? list.find((a) => a.name.toLowerCase() === c.label.trim().toLowerCase())?.id
+            : null) ?? null;
+        return {
+          chargeMasterId: c.chargeMasterId ?? null,
+          label: c.label,
+          accountId: c.accountId || byName || fallbackLedger,
+          amount: new Decimal(c.amount || "0").toFixed(2),
+          gstHandling: c.gstHandling ?? "follow_principal",
+          sacCode: c.sacCode ?? null,
+          gstRate: chTax.effectiveRatePercent,
+          cgst: chTax.cgst,
+          sgst: chTax.sgst,
+          igst: chTax.igst,
+          affectsLandedCost: c.affectsLandedCost ?? false,
+          landedCostBasis: c.landedCostBasis ?? "value",
+        };
+      });
+  }
+
+  function resolveStatutoryTaxes(
+    submission: FlowSubmission,
+    list: FlowAccount[],
+    tax: TaxResult,
+    party: FlowAccount | undefined,
+  ): { tds: FlowStatutoryTax | null; tcs: FlowStatutoryTax | null } {
+    const netItemsTaxable =
+      tax.lines.length > 0
+        ? tax.lines.reduce(
+            (s, l) => s.plus(new Decimal(l.taxableValue || "0")),
+            new Decimal(0),
+          )
+        : submission.items.reduce(
+            (s, i) =>
+              s.plus(new Decimal(i.quantity || "0").times(i.rate || "0").minus(i.discount || "0")),
+            new Decimal(0),
+          );
+
+    const resolveOne = (
+      kind: "tds" | "tcs",
+      cfg: FlowSubmission["tds"],
+    ): FlowStatutoryTax | null => {
+      if (!cfg?.sectionCode) return null;
+      const defaultBase =
+        kind === "tds"
+          ? netItemsTaxable
+          : new Decimal(tax.grandTotal || "0");
+      const baseAmount =
+        cfg.baseAmount && new Decimal(cfg.baseAmount).gt(0)
+          ? cfg.baseAmount
+          : defaultBase.toFixed(2);
+      const computed = computeTdsOrTcs({
+        kind,
+        sectionCode: cfg.sectionCode,
+        baseAmount,
+        overrideRatePercent: cfg.rate,
+        partyPan: cfg.partyPan ?? party?.pan ?? null,
+        partyGstin: party?.gstin ?? null,
+      });
+      if (new Decimal(computed.taxAmount).lte(0)) return null;
+
+      const isSaleSide =
+        submission.flow.id === "sale" || submission.flow.id === "sale-return";
+      const direction: "payable" | "receivable" =
+        kind === "tds"
+          ? isSaleSide
+            ? "receivable"
+            : "payable"
+          : isSaleSide
+            ? "payable"
+            : "receivable";
+      const targetLedgerName =
+        kind === "tds"
+          ? direction === "receivable"
+            ? "TDS Receivable"
+            : "TDS Payable"
+          : direction === "receivable"
+            ? "TCS Receivable"
+            : "TCS Payable";
+      const accountId =
+        cfg.accountId ||
+        findLedgerByNameOrKey(
+          list,
+          targetLedgerName,
+          direction === "receivable" ? "current_assets" : "duties_taxes",
+        ) ||
+        "";
+      if (!accountId) return null;
+
+      return {
+        kind,
+        direction,
+        sectionCode: computed.sectionCode,
+        statutoryRef: computed.statutoryRef,
+        baseAmount: computed.baseAmount,
+        rate: computed.ratePercent,
+        taxAmount: computed.taxAmount,
+        panMissing: computed.panMissing,
+        partyPan: computed.partyPan,
+        accountId,
+        isRcm: Boolean(submission.isReverseCharge),
+      };
+    };
+
+    return {
+      tds: resolveOne("tds", submission.tds),
+      tcs: resolveOne("tcs", submission.tcs),
+    };
+  }
+
   function buildArgs(
     scope: ReportScope,
     submission: FlowSubmission,
@@ -448,6 +722,12 @@ export function createTransactionService(deps?: {
           : submission.flow.party === "supplier"
             ? "Supplier Account"
             : "Party Account";
+    const enrichedCharges = resolveEnrichedCharges(submission, list, tax);
+    const { tds, tcs } = resolveStatutoryTaxes(submission, list, tax, party);
+    const rcmPayableAccountId = submission.isReverseCharge
+      ? (findLedgerByNameOrKey(list, "RCM Payable", "duties_taxes") ?? null)
+      : null;
+
     return {
       flow: submission.flow,
       accounts: {
@@ -470,6 +750,11 @@ export function createTransactionService(deps?: {
       documentDiscount: submission.documentDiscount ?? null,
       discountLedgerId: resolveDiscountLedgerId(list, submission.flow.id),
       isTaxInclusive: submission.taxInclusive ?? false,
+      charges: enrichedCharges,
+      tds,
+      tcs,
+      isReverseCharge: Boolean(submission.isReverseCharge),
+      rcmPayableAccountId,
       journal: submission.journal,
       amount: submission.amount,
       billName: submission.reference,
@@ -529,6 +814,12 @@ export function createTransactionService(deps?: {
       voucherNumber: mode === "draft" ? "DRAFT" : explicitCustomNumber,
       customVoucherNumber: Boolean(explicitCustomNumber),
       isInvoice: submission.flow.createsBill,
+      purchaseOrderId: submission.procurement?.purchaseOrderId ?? null,
+      grnId: submission.procurement?.grnIds?.[0] ?? null,
+      isServiceVoucher: Boolean(submission.isServiceVoucher),
+      isReverseCharge: Boolean(submission.isReverseCharge),
+      serviceBillingMode: submission.serviceBillingMode ?? null,
+      serviceMilestoneLabel: submission.serviceMilestoneLabel ?? null,
       lines: sanitizedLines,
       stockLines: submission.stock.map((s) => ({
         stockItemId: s.stockItemId,
@@ -651,7 +942,7 @@ export function createTransactionService(deps?: {
       { grnLineId: string; grnCoveredQty: Decimal; grnRate: Decimal }
     >,
   ): Promise<void> {
-    if (submission.stock.length === 0) return;
+    if (submission.isServiceVoucher || submission.stock.length === 0) return;
     const rows = await tx.execute<{ id: string; stock_item_id: string | null }>(
       sql`
         SELECT id, stock_item_id FROM voucher_stock_line
@@ -755,7 +1046,7 @@ export function createTransactionService(deps?: {
       }
 
       for (const [idx, item] of submission.items.entries()) {
-        if (hasStockItems && !item.stockItemId) {
+        if (hasStockItems && !submission.isServiceVoucher && !item.stockItemId) {
           throw new Error(
             `Line #${idx + 1} "${item.description || "Untitled"}" must be selected from your items or services catalog.`,
           );
@@ -857,9 +1148,8 @@ export function createTransactionService(deps?: {
 
     const tax = await computeTaxFor(tx, scope, effectiveSubmission, list);
     await assertAllocationsCovered(tx, scope, effectiveSubmission);
-    const posting = buildFlowLines(
-      buildArgs(scope, effectiveSubmission, list, tax),
-    );
+    const flowArgs = buildArgs(scope, effectiveSubmission, list, tax);
+    const posting = buildFlowLines(flowArgs);
     if (!isBalanced(posting.lines)) {
       throw new Error(
         "This entry does not balance. Check the amounts on each line.",
@@ -949,6 +1239,152 @@ export function createTransactionService(deps?: {
     }
 
     await recordStock(tx, scope, voucher.id, effectiveSubmission, grnCoveredByItemIndex);
+
+    // Persist charge master lines + allocate Purchase landed cost into perpetual inventory
+    const resolvedCharges = flowArgs.charges ?? [];
+    for (const ch of resolvedCharges) {
+      await tx.execute(sql`
+        INSERT INTO voucher_charge_line (
+          company_id, voucher_id, charge_master_id, label, account_id,
+          amount, gst_handling, sac_code, gst_rate, cgst, sgst, igst,
+          affects_landed_cost, landed_cost_basis
+        ) VALUES (
+          ${scope.companyId}::uuid,
+          ${voucher.id}::uuid,
+          ${ch.chargeMasterId ? sql`${ch.chargeMasterId}::uuid` : sql`NULL`},
+          ${ch.label},
+          ${ch.accountId}::uuid,
+          ${ch.amount}::numeric,
+          ${ch.gstHandling ?? "follow_principal"},
+          ${ch.sacCode ?? null},
+          ${ch.gstRate ?? "0.00"}::numeric,
+          ${ch.cgst ?? "0.00"}::numeric,
+          ${ch.sgst ?? "0.00"}::numeric,
+          ${ch.igst ?? "0.00"}::numeric,
+          ${Boolean(ch.affectsLandedCost)},
+          ${ch.landedCostBasis ?? "value"}
+        )
+      `);
+    }
+
+    if (
+      effectiveSubmission.flow.id === "purchase" &&
+      !effectiveSubmission.isServiceVoucher &&
+      resolvedCharges.some((c) => c.affectsLandedCost && new Decimal(c.amount || "0").gt(0))
+    ) {
+      const candidateStockLines = effectiveSubmission.stock
+        .map((s, idx) => ({ s, idx }))
+        .filter(({ s }) => Boolean(s.stockItemId));
+      const itemMetaIds = candidateStockLines.map(({ s }) => s.stockItemId);
+      const itemMetaById = new Map<
+        string,
+        { itemType: string | null; unitWeight: Decimal }
+      >();
+      if (itemMetaIds.length > 0) {
+        const metaRows = await tx.execute<{
+          id: string;
+          item_type: string | null;
+          unit_weight: string | null;
+        }>(sql`
+          SELECT id::text, item_type, unit_weight::text
+          FROM stock_item
+          WHERE company_id = ${scope.companyId}::uuid
+            AND id IN (${sql.join(itemMetaIds.map((id) => sql`${id}::uuid`), sql`, `)})
+        `);
+        for (const r of metaRows) {
+          itemMetaById.set(r.id, {
+            itemType: r.item_type,
+            unitWeight: new Decimal(r.unit_weight || "1"),
+          });
+        }
+      }
+      const physicalTargets = candidateStockLines.filter(({ s }) => {
+        const meta = itemMetaById.get(s.stockItemId);
+        return meta?.itemType !== "service";
+      });
+      if (physicalTargets.length > 0) {
+        for (const ch of resolvedCharges) {
+          const chargeAmt = new Decimal(ch.amount || "0");
+          if (!ch.affectsLandedCost || chargeAmt.lte(0)) continue;
+          const basis = ch.landedCostBasis ?? "value";
+          const weights = physicalTargets.map(({ s, idx }) => {
+            if (basis === "qty") return new Decimal(s.quantity || "0");
+            if (basis === "weight") {
+              const explicitW = effectiveSubmission.items[idx]?.weight;
+              const unitW = explicitW
+                ? new Decimal(explicitW)
+                : (itemMetaById.get(s.stockItemId)?.unitWeight ?? new Decimal(1));
+              return new Decimal(s.quantity || "0").times(unitW);
+            }
+            return new Decimal(s.amount || "0");
+          });
+          const denom = weights.reduce((sum, w) => sum.plus(w), new Decimal(0));
+          const allocations: Array<{
+            lineKey: string;
+            stockItemId: string;
+            itemLabel: string;
+            godownId: string | null;
+            amount: Money;
+          }> = [];
+          let allocatedSoFar = new Decimal(0);
+          for (let i = 0; i < physicalTargets.length; i++) {
+            const target = physicalTargets[i]!;
+            const isLast = i === physicalTargets.length - 1;
+            const share = isLast
+              ? chargeAmt.minus(allocatedSoFar).toDecimalPlaces(2, Decimal.ROUND_HALF_UP)
+              : denom.gt(0)
+                ? chargeAmt
+                    .times(weights[i]!)
+                    .dividedBy(denom)
+                    .toDecimalPlaces(2, Decimal.ROUND_HALF_UP)
+                : chargeAmt
+                    .dividedBy(physicalTargets.length)
+                    .toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
+            allocatedSoFar = allocatedSoFar.plus(share);
+            allocations.push({
+              lineKey: `${target.idx}`,
+              stockItemId: target.s.stockItemId,
+              itemLabel: target.s.stockItemName,
+              godownId: target.s.godownId,
+              amount: share.toFixed(2) as Money,
+            });
+          }
+          await capitalizeLandedCostInTx(tx, scope, {
+            voucherId: voucher.id,
+            date: effectiveSubmission.date,
+            chargeAccountId: ch.accountId,
+            chargeLabel: ch.label,
+            allocations,
+          });
+        }
+      }
+    }
+
+    // Persist statutory TDS & TCS lines
+    for (const st of [flowArgs.tds, flowArgs.tcs]) {
+      if (!st || new Decimal(st.taxAmount || "0").lte(0)) continue;
+      await tx.execute(sql`
+        INSERT INTO voucher_tds_tcs_line (
+          company_id, voucher_id, kind, direction, section_code, statutory_ref,
+          base_amount, rate, tax_amount, pan_missing, party_pan, account_id, is_rcm
+        ) VALUES (
+          ${scope.companyId}::uuid,
+          ${voucher.id}::uuid,
+          ${st.kind},
+          ${st.direction},
+          ${st.sectionCode},
+          ${st.statutoryRef},
+          ${st.baseAmount}::numeric,
+          ${st.rate}::numeric,
+          ${st.taxAmount}::numeric,
+          ${st.panMissing},
+          ${st.partyPan},
+          ${st.accountId}::uuid,
+          ${Boolean(st.isRcm)}
+        )
+      `);
+    }
+
     if (
       effectiveSubmission.flow.hasItems &&
       (effectiveSubmission.flow.voucherType === "sales" ||
@@ -966,6 +1402,7 @@ export function createTransactionService(deps?: {
           key: item.key,
           stockItemId: item.stockItemId,
           quantity: item.quantity,
+          hsnSac: item.sacCode ?? null,
         })),
         tax,
       });
@@ -991,7 +1428,13 @@ export function createTransactionService(deps?: {
         effectiveSubmission.flow.id === "purchase") &&
       settlementMode !== "on_credit"
     ) {
-      const invoiceTotal = new Decimal(posting.total || "0");
+      const partyPostingLine = posting.lines.find((l) => l.isParty);
+      const partyBillTotal = partyPostingLine
+        ? new Decimal(partyPostingLine.debit || "0").gt(0)
+          ? new Decimal(partyPostingLine.debit)
+          : new Decimal(partyPostingLine.credit || "0")
+        : new Decimal(posting.total || "0");
+      const invoiceTotal = partyBillTotal;
       const requestedPaid =
         settlementMode === "paid_full"
           ? invoiceTotal

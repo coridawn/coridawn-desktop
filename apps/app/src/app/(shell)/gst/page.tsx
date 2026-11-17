@@ -236,6 +236,13 @@ export default async function GstPage({ searchParams }: GstPageProps) {
           <Button
             variant="outline"
             size="sm"
+            render={<Link href="/gst/tds-tcs" />}
+          >
+            TDS &amp; TCS
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
             render={<Link href="/gst/e-invoices" />}
           >
             E-invoices

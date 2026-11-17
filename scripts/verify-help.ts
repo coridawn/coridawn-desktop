@@ -49,6 +49,7 @@ function collectKnownRoutes(): Set<string> {
     "/gst",
     "/gst/settings",
     "/gst/rates",
+    "/gst/tds-tcs",
     "/gst/e-invoices",
     "/automation",
     "/notifications",

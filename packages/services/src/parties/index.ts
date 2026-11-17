@@ -1,13 +1,14 @@
 import { sql } from "drizzle-orm";
 import Decimal from "decimal.js";
 import { createDb, createSql, withTenantTx, ensureCompanyMasters } from "@indisoftpro/db";
-import { validateGstin } from "@indisoftpro/tax";
-import type {
-  AgeingBucket,
-  IsoDate,
-  Money,
-  OutstandingRow,
-  ReportScope,
+import { validateGstin, isValidPan, resolvePartyPan } from "@indisoftpro/tax";
+import {
+  checkDuplicateName,
+  type AgeingBucket,
+  type IsoDate,
+  type Money,
+  type OutstandingRow,
+  type ReportScope,
 } from "@indisoftpro/contracts";
 import { rebuildLedgerBalance } from "../accounts";
 import { createReportQueries } from "../report-queries";
@@ -54,6 +55,10 @@ export type PartyRow = {
   name: string;
   side: PartySide;
   gstin: string | null;
+  pan: string | null;
+  defaultTdsSection: string | null;
+  defaultTcsSection: string | null;
+  entityStatus: "individual_huf" | "company_firm_other" | null;
   stateCode: string | null;
   email: string | null;
   phone: string | null;
@@ -94,6 +99,10 @@ export interface PartyProfile {
 export interface PartyInput {
   name?: string;
   gstin?: string | null;
+  pan?: string | null;
+  defaultTdsSection?: string | null;
+  defaultTcsSection?: string | null;
+  entityStatus?: "individual_huf" | "company_firm_other" | null;
   stateCode?: string | null;
   email?: string | null;
   phone?: string | null;
@@ -134,6 +143,10 @@ type PartySqlRow = {
   name: string;
   party_type: string | null;
   gstin: string | null;
+  pan: string | null;
+  default_tds_section: string | null;
+  default_tcs_section: string | null;
+  entity_status: "individual_huf" | "company_firm_other" | null;
   state_code: string | null;
   email: string | null;
   phone: string | null;
@@ -233,7 +246,9 @@ export function createPartyService(): PartyService {
     const search = options?.search?.trim().toLowerCase();
     return withTenantTx(pgClient, scope.companyId, scope.userId, (tx) =>
       tx.execute<PartySqlRow>(sql`
-        SELECT a.id, a.name, a.party_type, a.gstin, a.state_code, a.email,
+        SELECT a.id, a.name, a.party_type, a.gstin, a.pan,
+               a.default_tds_section, a.default_tcs_section, a.entity_status,
+               a.state_code, a.email,
                a.phone, a.address, a.contact_person, a.bank_name,
                a.bank_account_number, a.bank_ifsc, a.credit_limit::text,
                a.credit_period_days, a.description
@@ -280,6 +295,10 @@ export function createPartyService(): PartyService {
       name: row.name,
       side: row.party_type === "creditor" ? "creditor" : "debtor",
       gstin: row.gstin,
+      pan: resolvePartyPan({ pan: row.pan, gstin: row.gstin }),
+      defaultTdsSection: row.default_tds_section,
+      defaultTcsSection: row.default_tcs_section,
+      entityStatus: row.entity_status,
       stateCode: row.state_code,
       email: row.email,
       phone: row.phone,
@@ -520,27 +539,36 @@ export function createPartyService(): PartyService {
               `This company is missing its ${side} ledger group.`,
             );
           }
-          const dup = await tx.execute<{ id: string }>(sql`
-            SELECT id
+          const existingAccounts = await tx.execute<{ id: string; name: string }>(sql`
+            SELECT id, name
             FROM account
             WHERE company_id = ${scope.companyId}::uuid
-              AND LOWER(name) = LOWER(${name})
-            LIMIT 1
           `);
-          if (dup[0]) {
-            throw new Error(`"${name}" already exists in your books.`);
+          const dupCheck = checkDuplicateName(name, existingAccounts);
+          if (dupCheck.exact) {
+            throw new Error(`"${dupCheck.exact.name}" already exists in your books.`);
           }
+          const explicitPan = input.pan?.trim().toUpperCase() || null;
+          if (explicitPan && !isValidPan(explicitPan)) {
+            throw new Error("PAN must be in AAAAA0000A format.");
+          }
+          const derivedPan = explicitPan ?? resolvePartyPan({ gstin });
           const derivedStateCode =
             input.stateCode?.trim() || (gstin ? gstin.slice(0, 2) : null);
           const created = await tx.execute<{ id: string }>(sql`
             INSERT INTO account (
               company_id, account_group_id, name, is_party, party_type,
-              gstin, state_code, email, phone, address, contact_person,
+              gstin, pan, default_tds_section, default_tcs_section, entity_status,
+              state_code, email, phone, address, contact_person,
               bank_name, bank_account_number, bank_ifsc,
               credit_limit, credit_period_days, description, bill_wise_enabled
             ) VALUES (
               ${scope.companyId}::uuid, ${groupId}::uuid, ${name},
-              true, ${side}, ${gstin}, ${derivedStateCode},
+              true, ${side}, ${gstin}, ${derivedPan},
+              ${input.defaultTdsSection?.trim() || null},
+              ${input.defaultTcsSection?.trim() || null},
+              ${input.entityStatus ?? null},
+              ${derivedStateCode},
               ${input.email?.trim() || null},
               ${input.phone?.trim() || null},
               ${input.address?.trim() || null},
@@ -622,6 +650,10 @@ export function createPartyService(): PartyService {
           UPDATE account SET
             name = ${name},
             gstin = ${gstin},
+            pan = ${input.pan === undefined ? row.pan : input.pan?.trim().toUpperCase() || resolvePartyPan({ gstin })},
+            default_tds_section = ${input.defaultTdsSection === undefined ? row.default_tds_section : input.defaultTdsSection?.trim() || null},
+            default_tcs_section = ${input.defaultTcsSection === undefined ? row.default_tcs_section : input.defaultTcsSection?.trim() || null},
+            entity_status = ${input.entityStatus === undefined ? row.entity_status : input.entityStatus},
             state_code = ${input.stateCode ?? row.state_code},
             email = ${input.email ?? row.email},
             phone = ${input.phone ?? row.phone},

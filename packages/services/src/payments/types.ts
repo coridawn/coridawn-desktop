@@ -62,7 +62,7 @@ export interface ReconciliationResult {
   amountReceived: string;
   expectedAmount: string;
   tdsSuggested?: {
-    section: "194C" | "194J" | "194Q";
+    section: string;
     ratePercent: number;
     tdsAmount: string;
     grossAmount: string;

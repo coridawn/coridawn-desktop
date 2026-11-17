@@ -77,9 +77,10 @@ export interface Gstr3bPortalJson {
     osup_det: { txval: string; iamt: string; camt: string; samt: string; csamt: string };
     osup_zero: { txval: string; iamt: string; csamt: string };
     osup_nil_exmp: { txval: string };
+    osup_rev: { txval: string; iamt: string; camt: string; samt: string; csamt: string };
   };
   itc_elg: {
-    itc_avl: Array<{ ty: "OTH"; iamt: string; camt: string; samt: string; csamt: string }>;
+    itc_avl: Array<{ ty: "OTH" | "ISRC"; iamt: string; camt: string; samt: string; csamt: string }>;
   };
   intr_ltfee: { intr_details: { iamt: string; camt: string; samt: string; csamt: string } };
   meta: {
@@ -333,6 +334,36 @@ export async function generateGstr3bPortalJson(
   const itcSgst = inTaxable.samt.minus(inDebit.samt);
   const itcCess = inTaxable.csamt.minus(inDebit.csamt);
 
+  const rcmRows = await tx.execute<{
+    txval: string;
+    iamt: string;
+    camt: string;
+    samt: string;
+    csamt: string;
+  }>(sql`
+    SELECT
+      COALESCE(SUM(d.taxable_value), 0)::text AS txval,
+      COALESCE(SUM(d.igst), 0)::text AS iamt,
+      COALESCE(SUM(d.cgst), 0)::text AS camt,
+      COALESCE(SUM(d.sgst), 0)::text AS samt,
+      COALESCE(SUM(d.cess), 0)::text AS csamt
+    FROM gst_document d
+    JOIN voucher v ON v.id = d.voucher_id
+    WHERE d.company_id = ${scope.companyId}::uuid
+      AND d.document_type = 'purchase'
+      AND d.document_date >= ${from}::date
+      AND d.document_date <= ${to}::date
+      AND v.status = 'posted'
+      AND v.is_cancelled = false
+      AND v.is_reverse_charge = true
+  `);
+  const rcm = rcmRows[0];
+  const rcmTx = dec(rcm?.txval).toFixed(2);
+  const rcmIgst = dec(rcm?.iamt).toFixed(2);
+  const rcmCgst = dec(rcm?.camt).toFixed(2);
+  const rcmSgst = dec(rcm?.samt).toFixed(2);
+  const rcmCess = dec(rcm?.csamt).toFixed(2);
+
   return {
     gstin: co?.gstin ?? "UNREGISTERED",
     ret_period: filingPeriodOf(from),
@@ -346,15 +377,29 @@ export async function generateGstr3bPortalJson(
       },
       osup_zero: { txval: "0.00", iamt: "0.00", csamt: "0.00" },
       osup_nil_exmp: { txval: outNilExmp.txval.toFixed(2) },
+      osup_rev: {
+        txval: rcmTx,
+        iamt: rcmIgst,
+        camt: rcmCgst,
+        samt: rcmSgst,
+        csamt: rcmCess,
+      },
     },
     itc_elg: {
       itc_avl: [
         {
+          ty: "ISRC",
+          iamt: rcmIgst,
+          camt: rcmCgst,
+          samt: rcmSgst,
+          csamt: rcmCess,
+        },
+        {
           ty: "OTH",
-          iamt: itcIgst.toFixed(2),
-          camt: itcCgst.toFixed(2),
-          samt: itcSgst.toFixed(2),
-          csamt: itcCess.toFixed(2),
+          iamt: Decimal.max(new Decimal(0), itcIgst.minus(rcmIgst)).toFixed(2),
+          camt: Decimal.max(new Decimal(0), itcCgst.minus(rcmCgst)).toFixed(2),
+          samt: Decimal.max(new Decimal(0), itcSgst.minus(rcmSgst)).toFixed(2),
+          csamt: Decimal.max(new Decimal(0), itcCess.minus(rcmCess)).toFixed(2),
         },
       ],
     },

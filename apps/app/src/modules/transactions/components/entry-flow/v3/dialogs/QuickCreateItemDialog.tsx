@@ -25,6 +25,7 @@ import {
   LoaderIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { cn } from "@indisoftpro/ui/lib/utils";
+import { DuplicateNameWarning } from "@/components/patterns/duplicate-name-warning";
 import type { StockItemOption } from "@/app/(shell)/vouchers/actions";
 import { quickCreateItemAction } from "@/app/(shell)/vouchers/actions";
 
@@ -266,6 +267,7 @@ export function QuickCreateItemDialog({
                 }
                 className="h-9 text-xs"
               />
+              <DuplicateNameWarning entity="item" name={name} />
             </div>
 
             {/* Unit & HSN/SAC */}

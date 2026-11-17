@@ -226,6 +226,13 @@ export const createVoucherSchema = z.object({
   isPostDated: z.boolean().optional().default(false),
   purchaseOrderId: z.string().uuid().optional().nullable(),
   grnId: z.string().uuid().optional().nullable(),
+  isServiceVoucher: z.boolean().optional(),
+  isReverseCharge: z.boolean().optional(),
+  serviceBillingMode: z
+    .enum(["one_time", "recurring", "milestone"])
+    .optional()
+    .nullable(),
+  serviceMilestoneLabel: z.string().max(120).optional().nullable(),
   lines: z
     .array(voucherLineSchema)
     .min(1, { message: "Voucher must have at least 1 line" }),

@@ -7,6 +7,7 @@ relatedRoutes:
   - /gst
   - /gst/settings
   - /gst/rates
+  - /gst/tds-tcs
   - /gst/e-invoices
 keywords:
   - gst
@@ -35,3 +36,4 @@ Monitor your outward GST liability, Input Tax Credit (ITC), tax slabs, and e-Inv
 1. Open **GST** (`/gst`) -> **Tax settings** (`/gst/settings`) to configure your e-Invoice and e-Way bill thresholds and company compliance options.
 2. Open **GST Tax Rates** (`/gst/rates`) to inspect configured GST slabs (`0%`, `5%`, `12%`, `18%`, `28%`) and cess rules.
 3. Open **E-Invoices** (`/gst/e-invoices`) to track IRN / signed QR status on eligible B2B invoices.
+4. Open **TDS, TCS & Charges** (`/gst/tds-tcs`) to review statutory withholding under Income-tax Act, 2025 Section 393 (TDS) & Section 394 (TCS), missing-PAN overrides, and manage ledger-backed Freight/Packing charges (including Purchase Landed Cost allocation).

@@ -10,6 +10,7 @@ export * from "./security";
 export * from "./gst";
 export * from "./transactions";
 export * from "./procurement";
+export * from "./charges";
 export * from "./accounts/onboarding";
 export * from "./errors/error-mapper";
 export * from "./tally/tally-safety";

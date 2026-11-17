@@ -10,7 +10,12 @@ export type GstDocumentInput = {
   date: string;
   partyAccountId: string | null;
   isTaxInclusive: boolean;
-  items: Array<{ key: string; stockItemId: string | null; quantity: string }>;
+  items: Array<{
+    key: string;
+    stockItemId: string | null;
+    quantity: string;
+    hsnSac?: string | null;
+  }>;
   tax: TaxResult;
 };
 
@@ -93,8 +98,8 @@ export async function recordGstDocument(
   for (const [position, line] of input.tax.lines.entries()) {
     const item = input.items.find((entry) => entry.key === line.lineId);
     const hsn = item?.stockItemId
-      ? (hsnByItem.get(item.stockItemId) ?? null)
-      : null;
+      ? (hsnByItem.get(item.stockItemId) ?? item?.hsnSac ?? null)
+      : (item?.hsnSac ?? null);
     await db.execute(sql`
       INSERT INTO gst_document_line (
         company_id, document_id, position, hsn_sac, rate, quantity,

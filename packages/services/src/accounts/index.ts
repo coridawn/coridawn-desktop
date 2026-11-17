@@ -1,7 +1,7 @@
 import Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
 import { createSql, withTenantTx } from "@indisoftpro/db";
-import type { ReportScope } from "@indisoftpro/contracts";
+import { checkDuplicateName, type ReportScope } from "@indisoftpro/contracts";
 
 const pgClient = createSql();
 
@@ -528,6 +528,13 @@ export async function createLedger(
     scope.companyId,
     scope.userId,
     async (tx) => {
+      const existing = await tx.execute<{ id: string; name: string }>(sql`
+        SELECT id, name FROM account WHERE company_id = ${scope.companyId}::uuid
+      `);
+      const dup = checkDuplicateName(name, existing);
+      if (dup.exact) {
+        throw new Error(`Ledger "${dup.exact.name}" already exists in your Chart of Accounts.`);
+      }
       const rows = await tx.execute<{ id: string }>(sql`
         INSERT INTO account
           (company_id, account_group_id, name, opening_balance,

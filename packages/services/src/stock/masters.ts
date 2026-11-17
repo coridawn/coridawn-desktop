@@ -2,15 +2,16 @@ import { sql } from "drizzle-orm";
 import Decimal from "decimal.js";
 import { createDb, createSql, withTenantTx } from "@indisoftpro/db";
 import { reverseVoucher } from "@indisoftpro/kernel";
-import type {
-  IsoDate,
-  ItemBomLineRow,
-  ItemSupplierRow,
-  ItemVariantRow,
-  Money,
-  Quantity,
-  ReportScope,
-  Taxability,
+import {
+  checkDuplicateName,
+  type IsoDate,
+  type ItemBomLineRow,
+  type ItemSupplierRow,
+  type ItemVariantRow,
+  type Money,
+  type Quantity,
+  type ReportScope,
+  type Taxability,
 } from "@indisoftpro/contracts";
 import { postOpeningStock } from "./postings";
 
@@ -808,6 +809,13 @@ export function createStockMasters(): StockMasters {
         scope.companyId,
         scope.userId,
         async (tx) => {
+          const existingItems = await tx.execute<{ id: string; name: string }>(sql`
+            SELECT id, name FROM stock_item WHERE company_id = ${scope.companyId}::uuid
+          `);
+          const dup = checkDuplicateName(name, existingItems);
+          if (dup.exact) {
+            throw new Error(`An item named "${dup.exact.name}" already exists in your catalog.`);
+          }
           const alias = await reserveItemAlias(tx, scope.companyId, input.alias);
           const rows = await tx.execute<{ id: string }>(sql`
             INSERT INTO stock_item (

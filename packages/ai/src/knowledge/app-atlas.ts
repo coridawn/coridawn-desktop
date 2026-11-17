@@ -271,6 +271,15 @@ export const APP_ROUTE_ATLAS: AppRouteAtlasEntry[] = [
     aliases: ["gst rates", "tax slabs", "tax rates"],
   },
   {
+    route: "/gst/tds-tcs",
+    title: "TDS, TCS & Charges",
+    module: "gst",
+    navSection: "books",
+    description: "TDS & TCS register (Sec. 393 & 394), PAN-missing rate overrides, and ledger-backed additional charges master.",
+    workflows: ["Review TDS Payable & Receivable", "Manage Freight/Packing charge ledgers", "Check ITA 2025 TDS rates"],
+    aliases: ["tds", "tcs", "tds register", "charges", "landed cost", "194c", "194j", "393"],
+  },
+  {
     route: "/automation",
     title: "Automations",
     module: "automation",

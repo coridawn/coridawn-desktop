@@ -484,10 +484,31 @@ export const PREDEFINED_LEDGERS_SEED: readonly PredefinedLedgerSeed[] = [
     isSystem: true,
   },
   {
+    groupReservedKey: "current_assets",
+    name: "TCS Receivable",
+    code: "TCS_REC",
+    openingBalanceType: "Dr",
+    isSystem: true,
+  },
+  {
     groupReservedKey: "direct_expenses",
     name: "Freight Charges",
     code: "FREIGHT",
     openingBalanceType: "Dr",
+    isSystem: false,
+  },
+  {
+    groupReservedKey: "direct_expenses",
+    name: "Packing & Handling",
+    code: "PACKING",
+    openingBalanceType: "Dr",
+    isSystem: false,
+  },
+  {
+    groupReservedKey: "indirect_incomes",
+    name: "Other Service Charges",
+    code: "SVC_CHG",
+    openingBalanceType: "Cr",
     isSystem: false,
   },
   {
@@ -1223,6 +1244,86 @@ export async function runEnsureMasters(
       .where(eq(schema.company.id, companyId));
   } catch {
     // Graceful fallback if company table in isolated test environment does not yet have extended columns
+  }
+
+  // 9. Starter Charge Master templates linked to real ledgers
+  try {
+    const accountsAfterSeed = await tx
+      .select({ id: schema.account.id, name: schema.account.name })
+      .from(schema.account)
+      .where(eq(schema.account.companyId, companyId));
+    const accByName = new Map(
+      accountsAfterSeed.map((a: { id: string; name: string }) => [
+        a.name.toLowerCase(),
+        a.id,
+      ]),
+    );
+    const starterCharges: Array<{
+      name: string;
+      normalizedName: string;
+      direction: string;
+      ledger: string;
+      gstHandling: string;
+      sacCode: string;
+      gstRate: string;
+      affectsLandedCost: boolean;
+      landedCostBasis: string;
+    }> = [
+      {
+        name: "Freight & Forwarding",
+        normalizedName: "freightforwarding",
+        direction: "both",
+        ledger: "freight charges",
+        gstHandling: "follow_principal",
+        sacCode: "996511",
+        gstRate: "18.00",
+        affectsLandedCost: true,
+        landedCostBasis: "value",
+      },
+      {
+        name: "Packing & Handling",
+        normalizedName: "packinghandling",
+        direction: "both",
+        ledger: "packing & handling",
+        gstHandling: "follow_principal",
+        sacCode: "998549",
+        gstRate: "18.00",
+        affectsLandedCost: true,
+        landedCostBasis: "qty",
+      },
+      {
+        name: "Other Service Charges",
+        normalizedName: "otherservicecharges",
+        direction: "sale",
+        ledger: "other service charges",
+        gstHandling: "sac_rate",
+        sacCode: "999799",
+        gstRate: "18.00",
+        affectsLandedCost: false,
+        landedCostBasis: "value",
+      },
+    ];
+    for (const ch of starterCharges) {
+      const accId = accByName.get(ch.ledger);
+      if (!accId) continue;
+      await tx
+        .insert(schema.chargeMaster)
+        .values({
+          companyId,
+          name: ch.name,
+          normalizedName: ch.normalizedName,
+          direction: ch.direction,
+          accountId: accId,
+          gstHandling: ch.gstHandling,
+          sacCode: ch.sacCode,
+          gstRate: ch.gstRate,
+          affectsLandedCost: ch.affectsLandedCost,
+          landedCostBasis: ch.landedCostBasis,
+        })
+        .onConflictDoNothing();
+    }
+  } catch {
+    // Skip if isolated schema test omits charge_master
   }
 
 }
