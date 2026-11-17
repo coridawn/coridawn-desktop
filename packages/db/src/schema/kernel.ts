@@ -83,6 +83,8 @@ export const account = pgTable("account", {
   }),
   currencyName: text("currency_name"),
   description: text("description"),
+  isArchived: boolean("is_archived").notNull().default(false),
+  scheduleIiiHead: text("schedule_iii_head"),
   importJobId: uuid("import_job_id"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),

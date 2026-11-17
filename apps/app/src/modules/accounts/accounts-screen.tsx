@@ -1,11 +1,14 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import Decimal from "decimal.js";
 import { useTable, type ColumnDef } from "@tanstack/react-table";
 import type {
   AccountGroupRow,
   LedgerRow,
+  MergePreview,
   OpeningBalanceSummary,
 } from "@indisoftpro/services/accounts";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
@@ -17,7 +20,13 @@ import {
 } from "@indisoftpro/ui/components/reui/data-grid/data-grid";
 import { DataGridTable } from "@indisoftpro/ui/components/reui/data-grid/data-grid-table";
 import { DataGridScrollArea } from "@indisoftpro/ui/components/reui/data-grid/data-grid-scroll-area";
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+} from "@indisoftpro/ui/components/ui/alert";
 import { Button } from "@indisoftpro/ui/components/ui/button";
+import { Checkbox } from "@indisoftpro/ui/components/ui/checkbox";
 import {
   Dialog,
   DialogDescription,
@@ -28,8 +37,12 @@ import {
 } from "@indisoftpro/ui/components/ui/dialog";
 import {
   BookOpenIcon,
+  ChevronDownIcon,
+  ChevronRightIcon,
+  DownloadIcon,
   EditIcon,
   ListTreeIcon,
+  LockIcon,
   SearchIcon,
   TrashIcon,
 } from "@indisoftpro/ui/components/ui/icons";
@@ -45,10 +58,14 @@ import {
   SelectValue,
 } from "@indisoftpro/ui/components/ui/select";
 import {
+  archiveLedgerAction,
   balanceOpeningDifferenceToSuspenseAction,
+  closeFiscalYearAction,
   createLedgerAction,
   deleteLedgerAction,
+  exportChartOfAccountsCsvAction,
   mergeLedgersAction,
+  previewMergeLedgersAction,
   setLedgerOpeningBalanceAction,
   updateLedgerAction,
 } from "@/app/(shell)/accounts/actions";
@@ -88,9 +105,52 @@ export function AccountsScreen({
   >("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [viewMode, setViewMode] = useState<"tree" | "flat">("tree");
+  const [showArchived, setShowArchived] = useState(false);
+  const [collapsedGroups, setCollapsedGroups] = useState<
+    Record<string, boolean>
+  >({});
+  const [mergePreview, setMergePreview] = useState<MergePreview | null>(null);
+  const [mergePreviewLoading, setMergePreviewLoading] = useState(false);
+  const [closingFyOpen, setClosingFyOpen] = useState(false);
+  const [closingFyBanner, setClosingFyBanner] = useState<{
+    voucherId: string;
+    voucherNumber: string;
+    netResult: string;
+    resultType: "Profit" | "Loss";
+  } | null>(null);
   const [drillTarget, setDrillTarget] = useState<LedgerDrillTarget | null>(
     null,
   );
+
+  const archivedCount = useMemo(
+    () =>
+      groups.reduce(
+        (sum, group) =>
+          sum + group.ledgers.filter((l) => Boolean(l.isArchived)).length,
+        0,
+      ),
+    [groups],
+  );
+
+  useEffect(() => {
+    if (!merging || !mergeTargetId) {
+      setMergePreview(null);
+      return;
+    }
+    let cancelled = false;
+    setMergePreviewLoading(true);
+    void previewMergeLedgersAction({
+      keepAccountId: mergeTargetId,
+      mergeAccountId: merging.id,
+    }).then((res) => {
+      if (cancelled) return;
+      setMergePreviewLoading(false);
+      setMergePreview(res.ok ? res.data : null);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [merging, mergeTargetId]);
 
   const filteredGroups = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -106,20 +166,74 @@ export function AccountsScreen({
         return nature === natureFilter;
       })
       .map((group) => {
-        if (!q) return group;
+        const visibleLedgers = group.ledgers.filter(
+          (l) => showArchived || !l.isArchived,
+        );
+        if (!q) return { ...group, ledgers: visibleLedgers };
         const groupMatches = group.name.toLowerCase().includes(q);
-        const matchingLedgers = group.ledgers.filter(
+        const matchingLedgers = visibleLedgers.filter(
           (l) =>
             l.name.toLowerCase().includes(q) ||
-            (l.code ?? "").toLowerCase().includes(q),
+            (l.code ?? "").toLowerCase().includes(q) ||
+            (l.scheduleIiiHead ?? "").toLowerCase().includes(q),
         );
         return {
           ...group,
-          ledgers: groupMatches ? group.ledgers : matchingLedgers,
+          ledgers: groupMatches ? visibleLedgers : matchingLedgers,
         };
       })
       .filter((group) => !q || group.ledgers.length > 0 || group.name.toLowerCase().includes(q));
-  }, [groups, natureFilter, searchQuery]);
+  }, [groups, natureFilter, searchQuery, showArchived]);
+
+  const treeRows = useMemo(() => {
+    const byId = new Map(filteredGroups.map((g) => [g.id, g]));
+    const childrenMap = new Map<string | null, AccountGroupRow[]>();
+    for (const g of filteredGroups) {
+      const parent = g.parentId && byId.has(g.parentId) ? g.parentId : null;
+      const list = childrenMap.get(parent) ?? [];
+      list.push(g);
+      childrenMap.set(parent, list);
+    }
+
+    const ordered: {
+      group: AccountGroupRow;
+      depth: number;
+      subtotal: string;
+      subtotalSide: "Dr" | "Cr";
+      statementHref: string;
+      statementLabel: string;
+    }[] = [];
+
+    const visit = (parentId: string | null, depth: number) => {
+      const children = childrenMap.get(parentId) ?? [];
+      for (const grp of children) {
+        let signedDrMinusCr = new Decimal(0);
+        for (const ledger of grp.ledgers) {
+          const val = new Decimal(
+            ledger.netBalance ?? ledger.openingBalance ?? "0",
+          );
+          const side = ledger.netBalanceType ?? ledger.openingBalanceType;
+          signedDrMinusCr = signedDrMinusCr.plus(side === "Cr" ? val.neg() : val);
+        }
+        const nat = grp.nature.toLowerCase();
+        const isPl = nat === "income" || nat === "expense" || nat === "expenses";
+        ordered.push({
+          group: grp,
+          depth,
+          subtotal: signedDrMinusCr.abs().toFixed(2),
+          subtotalSide: signedDrMinusCr.isNegative() ? "Cr" : "Dr",
+          statementHref: isPl
+            ? "/reports/profit-and-loss"
+            : "/reports/balance-sheet",
+          statementLabel: isPl ? "Profit & Loss" : "Balance Sheet",
+        });
+        visit(grp.id, depth + 1);
+      }
+    };
+
+    visit(null, 0);
+    return ordered;
+  }, [filteredGroups]);
 
   const groupForLedger = new Map(
     groups.flatMap((group) =>
@@ -138,18 +252,74 @@ export function AccountsScreen({
         ) ?? [])
     : [];
 
-  function saveLedger(name: string, groupId: string) {
+  function saveLedger(payload: {
+    name: string;
+    groupId: string;
+    code?: string | null;
+    scheduleIiiHead?: string | null;
+  }) {
     setError(null);
     startTransition(async () => {
       const result = editing
-        ? await updateLedgerAction({ id: editing.id, name, groupId })
-        : await createLedgerAction({ name, groupId });
+        ? await updateLedgerAction({ id: editing.id, ...payload })
+        : await createLedgerAction(payload);
       if (!result.ok) {
         setError(result.error);
         return;
       }
       setAdding(false);
       setEditing(null);
+      router.refresh();
+    });
+  }
+
+  function toggleArchive(ledger: LedgerRow) {
+    setError(null);
+    startTransition(async () => {
+      const result = await archiveLedgerAction({
+        accountId: ledger.id,
+        archived: !ledger.isArchived,
+      });
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      router.refresh();
+    });
+  }
+
+  function handleExportCsv() {
+    setError(null);
+    startTransition(async () => {
+      const result = await exportChartOfAccountsCsvAction();
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      const blob = new Blob([result.data], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "chart-of-accounts.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+  }
+
+  function handleCloseFiscalYear(input: {
+    fromDate: string;
+    toDate: string;
+    lockPeriod: boolean;
+  }) {
+    setError(null);
+    startTransition(async () => {
+      const result = await closeFiscalYearAction(input);
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      setClosingFyOpen(false);
+      setClosingFyBanner(result.data);
       router.refresh();
     });
   }
@@ -283,19 +453,55 @@ export function AccountsScreen({
             ? `${groups.length} account groups`
             : `${filteredGroups.length} of ${groups.length} account groups`}
         </p>
-        {canWrite && (
+        <div className="ms-auto flex flex-wrap items-center gap-2">
           <Button
-            className="ms-auto"
+            disabled={isPending}
             size="sm"
-            onClick={() => {
-              setError(null);
-              setAdding(true);
-            }}
+            variant="outline"
+            onClick={handleExportCsv}
           >
-            Add account
+            <DownloadIcon aria-hidden="true" className="size-3.5" />
+            Export CSV
           </Button>
-        )}
+          {canWrite && (
+            <Button
+              disabled={isPending}
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                setError(null);
+                setClosingFyOpen(true);
+              }}
+            >
+              <LockIcon aria-hidden="true" className="size-3.5" />
+              Close FY
+            </Button>
+          )}
+          {canWrite && (
+            <Button
+              size="sm"
+              onClick={() => {
+                setError(null);
+                setAdding(true);
+              }}
+            >
+              Add account
+            </Button>
+          )}
+        </div>
       </div>
+
+      {closingFyBanner && (
+        <Alert variant="success">
+          <AlertTitle>
+            Fiscal year closed · {closingFyBanner.voucherNumber}
+          </AlertTitle>
+          <AlertDescription>
+            Net {closingFyBanner.resultType.toLowerCase()} of ₹
+            {closingFyBanner.netResult} carried forward to Retained Earnings.
+          </AlertDescription>
+        </Alert>
+      )}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div
@@ -356,14 +562,23 @@ export function AccountsScreen({
               <BookOpenIcon aria-hidden="true" className="size-3.5" />
               Register
             </Button>
+            <Button
+              size="sm"
+              variant={showArchived ? "secondary" : "outline"}
+              onClick={() => setShowArchived((prev) => !prev)}
+            >
+              {showArchived
+                ? `Hide archived (${archivedCount})`
+                : `Show archived (${archivedCount})`}
+            </Button>
           </div>
         </div>
       </div>
 
       {error && (
-        <p className="text-sm text-destructive" role="alert">
-          {error}
-        </p>
+        <Alert variant="error">
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
       )}
 
       {viewMode === "flat" ? (
@@ -383,6 +598,7 @@ export function AccountsScreen({
             setError(null);
             setDeleting(ledger);
           }}
+          onToggleArchive={canWrite ? toggleArchive : undefined}
           onMerge={(ledger, groupId) => {
             const group = groups.find((candidate) => candidate.id === groupId);
             const target = group?.ledgers.find(
@@ -399,75 +615,124 @@ export function AccountsScreen({
         />
       ) : (
         <div className="flex flex-col gap-4">
-          {filteredGroups.map((group) => (
-            <section
-              aria-labelledby={`account-group-${group.id}`}
-              className="flex flex-col gap-2"
-              data-testid="account-group"
-              key={group.id}
-            >
-              <div className="flex items-center gap-2">
-                <h2
-                  className="text-sm font-semibold"
-                  id={`account-group-${group.id}`}
+          {treeRows.map(
+            ({
+              group,
+              depth,
+              subtotal,
+              subtotalSide,
+              statementHref,
+              statementLabel,
+            }) => {
+              const isCollapsed = Boolean(collapsedGroups[group.id]);
+              return (
+                <section
+                  aria-labelledby={`account-group-${group.id}`}
+                  className={depth > 0 ? "flex flex-col gap-2 pl-6" : "flex flex-col gap-2"}
+                  data-testid="account-group"
+                  key={group.id}
                 >
-                  {group.name}
-                </h2>
-                {group.isPredefined && (
-                  <Badge variant="outline">Predefined</Badge>
-                )}
-                {!group.isPrimary && (
-                  <span className="text-xs text-muted-foreground">
-                    Under{" "}
-                    {
-                      groups.find((candidate) => candidate.id === group.parentId)
-                        ?.name
-                    }
-                  </span>
-                )}
-              </div>
-              {group.ledgers.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
-                  No accounts in this group.
-                </p>
-              ) : (
-                <LedgerGroupTable
-                  canWrite={canWrite}
-                  group={group}
-                  onViewVouchers={(ledger) =>
-                    setDrillTarget({ ledger, groupName: group.name })
-                  }
-                  onDelete={(ledger) => {
-                    setError(null);
-                    setDeleting(ledger);
-                  }}
-                  onEdit={(ledger) => {
-                    setError(null);
-                    setEditing({
-                      ...ledger,
-                      groupId: groupForLedger.get(ledger.id) ?? group.id,
-                    });
-                  }}
-                  onEditOpeningBalance={(ledger) => {
-                    setError(null);
-                    setOpeningBalanceEditing(ledger);
-                  }}
-                  onMerge={(ledger) => {
-                    const target = group.ledgers.find(
-                      (candidate) =>
-                        candidate.id !== ledger.id &&
-                        !candidate.isSystem &&
-                        !candidate.isPredefined,
-                    );
-                    if (!target) return;
-                    setError(null);
-                    setMerging(ledger);
-                    setMergeTargetId(target.id);
-                  }}
-                />
-              )}
-            </section>
-          ))}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button
+                      aria-expanded={!isCollapsed}
+                      aria-label={
+                        isCollapsed
+                          ? `Expand ${group.name}`
+                          : `Collapse ${group.name}`
+                      }
+                      size="icon-xs"
+                      variant="ghost"
+                      onClick={() =>
+                        setCollapsedGroups((prev) => ({
+                          ...prev,
+                          [group.id]: !prev[group.id],
+                        }))
+                      }
+                    >
+                      {isCollapsed ? (
+                        <ChevronRightIcon aria-hidden="true" className="size-3.5" />
+                      ) : (
+                        <ChevronDownIcon aria-hidden="true" className="size-3.5" />
+                      )}
+                    </Button>
+                    <h2
+                      className="text-sm font-semibold"
+                      id={`account-group-${group.id}`}
+                    >
+                      {group.name}
+                    </h2>
+                    {group.isPredefined && (
+                      <Badge variant="outline">Predefined</Badge>
+                    )}
+                    {!group.isPrimary && (
+                      <span className="text-xs text-muted-foreground">
+                        Under{" "}
+                        {
+                          groups.find(
+                            (candidate) => candidate.id === group.parentId,
+                          )?.name
+                        }
+                      </span>
+                    )}
+                    <div className="ms-auto flex items-center gap-3 text-xs text-muted-foreground tabular-nums">
+                      <span>
+                        Group net: <Money value={subtotal} alignRight={false} />{" "}
+                        {subtotalSide}
+                      </span>
+                      <Link
+                        href={statementHref}
+                        className="font-medium text-primary hover:underline"
+                      >
+                        {statementLabel}
+                      </Link>
+                    </div>
+                  </div>
+                  {!isCollapsed &&
+                    (group.ledgers.length === 0 ? (
+                      <p className="text-sm text-muted-foreground">
+                        No accounts in this group.
+                      </p>
+                    ) : (
+                      <LedgerGroupTable
+                        canWrite={canWrite}
+                        group={group}
+                        onViewVouchers={(ledger) =>
+                          setDrillTarget({ ledger, groupName: group.name })
+                        }
+                        onToggleArchive={canWrite ? toggleArchive : undefined}
+                        onDelete={(ledger) => {
+                          setError(null);
+                          setDeleting(ledger);
+                        }}
+                        onEdit={(ledger) => {
+                          setError(null);
+                          setEditing({
+                            ...ledger,
+                            groupId: groupForLedger.get(ledger.id) ?? group.id,
+                          });
+                        }}
+                        onEditOpeningBalance={(ledger) => {
+                          setError(null);
+                          setOpeningBalanceEditing(ledger);
+                        }}
+                        onMerge={(ledger) => {
+                          const target = group.ledgers.find(
+                            (candidate) =>
+                              candidate.id !== ledger.id &&
+                              !candidate.isSystem &&
+                              !candidate.isPredefined,
+                          );
+                          if (!target) return;
+                          setError(null);
+                          setMerging(ledger);
+                          setMergeTargetId(target.id);
+                        }}
+                      />
+                    ))}
+                </section>
+              );
+            },
+          )}
         </div>
       )}
 
@@ -599,27 +864,47 @@ export function AccountsScreen({
               Only non-party accounts in the same group can be merged.
             </DialogDescription>
           </DialogHeader>
-          <div className="flex flex-col gap-1.5 p-6 pt-2">
-            <Label>Keep account</Label>
-            <Select
-              items={mergeTargets.map((ledger) => ({
-                value: ledger.id,
-                label: ledger.name,
-              }))}
-              onValueChange={(value) => setMergeTargetId(value ?? "")}
-              value={mergeTargetId}
-            >
-              <SelectTrigger aria-label="Keep account" className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectPopup>
-                {mergeTargets.map((ledger) => (
-                  <SelectItem key={ledger.id} value={ledger.id}>
-                    {ledger.name}
-                  </SelectItem>
-                ))}
-              </SelectPopup>
-            </Select>
+          <div className="flex flex-col gap-3 p-6 pt-2">
+            <div className="flex flex-col gap-1.5">
+              <Label>Keep account</Label>
+              <Select
+                items={mergeTargets.map((ledger) => ({
+                  value: ledger.id,
+                  label: ledger.name,
+                }))}
+                onValueChange={(value) => setMergeTargetId(value ?? "")}
+                value={mergeTargetId}
+              >
+                <SelectTrigger aria-label="Keep account" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectPopup>
+                  {mergeTargets.map((ledger) => (
+                    <SelectItem key={ledger.id} value={ledger.id}>
+                      {ledger.name}
+                    </SelectItem>
+                  ))}
+                </SelectPopup>
+              </Select>
+            </div>
+            {mergePreviewLoading && (
+              <p className="text-xs text-muted-foreground">
+                Calculating merge impact…
+              </p>
+            )}
+            {mergePreview && !mergePreviewLoading && (
+              <Alert variant="info">
+                <AlertTitle>Merge preview</AlertTitle>
+                <AlertDescription>
+                  Moves {mergePreview.voucherLineCount} voucher line(s) and{" "}
+                  {mergePreview.openBillCount} bill allocation(s) from{" "}
+                  {mergePreview.mergeName} into {mergePreview.keepName}.
+                  Combined opening balance: ₹
+                  {mergePreview.combinedOpeningBalance}{" "}
+                  {mergePreview.combinedOpeningBalanceType}.
+                </AlertDescription>
+              </Alert>
+            )}
           </div>
           <DialogFooter>
             <Button
@@ -644,6 +929,13 @@ export function AccountsScreen({
           </DialogFooter>
         </DialogPopup>
       </Dialog>
+
+      <CloseFiscalYearDialog
+        isPending={isPending}
+        open={closingFyOpen}
+        onOpenChange={setClosingFyOpen}
+        onConfirm={handleCloseFiscalYear}
+      />
     </div>
   );
 }
@@ -656,6 +948,7 @@ function LedgerGroupTable({
   onEdit,
   onDelete,
   onMerge,
+  onToggleArchive,
 }: {
   group: AccountGroupRow;
   canWrite: boolean;
@@ -664,6 +957,7 @@ function LedgerGroupTable({
   onEdit: (ledger: LedgerRow) => void;
   onDelete: (ledger: LedgerRow) => void;
   onMerge: (ledger: LedgerRow) => void;
+  onToggleArchive?: (ledger: LedgerRow) => void;
 }) {
   const columns = useMemo<ColumnDef<DataGridFeatures, LedgerRow, unknown>[]>(
     () => {
@@ -673,15 +967,25 @@ function LedgerGroupTable({
           accessorFn: (ledger) => ledger.name,
           header: "Account",
           cell: ({ row }) => (
-            <Button
-              type="button"
-              variant="ghost"
-              size="xs"
-              onClick={() => onViewVouchers(row.original)}
-              className="justify-start font-medium text-foreground"
-            >
-              {row.original.name}
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                variant="ghost"
+                size="xs"
+                onClick={() => onViewVouchers(row.original)}
+                className="justify-start font-medium text-foreground"
+              >
+                {row.original.name}
+              </Button>
+              {row.original.scheduleIiiHead && (
+                <span className="text-xs text-muted-foreground">
+                  {row.original.scheduleIiiHead}
+                </span>
+              )}
+              {row.original.isArchived && (
+                <Badge variant="warning-outline">Archived</Badge>
+              )}
+            </div>
           ),
         },
         {
@@ -793,6 +1097,20 @@ function LedgerGroupTable({
                   >
                     Merge
                   </Button>
+                  {onToggleArchive && !ledger.isParty && (
+                    <Button
+                      aria-label={
+                        ledger.isArchived
+                          ? `Restore account ${ledger.name}`
+                          : `Archive account ${ledger.name}`
+                      }
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => onToggleArchive(ledger)}
+                    >
+                      {ledger.isArchived ? "Restore" : "Archive"}
+                    </Button>
+                  )}
                 </>
               )}
             </div>
@@ -809,6 +1127,7 @@ function LedgerGroupTable({
       onEdit,
       onEditOpeningBalance,
       onMerge,
+      onToggleArchive,
       onViewVouchers,
     ],
   );
@@ -817,6 +1136,7 @@ function LedgerGroupTable({
     data: group.ledgers,
     columns,
     getRowId: (ledger) => ledger.id,
+    manualPagination: true,
   });
 
   return (
@@ -939,11 +1259,20 @@ function LedgerDialog({
   ledger: EditingLedger | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSave: (name: string, groupId: string) => void;
+  onSave: (payload: {
+    name: string;
+    groupId: string;
+    code?: string | null;
+    scheduleIiiHead?: string | null;
+  }) => void;
 }) {
   const [name, setName] = useState(ledger?.name ?? "");
   const [groupId, setGroupId] = useState(
     ledger?.groupId ?? groups[0]?.id ?? "",
+  );
+  const [code, setCode] = useState(ledger?.code ?? "");
+  const [scheduleIiiHead, setScheduleIiiHead] = useState(
+    ledger?.scheduleIiiHead ?? "",
   );
   const resolvedGroupId = groupId || groups[0]?.id || "";
 
@@ -955,6 +1284,8 @@ function LedgerDialog({
           onOpenChange(false);
           setName("");
           setGroupId("");
+          setCode("");
+          setScheduleIiiHead("");
         }
       }}
     >
@@ -962,7 +1293,7 @@ function LedgerDialog({
         <DialogHeader>
           <DialogTitle>{ledger ? "Edit account" : "Add account"}</DialogTitle>
           <DialogDescription>
-            Choose a name and the account group it belongs to.
+            Choose a name, account group, and optional code or Schedule III head.
           </DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-4 p-6 pt-2">
@@ -1000,6 +1331,30 @@ function LedgerDialog({
               </SelectPopup>
             </Select>
           </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="account-code">Account code (optional)</Label>
+              <Input
+                id="account-code"
+                maxLength={32}
+                placeholder="e.g. EXP-RENT"
+                value={code}
+                onChange={(event) => setCode(event.target.value)}
+              />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="account-schedule-iii">
+                Schedule III head (optional)
+              </Label>
+              <Input
+                id="account-schedule-iii"
+                maxLength={120}
+                placeholder="e.g. Other Expenses"
+                value={scheduleIiiHead}
+                onChange={(event) => setScheduleIiiHead(event.target.value)}
+              />
+            </div>
+          </div>
         </div>
         <DialogFooter>
           <Button
@@ -1011,11 +1366,113 @@ function LedgerDialog({
             Cancel
           </Button>
           <Button
-            disabled={isPending || !resolvedGroupId}
+            disabled={isPending || !resolvedGroupId || !name.trim()}
             size="sm"
-            onClick={() => onSave(name, resolvedGroupId)}
+            onClick={() =>
+              onSave({
+                name,
+                groupId: resolvedGroupId,
+                code: code.trim() || null,
+                scheduleIiiHead: scheduleIiiHead.trim() || null,
+              })
+            }
           >
             Save account
+          </Button>
+        </DialogFooter>
+      </DialogPopup>
+    </Dialog>
+  );
+}
+
+function defaultIndianFyRange(): { fromDate: string; toDate: string } {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = now.getMonth() + 1;
+  const startYear = m >= 4 ? y : y - 1;
+  const fyEnd = `${startYear + 1}-03-31`;
+  const todayIso = now.toISOString().slice(0, 10);
+  return {
+    fromDate: `${startYear}-04-01`,
+    toDate: todayIso < fyEnd ? todayIso : fyEnd,
+  };
+}
+
+function CloseFiscalYearDialog({
+  open,
+  isPending,
+  onOpenChange,
+  onConfirm,
+}: {
+  open: boolean;
+  isPending: boolean;
+  onOpenChange: (open: boolean) => void;
+  onConfirm: (input: {
+    fromDate: string;
+    toDate: string;
+    lockPeriod: boolean;
+  }) => void;
+}) {
+  const defaults = useMemo(() => defaultIndianFyRange(), []);
+  const [fromDate, setFromDate] = useState(defaults.fromDate);
+  const [toDate, setToDate] = useState(defaults.toDate);
+  const [lockPeriod, setLockPeriod] = useState(true);
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogPopup className="max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Close fiscal year &amp; carry forward</DialogTitle>
+          <DialogDescription>
+            Posts a balanced year-end closing journal entry through the
+            accounting kernel transferring net Income and Expenses to{" "}
+            <strong>Retained Earnings</strong>.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="flex flex-col gap-4 p-6 pt-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="fy-close-from">FY start date</Label>
+              <Input
+                id="fy-close-from"
+                type="date"
+                value={fromDate}
+                onChange={(event) => setFromDate(event.target.value)}
+              />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="fy-close-to">FY end date</Label>
+              <Input
+                id="fy-close-to"
+                type="date"
+                value={toDate}
+                onChange={(event) => setToDate(event.target.value)}
+              />
+            </div>
+          </div>
+          <label className="flex items-center gap-2 text-sm text-foreground">
+            <Checkbox
+              checked={lockPeriod}
+              onCheckedChange={(checked) => setLockPeriod(Boolean(checked))}
+            />
+            <span>Lock period up to {toDate} after closing</span>
+          </label>
+        </div>
+        <DialogFooter>
+          <Button
+            disabled={isPending}
+            size="sm"
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+          >
+            Cancel
+          </Button>
+          <Button
+            disabled={isPending || !fromDate || !toDate}
+            size="sm"
+            onClick={() => onConfirm({ fromDate, toDate, lockPeriod })}
+          >
+            {isPending ? "Closing FY…" : "Post closing journal"}
           </Button>
         </DialogFooter>
       </DialogPopup>

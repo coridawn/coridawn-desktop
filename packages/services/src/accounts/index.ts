@@ -1,7 +1,8 @@
 import Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
 import { createSql, withTenantTx } from "@indisoftpro/db";
-import { checkDuplicateName, type ReportScope } from "@indisoftpro/contracts";
+import { checkDuplicateName, type IsoDate, type ReportScope } from "@indisoftpro/contracts";
+import { createAndPostVoucher } from "@indisoftpro/kernel";
 
 const pgClient = createSql();
 
@@ -17,6 +18,8 @@ export type LedgerRow = {
   isSystem: boolean;
   isPredefined: boolean;
   isUsed: boolean;
+  isArchived?: boolean;
+  scheduleIiiHead?: string | null;
 };
 
 export type LedgerVoucherEntryRow = {
@@ -58,6 +61,8 @@ type AccountMasterSqlRow = {
   is_party: boolean | null;
   is_system: boolean | null;
   is_predefined: boolean | null;
+  is_archived: boolean | null;
+  schedule_iii_head: string | null;
   is_used: boolean | null;
 };
 
@@ -203,6 +208,7 @@ export async function listAccountMasters(
                COALESCE(ab.net_balance, a.opening_balance)::text AS net_balance,
                COALESCE(ab.net_balance_type, a.opening_balance_type) AS net_balance_type,
                a.is_party, a.is_system, a.is_predefined,
+               a.is_archived, a.schedule_iii_head,
                CASE WHEN a.id IS NULL THEN NULL ELSE (
                  EXISTS (
                    SELECT 1 FROM voucher_line vl
@@ -265,6 +271,8 @@ export async function listAccountMasters(
         isSystem: row.is_system ?? false,
         isPredefined: row.is_predefined ?? false,
         isUsed: row.is_used ?? false,
+        isArchived: row.is_archived ?? false,
+        scheduleIiiHead: row.schedule_iii_head ?? null,
       });
     }
   }
@@ -518,10 +526,12 @@ export async function balanceOpeningDifferenceToSuspense(
 
 export async function createLedger(
   scope: ReportScope,
-  input: { name: string; groupId: string },
+  input: { name: string; groupId: string; code?: string | null; scheduleIiiHead?: string | null },
 ): Promise<{ id: string }> {
   const name = validateName(input.name);
   await assertGroupInCompany(scope, input.groupId);
+  const code = input.code?.trim().toUpperCase() || null;
+  const scheduleIiiHead = input.scheduleIiiHead?.trim() || null;
 
   const created = await withTenantTx(
     pgClient,
@@ -537,11 +547,11 @@ export async function createLedger(
       }
       const rows = await tx.execute<{ id: string }>(sql`
         INSERT INTO account
-          (company_id, account_group_id, name, opening_balance,
+          (company_id, account_group_id, name, code, schedule_iii_head, opening_balance,
            opening_balance_type, is_system, is_predefined, is_party)
         VALUES
           (${scope.companyId}::uuid, ${input.groupId}::uuid, ${name},
-           '0.00', 'Dr', false, false, false)
+           ${code}, ${scheduleIiiHead}, '0.00', 'Dr', false, false, false)
         RETURNING id
       `);
       const created = rows[0];
@@ -550,7 +560,7 @@ export async function createLedger(
         INSERT INTO audit_log
           (company_id, user_id, action, entity_type, entity_id, changes)
         VALUES (${scope.companyId}::uuid, ${scope.userId}, 'create',
-                'account', ${created.id}, ${JSON.stringify({ after: { name } })}::jsonb)
+                'account', ${created.id}, ${JSON.stringify({ after: { name, code, scheduleIiiHead } })}::jsonb)
       `);
       return created;
     },
@@ -560,11 +570,14 @@ export async function createLedger(
 
 export async function updateLedger(
   scope: ReportScope,
-  input: { id: string; name: string; groupId: string },
+  input: { id: string; name: string; groupId: string; code?: string | null; scheduleIiiHead?: string | null },
 ): Promise<void> {
   assertUuid(input.id, "account");
   const name = validateName(input.name);
   await assertGroupInCompany(scope, input.groupId);
+  const code = input.code !== undefined ? input.code?.trim().toUpperCase() || null : undefined;
+  const scheduleIiiHead =
+    input.scheduleIiiHead !== undefined ? input.scheduleIiiHead?.trim() || null : undefined;
 
   await withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
     const accounts = await tx.execute<AccountSqlRow>(sql`
@@ -584,7 +597,10 @@ export async function updateLedger(
     }
     await tx.execute(sql`
       UPDATE account
-      SET name = ${name}, account_group_id = ${input.groupId}::uuid,
+      SET name = ${name},
+          account_group_id = ${input.groupId}::uuid,
+          ${code !== undefined ? sql`code = ${code},` : sql``}
+          ${scheduleIiiHead !== undefined ? sql`schedule_iii_head = ${scheduleIiiHead},` : sql``}
           updated_at = NOW()
       WHERE company_id = ${scope.companyId}::uuid
         AND id = ${input.id}::uuid
@@ -894,6 +910,294 @@ export async function listLedgerVouchers(
       debit: r.debit,
       credit: r.credit,
     }));
+  });
+}
+
+export interface MergePreview {
+  keepAccountId: string;
+  keepName: string;
+  mergeAccountId: string;
+  mergeName: string;
+  voucherLineCount: number;
+  openBillCount: number;
+  combinedOpeningBalance: string;
+  combinedOpeningBalanceType: "Dr" | "Cr";
+}
+
+export async function previewMergeLedgers(
+  scope: ReportScope,
+  input: { keepAccountId: string; mergeAccountId: string },
+): Promise<MergePreview> {
+  assertUuid(input.keepAccountId, "account to keep");
+  assertUuid(input.mergeAccountId, "account to merge");
+  if (input.keepAccountId === input.mergeAccountId) {
+    throw new Error("Choose two different accounts to merge.");
+  }
+
+  return withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
+    const accounts = await tx.execute<{
+      id: string;
+      name: string;
+      account_group_id: string;
+      opening_balance: string;
+      opening_balance_type: "Dr" | "Cr";
+      is_system: boolean;
+      is_predefined: boolean;
+      is_party: boolean;
+    }>(sql`
+      SELECT id, name, account_group_id, opening_balance::text,
+             opening_balance_type, is_system, is_predefined, is_party
+      FROM account
+      WHERE company_id = ${scope.companyId}::uuid
+        AND id IN (${input.keepAccountId}::uuid, ${input.mergeAccountId}::uuid)
+    `);
+    const keep = accounts.find((a) => a.id === input.keepAccountId);
+    const merge = accounts.find((a) => a.id === input.mergeAccountId);
+    if (!keep || !merge) throw new Error("Both accounts must exist in this company.");
+    if (keep.is_system || keep.is_predefined || merge.is_system || merge.is_predefined) {
+      throw new Error("Predefined system accounts cannot be merged.");
+    }
+    if (keep.account_group_id !== merge.account_group_id) {
+      throw new Error("Accounts must belong to the same group to be merged.");
+    }
+
+    const [vlCount] = await tx.execute<{ cnt: string }>(sql`
+      SELECT COUNT(*)::text AS cnt FROM voucher_line
+      WHERE company_id = ${scope.companyId}::uuid AND account_id = ${merge.id}::uuid
+    `);
+    const [billCount] = await tx.execute<{ cnt: string }>(sql`
+      SELECT COUNT(*)::text AS cnt FROM bill_allocation
+      WHERE company_id = ${scope.companyId}::uuid AND account_id = ${merge.id}::uuid
+    `);
+
+    const signed = (row: typeof keep) =>
+      new Decimal(row.opening_balance).mul(row.opening_balance_type === "Cr" ? -1 : 1);
+    const combined = signed(keep).plus(signed(merge));
+    return {
+      keepAccountId: keep.id,
+      keepName: keep.name,
+      mergeAccountId: merge.id,
+      mergeName: merge.name,
+      voucherLineCount: Number(vlCount?.cnt ?? "0"),
+      openBillCount: Number(billCount?.cnt ?? "0"),
+      combinedOpeningBalance: combined.abs().toFixed(2),
+      combinedOpeningBalanceType: combined.isNegative() ? "Cr" : "Dr",
+    };
+  });
+}
+
+export async function archiveLedger(
+  scope: ReportScope,
+  accountId: string,
+  archived: boolean,
+): Promise<void> {
+  assertUuid(accountId, "account");
+  await withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
+    const [acc] = await tx.execute<{
+      id: string;
+      name: string;
+      is_system: boolean;
+      is_predefined: boolean;
+      opening_balance: string;
+      net_balance: string | null;
+    }>(sql`
+      SELECT a.id, a.name, a.is_system, a.is_predefined,
+             a.opening_balance::text, ab.net_balance::text
+      FROM account a
+      LEFT JOIN account_balance ab ON ab.account_id = a.id AND ab.company_id = a.company_id
+      WHERE a.company_id = ${scope.companyId}::uuid AND a.id = ${accountId}::uuid
+      LIMIT 1
+    `);
+    if (!acc) throw new Error("Account not found.");
+    if (archived && (acc.is_system || acc.is_predefined)) {
+      throw new Error("Protected system accounts cannot be archived.");
+    }
+    const closing = new Decimal(acc.net_balance ?? acc.opening_balance ?? "0");
+    if (archived && !closing.isZero()) {
+      throw new Error(
+        `"${acc.name}" still has a closing balance of ₹${closing.toFixed(2)}. Clear it before archiving.`,
+      );
+    }
+    await tx.execute(sql`
+      UPDATE account SET is_archived = ${archived}, updated_at = NOW()
+      WHERE company_id = ${scope.companyId}::uuid AND id = ${accountId}::uuid
+    `);
+    await tx.execute(sql`
+      INSERT INTO audit_log (company_id, user_id, action, entity_type, entity_id, changes)
+      VALUES (
+        ${scope.companyId}::uuid,
+        ${scope.userId},
+        ${archived ? "archive" : "restore"},
+        'account',
+        ${accountId},
+        ${JSON.stringify({ name: acc.name, isArchived: archived })}::jsonb
+      )
+    `);
+  });
+}
+
+export async function exportChartOfAccountsCsv(scope: ReportScope): Promise<string> {
+  const groups = await listAccountMasters(scope);
+  const esc = (v: string) => `"${v.replace(/"/g, '""')}"`;
+  const lines = [
+    "Code,Account Name,Group,Nature,Schedule III Head,Opening Balance,Opening Type,Net Balance,Net Type,Status",
+  ];
+  for (const grp of groups) {
+    for (const l of grp.ledgers) {
+      lines.push(
+        [
+          esc(l.code ?? ""),
+          esc(l.name),
+          esc(grp.name),
+          esc(grp.nature),
+          esc(l.scheduleIiiHead ?? ""),
+          esc(l.openingBalance),
+          esc(l.openingBalanceType),
+          esc(l.netBalance ?? l.openingBalance),
+          esc(l.netBalanceType ?? l.openingBalanceType),
+          esc(l.isArchived ? "Archived" : "Active"),
+        ].join(","),
+      );
+    }
+  }
+  return `\uFEFF${lines.join("\r\n")}\r\n`;
+}
+
+export async function closeFiscalYearAndCarryForward(
+  scope: ReportScope,
+  input: { fromDate: IsoDate; toDate: IsoDate; lockPeriod?: boolean },
+): Promise<{
+  voucherId: string;
+  voucherNumber: string;
+  netResult: string;
+  resultType: "Profit" | "Loss";
+}> {
+  return withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
+    const [retained] = await tx.execute<{ id: string }>(sql`
+      SELECT id FROM account
+      WHERE company_id = ${scope.companyId}::uuid
+        AND (code = 'RETAINED' OR LOWER(name) = 'retained earnings')
+      LIMIT 1
+    `);
+    if (!retained) {
+      throw new Error(
+        "Retained Earnings ledger is missing. Refresh your Chart of Accounts first.",
+      );
+    }
+
+    // Compute closing period Income vs Expense net balance per nominal ledger
+    const nominalRows = await tx.execute<{
+      account_id: string;
+      account_name: string;
+      nature: string;
+      net_dr_minus_cr: string;
+    }>(sql`
+      SELECT a.id AS account_id,
+             a.name AS account_name,
+             g.nature,
+             COALESCE(SUM(vl.debit - vl.credit), 0)::text AS net_dr_minus_cr
+      FROM voucher_line vl
+      JOIN voucher v ON v.id = vl.voucher_id AND v.company_id = vl.company_id
+      JOIN account a ON a.id = vl.account_id
+      JOIN account_group g ON g.id = a.account_group_id
+      WHERE v.company_id = ${scope.companyId}::uuid
+        AND v.status = 'posted'
+        AND v.is_cancelled = false
+        AND v.date >= ${input.fromDate}::date
+        AND v.date <= ${input.toDate}::date
+        AND g.nature IN ('income', 'expense')
+      GROUP BY a.id, a.name, g.nature
+      HAVING COALESCE(SUM(vl.debit - vl.credit), 0) <> 0
+    `);
+
+    if (nominalRows.length === 0) {
+      throw new Error(
+        `No Income or Expense activity found between ${input.fromDate} and ${input.toDate} to close.`,
+      );
+    }
+
+    const journalLines: Array<{
+      accountId: string;
+      debit: string;
+      credit: string;
+      narration: string;
+    }> = [];
+    let netProfit = new Decimal(0);
+
+    for (const r of nominalRows) {
+      const bal = new Decimal(r.net_dr_minus_cr || "0");
+      if (bal.isZero()) continue;
+      // Credit balances (income) need Debit to zero; Debit balances (expense) need Credit to zero.
+      if (bal.isNegative()) {
+        const amt = bal.abs();
+        netProfit = netProfit.plus(amt);
+        journalLines.push({
+          accountId: r.account_id,
+          debit: amt.toFixed(2),
+          credit: "0.00",
+          narration: `FY closing transfer — ${r.account_name}`,
+        });
+      } else {
+        netProfit = netProfit.minus(bal);
+        journalLines.push({
+          accountId: r.account_id,
+          debit: "0.00",
+          credit: bal.toFixed(2),
+          narration: `FY closing transfer — ${r.account_name}`,
+        });
+      }
+    }
+
+    if (!netProfit.isZero()) {
+      journalLines.push({
+        accountId: retained.id,
+        debit: netProfit.isNegative() ? netProfit.abs().toFixed(2) : "0.00",
+        credit: netProfit.gt(0) ? netProfit.toFixed(2) : "0.00",
+        narration: `Net ${netProfit.gte(0) ? "Profit" : "Loss"} carried forward (${input.fromDate} to ${input.toDate})`,
+      });
+    }
+
+    const posted = await createAndPostVoucher(tx, {
+      companyId: scope.companyId,
+      userId: scope.userId,
+      voucherType: "journal",
+      date: input.toDate,
+      narration: `Year-end P&L closing & carry-forward (${input.fromDate} to ${input.toDate})`,
+      isInvoice: false,
+      lines: journalLines,
+    });
+
+    if (input.lockPeriod) {
+      await tx.execute(sql`
+        INSERT INTO period_lock (company_id, locked_upto_date)
+        VALUES (${scope.companyId}::uuid, ${input.toDate}::date)
+      `);
+    }
+
+    await tx.execute(sql`
+      INSERT INTO audit_log (company_id, user_id, action, entity_type, entity_id, changes)
+      VALUES (
+        ${scope.companyId}::uuid,
+        ${scope.userId},
+        'fy_close',
+        'fiscal_year',
+        ${posted.id},
+        ${JSON.stringify({
+          fromDate: input.fromDate,
+          toDate: input.toDate,
+          netResult: netProfit.abs().toFixed(2),
+          resultType: netProfit.gte(0) ? "Profit" : "Loss",
+          locked: Boolean(input.lockPeriod),
+        })}::jsonb
+      )
+    `);
+
+    return {
+      voucherId: posted.id,
+      voucherNumber: posted.voucherNumber,
+      netResult: netProfit.abs().toFixed(2),
+      resultType: netProfit.gte(0) ? "Profit" : "Loss",
+    };
   });
 }
 

@@ -1,12 +1,14 @@
 "use client";
 
 import { useMemo } from "react";
+import Link from "next/link";
 import Decimal from "decimal.js";
 import type { AccountGroupRow } from "@indisoftpro/services/accounts";
 import { FramePanel } from "@indisoftpro/ui/components/ui/frame";
 import { Money } from "@indisoftpro/ui/components/ui/money";
 import {
   BookOpenIcon,
+  ExternalLinkIcon,
   TrendingUpIcon,
   WalletIcon,
 } from "@indisoftpro/ui/components/ui/icons";
@@ -18,20 +20,40 @@ const BUCKETS: readonly {
   label: string;
   normalSide: "Dr" | "Cr";
   icon: typeof WalletIcon;
+  href: string;
+  statementLabel: string;
 }[] = [
-  { key: "assets", label: "Assets", normalSide: "Dr", icon: WalletIcon },
+  {
+    key: "assets",
+    label: "Assets",
+    normalSide: "Dr",
+    icon: WalletIcon,
+    href: "/reports/balance-sheet",
+    statementLabel: "Balance Sheet",
+  },
   {
     key: "liabilities",
     label: "Liabilities & Capital",
     normalSide: "Cr",
     icon: BookOpenIcon,
+    href: "/reports/balance-sheet",
+    statementLabel: "Balance Sheet",
   },
-  { key: "income", label: "Income", normalSide: "Cr", icon: TrendingUpIcon },
+  {
+    key: "income",
+    label: "Income",
+    normalSide: "Cr",
+    icon: TrendingUpIcon,
+    href: "/reports/profit-and-loss",
+    statementLabel: "Profit & Loss",
+  },
   {
     key: "expenses",
     label: "Expenses",
     normalSide: "Dr",
     icon: BookOpenIcon,
+    href: "/reports/profit-and-loss",
+    statementLabel: "Profit & Loss",
   },
 ];
 
@@ -111,6 +133,13 @@ export function CoaSummaryStrip({ groups }: { groups: AccountGroupRow[] }) {
                 {displaySide} · {totals.counts[bucket.key]}
               </span>
             </div>
+            <Link
+              href={bucket.href}
+              className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+            >
+              <span>{bucket.statementLabel}</span>
+              <ExternalLinkIcon aria-hidden="true" className="size-3" />
+            </Link>
           </FramePanel>
         );
       })}

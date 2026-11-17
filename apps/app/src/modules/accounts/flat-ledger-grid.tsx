@@ -51,6 +51,7 @@ export function FlatLedgerGrid({
   onEdit,
   onDelete,
   onMerge,
+  onToggleArchive,
 }: {
   groups: AccountGroupRow[];
   canWrite: boolean;
@@ -59,6 +60,7 @@ export function FlatLedgerGrid({
   onEdit: (ledger: LedgerRow, groupId: string) => void;
   onDelete: (ledger: LedgerRow) => void;
   onMerge: (ledger: LedgerRow, groupId: string) => void;
+  onToggleArchive?: (ledger: LedgerRow) => void;
 }) {
   const [sorting, setSorting] = useState<SortingState>([]);
 
@@ -130,6 +132,7 @@ export function FlatLedgerGrid({
               )}
               {ledger.isPredefined && <Badge variant="secondary">Built in</Badge>}
               {ledger.isParty && <Badge variant="outline">Party</Badge>}
+              {ledger.isArchived && <Badge variant="warning-outline">Archived</Badge>}
             </div>
           );
         },
@@ -285,6 +288,15 @@ export function FlatLedgerGrid({
                 >
                   Merge
                 </Button>
+                {onToggleArchive && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => onToggleArchive(ledger)}
+                  >
+                    {ledger.isArchived ? "Restore" : "Archive"}
+                  </Button>
+                )}
               </>
             )}
           </div>
@@ -293,13 +305,22 @@ export function FlatLedgerGrid({
     });
 
     return cols;
-  }, [canWrite, onDelete, onEdit, onEditOpeningBalance, onMerge, onViewVouchers]);
+  }, [
+    canWrite,
+    onDelete,
+    onEdit,
+    onEditOpeningBalance,
+    onMerge,
+    onToggleArchive,
+    onViewVouchers,
+  ]);
 
   const table = useTable({
     features: dataGridFeatures,
     data: rows,
     columns,
     getRowId: (row) => row.ledger.id,
+    manualPagination: true,
     state: { sorting },
     onSortingChange: (updater) =>
       setSorting((prev) =>
