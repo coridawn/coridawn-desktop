@@ -16,6 +16,8 @@ type MembershipRow = {
   state_code: string | null;
   fy_name: string | null;
   is_demo: boolean;
+  ui_locale?: string | null;
+  ai_language?: string | null;
 };
 
 export type Tenant = {
@@ -30,6 +32,8 @@ export type Tenant = {
   stateCode: string | null;
   activeFyName: string | null;
   isDemo: boolean;
+  uiLocale: "en" | "hi";
+  aiLanguage: "en" | "hinglish" | "hi";
 };
 
 /**
@@ -42,6 +46,11 @@ export type TenantResolution =
   { ok: true; tenant: Tenant } | { ok: false; block: TenantBlock };
 
 function toTenant(userId: string, row: MembershipRow): Tenant {
+  const uiLocale = row.ui_locale === "hi" ? "hi" : "en";
+  const aiLanguage =
+    row.ai_language === "hinglish" || row.ai_language === "hi"
+      ? row.ai_language
+      : "en";
   return {
     userId,
     companyId: row.company_id ?? "",
@@ -53,6 +62,8 @@ function toTenant(userId: string, row: MembershipRow): Tenant {
     stateCode: row.state_code,
     activeFyName: row.fy_name,
     isDemo: row.is_demo,
+    uiLocale,
+    aiLanguage,
   };
 }
 
@@ -78,6 +89,8 @@ export async function resolveTenant(): Promise<TenantResolution> {
           c.gstin,
           c.state_code,
           c.is_demo,
+          c.ui_locale,
+          c.ai_language,
           c.owner_user_id,
           (
             SELECT fy.name
@@ -120,6 +133,8 @@ export async function resolveTenant(): Promise<TenantResolution> {
         c.gstin,
         c.state_code,
         c.is_demo,
+        c.ui_locale,
+        c.ai_language,
         (
           SELECT fy.name
           FROM fiscal_year fy
@@ -154,6 +169,8 @@ export async function resolveTenant(): Promise<TenantResolution> {
       c.gstin,
       c.state_code,
       c.is_demo,
+      c.ui_locale,
+      c.ai_language,
       (
         SELECT fy.name
         FROM fiscal_year fy

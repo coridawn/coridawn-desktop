@@ -55,7 +55,11 @@ export type PartyRow = {
   name: string;
   side: PartySide;
   gstin: string | null;
+  gstinStatus?: string | null;
+  gstinVerifiedAt?: string | null;
   pan: string | null;
+  msmeNumber?: string | null;
+  msmeCategory?: "micro" | "small" | "medium" | null;
   defaultTdsSection: string | null;
   defaultTcsSection: string | null;
   entityStatus: "individual_huf" | "company_firm_other" | null;
@@ -100,6 +104,8 @@ export interface PartyInput {
   name?: string;
   gstin?: string | null;
   pan?: string | null;
+  msmeNumber?: string | null;
+  msmeCategory?: "micro" | "small" | "medium" | null;
   defaultTdsSection?: string | null;
   defaultTcsSection?: string | null;
   entityStatus?: "individual_huf" | "company_firm_other" | null;
@@ -143,7 +149,11 @@ type PartySqlRow = {
   name: string;
   party_type: string | null;
   gstin: string | null;
+  gstin_status: string | null;
+  gstin_verified_at: string | null;
   pan: string | null;
+  msme_number: string | null;
+  msme_category: "micro" | "small" | "medium" | null;
   default_tds_section: string | null;
   default_tcs_section: string | null;
   entity_status: "individual_huf" | "company_firm_other" | null;
@@ -246,7 +256,8 @@ export function createPartyService(): PartyService {
     const search = options?.search?.trim().toLowerCase();
     return withTenantTx(pgClient, scope.companyId, scope.userId, (tx) =>
       tx.execute<PartySqlRow>(sql`
-        SELECT a.id, a.name, a.party_type, a.gstin, a.pan,
+        SELECT a.id, a.name, a.party_type, a.gstin, a.gstin_status,
+               a.gstin_verified_at::text, a.pan, a.msme_number, a.msme_category,
                a.default_tds_section, a.default_tcs_section, a.entity_status,
                a.state_code, a.email,
                a.phone, a.address, a.contact_person, a.bank_name,
@@ -295,7 +306,11 @@ export function createPartyService(): PartyService {
       name: row.name,
       side: row.party_type === "creditor" ? "creditor" : "debtor",
       gstin: row.gstin,
+      gstinStatus: row.gstin_status,
+      gstinVerifiedAt: row.gstin_verified_at,
       pan: resolvePartyPan({ pan: row.pan, gstin: row.gstin }),
+      msmeNumber: row.msme_number,
+      msmeCategory: row.msme_category,
       defaultTdsSection: row.default_tds_section,
       defaultTcsSection: row.default_tcs_section,
       entityStatus: row.entity_status,
@@ -558,13 +573,16 @@ export function createPartyService(): PartyService {
           const created = await tx.execute<{ id: string }>(sql`
             INSERT INTO account (
               company_id, account_group_id, name, is_party, party_type,
-              gstin, pan, default_tds_section, default_tcs_section, entity_status,
+              gstin, pan, msme_number, msme_category,
+              default_tds_section, default_tcs_section, entity_status,
               state_code, email, phone, address, contact_person,
               bank_name, bank_account_number, bank_ifsc,
               credit_limit, credit_period_days, description, bill_wise_enabled
             ) VALUES (
               ${scope.companyId}::uuid, ${groupId}::uuid, ${name},
               true, ${side}, ${gstin}, ${derivedPan},
+              ${input.msmeNumber?.trim().toUpperCase() || null},
+              ${input.msmeCategory ?? null},
               ${input.defaultTdsSection?.trim() || null},
               ${input.defaultTcsSection?.trim() || null},
               ${input.entityStatus ?? null},
@@ -651,6 +669,8 @@ export function createPartyService(): PartyService {
             name = ${name},
             gstin = ${gstin},
             pan = ${input.pan === undefined ? row.pan : input.pan?.trim().toUpperCase() || resolvePartyPan({ gstin })},
+            msme_number = ${input.msmeNumber === undefined ? row.msme_number : input.msmeNumber?.trim().toUpperCase() || null},
+            msme_category = ${input.msmeCategory === undefined ? row.msme_category : input.msmeCategory},
             default_tds_section = ${input.defaultTdsSection === undefined ? row.default_tds_section : input.defaultTdsSection?.trim() || null},
             default_tcs_section = ${input.defaultTcsSection === undefined ? row.default_tcs_section : input.defaultTcsSection?.trim() || null},
             entity_status = ${input.entityStatus === undefined ? row.entity_status : input.entityStatus},

@@ -202,7 +202,7 @@ function AppFrameContent({
                   </div>
                 </div>
               </div>
-              <AiPanel />
+              <AiPanel initialAiLanguage={initialTenant?.aiLanguage ?? "en"} />
             </SidebarInset>
           </SidebarProvider>
         </AssistantContextProvider>

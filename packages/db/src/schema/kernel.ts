@@ -60,7 +60,11 @@ export const account = pgTable("account", {
   isParty: boolean("is_party").notNull().default(false),
   partyType: text("party_type"), // 'debtor' | 'creditor' | null
   gstin: text("gstin"),
+  gstinVerifiedAt: timestamp("gstin_verified_at"),
+  gstinStatus: text("gstin_status"),
   pan: text("pan"),
+  msmeNumber: text("msme_number"),
+  msmeCategory: text("msme_category"),
   defaultTdsSection: text("default_tds_section"),
   defaultTcsSection: text("default_tcs_section"),
   entityStatus: text("entity_status"),

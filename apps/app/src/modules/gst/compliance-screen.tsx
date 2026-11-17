@@ -1,0 +1,609 @@
+"use client";
+
+import { useMemo, useState, useTransition } from "react";
+import Link from "next/link";
+import { useTable, type ColumnDef } from "@tanstack/react-table";
+import type {
+  ComplianceCalendarItem,
+  Gstr2bReconciliationResult,
+  Msme43BhSummary,
+  MsmePayableRow,
+} from "@indisoftpro/services/gst";
+import { Badge } from "@indisoftpro/ui/components/reui/badge";
+import {
+  DataGrid,
+  DataGridContainer,
+  dataGridFeatures,
+  type DataGridFeatures,
+} from "@indisoftpro/ui/components/reui/data-grid/data-grid";
+import { DataGridTable } from "@indisoftpro/ui/components/reui/data-grid/data-grid-table";
+import { DataGridScrollArea } from "@indisoftpro/ui/components/reui/data-grid/data-grid-scroll-area";
+import { EmptyState } from "@indisoftpro/ui/components/patterns/states";
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+} from "@indisoftpro/ui/components/ui/alert";
+import { Button } from "@indisoftpro/ui/components/ui/button";
+import { FramePanel } from "@indisoftpro/ui/components/ui/frame";
+import {
+  CalendarIcon,
+  CheckCircle2Icon,
+  ExternalLinkIcon,
+  FileTextIcon,
+  TriangleAlertIcon,
+  UploadIcon,
+} from "@indisoftpro/ui/components/ui/icons";
+import { Input } from "@indisoftpro/ui/components/ui/input";
+import { Label } from "@indisoftpro/ui/components/ui/label";
+import { Money } from "@indisoftpro/ui/components/ui/money";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@indisoftpro/ui/components/ui/table";
+import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
+import {
+  getComplianceCalendarAction,
+  reconcileGstr2bAction,
+} from "@/app/(shell)/gst/actions";
+
+interface PreviousRun {
+  id: string;
+  return_period: string;
+  file_name: string | null;
+  total_records: number;
+  matched_count: number;
+  mismatch_count: number;
+  missing_in_books_count: number;
+  missing_in_2b_count: number;
+  eligible_itc: string;
+  at_risk_itc: string;
+  created_at: string;
+}
+
+const MONTH_OPTIONS = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+
+export function ComplianceScreen({
+  initialMsme,
+  initialCalendar,
+  initialRuns,
+  canWrite,
+}: {
+  initialMsme: Msme43BhSummary;
+  initialCalendar: { year: number; month: number; items: ComplianceCalendarItem[] };
+  initialRuns: PreviousRun[];
+  canWrite: boolean;
+}) {
+  const [activeTab, setActiveTab] = useState<"msme" | "calendar" | "gstr2b">(
+    "msme",
+  );
+  const [calendar, setCalendar] = useState(initialCalendar);
+  const [calLoading, startCalTransition] = useTransition();
+
+  const [returnPeriod, setReturnPeriod] = useState(() => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+  });
+  const [gstr2bText, setGstr2bText] = useState("");
+  const [gstr2bFileName, setGstr2bFileName] = useState("gstr2b.json");
+  const [reconResult, setReconResult] =
+    useState<Gstr2bReconciliationResult | null>(null);
+  const [runs, setRuns] = useState<PreviousRun[]>(initialRuns);
+  const [reconError, setReconError] = useState<string | null>(null);
+  const [reconPending, startReconTransition] = useTransition();
+
+  const msmeColumns = useMemo<
+    ColumnDef<DataGridFeatures, MsmePayableRow, unknown>[]
+  >(
+    () => [
+      {
+        id: "supplier",
+        accessorFn: (r) => r.supplierName,
+        header: "MSME Supplier",
+        cell: ({ row }) => (
+          <div className="flex flex-col gap-0.5">
+            <Link
+              href={`/parties/${row.original.supplierId}`}
+              className="text-sm font-medium text-foreground hover:underline"
+            >
+              {row.original.supplierName}
+            </Link>
+            <span className="text-xs text-muted-foreground">
+              Udyam: {row.original.msmeNumber} ({row.original.msmeCategory})
+            </span>
+          </div>
+        ),
+      },
+      {
+        id: "voucher",
+        accessorFn: (r) => r.voucherNumber,
+        header: "Bill #",
+        cell: ({ row }) => (
+          <div className="flex flex-col gap-0.5">
+            <Link
+              href={`/vouchers/${row.original.voucherId}`}
+              className="text-sm font-medium text-primary hover:underline tabular-nums"
+            >
+              {row.original.voucherNumber}
+            </Link>
+            <span className="text-xs text-muted-foreground tabular-nums">
+              {row.original.billDate} · {row.original.ageDays}d old
+            </span>
+          </div>
+        ),
+      },
+      {
+        id: "dueDate",
+        accessorFn: (r) => r.dueDate,
+        header: "Sec. 43B(h) Limit",
+        cell: ({ row }) => (
+          <span className="text-xs text-muted-foreground tabular-nums">
+            Due {row.original.dueDate} ({row.original.statutoryLimitDays}d max)
+          </span>
+        ),
+      },
+      {
+        id: "outstanding",
+        accessorFn: (r) => r.outstandingAmount,
+        header: "Unpaid Balance",
+        meta: { headerClassName: "text-right", cellClassName: "text-right" },
+        cell: ({ row }) => (
+          <Money value={row.original.outstandingAmount} alignRight />
+        ),
+      },
+      {
+        id: "status",
+        accessorFn: (r) => r.status,
+        header: "43B(h) Status",
+        cell: ({ row }) => {
+          const r = row.original;
+          if (r.status === "overdue_disallowed") {
+            return (
+              <Badge variant="destructive">
+                Overdue {Math.abs(r.daysRemaining)}d · Disallowance Risk
+              </Badge>
+            );
+          }
+          if (r.status === "due_soon") {
+            return (
+              <Badge variant="warning">
+                Due in {r.daysRemaining}d
+              </Badge>
+            );
+          }
+          return (
+            <Badge variant="success-light">
+              {r.daysRemaining}d left
+            </Badge>
+          );
+        },
+      },
+    ],
+    [],
+  );
+
+  const msmeTable = useTable({
+    features: dataGridFeatures,
+    data: initialMsme.rows,
+    columns: msmeColumns,
+    getRowId: (r) => `${r.voucherId}:${r.supplierId}`,
+    manualPagination: true,
+  });
+
+  function switchMonth(nextYear: number, nextMonth: number) {
+    startCalTransition(async () => {
+      const res = await getComplianceCalendarAction({
+        year: nextYear,
+        month: nextMonth,
+      });
+      if (res.ok) setCalendar(res.data);
+    });
+  }
+
+  async function handleFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setGstr2bFileName(file.name);
+    const text = await file.text();
+    setGstr2bText(text);
+  }
+
+  function runGstr2bMatch() {
+    setReconError(null);
+    startReconTransition(async () => {
+      const res = await reconcileGstr2bAction({
+        returnPeriod: returnPeriod.trim() || "2026-11",
+        fileName: gstr2bFileName,
+        rawJson: gstr2bText,
+      });
+      if (!res.ok) {
+        setReconError(res.error);
+        return;
+      }
+      setReconResult(res.data);
+      setRuns((prev) => [
+        {
+          id: res.data.runId,
+          return_period: res.data.returnPeriod,
+          file_name: gstr2bFileName,
+          total_records: res.data.totalRecords,
+          matched_count: res.data.matchedCount,
+          mismatch_count: res.data.mismatchCount,
+          missing_in_books_count: res.data.missingInBooksCount,
+          missing_in_2b_count: res.data.missingIn2bCount,
+          eligible_itc: res.data.eligibleItc,
+          at_risk_itc: res.data.atRiskItc,
+          created_at: new Date().toISOString(),
+        },
+        ...prev,
+      ]);
+    });
+  }
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div
+        role="tablist"
+        aria-label="India compliance workspace"
+        className="flex flex-wrap items-center gap-2"
+      >
+        <Button
+          role="tab"
+          aria-selected={activeTab === "msme"}
+          size="sm"
+          variant={activeTab === "msme" ? "secondary" : "outline"}
+          onClick={() => setActiveTab("msme")}
+        >
+          <TriangleAlertIcon aria-hidden="true" className="size-3.5" />
+          MSME 45-Day Sec. 43B(h) ({initialMsme.rows.length})
+        </Button>
+        <Button
+          role="tab"
+          aria-selected={activeTab === "calendar"}
+          size="sm"
+          variant={activeTab === "calendar" ? "secondary" : "outline"}
+          onClick={() => setActiveTab("calendar")}
+        >
+          <CalendarIcon aria-hidden="true" className="size-3.5" />
+          Statutory Calendar
+        </Button>
+        <Button
+          role="tab"
+          aria-selected={activeTab === "gstr2b"}
+          size="sm"
+          variant={activeTab === "gstr2b" ? "secondary" : "outline"}
+          onClick={() => setActiveTab("gstr2b")}
+        >
+          <UploadIcon aria-hidden="true" className="size-3.5" />
+          GSTR-2B Reconciliation
+        </Button>
+      </div>
+
+      {activeTab === "msme" && (
+        <section className="flex flex-col gap-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <FramePanel className="flex flex-col gap-1 p-4">
+              <span className="text-xs font-medium text-muted-foreground">
+                Total Tracked MSME Payables
+              </span>
+              <Money
+                value={initialMsme.totalTrackedPayables}
+                alignRight={false}
+                className="text-base font-semibold text-foreground"
+              />
+            </FramePanel>
+            <FramePanel className="flex flex-col gap-1 p-4">
+              <span className="text-xs font-medium text-muted-foreground">
+                Overdue Sec. 43B(h) Risk ({initialMsme.overdueCount})
+              </span>
+              <Money
+                value={initialMsme.overdueDisallowedAmount}
+                alignRight={false}
+                className="text-base font-semibold text-destructive"
+              />
+            </FramePanel>
+            <FramePanel className="flex flex-col gap-1 p-4">
+              <span className="text-xs font-medium text-muted-foreground">
+                Due Within 10 Days ({initialMsme.dueSoonCount})
+              </span>
+              <Money
+                value={initialMsme.dueSoonAmount}
+                alignRight={false}
+                className="text-base font-semibold text-foreground"
+              />
+            </FramePanel>
+          </div>
+
+          <Alert variant="info">
+            <AlertTitle>Income-tax Act Section 43B(h) &amp; MSMED Act Sec. 15</AlertTitle>
+            <AlertDescription>
+              Payments to Micro &amp; Small vendors beyond 45 days (or 15 days without written credit terms) are disallowed in the accrual year until actually paid. Add supplier Udyam registration numbers under Parties to track automatically.
+            </AlertDescription>
+          </Alert>
+
+          <DataGrid
+            table={msmeTable}
+            recordCount={initialMsme.rows.length}
+            emptyMessage={
+              <EmptyState
+                icon={CheckCircle2Icon}
+                title="No overdue or unpaid MSME vendor bills"
+                description="Add Udyam registration numbers to Micro/Small suppliers on the Parties screen to monitor 45-day Sec. 43B(h) limits here."
+              />
+            }
+          >
+            <DataGridContainer>
+              <DataGridScrollArea>
+                <DataGridTable />
+              </DataGridScrollArea>
+            </DataGridContainer>
+          </DataGrid>
+        </section>
+      )}
+
+      {activeTab === "calendar" && (
+        <section className="flex flex-col gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-muted-foreground">
+              Base statutory due dates for {MONTH_OPTIONS[calendar.month - 1]} {calendar.year}. Always confirm CBIC / CBDT portal extension circulars before filing.
+            </p>
+            <div className="flex items-center gap-2">
+              <Button
+                disabled={calLoading}
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  const prevMonth = calendar.month === 1 ? 12 : calendar.month - 1;
+                  const prevYear = calendar.month === 1 ? calendar.year - 1 : calendar.year;
+                  switchMonth(prevYear, prevMonth);
+                }}
+              >
+                Prev month
+              </Button>
+              <Button
+                disabled={calLoading}
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  const nextMonth = calendar.month === 12 ? 1 : calendar.month + 1;
+                  const nextYear = calendar.month === 12 ? calendar.year + 1 : calendar.year;
+                  switchMonth(nextYear, nextMonth);
+                }}
+              >
+                Next month
+              </Button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            {calendar.items.map((item) => (
+              <FramePanel key={item.id} className="flex flex-col gap-2 p-4">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex flex-col gap-0.5">
+                    <span className="text-sm font-semibold text-foreground">
+                      {item.title}
+                    </span>
+                    <span className="text-xs text-muted-foreground">
+                      Due: <strong className="tabular-nums">{item.dueDate}</strong> · {item.sectionRef}
+                    </span>
+                  </div>
+                  <Badge
+                    variant={
+                      item.status === "overdue"
+                        ? "destructive"
+                        : item.status === "due_today"
+                          ? "warning"
+                          : item.status === "upcoming"
+                            ? "success-light"
+                            : "secondary"
+                    }
+                  >
+                    {item.status === "overdue"
+                      ? "Overdue"
+                      : item.status === "due_today"
+                        ? "Due Today"
+                        : item.status === "upcoming"
+                          ? "Upcoming"
+                          : "No activity"}
+                  </Badge>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {item.applicabilityNote}
+                </p>
+                <a
+                  href={item.sourceUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                >
+                  <span>{item.law} Portal</span>
+                  <ExternalLinkIcon aria-hidden="true" className="size-3" />
+                </a>
+              </FramePanel>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {activeTab === "gstr2b" && (
+        <section className="flex flex-col gap-4">
+          <FramePanel className="flex flex-col gap-4 p-4">
+            <div className="flex flex-col gap-1">
+              <h2 className="text-sm font-semibold text-foreground">
+                Upload GSTR-2B JSON from GST Portal
+              </h2>
+              <p className="text-xs text-muted-foreground">
+                Compares supplier GSTIN, invoice number, taxable value, and GST amounts against your posted Purchase Vouchers.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="gstr2b-period">Return period (YYYY-MM)</Label>
+                <Input
+                  id="gstr2b-period"
+                  value={returnPeriod}
+                  onChange={(e) => setReturnPeriod(e.target.value)}
+                  placeholder="2026-11"
+                />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="gstr2b-file">GSTR-2B JSON file</Label>
+                <Input
+                  id="gstr2b-file"
+                  type="file"
+                  accept=".json,application/json"
+                  disabled={!canWrite}
+                  onChange={handleFileSelect}
+                />
+              </div>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="gstr2b-raw">Or paste GSTR-2B JSON content</Label>
+              <Textarea
+                id="gstr2b-raw"
+                rows={4}
+                disabled={!canWrite}
+                value={gstr2bText}
+                onChange={(e) => setGstr2bText(e.target.value)}
+                placeholder='{"data":{"docdata":{"b2b":[{"ctin":"27AABCA1234F1Z9","trdnm":"Supplier Pvt Ltd","inv":[{"inum":"INV-001","dt":"15-11-2026","txval":10000,"igst":0,"cgst":900,"sgst":900}]}]}}}'
+              />
+            </div>
+            {reconError && (
+              <Alert variant="error">
+                <AlertDescription>{reconError}</AlertDescription>
+              </Alert>
+            )}
+            <div className="flex items-center justify-end gap-2">
+              <Button
+                disabled={!canWrite || reconPending || !gstr2bText.trim()}
+                size="sm"
+                onClick={runGstr2bMatch}
+              >
+                <FileTextIcon aria-hidden="true" className="size-3.5" />
+                {reconPending ? "Reconciling…" : "Reconcile GSTR-2B vs Books"}
+              </Button>
+            </div>
+          </FramePanel>
+
+          {reconResult && (
+            <FramePanel className="flex flex-col gap-3 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-semibold text-foreground">
+                  Reconciliation Result · {reconResult.returnPeriod}
+                </h3>
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <Badge variant="success-light">
+                    Matched: {reconResult.matchedCount}
+                  </Badge>
+                  <Badge variant="warning">
+                    Mismatch: {reconResult.mismatchCount}
+                  </Badge>
+                  <Badge variant="destructive">
+                    Missing in Books: {reconResult.missingInBooksCount}
+                  </Badge>
+                  <Badge variant="outline">
+                    Missing in 2B: {reconResult.missingIn2bCount}
+                  </Badge>
+                </div>
+              </div>
+              <p className="text-xs text-muted-foreground tabular-nums">
+                Eligible ITC: ₹{reconResult.eligibleItc} · At-Risk ITC: ₹
+                {reconResult.atRiskItc}
+              </p>
+              <div className="overflow-x-auto">
+                <Table className="text-xs">
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Supplier GSTIN</TableHead>
+                      <TableHead>Invoice #</TableHead>
+                      <TableHead className="text-right">2B Taxable</TableHead>
+                      <TableHead className="text-right">2B Tax</TableHead>
+                      <TableHead className="text-right">Books Tax</TableHead>
+                      <TableHead>Status</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {reconResult.lines.map((ln, idx) => (
+                      <TableRow key={`${ln.supplierGstin}:${ln.invoiceNo}:${idx}`}>
+                        <TableCell className="tabular-nums">
+                          {ln.supplierGstin}
+                        </TableCell>
+                        <TableCell className="tabular-nums">
+                          {ln.invoiceNo}
+                        </TableCell>
+                        <TableCell className="text-right tabular-nums">
+                          ₹{ln.taxableValue}
+                        </TableCell>
+                        <TableCell className="text-right tabular-nums">
+                          ₹{ln.taxTotal2b}
+                        </TableCell>
+                        <TableCell className="text-right tabular-nums">
+                          {ln.booksTaxTotal ? `₹${ln.booksTaxTotal}` : "—"}
+                        </TableCell>
+                        <TableCell>
+                          <Badge
+                            variant={
+                              ln.matchStatus === "matched"
+                                ? "success-light"
+                                : ln.matchStatus === "value_mismatch"
+                                  ? "warning"
+                                  : "destructive"
+                            }
+                          >
+                            {ln.matchStatus}
+                          </Badge>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            </FramePanel>
+          )}
+
+          {runs.length > 0 && (
+            <FramePanel className="flex flex-col gap-2 p-4">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Saved Reconciliation Runs
+              </h3>
+              <ul className="flex flex-col gap-1.5 text-xs">
+                {runs.map((r) => (
+                  <li
+                    key={r.id}
+                    className="flex flex-wrap items-center justify-between gap-2 border-b pb-1.5 last:border-0 last:pb-0"
+                  >
+                    <span className="font-medium text-foreground">
+                      {r.return_period} · {r.file_name ?? "upload.json"}
+                    </span>
+                    <span className="text-muted-foreground tabular-nums">
+                      {r.matched_count} matched / {r.mismatch_count} mismatch /{" "}
+                      {r.missing_in_books_count} missing books · Eligible ITC ₹
+                      {r.eligible_itc}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </FramePanel>
+          )}
+        </section>
+      )}
+    </div>
+  );
+}

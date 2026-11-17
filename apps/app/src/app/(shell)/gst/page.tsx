@@ -25,6 +25,7 @@ import { EmptyScene } from "@/components/patterns/empty-scene";
 import { TenantBlocked } from "@/components/patterns/tenant-blocked";
 import { SceneHeader } from "@/components/shell/scene-header";
 import { resolveTenant } from "@/lib/tenant-context";
+import { TallyXmlDownloadButton } from "@/modules/gst/tally-xml-button";
 import { getGstSummaryAction } from "./actions";
 
 export const metadata = {
@@ -240,6 +241,14 @@ export default async function GstPage({ searchParams }: GstPageProps) {
           >
             TDS &amp; TCS
           </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            render={<Link href="/gst/compliance" />}
+          >
+            Compliance &amp; MSME
+          </Button>
+          <TallyXmlDownloadButton fromDate={from} toDate={to} />
           <Button
             variant="outline"
             size="sm"

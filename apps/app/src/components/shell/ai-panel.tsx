@@ -7,7 +7,11 @@ import { useAiPanel } from "./ai-panel-context";
 /**
  * Resizable Slide-Over Co-Pilot Drawer ("Indi") powered by Vercel AI SDK + shadcn AI Elements.
  */
-export function AiPanel() {
+export function AiPanel({
+  initialAiLanguage = "en",
+}: {
+  initialAiLanguage?: "en" | "hinglish" | "hi";
+}) {
   const { open, setOpen } = useAiPanel();
   const [widthPx, setWidthPx] = React.useState(410);
   const draggingRef = React.useRef(false);
@@ -60,7 +64,11 @@ export function AiPanel() {
         }}
         className="hidden md:block absolute inset-y-0 left-0 z-20 w-1 cursor-col-resize bg-transparent transition-colors hover:bg-primary/40"
       />
-      <IndiWorkspace variant="panel" onClosePanel={() => setOpen(false)} />
+      <IndiWorkspace
+        variant="panel"
+        initialAiLanguage={initialAiLanguage}
+        onClosePanel={() => setOpen(false)}
+      />
     </aside>
   );
 }

@@ -15,6 +15,11 @@ import {
 } from "@indisoftpro/ui/components/reui/data-grid/data-grid";
 import { DataGridTable } from "@indisoftpro/ui/components/reui/data-grid/data-grid-table";
 import { DataGridScrollArea } from "@indisoftpro/ui/components/reui/data-grid/data-grid-scroll-area";
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+} from "@indisoftpro/ui/components/ui/alert";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import {
   AlertTriangleIcon,
@@ -51,12 +56,14 @@ export function InvoiceQueue({
   to,
   applicable,
   canWrite,
+  gspConnected = false,
 }: {
   invoices: InvoiceRow[];
   from: string;
   to: string;
   applicable: boolean;
   canWrite: boolean;
+  gspConnected?: boolean;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -219,6 +226,17 @@ export function InvoiceQueue({
 
   return (
     <div className="flex flex-col gap-4">
+      {!gspConnected && (
+        <Alert variant="warning">
+          <AlertTitle>Connect GSP for Live NIC IRP</AlertTitle>
+          <AlertDescription>
+            Live NIC / GSP credentials are not configured, so production IRN filing is paused. Sandbox actions below generate deterministic test IRNs explicitly labelled MOCK.{" "}
+            <Link href="/gst/settings" className="font-medium underline">
+              Review GST settings
+            </Link>
+          </AlertDescription>
+        </Alert>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-muted-foreground">
           {applicable

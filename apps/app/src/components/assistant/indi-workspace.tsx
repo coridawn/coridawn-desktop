@@ -56,6 +56,7 @@ import {
   XIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { useAiPanel } from "@/components/shell/ai-panel-context";
+import { updateLanguagePreferencesAction } from "@/app/(shell)/gst/actions";
 import { IndiMessageItem, type IndiMessageMetadata } from "./indi-message-parts";
 
 interface HistoryItem {
@@ -77,6 +78,7 @@ export interface IndiWorkspaceProps {
   initialChatId?: string | null;
   initialMessages?: UIMessage<IndiMessageMetadata>[];
   initialHistory?: HistoryItem[];
+  initialAiLanguage?: "en" | "hinglish" | "hi";
   onClosePanel?: () => void;
 }
 
@@ -85,9 +87,13 @@ export function IndiWorkspace({
   initialChatId = null,
   initialMessages = [],
   initialHistory = [],
+  initialAiLanguage = "en",
   onClosePanel,
 }: IndiWorkspaceProps) {
   const { pageContext, contextEnabled, setContextEnabled, preset, clearPreset } = useAiPanel();
+  const [aiLanguage, setAiLanguage] = React.useState<"en" | "hinglish" | "hi">(
+    initialAiLanguage,
+  );
 
   const [chatSessionId, setChatSessionId] = React.useState<string>(
     () => initialChatId ?? crypto.randomUUID(),
@@ -610,17 +616,39 @@ export function IndiWorkspace({
 
         {!showHistory && (
           <div className="flex items-center justify-between gap-2 px-3 pb-2">
-            <Button
-              type="button"
-              size="xs"
-              variant={contextEnabled ? "secondary" : "outline"}
-              data-testid="ai-page-context-toggle"
-              aria-pressed={contextEnabled}
-              onClick={() => setContextEnabled(!contextEnabled)}
-              className="rounded-full"
-            >
-              {contextEnabled ? `Context: ${pageContext.pageTitle}` : "Context off"}
-            </Button>
+            <div className="flex items-center gap-1.5">
+              <Button
+                type="button"
+                size="xs"
+                variant={contextEnabled ? "secondary" : "outline"}
+                data-testid="ai-page-context-toggle"
+                aria-pressed={contextEnabled}
+                onClick={() => setContextEnabled(!contextEnabled)}
+                className="rounded-full"
+              >
+                {contextEnabled ? `Context: ${pageContext.pageTitle}` : "Context off"}
+              </Button>
+              <Button
+                type="button"
+                size="xs"
+                variant="outline"
+                data-testid="ai-language-toggle"
+                title="Switch Indi response language (English / Hinglish / Hindi)"
+                onClick={() => {
+                  const order: Array<"en" | "hinglish" | "hi"> = ["en", "hinglish", "hi"];
+                  const next = order[(order.indexOf(aiLanguage) + 1) % order.length] ?? "en";
+                  setAiLanguage(next);
+                  void updateLanguagePreferencesAction({ aiLanguage: next });
+                }}
+                className="rounded-full"
+              >
+                {aiLanguage === "hinglish"
+                  ? "Hinglish"
+                  : aiLanguage === "hi"
+                    ? "हिन्दी"
+                    : "EN"}
+              </Button>
+            </div>
             {contextEnabled && pageContext.activeEntity && (
               <span className="truncate text-xs text-muted-foreground">
                 {pageContext.activeEntity.name}

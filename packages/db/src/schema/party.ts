@@ -57,6 +57,8 @@ export const party = pgTable("party", {
   isActive: boolean("is_active").notNull().default(true),
   /** Import job ID for audit trail */
   importJobId: uuid("import_job_id"),
+  gstinVerifiedAt: timestamp("gstin_verified_at"),
+  gstinStatus: text("gstin_status"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });

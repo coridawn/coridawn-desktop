@@ -1,10 +1,11 @@
 import { en, type Messages } from "./messages/en";
+import { hi } from "./messages/hi";
 
-export const locales = ["en"] as const;
+export const locales = ["en", "hi"] as const;
 export type Locale = (typeof locales)[number];
 export const defaultLocale: Locale = "en";
 
-const dictionaries: Record<Locale, Messages> = { en };
+const dictionaries: Record<Locale, Messages> = { en, hi };
 
 export function isLocale(value: unknown): value is Locale {
   return (

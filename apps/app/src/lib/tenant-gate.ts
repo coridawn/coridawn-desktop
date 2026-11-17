@@ -55,10 +55,10 @@ export async function readGate(): Promise<Gate> {
 export async function writeGate(requiredPermission?: Permission): Promise<Gate> {
   const gate = await readGate();
   if (!gate.ok) return gate;
-  if (gate.tenant.role === "viewer") {
+  if (gate.tenant.role === "viewer" || gate.tenant.role === "ca_auditor") {
     return {
       ok: false,
-      error: "View-only role cannot change masters or stock.",
+      error: "Read-only role cannot change masters or transactions.",
       code: "ROLE_FORBIDDEN",
     };
   }

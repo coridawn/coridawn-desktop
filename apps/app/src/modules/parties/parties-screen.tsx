@@ -79,6 +79,15 @@ import {
   type GstinCheck,
 } from "@/app/(shell)/parties/actions";
 import {
+  bulkVerifyPartyGstinsAction,
+  lookupGstinAction,
+} from "@/app/(shell)/gst/actions";
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+} from "@indisoftpro/ui/components/ui/alert";
+import {
   compareDecimalValues,
   fromSortingState,
   resolveTableUpdater,
@@ -131,6 +140,12 @@ export function PartiesScreen({
   const [editing, setEditing] = useState<PartyRow | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
+  const [bulkVerifySummary, setBulkVerifySummary] = useState<{
+    checkedCount: number;
+    validCount: number;
+    issueCount: number;
+  } | null>(null);
+  const [bulkVerifying, startBulkVerify] = useTransition();
   const [search, setSearch] = useState(initialSearch);
   const [activeFilters, setActiveFilters] = useState<ActiveFilter[]>([]);
   const [sorts, setSorts] = useState<SortSpec[]>([]);
@@ -664,6 +679,26 @@ export function PartiesScreen({
             <Button
               size="sm"
               variant="outline"
+              disabled={bulkVerifying}
+              onClick={() => {
+                startBulkVerify(async () => {
+                  const res = await bulkVerifyPartyGstinsAction();
+                  if (res.ok) {
+                    setBulkVerifySummary({
+                      checkedCount: res.data.checkedCount,
+                      validCount: res.data.validCount,
+                      issueCount: res.data.issueCount,
+                    });
+                    router.refresh();
+                  }
+                });
+              }}
+            >
+              {bulkVerifying ? "Verifying GSTINs…" : "Verify GSTINs"}
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
               onClick={() => setImportOpen(true)}
             >
               Import CSV/Excel
@@ -678,6 +713,19 @@ export function PartiesScreen({
           </div>
         )}
       </DataToolbar>
+
+      {bulkVerifySummary && (
+        <Alert
+          variant={bulkVerifySummary.issueCount > 0 ? "warning" : "success"}
+        >
+          <AlertTitle>Bulk GSTIN Verification Complete</AlertTitle>
+          <AlertDescription>
+            Checked {bulkVerifySummary.checkedCount} party GSTIN(s):{" "}
+            {bulkVerifySummary.validCount} verified,{" "}
+            {bulkVerifySummary.issueCount} issue(s) flagged.
+          </AlertDescription>
+        </Alert>
+      )}
 
       {selectedIds.length > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-muted/40 px-4 py-2">
@@ -861,6 +909,8 @@ export function EditPartyDialog({
     name: party?.name ?? "",
     gstin: party?.gstin ?? "",
     pan: party?.pan ?? "",
+    msmeNumber: party?.msmeNumber ?? "",
+    msmeCategory: party?.msmeCategory ?? null,
     entityStatus: party?.entityStatus ?? null,
     defaultTdsSection: party?.defaultTdsSection ?? "",
     defaultTcsSection: party?.defaultTcsSection ?? "",
@@ -877,7 +927,9 @@ export function EditPartyDialog({
     notes: party?.notes ?? "",
   }));
   const [error, setError] = useState<string | null>(null);
+  const [lookingUp, setLookingUp] = useState(false);
   const [gstinCheck, setGstinCheck] = useState<GstinCheck | null>(null);
+  const [gstinLookupNote, setGstinLookupNote] = useState<string | null>(null);
 
   const [prevParty, setPrevParty] = useState(party);
   if (party !== prevParty) {
@@ -886,6 +938,8 @@ export function EditPartyDialog({
       name: party?.name ?? "",
       gstin: party?.gstin ?? "",
       pan: party?.pan ?? "",
+      msmeNumber: party?.msmeNumber ?? "",
+      msmeCategory: party?.msmeCategory ?? null,
       entityStatus: party?.entityStatus ?? null,
       defaultTdsSection: party?.defaultTdsSection ?? "",
       defaultTcsSection: party?.defaultTcsSection ?? "",
@@ -904,18 +958,64 @@ export function EditPartyDialog({
     setFormSide(party?.side ?? "debtor");
     setError(null);
     setGstinCheck(null);
+    setGstinLookupNote(null);
   }
 
-  const set = (patch: Partial<PartyInput>) => setForm({ ...form, ...patch });
+  const set = (patch: Partial<PartyInput>) =>
+    setForm((prev) => ({ ...prev, ...patch }));
 
   function checkGstin() {
     const value = (form.gstin ?? "").trim();
     if (!value) return;
-    startTransition(async () => {
-      const result = await checkGstinAction(value);
+    void checkGstinAction(value).then((result) => {
       if (!result.ok) setError(result.error);
       else setGstinCheck(result.data);
     });
+  }
+
+  async function autoFetchGstin() {
+    const value = (form.gstin ?? "").trim();
+    if (!value || lookingUp) return;
+    setError(null);
+    setGstinLookupNote(null);
+    setLookingUp(true);
+    try {
+      const res = await lookupGstinAction({ gstin: value });
+      if (!res.ok) {
+        setError(res.error);
+        return;
+      }
+      if (!res.data.valid) {
+        setError(res.data.error ?? "Invalid GSTIN format or checksum.");
+        return;
+      }
+      setForm((prev) => ({
+        ...prev,
+        gstin: res.data.gstin,
+        pan: res.data.pan ?? prev.pan,
+        stateCode: res.data.stateCode ?? prev.stateCode,
+        name: prev.name?.trim()
+          ? prev.name
+          : (res.data.tradeName ?? res.data.legalName ?? prev.name),
+        address: prev.address?.trim()
+          ? prev.address
+          : (res.data.address ?? prev.address),
+      }));
+      setGstinCheck({
+        valid: true,
+        stateName: res.data.stateName ?? undefined,
+        stateCode: res.data.stateCode ?? undefined,
+      } as GstinCheck);
+      setGstinLookupNote(
+        res.data.isMock
+          ? `Sandbox Mock: ${res.data.entityType ?? "Verified"} (${res.data.stateName ?? ""})`
+          : res.data.requiresManualEntry
+            ? `Mod-36 & PAN derived (${res.data.entityType ?? "Verified"}). Enter business legal name manually or connect GSP.`
+            : `${res.data.status}: ${res.data.legalName ?? res.data.stateName ?? ""}`,
+      );
+    } finally {
+      setLookingUp(false);
+    }
   }
 
   function save() {
@@ -1036,6 +1136,15 @@ export function EditPartyDialog({
                     onChange={(e) => set({ gstin: e.target.value })}
                     onBlur={checkGstin}
                   />
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={lookingUp || !(form.gstin ?? "").trim()}
+                    onClick={autoFetchGstin}
+                  >
+                    {lookingUp ? "Fetching…" : "Auto-fetch"}
+                  </Button>
                   {gstinCheck && (
                     <Badge
                       variant={
@@ -1048,6 +1157,11 @@ export function EditPartyDialog({
                     </Badge>
                   )}
                 </div>
+                {gstinLookupNote && (
+                  <p className="text-xs text-muted-foreground">
+                    {gstinLookupNote}
+                  </p>
+                )}
                 {gstinCheck && !gstinCheck.valid && gstinCheck.reason && (
                   <p
                     aria-live="polite"
@@ -1142,6 +1256,46 @@ export function EditPartyDialog({
                 value={form.pan ?? ""}
                 onChange={(e) => set({ pan: e.target.value.toUpperCase() })}
               />
+            </Row>
+            <Row label="MSME Udyam #" id="party-msme">
+              <Input
+                id="party-msme"
+                maxLength={30}
+                placeholder="e.g. UDYAM-MH-01-0001234 (for Sec. 43B(h))"
+                value={form.msmeNumber ?? ""}
+                onChange={(e) =>
+                  set({ msmeNumber: e.target.value.toUpperCase() })
+                }
+              />
+            </Row>
+            <Row label="MSME Category">
+              <Select
+                items={[
+                  { value: "", label: "Not applicable / Unregistered" },
+                  { value: "micro", label: "Micro (43B(h) 45d tracked)" },
+                  { value: "small", label: "Small (43B(h) 45d tracked)" },
+                  { value: "medium", label: "Medium" },
+                ]}
+                value={form.msmeCategory ?? ""}
+                onValueChange={(val) =>
+                  set({
+                    msmeCategory:
+                      val === "micro" || val === "small" || val === "medium"
+                        ? val
+                        : null,
+                  })
+                }
+              >
+                <SelectTrigger aria-label="MSME Category" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectPopup>
+                  <SelectItem value="">Not applicable / Unregistered</SelectItem>
+                  <SelectItem value="micro">Micro (43B(h) 45d tracked)</SelectItem>
+                  <SelectItem value="small">Small (43B(h) 45d tracked)</SelectItem>
+                  <SelectItem value="medium">Medium</SelectItem>
+                </SelectPopup>
+              </Select>
             </Row>
             <Row label="Entity status">
               <Select

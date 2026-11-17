@@ -58,6 +58,8 @@ export const company = pgTable("company", {
   })
     .notNull()
     .default("0.00"),
+  uiLocale: text("ui_locale").notNull().default("en"),
+  aiLanguage: text("ai_language").notNull().default("en"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });

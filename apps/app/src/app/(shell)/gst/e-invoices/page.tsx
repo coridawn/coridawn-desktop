@@ -107,7 +107,13 @@ export default async function EInvoicesPage({ searchParams }: PageProps) {
         applicable={
           settingsResult.ok ? settingsResult.data.einvoiceApplicable : false
         }
-        canWrite={resolution.tenant.role !== "viewer"}
+        canWrite={
+          resolution.tenant.role !== "viewer" &&
+          resolution.tenant.role !== "ca_auditor"
+        }
+        gspConnected={Boolean(
+          process.env.NIC_EINV_CLIENT_ID && process.env.NIC_EINV_CLIENT_SECRET,
+        )}
         from={from}
         invoices={listResult.data}
         to={to}

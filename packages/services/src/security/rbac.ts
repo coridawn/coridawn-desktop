@@ -1,6 +1,13 @@
 import Decimal from "decimal.js";
 
-export type AppRole = "owner" | "admin" | "accountant" | "staff" | "member" | "viewer";
+export type AppRole =
+  | "owner"
+  | "admin"
+  | "accountant"
+  | "staff"
+  | "member"
+  | "ca_auditor"
+  | "viewer";
 
 export type Permission =
   | "report:view"
@@ -16,7 +23,7 @@ export type Permission =
   | "approval:override";
 
 export interface RoleDefinition {
-  role: "owner" | "admin" | "staff" | "viewer";
+  role: "owner" | "admin" | "staff" | "ca_auditor" | "viewer";
   label: string;
   description: string;
   permissions: Permission[];
@@ -69,8 +76,18 @@ export const ROLE_MATRIX: RoleDefinition[] = [
     ],
   },
   {
+    role: "ca_auditor",
+    label: "External CA (Read-Only)",
+    description: "Read-only Chartered Accountant access to Financial Statements, GST returns/2B, MSME tracker, and audit trail.",
+    permissions: [
+      "report:view",
+      "audit:view",
+      "gst:export",
+    ],
+  },
+  {
     role: "viewer",
-    label: "Viewer (CA / Read-Only)",
+    label: "Viewer (Read-Only)",
     description: "Inspect statements, statutory reports, and immutable audit trail with zero write access.",
     permissions: [
       "report:view",
@@ -79,19 +96,20 @@ export const ROLE_MATRIX: RoleDefinition[] = [
   },
 ];
 
-export type RoleOverrides = Partial<Record<"admin" | "staff" | "viewer", Permission[]>>;
+export type RoleOverrides = Partial<Record<"admin" | "staff" | "ca_auditor" | "viewer", Permission[]>>;
 
 export interface AuthorizationResult {
   allowed: boolean;
-  normalizedRole: "owner" | "admin" | "staff" | "viewer";
+  normalizedRole: "owner" | "admin" | "staff" | "ca_auditor" | "viewer";
   reason?: string;
 }
 
-export function normalizeRole(rawRole: string | null | undefined): "owner" | "admin" | "staff" | "viewer" {
+export function normalizeRole(rawRole: string | null | undefined): "owner" | "admin" | "staff" | "ca_auditor" | "viewer" {
   const lower = (rawRole ?? "").trim().toLowerCase();
   if (lower === "owner") return "owner";
   if (lower === "admin" || lower === "accountant") return "admin";
   if (lower === "staff" || lower === "member") return "staff";
+  if (lower === "ca_auditor" || lower === "ca" || lower === "auditor") return "ca_auditor";
   return "viewer";
 }
 

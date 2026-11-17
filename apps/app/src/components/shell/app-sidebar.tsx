@@ -26,24 +26,40 @@ import {
 import { Kbd, KbdGroup } from "@indisoftpro/ui/components/ui/kbd";
 import { cn } from "@indisoftpro/ui/lib/utils";
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
-import { Suspense, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useState, useTransition } from "react";
+import { createTranslator, type Locale } from "@indisoftpro/i18n";
 import { isBillingEnabled } from "@/lib/billing-flag";
+import { updateLanguagePreferencesAction } from "@/app/(shell)/gst/actions";
 import { AccountMenu } from "./account-menu";
 import { CommandPalette } from "./command-palette";
 import { booksNav, businessNav, type NavItem, primaryNav } from "./nav";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 
+const NAV_LOCALE_KEYS: Record<string, "nav.home" | "nav.dashboard" | "nav.sales" | "nav.purchases" | "nav.banking" | "nav.reports" | "nav.settings"> = {
+  Home: "nav.home",
+  Dashboard: "nav.dashboard",
+  Overview: "nav.dashboard",
+  Sales: "nav.sales",
+  Purchases: "nav.purchases",
+  Money: "nav.banking",
+  Reports: "nav.reports",
+  Settings: "nav.settings",
+};
+
 function NavListInner({
   items,
   pathname,
   markPrimary = false,
+  uiLocale = "en",
 }: {
   items: NavItem[];
   pathname: string;
   markPrimary?: boolean;
+  uiLocale?: Locale;
 }) {
+  const t = createTranslator(uiLocale);
   const searchParams = useSearchParams();
   const currentType = searchParams?.get("type") ?? null;
   const { state } = useSidebar();
@@ -95,7 +111,7 @@ function NavListInner({
                 )}
               />
               <span className="group-data-[collapsible=icon]:hidden truncate">
-                {label}
+                {NAV_LOCALE_KEYS[label] ? t(NAV_LOCALE_KEYS[label]) : label}
               </span>
               {badge && (
                 <span className="ms-auto rounded-full bg-shell-active-bg px-1.5 py-0.5 text-badge font-semibold text-shell-hover-text group-data-[collapsible=icon]:hidden tabular-nums">
@@ -114,6 +130,7 @@ function NavList(props: {
   items: NavItem[];
   pathname: string;
   markPrimary?: boolean;
+  uiLocale?: Locale;
 }) {
   return (
     <Suspense fallback={null}>
@@ -140,9 +157,15 @@ export function AppSidebar({
   initialTenant?: Tenant | null;
 }) {
   const pathname = usePathname();
+  const router = useRouter();
   const { state, toggleSidebar } = useSidebar();
   const collapsed = state === "collapsed";
   const hasActiveCompany = Boolean(initialTenant?.companyId);
+  const [uiLocale, setUiLocale] = useState<Locale>(
+    initialTenant?.uiLocale ?? "en",
+  );
+  const [savingLocale, startSavingLocale] = useTransition();
+  const t = createTranslator(uiLocale);
   const [advancedMode, setAdvancedMode] = useState(() => {
     if (typeof window === "undefined") return false;
     try {
@@ -189,7 +212,7 @@ export function AppSidebar({
       <SidebarContent className="relative z-10 px-2.5 group-data-[collapsible=icon]:px-2">
         {/* Primary Nav: 9 items, 37.5px row pitch */}
         <SidebarGroup className="p-0">
-          <NavList items={primaryNav} pathname={pathname} markPrimary />
+          <NavList items={primaryNav} pathname={pathname} markPrimary uiLocale={uiLocale} />
         </SidebarGroup>
 
         {/* Collapsible section: Business › */}
@@ -206,7 +229,7 @@ export function AppSidebar({
               />
             </SidebarGroupLabel>
             <CollapsiblePanel>
-              <NavList items={businessNav} pathname={pathname} />
+              <NavList items={businessNav} pathname={pathname} uiLocale={uiLocale} />
             </CollapsiblePanel>
           </SidebarGroup>
         </Collapsible>
@@ -226,7 +249,7 @@ export function AppSidebar({
                 />
               </SidebarGroupLabel>
               <CollapsiblePanel>
-                <NavList items={booksNav} pathname={pathname} />
+                <NavList items={booksNav} pathname={pathname} uiLocale={uiLocale} />
               </CollapsiblePanel>
             </SidebarGroup>
           </Collapsible>
@@ -238,10 +261,10 @@ export function AppSidebar({
           {hasActiveCompany && (
             <SidebarMenuItem className="h-7 flex items-center group-data-[collapsible=icon]:justify-center">
               <SidebarMenuButton
-                aria-label={collapsed ? "Settings" : undefined}
+                aria-label={collapsed ? t("nav.settings") : undefined}
                 isActive={pathname.startsWith("/settings")}
                 render={<Link href="/settings" prefetch={false} />}
-                tooltip="Settings"
+                tooltip={t("nav.settings")}
                 className={cn(
                   "h-7 rounded-lg px-2 text-nav font-medium transition-colors cursor-pointer group-data-[collapsible=icon]:justify-center",
                   pathname.startsWith("/settings")
@@ -251,7 +274,32 @@ export function AppSidebar({
               >
                 <SettingsIcon aria-hidden="true" className="size-4 shrink-0" />
                 <span className="group-data-[collapsible=icon]:hidden">
-                  Settings
+                  {t("nav.settings")}
+                </span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          )}
+          {hasActiveCompany && (
+            <SidebarMenuItem className="h-7 flex items-center group-data-[collapsible=icon]:justify-center">
+              <SidebarMenuButton
+                disabled={savingLocale}
+                aria-label={collapsed ? (uiLocale === "hi" ? "Switch to English" : "हिन्दी में बदलें") : undefined}
+                onClick={() => {
+                  const next: Locale = uiLocale === "hi" ? "en" : "hi";
+                  setUiLocale(next);
+                  startSavingLocale(async () => {
+                    await updateLanguagePreferencesAction({ uiLocale: next });
+                    router.refresh();
+                  });
+                }}
+                tooltip={uiLocale === "hi" ? "English UI" : "हिन्दी UI"}
+                className="h-7 rounded-lg px-2 text-nav font-medium transition-colors cursor-pointer group-data-[collapsible=icon]:justify-center text-shell-text-hover hover:bg-shell-nav-hover-bg hover:text-shell-hover-text"
+              >
+                <span className="text-xs font-semibold tabular-nums">
+                  {uiLocale === "hi" ? "हिं" : "EN"}
+                </span>
+                <span className="group-data-[collapsible=icon]:hidden">
+                  {uiLocale === "hi" ? "भाषा: हिन्दी (Switch EN)" : "Language: English (हिन्दी)"}
                 </span>
               </SidebarMenuButton>
             </SidebarMenuItem>

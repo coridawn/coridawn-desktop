@@ -30,6 +30,7 @@ export interface CompactPromptInput {
   mentions?: IndiMentionContext[];
   attachments?: IndiAttachmentContext[];
   voiceMode?: boolean;
+  languageMode?: "en" | "hinglish" | "hi";
 }
 
 /**
@@ -61,6 +62,15 @@ export function buildIndiCompactSystemPrompt(input: CompactPromptInput): string 
   if (input.voiceMode) {
     lines.push(
       "- VOICE REPLY MODE: Keep spoken answers under 3 short sentences, natural Indian business English, no markdown tables or symbol noise.",
+    );
+  }
+  if (input.languageMode === "hinglish") {
+    lines.push(
+      "- LANGUAGE MODE (HINGLISH): Reply naturally in conversational Roman Hinglish (easy Hindi words mixed with English accounting terms like GST, invoice, ledger, ₹), keeping numbers and action labels accurate.",
+    );
+  } else if (input.languageMode === "hi") {
+    lines.push(
+      "- LANGUAGE MODE (HINDI): Reply in clear, practical Hindi (Devanagari script) while keeping standard GST/accounting codes (GSTIN, HSN, GSTR-1, ₹) accurate.",
     );
   }
 

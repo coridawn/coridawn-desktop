@@ -284,6 +284,26 @@ The following status lifecycle governs all items in this register:
 - **Source Grade**: **P** (ICAI AS 2 / Ind AS 2 Inventories)
 - **Rule**: Directly attributable inward freight/packing/handling marked `affects_landed_cost = true` on Purchase Bills is capitalized into inventory valuation by `value | qty | weight` (not expensed in P&L), posting `Dr Stock-in-hand` (when perpetual inventory is enabled) and creating `stock_movement` cost adjustments so Stock Valuation & Stock-in-hand stay reconciled to the paisa.
 
+### CAS-019 MSME 45-Day Payment Disallowance Tracker (ITA Sec. 43B(h) & MSMED Act Sec. 15)
+
+- **Status**: `AI-VERIFIED` (Pending final human CA sign-off at P16; last_verified: `2026-11-18`)
+- **Source Grade**: **P** ([incometaxindia.gov.in](https://www.incometaxindia.gov.in/), [msme.gov.in](https://msme.gov.in/))
+- **Rule**: Sums payable to registered Micro & Small enterprises (not medium) beyond the time limit specified in Section 15 of the MSMED Act, 2006 (**45 days** with a written agreement, **15 days** where there is no written agreement) are disallowed in the year of accrual under Section 43B(h) and allowed in the year of actual payment. Indisoftpro uses supplier `msme_number` + `credit_period_days` (capped at 45 days when present, defaulting to 15 days) against unpaid supplier bills/purchase vouchers.
+
+### CAS-020 Statutory GST & Income-Tax Compliance Calendar
+
+- **Status**: `AI-VERIFIED` (Pending final human CA sign-off at P16; last_verified: `2026-11-18`)
+- **Source Grade**: **P** ([gst.gov.in](https://www.gst.gov.in/), [incometax.gov.in](https://www.incometax.gov.in/), [tdscpc.gov.in](https://www.tdscpc.gov.in/))
+- **Due Dates Referenced**:
+  - **GSTR-1**: 11th of following month (monthly filers) / 13th following quarter (QRMP IFF/GSTR-1).
+  - **GSTR-2B**: Auto-generated on 14th of following month for ITC verification.
+  - **GSTR-3B**: 20th of following month (monthly) / 22nd or 24th following quarter (QRMP by State category).
+  - **TDS / TCS Deposit (Challan 281)**: 7th of following month (30th April for March deductions).
+  - **Quarterly TDS Statements (24Q / 26Q / 27Q)**: Jul 31 (Q1), Oct 31 (Q2), Jan 31 (Q3), May 31 (Q4).
+  - **Advance Tax Installments (Sec. 211)**: Jun 15 (15%), Sep 15 (45%), Dec 15 (75%), Mar 15 (100%).
+  - **MSME-1 Half-Yearly Return**: Apr 30 (Oct–Mar) and Oct 31 (Apr–Sep) where delayed MSME dues > 45 days exist.
+  - *Note*: Government notifications occasionally extend due dates by notification/circular; calendar displays base statutory dates with reminder note to confirm portal notifications.
+
 ---
 
 ## 3. Summary Sign-Off Matrix
@@ -305,3 +325,8 @@ The following status lifecycle governs all items in this register:
 | `CAS-013` | Full 24 TallyPrime Predefined Voucher Types                      | `AI-CA-INTERIM-APPROVED` (`docs/ca-interim-review.md`) & `ENGINEERING-VERIFIED` | **YES**               | Ready (`prod_enabled = false`)                                |
 | `CAS-014` | ICAI AS 2 / Ind AS 2 Valuation (Weighted Avg / FIFO)             | `AI-CA-INTERIM-APPROVED` (`docs/ca-interim-review.md`) & `ENGINEERING-VERIFIED` | **YES**               | Ready (`prod_enabled = false`)                                |
 | `CAS-015` | Statutory FY (1 Apr–31 Mar) & 8-FY Record Retention              | `AI-CA-INTERIM-APPROVED` (`docs/ca-interim-review.md`) & `ENGINEERING-VERIFIED` | **YES**               | Ready (`prod_enabled = false`)                                |
+| `CAS-016` | Statutory TDS & TCS Schedule (ITA 2025 Sec. 393/394)             | `AI-VERIFIED`                                                                   | **YES**               | Pending P16 CA/CMA review (`prod_enabled = false`)            |
+| `CAS-017` | GST Composite Supply on Ancillary Charges (Sec. 8(a) & 15(2)(c)) | `AI-VERIFIED`                                                                   | **YES**               | Pending P16 CA/CMA review (`prod_enabled = false`)            |
+| `CAS-018` | Landed Cost Allocation on Purchases (ICAI AS 2 / Ind AS 2)       | `AI-VERIFIED`                                                                   | **YES**               | Pending P16 CA/CMA review (`prod_enabled = false`)            |
+| `CAS-019` | MSME 45-Day Sec. 43B(h) Tracker (MSMED Act Sec. 15)              | `AI-VERIFIED`                                                                   | **YES**               | Pending P16 CA/CMA review (`prod_enabled = false`)            |
+| `CAS-020` | Statutory GST & Income-Tax Compliance Calendar                   | `AI-VERIFIED`                                                                   | **YES**               | Confirm portal extensions before live filing notices          |

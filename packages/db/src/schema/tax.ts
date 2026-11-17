@@ -6,7 +6,9 @@ import {
   date,
   boolean,
   numeric,
+  integer,
   unique,
+  uniqueIndex,
   index,
 } from "drizzle-orm/pg-core";
 import { company } from "./company";
@@ -459,3 +461,86 @@ export const taxCalculationDocument = pgTable(
     index("tax_calculation_document_company_idx").on(table.companyId),
   ],
 );
+
+export const gstinLookupCache = pgTable(
+  "gstin_lookup_cache",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => company.id, { onDelete: "cascade" }),
+    gstin: text("gstin").notNull(),
+    legalName: text("legal_name"),
+    tradeName: text("trade_name"),
+    status: text("status").notNull().default("unknown"),
+    taxpayerType: text("taxpayer_type"),
+    stateCode: text("state_code"),
+    stateName: text("state_name"),
+    pan: text("pan"),
+    entityType: text("entity_type"),
+    registrationDate: text("registration_date"),
+    addressJson: text("address_json"),
+    provider: text("provider").notNull().default("manual"),
+    isMock: boolean("is_mock").notNull().default(false),
+    fetchedAt: timestamp("fetched_at").notNull().defaultNow(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("gstin_lookup_cache_company_gstin_uq").on(
+      table.companyId,
+      table.gstin,
+    ),
+  ],
+);
+
+export const gstr2bReconciliationRun = pgTable("gstr2b_reconciliation_run", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  companyId: uuid("company_id")
+    .notNull()
+    .references(() => company.id, { onDelete: "cascade" }),
+  returnPeriod: text("return_period").notNull(),
+  gstin: text("gstin"),
+  fileName: text("file_name"),
+  totalRecords: integer("total_records").notNull().default(0),
+  matchedCount: integer("matched_count").notNull().default(0),
+  mismatchCount: integer("mismatch_count").notNull().default(0),
+  missingInBooksCount: integer("missing_in_books_count").notNull().default(0),
+  missingIn2bCount: integer("missing_in_2b_count").notNull().default(0),
+  eligibleItc: numeric("eligible_itc", { precision: 18, scale: 2 })
+    .notNull()
+    .default("0.00"),
+  atRiskItc: numeric("at_risk_itc", { precision: 18, scale: 2 })
+    .notNull()
+    .default("0.00"),
+  createdBy: text("created_by").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const gstr2bReconciliationLine = pgTable("gstr2b_reconciliation_line", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  companyId: uuid("company_id")
+    .notNull()
+    .references(() => company.id, { onDelete: "cascade" }),
+  runId: uuid("run_id")
+    .notNull()
+    .references(() => gstr2bReconciliationRun.id, { onDelete: "cascade" }),
+  supplierGstin: text("supplier_gstin").notNull(),
+  supplierName: text("supplier_name"),
+  invoiceNo: text("invoice_no").notNull(),
+  invoiceDate: text("invoice_date"),
+  taxableValue: numeric("taxable_value", { precision: 18, scale: 2 })
+    .notNull()
+    .default("0.00"),
+  igst: numeric("igst", { precision: 18, scale: 2 }).notNull().default("0.00"),
+  cgst: numeric("cgst", { precision: 18, scale: 2 }).notNull().default("0.00"),
+  sgst: numeric("sgst", { precision: 18, scale: 2 }).notNull().default("0.00"),
+  cess: numeric("cess", { precision: 18, scale: 2 }).notNull().default("0.00"),
+  booksTaxableValue: numeric("books_taxable_value", { precision: 18, scale: 2 }),
+  booksTaxTotal: numeric("books_tax_total", { precision: 18, scale: 2 }),
+  differenceAmount: numeric("difference_amount", { precision: 18, scale: 2 })
+    .notNull()
+    .default("0.00"),
+  matchStatus: text("match_status").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});

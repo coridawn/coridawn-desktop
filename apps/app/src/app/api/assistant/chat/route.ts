@@ -217,6 +217,7 @@ export async function POST(request: Request) {
     mentions,
     attachments: attachmentContexts,
     voiceMode: Boolean(body.voiceMode),
+    languageMode: tenant.aiLanguage,
   });
 
   const toolTraces: Array<{

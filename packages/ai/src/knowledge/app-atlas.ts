@@ -280,6 +280,15 @@ export const APP_ROUTE_ATLAS: AppRouteAtlasEntry[] = [
     aliases: ["tds", "tcs", "tds register", "charges", "landed cost", "194c", "194j", "393"],
   },
   {
+    route: "/gst/compliance",
+    title: "Compliance & MSME",
+    module: "gst",
+    navSection: "books",
+    description: "MSME Sec. 43B(h) 45-day payable tracker, statutory compliance calendar, and GSTR-2B JSON reconciliation.",
+    workflows: ["Check 45-day MSME overdue bills", "Review GST & TDS due dates", "Upload and match GSTR-2B JSON"],
+    aliases: ["msme", "43bh", "udyam", "gstr-2b", "2b", "compliance calendar", "due dates"],
+  },
+  {
     route: "/automation",
     title: "Automations",
     module: "automation",
