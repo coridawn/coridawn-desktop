@@ -25,7 +25,10 @@ import {
   getFiscalYearsAction,
   getSecuritySettingsAction,
   getSettingsBundleAction,
+  getSetupChecklistAction,
+  listActiveSessionsAction,
 } from "./actions";
+import { authorize } from "@indisoftpro/services/security";
 import {
   BackupSettingsPanel,
   BooksHealthPanel,
@@ -70,21 +73,34 @@ export default async function SettingsPage({
   }
 
   const { tenant } = resolution;
-  const [fiscalYears, aiSettings, bundleRes, stockConfig, booksHealthRes, securityRes, procSettings] =
-    await Promise.all([
-      item.id === "books" ? getFiscalYearsAction() : Promise.resolve(null),
-      item.id === "assistant" ? getAiSettingsAction() : Promise.resolve(null),
-      getSettingsBundleAction(),
-      item.id === "books"
-        ? createStockValuation().getConfig(scopeFor(tenant))
-        : Promise.resolve(null),
-      item.id === "books" ? getBooksHealthAction() : Promise.resolve(null),
-      item.id === "team" ? getSecuritySettingsAction() : Promise.resolve(null),
-      item.id === "books" ? getProcurementSettings(scopeFor(tenant)) : Promise.resolve(null),
-    ]);
+  const [
+    fiscalYears,
+    aiSettings,
+    bundleRes,
+    stockConfig,
+    booksHealthRes,
+    securityRes,
+    procSettings,
+    checklistRes,
+    sessionsRes,
+  ] = await Promise.all([
+    item.id === "books" ? getFiscalYearsAction() : Promise.resolve(null),
+    item.id === "assistant" ? getAiSettingsAction() : Promise.resolve(null),
+    getSettingsBundleAction(),
+    item.id === "books"
+      ? createStockValuation().getConfig(scopeFor(tenant))
+      : Promise.resolve(null),
+    item.id === "books" ? getBooksHealthAction() : Promise.resolve(null),
+    item.id === "team" ? getSecuritySettingsAction() : Promise.resolve(null),
+    item.id === "books" ? getProcurementSettings(scopeFor(tenant)) : Promise.resolve(null),
+    item.id === "profile" ? getSetupChecklistAction() : Promise.resolve(null),
+    item.id === "team" ? listActiveSessionsAction() : Promise.resolve(null),
+  ]);
   const bundle = bundleRes.ok ? bundleRes.data : null;
   const booksHealth = booksHealthRes?.ok ? booksHealthRes.data : null;
   const securitySettings = securityRes?.ok ? securityRes.data : null;
+  const setupChecklist = checklistRes?.ok ? checklistRes.data : null;
+  const activeSessions = sessionsRes?.ok ? sessionsRes.data : [];
 
   return (
     <main className="flex flex-col gap-6 p-6 md:flex-row">
@@ -101,7 +117,11 @@ export default async function SettingsPage({
         </div>
 
         {item.id === "profile" && bundle && (
-          <ProfileSettingsPanel bundle={bundle} role={tenant.role} />
+          <ProfileSettingsPanel
+            bundle={bundle}
+            role={tenant.role}
+            checklist={setupChecklist}
+          />
         )}
 
         {item.id === "books" && (
@@ -134,14 +154,18 @@ export default async function SettingsPage({
         )}
 
         {item.id === "team" && bundle && (
-          <TeamSettingsPanel bundle={bundle} initialSecurity={securitySettings} />
+          <TeamSettingsPanel
+            bundle={bundle}
+            initialSecurity={securitySettings}
+            initialSessions={activeSessions}
+          />
         )}
 
         {item.id === "assistant" && (
           <div className="flex flex-col gap-6">
             {aiSettings && <AiSettings initial={aiSettings} />}
             <AssistantNotesSettings
-              canWrite={tenant.role !== "viewer"}
+              canWrite={authorize(tenant.role, "settings:manage").allowed}
               derivedFacts={await computeDerivedBusinessProfile(scopeFor(tenant))}
               initialNotes={await createAiNotesStore().list(scopeFor(tenant))}
             />

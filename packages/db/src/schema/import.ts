@@ -52,6 +52,8 @@ export const importJob = pgTable("import_job", {
   startedAt: timestamp("started_at"),
   finishedAt: timestamp("finished_at"),
   lastError: text("last_error"),
+  rolledBackAt: timestamp("rolled_back_at"),
+  rolledBackBy: text("rolled_back_by"),
   expiresAt: timestamp("expires_at").notNull(),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),

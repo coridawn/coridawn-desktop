@@ -1,6 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { createHash } from "node:crypto";
+import { resolveTxt } from "node:dns/promises";
 import { and, eq, gte, lte, sql } from "drizzle-orm";
 import { createSql, schema, withTenantTx } from "@indisoftpro/db";
 import { validateGstin } from "@indisoftpro/tax";
@@ -10,7 +12,9 @@ import {
   verifyBooksHealth,
   type BooksHealthReport,
 } from "@indisoftpro/kernel";
+import { getOpeningBalanceSummary } from "@indisoftpro/services/accounts";
 import {
+  authorize,
   buildOtpAuthUri,
   generateBackupCodes,
   generateTotpSecret,
@@ -322,6 +326,12 @@ export type SettingsCompanyProfile = {
     documentTitle?: string;
     webhookUrl?: string;
   } | null;
+  deletedAt: string | null;
+  purgeAfter: string | null;
+  deleteRequestedBy: string | null;
+  customDomain: string | null;
+  domainVerifyToken: string | null;
+  domainVerifiedAt: string | null;
 };
 
 export type SettingsMemberRow = {
@@ -378,6 +388,12 @@ export async function getSettingsBundleAction(): Promise<
           defaultTerms: schema.company.defaultTerms,
           defaultNotes: schema.company.defaultNotes,
           defaultDocumentStyle: schema.company.defaultDocumentStyle,
+          deletedAt: schema.company.deletedAt,
+          purgeAfter: schema.company.purgeAfter,
+          deleteRequestedBy: schema.company.deleteRequestedBy,
+          customDomain: schema.company.customDomain,
+          domainVerifyToken: schema.company.domainVerifyToken,
+          domainVerifiedAt: schema.company.domainVerifiedAt,
         })
         .from(schema.company)
         .where(eq(schema.company.id, scope.companyId))
@@ -415,6 +431,11 @@ export async function getSettingsBundleAction(): Promise<
           defaultDocumentStyle:
             (comp.defaultDocumentStyle as SettingsCompanyProfile["defaultDocumentStyle"]) ??
             null,
+          deletedAt: comp.deletedAt ? comp.deletedAt.toISOString() : null,
+          purgeAfter: comp.purgeAfter ? comp.purgeAfter.toISOString() : null,
+          domainVerifiedAt: comp.domainVerifiedAt
+            ? comp.domainVerifiedAt.toISOString()
+            : null,
         },
         numbering: {
           salesPrefix: prefixOf("sales", comp.invoicePrefix || "INV/"),
@@ -430,7 +451,7 @@ export async function getSettingsBundleAction(): Promise<
           role: m.role,
           isActive: m.isActive,
         })),
-        canManage: tenant.role !== "viewer",
+        canManage: authorize(tenant.role, "settings:manage").allowed,
       };
     });
   });
@@ -446,7 +467,7 @@ export async function updateBusinessProfileAction(input: {
   city?: string;
   pincode?: string;
 }): Promise<GateResult<{ saved: true }>> {
-  const gate = await writeGate();
+  const gate = await writeGate("settings:manage");
   if (!gate.ok) return gate;
 
   return attempt(gate, "update business profile", async (scope, tenant) => {
@@ -505,7 +526,7 @@ export async function updateNumberingRulesAction(input: {
   paymentPrefix: string;
   receiptPrefix: string;
 }): Promise<GateResult<{ saved: true }>> {
-  const gate = await writeGate();
+  const gate = await writeGate("settings:manage");
   if (!gate.ok) return gate;
 
   return attempt(gate, "update numbering rules", async (scope) => {
@@ -562,7 +583,7 @@ export async function updateTemplateSettingsAction(input: {
   defaultTerms?: string;
   webhookUrl?: string;
 }): Promise<GateResult<{ saved: true }>> {
-  const gate = await writeGate();
+  const gate = await writeGate("settings:manage");
   if (!gate.ok) return gate;
 
   return attempt(gate, "update template and API settings", async (scope) => {
@@ -729,12 +750,12 @@ export async function saveSecurityPolicyAction(input: {
 
 export async function updateMemberRoleAction(input: {
   membershipId: string;
-  role: "admin" | "staff" | "viewer";
+  role: "admin" | "staff" | "ca_auditor" | "viewer";
 }): Promise<GateResult<{ membershipId: string; role: string }>> {
   const gate = await writeGate("team:manage");
   return attempt(gate, "update member role", async (scope, tenant) => {
-    if (!["admin", "staff", "viewer"].includes(input.role)) {
-      throw new Error("Choose Accountant/Admin, Staff, or Viewer role.");
+    if (!["admin", "staff", "ca_auditor", "viewer"].includes(input.role)) {
+      throw new Error("Choose Accountant/Admin, Staff, External CA, or Viewer role.");
     }
     await withTenantTx(dbSql, scope.companyId, scope.userId, async (tx) => {
       const [before] = await tx
@@ -959,5 +980,371 @@ export async function requestAccountDeletionAction(
     );
     revalidatePath("/activity");
     return { referenceId };
+  });
+}
+
+export type ActiveSessionRow = {
+  id: string;
+  ipAddress: string | null;
+  userAgent: string | null;
+  createdAt: string;
+  expiresAt: string;
+};
+
+export async function listActiveSessionsAction(): Promise<
+  GateResult<ActiveSessionRow[]>
+> {
+  const gate = await readGate();
+  return attempt(gate, "list active sessions", async (_scope, tenant) => {
+    const rows = (await dbSql`
+      SELECT id, ip_address, user_agent, created_at, expires_at
+      FROM session
+      WHERE user_id = ${tenant.userId}
+      ORDER BY created_at DESC
+      LIMIT 20
+    `) as Array<{
+      id: string;
+      ip_address: string | null;
+      user_agent: string | null;
+      created_at: Date | string;
+      expires_at: Date | string;
+    }>;
+
+    return rows.map((r) => ({
+      id: r.id,
+      ipAddress: r.ip_address,
+      userAgent: r.user_agent,
+      createdAt:
+        r.created_at instanceof Date
+          ? r.created_at.toISOString()
+          : String(r.created_at),
+      expiresAt:
+        r.expires_at instanceof Date
+          ? r.expires_at.toISOString()
+          : String(r.expires_at),
+    }));
+  });
+}
+
+export async function revokeSessionAction(
+  sessionId: string,
+): Promise<GateResult<{ revoked: true }>> {
+  const gate = await readGate();
+  return attempt(gate, "revoke session", async (scope, tenant) => {
+    await dbSql`
+      DELETE FROM session
+      WHERE id = ${sessionId}
+        AND user_id = ${tenant.userId}
+    `;
+    await withTenantTx(dbSql, scope.companyId, scope.userId, (tx) =>
+      tx.insert(schema.auditLog).values({
+        companyId: scope.companyId,
+        userId: tenant.userId,
+        action: "REVOKE_SESSION",
+        entityType: "session",
+        entityId: sessionId,
+        changes: { sessionId },
+      }),
+    );
+    revalidatePath("/settings/team");
+    return { revoked: true };
+  });
+}
+
+export type SetupChecklistStep = {
+  id: string;
+  label: string;
+  done: boolean;
+  href: string;
+  detail: string;
+};
+
+export type SetupChecklistData = {
+  completedCount: number;
+  totalCount: number;
+  steps: SetupChecklistStep[];
+};
+
+export async function getSetupChecklistAction(): Promise<
+  GateResult<SetupChecklistData>
+> {
+  const gate = await readGate();
+  return attempt(gate, "compute setup checklist", async (scope, tenant) => {
+    const [openingSummary, dbCounts] = await Promise.all([
+      getOpeningBalanceSummary(scope),
+      withTenantTx(dbSql, scope.companyId, scope.userId, async (tx) => {
+        const [comp] = await tx.execute<{
+          legal_name: string;
+          gstin: string | null;
+          state_code: string | null;
+        }>(sql`
+          SELECT legal_name, gstin, state_code FROM company
+          WHERE id = ${scope.companyId}::uuid LIMIT 1
+        `);
+        const [partyCount] = await tx.execute<{ cnt: string }>(sql`
+          SELECT COUNT(*)::text AS cnt FROM account
+          WHERE company_id = ${scope.companyId}::uuid AND is_party = true
+        `);
+        const [voucherCount] = await tx.execute<{ cnt: string }>(sql`
+          SELECT COUNT(*)::text AS cnt FROM voucher
+          WHERE company_id = ${scope.companyId}::uuid AND status = 'posted'
+        `);
+        const [totp] = await tx.execute<{ enabled: boolean }>(sql`
+          SELECT enabled FROM user_totp WHERE user_id = ${tenant.userId} LIMIT 1
+        `);
+        return { comp, partyCount, voucherCount, totp };
+      }),
+    ]);
+
+    const profileDone = Boolean(
+      dbCounts.comp?.legal_name && dbCounts.comp?.state_code,
+    );
+    const partyDone = Number(dbCounts.partyCount?.cnt ?? "0") > 0;
+    const voucherDone = Number(dbCounts.voucherCount?.cnt ?? "0") > 0;
+    const twoFaDone = Boolean(dbCounts.totp?.enabled);
+
+    const steps: SetupChecklistStep[] = [
+      {
+        id: "profile",
+        label: "Configure Business Name, State & GSTIN",
+        done: profileDone,
+        href: "/settings/profile",
+        detail: dbCounts.comp?.gstin
+          ? `GSTIN ${dbCounts.comp.gstin} set`
+          : profileDone
+            ? "Legal name & state configured"
+            : "Add business state / GSTIN",
+      },
+      {
+        id: "opening",
+        label: "Verify Balanced Opening Balances",
+        done: openingSummary.isBalanced,
+        href: "/books/accounts",
+        detail: openingSummary.isBalanced
+          ? `Balanced (₹${openingSummary.debitTotal} Dr / Cr)`
+          : `Difference ₹${openingSummary.differenceAmount} ${openingSummary.differenceType}`,
+      },
+      {
+        id: "party",
+        label: "Add Your First Customer or Supplier",
+        done: partyDone,
+        href: "/parties",
+        detail: partyDone
+          ? `${dbCounts.partyCount?.cnt} party master(s) ready`
+          : "Create a party for invoicing & TDS tracking",
+      },
+      {
+        id: "voucher",
+        label: "Post Your First Voucher",
+        done: voucherDone,
+        href: "/vouchers/new?flow=sale",
+        detail: voucherDone
+          ? `${dbCounts.voucherCount?.cnt} posted entry(s)`
+          : "Record a sale, purchase, receipt, or payment",
+      },
+      {
+        id: "security",
+        label: "Enable Two-Factor Authentication (2FA)",
+        done: twoFaDone,
+        href: "/settings/team",
+        detail: twoFaDone ? "TOTP 2FA active" : "Protect owner actions with 2FA",
+      },
+    ];
+
+    const completedCount = steps.filter((s) => s.done).length;
+    return { completedCount, totalCount: steps.length, steps };
+  });
+}
+
+export async function saveCustomDomainAction(domain: string): Promise<
+  GateResult<{ customDomain: string | null; token: string | null }>
+> {
+  const gate = await writeGate("settings:manage");
+  return attempt(gate, "save custom domain", async (scope, tenant) => {
+    const clean = domain
+      .trim()
+      .toLowerCase()
+      .replace(/^https?:\/\//, "")
+      .replace(/\/.*$/, "");
+    if (clean && !/^[a-z0-9.-]+\.[a-z]{2,}$/.test(clean)) {
+      throw new Error("Enter a valid domain such as books.yourcompany.in.");
+    }
+    const token = clean
+      ? `indisoftpro-verify=${createHash("sha256")
+          .update(`${scope.companyId}:${clean}`)
+          .digest("hex")
+          .slice(0, 16)}`
+      : null;
+
+    await withTenantTx(dbSql, scope.companyId, scope.userId, async (tx) => {
+      await tx
+        .update(schema.company)
+        .set({
+          customDomain: clean || null,
+          domainVerifyToken: token,
+          domainVerifiedAt: null,
+          updatedAt: new Date(),
+        })
+        .where(eq(schema.company.id, scope.companyId));
+      await tx.insert(schema.auditLog).values({
+        companyId: scope.companyId,
+        userId: tenant.userId,
+        action: "update_custom_domain",
+        entityType: "company",
+        entityId: scope.companyId,
+        changes: { customDomain: clean || null },
+      });
+    });
+    revalidatePath("/settings/developer");
+    return { customDomain: clean || null, token };
+  });
+}
+
+export async function verifyCustomDomainDnsAction(): Promise<
+  GateResult<{ verified: boolean; message: string }>
+> {
+  const gate = await writeGate("settings:manage");
+  return attempt(gate, "verify domain DNS TXT record", async (scope, tenant) => {
+    const [comp] = await withTenantTx(
+      dbSql,
+      scope.companyId,
+      scope.userId,
+      (tx) =>
+        tx
+          .select({
+            customDomain: schema.company.customDomain,
+            domainVerifyToken: schema.company.domainVerifyToken,
+          })
+          .from(schema.company)
+          .where(eq(schema.company.id, scope.companyId))
+          .limit(1),
+    );
+    if (!comp?.customDomain || !comp.domainVerifyToken) {
+      throw new Error("Save a custom domain before running DNS verification.");
+    }
+    let verified: boolean;
+    try {
+      const txtRecords = await resolveTxt(`_indisoftpro.${comp.customDomain}`);
+      const flat = txtRecords.flat();
+      verified = flat.includes(comp.domainVerifyToken);
+    } catch {
+      return {
+        verified: false,
+        message: `TXT record "${comp.domainVerifyToken}" not found yet on _indisoftpro.${comp.customDomain}. Add it in DNS and retry.`,
+      };
+    }
+
+    if (verified) {
+      await withTenantTx(dbSql, scope.companyId, scope.userId, async (tx) => {
+        await tx
+          .update(schema.company)
+          .set({ domainVerifiedAt: new Date(), updatedAt: new Date() })
+          .where(eq(schema.company.id, scope.companyId));
+        await tx.insert(schema.auditLog).values({
+          companyId: scope.companyId,
+          userId: tenant.userId,
+          action: "VERIFY_CUSTOM_DOMAIN",
+          entityType: "company",
+          entityId: scope.companyId,
+          changes: { customDomain: comp.customDomain },
+        });
+      });
+      revalidatePath("/settings/developer");
+      return { verified: true, message: "DNS TXT record verified." };
+    }
+    return {
+      verified: false,
+      message: `TXT record "${comp.domainVerifyToken}" not found yet on _indisoftpro.${comp.customDomain}. Add it in DNS and retry.`,
+    };
+  });
+}
+
+export async function scheduleCompanyDeletionAction(input: {
+  confirmName: string;
+  reason?: string;
+}): Promise<GateResult<{ deletedAt: string; purgeAfter: string }>> {
+  const gate = await writeGate();
+  if (!gate.ok) return gate;
+  if (gate.tenant.role !== "owner") {
+    return {
+      ok: false,
+      error: "Only the company owner can schedule company deletion.",
+      code: "ROLE_FORBIDDEN",
+    };
+  }
+  return attempt(gate, "schedule company deletion", async (scope, tenant) => {
+    const typed = input.confirmName.trim();
+    const expectedLegal = tenant.legalName.trim();
+    const expectedDisplay = (tenant.tradeName ?? tenant.legalName).trim();
+    if (!typed || (typed !== expectedLegal && typed !== expectedDisplay)) {
+      throw new Error(
+        `Type the exact company name ("${expectedDisplay}") to confirm deletion.`,
+      );
+    }
+    const now = new Date();
+    const purge = new Date(now.getTime() + 30 * 86_400_000);
+    await withTenantTx(dbSql, scope.companyId, scope.userId, async (tx) => {
+      await tx
+        .update(schema.company)
+        .set({
+          deletedAt: now,
+          purgeAfter: purge,
+          deleteRequestedBy: tenant.userId,
+          updatedAt: now,
+        })
+        .where(eq(schema.company.id, scope.companyId));
+      await tx.insert(schema.auditLog).values({
+        companyId: scope.companyId,
+        userId: tenant.userId,
+        action: "COMPANY_SCHEDULED_DELETE",
+        entityType: "company",
+        entityId: scope.companyId,
+        changes: {
+          reason: (input.reason ?? "").trim().slice(0, 500) || "Owner scheduled deletion",
+          purgeAfter: purge.toISOString(),
+        },
+      });
+    });
+    revalidatePath("/settings/developer");
+    revalidatePath("/activity");
+    return { deletedAt: now.toISOString(), purgeAfter: purge.toISOString() };
+  });
+}
+
+export async function cancelCompanyDeletionAction(): Promise<
+  GateResult<{ restored: true }>
+> {
+  const gate = await writeGate();
+  if (!gate.ok) return gate;
+  if (gate.tenant.role !== "owner") {
+    return {
+      ok: false,
+      error: "Only the company owner can cancel a scheduled deletion.",
+      code: "ROLE_FORBIDDEN",
+    };
+  }
+  return attempt(gate, "cancel scheduled deletion", async (scope, tenant) => {
+    await withTenantTx(dbSql, scope.companyId, scope.userId, async (tx) => {
+      await tx
+        .update(schema.company)
+        .set({
+          deletedAt: null,
+          purgeAfter: null,
+          deleteRequestedBy: null,
+          updatedAt: new Date(),
+        })
+        .where(eq(schema.company.id, scope.companyId));
+      await tx.insert(schema.auditLog).values({
+        companyId: scope.companyId,
+        userId: tenant.userId,
+        action: "COMPANY_DELETE_CANCELLED",
+        entityType: "company",
+        entityId: scope.companyId,
+        changes: { cancelledAt: new Date().toISOString() },
+      });
+    });
+    revalidatePath("/settings/developer");
+    revalidatePath("/activity");
+    return { restored: true };
   });
 }

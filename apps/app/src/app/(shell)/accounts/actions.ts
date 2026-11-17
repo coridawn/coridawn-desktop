@@ -58,7 +58,7 @@ export async function setLedgerOpeningBalanceAction(input: {
   amount: string;
   type: "Dr" | "Cr";
 }): Promise<GateResult<void>> {
-  const gate = await writeGate();
+  const gate = await writeGate("master:write");
   return attempt(gate, "update that opening balance", (scope) =>
     setLedgerOpeningBalance(scope, input),
   );
@@ -87,7 +87,7 @@ export async function createLedgerAction(input: {
   code?: string | null;
   scheduleIiiHead?: string | null;
 }): Promise<GateResult<{ id: string }>> {
-  const gate = await writeGate();
+  const gate = await writeGate("master:write");
   return attempt(gate, "create that account", (scope) =>
     createLedger(scope, input),
   );
@@ -100,7 +100,7 @@ export async function updateLedgerAction(input: {
   code?: string | null;
   scheduleIiiHead?: string | null;
 }): Promise<GateResult<void>> {
-  const gate = await writeGate();
+  const gate = await writeGate("master:write");
   return attempt(gate, "update that account", (scope) =>
     updateLedger(scope, input),
   );
@@ -109,7 +109,7 @@ export async function updateLedgerAction(input: {
 export async function deleteLedgerAction(
   accountId: string,
 ): Promise<GateResult<void>> {
-  const gate = await writeGate();
+  const gate = await writeGate("master:write");
   return attempt(gate, "delete that account", (scope) =>
     deleteLedger(scope, accountId),
   );
@@ -119,7 +119,7 @@ export async function mergeLedgersAction(input: {
   keepAccountId: string;
   mergeAccountId: string;
 }): Promise<GateResult<{ movedVoucherLines: number }>> {
-  const gate = await writeGate();
+  const gate = await writeGate("master:write");
   return attempt(gate, "merge those accounts", (scope) =>
     mergeLedgers(scope, input),
   );
@@ -139,7 +139,7 @@ export async function archiveLedgerAction(input: {
   accountId: string;
   archived: boolean;
 }): Promise<GateResult<void>> {
-  const gate = await writeGate();
+  const gate = await writeGate("master:write");
   return attempt(
     gate,
     input.archived ? "archive that account" : "restore that account",
@@ -178,7 +178,7 @@ export async function closeFiscalYearAction(input: {
       code: "BAD_REQUEST",
     };
   }
-  const gate = await writeGate();
+  const gate = await writeGate("fiscal_year:close");
   return attempt(gate, "close fiscal year and carry forward", (scope) =>
     closeFiscalYearAndCarryForward(scope, {
       fromDate: input.fromDate as `${number}-${number}-${number}`,

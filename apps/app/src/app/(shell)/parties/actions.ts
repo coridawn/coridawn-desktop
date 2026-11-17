@@ -85,7 +85,7 @@ export async function previewPartiesAction(
 export async function importPartiesAction(
   upload: PartyUpload,
 ): Promise<GateResult<{ inserted: number; problems: PartyImportProblem[] }>> {
-  const gate = await writeGate();
+  const gate = await writeGate("master:write");
   return attempt(gate, "import those parties", (scope) =>
     service.importParties(scope, decodePartyUpload(upload)),
   );
@@ -120,7 +120,7 @@ export async function savePartyAction(
   accountId: string,
   input: PartyInput,
 ): Promise<GateResult<PartyRow>> {
-  const gate = await writeGate();
+  const gate = await writeGate("master:write");
   return attempt(gate, "save that party", (scope) =>
     service.updateParty(scope, accountId, input),
   );
@@ -130,7 +130,7 @@ export async function createPartyAction(
   side: PartySide,
   input: PartyInput,
 ): Promise<GateResult<PartyRow>> {
-  const gate = await writeGate();
+  const gate = await writeGate("master:write");
   return attempt(gate, "create that party", (scope) =>
     service.createParty(scope, side, input),
   );
@@ -163,7 +163,7 @@ export async function mergePartiesAction(input: {
   keepAccountId: string;
   mergeAccountId: string;
 }): Promise<GateResult<{ movedBills: number }>> {
-  const gate = await writeGate();
+  const gate = await writeGate("master:write");
   return attempt(gate, "merge those parties", (scope) =>
     service.mergeParties(scope, input),
   );

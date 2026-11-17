@@ -60,6 +60,12 @@ export const company = pgTable("company", {
     .default("0.00"),
   uiLocale: text("ui_locale").notNull().default("en"),
   aiLanguage: text("ai_language").notNull().default("en"),
+  deletedAt: timestamp("deleted_at"),
+  purgeAfter: timestamp("purge_after"),
+  deleteRequestedBy: text("delete_requested_by"),
+  customDomain: text("custom_domain"),
+  domainVerifyToken: text("domain_verify_token"),
+  domainVerifiedAt: timestamp("domain_verified_at"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });

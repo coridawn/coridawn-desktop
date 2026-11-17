@@ -1,7 +1,8 @@
 "use server";
 
-import { and, desc, eq, gte, inArray, lte } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { createSql, schema, withTenantTx, withUserTx } from "@indisoftpro/db";
+import { reverseVoucher } from "@indisoftpro/kernel";
 import {
   ExcelCsvImporter,
   exportVouchersToTallyXml,
@@ -9,7 +10,7 @@ import {
   type ImportTemplateKind,
   type NormalizedCsvRow,
 } from "@indisoftpro/importers";
-import { readGate } from "@/lib/tenant-gate";
+import { readGate, writeGate } from "@/lib/tenant-gate";
 
 const dbSql = createSql();
 
@@ -223,6 +224,213 @@ export async function exportTallyDayBookAction(): Promise<
     return {
       ok: false,
       error: err instanceof Error ? err.message : "Could not export Tally DayBook XML.",
+    };
+  }
+}
+
+export async function exportImportQuarantineCsvAction(
+  jobId: string,
+): Promise<ActionResult<{ filename: string; csv: string; count: number }>> {
+  const gate = await readGate();
+  if (!gate.ok) return { ok: false, error: gate.error };
+
+  try {
+    const rows = await withTenantTx(dbSql, gate.scope.companyId, gate.scope.userId, (tx) =>
+      tx
+        .select({
+          entity: schema.importStaging.entity,
+          sourceKey: schema.importStaging.sourceKey,
+          sourceName: schema.importStaging.sourceName,
+          reasonCode: schema.importStaging.reasonCode,
+          reasonDetail: schema.importStaging.reasonDetail,
+        })
+        .from(schema.importStaging)
+        .where(
+          and(
+            eq(schema.importStaging.jobId, jobId),
+            eq(schema.importStaging.companyId, gate.scope.companyId),
+            eq(schema.importStaging.status, "quarantined"),
+          ),
+        )
+        .limit(5000),
+    );
+
+    const esc = (v: string | null | undefined) =>
+      `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const lines = ["Entity,Source Key,Record Name,Reason Code,Reason Detail"];
+    for (const r of rows) {
+      lines.push(
+        [
+          esc(r.entity),
+          esc(r.sourceKey),
+          esc(r.sourceName),
+          esc(r.reasonCode),
+          esc(r.reasonDetail),
+        ].join(","),
+      );
+    }
+
+    return {
+      ok: true,
+      data: {
+        filename: `import-${jobId.slice(0, 8)}-errors.csv`,
+        csv: `\uFEFF${lines.join("\r\n")}\r\n`,
+        count: rows.length,
+      },
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : "Could not export quarantine CSV.",
+    };
+  }
+}
+
+export async function rollbackImportJobAction(
+  jobId: string,
+): Promise<
+  ActionResult<{
+    reversedVouchers: number;
+    deletedDrafts: number;
+    removedAccounts: number;
+    removedItems: number;
+  }>
+> {
+  const gate = await writeGate("master:write");
+  if (!gate.ok) return { ok: false, error: gate.error };
+
+  try {
+    const result = await withTenantTx(
+      dbSql,
+      gate.scope.companyId,
+      gate.scope.userId,
+      async (tx) => {
+        const [job] = await tx
+          .select({
+            id: schema.importJob.id,
+            status: schema.importJob.status,
+            companyId: schema.importJob.companyId,
+          })
+          .from(schema.importJob)
+          .where(eq(schema.importJob.id, jobId))
+          .limit(1);
+
+        if (!job) throw new Error("Import job not found.");
+        if (job.companyId && job.companyId !== gate.scope.companyId) {
+          throw new Error("Import job belongs to another company.");
+        }
+        if (job.status === "rolled_back") {
+          throw new Error("This import batch has already been rolled back.");
+        }
+
+        const jobVouchers = await tx
+          .select({
+            id: schema.voucher.id,
+            status: schema.voucher.status,
+            voucherNumber: schema.voucher.voucherNumber,
+          })
+          .from(schema.voucher)
+          .where(
+            and(
+              eq(schema.voucher.companyId, gate.scope.companyId),
+              eq(schema.voucher.importJobId, jobId),
+            ),
+          );
+
+        let reversedVouchers = 0;
+        let deletedDrafts = 0;
+        for (const v of jobVouchers) {
+          if (v.status === "posted") {
+            await reverseVoucher(
+              tx,
+              gate.scope.companyId,
+              gate.scope.userId,
+              v.id,
+              `Rollback import batch ${jobId.slice(0, 8)} (${v.voucherNumber})`,
+            );
+            reversedVouchers += 1;
+          } else if (v.status === "draft") {
+            await tx
+              .delete(schema.voucherLine)
+              .where(eq(schema.voucherLine.voucherId, v.id));
+            await tx.delete(schema.voucher).where(eq(schema.voucher.id, v.id));
+            deletedDrafts += 1;
+          }
+        }
+
+        const removedItemsRes = await tx.execute<{ id: string }>(sql`
+          DELETE FROM stock_item si
+          WHERE si.company_id = ${gate.scope.companyId}::uuid
+            AND si.import_job_id = ${jobId}::uuid
+            AND NOT EXISTS (
+              SELECT 1 FROM voucher_stock_line vsl WHERE vsl.stock_item_id = si.id
+            )
+            AND NOT EXISTS (
+              SELECT 1 FROM stock_movement sm WHERE sm.stock_item_id = si.id
+            )
+          RETURNING id
+        `);
+
+        const removedAccountsRes = await tx.execute<{ id: string }>(sql`
+          DELETE FROM account a
+          WHERE a.company_id = ${gate.scope.companyId}::uuid
+            AND a.import_job_id = ${jobId}::uuid
+            AND a.is_system = false
+            AND a.is_predefined = false
+            AND NOT EXISTS (
+              SELECT 1 FROM voucher_line vl WHERE vl.account_id = a.id
+            )
+          RETURNING id
+        `);
+
+        await tx
+          .update(schema.importStaging)
+          .set({ status: "staged", canonicalId: null, updatedAt: new Date() })
+          .where(
+            and(
+              eq(schema.importStaging.jobId, jobId),
+              eq(schema.importStaging.companyId, gate.scope.companyId),
+            ),
+          );
+
+        await tx
+          .update(schema.importJob)
+          .set({
+            status: "rolled_back",
+            rolledBackAt: new Date(),
+            rolledBackBy: gate.scope.userId,
+            updatedAt: new Date(),
+          })
+          .where(eq(schema.importJob.id, jobId));
+
+        await tx.insert(schema.auditLog).values({
+          companyId: gate.scope.companyId,
+          userId: gate.scope.userId,
+          action: "IMPORT_JOB_ROLLED_BACK",
+          entityType: "import_job",
+          entityId: jobId,
+          changes: {
+            reversedVouchers,
+            deletedDrafts,
+            removedAccounts: removedAccountsRes.length,
+            removedItems: removedItemsRes.length,
+          },
+        });
+
+        return {
+          reversedVouchers,
+          deletedDrafts,
+          removedAccounts: removedAccountsRes.length,
+          removedItems: removedItemsRes.length,
+        };
+      },
+    );
+
+    return { ok: true, data: result };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : "Could not roll back import batch.",
     };
   }
 }

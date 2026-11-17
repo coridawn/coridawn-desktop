@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { useMemo, useTransition } from "react";
 import { validateSettingsCandidate } from "@indisoftpro/validation";
 import { FormIssue } from "@/components/patterns/form-issue";
@@ -37,20 +38,26 @@ import {
   TriangleAlertIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import {
+  cancelCompanyDeletionAction,
   getBooksHealthAction,
   reconcileBooksAction,
+  revokeSessionAction,
+  saveCustomDomainAction,
   saveSecurityPolicyAction,
+  scheduleCompanyDeletionAction,
   updateBusinessProfileAction,
   updateMemberRoleAction,
   updateNumberingRulesAction,
   updateTemplateSettingsAction,
+  verifyCustomDomainDnsAction,
   enrollTotpAction,
   exportCompanyDataBundleAction,
   verifyAndEnableTotpAction,
   disableTotpAction,
-  requestAccountDeletionAction,
+  type ActiveSessionRow,
   type SecuritySettingsData,
   type SettingsBundleData,
+  type SetupChecklistData,
 } from "@/app/(shell)/settings/[[...section]]/actions";
 import {
   updateProcurementSettingsAction,
@@ -106,9 +113,11 @@ function CopyReadonlyField({
 export function ProfileSettingsPanel({
   bundle,
   role,
+  checklist,
 }: {
   bundle: SettingsBundleData;
   role: string;
+  checklist?: SetupChecklistData | null;
 }) {
   const [isPending, startTransition] = useTransition();
   const [legalName, setLegalName] = React.useState(bundle.company.legalName);
@@ -144,6 +153,51 @@ export function ProfileSettingsPanel({
   };
 
   return (
+    <div className="flex flex-col gap-6">
+      {checklist && (
+        <section
+          aria-label="Live setup checklist"
+          className="flex flex-col gap-3 rounded-xl bg-card p-5 shadow-(--p-shadow-container)"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-section text-foreground">Company setup checklist</h2>
+            <Badge
+              variant={
+                checklist.completedCount === checklist.totalCount
+                  ? "success-light"
+                  : "outline"
+              }
+            >
+              {checklist.completedCount} / {checklist.totalCount} complete
+            </Badge>
+          </div>
+          <ul className="flex flex-col gap-2">
+            {checklist.steps.map((step) => (
+              <li
+                key={step.id}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border px-3 py-2 text-xs"
+              >
+                <div className="flex flex-col gap-0.5">
+                  <span className="font-medium text-foreground">{step.label}</span>
+                  <span className="text-muted-foreground">{step.detail}</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Badge variant={step.done ? "success-light" : "warning"}>
+                    {step.done ? "Done" : "Pending"}
+                  </Badge>
+                  <Button
+                    size="xs"
+                    variant="outline"
+                    render={<Link href={step.href} />}
+                  >
+                    Open
+                  </Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     <form
       onSubmit={handleSubmit}
       className="flex flex-col gap-5 rounded-xl bg-card p-5 shadow-(--p-shadow-container)"
@@ -276,6 +330,7 @@ export function ProfileSettingsPanel({
         </div>
       )}
     </form>
+    </div>
   );
 }
 
@@ -631,13 +686,17 @@ export function TemplateSettingsPanel({
 export function TeamSettingsPanel({
   bundle,
   initialSecurity,
+  initialSessions = [],
 }: {
   bundle: SettingsBundleData;
   initialSecurity?: SecuritySettingsData | null;
+  initialSessions?: ActiveSessionRow[];
 }) {
   const [isPending, startTransition] = useTransition();
   const [members, setMembers] = React.useState(bundle.members);
+  const [sessions, setSessions] = React.useState<ActiveSessionRow[]>(initialSessions);
   const [teamStatus, setTeamStatus] = React.useState<{ type: "ok" | "err"; text: string } | null>(null);
+  const [sessionStatus, setSessionStatus] = React.useState<{ type: "ok" | "err"; text: string } | null>(null);
 
   const [makerCheckerEnabled, setMakerCheckerEnabled] = React.useState(
     initialSecurity?.makerCheckerEnabled ?? false,
@@ -660,7 +719,10 @@ export function TeamSettingsPanel({
 
   const canManageTeam = initialSecurity?.canManageTeam ?? false;
 
-  const handleRoleChange = (membershipId: string, role: "admin" | "staff" | "viewer") => {
+  const handleRoleChange = (
+    membershipId: string,
+    role: "admin" | "staff" | "ca_auditor" | "viewer",
+  ) => {
     setTeamStatus(null);
     startTransition(async () => {
       const res = await updateMemberRoleAction({ membershipId, role });
@@ -672,6 +734,19 @@ export function TeamSettingsPanel({
         prev.map((m) => (m.id === membershipId ? { ...m, role: res.data.role } : m)),
       );
       setTeamStatus({ type: "ok", text: "Member role updated and recorded in audit log." });
+    });
+  };
+
+  const handleRevokeSession = (sessionId: string) => {
+    setSessionStatus(null);
+    startTransition(async () => {
+      const res = await revokeSessionAction(sessionId);
+      if (!res.ok) {
+        setSessionStatus({ type: "err", text: res.error });
+        return;
+      }
+      setSessions((prev) => prev.filter((s) => s.id !== sessionId));
+      setSessionStatus({ type: "ok", text: "Device session signed out and logged." });
     });
   };
 
@@ -773,9 +848,21 @@ export function TeamSettingsPanel({
           return (
             <Select
               disabled={isPending}
-              value={member.role === "admin" || member.role === "staff" || member.role === "viewer" ? member.role : "staff"}
+              value={
+                member.role === "admin" ||
+                member.role === "staff" ||
+                member.role === "ca_auditor" ||
+                member.role === "viewer"
+                  ? member.role
+                  : "staff"
+              }
               onValueChange={(val) => {
-                if (val === "admin" || val === "staff" || val === "viewer") {
+                if (
+                  val === "admin" ||
+                  val === "staff" ||
+                  val === "ca_auditor" ||
+                  val === "viewer"
+                ) {
                   handleRoleChange(member.id, val);
                 }
               }}
@@ -786,6 +873,7 @@ export function TeamSettingsPanel({
               <SelectPopup>
                 <SelectItem value="admin">Accountant / Admin</SelectItem>
                 <SelectItem value="staff">Staff / Clerk</SelectItem>
+                <SelectItem value="ca_auditor">External CA (Read-Only)</SelectItem>
                 <SelectItem value="viewer">Viewer (Read-only)</SelectItem>
               </SelectPopup>
             </Select>
@@ -1007,6 +1095,53 @@ export function TeamSettingsPanel({
           </div>
         )}
       </section>
+
+      <section className="flex flex-col gap-4 rounded-xl bg-card p-5 shadow-container">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <h2 className="text-section text-foreground">Active login sessions</h2>
+            <p className="text-xs text-muted-foreground">
+              Review signed-in devices for your account and revoke stale sessions.
+            </p>
+          </div>
+          <Badge variant="outline">{sessions.length} active</Badge>
+        </div>
+        {sessionStatus && (
+          <Alert variant={sessionStatus.type === "err" ? "error" : "default"}>
+            <AlertDescription>{sessionStatus.text}</AlertDescription>
+          </Alert>
+        )}
+        {sessions.length === 0 ? (
+          <p className="text-xs text-muted-foreground">No active database sessions recorded.</p>
+        ) : (
+          <ul className="flex flex-col gap-2 text-xs">
+            {sessions.map((s) => (
+              <li
+                key={s.id}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border px-3 py-2"
+              >
+                <div className="flex flex-col gap-0.5">
+                  <span className="font-medium text-foreground">
+                    {s.userAgent || "Browser session"}
+                  </span>
+                  <span className="text-muted-foreground tabular-nums">
+                    IP: {s.ipAddress || "local"} · Expires {s.expiresAt.slice(0, 10)}
+                  </span>
+                </div>
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="outline"
+                  disabled={isPending}
+                  onClick={() => handleRevokeSession(s.id)}
+                >
+                  Revoke session
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </div>
   );
 }
@@ -1020,9 +1155,25 @@ export function DeveloperSettingsPanel({
   const [webhookUrl, setWebhookUrl] = React.useState(
     bundle.company.defaultDocumentStyle?.webhookUrl ?? "",
   );
+  const [customDomain, setCustomDomain] = React.useState(
+    bundle.company.customDomain ?? "",
+  );
+  const [verifyToken, setVerifyToken] = React.useState(
+    bundle.company.domainVerifyToken,
+  );
+  const [domainVerifiedAt, setDomainVerifiedAt] = React.useState(
+    bundle.company.domainVerifiedAt,
+  );
+  const [domainStatus, setDomainStatus] = React.useState<{
+    type: "ok" | "err";
+    text: string;
+  } | null>(null);
   const [status, setStatus] = React.useState<{ type: "ok" | "err"; text: string } | null>(null);
   const [dpdpNotice, setDpdpNotice] = React.useState<{ type: "ok" | "err"; text: string } | null>(null);
   const [deleteReason, setDeleteReason] = React.useState("");
+  const [confirmName, setConfirmName] = React.useState("");
+  const [purgeAfter, setPurgeAfter] = React.useState(bundle.company.purgeAfter);
+  const displayCompanyName = bundle.company.tradeName || bundle.company.legalName;
 
   const handleDpdpExport = () => {
     setDpdpNotice(null);
@@ -1048,19 +1199,78 @@ export function DeveloperSettingsPanel({
     });
   };
 
-  const handleRequestDeletion = () => {
+  const handleScheduleDeletion = () => {
     setDpdpNotice(null);
     startTransition(async () => {
-      const res = await requestAccountDeletionAction(deleteReason);
+      const res = await scheduleCompanyDeletionAction({
+        confirmName,
+        reason: deleteReason,
+      });
       if (!res.ok) {
         setDpdpNotice({ type: "err", text: res.error });
         return;
       }
       setDeleteReason("");
+      setConfirmName("");
+      setPurgeAfter(res.data.purgeAfter);
       setDpdpNotice({
         type: "ok",
-        text: `Erasure request logged (${res.data.referenceId}). Statutory 8-year GST/Income Tax retention checks apply.`,
+        text: `Deletion scheduled with a 30-day grace window until ${res.data.purgeAfter.slice(0, 10)}. You can restore anytime before then.`,
       });
+    });
+  };
+
+  const handleCancelDeletion = () => {
+    setDpdpNotice(null);
+    startTransition(async () => {
+      const res = await cancelCompanyDeletionAction();
+      if (!res.ok) {
+        setDpdpNotice({ type: "err", text: res.error });
+        return;
+      }
+      setPurgeAfter(null);
+      setDpdpNotice({
+        type: "ok",
+        text: "Scheduled company deletion cancelled. Your company remains active.",
+      });
+    });
+  };
+
+  const handleSaveDomain = (e: React.FormEvent) => {
+    e.preventDefault();
+    setDomainStatus(null);
+    startTransition(async () => {
+      const res = await saveCustomDomainAction(customDomain);
+      if (!res.ok) {
+        setDomainStatus({ type: "err", text: res.error });
+        return;
+      }
+      setCustomDomain(res.data.customDomain ?? "");
+      setVerifyToken(res.data.token);
+      setDomainVerifiedAt(null);
+      setDomainStatus({
+        type: "ok",
+        text: res.data.customDomain
+          ? `Saved ${res.data.customDomain}. Add the TXT record below and click Verify DNS.`
+          : "Custom domain cleared.",
+      });
+    });
+  };
+
+  const handleVerifyDns = () => {
+    setDomainStatus(null);
+    startTransition(async () => {
+      const res = await verifyCustomDomainDnsAction();
+      if (!res.ok) {
+        setDomainStatus({ type: "err", text: res.error });
+        return;
+      }
+      if (res.data.verified) {
+        setDomainVerifiedAt(new Date().toISOString());
+        setDomainStatus({ type: "ok", text: res.data.message });
+      } else {
+        setDomainStatus({ type: "err", text: res.data.message });
+      }
     });
   };
 
@@ -1113,13 +1323,65 @@ export function DeveloperSettingsPanel({
         )}
       </form>
 
+      <form
+        onSubmit={handleSaveDomain}
+        className="flex flex-col gap-4 rounded-xl bg-card p-5 shadow-(--p-shadow-container)"
+      >
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-section text-foreground">Custom domain</h2>
+          <Badge variant={domainVerifiedAt ? "success-light" : "outline"}>
+            {domainVerifiedAt ? "DNS Verified" : verifyToken ? "Pending TXT" : "Not configured"}
+          </Badge>
+        </div>
+        {domainStatus && (
+          <Alert variant={domainStatus.type === "err" ? "error" : "default"}>
+            <AlertDescription>{domainStatus.text}</AlertDescription>
+          </Alert>
+        )}
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="custom-domain">Customer portal &amp; invoice link domain</Label>
+          <Input
+            id="custom-domain"
+            value={customDomain}
+            disabled={!bundle.canManage}
+            onChange={(e) => setCustomDomain(e.target.value)}
+            placeholder="books.yourcompany.in"
+          />
+        </div>
+        {verifyToken && customDomain && (
+          <CopyReadonlyField
+            hint={`Create a TXT record on _indisoftpro.${customDomain} with this value.`}
+            label="DNS TXT verification value"
+            value={verifyToken}
+          />
+        )}
+        {bundle.canManage && (
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {verifyToken && customDomain && (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={isPending}
+                onClick={handleVerifyDns}
+              >
+                Verify DNS
+              </Button>
+            )}
+            <Button disabled={isPending} size="sm" type="submit">
+              Save domain
+            </Button>
+          </div>
+        )}
+      </form>
+
       <section className="flex flex-col gap-3 rounded-xl bg-destructive/5 p-5 shadow-(--p-shadow-container)">
         <div className="flex items-center gap-2 text-destructive">
           <TriangleAlertIcon aria-hidden className="size-5" />
           <h2 className="text-sm font-semibold">DPDP Data Rights &amp; Danger Zone</h2>
         </div>
         <p className="text-xs text-muted-foreground">
-          Download a portable JSON bundle of company accounts, stock items, and vouchers (DPDP Act right to portability) or queue a deletion review after statutory closure.
+          Download a portable JSON bundle of company accounts, stock items, and vouchers (DPDP Act right to portability) or schedule company deletion with a 30-day recovery grace period.
         </p>
         {dpdpNotice && (
           <Alert variant={dpdpNotice.type === "err" ? "error" : "default"}>
@@ -1132,18 +1394,55 @@ export function DeveloperSettingsPanel({
           </Button>
         </div>
         {bundle.canManage && (
-          <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-border/60">
-            <Input
-              aria-label="Erasure request reason"
-              placeholder="Reason for closure / data erasure request"
-              value={deleteReason}
-              onChange={(e) => setDeleteReason(e.target.value)}
-              className="max-w-xs"
-            />
-            <Button type="button" size="sm" variant="destructive" disabled={isPending} onClick={handleRequestDeletion}>
-              Submit erasure request
-            </Button>
-          </div>
+          purgeAfter ? (
+            <div className="flex flex-col gap-2 pt-2 border-t border-border/60">
+              <Alert variant="warning">
+                <AlertDescription>
+                  Scheduled for permanent purge after{" "}
+                  <strong>{purgeAfter.slice(0, 10)}</strong> (30-day grace period).
+                </AlertDescription>
+              </Alert>
+              <div>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={isPending}
+                  onClick={handleCancelDeletion}
+                >
+                  Cancel scheduled deletion
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-2 pt-2 border-t border-border/60">
+              <div className="flex flex-wrap items-center gap-2">
+                <Input
+                  aria-label="Type company name to confirm deletion"
+                  placeholder={`Type "${displayCompanyName}" to confirm`}
+                  value={confirmName}
+                  onChange={(e) => setConfirmName(e.target.value)}
+                  className="max-w-xs"
+                />
+                <Input
+                  aria-label="Erasure request reason"
+                  placeholder="Reason (optional)"
+                  value={deleteReason}
+                  onChange={(e) => setDeleteReason(e.target.value)}
+                  className="max-w-xs"
+                />
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="destructive"
+                  disabled={isPending || !confirmName.trim()}
+                  onClick={handleScheduleDeletion}
+                >
+                  Schedule delete (30-day grace)
+                </Button>
+              </div>
+            </div>
+          )
         )}
       </section>
     </div>

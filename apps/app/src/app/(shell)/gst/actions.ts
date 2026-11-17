@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { sql } from "drizzle-orm";
 import { createSql, withTenantTx } from "@indisoftpro/db";
+import { authorize, type Permission } from "@indisoftpro/services/security";
 import type { IsoDate, Period, ReportScope } from "@indisoftpro/contracts";
 import {
   bulkVerifyPartyGstins,
@@ -54,8 +55,13 @@ function periodOf(from: string, to: string): Period {
   return { key: "custom", from, to };
 }
 
-/** Reads need a member; writes additionally refuse the viewer role. */
-async function gate(write: boolean, from: string, to: string): Promise<Gate> {
+/** Reads need a member; writes refuse read-only roles plus check optional granular RBAC permission. */
+async function gate(
+  write: boolean,
+  from: string,
+  to: string,
+  requiredPermission?: Permission,
+): Promise<Gate> {
   const resolved = await resolveTenant();
   if (!resolved.ok) {
     return {
@@ -73,6 +79,16 @@ async function gate(write: boolean, from: string, to: string): Promise<Gate> {
       error: "Read-only role cannot change tax records.",
       code: "ROLE_FORBIDDEN",
     };
+  }
+  if (requiredPermission) {
+    const check = authorize(resolved.tenant.role, requiredPermission);
+    if (!check.allowed) {
+      return {
+        ok: false,
+        error: check.reason ?? "You do not have permission for this tax action.",
+        code: "ROLE_FORBIDDEN",
+      };
+    }
   }
   return {
     ok: true,
@@ -484,7 +500,7 @@ export async function exportTallyXmlAction(input: {
   fromDate: string;
   toDate: string;
 }): Promise<ServerActionResult<string>> {
-  const checked = await gate(false, input.fromDate, input.toDate);
+  const checked = await gate(false, input.fromDate, input.toDate, "gst:export");
   if (!checked.ok) return checked;
   try {
     const xml = await exportFullTallyXml(checked.scope, {

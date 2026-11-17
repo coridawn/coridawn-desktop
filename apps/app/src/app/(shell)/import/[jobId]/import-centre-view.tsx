@@ -15,15 +15,22 @@ import {
   ArrowRightIcon,
   BoxesIcon,
   CheckIcon,
+  DownloadIcon,
   FileTextIcon,
   InfoIcon,
   RefreshCwIcon,
   RocketIcon,
   ScaleIcon,
+  SparklesIcon,
   TableIcon,
   Tick02Icon,
   TriangleAlertIcon,
 } from "@indisoftpro/ui/components/ui/icons";
+import { useAiPanel } from "@/components/shell/ai-panel-context";
+import {
+  exportImportQuarantineCsvAction,
+  rollbackImportJobAction,
+} from "../actions";
 import {
   Progress,
   ProgressIndicator,
@@ -122,8 +129,10 @@ export function ImportCentreView({
   labels,
 }: ImportCentreViewProps) {
   const router = useRouter();
-  const [busy, setBusy] = useState<null | "run" | "retry" | string>(null);
+  const { ask } = useAiPanel();
+  const [busy, setBusy] = useState<null | "run" | "retry" | "rollback" | "csv" | string>(null);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [online, setOnline] = useState(true);
 
   useEffect(() => {
@@ -173,6 +182,57 @@ export function ImportCentreView({
       noVouchers,
     };
   }, [stage, summary]);
+
+  const handleExportQuarantineCsv = useCallback(async () => {
+    setBusy("csv");
+    setError(null);
+    try {
+      const res = await exportImportQuarantineCsvAction(jobId);
+      if (!res.ok) {
+        setError(res.error);
+        return;
+      }
+      const blob = new Blob([res.data.csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = res.data.filename;
+      a.click();
+      URL.revokeObjectURL(url);
+      setNotice(`Exported ${res.data.count} quarantined row(s) to ${res.data.filename}.`);
+    } finally {
+      setBusy(null);
+    }
+  }, [jobId]);
+
+  const handleRollbackBatch = useCallback(async () => {
+    setBusy("rollback");
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await rollbackImportJobAction(jobId);
+      if (!res.ok) {
+        setError(res.error);
+        return;
+      }
+      setNotice(
+        `Rolled back batch: reversed ${res.data.reversedVouchers} posted voucher(s), removed ${res.data.deletedDrafts} draft(s), ${res.data.removedAccounts} unreferenced account(s), ${res.data.removedItems} item(s).`,
+      );
+      router.refresh();
+    } finally {
+      setBusy(null);
+    }
+  }, [jobId, router]);
+
+  const handleFixWithIndi = useCallback(() => {
+    const sample = summary.quarantine
+      .slice(0, 5)
+      .map((q) => `${q.entity} "${q.sourceName ?? q.id}" (${q.reasonCode ?? "UNKNOWN"}: ${q.reasonDetail ?? ""})`)
+      .join("; ");
+    ask(
+      `Help me resolve ${totals.quarantined} quarantined import rows in this Tally/BUSY batch: ${sample}`,
+    );
+  }, [ask, summary.quarantine, totals.quarantined]);
 
   const run = useCallback(async () => {
     setBusy("run");
@@ -458,16 +518,46 @@ export function ImportCentreView({
               />
             </Button>
             {totals.quarantined > 0 && (
+              <>
+                <Button
+                  disabled={busy !== null}
+                  onClick={() => void handleExportQuarantineCsv()}
+                  size="sm"
+                  variant="outline"
+                >
+                  <DownloadIcon aria-hidden="true" />
+                  Export errors CSV
+                </Button>
+                <Button
+                  disabled={busy !== null}
+                  onClick={handleFixWithIndi}
+                  size="sm"
+                  variant="outline"
+                >
+                  <SparklesIcon aria-hidden="true" />
+                  Fix with Indi
+                </Button>
+                <Button
+                  disabled={busy !== null || !online || !canRun}
+                  onClick={() => retry()}
+                  size="sm"
+                  variant="outline"
+                >
+                  {busy === "retry" && (
+                    <RefreshCwIcon className="animate-spin" aria-hidden="true" />
+                  )}
+                  Retry {totals.quarantined} quarantined
+                </Button>
+              </>
+            )}
+            {canRun && totals.committed > 0 && status !== "rolled_back" && (
               <Button
-                disabled={busy !== null || !online || !canRun}
-                onClick={() => retry()}
+                disabled={busy !== null || !online}
+                onClick={() => void handleRollbackBatch()}
                 size="sm"
                 variant="outline"
               >
-                {busy === "retry" && (
-                  <RefreshCwIcon className="animate-spin" aria-hidden="true" />
-                )}
-                Retry {totals.quarantined} quarantined
+                {busy === "rollback" ? "Rolling back…" : "Rollback batch"}
               </Button>
             )}
             <Button
@@ -506,6 +596,13 @@ export function ImportCentreView({
           <TriangleAlertIcon aria-hidden="true" />
           <AlertTitle>That did not work</AlertTitle>
           <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      )}
+
+      {notice && (
+        <Alert variant="success">
+          <CheckIcon aria-hidden="true" />
+          <AlertDescription>{notice}</AlertDescription>
         </Alert>
       )}
 
