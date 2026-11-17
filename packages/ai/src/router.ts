@@ -132,15 +132,15 @@ export class AiProviderRouter {
       const geminiConfig = AI_PROVIDERS_CONFIG.gemini;
       const rawOverride = this.env.GEMINI_MODEL?.trim();
       const geminiOverride =
-        rawOverride && !/pro/i.test(rawOverride) ? [rawOverride] : [];
+        rawOverride && !/pro|latest/i.test(rawOverride) ? [rawOverride] : [];
       const geminiCandidates = Array.from(
         new Set([...geminiOverride, ...geminiConfig.candidates.strong]),
-      ).filter((m) => !/pro/i.test(m));
+      ).filter((m) => !/pro|latest/i.test(m));
       const gemini = new GeminiAdapter({
         apiKey: geminiKey,
-        defaultModel: geminiCandidates[0] ?? "gemini-flash-latest",
+        defaultModel: geminiCandidates[0] ?? "gemini-2.5-flash",
         fastModel:
-          this.env.GEMINI_FAST_MODEL && !/pro/i.test(this.env.GEMINI_FAST_MODEL)
+          this.env.GEMINI_FAST_MODEL && !/pro|latest/i.test(this.env.GEMINI_FAST_MODEL)
             ? this.env.GEMINI_FAST_MODEL
             : "gemini-2.5-flash",
         visionModel: "gemini-2.5-flash",
@@ -155,7 +155,7 @@ export class AiProviderRouter {
         tier: "free",
         status: "healthy",
         selectedModels: {
-          strong: geminiCandidates[0] ?? "gemini-flash-latest",
+          strong: geminiCandidates[0] ?? "gemini-2.5-flash",
           fast: "gemini-2.5-flash",
           vision: "gemini-2.5-flash",
           embedding: "text-embedding-004",
@@ -420,7 +420,10 @@ export class AiProviderRouter {
     health.consecutiveFailures++;
     health.lastError = error;
 
-    const immediateBreak = /\b(401|402|403|410)\b|credits are depleted/i.test(error);
+    const immediateBreak =
+      /\b(401|402|403|410)\b|credits are depleted|Publisher model .* not found|does not have access to it/i.test(
+        error,
+      );
     if (is429 || immediateBreak || health.consecutiveFailures >= 2) {
       health.status = is429 ? "rate_limited" : "error";
       // Trip circuit breaker for 60 seconds

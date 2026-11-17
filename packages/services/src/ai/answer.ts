@@ -255,7 +255,7 @@ export async function ask(input: AskInput): Promise<AskResult> {
   };
 
   let answeredCompanies: AiCompany[] | undefined;
-  const timeoutMs = input.timeoutMs ?? 30_000;
+  const timeoutMs = input.timeoutMs ?? 35_000;
   const agentResult = await withTimeout(
     runAgentLoop(input.question, input.history ?? [], {
       company: companyContext,

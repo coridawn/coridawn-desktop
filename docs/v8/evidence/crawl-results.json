@@ -72,37 +72,33 @@
     "pageErrors": [],
     "failedRequests": [],
     "cancelledRequests": [
-      "GET http://localhost:3300/notifications?_rsc=prQoPsswxfNnMLfQ (net::ERR_ABORTED)"
+      "GET http://localhost:3300/notifications?_rsc=prQoPsswxfNnMLfQ (net::ERR_ABORTED)",
+      "GET http://localhost:3300/notifications?_rsc=A2m2b36-59ZBH9Tm (net::ERR_ABORTED)"
     ],
     "httpFailures": ["404 /sales"],
     "hydrationWarnings": [],
     "reactWarnings": [],
     "axeViolations": [
       {
-        "id": "label-content-name-mismatch",
+        "id": "html-has-lang",
         "impact": "serious",
-        "description": "Elements must have their visible text as part of their accessible name",
-        "affectedNodes": 3,
-        "targets": [
-          ["\"#base-ui-_r_1a_\""],
-          ["\".border-b-0\""],
-          ["\"#base-ui-_r_28_\""]
-        ]
+        "description": "<html> element must have a lang attribute",
+        "affectedNodes": 1,
+        "targets": [["\"#__next_error__\""]]
       },
       {
-        "id": "region",
+        "id": "landmark-one-main",
         "impact": "moderate",
-        "description": "All page content should be contained by landmarks",
-        "affectedNodes": 5,
-        "targets": [
-          [
-            "\".group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:overflow-hidden > .p-0[data-sidebar=\\\"group\\\"][data-slot=\\\"sidebar-group\\\"]\""
-          ],
-          ["\"#base-ui-_r_20_\""],
-          ["\".border-b > li:nth-child(1)\""],
-          ["\".justify-between.gap-2.font-medium\""],
-          ["\".w-3\""]
-        ]
+        "description": "Document should have one main landmark",
+        "affectedNodes": 1,
+        "targets": [["\"#__next_error__\""]]
+      },
+      {
+        "id": "page-has-heading-one",
+        "impact": "moderate",
+        "description": "Page should contain a level-one heading",
+        "affectedNodes": 1,
+        "targets": [["\"#__next_error__\""]]
       }
     ]
   },
@@ -148,17 +144,6 @@
     "reactWarnings": [],
     "axeViolations": [
       {
-        "id": "label-content-name-mismatch",
-        "impact": "serious",
-        "description": "Elements must have their visible text as part of their accessible name",
-        "affectedNodes": 3,
-        "targets": [
-          ["\"#base-ui-_R_1l9j6ivb_\""],
-          ["\".border-b-0\""],
-          ["\"#base-ui-_R_7thj6ivb_\""]
-        ]
-      },
-      {
         "id": "landmark-main-is-top-level",
         "impact": "moderate",
         "description": "Main landmark should not be contained in another landmark",
@@ -191,13 +176,41 @@
         "id": "region",
         "impact": "moderate",
         "description": "All page content should be contained by landmarks",
-        "affectedNodes": 5,
+        "affectedNodes": 13,
         "targets": [
           [
-            "\".group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:overflow-hidden > .min-w-0[data-sidebar=\\\"group\\\"][data-slot=\\\"sidebar-group\\\"]\""
+            "\"#base-ui-_R_1saddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
           ],
-          ["\"#base-ui-_R_4ddj6ivb_\""],
-          ["\".border-b > li:nth-child(1)\""],
+          [
+            "\"#base-ui-_R_1siddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1sqddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1t2ddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1taddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1tiddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1tqddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1u2ddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1uaddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1vcddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_7lhj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
           [
             "\".space-y-3.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.px-2 > .justify-between.gap-2.flex\""
           ],
@@ -220,24 +233,13 @@
     "pageErrors": [],
     "failedRequests": [],
     "cancelledRequests": [
-      "GET http://localhost:3300/notifications?_rsc=y4u4iex4zs4hJEKt (net::ERR_ABORTED)",
-      "GET http://localhost:3300/automation?_rsc=y4u4iex4zs4hJEKt (net::ERR_ABORTED)"
+      "GET http://localhost:3300/notifications?_rsc=4RoV0sAX3Jq1o0wG (net::ERR_ABORTED)",
+      "GET http://localhost:3300/automation?_rsc=4RoV0sAX3Jq1o0wG (net::ERR_ABORTED)"
     ],
     "httpFailures": [],
     "hydrationWarnings": [],
     "reactWarnings": [],
     "axeViolations": [
-      {
-        "id": "label-content-name-mismatch",
-        "impact": "serious",
-        "description": "Elements must have their visible text as part of their accessible name",
-        "affectedNodes": 3,
-        "targets": [
-          ["\"#base-ui-_R_1l9j6ivb_\""],
-          ["\".border-b-0\""],
-          ["\"#base-ui-_R_7thj6ivb_\""]
-        ]
-      },
       {
         "id": "landmark-main-is-top-level",
         "impact": "moderate",
@@ -271,13 +273,41 @@
         "id": "region",
         "impact": "moderate",
         "description": "All page content should be contained by landmarks",
-        "affectedNodes": 5,
+        "affectedNodes": 13,
         "targets": [
           [
-            "\".group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:overflow-hidden > .p-0[data-sidebar=\\\"group\\\"][data-slot=\\\"sidebar-group\\\"]\""
+            "\"#base-ui-_R_1saddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
           ],
-          ["\"#base-ui-_R_4ddj6ivb_\""],
-          ["\".pb-5 > li:nth-child(1)\""],
+          [
+            "\"#base-ui-_R_1siddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_1sqddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_1t2ddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_1taddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_1tiddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_1tqddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_1u2ddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_1uaddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_1vcddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_7lhj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
           ["\".justify-between.gap-2.font-medium\""],
           ["\".w-3\""]
         ]
@@ -308,27 +338,44 @@
     "reactWarnings": [],
     "axeViolations": [
       {
-        "id": "label-content-name-mismatch",
-        "impact": "serious",
-        "description": "Elements must have their visible text as part of their accessible name",
-        "affectedNodes": 3,
-        "targets": [
-          ["\"#base-ui-_r_1c_\""],
-          ["\".border-b-0\""],
-          ["\"#base-ui-_r_2a_\""]
-        ]
-      },
-      {
         "id": "region",
         "impact": "moderate",
         "description": "All page content should be contained by landmarks",
-        "affectedNodes": 5,
+        "affectedNodes": 13,
         "targets": [
           [
-            "\".group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:overflow-hidden > .p-0[data-sidebar=\\\"group\\\"][data-slot=\\\"sidebar-group\\\"]\""
+            "\"#base-ui-_r_1h_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
           ],
-          ["\"#base-ui-_r_22_\""],
-          ["\".border-b > li:nth-child(1)\""],
+          [
+            "\"#base-ui-_r_1j_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_r_1l_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_r_1n_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_r_1p_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_r_1r_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_r_1t_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_r_1v_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_r_21_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_r_24_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_r_26_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
           ["\".justify-between.gap-2.font-medium\""],
           ["\".w-3\""]
         ]
@@ -350,24 +397,16 @@
     "failedRequests": [],
     "cancelledRequests": [
       "GET http://localhost:3300/dashboard?_rsc=CXFfwhjoM64xMTwT (net::ERR_ABORTED)",
+      "GET http://localhost:3300/?_rsc=CXFfwhjoM64xMTwT (net::ERR_ABORTED)",
+      "GET http://localhost:3300/notifications?_rsc=CXFfwhjoM64xMTwT (net::ERR_ABORTED)",
+      "GET http://localhost:3300/dashboard?_rsc=qBF2cSjYMDHn5iF2 (net::ERR_ABORTED)",
+      "GET http://localhost:3300/notifications?_rsc=qBF2cSjYMDHn5iF2 (net::ERR_ABORTED)",
       "GET http://localhost:3300/?_rsc=qBF2cSjYMDHn5iF2 (net::ERR_ABORTED)"
     ],
     "httpFailures": [],
     "hydrationWarnings": [],
     "reactWarnings": [],
     "axeViolations": [
-      {
-        "id": "label-content-name-mismatch",
-        "impact": "serious",
-        "description": "Elements must have their visible text as part of their accessible name",
-        "affectedNodes": 4,
-        "targets": [
-          ["\"#base-ui-_R_1l9j6ivb_\""],
-          ["\".border-b-0\""],
-          ["\"#base-ui-_R_7thj6ivb_\""],
-          ["\"button[data-testid=\\\"assistant-scope-toggle\\\"]\""]
-        ]
-      },
       {
         "id": "landmark-main-is-top-level",
         "impact": "moderate",
@@ -403,13 +442,41 @@
         "id": "region",
         "impact": "moderate",
         "description": "All page content should be contained by landmarks",
-        "affectedNodes": 5,
+        "affectedNodes": 13,
         "targets": [
           [
-            "\".group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:overflow-hidden > .p-0[data-sidebar=\\\"group\\\"][data-slot=\\\"sidebar-group\\\"]\""
+            "\"#base-ui-_R_1saddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
           ],
-          ["\"#base-ui-_R_4ddj6ivb_\""],
-          ["\".border-b.pb-5 > li:nth-child(1)\""],
+          [
+            "\"#base-ui-_R_1siddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1sqddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1t2ddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1taddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1tiddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1tqddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1u2ddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1uaddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1vcddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_7lhj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
           ["\".justify-between.gap-2.font-medium\""],
           ["\".w-3\""]
         ]
@@ -437,10 +504,10 @@
     "pageErrors": [],
     "failedRequests": [],
     "cancelledRequests": [
-      "GET http://localhost:3300/notifications?_rsc=CE1Tewxz1yqWTADu (net::ERR_ABORTED)",
       "GET http://localhost:3300/activity?_rsc=CE1Tewxz1yqWTADu (net::ERR_ABORTED)",
-      "GET http://localhost:3300/notifications?_rsc=Yz3CFryRBooE_1rT (net::ERR_ABORTED)",
-      "GET http://localhost:3300/activity?_rsc=Yz3CFryRBooE_1rT (net::ERR_ABORTED)"
+      "GET http://localhost:3300/notifications?_rsc=CE1Tewxz1yqWTADu (net::ERR_ABORTED)",
+      "GET http://localhost:3300/activity?_rsc=Yz3CFryRBooE_1rT (net::ERR_ABORTED)",
+      "GET http://localhost:3300/notifications?_rsc=Yz3CFryRBooE_1rT (net::ERR_ABORTED)"
     ],
     "httpFailures": [],
     "hydrationWarnings": [],
@@ -455,17 +522,6 @@
           [
             "\".bg-card.p-5.border:nth-child(1) > .gap-4.items-start.justify-between > .gap-3\\\\.5.items-start > .gap-1.flex-col > h3\""
           ]
-        ]
-      },
-      {
-        "id": "label-content-name-mismatch",
-        "impact": "serious",
-        "description": "Elements must have their visible text as part of their accessible name",
-        "affectedNodes": 3,
-        "targets": [
-          ["\"#base-ui-_R_1l9j6ivb_\""],
-          ["\".border-b-0\""],
-          ["\"#base-ui-_R_7thj6ivb_\""]
         ]
       },
       {
@@ -501,13 +557,41 @@
         "id": "region",
         "impact": "moderate",
         "description": "All page content should be contained by landmarks",
-        "affectedNodes": 5,
+        "affectedNodes": 13,
         "targets": [
           [
-            "\".group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:overflow-hidden > .p-0[data-sidebar=\\\"group\\\"][data-slot=\\\"sidebar-group\\\"]\""
+            "\"#base-ui-_R_1saddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
           ],
-          ["\"#base-ui-_R_4ddj6ivb_\""],
-          ["\".pb-5 > li:nth-child(1)\""],
+          [
+            "\"#base-ui-_R_1siddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1sqddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1t2ddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1taddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1tiddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1tqddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1u2ddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1uaddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1vcddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_7lhj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
           ["\".gap-2.justify-between.font-medium\""],
           ["\".w-3\""]
         ]
@@ -536,17 +620,6 @@
     "reactWarnings": [],
     "axeViolations": [
       {
-        "id": "label-content-name-mismatch",
-        "impact": "serious",
-        "description": "Elements must have their visible text as part of their accessible name",
-        "affectedNodes": 3,
-        "targets": [
-          ["\"#base-ui-_R_1l9j6ivb_\""],
-          ["\".border-b-0\""],
-          ["\"#base-ui-_R_7thj6ivb_\""]
-        ]
-      },
-      {
         "id": "landmark-main-is-top-level",
         "impact": "moderate",
         "description": "Main landmark should not be contained in another landmark",
@@ -579,13 +652,41 @@
         "id": "region",
         "impact": "moderate",
         "description": "All page content should be contained by landmarks",
-        "affectedNodes": 5,
+        "affectedNodes": 13,
         "targets": [
           [
-            "\".group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:overflow-hidden > .p-0[data-sidebar=\\\"group\\\"][data-slot=\\\"sidebar-group\\\"]\""
+            "\"#base-ui-_R_1saddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
           ],
-          ["\"#base-ui-_R_4ddj6ivb_\""],
-          ["\".pb-5 > li:nth-child(1)\""],
+          [
+            "\"#base-ui-_R_1siddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1sqddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1t2ddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1taddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1tiddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1tqddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1u2ddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1uaddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1vcddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_7lhj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
           ["\".justify-between.gap-2.font-medium\""],
           ["\".w-3\""]
         ]
@@ -614,17 +715,6 @@
     "reactWarnings": [],
     "axeViolations": [
       {
-        "id": "label-content-name-mismatch",
-        "impact": "serious",
-        "description": "Elements must have their visible text as part of their accessible name",
-        "affectedNodes": 3,
-        "targets": [
-          ["\"#base-ui-_R_1l9j6ivb_\""],
-          ["\".border-b-0\""],
-          ["\"#base-ui-_R_7thj6ivb_\""]
-        ]
-      },
-      {
         "id": "page-has-heading-one",
         "impact": "moderate",
         "description": "Page should contain a level-one heading",
@@ -635,13 +725,41 @@
         "id": "region",
         "impact": "moderate",
         "description": "All page content should be contained by landmarks",
-        "affectedNodes": 5,
+        "affectedNodes": 13,
         "targets": [
           [
-            "\".group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:overflow-hidden > .p-0[data-sidebar=\\\"group\\\"][data-slot=\\\"sidebar-group\\\"]\""
+            "\"#base-ui-_R_1saddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
           ],
-          ["\"#base-ui-_R_4ddj6ivb_\""],
-          ["\".border-b > li:nth-child(1)\""],
+          [
+            "\"#base-ui-_R_1siddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1sqddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1t2ddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1taddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1tiddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1tqddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1u2ddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1uaddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1vcddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_7lhj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
           ["\".justify-between.gap-2.font-medium\""],
           ["\".w-3\""]
         ]
@@ -663,27 +781,13 @@
     "failedRequests": [],
     "cancelledRequests": [
       "GET http://localhost:3300/billing?_rsc=sJgFk-MbgkeT9L6T (net::ERR_ABORTED)",
-      "GET http://localhost:3300/settings/billing?_rsc=sJgFk-MbgkeT9L6T (net::ERR_ABORTED)",
-      "GET http://localhost:3300/notifications?_rsc=sJgFk-MbgkeT9L6T (net::ERR_ABORTED)",
-      "GET http://localhost:3300/billing?_rsc=XPqVlpX06TOiWyoj (net::ERR_ABORTED)",
-      "GET http://localhost:3300/notifications?_rsc=XPqVlpX06TOiWyoj (net::ERR_ABORTED)",
-      "GET http://localhost:3300/settings/billing?_rsc=XPqVlpX06TOiWyoj (net::ERR_ABORTED)"
+      "GET http://localhost:3300/settings/billing?_rsc=XPqVlpX06TOiWyoj (net::ERR_ABORTED)",
+      "GET http://localhost:3300/notifications?_rsc=XPqVlpX06TOiWyoj (net::ERR_ABORTED)"
     ],
     "httpFailures": [],
     "hydrationWarnings": [],
     "reactWarnings": [],
     "axeViolations": [
-      {
-        "id": "label-content-name-mismatch",
-        "impact": "serious",
-        "description": "Elements must have their visible text as part of their accessible name",
-        "affectedNodes": 3,
-        "targets": [
-          ["\"#base-ui-_R_1l9j6ivb_\""],
-          ["\".border-b-0\""],
-          ["\"#base-ui-_R_7thj6ivb_\""]
-        ]
-      },
       {
         "id": "landmark-main-is-top-level",
         "impact": "moderate",
@@ -717,14 +821,40 @@
         "id": "region",
         "impact": "moderate",
         "description": "All page content should be contained by landmarks",
-        "affectedNodes": 5,
+        "affectedNodes": 13,
         "targets": [
           [
-            "\".group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:overflow-hidden > .p-0[data-sidebar=\\\"group\\\"][data-slot=\\\"sidebar-group\\\"]\""
+            "\"#base-ui-_R_1saddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
           ],
-          ["\"#base-ui-_R_4ddj6ivb_\""],
           [
-            "\".pb-5 > .group\\\\/menu-item[data-sidebar=\\\"menu-item\\\"][data-slot=\\\"sidebar-menu-item\\\"]:nth-child(1)\""
+            "\"#base-ui-_R_1siddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1sqddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1t2ddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1taddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1tiddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1tqddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1u2ddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1uaddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1vcddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_7lhj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
           ],
           ["\".justify-between.gap-2.items-center\""],
           ["\".w-3\""]
@@ -767,23 +897,12 @@
     "pageErrors": [],
     "failedRequests": [],
     "cancelledRequests": [
-      "GET http://localhost:3300/notifications?_rsc=1kfgEoj8y_4EiHsK (net::ERR_ABORTED)"
+      "GET http://localhost:3300/notifications?_rsc=g3HmbrAf7d4HMDhL (net::ERR_ABORTED)"
     ],
     "httpFailures": [],
     "hydrationWarnings": [],
     "reactWarnings": [],
     "axeViolations": [
-      {
-        "id": "label-content-name-mismatch",
-        "impact": "serious",
-        "description": "Elements must have their visible text as part of their accessible name",
-        "affectedNodes": 3,
-        "targets": [
-          ["\"#base-ui-_R_1l9j6ivb_\""],
-          ["\".border-b-0\""],
-          ["\"#base-ui-_R_7thj6ivb_\""]
-        ]
-      },
       {
         "id": "landmark-main-is-top-level",
         "impact": "moderate",
@@ -817,13 +936,41 @@
         "id": "region",
         "impact": "moderate",
         "description": "All page content should be contained by landmarks",
-        "affectedNodes": 5,
+        "affectedNodes": 13,
         "targets": [
           [
-            "\".group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:overflow-hidden > .min-w-0[data-sidebar=\\\"group\\\"][data-slot=\\\"sidebar-group\\\"]\""
+            "\"#base-ui-_R_1saddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
           ],
-          ["\"#base-ui-_R_4ddj6ivb_\""],
-          ["\".border-b > li:nth-child(1)\""],
+          [
+            "\"#base-ui-_R_1siddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1sqddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1t2ddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1taddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1tiddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1tqddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1u2ddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1uaddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1vcddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_7lhj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
           [
             "\".space-y-3.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.px-2 > .justify-between.gap-2.flex\""
           ],
@@ -849,13 +996,10 @@
       "GET http://localhost:3300/settings/profile?_rsc=j79Vj4yH5aoiafxS (net::ERR_ABORTED)",
       "GET http://localhost:3300/items/new?_rsc=j79Vj4yH5aoiafxS (net::ERR_ABORTED)",
       "GET http://localhost:3300/settings/books?_rsc=j79Vj4yH5aoiafxS (net::ERR_ABORTED)",
-      "GET http://localhost:3300/vouchers/new?type=sales&_rsc=j79Vj4yH5aoiafxS (net::ERR_ABORTED)",
+      "GET http://localhost:3300/parties?_rsc=j79Vj4yH5aoiafxS (net::ERR_ABORTED)",
       "GET http://localhost:3300/notifications?_rsc=j79Vj4yH5aoiafxS (net::ERR_ABORTED)",
-      "GET http://localhost:3300/banking?_rsc=IOe_mmh6jQxP6_Ru (net::ERR_ABORTED)",
-      "GET http://localhost:3300/gst/settings?_rsc=IOe_mmh6jQxP6_Ru (net::ERR_ABORTED)",
-      "GET http://localhost:3300/settings/books?_rsc=IOe_mmh6jQxP6_Ru (net::ERR_ABORTED)",
-      "GET http://localhost:3300/vouchers/new?type=sales&_rsc=jMoTQAIq5elxm8Gq (net::ERR_ABORTED)",
-      "GET http://localhost:3300/vouchers/new?_rsc=j79Vj4yH5aoiafxS (net::ERR_ABORTED)"
+      "GET http://localhost:3300/vouchers/new?type=sales&_rsc=j79Vj4yH5aoiafxS (net::ERR_ABORTED)",
+      "GET http://localhost:3300/settings/profile?_rsc=IOe_mmh6jQxP6_Ru (net::ERR_ABORTED)"
     ],
     "httpFailures": [],
     "hydrationWarnings": [],
@@ -867,17 +1011,6 @@
         "description": "Table header text should not be empty",
         "affectedNodes": 1,
         "targets": [["\".text-right:nth-child(6)\""]]
-      },
-      {
-        "id": "label-content-name-mismatch",
-        "impact": "serious",
-        "description": "Elements must have their visible text as part of their accessible name",
-        "affectedNodes": 3,
-        "targets": [
-          ["\"#base-ui-_R_1l9j6ivb_\""],
-          ["\".border-b-0\""],
-          ["\"#base-ui-_R_7thj6ivb_\""]
-        ]
       },
       {
         "id": "landmark-main-is-top-level",
@@ -912,14 +1045,40 @@
         "id": "region",
         "impact": "moderate",
         "description": "All page content should be contained by landmarks",
-        "affectedNodes": 5,
+        "affectedNodes": 13,
         "targets": [
           [
-            "\".group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:overflow-hidden > .p-0[data-sidebar=\\\"group\\\"][data-slot=\\\"sidebar-group\\\"]\""
+            "\"#base-ui-_R_1saddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
           ],
-          ["\"#base-ui-_R_4ddj6ivb_\""],
           [
-            "\".pb-5 > .group\\\\/menu-item[data-sidebar=\\\"menu-item\\\"][data-slot=\\\"sidebar-menu-item\\\"]:nth-child(1)\""
+            "\"#base-ui-_R_1siddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1sqddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1t2ddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1taddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1tiddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1tqddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1u2ddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1uaddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1vcddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_7lhj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
           ],
           ["\".justify-between.gap-2.font-medium\""],
           ["\".w-3\""]
@@ -951,17 +1110,6 @@
     "reactWarnings": [],
     "axeViolations": [
       {
-        "id": "label-content-name-mismatch",
-        "impact": "serious",
-        "description": "Elements must have their visible text as part of their accessible name",
-        "affectedNodes": 3,
-        "targets": [
-          ["\"#base-ui-_R_1l9j6ivb_\""],
-          ["\".border-b-0\""],
-          ["\"#base-ui-_R_7thj6ivb_\""]
-        ]
-      },
-      {
         "id": "landmark-main-is-top-level",
         "impact": "moderate",
         "description": "Main landmark should not be contained in another landmark",
@@ -994,13 +1142,41 @@
         "id": "region",
         "impact": "moderate",
         "description": "All page content should be contained by landmarks",
-        "affectedNodes": 5,
+        "affectedNodes": 13,
         "targets": [
           [
-            "\".group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:overflow-hidden > .p-0[data-sidebar=\\\"group\\\"][data-slot=\\\"sidebar-group\\\"]\""
+            "\"#base-ui-_R_1saddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
           ],
-          ["\"#base-ui-_R_4ddj6ivb_\""],
-          ["\".pb-5 > li:nth-child(1)\""],
+          [
+            "\"#base-ui-_R_1siddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1sqddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1t2ddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1taddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1tiddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1tqddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1u2ddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1uaddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1vcddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_7lhj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
           ["\".justify-between.gap-2.font-medium\""],
           ["\".w-3\""]
         ]
@@ -1024,23 +1200,14 @@
       "GET http://localhost:3300/gst/e-invoices?_rsc=5fj4z81OLY3tRMaX (net::ERR_ABORTED)",
       "GET http://localhost:3300/gst/rates?_rsc=5fj4z81OLY3tRMaX (net::ERR_ABORTED)",
       "GET http://localhost:3300/gst/settings?_rsc=5fj4z81OLY3tRMaX (net::ERR_ABORTED)",
-      "GET http://localhost:3300/notifications?_rsc=5fj4z81OLY3tRMaX (net::ERR_ABORTED)"
+      "GET http://localhost:3300/notifications?_rsc=5fj4z81OLY3tRMaX (net::ERR_ABORTED)",
+      "GET http://localhost:3300/gst/e-invoices?_rsc=ePdxSGwUTNB9uXYY (net::ERR_ABORTED)",
+      "GET http://localhost:3300/gst/rates?_rsc=ePdxSGwUTNB9uXYY (net::ERR_ABORTED)"
     ],
     "httpFailures": [],
     "hydrationWarnings": [],
     "reactWarnings": [],
     "axeViolations": [
-      {
-        "id": "label-content-name-mismatch",
-        "impact": "serious",
-        "description": "Elements must have their visible text as part of their accessible name",
-        "affectedNodes": 3,
-        "targets": [
-          ["\"#base-ui-_R_1l9j6ivb_\""],
-          ["\".border-b-0\""],
-          ["\"#base-ui-_R_7thj6ivb_\""]
-        ]
-      },
       {
         "id": "landmark-main-is-top-level",
         "impact": "moderate",
@@ -1074,13 +1241,41 @@
         "id": "region",
         "impact": "moderate",
         "description": "All page content should be contained by landmarks",
-        "affectedNodes": 5,
+        "affectedNodes": 13,
         "targets": [
           [
-            "\".group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:overflow-hidden > .p-0[data-sidebar=\\\"group\\\"][data-slot=\\\"sidebar-group\\\"]\""
+            "\"#base-ui-_R_1saddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
           ],
-          ["\"#base-ui-_R_4ddj6ivb_\""],
-          ["\".pb-5 > li:nth-child(1)\""],
+          [
+            "\"#base-ui-_R_1siddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1sqddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1t2ddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1taddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1tiddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1tqddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1u2ddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1uaddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1vcddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_7lhj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
           ["\".justify-between.gap-2.font-medium\""],
           ["\".w-3\""]
         ]
@@ -1120,17 +1315,6 @@
     "reactWarnings": [],
     "axeViolations": [
       {
-        "id": "label-content-name-mismatch",
-        "impact": "serious",
-        "description": "Elements must have their visible text as part of their accessible name",
-        "affectedNodes": 3,
-        "targets": [
-          ["\"#base-ui-_R_1l9j6ivb_\""],
-          ["\".border-b-0\""],
-          ["\"#base-ui-_R_7thj6ivb_\""]
-        ]
-      },
-      {
         "id": "landmark-main-is-top-level",
         "impact": "moderate",
         "description": "Main landmark should not be contained in another landmark",
@@ -1163,13 +1347,41 @@
         "id": "region",
         "impact": "moderate",
         "description": "All page content should be contained by landmarks",
-        "affectedNodes": 5,
+        "affectedNodes": 13,
         "targets": [
           [
-            "\".group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:overflow-hidden > .p-0[data-sidebar=\\\"group\\\"][data-slot=\\\"sidebar-group\\\"]\""
+            "\"#base-ui-_R_1saddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
           ],
-          ["\"#base-ui-_R_4ddj6ivb_\""],
-          ["\".pb-5 > li:nth-child(1)\""],
+          [
+            "\"#base-ui-_R_1siddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1sqddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1t2ddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1taddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1tiddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1tqddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1u2ddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1uaddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1vcddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_7lhj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
           [
             "\".space-y-3.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.px-2 > .justify-between.gap-2\""
           ],
@@ -1200,17 +1412,6 @@
     "hydrationWarnings": [],
     "reactWarnings": [],
     "axeViolations": [
-      {
-        "id": "label-content-name-mismatch",
-        "impact": "serious",
-        "description": "Elements must have their visible text as part of their accessible name",
-        "affectedNodes": 3,
-        "targets": [
-          ["\"#base-ui-_R_1l9j6ivb_\""],
-          ["\".border-b-0\""],
-          ["\"#base-ui-_R_7thj6ivb_\""]
-        ]
-      },
       {
         "id": "landmark-main-is-top-level",
         "impact": "moderate",
@@ -1244,13 +1445,41 @@
         "id": "region",
         "impact": "moderate",
         "description": "All page content should be contained by landmarks",
-        "affectedNodes": 5,
+        "affectedNodes": 13,
         "targets": [
           [
-            "\".group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:overflow-hidden > .p-0[data-sidebar=\\\"group\\\"][data-slot=\\\"sidebar-group\\\"]\""
+            "\"#base-ui-_R_1saddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
           ],
-          ["\"#base-ui-_R_4ddj6ivb_\""],
-          ["\".pb-5 > li:nth-child(1)\""],
+          [
+            "\"#base-ui-_R_1siddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1sqddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1t2ddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1taddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1tiddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1tqddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1u2ddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1uaddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1vcddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_7lhj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
           ["\".justify-between.gap-2.font-medium\""],
           ["\".w-3\""]
         ]
@@ -1273,7 +1502,6 @@
     "pageErrors": [],
     "failedRequests": [],
     "cancelledRequests": [
-      "GET http://localhost:3300/notifications?_rsc=sdHObhHCkVbW3K7X (net::ERR_ABORTED)",
       "GET http://localhost:3300/notifications?_rsc=MvzugLYT7BIfTzyo (net::ERR_ABORTED)"
     ],
     "httpFailures": ["404 /import/00000000-0000-4000-8000-000000000003"],
@@ -1281,27 +1509,44 @@
     "reactWarnings": [],
     "axeViolations": [
       {
-        "id": "label-content-name-mismatch",
-        "impact": "serious",
-        "description": "Elements must have their visible text as part of their accessible name",
-        "affectedNodes": 3,
-        "targets": [
-          ["\"#base-ui-_r_2k_\""],
-          ["\".border-b-0\""],
-          ["\"#base-ui-_r_3i_\""]
-        ]
-      },
-      {
         "id": "region",
         "impact": "moderate",
         "description": "All page content should be contained by landmarks",
-        "affectedNodes": 5,
+        "affectedNodes": 13,
         "targets": [
           [
-            "\".group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:overflow-hidden > .p-0[data-sidebar=\\\"group\\\"][data-slot=\\\"sidebar-group\\\"]\""
+            "\"#base-ui-_r_2p_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
           ],
-          ["\"#base-ui-_r_3a_\""],
-          ["\".border-b > li:nth-child(1)\""],
+          [
+            "\"#base-ui-_r_2r_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_r_2t_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_r_2v_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_r_31_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_r_33_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_r_35_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_r_37_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_r_39_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_r_3c_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_r_3e_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
           ["\".justify-between.gap-2.font-medium\""],
           ["\".w-3\""]
         ]
@@ -1315,7 +1560,7 @@
     "viewport": "desktop-1440x900",
     "status": 200,
     "horizontalOverflow": false,
-    "emptyAccessibleNames": [],
+    "emptyAccessibleNames": ["input[type=file]"],
     "visibleRawValues": [],
     "bannedVisibleWords": [],
     "consoleErrors": [],
@@ -1329,18 +1574,6 @@
     "hydrationWarnings": [],
     "reactWarnings": [],
     "axeViolations": [
-      {
-        "id": "label-content-name-mismatch",
-        "impact": "serious",
-        "description": "Elements must have their visible text as part of their accessible name",
-        "affectedNodes": 4,
-        "targets": [
-          ["\"#base-ui-_R_1l9j6ivb_\""],
-          ["\".border-b-0\""],
-          ["\"#base-ui-_R_7thj6ivb_\""],
-          ["\".border-border\""]
-        ]
-      },
       {
         "id": "landmark-main-is-top-level",
         "impact": "moderate",
@@ -1371,23 +1604,44 @@
         ]
       },
       {
-        "id": "nested-interactive",
-        "impact": "serious",
-        "description": "Interactive controls must not be nested",
-        "affectedNodes": 1,
-        "targets": [["\".border-border\""]]
-      },
-      {
         "id": "region",
         "impact": "moderate",
         "description": "All page content should be contained by landmarks",
-        "affectedNodes": 5,
+        "affectedNodes": 13,
         "targets": [
           [
-            "\".group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:overflow-hidden > .p-0[data-sidebar=\\\"group\\\"][data-slot=\\\"sidebar-group\\\"]\""
+            "\"#base-ui-_R_1saddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
           ],
-          ["\"#base-ui-_R_4ddj6ivb_\""],
-          ["\".border-b > li:nth-child(1)\""],
+          [
+            "\"#base-ui-_R_1siddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1sqddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1t2ddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1taddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1tiddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1tqddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1u2ddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1uaddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1vcddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_7lhj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
           ["\".justify-between.gap-2.font-medium\""],
           ["\".w-3\""]
         ]
@@ -1401,7 +1655,7 @@
     "viewport": "desktop-1440x900",
     "status": 200,
     "horizontalOverflow": false,
-    "emptyAccessibleNames": [],
+    "emptyAccessibleNames": ["input[type=file]"],
     "visibleRawValues": [],
     "bannedVisibleWords": [],
     "consoleErrors": [],
@@ -1415,18 +1669,6 @@
     "hydrationWarnings": [],
     "reactWarnings": [],
     "axeViolations": [
-      {
-        "id": "label-content-name-mismatch",
-        "impact": "serious",
-        "description": "Elements must have their visible text as part of their accessible name",
-        "affectedNodes": 4,
-        "targets": [
-          ["\"#base-ui-_R_1l9j6ivb_\""],
-          ["\".border-b-0\""],
-          ["\"#base-ui-_R_7thj6ivb_\""],
-          ["\".border-border\""]
-        ]
-      },
       {
         "id": "landmark-main-is-top-level",
         "impact": "moderate",
@@ -1457,23 +1699,44 @@
         ]
       },
       {
-        "id": "nested-interactive",
-        "impact": "serious",
-        "description": "Interactive controls must not be nested",
-        "affectedNodes": 1,
-        "targets": [["\".border-border\""]]
-      },
-      {
         "id": "region",
         "impact": "moderate",
         "description": "All page content should be contained by landmarks",
-        "affectedNodes": 5,
+        "affectedNodes": 13,
         "targets": [
           [
-            "\".group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:overflow-hidden > .p-0[data-sidebar=\\\"group\\\"][data-slot=\\\"sidebar-group\\\"]\""
+            "\"#base-ui-_R_1saddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
           ],
-          ["\"#base-ui-_R_4ddj6ivb_\""],
-          ["\".border-b > li:nth-child(1)\""],
+          [
+            "\"#base-ui-_R_1siddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1sqddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1t2ddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1taddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1tiddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1tqddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1u2ddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1uaddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1vcddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_7lhj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
           ["\".justify-between.gap-2.font-medium\""],
           ["\".w-3\""]
         ]
@@ -1496,8 +1759,8 @@
     "pageErrors": [],
     "failedRequests": [],
     "cancelledRequests": [
-      "GET http://localhost:3300/items?_rsc=7FxmVh1UpeStWElz (net::ERR_ABORTED)",
       "GET http://localhost:3300/notifications?_rsc=7FxmVh1UpeStWElz (net::ERR_ABORTED)",
+      "GET http://localhost:3300/items?_rsc=7FxmVh1UpeStWElz (net::ERR_ABORTED)",
       "GET http://localhost:3300/items?_rsc=TjxjaSGrqyS_L6o0 (net::ERR_ABORTED)",
       "GET http://localhost:3300/notifications?_rsc=TjxjaSGrqyS_L6o0 (net::ERR_ABORTED)"
     ],
@@ -1506,27 +1769,44 @@
     "reactWarnings": [],
     "axeViolations": [
       {
-        "id": "label-content-name-mismatch",
-        "impact": "serious",
-        "description": "Elements must have their visible text as part of their accessible name",
-        "affectedNodes": 3,
-        "targets": [
-          ["\"#base-ui-_r_1c_\""],
-          ["\".border-b-0\""],
-          ["\"#base-ui-_r_2a_\""]
-        ]
-      },
-      {
         "id": "region",
         "impact": "moderate",
         "description": "All page content should be contained by landmarks",
-        "affectedNodes": 5,
+        "affectedNodes": 13,
         "targets": [
           [
-            "\".group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:overflow-hidden > .p-0[data-sidebar=\\\"group\\\"][data-slot=\\\"sidebar-group\\\"]\""
+            "\"#base-ui-_r_1h_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
           ],
-          ["\"#base-ui-_r_22_\""],
-          ["\".border-b > li:nth-child(1)\""],
+          [
+            "\"#base-ui-_r_1j_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_r_1l_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_r_1n_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_r_1p_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_r_1r_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_r_1t_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_r_1v_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_r_21_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_r_24_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_r_26_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
           ["\".justify-between.gap-2.font-medium\""],
           ["\".w-3\""]
         ]
@@ -1556,32 +1836,14 @@
     "failedRequests": [],
     "cancelledRequests": [
       "GET http://localhost:3300/items?_rsc=x4HkGQfyZLMmNc9N (net::ERR_ABORTED)",
-      "GET http://localhost:3300/notifications?_rsc=fYms9_VJ8q8sEGDV (net::ERR_ABORTED)",
-      "GET http://localhost:3300/items?_rsc=fYms9_VJ8q8sEGDV (net::ERR_ABORTED)"
+      "GET http://localhost:3300/notifications?_rsc=x4HkGQfyZLMmNc9N (net::ERR_ABORTED)",
+      "GET http://localhost:3300/items?_rsc=fYms9_VJ8q8sEGDV (net::ERR_ABORTED)",
+      "GET http://localhost:3300/notifications?_rsc=fYms9_VJ8q8sEGDV (net::ERR_ABORTED)"
     ],
     "httpFailures": [],
     "hydrationWarnings": [],
     "reactWarnings": [],
     "axeViolations": [
-      {
-        "id": "color-contrast",
-        "impact": "serious",
-        "description": "Elements must meet minimum color contrast ratio thresholds",
-        "affectedNodes": 1,
-        "targets": [["\".text-muted-foreground\\\\/70\""]]
-      },
-      {
-        "id": "label-content-name-mismatch",
-        "impact": "serious",
-        "description": "Elements must have their visible text as part of their accessible name",
-        "affectedNodes": 4,
-        "targets": [
-          ["\"#base-ui-_R_1l9j6ivb_\""],
-          ["\".border-b-0\""],
-          ["\"#base-ui-_R_7thj6ivb_\""],
-          ["\"#item-group\""]
-        ]
-      },
       {
         "id": "landmark-main-is-top-level",
         "impact": "moderate",
@@ -1622,13 +1884,41 @@
         "id": "region",
         "impact": "moderate",
         "description": "All page content should be contained by landmarks",
-        "affectedNodes": 5,
+        "affectedNodes": 13,
         "targets": [
           [
-            "\".group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:overflow-hidden > .p-0[data-sidebar=\\\"group\\\"][data-slot=\\\"sidebar-group\\\"]\""
+            "\"#base-ui-_R_1saddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
           ],
-          ["\"#base-ui-_R_4ddj6ivb_\""],
-          ["\".border-b > li:nth-child(1)\""],
+          [
+            "\"#base-ui-_R_1siddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_1sqddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_1t2ddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_1taddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_1tiddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_1tqddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_1u2ddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_1uaddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_1vcddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_7lhj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
           [
             "\".space-y-3.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.px-2 > .justify-between.gap-2.font-medium\""
           ],
@@ -1651,7 +1941,7 @@
     "pageErrors": [],
     "failedRequests": [],
     "cancelledRequests": [
-      "GET http://localhost:3300/notifications?_rsc=u4HEpLNZhP-Q0aZY (net::ERR_ABORTED)"
+      "GET http://localhost:3300/notifications?_rsc=foPZUDnCRpdwADJb (net::ERR_ABORTED)"
     ],
     "httpFailures": [],
     "hydrationWarnings": [],
@@ -1670,17 +1960,6 @@
         "description": "Heading levels should only increase by one",
         "affectedNodes": 1,
         "targets": [["\"h3\""]]
-      },
-      {
-        "id": "label-content-name-mismatch",
-        "impact": "serious",
-        "description": "Elements must have their visible text as part of their accessible name",
-        "affectedNodes": 3,
-        "targets": [
-          ["\"#base-ui-_R_1l9j6ivb_\""],
-          ["\".border-b-0\""],
-          ["\"#base-ui-_R_7thj6ivb_\""]
-        ]
       },
       {
         "id": "landmark-main-is-top-level",
@@ -1715,13 +1994,41 @@
         "id": "region",
         "impact": "moderate",
         "description": "All page content should be contained by landmarks",
-        "affectedNodes": 5,
+        "affectedNodes": 13,
         "targets": [
           [
-            "\".group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:overflow-hidden > .p-0[data-sidebar=\\\"group\\\"][data-slot=\\\"sidebar-group\\\"]\""
+            "\"#base-ui-_R_1saddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
           ],
-          ["\"#base-ui-_R_4ddj6ivb_\""],
-          ["\".pb-5 > li:nth-child(1)\""],
+          [
+            "\"#base-ui-_R_1siddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1sqddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1t2ddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1taddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1tiddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1tqddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1u2ddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1uaddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1vcddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_7lhj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
           ["\".justify-between.gap-2.font-medium\""],
           ["\".w-3\""]
         ]
@@ -1763,23 +2070,13 @@
     "pageErrors": [],
     "failedRequests": [],
     "cancelledRequests": [
+      "GET http://localhost:3300/notifications?_rsc=ZD1hj3XbsRmiyEjH (net::ERR_ABORTED)",
       "GET http://localhost:3300/notifications?_rsc=QQA1y8y_O8VVcntB (net::ERR_ABORTED)"
     ],
     "httpFailures": [],
     "hydrationWarnings": [],
     "reactWarnings": [],
     "axeViolations": [
-      {
-        "id": "label-content-name-mismatch",
-        "impact": "serious",
-        "description": "Elements must have their visible text as part of their accessible name",
-        "affectedNodes": 3,
-        "targets": [
-          ["\"#base-ui-_R_1l9j6ivb_\""],
-          ["\".border-b-0\""],
-          ["\"#base-ui-_R_7thj6ivb_\""]
-        ]
-      },
       {
         "id": "landmark-main-is-top-level",
         "impact": "moderate",
@@ -1813,13 +2110,41 @@
         "id": "region",
         "impact": "moderate",
         "description": "All page content should be contained by landmarks",
-        "affectedNodes": 5,
+        "affectedNodes": 13,
         "targets": [
           [
-            "\".group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:overflow-hidden > .min-w-0[data-sidebar=\\\"group\\\"][data-slot=\\\"sidebar-group\\\"]\""
+            "\"#base-ui-_R_1saddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
           ],
-          ["\"#base-ui-_R_4ddj6ivb_\""],
-          ["\".border-b > li:nth-child(1)\""],
+          [
+            "\"#base-ui-_R_1siddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1sqddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1t2ddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1taddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1tiddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1tqddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1u2ddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1uaddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1vcddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_7lhj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
           [
             "\".space-y-3.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.px-2 > .justify-between.gap-2.flex\""
           ],
@@ -1842,26 +2167,15 @@
     "pageErrors": [],
     "failedRequests": [],
     "cancelledRequests": [
-      "GET http://localhost:3300/automation?_rsc=oG-rbVP81bj5yHs2 (net::ERR_ABORTED)",
       "GET http://localhost:3300/activity?_rsc=oG-rbVP81bj5yHs2 (net::ERR_ABORTED)",
-      "GET http://localhost:3300/automation?_rsc=FxIb9Zh5xrkPNSW4 (net::ERR_ABORTED)",
-      "GET http://localhost:3300/activity?_rsc=FxIb9Zh5xrkPNSW4 (net::ERR_ABORTED)"
+      "GET http://localhost:3300/automation?_rsc=oG-rbVP81bj5yHs2 (net::ERR_ABORTED)",
+      "GET http://localhost:3300/activity?_rsc=FxIb9Zh5xrkPNSW4 (net::ERR_ABORTED)",
+      "GET http://localhost:3300/automation?_rsc=FxIb9Zh5xrkPNSW4 (net::ERR_ABORTED)"
     ],
     "httpFailures": [],
     "hydrationWarnings": [],
     "reactWarnings": [],
     "axeViolations": [
-      {
-        "id": "label-content-name-mismatch",
-        "impact": "serious",
-        "description": "Elements must have their visible text as part of their accessible name",
-        "affectedNodes": 3,
-        "targets": [
-          ["\"#base-ui-_R_1l9j6ivb_\""],
-          ["\".border-b-0\""],
-          ["\"#base-ui-_R_7thj6ivb_\""]
-        ]
-      },
       {
         "id": "landmark-main-is-top-level",
         "impact": "moderate",
@@ -1895,13 +2209,41 @@
         "id": "region",
         "impact": "moderate",
         "description": "All page content should be contained by landmarks",
-        "affectedNodes": 5,
+        "affectedNodes": 13,
         "targets": [
           [
-            "\".group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:overflow-hidden > .p-0[data-sidebar=\\\"group\\\"][data-slot=\\\"sidebar-group\\\"]\""
+            "\"#base-ui-_R_1saddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
           ],
-          ["\"#base-ui-_R_4ddj6ivb_\""],
-          ["\".border-b > li:nth-child(1)\""],
+          [
+            "\"#base-ui-_R_1siddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1sqddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1t2ddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1taddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1tiddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1tqddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1u2ddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1uaddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1vcddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_7lhj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
           ["\".justify-between.gap-2.font-medium\""],
           ["\".w-3\""]
         ]
@@ -1922,26 +2264,15 @@
     "pageErrors": [],
     "failedRequests": [],
     "cancelledRequests": [
+      "GET http://localhost:3300/imports?_rsc=5CB68i4pnAekjehf (net::ERR_ABORTED)",
       "GET http://localhost:3300/items/new?_rsc=5CB68i4pnAekjehf (net::ERR_ABORTED)",
       "GET http://localhost:3300/notifications?_rsc=5CB68i4pnAekjehf (net::ERR_ABORTED)",
-      "GET http://localhost:3300/imports?_rsc=5CB68i4pnAekjehf (net::ERR_ABORTED)",
-      "GET http://localhost:3300/imports?_rsc=tXyZJ52UQVBCVsD3 (net::ERR_ABORTED)"
+      "GET http://localhost:3300/items/new?_rsc=tXyZJ52UQVBCVsD3 (net::ERR_ABORTED)"
     ],
     "httpFailures": [],
     "hydrationWarnings": [],
     "reactWarnings": [],
     "axeViolations": [
-      {
-        "id": "label-content-name-mismatch",
-        "impact": "serious",
-        "description": "Elements must have their visible text as part of their accessible name",
-        "affectedNodes": 3,
-        "targets": [
-          ["\"#base-ui-_R_1l9j6ivb_\""],
-          ["\".border-b-0\""],
-          ["\"#base-ui-_R_7thj6ivb_\""]
-        ]
-      },
       {
         "id": "landmark-main-is-top-level",
         "impact": "moderate",
@@ -1975,13 +2306,41 @@
         "id": "region",
         "impact": "moderate",
         "description": "All page content should be contained by landmarks",
-        "affectedNodes": 5,
+        "affectedNodes": 13,
         "targets": [
           [
-            "\".group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:overflow-hidden > .p-0[data-sidebar=\\\"group\\\"][data-slot=\\\"sidebar-group\\\"]\""
+            "\"#base-ui-_R_1saddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
           ],
-          ["\"#base-ui-_R_4ddj6ivb_\""],
-          ["\".pb-5 > li:nth-child(1)\""],
+          [
+            "\"#base-ui-_R_1siddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_1sqddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_1t2ddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_1taddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_1tiddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_1tqddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_1u2ddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_1uaddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_1vcddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_7lhj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
           ["\".gap-2.justify-between.font-medium\""],
           ["\".w-3\""]
         ]
@@ -2004,6 +2363,7 @@
     "pageErrors": [],
     "failedRequests": [],
     "cancelledRequests": [
+      "GET http://localhost:3300/notifications?_rsc=aUfEh_iByj0tbOve (net::ERR_ABORTED)",
       "GET http://localhost:3300/parties?_rsc=aUfEh_iByj0tbOve (net::ERR_ABORTED)",
       "GET http://localhost:3300/notifications?_rsc=fGbODMaEj2I18UAc (net::ERR_ABORTED)",
       "GET http://localhost:3300/parties?_rsc=fGbODMaEj2I18UAc (net::ERR_ABORTED)"
@@ -2013,27 +2373,44 @@
     "reactWarnings": [],
     "axeViolations": [
       {
-        "id": "label-content-name-mismatch",
-        "impact": "serious",
-        "description": "Elements must have their visible text as part of their accessible name",
-        "affectedNodes": 3,
-        "targets": [
-          ["\"#base-ui-_r_1c_\""],
-          ["\".border-b-0\""],
-          ["\"#base-ui-_r_2a_\""]
-        ]
-      },
-      {
         "id": "region",
         "impact": "moderate",
         "description": "All page content should be contained by landmarks",
-        "affectedNodes": 5,
+        "affectedNodes": 13,
         "targets": [
           [
-            "\".group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:overflow-hidden > .p-0[data-sidebar=\\\"group\\\"][data-slot=\\\"sidebar-group\\\"]\""
+            "\"#base-ui-_r_1h_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
           ],
-          ["\"#base-ui-_r_22_\""],
-          ["\".border-b > li:nth-child(1)\""],
+          [
+            "\"#base-ui-_r_1j_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_r_1l_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_r_1n_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_r_1p_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_r_1r_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_r_1t_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_r_1v_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_r_21_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_r_24_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_r_26_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
           ["\".justify-between.gap-2.font-medium\""],
           ["\".w-3\""]
         ]
@@ -2054,7 +2431,7 @@
     "pageErrors": [],
     "failedRequests": [],
     "cancelledRequests": [
-      "GET http://localhost:3300/parties/e8eeb4ec-8e51-47e2-bbb8-d24dc8837171?_rsc=F3xtuJMY8ZwqfUYt (net::ERR_ABORTED)",
+      "GET http://localhost:3300/parties/f963351b-3e2d-4367-9bf6-fc4c15687741?_rsc=F3xtuJMY8ZwqfUYt (net::ERR_ABORTED)",
       "GET http://localhost:3300/notifications?_rsc=F3xtuJMY8ZwqfUYt (net::ERR_ABORTED)"
     ],
     "httpFailures": [],
@@ -2067,17 +2444,6 @@
         "description": "Table header text should not be empty",
         "affectedNodes": 1,
         "targets": [["\"th[data-header-id=\\\"actions\\\"]\""]]
-      },
-      {
-        "id": "label-content-name-mismatch",
-        "impact": "serious",
-        "description": "Elements must have their visible text as part of their accessible name",
-        "affectedNodes": 3,
-        "targets": [
-          ["\"#base-ui-_R_1l9j6ivb_\""],
-          ["\".border-b-0\""],
-          ["\"#base-ui-_R_7thj6ivb_\""]
-        ]
       },
       {
         "id": "landmark-main-is-top-level",
@@ -2112,13 +2478,41 @@
         "id": "region",
         "impact": "moderate",
         "description": "All page content should be contained by landmarks",
-        "affectedNodes": 5,
+        "affectedNodes": 13,
         "targets": [
           [
-            "\".group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:overflow-hidden > .p-0[data-sidebar=\\\"group\\\"][data-slot=\\\"sidebar-group\\\"]\""
+            "\"#base-ui-_R_1saddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
           ],
-          ["\"#base-ui-_R_4ddj6ivb_\""],
-          ["\".pb-5 > li:nth-child(1)\""],
+          [
+            "\"#base-ui-_R_1siddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_1sqddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_1t2ddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_1taddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_1tiddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_1tqddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_1u2ddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_1uaddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_1vcddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_7lhj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
           ["\".gap-2.justify-between.font-medium\""],
           ["\".w-3\""]
         ]
@@ -2147,17 +2541,6 @@
     "reactWarnings": [],
     "axeViolations": [
       {
-        "id": "label-content-name-mismatch",
-        "impact": "serious",
-        "description": "Elements must have their visible text as part of their accessible name",
-        "affectedNodes": 3,
-        "targets": [
-          ["\"#base-ui-_R_1l9j6ivb_\""],
-          ["\".border-b-0\""],
-          ["\"#base-ui-_R_7thj6ivb_\""]
-        ]
-      },
-      {
         "id": "landmark-main-is-top-level",
         "impact": "moderate",
         "description": "Main landmark should not be contained in another landmark",
@@ -2190,13 +2573,41 @@
         "id": "region",
         "impact": "moderate",
         "description": "All page content should be contained by landmarks",
-        "affectedNodes": 5,
+        "affectedNodes": 13,
         "targets": [
           [
-            "\".group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:overflow-hidden > .p-0[data-sidebar=\\\"group\\\"][data-slot=\\\"sidebar-group\\\"]\""
+            "\"#base-ui-_R_1saddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
           ],
-          ["\"#base-ui-_R_4ddj6ivb_\""],
-          ["\".border-b > li:nth-child(1)\""],
+          [
+            "\"#base-ui-_R_1siddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1sqddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1t2ddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1taddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1tiddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1tqddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1u2ddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1uaddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1vcddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_7lhj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
           ["\".justify-between.gap-2.font-medium\""],
           ["\".w-3\""]
         ]
@@ -2222,28 +2633,12 @@
     "failedRequests": [],
     "cancelledRequests": [
       "GET http://localhost:3300/assistant?q=Explain%20the%20Account%20balances%20check%20for%2001%2F11%2F2026%20to%2016%2F11%2F2026&_rsc=VVBSu-KE4_8iit7q (net::ERR_ABORTED)",
-      "GET http://localhost:3300/vouchers/new?_rsc=VVBSu-KE4_8iit7q (net::ERR_ABORTED)",
-      "GET http://localhost:3300/notifications?_rsc=VVBSu-KE4_8iit7q (net::ERR_ABORTED)",
-      "GET http://localhost:3300/reports?_rsc=VVBSu-KE4_8iit7q (net::ERR_ABORTED)",
-      "GET http://localhost:3300/assistant?q=Explain%20the%20Account%20balances%20check%20for%2001%2F11%2F2026%20to%2016%2F11%2F2026&_rsc=xLf5uE2SuKxEiX5P (net::ERR_ABORTED)",
-      "GET http://localhost:3300/vouchers/new?_rsc=Awjgz8CwGcaWC5-z (net::ERR_ABORTED)",
-      "GET http://localhost:3300/assistant?_rsc=VVBSu-KE4_8iit7q (net::ERR_ABORTED)"
+      "GET http://localhost:3300/vouchers/new?_rsc=VVBSu-KE4_8iit7q (net::ERR_ABORTED)"
     ],
     "httpFailures": [],
     "hydrationWarnings": [],
     "reactWarnings": [],
     "axeViolations": [
-      {
-        "id": "label-content-name-mismatch",
-        "impact": "serious",
-        "description": "Elements must have their visible text as part of their accessible name",
-        "affectedNodes": 3,
-        "targets": [
-          ["\"#base-ui-_R_1l9j6ivb_\""],
-          ["\".border-b-0\""],
-          ["\"#base-ui-_R_7thj6ivb_\""]
-        ]
-      },
       {
         "id": "landmark-main-is-top-level",
         "impact": "moderate",
@@ -2277,13 +2672,41 @@
         "id": "region",
         "impact": "moderate",
         "description": "All page content should be contained by landmarks",
-        "affectedNodes": 5,
+        "affectedNodes": 13,
         "targets": [
           [
-            "\".group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:overflow-hidden > .p-0[data-sidebar=\\\"group\\\"][data-slot=\\\"sidebar-group\\\"]\""
+            "\"#base-ui-_R_1saddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
           ],
-          ["\"#base-ui-_R_4ddj6ivb_\""],
-          ["\".pb-5 > li:nth-child(1)\""],
+          [
+            "\"#base-ui-_R_1siddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_1sqddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_1t2ddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_1taddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_1tiddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_1tqddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_1u2ddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_1uaddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_1vcddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_7lhj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
           ["\".justify-between.gap-2.font-medium\""],
           ["\".w-3\""]
         ]
@@ -2307,6 +2730,7 @@
     "failedRequests": [],
     "cancelledRequests": [
       "GET http://localhost:3300/reports?_rsc=wcHtF2AGcFUGMyxa (net::ERR_ABORTED)",
+      "GET http://localhost:3300/notifications?_rsc=wcHtF2AGcFUGMyxa (net::ERR_ABORTED)",
       "GET http://localhost:3300/reports?_rsc=Iz0yniBmaHiA8-8S (net::ERR_ABORTED)",
       "GET http://localhost:3300/notifications?_rsc=Iz0yniBmaHiA8-8S (net::ERR_ABORTED)"
     ],
@@ -2315,27 +2739,44 @@
     "reactWarnings": [],
     "axeViolations": [
       {
-        "id": "label-content-name-mismatch",
-        "impact": "serious",
-        "description": "Elements must have their visible text as part of their accessible name",
-        "affectedNodes": 3,
-        "targets": [
-          ["\"#base-ui-_r_1c_\""],
-          ["\".border-b-0\""],
-          ["\"#base-ui-_r_2a_\""]
-        ]
-      },
-      {
         "id": "region",
         "impact": "moderate",
         "description": "All page content should be contained by landmarks",
-        "affectedNodes": 5,
+        "affectedNodes": 13,
         "targets": [
           [
-            "\".group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:overflow-hidden > .p-0[data-sidebar=\\\"group\\\"][data-slot=\\\"sidebar-group\\\"]\""
+            "\"#base-ui-_r_1h_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
           ],
-          ["\"#base-ui-_r_22_\""],
-          ["\".border-b > li:nth-child(1)\""],
+          [
+            "\"#base-ui-_r_1j_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_r_1l_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_r_1n_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_r_1p_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_r_1r_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_r_1t_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_r_1v_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_r_21_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_r_24_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_r_26_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
           ["\".justify-between.gap-2.font-medium\""],
           ["\".w-3\""]
         ]
@@ -2362,32 +2803,15 @@
     "pageErrors": [],
     "failedRequests": [],
     "cancelledRequests": [
+      "GET http://localhost:3300/notifications?_rsc=AMbe1Zt5rAuTLc3x (net::ERR_ABORTED)",
       "GET http://localhost:3300/reports?_rsc=AMbe1Zt5rAuTLc3x (net::ERR_ABORTED)",
-      "GET http://localhost:3300/reports?_rsc=gOr7RY906crpvXIp (net::ERR_ABORTED)",
-      "GET http://localhost:3300/notifications?_rsc=gOr7RY906crpvXIp (net::ERR_ABORTED)"
+      "GET http://localhost:3300/notifications?_rsc=gOr7RY906crpvXIp (net::ERR_ABORTED)",
+      "GET http://localhost:3300/reports?_rsc=gOr7RY906crpvXIp (net::ERR_ABORTED)"
     ],
     "httpFailures": [],
     "hydrationWarnings": [],
     "reactWarnings": [],
     "axeViolations": [
-      {
-        "id": "button-name",
-        "impact": "critical",
-        "description": "Buttons must have discernible text",
-        "affectedNodes": 1,
-        "targets": [["\"#base-ui-_R_18j5fiv5ud6ivb_\""]]
-      },
-      {
-        "id": "label-content-name-mismatch",
-        "impact": "serious",
-        "description": "Elements must have their visible text as part of their accessible name",
-        "affectedNodes": 3,
-        "targets": [
-          ["\"#base-ui-_R_1l9j6ivb_\""],
-          ["\".border-b-0\""],
-          ["\"#base-ui-_R_7thj6ivb_\""]
-        ]
-      },
       {
         "id": "landmark-main-is-top-level",
         "impact": "moderate",
@@ -2421,13 +2845,41 @@
         "id": "region",
         "impact": "moderate",
         "description": "All page content should be contained by landmarks",
-        "affectedNodes": 5,
+        "affectedNodes": 13,
         "targets": [
           [
-            "\".group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:overflow-hidden > .p-0[data-sidebar=\\\"group\\\"][data-slot=\\\"sidebar-group\\\"]\""
+            "\"#base-ui-_R_1saddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
           ],
-          ["\"#base-ui-_R_4ddj6ivb_\""],
-          ["\".border-b > li:nth-child(1)\""],
+          [
+            "\"#base-ui-_R_1siddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_1sqddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_1t2ddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_1taddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_1tiddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_1tqddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_1u2ddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_1uaddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_1vcddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_7lhj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
           ["\".justify-between.gap-2.font-medium\""],
           ["\".w-3\""]
         ]
@@ -2450,10 +2902,15 @@
     "cancelledRequests": [
       "GET http://localhost:3300/reports/profit-loss?_rsc=-TFfXY4kQruHeVQ2 (net::ERR_ABORTED)",
       "GET http://localhost:3300/reports/trial-balance?_rsc=-TFfXY4kQruHeVQ2 (net::ERR_ABORTED)",
-      "GET http://localhost:3300/reports/balance-sheet?_rsc=-TFfXY4kQruHeVQ2 (net::ERR_ABORTED)",
       "GET http://localhost:3300/reports/day-book?_rsc=-TFfXY4kQruHeVQ2 (net::ERR_ABORTED)",
+      "GET http://localhost:3300/reports/balance-sheet?_rsc=-TFfXY4kQruHeVQ2 (net::ERR_ABORTED)",
       "GET http://localhost:3300/notifications?_rsc=-TFfXY4kQruHeVQ2 (net::ERR_ABORTED)",
-      "GET http://localhost:3300/reports/ledger?_rsc=IbQoO1OLqhMyswKE (net::ERR_ABORTED)"
+      "GET http://localhost:3300/reports/profit-loss?_rsc=IbQoO1OLqhMyswKE (net::ERR_ABORTED)",
+      "GET http://localhost:3300/reports/trial-balance?_rsc=IbQoO1OLqhMyswKE (net::ERR_ABORTED)",
+      "GET http://localhost:3300/reports/balance-sheet?_rsc=IbQoO1OLqhMyswKE (net::ERR_ABORTED)",
+      "GET http://localhost:3300/reports/receivables?_rsc=IbQoO1OLqhMyswKE (net::ERR_ABORTED)",
+      "GET http://localhost:3300/reports/payables?_rsc=IbQoO1OLqhMyswKE (net::ERR_ABORTED)",
+      "GET http://localhost:3300/notifications?_rsc=IbQoO1OLqhMyswKE (net::ERR_ABORTED)"
     ],
     "httpFailures": [],
     "hydrationWarnings": [],
@@ -2483,17 +2940,6 @@
           [
             "\"section:nth-child(8) > .rounded-card.bg-card.shadow-container > .overflow-x-auto[data-slot=\\\"table-container\\\"][data-variant=\\\"default\\\"] > table > thead > tr > .w-px\""
           ]
-        ]
-      },
-      {
-        "id": "label-content-name-mismatch",
-        "impact": "serious",
-        "description": "Elements must have their visible text as part of their accessible name",
-        "affectedNodes": 3,
-        "targets": [
-          ["\"#base-ui-_R_1l9j6ivb_\""],
-          ["\".border-b-0\""],
-          ["\"#base-ui-_R_7thj6ivb_\""]
         ]
       },
       {
@@ -2529,13 +2975,41 @@
         "id": "region",
         "impact": "moderate",
         "description": "All page content should be contained by landmarks",
-        "affectedNodes": 5,
+        "affectedNodes": 13,
         "targets": [
           [
-            "\".group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:overflow-hidden > .min-w-0[data-sidebar=\\\"group\\\"][data-slot=\\\"sidebar-group\\\"]\""
+            "\"#base-ui-_R_1saddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
           ],
-          ["\"#base-ui-_R_4ddj6ivb_\""],
-          ["\".pb-5 > li:nth-child(1)\""],
+          [
+            "\"#base-ui-_R_1siddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1sqddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1t2ddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1taddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1tiddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1tqddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1u2ddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1uaddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1vcddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_7lhj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
           ["\".justify-between.gap-2.items-center\""],
           ["\".w-3\""]
         ]
@@ -2556,30 +3030,13 @@
     "pageErrors": [],
     "failedRequests": [],
     "cancelledRequests": [
-      "GET http://localhost:3300/settings/templates?_rsc=C1xBA1Bqt_cuvz5c (net::ERR_ABORTED)",
-      "GET http://localhost:3300/settings/books?_rsc=C1xBA1Bqt_cuvz5c (net::ERR_ABORTED)",
-      "GET http://localhost:3300/settings/messaging?_rsc=C1xBA1Bqt_cuvz5c (net::ERR_ABORTED)",
-      "GET http://localhost:3300/settings/profile?_rsc=C1xBA1Bqt_cuvz5c (net::ERR_ABORTED)",
       "GET http://localhost:3300/notifications?_rsc=MfnFQjrN4gFaLDyR (net::ERR_ABORTED)",
-      "GET http://localhost:3300/settings/backup?_rsc=C1xBA1Bqt_cuvz5c (net::ERR_ABORTED)",
-      "GET http://localhost:3300/settings/team?_rsc=C1xBA1Bqt_cuvz5c (net::ERR_ABORTED)",
       "GET http://localhost:3300/settings?_rsc=C1xBA1Bqt_cuvz5c (net::ERR_ABORTED)"
     ],
     "httpFailures": [],
     "hydrationWarnings": [],
     "reactWarnings": [],
     "axeViolations": [
-      {
-        "id": "label-content-name-mismatch",
-        "impact": "serious",
-        "description": "Elements must have their visible text as part of their accessible name",
-        "affectedNodes": 3,
-        "targets": [
-          ["\"#base-ui-_R_1l9j6ivb_\""],
-          ["\".border-b-0\""],
-          ["\"#base-ui-_R_7thj6ivb_\""]
-        ]
-      },
       {
         "id": "landmark-main-is-top-level",
         "impact": "moderate",
@@ -2613,13 +3070,41 @@
         "id": "region",
         "impact": "moderate",
         "description": "All page content should be contained by landmarks",
-        "affectedNodes": 5,
+        "affectedNodes": 13,
         "targets": [
           [
-            "\".group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:overflow-hidden > .p-0[data-sidebar=\\\"group\\\"][data-slot=\\\"sidebar-group\\\"]\""
+            "\"#base-ui-_R_1saddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
           ],
-          ["\"#base-ui-_R_4ddj6ivb_\""],
-          ["\".border-b > li:nth-child(1)\""],
+          [
+            "\"#base-ui-_R_1siddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_1sqddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_1t2ddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_1taddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_1tiddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_1tqddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_1u2ddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_1uaddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_1vcddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_7lhj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
           [
             "\".space-y-3.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.px-2 > .justify-between.gap-2\""
           ],
@@ -2644,23 +3129,13 @@
     "cancelledRequests": [
       "GET http://localhost:3300/settings/books?_rsc=Rsv6f42ZMPGFYZXT (net::ERR_ABORTED)",
       "GET http://localhost:3300/notifications?_rsc=Rsv6f42ZMPGFYZXT (net::ERR_ABORTED)",
-      "GET http://localhost:3300/settings/books?_rsc=27cf3pJfcj9RMPCl (net::ERR_ABORTED)"
+      "GET http://localhost:3300/settings/books?_rsc=27cf3pJfcj9RMPCl (net::ERR_ABORTED)",
+      "GET http://localhost:3300/notifications?_rsc=27cf3pJfcj9RMPCl (net::ERR_ABORTED)"
     ],
     "httpFailures": [],
     "hydrationWarnings": [],
     "reactWarnings": [],
     "axeViolations": [
-      {
-        "id": "label-content-name-mismatch",
-        "impact": "serious",
-        "description": "Elements must have their visible text as part of their accessible name",
-        "affectedNodes": 3,
-        "targets": [
-          ["\"#base-ui-_R_1l9j6ivb_\""],
-          ["\".border-b-0\""],
-          ["\"#base-ui-_R_7thj6ivb_\""]
-        ]
-      },
       {
         "id": "landmark-main-is-top-level",
         "impact": "moderate",
@@ -2694,13 +3169,41 @@
         "id": "region",
         "impact": "moderate",
         "description": "All page content should be contained by landmarks",
-        "affectedNodes": 5,
+        "affectedNodes": 13,
         "targets": [
           [
-            "\".group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:overflow-hidden > .p-0[data-sidebar=\\\"group\\\"][data-slot=\\\"sidebar-group\\\"]\""
+            "\"#base-ui-_R_1saddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
           ],
-          ["\"#base-ui-_R_4ddj6ivb_\""],
-          ["\".pb-5 > li:nth-child(1)\""],
+          [
+            "\"#base-ui-_R_1siddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_1sqddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_1t2ddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_1taddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_1tiddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_1tqddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_1u2ddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_1uaddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_1vcddj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_7lhj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
           ["\".gap-2.justify-between.font-medium\""],
           ["\".w-3\""]
         ]
@@ -2731,27 +3234,44 @@
     "reactWarnings": [],
     "axeViolations": [
       {
-        "id": "label-content-name-mismatch",
-        "impact": "serious",
-        "description": "Elements must have their visible text as part of their accessible name",
-        "affectedNodes": 3,
-        "targets": [
-          ["\"#base-ui-_r_2k_\""],
-          ["\".border-b-0\""],
-          ["\"#base-ui-_r_3i_\""]
-        ]
-      },
-      {
         "id": "region",
         "impact": "moderate",
         "description": "All page content should be contained by landmarks",
-        "affectedNodes": 5,
+        "affectedNodes": 13,
         "targets": [
           [
-            "\".group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:overflow-hidden > .p-0[data-sidebar=\\\"group\\\"][data-slot=\\\"sidebar-group\\\"]\""
+            "\"#base-ui-_r_2p_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
           ],
-          ["\"#base-ui-_r_3a_\""],
-          ["\".border-b > li:nth-child(1)\""],
+          [
+            "\"#base-ui-_r_2r_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_r_2t_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_r_2v_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_r_31_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_r_33_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_r_35_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_r_37_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_r_39_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_r_3c_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_r_3e_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
           ["\".justify-between.gap-2.font-medium\""],
           ["\".w-3\""]
         ]
@@ -2786,27 +3306,44 @@
     "reactWarnings": [],
     "axeViolations": [
       {
-        "id": "label-content-name-mismatch",
-        "impact": "serious",
-        "description": "Elements must have their visible text as part of their accessible name",
-        "affectedNodes": 3,
-        "targets": [
-          ["\"#base-ui-_r_1c_\""],
-          ["\".border-b-0\""],
-          ["\"#base-ui-_r_2a_\""]
-        ]
-      },
-      {
         "id": "region",
         "impact": "moderate",
         "description": "All page content should be contained by landmarks",
-        "affectedNodes": 5,
+        "affectedNodes": 13,
         "targets": [
           [
-            "\".group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:overflow-hidden > .p-0[data-sidebar=\\\"group\\\"][data-slot=\\\"sidebar-group\\\"]\""
+            "\"#base-ui-_r_1h_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
           ],
-          ["\"#base-ui-_r_22_\""],
-          ["\".border-b > li:nth-child(1)\""],
+          [
+            "\"#base-ui-_r_1j_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_r_1l_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_r_1n_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_r_1p_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_r_1r_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_r_1t_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_r_1v_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_r_21_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_r_24_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_r_26_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
           ["\".justify-between.gap-2.font-medium\""],
           ["\".w-3\""]
         ]
@@ -2829,8 +3366,8 @@
     "cancelledRequests": [
       "GET http://localhost:3300/notifications?_rsc=vPkQsBhX6pf1wCAN (net::ERR_ABORTED)",
       "GET http://localhost:3300/vouchers?type=sales&_rsc=vPkQsBhX6pf1wCAN (net::ERR_ABORTED)",
-      "GET http://localhost:3300/vouchers/new?flow=sale&_rsc=ceYRZYnDf608v3bW (net::ERR_ABORTED)",
       "GET http://localhost:3300/vouchers/new?flow=purchase&_rsc=ceYRZYnDf608v3bW (net::ERR_ABORTED)",
+      "GET http://localhost:3300/vouchers/new?flow=sale&_rsc=ceYRZYnDf608v3bW (net::ERR_ABORTED)",
       "GET http://localhost:3300/notifications?_rsc=ceYRZYnDf608v3bW (net::ERR_ABORTED)",
       "GET http://localhost:3300/vouchers?type=sales&_rsc=ceYRZYnDf608v3bW (net::ERR_ABORTED)",
       "GET http://localhost:3300/vouchers/new?flow=money-in&_rsc=ceYRZYnDf608v3bW (net::ERR_ABORTED)",
@@ -2841,17 +3378,6 @@
     "hydrationWarnings": [],
     "reactWarnings": [],
     "axeViolations": [
-      {
-        "id": "label-content-name-mismatch",
-        "impact": "serious",
-        "description": "Elements must have their visible text as part of their accessible name",
-        "affectedNodes": 3,
-        "targets": [
-          ["\"#base-ui-_R_1l9j6ivb_\""],
-          ["\".border-b-0\""],
-          ["\"#base-ui-_R_7thj6ivb_\""]
-        ]
-      },
       {
         "id": "landmark-main-is-top-level",
         "impact": "moderate",
@@ -2885,14 +3411,40 @@
         "id": "region",
         "impact": "moderate",
         "description": "All page content should be contained by landmarks",
-        "affectedNodes": 5,
+        "affectedNodes": 13,
         "targets": [
           [
-            "\".group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:overflow-hidden > .p-0[data-sidebar=\\\"group\\\"][data-slot=\\\"sidebar-group\\\"]\""
+            "\"#base-ui-_R_1saddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
           ],
-          ["\"#base-ui-_R_4ddj6ivb_\""],
           [
-            "\".border-b > .group\\\\/menu-item[data-sidebar=\\\"menu-item\\\"][data-slot=\\\"sidebar-menu-item\\\"]:nth-child(1)\""
+            "\"#base-ui-_R_1siddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1sqddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1t2ddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1taddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1tiddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1tqddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1u2ddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1uaddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1vcddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_7lhj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
           ],
           ["\".justify-between.gap-2\""],
           ["\".w-3\""]
@@ -2913,7 +3465,10 @@
     "consoleErrors": [],
     "pageErrors": [],
     "failedRequests": [],
-    "cancelledRequests": [],
+    "cancelledRequests": [
+      "GET http://localhost:3300/notifications?_rsc=TwEiZKEd58Q1j90K (net::ERR_ABORTED)",
+      "GET http://localhost:3300/vouchers/new?type=sales&_rsc=cTOvdl2jDVAtxF1k (net::ERR_ABORTED)"
+    ],
     "httpFailures": [],
     "hydrationWarnings": [],
     "reactWarnings": [],
@@ -2931,17 +3486,6 @@
         "description": "Heading levels should only increase by one",
         "affectedNodes": 1,
         "targets": [["\"h3\""]]
-      },
-      {
-        "id": "label-content-name-mismatch",
-        "impact": "serious",
-        "description": "Elements must have their visible text as part of their accessible name",
-        "affectedNodes": 3,
-        "targets": [
-          ["\"#base-ui-_R_1l9j6ivb_\""],
-          ["\".border-b-0\""],
-          ["\"#base-ui-_R_7thj6ivb_\""]
-        ]
       },
       {
         "id": "landmark-main-is-top-level",
@@ -2976,13 +3520,41 @@
         "id": "region",
         "impact": "moderate",
         "description": "All page content should be contained by landmarks",
-        "affectedNodes": 5,
+        "affectedNodes": 13,
         "targets": [
           [
-            "\".group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:overflow-hidden > .p-0[data-sidebar=\\\"group\\\"][data-slot=\\\"sidebar-group\\\"]\""
+            "\"#base-ui-_R_1saddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
           ],
-          ["\"#base-ui-_R_4ddj6ivb_\""],
-          ["\".pb-5 > li:nth-child(1)\""],
+          [
+            "\"#base-ui-_R_1siddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1sqddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1t2ddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1taddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1tiddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1tqddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1u2ddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1uaddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_1vcddj6ivb_ > .truncate.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
+          [
+            "\"#base-ui-_R_7lhj6ivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden\""
+          ],
           ["\".justify-between.gap-2.font-medium\""],
           ["\".w-3\""]
         ]
@@ -3045,9 +3617,7 @@
     "consoleErrors": [],
     "pageErrors": [],
     "failedRequests": [],
-    "cancelledRequests": [
-      "GET http://localhost:3300/notifications?_rsc=mTZ3a3hPIirl_7S6 (net::ERR_ABORTED)"
-    ],
+    "cancelledRequests": [],
     "httpFailures": [],
     "hydrationWarnings": [],
     "reactWarnings": [],
@@ -3068,17 +3638,6 @@
         "description": "Table header text should not be empty",
         "affectedNodes": 1,
         "targets": [["\".pe-8\""]]
-      },
-      {
-        "id": "label-content-name-mismatch",
-        "impact": "serious",
-        "description": "Elements must have their visible text as part of their accessible name",
-        "affectedNodes": 3,
-        "targets": [
-          ["\"#base-ui-_R_dacpinpfivb_\""],
-          ["\".border-b-0\""],
-          ["\"#base-ui-_R_1vccpinpfivb_\""]
-        ]
       },
       {
         "id": "landmark-main-is-top-level",
@@ -3123,12 +3682,38 @@
         "id": "region",
         "impact": "moderate",
         "description": "All page content should be contained by landmarks",
-        "affectedNodes": 4,
+        "affectedNodes": 12,
         "targets": [
           [
-            "\".group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:overflow-hidden > .p-0[data-sidebar=\\\"group\\\"][data-slot=\\\"sidebar-group\\\"]\""
+            "\"#base-ui-_R_f2jbcpinpfivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
           ],
-          ["\"#base-ui-_R_13bcpinpfivb_\""],
+          [
+            "\"#base-ui-_R_f4jbcpinpfivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_f6jbcpinpfivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_f8jbcpinpfivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_fajbcpinpfivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_fcjbcpinpfivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_fejbcpinpfivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_fgjbcpinpfivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_fijbcpinpfivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
+          [
+            "\"#base-ui-_R_fr3bcpinpfivb_ > .group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.truncate\""
+          ],
           [
             "\".space-y-3.group-data-\\\\[collapsible\\\\=icon\\\\]\\\\:hidden.px-2 > .gap-2.justify-between.font-medium\""
           ],
@@ -3245,7 +3830,6 @@
     "pageErrors": [],
     "failedRequests": [],
     "cancelledRequests": [
-      "GET http://localhost:3301/?_rsc=u3XbK4luUqmu5AMr (net::ERR_ABORTED)",
       "GET http://localhost:3301/?_rsc=q3mOO9BClNZHexY7 (net::ERR_ABORTED)"
     ],
     "httpFailures": [],
@@ -3369,7 +3953,8 @@
     "pageErrors": [],
     "failedRequests": [],
     "cancelledRequests": [
-      "GET http://localhost:3300/notifications?_rsc=iZGmHDWBA-6V7KTQ (net::ERR_ABORTED)"
+      "GET http://localhost:3300/notifications?_rsc=iZGmHDWBA-6V7KTQ (net::ERR_ABORTED)",
+      "GET http://localhost:3300/notifications?_rsc=oRxEn_R9e10JER3Z (net::ERR_ABORTED)"
     ],
     "httpFailures": [],
     "hydrationWarnings": [],
@@ -3420,8 +4005,8 @@
     "pageErrors": [],
     "failedRequests": [],
     "cancelledRequests": [
-      "GET http://localhost:3300/notifications?_rsc=4RoV0sAX3Jq1o0wG (net::ERR_ABORTED)",
-      "GET http://localhost:3300/automation?_rsc=4RoV0sAX3Jq1o0wG (net::ERR_ABORTED)"
+      "GET http://localhost:3300/automation?_rsc=4RoV0sAX3Jq1o0wG (net::ERR_ABORTED)",
+      "GET http://localhost:3300/notifications?_rsc=4RoV0sAX3Jq1o0wG (net::ERR_ABORTED)"
     ],
     "httpFailures": [],
     "hydrationWarnings": [],
@@ -3499,21 +4084,14 @@
       "GET http://localhost:3300/dashboard?_rsc=CXFfwhjoM64xMTwT (net::ERR_ABORTED)",
       "GET http://localhost:3300/?_rsc=CXFfwhjoM64xMTwT (net::ERR_ABORTED)",
       "GET http://localhost:3300/notifications?_rsc=CXFfwhjoM64xMTwT (net::ERR_ABORTED)",
-      "GET http://localhost:3300/notifications?_rsc=qBF2cSjYMDHn5iF2 (net::ERR_ABORTED)",
       "GET http://localhost:3300/dashboard?_rsc=qBF2cSjYMDHn5iF2 (net::ERR_ABORTED)",
-      "GET http://localhost:3300/?_rsc=qBF2cSjYMDHn5iF2 (net::ERR_ABORTED)"
+      "GET http://localhost:3300/?_rsc=qBF2cSjYMDHn5iF2 (net::ERR_ABORTED)",
+      "GET http://localhost:3300/notifications?_rsc=qBF2cSjYMDHn5iF2 (net::ERR_ABORTED)"
     ],
     "httpFailures": [],
     "hydrationWarnings": [],
     "reactWarnings": [],
     "axeViolations": [
-      {
-        "id": "label-content-name-mismatch",
-        "impact": "serious",
-        "description": "Elements must have their visible text as part of their accessible name",
-        "affectedNodes": 1,
-        "targets": [["\".h-7\""]]
-      },
       {
         "id": "landmark-main-is-top-level",
         "impact": "moderate",
@@ -3568,9 +4146,10 @@
     "pageErrors": [],
     "failedRequests": [],
     "cancelledRequests": [
+      "GET http://localhost:3300/notifications?_rsc=CE1Tewxz1yqWTADu (net::ERR_ABORTED)",
       "GET http://localhost:3300/activity?_rsc=CE1Tewxz1yqWTADu (net::ERR_ABORTED)",
-      "GET http://localhost:3300/activity?_rsc=Yz3CFryRBooE_1rT (net::ERR_ABORTED)",
-      "GET http://localhost:3300/notifications?_rsc=Yz3CFryRBooE_1rT (net::ERR_ABORTED)"
+      "GET http://localhost:3300/notifications?_rsc=Yz3CFryRBooE_1rT (net::ERR_ABORTED)",
+      "GET http://localhost:3300/activity?_rsc=Yz3CFryRBooE_1rT (net::ERR_ABORTED)"
     ],
     "httpFailures": [],
     "hydrationWarnings": [],
@@ -3714,12 +4293,11 @@
     "pageErrors": [],
     "failedRequests": [],
     "cancelledRequests": [
-      "GET http://localhost:3300/notifications?_rsc=sJgFk-MbgkeT9L6T (net::ERR_ABORTED)",
       "GET http://localhost:3300/billing?_rsc=sJgFk-MbgkeT9L6T (net::ERR_ABORTED)",
-      "GET http://localhost:3300/settings/billing?_rsc=sJgFk-MbgkeT9L6T (net::ERR_ABORTED)",
+      "GET http://localhost:3300/notifications?_rsc=sJgFk-MbgkeT9L6T (net::ERR_ABORTED)",
+      "GET http://localhost:3300/notifications?_rsc=XPqVlpX06TOiWyoj (net::ERR_ABORTED)",
       "GET http://localhost:3300/billing?_rsc=XPqVlpX06TOiWyoj (net::ERR_ABORTED)",
-      "GET http://localhost:3300/settings/billing?_rsc=XPqVlpX06TOiWyoj (net::ERR_ABORTED)",
-      "GET http://localhost:3300/notifications?_rsc=XPqVlpX06TOiWyoj (net::ERR_ABORTED)"
+      "GET http://localhost:3300/settings/billing?_rsc=XPqVlpX06TOiWyoj (net::ERR_ABORTED)"
     ],
     "httpFailures": [],
     "hydrationWarnings": [],
@@ -3790,7 +4368,9 @@
     "consoleErrors": [],
     "pageErrors": [],
     "failedRequests": [],
-    "cancelledRequests": [],
+    "cancelledRequests": [
+      "GET http://localhost:3300/notifications?_rsc=g3HmbrAf7d4HMDhL (net::ERR_ABORTED)"
+    ],
     "httpFailures": [],
     "hydrationWarnings": [],
     "reactWarnings": [],
@@ -3841,16 +4421,16 @@
     "failedRequests": [],
     "cancelledRequests": [
       "GET http://localhost:3300/parties?_rsc=j79Vj4yH5aoiafxS (net::ERR_ABORTED)",
-      "GET http://localhost:3300/settings/books?_rsc=j79Vj4yH5aoiafxS (net::ERR_ABORTED)",
       "GET http://localhost:3300/settings/profile?_rsc=j79Vj4yH5aoiafxS (net::ERR_ABORTED)",
       "GET http://localhost:3300/items/new?_rsc=j79Vj4yH5aoiafxS (net::ERR_ABORTED)",
+      "GET http://localhost:3300/settings/books?_rsc=j79Vj4yH5aoiafxS (net::ERR_ABORTED)",
       "GET http://localhost:3300/vouchers/new?type=sales&_rsc=j79Vj4yH5aoiafxS (net::ERR_ABORTED)",
-      "GET http://localhost:3300/notifications?_rsc=j79Vj4yH5aoiafxS (net::ERR_ABORTED)",
       "GET http://localhost:3300/banking?_rsc=j79Vj4yH5aoiafxS (net::ERR_ABORTED)",
+      "GET http://localhost:3300/notifications?_rsc=j79Vj4yH5aoiafxS (net::ERR_ABORTED)",
       "GET http://localhost:3300/gst/settings?_rsc=j79Vj4yH5aoiafxS (net::ERR_ABORTED)",
-      "GET http://localhost:3300/notifications?_rsc=IOe_mmh6jQxP6_Ru (net::ERR_ABORTED)",
-      "GET http://localhost:3300/settings/profile?_rsc=IOe_mmh6jQxP6_Ru (net::ERR_ABORTED)",
-      "GET http://localhost:3300/vouchers/new?_rsc=j79Vj4yH5aoiafxS (net::ERR_ABORTED)"
+      "GET http://localhost:3300/vouchers/new?_rsc=j79Vj4yH5aoiafxS (net::ERR_ABORTED)",
+      "GET http://localhost:3300/reports/cash-bank?_rsc=IOe_mmh6jQxP6_Ru (net::ERR_ABORTED)",
+      "GET http://localhost:3300/reports/receivables?_rsc=IOe_mmh6jQxP6_Ru (net::ERR_ABORTED)"
     ],
     "httpFailures": [],
     "hydrationWarnings": [],
@@ -3909,6 +4489,7 @@
     "failedRequests": [],
     "cancelledRequests": [
       "GET http://localhost:3300/gst?_rsc=gN2y2Q3qCvQiZ1lg (net::ERR_ABORTED)",
+      "GET http://localhost:3300/notifications?_rsc=gN2y2Q3qCvQiZ1lg (net::ERR_ABORTED)",
       "GET http://localhost:3300/gst?_rsc=pCubnV1OmhtDFiLN (net::ERR_ABORTED)",
       "GET http://localhost:3300/notifications?_rsc=pCubnV1OmhtDFiLN (net::ERR_ABORTED)"
     ],
@@ -3966,8 +4547,8 @@
       "GET http://localhost:3300/gst/e-invoices?_rsc=5fj4z81OLY3tRMaX (net::ERR_ABORTED)",
       "GET http://localhost:3300/notifications?_rsc=5fj4z81OLY3tRMaX (net::ERR_ABORTED)",
       "GET http://localhost:3300/gst/rates?_rsc=ePdxSGwUTNB9uXYY (net::ERR_ABORTED)",
-      "GET http://localhost:3300/gst/e-invoices?_rsc=ePdxSGwUTNB9uXYY (net::ERR_ABORTED)",
       "GET http://localhost:3300/gst/settings?_rsc=ePdxSGwUTNB9uXYY (net::ERR_ABORTED)",
+      "GET http://localhost:3300/gst/e-invoices?_rsc=ePdxSGwUTNB9uXYY (net::ERR_ABORTED)",
       "GET http://localhost:3300/notifications?_rsc=ePdxSGwUTNB9uXYY (net::ERR_ABORTED)"
     ],
     "httpFailures": [],
@@ -4029,8 +4610,8 @@
     "pageErrors": [],
     "failedRequests": [],
     "cancelledRequests": [
-      "GET http://localhost:3300/notifications?_rsc=I70v1r7GPZvUClfc (net::ERR_ABORTED)",
       "GET http://localhost:3300/gst?_rsc=I70v1r7GPZvUClfc (net::ERR_ABORTED)",
+      "GET http://localhost:3300/notifications?_rsc=I70v1r7GPZvUClfc (net::ERR_ABORTED)",
       "GET http://localhost:3300/notifications?_rsc=uEqPFNaJAp_yVXES (net::ERR_ABORTED)",
       "GET http://localhost:3300/gst?_rsc=uEqPFNaJAp_yVXES (net::ERR_ABORTED)"
     ],
@@ -4154,7 +4735,7 @@
     "viewport": "tablet-768x1024",
     "status": 200,
     "horizontalOverflow": false,
-    "emptyAccessibleNames": [],
+    "emptyAccessibleNames": ["input[type=file]"],
     "visibleRawValues": [],
     "bannedVisibleWords": [],
     "consoleErrors": [],
@@ -4169,13 +4750,6 @@
     "reactWarnings": [],
     "axeViolations": [
       {
-        "id": "label-content-name-mismatch",
-        "impact": "serious",
-        "description": "Elements must have their visible text as part of their accessible name",
-        "affectedNodes": 1,
-        "targets": [["\".border-border\""]]
-      },
-      {
         "id": "landmark-main-is-top-level",
         "impact": "moderate",
         "description": "Main landmark should not be contained in another landmark",
@@ -4203,13 +4777,6 @@
             "\".md\\\\:peer-data-\\\\[variant\\\\=inset\\\\]\\\\:peer-data-\\\\[state\\\\=collapsed\\\\]\\\\:ms-2\""
           ]
         ]
-      },
-      {
-        "id": "nested-interactive",
-        "impact": "serious",
-        "description": "Interactive controls must not be nested",
-        "affectedNodes": 1,
-        "targets": [["\".border-border\""]]
       }
     ]
   },
@@ -4220,26 +4787,20 @@
     "viewport": "tablet-768x1024",
     "status": 200,
     "horizontalOverflow": false,
-    "emptyAccessibleNames": [],
+    "emptyAccessibleNames": ["input[type=file]"],
     "visibleRawValues": [],
     "bannedVisibleWords": [],
     "consoleErrors": [],
     "pageErrors": [],
     "failedRequests": [],
     "cancelledRequests": [
+      "GET http://localhost:3300/notifications?_rsc=m9R-wef6jQlf2psS (net::ERR_ABORTED)",
       "GET http://localhost:3300/notifications?_rsc=-xBKD8-28OWPVmq7 (net::ERR_ABORTED)"
     ],
     "httpFailures": [],
     "hydrationWarnings": [],
     "reactWarnings": [],
     "axeViolations": [
-      {
-        "id": "label-content-name-mismatch",
-        "impact": "serious",
-        "description": "Elements must have their visible text as part of their accessible name",
-        "affectedNodes": 1,
-        "targets": [["\".border-border\""]]
-      },
       {
         "id": "landmark-main-is-top-level",
         "impact": "moderate",
@@ -4268,13 +4829,6 @@
             "\".md\\\\:peer-data-\\\\[variant\\\\=inset\\\\]\\\\:peer-data-\\\\[state\\\\=collapsed\\\\]\\\\:ms-2\""
           ]
         ]
-      },
-      {
-        "id": "nested-interactive",
-        "impact": "serious",
-        "description": "Interactive controls must not be nested",
-        "affectedNodes": 1,
-        "targets": [["\".border-border\""]]
       }
     ]
   },
@@ -4295,6 +4849,7 @@
     "failedRequests": [],
     "cancelledRequests": [
       "GET http://localhost:3300/items?_rsc=7FxmVh1UpeStWElz (net::ERR_ABORTED)",
+      "GET http://localhost:3300/notifications?_rsc=7FxmVh1UpeStWElz (net::ERR_ABORTED)",
       "GET http://localhost:3300/items?_rsc=TjxjaSGrqyS_L6o0 (net::ERR_ABORTED)",
       "GET http://localhost:3300/notifications?_rsc=TjxjaSGrqyS_L6o0 (net::ERR_ABORTED)"
     ],
@@ -4325,27 +4880,14 @@
     "pageErrors": [],
     "failedRequests": [],
     "cancelledRequests": [
-      "GET http://localhost:3300/items?_rsc=x4HkGQfyZLMmNc9N (net::ERR_ABORTED)",
-      "GET http://localhost:3300/notifications?_rsc=x4HkGQfyZLMmNc9N (net::ERR_ABORTED)"
+      "GET http://localhost:3300/notifications?_rsc=x4HkGQfyZLMmNc9N (net::ERR_ABORTED)",
+      "GET http://localhost:3300/items?_rsc=fYms9_VJ8q8sEGDV (net::ERR_ABORTED)",
+      "GET http://localhost:3300/notifications?_rsc=fYms9_VJ8q8sEGDV (net::ERR_ABORTED)"
     ],
     "httpFailures": [],
     "hydrationWarnings": [],
     "reactWarnings": [],
     "axeViolations": [
-      {
-        "id": "color-contrast",
-        "impact": "serious",
-        "description": "Elements must meet minimum color contrast ratio thresholds",
-        "affectedNodes": 1,
-        "targets": [["\".font-normal\""]]
-      },
-      {
-        "id": "label-content-name-mismatch",
-        "impact": "serious",
-        "description": "Elements must have their visible text as part of their accessible name",
-        "affectedNodes": 1,
-        "targets": [["\"#item-group\""]]
-      },
       {
         "id": "landmark-main-is-top-level",
         "impact": "moderate",
@@ -4483,7 +5025,9 @@
     "consoleErrors": [],
     "pageErrors": [],
     "failedRequests": [],
-    "cancelledRequests": [],
+    "cancelledRequests": [
+      "GET http://localhost:3300/notifications?_rsc=ZD1hj3XbsRmiyEjH (net::ERR_ABORTED)"
+    ],
     "httpFailures": [],
     "hydrationWarnings": [],
     "reactWarnings": [],
@@ -4533,10 +5077,10 @@
     "pageErrors": [],
     "failedRequests": [],
     "cancelledRequests": [
-      "GET http://localhost:3300/automation?_rsc=oG-rbVP81bj5yHs2 (net::ERR_ABORTED)",
       "GET http://localhost:3300/activity?_rsc=oG-rbVP81bj5yHs2 (net::ERR_ABORTED)",
-      "GET http://localhost:3300/automation?_rsc=FxIb9Zh5xrkPNSW4 (net::ERR_ABORTED)",
-      "GET http://localhost:3300/activity?_rsc=FxIb9Zh5xrkPNSW4 (net::ERR_ABORTED)"
+      "GET http://localhost:3300/automation?_rsc=oG-rbVP81bj5yHs2 (net::ERR_ABORTED)",
+      "GET http://localhost:3300/activity?_rsc=FxIb9Zh5xrkPNSW4 (net::ERR_ABORTED)",
+      "GET http://localhost:3300/automation?_rsc=FxIb9Zh5xrkPNSW4 (net::ERR_ABORTED)"
     ],
     "httpFailures": [],
     "hydrationWarnings": [],
@@ -4587,9 +5131,11 @@
     "pageErrors": [],
     "failedRequests": [],
     "cancelledRequests": [
-      "GET http://localhost:3300/items/new?_rsc=5CB68i4pnAekjehf (net::ERR_ABORTED)",
-      "GET http://localhost:3300/notifications?_rsc=5CB68i4pnAekjehf (net::ERR_ABORTED)",
       "GET http://localhost:3300/imports?_rsc=5CB68i4pnAekjehf (net::ERR_ABORTED)",
+      "GET http://localhost:3300/notifications?_rsc=5CB68i4pnAekjehf (net::ERR_ABORTED)",
+      "GET http://localhost:3300/items/new?_rsc=5CB68i4pnAekjehf (net::ERR_ABORTED)",
+      "GET http://localhost:3300/imports?_rsc=tXyZJ52UQVBCVsD3 (net::ERR_ABORTED)",
+      "GET http://localhost:3300/items/new?_rsc=tXyZJ52UQVBCVsD3 (net::ERR_ABORTED)",
       "GET http://localhost:3300/notifications?_rsc=tXyZJ52UQVBCVsD3 (net::ERR_ABORTED)"
     ],
     "httpFailures": [],
@@ -4644,6 +5190,7 @@
     "failedRequests": [],
     "cancelledRequests": [
       "GET http://localhost:3300/parties?_rsc=aUfEh_iByj0tbOve (net::ERR_ABORTED)",
+      "GET http://localhost:3300/notifications?_rsc=aUfEh_iByj0tbOve (net::ERR_ABORTED)",
       "GET http://localhost:3300/parties?_rsc=fGbODMaEj2I18UAc (net::ERR_ABORTED)",
       "GET http://localhost:3300/notifications?_rsc=fGbODMaEj2I18UAc (net::ERR_ABORTED)"
     ],
@@ -4666,8 +5213,10 @@
     "pageErrors": [],
     "failedRequests": [],
     "cancelledRequests": [
-      "GET http://localhost:3300/parties/17ff3d10-c416-470a-8b98-e9970cd66195?_rsc=F3xtuJMY8ZwqfUYt (net::ERR_ABORTED)",
-      "GET http://localhost:3300/notifications?_rsc=F3xtuJMY8ZwqfUYt (net::ERR_ABORTED)"
+      "GET http://localhost:3300/parties/3c9a7dbc-22a5-48b6-9f96-2f3431b1b8bd?_rsc=F3xtuJMY8ZwqfUYt (net::ERR_ABORTED)",
+      "GET http://localhost:3300/notifications?_rsc=F3xtuJMY8ZwqfUYt (net::ERR_ABORTED)",
+      "GET http://localhost:3300/parties/3c9a7dbc-22a5-48b6-9f96-2f3431b1b8bd?_rsc=aIzBECz_Amgp1X0o (net::ERR_ABORTED)",
+      "GET http://localhost:3300/notifications?_rsc=aIzBECz_Amgp1X0o (net::ERR_ABORTED)"
     ],
     "httpFailures": [],
     "hydrationWarnings": [],
@@ -4783,10 +5332,13 @@
     "cancelledRequests": [
       "GET http://localhost:3300/assistant?q=Explain%20the%20Account%20balances%20check%20for%2001%2F11%2F2026%20to%2016%2F11%2F2026&_rsc=VVBSu-KE4_8iit7q (net::ERR_ABORTED)",
       "GET http://localhost:3300/vouchers/new?_rsc=VVBSu-KE4_8iit7q (net::ERR_ABORTED)",
-      "GET http://localhost:3300/notifications?_rsc=VVBSu-KE4_8iit7q (net::ERR_ABORTED)",
       "GET http://localhost:3300/reports?_rsc=VVBSu-KE4_8iit7q (net::ERR_ABORTED)",
+      "GET http://localhost:3300/notifications?_rsc=VVBSu-KE4_8iit7q (net::ERR_ABORTED)",
       "GET http://localhost:3300/assistant?q=Explain%20the%20Account%20balances%20check%20for%2001%2F11%2F2026%20to%2016%2F11%2F2026&_rsc=xLf5uE2SuKxEiX5P (net::ERR_ABORTED)",
-      "GET http://localhost:3300/vouchers/new?_rsc=Awjgz8CwGcaWC5-z (net::ERR_ABORTED)"
+      "GET http://localhost:3300/vouchers/new?_rsc=Awjgz8CwGcaWC5-z (net::ERR_ABORTED)",
+      "GET http://localhost:3300/reports?_rsc=xLf5uE2SuKxEiX5P (net::ERR_ABORTED)",
+      "GET http://localhost:3300/notifications?_rsc=xLf5uE2SuKxEiX5P (net::ERR_ABORTED)",
+      "GET http://localhost:3300/assistant?_rsc=VVBSu-KE4_8iit7q (net::ERR_ABORTED)"
     ],
     "httpFailures": [],
     "hydrationWarnings": [],
@@ -4879,13 +5431,6 @@
     "reactWarnings": [],
     "axeViolations": [
       {
-        "id": "button-name",
-        "impact": "critical",
-        "description": "Buttons must have discernible text",
-        "affectedNodes": 1,
-        "targets": [["\"#base-ui-_R_18j5fiv5ud6ivb_\""]]
-      },
-      {
         "id": "landmark-main-is-top-level",
         "impact": "moderate",
         "description": "Main landmark should not be contained in another landmark",
@@ -4930,13 +5475,16 @@
     "pageErrors": [],
     "failedRequests": [],
     "cancelledRequests": [
-      "GET http://localhost:3300/reports/profit-loss?_rsc=-TFfXY4kQruHeVQ2 (net::ERR_ABORTED)",
-      "GET http://localhost:3300/reports/trial-balance?_rsc=-TFfXY4kQruHeVQ2 (net::ERR_ABORTED)",
-      "GET http://localhost:3300/reports/balance-sheet?_rsc=-TFfXY4kQruHeVQ2 (net::ERR_ABORTED)",
       "GET http://localhost:3300/reports/day-book?_rsc=-TFfXY4kQruHeVQ2 (net::ERR_ABORTED)",
+      "GET http://localhost:3300/reports/trial-balance?_rsc=-TFfXY4kQruHeVQ2 (net::ERR_ABORTED)",
+      "GET http://localhost:3300/reports/profit-loss?_rsc=-TFfXY4kQruHeVQ2 (net::ERR_ABORTED)",
+      "GET http://localhost:3300/reports/balance-sheet?_rsc=-TFfXY4kQruHeVQ2 (net::ERR_ABORTED)",
+      "GET http://localhost:3300/notifications?_rsc=-TFfXY4kQruHeVQ2 (net::ERR_ABORTED)",
+      "GET http://localhost:3300/reports/trial-balance?_rsc=IbQoO1OLqhMyswKE (net::ERR_ABORTED)",
       "GET http://localhost:3300/reports/profit-loss?_rsc=IbQoO1OLqhMyswKE (net::ERR_ABORTED)",
-      "GET http://localhost:3300/reports/day-book?_rsc=IbQoO1OLqhMyswKE (net::ERR_ABORTED)",
-      "GET http://localhost:3300/reports/ledger?_rsc=IbQoO1OLqhMyswKE (net::ERR_ABORTED)"
+      "GET http://localhost:3300/reports/balance-sheet?_rsc=IbQoO1OLqhMyswKE (net::ERR_ABORTED)",
+      "GET http://localhost:3300/reports/payables?_rsc=IbQoO1OLqhMyswKE (net::ERR_ABORTED)",
+      "GET http://localhost:3300/reports/sales-register?_rsc=IbQoO1OLqhMyswKE (net::ERR_ABORTED)"
     ],
     "httpFailures": [],
     "hydrationWarnings": [],
@@ -5018,7 +5566,9 @@
       "GET http://localhost:3300/settings/books?_rsc=C1xBA1Bqt_cuvz5c (net::ERR_ABORTED)",
       "GET http://localhost:3300/settings/templates?_rsc=C1xBA1Bqt_cuvz5c (net::ERR_ABORTED)",
       "GET http://localhost:3300/settings/messaging?_rsc=C1xBA1Bqt_cuvz5c (net::ERR_ABORTED)",
-      "GET http://localhost:3300/settings/developer?_rsc=C1xBA1Bqt_cuvz5c (net::ERR_ABORTED)"
+      "GET http://localhost:3300/settings/backup?_rsc=C1xBA1Bqt_cuvz5c (net::ERR_ABORTED)",
+      "GET http://localhost:3300/settings/assistant?_rsc=C1xBA1Bqt_cuvz5c (net::ERR_ABORTED)",
+      "GET http://localhost:3300/settings/team?_rsc=C1xBA1Bqt_cuvz5c (net::ERR_ABORTED)"
     ],
     "httpFailures": [],
     "hydrationWarnings": [],
@@ -5070,9 +5620,8 @@
     "failedRequests": [],
     "cancelledRequests": [
       "GET http://localhost:3300/settings/books?_rsc=Rsv6f42ZMPGFYZXT (net::ERR_ABORTED)",
-      "GET http://localhost:3300/notifications?_rsc=Rsv6f42ZMPGFYZXT (net::ERR_ABORTED)",
-      "GET http://localhost:3300/settings/books?_rsc=27cf3pJfcj9RMPCl (net::ERR_ABORTED)",
-      "GET http://localhost:3300/notifications?_rsc=27cf3pJfcj9RMPCl (net::ERR_ABORTED)"
+      "GET http://localhost:3300/notifications?_rsc=27cf3pJfcj9RMPCl (net::ERR_ABORTED)",
+      "GET http://localhost:3300/settings/books?_rsc=27cf3pJfcj9RMPCl (net::ERR_ABORTED)"
     ],
     "httpFailures": [],
     "hydrationWarnings": [],
@@ -5125,10 +5674,10 @@
     "pageErrors": [],
     "failedRequests": [],
     "cancelledRequests": [
-      "GET http://localhost:3300/vouchers?_rsc=BISDK9DZml2rrCYG (net::ERR_ABORTED)",
       "GET http://localhost:3300/notifications?_rsc=BISDK9DZml2rrCYG (net::ERR_ABORTED)",
-      "GET http://localhost:3300/vouchers?_rsc=yO2sHpUNlpmqlv0Z (net::ERR_ABORTED)",
-      "GET http://localhost:3300/notifications?_rsc=yO2sHpUNlpmqlv0Z (net::ERR_ABORTED)"
+      "GET http://localhost:3300/vouchers?_rsc=BISDK9DZml2rrCYG (net::ERR_ABORTED)",
+      "GET http://localhost:3300/notifications?_rsc=yO2sHpUNlpmqlv0Z (net::ERR_ABORTED)",
+      "GET http://localhost:3300/vouchers?_rsc=yO2sHpUNlpmqlv0Z (net::ERR_ABORTED)"
     ],
     "httpFailures": ["404 /vouchers/00000000-0000-4000-8000-000000000006"],
     "hydrationWarnings": [],
@@ -5152,7 +5701,6 @@
     "failedRequests": [],
     "cancelledRequests": [
       "GET http://localhost:3300/vouchers?_rsc=CGXJ5pa0JgUfsAGZ (net::ERR_ABORTED)",
-      "GET http://localhost:3300/notifications?_rsc=CGXJ5pa0JgUfsAGZ (net::ERR_ABORTED)",
       "GET http://localhost:3300/vouchers?_rsc=FJBVCtYnjKZIjrkn (net::ERR_ABORTED)",
       "GET http://localhost:3300/notifications?_rsc=FJBVCtYnjKZIjrkn (net::ERR_ABORTED)"
     ],
@@ -5180,7 +5728,12 @@
       "GET http://localhost:3300/vouchers?type=sales&_rsc=vPkQsBhX6pf1wCAN (net::ERR_ABORTED)",
       "GET http://localhost:3300/notifications?_rsc=vPkQsBhX6pf1wCAN (net::ERR_ABORTED)",
       "GET http://localhost:3300/vouchers/new?flow=sale&_rsc=ceYRZYnDf608v3bW (net::ERR_ABORTED)",
-      "GET http://localhost:3300/vouchers/new?flow=purchase&_rsc=ceYRZYnDf608v3bW (net::ERR_ABORTED)"
+      "GET http://localhost:3300/vouchers/new?flow=purchase&_rsc=ceYRZYnDf608v3bW (net::ERR_ABORTED)",
+      "GET http://localhost:3300/notifications?_rsc=ceYRZYnDf608v3bW (net::ERR_ABORTED)",
+      "GET http://localhost:3300/vouchers?type=sales&_rsc=ceYRZYnDf608v3bW (net::ERR_ABORTED)",
+      "GET http://localhost:3300/vouchers/new?flow=money-in&_rsc=ceYRZYnDf608v3bW (net::ERR_ABORTED)",
+      "GET http://localhost:3300/vouchers/new?flow=money-out&_rsc=ceYRZYnDf608v3bW (net::ERR_ABORTED)",
+      "GET http://localhost:3300/vouchers?_rsc=vPkQsBhX6pf1wCAN (net::ERR_ABORTED)"
     ],
     "httpFailures": [],
     "hydrationWarnings": [],
@@ -5234,8 +5787,7 @@
       "GET http://localhost:3300/notifications?_rsc=toa4_YaN1B-tmitT (net::ERR_ABORTED)",
       "GET http://localhost:3300/vouchers/new?type=sales&_rsc=toa4_YaN1B-tmitT (net::ERR_ABORTED)",
       "GET http://localhost:3300/vouchers/new?type=sales&_rsc=cTOvdl2jDVAtxF1k (net::ERR_ABORTED)",
-      "GET http://localhost:3300/notifications?_rsc=TwEiZKEd58Q1j90K (net::ERR_ABORTED)",
-      "GET http://localhost:3300/vouchers/new?_rsc=toa4_YaN1B-tmitT (net::ERR_ABORTED)"
+      "GET http://localhost:3300/notifications?_rsc=TwEiZKEd58Q1j90K (net::ERR_ABORTED)"
     ],
     "httpFailures": [],
     "hydrationWarnings": [],
@@ -5342,7 +5894,9 @@
     "consoleErrors": [],
     "pageErrors": [],
     "failedRequests": [],
-    "cancelledRequests": [],
+    "cancelledRequests": [
+      "GET http://localhost:3300/notifications?_rsc=ybFhXK2KZ89HJnbs (net::ERR_ABORTED)"
+    ],
     "httpFailures": [],
     "hydrationWarnings": [],
     "reactWarnings": [],
@@ -5688,10 +6242,9 @@
     "pageErrors": [],
     "failedRequests": [],
     "cancelledRequests": [
-      "GET http://localhost:3300/automation?_rsc=4RoV0sAX3Jq1o0wG (net::ERR_ABORTED)",
       "GET http://localhost:3300/notifications?_rsc=4RoV0sAX3Jq1o0wG (net::ERR_ABORTED)",
-      "GET http://localhost:3300/automation?_rsc=y4u4iex4zs4hJEKt (net::ERR_ABORTED)",
-      "GET http://localhost:3300/notifications?_rsc=y4u4iex4zs4hJEKt (net::ERR_ABORTED)"
+      "GET http://localhost:3300/notifications?_rsc=y4u4iex4zs4hJEKt (net::ERR_ABORTED)",
+      "GET http://localhost:3300/automation?_rsc=y4u4iex4zs4hJEKt (net::ERR_ABORTED)"
     ],
     "httpFailures": [],
     "hydrationWarnings": [],
@@ -5766,24 +6319,17 @@
     "pageErrors": [],
     "failedRequests": [],
     "cancelledRequests": [
-      "GET http://localhost:3300/?_rsc=CXFfwhjoM64xMTwT (net::ERR_ABORTED)",
       "GET http://localhost:3300/dashboard?_rsc=CXFfwhjoM64xMTwT (net::ERR_ABORTED)",
       "GET http://localhost:3300/notifications?_rsc=CXFfwhjoM64xMTwT (net::ERR_ABORTED)",
-      "GET http://localhost:3300/?_rsc=qBF2cSjYMDHn5iF2 (net::ERR_ABORTED)",
+      "GET http://localhost:3300/?_rsc=CXFfwhjoM64xMTwT (net::ERR_ABORTED)",
+      "GET http://localhost:3300/notifications?_rsc=qBF2cSjYMDHn5iF2 (net::ERR_ABORTED)",
       "GET http://localhost:3300/dashboard?_rsc=qBF2cSjYMDHn5iF2 (net::ERR_ABORTED)",
-      "GET http://localhost:3300/notifications?_rsc=qBF2cSjYMDHn5iF2 (net::ERR_ABORTED)"
+      "GET http://localhost:3300/?_rsc=qBF2cSjYMDHn5iF2 (net::ERR_ABORTED)"
     ],
     "httpFailures": [],
     "hydrationWarnings": [],
     "reactWarnings": [],
     "axeViolations": [
-      {
-        "id": "label-content-name-mismatch",
-        "impact": "serious",
-        "description": "Elements must have their visible text as part of their accessible name",
-        "affectedNodes": 1,
-        "targets": [["\".h-7\""]]
-      },
       {
         "id": "landmark-main-is-top-level",
         "impact": "moderate",
@@ -5839,6 +6385,7 @@
     "failedRequests": [],
     "cancelledRequests": [
       "GET http://localhost:3300/notifications?_rsc=CE1Tewxz1yqWTADu (net::ERR_ABORTED)",
+      "GET http://localhost:3300/activity?_rsc=CE1Tewxz1yqWTADu (net::ERR_ABORTED)",
       "GET http://localhost:3300/notifications?_rsc=Yz3CFryRBooE_1rT (net::ERR_ABORTED)",
       "GET http://localhost:3300/activity?_rsc=Yz3CFryRBooE_1rT (net::ERR_ABORTED)"
     ],
@@ -5985,8 +6532,8 @@
     "failedRequests": [],
     "cancelledRequests": [
       "GET http://localhost:3300/billing?_rsc=sJgFk-MbgkeT9L6T (net::ERR_ABORTED)",
-      "GET http://localhost:3300/notifications?_rsc=sJgFk-MbgkeT9L6T (net::ERR_ABORTED)",
       "GET http://localhost:3300/settings/billing?_rsc=sJgFk-MbgkeT9L6T (net::ERR_ABORTED)",
+      "GET http://localhost:3300/notifications?_rsc=sJgFk-MbgkeT9L6T (net::ERR_ABORTED)",
       "GET http://localhost:3300/billing?_rsc=XPqVlpX06TOiWyoj (net::ERR_ABORTED)",
       "GET http://localhost:3300/notifications?_rsc=XPqVlpX06TOiWyoj (net::ERR_ABORTED)",
       "GET http://localhost:3300/settings/billing?_rsc=XPqVlpX06TOiWyoj (net::ERR_ABORTED)"
@@ -6061,7 +6608,8 @@
     "pageErrors": [],
     "failedRequests": [],
     "cancelledRequests": [
-      "GET http://localhost:3300/notifications?_rsc=g3HmbrAf7d4HMDhL (net::ERR_ABORTED)"
+      "GET http://localhost:3300/notifications?_rsc=g3HmbrAf7d4HMDhL (net::ERR_ABORTED)",
+      "GET http://localhost:3300/notifications?_rsc=1kfgEoj8y_4EiHsK (net::ERR_ABORTED)"
     ],
     "httpFailures": [],
     "hydrationWarnings": [],
@@ -6112,15 +6660,18 @@
     "pageErrors": [],
     "failedRequests": [],
     "cancelledRequests": [
-      "GET http://localhost:3300/settings/books?_rsc=j79Vj4yH5aoiafxS (net::ERR_ABORTED)",
-      "GET http://localhost:3300/settings/profile?_rsc=j79Vj4yH5aoiafxS (net::ERR_ABORTED)",
-      "GET http://localhost:3300/parties?_rsc=j79Vj4yH5aoiafxS (net::ERR_ABORTED)",
       "GET http://localhost:3300/items/new?_rsc=j79Vj4yH5aoiafxS (net::ERR_ABORTED)",
-      "GET http://localhost:3300/notifications?_rsc=j79Vj4yH5aoiafxS (net::ERR_ABORTED)",
+      "GET http://localhost:3300/settings/profile?_rsc=j79Vj4yH5aoiafxS (net::ERR_ABORTED)",
+      "GET http://localhost:3300/settings/books?_rsc=j79Vj4yH5aoiafxS (net::ERR_ABORTED)",
+      "GET http://localhost:3300/parties?_rsc=j79Vj4yH5aoiafxS (net::ERR_ABORTED)",
       "GET http://localhost:3300/vouchers/new?type=sales&_rsc=j79Vj4yH5aoiafxS (net::ERR_ABORTED)",
+      "GET http://localhost:3300/notifications?_rsc=j79Vj4yH5aoiafxS (net::ERR_ABORTED)",
       "GET http://localhost:3300/banking?_rsc=j79Vj4yH5aoiafxS (net::ERR_ABORTED)",
       "GET http://localhost:3300/gst/settings?_rsc=j79Vj4yH5aoiafxS (net::ERR_ABORTED)",
-      "GET http://localhost:3300/parties?_rsc=IOe_mmh6jQxP6_Ru (net::ERR_ABORTED)"
+      "GET http://localhost:3300/items/new?_rsc=IOe_mmh6jQxP6_Ru (net::ERR_ABORTED)",
+      "GET http://localhost:3300/settings/profile?_rsc=IOe_mmh6jQxP6_Ru (net::ERR_ABORTED)",
+      "GET http://localhost:3300/notifications?_rsc=IOe_mmh6jQxP6_Ru (net::ERR_ABORTED)",
+      "GET http://localhost:3300/vouchers/new?type=sales&_rsc=jMoTQAIq5elxm8Gq (net::ERR_ABORTED)"
     ],
     "httpFailures": [],
     "hydrationWarnings": [],
@@ -6178,8 +6729,8 @@
     "pageErrors": [],
     "failedRequests": [],
     "cancelledRequests": [
-      "GET http://localhost:3300/notifications?_rsc=gN2y2Q3qCvQiZ1lg (net::ERR_ABORTED)",
       "GET http://localhost:3300/gst?_rsc=gN2y2Q3qCvQiZ1lg (net::ERR_ABORTED)",
+      "GET http://localhost:3300/notifications?_rsc=gN2y2Q3qCvQiZ1lg (net::ERR_ABORTED)",
       "GET http://localhost:3300/gst?_rsc=pCubnV1OmhtDFiLN (net::ERR_ABORTED)",
       "GET http://localhost:3300/notifications?_rsc=pCubnV1OmhtDFiLN (net::ERR_ABORTED)"
     ],
@@ -6232,14 +6783,10 @@
     "pageErrors": [],
     "failedRequests": [],
     "cancelledRequests": [
-      "GET http://localhost:3300/gst/e-invoices?_rsc=5fj4z81OLY3tRMaX (net::ERR_ABORTED)",
       "GET http://localhost:3300/gst/rates?_rsc=5fj4z81OLY3tRMaX (net::ERR_ABORTED)",
-      "GET http://localhost:3300/gst/settings?_rsc=5fj4z81OLY3tRMaX (net::ERR_ABORTED)",
+      "GET http://localhost:3300/gst/e-invoices?_rsc=5fj4z81OLY3tRMaX (net::ERR_ABORTED)",
       "GET http://localhost:3300/notifications?_rsc=5fj4z81OLY3tRMaX (net::ERR_ABORTED)",
-      "GET http://localhost:3300/gst/settings?_rsc=ePdxSGwUTNB9uXYY (net::ERR_ABORTED)",
-      "GET http://localhost:3300/gst/e-invoices?_rsc=ePdxSGwUTNB9uXYY (net::ERR_ABORTED)",
-      "GET http://localhost:3300/gst/rates?_rsc=ePdxSGwUTNB9uXYY (net::ERR_ABORTED)",
-      "GET http://localhost:3300/notifications?_rsc=ePdxSGwUTNB9uXYY (net::ERR_ABORTED)"
+      "GET http://localhost:3300/gst/settings?_rsc=5fj4z81OLY3tRMaX (net::ERR_ABORTED)"
     ],
     "httpFailures": [],
     "hydrationWarnings": [],
@@ -6300,10 +6847,10 @@
     "pageErrors": [],
     "failedRequests": [],
     "cancelledRequests": [
-      "GET http://localhost:3300/gst?_rsc=I70v1r7GPZvUClfc (net::ERR_ABORTED)",
       "GET http://localhost:3300/notifications?_rsc=I70v1r7GPZvUClfc (net::ERR_ABORTED)",
-      "GET http://localhost:3300/gst?_rsc=uEqPFNaJAp_yVXES (net::ERR_ABORTED)",
-      "GET http://localhost:3300/notifications?_rsc=uEqPFNaJAp_yVXES (net::ERR_ABORTED)"
+      "GET http://localhost:3300/gst?_rsc=I70v1r7GPZvUClfc (net::ERR_ABORTED)",
+      "GET http://localhost:3300/notifications?_rsc=uEqPFNaJAp_yVXES (net::ERR_ABORTED)",
+      "GET http://localhost:3300/gst?_rsc=uEqPFNaJAp_yVXES (net::ERR_ABORTED)"
     ],
     "httpFailures": [],
     "hydrationWarnings": [],
@@ -6356,8 +6903,8 @@
     "cancelledRequests": [
       "GET http://localhost:3300/gst?_rsc=jkTf4cFIgRONcvM9 (net::ERR_ABORTED)",
       "GET http://localhost:3300/notifications?_rsc=jkTf4cFIgRONcvM9 (net::ERR_ABORTED)",
-      "GET http://localhost:3300/gst?_rsc=QVs8ChTE3rC_xVGs (net::ERR_ABORTED)",
-      "GET http://localhost:3300/notifications?_rsc=QVs8ChTE3rC_xVGs (net::ERR_ABORTED)"
+      "GET http://localhost:3300/notifications?_rsc=QVs8ChTE3rC_xVGs (net::ERR_ABORTED)",
+      "GET http://localhost:3300/gst?_rsc=QVs8ChTE3rC_xVGs (net::ERR_ABORTED)"
     ],
     "httpFailures": [],
     "hydrationWarnings": [],
@@ -6425,7 +6972,7 @@
     "viewport": "mobile-390x844",
     "status": 200,
     "horizontalOverflow": false,
-    "emptyAccessibleNames": [],
+    "emptyAccessibleNames": ["input[type=file]"],
     "visibleRawValues": [],
     "bannedVisibleWords": [],
     "consoleErrors": [],
@@ -6439,13 +6986,6 @@
     "hydrationWarnings": [],
     "reactWarnings": [],
     "axeViolations": [
-      {
-        "id": "label-content-name-mismatch",
-        "impact": "serious",
-        "description": "Elements must have their visible text as part of their accessible name",
-        "affectedNodes": 1,
-        "targets": [["\".border-border\""]]
-      },
       {
         "id": "landmark-main-is-top-level",
         "impact": "moderate",
@@ -6474,13 +7014,6 @@
             "\".md\\\\:peer-data-\\\\[variant\\\\=inset\\\\]\\\\:peer-data-\\\\[state\\\\=collapsed\\\\]\\\\:ms-2\""
           ]
         ]
-      },
-      {
-        "id": "nested-interactive",
-        "impact": "serious",
-        "description": "Interactive controls must not be nested",
-        "affectedNodes": 1,
-        "targets": [["\".border-border\""]]
       }
     ]
   },
@@ -6491,7 +7024,7 @@
     "viewport": "mobile-390x844",
     "status": 200,
     "horizontalOverflow": false,
-    "emptyAccessibleNames": [],
+    "emptyAccessibleNames": ["input[type=file]"],
     "visibleRawValues": [],
     "bannedVisibleWords": [],
     "consoleErrors": [],
@@ -6505,13 +7038,6 @@
     "hydrationWarnings": [],
     "reactWarnings": [],
     "axeViolations": [
-      {
-        "id": "label-content-name-mismatch",
-        "impact": "serious",
-        "description": "Elements must have their visible text as part of their accessible name",
-        "affectedNodes": 1,
-        "targets": [["\".border-border\""]]
-      },
       {
         "id": "landmark-main-is-top-level",
         "impact": "moderate",
@@ -6540,13 +7066,6 @@
             "\".md\\\\:peer-data-\\\\[variant\\\\=inset\\\\]\\\\:peer-data-\\\\[state\\\\=collapsed\\\\]\\\\:ms-2\""
           ]
         ]
-      },
-      {
-        "id": "nested-interactive",
-        "impact": "serious",
-        "description": "Interactive controls must not be nested",
-        "affectedNodes": 1,
-        "targets": [["\".border-border\""]]
       }
     ]
   },
@@ -6567,7 +7086,6 @@
     "failedRequests": [],
     "cancelledRequests": [
       "GET http://localhost:3300/items?_rsc=7FxmVh1UpeStWElz (net::ERR_ABORTED)",
-      "GET http://localhost:3300/notifications?_rsc=7FxmVh1UpeStWElz (net::ERR_ABORTED)",
       "GET http://localhost:3300/items?_rsc=TjxjaSGrqyS_L6o0 (net::ERR_ABORTED)",
       "GET http://localhost:3300/notifications?_rsc=TjxjaSGrqyS_L6o0 (net::ERR_ABORTED)"
     ],
@@ -6599,28 +7117,13 @@
     "failedRequests": [],
     "cancelledRequests": [
       "GET http://localhost:3300/items?_rsc=x4HkGQfyZLMmNc9N (net::ERR_ABORTED)",
-      "GET http://localhost:3300/notifications?_rsc=x4HkGQfyZLMmNc9N (net::ERR_ABORTED)",
-      "GET http://localhost:3300/items?_rsc=fYms9_VJ8q8sEGDV (net::ERR_ABORTED)",
-      "GET http://localhost:3300/notifications?_rsc=fYms9_VJ8q8sEGDV (net::ERR_ABORTED)"
+      "GET http://localhost:3300/notifications?_rsc=fYms9_VJ8q8sEGDV (net::ERR_ABORTED)",
+      "GET http://localhost:3300/items?_rsc=fYms9_VJ8q8sEGDV (net::ERR_ABORTED)"
     ],
     "httpFailures": [],
     "hydrationWarnings": [],
     "reactWarnings": [],
     "axeViolations": [
-      {
-        "id": "color-contrast",
-        "impact": "serious",
-        "description": "Elements must meet minimum color contrast ratio thresholds",
-        "affectedNodes": 1,
-        "targets": [["\".font-normal\""]]
-      },
-      {
-        "id": "label-content-name-mismatch",
-        "impact": "serious",
-        "description": "Elements must have their visible text as part of their accessible name",
-        "affectedNodes": 1,
-        "targets": [["\"#item-group\""]]
-      },
       {
         "id": "landmark-main-is-top-level",
         "impact": "moderate",
@@ -6759,9 +7262,7 @@
     "consoleErrors": [],
     "pageErrors": [],
     "failedRequests": [],
-    "cancelledRequests": [
-      "GET http://localhost:3300/notifications?_rsc=ZD1hj3XbsRmiyEjH (net::ERR_ABORTED)"
-    ],
+    "cancelledRequests": [],
     "httpFailures": [],
     "hydrationWarnings": [],
     "reactWarnings": [],
@@ -6865,12 +7366,12 @@
     "pageErrors": [],
     "failedRequests": [],
     "cancelledRequests": [
-      "GET http://localhost:3300/items/new?_rsc=5CB68i4pnAekjehf (net::ERR_ABORTED)",
-      "GET http://localhost:3300/imports?_rsc=5CB68i4pnAekjehf (net::ERR_ABORTED)",
       "GET http://localhost:3300/notifications?_rsc=5CB68i4pnAekjehf (net::ERR_ABORTED)",
+      "GET http://localhost:3300/imports?_rsc=5CB68i4pnAekjehf (net::ERR_ABORTED)",
+      "GET http://localhost:3300/items/new?_rsc=5CB68i4pnAekjehf (net::ERR_ABORTED)",
       "GET http://localhost:3300/items/new?_rsc=tXyZJ52UQVBCVsD3 (net::ERR_ABORTED)",
-      "GET http://localhost:3300/notifications?_rsc=tXyZJ52UQVBCVsD3 (net::ERR_ABORTED)",
-      "GET http://localhost:3300/imports?_rsc=tXyZJ52UQVBCVsD3 (net::ERR_ABORTED)"
+      "GET http://localhost:3300/imports?_rsc=tXyZJ52UQVBCVsD3 (net::ERR_ABORTED)",
+      "GET http://localhost:3300/notifications?_rsc=tXyZJ52UQVBCVsD3 (net::ERR_ABORTED)"
     ],
     "httpFailures": [],
     "hydrationWarnings": [],
@@ -6923,9 +7424,9 @@
     "pageErrors": [],
     "failedRequests": [],
     "cancelledRequests": [
-      "GET http://localhost:3300/parties?_rsc=aUfEh_iByj0tbOve (net::ERR_ABORTED)",
-      "GET http://localhost:3300/parties?_rsc=fGbODMaEj2I18UAc (net::ERR_ABORTED)",
-      "GET http://localhost:3300/notifications?_rsc=fGbODMaEj2I18UAc (net::ERR_ABORTED)"
+      "GET http://localhost:3300/notifications?_rsc=aUfEh_iByj0tbOve (net::ERR_ABORTED)",
+      "GET http://localhost:3300/notifications?_rsc=fGbODMaEj2I18UAc (net::ERR_ABORTED)",
+      "GET http://localhost:3300/parties?_rsc=fGbODMaEj2I18UAc (net::ERR_ABORTED)"
     ],
     "httpFailures": ["404 /parties/00000000-0000-4000-8000-000000000005"],
     "hydrationWarnings": [],
@@ -6945,7 +7446,10 @@
     "consoleErrors": [],
     "pageErrors": [],
     "failedRequests": [],
-    "cancelledRequests": [],
+    "cancelledRequests": [
+      "GET http://localhost:3300/notifications?_rsc=F3xtuJMY8ZwqfUYt (net::ERR_ABORTED)",
+      "GET http://localhost:3300/notifications?_rsc=aIzBECz_Amgp1X0o (net::ERR_ABORTED)"
+    ],
     "httpFailures": [],
     "hydrationWarnings": [],
     "reactWarnings": [],
@@ -7060,13 +7564,12 @@
     "cancelledRequests": [
       "GET http://localhost:3300/assistant?q=Explain%20the%20Account%20balances%20check%20for%2001%2F11%2F2026%20to%2016%2F11%2F2026&_rsc=VVBSu-KE4_8iit7q (net::ERR_ABORTED)",
       "GET http://localhost:3300/vouchers/new?_rsc=VVBSu-KE4_8iit7q (net::ERR_ABORTED)",
-      "GET http://localhost:3300/notifications?_rsc=VVBSu-KE4_8iit7q (net::ERR_ABORTED)",
       "GET http://localhost:3300/reports?_rsc=VVBSu-KE4_8iit7q (net::ERR_ABORTED)",
+      "GET http://localhost:3300/notifications?_rsc=VVBSu-KE4_8iit7q (net::ERR_ABORTED)",
       "GET http://localhost:3300/assistant?q=Explain%20the%20Account%20balances%20check%20for%2001%2F11%2F2026%20to%2016%2F11%2F2026&_rsc=xLf5uE2SuKxEiX5P (net::ERR_ABORTED)",
       "GET http://localhost:3300/notifications?_rsc=xLf5uE2SuKxEiX5P (net::ERR_ABORTED)",
       "GET http://localhost:3300/reports?_rsc=xLf5uE2SuKxEiX5P (net::ERR_ABORTED)",
-      "GET http://localhost:3300/vouchers/new?_rsc=Awjgz8CwGcaWC5-z (net::ERR_ABORTED)",
-      "GET http://localhost:3300/assistant?_rsc=VVBSu-KE4_8iit7q (net::ERR_ABORTED)"
+      "GET http://localhost:3300/vouchers/new?_rsc=Awjgz8CwGcaWC5-z (net::ERR_ABORTED)"
     ],
     "httpFailures": [],
     "hydrationWarnings": [],
@@ -7120,8 +7623,9 @@
     "failedRequests": [],
     "cancelledRequests": [
       "GET http://localhost:3300/reports?_rsc=wcHtF2AGcFUGMyxa (net::ERR_ABORTED)",
-      "GET http://localhost:3300/notifications?_rsc=Iz0yniBmaHiA8-8S (net::ERR_ABORTED)",
-      "GET http://localhost:3300/reports?_rsc=Iz0yniBmaHiA8-8S (net::ERR_ABORTED)"
+      "GET http://localhost:3300/notifications?_rsc=wcHtF2AGcFUGMyxa (net::ERR_ABORTED)",
+      "GET http://localhost:3300/reports?_rsc=Iz0yniBmaHiA8-8S (net::ERR_ABORTED)",
+      "GET http://localhost:3300/notifications?_rsc=Iz0yniBmaHiA8-8S (net::ERR_ABORTED)"
     ],
     "httpFailures": ["404 /reports/ai/00000000-0000-4000-8000-000000000002"],
     "hydrationWarnings": [],
@@ -7149,7 +7653,6 @@
     "failedRequests": [],
     "cancelledRequests": [
       "GET http://localhost:3300/reports?_rsc=AMbe1Zt5rAuTLc3x (net::ERR_ABORTED)",
-      "GET http://localhost:3300/notifications?_rsc=AMbe1Zt5rAuTLc3x (net::ERR_ABORTED)",
       "GET http://localhost:3300/notifications?_rsc=gOr7RY906crpvXIp (net::ERR_ABORTED)",
       "GET http://localhost:3300/reports?_rsc=gOr7RY906crpvXIp (net::ERR_ABORTED)"
     ],
@@ -7157,13 +7660,6 @@
     "hydrationWarnings": [],
     "reactWarnings": [],
     "axeViolations": [
-      {
-        "id": "button-name",
-        "impact": "critical",
-        "description": "Buttons must have discernible text",
-        "affectedNodes": 1,
-        "targets": [["\"#base-ui-_R_18j5fiv5ud6ivb_\""]]
-      },
       {
         "id": "landmark-main-is-top-level",
         "impact": "moderate",
@@ -7209,15 +7705,14 @@
     "pageErrors": [],
     "failedRequests": [],
     "cancelledRequests": [
-      "GET http://localhost:3300/reports/balance-sheet?_rsc=-TFfXY4kQruHeVQ2 (net::ERR_ABORTED)",
-      "GET http://localhost:3300/reports/day-book?_rsc=-TFfXY4kQruHeVQ2 (net::ERR_ABORTED)",
       "GET http://localhost:3300/reports/profit-loss?_rsc=-TFfXY4kQruHeVQ2 (net::ERR_ABORTED)",
       "GET http://localhost:3300/reports/trial-balance?_rsc=-TFfXY4kQruHeVQ2 (net::ERR_ABORTED)",
+      "GET http://localhost:3300/reports/balance-sheet?_rsc=-TFfXY4kQruHeVQ2 (net::ERR_ABORTED)",
+      "GET http://localhost:3300/reports/day-book?_rsc=-TFfXY4kQruHeVQ2 (net::ERR_ABORTED)",
       "GET http://localhost:3300/notifications?_rsc=-TFfXY4kQruHeVQ2 (net::ERR_ABORTED)",
       "GET http://localhost:3300/reports/profit-loss?_rsc=IbQoO1OLqhMyswKE (net::ERR_ABORTED)",
-      "GET http://localhost:3300/reports/balance-sheet?_rsc=IbQoO1OLqhMyswKE (net::ERR_ABORTED)",
       "GET http://localhost:3300/reports/trial-balance?_rsc=IbQoO1OLqhMyswKE (net::ERR_ABORTED)",
-      "GET http://localhost:3300/reports/day-book?_rsc=IbQoO1OLqhMyswKE (net::ERR_ABORTED)"
+      "GET http://localhost:3300/reports/balance-sheet?_rsc=IbQoO1OLqhMyswKE (net::ERR_ABORTED)"
     ],
     "httpFailures": [],
     "hydrationWarnings": [],
@@ -7295,13 +7790,14 @@
     "failedRequests": [],
     "cancelledRequests": [
       "GET http://localhost:3300/notifications?_rsc=MfnFQjrN4gFaLDyR (net::ERR_ABORTED)",
-      "GET http://localhost:3300/settings/books?_rsc=C1xBA1Bqt_cuvz5c (net::ERR_ABORTED)",
-      "GET http://localhost:3300/settings/templates?_rsc=C1xBA1Bqt_cuvz5c (net::ERR_ABORTED)",
       "GET http://localhost:3300/settings/profile?_rsc=C1xBA1Bqt_cuvz5c (net::ERR_ABORTED)",
+      "GET http://localhost:3300/settings/templates?_rsc=C1xBA1Bqt_cuvz5c (net::ERR_ABORTED)",
+      "GET http://localhost:3300/settings/books?_rsc=C1xBA1Bqt_cuvz5c (net::ERR_ABORTED)",
       "GET http://localhost:3300/settings/messaging?_rsc=C1xBA1Bqt_cuvz5c (net::ERR_ABORTED)",
-      "GET http://localhost:3300/settings/backup?_rsc=C1xBA1Bqt_cuvz5c (net::ERR_ABORTED)",
       "GET http://localhost:3300/settings/team?_rsc=C1xBA1Bqt_cuvz5c (net::ERR_ABORTED)",
-      "GET http://localhost:3300/settings/assistant?_rsc=C1xBA1Bqt_cuvz5c (net::ERR_ABORTED)"
+      "GET http://localhost:3300/settings/backup?_rsc=C1xBA1Bqt_cuvz5c (net::ERR_ABORTED)",
+      "GET http://localhost:3300/settings/assistant?_rsc=C1xBA1Bqt_cuvz5c (net::ERR_ABORTED)",
+      "GET http://localhost:3300/settings/appearance?_rsc=C1xBA1Bqt_cuvz5c (net::ERR_ABORTED)"
     ],
     "httpFailures": [],
     "hydrationWarnings": [],
@@ -7433,6 +7929,7 @@
     "failedRequests": [],
     "cancelledRequests": [
       "GET http://localhost:3300/vouchers?_rsc=CGXJ5pa0JgUfsAGZ (net::ERR_ABORTED)",
+      "GET http://localhost:3300/notifications?_rsc=CGXJ5pa0JgUfsAGZ (net::ERR_ABORTED)",
       "GET http://localhost:3300/vouchers?_rsc=FJBVCtYnjKZIjrkn (net::ERR_ABORTED)",
       "GET http://localhost:3300/notifications?_rsc=FJBVCtYnjKZIjrkn (net::ERR_ABORTED)"
     ],
@@ -7463,12 +7960,9 @@
       "GET http://localhost:3300/vouchers/new?flow=purchase&_rsc=ceYRZYnDf608v3bW (net::ERR_ABORTED)",
       "GET http://localhost:3300/vouchers?type=sales&_rsc=ceYRZYnDf608v3bW (net::ERR_ABORTED)",
       "GET http://localhost:3300/vouchers/new?flow=money-in&_rsc=ceYRZYnDf608v3bW (net::ERR_ABORTED)",
-      "GET http://localhost:3300/notifications?_rsc=ceYRZYnDf608v3bW (net::ERR_ABORTED)",
       "GET http://localhost:3300/vouchers/new?flow=money-out&_rsc=ceYRZYnDf608v3bW (net::ERR_ABORTED)",
-      "GET http://localhost:3300/vouchers/new?flow=transfer&_rsc=ceYRZYnDf608v3bW (net::ERR_ABORTED)",
-      "GET http://localhost:3300/vouchers/new?flow=adjustment&_rsc=ceYRZYnDf608v3bW (net::ERR_ABORTED)",
-      "GET http://localhost:3300/vouchers/new?flow=purchase-return&_rsc=ceYRZYnDf608v3bW (net::ERR_ABORTED)",
-      "GET http://localhost:3300/vouchers/new?flow=sale-return&_rsc=ceYRZYnDf608v3bW (net::ERR_ABORTED)"
+      "GET http://localhost:3300/notifications?_rsc=ceYRZYnDf608v3bW (net::ERR_ABORTED)",
+      "GET http://localhost:3300/vouchers/new?flow=adjustment&_rsc=ceYRZYnDf608v3bW (net::ERR_ABORTED)"
     ],
     "httpFailures": [],
     "hydrationWarnings": [],
@@ -7519,9 +8013,10 @@
     "pageErrors": [],
     "failedRequests": [],
     "cancelledRequests": [
-      "GET http://localhost:3300/notifications?_rsc=toa4_YaN1B-tmitT (net::ERR_ABORTED)",
       "GET http://localhost:3300/vouchers/new?type=sales&_rsc=toa4_YaN1B-tmitT (net::ERR_ABORTED)",
-      "GET http://localhost:3300/vouchers/new?_rsc=toa4_YaN1B-tmitT (net::ERR_ABORTED)"
+      "GET http://localhost:3300/notifications?_rsc=toa4_YaN1B-tmitT (net::ERR_ABORTED)",
+      "GET http://localhost:3300/notifications?_rsc=TwEiZKEd58Q1j90K (net::ERR_ABORTED)",
+      "GET http://localhost:3300/vouchers/new?type=sales&_rsc=cTOvdl2jDVAtxF1k (net::ERR_ABORTED)"
     ],
     "httpFailures": [],
     "hydrationWarnings": [],
@@ -7617,12 +8112,10 @@
       "input",
       "input",
       "input[type=number]",
-      "span[role=checkbox]",
       "input[type=text][placeholder=0.00]",
       "input[type=text][placeholder=0]",
       "input",
       "input[type=text][placeholder=0]",
-      "input[type=text]",
       "input"
     ],
     "visibleRawValues": ["BILLING_ENABLED"],
@@ -7630,7 +8123,9 @@
     "consoleErrors": [],
     "pageErrors": [],
     "failedRequests": [],
-    "cancelledRequests": [],
+    "cancelledRequests": [
+      "GET http://localhost:3300/notifications?_rsc=ybFhXK2KZ89HJnbs (net::ERR_ABORTED)"
+    ],
     "httpFailures": [],
     "hydrationWarnings": [],
     "reactWarnings": [],

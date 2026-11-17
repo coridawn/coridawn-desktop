@@ -78,14 +78,18 @@ export const AI_PROVIDERS_CONFIG: Record<
     candidates: {
       strong: [
         "gemini-2.5-flash",
+        "gemini-2.0-flash-001",
+        "gemini-2.0-flash-lite-001",
         "gemini-2.5-pro",
       ],
       fast: [
         "gemini-2.5-flash",
+        "gemini-2.0-flash-001",
+        "gemini-2.0-flash-lite-001",
       ],
       vision: [
         "gemini-2.5-flash",
-        "gemini-2.5-pro",
+        "gemini-2.0-flash-001",
       ],
       embedding: [
         "text-embedding-005",
@@ -108,15 +112,14 @@ export const AI_PROVIDERS_CONFIG: Record<
     supportsVision: true,
     candidates: {
       strong: [
-        "gemini-flash-latest",
         "gemini-2.5-flash",
         "gemini-2.5-flash-lite",
         "gemini-2.0-flash",
       ],
       fast: [
-        "gemini-flash-latest",
         "gemini-2.5-flash",
         "gemini-2.5-flash-lite",
+        "gemini-2.0-flash",
       ],
       vision: [
         "gemini-2.5-flash",
@@ -146,11 +149,10 @@ export const AI_PROVIDERS_CONFIG: Record<
         "meta/llama-3.3-70b-instruct",
         "nvidia/llama-3.3-nemotron-super-49b-v1",
         "qwen/qwen2.5-72b-instruct",
-        "nvidia/nemotron-3.5-lightning-30b-a3b",
       ],
       fast: [
-        "nvidia/nemotron-3.5-bolt-e4b",
-        "nvidia/nemotron-3.5-lightning-30b-a3b",
+        "meta/llama-3.3-70b-instruct",
+        "qwen/qwen2.5-72b-instruct",
       ],
       vision: [
         "nvidia/nemotron-3.5-super-vl-120b-a12b",
@@ -178,20 +180,18 @@ export const AI_PROVIDERS_CONFIG: Record<
     supportsVision: true,
     candidates: {
       strong: [
-        "google/gemini-2.5-flash:free",
-        "meta-llama/llama-3.3-70b-instruct:free",
-        "google/gemma-4-31b-it:free",
         "openrouter/free",
+        "meta-llama/llama-3.3-70b-instruct:free",
+        "google/gemma-3-27b-it:free",
       ],
       fast: [
-        "google/gemini-2.5-flash:free",
-        "meta-llama/llama-3.3-70b-instruct:free",
-        "google/gemma-4-26b-a4b-it:free",
         "openrouter/free",
+        "meta-llama/llama-3.3-70b-instruct:free",
+        "google/gemma-3-27b-it:free",
       ],
       vision: [
-        "google/gemma-4-31b-it:free",
-        "nvidia/nemotron-3.5-super-vl:free",
+        "google/gemma-3-27b-it:free",
+        "openrouter/free",
       ],
       embedding: [],
     },

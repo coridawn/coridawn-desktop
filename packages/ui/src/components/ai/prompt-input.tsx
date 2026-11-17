@@ -207,7 +207,7 @@ export function PromptInput({
                   variant="secondary"
                   data-testid="assistant-scope-toggle"
                   onClick={onToggleScope}
-                  aria-label="Toggle business scope"
+                  title="Toggle business scope"
                   className="rounded-full text-xs font-medium"
                 >
                   {scope === "all" ? "All my businesses" : "This business"}

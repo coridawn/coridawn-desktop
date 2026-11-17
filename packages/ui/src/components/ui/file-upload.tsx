@@ -57,16 +57,7 @@ export function FileUpload({
       className={cn("flex flex-col gap-2", className)}
     >
       <div
-        role="button"
-        tabIndex={disabled ? -1 : 0}
-        aria-label={label}
         onClick={() => !disabled && inputRef.current?.click()}
-        onKeyDown={(e) => {
-          if (!disabled && (e.key === "Enter" || e.key === " ")) {
-            e.preventDefault();
-            inputRef.current?.click();
-          }
-        }}
         onDragOver={(e) => {
           e.preventDefault();
         }}
@@ -75,12 +66,12 @@ export function FileUpload({
           if (!disabled) handleSelect(e.dataTransfer.files);
         }}
         className={cn(
-          "flex items-center justify-between gap-3 rounded-md border border-border bg-card px-3 py-2.5 text-sm transition-colors hover:bg-muted/40",
+          "flex items-center justify-between gap-3 rounded-md border border-border bg-card px-3 py-2.5 text-sm transition-colors hover:bg-muted/40 cursor-pointer",
           disabled && "pointer-events-none opacity-50",
         )}
       >
         <div className="flex items-center gap-2">
-          <PaperclipIcon className="size-4 text-muted-foreground" />
+          <PaperclipIcon className="size-4 text-muted-foreground" aria-hidden="true" />
           <div className="flex flex-col">
             <span className="font-medium text-foreground">{label}</span>
             {helperText ? (
@@ -90,7 +81,17 @@ export function FileUpload({
             ) : null}
           </div>
         </div>
-        <Button type="button" variant="outline" size="sm" disabled={disabled}>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={disabled}
+          aria-label={`Browse: ${label}`}
+          onClick={(e) => {
+            e.stopPropagation();
+            if (!disabled) inputRef.current?.click();
+          }}
+        >
           Browse
         </Button>
         <Input
@@ -99,8 +100,9 @@ export function FileUpload({
           accept={accept}
           multiple={multiple}
           disabled={disabled}
+          tabIndex={-1}
+          aria-hidden="true"
           className="sr-only"
-          aria-label={label}
           onChange={(e) => handleSelect(e.target.files)}
         />
       </div>

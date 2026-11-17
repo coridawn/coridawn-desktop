@@ -200,7 +200,7 @@ export function MasterPickerCombobox({
                 <span
                   className={cn(
                     "truncate flex-1 font-normal",
-                    !selectedOption && "text-muted-foreground/70",
+                    !selectedOption && "text-muted-foreground",
                   )}
                 >
                   {selectedOption

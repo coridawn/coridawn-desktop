@@ -666,10 +666,8 @@ const summary = await withTenantTx(client, companyId, userId, async (tx) => {
     const bill = pick(open);
     const remaining = bill.amount.minus(bill.settled);
     const amount = remaining.toFixed(2);
-    const date =
-      addDays(bill.date, pickInt(5, 50)) > TODAY
-        ? TODAY
-        : addDays(bill.date, pickInt(5, 50));
+    const rawPaymentDate = addDays(bill.date, pickInt(5, 50));
+    const date = rawPaymentDate > TODAY ? TODAY : rawPaymentDate;
 
     await post({
       voucherType: "payment",

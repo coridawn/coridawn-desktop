@@ -427,11 +427,11 @@ export async function runAgentLoop(
         }
 
         const isTerminalHttpError =
-          /^(400|401|402|403|404|410|429)$/.test(streamErrorCode) ||
-          /HTTP\s+(400|401|402|403|404|410|429)\b/i.test(streamErrorMsg);
+          /^(400|401|402|403|404|410|429|504)$/.test(streamErrorCode) ||
+          /HTTP\s+(400|401|402|403|404|410|429|504)\b|timeout|aborted/i.test(streamErrorMsg);
 
         if (streamFailed && !emittedDelta && !isTerminalHttpError) {
-          // Try non-streaming complete only for transport/stream-parse failures, not HTTP 4xx/429
+          // Try non-streaming complete only for transport/stream-parse failures, not HTTP 4xx/429/504
           const fallbackComp = await ad.complete(messages, tools, {
             temperature: 0.2,
             timeoutMs: providerTimeoutMs,
@@ -460,8 +460,11 @@ export async function runAgentLoop(
         );
       } catch (err) {
         const errMsg = err instanceof Error ? err.message : "Provider failed";
-        // Fallback to non-streaming complete or next candidate adapter
-        if (!emittedDelta) {
+        const isTimeoutErr =
+          (err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError")) ||
+          /timeout|aborted/i.test(errMsg);
+        // Fallback to non-streaming complete only on non-timeout parse/transport issues
+        if (!emittedDelta && !isTimeoutErr) {
           try {
             const fallbackComp = await ad.complete(messages, tools, {
               temperature: 0.2,

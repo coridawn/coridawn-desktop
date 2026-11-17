@@ -45,6 +45,8 @@ export class OpenAiCompatibleAdapter implements AiProviderAdapter {
   private supportsTools: boolean;
   private supportsVision: boolean;
   private fetchImpl: typeof fetch;
+  private discoveredModel: string | null = null;
+  private deadModels = new Set<string>();
 
   constructor(config: OpenAiCompatibleConfig) {
     this.id = config.id;
@@ -156,13 +158,45 @@ export class OpenAiCompatibleAdapter implements AiProviderAdapter {
     return payload;
   }
 
+  private async discoverFallbackModel(): Promise<string | null> {
+    if (this.id !== "nvidia") return null;
+    try {
+      const res = await this.fetchImpl(`${this.baseUrl}/models`, {
+        method: "GET",
+        headers: this.getHeaders(),
+        signal: AbortSignal.timeout(4_000),
+      });
+      if (!res.ok) return null;
+      const body = (await res.json()) as { data?: Array<{ id?: string }> };
+      const ids = (body.data ?? []).map((m) => m.id ?? "").filter(Boolean);
+      const preferred =
+        ids.find((id) => /nemotron-3-nano-omni-30b-a3b-reasoning/i.test(id)) ??
+        ids.find((id) => /llama-3\.3-70b-instruct|nemotron-super-49b|qwen2\.5-72b-instruct/i.test(id)) ??
+        ids.find((id) => /deepseek-v4\.1-flash|gemma-4-31b-it/i.test(id)) ??
+        ids.find((id) => /instruct|chat|llama|qwen|nemotron|deepseek|gemma/i.test(id) && !/embed|guard|vl|parse|reward|starcoder/i.test(id));
+      return preferred ?? null;
+    } catch {
+      return null;
+    }
+  }
+
   private getModelsToTry(options?: AiChatOptions): string[] {
     if (options?.model) return [options.model];
-    if (options?.role === "fast") return [this.fastModel];
+    if (options?.role === "fast") {
+      return this.discoveredModel
+        ? Array.from(new Set([this.discoveredModel, this.fastModel]))
+        : [this.fastModel];
+    }
     if (options?.role === "vision") return [this.visionModel];
-    return this.candidateModels.length > 0
-      ? this.candidateModels
-      : [this.defaultModel];
+    const base = (
+      this.candidateModels.length > 0
+        ? this.candidateModels
+        : [this.defaultModel]
+    ).filter((m) => !this.deadModels.has(m));
+    const list = this.discoveredModel
+      ? Array.from(new Set([this.discoveredModel, ...base]))
+      : base;
+    return list.length > 0 ? list : [this.discoveredModel ?? this.defaultModel];
   }
 
   async *streamChat(
@@ -200,14 +234,40 @@ export class OpenAiCompatibleAdapter implements AiProviderAdapter {
           break;
         }
         lastStatus = attempt.status;
-        // Retry next candidate model on 404 (unavailable model), 429, or 5xx
-        if (![404, 429, 500, 502, 503, 504].includes(attempt.status)) {
+        if (attempt.status === 404 || attempt.status === 410) {
+          this.deadModels.add(modelName);
+        }
+        // Retry next candidate model on 404/410 (unavailable/retired model), 429, or 5xx
+        if (![404, 410, 429, 500, 502, 503, 504].includes(attempt.status)) {
           res = attempt;
           break;
         }
       } catch (err) {
         if (options?.signal?.aborted) throw err;
         lastStatus = 503;
+      }
+    }
+
+    if ((!res || !res.ok) && (lastStatus === 404 || lastStatus === 410) && !options?.model) {
+      const discovered = await this.discoverFallbackModel();
+      if (discovered && !models.includes(discovered)) {
+        try {
+          const payload = this.buildPayload(messages, tools, { ...options, model: discovered }, true);
+          const attempt = await this.fetchImpl(this.chatCompletionsUrl, {
+            method: "POST",
+            headers: this.getHeaders(),
+            body: JSON.stringify(payload),
+            signal: AbortSignal.timeout(options?.timeoutMs ?? 15_000),
+          });
+          if (attempt.ok && attempt.body) {
+            this.discoveredModel = discovered;
+            res = attempt;
+          } else {
+            lastStatus = attempt.status;
+          }
+        } catch {
+          // fall through
+        }
       }
     }
 
@@ -399,9 +459,32 @@ export class OpenAiCompatibleAdapter implements AiProviderAdapter {
         break;
       }
       lastStatus = attempt.status;
-      if (![404, 429, 500, 502, 503, 504].includes(attempt.status)) {
+      if (attempt.status === 404 || attempt.status === 410) {
+        this.deadModels.add(modelName);
+      }
+      if (![404, 410, 429, 500, 502, 503, 504].includes(attempt.status)) {
         res = attempt;
         break;
+      }
+    }
+
+    if ((!res || !res.ok) && (lastStatus === 404 || lastStatus === 410) && !options?.model) {
+      const discovered = await this.discoverFallbackModel();
+      if (discovered && !models.includes(discovered)) {
+        resolvedModel = discovered;
+        const payload = this.buildPayload(messages, tools ?? [], { ...options, model: discovered }, false);
+        const attempt = await this.fetchImpl(this.chatCompletionsUrl, {
+          method: "POST",
+          headers: this.getHeaders(),
+          body: JSON.stringify(payload),
+          signal: AbortSignal.timeout(options?.timeoutMs ?? 15_000),
+        });
+        if (attempt.ok) {
+          this.discoveredModel = discovered;
+          res = attempt;
+        } else {
+          lastStatus = attempt.status;
+        }
       }
     }
 

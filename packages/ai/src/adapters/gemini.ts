@@ -45,20 +45,20 @@ export class GeminiAdapter implements AiProviderAdapter {
     this.apiKey = config.apiKey;
     const sanitizeFlash = (model: string | undefined, fallback: string) => {
       const cleaned = (model ?? fallback).replace(/^models\//, "");
-      return /pro/i.test(cleaned) ? "gemini-2.5-flash" : cleaned;
+      return /pro|latest/i.test(cleaned) ? "gemini-2.5-flash" : cleaned;
     };
-    this.defaultModel = sanitizeFlash(config.defaultModel, "gemini-flash-latest");
+    this.defaultModel = sanitizeFlash(config.defaultModel, "gemini-2.5-flash");
     this.fastModel = sanitizeFlash(config.fastModel, "gemini-2.5-flash");
     this.visionModel = sanitizeFlash(config.visionModel, "gemini-2.5-flash");
     const rawCandidates = [
       this.defaultModel,
-      ...(config.candidateModels ?? ["gemini-flash-latest", "gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"]),
+      ...(config.candidateModels ?? ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"]),
     ]
       .map((m) => m.replace(/^models\//, ""))
-      .filter((m) => Boolean(m) && !/pro/i.test(m));
+      .filter((m) => Boolean(m) && !/pro|latest/i.test(m));
     this.candidateModels = Array.from(new Set(rawCandidates));
     if (this.candidateModels.length === 0) {
-      this.candidateModels = ["gemini-flash-latest", "gemini-2.5-flash"];
+      this.candidateModels = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"];
     }
     this.baseUrl = config.baseUrl ?? "https://generativelanguage.googleapis.com/v1beta";
     this.fetchImpl = config.fetchImpl ?? fetch;

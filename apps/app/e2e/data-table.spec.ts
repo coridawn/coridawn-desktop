@@ -35,13 +35,16 @@ test.describe("Universal DataTable System (Workstream B)", () => {
     await page.goto(`${app}/vouchers`, { waitUntil: "networkidle" });
 
     // 1. Saved views: create a custom view, reload page, verify persistence
-    const saveViewBtn = page.getByRole("button", { name: "Create saved view" });
+    const saveViewBtn = page.getByRole("button", { name: "Save view" });
     await expect(saveViewBtn).toBeVisible();
     await saveViewBtn.click();
 
     const viewInput = page.getByLabel("View name");
     await viewInput.fill("High value entries");
-    await page.getByRole("button", { name: "Save view", exact: true }).click();
+    await page
+      .locator("form")
+      .getByRole("button", { name: "Save view", exact: true })
+      .click();
 
     await expect(
       page.getByRole("tab", { name: "High value entries" }),
@@ -58,8 +61,9 @@ test.describe("Universal DataTable System (Workstream B)", () => {
     // 2. Filter popover: add filter, edit operator, remove filter
     const addFilterBtn = page.getByRole("button", { name: "Add filter" });
     await addFilterBtn.click();
-    await page.getByRole("button", { name: "Status" }).click();
-    await page.getByRole("button", { name: "Draft" }).click();
+    const filterDialog = page.getByRole("dialog");
+    await filterDialog.getByRole("button", { name: "Status" }).click();
+    await filterDialog.getByRole("button", { name: "Draft" }).click();
 
     // Verify filter pill appears with operator button and remove button
     const opBtn = page.getByRole("button", {
@@ -94,14 +98,14 @@ test.describe("Universal DataTable System (Workstream B)", () => {
     const numberHeader = page.getByRole("columnheader", { name: /Number/i });
     const dateHeader = page.getByRole("columnheader", { name: /Date/i });
 
-    await numberHeader.click();
+    await numberHeader.getByRole("button").click();
     await expect(numberHeader).toHaveAttribute("aria-sort", "ascending");
 
-    await numberHeader.click();
+    await numberHeader.getByRole("button").click();
     await expect(numberHeader).toHaveAttribute("aria-sort", "descending");
 
     // Shift+Click Date header for multi-sort
-    await dateHeader.click({ modifiers: ["Shift"] });
+    await dateHeader.getByRole("button").click({ modifiers: ["Shift"] });
     await expect(numberHeader).toHaveAttribute("aria-sort", "descending");
     await expect(dateHeader).toHaveAttribute("aria-sort", "ascending");
 
@@ -120,7 +124,7 @@ test.describe("Universal DataTable System (Workstream B)", () => {
     ).toBeVisible();
   });
 
-  test("C1: Add sale line-item table stays inside card and shows disabled reason when incomplete", async ({
+  test("C1: Add sale line-item table stays inside card and shows incomplete review checklist", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1920, height: 1080 });
@@ -128,9 +132,11 @@ test.describe("Universal DataTable System (Workstream B)", () => {
       waitUntil: "networkidle",
     });
 
-    await expect(page.getByTestId("disabled-post-reason")).toBeVisible();
-    await expect(page.getByTestId("disabled-post-reason")).toContainText(
-      /Select a customer|Choose customer|Pick an item/i,
-    );
+    const reviewTrigger = page.getByTestId("review-issues-trigger");
+    await expect(reviewTrigger).toBeVisible();
+    await expect(reviewTrigger).toContainText(/error/i);
+    await reviewTrigger.click();
+    await expect(page.getByText("Pre-Post Checklist")).toBeVisible();
+    await expect(page.getByText(/Missing contact|Missing line items/i).first()).toBeVisible();
   });
 });

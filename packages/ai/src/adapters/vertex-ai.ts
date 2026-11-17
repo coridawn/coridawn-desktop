@@ -52,8 +52,10 @@ export class VertexAiAdapter implements AiProviderAdapter {
   private fastModel: string;
   private proModel: string;
   private candidateModels: string[];
+  private candidateLocations: string[];
   private fetchImpl: typeof fetch;
   private cachedToken: { token: string; expiresAtMs: number } | null = null;
+  private resolvedEndpointCache = new Map<string, { location: string; model: string }>();
 
   constructor(config: VertexAiAdapterConfig) {
     this.projectId = config.projectId.trim();
@@ -67,9 +69,16 @@ export class VertexAiAdapter implements AiProviderAdapter {
       new Set(
         [
           this.defaultModel,
-          ...(config.candidateModels ?? ["gemini-2.5-flash", "gemini-2.5-pro"]),
+          ...(config.candidateModels ?? [
+            "gemini-2.5-flash",
+            "gemini-2.0-flash-001",
+            "gemini-2.0-flash-lite-001",
+          ]),
         ].filter(Boolean),
       ),
+    );
+    this.candidateLocations = Array.from(
+      new Set(["global", this.location, "us-central1"].filter(Boolean)),
     );
     this.fetchImpl = config.fetchImpl ?? fetch;
   }
@@ -87,19 +96,49 @@ export class VertexAiAdapter implements AiProviderAdapter {
   private getModelsToTry(options?: AiChatOptions): string[] {
     if (options?.model) return [options.model];
     if (options?.role === "strong") {
-      // Allow explicit strong/pro requests to include gemini-2.5-pro after fast default unless pro is requested first
-      return Array.from(new Set([this.defaultModel, this.proModel, "gemini-2.5-flash"]));
+      return Array.from(
+        new Set([
+          this.proModel,
+          "gemini-2.5-flash",
+          "gemini-2.0-flash-001",
+          "gemini-2.0-flash-lite-001",
+        ]),
+      );
     }
     if (options?.role === "fast") {
-      return Array.from(new Set([this.fastModel, "gemini-2.5-flash"]));
+      return Array.from(
+        new Set([
+          this.fastModel,
+          "gemini-2.5-flash",
+          "gemini-2.0-flash-001",
+          "gemini-2.0-flash-lite-001",
+        ]),
+      );
     }
     return this.candidateModels;
   }
 
-  private endpointFor(model: string, stream: boolean): string {
+  private getLocationsAndModels(options?: AiChatOptions): Array<{ location: string; model: string }> {
+    const models = this.getModelsToTry(options);
+    const tierKey = options?.model ? `model:${options.model}` : `role:${options?.role ?? "default"}`;
+    const cached = this.resolvedEndpointCache.get(tierKey);
+    const pairs: Array<{ location: string; model: string }> = [];
+    if (cached) {
+      pairs.push(cached);
+    }
+    for (const loc of this.candidateLocations) {
+      for (const m of models) {
+        if (cached && cached.location === loc && cached.model === m) continue;
+        pairs.push({ location: loc, model: m });
+      }
+    }
+    return pairs;
+  }
+
+  private endpointFor(model: string, stream: boolean, locOverride?: string): string {
     const cleanModel = model.replace(/^models\//, "");
     const method = stream ? "streamGenerateContent?alt=sse" : "generateContent";
-    const loc = this.location || "us-central1";
+    const loc = (locOverride ?? this.location) || "us-central1";
     const host =
       loc === "global"
         ? "aiplatform.googleapis.com"
@@ -166,32 +205,33 @@ export class VertexAiAdapter implements AiProviderAdapter {
     return tokenJson.access_token;
   }
 
-  async *streamChat(
-    messages: AiMessage[],
-    tools: AiToolDefinition[],
+  private async requestWithLocationFallback(
+    payload: unknown,
+    stream: boolean,
     options?: AiChatOptions,
-  ): AsyncIterable<AiStreamEvent> {
-    const models = this.getModelsToTry(options);
-    const payload = buildGeminiPayload(messages, tools, options);
-    let accessToken: string;
-    try {
-      accessToken = await this.getAccessToken();
-    } catch (err) {
-      yield {
-        type: "error",
-        error: err instanceof Error ? err.message : "Vertex OAuth failed",
-        code: "401",
-      };
-      return;
-    }
-
-    let res: Response | null = null;
+  ): Promise<{ res: Response | null; model: string; lastStatus: number; lastErrText: string }> {
+    const pairs = this.getLocationsAndModels(options);
+    const tierKey = options?.model ? `model:${options.model}` : `role:${options?.role ?? "default"}`;
+    let accessToken = await this.getAccessToken();
+    const totalBudgetMs = Math.min(options?.timeoutMs ?? 6_000, 6_000);
+    const deadlineMs = Date.now() + totalBudgetMs;
     let lastStatus = 0;
     let lastErrText = "";
 
-    for (const model of models) {
-      const url = this.endpointFor(model, true);
-      const signal = composeTimeoutSignal(options);
+    for (const pair of pairs) {
+      const remainingMs = deadlineMs - Date.now();
+      if (remainingMs < 500) {
+        if (!lastStatus) {
+          lastStatus = 504;
+          lastErrText = "Vertex AI probe timeout budget exceeded";
+        }
+        break;
+      }
+      const url = this.endpointFor(pair.model, stream, pair.location);
+      const signal = composeTimeoutSignal({
+        ...options,
+        timeoutMs: Math.min(remainingMs, 4_000),
+      });
       try {
         let candidateRes = await this.fetchImpl(url, {
           method: "POST",
@@ -214,12 +254,20 @@ export class VertexAiAdapter implements AiProviderAdapter {
             signal,
           });
         }
-        if (candidateRes.ok && candidateRes.body) {
-          res = candidateRes;
-          break;
+        if (candidateRes.ok && (!stream || candidateRes.body)) {
+          this.resolvedEndpointCache.set(tierKey, pair);
+          return { res: candidateRes, model: pair.model, lastStatus: 200, lastErrText: "" };
         }
         lastStatus = candidateRes.status;
         lastErrText = await candidateRes.text().catch(() => "");
+        if (lastStatus === 404) {
+          // Clear stale cached location/model pair if it started returning 404
+          const cached = this.resolvedEndpointCache.get(tierKey);
+          if (cached && cached.location === pair.location && cached.model === pair.model) {
+            this.resolvedEndpointCache.delete(tierKey);
+          }
+          continue;
+        }
         if (lastStatus === 401 || lastStatus === 402 || lastStatus === 403) {
           break;
         }
@@ -229,16 +277,42 @@ export class VertexAiAdapter implements AiProviderAdapter {
       }
     }
 
-    if (!res || !res.body) {
+    return {
+      res: null,
+      model: pairs[0]?.model ?? this.defaultModel,
+      lastStatus,
+      lastErrText,
+    };
+  }
+
+  async *streamChat(
+    messages: AiMessage[],
+    tools: AiToolDefinition[],
+    options?: AiChatOptions,
+  ): AsyncIterable<AiStreamEvent> {
+    const payload = buildGeminiPayload(messages, tools, options);
+    let outcome: Awaited<ReturnType<VertexAiAdapter["requestWithLocationFallback"]>>;
+    try {
+      outcome = await this.requestWithLocationFallback(payload, true, options);
+    } catch (err) {
       yield {
         type: "error",
-        error: `Vertex AI HTTP ${lastStatus}: ${lastErrText.slice(0, 200)}`,
-        code: String(lastStatus),
+        error: err instanceof Error ? err.message : "Vertex OAuth failed",
+        code: "401",
       };
       return;
     }
 
-    yield* readGeminiSseStream(res.body);
+    if (!outcome.res || !outcome.res.body) {
+      yield {
+        type: "error",
+        error: `Vertex AI HTTP ${outcome.lastStatus}: ${outcome.lastErrText.slice(0, 200)}`,
+        code: String(outcome.lastStatus),
+      };
+      return;
+    }
+
+    yield* readGeminiSseStream(outcome.res.body);
   }
 
   async complete(
@@ -246,55 +320,16 @@ export class VertexAiAdapter implements AiProviderAdapter {
     tools?: AiToolDefinition[],
     options?: AiChatOptions,
   ): Promise<AiCompletionResult> {
-    const models = this.getModelsToTry(options);
     const payload = buildGeminiPayload(messages, tools ?? [], options);
-    let accessToken = await this.getAccessToken();
-    let res: Response | null = null;
-    let model = models[0] ?? this.defaultModel;
-    let lastStatus = 0;
-    let lastErrText = "";
+    const outcome = await this.requestWithLocationFallback(payload, false, options);
 
-    for (const candidateModel of models) {
-      const url = this.endpointFor(candidateModel, false);
-      const signal = composeTimeoutSignal(options);
-      let candidateRes = await this.fetchImpl(url, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${accessToken}`,
-        },
-        body: JSON.stringify(payload),
-        signal,
-      });
-      if (candidateRes.status === 401) {
-        accessToken = await this.getAccessToken(true);
-        candidateRes = await this.fetchImpl(url, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${accessToken}`,
-          },
-          body: JSON.stringify(payload),
-          signal,
-        });
-      }
-      if (candidateRes.ok) {
-        res = candidateRes;
-        model = candidateModel;
-        break;
-      }
-      lastStatus = candidateRes.status;
-      lastErrText = await candidateRes.text().catch(() => "");
-      if (lastStatus === 401 || lastStatus === 402 || lastStatus === 403) {
-        break;
-      }
+    if (!outcome.res || !outcome.res.ok) {
+      throw new Error(
+        `Vertex AI HTTP ${outcome.lastStatus}: ${outcome.lastErrText.slice(0, 200)}`,
+      );
     }
 
-    if (!res || !res.ok) {
-      throw new Error(`Vertex AI HTTP ${lastStatus}: ${lastErrText.slice(0, 200)}`);
-    }
-
-    const data = (await res.json()) as Parameters<typeof parseGeminiCompletion>[0];
-    return parseGeminiCompletion(data, model, "vertex");
+    const data = (await outcome.res.json()) as Parameters<typeof parseGeminiCompletion>[0];
+    return parseGeminiCompletion(data, outcome.model, "vertex");
   }
 }

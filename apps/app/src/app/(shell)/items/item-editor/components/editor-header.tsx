@@ -70,7 +70,7 @@ export function EditorHeader() {
         <Badge
           variant={
             state.data.status === "active"
-              ? "default"
+              ? "success-light"
               : state.data.status === "draft"
                 ? "secondary"
                 : "outline"

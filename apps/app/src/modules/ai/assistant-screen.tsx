@@ -502,7 +502,7 @@ export function AssistantScreen({
               variant="ghost"
               size="xs"
               onClick={shareConversation}
-              aria-label="Share conversation link inside business"
+              title="Share conversation link inside business"
             >
               {shareCopied ? "Link copied" : "Share"}
             </Button>
@@ -853,7 +853,7 @@ export function AssistantScreen({
                       prev === "company" ? "all" : "company",
                     )
                   }
-                  aria-label="Toggle business scope"
+                  title="Toggle business scope"
                   className="h-7 rounded-md px-3 text-xs font-medium"
                 >
                   {scope === "all" ? "All my businesses" : "This business"}

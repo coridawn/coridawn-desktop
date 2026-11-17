@@ -165,14 +165,15 @@ function DataGridColumnHeaderInner<TData extends object, TValue>({
 
   // column.toggleSorting has no getCanSort() guard of its own, and the
   // direct button also renders for columns that are only resizable.
-  const handleSort = () => {
+  const handleSort = (e?: React.MouseEvent) => {
     if (!canSort) return
+    const multi = Boolean(e?.shiftKey)
     if (isSorted === "asc") {
-      column.toggleSorting(true)
+      column.toggleSorting(true, multi)
     } else if (isSorted === "desc") {
       column.clearSorting()
     } else {
-      column.toggleSorting(false)
+      column.toggleSorting(false, multi)
     }
   }
 

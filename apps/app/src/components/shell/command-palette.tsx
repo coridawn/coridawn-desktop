@@ -247,7 +247,7 @@ export function CommandPalette() {
   return (
     <>
       <Button
-        aria-label="Search"
+        aria-label={collapsed ? "Search" : undefined}
         onClick={() => setOpen(true)}
         variant="ghost"
         className={cn(

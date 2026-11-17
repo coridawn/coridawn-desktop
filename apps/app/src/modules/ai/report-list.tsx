@@ -96,13 +96,13 @@ export function ReportList({
               <DateField value={to} onChange={setTo} />
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label className="text-muted-foreground text-xs">Template</Label>
+              <Label htmlFor="report-template" className="text-muted-foreground text-xs">Template</Label>
               <Select
                 items={TEMPLATE_ITEMS}
                 onValueChange={(value) => setTemplate(value as string)}
                 value={template}
               >
-                <SelectTrigger>
+                <SelectTrigger id="report-template" aria-label="Template">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectPopup>

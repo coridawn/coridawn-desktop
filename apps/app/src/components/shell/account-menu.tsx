@@ -325,7 +325,7 @@ export function AccountMenu({
   return (
     <Menu>
       <MenuTrigger
-        aria-label={triggerLabel}
+        aria-label={collapsed ? triggerLabel : undefined}
         className={cn(
           "flex min-w-0 items-center gap-2.5 rounded-control px-2 py-1.5 font-medium text-body text-shell-hover-text outline-none hover:bg-shell-hover-bg data-popup-open:bg-shell-active-bg focus-visible:ring-2 focus-visible:ring-sidebar-ring w-full cursor-pointer transition-colors",
           collapsed && "size-9 justify-center p-0",

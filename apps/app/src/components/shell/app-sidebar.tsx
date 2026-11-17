@@ -46,6 +46,8 @@ function NavListInner({
 }) {
   const searchParams = useSearchParams();
   const currentType = searchParams?.get("type") ?? null;
+  const { state } = useSidebar();
+  const collapsed = state === "collapsed";
 
   return (
     <SidebarMenu className="gap-0">
@@ -74,7 +76,7 @@ function NavListInner({
             className="h-8 flex items-center group-data-[collapsible=icon]:justify-center"
           >
             <SidebarMenuButton
-              aria-label={label}
+              aria-label={collapsed ? label : undefined}
               isActive={isActive}
               render={<Link href={href} prefetch={false} />}
               tooltip={label}
@@ -236,7 +238,7 @@ export function AppSidebar({
           {hasActiveCompany && (
             <SidebarMenuItem className="h-7 flex items-center group-data-[collapsible=icon]:justify-center">
               <SidebarMenuButton
-                aria-label="Settings"
+                aria-label={collapsed ? "Settings" : undefined}
                 isActive={pathname.startsWith("/settings")}
                 render={<Link href="/settings" prefetch={false} />}
                 tooltip="Settings"
@@ -257,7 +259,7 @@ export function AppSidebar({
           {/* Simple vs Advanced mode toggle */}
           <SidebarMenuItem className="h-7 flex items-center group-data-[collapsible=icon]:justify-center">
             <SidebarMenuButton
-              aria-label={advancedMode ? "Hide advanced" : "Show advanced"}
+              aria-label={collapsed ? (advancedMode ? "Hide advanced" : "Show advanced") : undefined}
               onClick={toggleAdvanced}
               tooltip={advancedMode ? "Simple mode" : "Advanced mode"}
               className="h-7 rounded-lg px-2 text-nav font-medium transition-colors cursor-pointer group-data-[collapsible=icon]:justify-center text-shell-text-hover hover:bg-shell-nav-hover-bg hover:text-shell-hover-text hover:[&>svg]:text-shell-hover-text"
@@ -272,7 +274,7 @@ export function AppSidebar({
           {/* Sidebar Collapse Toggle */}
           <SidebarMenuItem className="h-7 flex items-center group-data-[collapsible=icon]:justify-center">
             <SidebarMenuButton
-              aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+              aria-label={collapsed ? "Expand sidebar" : undefined}
               onClick={toggleSidebar}
               tooltip={collapsed ? "Expand sidebar" : "Collapse sidebar"}
               className="h-7 rounded-lg px-2 text-nav font-medium transition-colors cursor-pointer group-data-[collapsible=icon]:justify-center text-shell-text-hover hover:bg-shell-nav-hover-bg hover:text-shell-hover-text hover:[&>svg]:text-shell-hover-text"

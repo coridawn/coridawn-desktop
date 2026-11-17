@@ -374,7 +374,6 @@ export function OverviewTab() {
                 value={data.status}
               >
                 <SelectTrigger
-                  aria-label="Status"
                   dot={ITEM_STATUSES.find(
                     (status) => status.value === data.status,
                   )?.tone}
@@ -403,7 +402,6 @@ export function OverviewTab() {
                 </Label>
               </div>
               <HierarchicalCombobox
-                aria-label="Stock group"
                 aria-required="true"
                 id="item-group"
                 invalid={!!errors.stockGroupId}
