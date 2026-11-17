@@ -153,6 +153,8 @@ export const itemFormSchema = z
     openingValue: decimalString(true).default("0.00"),
     openingDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Format: YYYY-MM-DD").nullable().optional(),
     godownId: z.string().uuid().nullable().optional(),
+    openingPoId: z.string().uuid().nullable().optional(),
+    openingGrnId: z.string().uuid().nullable().optional(),
 
     // GST & Tax
     hsnSac: z.string().trim().nullable().optional(),
@@ -534,6 +536,8 @@ export function createDefaultItemFormData(options?: {
     openingValue: "0.00",
     openingDate: options?.booksBeginDate ?? "2026-04-01",
     godownId: options?.defaultGodownId ?? null,
+    openingPoId: null,
+    openingGrnId: null,
 
     hsnSac: null,
     taxability: "taxable",

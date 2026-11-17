@@ -195,6 +195,11 @@ export interface PartyService {
     accountId: string,
     options?: { asOf?: IsoDate },
   ): Promise<PartyProfile>;
+  createParty(
+    scope: ReportScope,
+    side: PartySide,
+    input: PartyInput,
+  ): Promise<PartyRow>;
   updateParty(
     scope: ReportScope,
     accountId: string,
@@ -456,6 +461,113 @@ export function createPartyService(): PartyService {
           .reverse(),
         balanceCleared: new Decimal(ledger.closingBalance).isZero(),
       };
+    },
+
+    async createParty(scope, side, input) {
+      try {
+        await ensureCompanyMasters(scope.companyId, { userId: scope.userId });
+      } catch (err) {
+        console.error("[ensureCompanyMasters] lazy setup failed in createParty:", err);
+      }
+      const name = (input.name ?? "").trim();
+      if (!name) throw new Error("Enter a party name.");
+      if (name.length > 200) {
+        throw new Error("Party names must be 200 characters or fewer.");
+      }
+      const gstin = input.gstin?.trim().toUpperCase() || null;
+      if (gstin) {
+        const check = validateGstin(gstin);
+        if (!check.valid) {
+          throw new Error(check.reason ?? "This GSTIN is not valid.");
+        }
+      }
+      let creditLimit: string | null = null;
+      if (input.creditLimit) {
+        const value = input.creditLimit.trim();
+        if (value) {
+          if (!/^\d{1,16}(?:\.\d{1,2})?$/.test(value)) {
+            throw new Error(
+              "Enter a non-negative credit limit with up to 2 decimal places.",
+            );
+          }
+          creditLimit = new Decimal(value).toFixed(2);
+        }
+      }
+      const creditPeriodDays = input.creditPeriodDays ?? null;
+      if (
+        creditPeriodDays !== null &&
+        (!Number.isSafeInteger(creditPeriodDays) || creditPeriodDays < 0)
+      ) {
+        throw new Error("Credit days must be a non-negative whole number.");
+      }
+      const accountId = await withTenantTx(
+        pgClient,
+        scope.companyId,
+        scope.userId,
+        async (tx) => {
+          const reservedKey =
+            side === "creditor" ? "sundry_creditors" : "sundry_debtors";
+          const groups = await tx.execute<{ id: string }>(sql`
+            SELECT id
+            FROM account_group
+            WHERE company_id = ${scope.companyId}::uuid
+              AND reserved_key = ${reservedKey}
+            LIMIT 1
+          `);
+          const groupId = groups[0]?.id;
+          if (!groupId) {
+            throw new Error(
+              `This company is missing its ${side} ledger group.`,
+            );
+          }
+          const dup = await tx.execute<{ id: string }>(sql`
+            SELECT id
+            FROM account
+            WHERE company_id = ${scope.companyId}::uuid
+              AND LOWER(name) = LOWER(${name})
+            LIMIT 1
+          `);
+          if (dup[0]) {
+            throw new Error(`"${name}" already exists in your books.`);
+          }
+          const derivedStateCode =
+            input.stateCode?.trim() || (gstin ? gstin.slice(0, 2) : null);
+          const created = await tx.execute<{ id: string }>(sql`
+            INSERT INTO account (
+              company_id, account_group_id, name, is_party, party_type,
+              gstin, state_code, email, phone, address, contact_person,
+              bank_name, bank_account_number, bank_ifsc,
+              credit_limit, credit_period_days, description, bill_wise_enabled
+            ) VALUES (
+              ${scope.companyId}::uuid, ${groupId}::uuid, ${name},
+              true, ${side}, ${gstin}, ${derivedStateCode},
+              ${input.email?.trim() || null},
+              ${input.phone?.trim() || null},
+              ${input.address?.trim() || null},
+              ${input.contactPerson?.trim() || null},
+              ${input.bankName?.trim() || null},
+              ${input.bankAccountNumber?.trim() || null},
+              ${input.bankIfsc?.trim() || null},
+              ${creditLimit === null ? sql`NULL` : sql`${creditLimit}::numeric`},
+              ${creditPeriodDays === null ? sql`NULL` : sql`${creditPeriodDays}`},
+              ${input.notes?.trim() || null},
+              true
+            )
+            RETURNING id
+          `);
+          const id = one(created, "The party").id;
+          await audit(tx, scope, {
+            action: "create",
+            entityId: id,
+            changes: { after: { name, side, gstin } },
+          });
+          return id;
+        },
+      );
+      const parties = await this.listParties(scope, { side });
+      const saved = parties.find((p) => p.accountId === accountId);
+      if (!saved) throw new Error("The party could not be read back.");
+      return saved;
     },
 
     async updateParty(scope, accountId, input) {

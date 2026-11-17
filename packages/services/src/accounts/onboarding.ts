@@ -332,6 +332,8 @@ export async function provisionOnboardedCompany(params: {
       { voucherType: "journal", name: "Journal", prefix: `JRN/${fyShort}/` },
       { voucherType: "credit_note", name: "Credit Note", prefix: `CN/${fyShort}/` },
       { voucherType: "debit_note", name: "Debit Note", prefix: `DN/${fyShort}/` },
+      { voucherType: "purchase_order", name: "Purchase Order", prefix: `PO/${fyShort}/` },
+      { voucherType: "receipt_note", name: "Receipt Note", prefix: `GRN/${fyShort}/` },
     ];
     for (const seqDef of defaultSeriesByType) {
       if (createdFy?.id) {

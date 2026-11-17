@@ -14,6 +14,10 @@ import {
 } from "@indisoftpro/services/stock";
 import { createStockMasters } from "@indisoftpro/services/stock";
 import {
+  listGrns,
+  listPurchaseOrders,
+} from "@indisoftpro/services/procurement";
+import {
   attempt,
   readGate,
   writeGate,
@@ -31,6 +35,8 @@ export type StockView = {
   config: StockConfig;
   godowns: GodownRow[];
   items: StockItemRow[];
+  purchaseOrders?: Array<{ id: string; label: string }>;
+  grns?: Array<{ id: string; label: string }>;
   asOf: IsoDate;
 };
 
@@ -40,7 +46,7 @@ export async function getStockViewAction(
   const gate = await readGate();
   return attempt(gate, "read your stock", async (scope) => {
     const asOf = scope.period.to;
-    const [levels, lowStock, reconcile, config, godowns, items] =
+    const [levels, lowStock, reconcile, config, godowns, items, pos, grns] =
       await Promise.all([
         valuation.getLevels(scope, { asOf, splitByGodown }),
         valuation.getLowStock(scope, { asOf }),
@@ -48,8 +54,26 @@ export async function getStockViewAction(
         valuation.getConfig(scope),
         masters.listGodowns(scope),
         masters.listItems(scope),
+        listPurchaseOrders(scope, { limit: 100 }),
+        listGrns(scope, { limit: 100 }),
       ]);
-    return { levels, lowStock, reconcile, config, godowns, items, asOf };
+    return {
+      levels,
+      lowStock,
+      reconcile,
+      config,
+      godowns,
+      items,
+      purchaseOrders: pos.map((p) => ({
+        id: p.id,
+        label: `${p.poNumber} · ${p.supplierName}`,
+      })),
+      grns: grns.map((g) => ({
+        id: g.id,
+        label: `${g.grnNumber} · ${g.supplierName}`,
+      })),
+      asOf,
+    };
   });
 }
 
@@ -59,6 +83,9 @@ export async function transferStockAction(input: {
   toGodownId: string;
   quantity: string;
   date: IsoDate;
+  purchaseOrderId?: string | null;
+  grnId?: string | null;
+  referenceNote?: string | null;
 }): Promise<GateResult<{ movedValue: string }>> {
   const gate = await writeGate();
   return attempt(gate, "move that stock", async (scope) => {
@@ -75,6 +102,9 @@ export async function countStockAction(input: {
   godownId: string | null;
   countedQuantity: string;
   date: IsoDate;
+  purchaseOrderId?: string | null;
+  grnId?: string | null;
+  referenceNote?: string | null;
 }): Promise<
   GateResult<{ booked: string; difference: string; postedValue: string }>
 > {

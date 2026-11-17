@@ -165,6 +165,8 @@ export const stockItem = pgTable("stock_item", {
   attachments: text("attachments").array().default(sql`'{}'`),
   tallyGuid: text("tally_guid"),
   importJobId: uuid("import_job_id"),
+  openingPoId: uuid("opening_po_id"),
+  openingGrnId: uuid("opening_grn_id"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });

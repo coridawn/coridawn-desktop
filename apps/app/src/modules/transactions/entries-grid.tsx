@@ -597,7 +597,15 @@ export function EntriesGrid({ rows, error }: EntriesGridProps) {
             recorded.
           </p>
         </div>
-        <AddEntryMenu />
+        <div className="flex flex-wrap items-center gap-2">
+          <Button size="sm" variant="outline" render={<Link href="/purchases/orders" />}>
+            Purchase orders
+          </Button>
+          <Button size="sm" variant="outline" render={<Link href="/purchases/grn" />}>
+            GRNs
+          </Button>
+          <AddEntryMenu />
+        </div>
       </div>
 
       {error && (
@@ -834,6 +842,15 @@ function AddEntryMenu() {
             </MenuItem>
           </React.Fragment>
         ))}
+        <MenuSeparator />
+        <MenuItem render={<Link href="/purchases/orders/new" />}>
+          <FileTextIcon className="size-4 text-muted-foreground" aria-hidden="true" />
+          New purchase order
+        </MenuItem>
+        <MenuItem render={<Link href="/purchases/grn/new" />}>
+          <FileTextIcon className="size-4 text-muted-foreground" aria-hidden="true" />
+          New goods receipt (GRN)
+        </MenuItem>
       </MenuPopup>
     </Menu>
   );

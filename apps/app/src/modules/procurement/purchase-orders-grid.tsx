@@ -1,0 +1,317 @@
+"use client";
+
+import React, { useMemo, useState } from "react";
+import Link from "next/link";
+import { useTable, type ColumnDef } from "@tanstack/react-table";
+import type { PurchaseOrderSummary, PoStatus } from "@indisoftpro/services/procurement";
+import { Badge } from "@indisoftpro/ui/components/reui/badge";
+import { Button } from "@indisoftpro/ui/components/ui/button";
+import { DateText } from "@indisoftpro/ui/components/ui/date-text";
+import { Money } from "@indisoftpro/ui/components/ui/money";
+import { Quantity } from "@indisoftpro/ui/components/ui/quantity";
+import {
+  DataGrid,
+  DataGridContainer,
+  dataGridFeatures,
+  type DataGridFeatures,
+} from "@indisoftpro/ui/components/reui/data-grid/data-grid";
+import { DataGridTable } from "@indisoftpro/ui/components/reui/data-grid/data-grid-table";
+import { DataGridColumnHeader } from "@indisoftpro/ui/components/reui/data-grid/data-grid-column-header";
+import { DataGridScrollArea } from "@indisoftpro/ui/components/reui/data-grid/data-grid-scroll-area";
+import { DataGridPagination } from "@indisoftpro/ui/components/reui/data-grid/data-grid-pagination";
+import { DataToolbar } from "@indisoftpro/ui/components/patterns/data-toolbar";
+import {
+  SavedViewTabs,
+  type SavedViewTabItem,
+} from "@indisoftpro/ui/components/patterns/saved-view-tabs";
+import { EmptyState } from "@indisoftpro/ui/components/patterns/states";
+import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
+import {
+  FileTextIcon,
+  PlusIcon,
+} from "@indisoftpro/ui/components/ui/icons";
+import { serializeFormulaSafeCsv, type SortSpec } from "@indisoftpro/ui/lib/table-query";
+import { compareDecimalValues, fromSortingState, toSortingState } from "@/lib/data-grid-state";
+import { RECORD_TABLE_LAYOUT } from "@/lib/record-table-layout";
+
+const PO_STATUS_VARIANT: Record<PoStatus, "success-light" | "warning-light" | "info-light" | "destructive-light" | "secondary"> = {
+  draft: "secondary",
+  pending_approval: "warning-light",
+  approved: "info-light",
+  partially_received: "warning-light",
+  fully_received: "success-light",
+  closed: "secondary",
+  cancelled: "destructive-light",
+};
+
+const PO_STATUS_LABEL: Record<PoStatus, string> = {
+  draft: "Draft",
+  pending_approval: "Pending approval",
+  approved: "Approved",
+  partially_received: "Partially received",
+  fully_received: "Fully received",
+  closed: "Closed",
+  cancelled: "Cancelled",
+};
+
+export function PurchaseOrdersGrid({
+  rows,
+  error,
+}: {
+  rows: PurchaseOrderSummary[];
+  error?: string | null;
+}) {
+  const [tab, setTab] = useState("all");
+  const [search, setSearch] = useState("");
+  const [sorts, setSorts] = useState<SortSpec[]>([]);
+
+  const tabs: SavedViewTabItem[] = useMemo(
+    () => [
+      { id: "all", label: "All POs", count: rows.length },
+      {
+        id: "open",
+        label: "Open & pending",
+        count: rows.filter((r) =>
+          ["pending_approval", "approved", "partially_received"].includes(r.status),
+        ).length,
+      },
+      {
+        id: "pending_approval",
+        label: "Needs approval",
+        count: rows.filter((r) => r.status === "pending_approval").length,
+      },
+      {
+        id: "fully_received",
+        label: "Received",
+        count: rows.filter((r) => r.status === "fully_received").length,
+      },
+      {
+        id: "draft",
+        label: "Drafts",
+        count: rows.filter((r) => r.status === "draft").length,
+      },
+    ],
+    [rows],
+  );
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return rows.filter((r) => {
+      if (tab === "open" && !["pending_approval", "approved", "partially_received"].includes(r.status)) {
+        return false;
+      }
+      if (tab !== "all" && tab !== "open" && r.status !== tab) return false;
+      if (!q) return true;
+      return (
+        r.poNumber.toLowerCase().includes(q) ||
+        r.supplierName.toLowerCase().includes(q) ||
+        (r.supplierGstin?.toLowerCase().includes(q) ?? false)
+      );
+    });
+  }, [rows, tab, search]);
+
+  const columns = useMemo<ColumnDef<DataGridFeatures, PurchaseOrderSummary, unknown>[]>(
+    () => [
+      {
+        accessorKey: "poDate",
+        header: ({ column }) => <DataGridColumnHeader column={column} title="PO Date" />,
+        cell: ({ row }) => <DateText value={row.original.poDate} />,
+      },
+      {
+        accessorKey: "poNumber",
+        header: ({ column }) => <DataGridColumnHeader column={column} title="PO #" />,
+        cell: ({ row }) => (
+          <Link
+            href={`/purchases/orders/${row.original.id}`}
+            className="font-medium text-primary hover:underline"
+          >
+            {row.original.poNumber}
+          </Link>
+        ),
+      },
+      {
+        accessorKey: "supplierName",
+        header: ({ column }) => <DataGridColumnHeader column={column} title="Supplier" />,
+        cell: ({ row }) => (
+          <span className="truncate font-medium text-foreground">{row.original.supplierName}</span>
+        ),
+      },
+      {
+        accessorKey: "expectedDeliveryDate",
+        header: ({ column }) => <DataGridColumnHeader column={column} title="Expected delivery" />,
+        cell: ({ row }) =>
+          row.original.expectedDeliveryDate ? (
+            <DateText value={row.original.expectedDeliveryDate} />
+          ) : (
+            <span className="text-muted-foreground">–</span>
+          ),
+      },
+      {
+        id: "progress",
+        header: "Ordered / Recv / Billed",
+        cell: ({ row }) => (
+          <span className="text-xs tabular-nums text-muted-foreground">
+            <Quantity decimals={2} value={row.original.orderedQtyTotal} /> /{" "}
+            <Quantity decimals={2} value={row.original.receivedQtyTotal} /> /{" "}
+            <Quantity decimals={2} value={row.original.billedQtyTotal} />
+          </span>
+        ),
+      },
+      {
+        accessorKey: "status",
+        header: "Status",
+        cell: ({ row }) => (
+          <Badge variant={PO_STATUS_VARIANT[row.original.status]}>
+            {PO_STATUS_LABEL[row.original.status]}
+          </Badge>
+        ),
+      },
+      {
+        accessorKey: "totalAmount",
+        header: ({ column }) => <DataGridColumnHeader column={column} title="Amount" />,
+        cell: ({ row }) => (
+          <div className="text-right">
+            <Money value={row.original.totalAmount} tabular />
+          </div>
+        ),
+        sortFn: compareDecimalValues,
+        meta: { headerClassName: "text-right tabular-nums" },
+      },
+      {
+        id: "actions",
+        header: "",
+        cell: ({ row }) => {
+          const r = row.original;
+          const canReceive = r.status === "approved" || r.status === "partially_received";
+          return (
+            <div className="flex items-center justify-end gap-1">
+              {canReceive && (
+                <Button
+                  size="xs"
+                  variant="outline"
+                  render={<Link href={`/purchases/grn/new?poId=${r.id}`} />}
+                >
+                  Receive GRN
+                </Button>
+              )}
+              <Button
+                size="xs"
+                variant="ghost"
+                render={<Link href={`/purchases/orders/${r.id}`} />}
+              >
+                Open
+              </Button>
+            </div>
+          );
+        },
+      },
+    ],
+    [],
+  );
+
+  const table = useTable({
+    features: dataGridFeatures,
+    data: filtered,
+    columns,
+    getRowId: (row) => row.id,
+    initialState: { pagination: { pageIndex: 0, pageSize: 25 } },
+    state: { sorting: toSortingState(sorts) },
+    onSortingChange: (updater) => {
+      const next = typeof updater === "function" ? updater(toSortingState(sorts)) : updater;
+      setSorts(fromSortingState(next));
+    },
+  });
+
+  const exportCsv = () => {
+    const csv = serializeFormulaSafeCsv(
+      ["PO Date", "PO Number", "Supplier", "Status", "Ordered Qty", "Received Qty", "Total Amount"],
+      filtered.map((r) => [
+        r.poDate,
+        r.poNumber,
+        r.supplierName,
+        PO_STATUS_LABEL[r.status],
+        r.orderedQtyTotal,
+        r.receivedQtyTotal,
+        r.totalAmount,
+      ]),
+    );
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "purchase-orders.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <Button size="sm" variant="outline" render={<Link href="/vouchers?type=purchases" />}>
+            Purchase bills
+          </Button>
+          <Button size="sm" variant="secondary" render={<Link href="/purchases/orders" />}>
+            Purchase orders
+          </Button>
+          <Button size="sm" variant="outline" render={<Link href="/purchases/grn" />}>
+            Goods receipts (GRN)
+          </Button>
+        </div>
+        <Button size="sm" data-primary-cta="" render={<Link href="/purchases/orders/new" />}>
+          <PlusIcon className="size-4" aria-hidden="true" />
+          New purchase order
+        </Button>
+      </div>
+
+      {error && (
+        <Alert variant="error">
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      )}
+
+      <SavedViewTabs value={tab} onValueChange={setTab} tabs={tabs} storageKey="po-list" />
+
+      <DataToolbar
+        search={search}
+        onSearchChange={setSearch}
+        searchPlaceholder="Search PO number, supplier, GSTIN..."
+        filterFields={[]}
+        activeFilters={[]}
+        onFiltersChange={() => {}}
+        sortableColumns={[
+          { id: "poDate", label: "PO Date" },
+          { id: "poNumber", label: "PO #" },
+          { id: "supplierName", label: "Supplier" },
+          { id: "totalAmount", label: "Amount" },
+        ]}
+        sorts={sorts}
+        onSortsChange={setSorts}
+        onExportCsv={exportCsv}
+      />
+
+      {filtered.length === 0 ? (
+        <EmptyState
+          icon={FileTextIcon}
+          title="No purchase orders yet"
+          description="Issue a purchase order to approve quantities, rates, and expected delivery before goods arrive."
+          primaryAction={
+            <Button size="sm" render={<Link href="/purchases/orders/new" />}>
+              <PlusIcon className="size-4" aria-hidden="true" />
+              Create purchase order
+            </Button>
+          }
+        />
+      ) : (
+        <DataGridContainer>
+          <DataGrid table={table} recordCount={filtered.length} tableLayout={RECORD_TABLE_LAYOUT}>
+            <DataGridScrollArea>
+              <DataGridTable />
+            </DataGridScrollArea>
+            <DataGridPagination />
+          </DataGrid>
+        </DataGridContainer>
+      )}
+    </div>
+  );
+}

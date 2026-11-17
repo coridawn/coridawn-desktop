@@ -1,0 +1,311 @@
+"use client";
+
+import React, { useMemo, useState } from "react";
+import Link from "next/link";
+import { useTable, type ColumnDef } from "@tanstack/react-table";
+import type { GrnStatus, GrnSummary } from "@indisoftpro/services/procurement";
+import { Badge } from "@indisoftpro/ui/components/reui/badge";
+import { Button } from "@indisoftpro/ui/components/ui/button";
+import { DateText } from "@indisoftpro/ui/components/ui/date-text";
+import { Money } from "@indisoftpro/ui/components/ui/money";
+import { Quantity } from "@indisoftpro/ui/components/ui/quantity";
+import {
+  DataGrid,
+  DataGridContainer,
+  dataGridFeatures,
+  type DataGridFeatures,
+} from "@indisoftpro/ui/components/reui/data-grid/data-grid";
+import { DataGridTable } from "@indisoftpro/ui/components/reui/data-grid/data-grid-table";
+import { DataGridColumnHeader } from "@indisoftpro/ui/components/reui/data-grid/data-grid-column-header";
+import { DataGridScrollArea } from "@indisoftpro/ui/components/reui/data-grid/data-grid-scroll-area";
+import { DataGridPagination } from "@indisoftpro/ui/components/reui/data-grid/data-grid-pagination";
+import { DataToolbar } from "@indisoftpro/ui/components/patterns/data-toolbar";
+import {
+  SavedViewTabs,
+  type SavedViewTabItem,
+} from "@indisoftpro/ui/components/patterns/saved-view-tabs";
+import { EmptyState } from "@indisoftpro/ui/components/patterns/states";
+import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
+import {
+  PackageIcon,
+  PlusIcon,
+} from "@indisoftpro/ui/components/ui/icons";
+import { serializeFormulaSafeCsv, type SortSpec } from "@indisoftpro/ui/lib/table-query";
+import { compareDecimalValues, fromSortingState, toSortingState } from "@/lib/data-grid-state";
+import { RECORD_TABLE_LAYOUT } from "@/lib/record-table-layout";
+
+const GRN_STATUS_VARIANT: Record<GrnStatus, "success-light" | "warning-light" | "info-light" | "destructive-light" | "secondary"> = {
+  draft: "secondary",
+  posted: "info-light",
+  partially_billed: "warning-light",
+  fully_billed: "success-light",
+  cancelled: "destructive-light",
+};
+
+const GRN_STATUS_LABEL: Record<GrnStatus, string> = {
+  draft: "Draft",
+  posted: "Received (unbilled)",
+  partially_billed: "Partially billed",
+  fully_billed: "Billed",
+  cancelled: "Cancelled",
+};
+
+export function GrnsGrid({
+  rows,
+  error,
+}: {
+  rows: GrnSummary[];
+  error?: string | null;
+}) {
+  const [tab, setTab] = useState("all");
+  const [search, setSearch] = useState("");
+  const [sorts, setSorts] = useState<SortSpec[]>([]);
+
+  const tabs: SavedViewTabItem[] = useMemo(
+    () => [
+      { id: "all", label: "All GRNs", count: rows.length },
+      {
+        id: "unbilled",
+        label: "Pending billing",
+        count: rows.filter((r) => r.status === "posted" || r.status === "partially_billed").length,
+      },
+      {
+        id: "fully_billed",
+        label: "Billed",
+        count: rows.filter((r) => r.status === "fully_billed").length,
+      },
+      {
+        id: "cancelled",
+        label: "Cancelled",
+        count: rows.filter((r) => r.status === "cancelled").length,
+      },
+    ],
+    [rows],
+  );
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return rows.filter((r) => {
+      if (tab === "unbilled" && r.status !== "posted" && r.status !== "partially_billed") return false;
+      if (tab !== "all" && tab !== "unbilled" && r.status !== tab) return false;
+      if (!q) return true;
+      return (
+        r.grnNumber.toLowerCase().includes(q) ||
+        r.supplierName.toLowerCase().includes(q) ||
+        (r.poNumber?.toLowerCase().includes(q) ?? false) ||
+        (r.supplierChallanNo?.toLowerCase().includes(q) ?? false)
+      );
+    });
+  }, [rows, tab, search]);
+
+  const columns = useMemo<ColumnDef<DataGridFeatures, GrnSummary, unknown>[]>(
+    () => [
+      {
+        accessorKey: "grnDate",
+        header: ({ column }) => <DataGridColumnHeader column={column} title="Date" />,
+        cell: ({ row }) => <DateText value={row.original.grnDate} />,
+      },
+      {
+        accessorKey: "grnNumber",
+        header: ({ column }) => <DataGridColumnHeader column={column} title="GRN #" />,
+        cell: ({ row }) => (
+          <Link
+            href={`/purchases/grn/${row.original.id}`}
+            className="font-medium text-primary hover:underline"
+          >
+            {row.original.grnNumber}
+          </Link>
+        ),
+      },
+      {
+        accessorKey: "supplierName",
+        header: ({ column }) => <DataGridColumnHeader column={column} title="Supplier" />,
+        cell: ({ row }) => <span className="font-medium text-foreground">{row.original.supplierName}</span>,
+      },
+      {
+        accessorKey: "poNumber",
+        header: "PO #",
+        cell: ({ row }) =>
+          row.original.purchaseOrderId && row.original.poNumber ? (
+            <Link
+              href={`/purchases/orders/${row.original.purchaseOrderId}`}
+              className="text-xs font-medium text-primary hover:underline"
+            >
+              {row.original.poNumber}
+            </Link>
+          ) : (
+            <span className="text-xs text-muted-foreground">Standalone</span>
+          ),
+      },
+      {
+        accessorKey: "supplierChallanNo",
+        header: "Challan #",
+        cell: ({ row }) => row.original.supplierChallanNo ?? <span className="text-muted-foreground">–</span>,
+      },
+      {
+        id: "qty",
+        header: "Accepted / Rejected / Billed",
+        cell: ({ row }) => (
+          <span className="text-xs tabular-nums text-muted-foreground">
+            <Quantity decimals={2} value={row.original.acceptedQtyTotal} /> /{" "}
+            <Quantity decimals={2} value={row.original.rejectedQtyTotal} /> /{" "}
+            <Quantity decimals={2} value={row.original.billedQtyTotal} />
+          </span>
+        ),
+      },
+      {
+        accessorKey: "status",
+        header: "Status",
+        cell: ({ row }) => (
+          <Badge variant={GRN_STATUS_VARIANT[row.original.status]}>
+            {GRN_STATUS_LABEL[row.original.status]}
+          </Badge>
+        ),
+      },
+      {
+        accessorKey: "subtotal",
+        header: ({ column }) => <DataGridColumnHeader column={column} title="Value" />,
+        cell: ({ row }) => (
+          <div className="text-right">
+            <Money value={row.original.subtotal} tabular />
+          </div>
+        ),
+        sortFn: compareDecimalValues,
+        meta: { headerClassName: "text-right tabular-nums" },
+      },
+      {
+        id: "actions",
+        header: "",
+        cell: ({ row }) => {
+          const r = row.original;
+          const canBill = r.status === "posted" || r.status === "partially_billed";
+          return (
+            <div className="flex items-center justify-end gap-1">
+              {canBill && (
+                <Button
+                  size="xs"
+                  variant="outline"
+                  render={<Link href={`/vouchers/new?flow=purchase&grnId=${r.id}`} />}
+                >
+                  Create bill
+                </Button>
+              )}
+              <Button size="xs" variant="ghost" render={<Link href={`/purchases/grn/${r.id}`} />}>
+                Open
+              </Button>
+            </div>
+          );
+        },
+      },
+    ],
+    [],
+  );
+
+  const table = useTable({
+    features: dataGridFeatures,
+    data: filtered,
+    columns,
+    getRowId: (row) => row.id,
+    initialState: { pagination: { pageIndex: 0, pageSize: 25 } },
+    state: { sorting: toSortingState(sorts) },
+    onSortingChange: (updater) => {
+      const next = typeof updater === "function" ? updater(toSortingState(sorts)) : updater;
+      setSorts(fromSortingState(next));
+    },
+  });
+
+  const exportCsv = () => {
+    const csv = serializeFormulaSafeCsv(
+      ["Date", "GRN Number", "Supplier", "PO #", "Challan #", "Status", "Accepted Qty", "Rejected Qty", "Value"],
+      filtered.map((r) => [
+        r.grnDate,
+        r.grnNumber,
+        r.supplierName,
+        r.poNumber ?? "",
+        r.supplierChallanNo ?? "",
+        GRN_STATUS_LABEL[r.status],
+        r.acceptedQtyTotal,
+        r.rejectedQtyTotal,
+        r.subtotal,
+      ]),
+    );
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "goods-receipt-notes.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <Button size="sm" variant="outline" render={<Link href="/vouchers?type=purchases" />}>
+            Purchase bills
+          </Button>
+          <Button size="sm" variant="outline" render={<Link href="/purchases/orders" />}>
+            Purchase orders
+          </Button>
+          <Button size="sm" variant="secondary" render={<Link href="/purchases/grn" />}>
+            Goods receipts (GRN)
+          </Button>
+        </div>
+        <Button size="sm" data-primary-cta="" render={<Link href="/purchases/grn/new" />}>
+          <PlusIcon className="size-4" aria-hidden="true" />
+          New GRN
+        </Button>
+      </div>
+
+      {error && (
+        <Alert variant="error">
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      )}
+
+      <SavedViewTabs value={tab} onValueChange={setTab} tabs={tabs} storageKey="grn-list" />
+
+      <DataToolbar
+        search={search}
+        onSearchChange={setSearch}
+        searchPlaceholder="Search GRN #, PO #, supplier, challan #..."
+        filterFields={[]}
+        activeFilters={[]}
+        onFiltersChange={() => {}}
+        sortableColumns={[
+          { id: "grnDate", label: "Date" },
+          { id: "grnNumber", label: "GRN #" },
+          { id: "supplierName", label: "Supplier" },
+          { id: "subtotal", label: "Value" },
+        ]}
+        sorts={sorts}
+        onSortsChange={setSorts}
+        onExportCsv={exportCsv}
+      />
+
+      {filtered.length === 0 ? (
+        <EmptyState
+          icon={PackageIcon}
+          title="No goods receipt notes yet"
+          description="Record physical delivery against an approved purchase order or standalone supplier challan to update stock cleanly."
+          primaryAction={
+            <Button size="sm" render={<Link href="/purchases/grn/new" />}>
+              <PlusIcon className="size-4" aria-hidden="true" />
+              Record GRN
+            </Button>
+          }
+        />
+      ) : (
+        <DataGridContainer>
+          <DataGrid table={table} recordCount={filtered.length} tableLayout={RECORD_TABLE_LAYOUT}>
+            <DataGridScrollArea>
+              <DataGridTable />
+            </DataGridScrollArea>
+            <DataGridPagination />
+          </DataGrid>
+        </DataGridContainer>
+      )}
+    </div>
+  );
+}

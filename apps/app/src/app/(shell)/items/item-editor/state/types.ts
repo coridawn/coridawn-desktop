@@ -29,6 +29,8 @@ export interface ItemEditorBundle {
     asset: Array<{ id: string; name: string; code: string | null }>;
   };
   salespersons: Array<{ id: string; name: string }>;
+  purchaseOrders?: Array<{ id: string; name: string }>;
+  grns?: Array<{ id: string; name: string }>;
   viewPreference?: { mode: string; activeViews: string[] } | null;
   draft?: string | null;
 }

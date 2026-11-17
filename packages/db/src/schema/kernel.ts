@@ -156,6 +156,8 @@ export const voucher = pgTable("voucher", {
   isPostDated: boolean("is_post_dated").notNull().default(false),
   source: text("source").notNull().default("manual"),
   importJobId: uuid("import_job_id"),
+  purchaseOrderId: uuid("purchase_order_id"),
+  grnId: uuid("grn_id"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 }, (t) => ({

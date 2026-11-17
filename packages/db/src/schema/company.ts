@@ -41,6 +41,23 @@ export const company = pgTable("company", {
   defaultDocumentStyle: jsonb("default_document_style"),
   invoiceBeginnerMode: text("invoice_beginner_mode"),
   invoiceCoachDismissed: boolean("invoice_coach_dismissed"),
+  poApprovalEnabled: boolean("po_approval_enabled").notNull().default(false),
+  poApprovalThreshold: numeric("po_approval_threshold", { precision: 18, scale: 2 })
+    .notNull()
+    .default("50000.00"),
+  grnAccrualEnabled: boolean("grn_accrual_enabled").notNull().default(false),
+  threeWayMatchQtyTolerancePct: numeric("three_way_match_qty_tolerance_pct", {
+    precision: 5,
+    scale: 2,
+  })
+    .notNull()
+    .default("0.00"),
+  threeWayMatchRateTolerancePct: numeric("three_way_match_rate_tolerance_pct", {
+    precision: 5,
+    scale: 2,
+  })
+    .notNull()
+    .default("0.00"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });

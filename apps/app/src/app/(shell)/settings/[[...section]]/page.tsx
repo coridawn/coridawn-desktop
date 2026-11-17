@@ -14,6 +14,7 @@ import {
   createAiNotesStore,
 } from "@indisoftpro/services/ai";
 import { createStockValuation } from "@indisoftpro/services/stock";
+import { getProcurementSettings } from "@indisoftpro/services/procurement";
 import { AssistantNotesSettings } from "@/modules/settings/assistant-notes-settings";
 import { FiscalYearSettings } from "@/modules/settings/fiscal-year-settings";
 import { AiSettings } from "@/modules/settings/ai-settings";
@@ -31,6 +32,7 @@ import {
   DeveloperSettingsPanel,
   NegativeStockSettingsPanel,
   NumberingSettingsPanel,
+  ProcurementSettingsPanel,
   ProfileSettingsPanel,
   TeamSettingsPanel,
   TemplateSettingsPanel,
@@ -68,7 +70,7 @@ export default async function SettingsPage({
   }
 
   const { tenant } = resolution;
-  const [fiscalYears, aiSettings, bundleRes, stockConfig, booksHealthRes, securityRes] =
+  const [fiscalYears, aiSettings, bundleRes, stockConfig, booksHealthRes, securityRes, procSettings] =
     await Promise.all([
       item.id === "books" ? getFiscalYearsAction() : Promise.resolve(null),
       item.id === "assistant" ? getAiSettingsAction() : Promise.resolve(null),
@@ -78,6 +80,7 @@ export default async function SettingsPage({
         : Promise.resolve(null),
       item.id === "books" ? getBooksHealthAction() : Promise.resolve(null),
       item.id === "team" ? getSecuritySettingsAction() : Promise.resolve(null),
+      item.id === "books" ? getProcurementSettings(scopeFor(tenant)) : Promise.resolve(null),
     ]);
   const bundle = bundleRes.ok ? bundleRes.data : null;
   const booksHealth = booksHealthRes?.ok ? booksHealthRes.data : null;
@@ -114,6 +117,12 @@ export default async function SettingsPage({
             {bundle && stockConfig && (
               <NegativeStockSettingsPanel
                 initialPolicy={stockConfig.negativeStock}
+                canManage={bundle.canManage}
+              />
+            )}
+            {bundle && procSettings && (
+              <ProcurementSettingsPanel
+                initial={procSettings}
                 canManage={bundle.canManage}
               />
             )}

@@ -611,6 +611,13 @@ export const PREDEFINED_LEDGERS_SEED: readonly PredefinedLedgerSeed[] = [
     openingBalanceType: "Cr",
     isSystem: false,
   },
+  {
+    groupReservedKey: "current_liabilities",
+    name: "GRN Accrual",
+    code: "GRNI01",
+    openingBalanceType: "Cr",
+    isSystem: true,
+  },
 ] as const;
 
 export interface DefaultUnitSeed {
@@ -783,6 +790,20 @@ export const VOUCHER_TYPES_SEED: readonly VoucherTypeSeed[] = [
     name: "Debit Note",
     abbreviation: "DN",
     numberingPrefix: "DN/",
+    numberingStart: 1,
+    numberingPadding: 4,
+  },
+  {
+    name: "Purchase Order",
+    abbreviation: "PO",
+    numberingPrefix: "PO/",
+    numberingStart: 1,
+    numberingPadding: 4,
+  },
+  {
+    name: "Receipt Note",
+    abbreviation: "GRN",
+    numberingPrefix: "GRN/",
     numberingStart: 1,
     numberingPadding: 4,
   },

@@ -88,6 +88,10 @@ export const TOOL_TEMPLATES: Record<ToolName, string> = {
     "Found {f_matches} matching records for {f_query}.",
   navigate_to_page:
     "Open {f_route} ({f_path}) using the card below.",
+  list_procurement:
+    "Found {f_po_count} pending purchase order(s) and {f_grn_count} unbilled GRN(s).",
+  draft_purchase_order:
+    "Prepared draft Purchase Order {f_po_number} for {f_supplier} totaling {f_amount}. Review and submit before sending to the supplier.",
 };
 
 /** Facts are strings the books produced; `kind` is only for presentation. */

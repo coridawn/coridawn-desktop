@@ -1,0 +1,258 @@
+import {
+  boolean,
+  date,
+  index,
+  integer,
+  numeric,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import { company } from "./company";
+import { account, voucher } from "./kernel";
+import { godown, stockItem } from "./inventory";
+
+export const purchaseOrder = pgTable(
+  "purchase_order",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => company.id, { onDelete: "cascade" }),
+    poNumber: text("po_number").notNull(),
+    poDate: date("po_date").notNull(),
+    expectedDeliveryDate: date("expected_delivery_date"),
+    supplierAccountId: uuid("supplier_account_id")
+      .notNull()
+      .references(() => account.id),
+    supplierName: text("supplier_name").notNull(),
+    supplierGstin: text("supplier_gstin"),
+    placeOfSupply: text("place_of_supply"),
+    referenceNo: text("reference_no"),
+    deliveryGodownId: uuid("delivery_godown_id").references(() => godown.id),
+    paymentTerms: text("payment_terms"),
+    notes: text("notes"),
+    status: text("status").notNull().default("draft"),
+    approvalRequired: boolean("approval_required").notNull().default(false),
+    approvedBy: text("approved_by"),
+    approvedAt: timestamp("approved_at"),
+    cancelledBy: text("cancelled_by"),
+    cancelledAt: timestamp("cancelled_at"),
+    cancelReason: text("cancel_reason"),
+    subtotal: numeric("subtotal", { precision: 18, scale: 2 })
+      .notNull()
+      .default("0.00"),
+    taxTotal: numeric("tax_total", { precision: 18, scale: 2 })
+      .notNull()
+      .default("0.00"),
+    totalAmount: numeric("total_amount", { precision: 18, scale: 2 })
+      .notNull()
+      .default("0.00"),
+    voucherId: uuid("voucher_id").references(() => voucher.id),
+    createdBy: text("created_by").notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("uq_purchase_order_company_number_active")
+      .on(t.companyId, t.poNumber)
+      .where(sql`"status" <> 'cancelled'`),
+    index("purchase_order_company_status_date_idx").on(
+      t.companyId,
+      t.status,
+      t.poDate,
+    ),
+    index("purchase_order_company_supplier_idx").on(
+      t.companyId,
+      t.supplierAccountId,
+    ),
+  ],
+);
+
+export const purchaseOrderLine = pgTable(
+  "purchase_order_line",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => company.id, { onDelete: "cascade" }),
+    purchaseOrderId: uuid("purchase_order_id")
+      .notNull()
+      .references(() => purchaseOrder.id, { onDelete: "cascade" }),
+    lineNo: integer("line_no").notNull(),
+    stockItemId: uuid("stock_item_id").references(() => stockItem.id),
+    itemName: text("item_name").notNull(),
+    hsnSac: text("hsn_sac"),
+    unitSymbol: text("unit_symbol"),
+    orderedQty: numeric("ordered_qty", { precision: 18, scale: 4 }).notNull(),
+    receivedQty: numeric("received_qty", { precision: 18, scale: 4 })
+      .notNull()
+      .default("0.0000"),
+    billedQty: numeric("billed_qty", { precision: 18, scale: 4 })
+      .notNull()
+      .default("0.0000"),
+    rate: numeric("rate", { precision: 18, scale: 2 }).notNull(),
+    discount: numeric("discount", { precision: 18, scale: 2 })
+      .notNull()
+      .default("0.00"),
+    gstRate: numeric("gst_rate", { precision: 5, scale: 2 })
+      .notNull()
+      .default("0.00"),
+    taxAmount: numeric("tax_amount", { precision: 18, scale: 2 })
+      .notNull()
+      .default("0.00"),
+    lineTotal: numeric("line_total", { precision: 18, scale: 2 })
+      .notNull()
+      .default("0.00"),
+    godownId: uuid("godown_id").references(() => godown.id),
+    notes: text("notes"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("purchase_order_line_po_idx").on(
+      t.companyId,
+      t.purchaseOrderId,
+      t.lineNo,
+    ),
+  ],
+);
+
+export const goodsReceiptNote = pgTable(
+  "goods_receipt_note",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => company.id, { onDelete: "cascade" }),
+    grnNumber: text("grn_number").notNull(),
+    grnDate: date("grn_date").notNull(),
+    purchaseOrderId: uuid("purchase_order_id").references(
+      () => purchaseOrder.id,
+    ),
+    supplierAccountId: uuid("supplier_account_id")
+      .notNull()
+      .references(() => account.id),
+    supplierName: text("supplier_name").notNull(),
+    godownId: uuid("godown_id").references(() => godown.id),
+    supplierChallanNo: text("supplier_challan_no"),
+    supplierChallanDate: date("supplier_challan_date"),
+    ewayBillNo: text("eway_bill_no"),
+    vehicleNo: text("vehicle_no"),
+    transporterName: text("transporter_name"),
+    notes: text("notes"),
+    status: text("status").notNull().default("posted"),
+    voucherId: uuid("voucher_id").references(() => voucher.id),
+    subtotal: numeric("subtotal", { precision: 18, scale: 2 })
+      .notNull()
+      .default("0.00"),
+    cancelledBy: text("cancelled_by"),
+    cancelledAt: timestamp("cancelled_at"),
+    cancelReason: text("cancel_reason"),
+    createdBy: text("created_by").notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("uq_grn_company_number_active")
+      .on(t.companyId, t.grnNumber)
+      .where(sql`"status" <> 'cancelled'`),
+    index("grn_company_status_date_idx").on(t.companyId, t.status, t.grnDate),
+    index("grn_company_po_idx").on(t.companyId, t.purchaseOrderId),
+    index("grn_company_supplier_idx").on(t.companyId, t.supplierAccountId),
+  ],
+);
+
+export const grnLine = pgTable(
+  "grn_line",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => company.id, { onDelete: "cascade" }),
+    grnId: uuid("grn_id")
+      .notNull()
+      .references(() => goodsReceiptNote.id, { onDelete: "cascade" }),
+    purchaseOrderLineId: uuid("purchase_order_line_id").references(
+      () => purchaseOrderLine.id,
+    ),
+    lineNo: integer("line_no").notNull(),
+    stockItemId: uuid("stock_item_id").references(() => stockItem.id),
+    itemName: text("item_name").notNull(),
+    unitSymbol: text("unit_symbol"),
+    godownId: uuid("godown_id").references(() => godown.id),
+    receivedQty: numeric("received_qty", { precision: 18, scale: 4 }).notNull(),
+    acceptedQty: numeric("accepted_qty", { precision: 18, scale: 4 }).notNull(),
+    rejectedQty: numeric("rejected_qty", { precision: 18, scale: 4 })
+      .notNull()
+      .default("0.0000"),
+    rejectionReason: text("rejection_reason"),
+    billedQty: numeric("billed_qty", { precision: 18, scale: 4 })
+      .notNull()
+      .default("0.0000"),
+    rate: numeric("rate", { precision: 18, scale: 2 })
+      .notNull()
+      .default("0.00"),
+    batchName: text("batch_name"),
+    serialNumber: text("serial_number"),
+    expiryDate: date("expiry_date"),
+    notes: text("notes"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("grn_line_grn_idx").on(t.companyId, t.grnId, t.lineNo)],
+);
+
+export const purchaseBillMatch = pgTable(
+  "purchase_bill_match",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => company.id, { onDelete: "cascade" }),
+    purchaseVoucherId: uuid("purchase_voucher_id")
+      .notNull()
+      .references(() => voucher.id, { onDelete: "cascade" }),
+    purchaseOrderId: uuid("purchase_order_id").references(
+      () => purchaseOrder.id,
+    ),
+    purchaseOrderLineId: uuid("purchase_order_line_id").references(
+      () => purchaseOrderLine.id,
+    ),
+    grnId: uuid("grn_id").references(() => goodsReceiptNote.id),
+    grnLineId: uuid("grn_line_id").references(() => grnLine.id),
+    stockItemId: uuid("stock_item_id").references(() => stockItem.id),
+    orderedQty: numeric("ordered_qty", { precision: 18, scale: 4 })
+      .notNull()
+      .default("0.0000"),
+    receivedQty: numeric("received_qty", { precision: 18, scale: 4 })
+      .notNull()
+      .default("0.0000"),
+    billedQty: numeric("billed_qty", { precision: 18, scale: 4 })
+      .notNull()
+      .default("0.0000"),
+    poRate: numeric("po_rate", { precision: 18, scale: 2 })
+      .notNull()
+      .default("0.00"),
+    billedRate: numeric("billed_rate", { precision: 18, scale: 2 })
+      .notNull()
+      .default("0.00"),
+    qtyVariance: numeric("qty_variance", { precision: 18, scale: 4 })
+      .notNull()
+      .default("0.0000"),
+    rateVariance: numeric("rate_variance", { precision: 18, scale: 2 })
+      .notNull()
+      .default("0.00"),
+    matchStatus: text("match_status").notNull().default("matched"),
+    overrideReason: text("override_reason"),
+    createdBy: text("created_by").notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("purchase_bill_match_voucher_idx").on(
+      t.companyId,
+      t.purchaseVoucherId,
+    ),
+  ],
+);

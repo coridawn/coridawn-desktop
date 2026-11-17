@@ -50,6 +50,10 @@ import {
   type SecuritySettingsData,
   type SettingsBundleData,
 } from "@/app/(shell)/settings/[[...section]]/actions";
+import {
+  updateProcurementSettingsAction,
+} from "@/app/(shell)/purchases/actions";
+import type { ProcurementSettings } from "@indisoftpro/services/procurement";
 import { setNegativeStockAction } from "@/app/(shell)/stock/actions";
 import type { BooksHealthReport } from "@indisoftpro/kernel";
 import { ROLE_MATRIX } from "@indisoftpro/services/security";
@@ -1202,6 +1206,152 @@ export function BackupSettingsPanel() {
           {isPending ? "Preparing archive…" : "Download backup archive"}
         </Button>
       </div>
+    </section>
+  );
+}
+
+export function ProcurementSettingsPanel({
+  initial,
+  canManage,
+}: {
+  initial: ProcurementSettings;
+  canManage: boolean;
+}) {
+  const [isPending, startTransition] = useTransition();
+  const [poApprovalEnabled, setPoApprovalEnabled] = React.useState(
+    initial.poApprovalEnabled,
+  );
+  const [poApprovalThreshold, setPoApprovalThreshold] = React.useState(
+    initial.poApprovalThreshold,
+  );
+  const [grnAccrualEnabled, setGrnAccrualEnabled] = React.useState(
+    initial.grnAccrualEnabled,
+  );
+  const [qtyTol, setQtyTol] = React.useState(
+    initial.threeWayMatchQtyTolerancePct,
+  );
+  const [rateTol, setRateTol] = React.useState(
+    initial.threeWayMatchRateTolerancePct,
+  );
+  const [notice, setNotice] = React.useState<{
+    type: "ok" | "err";
+    text: string;
+  } | null>(null);
+
+  const handleSave = () => {
+    setNotice(null);
+    startTransition(async () => {
+      const res = await updateProcurementSettingsAction({
+        poApprovalEnabled,
+        poApprovalThreshold,
+        grnAccrualEnabled,
+        threeWayMatchQtyTolerancePct: qtyTol,
+        threeWayMatchRateTolerancePct: rateTol,
+      });
+      if (!res.ok) {
+        setNotice({ type: "err", text: res.error });
+        return;
+      }
+      setNotice({
+        type: "ok",
+        text: "Saved PO approval, GRN accrual, and 3-way match rules.",
+      });
+    });
+  };
+
+  return (
+    <section className="flex flex-col gap-5 rounded-xl bg-card p-5 shadow-container">
+      <div className="flex items-center justify-between gap-2">
+        <div>
+          <h2 className="text-section text-foreground">
+            Procurement, GRN &amp; 3-way match rules
+          </h2>
+          <p className="text-xs text-muted-foreground">
+            Control purchase order approval thresholds, Goods Received Not Invoiced (GRNI) accrual, and bill tolerance limits.
+          </p>
+        </div>
+        <Badge variant="outline">PO / GRN</Badge>
+      </div>
+
+      {notice && (
+        <Alert variant={notice.type === "err" ? "error" : "default"}>
+          <AlertDescription>{notice.text}</AlertDescription>
+        </Alert>
+      )}
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="flex items-center justify-between rounded-md border p-3 sm:col-span-2">
+          <div>
+            <div className="text-sm font-medium">Require PO approval</div>
+            <div className="text-xs text-muted-foreground">
+              Orders at or above the threshold below enter Pending approval before receiving goods.
+            </div>
+          </div>
+          <Switch
+            checked={poApprovalEnabled}
+            onCheckedChange={setPoApprovalEnabled}
+            disabled={!canManage}
+          />
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="proc-po-threshold" className="text-xs font-medium">
+            PO approval threshold (₹)
+          </Label>
+          <Input
+            id="proc-po-threshold"
+            value={poApprovalThreshold}
+            onChange={(e) => setPoApprovalThreshold(e.target.value)}
+            disabled={!canManage || !poApprovalEnabled}
+          />
+        </div>
+
+        <div className="flex items-center justify-between rounded-md border p-3">
+          <div>
+            <div className="text-sm font-medium">GRN accrual (GRNI)</div>
+            <div className="text-xs text-muted-foreground">
+              Credit GRN Accrual ledger on receipt and clear it when Purchase Bill posts.
+            </div>
+          </div>
+          <Switch
+            checked={grnAccrualEnabled}
+            onCheckedChange={setGrnAccrualEnabled}
+            disabled={!canManage}
+          />
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="proc-qty-tol" className="text-xs font-medium">
+            3-way qty tolerance (%)
+          </Label>
+          <Input
+            id="proc-qty-tol"
+            value={qtyTol}
+            onChange={(e) => setQtyTol(e.target.value)}
+            disabled={!canManage}
+          />
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="proc-rate-tol" className="text-xs font-medium">
+            3-way rate tolerance (%)
+          </Label>
+          <Input
+            id="proc-rate-tol"
+            value={rateTol}
+            onChange={(e) => setRateTol(e.target.value)}
+            disabled={!canManage}
+          />
+        </div>
+      </div>
+
+      {canManage && (
+        <div className="flex justify-end">
+          <Button size="sm" onClick={handleSave} disabled={isPending}>
+            Save procurement rules
+          </Button>
+        </div>
+      )}
     </section>
   );
 }

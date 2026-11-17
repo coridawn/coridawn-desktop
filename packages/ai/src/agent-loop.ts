@@ -122,6 +122,8 @@ const TOOL_DISPLAY_LABELS: Record<string, string> = {
   draft_item: "Prepared Draft Item",
   draft_party: "Prepared Draft Party",
   prepare_reminder_draft: "Prepared Payment Reminder",
+  list_procurement: "Checked POs & GRNs",
+  draft_purchase_order: "Prepared Draft Purchase Order",
 };
 
 /**

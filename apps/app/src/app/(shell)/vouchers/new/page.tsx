@@ -24,7 +24,12 @@ export const metadata: Metadata = {
 };
 
 interface NewVoucherPageProps {
-  searchParams: Promise<{ flow?: string; type?: string }>;
+  searchParams: Promise<{
+    flow?: string;
+    type?: string;
+    poId?: string;
+    grnId?: string;
+  }>;
 }
 
 export default async function NewVoucherPage({
@@ -115,6 +120,8 @@ export default async function NewVoucherPage({
       companyProfile={companyRes.ok ? companyRes.data : undefined}
       initialNextNumber={numberingRes.ok ? numberingRes.data.nextNumber : undefined}
       activeSeriesPrefix={numberingRes.ok ? numberingRes.data.seriesPrefix : undefined}
+      initialPoId={params.poId ?? null}
+      initialGrnId={params.grnId ?? null}
     />
   );
 }

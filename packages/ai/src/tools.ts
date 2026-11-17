@@ -236,6 +236,24 @@ export const TOOL_INPUTS: Record<ToolName, z.ZodType<object>> = {
     label: z.string().min(1).max(80).optional(),
     reason: z.string().max(200).optional(),
   }),
+  list_procurement: z.object({
+    view: z.enum(["pending_pos", "pending_grns", "variance", "all"]).default("all"),
+    supplier: z.string().max(120).optional(),
+  }),
+  draft_purchase_order: z.object({
+    supplier: z.string().min(1).max(120),
+    date,
+    expectedDeliveryDate: date.optional(),
+    items: z.array(
+      z.object({
+        itemName: z.string().min(1).max(200),
+        quantity: z.string().regex(/^\d+(\.\d+)?$/),
+        rate: z.string().regex(/^\d+(\.\d+)?$/),
+        gstRate: z.string().optional(),
+      }),
+    ).min(1),
+    notes: z.string().max(400).optional(),
+  }),
 };
 
 const toolName = z.enum(TOOL_NAMES as [ToolName, ...ToolName[]]);
@@ -332,6 +350,8 @@ export const TOOL_HINTS: Record<ToolName, string> = {
   generate_financial_report: "generate structured P&L, balance sheet, trial balance, aging, GST summary, or top items/parties report with KPIs and chart",
   search_accounting_records: "search vouchers, customers, suppliers, or stock items by name, invoice number, or GSTIN",
   navigate_to_page: "provide an interactive navigation card to open any verified Indisoftpro screen",
+  list_procurement: "inspect pending purchase orders, unbilled GRNs, and 3-way match variances",
+  draft_purchase_order: "create a draft purchase order for review (never submitted or approved automatically)",
 };
 
 /** Tool list for a model prompt: names plus what they answer. */

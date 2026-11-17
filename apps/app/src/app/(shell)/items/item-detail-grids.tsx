@@ -125,18 +125,43 @@ export function ItemMovementGrid({
         header: ({ column }) => (
           <DataGridColumnHeader column={column} title="Source" />
         ),
-        cell: ({ row }) =>
-          row.original.voucherId ? (
-            <Link
-              className="inline-flex items-center gap-1 font-medium text-foreground hover:underline"
-              href={`/vouchers/${row.original.voucherId}`}
-            >
-              {KIND_LABEL[row.original.kind] ?? row.original.kind}
-              <ArrowRightIcon aria-hidden="true" className="size-3.5" />
-            </Link>
-          ) : (
-            (KIND_LABEL[row.original.kind] ?? row.original.kind)
-          ),
+        cell: ({ row }) => {
+          const r = row.original;
+          return (
+            <div className="flex flex-wrap items-center gap-1.5 text-xs">
+              {r.voucherId ? (
+                <Link
+                  className="inline-flex items-center gap-1 font-medium text-foreground hover:underline"
+                  href={`/vouchers/${r.voucherId}`}
+                >
+                  {KIND_LABEL[r.kind] ?? r.kind}
+                  <ArrowRightIcon aria-hidden="true" className="size-3.5" />
+                </Link>
+              ) : (
+                <span>{KIND_LABEL[r.kind] ?? r.kind}</span>
+              )}
+              {r.purchaseOrderId && r.poNumber && (
+                <Link
+                  className="font-medium text-primary hover:underline"
+                  href={`/purchases/orders/${r.purchaseOrderId}`}
+                >
+                  [{r.poNumber}]
+                </Link>
+              )}
+              {r.grnId && r.grnNumber && (
+                <Link
+                  className="font-medium text-primary hover:underline"
+                  href={`/purchases/grn/${r.grnId}`}
+                >
+                  [{r.grnNumber}]
+                </Link>
+              )}
+              {r.referenceNote && (
+                <span className="text-muted-foreground">· {r.referenceNote}</span>
+              )}
+            </div>
+          );
+        },
       },
       {
         id: "godown",

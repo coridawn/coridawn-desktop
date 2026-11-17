@@ -1,0 +1,2358 @@
+import { and, eq, sql } from "drizzle-orm";
+import Decimal from "decimal.js";
+import { createDb, createSql, schema, withTenantTx } from "@indisoftpro/db";
+import { createAndPostVoucher, reverseVoucher } from "@indisoftpro/kernel";
+import type { IsoDate, Money, Quantity, ReportScope } from "@indisoftpro/contracts";
+import { postStockJournal } from "../stock/postings";
+import type {
+  BillableProcurementLine,
+  BillableProcurementSource,
+  CreateGrnInput,
+  CreatePurchaseOrderInput,
+  GrnDetail,
+  GrnStatus,
+  GrnSummary,
+  ProcurementSettings,
+  PurchaseBillProcurementLink,
+  PurchaseOrderDetail,
+  PurchaseOrderSummary,
+  PoStatus,
+  ThreeWayMatchEvaluation,
+  ThreeWayMatchLineEvaluation,
+  ThreeWayMatchLineInput,
+  ThreeWayMatchStatus,
+} from "./types";
+
+export * from "./types";
+export * from "./reports";
+
+const pgClient = createSql();
+type Tx = ReturnType<typeof createDb>;
+
+const ZERO = new Decimal(0);
+const dec = (v: string | number | null | undefined) => new Decimal(v ?? 0);
+const moneyStr = (d: Decimal): Money => d.toFixed(2) as Money;
+const qtyStr = (d: Decimal): Quantity => d.toFixed(4) as Quantity;
+
+function assertIsoDate(value: string, label: string): IsoDate {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    throw new Error(`${label} must be in YYYY-MM-DD format.`);
+  }
+  return value as IsoDate;
+}
+
+function fyShortForDate(date: string): string {
+  const [yStr, mStr] = date.split("-");
+  const y = Number(yStr);
+  const m = Number(mStr);
+  const startYear = m >= 4 ? y : y - 1;
+  const endShort = String(startYear + 1).slice(-2);
+  return `${String(startYear).slice(-2)}-${endShort}`;
+}
+
+async function allocateDocumentNumber(
+  tx: Tx,
+  companyId: string,
+  kind: "purchase_order" | "receipt_note",
+  docDate: string,
+): Promise<string> {
+  const fyRows = await tx.execute<{ id: string; start_date: string; end_date: string }>(sql`
+    SELECT id::text, start_date::text, end_date::text
+    FROM fiscal_year
+    WHERE company_id = ${companyId}::uuid
+      AND start_date <= ${docDate}
+      AND end_date >= ${docDate}
+    LIMIT 1
+  `);
+  const fy = fyRows[0] ?? null;
+  const defaultPrefix =
+    kind === "purchase_order"
+      ? `PO/${fyShortForDate(docDate)}/`
+      : `GRN/${fyShortForDate(docDate)}/`;
+
+  let prefix = defaultPrefix;
+  let padding = 4;
+  let nextVal = 1;
+
+  if (fy) {
+    const seqRows = await tx.execute<{
+      id: string;
+      prefix: string;
+      current_value: number;
+      padding: number;
+    }>(sql`
+      SELECT id::text, prefix, current_value, padding
+      FROM numbering_sequence
+      WHERE company_id = ${companyId}::uuid
+        AND voucher_type = ${kind}
+        AND fiscal_year_id = ${fy.id}::uuid
+      FOR UPDATE
+      LIMIT 1
+    `);
+    if (seqRows[0]) {
+      prefix = seqRows[0].prefix || defaultPrefix;
+      padding = seqRows[0].padding || 4;
+      nextVal = seqRows[0].current_value + 1;
+      await tx.execute(sql`
+        UPDATE numbering_sequence
+        SET current_value = ${nextVal}, updated_at = NOW()
+        WHERE id = ${seqRows[0].id}::uuid
+      `);
+    } else {
+      await tx.execute(sql`
+        INSERT INTO numbering_sequence (company_id, fiscal_year_id, voucher_type, prefix, current_value, padding)
+        VALUES (${companyId}::uuid, ${fy.id}::uuid, ${kind}, ${prefix}, 1, ${padding})
+        ON CONFLICT (company_id, voucher_type, fiscal_year_id)
+        DO UPDATE SET current_value = numbering_sequence.current_value + 1, updated_at = NOW()
+      `);
+      const after = await tx.execute<{ current_value: number; prefix: string; padding: number }>(sql`
+        SELECT current_value, prefix, padding FROM numbering_sequence
+        WHERE company_id = ${companyId}::uuid
+          AND voucher_type = ${kind}
+          AND fiscal_year_id = ${fy.id}::uuid
+        LIMIT 1
+      `);
+      if (after[0]) {
+        nextVal = after[0].current_value;
+        prefix = after[0].prefix;
+        padding = after[0].padding;
+      }
+    }
+  }
+
+  // Ensure uniqueness against existing non-cancelled docs
+  for (let attempt = 0; attempt < 50; attempt++) {
+    const candidate = `${prefix}${String(nextVal + attempt).padStart(padding, "0")}`;
+    const existing =
+      kind === "purchase_order"
+        ? await tx.execute<{ id: string }>(sql`
+            SELECT id::text FROM purchase_order
+            WHERE company_id = ${companyId}::uuid
+              AND po_number = ${candidate}
+              AND status <> 'cancelled'
+            LIMIT 1
+          `)
+        : await tx.execute<{ id: string }>(sql`
+            SELECT id::text FROM goods_receipt_note
+            WHERE company_id = ${companyId}::uuid
+              AND grn_number = ${candidate}
+              AND status <> 'cancelled'
+            LIMIT 1
+          `);
+    if (!existing[0]) {
+      return candidate;
+    }
+  }
+  return `${prefix}${Date.now().toString().slice(-6)}`;
+}
+
+async function assertPeriodNotLocked(tx: Tx, companyId: string, date: string) {
+  const locks = await tx.execute<{ locked_upto_date: string }>(sql`
+    SELECT locked_upto_date::text FROM period_lock
+    WHERE company_id = ${companyId}::uuid
+  `);
+  for (const l of locks) {
+    if (date <= l.locked_upto_date) {
+      throw new Error(
+        `Date ${date} falls within locked period up to ${l.locked_upto_date}.`,
+      );
+    }
+  }
+}
+
+export async function getProcurementSettingsInTx(
+  tx: Tx,
+  companyId: string,
+): Promise<ProcurementSettings> {
+  const rows = await tx.execute<{
+    po_approval_enabled: boolean;
+    po_approval_threshold: string;
+    grn_accrual_enabled: boolean;
+    three_way_match_qty_tolerance_pct: string;
+    three_way_match_rate_tolerance_pct: string;
+  }>(sql`
+    SELECT po_approval_enabled,
+           po_approval_threshold::text,
+           grn_accrual_enabled,
+           three_way_match_qty_tolerance_pct::text,
+           three_way_match_rate_tolerance_pct::text
+    FROM company
+    WHERE id = ${companyId}::uuid
+    LIMIT 1
+  `);
+  const row = rows[0];
+  return {
+    poApprovalEnabled: row?.po_approval_enabled ?? false,
+    poApprovalThreshold: moneyStr(dec(row?.po_approval_threshold ?? "50000")),
+    grnAccrualEnabled: row?.grn_accrual_enabled ?? false,
+    threeWayMatchQtyTolerancePct: dec(row?.three_way_match_qty_tolerance_pct ?? "0").toFixed(2),
+    threeWayMatchRateTolerancePct: dec(row?.three_way_match_rate_tolerance_pct ?? "0").toFixed(2),
+  };
+}
+
+export async function getProcurementSettings(
+  scope: ReportScope,
+): Promise<ProcurementSettings> {
+  return withTenantTx(pgClient, scope.companyId, scope.userId, (tx) =>
+    getProcurementSettingsInTx(tx, scope.companyId),
+  );
+}
+
+export async function updateProcurementSettings(
+  scope: ReportScope,
+  input: Partial<ProcurementSettings>,
+): Promise<ProcurementSettings> {
+  return withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
+    const before = await getProcurementSettingsInTx(tx, scope.companyId);
+    const next: ProcurementSettings = {
+      poApprovalEnabled: input.poApprovalEnabled ?? before.poApprovalEnabled,
+      poApprovalThreshold:
+        input.poApprovalThreshold !== undefined
+          ? moneyStr(dec(input.poApprovalThreshold))
+          : before.poApprovalThreshold,
+      grnAccrualEnabled: input.grnAccrualEnabled ?? before.grnAccrualEnabled,
+      threeWayMatchQtyTolerancePct:
+        input.threeWayMatchQtyTolerancePct !== undefined
+          ? dec(input.threeWayMatchQtyTolerancePct).toFixed(2)
+          : before.threeWayMatchQtyTolerancePct,
+      threeWayMatchRateTolerancePct:
+        input.threeWayMatchRateTolerancePct !== undefined
+          ? dec(input.threeWayMatchRateTolerancePct).toFixed(2)
+          : before.threeWayMatchRateTolerancePct,
+    };
+
+    await tx
+      .update(schema.company)
+      .set({
+        poApprovalEnabled: next.poApprovalEnabled,
+        poApprovalThreshold: next.poApprovalThreshold,
+        grnAccrualEnabled: next.grnAccrualEnabled,
+        threeWayMatchQtyTolerancePct: next.threeWayMatchQtyTolerancePct,
+        threeWayMatchRateTolerancePct: next.threeWayMatchRateTolerancePct,
+        updatedAt: new Date(),
+      })
+      .where(eq(schema.company.id, scope.companyId));
+
+    await tx.insert(schema.auditLog).values({
+      companyId: scope.companyId,
+      userId: scope.userId,
+      action: "UPDATE_PROCUREMENT_SETTINGS",
+      entityType: "company",
+      entityId: scope.companyId,
+      changes: { before, after: next },
+    });
+
+    return next;
+  });
+}
+
+async function ensureStockAndGrnAccrualLedgersInTx(
+  tx: Tx,
+  companyId: string,
+): Promise<{ stockAccountId: string; grnAccrualAccountId: string; purchaseAccountId: string }> {
+  const existingStock = await tx.execute<{ stock_account_id: string | null }>(sql`
+    SELECT stock_account_id::text FROM stock_config
+    WHERE company_id = ${companyId}::uuid
+    LIMIT 1
+  `);
+
+  const findOrCreate = async (
+    name: string,
+    groupKey: string,
+    code: string,
+    normalBal: "Dr" | "Cr",
+  ): Promise<string> => {
+    const found = await tx.execute<{ id: string }>(sql`
+      SELECT id::text FROM account
+      WHERE company_id = ${companyId}::uuid AND LOWER(name) = LOWER(${name})
+      LIMIT 1
+    `);
+    if (found[0]) return found[0].id;
+    const grp = await tx.execute<{ id: string }>(sql`
+      SELECT id::text FROM account_group
+      WHERE company_id = ${companyId}::uuid AND reserved_key = ${groupKey}
+      LIMIT 1
+    `);
+    if (!grp[0]) {
+      throw new Error(`Required account group (${groupKey}) is missing.`);
+    }
+    const created = await tx.execute<{ id: string }>(sql`
+      INSERT INTO account (company_id, account_group_id, name, code, opening_balance, opening_balance_type, is_system, is_party)
+      VALUES (${companyId}::uuid, ${grp[0].id}::uuid, ${name}, ${code}, '0.00', ${normalBal}, true, false)
+      RETURNING id::text
+    `);
+    return created[0]!.id;
+  };
+
+  const stockAccountId =
+    existingStock[0]?.stock_account_id ??
+    (await findOrCreate("Stock-in-hand", "stock_in_hand", "STOCK01", "Dr"));
+  if (!existingStock[0]?.stock_account_id) {
+    await tx.execute(sql`
+      INSERT INTO stock_config (company_id, stock_account_id)
+      VALUES (${companyId}::uuid, ${stockAccountId}::uuid)
+      ON CONFLICT (company_id) DO UPDATE
+        SET stock_account_id = COALESCE(stock_config.stock_account_id, EXCLUDED.stock_account_id),
+            updated_at = NOW()
+    `);
+  }
+  const grnAccrualAccountId = await findOrCreate(
+    "GRN Accrual",
+    "current_liabilities",
+    "GRNI01",
+    "Cr",
+  );
+  const purchaseAccountId = await findOrCreate(
+    "Purchase Account",
+    "purchase_accounts",
+    "PUR01",
+    "Dr",
+  );
+
+  return { stockAccountId, grnAccrualAccountId, purchaseAccountId };
+}
+
+function computePoLineAmounts(line: CreatePurchaseOrderInput["lines"][number]) {
+  const qty = dec(line.orderedQty);
+  if (qty.lte(0)) {
+    throw new Error(`Ordered quantity for "${line.itemName}" must be positive.`);
+  }
+  const rate = dec(line.rate);
+  if (rate.lt(0)) {
+    throw new Error(`Rate for "${line.itemName}" cannot be negative.`);
+  }
+  const discount = dec(line.discount ?? "0");
+  const taxable = Decimal.max(ZERO, qty.times(rate).minus(discount));
+  const gstRate = dec(line.gstRate ?? "0");
+  const taxAmount = taxable.times(gstRate).div(100);
+  const lineTotal = taxable.plus(taxAmount);
+  return {
+    orderedQty: qtyStr(qty),
+    rate: moneyStr(rate),
+    discount: moneyStr(discount),
+    gstRate: gstRate.toFixed(2),
+    taxAmount: moneyStr(taxAmount),
+    lineTotal: moneyStr(lineTotal),
+    taxable,
+    taxDec: taxAmount,
+    totalDec: lineTotal,
+  };
+}
+
+export async function listPurchaseOrders(
+  scope: ReportScope,
+  options?: { status?: string; supplierAccountId?: string; limit?: number },
+): Promise<PurchaseOrderSummary[]> {
+  return withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
+    const limit = Math.min(200, Math.max(1, options?.limit ?? 100));
+    const rows = await tx.execute<{
+      id: string;
+      po_number: string;
+      po_date: string;
+      expected_delivery_date: string | null;
+      supplier_account_id: string;
+      supplier_name: string;
+      supplier_gstin: string | null;
+      status: PoStatus;
+      approval_required: boolean;
+      subtotal: string;
+      tax_total: string;
+      total_amount: string;
+      ordered_qty_total: string;
+      received_qty_total: string;
+      billed_qty_total: string;
+      grn_count: number;
+      created_at: string;
+    }>(sql`
+      SELECT po.id::text,
+             po.po_number,
+             po.po_date::text,
+             po.expected_delivery_date::text,
+             po.supplier_account_id::text,
+             po.supplier_name,
+             po.supplier_gstin,
+             po.status,
+             po.approval_required,
+             po.subtotal::text,
+             po.tax_total::text,
+             po.total_amount::text,
+             COALESCE((SELECT SUM(l.ordered_qty) FROM purchase_order_line l WHERE l.purchase_order_id = po.id), 0)::text AS ordered_qty_total,
+             COALESCE((SELECT SUM(l.received_qty) FROM purchase_order_line l WHERE l.purchase_order_id = po.id), 0)::text AS received_qty_total,
+             COALESCE((SELECT SUM(l.billed_qty) FROM purchase_order_line l WHERE l.purchase_order_id = po.id), 0)::text AS billed_qty_total,
+             COALESCE((SELECT COUNT(*) FROM goods_receipt_note g WHERE g.purchase_order_id = po.id AND g.status <> 'cancelled'), 0)::int AS grn_count,
+             po.created_at::text
+      FROM purchase_order po
+      WHERE po.company_id = ${scope.companyId}::uuid
+        ${options?.status ? sql`AND po.status = ${options.status}` : sql``}
+        ${options?.supplierAccountId ? sql`AND po.supplier_account_id = ${options.supplierAccountId}::uuid` : sql``}
+      ORDER BY po.po_date DESC, po.created_at DESC
+      LIMIT ${limit}
+    `);
+
+    return rows.map((r) => ({
+      id: r.id,
+      poNumber: r.po_number,
+      poDate: r.po_date as IsoDate,
+      expectedDeliveryDate: r.expected_delivery_date as IsoDate | null,
+      supplierAccountId: r.supplier_account_id,
+      supplierName: r.supplier_name,
+      supplierGstin: r.supplier_gstin,
+      status: r.status,
+      approvalRequired: r.approval_required,
+      subtotal: moneyStr(dec(r.subtotal)),
+      taxTotal: moneyStr(dec(r.tax_total)),
+      totalAmount: moneyStr(dec(r.total_amount)),
+      orderedQtyTotal: qtyStr(dec(r.ordered_qty_total)),
+      receivedQtyTotal: qtyStr(dec(r.received_qty_total)),
+      billedQtyTotal: qtyStr(dec(r.billed_qty_total)),
+      grnCount: r.grn_count,
+      createdAt: r.created_at,
+    }));
+  });
+}
+
+export async function getPurchaseOrder(
+  scope: ReportScope,
+  poId: string,
+): Promise<PurchaseOrderDetail | null> {
+  return withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
+    const headers = await tx.execute<{
+      id: string;
+      po_number: string;
+      po_date: string;
+      expected_delivery_date: string | null;
+      supplier_account_id: string;
+      supplier_name: string;
+      supplier_gstin: string | null;
+      place_of_supply: string | null;
+      reference_no: string | null;
+      delivery_godown_id: string | null;
+      delivery_godown_name: string | null;
+      payment_terms: string | null;
+      notes: string | null;
+      status: PoStatus;
+      approval_required: boolean;
+      approved_by: string | null;
+      approved_at: string | null;
+      cancelled_by: string | null;
+      cancelled_at: string | null;
+      cancel_reason: string | null;
+      subtotal: string;
+      tax_total: string;
+      total_amount: string;
+      created_at: string;
+    }>(sql`
+      SELECT po.id::text, po.po_number, po.po_date::text, po.expected_delivery_date::text,
+             po.supplier_account_id::text, po.supplier_name, po.supplier_gstin,
+             po.place_of_supply, po.reference_no, po.delivery_godown_id::text,
+             g.name AS delivery_godown_name, po.payment_terms, po.notes,
+             po.status, po.approval_required, po.approved_by, po.approved_at::text,
+             po.cancelled_by, po.cancelled_at::text, po.cancel_reason,
+             po.subtotal::text, po.tax_total::text, po.total_amount::text, po.created_at::text
+      FROM purchase_order po
+      LEFT JOIN godown g ON g.id = po.delivery_godown_id
+      WHERE po.company_id = ${scope.companyId}::uuid AND po.id = ${poId}::uuid
+      LIMIT 1
+    `);
+    const h = headers[0];
+    if (!h) return null;
+
+    const lineRows = await tx.execute<{
+      id: string;
+      line_no: number;
+      stock_item_id: string | null;
+      item_name: string;
+      hsn_sac: string | null;
+      unit_symbol: string | null;
+      ordered_qty: string;
+      received_qty: string;
+      billed_qty: string;
+      rate: string;
+      discount: string;
+      gst_rate: string;
+      tax_amount: string;
+      line_total: string;
+      godown_id: string | null;
+      godown_name: string | null;
+      notes: string | null;
+    }>(sql`
+      SELECT l.id::text, l.line_no, l.stock_item_id::text, l.item_name,
+             l.hsn_sac, l.unit_symbol,
+             l.ordered_qty::text, l.received_qty::text, l.billed_qty::text,
+             l.rate::text, l.discount::text, l.gst_rate::text,
+             l.tax_amount::text, l.line_total::text,
+             l.godown_id::text, g.name AS godown_name, l.notes
+      FROM purchase_order_line l
+      LEFT JOIN godown g ON g.id = l.godown_id
+      WHERE l.company_id = ${scope.companyId}::uuid AND l.purchase_order_id = ${poId}::uuid
+      ORDER BY l.line_no ASC
+    `);
+
+    const grnRows = await tx.execute<{
+      id: string;
+      grn_number: string;
+      grn_date: string;
+      status: GrnStatus;
+      accepted_qty_total: string;
+      rejected_qty_total: string;
+    }>(sql`
+      SELECT g.id::text, g.grn_number, g.grn_date::text, g.status,
+             COALESCE((SELECT SUM(gl.accepted_qty) FROM grn_line gl WHERE gl.grn_id = g.id), 0)::text AS accepted_qty_total,
+             COALESCE((SELECT SUM(gl.rejected_qty) FROM grn_line gl WHERE gl.grn_id = g.id), 0)::text AS rejected_qty_total
+      FROM goods_receipt_note g
+      WHERE g.company_id = ${scope.companyId}::uuid
+        AND g.purchase_order_id = ${poId}::uuid
+      ORDER BY g.grn_date DESC, g.created_at DESC
+    `);
+
+    const billRows = await tx.execute<{
+      voucher_id: string;
+      voucher_number: string;
+      date: string;
+      total_amount: string;
+    }>(sql`
+      SELECT v.id::text AS voucher_id, v.voucher_number, v.date::text, v.total_amount::text
+      FROM voucher v
+      LEFT JOIN purchase_bill_match m ON m.purchase_voucher_id = v.id
+      WHERE v.company_id = ${scope.companyId}::uuid
+        AND v.is_cancelled = false
+        AND (v.purchase_order_id = ${poId}::uuid OR m.purchase_order_id = ${poId}::uuid)
+      GROUP BY v.id, v.voucher_number, v.date, v.total_amount
+      ORDER BY v.date DESC
+    `);
+
+    const orderedQtyTotal = lineRows.reduce((s, r) => s.plus(r.ordered_qty), ZERO);
+    const receivedQtyTotal = lineRows.reduce((s, r) => s.plus(r.received_qty), ZERO);
+    const billedQtyTotal = lineRows.reduce((s, r) => s.plus(r.billed_qty), ZERO);
+
+    return {
+      id: h.id,
+      poNumber: h.po_number,
+      poDate: h.po_date as IsoDate,
+      expectedDeliveryDate: h.expected_delivery_date as IsoDate | null,
+      supplierAccountId: h.supplier_account_id,
+      supplierName: h.supplier_name,
+      supplierGstin: h.supplier_gstin,
+      placeOfSupply: h.place_of_supply,
+      referenceNo: h.reference_no,
+      deliveryGodownId: h.delivery_godown_id,
+      deliveryGodownName: h.delivery_godown_name,
+      paymentTerms: h.payment_terms,
+      notes: h.notes,
+      status: h.status,
+      approvalRequired: h.approval_required,
+      approvedBy: h.approved_by,
+      approvedAt: h.approved_at,
+      cancelledBy: h.cancelled_by,
+      cancelledAt: h.cancelled_at,
+      cancelReason: h.cancel_reason,
+      subtotal: moneyStr(dec(h.subtotal)),
+      taxTotal: moneyStr(dec(h.tax_total)),
+      totalAmount: moneyStr(dec(h.total_amount)),
+      orderedQtyTotal: qtyStr(orderedQtyTotal),
+      receivedQtyTotal: qtyStr(receivedQtyTotal),
+      billedQtyTotal: qtyStr(billedQtyTotal),
+      grnCount: grnRows.filter((g) => g.status !== "cancelled").length,
+      createdAt: h.created_at,
+      lines: lineRows.map((l) => ({
+        id: l.id,
+        lineNo: l.line_no,
+        stockItemId: l.stock_item_id,
+        itemName: l.item_name,
+        hsnSac: l.hsn_sac,
+        unitSymbol: l.unit_symbol,
+        orderedQty: qtyStr(dec(l.ordered_qty)),
+        receivedQty: qtyStr(dec(l.received_qty)),
+        billedQty: qtyStr(dec(l.billed_qty)),
+        pendingReceiveQty: qtyStr(Decimal.max(ZERO, dec(l.ordered_qty).minus(l.received_qty))),
+        pendingBillQty: qtyStr(Decimal.max(ZERO, dec(l.ordered_qty).minus(l.billed_qty))),
+        rate: moneyStr(dec(l.rate)),
+        discount: moneyStr(dec(l.discount)),
+        gstRate: dec(l.gst_rate).toFixed(2),
+        taxAmount: moneyStr(dec(l.tax_amount)),
+        lineTotal: moneyStr(dec(l.line_total)),
+        godownId: l.godown_id,
+        godownName: l.godown_name,
+        notes: l.notes,
+      })),
+      linkedGrns: grnRows.map((g) => ({
+        id: g.id,
+        grnNumber: g.grn_number,
+        grnDate: g.grn_date as IsoDate,
+        status: g.status,
+        acceptedQtyTotal: qtyStr(dec(g.accepted_qty_total)),
+        rejectedQtyTotal: qtyStr(dec(g.rejected_qty_total)),
+      })),
+      linkedBills: billRows.map((b) => ({
+        voucherId: b.voucher_id,
+        voucherNumber: b.voucher_number,
+        date: b.date as IsoDate,
+        totalAmount: moneyStr(dec(b.total_amount)),
+      })),
+    };
+  });
+}
+
+export async function createPurchaseOrder(
+  scope: ReportScope,
+  input: CreatePurchaseOrderInput,
+): Promise<PurchaseOrderDetail> {
+  const poDate = assertIsoDate(input.poDate, "PO date");
+  if (!input.lines.length) {
+    throw new Error("Add at least one line item to the purchase order.");
+  }
+
+  const poId = await withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
+    await assertPeriodNotLocked(tx, scope.companyId, poDate);
+    const [supplier] = await tx
+      .select({
+        id: schema.account.id,
+        name: schema.account.name,
+        gstin: schema.account.gstin,
+        stateCode: schema.account.stateCode,
+      })
+      .from(schema.account)
+      .where(
+        and(
+          eq(schema.account.companyId, scope.companyId),
+          eq(schema.account.id, input.supplierAccountId),
+        ),
+      )
+      .limit(1);
+    if (!supplier) {
+      throw new Error("Selected supplier account was not found.");
+    }
+
+    const computedLines = input.lines.map((l, idx) => ({
+      lineNo: idx + 1,
+      raw: l,
+      calc: computePoLineAmounts(l),
+    }));
+
+    const subtotal = computedLines.reduce((s, l) => s.plus(l.calc.taxable), ZERO);
+    const taxTotal = computedLines.reduce((s, l) => s.plus(l.calc.taxDec), ZERO);
+    const totalAmount = subtotal.plus(taxTotal);
+
+    const settings = await getProcurementSettingsInTx(tx, scope.companyId);
+    const needsApproval =
+      settings.poApprovalEnabled &&
+      totalAmount.gte(dec(settings.poApprovalThreshold));
+
+    let status: PoStatus = "draft";
+    if (input.submitForApproval !== false) {
+      status = needsApproval ? "pending_approval" : "approved";
+    }
+
+    const poNumber =
+      input.poNumber?.trim() ||
+      (await allocateDocumentNumber(tx, scope.companyId, "purchase_order", poDate));
+
+    const [createdPo] = await tx
+      .insert(schema.purchaseOrder)
+      .values({
+        companyId: scope.companyId,
+        poNumber,
+        poDate,
+        expectedDeliveryDate: input.expectedDeliveryDate || null,
+        supplierAccountId: supplier.id,
+        supplierName: supplier.name,
+        supplierGstin: supplier.gstin ?? null,
+        placeOfSupply: input.placeOfSupply ?? supplier.stateCode ?? null,
+        referenceNo: input.referenceNo?.trim() || null,
+        deliveryGodownId: input.deliveryGodownId || null,
+        paymentTerms: input.paymentTerms?.trim() || null,
+        notes: input.notes?.trim() || null,
+        status,
+        approvalRequired: needsApproval,
+        approvedBy: status === "approved" && !needsApproval ? scope.userId : null,
+        approvedAt: status === "approved" && !needsApproval ? new Date() : null,
+        subtotal: moneyStr(subtotal),
+        taxTotal: moneyStr(taxTotal),
+        totalAmount: moneyStr(totalAmount),
+        createdBy: scope.userId,
+      })
+      .returning({ id: schema.purchaseOrder.id });
+
+    for (const item of computedLines) {
+      await tx.insert(schema.purchaseOrderLine).values({
+        companyId: scope.companyId,
+        purchaseOrderId: createdPo!.id,
+        lineNo: item.lineNo,
+        stockItemId: item.raw.stockItemId || null,
+        itemName: item.raw.itemName.trim(),
+        hsnSac: item.raw.hsnSac?.trim() || null,
+        unitSymbol: item.raw.unitSymbol?.trim() || null,
+        orderedQty: item.calc.orderedQty,
+        rate: item.calc.rate,
+        discount: item.calc.discount,
+        gstRate: item.calc.gstRate,
+        taxAmount: item.calc.taxAmount,
+        lineTotal: item.calc.lineTotal,
+        godownId: item.raw.godownId || input.deliveryGodownId || null,
+        notes: item.raw.notes?.trim() || null,
+      });
+    }
+
+    await tx.insert(schema.auditLog).values({
+      companyId: scope.companyId,
+      userId: scope.userId,
+      action: "CREATE_PURCHASE_ORDER",
+      entityType: "purchase_order",
+      entityId: createdPo!.id,
+      changes: {
+        poNumber,
+        supplierName: supplier.name,
+        status,
+        totalAmount: moneyStr(totalAmount),
+      },
+    });
+
+    return createdPo!.id;
+  });
+
+  return (await getPurchaseOrder(scope, poId))!;
+}
+
+export async function updatePurchaseOrder(
+  scope: ReportScope,
+  poId: string,
+  input: CreatePurchaseOrderInput,
+): Promise<PurchaseOrderDetail> {
+  const poDate = assertIsoDate(input.poDate, "PO date");
+  if (!input.lines.length) {
+    throw new Error("Add at least one line item to the purchase order.");
+  }
+
+  await withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
+    const [existing] = await tx
+      .select()
+      .from(schema.purchaseOrder)
+      .where(
+        and(
+          eq(schema.purchaseOrder.companyId, scope.companyId),
+          eq(schema.purchaseOrder.id, poId),
+        ),
+      )
+      .for("update");
+    if (!existing) throw new Error("Purchase order not found.");
+    if (
+      existing.status === "partially_received" ||
+      existing.status === "fully_received" ||
+      existing.status === "closed" ||
+      existing.status === "cancelled"
+    ) {
+      throw new Error(
+        `Purchase order ${existing.poNumber} is ${existing.status.replace(/_/g, " ")} and can no longer be edited.`,
+      );
+    }
+
+    await assertPeriodNotLocked(tx, scope.companyId, poDate);
+
+    const [supplier] = await tx
+      .select({
+        id: schema.account.id,
+        name: schema.account.name,
+        gstin: schema.account.gstin,
+        stateCode: schema.account.stateCode,
+      })
+      .from(schema.account)
+      .where(
+        and(
+          eq(schema.account.companyId, scope.companyId),
+          eq(schema.account.id, input.supplierAccountId),
+        ),
+      )
+      .limit(1);
+    if (!supplier) throw new Error("Selected supplier account was not found.");
+
+    const computedLines = input.lines.map((l, idx) => ({
+      lineNo: idx + 1,
+      raw: l,
+      calc: computePoLineAmounts(l),
+    }));
+    const subtotal = computedLines.reduce((s, l) => s.plus(l.calc.taxable), ZERO);
+    const taxTotal = computedLines.reduce((s, l) => s.plus(l.calc.taxDec), ZERO);
+    const totalAmount = subtotal.plus(taxTotal);
+
+    const settings = await getProcurementSettingsInTx(tx, scope.companyId);
+    const needsApproval =
+      settings.poApprovalEnabled &&
+      totalAmount.gte(dec(settings.poApprovalThreshold));
+
+    let nextStatus: PoStatus = existing.status as PoStatus;
+    if (input.submitForApproval === false) {
+      nextStatus = "draft";
+    } else if (input.submitForApproval === true || existing.status !== "draft") {
+      nextStatus = needsApproval ? "pending_approval" : "approved";
+    }
+
+    await tx
+      .update(schema.purchaseOrder)
+      .set({
+        poDate,
+        expectedDeliveryDate: input.expectedDeliveryDate || null,
+        supplierAccountId: supplier.id,
+        supplierName: supplier.name,
+        supplierGstin: supplier.gstin ?? null,
+        placeOfSupply: input.placeOfSupply ?? supplier.stateCode ?? null,
+        referenceNo: input.referenceNo?.trim() || null,
+        deliveryGodownId: input.deliveryGodownId || null,
+        paymentTerms: input.paymentTerms?.trim() || null,
+        notes: input.notes?.trim() || null,
+        status: nextStatus,
+        approvalRequired: needsApproval,
+        approvedBy:
+          nextStatus === "approved" && !needsApproval
+            ? existing.approvedBy ?? scope.userId
+            : null,
+        approvedAt:
+          nextStatus === "approved" && !needsApproval
+            ? existing.approvedAt ?? new Date()
+            : null,
+        subtotal: moneyStr(subtotal),
+        taxTotal: moneyStr(taxTotal),
+        totalAmount: moneyStr(totalAmount),
+        updatedAt: new Date(),
+      })
+      .where(eq(schema.purchaseOrder.id, poId));
+
+    await tx
+      .delete(schema.purchaseOrderLine)
+      .where(eq(schema.purchaseOrderLine.purchaseOrderId, poId));
+
+    for (const item of computedLines) {
+      await tx.insert(schema.purchaseOrderLine).values({
+        companyId: scope.companyId,
+        purchaseOrderId: poId,
+        lineNo: item.lineNo,
+        stockItemId: item.raw.stockItemId || null,
+        itemName: item.raw.itemName.trim(),
+        hsnSac: item.raw.hsnSac?.trim() || null,
+        unitSymbol: item.raw.unitSymbol?.trim() || null,
+        orderedQty: item.calc.orderedQty,
+        rate: item.calc.rate,
+        discount: item.calc.discount,
+        gstRate: item.calc.gstRate,
+        taxAmount: item.calc.taxAmount,
+        lineTotal: item.calc.lineTotal,
+        godownId: item.raw.godownId || input.deliveryGodownId || null,
+        notes: item.raw.notes?.trim() || null,
+      });
+    }
+
+    await tx.insert(schema.auditLog).values({
+      companyId: scope.companyId,
+      userId: scope.userId,
+      action: "UPDATE_PURCHASE_ORDER",
+      entityType: "purchase_order",
+      entityId: poId,
+      changes: {
+        poNumber: existing.poNumber,
+        beforeStatus: existing.status,
+        afterStatus: nextStatus,
+        totalAmount: moneyStr(totalAmount),
+      },
+    });
+  });
+
+  return (await getPurchaseOrder(scope, poId))!;
+}
+
+export async function approvePurchaseOrder(
+  scope: ReportScope,
+  poId: string,
+): Promise<PurchaseOrderDetail> {
+  await withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
+    const [po] = await tx
+      .select()
+      .from(schema.purchaseOrder)
+      .where(
+        and(
+          eq(schema.purchaseOrder.companyId, scope.companyId),
+          eq(schema.purchaseOrder.id, poId),
+        ),
+      )
+      .for("update");
+    if (!po) throw new Error("Purchase order not found.");
+    if (po.status !== "draft" && po.status !== "pending_approval") {
+      throw new Error(`Purchase order ${po.poNumber} is already ${po.status}.`);
+    }
+
+    const policyRows = await tx.execute<{ maker_checker_enabled: boolean }>(sql`
+      SELECT maker_checker_enabled FROM company_security_policy
+      WHERE company_id = ${scope.companyId}::uuid
+      LIMIT 1
+    `);
+    const membershipRows = await tx.execute<{ role: string }>(sql`
+      SELECT role FROM membership
+      WHERE company_id = ${scope.companyId}::uuid AND user_id = ${scope.userId} AND is_active = true
+      LIMIT 1
+    `);
+    const role = membershipRows[0]?.role ?? "viewer";
+    if (!["owner", "admin", "accountant"].includes(role)) {
+      throw new Error("Only Owners, Admins, or Accountants can approve purchase orders.");
+    }
+    if (
+      policyRows[0]?.maker_checker_enabled &&
+      po.createdBy === scope.userId &&
+      role !== "owner"
+    ) {
+      throw new Error(
+        "Maker-checker policy prevents self-approval of your own purchase order.",
+      );
+    }
+
+    await tx
+      .update(schema.purchaseOrder)
+      .set({
+        status: "approved",
+        approvedBy: scope.userId,
+        approvedAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .where(eq(schema.purchaseOrder.id, poId));
+
+    await tx.insert(schema.auditLog).values({
+      companyId: scope.companyId,
+      userId: scope.userId,
+      action: "APPROVE_PURCHASE_ORDER",
+      entityType: "purchase_order",
+      entityId: poId,
+      changes: { poNumber: po.poNumber, totalAmount: po.totalAmount },
+    });
+  });
+
+  return (await getPurchaseOrder(scope, poId))!;
+}
+
+export async function closeOrCancelPurchaseOrder(
+  scope: ReportScope,
+  poId: string,
+  action: "close" | "cancel",
+  reason?: string | null,
+): Promise<PurchaseOrderDetail> {
+  await withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
+    const [po] = await tx
+      .select()
+      .from(schema.purchaseOrder)
+      .where(
+        and(
+          eq(schema.purchaseOrder.companyId, scope.companyId),
+          eq(schema.purchaseOrder.id, poId),
+        ),
+      )
+      .for("update");
+    if (!po) throw new Error("Purchase order not found.");
+    if (po.status === "cancelled") {
+      throw new Error(`Purchase order ${po.poNumber} is already cancelled.`);
+    }
+
+    if (action === "cancel") {
+      const activeGrns = await tx.execute<{ id: string }>(sql`
+        SELECT id::text FROM goods_receipt_note
+        WHERE company_id = ${scope.companyId}::uuid
+          AND purchase_order_id = ${poId}::uuid
+          AND status <> 'cancelled'
+        LIMIT 1
+      `);
+      if (activeGrns[0]) {
+        throw new Error(
+          "Cannot cancel this PO while active GRNs reference it. Cancel the linked GRNs first.",
+        );
+      }
+      const activeBills = await tx.execute<{ id: string }>(sql`
+        SELECT v.id::text FROM voucher v
+        LEFT JOIN purchase_bill_match m ON m.purchase_voucher_id = v.id
+        WHERE v.company_id = ${scope.companyId}::uuid
+          AND v.is_cancelled = false
+          AND (v.purchase_order_id = ${poId}::uuid OR m.purchase_order_id = ${poId}::uuid)
+        LIMIT 1
+      `);
+      if (activeBills[0]) {
+        throw new Error(
+          "Cannot cancel this PO because purchase bills already reference it. Close it instead.",
+        );
+      }
+      await tx
+        .update(schema.purchaseOrder)
+        .set({
+          status: "cancelled",
+          cancelledBy: scope.userId,
+          cancelledAt: new Date(),
+          cancelReason: reason?.trim() || "Cancelled by user",
+          updatedAt: new Date(),
+        })
+        .where(eq(schema.purchaseOrder.id, poId));
+    } else {
+      await tx
+        .update(schema.purchaseOrder)
+        .set({
+          status: "closed",
+          notes: reason?.trim()
+            ? [po.notes, `Closed: ${reason.trim()}`].filter(Boolean).join("\n")
+            : po.notes,
+          updatedAt: new Date(),
+        })
+        .where(eq(schema.purchaseOrder.id, poId));
+    }
+
+    await tx.insert(schema.auditLog).values({
+      companyId: scope.companyId,
+      userId: scope.userId,
+      action: action === "cancel" ? "CANCEL_PURCHASE_ORDER" : "CLOSE_PURCHASE_ORDER",
+      entityType: "purchase_order",
+      entityId: poId,
+      changes: { poNumber: po.poNumber, reason: reason?.trim() || null },
+    });
+  });
+
+  return (await getPurchaseOrder(scope, poId))!;
+}
+
+async function refreshPurchaseOrderStatusInTx(
+  tx: Tx,
+  companyId: string,
+  poId: string,
+) {
+  const [po] = await tx
+    .select({ status: schema.purchaseOrder.status })
+    .from(schema.purchaseOrder)
+    .where(
+      and(
+        eq(schema.purchaseOrder.companyId, companyId),
+        eq(schema.purchaseOrder.id, poId),
+      ),
+    );
+  if (!po || po.status === "cancelled" || po.status === "closed") return;
+
+  const lines = await tx
+    .select({
+      orderedQty: schema.purchaseOrderLine.orderedQty,
+      receivedQty: schema.purchaseOrderLine.receivedQty,
+    })
+    .from(schema.purchaseOrderLine)
+    .where(eq(schema.purchaseOrderLine.purchaseOrderId, poId));
+
+  if (lines.length === 0) return;
+
+  const anyReceived = lines.some((l) => dec(l.receivedQty).gt(0));
+  const allReceived = lines.every((l) => dec(l.receivedQty).gte(dec(l.orderedQty)));
+
+  const nextStatus: PoStatus = allReceived
+    ? "fully_received"
+    : anyReceived
+      ? "partially_received"
+      : "approved";
+
+  await tx
+    .update(schema.purchaseOrder)
+    .set({ status: nextStatus, updatedAt: new Date() })
+    .where(eq(schema.purchaseOrder.id, poId));
+}
+
+export async function listGrns(
+  scope: ReportScope,
+  options?: { status?: string; supplierAccountId?: string; purchaseOrderId?: string; limit?: number },
+): Promise<GrnSummary[]> {
+  return withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
+    const limit = Math.min(200, Math.max(1, options?.limit ?? 100));
+    const rows = await tx.execute<{
+      id: string;
+      grn_number: string;
+      grn_date: string;
+      purchase_order_id: string | null;
+      po_number: string | null;
+      supplier_account_id: string;
+      supplier_name: string;
+      godown_id: string | null;
+      godown_name: string | null;
+      supplier_challan_no: string | null;
+      status: GrnStatus;
+      subtotal: string;
+      received_qty_total: string;
+      accepted_qty_total: string;
+      rejected_qty_total: string;
+      billed_qty_total: string;
+      created_at: string;
+    }>(sql`
+      SELECT g.id::text,
+             g.grn_number,
+             g.grn_date::text,
+             g.purchase_order_id::text,
+             po.po_number,
+             g.supplier_account_id::text,
+             g.supplier_name,
+             g.godown_id::text,
+             gd.name AS godown_name,
+             g.supplier_challan_no,
+             g.status,
+             g.subtotal::text,
+             COALESCE((SELECT SUM(gl.received_qty) FROM grn_line gl WHERE gl.grn_id = g.id), 0)::text AS received_qty_total,
+             COALESCE((SELECT SUM(gl.accepted_qty) FROM grn_line gl WHERE gl.grn_id = g.id), 0)::text AS accepted_qty_total,
+             COALESCE((SELECT SUM(gl.rejected_qty) FROM grn_line gl WHERE gl.grn_id = g.id), 0)::text AS rejected_qty_total,
+             COALESCE((SELECT SUM(gl.billed_qty) FROM grn_line gl WHERE gl.grn_id = g.id), 0)::text AS billed_qty_total,
+             g.created_at::text
+      FROM goods_receipt_note g
+      LEFT JOIN purchase_order po ON po.id = g.purchase_order_id
+      LEFT JOIN godown gd ON gd.id = g.godown_id
+      WHERE g.company_id = ${scope.companyId}::uuid
+        ${options?.status ? sql`AND g.status = ${options.status}` : sql``}
+        ${options?.supplierAccountId ? sql`AND g.supplier_account_id = ${options.supplierAccountId}::uuid` : sql``}
+        ${options?.purchaseOrderId ? sql`AND g.purchase_order_id = ${options.purchaseOrderId}::uuid` : sql``}
+      ORDER BY g.grn_date DESC, g.created_at DESC
+      LIMIT ${limit}
+    `);
+
+    return rows.map((r) => ({
+      id: r.id,
+      grnNumber: r.grn_number,
+      grnDate: r.grn_date as IsoDate,
+      purchaseOrderId: r.purchase_order_id,
+      poNumber: r.po_number,
+      supplierAccountId: r.supplier_account_id,
+      supplierName: r.supplier_name,
+      godownId: r.godown_id,
+      godownName: r.godown_name,
+      supplierChallanNo: r.supplier_challan_no,
+      status: r.status,
+      subtotal: moneyStr(dec(r.subtotal)),
+      receivedQtyTotal: qtyStr(dec(r.received_qty_total)),
+      acceptedQtyTotal: qtyStr(dec(r.accepted_qty_total)),
+      rejectedQtyTotal: qtyStr(dec(r.rejected_qty_total)),
+      billedQtyTotal: qtyStr(dec(r.billed_qty_total)),
+      createdAt: r.created_at,
+    }));
+  });
+}
+
+export async function getGrn(
+  scope: ReportScope,
+  grnId: string,
+): Promise<GrnDetail | null> {
+  return withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
+    const headers = await tx.execute<{
+      id: string;
+      grn_number: string;
+      grn_date: string;
+      purchase_order_id: string | null;
+      po_number: string | null;
+      supplier_account_id: string;
+      supplier_name: string;
+      godown_id: string | null;
+      godown_name: string | null;
+      supplier_challan_no: string | null;
+      supplier_challan_date: string | null;
+      eway_bill_no: string | null;
+      vehicle_no: string | null;
+      transporter_name: string | null;
+      notes: string | null;
+      status: GrnStatus;
+      voucher_id: string | null;
+      subtotal: string;
+      cancelled_by: string | null;
+      cancelled_at: string | null;
+      cancel_reason: string | null;
+      created_at: string;
+    }>(sql`
+      SELECT g.id::text, g.grn_number, g.grn_date::text,
+             g.purchase_order_id::text, po.po_number,
+             g.supplier_account_id::text, g.supplier_name,
+             g.godown_id::text, gd.name AS godown_name,
+             g.supplier_challan_no, g.supplier_challan_date::text,
+             g.eway_bill_no, g.vehicle_no, g.transporter_name,
+             g.notes, g.status, g.voucher_id::text, g.subtotal::text,
+             g.cancelled_by, g.cancelled_at::text, g.cancel_reason,
+             g.created_at::text
+      FROM goods_receipt_note g
+      LEFT JOIN purchase_order po ON po.id = g.purchase_order_id
+      LEFT JOIN godown gd ON gd.id = g.godown_id
+      WHERE g.company_id = ${scope.companyId}::uuid AND g.id = ${grnId}::uuid
+      LIMIT 1
+    `);
+    const h = headers[0];
+    if (!h) return null;
+
+    const lineRows = await tx.execute<{
+      id: string;
+      line_no: number;
+      purchase_order_line_id: string | null;
+      stock_item_id: string | null;
+      item_name: string;
+      unit_symbol: string | null;
+      godown_id: string | null;
+      godown_name: string | null;
+      received_qty: string;
+      accepted_qty: string;
+      rejected_qty: string;
+      rejection_reason: string | null;
+      billed_qty: string;
+      rate: string;
+      batch_name: string | null;
+      serial_number: string | null;
+      expiry_date: string | null;
+      notes: string | null;
+    }>(sql`
+      SELECT gl.id::text, gl.line_no, gl.purchase_order_line_id::text,
+             gl.stock_item_id::text, gl.item_name, gl.unit_symbol,
+             gl.godown_id::text, gd.name AS godown_name,
+             gl.received_qty::text, gl.accepted_qty::text, gl.rejected_qty::text,
+             gl.rejection_reason, gl.billed_qty::text, gl.rate::text,
+             gl.batch_name, gl.serial_number, gl.expiry_date::text, gl.notes
+      FROM grn_line gl
+      LEFT JOIN godown gd ON gd.id = gl.godown_id
+      WHERE gl.company_id = ${scope.companyId}::uuid AND gl.grn_id = ${grnId}::uuid
+      ORDER BY gl.line_no ASC
+    `);
+
+    const billRows = await tx.execute<{
+      voucher_id: string;
+      voucher_number: string;
+      date: string;
+      total_amount: string;
+    }>(sql`
+      SELECT v.id::text AS voucher_id, v.voucher_number, v.date::text, v.total_amount::text
+      FROM voucher v
+      LEFT JOIN purchase_bill_match m ON m.purchase_voucher_id = v.id
+      WHERE v.company_id = ${scope.companyId}::uuid
+        AND v.is_cancelled = false
+        AND (v.grn_id = ${grnId}::uuid OR m.grn_id = ${grnId}::uuid)
+      GROUP BY v.id, v.voucher_number, v.date, v.total_amount
+      ORDER BY v.date DESC
+    `);
+
+    return {
+      id: h.id,
+      grnNumber: h.grn_number,
+      grnDate: h.grn_date as IsoDate,
+      purchaseOrderId: h.purchase_order_id,
+      poNumber: h.po_number,
+      supplierAccountId: h.supplier_account_id,
+      supplierName: h.supplier_name,
+      godownId: h.godown_id,
+      godownName: h.godown_name,
+      supplierChallanNo: h.supplier_challan_no,
+      supplierChallanDate: h.supplier_challan_date as IsoDate | null,
+      ewayBillNo: h.eway_bill_no,
+      vehicleNo: h.vehicle_no,
+      transporterName: h.transporter_name,
+      notes: h.notes,
+      status: h.status,
+      voucherId: h.voucher_id,
+      subtotal: moneyStr(dec(h.subtotal)),
+      receivedQtyTotal: qtyStr(lineRows.reduce((s, r) => s.plus(r.received_qty), ZERO)),
+      acceptedQtyTotal: qtyStr(lineRows.reduce((s, r) => s.plus(r.accepted_qty), ZERO)),
+      rejectedQtyTotal: qtyStr(lineRows.reduce((s, r) => s.plus(r.rejected_qty), ZERO)),
+      billedQtyTotal: qtyStr(lineRows.reduce((s, r) => s.plus(r.billed_qty), ZERO)),
+      cancelledBy: h.cancelled_by,
+      cancelledAt: h.cancelled_at,
+      cancelReason: h.cancel_reason,
+      createdAt: h.created_at,
+      lines: lineRows.map((l) => ({
+        id: l.id,
+        lineNo: l.line_no,
+        purchaseOrderLineId: l.purchase_order_line_id,
+        stockItemId: l.stock_item_id,
+        itemName: l.item_name,
+        unitSymbol: l.unit_symbol,
+        godownId: l.godown_id,
+        godownName: l.godown_name,
+        receivedQty: qtyStr(dec(l.received_qty)),
+        acceptedQty: qtyStr(dec(l.accepted_qty)),
+        rejectedQty: qtyStr(dec(l.rejected_qty)),
+        rejectionReason: l.rejection_reason,
+        billedQty: qtyStr(dec(l.billed_qty)),
+        pendingBillQty: qtyStr(Decimal.max(ZERO, dec(l.accepted_qty).minus(l.billed_qty))),
+        rate: moneyStr(dec(l.rate)),
+        batchName: l.batch_name,
+        serialNumber: l.serial_number,
+        expiryDate: l.expiry_date as IsoDate | null,
+        notes: l.notes,
+      })),
+      linkedBills: billRows.map((b) => ({
+        voucherId: b.voucher_id,
+        voucherNumber: b.voucher_number,
+        date: b.date as IsoDate,
+        totalAmount: moneyStr(dec(b.total_amount)),
+      })),
+    };
+  });
+}
+
+export async function createGrn(
+  scope: ReportScope,
+  input: CreateGrnInput,
+): Promise<GrnDetail> {
+  const grnDate = assertIsoDate(input.grnDate, "GRN date");
+  if (!input.lines.length) {
+    throw new Error("Add at least one item line to the GRN.");
+  }
+
+  const grnId = await withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
+    await assertPeriodNotLocked(tx, scope.companyId, grnDate);
+
+    const [supplier] = await tx
+      .select({ id: schema.account.id, name: schema.account.name })
+      .from(schema.account)
+      .where(
+        and(
+          eq(schema.account.companyId, scope.companyId),
+          eq(schema.account.id, input.supplierAccountId),
+        ),
+      )
+      .limit(1);
+    if (!supplier) {
+      throw new Error("Selected supplier account was not found.");
+    }
+
+    if (input.purchaseOrderId) {
+      const [po] = await tx
+        .select()
+        .from(schema.purchaseOrder)
+        .where(
+          and(
+            eq(schema.purchaseOrder.companyId, scope.companyId),
+            eq(schema.purchaseOrder.id, input.purchaseOrderId),
+          ),
+        )
+        .for("update");
+      if (!po) throw new Error("Linked purchase order not found.");
+      if (
+        po.status !== "approved" &&
+        po.status !== "partially_received"
+      ) {
+        throw new Error(
+          `Purchase order ${po.poNumber} must be Approved before receiving goods (current status: ${po.status}).`,
+        );
+      }
+    }
+
+    const validatedLines = [];
+    let subtotal = ZERO;
+
+    for (const [idx, line] of input.lines.entries()) {
+      const received = dec(line.receivedQty);
+      const accepted = dec(line.acceptedQty);
+      const rejected =
+        line.rejectedQty !== undefined
+          ? dec(line.rejectedQty)
+          : Decimal.max(ZERO, received.minus(accepted));
+
+      if (received.lte(0)) {
+        throw new Error(`Received quantity for "${line.itemName}" must be positive.`);
+      }
+      if (accepted.lt(0) || rejected.lt(0)) {
+        throw new Error(`Accepted and rejected quantities for "${line.itemName}" cannot be negative.`);
+      }
+      if (!accepted.plus(rejected).equals(received)) {
+        throw new Error(
+          `Accepted (${accepted.toFixed(4)}) + Rejected (${rejected.toFixed(4)}) must equal Received (${received.toFixed(4)}) for "${line.itemName}".`,
+        );
+      }
+      if (rejected.gt(0) && !line.rejectionReason?.trim()) {
+        throw new Error(`Enter a rejection reason for "${line.itemName}".`);
+      }
+
+      let effectiveRate = dec(line.rate ?? "0");
+      if (line.purchaseOrderLineId) {
+        const [poLine] = await tx
+          .select()
+          .from(schema.purchaseOrderLine)
+          .where(
+            and(
+              eq(schema.purchaseOrderLine.companyId, scope.companyId),
+              eq(schema.purchaseOrderLine.id, line.purchaseOrderLineId),
+            ),
+          )
+          .for("update");
+        if (!poLine) {
+          throw new Error(`Referenced PO line for "${line.itemName}" was not found.`);
+        }
+        if (effectiveRate.isZero() && dec(poLine.rate).gt(0)) {
+          effectiveRate = dec(poLine.rate);
+        }
+      }
+
+      const lineAmount = accepted.times(effectiveRate);
+      subtotal = subtotal.plus(lineAmount);
+      validatedLines.push({
+        lineNo: idx + 1,
+        raw: line,
+        received,
+        accepted,
+        rejected,
+        rate: effectiveRate,
+        lineAmount,
+      });
+    }
+
+    const status: GrnStatus = input.saveAsDraft ? "draft" : "posted";
+    const grnNumber =
+      input.grnNumber?.trim() ||
+      (await allocateDocumentNumber(tx, scope.companyId, "receipt_note", grnDate));
+
+    const [createdGrn] = await tx
+      .insert(schema.goodsReceiptNote)
+      .values({
+        companyId: scope.companyId,
+        grnNumber,
+        grnDate,
+        purchaseOrderId: input.purchaseOrderId || null,
+        supplierAccountId: supplier.id,
+        supplierName: supplier.name,
+        godownId: input.godownId || null,
+        supplierChallanNo: input.supplierChallanNo?.trim() || null,
+        supplierChallanDate: input.supplierChallanDate || null,
+        ewayBillNo: input.ewayBillNo?.trim() || null,
+        vehicleNo: input.vehicleNo?.trim() || null,
+        transporterName: input.transporterName?.trim() || null,
+        notes: input.notes?.trim() || null,
+        status,
+        subtotal: moneyStr(subtotal),
+        createdBy: scope.userId,
+      })
+      .returning({ id: schema.goodsReceiptNote.id });
+
+    const insertedLineRows: Array<{
+      id: string;
+      stockItemId: string | null;
+      itemName: string;
+      godownId: string | null;
+      accepted: Decimal;
+      rate: Decimal;
+      amount: Decimal;
+      poLineId: string | null;
+    }> = [];
+
+    for (const item of validatedLines) {
+      const targetGodownId = item.raw.godownId || input.godownId || null;
+      const [gl] = await tx
+        .insert(schema.grnLine)
+        .values({
+          companyId: scope.companyId,
+          grnId: createdGrn!.id,
+          purchaseOrderLineId: item.raw.purchaseOrderLineId || null,
+          lineNo: item.lineNo,
+          stockItemId: item.raw.stockItemId || null,
+          itemName: item.raw.itemName.trim(),
+          unitSymbol: item.raw.unitSymbol?.trim() || null,
+          godownId: targetGodownId,
+          receivedQty: qtyStr(item.received),
+          acceptedQty: qtyStr(item.accepted),
+          rejectedQty: qtyStr(item.rejected),
+          rejectionReason: item.raw.rejectionReason?.trim() || null,
+          rate: moneyStr(item.rate),
+          batchName: item.raw.batchName?.trim() || null,
+          serialNumber: item.raw.serialNumber?.trim() || null,
+          expiryDate: item.raw.expiryDate || null,
+          notes: item.raw.notes?.trim() || null,
+        })
+        .returning({ id: schema.grnLine.id });
+
+      insertedLineRows.push({
+        id: gl!.id,
+        stockItemId: item.raw.stockItemId || null,
+        itemName: item.raw.itemName.trim(),
+        godownId: targetGodownId,
+        accepted: item.accepted,
+        rate: item.rate,
+        amount: item.lineAmount,
+        poLineId: item.raw.purchaseOrderLineId || null,
+      });
+    }
+
+    if (status === "posted") {
+      const settings = await getProcurementSettingsInTx(tx, scope.companyId);
+      const ledgers = settings.grnAccrualEnabled
+        ? await ensureStockAndGrnAccrualLedgersInTx(tx, scope.companyId)
+        : null;
+
+      let totalAccrual = ZERO;
+
+      for (const gl of insertedLineRows) {
+        if (gl.poLineId) {
+          await tx.execute(sql`
+            UPDATE purchase_order_line
+            SET received_qty = received_qty + ${qtyStr(gl.accepted)}::numeric
+            WHERE company_id = ${scope.companyId}::uuid
+              AND id = ${gl.poLineId}::uuid
+          `);
+        }
+
+        if (gl.accepted.lte(0) || !gl.stockItemId) continue;
+
+        const [itemMeta] = await tx.execute<{ item_type: string | null }>(sql`
+          SELECT item_type FROM stock_item
+          WHERE company_id = ${scope.companyId}::uuid AND id = ${gl.stockItemId}::uuid
+          LIMIT 1
+        `);
+        if (itemMeta?.item_type === "service") continue;
+
+        const lineValue = moneyStr(gl.amount);
+        await tx.execute(sql`
+          INSERT INTO stock_movement (
+            company_id, stock_item_id, godown_id, direction, kind,
+            quantity, rate, value, occurred_on, voucher_id,
+            purchase_order_id, grn_id, reference_note, idempotency_key
+          )
+          VALUES (
+            ${scope.companyId}::uuid,
+            ${gl.stockItemId}::uuid,
+            ${gl.godownId ? sql`${gl.godownId}::uuid` : sql`NULL`},
+            'in',
+            'document',
+            ${qtyStr(gl.accepted)}::numeric,
+            ${gl.rate.toFixed(4)}::numeric,
+            ${lineValue}::numeric,
+            ${grnDate}::date,
+            NULL,
+            ${input.purchaseOrderId ? sql`${input.purchaseOrderId}::uuid` : sql`NULL`},
+            ${createdGrn!.id}::uuid,
+            ${`GRN ${grnNumber}${input.supplierChallanNo ? ` · Challan ${input.supplierChallanNo}` : ""}`},
+            ${`grn:${gl.id}`}
+          )
+          ON CONFLICT (company_id, idempotency_key) DO NOTHING
+        `);
+        totalAccrual = totalAccrual.plus(lineValue);
+      }
+
+      if (settings.grnAccrualEnabled && ledgers && totalAccrual.gt(0)) {
+        const accrualVoucher = await createAndPostVoucher(tx, {
+          companyId: scope.companyId,
+          userId: scope.userId,
+          voucherType: "receipt_note",
+          date: grnDate,
+          narration: `GRN Accrual (Goods Received Not Invoiced) — ${grnNumber}`,
+          partyName: supplier.name,
+          referenceNo: grnNumber,
+          purchaseOrderId: input.purchaseOrderId || null,
+          grnId: createdGrn!.id,
+          lines: [
+            {
+              accountId: ledgers.stockAccountId,
+              debit: moneyStr(totalAccrual),
+              credit: "0.00",
+              ledgerName: "Stock-in-hand",
+            },
+            {
+              accountId: ledgers.grnAccrualAccountId,
+              debit: "0.00",
+              credit: moneyStr(totalAccrual),
+              ledgerName: "GRN Accrual",
+            },
+          ],
+        });
+        await tx
+          .update(schema.goodsReceiptNote)
+          .set({ voucherId: accrualVoucher.id })
+          .where(eq(schema.goodsReceiptNote.id, createdGrn!.id));
+      }
+
+      if (input.purchaseOrderId) {
+        await refreshPurchaseOrderStatusInTx(tx, scope.companyId, input.purchaseOrderId);
+      }
+    }
+
+    await tx.insert(schema.auditLog).values({
+      companyId: scope.companyId,
+      userId: scope.userId,
+      action: status === "posted" ? "POST_GRN" : "CREATE_GRN_DRAFT",
+      entityType: "goods_receipt_note",
+      entityId: createdGrn!.id,
+      changes: {
+        grnNumber,
+        purchaseOrderId: input.purchaseOrderId || null,
+        supplierName: supplier.name,
+        subtotal: moneyStr(subtotal),
+      },
+    });
+
+    return createdGrn!.id;
+  });
+
+  return (await getGrn(scope, grnId))!;
+}
+
+export async function cancelGrn(
+  scope: ReportScope,
+  grnId: string,
+  reason: string,
+): Promise<GrnDetail> {
+  await withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
+    const [grn] = await tx
+      .select()
+      .from(schema.goodsReceiptNote)
+      .where(
+        and(
+          eq(schema.goodsReceiptNote.companyId, scope.companyId),
+          eq(schema.goodsReceiptNote.id, grnId),
+        ),
+      )
+      .for("update");
+    if (!grn) throw new Error("GRN not found.");
+    if (grn.status === "cancelled") throw new Error("GRN is already cancelled.");
+
+    const lines = await tx
+      .select()
+      .from(schema.grnLine)
+      .where(eq(schema.grnLine.grnId, grnId));
+
+    const billedAny = lines.some((l) => dec(l.billedQty).gt(0));
+    if (billedAny) {
+      throw new Error(
+        "Cannot cancel a GRN that has already been linked to a Purchase Bill. Reverse the Purchase Bill first.",
+      );
+    }
+
+    if (grn.status !== "draft") {
+      for (const l of lines) {
+        if (l.purchaseOrderLineId && dec(l.acceptedQty).gt(0)) {
+          await tx.execute(sql`
+            UPDATE purchase_order_line
+            SET received_qty = GREATEST(0, received_qty - ${l.acceptedQty}::numeric)
+            WHERE company_id = ${scope.companyId}::uuid
+              AND id = ${l.purchaseOrderLineId}::uuid
+          `);
+        }
+
+        if (l.stockItemId && dec(l.acceptedQty).gt(0)) {
+          const accepted = dec(l.acceptedQty);
+          const rate = dec(l.rate);
+          const value = moneyStr(accepted.times(rate));
+          await tx.execute(sql`
+            INSERT INTO stock_movement (
+              company_id, stock_item_id, godown_id, direction, kind,
+              quantity, rate, value, occurred_on, voucher_id,
+              purchase_order_id, grn_id, reference_note, idempotency_key
+            )
+            VALUES (
+              ${scope.companyId}::uuid,
+              ${l.stockItemId}::uuid,
+              ${l.godownId ? sql`${l.godownId}::uuid` : sql`NULL`},
+              'out',
+              'count',
+              ${qtyStr(accepted)}::numeric,
+              ${rate.toFixed(4)}::numeric,
+              ${value}::numeric,
+              ${grn.grnDate}::date,
+              NULL,
+              ${grn.purchaseOrderId ? sql`${grn.purchaseOrderId}::uuid` : sql`NULL`},
+              ${grn.id}::uuid,
+              ${`Cancelled GRN ${grn.grnNumber}: ${reason || "Reversal"}`},
+              ${`grn-cancel:${l.id}`}
+            )
+            ON CONFLICT (company_id, idempotency_key) DO NOTHING
+          `);
+        }
+      }
+
+      if (grn.voucherId) {
+        await reverseVoucher(
+          tx,
+          scope.companyId,
+          scope.userId,
+          grn.voucherId,
+          `GRN ${grn.grnNumber} cancelled: ${reason}`,
+          { date: grn.grnDate },
+        );
+      }
+
+      if (grn.purchaseOrderId) {
+        await refreshPurchaseOrderStatusInTx(tx, scope.companyId, grn.purchaseOrderId);
+      }
+    }
+
+    await tx
+      .update(schema.goodsReceiptNote)
+      .set({
+        status: "cancelled",
+        cancelledBy: scope.userId,
+        cancelledAt: new Date(),
+        cancelReason: reason?.trim() || "Cancelled by user",
+        updatedAt: new Date(),
+      })
+      .where(eq(schema.goodsReceiptNote.id, grnId));
+
+    await tx.insert(schema.auditLog).values({
+      companyId: scope.companyId,
+      userId: scope.userId,
+      action: "CANCEL_GRN",
+      entityType: "goods_receipt_note",
+      entityId: grnId,
+      changes: { grnNumber: grn.grnNumber, reason: reason?.trim() || null },
+    });
+  });
+
+  return (await getGrn(scope, grnId))!;
+}
+
+export async function listBillableProcurementSources(
+  scope: ReportScope,
+  supplierAccountId?: string,
+): Promise<BillableProcurementSource[]> {
+  return withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
+    const grnRows = await tx.execute<{
+      grn_id: string;
+      grn_number: string;
+      grn_date: string;
+      grn_status: string;
+      supplier_account_id: string;
+      supplier_name: string;
+      purchase_order_id: string | null;
+      po_number: string | null;
+      grn_line_id: string;
+      purchase_order_line_id: string | null;
+      stock_item_id: string | null;
+      item_name: string;
+      hsn_sac: string | null;
+      unit_symbol: string | null;
+      godown_id: string | null;
+      ordered_qty: string;
+      received_qty: string;
+      billed_qty: string;
+      rate: string;
+      gst_rate: string;
+      discount: string;
+    }>(sql`
+      SELECT g.id::text AS grn_id, g.grn_number, g.grn_date::text, g.status AS grn_status,
+             g.supplier_account_id::text, g.supplier_name,
+             g.purchase_order_id::text, po.po_number,
+             gl.id::text AS grn_line_id, gl.purchase_order_line_id::text,
+             gl.stock_item_id::text, gl.item_name,
+             COALESCE(pol.hsn_sac, si.hsn_sac) AS hsn_sac,
+             gl.unit_symbol, gl.godown_id::text,
+             COALESCE(pol.ordered_qty, gl.accepted_qty)::text AS ordered_qty,
+             gl.accepted_qty::text AS received_qty,
+             gl.billed_qty::text,
+             COALESCE(NULLIF(gl.rate, 0), pol.rate, si.standard_cost, 0)::text AS rate,
+             COALESCE(pol.gst_rate, si.gst_rate, 0)::text AS gst_rate,
+             COALESCE(pol.discount, 0)::text AS discount
+      FROM goods_receipt_note g
+      JOIN grn_line gl ON gl.grn_id = g.id
+      LEFT JOIN purchase_order po ON po.id = g.purchase_order_id
+      LEFT JOIN purchase_order_line pol ON pol.id = gl.purchase_order_line_id
+      LEFT JOIN stock_item si ON si.id = gl.stock_item_id
+      WHERE g.company_id = ${scope.companyId}::uuid
+        AND g.status IN ('posted', 'partially_billed')
+        AND gl.accepted_qty > gl.billed_qty
+        ${supplierAccountId ? sql`AND g.supplier_account_id = ${supplierAccountId}::uuid` : sql``}
+      ORDER BY g.grn_date DESC, gl.line_no ASC
+    `);
+
+    const bySource = new Map<string, BillableProcurementSource>();
+    for (const r of grnRows) {
+      const key = `grn:${r.grn_id}`;
+      let src = bySource.get(key);
+      if (!src) {
+        src = {
+          sourceType: "grn",
+          id: r.grn_id,
+          number: r.grn_number,
+          date: r.grn_date as IsoDate,
+          status: r.grn_status,
+          supplierAccountId: r.supplier_account_id,
+          supplierName: r.supplier_name,
+          purchaseOrderId: r.purchase_order_id,
+          poNumber: r.po_number,
+          totalBillableQty: "0.0000" as Quantity,
+          lines: [],
+        };
+        bySource.set(key, src);
+      }
+      const remaining = Decimal.max(ZERO, dec(r.received_qty).minus(r.billed_qty));
+      const line: BillableProcurementLine = {
+        sourceType: "grn",
+        sourceId: r.grn_id,
+        sourceNumber: r.grn_number,
+        sourceDate: r.grn_date as IsoDate,
+        purchaseOrderId: r.purchase_order_id,
+        purchaseOrderNumber: r.po_number,
+        purchaseOrderLineId: r.purchase_order_line_id,
+        grnId: r.grn_id,
+        grnNumber: r.grn_number,
+        grnLineId: r.grn_line_id,
+        stockItemId: r.stock_item_id,
+        itemName: r.item_name,
+        hsnSac: r.hsn_sac,
+        unitSymbol: r.unit_symbol,
+        godownId: r.godown_id,
+        orderedQty: qtyStr(dec(r.ordered_qty)),
+        receivedQty: qtyStr(dec(r.received_qty)),
+        previouslyBilledQty: qtyStr(dec(r.billed_qty)),
+        remainingBillableQty: qtyStr(remaining),
+        rate: moneyStr(dec(r.rate)),
+        gstRate: dec(r.gst_rate).toFixed(2),
+        discount: moneyStr(dec(r.discount)),
+      };
+      src.lines.push(line);
+      src.totalBillableQty = qtyStr(dec(src.totalBillableQty).plus(remaining));
+    }
+
+    const poRows = await tx.execute<{
+      po_id: string;
+      po_number: string;
+      po_date: string;
+      po_status: string;
+      supplier_account_id: string;
+      supplier_name: string;
+      po_line_id: string;
+      stock_item_id: string | null;
+      item_name: string;
+      hsn_sac: string | null;
+      unit_symbol: string | null;
+      godown_id: string | null;
+      ordered_qty: string;
+      received_qty: string;
+      billed_qty: string;
+      rate: string;
+      gst_rate: string;
+      discount: string;
+    }>(sql`
+      SELECT po.id::text AS po_id, po.po_number, po.po_date::text, po.status AS po_status,
+             po.supplier_account_id::text, po.supplier_name,
+             pol.id::text AS po_line_id,
+             pol.stock_item_id::text, pol.item_name, pol.hsn_sac,
+             pol.unit_symbol, COALESCE(pol.godown_id, po.delivery_godown_id)::text AS godown_id,
+             pol.ordered_qty::text, pol.received_qty::text, pol.billed_qty::text,
+             pol.rate::text, pol.gst_rate::text, pol.discount::text
+      FROM purchase_order po
+      JOIN purchase_order_line pol ON pol.purchase_order_id = po.id
+      WHERE po.company_id = ${scope.companyId}::uuid
+        AND po.status IN ('approved', 'partially_received', 'fully_received')
+        AND pol.ordered_qty > pol.billed_qty
+        ${supplierAccountId ? sql`AND po.supplier_account_id = ${supplierAccountId}::uuid` : sql``}
+      ORDER BY po.po_date DESC, pol.line_no ASC
+    `);
+
+    for (const r of poRows) {
+      const key = `po:${r.po_id}`;
+      let src = bySource.get(key);
+      if (!src) {
+        src = {
+          sourceType: "po",
+          id: r.po_id,
+          number: r.po_number,
+          date: r.po_date as IsoDate,
+          status: r.po_status,
+          supplierAccountId: r.supplier_account_id,
+          supplierName: r.supplier_name,
+          purchaseOrderId: r.po_id,
+          poNumber: r.po_number,
+          totalBillableQty: "0.0000" as Quantity,
+          lines: [],
+        };
+        bySource.set(key, src);
+      }
+      const remaining = Decimal.max(ZERO, dec(r.ordered_qty).minus(r.billed_qty));
+      const line: BillableProcurementLine = {
+        sourceType: "po",
+        sourceId: r.po_id,
+        sourceNumber: r.po_number,
+        sourceDate: r.po_date as IsoDate,
+        purchaseOrderId: r.po_id,
+        purchaseOrderNumber: r.po_number,
+        purchaseOrderLineId: r.po_line_id,
+        grnId: null,
+        grnNumber: null,
+        grnLineId: null,
+        stockItemId: r.stock_item_id,
+        itemName: r.item_name,
+        hsnSac: r.hsn_sac,
+        unitSymbol: r.unit_symbol,
+        godownId: r.godown_id,
+        orderedQty: qtyStr(dec(r.ordered_qty)),
+        receivedQty: qtyStr(dec(r.received_qty)),
+        previouslyBilledQty: qtyStr(dec(r.billed_qty)),
+        remainingBillableQty: qtyStr(remaining),
+        rate: moneyStr(dec(r.rate)),
+        gstRate: dec(r.gst_rate).toFixed(2),
+        discount: moneyStr(dec(r.discount)),
+      };
+      src.lines.push(line);
+      src.totalBillableQty = qtyStr(dec(src.totalBillableQty).plus(remaining));
+    }
+
+    return [...bySource.values()];
+  });
+}
+
+export async function evaluateThreeWayMatchInTx(
+  tx: Tx,
+  companyId: string,
+  lines: ThreeWayMatchLineInput[],
+): Promise<ThreeWayMatchEvaluation> {
+  const settings = await getProcurementSettingsInTx(tx, companyId);
+  const qtyTolPct = dec(settings.threeWayMatchQtyTolerancePct);
+  const rateTolPct = dec(settings.threeWayMatchRateTolerancePct);
+
+  const evaluations: ThreeWayMatchLineEvaluation[] = [];
+  let requiresOverride = false;
+  let anyTolerance = false;
+  let anyLinked = false;
+
+  for (const line of lines) {
+    const currentBilled = dec(line.billedQty || "0");
+    const billedRate = dec(line.billedRate || "0");
+
+    let orderedQty = ZERO;
+    let receivedQty = ZERO;
+    let prevBilledQty = ZERO;
+    let poRate = billedRate;
+    let grnRate: Decimal | null = null;
+    let hasPoLine = false;
+    let hasGrnLine = false;
+
+    let resolvedPoLineId = line.purchaseOrderLineId || null;
+
+    if (line.grnLineId) {
+      const [gl] = await tx
+        .select()
+        .from(schema.grnLine)
+        .where(
+          and(
+            eq(schema.grnLine.companyId, companyId),
+            eq(schema.grnLine.id, line.grnLineId),
+          ),
+        )
+        .limit(1);
+      if (gl) {
+        hasGrnLine = true;
+        anyLinked = true;
+        receivedQty = dec(gl.acceptedQty);
+        prevBilledQty = dec(gl.billedQty);
+        grnRate = dec(gl.rate);
+        if (!resolvedPoLineId && gl.purchaseOrderLineId) {
+          resolvedPoLineId = gl.purchaseOrderLineId;
+        }
+      }
+    }
+
+    if (resolvedPoLineId) {
+      const [pol] = await tx
+        .select()
+        .from(schema.purchaseOrderLine)
+        .where(
+          and(
+            eq(schema.purchaseOrderLine.companyId, companyId),
+            eq(schema.purchaseOrderLine.id, resolvedPoLineId),
+          ),
+        )
+        .limit(1);
+      if (pol) {
+        hasPoLine = true;
+        anyLinked = true;
+        orderedQty = dec(pol.orderedQty);
+        if (!hasGrnLine) {
+          receivedQty = dec(pol.receivedQty);
+          prevBilledQty = dec(pol.billedQty);
+        }
+        poRate = dec(pol.rate);
+      }
+    } else if (grnRate !== null && grnRate.gt(0)) {
+      poRate = grnRate;
+    }
+
+    if (!hasPoLine && !hasGrnLine) {
+      evaluations.push({
+        itemName: line.itemName,
+        stockItemId: line.stockItemId || null,
+        purchaseOrderLineId: null,
+        grnLineId: null,
+        orderedQty: qtyStr(ZERO),
+        receivedQty: qtyStr(ZERO),
+        previouslyBilledQty: qtyStr(ZERO),
+        currentBilledQty: qtyStr(currentBilled),
+        totalBilledQtyAfter: qtyStr(currentBilled),
+        poRate: moneyStr(billedRate),
+        billedRate: moneyStr(billedRate),
+        qtyVariance: qtyStr(ZERO),
+        rateVariance: moneyStr(ZERO),
+        status: "unlinked",
+        reasons: [],
+      });
+      continue;
+    }
+
+    const totalBilledAfter = prevBilledQty.plus(currentBilled);
+    const compareBaseQty = hasGrnLine ? receivedQty : orderedQty;
+    const qtyVariance = totalBilledAfter.minus(compareBaseQty);
+    const rateVariance = billedRate.minus(poRate);
+
+    const reasons: string[] = [];
+    let status: ThreeWayMatchStatus = "matched";
+
+    // Check unreceived direct PO billing
+    if (hasPoLine && !hasGrnLine && receivedQty.lt(totalBilledAfter)) {
+      reasons.push(
+        `PO line has only ${receivedQty.toFixed(4)} received via GRN vs ${totalBilledAfter.toFixed(4)} billed.`,
+      );
+      status = "variance_exceeds_tolerance";
+    }
+
+    // Check qty excess over GRN / PO
+    if (qtyVariance.gt(0)) {
+      const allowedQty = compareBaseQty.times(new Decimal(1).plus(qtyTolPct.div(100)));
+      if (totalBilledAfter.gt(allowedQty)) {
+        reasons.push(
+          `Billed qty (${totalBilledAfter.toFixed(4)}) exceeds ${hasGrnLine ? "received GRN qty" : "ordered PO qty"} (${compareBaseQty.toFixed(4)}) beyond ${qtyTolPct.toFixed(2)}% tolerance.`,
+        );
+        status = "variance_exceeds_tolerance";
+      } else if (status === "matched") {
+        reasons.push(`Qty variance (+${qtyVariance.toFixed(4)}) within ${qtyTolPct.toFixed(2)}% tolerance.`);
+        status = "variance_within_tolerance";
+      }
+    }
+
+    // Check rate increase above PO/GRN rate
+    if (poRate.gt(0) && rateVariance.gt(0)) {
+      const allowedRate = poRate.times(new Decimal(1).plus(rateTolPct.div(100)));
+      if (billedRate.gt(allowedRate)) {
+        reasons.push(
+          `Billed rate (₹${billedRate.toFixed(2)}) exceeds PO/GRN rate (₹${poRate.toFixed(2)}) beyond ${rateTolPct.toFixed(2)}% tolerance.`,
+        );
+        status = "variance_exceeds_tolerance";
+      } else if (status === "matched") {
+        reasons.push(`Rate variance (+₹${rateVariance.toFixed(2)}) within ${rateTolPct.toFixed(2)}% tolerance.`);
+        status = "variance_within_tolerance";
+      }
+    }
+
+    if (status === "variance_exceeds_tolerance") requiresOverride = true;
+    if (status === "variance_within_tolerance") anyTolerance = true;
+
+    evaluations.push({
+      itemName: line.itemName,
+      stockItemId: line.stockItemId || null,
+      purchaseOrderLineId: resolvedPoLineId,
+      grnLineId: line.grnLineId || null,
+      orderedQty: qtyStr(orderedQty),
+      receivedQty: qtyStr(receivedQty),
+      previouslyBilledQty: qtyStr(prevBilledQty),
+      currentBilledQty: qtyStr(currentBilled),
+      totalBilledQtyAfter: qtyStr(totalBilledAfter),
+      poRate: moneyStr(poRate),
+      billedRate: moneyStr(billedRate),
+      qtyVariance: qtyStr(qtyVariance),
+      rateVariance: moneyStr(rateVariance),
+      status,
+      reasons,
+    });
+  }
+
+  const overallStatus: ThreeWayMatchStatus = !anyLinked
+    ? "unlinked"
+    : requiresOverride
+      ? "variance_exceeds_tolerance"
+      : anyTolerance
+        ? "variance_within_tolerance"
+        : "matched";
+
+  return {
+    overallStatus,
+    requiresOverride,
+    qtyTolerancePct: qtyTolPct.toFixed(2),
+    rateTolerancePct: rateTolPct.toFixed(2),
+    lines: evaluations,
+  };
+}
+
+export async function evaluateThreeWayMatch(
+  scope: ReportScope,
+  lines: ThreeWayMatchLineInput[],
+): Promise<ThreeWayMatchEvaluation> {
+  return withTenantTx(pgClient, scope.companyId, scope.userId, (tx) =>
+    evaluateThreeWayMatchInTx(tx, scope.companyId, lines),
+  );
+}
+
+/**
+ * Computes GRN-covered vs excess stock movements and finalizes 3-way match records
+ * inside the Purchase Bill posting transaction.
+ */
+export async function finalizePurchaseBillProcurementInTx(
+  tx: Tx,
+  scope: ReportScope,
+  args: {
+    voucherId: string;
+    voucherDate: IsoDate;
+    voucherNumber: string;
+    purchaseContraAccountId: string;
+    procurement: PurchaseBillProcurementLink;
+  },
+): Promise<{
+  grnCoveredByItemIndex: Map<
+    number,
+    { grnLineId: string; grnCoveredQty: Decimal; grnRate: Decimal }
+  >;
+}> {
+  const { voucherId, voucherDate, voucherNumber, purchaseContraAccountId, procurement } = args;
+  const evaluation = await evaluateThreeWayMatchInTx(
+    tx,
+    scope.companyId,
+    procurement.lines.map((l) => ({
+      stockItemId: l.stockItemId,
+      itemName: l.itemName ?? "Item",
+      billedQty: l.billedQty,
+      billedRate: l.billedRate,
+      purchaseOrderLineId: l.purchaseOrderLineId,
+      grnLineId: l.grnLineId,
+    })),
+  );
+
+  if (evaluation.requiresOverride && !procurement.overrideReason?.trim()) {
+    const firstIssue = evaluation.lines.find((l) => l.status === "variance_exceeds_tolerance");
+    throw new Error(
+      firstIssue?.reasons[0]
+        ? `3-way match variance requires an override reason: ${firstIssue.reasons[0]}`
+        : "3-way match variance exceeds configured tolerance. Enter an override reason to continue.",
+    );
+  }
+
+  const settings = await getProcurementSettingsInTx(tx, scope.companyId);
+  const grnCoveredByItemIndex = new Map<
+    number,
+    { grnLineId: string; grnCoveredQty: Decimal; grnRate: Decimal }
+  >();
+  const touchedGrnIds = new Set<string>(procurement.grnIds ?? []);
+  const touchedPoIds = new Set<string>(
+    procurement.purchaseOrderId ? [procurement.purchaseOrderId] : [],
+  );
+
+  let totalGrnClearingValue = ZERO;
+  let totalStockAccrualCatchup = ZERO;
+  let totalRateDiffAdjustment = ZERO;
+
+  for (const [idx, lineEval] of evaluation.lines.entries()) {
+    const srcLine = procurement.lines[idx]!;
+    const currentBilled = dec(srcLine.billedQty);
+    const billedRate = dec(srcLine.billedRate);
+
+    if (lineEval.grnLineId) {
+      const [gl] = await tx
+        .select()
+        .from(schema.grnLine)
+        .where(
+          and(
+            eq(schema.grnLine.companyId, scope.companyId),
+            eq(schema.grnLine.id, lineEval.grnLineId),
+          ),
+        )
+        .for("update");
+      if (gl) {
+        touchedGrnIds.add(gl.grnId);
+        const unbilledOnGrn = Decimal.max(
+          ZERO,
+          dec(gl.acceptedQty).minus(dec(gl.billedQty)),
+        );
+        const coveredQty = Decimal.min(currentBilled, unbilledOnGrn);
+        const grnRate = dec(gl.rate);
+
+        if (coveredQty.gt(0)) {
+          grnCoveredByItemIndex.set(idx, {
+            grnLineId: gl.id,
+            grnCoveredQty: coveredQty,
+            grnRate,
+          });
+          const coveredAtGrnValue = coveredQty.times(grnRate);
+          if (settings.grnAccrualEnabled) {
+            totalGrnClearingValue = totalGrnClearingValue.plus(coveredAtGrnValue);
+          } else {
+            totalStockAccrualCatchup = totalStockAccrualCatchup.plus(coveredAtGrnValue);
+          }
+          const rateDiff = coveredQty.times(billedRate.minus(grnRate));
+          if (!rateDiff.isZero()) {
+            totalRateDiffAdjustment = totalRateDiffAdjustment.plus(rateDiff);
+            // Adjust stock valuation for the rate difference without changing physical quantity
+            if (gl.stockItemId) {
+              const adjDir = rateDiff.gt(0) ? "in" : "out";
+              await tx.execute(sql`
+                INSERT INTO stock_movement (
+                  company_id, stock_item_id, godown_id, direction, kind,
+                  quantity, rate, value, occurred_on, voucher_id,
+                  purchase_order_id, grn_id, reference_note, idempotency_key
+                )
+                VALUES (
+                  ${scope.companyId}::uuid,
+                  ${gl.stockItemId}::uuid,
+                  ${gl.godownId ? sql`${gl.godownId}::uuid` : sql`NULL`},
+                  ${adjDir},
+                  'document',
+                  0.0000,
+                  0.0000,
+                  ${moneyStr(rateDiff.abs())}::numeric,
+                  ${voucherDate}::date,
+                  ${voucherId}::uuid,
+                  ${procurement.purchaseOrderId ? sql`${procurement.purchaseOrderId}::uuid` : sql`NULL`},
+                  ${gl.grnId}::uuid,
+                  ${`Bill ${voucherNumber} rate variance vs GRN`},
+                  ${`bill-rate-adj:${voucherId}:${gl.id}`}
+                )
+                ON CONFLICT (company_id, idempotency_key) DO NOTHING
+              `);
+            }
+          }
+        }
+
+        await tx
+          .update(schema.grnLine)
+          .set({ billedQty: qtyStr(dec(gl.billedQty).plus(currentBilled)) })
+          .where(eq(schema.grnLine.id, gl.id));
+      }
+    }
+
+    if (lineEval.purchaseOrderLineId) {
+      const [pol] = await tx
+        .select()
+        .from(schema.purchaseOrderLine)
+        .where(
+          and(
+            eq(schema.purchaseOrderLine.companyId, scope.companyId),
+            eq(schema.purchaseOrderLine.id, lineEval.purchaseOrderLineId),
+          ),
+        )
+        .for("update");
+      if (pol) {
+        touchedPoIds.add(pol.purchaseOrderId);
+        await tx
+          .update(schema.purchaseOrderLine)
+          .set({ billedQty: qtyStr(dec(pol.billedQty).plus(currentBilled)) })
+          .where(eq(schema.purchaseOrderLine.id, pol.id));
+      }
+    }
+
+    const finalMatchStatus: ThreeWayMatchStatus =
+      lineEval.status === "variance_exceeds_tolerance"
+        ? "variance_overridden"
+        : lineEval.status;
+
+    await tx.insert(schema.purchaseBillMatch).values({
+      companyId: scope.companyId,
+      purchaseVoucherId: voucherId,
+      purchaseOrderId: procurement.purchaseOrderId || [...touchedPoIds][0] || null,
+      purchaseOrderLineId: lineEval.purchaseOrderLineId,
+      grnId:
+        (lineEval.grnLineId && [...touchedGrnIds][0]) ||
+        procurement.grnIds?.[0] ||
+        null,
+      grnLineId: lineEval.grnLineId,
+      stockItemId: lineEval.stockItemId,
+      orderedQty: lineEval.orderedQty,
+      receivedQty: lineEval.receivedQty,
+      billedQty: lineEval.currentBilledQty,
+      poRate: lineEval.poRate,
+      billedRate: lineEval.billedRate,
+      qtyVariance: lineEval.qtyVariance,
+      rateVariance: lineEval.rateVariance,
+      matchStatus: finalMatchStatus,
+      overrideReason: procurement.overrideReason?.trim() || null,
+      createdBy: scope.userId,
+    });
+  }
+
+  // Clear GRN Accrual (when enabled) or bring Stock-in-hand up to date for GRN-covered stock
+  const ledgers = await ensureStockAndGrnAccrualLedgersInTx(tx, scope.companyId);
+
+  if (totalGrnClearingValue.gt(0)) {
+    await postStockJournal(
+      tx,
+      scope,
+      voucherDate,
+      ledgers.grnAccrualAccountId,
+      purchaseContraAccountId,
+      moneyStr(totalGrnClearingValue),
+      `Clear GRN Accrual on Purchase Bill ${voucherNumber}`,
+    );
+  }
+  if (totalStockAccrualCatchup.gt(0)) {
+    await postStockJournal(
+      tx,
+      scope,
+      voucherDate,
+      ledgers.stockAccountId,
+      purchaseContraAccountId,
+      moneyStr(totalStockAccrualCatchup),
+      `Book stock against GRN on Purchase Bill ${voucherNumber}`,
+    );
+  }
+  if (!totalRateDiffAdjustment.isZero()) {
+    const absDiff = moneyStr(totalRateDiffAdjustment.abs());
+    if (totalRateDiffAdjustment.gt(0)) {
+      await postStockJournal(
+        tx,
+        scope,
+        voucherDate,
+        ledgers.stockAccountId,
+        purchaseContraAccountId,
+        absDiff,
+        `Purchase price variance (+) on ${voucherNumber}`,
+      );
+    } else {
+      await postStockJournal(
+        tx,
+        scope,
+        voucherDate,
+        purchaseContraAccountId,
+        ledgers.stockAccountId,
+        absDiff,
+        `Purchase price variance (-) on ${voucherNumber}`,
+      );
+    }
+  }
+
+  // Update status of each linked GRN (partially_billed / fully_billed)
+  for (const grnId of touchedGrnIds) {
+    const grnLines = await tx
+      .select({
+        acceptedQty: schema.grnLine.acceptedQty,
+        billedQty: schema.grnLine.billedQty,
+      })
+      .from(schema.grnLine)
+      .where(eq(schema.grnLine.grnId, grnId));
+    if (grnLines.length > 0) {
+      const anyBilled = grnLines.some((l) => dec(l.billedQty).gt(0));
+      const allBilled = grnLines.every((l) =>
+        dec(l.billedQty).gte(dec(l.acceptedQty)),
+      );
+      const nextStatus: GrnStatus = allBilled
+        ? "fully_billed"
+        : anyBilled
+          ? "partially_billed"
+          : "posted";
+      await tx
+        .update(schema.goodsReceiptNote)
+        .set({ status: nextStatus, updatedAt: new Date() })
+        .where(eq(schema.goodsReceiptNote.id, grnId));
+    }
+  }
+
+  const primaryPoId = procurement.purchaseOrderId || [...touchedPoIds][0] || null;
+  const primaryGrnId = procurement.grnIds?.[0] || [...touchedGrnIds][0] || null;
+  if (primaryPoId || primaryGrnId) {
+    await tx.execute(sql`
+      UPDATE voucher
+      SET purchase_order_id = ${primaryPoId ? sql`${primaryPoId}::uuid` : sql`NULL`},
+          grn_id = ${primaryGrnId ? sql`${primaryGrnId}::uuid` : sql`NULL`}
+      WHERE id = ${voucherId}::uuid AND company_id = ${scope.companyId}::uuid
+    `);
+  }
+
+  await tx.insert(schema.auditLog).values({
+    companyId: scope.companyId,
+    userId: scope.userId,
+    action: evaluation.requiresOverride
+      ? "THREE_WAY_MATCH_OVERRIDE"
+      : "POST_THREE_WAY_MATCH",
+    entityType: "voucher",
+    entityId: voucherId,
+    changes: {
+      voucherNumber,
+      overallStatus: evaluation.requiresOverride
+        ? "variance_overridden"
+        : evaluation.overallStatus,
+      overrideReason: procurement.overrideReason?.trim() || null,
+      poId: primaryPoId,
+      grnIds: [...touchedGrnIds],
+    },
+  });
+
+  return { grnCoveredByItemIndex };
+}

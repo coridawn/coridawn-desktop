@@ -248,7 +248,7 @@ async function provision(tx: Tx, scope: ReportScope): Promise<Provisioned> {
 }
 
 /** Every stock ledger effect is an ordinary journal posted through the kernel. */
-async function postStockJournal(
+export async function postStockJournal(
   tx: Tx,
   scope: ReportScope,
   date: IsoDate,
@@ -285,6 +285,9 @@ interface MovementSeed {
   occurredOn: IsoDate;
   voucherId: string | null;
   idempotencyKey: string;
+  purchaseOrderId?: string | null;
+  grnId?: string | null;
+  referenceNote?: string | null;
 }
 
 async function insertMovement(
@@ -295,12 +298,16 @@ async function insertMovement(
   const inserted = await tx.execute<{ id: string }>(sql`
     INSERT INTO stock_movement (company_id, stock_item_id, godown_id, direction,
                                 kind, quantity, rate, value, occurred_on,
-                                voucher_id, idempotency_key)
+                                voucher_id, purchase_order_id, grn_id, reference_note,
+                                idempotency_key)
     VALUES (${companyId}::uuid, ${seed.stockItemId}::uuid,
             ${seed.godownId ? sql`${seed.godownId}::uuid` : sql`NULL`},
             ${seed.direction}, ${seed.kind}, ${seed.quantity}::numeric,
             ${seed.rate}::numeric, ${seed.value}::numeric, ${seed.occurredOn},
             ${seed.voucherId ? sql`${seed.voucherId}::uuid` : sql`NULL`},
+            ${seed.purchaseOrderId ? sql`${seed.purchaseOrderId}::uuid` : sql`NULL`},
+            ${seed.grnId ? sql`${seed.grnId}::uuid` : sql`NULL`},
+            ${seed.referenceNote ?? null},
             ${seed.idempotencyKey})
     ON CONFLICT (company_id, idempotency_key) DO NOTHING
     RETURNING id
@@ -536,6 +543,9 @@ export async function postOpeningStock(
     rate: string;
     date: IsoDate;
     itemLabel: string;
+    purchaseOrderId?: string | null;
+    grnId?: string | null;
+    referenceNote?: string | null;
   },
 ): Promise<void> {
   if (new Decimal(input.quantity).lte(0)) return;
@@ -552,6 +562,9 @@ export async function postOpeningStock(
       value,
       occurredOn: input.date,
       voucherId: null,
+      purchaseOrderId: input.purchaseOrderId ?? null,
+      grnId: input.grnId ?? null,
+      referenceNote: input.referenceNote ?? null,
       idempotencyKey: `opening:${input.stockItemId}:${input.godownId ?? "primary"}`,
     });
     if (!inserted) return;
@@ -577,6 +590,9 @@ export async function transferStock(
     quantity: Quantity;
     date: IsoDate;
     itemLabel: string;
+    purchaseOrderId?: string | null;
+    grnId?: string | null;
+    referenceNote?: string | null;
   },
 ): Promise<{ movedValue: Money }> {
   const quantity = new Decimal(input.quantity);
@@ -610,6 +626,9 @@ export async function transferStock(
       value,
       occurredOn: input.date,
       voucherId: null,
+      purchaseOrderId: input.purchaseOrderId ?? null,
+      grnId: input.grnId ?? null,
+      referenceNote: input.referenceNote ?? null,
       idempotencyKey: `${key}:out`,
     });
     await insertMovement(tx, scope.companyId, {
@@ -622,6 +641,9 @@ export async function transferStock(
       value,
       occurredOn: input.date,
       voucherId: null,
+      purchaseOrderId: input.purchaseOrderId ?? null,
+      grnId: input.grnId ?? null,
+      referenceNote: input.referenceNote ?? null,
       idempotencyKey: `${key}:in`,
     });
     return { movedValue: value };
@@ -641,6 +663,9 @@ export async function postStockCount(
     countedQuantity: Quantity;
     date: IsoDate;
     itemLabel: string;
+    purchaseOrderId?: string | null;
+    grnId?: string | null;
+    referenceNote?: string | null;
   },
 ): Promise<{ booked: Quantity; difference: Quantity; postedValue: Money }> {
   const counted = new Decimal(input.countedQuantity);
@@ -665,7 +690,7 @@ export async function postStockCount(
       ? level.value.div(level.quantity)
       : new Decimal(0);
     const value = money(rate.times(difference.abs()));
-    const key = `count:${input.stockItemId}:${input.godownId ?? "primary"}:${input.date}`;
+    const key = `count:${input.stockItemId}:${input.godownId ?? "primary"}:${input.date}:${randomUUID().slice(0, 8)}`;
     await insertMovement(tx, scope.companyId, {
       stockItemId: input.stockItemId,
       godownId: input.godownId,
@@ -676,6 +701,9 @@ export async function postStockCount(
       value,
       occurredOn: input.date,
       voucherId: null,
+      purchaseOrderId: input.purchaseOrderId ?? null,
+      grnId: input.grnId ?? null,
+      referenceNote: input.referenceNote ?? null,
       idempotencyKey: key,
     });
     if (difference.gt(0)) {

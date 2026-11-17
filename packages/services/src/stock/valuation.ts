@@ -47,6 +47,11 @@ export interface MovementRow {
   value: Money;
   occurredOn: IsoDate;
   voucherId: string | null;
+  purchaseOrderId?: string | null;
+  poNumber?: string | null;
+  grnId?: string | null;
+  grnNumber?: string | null;
+  referenceNote?: string | null;
 }
 
 export interface ItemMovementRow extends MovementRow {
@@ -231,6 +236,11 @@ type RawMovement = {
   value: string;
   occurred_on: string;
   voucher_id: string | null;
+  purchase_order_id: string | null;
+  po_number: string | null;
+  grn_id: string | null;
+  grn_number: string | null;
+  reference_note: string | null;
 };
 
 type ConfigSqlRow = {
@@ -333,11 +343,15 @@ export function createStockValuation(): StockValuation {
             SELECT m.id, m.stock_item_id, i.name AS stock_item_name,
                    m.godown_id, g.name AS godown_name, u.symbol AS unit_symbol,
                    m.direction, m.kind, m.quantity::text, m.rate::text,
-                   m.value::text, m.occurred_on::text, m.voucher_id
+                   m.value::text, m.occurred_on::text, m.voucher_id,
+                   m.purchase_order_id::text, po.po_number,
+                   m.grn_id::text, grn.grn_number, m.reference_note
             FROM stock_movement m
               JOIN stock_item i ON i.id = m.stock_item_id
               LEFT JOIN godown g ON g.id = m.godown_id
               LEFT JOIN unit u ON u.id = i.unit_id
+              LEFT JOIN purchase_order po ON po.id = m.purchase_order_id
+              LEFT JOIN goods_receipt_note grn ON grn.id = m.grn_id
             WHERE m.company_id = ${scope.companyId}::uuid
               AND m.stock_item_id = ${stockItemId}::uuid
               ${from ? sql`AND m.occurred_on >= ${from}` : sql``}
@@ -371,6 +385,11 @@ export function createStockValuation(): StockValuation {
           value: asMoney(movementValue),
           occurredOn: row.occurred_on as IsoDate,
           voucherId: row.voucher_id,
+          purchaseOrderId: row.purchase_order_id,
+          poNumber: row.po_number,
+          grnId: row.grn_id,
+          grnNumber: row.grn_number,
+          referenceNote: row.reference_note,
           unitSymbol: row.unit_symbol,
           runningQuantity: asQuantity(qty),
           runningValue: asMoney(val),

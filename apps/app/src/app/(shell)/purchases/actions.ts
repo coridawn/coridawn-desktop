@@ -1,0 +1,212 @@
+"use server";
+
+import type { IsoDate } from "@indisoftpro/contracts";
+import {
+  approvePurchaseOrder,
+  closeOrCancelPurchaseOrder,
+  createGrn,
+  createPurchaseOrder,
+  evaluateThreeWayMatch,
+  getGrn,
+  getProcurementSettings,
+  getPurchaseOrder,
+  listBillableProcurementSources,
+  listGrns,
+  listPurchaseOrders,
+  updateProcurementSettings,
+  updatePurchaseOrder,
+  cancelGrn,
+  type BillableProcurementSource,
+  type CreateGrnInput,
+  type CreatePurchaseOrderInput,
+  type GrnDetail,
+  type GrnSummary,
+  type ProcurementSettings,
+  type PurchaseOrderDetail,
+  type PurchaseOrderSummary,
+  type ThreeWayMatchEvaluation,
+  type ThreeWayMatchLineInput,
+} from "@indisoftpro/services/procurement";
+import { createStockMasters } from "@indisoftpro/services/stock";
+import { createTransactionService, type FlowAccount } from "@indisoftpro/services/transactions";
+import { attempt, readGate, writeGate, type GateResult } from "@/lib/tenant-gate";
+
+const stockMasters = createStockMasters();
+const txService = createTransactionService();
+
+export type ProcurementMastersBundle = {
+  suppliers: Array<{ id: string; name: string; gstin: string | null; stateCode: string | null }>;
+  stockItems: Array<{
+    id: string;
+    name: string;
+    unitSymbol: string | null;
+    hsnSac: string | null;
+    gstRate: string | null;
+    buyingPrice: string | null;
+    itemType: string | null;
+    isBatchWise: boolean;
+    isSerialWise: boolean;
+  }>;
+  godowns: Array<{ id: string; name: string }>;
+  settings: ProcurementSettings;
+};
+
+export async function getProcurementMastersAction(): Promise<GateResult<ProcurementMastersBundle>> {
+  const gate = await readGate();
+  return attempt(gate, "load procurement masters", async (scope) => {
+    const [accounts, items, godowns, settings] = await Promise.all([
+      txService.listAccounts(scope),
+      stockMasters.listItems(scope),
+      stockMasters.listGodowns(scope),
+      getProcurementSettings(scope),
+    ]);
+    const suppliers = accounts
+      .filter((a: FlowAccount) => a.isParty && a.partyType === "creditor")
+      .map((a) => ({
+        id: a.id,
+        name: a.name,
+        gstin: a.gstin,
+        stateCode: a.stateCode,
+      }));
+    return {
+      suppliers,
+      stockItems: items.map((i) => ({
+        id: i.id,
+        name: i.name,
+        unitSymbol: i.unitSymbol ?? i.baseUnit,
+        hsnSac: i.hsnSac,
+        gstRate: i.gstRate ?? "0.00",
+        buyingPrice: i.buyingPrice,
+        itemType: i.itemType ?? "stock",
+        isBatchWise: Boolean(i.isBatchWise),
+        isSerialWise: Boolean(i.isSerialWise),
+      })),
+      godowns: godowns.map((g) => ({ id: g.id, name: g.name })),
+      settings,
+    };
+  });
+}
+
+export async function listPurchaseOrdersAction(options?: {
+  status?: string;
+  supplierAccountId?: string;
+}): Promise<GateResult<PurchaseOrderSummary[]>> {
+  const gate = await readGate();
+  return attempt(gate, "load purchase orders", (scope) =>
+    listPurchaseOrders(scope, options),
+  );
+}
+
+export async function getPurchaseOrderAction(
+  poId: string,
+): Promise<GateResult<PurchaseOrderDetail | null>> {
+  const gate = await readGate();
+  return attempt(gate, "load purchase order", (scope) =>
+    getPurchaseOrder(scope, poId),
+  );
+}
+
+export async function savePurchaseOrderAction(
+  input: CreatePurchaseOrderInput,
+  poId?: string,
+): Promise<GateResult<PurchaseOrderDetail>> {
+  const gate = await writeGate();
+  return attempt(gate, "save purchase order", (scope) =>
+    poId ? updatePurchaseOrder(scope, poId, input) : createPurchaseOrder(scope, input),
+  );
+}
+
+export async function approvePurchaseOrderAction(
+  poId: string,
+): Promise<GateResult<PurchaseOrderDetail>> {
+  const gate = await writeGate();
+  return attempt(gate, "approve purchase order", (scope) =>
+    approvePurchaseOrder(scope, poId),
+  );
+}
+
+export async function closeOrCancelPurchaseOrderAction(
+  poId: string,
+  action: "close" | "cancel",
+  reason?: string,
+): Promise<GateResult<PurchaseOrderDetail>> {
+  const gate = await writeGate();
+  return attempt(gate, `${action} purchase order`, (scope) =>
+    closeOrCancelPurchaseOrder(scope, poId, action, reason),
+  );
+}
+
+export async function listGrnsAction(options?: {
+  status?: string;
+  supplierAccountId?: string;
+  purchaseOrderId?: string;
+}): Promise<GateResult<GrnSummary[]>> {
+  const gate = await readGate();
+  return attempt(gate, "load goods receipt notes", (scope) =>
+    listGrns(scope, options),
+  );
+}
+
+export async function getGrnAction(
+  grnId: string,
+): Promise<GateResult<GrnDetail | null>> {
+  const gate = await readGate();
+  return attempt(gate, "load goods receipt note", (scope) =>
+    getGrn(scope, grnId),
+  );
+}
+
+export async function createGrnAction(
+  input: CreateGrnInput,
+): Promise<GateResult<GrnDetail>> {
+  const gate = await writeGate();
+  return attempt(gate, "record goods receipt note", (scope) =>
+    createGrn(scope, input),
+  );
+}
+
+export async function cancelGrnAction(
+  grnId: string,
+  reason: string,
+): Promise<GateResult<GrnDetail>> {
+  const gate = await writeGate();
+  return attempt(gate, "cancel goods receipt note", (scope) =>
+    cancelGrn(scope, grnId, reason),
+  );
+}
+
+export async function listBillableProcurementSourcesAction(
+  supplierAccountId?: string,
+): Promise<GateResult<BillableProcurementSource[]>> {
+  const gate = await readGate();
+  return attempt(gate, "load POs and GRNs for billing", (scope) =>
+    listBillableProcurementSources(scope, supplierAccountId),
+  );
+}
+
+export async function evaluateThreeWayMatchAction(
+  lines: ThreeWayMatchLineInput[],
+): Promise<GateResult<ThreeWayMatchEvaluation>> {
+  const gate = await readGate();
+  return attempt(gate, "check 3-way match", (scope) =>
+    evaluateThreeWayMatch(scope, lines),
+  );
+}
+
+export async function getProcurementSettingsAction(): Promise<GateResult<ProcurementSettings>> {
+  const gate = await readGate();
+  return attempt(gate, "load procurement settings", (scope) =>
+    getProcurementSettings(scope),
+  );
+}
+
+export async function updateProcurementSettingsAction(
+  input: Partial<ProcurementSettings>,
+): Promise<GateResult<ProcurementSettings>> {
+  const gate = await writeGate();
+  return attempt(gate, "save procurement settings", (scope) =>
+    updateProcurementSettings(scope, input),
+  );
+}
+
+export type { IsoDate };

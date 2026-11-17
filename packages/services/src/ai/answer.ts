@@ -69,6 +69,7 @@ const DRAFT_TOOLS = new Set([
   "draft_voucher",
   "draft_item",
   "draft_party",
+  "draft_purchase_order",
 ]);
 
 async function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {

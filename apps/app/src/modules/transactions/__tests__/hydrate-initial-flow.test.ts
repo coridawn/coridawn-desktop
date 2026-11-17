@@ -154,6 +154,8 @@ function baseVoucherDetail(overrides?: Partial<VoucherDetail["voucher"]>): Vouch
       isPostDated: false,
       source: "manual",
       importJobId: null,
+      purchaseOrderId: null,
+      grnId: null,
       createdAt: new Date("2026-11-15T00:00:00Z"),
       updatedAt: new Date("2026-11-15T00:00:00Z"),
       ...overrides,

@@ -10,6 +10,12 @@ import {
 import { createReportQueries, resolvePeriod } from "@indisoftpro/services";
 import { createRegisterQueries } from "@indisoftpro/services/reports/registers";
 import { createStockValuation } from "@indisoftpro/services/stock";
+import {
+  getPendingGrnsReport,
+  getPendingPurchaseOrdersReport,
+  getSupplierDeliveryPerformanceReport,
+  getThreeWayMatchVarianceReport,
+} from "@indisoftpro/services/procurement";
 import { formatDate, formatINR } from "@indisoftpro/i18n";
 import { identiconDataUri } from "@indisoftpro/identicon";
 import { reportScope, type Tenant } from "./tenant-context";
@@ -742,6 +748,217 @@ async function build(
         { label: "Open bills", value: String(bills.rows.length) },
       ],
       notice: bills.truncated ? "Some open bills are not on this page." : null,
+      total: null,
+    };
+  }
+
+  if (report === "pending-pos") {
+    const pos = await getPendingPurchaseOrdersReport(scope);
+    const totalPending = pos.reduce(
+      (sum, row) => sum.plus(row.pendingValue),
+      new Decimal(0),
+    );
+    return {
+      grids: [
+        {
+          caption: "Pending purchase orders",
+          columns: [
+            col("PO Date"),
+            col("PO #"),
+            col("Supplier"),
+            col("Expected"),
+            col("Status"),
+            num("Ordered"),
+            num("Received"),
+            num("Pending Qty"),
+            num("Pending Value"),
+          ],
+          rows: pos.map((row) => ({
+            id: row.poId,
+            cells: [
+              { text: formatDate(row.poDate) },
+              { text: row.poNumber, href: `/purchases/orders/${row.poId}` },
+              { text: row.supplierName },
+              {
+                text: row.expectedDeliveryDate
+                  ? formatDate(row.expectedDeliveryDate)
+                  : DASH,
+                muted: !row.expectedDeliveryDate,
+              },
+              { text: row.status.replace(/_/g, " ") },
+              { text: row.orderedQty, value: row.orderedQty },
+              { text: row.receivedQty, value: row.receivedQty },
+              { text: row.pendingQty, value: row.pendingQty, strong: true },
+              amount(row.pendingValue),
+            ],
+          })),
+          footer: [
+            { text: "" },
+            { text: `${pos.length} open PO(s)`, strong: true },
+            { text: "" },
+            { text: "" },
+            { text: "" },
+            { text: "" },
+            { text: "" },
+            { text: "" },
+            total(totalPending.toFixed(2)),
+          ],
+        },
+      ],
+      stats: [
+        { label: "Open POs", value: String(pos.length) },
+        { label: "Pending value", value: money(totalPending.toFixed(2)) },
+      ],
+      notice: null,
+      total: totalPending,
+    };
+  }
+
+  if (report === "pending-grns") {
+    const grns = await getPendingGrnsReport(scope);
+    const totalUnbilled = grns.reduce(
+      (sum, row) => sum.plus(row.unbilledValue),
+      new Decimal(0),
+    );
+    return {
+      grids: [
+        {
+          caption: "Pending GRNs awaiting billing",
+          columns: [
+            col("GRN Date"),
+            col("GRN #"),
+            col("PO #"),
+            col("Challan #"),
+            col("Supplier"),
+            num("Accepted"),
+            num("Billed"),
+            num("Unbilled"),
+            num("Unbilled Value"),
+          ],
+          rows: grns.map((row) => ({
+            id: row.grnId,
+            cells: [
+              { text: formatDate(row.grnDate) },
+              { text: row.grnNumber, href: `/purchases/grn/${row.grnId}` },
+              { text: row.poNumber ?? DASH, muted: !row.poNumber },
+              { text: row.supplierChallanNo ?? DASH, muted: !row.supplierChallanNo },
+              { text: row.supplierName },
+              { text: row.acceptedQty, value: row.acceptedQty },
+              { text: row.billedQty, value: row.billedQty },
+              { text: row.unbilledQty, value: row.unbilledQty, strong: true },
+              amount(row.unbilledValue),
+            ],
+          })),
+          footer: [
+            { text: "" },
+            { text: `${grns.length} unbilled GRN(s)`, strong: true },
+            { text: "" },
+            { text: "" },
+            { text: "" },
+            { text: "" },
+            { text: "" },
+            { text: "" },
+            total(totalUnbilled.toFixed(2)),
+          ],
+        },
+      ],
+      stats: [
+        { label: "Unbilled GRNs", value: String(grns.length) },
+        { label: "Unbilled value", value: money(totalUnbilled.toFixed(2)) },
+      ],
+      notice: null,
+      total: totalUnbilled,
+    };
+  }
+
+  if (report === "po-grn-bill-variance") {
+    const vars = await getThreeWayMatchVarianceReport(scope);
+    return {
+      grids: [
+        {
+          caption: "PO vs GRN vs Purchase Bill 3-way variances",
+          columns: [
+            col("Date"),
+            col("Bill #"),
+            col("PO #"),
+            col("GRN #"),
+            col("Item"),
+            num("Ordered"),
+            num("Received"),
+            num("Billed"),
+            num("Qty Var"),
+            num("Rate Var"),
+            col("Match Status"),
+            col("Override Reason"),
+          ],
+          rows: vars.map((row) => ({
+            id: row.matchId,
+            cells: [
+              { text: formatDate(row.billDate) },
+              { text: row.voucherNumber, href: entryHref(row.voucherId) },
+              { text: row.poNumber ?? DASH, muted: !row.poNumber },
+              { text: row.grnNumber ?? DASH, muted: !row.grnNumber },
+              { text: row.itemName },
+              { text: row.orderedQty, value: row.orderedQty },
+              { text: row.receivedQty, value: row.receivedQty },
+              { text: row.billedQty, value: row.billedQty },
+              { text: row.qtyVariance, value: row.qtyVariance },
+              amount(row.rateVariance),
+              { text: row.matchStatus.replace(/_/g, " ") },
+              { text: row.overrideReason ?? DASH, muted: !row.overrideReason },
+            ],
+          })),
+        },
+      ],
+      stats: [
+        { label: "Matched lines", value: String(vars.length) },
+        {
+          label: "Overridden",
+          value: String(
+            vars.filter((v) => v.matchStatus === "variance_overridden").length,
+          ),
+        },
+      ],
+      notice: null,
+      total: null,
+    };
+  }
+
+  if (report === "supplier-delivery-performance") {
+    const perf = await getSupplierDeliveryPerformanceReport(scope);
+    return {
+      grids: [
+        {
+          caption: "Supplier delivery & quality performance",
+          columns: [
+            col("Supplier"),
+            num("POs"),
+            num("GRNs"),
+            num("On Time"),
+            num("Late"),
+            num("Avg Delay (d)"),
+            num("Accepted Qty"),
+            num("Rejected Qty"),
+            num("Reject %"),
+          ],
+          rows: perf.map((row) => ({
+            id: row.supplierAccountId,
+            cells: [
+              { text: row.supplierName, strong: true },
+              { text: String(row.poCount), value: String(row.poCount) },
+              { text: String(row.grnCount), value: String(row.grnCount) },
+              { text: String(row.onTimeCount), value: String(row.onTimeCount) },
+              { text: String(row.lateCount), value: String(row.lateCount) },
+              { text: row.avgDelayDays, value: row.avgDelayDays },
+              { text: row.acceptedQty, value: row.acceptedQty },
+              { text: row.rejectedQty, value: row.rejectedQty },
+              { text: `${row.rejectionRatePct}%`, value: row.rejectionRatePct },
+            ],
+          })),
+        },
+      ],
+      stats: [{ label: "Active suppliers", value: String(perf.length) }],
+      notice: null,
       total: null,
     };
   }

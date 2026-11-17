@@ -27,6 +27,11 @@ import type {
   NewParty,
   OpenBill,
 } from "@indisoftpro/services/transactions";
+import type { PurchaseBillProcurementLink } from "@indisoftpro/services/procurement";
+import {
+  PurchaseBillMatchPanel,
+  type ImportedProcurementPayload,
+} from "@/modules/procurement/purchase-bill-match-panel";
 import { useVoucherCalculations } from "./hooks/useVoucherCalculations";
 import { useAssistantPageContext } from "@/components/shell/ai-panel-context";
 import {
@@ -165,6 +170,8 @@ export interface EntryFlowFormProps {
   mode?: "create" | "edit-draft" | "amend";
   initialVoucher?: VoucherDetail;
   onCancelMode?: () => void;
+  initialPoId?: string | null;
+  initialGrnId?: string | null;
 }
 
 export function EntryFlowForm({
@@ -180,6 +187,8 @@ export function EntryFlowForm({
   mode = "create",
   initialVoucher,
   onCancelMode,
+  initialPoId = null,
+  initialGrnId = null,
 }: EntryFlowFormProps) {
   const router = useRouter();
 
@@ -286,6 +295,51 @@ export function EntryFlowForm({
   const [quickItemInitialName, setQuickItemInitialName] = useState("");
   const [activeItemLineIndex, setActiveItemLineIndex] = useState<number | null>(
     null,
+  );
+  const [procurementLink, setProcurementLink] =
+    useState<PurchaseBillProcurementLink | null>(null);
+  const [overrideReason, setOverrideReason] = useState("");
+  const [threeWayRequiresOverride, setThreeWayRequiresOverride] = useState(false);
+
+  const handleApplyImportedProcurement = useCallback(
+    (payload: ImportedProcurementPayload) => {
+      if (payload.supplierAccountId) {
+        setPartyAccountId(payload.supplierAccountId);
+      }
+      const nextItems: FlowLine[] = payload.lines.map((l, idx) => {
+        const parsedRate = Number(l.gstRate || "0");
+        const matchedTax = taxRates.find(
+          (r) => Math.abs(Number(r.rate) - parsedRate) < 0.01,
+        );
+        return {
+          ...emptyLine(defaultLedger, `imp-${idx + 1}`),
+          description: l.itemName,
+          stockItemId: l.stockItemId,
+          taxRateId: matchedTax?.id ?? null,
+          quantity: l.quantity,
+          rate: l.rate,
+          discount: l.discount,
+          accountId: defaultLedger,
+        };
+      });
+      setItems(nextItems);
+      setProcurementLink({
+        purchaseOrderId: payload.purchaseOrderId,
+        grnIds: payload.grnIds,
+        overrideReason: null,
+        lines: payload.lines.map((l, idx) => ({
+          itemKey: `imp-${idx + 1}`,
+          stockItemId: l.stockItemId,
+          itemName: l.itemName,
+          purchaseOrderLineId: l.purchaseOrderLineId,
+          grnLineId: l.grnLineId,
+          billedQty: l.quantity,
+          billedRate: l.rate,
+        })),
+      });
+      setSaveStatus("dirty");
+    },
+    [defaultLedger, taxRates],
   );
 
   const handleOpenCreateItem = useCallback(
@@ -1081,6 +1135,21 @@ export function EntryFlowForm({
               },
             ],
       stock,
+      procurement:
+        flow.id === "purchase" && procurementLink
+          ? {
+              ...procurementLink,
+              overrideReason: overrideReason.trim() || null,
+              lines: procurementLink.lines.map((pl, idx) => {
+                const uiLine = submittedItems[idx];
+                return {
+                  ...pl,
+                  billedQty: uiLine?.quantity ?? pl.billedQty,
+                  billedRate: uiLine?.rate ?? pl.billedRate,
+                };
+              }),
+            }
+          : null,
     };
   }, [
     allocationRows,
@@ -1100,8 +1169,10 @@ export function EntryFlowForm({
     items,
     journal,
     narration,
+    overrideReason,
     party,
     partyAccountId,
+    procurementLink,
     reference,
     selectedGodownId,
     settleMode,
@@ -1477,6 +1548,17 @@ export function EntryFlowForm({
         return;
       }
 
+      if (
+        flow.id === "purchase" &&
+        threeWayRequiresOverride &&
+        !overrideReason.trim()
+      ) {
+        setError(
+          "3-way match variance exceeds configured tolerance. Enter an override reason in the Procurement Match bar before posting.",
+        );
+        return;
+      }
+
       if (postInFlightRef.current || isPosting) return;
       postInFlightRef.current = true;
       setError(null);
@@ -1548,9 +1630,11 @@ export function EntryFlowForm({
       isPosting,
       mode,
       negativeStockWarnings.length,
+      overrideReason,
       preview?.total,
       reminders,
       reviewIssues,
+      threeWayRequiresOverride,
       router,
       savedVoucherId,
       serverErrors,
@@ -1719,6 +1803,31 @@ export function EntryFlowForm({
             </Button>
           )}
         </div>
+      )}
+      {flow.id === "purchase" && mode === "create" && (
+        <PurchaseBillMatchPanel
+          supplierAccountId={partyAccountId}
+          initialPoId={initialPoId}
+          initialGrnId={initialGrnId}
+          currentLines={items
+            .filter((line) => !isBlankFlowLine(line))
+            .map((l) => ({
+              stockItemId: l.stockItemId,
+              description: l.description,
+              quantity: l.quantity,
+              rate: l.rate,
+            }))}
+          procurementLink={procurementLink}
+          overrideReason={overrideReason}
+          onOverrideReasonChange={setOverrideReason}
+          onApplyImported={handleApplyImportedProcurement}
+          onClearLink={() => {
+            setProcurementLink(null);
+            setOverrideReason("");
+            setThreeWayRequiresOverride(false);
+          }}
+          onRequiresOverrideChange={setThreeWayRequiresOverride}
+        />
       )}
       <EntryStudio
         title={studioTitle}

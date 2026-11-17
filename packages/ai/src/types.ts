@@ -68,7 +68,9 @@ export type ToolName =
   | "get_business_snapshot"
   | "generate_financial_report"
   | "search_accounting_records"
-  | "navigate_to_page";
+  | "navigate_to_page"
+  | "list_procurement"
+  | "draft_purchase_order";
 
 export const TOOL_NAMES: ToolName[] = [
   "get_summary",
@@ -113,6 +115,8 @@ export const TOOL_NAMES: ToolName[] = [
   "generate_financial_report",
   "search_accounting_records",
   "navigate_to_page",
+  "list_procurement",
+  "draft_purchase_order",
 ];
 
 /** A tool call the model (or the rule engine) asked for, arguments included. */

@@ -90,6 +90,8 @@ export type StockItemRow = {
   defaultPurchaseUnit?: string | null;
   customFields?: string | null;
   notes?: string | null;
+  openingPoId?: string | null;
+  openingGrnId?: string | null;
   variants?: ItemVariantRow[];
   bomComponents?: ItemBomLineRow[];
   suppliers?: ItemSupplierRow[];
@@ -193,6 +195,8 @@ export type ItemInput = {
   defaultPurchaseUnit?: string | null;
   customFields?: string | null;
   notes?: string | null;
+  openingPoId?: string | null;
+  openingGrnId?: string | null;
   variants?: ItemVariantRow[];
   bomComponents?: ItemBomLineRow[];
   suppliers?: ItemSupplierRow[];
@@ -330,6 +334,8 @@ type ItemSqlRow = {
   default_purchase_unit: string | null;
   custom_fields: string | null;
   notes: string | null;
+  opening_po_id: string | null;
+  opening_grn_id: string | null;
   standard_cost: string | null;
   mrp: string | null;
   reorder_level: string | null;
@@ -418,6 +424,7 @@ const ITEM_SELECT = sql`
          i.min_sales_qty::text, i.max_sales_qty::text,
          i.sales_description, i.purchase_description, i.lead_time_days,
          i.default_sales_unit, i.default_purchase_unit, i.custom_fields, i.notes,
+         i.opening_po_id::text, i.opening_grn_id::text,
          (SELECT COUNT(*) FROM voucher_stock_line vsl
            WHERE vsl.company_id = i.company_id AND vsl.stock_item_id = i.id)::int
          +
@@ -504,6 +511,8 @@ function mapItem(row: ItemSqlRow): StockItemRow {
     defaultPurchaseUnit: row.default_purchase_unit,
     customFields: row.custom_fields,
     notes: row.notes,
+    openingPoId: row.opening_po_id,
+    openingGrnId: row.opening_grn_id,
     usageCount: Number(row.usage_count ?? 0),
   };
 }
@@ -822,7 +831,7 @@ export function createStockMasters(): StockMasters {
               min_sales_qty, max_sales_qty,
               sales_description, purchase_description,
               lead_time_days, default_sales_unit, default_purchase_unit,
-              custom_fields, notes
+              custom_fields, notes, opening_po_id, opening_grn_id
             )
             VALUES (
               ${scope.companyId}::uuid, ${name}, ${alias}, ${input.description ?? null},
@@ -891,7 +900,9 @@ export function createStockMasters(): StockMasters {
               ${input.defaultSalesUnit ?? null},
               ${input.defaultPurchaseUnit ?? null},
               ${input.customFields ?? null},
-              ${input.notes ?? null}
+              ${input.notes ?? null},
+              ${input.openingPoId ? sql`${input.openingPoId}::uuid` : sql`NULL`},
+              ${input.openingGrnId ? sql`${input.openingGrnId}::uuid` : sql`NULL`}
             )
             RETURNING id
           `);
@@ -971,6 +982,12 @@ export function createStockMasters(): StockMasters {
           rate: rate.toFixed(2),
           date: input.openingDate ?? scope.period.to,
           itemLabel: name,
+          purchaseOrderId: input.openingPoId ?? null,
+          grnId: input.openingGrnId ?? null,
+          referenceNote:
+            input.openingPoId || input.openingGrnId
+              ? "Opening stock linked to initial PO/GRN"
+              : null,
         });
       }
       const saved = await this.getItem(scope, created);
@@ -1105,6 +1122,8 @@ export function createStockMasters(): StockMasters {
             default_purchase_unit = ${input.defaultPurchaseUnit ?? null},
             custom_fields = ${input.customFields ?? null},
             notes = ${input.notes ?? null},
+            opening_po_id = ${input.openingPoId ? sql`${input.openingPoId}::uuid` : sql`NULL`},
+            opening_grn_id = ${input.openingGrnId ? sql`${input.openingGrnId}::uuid` : sql`NULL`},
             updated_at = NOW()
           WHERE company_id = ${scope.companyId}::uuid
             AND id = ${stockItemId}::uuid

@@ -745,6 +745,8 @@ export function StockScreen({
       {/* Movement Dialogs */}
       <MovementDialog
         godowns={view.godowns}
+        purchaseOrders={view.purchaseOrders ?? []}
+        grns={view.grns ?? []}
         isPending={isPending}
         items={stockItems}
         open={countOpen}
@@ -757,6 +759,8 @@ export function StockScreen({
       />
       <MovementDialog
         godowns={view.godowns}
+        purchaseOrders={view.purchaseOrders ?? []}
+        grns={view.grns ?? []}
         isPending={isPending}
         items={stockItems}
         open={transferOpen}
@@ -775,6 +779,8 @@ function MovementDialog({
   askCount = false,
   description,
   godowns,
+  purchaseOrders = [],
+  grns = [],
   isPending,
   items,
   onOpenChange,
@@ -786,6 +792,8 @@ function MovementDialog({
   askCount?: boolean;
   description: string;
   godowns: { id: string; name: string }[];
+  purchaseOrders?: { id: string; label: string }[];
+  grns?: { id: string; label: string }[];
   isPending: boolean;
   items: { id: string; name: string }[];
   onOpenChange: (open: boolean) => void;
@@ -800,6 +808,9 @@ function MovementDialog({
   const [toGodown, setToGodown] = useState("");
   const [quantity, setQuantity] = useState("");
   const [date, setDate] = useState("");
+  const [poId, setPoId] = useState("");
+  const [grnId, setGrnId] = useState("");
+  const [referenceNote, setReferenceNote] = useState("");
 
   const ready =
     Boolean(itemId) && /^\d+(\.\d+)?$/.test(quantity) && Boolean(date);
@@ -816,6 +827,9 @@ function MovementDialog({
             date: date as IsoDate,
             godownId: fromGodown || null,
             stockItemId: itemId,
+            purchaseOrderId: poId || null,
+            grnId: grnId || null,
+            referenceNote: referenceNote || null,
           })
         : await transferStockAction({
             date: date as IsoDate,
@@ -823,6 +837,9 @@ function MovementDialog({
             quantity,
             stockItemId: itemId,
             toGodownId: toGodown,
+            purchaseOrderId: poId || null,
+            grnId: grnId || null,
+            referenceNote: referenceNote || null,
           });
       if (!result.ok) {
         onError(result.error);
@@ -951,6 +968,79 @@ function MovementDialog({
                 id={`${askCount ? "count" : "transfer"}-date`}
                 value={date}
                 onChange={(val) => setDate(val)}
+              />
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <Label
+                className="text-xs text-muted-foreground"
+                htmlFor={`${askCount ? "count" : "transfer"}-po`}
+              >
+                PO reference (optional)
+              </Label>
+              <Select
+                items={[
+                  { value: "", label: "None" },
+                  ...purchaseOrders.map((p) => ({ value: p.id, label: p.label })),
+                ]}
+                value={poId}
+                onValueChange={(v) => setPoId(v ?? "")}
+              >
+                <SelectTrigger id={`${askCount ? "count" : "transfer"}-po`} className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectPopup>
+                  <SelectItem value="">None</SelectItem>
+                  {purchaseOrders.map((p) => (
+                    <SelectItem key={p.id} value={p.id}>
+                      {p.label}
+                    </SelectItem>
+                  ))}
+                </SelectPopup>
+              </Select>
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <Label
+                className="text-xs text-muted-foreground"
+                htmlFor={`${askCount ? "count" : "transfer"}-grn`}
+              >
+                GRN reference (optional)
+              </Label>
+              <Select
+                items={[
+                  { value: "", label: "None" },
+                  ...grns.map((g) => ({ value: g.id, label: g.label })),
+                ]}
+                value={grnId}
+                onValueChange={(v) => setGrnId(v ?? "")}
+              >
+                <SelectTrigger id={`${askCount ? "count" : "transfer"}-grn`} className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectPopup>
+                  <SelectItem value="">None</SelectItem>
+                  {grns.map((g) => (
+                    <SelectItem key={g.id} value={g.id}>
+                      {g.label}
+                    </SelectItem>
+                  ))}
+                </SelectPopup>
+              </Select>
+            </div>
+
+            <div className="flex flex-col gap-1.5 sm:col-span-2">
+              <Label
+                className="text-xs text-muted-foreground"
+                htmlFor={`${askCount ? "count" : "transfer"}-note`}
+              >
+                Reference / audit note (optional)
+              </Label>
+              <Input
+                id={`${askCount ? "count" : "transfer"}-note`}
+                placeholder="e.g. Verified against gate inward register"
+                value={referenceNote}
+                onChange={(e) => setReferenceNote(e.target.value)}
               />
             </div>
           </div>

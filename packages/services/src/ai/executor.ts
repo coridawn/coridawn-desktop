@@ -44,6 +44,12 @@ import { createReportQueries } from "../report-queries";
 import { listUserCompanies } from "./companies";
 import { createAiGlossary } from "./glossary";
 import { findOverlaps } from "./overlap";
+import {
+  createPurchaseOrder,
+  getPendingGrnsReport,
+  getPendingPurchaseOrdersReport,
+  getThreeWayMatchVarianceReport,
+} from "../procurement";
 
 const reports = createReportQueries();
 const parties = createPartyService();
@@ -2530,6 +2536,138 @@ async function runCompanyTool(
           },
         ],
         sources: [],
+      });
+    }
+    case "list_procurement": {
+      const [pendingPos, pendingGrns, variances] = await Promise.all([
+        getPendingPurchaseOrdersReport(scope),
+        getPendingGrnsReport(scope),
+        getThreeWayMatchVarianceReport(scope),
+      ]);
+      const supplierFilter = text(input.supplier).toLowerCase();
+      const filteredPos = supplierFilter
+        ? pendingPos.filter((p) => p.supplierName.toLowerCase().includes(supplierFilter))
+        : pendingPos;
+      const filteredGrns = supplierFilter
+        ? pendingGrns.filter((g) => g.supplierName.toLowerCase().includes(supplierFilter))
+        : pendingGrns;
+
+      const view = text(input.view) || "all";
+      const rows: Fact[][] = [];
+      if (view === "pending_pos" || view === "all") {
+        for (const p of filteredPos.slice(0, 10)) {
+          rows.push([
+            textFact("doc", "Document", `PO ${p.poNumber}`),
+            textFact("supplier", "Supplier", p.supplierName),
+            textFact("status", "Status", `${p.status.replace(/_/g, " ")} (${p.pendingQty} pending)`),
+            moneyFact("value", "Pending Value", p.pendingValue),
+          ]);
+        }
+      }
+      if (view === "pending_grns" || view === "all") {
+        for (const g of filteredGrns.slice(0, 10)) {
+          rows.push([
+            textFact("doc", "Document", `GRN ${g.grnNumber}`),
+            textFact("supplier", "Supplier", g.supplierName),
+            textFact("status", "Status", `${g.unbilledQty} unbilled`),
+            moneyFact("value", "Unbilled Value", g.unbilledValue),
+          ]);
+        }
+      }
+      if (view === "variance") {
+        for (const v of variances.slice(0, 10)) {
+          rows.push([
+            textFact("doc", "Document", `${v.voucherNumber} (${v.itemName})`),
+            textFact("supplier", "Supplier", v.poNumber || "Unlinked"),
+            textFact("status", "Status", v.matchStatus.replace(/_/g, " ")),
+            moneyFact("value", "Rate Var", v.rateVariance),
+          ]);
+        }
+      }
+
+      return sanitizeForAssistant({
+        facts: [
+          countFact("f_po_count", "Pending POs", filteredPos.length),
+          countFact("f_grn_count", "Unbilled GRNs", filteredGrns.length),
+        ],
+        blocks: rows.length
+          ? [
+              tableBlock(
+                "Procurement status (POs & GRNs)",
+                ["Document", "Supplier", "Status", "Amount"],
+                rows,
+                { reportHref: "/purchases/orders" },
+              ),
+            ]
+          : [],
+        sources: [sourceFor("Procurement Register", from, to)],
+      });
+    }
+    case "draft_purchase_order": {
+      const supplierNameInput = text(input.supplier);
+      const poDateInput = (text(input.date) || to) as IsoDate;
+      const partyMatches = await parties.listParties(scope, {
+        search: supplierNameInput,
+      });
+      const creditor =
+        partyMatches.find((p) => p.side === "creditor") ?? partyMatches[0];
+      if (!creditor) {
+        return emptyResult(
+          `Could not find supplier "${supplierNameInput}". Create the supplier party first before drafting a purchase order.`,
+        );
+      }
+
+      const rawItems = Array.isArray(input.items) ? input.items : [];
+      const catalog = await masters.listItems(scope);
+      const lines = rawItems.map((it) => {
+        const rec = (it ?? {}) as Record<string, unknown>;
+        const name = text(rec.itemName) || "Item";
+        const matched = catalog.find(
+          (c) => c.name.trim().toLowerCase() === name.trim().toLowerCase(),
+        );
+        return {
+          stockItemId: matched?.id ?? null,
+          itemName: matched?.name ?? name,
+          hsnSac: matched?.hsnSac ?? null,
+          unitSymbol: matched?.unitSymbol ?? "Nos",
+          orderedQty: text(rec.quantity) || "1",
+          rate: text(rec.rate) || matched?.buyingPrice || "0.00",
+          gstRate: text(rec.gstRate) || matched?.gstRate || "18.00",
+        };
+      });
+
+      const draftPo = await createPurchaseOrder(scope, {
+        poDate: poDateInput,
+        expectedDeliveryDate: input.expectedDeliveryDate
+          ? (text(input.expectedDeliveryDate) as IsoDate)
+          : null,
+        supplierAccountId: creditor.accountId,
+        notes: text(input.notes) || "Drafted by Indi assistant",
+        submitForApproval: false,
+        lines,
+      });
+
+      return sanitizeForAssistant({
+        facts: [
+          textFact("f_po_number", "Draft PO #", draftPo.poNumber),
+          textFact("f_supplier", "Supplier", draftPo.supplierName),
+          moneyFact("f_amount", "Total Amount", draftPo.totalAmount),
+        ],
+        blocks: [
+          draftCardBlock(
+            "voucher",
+            {
+              kind: "purchase_order",
+              poNumber: draftPo.poNumber,
+              supplier: draftPo.supplierName,
+              amount: draftPo.totalAmount,
+              poId: draftPo.id,
+            },
+            `/purchases/orders/${draftPo.id}`,
+            ["approve", "edit", "discard"],
+          ),
+        ],
+        sources: [sourceFor("Purchase Order Draft", poDateInput, poDateInput)],
       });
     }
     default:

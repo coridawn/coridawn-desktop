@@ -13,6 +13,10 @@ import {
   type UnitRow,
   type HsnSuggestion,
 } from "@indisoftpro/services/stock";
+import {
+  listGrns,
+  listPurchaseOrders,
+} from "@indisoftpro/services/procurement";
 import type { StockLevel } from "@indisoftpro/contracts";
 import type { ItemMovementRow } from "@indisoftpro/services/stock";
 import {
@@ -39,6 +43,8 @@ export type MastersBundle = {
     asset: Array<{ id: string; name: string; code: string | null }>;
   };
   salespersons: Array<{ id: string; name: string }>;
+  purchaseOrders?: Array<{ id: string; name: string }>;
+  grns?: Array<{ id: string; name: string }>;
   viewPreference?: { mode: string; activeViews: string[] } | null;
   draft?: string | null;
 };
@@ -72,6 +78,8 @@ export async function getMastersAction(
       salespersons,
       viewPreference,
       draft,
+      poList,
+      grnList,
     ] = await Promise.all([
       masters.listItems(scope, search),
       masters.listUnits(scope),
@@ -85,6 +93,8 @@ export async function getMastersAction(
       masters.listSalespersons(scope),
       masters.getViewPreference(scope),
       draftKey ? masters.getDraft(scope, draftKey) : Promise.resolve(null),
+      listPurchaseOrders(scope, { limit: 100 }),
+      listGrns(scope, { limit: 100 }),
     ]);
 
     return {
@@ -100,6 +110,14 @@ export async function getMastersAction(
         asset: assetLedgers,
       },
       salespersons,
+      purchaseOrders: poList.map((p) => ({
+        id: p.id,
+        name: `${p.poNumber} · ${p.supplierName}`,
+      })),
+      grns: grnList.map((g) => ({
+        id: g.id,
+        name: `${g.grnNumber} · ${g.supplierName}`,
+      })),
       viewPreference,
       draft,
     };

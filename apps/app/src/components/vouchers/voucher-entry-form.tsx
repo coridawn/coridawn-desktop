@@ -526,6 +526,7 @@ export function VoucherEntryForm({
                     debit_note: "Debit Note",
                     delivery_note: "Delivery Note",
                     receipt_note: "Receipt Note",
+                    purchase_order: "Purchase Order",
                     stock_journal: "Stock Journal",
                     memorandum: "Memorandum",
                   } satisfies Record<VoucherType, string>

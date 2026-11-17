@@ -792,6 +792,51 @@ export function OverviewTab() {
                       ₹{openingStockValue}
                     </div>
                   </div>
+
+                  <div className="flex flex-col gap-1 sm:col-span-3">
+                    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                      <div className="flex flex-col gap-1">
+                        <Label htmlFor="item-opening-po" className="text-xs font-medium text-muted-foreground">
+                          Initial Purchase Order (optional)
+                        </Label>
+                        <MasterPickerCombobox
+                          id="item-opening-po"
+                          label="Purchase Order"
+                          value={data.openingPoId ?? null}
+                          options={bundle.purchaseOrders ?? []}
+                          placeholder="Search PO..."
+                          searchPlaceholder="Search PO number..."
+                          onSelect={(id) =>
+                            dispatch({
+                              type: "SET_FIELD",
+                              field: "openingPoId",
+                              value: id,
+                            })
+                          }
+                        />
+                      </div>
+                      <div className="flex flex-col gap-1">
+                        <Label htmlFor="item-opening-grn" className="text-xs font-medium text-muted-foreground">
+                          Initial GRN reference (optional)
+                        </Label>
+                        <MasterPickerCombobox
+                          id="item-opening-grn"
+                          label="GRN"
+                          value={data.openingGrnId ?? null}
+                          options={bundle.grns ?? []}
+                          placeholder="Search GRN..."
+                          searchPlaceholder="Search GRN number..."
+                          onSelect={(id) =>
+                            dispatch({
+                              type: "SET_FIELD",
+                              field: "openingGrnId",
+                              value: id,
+                            })
+                          }
+                        />
+                      </div>
+                    </div>
+                  </div>
                 </div>
               )}
             </div>

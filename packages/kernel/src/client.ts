@@ -98,6 +98,7 @@ export const VOUCHER_TYPES = [
   "debit_note",
   "delivery_note",
   "receipt_note",
+  "purchase_order",
   "stock_journal",
   "memorandum",
 ] as const;
@@ -223,6 +224,8 @@ export const createVoucherSchema = z.object({
   isInvoice: z.boolean().optional().default(false),
   isOptional: z.boolean().optional().default(false),
   isPostDated: z.boolean().optional().default(false),
+  purchaseOrderId: z.string().uuid().optional().nullable(),
+  grnId: z.string().uuid().optional().nullable(),
   lines: z
     .array(voucherLineSchema)
     .min(1, { message: "Voucher must have at least 1 line" }),

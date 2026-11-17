@@ -13,6 +13,7 @@
     "./transactions/document-engine": "./src/transactions/document-engine.ts",
     "./transactions/document-viewmodel": "./src/transactions/document-viewmodel.ts",
     "./stock": "./src/stock/index.ts",
+    "./procurement": "./src/procurement/index.ts",
     "./parties": "./src/parties/index.ts",
     "./accounts": "./src/accounts/index.ts",
     "./ai": "./src/ai/index.ts",

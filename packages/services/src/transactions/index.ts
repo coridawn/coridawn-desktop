@@ -28,6 +28,10 @@ import {
 } from "../stock/postings";
 import { recordGstDocument } from "../gst/documents";
 import { loadTaxRates } from "../gst/rates";
+import {
+  finalizePurchaseBillProcurementInTx,
+  type PurchaseBillProcurementLink,
+} from "../procurement";
 import { loadOpenBills } from "../report-queries";
 import {
   buildFlowLines,
@@ -137,6 +141,7 @@ export interface FlowSubmission {
     amount: string;
     direction: "in" | "out";
   }>;
+  procurement?: PurchaseBillProcurementLink | null;
 }
 
 function withoutBlankFlowLines(submission: FlowSubmission): FlowSubmission {
@@ -641,6 +646,10 @@ export function createTransactionService(deps?: {
     scope: ReportScope,
     voucherId: string,
     submission: FlowSubmission,
+    grnCoveredByItemIndex?: Map<
+      number,
+      { grnLineId: string; grnCoveredQty: Decimal; grnRate: Decimal }
+    >,
   ): Promise<void> {
     if (submission.stock.length === 0) return;
     const rows = await tx.execute<{ id: string; stock_item_id: string | null }>(
@@ -664,6 +673,19 @@ export function createTransactionService(deps?: {
         continue;
       }
 
+      const grnMatch = grnCoveredByItemIndex?.get(index);
+      const fullQty = new Decimal(source.quantity);
+      const effectiveQty = grnMatch
+        ? Decimal.max(new Decimal(0), fullQty.minus(grnMatch.grnCoveredQty))
+        : fullQty;
+      if (effectiveQty.lte(0)) {
+        continue;
+      }
+
+      const effectiveAmount = grnMatch
+        ? effectiveQty.times(new Decimal(source.rate || "0")).toFixed(2)
+        : source.amount;
+
       const movement: StockMovement = {
         companyId: scope.companyId,
         stockItemId: row.stock_item_id,
@@ -671,9 +693,9 @@ export function createTransactionService(deps?: {
         voucherId,
         voucherLineId: null,
         direction: source.direction,
-        quantity: source.quantity,
+        quantity: effectiveQty.toFixed(4) as StockMovement["quantity"],
         rate: source.rate,
-        amount: source.amount,
+        amount: effectiveAmount as StockMovement["amount"],
         date: submission.date,
         idempotencyKey: `${voucherId}:${row.id}`,
       };
@@ -905,7 +927,28 @@ export function createTransactionService(deps?: {
       };
     }
 
-    await recordStock(tx, scope, voucher.id, effectiveSubmission);
+    let grnCoveredByItemIndex:
+      | Map<number, { grnLineId: string; grnCoveredQty: Decimal; grnRate: Decimal }>
+      | undefined;
+    if (
+      effectiveSubmission.flow.id === "purchase" &&
+      effectiveSubmission.procurement &&
+      effectiveSubmission.procurement.lines.length > 0
+    ) {
+      const contraId = await purchaseContraInTx(tx, scope.companyId, voucher.id);
+      if (contraId) {
+        const res = await finalizePurchaseBillProcurementInTx(tx, scope, {
+          voucherId: voucher.id,
+          voucherDate: effectiveSubmission.date,
+          voucherNumber: voucher.voucherNumber,
+          purchaseContraAccountId: contraId,
+          procurement: effectiveSubmission.procurement,
+        });
+        grnCoveredByItemIndex = res.grnCoveredByItemIndex;
+      }
+    }
+
+    await recordStock(tx, scope, voucher.id, effectiveSubmission, grnCoveredByItemIndex);
     if (
       effectiveSubmission.flow.hasItems &&
       (effectiveSubmission.flow.voucherType === "sales" ||
