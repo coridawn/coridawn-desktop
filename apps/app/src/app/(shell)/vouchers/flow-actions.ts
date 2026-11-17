@@ -432,7 +432,7 @@ export async function getCompanyInvoiceProfileAction(): Promise<
           upiId: row.upiId,
           defaultTerms: row.defaultTerms || "Payment is due within the agreed credit period.",
           defaultNotes: row.defaultNotes || "Thank you for your business.",
-          invoicePrefix: row.invoicePrefix || "INV-",
+          invoicePrefix: row.invoicePrefix || "INV/26-27/",
           signatoryName: row.signatoryName || row.legalName,
           signatoryImageUrl: row.signatoryImageUrl,
         } satisfies CompanyInvoiceProfile;
@@ -447,6 +447,42 @@ export async function getCompanyInvoiceProfileAction(): Promise<
           ? err.message
           : "Could not load company profile.",
       code: "COMPANY_PROFILE_FAILED",
+    };
+  }
+}
+
+export async function getInitialNumberingAction(
+  voucherType: string,
+  date?: string | null,
+): Promise<ServerActionResult<{ nextNumber: string; seriesPrefix: string }>> {
+  const gate = await readGate();
+  if (!gate.ok) return { ok: false, error: gate.error, code: gate.code };
+  const effectiveDate =
+    date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : systemClock.today();
+
+  try {
+    const data = await withTenantTx(
+      pgSql,
+      gate.scope.companyId,
+      gate.scope.userId,
+      async (tx) => {
+        const nextNumber = await peekNextVoucherNumber(
+          tx,
+          gate.scope.companyId,
+          voucherType,
+          effectiveDate,
+        );
+        const match = /^(.+?)\d+$/.exec(nextNumber);
+        const seriesPrefix = match?.[1] ?? nextNumber;
+        return { nextNumber, seriesPrefix };
+      },
+    );
+    return { ok: true, data };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : "Could not load numbering series.",
+      code: "NUMBERING_FAILED",
     };
   }
 }

@@ -30,6 +30,7 @@ import { DataGridTable } from "@indisoftpro/ui/components/reui/data-grid/data-gr
 import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
 import {
   CopyIcon,
+  DownloadIcon,
   Tick02Icon,
   TriangleAlertIcon,
 } from "@indisoftpro/ui/components/ui/icons";
@@ -1130,5 +1131,77 @@ export function DeveloperSettingsPanel({
         )}
       </section>
     </div>
+  );
+}
+
+export function BackupSettingsPanel() {
+  const [isPending, startTransition] = useTransition();
+  const [notice, setNotice] = React.useState<{
+    type: "ok" | "err";
+    text: string;
+  } | null>(null);
+
+  const handleDownloadBackup = () => {
+    setNotice(null);
+    startTransition(async () => {
+      const res = await exportCompanyDataBundleAction();
+      if (!res.ok) {
+        setNotice({ type: "err", text: res.error });
+        return;
+      }
+      const blob = new Blob([res.data.json], {
+        type: "application/json;charset=utf-8",
+      });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = res.data.filename;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      URL.revokeObjectURL(url);
+      setNotice({
+        type: "ok",
+        text: `Downloaded ${res.data.filename} (${Math.max(1, Math.round(res.data.json.length / 1024))} KB). Export logged in Activity.`,
+      });
+    });
+  };
+
+  return (
+    <section className="flex flex-col gap-5 rounded-xl bg-card p-5 shadow-container">
+      <h2 className="text-section text-foreground">Backup &amp; data export</h2>
+      <p className="text-xs text-muted-foreground">
+        Download a complete portable JSON archive of your company profile, accounts, parties, stock items, and vouchers at any time.
+      </p>
+      {notice && (
+        <Alert variant={notice.type === "err" ? "error" : "default"}>
+          <AlertDescription>{notice.text}</AlertDescription>
+        </Alert>
+      )}
+      <div className="flex items-center justify-between rounded-md border p-3">
+        <div>
+          <div className="text-sm font-medium">On-demand company archive</div>
+          <div className="text-xs text-muted-foreground">
+            Generates a fresh snapshot from PostgreSQL with an audit log entry.
+          </div>
+        </div>
+        <Badge variant="success-light" size="xs">
+          Ready
+        </Badge>
+      </div>
+      <div className="flex justify-end pt-2">
+        <Button
+          type="button"
+          className="h-9"
+          data-primary-cta
+          disabled={isPending}
+          onClick={handleDownloadBackup}
+          size="sm"
+        >
+          <DownloadIcon aria-hidden className="mr-1.5 size-4" />
+          {isPending ? "Preparing archive…" : "Download backup archive"}
+        </Button>
+      </div>
+    </section>
   );
 }

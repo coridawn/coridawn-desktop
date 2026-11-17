@@ -1,6 +1,4 @@
-import { Button } from "@indisoftpro/ui/components/ui/button";
 import {
-  DownloadIcon,
   MailIcon,
   MessageSquareIcon,
   CreditCardIcon,
@@ -28,6 +26,7 @@ import {
   getSettingsBundleAction,
 } from "./actions";
 import {
+  BackupSettingsPanel,
   BooksHealthPanel,
   DeveloperSettingsPanel,
   NegativeStockSettingsPanel,
@@ -142,38 +141,7 @@ export default async function SettingsPage({
 
         {item.id === "appearance" && <AppearanceSettingsPanel />}
 
-        {item.id === "backup" && (
-          <section className="flex flex-col gap-5 rounded-xl bg-card p-5 shadow-container">
-            <h2 className="text-section text-foreground">
-              Backup & data export
-            </h2>
-            <p className="text-xs text-muted-foreground">
-              Automated daily backups protect your accounts. You can download an
-              offline archive at any time.
-            </p>
-            <div className="flex flex-col gap-3">
-              <div className="flex items-center justify-between rounded-md border p-3">
-                <div>
-                  <div className="text-sm font-medium">
-                    Daily automated backup
-                  </div>
-                  <div className="text-xs text-muted-foreground">
-                    Last snapshot created today at 04:00 AM IST.
-                  </div>
-                </div>
-                <Badge variant="success-light" size="xs">
-                  Active
-                </Badge>
-              </div>
-            </div>
-            <div className="flex justify-end pt-2">
-              <Button className="h-9" data-primary-cta size="sm">
-                <DownloadIcon aria-hidden className="mr-1.5 size-4" />
-                Download backup archive
-              </Button>
-            </div>
-          </section>
-        )}
+        {item.id === "backup" && <BackupSettingsPanel />}
 
         {item.id === "messaging" && (
           <div className="flex flex-col gap-6">

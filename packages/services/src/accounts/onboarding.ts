@@ -307,35 +307,60 @@ export async function provisionOnboardedCompany(params: {
     await tx.execute(sql`SELECT set_config('app.company_id', ${companyId}, true)`);
 
     // 2. Create initial Fiscal Year
-    await tx.insert(schema.fiscalYear).values({
-      companyId,
-      name: fyWindow.name,
-      startDate: fyWindow.startDate,
-      endDate: fyWindow.endDate,
-      isClosed: false,
-    });
+    const [createdFy] = await tx
+      .insert(schema.fiscalYear)
+      .values({
+        companyId,
+        name: fyWindow.name,
+        startDate: fyWindow.startDate,
+        endDate: fyWindow.endDate,
+        isClosed: false,
+      })
+      .returning({ id: schema.fiscalYear.id });
 
     // 3. Seed complete Indian Statutory CoA, GST ledgers, UQC, voucher types & main godown
     await ensureCompanyMasters({ tx, companyId, userId });
 
-    // Apply requested Sales invoice prefix on the seeded voucher numbering sequence & type
-    if (invoicePrefix) {
-      await tx
-        .update(schema.numberingSequence)
-        .set({ prefix: invoicePrefix, updatedAt: new Date() })
-        .where(
-          and(
-            eq(schema.numberingSequence.companyId, companyId),
-            eq(schema.numberingSequence.voucherType, "sales"),
-          ),
-        );
+    // Apply requested Sales invoice prefix & seed FY-scoped numbering sequences cleanly
+    const fyShort = `${fyWindow.startDate.slice(2, 4)}-${fyWindow.endDate.slice(2, 4)}`;
+    const defaultSeriesByType: Array<{ voucherType: string; name: string; prefix: string }> = [
+      { voucherType: "sales", name: "Sales", prefix: invoicePrefix || `INV/${fyShort}/` },
+      { voucherType: "purchase", name: "Purchase", prefix: `PUR/${fyShort}/` },
+      { voucherType: "receipt", name: "Receipt", prefix: `RCT/${fyShort}/` },
+      { voucherType: "payment", name: "Payment", prefix: `PMT/${fyShort}/` },
+      { voucherType: "contra", name: "Contra", prefix: `CTR/${fyShort}/` },
+      { voucherType: "journal", name: "Journal", prefix: `JRN/${fyShort}/` },
+      { voucherType: "credit_note", name: "Credit Note", prefix: `CN/${fyShort}/` },
+      { voucherType: "debit_note", name: "Debit Note", prefix: `DN/${fyShort}/` },
+    ];
+    for (const seqDef of defaultSeriesByType) {
+      if (createdFy?.id) {
+        await tx
+          .insert(schema.numberingSequence)
+          .values({
+            companyId,
+            fiscalYearId: createdFy.id,
+            voucherType: seqDef.voucherType,
+            prefix: seqDef.prefix,
+            currentValue: 0,
+            padding: 4,
+          })
+          .onConflictDoUpdate({
+            target: [
+              schema.numberingSequence.companyId,
+              schema.numberingSequence.voucherType,
+              schema.numberingSequence.fiscalYearId,
+            ],
+            set: { prefix: seqDef.prefix, padding: 4, updatedAt: new Date() },
+          });
+      }
       await tx
         .update(schema.voucherType)
-        .set({ numberingPrefix: invoicePrefix, updatedAt: new Date() })
+        .set({ numberingPrefix: seqDef.prefix, numberingPadding: 4, updatedAt: new Date() })
         .where(
           and(
             eq(schema.voucherType.companyId, companyId),
-            eq(schema.voucherType.name, "Sales"),
+            eq(schema.voucherType.name, seqDef.name),
           ),
         );
     }

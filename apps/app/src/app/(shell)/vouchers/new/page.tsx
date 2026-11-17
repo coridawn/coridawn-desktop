@@ -8,6 +8,7 @@ import {
 import {
   getFlowAccountsAction,
   getCompanyInvoiceProfileAction,
+  getInitialNumberingAction,
 } from "../flow-actions";
 import { getInventoryMastersAction } from "../actions";
 import { getTaxRatesAction } from "../../gst/actions";
@@ -80,11 +81,12 @@ export default async function NewVoucherPage({
     );
   }
 
-  const [accountsRes, inventoryRes, ratesRes, companyRes] = await Promise.all([
+  const [accountsRes, inventoryRes, ratesRes, companyRes, numberingRes] = await Promise.all([
     getFlowAccountsAction(),
     getInventoryMastersAction({ includeInactive: true }),
     getTaxRatesAction(),
     getCompanyInvoiceProfileAction(),
+    getInitialNumberingAction(flow.voucherType),
   ]);
 
   if (!accountsRes.ok) {
@@ -111,6 +113,8 @@ export default async function NewVoucherPage({
       stockItemsError={inventoryRes.ok ? undefined : inventoryRes.error}
       taxRates={ratesRes.ok ? ratesRes.data : []}
       companyProfile={companyRes.ok ? companyRes.data : undefined}
+      initialNextNumber={numberingRes.ok ? numberingRes.data.nextNumber : undefined}
+      activeSeriesPrefix={numberingRes.ok ? numberingRes.data.seriesPrefix : undefined}
     />
   );
 }

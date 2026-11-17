@@ -1,6 +1,6 @@
 import { headers } from "next/headers";
 import type { Period, ReportScope } from "@indisoftpro/contracts";
-import { auth } from "@indisoftpro/auth";
+import { auth, setActiveCompany } from "@indisoftpro/auth";
 import { createSql } from "@indisoftpro/db";
 
 const sql = createSql();
@@ -143,6 +143,7 @@ export async function resolveTenant(): Promise<TenantResolution> {
   }
 
   // 2. If user is signed in but activeCompanyId wasn't in session, check their active memberships
+  // Prefer real non-demo companies (most recently joined/created) over seeded demo companies.
   const memberRows = (await sql`
     SELECT
       m.role,
@@ -163,11 +164,15 @@ export async function resolveTenant(): Promise<TenantResolution> {
     FROM membership m
     JOIN company c ON c.id = m.company_id
     WHERE m.user_id = ${userId} AND m.is_active = true
-    ORDER BY m.created_at ASC
+    ORDER BY c.is_demo ASC, m.created_at DESC
     LIMIT 1
   `) as MembershipRow[];
 
   if (memberRows[0]?.company_id) {
+    const token = (session.session as { token?: string } | undefined)?.token;
+    if (token) {
+      await setActiveCompany(token, memberRows[0].company_id).catch(() => null);
+    }
     return { ok: true, tenant: toTenant(userId, memberRows[0]) };
   }
 

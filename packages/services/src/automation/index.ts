@@ -94,11 +94,22 @@ export interface NotificationRow extends Record<string, unknown> {
 export interface ActivityRow extends Record<string, unknown> {
   id: string;
   userId: string;
+  userName?: string | null;
+  userEmail?: string | null;
   action: string;
   entityType: string;
   entityId: string;
   changes: unknown;
   createdAt: string;
+}
+
+export interface AuditChainCheckResult {
+  verifiedCount: number;
+  chronological: boolean;
+  dbTriggerActive: boolean;
+  triggerNames: string[];
+  latestAt: string | null;
+  verifiedAt: string;
 }
 
 export interface ChecklistItem {
@@ -222,6 +233,7 @@ export interface AutomationService {
       to?: string;
     },
   ): Promise<ActivityRow[]>;
+  verifyActivityChain(scope: ReportScope): Promise<AuditChainCheckResult>;
   checklist(scope: ReportScope): Promise<ChecklistItem[]>;
 }
 
@@ -963,17 +975,60 @@ export function createAutomationService(deps?: {
   ): Promise<ActivityRow[]> {
     return withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) =>
       tx.execute<ActivityRow>(sql`
-        SELECT id, user_id AS "userId", action, entity_type AS "entityType",
-               entity_id AS "entityId", changes, created_at::text AS "createdAt"
-        FROM audit_log
-        WHERE company_id = ${scope.companyId}::uuid
-          ${filters.entityType ? sql`AND entity_type = ${filters.entityType}` : sql``}
-          ${filters.action ? sql`AND action = ${filters.action}` : sql``}
-          ${filters.from ? sql`AND created_at::date >= ${filters.from}::date` : sql``}
-          ${filters.to ? sql`AND created_at::date <= ${filters.to}::date` : sql``}
-        ORDER BY created_at DESC LIMIT 200
+        SELECT a.id, a.user_id AS "userId", u.name AS "userName", u.email AS "userEmail",
+               a.action, a.entity_type AS "entityType",
+               a.entity_id AS "entityId", a.changes, a.created_at::text AS "createdAt"
+        FROM audit_log a
+        LEFT JOIN "user" u ON u.id = a.user_id
+        WHERE a.company_id = ${scope.companyId}::uuid
+          ${filters.entityType ? sql`AND a.entity_type = ${filters.entityType}` : sql``}
+          ${filters.action ? sql`AND a.action = ${filters.action}` : sql``}
+          ${filters.from ? sql`AND a.created_at::date >= ${filters.from}::date` : sql``}
+          ${filters.to ? sql`AND a.created_at::date <= ${filters.to}::date` : sql``}
+        ORDER BY a.created_at DESC LIMIT 200
       `),
     );
+  }
+
+  async function verifyActivityChain(scope: ReportScope): Promise<AuditChainCheckResult> {
+    return withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
+      const [stats] = await tx.execute<{
+        total: number;
+        latest_at: string | null;
+        out_of_order: number;
+      }>(sql`
+        WITH ordered AS (
+          SELECT created_at,
+                 LAG(created_at) OVER (ORDER BY created_at ASC, id ASC) AS prev_created_at
+          FROM audit_log
+          WHERE company_id = ${scope.companyId}::uuid
+        )
+        SELECT
+          COUNT(*)::int AS total,
+          MAX(created_at)::text AS latest_at,
+          COUNT(*) FILTER (WHERE prev_created_at IS NOT NULL AND created_at < prev_created_at)::int AS out_of_order
+        FROM ordered
+      `);
+
+      const triggers = await tx.execute<{ tgname: string }>(sql`
+        SELECT t.tgname
+        FROM pg_trigger t
+        JOIN pg_class c ON c.oid = t.tgrelid
+        WHERE c.relname = 'audit_log'
+          AND NOT t.tgisinternal
+          AND t.tgenabled <> 'D'
+      `);
+
+      const triggerNames = triggers.map((t) => t.tgname);
+      return {
+        verifiedCount: Number(stats?.total ?? 0),
+        chronological: Number(stats?.out_of_order ?? 0) === 0,
+        dbTriggerActive: triggerNames.length > 0,
+        triggerNames,
+        latestAt: stats?.latest_at ?? null,
+        verifiedAt: new Date().toISOString(),
+      };
+    });
   }
 
   async function checklist(scope: ReportScope): Promise<ChecklistItem[]> {
@@ -1076,6 +1131,7 @@ export function createAutomationService(deps?: {
     markRead,
     markAllRead,
     listActivity,
+    verifyActivityChain,
     checklist,
   };
 }

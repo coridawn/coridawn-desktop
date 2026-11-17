@@ -160,6 +160,8 @@ export interface EntryFlowFormProps {
   stockItemsError?: string;
   taxRates: TaxRateOption[];
   companyProfile?: CompanyInvoiceProfile;
+  initialNextNumber?: string;
+  activeSeriesPrefix?: string;
   mode?: "create" | "edit-draft" | "amend";
   initialVoucher?: VoucherDetail;
   onCancelMode?: () => void;
@@ -173,6 +175,8 @@ export function EntryFlowForm({
   stockItemsError,
   taxRates,
   companyProfile: initialCompanyProfile,
+  initialNextNumber,
+  activeSeriesPrefix,
   mode = "create",
   initialVoucher,
   onCancelMode,
@@ -432,19 +436,26 @@ export function EntryFlowForm({
   });
 
   const defaultSeriesNumber = useMemo(() => {
+    if (initialNextNumber) return initialNextNumber;
     const prefixMap: Record<string, string> = {
       sale: "INV",
-      purchase: "BILL",
+      purchase: "PUR",
       "sale-return": "CN",
       "purchase-return": "DN",
       "money-in": "RCT",
       "money-out": "PMT",
-      transfer: "CNT",
+      transfer: "CTR",
       adjustment: "JRN",
     };
     const prefix = prefixMap[flow.id] ?? "INV";
     return `${prefix}/26-27/0001`;
-  }, [flow.id]);
+  }, [flow.id, initialNextNumber]);
+
+  const resolvedSeriesPrefix = useMemo(() => {
+    if (activeSeriesPrefix) return activeSeriesPrefix;
+    const match = /^(.+?)\d+$/.exec(defaultSeriesNumber);
+    return match?.[1] ?? (companyProfile.invoicePrefix || "INV/26-27/");
+  }, [activeSeriesPrefix, companyProfile.invoicePrefix, defaultSeriesNumber]);
 
   const [voucherNumber, setVoucherNumber] = useState(
     hydrated?.voucherNumber ?? defaultSeriesNumber,
@@ -764,8 +775,10 @@ export function EntryFlowForm({
       } else {
         const chosen = allParties.find((p) => p.id === accountId) ?? null;
         if (chosen) {
-          if (chosen.stateCode) {
+          if (flow.party !== "supplier" && chosen.stateCode) {
             setPlaceOfSupplyStateCode(chosen.stateCode);
+          } else if (flow.party === "supplier" && companyProfile.stateCode) {
+            setPlaceOfSupplyStateCode(companyProfile.stateCode);
           }
           setSupplyCategory(chosen.gstin ? "B2B" : "B2CS");
           setPaymentTermsDays(chosen.creditPeriodDays ?? 30);
@@ -789,6 +802,7 @@ export function EntryFlowForm({
     [
       allParties,
       companyProfile.stateCode,
+      flow.party,
       settlementUserTouched,
       supportsImmediateSettlement,
     ],
@@ -818,7 +832,10 @@ export function EntryFlowForm({
 
   const docCalculated = useVoucherCalculations({
     documentType: blueprint.flowId,
-    supplierStateCode: companyProfile.stateCode ?? "27",
+    supplierStateCode:
+      flow.party === "supplier"
+        ? (party?.stateCode ?? companyProfile.stateCode ?? "27")
+        : (companyProfile.stateCode ?? "27"),
     placeOfSupplyStateCode:
       placeOfSupplyStateCode || companyProfile.stateCode || "27",
     party,
@@ -2392,6 +2409,7 @@ export function EntryFlowForm({
           <SettingsRail
             flow={flow}
             companyProfile={companyProfile}
+            numberingSeries={resolvedSeriesPrefix}
             selectedPartyName={party?.name ?? null}
             styleConfig={styleConfig}
             onStyleConfigChange={setStyleConfig}

@@ -84,6 +84,7 @@ export interface SettingsRailProps {
   onOpenTemplatesGallery?: () => void;
   lastSavedAt?: string | null;
   voucherNumber?: string;
+  numberingSeries?: string;
   partyAccountId?: string;
   hasPartyOrNotRequired?: boolean;
   hasVoucherNumber?: boolean;
@@ -149,6 +150,7 @@ export function SettingsRail({
   preview,
   savedVoucherId = null,
   voucherNumber = "",
+  numberingSeries,
   partyAccountId = "",
   supplyCategory = "B2B",
   onSupplyCategoryChange,
@@ -181,7 +183,7 @@ export function SettingsRail({
       flow={flow}
       documentProps={{
         voucherNumber: voucherNumber || "Draft",
-        series: "INV-2627",
+        series: numberingSeries || companyProfile?.invoicePrefix || "INV/26-27/",
         onChangeSeries: () => setActiveSheet("style"),
         copyLabel,
         onCopyLabelChange,

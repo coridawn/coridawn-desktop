@@ -52,3 +52,22 @@ All candidate publisher models were probed live across `asia-south1` (Mumbai), `
    - Interactive burst protection: **20 requests / minute** per company tenant.
    - Monthly fair-use budget: **1,500,000 tokens / month** per tenant (configurable via `ai_config`, gracefully falls back to deterministic local route/report/help answers when exceeded rather than crashing).
 3. **Zero Prompt / CoT Leakage**: `includeThoughts: false`, no reasoning-delta stream forwarding to chat prose, and explicit disclosure/PII (`PAN`, `GSTIN`, bank account numbers) redaction on server logs.
+
+---
+
+## 5. Step 0.1 Empirical Vertex AI Burst & Region Investigation (`v9`)
+
+Live probe run on **2026-11-17** against project `indisoftpro-erp`:
+
+- **Regional availability for `gemini-3-flash-preview` and `gemini-2.5-flash`**:
+  - `gemini-3-flash-preview @ global`: **HTTP 200 OK** (`1,729 ms` cold non-stream)
+  - `gemini-3-flash-preview @ asia-south1 | asia-southeast1 | us-central1 | us-east4 | europe-west1 | europe-west4`: **HTTP 404** (`Publisher model ... was not found or your project does not have access to it`)
+  - `gemini-2.5-flash @ all 7 tested locations`: **HTTP 404**
+- **Burst quota probe on `global` (`gemini-3-flash-preview`)**:
+  - Sequential bursts: request `#1` -> **HTTP 200** (`1,675 ms`), requests `#2..#6` -> **HTTP 429 RESOURCE_EXHAUSTED** (`164–309 ms`)
+  - Concurrent 4-way burst: `#2` -> **HTTP 200** (`1,216 ms`), `#1, #3, #4` -> **HTTP 429** (`295–551 ms`)
+  - **Root cause & mitigation**: Preview models on Vertex `global` use Dynamic Shared Quota (DSQ) with tight short-window RPM burst limits on free-trial projects, and Google has not enabled regional `gemini-2.5-*` or regional `gemini-3-*` publisher endpoints on `indisoftpro-erp`. Therefore, keeping `global` as primary with `maxRetries: 0` + pre-content buffering + automatic immediate failover to `nvidia/nemotron-3.5-bolt-e4b` (`TTFT 332–580 ms`) eliminates multi-second 429 backoff stalls cleanly. Requesting higher DSQ/quota or enabling stable `gemini-2.5-flash` in `asia-south1` requires Cloud Console / Vertex Model Garden quota approval before scaling production burst concurrency.
+- **Final v8 30-Question Benchmark (`docs/indi-benchmark.md`)**:
+  - **All 30 Queries**: **TTFT p50 = 918 ms**, **p95 = 3,277 ms**, **Total p50 = 2,007 ms**, **30/30 Grounded**, **0 CoT Leaks**.
+  - **Zero-LLM Intent Router (13 queries)**: **TTFT p50 = 1 ms**, **p95 = 3 ms**.
+  - **Live Vertex `gemini-3-flash-preview` (17 queries)**: **TTFT p50 = 1,212 ms**, **Total p50 = 2,701 ms**.

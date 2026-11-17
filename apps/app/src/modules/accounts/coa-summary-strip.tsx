@@ -53,9 +53,11 @@ export function CoaSummaryStrip({ groups }: { groups: AccountGroupRow[] }) {
     for (const group of groups) {
       const nature = group.nature.toLowerCase();
       const bucket: NatureBucket =
-        nature === "assets"
+        nature === "asset" || nature === "assets"
           ? "assets"
-          : nature === "liabilities"
+          : nature === "liability" ||
+              nature === "liabilities" ||
+              nature === "equity"
             ? "liabilities"
             : nature === "income"
               ? "income"

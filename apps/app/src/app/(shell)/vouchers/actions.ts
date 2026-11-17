@@ -1,9 +1,8 @@
 "use server";
 
-import { headers } from "next/headers";
 import { and, asc, eq, desc, gte, ilike, lte, or, sql } from "drizzle-orm";
-import { auth } from "@indisoftpro/auth";
 import { createDb, createSql, ensureCompanyMasters, schema, withTenantTx } from "@indisoftpro/db";
+import { resolveTenant } from "@/lib/tenant-context";
 import {
   createDraftVoucher,
   updateDraftVoucher,
@@ -94,54 +93,38 @@ interface TenantContext {
 }
 
 /**
- * Resolves session, active tenant company, and validates membership and permissions.
+ * Resolves session, active tenant company, and validates membership and permissions
+ * via the shared `resolveTenant()` helper so every route shares one truth.
  */
 async function getTenantContext(
   requireWrite = false,
 ): Promise<
   { ok: true; ctx: TenantContext } | { ok: false; error: string; code: string }
 > {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
-
-  if (!session?.user?.id) {
+  const resolved = await resolveTenant();
+  if (!resolved.ok) {
+    if (resolved.block === "signed-out") {
+      return {
+        ok: false,
+        error: "Please sign in to proceed",
+        code: "UNAUTHORIZED",
+      };
+    }
+    if (resolved.block === "not-a-member") {
+      return {
+        ok: false,
+        error: "You do not have active membership in this company.",
+        code: "FORBIDDEN",
+      };
+    }
     return {
       ok: false,
-      error: "Please sign in to proceed",
-      code: "UNAUTHORIZED",
-    };
-  }
-
-  const userId = session.user.id;
-  const activeCompanyId = session.session?.activeCompanyId;
-
-  if (!activeCompanyId) {
-    return {
-      ok: false,
-      error:
-        "No active company selected. Please select a company from the menu.",
+      error: "No active company selected. Please select a company from the menu.",
       code: "NO_ACTIVE_COMPANY",
     };
   }
 
-  // Validate active membership and role
-  const [membership] = await dbSql`
-    SELECT role, is_active
-    FROM membership
-    WHERE company_id = ${activeCompanyId} AND user_id = ${userId}
-    LIMIT 1
-  `;
-
-  if (!membership || !membership.is_active) {
-    return {
-      ok: false,
-      error: "You do not have active membership in this company.",
-      code: "FORBIDDEN",
-    };
-  }
-
-  const role = membership.role;
+  const { userId, companyId, role } = resolved.tenant;
   if (requireWrite && role === "viewer") {
     return {
       ok: false,
@@ -150,7 +133,7 @@ async function getTenantContext(
     };
   }
 
-  return { ok: true, ctx: { userId, companyId: activeCompanyId, role } };
+  return { ok: true, ctx: { userId, companyId, role } };
 }
 
 const ALLOWED_SORT_COLUMNS = {

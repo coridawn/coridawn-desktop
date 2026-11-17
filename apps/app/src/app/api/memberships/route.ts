@@ -27,13 +27,15 @@ export async function GET() {
       stateCode: schema.company.stateCode,
       logoUrl: schema.company.logoUrl,
       logoSeed: schema.company.logoSeed,
+      isDemo: schema.company.isDemo,
     })
     .from(schema.membership)
     .innerJoin(
       schema.company,
       eq(schema.membership.companyId, schema.company.id),
     )
-    .where(eq(schema.membership.userId, session.user.id));
+    .where(eq(schema.membership.userId, session.user.id))
+    .orderBy(asc(schema.company.isDemo), desc(schema.membership.createdAt));
 
   const companyIds = rows.map((r) => r.companyId);
   const fyMap = new Map<string, string>();
@@ -61,6 +63,7 @@ export async function GET() {
   return NextResponse.json({
     activeCompanyId:
       session.session.activeCompanyId ??
+      memberships.find((m) => m.isActive && !m.isDemo)?.companyId ??
       memberships.find((m) => m.isActive)?.companyId ??
       null,
     memberships,

@@ -52,7 +52,7 @@ export interface DocumentTabProps {
 
 export function DocumentTab({
   voucherNumber,
-  series = "INV-2627",
+  series = "INV/26-27/",
   onChangeSeries,
   copyLabel = "Original for Recipient",
   onCopyLabelChange,

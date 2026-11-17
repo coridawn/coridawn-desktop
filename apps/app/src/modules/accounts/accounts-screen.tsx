@@ -94,10 +94,16 @@ export function AccountsScreen({
   const filteredGroups = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return groups
-      .filter(
-        (group) =>
-          natureFilter === "all" || group.nature.toLowerCase() === natureFilter,
-      )
+      .filter((group) => {
+        if (natureFilter === "all") return true;
+        const nature = group.nature.toLowerCase();
+        if (natureFilter === "assets") return nature === "asset" || nature === "assets";
+        if (natureFilter === "liabilities") {
+          return nature === "liability" || nature === "liabilities" || nature === "equity";
+        }
+        if (natureFilter === "expenses") return nature === "expense" || nature === "expenses";
+        return nature === natureFilter;
+      })
       .map((group) => {
         if (!q) return group;
         const groupMatches = group.name.toLowerCase().includes(q);

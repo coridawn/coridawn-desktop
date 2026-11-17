@@ -189,8 +189,19 @@ export function OnboardingWizard() {
   ]);
   const [legalName, setLegalName] = React.useState("");
   const [tradeName, setTradeName] = React.useState("");
+  const [businessConstitution, setBusinessConstitution] = React.useState<
+    "proprietorship" | "partnership" | "llp" | "pvt_ltd" | "opc"
+  >("proprietorship");
+  const [gstRegistrationType, setGstRegistrationType] = React.useState<
+    "regular" | "composition" | "unregistered"
+  >("regular");
   const [gstin, setGstin] = React.useState("");
   const [stateCode, setStateCode] = React.useState("27");
+  const [address, setAddress] = React.useState("");
+  const [city, setCity] = React.useState("");
+  const [pincode, setPincode] = React.useState("");
+  const [email, setEmail] = React.useState("");
+  const [phone, setPhone] = React.useState("");
   const [fyStart, setFyStart] = React.useState("2026-04-01");
   const [gstType, setGstType] = React.useState("both");
   const [dataSource, setDataSource] = React.useState("fresh");
@@ -231,8 +242,19 @@ export function OnboardingWizard() {
             if (Array.isArray(d.selectedGoals)) setSelectedGoals(d.selectedGoals);
             if (typeof d.legalName === "string") setLegalName(d.legalName);
             if (typeof d.tradeName === "string") setTradeName(d.tradeName);
+            if (typeof d.businessConstitution === "string") {
+              setBusinessConstitution(d.businessConstitution);
+            }
+            if (typeof d.gstRegistrationType === "string") {
+              setGstRegistrationType(d.gstRegistrationType);
+            }
             if (typeof d.gstin === "string") setGstin(d.gstin);
             if (typeof d.stateCode === "string") setStateCode(d.stateCode);
+            if (typeof d.address === "string") setAddress(d.address);
+            if (typeof d.city === "string") setCity(d.city);
+            if (typeof d.pincode === "string") setPincode(d.pincode);
+            if (typeof d.email === "string") setEmail(d.email);
+            if (typeof d.phone === "string") setPhone(d.phone);
             if (typeof d.dataSource === "string") setDataSource(d.dataSource);
             if (typeof d.step === "number" && d.step >= 0 && d.step <= 3) setStep(d.step);
           }
@@ -260,8 +282,15 @@ export function OnboardingWizard() {
               selectedGoals,
               legalName,
               tradeName,
+              businessConstitution,
+              gstRegistrationType,
               gstin,
               stateCode,
+              address,
+              city,
+              pincode,
+              email,
+              phone,
               dataSource,
             },
           }),
@@ -271,7 +300,23 @@ export function OnboardingWizard() {
       }
     }, 600);
     return () => clearTimeout(timeout);
-  }, [step, selectedIndustries, selectedGoals, legalName, tradeName, gstin, stateCode, dataSource]);
+  }, [
+    step,
+    selectedIndustries,
+    selectedGoals,
+    legalName,
+    tradeName,
+    businessConstitution,
+    gstRegistrationType,
+    gstin,
+    stateCode,
+    address,
+    city,
+    pincode,
+    email,
+    phone,
+    dataSource,
+  ]);
 
   const toggleIndustry = (id: string) => {
     setSelectedIndustries((prev) =>
@@ -370,9 +415,16 @@ export function OnboardingWizard() {
           idempotencyKey,
           legalName: legalName.trim() || "My Business",
           tradeName: tradeName.trim() || undefined,
+          businessConstitution,
+          gstRegistrationType,
           businessType: selectedIndustries[0] ?? "retail",
           stateCode: stateCode || "27",
           gstin: gstin.trim() || undefined,
+          address: address.trim() || undefined,
+          city: city.trim() || undefined,
+          pincode: pincode.trim() || undefined,
+          email: email.trim() || undefined,
+          phone: phone.trim() || undefined,
           fyStart: fyStart || "2026-04-01",
           booksBeginDate: fyStart || "2026-04-01",
           enableGodowns,
@@ -567,16 +619,83 @@ export function OnboardingWizard() {
               )}
 
               <div className="space-y-4">
-                <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-foreground">
-                    Business Legal Name <span className="text-destructive">*</span>
-                  </label>
-                  <Input
-                    value={legalName}
-                    onChange={(e) => setLegalName(e.target.value)}
-                    placeholder="e.g. Sharma Enterprises Pvt Ltd"
-                    autoFocus
-                  />
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-medium text-foreground">
+                      Business Legal Name <span className="text-destructive">*</span>
+                    </label>
+                    <Input
+                      value={legalName}
+                      onChange={(e) => setLegalName(e.target.value)}
+                      placeholder="e.g. Sharma Enterprises Pvt Ltd"
+                      autoFocus
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-medium text-foreground">
+                      Trade Name (optional)
+                    </label>
+                    <Input
+                      value={tradeName}
+                      onChange={(e) => setTradeName(e.target.value)}
+                      placeholder="Display name on invoices"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-medium text-foreground">
+                      GST Registration Type
+                    </label>
+                    <Select
+                      value={gstRegistrationType}
+                      onValueChange={(val) => {
+                        if (val === "regular" || val === "composition" || val === "unregistered") {
+                          setGstRegistrationType(val);
+                        }
+                      }}
+                    >
+                      <SelectTrigger className="w-full text-xs">
+                        <SelectValue placeholder="GST registration" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="regular">Regular Taxpayer</SelectItem>
+                        <SelectItem value="composition">Composition Scheme</SelectItem>
+                        <SelectItem value="unregistered">Unregistered</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-medium text-foreground">
+                      Constitution
+                    </label>
+                    <Select
+                      value={businessConstitution}
+                      onValueChange={(val) => {
+                        if (
+                          val === "proprietorship" ||
+                          val === "partnership" ||
+                          val === "llp" ||
+                          val === "pvt_ltd" ||
+                          val === "opc"
+                        ) {
+                          setBusinessConstitution(val);
+                        }
+                      }}
+                    >
+                      <SelectTrigger className="w-full text-xs">
+                        <SelectValue placeholder="Business constitution" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="proprietorship">Proprietorship</SelectItem>
+                        <SelectItem value="partnership">Partnership</SelectItem>
+                        <SelectItem value="llp">LLP</SelectItem>
+                        <SelectItem value="pvt_ltd">Private Limited</SelectItem>
+                        <SelectItem value="opc">One Person Company (OPC)</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
                 </div>
 
                 <div className="space-y-1.5">
@@ -593,6 +712,66 @@ export function OnboardingWizard() {
                     }}
                     placeholder="e.g. 27AAAAA0000A1Z5"
                   />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-medium text-foreground">
+                    Registered Address (optional)
+                  </label>
+                  <Input
+                    value={address}
+                    onChange={(e) => setAddress(e.target.value)}
+                    placeholder="Plot / Building, Street, Locality"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-medium text-foreground">
+                      City
+                    </label>
+                    <Input
+                      value={city}
+                      onChange={(e) => setCity(e.target.value)}
+                      placeholder="e.g. Gurugram"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-medium text-foreground">
+                      PIN Code
+                    </label>
+                    <Input
+                      value={pincode}
+                      onChange={(e) => setPincode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                      placeholder="6-digit PIN"
+                      className="tabular-nums"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-medium text-foreground">
+                      Business Email
+                    </label>
+                    <Input
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="accounts@company.in"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-medium text-foreground">
+                      Phone
+                    </label>
+                    <Input
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      placeholder="+91 98XXXXXXXX"
+                      className="tabular-nums"
+                    />
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

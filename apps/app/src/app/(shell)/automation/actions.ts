@@ -5,6 +5,7 @@ import type { Period, ReportScope } from "@indisoftpro/contracts";
 import {
   createAutomationService,
   type ActivityRow,
+  type AuditChainCheckResult,
   type ChecklistItem,
   type JobInput,
   type JobRunRow,
@@ -319,6 +320,23 @@ export async function getActivityAction(filters: {
     return { ok: true, data };
   } catch (error) {
     return failure(error, "Activity could not be read.", "READ_FAILED");
+  }
+}
+
+export async function verifyActivitySequenceAction(): Promise<
+  ServerActionResult<AuditChainCheckResult>
+> {
+  const access = await gate(false);
+  if (!access.ok) return access;
+  try {
+    const data = await automation.verifyActivityChain(access.scope);
+    return { ok: true, data };
+  } catch (error) {
+    return failure(
+      error,
+      "Audit sequence could not be verified.",
+      "VERIFY_FAILED",
+    );
   }
 }
 
