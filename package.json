@@ -17,6 +17,8 @@
     "db:down": "docker compose down",
     "db:migrate": "pnpm --filter @indisoftpro/db db:migrate && pnpm db:migrate:lanes && pnpm exec tsx scripts/seed-hsn.ts",
     "db:migrate:lanes": "node packages/db/scripts/migrate-lanes.mjs",
+    "db:check": "pnpm exec tsx scripts/db-check.ts",
+    "prod:readiness": "pnpm exec tsx scripts/prod-readiness.ts",
     "qa:up": "node scripts/qa.mjs up",
     "qa:reset": "node scripts/qa.mjs reset",
     "qa:down": "node scripts/qa.mjs down",

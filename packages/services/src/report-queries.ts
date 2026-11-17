@@ -180,6 +180,7 @@ async function loadSums(
   tx: Tx,
   companyId: string,
   bounds: { from?: IsoDate; to?: IsoDate },
+  accountId?: string,
 ) {
   // An unbounded "everything before the period" window shifts to 0000-12-31,
   // which Postgres rejects as a date; there is nothing before the epoch anyway.
@@ -187,8 +188,10 @@ async function loadSums(
     return new Map<string, { dr: Decimal; cr: Decimal }>();
   const conditions = [
     sql`v.company_id = ${companyId}`,
+    sql`vl.company_id = ${companyId}`,
     sql`v.status IN ('posted', 'reversed', 'amended')`,
   ];
+  if (accountId) conditions.push(sql`vl.account_id = ${accountId}::uuid`);
   if (bounds.from) conditions.push(sql`v.date >= ${bounds.from}`);
   if (bounds.to) conditions.push(sql`v.date <= ${bounds.to}`);
   const rows = await tx.execute<SumRow>(sql`
@@ -254,11 +257,9 @@ function shiftDay(date: IsoDate, days: number): IsoDate {
   return d.toISOString().slice(0, 10);
 }
 
-export function daysLate(dueDate: IsoDate, asOf: IsoDate): number {
-  return Math.round(
-    (Date.parse(`${asOf}T00:00:00Z`) - Date.parse(`${dueDate}T00:00:00Z`)) /
-      86_400_000,
-  );
+export function daysLate(dueDate: IsoDate, asOf: IsoDate, asOfMs?: number): number {
+  const end = asOfMs ?? Date.parse(`${asOf}T00:00:00Z`);
+  return Math.round((end - Date.parse(`${dueDate}T00:00:00Z`)) / 86_400_000);
 }
 
 export function bucketFor(late: number): AgeingBucket {
@@ -299,7 +300,8 @@ export async function loadOpenBills(
              SUM(CASE WHEN ba.bill_type = 'against_ref' THEN ba.amount ELSE 0 END) AS settled
       FROM bill_allocation ba
       JOIN voucher v ON v.id = ba.voucher_id
-      WHERE v.company_id = ${companyId}
+      WHERE ba.company_id = ${companyId}
+        AND v.company_id = ${companyId}
         AND v.status = 'posted'
         AND v.date <= ${asOf}
         ${partyAccountId ? sql`AND ba.account_id = ${partyAccountId}::uuid` : sql``}
@@ -350,34 +352,142 @@ function inTenant<T>(
 
 const CASH_GROUPS = ["cash_in_hand", "bank_accounts"];
 
+async function loadPartyClosings(
+  tx: Tx,
+  companyId: string,
+  side: "debtor" | "creditor",
+  asOf: IsoDate,
+): Promise<AccountTotals[]> {
+  const [accounts, map] = await Promise.all([
+    tx.execute<AccountRow>(sql`
+      SELECT a.id, a.name, g.name AS group_name, g.nature, g.reserved_key,
+             a.opening_balance, a.opening_balance_type, a.is_party, a.party_type
+      FROM account a
+      JOIN account_group g ON g.id = a.account_group_id
+      WHERE a.company_id = ${companyId}
+        AND a.party_type = ${side}
+      ORDER BY g.sort_order, a.name`),
+    loadSums(tx, companyId, { to: asOf }),
+  ]);
+
+  return (accounts as AccountRow[])
+    .map((account) => {
+      const opening =
+        account.opening_balance_type === "Cr"
+          ? dec(account.opening_balance).neg()
+          : dec(account.opening_balance);
+      const s = map.get(account.id);
+      const dr = s?.dr ?? new Decimal(0);
+      const cr = s?.cr ?? new Decimal(0);
+      const closingSigned = opening.plus(dr).minus(cr);
+      return {
+        account,
+        openingSigned: opening,
+        periodDr: dr,
+        periodCr: cr,
+        closingSigned,
+      };
+    })
+    .filter((t) =>
+      side === "debtor" ? t.closingSigned.gt(0) : t.closingSigned.lt(0),
+    );
+}
+
+type PartyAgeingSummaryRow = {
+  account_id: string;
+  allocated: string;
+  current_amt: string;
+  days_1_30: string;
+  days_31_60: string;
+  days_61_90: string;
+  over_90: string;
+  open_bill_count: number;
+  last_entry_date: string | null;
+};
+
+async function loadPartyAgeingSummary(
+  tx: Tx,
+  companyId: string,
+  side: "debtor" | "creditor",
+  asOf: IsoDate,
+): Promise<Map<string, PartyAgeingSummaryRow>> {
+  const rows = await tx.execute<PartyAgeingSummaryRow>(sql`
+    WITH all_entries AS (
+      SELECT ba.account_id, ba.bill_name,
+             CASE WHEN ba.bill_type = 'new_ref' THEN v.date ELSE NULL END AS v_date,
+             CASE WHEN ba.bill_type = 'new_ref' THEN COALESCE(ba.due_date, v.date) ELSE NULL END AS v_due,
+             NULL::date AS ob_due,
+             CASE WHEN ba.bill_type = 'new_ref' THEN ba.amount ELSE 0 END AS billed,
+             CASE WHEN ba.bill_type = 'against_ref' THEN ba.amount ELSE 0 END AS settled
+      FROM bill_allocation ba
+      JOIN voucher v ON v.id = ba.voucher_id
+      WHERE ba.company_id = ${companyId}
+        AND v.company_id = ${companyId}
+        AND v.status = 'posted'
+        AND v.date <= ${asOf}
+      UNION ALL
+      SELECT ob.account_id, ob.bill_name,
+             NULL::date AS v_date,
+             NULL::date AS v_due,
+             ob.due_date AS ob_due,
+             ob.amount AS billed,
+             0::numeric AS settled
+      FROM account_opening_bill ob
+      JOIN account a ON a.id = ob.account_id
+      WHERE ob.company_id = ${companyId}
+        AND a.company_id = ${companyId}
+        AND a.party_type = ${side}
+        AND ob.balance_type = ${side === "debtor" ? "Dr" : "Cr"}
+    ),
+    open_bills AS (
+      SELECT ae.account_id, ae.bill_name,
+             COALESCE(MIN(ae.v_date), c.books_begin_date::date) AS eff_voucher_date,
+             COALESCE(
+               MIN(ae.ob_due),
+               MIN(ae.v_due),
+               MIN(ae.v_date),
+               c.books_begin_date::date
+             ) AS eff_due_date,
+             SUM(ae.billed) - SUM(ae.settled) AS outstanding
+      FROM all_entries ae
+      JOIN account a ON a.id = ae.account_id
+      JOIN company c ON c.id = a.company_id
+      WHERE a.company_id = ${companyId}
+        AND a.party_type = ${side}
+      GROUP BY ae.account_id, ae.bill_name, c.books_begin_date
+      HAVING SUM(ae.billed) - SUM(ae.settled) > 0
+    )
+    SELECT account_id,
+           SUM(outstanding)::text AS allocated,
+           SUM(CASE WHEN (${asOf}::date - eff_due_date) <= 0 THEN outstanding ELSE 0 END)::text AS current_amt,
+           SUM(CASE WHEN (${asOf}::date - eff_due_date) BETWEEN 1 AND 30 THEN outstanding ELSE 0 END)::text AS days_1_30,
+           SUM(CASE WHEN (${asOf}::date - eff_due_date) BETWEEN 31 AND 60 THEN outstanding ELSE 0 END)::text AS days_31_60,
+           SUM(CASE WHEN (${asOf}::date - eff_due_date) BETWEEN 61 AND 90 THEN outstanding ELSE 0 END)::text AS days_61_90,
+           SUM(CASE WHEN (${asOf}::date - eff_due_date) > 90 THEN outstanding ELSE 0 END)::text AS over_90,
+           COUNT(*)::int AS open_bill_count,
+           MAX(eff_voucher_date)::text AS last_entry_date
+    FROM open_bills
+    GROUP BY account_id`);
+
+  const byParty = new Map<string, PartyAgeingSummaryRow>();
+  for (const row of rows as PartyAgeingSummaryRow[]) {
+    byParty.set(row.account_id, row);
+  }
+  return byParty;
+}
+
 async function outstandingReport(
   scope: ReportScope,
   side: "debtor" | "creditor",
   asOf: IsoDate,
 ): Promise<OutstandingReport> {
   return inTenant(scope, async (tx) => {
-    const totals = await computeTotals(tx, scope.companyId, {
-      from: scope.period.from,
-      to: asOf,
-    });
+    const parties = await loadPartyClosings(tx, scope.companyId, side, asOf);
 
-    // A debtor is owed money when its ledger sits Dr; a creditor when it sits Cr.
-    const parties = totals.filter((t) => {
-      if (t.account.party_type !== side) return false;
-      return side === "debtor" ? t.closingSigned.gt(0) : t.closingSigned.lt(0);
-    });
-
-    const bills =
+    const summaryByParty =
       parties.length === 0
-        ? []
-        : await loadOpenBills(tx, scope.companyId, asOf, side);
-
-    const billsByParty = new Map<string, BillRow[]>();
-    for (const bill of bills) {
-      const list = billsByParty.get(bill.account_id) ?? [];
-      list.push(bill);
-      billsByParty.set(bill.account_id, list);
-    }
+        ? new Map<string, PartyAgeingSummaryRow>()
+        : await loadPartyAgeingSummary(tx, scope.companyId, side, asOf);
 
     const ageingTotals: Record<AgeingBucket, Decimal> = {
       current: new Decimal(0),
@@ -392,31 +502,16 @@ async function outstandingReport(
 
     const rows: OutstandingRow[] = parties.map((party) => {
       const due = party.closingSigned.abs();
+      const s = summaryByParty.get(party.account.id);
       const buckets: Record<AgeingBucket, Decimal> = {
-        current: new Decimal(0),
-        days_1_30: new Decimal(0),
-        days_31_60: new Decimal(0),
-        days_61_90: new Decimal(0),
-        over_90: new Decimal(0),
+        current: dec(s?.current_amt),
+        days_1_30: dec(s?.days_1_30),
+        days_31_60: dec(s?.days_31_60),
+        days_61_90: dec(s?.days_61_90),
+        over_90: dec(s?.over_90),
       };
-      let allocated = new Decimal(0);
-      const partyBills = billsByParty.get(party.account.id) ?? [];
-
-      for (const bill of partyBills) {
-        const amount = dec(bill.outstanding);
-        allocated = allocated.plus(amount);
-        const dueDate = bill.due_date ?? bill.voucher_date;
-        const bucket = bucketFor(daysLate(dueDate, asOf));
-        buckets[bucket] = buckets[bucket].plus(amount);
-      }
-
-      const lastEntryDate = partyBills.reduce<string | null>(
-        (latest, bill) =>
-          latest === null || bill.voucher_date > latest
-            ? bill.voucher_date
-            : latest,
-        null,
-      );
+      const allocated = dec(s?.allocated);
+      const lastEntryDate = s?.last_entry_date ?? null;
 
       // Money owed that was never raised as a bill (on-account, advances) still
       // has to show, so the unallocated remainder ages as current.
@@ -441,7 +536,7 @@ async function outstandingReport(
           days_61_90: money(buckets.days_61_90),
           over_90: money(buckets.over_90),
         },
-        openBillCount: partyBills.length,
+        openBillCount: s ? Number(s.open_bill_count) : 0,
         lastEntryDate,
       };
     });
@@ -532,9 +627,12 @@ export function createReportQueries(): ReportQueries {
         if (!account)
           throw new Error(`Account ${accountId} is not in this company`);
 
-        const openingMap = await loadSums(tx, scope.companyId, {
-          to: shiftDay(scope.period.from, -1),
-        });
+        const openingMap = await loadSums(
+          tx,
+          scope.companyId,
+          { to: shiftDay(scope.period.from, -1) },
+          accountId,
+        );
         const openingSigned = (
           account.opening_balance_type === "Cr"
             ? dec(account.opening_balance).neg()
