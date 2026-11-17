@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "turbo run dev",
     "build": "turbo run build",
+    "update": "turbo run upgrade --agent=security",
     "typecheck": "turbo run typecheck",
     "lint": "turbo run lint",
     "test": "turbo run test",
@@ -28,7 +29,9 @@
     "ui:build": "node scripts/ui-build.mjs",
     "ui:lint": "pnpm exec tsx scripts/ui-lint.ts",
     "ui:shots": "pnpm exec tsx scripts/ui-shots.ts",
-    "ui:diff": "node scripts/ui-diff.mjs"
+    "ui:diff": "node scripts/ui-diff.mjs",
+    "indi:doctor": "pnpm exec tsx scripts/indi-doctor.ts",
+    "help:verify": "pnpm exec tsx scripts/verify-help.ts"
   },
   "devDependencies": {
     "@indisoftpro/config": "workspace:*",

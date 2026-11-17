@@ -37,6 +37,7 @@
     "@indisoftpro/db": "workspace:*",
     "@indisoftpro/kernel": "workspace:*",
     "@indisoftpro/tax": "workspace:*",
+    "ai": "^7.0.173",
     "decimal.js": "10.6.0",
     "drizzle-orm": "^0.45.4",
     "read-excel-file": "^9.3.14",

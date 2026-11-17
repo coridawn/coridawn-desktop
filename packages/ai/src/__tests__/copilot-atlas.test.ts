@@ -78,7 +78,7 @@ describe("Software Atlas & Route Context Fallback", () => {
     expect(gstRoutes[0]?.route).toBe("/gst");
 
     const pnlRoutes = findRoutesByIntent("profit and loss");
-    expect(pnlRoutes[0]?.route).toBe("/reports/profit-and-loss");
+    expect(pnlRoutes[0]?.route).toBe("/reports/profit-loss");
 
     const summary = buildAtlasSystemSummary();
     expect(summary).toContain("/vouchers/new");

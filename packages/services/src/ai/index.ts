@@ -8,3 +8,5 @@ export * from "./config";
 export * from "./glossary";
 export * from "./learning";
 export * from "./answer";
+export * from "./sdk-tools";
+export * from "./usage";

@@ -805,7 +805,7 @@ export function AnswerCard({
               <p className="text-xs text-foreground">{reminderFact.value}</p>
             </div>
             <Button
-              render={<Link href="/automations" />}
+              render={<Link href="/automation" />}
               size="sm"
               variant="secondary"
             >

@@ -24,6 +24,7 @@ import {
   SparklesIcon,
   UsersIcon,
 } from "@indisoftpro/ui/components/ui/icons";
+import { APP_COMMAND_REGISTRY } from "@indisoftpro/ai";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { useAiPanel } from "./ai-panel-context";
@@ -68,6 +69,13 @@ const actions: PaletteItem[] = [
     meta: "Action",
     value: "action:ai",
   },
+  ...APP_COMMAND_REGISTRY.filter((c) => c.group === "Actions").map((c) => ({
+    href: c.href,
+    icon: SettingsIcon,
+    label: c.label,
+    meta: "Action",
+    value: c.href,
+  })),
   {
     href: "/settings",
     icon: SettingsIcon,

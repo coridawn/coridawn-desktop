@@ -1,0 +1,37 @@
+---
+id: gst-and-einvoice
+title: GST Compliance, Tax Settings & E-Invoices
+route: /gst
+actionLabel: Open GST
+relatedRoutes:
+  - /gst
+  - /gst/settings
+  - /gst/rates
+  - /gst/e-invoices
+keywords:
+  - gst
+  - gstr1
+  - gstr-1
+  - gstr3b
+  - gstr-3b
+  - itc
+  - gst rates
+  - tax settings
+  - einvoice
+  - e-invoice
+  - e-way
+  - irn
+---
+
+# GST Compliance, Tax Settings & E-Invoices
+
+Monitor your outward GST liability, Input Tax Credit (ITC), tax slabs, and e-Invoice readiness in the **GST** section under **Books** (`/gst`).
+
+## GST Summary & Return Windows
+- Open **GST** (`/gst`) to review outward tax, inward ITC, and net GST payable for any date range, or download **CSV** / **Excel** summaries directly from the page.
+- Standard Indian GST filing reminders: **GSTR-1** outward supply details (typically due on the 11th of the following month for monthly filers) and **GSTR-3B** summary return & tax payment (typically due on the 20th). Verify statutory deadlines with your CA/CMA for QRMP or state-specific extensions.
+
+## Configuring Tax Settings & Rates
+1. Open **GST** (`/gst`) -> **Tax settings** (`/gst/settings`) to configure your e-Invoice and e-Way bill thresholds and company compliance options.
+2. Open **GST Tax Rates** (`/gst/rates`) to inspect configured GST slabs (`0%`, `5%`, `12%`, `18%`, `28%`) and cess rules.
+3. Open **E-Invoices** (`/gst/e-invoices`) to track IRN / signed QR status on eligible B2B invoices.

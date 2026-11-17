@@ -199,7 +199,7 @@ export const APP_ROUTE_ATLAS: AppRouteAtlasEntry[] = [
     aliases: ["reports", "financial reports", "aging", "reports hub"],
   },
   {
-    route: "/reports/profit-and-loss",
+    route: "/reports/profit-loss",
     title: "Profit & Loss Statement",
     module: "reports",
     navSection: "reports" as AppNavSection,
