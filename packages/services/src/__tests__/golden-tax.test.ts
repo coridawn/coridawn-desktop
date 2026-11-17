@@ -37,7 +37,7 @@ beforeAll(async () => {
   // 3. Create Intra-state customer (Maharashtra 27)
   const intraCustomer = await service.createParty(scope, {
     name: "Apex Logistics India",
-    gstin: "27AAPCA1234F1Z5",
+    gstin: "27AAPCA1234F1ZV",
     partyType: "debtor",
     stateCode: "27",
   });
@@ -46,7 +46,7 @@ beforeAll(async () => {
   // 4. Create Inter-state customer (Karnataka 29)
   const interCustomer = await service.createParty(scope, {
     name: "Bangalore Tech Logistics",
-    gstin: "29BBBCB5678G2Z1",
+    gstin: "29BBBCB5678G2ZA",
     partyType: "debtor",
     stateCode: "29",
   });

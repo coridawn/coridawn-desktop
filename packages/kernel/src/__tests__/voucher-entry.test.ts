@@ -136,8 +136,8 @@ describe("Voucher Entry & Kernel Accounting (P6)", () => {
     }
   });
 
-  it("supports all 12 voucher types in schema", () => {
-    expect(VOUCHER_TYPES).toHaveLength(12);
+  it("supports all 13 voucher types in schema", () => {
+    expect(VOUCHER_TYPES).toHaveLength(13);
     expect(VOUCHER_TYPES).toContain("sales");
     expect(VOUCHER_TYPES).toContain("purchase");
     expect(VOUCHER_TYPES).toContain("receipt");
@@ -148,6 +148,7 @@ describe("Voucher Entry & Kernel Accounting (P6)", () => {
     expect(VOUCHER_TYPES).toContain("debit_note");
     expect(VOUCHER_TYPES).toContain("delivery_note");
     expect(VOUCHER_TYPES).toContain("receipt_note");
+    expect(VOUCHER_TYPES).toContain("purchase_order");
     expect(VOUCHER_TYPES).toContain("stock_journal");
     expect(VOUCHER_TYPES).toContain("memorandum");
   });

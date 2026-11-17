@@ -951,9 +951,15 @@ export function createTransactionService(deps?: {
         ORDER BY id
       `,
     );
-    for (const [index, row] of rows.entries()) {
-      const source = submission.stock[index];
-      if (!source || !row.stock_item_id) continue;
+    const usedIndices = new Set<number>();
+    for (const row of rows) {
+      if (!row.stock_item_id) continue;
+      const matchIdx = submission.stock.findIndex(
+        (s, idx) => !usedIndices.has(idx) && s.stockItemId === row.stock_item_id,
+      );
+      if (matchIdx === -1) continue;
+      usedIndices.add(matchIdx);
+      const source = submission.stock[matchIdx]!;
 
       // Skip services — services do not have physical inventory movements
       const itemRows = await tx.execute<{ item_type: string | null }>(sql`
@@ -965,7 +971,7 @@ export function createTransactionService(deps?: {
         continue;
       }
 
-      const grnMatch = grnCoveredByItemIndex?.get(index);
+      const grnMatch = grnCoveredByItemIndex?.get(matchIdx);
       const fullQty = new Decimal(source.quantity);
       const effectiveQty = grnMatch
         ? Decimal.max(new Decimal(0), fullQty.minus(grnMatch.grnCoveredQty))

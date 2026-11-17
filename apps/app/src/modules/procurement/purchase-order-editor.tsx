@@ -33,6 +33,7 @@ import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
 import { Money } from "@indisoftpro/ui/components/ui/money";
 import { Quantity } from "@indisoftpro/ui/components/ui/quantity";
+import { DateField } from "@indisoftpro/ui/components/ui/date-field";
 import { DateText } from "@indisoftpro/ui/components/ui/date-text";
 import {
   Select,
@@ -423,12 +424,10 @@ export function PurchaseOrderEditor({
             <Label htmlFor="po-date" className="text-xs font-medium">
               PO Date
             </Label>
-            <Input
+            <DateField
               id="po-date"
-              type="date"
-              size="sm"
               value={poDate}
-              onChange={(e) => setPoDate(e.target.value)}
+              onChange={(val) => setPoDate(val as IsoDate)}
               disabled={isLockedForEdit}
             />
           </div>
@@ -437,12 +436,10 @@ export function PurchaseOrderEditor({
             <Label htmlFor="po-expected-date" className="text-xs font-medium">
               Expected delivery date
             </Label>
-            <Input
+            <DateField
               id="po-expected-date"
-              type="date"
-              size="sm"
               value={expectedDeliveryDate}
-              onChange={(e) => setExpectedDeliveryDate(e.target.value)}
+              onChange={(val) => setExpectedDeliveryDate(val as IsoDate)}
               disabled={isLockedForEdit}
             />
           </div>

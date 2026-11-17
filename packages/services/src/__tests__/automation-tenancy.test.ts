@@ -87,18 +87,25 @@ beforeAll(async () => {
     period,
   };
   const company = theirs.companyId;
-  const account = (await owner`
+  const accounts = (await owner`
     SELECT id FROM account
-    WHERE company_id = ${company}::uuid AND name = 'Sales Account'`) as {
-    id: string;
-  }[];
-  const accountId = account[0]!.id;
+    WHERE company_id = ${company}::uuid
+    ORDER BY name LIMIT 2`) as { id: string }[];
+  const accountId = accounts[0]!.id;
+  const contraAccountId = accounts[1]?.id ?? accountId;
   const voucher = (await owner`
     INSERT INTO voucher (company_id, voucher_type, voucher_number, date, status,
                          total_amount, created_by)
     VALUES (${company}::uuid, 'sales', ${`TEN-${stamp}`}, DATE '2026-04-10',
-            'posted', 100.00, ${tenant})
+            'draft', 100.00, ${tenant})
     RETURNING id`) as { id: string }[];
+  await owner`
+    INSERT INTO voucher_line (company_id, voucher_id, account_id, debit, credit)
+    VALUES
+      (${company}::uuid, ${voucher[0]!.id}::uuid, ${accountId}::uuid, 100.00, 0.00),
+      (${company}::uuid, ${voucher[0]!.id}::uuid, ${contraAccountId}::uuid, 0.00, 100.00)`;
+  await owner`
+    UPDATE voucher SET status = 'posted' WHERE id = ${voucher[0]!.id}::uuid`;
   const job = (await owner`
     INSERT INTO scheduled_job (company_id, name, kind, schedule, template,
                                next_run_at, created_by)

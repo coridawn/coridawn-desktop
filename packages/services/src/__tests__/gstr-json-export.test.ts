@@ -134,7 +134,8 @@ describe("WS-E1: GSTR-1 & GSTR-3B Official Portal JSON Export", () => {
     expect(gstr3b.sup_details.osup_det.txval).toBe("1000.00");
     expect(gstr3b.sup_details.osup_det.camt).toBe("90.00");
     expect(gstr3b.sup_details.osup_det.samt).toBe("90.00");
-    expect(gstr3b.itc_elg.itc_avl[0]!.iamt).toBe("90.00");
+    const othItc = gstr3b.itc_elg.itc_avl.find((r) => r.ty === "OTH");
+    expect(othItc?.iamt).toBe("90.00");
     expect(gstr3b.meta.prodEnabled).toBe(false);
   });
 });

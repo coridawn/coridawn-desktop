@@ -30,12 +30,13 @@ keywords:
 Manage company-wide books behavior, print templates, messaging channels, team permissions, and Indi settings from **Settings** (`/settings`).
 
 ## Key Settings Sections
-- **Business profile** (`/settings/profile`): Company legal name, GSTIN, PAN, and contact info.
+- **Business profile** (`/settings/profile`): Company legal name, GSTIN, PAN, contact info, and a live **Company setup checklist** computed directly from your books.
 - **Books & periods** (`/settings/books`): Fiscal years, voucher numbering series, negative stock policy, and books health checks.
 - **Print & PDF templates** (`/settings/templates`): Invoice branding, bank details, and terms/footer text.
 - **Messaging & Reminders** (`/settings/messaging`): Email (Resend) and reminder channel settings.
-- **Users & roles** (`/settings/team`): Invite team members and assign **Owner**, **Accountant**, **Staff**, or **Viewer** roles.
-- **Assistant & AI Settings** (`/settings/assistant`): Manage Indi co-pilot preferences and review/edit confirmed business memory notes.
+- **Users & roles** (`/settings/team`): Invite team members, inspect the **Role permission matrix** (**Owner**, **Accountant**, **Staff**, **External CA (Read-Only)**, and **Viewer**), and monitor or revoke **Active login sessions**.
+- **Assistant & AI Settings** (`/settings/assistant`): Manage Indi co-pilot preferences (including Hindi/Hinglish mode) and review/edit confirmed business memory notes.
+- **Developer & lifecycle** (`/settings/developer`): Configure a verified **Custom domain**, inspect audit security checks, and schedule or cancel a **30-day grace soft delete** (requiring exact typed company name confirmation while protecting statutory 8-FY books).
 
 ## Troubleshooting Common Messages & Errors
 - **"Viewers have read-only access and cannot create drafts."** / **"Draft not permitted"**: Users with the **Viewer** role can ask read-only questions and view reports, but cannot create draft items, parties, or vouchers. Ask a company **Owner** to update your role in **Users & roles** (`/settings/team`).

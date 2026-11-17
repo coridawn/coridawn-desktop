@@ -115,18 +115,18 @@ async function sell(
 }
 
 beforeAll(async () => {
-  alpha = await newCompany("Alpha Traders", mine, "27AAAAA0000A1Z5");
-  beta = await newCompany("Beta Traders", mine, "29BBBBB0000B1Z6");
-  gamma = await newCompany("Gamma Traders", stranger, "07GGGGG0000G1Z0");
+  alpha = await newCompany("Alpha Traders", mine, "27AAAAA0000A1Z2");
+  beta = await newCompany("Beta Traders", mine, "29BBBBB0000B1ZP");
+  gamma = await newCompany("Gamma Traders", stranger, "07GGGGG0000G1ZM");
 
   await addParty(alpha, "Acme Corp", "debtor");
-  await addParty(alpha, "Sharma Traders", "debtor", "29CCCCC0000C1Z7");
+  await addParty(alpha, "Sharma Traders", "debtor", "29CCCCC0000C1ZG");
   await loadAccounts(alpha);
   await sell(alpha, "Acme Corp", "1000.00", "2026-04-10", "A-1");
   await sell(alpha, "Sharma Traders", "250.00", "2026-04-12", "A-2");
 
-  await addParty(beta, "Alpha Traders", "debtor", "27AAAAA0000A1Z5");
-  await addParty(beta, "Sharma Traders", "debtor", "29CCCCC0000C1Z7");
+  await addParty(beta, "Alpha Traders", "debtor", "27AAAAA0000A1Z2");
+  await addParty(beta, "Sharma Traders", "debtor", "29CCCCC0000C1ZG");
   await loadAccounts(beta);
   await sell(beta, "Alpha Traders", "700.00", "2026-04-20", "B-1");
 

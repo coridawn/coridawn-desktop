@@ -296,7 +296,7 @@ describe("WS4: Chart of Accounts (28 Tally groups) & 8 Voucher Invariants", () =
           ],
         }),
       ),
-    ).rejects.toThrow(/balance/i);
+    ).rejects.toThrow(/balance|does not equal/i);
   });
 
   it("keeps Trial Balance strictly balanced (totalDebit == totalCredit) across all 8 voucher types", async () => {

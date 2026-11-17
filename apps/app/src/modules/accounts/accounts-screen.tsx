@@ -47,6 +47,7 @@ import {
   TrashIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { Money } from "@indisoftpro/ui/components/ui/money";
+import { DateField } from "@indisoftpro/ui/components/ui/date-field";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
 import { DuplicateNameWarning } from "@/components/patterns/duplicate-name-warning";
@@ -1433,20 +1434,18 @@ function CloseFiscalYearDialog({
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="fy-close-from">FY start date</Label>
-              <Input
+              <DateField
                 id="fy-close-from"
-                type="date"
                 value={fromDate}
-                onChange={(event) => setFromDate(event.target.value)}
+                onChange={setFromDate}
               />
             </div>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="fy-close-to">FY end date</Label>
-              <Input
+              <DateField
                 id="fy-close-to"
-                type="date"
                 value={toDate}
-                onChange={(event) => setToDate(event.target.value)}
+                onChange={setToDate}
               />
             </div>
           </div>

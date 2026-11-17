@@ -40,7 +40,7 @@ beforeAll(async () => {
   // 3. Create customer and supplier
   const customer = await service.createParty(scope, {
     name: "Apex Logistics India",
-    gstin: "27AAPCA1234F1Z5",
+    gstin: "27AAPCA1234F1ZV",
     partyType: "debtor",
     stateCode: "27",
   });
@@ -48,7 +48,7 @@ beforeAll(async () => {
 
   const supplier = await service.createParty(scope, {
     name: "Kirloskar Brothers Ltd",
-    gstin: "27AAACK0123L1Z8",
+    gstin: "27AAACK0123L1ZT",
     partyType: "creditor",
     stateCode: "27",
   });

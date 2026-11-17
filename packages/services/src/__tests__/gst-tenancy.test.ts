@@ -85,12 +85,24 @@ beforeAll(async () => {
     INSERT INTO gst_settings (company_id, einvoice_applicable)
     VALUES (${theirs.companyId}::uuid, true)`;
 
+  const theirAccounts = (await owner`
+    SELECT id FROM account
+    WHERE company_id = ${theirs.companyId}::uuid
+    ORDER BY name LIMIT 2`) as { id: string }[];
+
   const voucher = (await owner`
-    INSERT INTO voucher (company_id, voucher_type, voucher_number, date, status, created_by)
+    INSERT INTO voucher (company_id, voucher_type, voucher_number, date, status, total_amount, created_by)
     VALUES (${theirs.companyId}::uuid, 'sales', ${`TEN-${stamp}`}, DATE '2026-04-12',
-            'posted', ${tenant})
+            'draft', 1180.00, ${tenant})
     RETURNING id`) as { id: string }[];
   theirVoucherId = voucher[0]!.id;
+  await owner`
+    INSERT INTO voucher_line (company_id, voucher_id, account_id, debit, credit)
+    VALUES
+      (${theirs.companyId}::uuid, ${theirVoucherId}::uuid, ${theirAccounts[0]!.id}::uuid, 1180.00, 0.00),
+      (${theirs.companyId}::uuid, ${theirVoucherId}::uuid, ${theirAccounts[1]!.id}::uuid, 0.00, 1180.00)`;
+  await owner`
+    UPDATE voucher SET status = 'posted' WHERE id = ${theirVoucherId}::uuid`;
 
   const document = (await owner`
     INSERT INTO gst_document (company_id, voucher_id, document_type, document_date,

@@ -33,6 +33,7 @@ import {
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
 import { Money } from "@indisoftpro/ui/components/ui/money";
+import { DateField } from "@indisoftpro/ui/components/ui/date-field";
 import { DateText } from "@indisoftpro/ui/components/ui/date-text";
 import {
   Select,
@@ -479,12 +480,10 @@ export function GrnEditor({
             <Label htmlFor="grn-date" className="text-xs font-medium">
               Receipt date
             </Label>
-            <Input
+            <DateField
               id="grn-date"
-              type="date"
-              size="sm"
               value={grnDate}
-              onChange={(e) => setGrnDate(e.target.value)}
+              onChange={(val) => setGrnDate(val as IsoDate)}
               disabled={isReadOnly}
             />
           </div>
@@ -529,12 +528,10 @@ export function GrnEditor({
             <Label htmlFor="grn-challan-date" className="text-xs font-medium">
               Challan date
             </Label>
-            <Input
+            <DateField
               id="grn-challan-date"
-              type="date"
-              size="sm"
               value={supplierChallanDate}
-              onChange={(e) => setSupplierChallanDate(e.target.value)}
+              onChange={(val) => setSupplierChallanDate(val as IsoDate)}
               disabled={isReadOnly}
             />
           </div>

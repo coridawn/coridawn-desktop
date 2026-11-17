@@ -215,7 +215,7 @@ describe("golden postings", () => {
           ],
         }),
       }),
-    ).rejects.toThrow(/balance/i);
+    ).rejects.toThrow(/balance|does not equal/i);
   });
 
   it("posts a transfer as Dr destination, Cr source", async () => {

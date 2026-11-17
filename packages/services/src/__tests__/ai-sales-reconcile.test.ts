@@ -26,7 +26,7 @@ describe("AI get_sales Canonical Reconciliation & 3-Column Drawer Table (D-13)",
   beforeAll(async () => {
     const created = (await client`
       INSERT INTO company (legal_name, owner_user_id, gstin, books_begin_date, created_at, updated_at)
-      VALUES (${`Reconcile Corp ${stamp}`}, ${owner}, '27AAAAA0000A1Z5', '2026-04-01', NOW(), NOW())
+      VALUES (${`Reconcile Corp ${stamp}`}, ${owner}, '27AAAAA0000A1Z2', '2026-04-01', NOW(), NOW())
       RETURNING id`) as { id: string }[];
     const companyId = created[0]!.id;
     scope = { companyId, userId: owner, period };
@@ -41,7 +41,7 @@ describe("AI get_sales Canonical Reconciliation & 3-Column Drawer Table (D-13)",
     await service.createParty(scope, {
       name: "Sharma Retail Pvt Ltd",
       partyType: "debtor",
-      gstin: "27BBBBB0000B1Z6",
+      gstin: "27BBBBB0000B1ZT",
       stateCode: "27",
     });
 
