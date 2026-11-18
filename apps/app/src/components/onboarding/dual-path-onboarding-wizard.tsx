@@ -132,7 +132,7 @@ interface TallyHandshakeCompany {
 interface PhaseLog {
   id: string;
   label: string;
-  status: "done" | "error";
+  status: "done" | "warning" | "error";
   latencyMs: number;
   staged: number;
   error?: string;
@@ -681,13 +681,22 @@ export function DualPathOnboardingWizard({
   const timelineItems: TimelineEntry[] = phaseLogs.map((phase) => ({
     id: phase.id,
     title: phase.label,
-    description: `${phase.staged} records staged cleanly`,
+    description:
+      phase.status === "done"
+        ? `${phase.staged} records staged cleanly`
+        : (phase.error ?? "Skipped optional collection"),
     timestamp: `${phase.latencyMs} ms`,
     icon:
       phase.status === "done" ? (
         <CheckIcon className="size-3.5 text-success" />
       ) : (
-        <AlertTriangleIcon className="size-3.5 text-destructive" />
+        <AlertTriangleIcon
+          className={
+            phase.status === "warning"
+              ? "size-3.5 text-warning"
+              : "size-3.5 text-destructive"
+          }
+        />
       ),
   }));
 
@@ -1629,7 +1638,7 @@ export function DualPathOnboardingWizard({
                         {syncingBridge ? (
                           <>
                             <LoaderIcon className="size-4 animate-spin" />
-                            Extracting 4 Sequential Phases…
+                            Extracting Masters &amp; Vouchers…
                           </>
                         ) : (
                           <>
@@ -1675,17 +1684,20 @@ export function DualPathOnboardingWizard({
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <Badge variant="info-light">
-                      Source: {reconciliation.sourceSystem.toUpperCase()}
+                      Source:{" "}
+                      {(reconciliation.sourceSystem || importSource || "tally").toUpperCase()}
                     </Badge>
-                    {reconciliation.voucherBalanceCheck.passed ? (
+                    {(reconciliation.voucherBalanceCheck?.passed ?? true) ? (
                       <Badge variant="success-light">
                         Double-Entry Verified (
-                        {reconciliation.voucherBalanceCheck.checkedCount}{" "}
+                        {reconciliation.voucherBalanceCheck?.checkedCount ??
+                          reconciliation.counts?.vouchers ??
+                          0}{" "}
                         vouchers)
                       </Badge>
                     ) : (
                       <Badge variant="warning-light">
-                        {reconciliation.voucherBalanceCheck.unbalancedCount}{" "}
+                        {reconciliation.voucherBalanceCheck?.unbalancedCount ?? 0}{" "}
                         unbalanced quarantined
                       </Badge>
                     )}
@@ -1850,13 +1862,13 @@ export function DualPathOnboardingWizard({
                 </div>
 
                 {/* Sample Previews */}
-                {reconciliation.sampleLedgers.length > 0 ? (
+                {(reconciliation.sampleLedgers?.length ?? 0) > 0 ? (
                   <div className="flex flex-col gap-2">
                     <span className="text-xs font-medium text-muted-foreground">
                       Sample Mapped Ledgers
                     </span>
                     <div className="flex flex-col gap-1.5 rounded-md border border-border p-3 text-xs">
-                      {reconciliation.sampleLedgers.slice(0, 5).map((l, i) => (
+                      {(reconciliation.sampleLedgers ?? []).slice(0, 5).map((l, i) => (
                         <div
                           key={`${l.name}-${i}`}
                           className="flex items-center justify-between gap-2"

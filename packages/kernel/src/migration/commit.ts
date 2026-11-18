@@ -2230,12 +2230,17 @@ export async function getImportSummary(
 }
 
 export interface PreCommitReconciliationReport {
+  sourceSystem: "tally" | "busy" | "csv";
   counts: {
     groups: number;
     accounts: number;
+    ledgers: number;
     units: number;
     stockItems: number;
+    items: number;
+    godowns: number;
     vouchers: number;
+    quarantined: number;
     totalMasters: number;
   };
   openingBalances: {
@@ -2243,7 +2248,9 @@ export interface PreCommitReconciliationReport {
     creditTotal: string;
     difference: string;
     differenceSide: "Dr" | "Cr";
+    differenceType: "Dr" | "Cr" | "Balanced";
     isBalanced: boolean;
+    willAutoBalanceToSuspense: boolean;
   };
   voucherCheck: {
     totalVouchers: number;
@@ -2258,11 +2265,24 @@ export interface PreCommitReconciliationReport {
       credit: string;
     }>;
   };
+  voucherBalanceCheck: {
+    checkedCount: number;
+    unbalancedCount: number;
+    passed: boolean;
+  };
   samples: {
     ledgers: Array<{ name: string; parent: string; opening: string; gstin?: string }>;
     items: Array<{ name: string; hsnSac?: string; gstRate?: string; openingQty: string }>;
     vouchers: Array<{ typeName: string; number: string; date: string; amount: string }>;
   };
+  sampleLedgers: Array<{ name: string; group: string; openingBalance: string }>;
+  sampleItems: Array<{ name: string; hsnCode: string; unit: string }>;
+  sampleVouchers: Array<{
+    voucherNumber: string;
+    voucherType: string;
+    date: string;
+    amount: string;
+  }>;
   warnings: string[];
 }
 
@@ -2274,14 +2294,28 @@ export async function computePreCommitReconciliation(
   tx: Tx,
   jobId: string,
 ): Promise<PreCommitReconciliationReport> {
+  const jobRows = (await tx.execute(sql`
+    SELECT source_type
+    FROM import_job
+    WHERE id = ${jobId}
+    LIMIT 1
+  `)) as Array<{ source_type?: string | null }>;
+  const rawSourceType = (jobRows[0]?.source_type ?? "").toLowerCase();
+  const sourceSystem: "tally" | "busy" | "csv" = rawSourceType.startsWith("busy")
+    ? "busy"
+    : rawSourceType === "csv"
+      ? "csv"
+      : "tally";
+
   const staged = (await tx.execute(sql`
-    SELECT entity, source_name, payload
+    SELECT entity, source_name, status, payload
     FROM import_staging
     WHERE job_id = ${jobId}
     ORDER BY created_at ASC
   `)) as Array<{
     entity: EntityKind;
     source_name: string | null;
+    status: string;
     payload: Record<string, unknown>;
   }>;
 
@@ -2289,7 +2323,9 @@ export async function computePreCommitReconciliation(
   let accounts = 0;
   let units = 0;
   let stockItems = 0;
+  let godowns = 0;
   let vouchers = 0;
+  let quarantined = 0;
 
   let openingDr = new Decimal(0);
   let openingCr = new Decimal(0);
@@ -2304,19 +2340,29 @@ export async function computePreCommitReconciliation(
   const sampleLedgers: PreCommitReconciliationReport["samples"]["ledgers"] = [];
   const sampleItems: PreCommitReconciliationReport["samples"]["items"] = [];
   const sampleVouchers: PreCommitReconciliationReport["samples"]["vouchers"] = [];
+  const uiSampleItems: PreCommitReconciliationReport["sampleItems"] = [];
 
   for (const row of staged) {
+    if (row.status === "quarantined") quarantined += 1;
     if (row.entity === "account_group") groups += 1;
     else if (row.entity === "unit") units += 1;
+    else if (row.entity === "godown") godowns += 1;
     else if (row.entity === "stock_item") {
       stockItems += 1;
+      const p = row.payload as unknown as StockItemRecord;
       if (sampleItems.length < 5) {
-        const p = row.payload as unknown as StockItemRecord;
         sampleItems.push({
           name: p.name,
           hsnSac: p.hsnSac,
           gstRate: p.gstRate,
           openingQty: p.openingQuantity ?? "0.0000",
+        });
+      }
+      if (uiSampleItems.length < 5) {
+        uiSampleItems.push({
+          name: p.name,
+          hsnCode: p.hsnSac ?? "",
+          unit: p.baseUnit ?? "NOS",
         });
       }
     } else if (row.entity === "account") {
@@ -2370,6 +2416,10 @@ export async function computePreCommitReconciliation(
 
   const obDiff = openingDr.minus(openingCr);
   const obBalanced = obDiff.abs().lessThan("0.01");
+  const differenceSide: "Dr" | "Cr" = obDiff.isNegative() ? "Cr" : "Dr";
+  const differenceType: "Dr" | "Cr" | "Balanced" = obBalanced
+    ? "Balanced"
+    : differenceSide;
   const warnings: string[] = [];
   if (!obBalanced) {
     warnings.push(
@@ -2383,20 +2433,27 @@ export async function computePreCommitReconciliation(
   }
 
   return {
+    sourceSystem,
     counts: {
       groups,
       accounts,
+      ledgers: accounts,
       units,
       stockItems,
+      items: stockItems,
+      godowns,
       vouchers,
-      totalMasters: groups + accounts + units + stockItems,
+      quarantined,
+      totalMasters: groups + accounts + units + stockItems + godowns,
     },
     openingBalances: {
       debitTotal: openingDr.toFixed(2),
       creditTotal: openingCr.toFixed(2),
       difference: obDiff.abs().toFixed(2),
-      differenceSide: obDiff.isNegative() ? "Cr" : "Dr",
+      differenceSide,
+      differenceType,
       isBalanced: obBalanced,
+      willAutoBalanceToSuspense: !obBalanced,
     },
     voucherCheck: {
       totalVouchers: vouchers,
@@ -2406,11 +2463,28 @@ export async function computePreCommitReconciliation(
       totalCredit: vchCrTotal.toFixed(2),
       sampleUnbalanced,
     },
+    voucherBalanceCheck: {
+      checkedCount: vouchers,
+      unbalancedCount: unbalancedVouchers,
+      passed: unbalancedVouchers === 0,
+    },
     samples: {
       ledgers: sampleLedgers,
       items: sampleItems,
       vouchers: sampleVouchers,
     },
+    sampleLedgers: sampleLedgers.map((l) => ({
+      name: l.name,
+      group: l.parent || "Uncategorized",
+      openingBalance: l.opening,
+    })),
+    sampleItems: uiSampleItems,
+    sampleVouchers: sampleVouchers.map((v) => ({
+      voucherNumber: v.number,
+      voucherType: v.typeName,
+      date: v.date,
+      amount: v.amount,
+    })),
     warnings,
   };
 }

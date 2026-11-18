@@ -269,7 +269,7 @@ export async function POST(req: Request) {
         const res = await postToTallyWithRetry(
           baseUrl,
           requestXml,
-          2,
+          phase.required !== false ? 2 : 1,
           companyName,
           20_000,
         );

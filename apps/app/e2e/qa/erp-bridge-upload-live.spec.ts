@@ -219,4 +219,106 @@ test.describe("ERP Bridge: Master.json, UTF-16 XML, and Live Tally Bridge E2E", 
       await resetCompany(company.companyId);
     }
   });
+
+  test("Onboarding wizard Live Tally Bridge renders Verify Trial Balance without reconciliation crash", async ({
+    page,
+  }) => {
+    assertQaDatabase();
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await signInAs(page.context(), { role: "owner" });
+
+    const server = http.createServer((req, res) => {
+      const chunks: Buffer[] = [];
+      req.on("data", (c: Buffer) => chunks.push(c));
+      req.on("end", () => {
+        const body = Buffer.concat(chunks).toString("utf-8");
+        res.writeHead(200, {
+          "Content-Type": "text/xml; charset=utf-8",
+          Server: "Tally.ERP 9/6.6",
+        });
+        if (body.includes("List of Companies")) {
+          res.end(
+            `<ENVELOPE><BODY><DATA><SVCURRENTCOMPANY>Nav Bharat Trading Corporation (Demo)</SVCURRENTCOMPANY><COLLECTION><COMPANY NAME="Nav Bharat Trading Corporation (Demo)"><NAME>Nav Bharat Trading Corporation (Demo)</NAME><STATENAME>Delhi</STATENAME><GSTIN>07AABCN1234F1ZY</GSTIN></COMPANY></COLLECTION></DATA></BODY></ENVELOPE>`,
+          );
+          return;
+        }
+        if (body.includes("<TYPE>Group</TYPE>")) {
+          res.end(
+            `<ENVELOPE><BODY><DATA><GROUP NAME="Sundry Debtors"><PARENT>Current Assets</PARENT></GROUP></DATA></BODY></ENVELOPE>`,
+          );
+          return;
+        }
+        if (body.includes("<TYPE>Ledger</TYPE>")) {
+          res.end(
+            `<ENVELOPE><BODY><DATA><LEDGER NAME="Acme Delhi"><PARENT>Sundry Debtors</PARENT><OPENINGBALANCE>-12500.00</OPENINGBALANCE></LEDGER></DATA></BODY></ENVELOPE>`,
+          );
+          return;
+        }
+        if (body.includes("<TYPE>Unit</TYPE>")) {
+          res.end(
+            `<ENVELOPE><BODY><DATA><UNIT NAME="Nos"><SYMBOL>Nos</SYMBOL></UNIT></DATA></BODY></ENVELOPE>`,
+          );
+          return;
+        }
+        res.end(`<ENVELOPE><BODY><DATA></DATA></BODY></ENVELOPE>`);
+      });
+    });
+
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const port = (server.address() as AddressInfo).port;
+
+    let provisionedCompanyId: string | null = null;
+    try {
+      await page.goto(`${appBaseUrl()}/onboarding`);
+      await page.getByRole("button", { name: "Import Legacy ERP Data" }).click();
+
+      await page.locator("#bridge-port").fill(String(port));
+      await page.getByRole("button", { name: "Test Connection" }).click();
+      await expect(page.getByText(/Connected · Tally/)).toBeVisible();
+
+      const syncPromise = page.waitForResponse(
+        (res) =>
+          res.url().endsWith("/api/erp-bridge/tally") &&
+          res.request().method() === "POST",
+      );
+      await page
+        .getByRole("button", { name: /Extract All Masters & Vouchers/i })
+        .click();
+      const syncRes = await syncPromise;
+      expect(syncRes.status()).toBe(200);
+
+      // Step 2: Verify Trial Balance must render cleanly (previously crashed on reconciliation.sourceSystem)
+      await expect(page.getByText("Something went wrong")).toHaveCount(0);
+      await expect(page.getByText("Source: TALLY")).toBeVisible();
+      await expect(page.getByText("Double-Entry Verified")).toBeVisible();
+      await expect(page.getByText("Opening Trial Balance Check")).toBeVisible();
+      await expect(page.getByText("Sample Mapped Ledgers")).toBeVisible();
+      await expect(page.getByText("Acme Delhi")).toBeVisible();
+
+      // Step 3: Commit Migration via /api/onboarding/finish
+      const finishPromise = page.waitForResponse(
+        (res) =>
+          res.url().endsWith("/api/onboarding/finish") &&
+          res.request().method() === "POST",
+      );
+      await page
+        .getByRole("button", { name: /Confirm & Commit Migration/i })
+        .click();
+      const finishRes = await finishPromise;
+      expect(finishRes.status()).toBe(200);
+      const finishJson = (await finishRes.json()) as {
+        ok?: boolean;
+        companyId?: string;
+        importedCounts?: { mastersCommitted: number };
+      };
+      expect(finishJson.ok).toBe(true);
+      expect(finishJson.companyId).toBeTruthy();
+      provisionedCompanyId = finishJson.companyId ?? null;
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+      if (provisionedCompanyId) {
+        await resetCompany(provisionedCompanyId);
+      }
+    }
+  });
 });
