@@ -28,9 +28,12 @@ import {
 } from "@indisoftpro/ui/components/ui/icons";
 import { useAiPanel } from "@/components/shell/ai-panel-context";
 import {
+  assignQuarantinedRowGroupAction,
   exportImportQuarantineCsvAction,
   rollbackImportJobAction,
 } from "../actions";
+import type { AccountGroupRow } from "@indisoftpro/services/accounts";
+import { AccountGroupPicker } from "@/components/patterns/account-group-picker";
 import {
   Progress,
   ProgressIndicator,
@@ -53,6 +56,7 @@ import { RECORD_TABLE_LAYOUT } from "@/lib/record-table-layout";
 
 interface ImportCentreViewProps {
   jobId: string;
+  accountGroups?: AccountGroupRow[];
   companyName: string;
   sourceType: string;
   sourceCompany: string | null;
@@ -117,6 +121,7 @@ function Stat({
 
 export function ImportCentreView({
   jobId,
+  accountGroups = [],
   companyName,
   sourceType,
   sourceCompany,
@@ -276,6 +281,47 @@ export function ImportCentreView({
         setError(
           "Could not reach the server. Check your connection and try again.",
         );
+      } finally {
+        setBusy(null);
+      }
+    },
+    [jobId, router],
+  );
+
+  const assignGroupAndRetry = useCallback(
+    async (stagingId: string, groupId: string) => {
+      if (!groupId) return;
+      setBusy(stagingId);
+      setError(null);
+      setNotice(null);
+      try {
+        const res = await assignQuarantinedRowGroupAction({
+          jobId,
+          stagingId,
+          groupId,
+        });
+        if (!res.ok) {
+          setError(res.error);
+          return;
+        }
+        setNotice(
+          `Assigned group "${res.data.groupName}" — re-running import check.`,
+        );
+        const retryRes = await fetch(`/api/import/${jobId}/retry`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ stagingId }),
+        });
+        if (!retryRes.ok) {
+          const json = (await retryRes.json().catch(() => ({}))) as {
+            error?: string;
+          };
+          setError(json.error ?? `Retry failed (HTTP ${retryRes.status})`);
+          return;
+        }
+        router.refresh();
+      } catch {
+        setError("Could not assign group to quarantined record.");
       } finally {
         setBusy(null);
       }
@@ -476,23 +522,60 @@ export function ImportCentreView({
           <DataGridColumnHeader column={column} title="Action" />
         ),
         enableSorting: false,
-        cell: ({ row }) => (
-          <Button
-            type="button"
-            disabled={busy !== null || !online || !canRun}
-            onClick={() => retry(row.original.id)}
-            size="sm"
-            variant="outline"
-          >
-            {busy === row.original.id && (
-              <RefreshCwIcon className="animate-spin" aria-hidden="true" />
-            )}
-            Retry
-          </Button>
-        ),
+        cell: ({ row }) => {
+          const item = row.original;
+          const needsGroupPicker =
+            accountGroups.length > 0 &&
+            (item.entity === "account" ||
+              item.entity === "account_group" ||
+              item.reasonCode === "UNMAPPED_GROUP" ||
+              item.reasonCode === "UNKNOWN_PARENT_GROUP" ||
+              item.reasonCode === "PARTY_GROUP_MISMATCH");
+
+          return (
+            <div className="flex flex-wrap items-center gap-2">
+              {needsGroupPicker && canRun && (
+                <div className="w-64">
+                  <AccountGroupPicker
+                    groups={accountGroups}
+                    value=""
+                    placeholder="Assign group & stage…"
+                    disabled={busy !== null || !online}
+                    onValueChange={(groupId) => {
+                      if (groupId) {
+                        void assignGroupAndRetry(item.id, groupId);
+                      }
+                    }}
+                  />
+                </div>
+              )}
+              <Button
+                type="button"
+                disabled={busy !== null || !online || !canRun}
+                onClick={() => retry(item.id)}
+                size="sm"
+                variant="outline"
+              >
+                {busy === item.id && (
+                  <RefreshCwIcon className="animate-spin" aria-hidden="true" />
+                )}
+                Retry
+              </Button>
+            </div>
+          );
+        },
       },
     ],
-    [busy, canRun, labels.entities, labels.reasons, online, retry],
+    [
+      accountGroups,
+      assignGroupAndRetry,
+      busy,
+      canRun,
+      labels.entities,
+      labels.reasons,
+      online,
+      retry,
+    ],
   );
   const quarantineTable = useTable({
     features: dataGridFeatures,

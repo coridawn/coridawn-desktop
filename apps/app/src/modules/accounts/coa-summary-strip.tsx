@@ -57,7 +57,15 @@ const BUCKETS: readonly {
   },
 ];
 
-export function CoaSummaryStrip({ groups }: { groups: AccountGroupRow[] }) {
+export function CoaSummaryStrip({
+  groups,
+  activeNature = "all",
+  onSelectNature,
+}: {
+  groups: AccountGroupRow[];
+  activeNature?: "all" | NatureBucket;
+  onSelectNature?: (bucket: "all" | NatureBucket) => void;
+}) {
   const totals = useMemo(() => {
     const signed: Record<NatureBucket, Decimal> = {
       assets: new Decimal(0),
@@ -115,27 +123,40 @@ export function CoaSummaryStrip({ groups }: { groups: AccountGroupRow[] }) {
           : raw.isNegative()
             ? "Cr"
             : "Dr";
+        const count = totals.counts[bucket.key];
+        const isSelected = activeNature === bucket.key;
         return (
-          <FramePanel key={bucket.key} className="flex flex-col gap-2 p-4">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-medium text-muted-foreground">
-                {bucket.label}
-              </span>
-              <Icon aria-hidden="true" className="size-4 text-muted-foreground" />
-            </div>
-            <div className="flex items-baseline justify-between gap-2">
-              <Money
-                value={normalSigned.abs().toFixed(2)}
-                alignRight={false}
-                className="text-base font-semibold text-foreground"
-              />
-              <span className="text-xs text-muted-foreground tabular-nums">
-                {displaySide} · {totals.counts[bucket.key]}
-              </span>
-            </div>
+          <FramePanel
+            key={bucket.key}
+            className={`flex flex-col gap-2 p-4 transition-colors ${
+              isSelected ? "ring-2 ring-primary/60 bg-primary/5" : ""
+            }`}
+          >
+            <button
+              type="button"
+              onClick={() => onSelectNature?.(isSelected ? "all" : bucket.key)}
+              className="flex flex-col gap-2 text-left cursor-pointer"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-medium text-muted-foreground">
+                  {bucket.label}
+                </span>
+                <Icon aria-hidden="true" className="size-4 text-muted-foreground" />
+              </div>
+              <div className="flex items-baseline justify-between gap-2">
+                <Money
+                  value={normalSigned.abs().toFixed(2)}
+                  alignRight={false}
+                  className="text-base font-semibold text-foreground"
+                />
+                <span className="text-xs text-muted-foreground tabular-nums">
+                  {displaySide} · {count} {count === 1 ? "ledger" : "ledgers"}
+                </span>
+              </div>
+            </button>
             <Link
               href={bucket.href}
-              className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+              className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline w-fit"
             >
               <span>{bucket.statementLabel}</span>
               <ExternalLinkIcon aria-hidden="true" className="size-3" />

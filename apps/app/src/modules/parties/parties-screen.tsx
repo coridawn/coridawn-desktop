@@ -1,4 +1,5 @@
 "use client";
+"use no memo";
 
 import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
@@ -13,11 +14,19 @@ import {
   type ColumnDef,
   type RowSelectionState,
 } from "@tanstack/react-table";
+import type { AccountGroupRow } from "@indisoftpro/services/accounts";
 import type {
   PartyInput,
   PartyRow,
   PartySide,
 } from "@indisoftpro/services/parties";
+import { AccountGroupPicker } from "@/components/patterns/account-group-picker";
+import {
+  ColumnManager,
+  usePersistedTableColumns,
+  type ManagedColumnMeta,
+} from "@/components/patterns/column-manager";
+import { Switch } from "@indisoftpro/ui/components/ui/switch";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { DateText } from "@indisoftpro/ui/components/ui/date-text";
@@ -127,14 +136,38 @@ function readPartyFile(file: File): Promise<PartyUpload> {
   });
 }
 
+const PARTIES_TABLE_COLUMNS: ManagedColumnMeta[] = [
+  { id: "name", label: "Party", defaultVisible: true, canHide: false, defaultWidth: 230 },
+  { id: "classification", label: "Account classification", defaultVisible: true, defaultWidth: 210 },
+  { id: "side", label: "Type", defaultVisible: false, defaultWidth: 110 },
+  { id: "gstin", label: "GSTIN", defaultVisible: false, defaultWidth: 160 },
+  { id: "stateCode", label: "State", defaultVisible: false, defaultWidth: 90 },
+  { id: "pan", label: "PAN", defaultVisible: false, defaultWidth: 120 },
+  { id: "phone", label: "Phone", defaultVisible: true, defaultWidth: 140 },
+  { id: "email", label: "Email", defaultVisible: false, defaultWidth: 180 },
+  { id: "creditLimit", label: "Credit limit", defaultVisible: false, defaultWidth: 130 },
+  { id: "creditPeriodDays", label: "Credit days", defaultVisible: false, defaultWidth: 110 },
+  { id: "msmeCategory", label: "MSME category", defaultVisible: false, defaultWidth: 130 },
+  { id: "defaultTaxSection", label: "Default TDS/TCS", defaultVisible: false, defaultWidth: 130 },
+  { id: "openingBalance", label: "Opening balance", defaultVisible: false, defaultWidth: 150 },
+  { id: "outstanding", label: "Balance", defaultVisible: true, defaultWidth: 150 },
+  { id: "overdue", label: "Overdue", defaultVisible: true, defaultWidth: 130 },
+  { id: "lastEntryDate", label: "Last entry", defaultVisible: true, defaultWidth: 130 },
+  { id: "gstStatus", label: "Tags / Status", defaultVisible: false, defaultWidth: 140 },
+  { id: "createdAt", label: "Created date", defaultVisible: false, defaultWidth: 130 },
+  { id: "actions", label: "Actions", defaultVisible: true, canHide: false, defaultWidth: 120 },
+];
+
 export function PartiesScreen({
   rows,
+  accountGroups = [],
   side,
   search: initialSearch,
   asOf: _asOf,
   canWrite,
 }: {
   rows: PartyRow[];
+  accountGroups?: AccountGroupRow[];
   side: PartySide | "all";
   search: string;
   asOf: string;
@@ -153,15 +186,12 @@ export function PartiesScreen({
   const [search, setSearch] = useState(initialSearch);
   const [activeFilters, setActiveFilters] = useState<ActiveFilter[]>([]);
   const [sorts, setSorts] = useState<SortSpec[]>([]);
-  const [hiddenColumnIds, setHiddenColumnIds] = useState<string[]>([]);
-  const [columnOrder, setColumnOrder] = useState<string[]>([
-    "name",
-    "contact",
-    "outstanding",
-    "overdue",
-    "lastEntryDate",
-    "actions",
-  ]);
+  const [groupFilterId, setGroupFilterId] = useState("");
+  const [includeSubgroups, setIncludeSubgroups] = useState(true);
+  const colMgr = usePersistedTableColumns({
+    tableKey: "parties",
+    columns: PARTIES_TABLE_COLUMNS,
+  });
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [density, setDensity] = useState<"comfortable" | "compact">("compact");
   const [activeTab, setActiveTab] = useState<string>(
@@ -219,12 +249,37 @@ export function PartiesScreen({
     new Decimal(r.overdue).greaterThan(0),
   ).length;
 
-  const tabs = [
+  const builtInTabs = [
     { id: "customers", label: "Customers", count: customerCount },
     { id: "suppliers", label: "Suppliers", count: supplierCount },
     { id: "all", label: "All", count: rows.length },
     { id: "overdue", label: "Overdue", count: overdueCount },
   ];
+  const tabs = [
+    ...builtInTabs,
+    ...colMgr.savedViews.map((v) => ({
+      id: v.id,
+      label: v.label,
+      isCustom: true,
+    })),
+  ];
+
+  const groupFilterIds = useMemo(() => {
+    if (!groupFilterId) return null;
+    if (!includeSubgroups) return new Set([groupFilterId]);
+    const allowed = new Set<string>([groupFilterId]);
+    let grew = true;
+    while (grew) {
+      grew = false;
+      for (const g of accountGroups) {
+        if (g.parentId && allowed.has(g.parentId) && !allowed.has(g.id)) {
+          allowed.add(g.id);
+          grew = true;
+        }
+      }
+    }
+    return allowed;
+  }, [accountGroups, groupFilterId, includeSubgroups]);
 
   const filteredRows = useMemo(() => {
     let result = rows.filter((r) => {
@@ -232,6 +287,7 @@ export function PartiesScreen({
       if (activeTab === "suppliers" && r.side !== "creditor") return false;
       if (activeTab === "overdue" && !new Decimal(r.overdue).greaterThan(0))
         return false;
+      if (groupFilterIds && !groupFilterIds.has(r.groupId)) return false;
       return true;
     });
     const parsed = parseSearchQuery(search);
@@ -268,11 +324,12 @@ export function PartiesScreen({
         const matchName = r.name.toLowerCase().includes(q);
         const matchPhone = r.phone?.toLowerCase().includes(q);
         const matchGstin = r.gstin?.toLowerCase().includes(q);
-        return Boolean(matchName || matchPhone || matchGstin);
+        const matchGroup = r.groupPath.toLowerCase().includes(q);
+        return Boolean(matchName || matchPhone || matchGstin || matchGroup);
       });
     }
     return result;
-  }, [rows, activeTab, search, activeFilters, filterFields]);
+  }, [rows, activeTab, search, activeFilters, filterFields, groupFilterIds]);
 
   function exportCsv(targetRows = filteredRows) {
     const headers = [
@@ -360,18 +417,176 @@ export function PartiesScreen({
         meta: { headerTitle: "Party" },
       },
       {
-        id: "contact",
-        accessorFn: (party) => party.phone ?? party.email ?? "",
+        id: "classification",
+        accessorFn: (party) => party.groupPath,
         header: ({ column }) => (
-          <DataGridColumnHeader column={column} title="Contact" visibility />
+          <DataGridColumnHeader column={column} title="Classification" />
         ),
         cell: ({ row }) => (
-          <span className="text-muted-foreground">
-            {row.original.phone ?? row.original.email ?? "—"}
+          <span className="text-xs text-muted-foreground">
+            {row.original.groupPath}
           </span>
         ),
         sortFn: "alphanumeric",
-        meta: { headerTitle: "Contact" },
+        size: colMgr.columnSizing.classification ?? 210,
+      },
+      {
+        id: "side",
+        accessorFn: (party) => party.side,
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Type" />
+        ),
+        cell: ({ row }) => (
+          <Badge variant={row.original.side === "debtor" ? "info-light" : "warning-light"} size="xs">
+            {row.original.side === "debtor" ? "Customer" : "Supplier"}
+          </Badge>
+        ),
+        size: colMgr.columnSizing.side ?? 110,
+      },
+      {
+        id: "gstin",
+        accessorFn: (party) => party.gstin ?? "",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="GSTIN" />
+        ),
+        cell: ({ row }) => (
+          <span className="text-xs tabular-nums text-muted-foreground">
+            {row.original.gstin ?? "—"}
+          </span>
+        ),
+        size: colMgr.columnSizing.gstin ?? 160,
+      },
+      {
+        id: "stateCode",
+        accessorFn: (party) => party.stateCode ?? "",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="State" />
+        ),
+        cell: ({ row }) => (
+          <span className="text-xs text-muted-foreground">
+            {row.original.stateCode ?? "—"}
+          </span>
+        ),
+        size: colMgr.columnSizing.stateCode ?? 90,
+      },
+      {
+        id: "pan",
+        accessorFn: (party) => party.pan ?? "",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="PAN" />
+        ),
+        cell: ({ row }) => (
+          <span className="text-xs text-muted-foreground">
+            {row.original.pan ?? "—"}
+          </span>
+        ),
+        size: colMgr.columnSizing.pan ?? 120,
+      },
+      {
+        id: "phone",
+        accessorFn: (party) => party.phone ?? "",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Phone" />
+        ),
+        cell: ({ row }) => (
+          <span className="text-muted-foreground text-xs tabular-nums">
+            {row.original.phone ?? "—"}
+          </span>
+        ),
+        sortFn: "alphanumeric",
+        size: colMgr.columnSizing.phone ?? 140,
+      },
+      {
+        id: "email",
+        accessorFn: (party) => party.email ?? "",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Email" />
+        ),
+        cell: ({ row }) => (
+          <span className="text-xs text-muted-foreground">
+            {row.original.email ?? "—"}
+          </span>
+        ),
+        size: colMgr.columnSizing.email ?? 180,
+      },
+      {
+        id: "creditLimit",
+        accessorFn: (party) => Number(party.creditLimit || 0),
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Credit limit" />
+        ),
+        cell: ({ row }) =>
+          row.original.creditLimit ? (
+            <Money value={row.original.creditLimit} tabular />
+          ) : (
+            <span className="text-xs text-muted-foreground">—</span>
+          ),
+        meta: {
+          headerClassName: "text-right tabular-nums",
+          cellClassName: "text-right tabular-nums",
+        },
+        size: colMgr.columnSizing.creditLimit ?? 130,
+      },
+      {
+        id: "creditPeriodDays",
+        accessorFn: (party) => party.creditPeriodDays ?? 0,
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Credit days" />
+        ),
+        cell: ({ row }) => (
+          <span className="text-xs tabular-nums text-muted-foreground">
+            {row.original.creditPeriodDays !== null
+              ? `${row.original.creditPeriodDays} d`
+              : "—"}
+          </span>
+        ),
+        meta: { headerClassName: "text-right", cellClassName: "text-right" },
+        size: colMgr.columnSizing.creditPeriodDays ?? 110,
+      },
+      {
+        id: "msmeCategory",
+        accessorFn: (party) => party.msmeCategory ?? "",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="MSME" />
+        ),
+        cell: ({ row }) => (
+          <span className="text-xs capitalize text-muted-foreground">
+            {row.original.msmeCategory ?? "—"}
+          </span>
+        ),
+        size: colMgr.columnSizing.msmeCategory ?? 130,
+      },
+      {
+        id: "defaultTaxSection",
+        accessorFn: (party) =>
+          party.defaultTdsSection || party.defaultTcsSection || "",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="TDS / TCS" />
+        ),
+        cell: ({ row }) => (
+          <span className="text-xs text-muted-foreground">
+            {row.original.defaultTdsSection || row.original.defaultTcsSection || "—"}
+          </span>
+        ),
+        size: colMgr.columnSizing.defaultTaxSection ?? 130,
+      },
+      {
+        id: "openingBalance",
+        accessorFn: (party) => Number(party.openingBalance || 0),
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Opening balance" />
+        ),
+        cell: ({ row }) => (
+          <span className="inline-flex items-center justify-end gap-1 text-xs tabular-nums text-muted-foreground">
+            <Money value={row.original.openingBalance} alignRight={false} />
+            <span>{row.original.openingBalanceType}</span>
+          </span>
+        ),
+        meta: {
+          headerClassName: "text-right tabular-nums",
+          cellClassName: "text-right tabular-nums",
+        },
+        size: colMgr.columnSizing.openingBalance ?? 150,
       },
       {
         id: "outstanding",
@@ -447,6 +662,34 @@ export function PartiesScreen({
           headerClassName: "text-right",
           cellClassName: "text-right",
         },
+        size: colMgr.columnSizing.lastEntryDate ?? 130,
+      },
+      {
+        id: "gstStatus",
+        accessorFn: (party) => party.gstinStatus ?? "",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Status" />
+        ),
+        cell: ({ row }) => (
+          <span className="text-xs capitalize text-muted-foreground">
+            {row.original.gstinStatus ?? (row.original.gstin ? "Registered" : "Consumer")}
+          </span>
+        ),
+        size: colMgr.columnSizing.gstStatus ?? 140,
+      },
+      {
+        id: "createdAt",
+        accessorFn: (party) => party.createdAt ?? "",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Created date" />
+        ),
+        cell: ({ row }) =>
+          row.original.createdAt ? (
+            <DateText value={row.original.createdAt.slice(0, 10)} />
+          ) : (
+            "—"
+          ),
+        size: colMgr.columnSizing.createdAt ?? 130,
       },
     ];
     if (canWrite) {
@@ -483,14 +726,11 @@ export function PartiesScreen({
       });
     }
     return cols;
-  }, [canWrite]);
+  }, [canWrite, colMgr.columnSizing]);
 
   const sorting = toSortingState(sorts);
   const rowSelection: RowSelectionState = Object.fromEntries(
     selectedIds.map((id) => [id, true]),
-  );
-  const columnVisibility = Object.fromEntries(
-    hiddenColumnIds.map((id) => [id, false]),
   );
   const table = useTable({
     features: dataGridFeatures,
@@ -503,10 +743,13 @@ export function PartiesScreen({
     state: {
       sorting,
       rowSelection,
-      columnVisibility,
-      columnOrder: ["__select", ...columnOrder],
+      columnVisibility: colMgr.columnVisibility,
+      columnOrder: ["__select", ...colMgr.columnOrder],
+      columnSizing: colMgr.columnSizing,
       columnPinning: {
-        start: ["__select", "name"],
+        start: colMgr.state.pinFirstColumn
+          ? ["__select", ...(colMgr.columnPinning.start ?? [])]
+          : [],
         end: canWrite ? ["actions"] : [],
       },
     },
@@ -520,22 +763,16 @@ export function PartiesScreen({
           new Set(filteredRows.map((party) => party.accountId)),
         ),
       ),
-    onColumnVisibilityChange: (updater) => {
-      const next = resolveTableUpdater(updater, columnVisibility);
-      setHiddenColumnIds(
-        columns
-          .map((column) => column.id)
-          .filter(
-            (id): id is string =>
-              typeof id === "string" &&
-              id !== "__select" &&
-              next[id] === false,
-          ),
-      );
-    },
     onColumnOrderChange: (updater) => {
-      const next = resolveTableUpdater(updater, ["__select", ...columnOrder]);
-      setColumnOrder(next.filter((id) => id !== "__select"));
+      const next = resolveTableUpdater(updater, ["__select", ...colMgr.columnOrder]);
+      colMgr.setState({
+        ...colMgr.state,
+        columnOrder: next.filter((id) => id !== "__select"),
+      });
+    },
+    onColumnSizingChange: (updater) => {
+      const next = resolveTableUpdater(updater, colMgr.columnSizing);
+      colMgr.setState({ ...colMgr.state, columnWidths: next });
     },
   });
   const visibleRows = table.getRowModel().rows.map((row) => row.original);
@@ -606,8 +843,31 @@ export function PartiesScreen({
       <SavedViewTabs
         value={activeTab}
         tabs={tabs}
-        onValueChange={setActiveTab}
-        storageKey="parties"
+        onValueChange={(nextId) => {
+          setActiveTab(nextId);
+          const applied = colMgr.applyView(nextId);
+          if (applied) {
+            if (applied.groupId !== undefined) {
+              setGroupFilterId(applied.groupId ?? "");
+            }
+            if (applied.includeSubgroups !== undefined) {
+              setIncludeSubgroups(applied.includeSubgroups);
+            }
+            if (applied.search !== undefined) {
+              setSearch(applied.search);
+            }
+          }
+        }}
+        onSaveView={(name) => {
+          const created = colMgr.saveView(name, {
+            groupId: groupFilterId || null,
+            includeSubgroups,
+            search,
+          });
+          setActiveTab(created.id);
+        }}
+        onRenameView={(id, newName) => colMgr.renameView(id, newName)}
+        onDeleteView={(id) => colMgr.deleteView(id)}
       />
 
       {/* Toolbar */}
@@ -621,101 +881,93 @@ export function PartiesScreen({
         onFiltersChange={setActiveFilters}
         sortableColumns={[
           { id: "name", label: "Party" },
-          { id: "contact", label: "Contact" },
+          { id: "classification", label: "Account classification" },
+          { id: "phone", label: "Phone" },
           { id: "outstanding", label: "Balance" },
           { id: "overdue", label: "Overdue" },
           { id: "lastEntryDate", label: "Last entry" },
         ]}
         sorts={sorts}
         onSortsChange={setSorts}
-        columnOptions={columnOrder
-          .filter((id) => id !== "actions")
-          .map((id) => ({
-            id,
-            label:
-              id === "name"
-                ? "Party"
-                : id === "contact"
-                  ? "Contact"
-                  : id === "outstanding"
-                    ? "Balance"
-                    : id === "overdue"
-                      ? "Overdue"
-                      : "Last entry",
-            visible: !hiddenColumnIds.includes(id),
-            pinned: id === "name",
-          }))}
-        onToggleColumn={(id, visible) => {
-          setHiddenColumnIds((prev) =>
-            visible ? prev.filter((c) => c !== id) : [...prev, id],
-          );
-        }}
-        onMoveColumn={(id, direction) => {
-          setColumnOrder((prev) => {
-            const idx = prev.indexOf(id);
-            if (idx < 0) return prev;
-            const targetIdx = direction === "up" ? idx - 1 : idx + 1;
-            if (targetIdx < 0 || targetIdx >= prev.length) return prev;
-            const next = [...prev];
-            const [moved] = next.splice(idx, 1);
-            if (moved) next.splice(targetIdx, 0, moved);
-            return next;
-          });
-        }}
-        onResetColumns={() => {
-          setHiddenColumnIds([]);
-          setColumnOrder([
-            "name",
-            "contact",
-            "outstanding",
-            "overdue",
-            "lastEntryDate",
-            "actions",
-          ]);
-        }}
         density={density}
         onDensityChange={setDensity}
         onExportCsv={exportCsv}
         onExportExcel={exportCsv}
       >
-        {canWrite && (
-          <div className="flex items-center gap-2">
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={bulkVerifying}
-              onClick={() => {
-                startBulkVerify(async () => {
-                  const res = await bulkVerifyPartyGstinsAction();
-                  if (res.ok) {
-                    setBulkVerifySummary({
-                      checkedCount: res.data.checkedCount,
-                      validCount: res.data.validCount,
-                      issueCount: res.data.issueCount,
-                    });
-                    router.refresh();
-                  }
-                });
-              }}
-            >
-              {bulkVerifying ? "Verifying GSTINs…" : "Verify GSTINs"}
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => setImportOpen(true)}
-            >
-              Import CSV/Excel
-            </Button>
-            <Button
-              primaryCta
-              size="default"
-              onClick={() => setCreateOpen(true)}
-            >
-              New party
-            </Button>
-          </div>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {accountGroups.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="w-60">
+                <AccountGroupPicker
+                  groups={accountGroups}
+                  value={groupFilterId}
+                  allowAllOption
+                  allOptionLabel="All account groups"
+                  allowCreateGroup={false}
+                  ariaLabel="Filter by account group"
+                  onValueChange={(id) => setGroupFilterId(id)}
+                />
+              </div>
+              {groupFilterId && (
+                <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
+                  <Switch
+                    aria-label="Include sub-groups"
+                    checked={includeSubgroups}
+                    onCheckedChange={(checked) =>
+                      setIncludeSubgroups(Boolean(checked))
+                    }
+                  />
+                  <span>Include sub-groups</span>
+                </label>
+              )}
+            </div>
+          )}
+          <ColumnManager
+            columns={PARTIES_TABLE_COLUMNS}
+            state={colMgr.state}
+            onChange={colMgr.setState}
+            onReset={colMgr.resetToDefault}
+            isSaving={colMgr.isSaving}
+          />
+          {canWrite && (
+            <>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={bulkVerifying}
+                onClick={() => {
+                  startBulkVerify(async () => {
+                    const res = await bulkVerifyPartyGstinsAction();
+                    if (res.ok) {
+                      setBulkVerifySummary({
+                        checkedCount: res.data.checkedCount,
+                        validCount: res.data.validCount,
+                        issueCount: res.data.issueCount,
+                      });
+                      router.refresh();
+                    }
+                  });
+                }}
+              >
+                {bulkVerifying ? "Verifying GSTINs…" : "Verify GSTINs"}
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setImportOpen(true)}
+              >
+                Import CSV/Excel
+              </Button>
+              <Button
+                primaryCta
+                size="default"
+                onClick={() => setCreateOpen(true)}
+              >
+                New party
+              </Button>
+            </>
+          )}
+        </div>
       </DataToolbar>
 
       {bulkVerifySummary && (
@@ -862,6 +1114,7 @@ export function PartiesScreen({
       <EditPartyDialog
         open={Boolean(editing)}
         party={editing}
+        accountGroups={accountGroups}
         onOpenChange={(open) => !open && setEditing(null)}
       />
 
@@ -869,6 +1122,7 @@ export function PartiesScreen({
       <EditPartyDialog
         open={createOpen}
         party={null}
+        accountGroups={accountGroups}
         onOpenChange={setCreateOpen}
       />
 
@@ -900,17 +1154,31 @@ function Row({
 export function EditPartyDialog({
   open,
   party,
+  accountGroups = [],
   onOpenChange,
 }: {
   open: boolean;
   party: PartyRow | null;
+  accountGroups?: AccountGroupRow[];
   onOpenChange: (open: boolean) => void;
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [formSide, setFormSide] = useState<PartySide>(party?.side ?? "debtor");
+  const [typeMismatchNote, setTypeMismatchNote] = useState<string | null>(null);
+  const defaultGroupForSide = (s: PartySide) =>
+    accountGroups.find(
+      (g) =>
+        g.reservedKey ===
+        (s === "creditor" ? "sundry_creditors" : "sundry_debtors"),
+    )?.id ?? "";
   const [form, setForm] = useState<Partial<PartyInput>>(() => ({
     name: party?.name ?? "",
+    groupId: party?.groupId ?? defaultGroupForSide(party?.side ?? "debtor"),
+    openingBalance: party?.openingBalance ?? "0.00",
+    openingBalanceType:
+      party?.openingBalanceType ??
+      ((party?.side ?? "debtor") === "creditor" ? "Cr" : "Dr"),
     gstin: party?.gstin ?? "",
     pan: party?.pan ?? "",
     msmeNumber: party?.msmeNumber ?? "",
@@ -954,6 +1222,11 @@ export function EditPartyDialog({
     setPrevParty(party);
     setForm({
       name: party?.name ?? "",
+      groupId: party?.groupId ?? defaultGroupForSide(party?.side ?? "debtor"),
+      openingBalance: party?.openingBalance ?? "0.00",
+      openingBalanceType:
+        party?.openingBalanceType ??
+        ((party?.side ?? "debtor") === "creditor" ? "Cr" : "Dr"),
       gstin: party?.gstin ?? "",
       pan: party?.pan ?? "",
       msmeNumber: party?.msmeNumber ?? "",
@@ -1226,25 +1499,119 @@ export function EditPartyDialog({
           })()}
 
           {!party && (
-            <Row label="Type">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Row label="Type">
+                <Select
+                  items={[
+                    { value: "debtor", label: "Customer" },
+                    { value: "creditor", label: "Supplier" },
+                  ]}
+                  value={formSide}
+                  onValueChange={(val) => {
+                    if (!val) return;
+                    const nextSide = val as PartySide;
+                    const prevRoot = defaultGroupForSide(formSide);
+                    const nextRoot = defaultGroupForSide(nextSide);
+                    if (form.groupId && form.groupId !== prevRoot && form.groupId !== nextRoot) {
+                      setTypeMismatchNote(
+                        `Changed to ${nextSide === "creditor" ? "Supplier" : "Customer"}: previous group no longer fits and was reset to ${nextSide === "creditor" ? "Sundry Creditors" : "Sundry Debtors"}.`,
+                      );
+                    } else {
+                      setTypeMismatchNote(null);
+                    }
+                    setFormSide(nextSide);
+                    set({
+                      groupId: nextRoot,
+                      openingBalanceType: nextSide === "creditor" ? "Cr" : "Dr",
+                    });
+                  }}
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectPopup>
+                    <SelectItem value="debtor">Customer</SelectItem>
+                    <SelectItem value="creditor">Supplier</SelectItem>
+                  </SelectPopup>
+                </Select>
+              </Row>
+
+              {accountGroups.length > 0 && (
+                <Row label="Account classification" id="party-classification">
+                  <AccountGroupPicker
+                    id="party-classification"
+                    groups={accountGroups}
+                    value={form.groupId ?? defaultGroupForSide(formSide)}
+                    subtreeRootKey={
+                      formSide === "creditor"
+                        ? "sundry_creditors"
+                        : "sundry_debtors"
+                    }
+                    placeholder="Choose group…"
+                    onValueChange={(id) => {
+                      setTypeMismatchNote(null);
+                      set({ groupId: id });
+                    }}
+                  />
+                </Row>
+              )}
+            </div>
+          )}
+
+          {party && accountGroups.length > 0 && (
+            <Row label="Account classification" id="party-classification-edit">
+              <AccountGroupPicker
+                id="party-classification-edit"
+                groups={accountGroups}
+                value={form.groupId ?? defaultGroupForSide(formSide)}
+                subtreeRootKey={
+                  formSide === "creditor" ? "sundry_creditors" : "sundry_debtors"
+                }
+                placeholder="Choose group…"
+                onValueChange={(id) => set({ groupId: id })}
+              />
+            </Row>
+          )}
+
+          {typeMismatchNote && (
+            <Alert variant="warning">
+              <AlertDescription>{typeMismatchNote}</AlertDescription>
+            </Alert>
+          )}
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Row label="Opening balance (₹)" id="party-opening-balance">
+              <Input
+                id="party-opening-balance"
+                inputMode="decimal"
+                placeholder="0.00"
+                value={form.openingBalance ?? ""}
+                onChange={(e) => set({ openingBalance: e.target.value })}
+              />
+            </Row>
+            <Row label="Opening Dr / Cr" id="party-opening-drcr">
               <Select
                 items={[
-                  { value: "debtor", label: "Customer" },
-                  { value: "creditor", label: "Supplier" },
+                  { value: "Dr", label: "Dr (Receivable)" },
+                  { value: "Cr", label: "Cr (Payable)" },
                 ]}
-                value={formSide}
-                onValueChange={(val) => val && setFormSide(val as PartySide)}
+                value={form.openingBalanceType ?? (formSide === "creditor" ? "Cr" : "Dr")}
+                onValueChange={(val) => {
+                  if (val === "Dr" || val === "Cr") {
+                    set({ openingBalanceType: val });
+                  }
+                }}
               >
-                <SelectTrigger className="w-full">
+                <SelectTrigger aria-label="Opening Dr or Cr" className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectPopup>
-                  <SelectItem value="debtor">Customer</SelectItem>
-                  <SelectItem value="creditor">Supplier</SelectItem>
+                  <SelectItem value="Dr">Dr (Receivable)</SelectItem>
+                  <SelectItem value="Cr">Cr (Payable)</SelectItem>
                 </SelectPopup>
               </Select>
             </Row>
-          )}
+          </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <Row label="Name" id="party-name">

@@ -4,29 +4,31 @@ import { useEffect, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Decimal from "decimal.js";
-import { useTable, type ColumnDef } from "@tanstack/react-table";
 import type {
   AccountGroupRow,
+  LedgerReclassifyPreview,
   LedgerRow,
   MergePreview,
+  MoveGroupPreview,
   OpeningBalanceSummary,
 } from "@indisoftpro/services/accounts";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import {
-  DataGrid,
-  DataGridContainer,
-  dataGridFeatures,
-  type DataGridFeatures,
-} from "@indisoftpro/ui/components/reui/data-grid/data-grid";
-import { DataGridTable } from "@indisoftpro/ui/components/reui/data-grid/data-grid-table";
-import { DataGridScrollArea } from "@indisoftpro/ui/components/reui/data-grid/data-grid-scroll-area";
 import {
   Alert,
   AlertDescription,
   AlertTitle,
 } from "@indisoftpro/ui/components/ui/alert";
+import {
+  AlertDialog,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogPopup,
+  AlertDialogTitle,
+} from "@indisoftpro/ui/components/ui/alert-dialog";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Checkbox } from "@indisoftpro/ui/components/ui/checkbox";
+import { DateField } from "@indisoftpro/ui/components/ui/date-field";
 import {
   Dialog,
   DialogDescription,
@@ -35,6 +37,7 @@ import {
   DialogPopup,
   DialogTitle,
 } from "@indisoftpro/ui/components/ui/dialog";
+import { FramePanel } from "@indisoftpro/ui/components/ui/frame";
 import {
   BookOpenIcon,
   ChevronDownIcon,
@@ -43,14 +46,20 @@ import {
   EditIcon,
   ListTreeIcon,
   LockIcon,
+  MoreHorizontalIcon,
+  PlusIcon,
   SearchIcon,
-  TrashIcon,
 } from "@indisoftpro/ui/components/ui/icons";
-import { Money } from "@indisoftpro/ui/components/ui/money";
-import { DateField } from "@indisoftpro/ui/components/ui/date-field";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
-import { DuplicateNameWarning } from "@/components/patterns/duplicate-name-warning";
+import {
+  Menu,
+  MenuItem,
+  MenuPopup,
+  MenuSeparator,
+  MenuTrigger,
+} from "@indisoftpro/ui/components/ui/menu";
+import { Money } from "@indisoftpro/ui/components/ui/money";
 import {
   Select,
   SelectItem,
@@ -58,16 +67,30 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@indisoftpro/ui/components/ui/select";
+import { Skeleton } from "@indisoftpro/ui/components/ui/skeleton";
+import { Switch } from "@indisoftpro/ui/components/ui/switch";
+import { DuplicateNameWarning } from "@/components/patterns/duplicate-name-warning";
 import {
+  AccountGroupPicker,
+  natureBadgeVariant,
+  natureLabel,
+} from "@/components/patterns/account-group-picker";
+import {
+  archiveAccountGroupAction,
   archiveLedgerAction,
   balanceOpeningDifferenceToSuspenseAction,
   closeFiscalYearAction,
+  createAccountGroupAction,
   createLedgerAction,
   deleteLedgerAction,
   exportChartOfAccountsCsvAction,
   mergeLedgersAction,
+  moveAccountGroupAction,
+  previewLedgerReclassificationAction,
   previewMergeLedgersAction,
+  previewMoveAccountGroupAction,
   setLedgerOpeningBalanceAction,
+  updateAccountGroupAction,
   updateLedgerAction,
 } from "@/app/(shell)/accounts/actions";
 import { CoaSummaryStrip } from "./coa-summary-strip";
@@ -78,6 +101,47 @@ import {
 } from "./ledger-vouchers-sheet";
 
 type EditingLedger = LedgerRow & { groupId: string };
+type NatureFilter = "all" | "assets" | "liabilities" | "income" | "expenses";
+
+function natureDotClass(nature: string): string {
+  switch (nature.toLowerCase()) {
+    case "asset":
+      return "bg-chart-1";
+    case "liability":
+      return "bg-chart-4";
+    case "equity":
+      return "bg-primary";
+    case "income":
+      return "bg-chart-2";
+    case "expense":
+      return "bg-chart-5";
+    default:
+      return "bg-muted-foreground";
+  }
+}
+
+function defaultIndianFyRange(): { fromDate: string; toDate: string } {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = now.getMonth() + 1;
+  const startYear = m >= 4 ? y : y - 1;
+  const fyEnd = `${startYear + 1}-03-31`;
+  const todayIso = now.toISOString().slice(0, 10);
+  return {
+    fromDate: `${startYear}-04-01`,
+    toDate: todayIso < fyEnd ? todayIso : fyEnd,
+  };
+}
+
+function groupMatchesNatureFilter(groupNature: string, filter: NatureFilter): boolean {
+  if (filter === "all") return true;
+  const n = groupNature.toLowerCase();
+  if (filter === "assets") return n === "asset" || n === "assets";
+  if (filter === "liabilities") return n === "liability" || n === "liabilities" || n === "equity";
+  if (filter === "income") return n === "income";
+  if (filter === "expenses") return n === "expense" || n === "expenses";
+  return n === filter;
+}
 
 export function AccountsScreen({
   groups,
@@ -92,26 +156,29 @@ export function AccountsScreen({
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
-  const [editing, setEditing] = useState<EditingLedger | null>(null);
-  const [openingBalanceEditing, setOpeningBalanceEditing] =
-    useState<LedgerRow | null>(null);
+
+  // Filters & navigation state
+  const [natureFilter, setNatureFilter] = useState<NatureFilter>("all");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [treeSearch, setTreeSearch] = useState("");
+  const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
+  const [includeSubgroups, setIncludeSubgroups] = useState(true);
+  const [viewMode, setViewMode] = useState<"grouped" | "flat">("grouped");
+  const [showArchived, setShowArchived] = useState(false);
+  const [collapsedGroupIds, setCollapsedGroupIds] = useState<Set<string>>(() => new Set());
+
+  // Dialog & action state
+  const [error, setError] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState<EditingLedger | null>(null);
+  const [movingLedger, setMovingLedger] = useState<EditingLedger | null>(null);
+  const [openingBalanceEditing, setOpeningBalanceEditing] = useState<LedgerRow | null>(null);
   const [deleting, setDeleting] = useState<LedgerRow | null>(null);
   const [merging, setMerging] = useState<LedgerRow | null>(null);
-  const [confirmingSuspense, setConfirmingSuspense] = useState(false);
   const [mergeTargetId, setMergeTargetId] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [natureFilter, setNatureFilter] = useState<
-    "all" | "assets" | "liabilities" | "income" | "expenses"
-  >("all");
-  const [searchQuery, setSearchQuery] = useState("");
-  const [viewMode, setViewMode] = useState<"tree" | "flat">("tree");
-  const [showArchived, setShowArchived] = useState(false);
-  const [collapsedGroups, setCollapsedGroups] = useState<
-    Record<string, boolean>
-  >({});
   const [mergePreview, setMergePreview] = useState<MergePreview | null>(null);
   const [mergePreviewLoading, setMergePreviewLoading] = useState(false);
+  const [confirmingSuspense, setConfirmingSuspense] = useState(false);
   const [closingFyOpen, setClosingFyOpen] = useState(false);
   const [closingFyBanner, setClosingFyBanner] = useState<{
     voucherId: string;
@@ -119,19 +186,206 @@ export function AccountsScreen({
     netResult: string;
     resultType: "Profit" | "Loss";
   } | null>(null);
-  const [drillTarget, setDrillTarget] = useState<LedgerDrillTarget | null>(
-    null,
+  const [drillTarget, setDrillTarget] = useState<LedgerDrillTarget | null>(null);
+
+  // Safe ledger reclassification confirmation state
+  const [reclassifyDialog, setReclassifyDialog] = useState<{
+    preview: LedgerReclassifyPreview;
+    pendingPayload: {
+      id: string;
+      name: string;
+      groupId: string;
+      code?: string | null;
+      scheduleIiiHead?: string | null;
+    };
+  } | null>(null);
+
+  // Group CRUD & Move preview state
+  const [addingGroupParentId, setAddingGroupParentId] = useState<string | null>(null);
+  const [editingGroup, setEditingGroup] = useState<AccountGroupRow | null>(null);
+  const [movingGroupSource, setMovingGroupSource] = useState<AccountGroupRow | null>(null);
+  const [moveTargetParentId, setMoveTargetParentId] = useState<string>("");
+  const [moveGroupPreview, setMoveGroupPreview] = useState<MoveGroupPreview | null>(null);
+  const [moveGroupPreviewLoading, setMoveGroupPreviewLoading] = useState(false);
+  const [draggedGroupId, setDraggedGroupId] = useState<string | null>(null);
+
+  const activeGroups = useMemo(
+    () => groups.filter((g) => showArchived || !g.archivedAt),
+    [groups, showArchived],
+  );
+
+  const groupById = useMemo(
+    () => new Map(activeGroups.map((g) => [g.id, g])),
+    [activeGroups],
   );
 
   const archivedCount = useMemo(
     () =>
       groups.reduce(
-        (sum, group) =>
-          sum + group.ledgers.filter((l) => Boolean(l.isArchived)).length,
+        (sum, g) => sum + g.ledgers.filter((l) => Boolean(l.isArchived)).length,
         0,
       ),
     [groups],
   );
+
+  const totalLedgerCount = useMemo(
+    () =>
+      activeGroups.reduce(
+        (sum, g) =>
+          sum + g.ledgers.filter((l) => showArchived || !l.isArchived).length,
+        0,
+      ),
+    [activeGroups, showArchived],
+  );
+
+  // Rolled-up stats per group (count & signed Dr-Cr balance including subtree)
+  const rollupByGroup = useMemo(() => {
+    const childrenMap = new Map<string, AccountGroupRow[]>();
+    for (const g of activeGroups) {
+      const p = g.parentId && groupById.has(g.parentId) ? g.parentId : "__root__";
+      const arr = childrenMap.get(p) ?? [];
+      arr.push(g);
+      childrenMap.set(p, arr);
+    }
+
+    const stats = new Map<
+      string,
+      { ledgerCount: number; signedDr: Decimal; subtreeIds: Set<string> }
+    >();
+
+    const compute = (grp: AccountGroupRow): {
+      ledgerCount: number;
+      signedDr: Decimal;
+      subtreeIds: Set<string>;
+    } => {
+      const existing = stats.get(grp.id);
+      if (existing) return existing;
+
+      let ledgerCount = 0;
+      let signedDr = new Decimal(0);
+      const subtreeIds = new Set<string>([grp.id]);
+
+      for (const l of grp.ledgers) {
+        if (!showArchived && l.isArchived) continue;
+        ledgerCount += 1;
+        const val = new Decimal(l.netBalance ?? l.openingBalance ?? "0");
+        const side = l.netBalanceType ?? l.openingBalanceType;
+        signedDr = signedDr.plus(side === "Cr" ? val.neg() : val);
+      }
+
+      for (const child of childrenMap.get(grp.id) ?? []) {
+        const sub = compute(child);
+        ledgerCount += sub.ledgerCount;
+        signedDr = signedDr.plus(sub.signedDr);
+        for (const id of sub.subtreeIds) subtreeIds.add(id);
+      }
+
+      const res = { ledgerCount, signedDr, subtreeIds };
+      stats.set(grp.id, res);
+      return res;
+    };
+
+    for (const g of activeGroups) compute(g);
+    return { childrenMap, stats };
+  }, [activeGroups, groupById, showArchived]);
+
+  // Visible tree rows on the left pane (auto-expands when searching tree)
+  const visibleTreeNodes = useMemo(() => {
+    const tq = treeSearch.trim().toLowerCase();
+    const natureGroups = activeGroups.filter((g) =>
+      groupMatchesNatureFilter(g.nature, natureFilter),
+    );
+    const matchingIds = new Set<string>();
+    if (tq) {
+      for (const g of natureGroups) {
+        if (
+          g.name.toLowerCase().includes(tq) ||
+          g.path.toLowerCase().includes(tq)
+        ) {
+          let cur: AccountGroupRow | undefined = g;
+          const seen = new Set<string>();
+          while (cur && !seen.has(cur.id)) {
+            seen.add(cur.id);
+            matchingIds.add(cur.id);
+            cur = cur.parentId ? groupById.get(cur.parentId) : undefined;
+          }
+        }
+      }
+    }
+
+    const out: Array<{
+      group: AccountGroupRow;
+      depth: number;
+      hasChildren: boolean;
+      isExpanded: boolean;
+    }> = [];
+
+    const walk = (parentKey: string, depth: number) => {
+      const list = rollupByGroup.childrenMap.get(parentKey) ?? [];
+      for (const g of list) {
+        if (!groupMatchesNatureFilter(g.nature, natureFilter)) continue;
+        if (tq && !matchingIds.has(g.id)) continue;
+
+        const kids = (rollupByGroup.childrenMap.get(g.id) ?? []).filter((k) =>
+          groupMatchesNatureFilter(k.nature, natureFilter),
+        );
+        const hasChildren = kids.length > 0;
+        const isExpanded = tq ? true : !collapsedGroupIds.has(g.id);
+        out.push({ group: g, depth, hasChildren, isExpanded });
+        if (hasChildren && isExpanded) {
+          walk(g.id, depth + 1);
+        }
+      }
+    };
+
+    walk("__root__", 0);
+    return out;
+  }, [activeGroups, collapsedGroupIds, groupById, natureFilter, rollupByGroup, treeSearch]);
+
+  // Groups/ledgers displayed on the right pane
+  const rightPaneGroups = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const selectedStats = selectedGroupId
+      ? rollupByGroup.stats.get(selectedGroupId)
+      : undefined;
+
+    return activeGroups
+      .filter((g) => {
+        if (!groupMatchesNatureFilter(g.nature, natureFilter)) return false;
+        if (selectedGroupId) {
+          if (includeSubgroups) {
+            return selectedStats?.subtreeIds.has(g.id) ?? g.id === selectedGroupId;
+          }
+          return g.id === selectedGroupId;
+        }
+        return true;
+      })
+      .map((g) => {
+        const visibleLedgers = g.ledgers.filter(
+          (l) => showArchived || !l.isArchived,
+        );
+        if (!q) return { ...g, ledgers: visibleLedgers };
+        const grpMatch = g.name.toLowerCase().includes(q) || g.path.toLowerCase().includes(q);
+        const matched = visibleLedgers.filter(
+          (l) =>
+            l.name.toLowerCase().includes(q) ||
+            (l.code ?? "").toLowerCase().includes(q) ||
+            (l.scheduleIiiHead ?? "").toLowerCase().includes(q),
+        );
+        return { ...g, ledgers: grpMatch ? visibleLedgers : matched };
+      });
+  }, [
+    activeGroups,
+    includeSubgroups,
+    natureFilter,
+    rollupByGroup.stats,
+    searchQuery,
+    selectedGroupId,
+    showArchived,
+  ]);
+
+  const selectedGroup = selectedGroupId ? groupById.get(selectedGroupId) ?? null : null;
+  const selectedRollup = selectedGroupId ? rollupByGroup.stats.get(selectedGroupId) : undefined;
 
   useEffect(() => {
     if (!merging || !mergeTargetId) {
@@ -153,93 +407,34 @@ export function AccountsScreen({
     };
   }, [merging, mergeTargetId]);
 
-  const filteredGroups = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return groups
-      .filter((group) => {
-        if (natureFilter === "all") return true;
-        const nature = group.nature.toLowerCase();
-        if (natureFilter === "assets") return nature === "asset" || nature === "assets";
-        if (natureFilter === "liabilities") {
-          return nature === "liability" || nature === "liabilities" || nature === "equity";
-        }
-        if (natureFilter === "expenses") return nature === "expense" || nature === "expenses";
-        return nature === natureFilter;
-      })
-      .map((group) => {
-        const visibleLedgers = group.ledgers.filter(
-          (l) => showArchived || !l.isArchived,
-        );
-        if (!q) return { ...group, ledgers: visibleLedgers };
-        const groupMatches = group.name.toLowerCase().includes(q);
-        const matchingLedgers = visibleLedgers.filter(
-          (l) =>
-            l.name.toLowerCase().includes(q) ||
-            (l.code ?? "").toLowerCase().includes(q) ||
-            (l.scheduleIiiHead ?? "").toLowerCase().includes(q),
-        );
-        return {
-          ...group,
-          ledgers: groupMatches ? visibleLedgers : matchingLedgers,
-        };
-      })
-      .filter((group) => !q || group.ledgers.length > 0 || group.name.toLowerCase().includes(q));
-  }, [groups, natureFilter, searchQuery, showArchived]);
-
-  const treeRows = useMemo(() => {
-    const byId = new Map(filteredGroups.map((g) => [g.id, g]));
-    const childrenMap = new Map<string | null, AccountGroupRow[]>();
-    for (const g of filteredGroups) {
-      const parent = g.parentId && byId.has(g.parentId) ? g.parentId : null;
-      const list = childrenMap.get(parent) ?? [];
-      list.push(g);
-      childrenMap.set(parent, list);
+  useEffect(() => {
+    if (!movingGroupSource || !moveTargetParentId) {
+      setMoveGroupPreview(null);
+      return;
     }
-
-    const ordered: {
-      group: AccountGroupRow;
-      depth: number;
-      subtotal: string;
-      subtotalSide: "Dr" | "Cr";
-      statementHref: string;
-      statementLabel: string;
-    }[] = [];
-
-    const visit = (parentId: string | null, depth: number) => {
-      const children = childrenMap.get(parentId) ?? [];
-      for (const grp of children) {
-        let signedDrMinusCr = new Decimal(0);
-        for (const ledger of grp.ledgers) {
-          const val = new Decimal(
-            ledger.netBalance ?? ledger.openingBalance ?? "0",
-          );
-          const side = ledger.netBalanceType ?? ledger.openingBalanceType;
-          signedDrMinusCr = signedDrMinusCr.plus(side === "Cr" ? val.neg() : val);
-        }
-        const nat = grp.nature.toLowerCase();
-        const isPl = nat === "income" || nat === "expense" || nat === "expenses";
-        ordered.push({
-          group: grp,
-          depth,
-          subtotal: signedDrMinusCr.abs().toFixed(2),
-          subtotalSide: signedDrMinusCr.isNegative() ? "Cr" : "Dr",
-          statementHref: isPl
-            ? "/reports/profit-and-loss"
-            : "/reports/balance-sheet",
-          statementLabel: isPl ? "Profit & Loss" : "Balance Sheet",
-        });
-        visit(grp.id, depth + 1);
-      }
+    let cancelled = false;
+    setMoveGroupPreviewLoading(true);
+    void previewMoveAccountGroupAction({
+      groupId: movingGroupSource.id,
+      newParentId: moveTargetParentId,
+    }).then((res) => {
+      if (cancelled) return;
+      setMoveGroupPreviewLoading(false);
+      setMoveGroupPreview(res.ok ? res.data : null);
+    });
+    return () => {
+      cancelled = true;
     };
+  }, [movingGroupSource, moveTargetParentId]);
 
-    visit(null, 0);
-    return ordered;
-  }, [filteredGroups]);
-
-  const groupForLedger = new Map(
-    groups.flatMap((group) =>
-      group.ledgers.map((ledger) => [ledger.id, group.id] as const),
-    ),
+  const groupForLedger = useMemo(
+    () =>
+      new Map(
+        groups.flatMap((group) =>
+          group.ledgers.map((ledger) => [ledger.id, group.id] as const),
+        ),
+      ),
+    [groups],
   );
 
   const mergeTargets = merging
@@ -258,18 +453,129 @@ export function AccountsScreen({
     groupId: string;
     code?: string | null;
     scheduleIiiHead?: string | null;
+    openingBalance?: string;
+    openingBalanceType?: "Dr" | "Cr";
+    asOfDate?: string | null;
   }) {
     setError(null);
+    const target = editing ?? movingLedger;
+    if (!target) {
+      startTransition(async () => {
+        const res = await createLedgerAction(payload);
+        if (!res.ok) {
+          setError(res.error);
+          return;
+        }
+        setAdding(false);
+        router.refresh();
+      });
+      return;
+    }
+
+    if (payload.groupId !== target.groupId) {
+      startTransition(async () => {
+        const previewRes = await previewLedgerReclassificationAction({
+          ledgerId: target.id,
+          targetGroupId: payload.groupId,
+        });
+        if (!previewRes.ok) {
+          setError(previewRes.error);
+          return;
+        }
+        const preview = previewRes.data;
+        if (!preview.allowed) {
+          setError(
+            preview.blockedReason ??
+              "This ledger cannot be moved to the selected group.",
+          );
+          return;
+        }
+        if (preview.requiresConfirmation) {
+          setReclassifyDialog({
+            preview,
+            pendingPayload: { id: target.id, ...payload },
+          });
+          return;
+        }
+        const res = await updateLedgerAction({
+          id: target.id,
+          ...payload,
+          confirmReclassify: true,
+        });
+        if (!res.ok) {
+          setError(res.error);
+          return;
+        }
+        setEditing(null);
+        setMovingLedger(null);
+        router.refresh();
+      });
+      return;
+    }
+
     startTransition(async () => {
-      const result = editing
-        ? await updateLedgerAction({ id: editing.id, ...payload })
-        : await createLedgerAction(payload);
-      if (!result.ok) {
-        setError(result.error);
+      const res = await updateLedgerAction({ id: target.id, ...payload });
+      if (!res.ok) {
+        setError(res.error);
         return;
       }
-      setAdding(false);
       setEditing(null);
+      setMovingLedger(null);
+      router.refresh();
+    });
+  }
+
+  function confirmReclassification() {
+    if (!reclassifyDialog) return;
+    setError(null);
+    startTransition(async () => {
+      const res = await updateLedgerAction({
+        ...reclassifyDialog.pendingPayload,
+        confirmReclassify: true,
+      });
+      if (!res.ok) {
+        setError(res.error);
+        setReclassifyDialog(null);
+        return;
+      }
+      setReclassifyDialog(null);
+      setEditing(null);
+      setMovingLedger(null);
+      router.refresh();
+    });
+  }
+
+  function confirmMoveGroup() {
+    if (!movingGroupSource || !moveTargetParentId) return;
+    setError(null);
+    startTransition(async () => {
+      const res = await moveAccountGroupAction({
+        groupId: movingGroupSource.id,
+        newParentId: moveTargetParentId,
+      });
+      if (!res.ok) {
+        setError(res.error);
+        return;
+      }
+      setMovingGroupSource(null);
+      setMoveTargetParentId("");
+      setMoveGroupPreview(null);
+      router.refresh();
+    });
+  }
+
+  function handleArchiveGroup(grp: AccountGroupRow) {
+    setError(null);
+    startTransition(async () => {
+      const res = await archiveAccountGroupAction({
+        groupId: grp.id,
+        archive: !grp.archivedAt,
+      });
+      if (!res.ok) {
+        setError(res.error);
+        return;
+      }
+      if (selectedGroupId === grp.id) setSelectedGroupId(null);
       router.refresh();
     });
   }
@@ -391,28 +697,31 @@ export function AccountsScreen({
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-6">
+      {/* Opening Balance Trial Parity Card */}
       <section
         aria-labelledby="opening-balance-heading"
-        className="flex flex-col gap-3 rounded-xl border bg-card p-4"
+        className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4"
         data-testid="opening-balance-summary"
       >
-        <div>
-          <h2 className="text-sm font-semibold" id="opening-balance-heading">
-            Opening balance check
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            Compare all ledger opening debits and credits. Party opening
-            balances are managed from the Parties screen.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
-          <span>Debit total: ₹{openingBalanceSummary.debitTotal}</span>
-          <span>Credit total: ₹{openingBalanceSummary.creditTotal}</span>
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div className="flex flex-col gap-0.5">
+            <h2 className="text-sm font-semibold" id="opening-balance-heading">
+              Opening balance check
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              Compare all ledger opening debits and credits. Customer and supplier
+              opening balances are managed on Parties.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm tabular-nums">
+            <span>Debit total: ₹{openingBalanceSummary.debitTotal}</span>
+            <span>Credit total: ₹{openingBalanceSummary.creditTotal}</span>
+          </div>
         </div>
         {openingBalanceSummary.isBalanced ? (
           <p
-            className="text-sm text-muted-foreground"
+            className="text-xs text-muted-foreground"
             data-testid="opening-balance-balanced"
             role="status"
           >
@@ -425,7 +734,7 @@ export function AccountsScreen({
             data-testid="opening-balance-difference"
             role="status"
           >
-            <p className="text-sm">
+            <p className="text-sm tabular-nums">
               Difference: ₹{openingBalanceSummary.differenceAmount}{" "}
               {openingBalanceSummary.differenceType}. No suspense adjustment has
               been applied.
@@ -443,18 +752,24 @@ export function AccountsScreen({
         )}
       </section>
 
-      <CoaSummaryStrip groups={groups} />
+      {/* Clickable 4-Bucket Summary Strip */}
+      <CoaSummaryStrip
+        groups={activeGroups}
+        activeNature={natureFilter}
+        onSelectNature={setNatureFilter}
+      />
 
-      <div className="flex flex-wrap items-center gap-3">
+      {/* Global Action Header & Accurate Separate Counts */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <p
-          className="text-sm text-muted-foreground"
+          className="text-sm font-medium text-foreground tabular-nums"
           data-testid="account-group-count"
         >
-          {natureFilter === "all" && !searchQuery.trim()
-            ? `${groups.length} account groups`
-            : `${filteredGroups.length} of ${groups.length} account groups`}
+          {activeGroups.length} {activeGroups.length === 1 ? "group" : "groups"} ·{" "}
+          {totalLedgerCount} {totalLedgerCount === 1 ? "ledger" : "ledgers"}
         </p>
-        <div className="ms-auto flex flex-wrap items-center gap-2">
+
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             disabled={isPending}
             size="sm"
@@ -481,11 +796,26 @@ export function AccountsScreen({
           {canWrite && (
             <Button
               size="sm"
+              variant="outline"
+              onClick={() => {
+                setError(null);
+                setAddingGroupParentId(selectedGroupId ?? activeGroups[0]?.id ?? "");
+              }}
+            >
+              <PlusIcon aria-hidden="true" className="size-3.5" />
+              Add group
+            </Button>
+          )}
+          {canWrite && (
+            <Button
+              size="sm"
+              data-testid="add-account-btn"
               onClick={() => {
                 setError(null);
                 setAdding(true);
               }}
             >
+              <PlusIcon aria-hidden="true" className="size-3.5" />
               Add account
             </Button>
           )}
@@ -504,238 +834,351 @@ export function AccountsScreen({
         </Alert>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div
-          role="tablist"
-          aria-label="Filter by account nature"
-          className="flex flex-wrap items-center gap-1.5"
-        >
-          {(
-            [
-              { id: "all", label: "All" },
-              { id: "assets", label: "Assets" },
-              { id: "liabilities", label: "Liabilities" },
-              { id: "income", label: "Income" },
-              { id: "expenses", label: "Expenses" },
-            ] as const
-          ).map((tab) => (
-            <Button
-              key={tab.id}
-              role="tab"
-              aria-selected={natureFilter === tab.id}
-              size="sm"
-              variant={natureFilter === tab.id ? "secondary" : "ghost"}
-              onClick={() => setNatureFilter(tab.id)}
-            >
-              {tab.label}
-            </Button>
-          ))}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative w-60">
-            <SearchIcon
-              aria-hidden="true"
-              className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
-            />
-            <Input
-              aria-label="Search accounts or codes"
-              className="pl-8"
-              placeholder="Search ledgers or codes..."
-              value={searchQuery}
-              onChange={(event) => setSearchQuery(event.target.value)}
-            />
-          </div>
-          <div className="flex items-center gap-1">
-            <Button
-              size="sm"
-              variant={viewMode === "tree" ? "secondary" : "outline"}
-              onClick={() => setViewMode("tree")}
-            >
-              <ListTreeIcon aria-hidden="true" className="size-3.5" />
-              Grouped
-            </Button>
-            <Button
-              size="sm"
-              variant={viewMode === "flat" ? "secondary" : "outline"}
-              onClick={() => setViewMode("flat")}
-            >
-              <BookOpenIcon aria-hidden="true" className="size-3.5" />
-              Register
-            </Button>
-            <Button
-              size="sm"
-              variant={showArchived ? "secondary" : "outline"}
-              onClick={() => setShowArchived((prev) => !prev)}
-            >
-              {showArchived
-                ? `Hide archived (${archivedCount})`
-                : `Show archived (${archivedCount})`}
-            </Button>
-          </div>
-        </div>
-      </div>
-
       {error && (
-        <Alert variant="error">
+        <Alert variant="error" role="alert">
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       )}
 
-      {viewMode === "flat" ? (
-        <FlatLedgerGrid
-          groups={filteredGroups}
-          canWrite={canWrite}
-          onViewVouchers={setDrillTarget}
-          onEditOpeningBalance={(ledger) => {
-            setError(null);
-            setOpeningBalanceEditing(ledger);
-          }}
-          onEdit={(ledger, groupId) => {
-            setError(null);
-            setEditing({ ...ledger, groupId });
-          }}
-          onDelete={(ledger) => {
-            setError(null);
-            setDeleting(ledger);
-          }}
-          onToggleArchive={canWrite ? toggleArchive : undefined}
-          onMerge={(ledger, groupId) => {
-            const group = groups.find((candidate) => candidate.id === groupId);
-            const target = group?.ledgers.find(
-              (candidate) =>
-                candidate.id !== ledger.id &&
-                !candidate.isSystem &&
-                !candidate.isPredefined,
-            );
-            if (!target) return;
-            setError(null);
-            setMerging(ledger);
-            setMergeTargetId(target.id);
-          }}
-        />
-      ) : (
-        <div className="flex flex-col gap-4">
-          {treeRows.map(
-            ({
-              group,
-              depth,
-              subtotal,
-              subtotalSide,
-              statementHref,
-              statementLabel,
-            }) => {
-              const isCollapsed = Boolean(collapsedGroups[group.id]);
-              return (
-                <section
-                  aria-labelledby={`account-group-${group.id}`}
-                  className={depth > 0 ? "flex flex-col gap-2 pl-6" : "flex flex-col gap-2"}
-                  data-testid="account-group"
-                  key={group.id}
+      {/* Two-Pane Chart of Accounts Layout */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[310px_minmax(0,1fr)] items-start">
+        {/* Left Pane: Hierarchical Group Tree */}
+        <FramePanel className="flex flex-col overflow-hidden">
+          <div className="flex items-center justify-between gap-2 border-b border-border px-3.5 py-2.5">
+            <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              Account groups
+            </span>
+            {selectedGroupId && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="xs"
+                onClick={() => setSelectedGroupId(null)}
+              >
+                Show all
+              </Button>
+            )}
+          </div>
+
+          <div className="border-b border-border px-3 py-2">
+            <div className="relative">
+              <SearchIcon
+                aria-hidden="true"
+                className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
+              />
+              <Input
+                aria-label="Search account groups"
+                placeholder="Filter groups…"
+                size="sm"
+                value={treeSearch}
+                onChange={(e) => setTreeSearch(e.target.value)}
+                className="pl-8"
+              />
+            </div>
+          </div>
+
+          <div
+            role="tree"
+            aria-label="Account group hierarchy"
+            className="max-h-[640px] overflow-y-auto p-1.5 flex flex-col gap-0.5"
+          >
+            {visibleTreeNodes.length === 0 ? (
+              <div className="flex flex-col items-center gap-2 px-4 py-8 text-center">
+                <p className="text-xs text-muted-foreground">
+                  No groups match the current filter.
+                </p>
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="outline"
+                  onClick={() => {
+                    setTreeSearch("");
+                    setNatureFilter("all");
+                  }}
                 >
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Button
-                      aria-expanded={!isCollapsed}
-                      aria-label={
-                        isCollapsed
-                          ? `Expand ${group.name}`
-                          : `Collapse ${group.name}`
+                  Clear filters
+                </Button>
+              </div>
+            ) : (
+              visibleTreeNodes.map(({ group, depth, hasChildren, isExpanded }) => {
+                const stats = rollupByGroup.stats.get(group.id);
+                const isSelected = selectedGroupId === group.id;
+                const bal = stats?.signedDr ?? new Decimal(0);
+                const count = stats?.ledgerCount ?? 0;
+
+                return (
+                  <div
+                    key={group.id}
+                    role="treeitem"
+                    aria-selected={isSelected}
+                    aria-expanded={hasChildren ? isExpanded : undefined}
+                    draggable={canWrite && !group.isPredefined}
+                    onDragStart={() => setDraggedGroupId(group.id)}
+                    onDragEnd={() => setDraggedGroupId(null)}
+                    onDragOver={(e) => {
+                      if (draggedGroupId && draggedGroupId !== group.id) {
+                        e.preventDefault();
                       }
-                      size="icon-xs"
-                      variant="ghost"
-                      onClick={() =>
-                        setCollapsedGroups((prev) => ({
-                          ...prev,
-                          [group.id]: !prev[group.id],
-                        }))
+                    }}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      if (!draggedGroupId || draggedGroupId === group.id) return;
+                      const src = groupById.get(draggedGroupId);
+                      if (src) {
+                        setError(null);
+                        setMovingGroupSource(src);
+                        setMoveTargetParentId(group.id);
                       }
-                    >
-                      {isCollapsed ? (
-                        <ChevronRightIcon aria-hidden="true" className="size-3.5" />
-                      ) : (
-                        <ChevronDownIcon aria-hidden="true" className="size-3.5" />
+                      setDraggedGroupId(null);
+                    }}
+                    style={{ paddingLeft: `${depth * 14 + 6}px` }}
+                    className={`group flex items-center justify-between gap-1.5 rounded-lg pr-1.5 py-1.5 text-xs transition-colors cursor-pointer ${
+                      isSelected
+                        ? "bg-primary/10 text-foreground font-medium"
+                        : "text-foreground hover:bg-muted/70"
+                    }`}
+                    onClick={() =>
+                      setSelectedGroupId((prev) =>
+                        prev === group.id ? null : group.id,
+                      )
+                    }
+                  >
+                    <div className="flex min-w-0 items-center gap-1.5">
+                      {depth > 0 && (
+                        <span
+                          aria-hidden="true"
+                          className="h-4 w-px bg-border/80 shrink-0"
+                        />
                       )}
-                    </Button>
-                    <h2
-                      className="text-sm font-semibold"
-                      id={`account-group-${group.id}`}
-                    >
-                      {group.name}
-                    </h2>
-                    {group.isPredefined && (
-                      <Badge variant="outline">Predefined</Badge>
-                    )}
-                    {!group.isPrimary && (
-                      <span className="text-xs text-muted-foreground">
-                        Under{" "}
-                        {
-                          groups.find(
-                            (candidate) => candidate.id === group.parentId,
-                          )?.name
-                        }
+                      {hasChildren ? (
+                        <button
+                          type="button"
+                          aria-label={
+                            isExpanded
+                              ? `Collapse ${group.name}`
+                              : `Expand ${group.name}`
+                          }
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setCollapsedGroupIds((prev) => {
+                              const next = new Set(prev);
+                              if (next.has(group.id)) next.delete(group.id);
+                              else next.add(group.id);
+                              return next;
+                            });
+                          }}
+                          className="flex size-4 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-background"
+                        >
+                          {isExpanded ? (
+                            <ChevronDownIcon className="size-3.5" />
+                          ) : (
+                            <ChevronRightIcon className="size-3.5" />
+                          )}
+                        </button>
+                      ) : (
+                        <span className="size-4 shrink-0" />
+                      )}
+                      <span
+                        aria-hidden="true"
+                        className={`size-2 shrink-0 rounded-full ${natureDotClass(group.nature)}`}
+                      />
+                      <span className="truncate">{group.name}</span>
+                    </div>
+
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <span className="text-xs text-muted-foreground tabular-nums">
+                        {count}
                       </span>
-                    )}
-                    <div className="ms-auto flex items-center gap-3 text-xs text-muted-foreground tabular-nums">
-                      <span>
-                        Group net: <Money value={subtotal} alignRight={false} />{" "}
-                        {subtotalSide}
-                      </span>
-                      <Link
-                        href={statementHref}
-                        className="font-medium text-primary hover:underline"
-                      >
-                        {statementLabel}
-                      </Link>
+                      {!bal.isZero() && (
+                        <span className="hidden sm:inline text-xs text-muted-foreground tabular-nums">
+                          <Money value={bal.abs().toFixed(2)} alignRight={false} />
+                        </span>
+                      )}
+                      {canWrite && (
+                        <div
+                          className="opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-colors"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <Menu>
+                            <MenuTrigger
+                              render={
+                                <Button
+                                  type="button"
+                                  size="icon-xs"
+                                  variant="ghost"
+                                  aria-label={`Actions for ${group.name}`}
+                                >
+                                  <MoreHorizontalIcon className="size-3.5" />
+                                </Button>
+                              }
+                            />
+                            <MenuPopup align="end" className="w-44">
+                              <MenuItem
+                                onClick={() => setAddingGroupParentId(group.id)}
+                              >
+                                <PlusIcon aria-hidden="true" className="size-3.5" />
+                                Add sub-group
+                              </MenuItem>
+                              {!group.isPredefined && (
+                                <>
+                                  <MenuItem onClick={() => setEditingGroup(group)}>
+                                    <EditIcon aria-hidden="true" className="size-3.5" />
+                                    Edit group
+                                  </MenuItem>
+                                  <MenuItem
+                                    onClick={() => {
+                                      setMovingGroupSource(group);
+                                      setMoveTargetParentId(group.parentId ?? "");
+                                    }}
+                                  >
+                                    <ListTreeIcon aria-hidden="true" className="size-3.5" />
+                                    Move group
+                                  </MenuItem>
+                                  <MenuSeparator />
+                                  <MenuItem onClick={() => handleArchiveGroup(group)}>
+                                    {group.archivedAt ? "Restore group" : "Archive group"}
+                                  </MenuItem>
+                                </>
+                              )}
+                            </MenuPopup>
+                          </Menu>
+                        </div>
+                      )}
                     </div>
                   </div>
-                  {!isCollapsed &&
-                    (group.ledgers.length === 0 ? (
-                      <p className="text-sm text-muted-foreground">
-                        No accounts in this group.
-                      </p>
-                    ) : (
-                      <LedgerGroupTable
-                        canWrite={canWrite}
-                        group={group}
-                        onViewVouchers={(ledger) =>
-                          setDrillTarget({ ledger, groupName: group.name })
-                        }
-                        onToggleArchive={canWrite ? toggleArchive : undefined}
-                        onDelete={(ledger) => {
-                          setError(null);
-                          setDeleting(ledger);
-                        }}
-                        onEdit={(ledger) => {
-                          setError(null);
-                          setEditing({
-                            ...ledger,
-                            groupId: groupForLedger.get(ledger.id) ?? group.id,
-                          });
-                        }}
-                        onEditOpeningBalance={(ledger) => {
-                          setError(null);
-                          setOpeningBalanceEditing(ledger);
-                        }}
-                        onMerge={(ledger) => {
-                          const target = group.ledgers.find(
-                            (candidate) =>
-                              candidate.id !== ledger.id &&
-                              !candidate.isSystem &&
-                              !candidate.isPredefined,
-                          );
-                          if (!target) return;
-                          setError(null);
-                          setMerging(ledger);
-                          setMergeTargetId(target.id);
-                        }}
-                      />
-                    ))}
-                </section>
+                );
+              })
+            )}
+          </div>
+        </FramePanel>
+
+        {/* Right Pane: Breadcrumb Header, Filters, Grouped / Flat Ledger Grid */}
+        <div className="flex flex-col gap-4 min-w-0">
+          {/* Breadcrumb & Rolled-up Group Summary */}
+          <FramePanel className="flex flex-col gap-3 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-col gap-1 min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="text-sm font-semibold text-foreground truncate">
+                    {selectedGroup ? selectedGroup.path : "All account groups"}
+                  </h3>
+                  {selectedGroup && (
+                    <Badge variant={natureBadgeVariant(selectedGroup.nature)} size="xs">
+                      {natureLabel(selectedGroup.nature)}
+                    </Badge>
+                  )}
+                </div>
+                <p className="text-xs text-muted-foreground tabular-nums">
+                  {selectedGroup
+                    ? `${selectedRollup?.ledgerCount ?? 0} ledgers · Rolled-up balance ₹${(selectedRollup?.signedDr ?? new Decimal(0)).abs().toFixed(2)} ${(selectedRollup?.signedDr ?? new Decimal(0)).isNegative() ? "Cr" : "Dr"}`
+                    : "Select any group on the left to narrow ledgers and see rolled-up group totals."}
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3">
+                <label className="flex items-center gap-2 text-xs text-foreground cursor-pointer">
+                  <Switch
+                    aria-label="Include sub-groups"
+                    checked={includeSubgroups}
+                    onCheckedChange={(checked) =>
+                      setIncludeSubgroups(Boolean(checked))
+                    }
+                  />
+                  <span>Include sub-groups</span>
+                </label>
+
+                <div className="flex items-center rounded-lg border border-border bg-muted/40 p-0.5">
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant={viewMode === "grouped" ? "secondary" : "ghost"}
+                    onClick={() => setViewMode("grouped")}
+                  >
+                    <ListTreeIcon aria-hidden="true" className="size-3.5" />
+                    Grouped
+                  </Button>
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant={viewMode === "flat" ? "secondary" : "ghost"}
+                    onClick={() => setViewMode("flat")}
+                  >
+                    <BookOpenIcon aria-hidden="true" className="size-3.5" />
+                    Flat
+                  </Button>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="relative w-full sm:w-64">
+                <SearchIcon
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
+                />
+                <Input
+                  aria-label="Search accounts or codes"
+                  placeholder="Search ledgers or codes…"
+                  size="sm"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="pl-8"
+                />
+              </div>
+
+              <Button
+                type="button"
+                size="sm"
+                variant={showArchived ? "secondary" : "outline"}
+                onClick={() => setShowArchived((prev) => !prev)}
+              >
+                {showArchived
+                  ? `Hide archived (${archivedCount})`
+                  : `Show archived (${archivedCount})`}
+              </Button>
+            </div>
+          </FramePanel>
+
+          <FlatLedgerGrid
+            groups={rightPaneGroups}
+            allGroups={groups}
+            viewMode={viewMode}
+            canWrite={canWrite}
+            onViewVouchers={setDrillTarget}
+            onEditOpeningBalance={(ledger) => {
+              setError(null);
+              setOpeningBalanceEditing(ledger);
+            }}
+            onEdit={(ledger, groupId) => {
+              setError(null);
+              setEditing({ ...ledger, groupId });
+            }}
+            onMoveToGroup={(ledger, groupId) => {
+              setError(null);
+              setMovingLedger({ ...ledger, groupId });
+            }}
+            onDelete={(ledger) => {
+              setError(null);
+              setDeleting(ledger);
+            }}
+            onToggleArchive={canWrite ? toggleArchive : undefined}
+            onMerge={(ledger, groupId) => {
+              const group = groups.find((candidate) => candidate.id === groupId);
+              const target = group?.ledgers.find(
+                (candidate) =>
+                  candidate.id !== ledger.id &&
+                  !candidate.isSystem &&
+                  !candidate.isPredefined,
               );
-            },
-          )}
+              if (!target) return;
+              setError(null);
+              setMerging(ledger);
+              setMergeTargetId(target.id);
+            }}
+            onCreateAccount={canWrite ? () => setAdding(true) : undefined}
+          />
         </div>
-      )}
+      </div>
 
       <LedgerVouchersSheet
         target={drillTarget}
@@ -744,20 +1187,183 @@ export function AccountsScreen({
         }}
       />
 
+      {/* Add / Edit / Move Ledger Dialog */}
       <LedgerDialog
-        key={editing?.id ?? (adding ? "new" : "closed")}
-        groups={groups}
+        key={editing?.id ?? movingLedger?.id ?? (adding ? `new-${selectedGroupId ?? "none"}` : "closed")}
+        groups={activeGroups}
         isPending={isPending}
-        ledger={editing}
+        ledger={editing ?? movingLedger}
+        prefilledGroupId={selectedGroupId ?? ""}
+        moveOnly={Boolean(movingLedger && !editing)}
         onOpenChange={(open) => {
           if (!open) {
             setAdding(false);
             setEditing(null);
+            setMovingLedger(null);
           }
         }}
         onSave={saveLedger}
-        open={adding || Boolean(editing)}
+        open={adding || Boolean(editing) || Boolean(movingLedger)}
       />
+
+      {/* Safe Ledger Reclassification Confirmation */}
+      <AlertDialog
+        open={Boolean(reclassifyDialog)}
+        onOpenChange={(open) => {
+          if (!open && !isPending) setReclassifyDialog(null);
+        }}
+      >
+        <AlertDialogPopup>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Confirm ledger reclassification</AlertDialogTitle>
+            <AlertDialogDescription>
+              {reclassifyDialog && (
+                <>
+                  Moving <strong>{reclassifyDialog.preview.ledgerName}</strong> from{" "}
+                  <strong>{reclassifyDialog.preview.fromGroupPath}</strong> (
+                  {reclassifyDialog.preview.beforeStatement}) to{" "}
+                  <strong>{reclassifyDialog.preview.toGroupPath}</strong> (
+                  {reclassifyDialog.preview.afterStatement}). Current net balance: ₹
+                  {reclassifyDialog.preview.netBalance}{" "}
+                  {reclassifyDialog.preview.netBalanceType}.
+                </>
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={isPending}
+              onClick={() => setReclassifyDialog(null)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              disabled={isPending}
+              onClick={confirmReclassification}
+            >
+              {isPending ? "Moving…" : "Confirm move"}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogPopup>
+      </AlertDialog>
+
+      {/* Group Add / Edit Dialog */}
+      <GroupDialog
+        key={editingGroup?.id ?? (addingGroupParentId !== null ? `add-${addingGroupParentId}` : "closed")}
+        groups={activeGroups}
+        group={editingGroup}
+        defaultParentId={addingGroupParentId ?? ""}
+        open={Boolean(editingGroup) || addingGroupParentId !== null}
+        isPending={isPending}
+        onOpenChange={(open) => {
+          if (!open) {
+            setEditingGroup(null);
+            setAddingGroupParentId(null);
+          }
+        }}
+        onSave={(payload) => {
+          setError(null);
+          startTransition(async () => {
+            const res = editingGroup
+              ? await updateAccountGroupAction({
+                  id: editingGroup.id,
+                  name: payload.name,
+                  code: payload.code,
+                  scheduleIiiHead: payload.scheduleIiiHead,
+                })
+              : await createAccountGroupAction(payload);
+            if (!res.ok) {
+              setError(res.error);
+              return;
+            }
+            setEditingGroup(null);
+            setAddingGroupParentId(null);
+            router.refresh();
+          });
+        }}
+      />
+
+      {/* Group Move Preview Dialog */}
+      <Dialog
+        open={Boolean(movingGroupSource)}
+        onOpenChange={(open) => {
+          if (!open) {
+            setMovingGroupSource(null);
+            setMoveTargetParentId("");
+            setMoveGroupPreview(null);
+          }
+        }}
+      >
+        <DialogPopup className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Move account group</DialogTitle>
+            <DialogDescription>
+              Choose a destination parent group of the same nature for{" "}
+              <strong>{movingGroupSource?.name}</strong>.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col gap-4 p-6 pt-2">
+            <div className="flex flex-col gap-1.5">
+              <Label>Target parent group</Label>
+              <AccountGroupPicker
+                groups={activeGroups}
+                value={moveTargetParentId}
+                excludedGroupIds={
+                  movingGroupSource
+                    ? [...(rollupByGroup.stats.get(movingGroupSource.id)?.subtreeIds ?? [movingGroupSource.id])]
+                    : []
+                }
+                allowCreateGroup={false}
+                onValueChange={(id) => setMoveTargetParentId(id)}
+              />
+            </div>
+
+            {moveGroupPreviewLoading && (
+              <div className="flex flex-col gap-2">
+                <Skeleton className="h-4 w-3/4" />
+                <Skeleton className="h-4 w-1/2" />
+              </div>
+            )}
+
+            {moveGroupPreview && !moveGroupPreviewLoading && (
+              <Alert variant={moveGroupPreview.allowed ? "info" : "error"}>
+                <AlertTitle>
+                  {moveGroupPreview.allowed ? "Move impact preview" : "Move blocked"}
+                </AlertTitle>
+                <AlertDescription>
+                  {moveGroupPreview.allowed
+                    ? `${moveGroupPreview.ledgerCount} ${moveGroupPreview.ledgerCount === 1 ? "ledger" : "ledgers"} and ₹${moveGroupPreview.balanceAmount} ${moveGroupPreview.balanceType} will move from "${moveGroupPreview.fromParentName ?? "Primary"}" to "${moveGroupPreview.toParentName}".`
+                    : moveGroupPreview.blockedReason}
+                </AlertDescription>
+              </Alert>
+            )}
+          </div>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={isPending}
+              onClick={() => setMovingGroupSource(null)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              disabled={isPending || !moveGroupPreview?.allowed}
+              onClick={confirmMoveGroup}
+            >
+              {isPending ? "Moving…" : "Confirm move"}
+            </Button>
+          </DialogFooter>
+        </DialogPopup>
+      </Dialog>
 
       <OpeningBalanceDialog
         key={openingBalanceEditing?.id ?? "closed"}
@@ -780,15 +1386,11 @@ export function AccountsScreen({
           <DialogHeader>
             <DialogTitle>Record opening difference to suspense?</DialogTitle>
             <DialogDescription>
-              This explicit adjustment will create or update an{" "}
-              <strong>Opening Balance Suspense</strong> ledger in the predefined
-              Suspense A/c group with an opening balance of ₹
-              {openingBalanceSummary.differenceAmount}{" "}
+              Creates or updates an <strong>Opening Balance Suspense</strong>{" "}
+              ledger in Suspense A/c for ₹{openingBalanceSummary.differenceAmount}{" "}
               {openingBalanceSummary.differenceType === "Dr" ? "Cr" : "Dr"} to
               offset the ₹{openingBalanceSummary.differenceAmount}{" "}
-              {openingBalanceSummary.differenceType} difference. It changes the
-              opening balance only; it does not create a voucher or silently
-              alter any other ledger.
+              {openingBalanceSummary.differenceType} difference.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -859,10 +1461,8 @@ export function AccountsScreen({
           <DialogHeader>
             <DialogTitle>Merge account?</DialogTitle>
             <DialogDescription>
-              Entries, opening balances, and linked account rules from{" "}
-              <strong>{merging?.name}</strong> will move into the account you
-              keep. Amounts are not changed, and the source account is removed.
-              Only non-party accounts in the same group can be merged.
+              Entries, opening balances, and linked rules from{" "}
+              <strong>{merging?.name}</strong> will move into the kept account.
             </DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-3 p-6 pt-2">
@@ -888,20 +1488,14 @@ export function AccountsScreen({
                 </SelectPopup>
               </Select>
             </div>
-            {mergePreviewLoading && (
-              <p className="text-xs text-muted-foreground">
-                Calculating merge impact…
-              </p>
-            )}
+            {mergePreviewLoading && <Skeleton className="h-12 w-full" />}
             {mergePreview && !mergePreviewLoading && (
               <Alert variant="info">
                 <AlertTitle>Merge preview</AlertTitle>
                 <AlertDescription>
                   Moves {mergePreview.voucherLineCount} voucher line(s) and{" "}
-                  {mergePreview.openBillCount} bill allocation(s) from{" "}
-                  {mergePreview.mergeName} into {mergePreview.keepName}.
-                  Combined opening balance: ₹
-                  {mergePreview.combinedOpeningBalance}{" "}
+                  {mergePreview.openBillCount} bill allocation(s). Combined
+                  opening balance: ₹{mergePreview.combinedOpeningBalance}{" "}
                   {mergePreview.combinedOpeningBalanceType}.
                 </AlertDescription>
               </Alert>
@@ -941,216 +1535,130 @@ export function AccountsScreen({
   );
 }
 
-function LedgerGroupTable({
+function GroupDialog({
+  groups,
   group,
-  canWrite,
-  onViewVouchers,
-  onEditOpeningBalance,
-  onEdit,
-  onDelete,
-  onMerge,
-  onToggleArchive,
+  defaultParentId,
+  open,
+  isPending,
+  onOpenChange,
+  onSave,
 }: {
-  group: AccountGroupRow;
-  canWrite: boolean;
-  onViewVouchers: (ledger: LedgerRow) => void;
-  onEditOpeningBalance: (ledger: LedgerRow) => void;
-  onEdit: (ledger: LedgerRow) => void;
-  onDelete: (ledger: LedgerRow) => void;
-  onMerge: (ledger: LedgerRow) => void;
-  onToggleArchive?: (ledger: LedgerRow) => void;
+  groups: AccountGroupRow[];
+  group: AccountGroupRow | null;
+  defaultParentId: string;
+  open: boolean;
+  isPending: boolean;
+  onOpenChange: (open: boolean) => void;
+  onSave: (payload: {
+    name: string;
+    parentId: string;
+    nature?: string;
+    code?: string | null;
+    scheduleIiiHead?: string | null;
+  }) => void;
 }) {
-  const columns = useMemo<ColumnDef<DataGridFeatures, LedgerRow, unknown>[]>(
-    () => {
-      const columns: ColumnDef<DataGridFeatures, LedgerRow, unknown>[] = [
-        {
-          id: "account",
-          accessorFn: (ledger) => ledger.name,
-          header: "Account",
-          cell: ({ row }) => (
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                type="button"
-                variant="ghost"
-                size="xs"
-                onClick={() => onViewVouchers(row.original)}
-                className="justify-start font-medium text-foreground"
-              >
-                {row.original.name}
-              </Button>
-              {row.original.scheduleIiiHead && (
-                <span className="text-xs text-muted-foreground">
-                  {row.original.scheduleIiiHead}
-                </span>
-              )}
-              {row.original.isArchived && (
-                <Badge variant="warning-outline">Archived</Badge>
-              )}
-            </div>
-          ),
-        },
-        {
-          id: "code",
-          accessorFn: (ledger) => ledger.code ?? "",
-          header: "Code",
-          cell: ({ row }) => (
-            <span className="text-muted-foreground">
-              {row.original.code ?? "—"}
-            </span>
-          ),
-        },
-        {
-          id: "opening-balance",
-          accessorFn: (ledger) =>
-            `${ledger.openingBalance} ${ledger.openingBalanceType}`,
-          header: "Opening balance",
-          cell: ({ row }) => (
-            <span className="text-muted-foreground tabular-nums">
-              {row.original.openingBalance} {row.original.openingBalanceType}
-            </span>
-          ),
-        },
-        {
-          id: "net-balance",
-          accessorFn: (ledger) =>
-            `${ledger.netBalance ?? ledger.openingBalance} ${ledger.netBalanceType ?? ledger.openingBalanceType}`,
-          header: "Net balance",
-          cell: ({ row }) => {
-            const amount = row.original.netBalance ?? row.original.openingBalance;
-            const side =
-              row.original.netBalanceType ?? row.original.openingBalanceType;
-            return (
-              <Button
-                type="button"
-                variant="ghost"
-                size="xs"
-                onClick={() => onViewVouchers(row.original)}
-                className="font-medium text-foreground tabular-nums"
-              >
-                <Money value={amount} alignRight={false} />
-                <span className="text-xs text-muted-foreground">{side}</span>
-              </Button>
-            );
-          },
-        },
-      ];
-      columns.push({
-        id: "actions",
-        accessorFn: () => "",
-        header: "Actions",
-        meta: {
-          headerClassName: "text-end",
-          cellClassName: "text-end",
-        },
-        cell: ({ row }) => {
-          const ledger = row.original;
-          return (
-            <div className="flex justify-end gap-1">
-              <Button
-                aria-label={`View vouchers for ${ledger.name}`}
-                size="sm"
-                variant="ghost"
-                onClick={() => onViewVouchers(ledger)}
-              >
-                Vouchers
-              </Button>
-              {canWrite && !ledger.isParty && (
-                <Button
-                  aria-label={`Edit opening balance for ${ledger.name}`}
-                  size="icon-xs"
-                  variant="ghost"
-                  onClick={() => onEditOpeningBalance(ledger)}
-                >
-                  <EditIcon aria-hidden="true" />
-                </Button>
-              )}
-              {canWrite && !ledger.isSystem && !ledger.isPredefined && (
-                <>
-                  <Button
-                    aria-label={`Edit account ${ledger.name}`}
-                    size="icon-xs"
-                    variant="ghost"
-                    onClick={() => onEdit(ledger)}
-                  >
-                    <EditIcon aria-hidden="true" />
-                  </Button>
-                  <Button
-                    aria-label={`Delete account ${ledger.name}`}
-                    size="icon-xs"
-                    variant="ghost"
-                    onClick={() => onDelete(ledger)}
-                  >
-                    <TrashIcon aria-hidden="true" />
-                  </Button>
-                  <Button
-                    aria-label={`Merge account ${ledger.name}`}
-                    disabled={
-                      !group.ledgers.some(
-                        (candidate) =>
-                          candidate.id !== ledger.id &&
-                          !candidate.isSystem &&
-                          !candidate.isPredefined,
-                      )
-                    }
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => onMerge(ledger)}
-                  >
-                    Merge
-                  </Button>
-                  {onToggleArchive && !ledger.isParty && (
-                    <Button
-                      aria-label={
-                        ledger.isArchived
-                          ? `Restore account ${ledger.name}`
-                          : `Archive account ${ledger.name}`
-                      }
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => onToggleArchive(ledger)}
-                    >
-                      {ledger.isArchived ? "Restore" : "Archive"}
-                    </Button>
-                  )}
-                </>
-              )}
-            </div>
-          );
-        },
-        enableSorting: false,
-      });
-      return columns;
-    },
-    [
-      canWrite,
-      group.ledgers,
-      onDelete,
-      onEdit,
-      onEditOpeningBalance,
-      onMerge,
-      onToggleArchive,
-      onViewVouchers,
-    ],
-  );
-  const table = useTable({
-    features: dataGridFeatures,
-    data: group.ledgers,
-    columns,
-    getRowId: (ledger) => ledger.id,
-    manualPagination: true,
-  });
+  const [name, setName] = useState(group?.name ?? "");
+  const [parentId, setParentId] = useState(group?.parentId ?? defaultParentId ?? "");
+  const [code, setCode] = useState(group?.code ?? "");
+  const [scheduleIiiHead, setScheduleIiiHead] = useState(group?.scheduleIiiHead ?? "");
+
+  const selectedParent = groups.find((g) => g.id === parentId) ?? null;
 
   return (
-    <DataGrid
-      table={table}
-      recordCount={group.ledgers.length}
-    >
-      <DataGridContainer>
-        <DataGridScrollArea>
-          <DataGridTable />
-        </DataGridScrollArea>
-      </DataGridContainer>
-    </DataGrid>
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogPopup className="max-w-lg">
+        <DialogHeader>
+          <DialogTitle>{group ? "Edit account group" : "Add account group"}</DialogTitle>
+          <DialogDescription>
+            {group
+              ? "Update this group's name, code, or Schedule III mapping."
+              : "Sub-groups always inherit accounting nature from their parent group."}
+          </DialogDescription>
+        </DialogHeader>
+        <div className="flex flex-col gap-4 p-6 pt-2">
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="group-name">Group name</Label>
+            <Input
+              id="group-name"
+              maxLength={120}
+              placeholder="e.g. Export Receivables"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+          </div>
+
+          {!group && (
+            <div className="flex flex-col gap-1.5">
+              <Label>Parent group</Label>
+              <AccountGroupPicker
+                groups={groups}
+                value={parentId}
+                allowCreateGroup={false}
+                placeholder="Choose parent group…"
+                onValueChange={(id) => setParentId(id)}
+              />
+              {selectedParent && (
+                <p className="text-xs text-muted-foreground">
+                  Inherited nature:{" "}
+                  <strong className="text-foreground">
+                    {natureLabel(selectedParent.nature)}
+                  </strong>
+                </p>
+              )}
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="group-code">Code (optional)</Label>
+              <Input
+                id="group-code"
+                maxLength={32}
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+              />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="group-schedule-iii">Schedule III head (optional)</Label>
+              <Input
+                id="group-schedule-iii"
+                maxLength={120}
+                value={scheduleIiiHead}
+                onChange={(e) => setScheduleIiiHead(e.target.value)}
+              />
+            </div>
+          </div>
+        </div>
+        <DialogFooter>
+          <Button
+            type="button"
+            disabled={isPending}
+            size="sm"
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+          >
+            Cancel
+          </Button>
+          <Button
+            type="button"
+            disabled={isPending || !name.trim() || (!group && !parentId)}
+            size="sm"
+            onClick={() =>
+              onSave({
+                name: name.trim(),
+                parentId,
+                nature: selectedParent?.nature,
+                code: code.trim() || null,
+                scheduleIiiHead: scheduleIiiHead.trim() || null,
+              })
+            }
+          >
+            {isPending ? "Saving…" : "Save group"}
+          </Button>
+        </DialogFooter>
+      </DialogPopup>
+    </Dialog>
   );
 }
 
@@ -1183,8 +1691,8 @@ function OpeningBalanceDialog({
         <DialogHeader>
           <DialogTitle>Edit opening balance</DialogTitle>
           <DialogDescription>
-            Set the starting balance for {ledger?.name}. This does not create a
-            voucher; the opening-balance check will show any difference.
+            Set the starting balance for {ledger?.name}. Opening balance changes
+            reflect immediately in the Opening balance check.
           </DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-4 p-6 pt-2">
@@ -1212,10 +1720,7 @@ function OpeningBalanceDialog({
                 if (value === "Dr" || value === "Cr") setType(value);
               }}
             >
-              <SelectTrigger
-                aria-label="Opening balance type"
-                className="w-full"
-              >
+              <SelectTrigger aria-label="Opening balance type" className="w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectPopup>
@@ -1251,6 +1756,8 @@ function LedgerDialog({
   groups,
   isPending,
   ledger,
+  prefilledGroupId,
+  moveOnly = false,
   open,
   onOpenChange,
   onSave,
@@ -1258,6 +1765,8 @@ function LedgerDialog({
   groups: AccountGroupRow[];
   isPending: boolean;
   ledger: EditingLedger | null;
+  prefilledGroupId?: string;
+  moveOnly?: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSave: (payload: {
@@ -1265,17 +1774,47 @@ function LedgerDialog({
     groupId: string;
     code?: string | null;
     scheduleIiiHead?: string | null;
+    openingBalance?: string;
+    openingBalanceType?: "Dr" | "Cr";
+    asOfDate?: string | null;
   }) => void;
 }) {
+  const fyStart = useMemo(() => defaultIndianFyRange().fromDate, []);
   const [name, setName] = useState(ledger?.name ?? "");
+  // Never default to Branch/Divisions: require explicit selection unless opened from a selected tree group
   const [groupId, setGroupId] = useState(
-    ledger?.groupId ?? groups[0]?.id ?? "",
+    ledger?.groupId ?? prefilledGroupId ?? "",
   );
   const [code, setCode] = useState(ledger?.code ?? "");
   const [scheduleIiiHead, setScheduleIiiHead] = useState(
     ledger?.scheduleIiiHead ?? "",
   );
-  const resolvedGroupId = groupId || groups[0]?.id || "";
+  const selectedGroup = useMemo(
+    () => groups.find((g) => g.id === groupId) ?? null,
+    [groups, groupId],
+  );
+  const defaultDrCr: "Dr" | "Cr" =
+    selectedGroup?.normalBalance ??
+    (selectedGroup?.nature === "asset" || selectedGroup?.nature === "expense"
+      ? "Dr"
+      : "Cr");
+
+  const [openingBalance, setOpeningBalance] = useState("");
+  const [openingBalanceType, setOpeningBalanceType] = useState<"Dr" | "Cr">(
+    ledger?.openingBalanceType ?? defaultDrCr,
+  );
+  const [asOfDate, setAsOfDate] = useState(fyStart);
+
+  useEffect(() => {
+    if (!ledger && selectedGroup) {
+      setOpeningBalanceType(
+        selectedGroup.normalBalance ??
+          (selectedGroup.nature === "asset" || selectedGroup.nature === "expense"
+            ? "Dr"
+            : "Cr"),
+      );
+    }
+  }, [ledger, selectedGroup]);
 
   return (
     <Dialog
@@ -1283,79 +1822,151 @@ function LedgerDialog({
       onOpenChange={(next) => {
         if (!next) {
           onOpenChange(false);
-          setName("");
-          setGroupId("");
-          setCode("");
-          setScheduleIiiHead("");
         }
       }}
     >
       <DialogPopup className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>{ledger ? "Edit account" : "Add account"}</DialogTitle>
+          <DialogTitle>
+            {moveOnly
+              ? "Move ledger to group"
+              : ledger
+                ? "Edit account"
+                : "Add account"}
+          </DialogTitle>
           <DialogDescription>
-            Choose a name, account group, and optional code or Schedule III head.
+            {moveOnly
+              ? "Reclassifying a posted ledger validates accounting nature parity before saving."
+              : "Choose an account name, required hierarchical group, and optional opening balance."}
           </DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-4 p-6 pt-2">
+          {!moveOnly && (
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="account-name">Account name</Label>
+              <Input
+                id="account-name"
+                maxLength={200}
+                placeholder="e.g. Office Rent, HDFC Current A/c"
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+              />
+              {!ledger && (
+                <DuplicateNameWarning entity="account" name={name} />
+              )}
+            </div>
+          )}
+
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="account-name">Account name</Label>
-            <Input
-              id="account-name"
-              maxLength={200}
-              value={name}
-              onChange={(event) => setName(event.target.value)}
+            <Label htmlFor="ledger-group-picker">Account group *</Label>
+            <AccountGroupPicker
+              id="ledger-group-picker"
+              groups={groups}
+              value={groupId}
+              placeholder="Choose account group…"
+              onValueChange={(nextId) => setGroupId(nextId)}
             />
-            {!ledger && (
-              <DuplicateNameWarning entity="account" name={name} />
-            )}
           </div>
-          <div className="flex flex-col gap-1.5">
-            <Label>Account group</Label>
-            <Select
-              items={groups.map((group) => ({
-                value: group.id,
-                label: group.name,
-              }))}
-              value={resolvedGroupId}
-              onValueChange={(value) => setGroupId(value ?? "")}
-            >
-              <SelectTrigger className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectPopup>
-                {groups.map((group) => (
-                  <SelectItem key={group.id} value={group.id}>
-                    {group.name}
-                  </SelectItem>
-                ))}
-              </SelectPopup>
-            </Select>
-          </div>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="account-code">Account code (optional)</Label>
-              <Input
-                id="account-code"
-                maxLength={32}
-                placeholder="e.g. EXP-RENT"
-                value={code}
-                onChange={(event) => setCode(event.target.value)}
-              />
+
+          {!ledger && selectedGroup?.isPartyGroup && (
+            <Alert variant="info">
+              <AlertTitle>Party opening balances stay in Parties</AlertTitle>
+              <AlertDescription>
+                {selectedGroup.name} is a party group. Leave opening balance at
+                zero here or{" "}
+                <Link className="font-medium underline" href="/parties">
+                  open Customers &amp; Suppliers
+                </Link>{" "}
+                to create a party with bill-wise opening balances.
+              </AlertDescription>
+            </Alert>
+          )}
+
+          {!ledger && !selectedGroup?.isPartyGroup && (
+            <div className="flex flex-col gap-2 rounded-lg border border-border bg-muted/30 p-3">
+              <span className="text-xs font-medium text-foreground">
+                Opening balance (optional)
+              </span>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_92px_1fr]">
+                <div className="flex flex-col gap-1">
+                  <Label htmlFor="add-account-opening-balance" className="text-xs">
+                    Amount
+                  </Label>
+                  <Input
+                    id="add-account-opening-balance"
+                    inputMode="decimal"
+                    placeholder="0.00"
+                    size="sm"
+                    value={openingBalance}
+                    onChange={(e) => setOpeningBalance(e.target.value)}
+                  />
+                </div>
+                <div className="flex flex-col gap-1">
+                  <Label className="text-xs">Dr / Cr</Label>
+                  <Select
+                    items={[
+                      { value: "Dr", label: "Dr" },
+                      { value: "Cr", label: "Cr" },
+                    ]}
+                    value={openingBalanceType}
+                    onValueChange={(val) => {
+                      if (val === "Dr" || val === "Cr") {
+                        setOpeningBalanceType(val);
+                      }
+                    }}
+                  >
+                    <SelectTrigger aria-label="Opening Dr or Cr" size="sm" className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectPopup>
+                      <SelectItem value="Dr">Dr</SelectItem>
+                      <SelectItem value="Cr">Cr</SelectItem>
+                    </SelectPopup>
+                  </Select>
+                </div>
+                <div className="flex flex-col gap-1">
+                  <Label htmlFor="add-account-as-on" className="text-xs">
+                    As on
+                  </Label>
+                  <DateField
+                    id="add-account-as-on"
+                    value={asOfDate}
+                    onChange={setAsOfDate}
+                  />
+                </div>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Opening balance will be added to the opening trial balance.
+              </p>
             </div>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="account-schedule-iii">
-                Schedule III head (optional)
-              </Label>
-              <Input
-                id="account-schedule-iii"
-                maxLength={120}
-                placeholder="e.g. Other Expenses"
-                value={scheduleIiiHead}
-                onChange={(event) => setScheduleIiiHead(event.target.value)}
-              />
+          )}
+
+          {!moveOnly && (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="account-code">Account code (optional)</Label>
+                <Input
+                  id="account-code"
+                  maxLength={32}
+                  placeholder="e.g. EXP-RENT"
+                  value={code}
+                  onChange={(event) => setCode(event.target.value)}
+                />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="account-schedule-iii">
+                  Schedule III head (optional)
+                </Label>
+                <Input
+                  id="account-schedule-iii"
+                  maxLength={120}
+                  placeholder="e.g. Other Expenses"
+                  value={scheduleIiiHead}
+                  onChange={(event) => setScheduleIiiHead(event.target.value)}
+                />
+              </div>
             </div>
-          </div>
+          )}
         </div>
         <DialogFooter>
           <Button
@@ -1367,36 +1978,33 @@ function LedgerDialog({
             Cancel
           </Button>
           <Button
-            disabled={isPending || !resolvedGroupId || !name.trim()}
+            disabled={isPending || !groupId || !name.trim()}
             size="sm"
+            data-testid="save-account-btn"
             onClick={() =>
               onSave({
-                name,
-                groupId: resolvedGroupId,
+                name: name.trim(),
+                groupId,
                 code: code.trim() || null,
                 scheduleIiiHead: scheduleIiiHead.trim() || null,
+                openingBalance:
+                  !ledger && !selectedGroup?.isPartyGroup
+                    ? openingBalance.trim() || undefined
+                    : undefined,
+                openingBalanceType:
+                  !ledger && !selectedGroup?.isPartyGroup
+                    ? openingBalanceType
+                    : undefined,
+                asOfDate: !ledger ? asOfDate : undefined,
               })
             }
           >
-            Save account
+            {isPending ? "Saving…" : moveOnly ? "Move account" : "Save account"}
           </Button>
         </DialogFooter>
       </DialogPopup>
     </Dialog>
   );
-}
-
-function defaultIndianFyRange(): { fromDate: string; toDate: string } {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = now.getMonth() + 1;
-  const startYear = m >= 4 ? y : y - 1;
-  const fyEnd = `${startYear + 1}-03-31`;
-  const todayIso = now.toISOString().slice(0, 10);
-  return {
-    fromDate: `${startYear}-04-01`,
-    toDate: todayIso < fyEnd ? todayIso : fyEnd,
-  };
 }
 
 function CloseFiscalYearDialog({
@@ -1425,9 +2033,8 @@ function CloseFiscalYearDialog({
         <DialogHeader>
           <DialogTitle>Close fiscal year &amp; carry forward</DialogTitle>
           <DialogDescription>
-            Posts a balanced year-end closing journal entry through the
-            accounting kernel transferring net Income and Expenses to{" "}
-            <strong>Retained Earnings</strong>.
+            Posts a balanced year-end closing journal entry transferring net
+            Income and Expenses to <strong>Retained Earnings</strong>.
           </DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-4 p-6 pt-2">

@@ -7,6 +7,7 @@ import type { PartySide } from "@indisoftpro/services/parties";
 import { resolveTenant } from "@/lib/tenant-context";
 import { PartiesScreen } from "@/modules/parties/parties-screen";
 import { getPartiesAction } from "./actions";
+import { getAccountMastersAction } from "@/app/(shell)/accounts/actions";
 
 export const metadata: Metadata = { title: "Parties — Indisoftpro" };
 
@@ -40,10 +41,10 @@ export default async function PartiesPage({
     );
   }
 
-  const result = await getPartiesAction(
-    chosen === "all" ? undefined : chosen,
-    q,
-  );
+  const [result, accountsResult] = await Promise.all([
+    getPartiesAction(chosen === "all" ? undefined : chosen, q),
+    getAccountMastersAction(),
+  ]);
   if (!result.ok) {
     return (
       <main className="flex flex-col gap-6 px-6 py-4">
@@ -61,6 +62,7 @@ export default async function PartiesPage({
     <main className="flex flex-col gap-6 px-6 py-4">
       {header}
       <PartiesScreen
+        accountGroups={accountsResult.ok ? accountsResult.data : []}
         asOf={result.data.asOf}
         canWrite={resolution.tenant.role !== "viewer"}
         rows={result.data.rows}

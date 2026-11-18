@@ -7,6 +7,7 @@ import { SceneHeader } from "@/components/shell/scene-header";
 import { resolveTenant } from "@/lib/tenant-context";
 import { PartyProfileView } from "@/modules/parties/party-profile";
 import { getPartiesAction, getPartyViewAction } from "../actions";
+import { getAccountMastersAction } from "@/app/(shell)/accounts/actions";
 
 export const metadata: Metadata = { title: "Party — Indisoftpro" };
 
@@ -51,7 +52,10 @@ export default async function PartyPage({
   const party = result.data.profile.party;
   if (!party) notFound();
 
-  const peers = await getPartiesAction(party.side);
+  const [peers, accountsResult] = await Promise.all([
+    getPartiesAction(party.side),
+    getAccountMastersAction(),
+  ]);
   const others = peers.ok
     ? peers.data.rows.filter((row) => row.accountId !== party.accountId)
     : [];
@@ -59,6 +63,7 @@ export default async function PartyPage({
   return (
     <main className="flex flex-col gap-6 px-6 py-4">
       <PartyProfileView
+        accountGroups={accountsResult.ok ? accountsResult.data : []}
         canWrite={resolution.tenant.role !== "viewer"}
         drafts={result.data.drafts}
         others={others}

@@ -5,6 +5,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Decimal from "decimal.js";
 import { useTable, type ColumnDef } from "@tanstack/react-table";
+import type { AccountGroupRow } from "@indisoftpro/services/accounts";
 import type {
   PartyProfile,
   PartyRow,
@@ -208,11 +209,13 @@ export function PartyProfileView({
   drafts,
   others,
   canWrite,
+  accountGroups = [],
 }: {
   profile: PartyProfile;
   drafts: ReminderDraft[];
   others: PartyRow[];
   canWrite: boolean;
+  accountGroups?: AccountGroupRow[];
 }) {
   const party = profile.party;
   const router = useRouter();
@@ -251,6 +254,7 @@ export function PartyProfileView({
           activeFields: [
             { label: "Party name", value: party.name },
             { label: "Type", value: party.side === "debtor" ? "Customer (Debtor)" : "Supplier (Creditor)" },
+            { label: "Account classification", value: party.groupPath },
             { label: "GSTIN", value: party.gstin || "Unregistered" },
             { label: "Outstanding balance (₹)", value: `₹${party.outstanding}` },
             ...(party.overdue && new Decimal(party.overdue).gt(0)
@@ -304,6 +308,9 @@ export function PartyProfileView({
               className="rounded-md px-2 py-0.5 text-xs font-medium"
             >
               {party.side === "debtor" ? "Customer" : "Supplier"}
+            </Badge>
+            <Badge variant="info-light" size="sm">
+              {party.groupPath}
             </Badge>
             <span className="inline-flex items-center gap-1 rounded-md bg-surface-secondary border border-border px-2.5 py-0.5 text-xs font-medium text-foreground">
               {profile.balanceCleared
@@ -893,6 +900,7 @@ export function PartyProfileView({
 
       <EditPartyDialog
         key={party.accountId}
+        accountGroups={accountGroups}
         onOpenChange={setEditOpen}
         open={editOpen}
         party={party}

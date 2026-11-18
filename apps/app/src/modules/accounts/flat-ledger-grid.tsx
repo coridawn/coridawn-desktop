@@ -12,6 +12,7 @@ import type {
   AccountGroupRow,
   LedgerRow,
 } from "@indisoftpro/services/accounts";
+import { formatDate } from "@indisoftpro/i18n";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import {
   DataGrid,
@@ -29,40 +30,209 @@ import { DataGridScrollArea } from "@indisoftpro/ui/components/reui/data-grid/da
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { FramePanel } from "@indisoftpro/ui/components/ui/frame";
 import {
+  Menu,
+  MenuItem,
+  MenuPopup,
+  MenuSeparator,
+  MenuTrigger,
+} from "@indisoftpro/ui/components/ui/menu";
+import {
   BookOpenIcon,
   EditIcon,
+  ListTreeIcon,
+  LockIcon,
+  MoreHorizontalIcon,
   TrashIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { Money } from "@indisoftpro/ui/components/ui/money";
 import { EmptyState } from "@indisoftpro/ui/components/patterns/states";
+import {
+  ColumnManager,
+  usePersistedTableColumns,
+  type ManagedColumnMeta,
+} from "@/components/patterns/column-manager";
+import {
+  natureBadgeVariant,
+  natureLabel,
+} from "@/components/patterns/account-group-picker";
 
 export type FlatLedgerEntry = {
   ledger: LedgerRow;
   groupId: string;
   groupName: string;
+  groupPath: string;
   nature: string;
 };
 
+export const ACCOUNTS_TABLE_COLUMNS: ManagedColumnMeta[] = [
+  { id: "name", label: "Ledger", defaultVisible: true, canHide: false, defaultWidth: 240 },
+  { id: "code", label: "Code", defaultVisible: true, defaultWidth: 110 },
+  { id: "groupPath", label: "Group path", defaultVisible: true, defaultWidth: 220 },
+  { id: "nature", label: "Nature", defaultVisible: true, defaultWidth: 110 },
+  { id: "openingBalance", label: "Opening balance", defaultVisible: true, defaultWidth: 150 },
+  { id: "netBalance", label: "Net balance", defaultVisible: true, defaultWidth: 150 },
+  { id: "lastEntryDate", label: "Last entry", defaultVisible: false, defaultWidth: 130 },
+  { id: "gstType", label: "GST type", defaultVisible: false, defaultWidth: 140 },
+  { id: "actions", label: "Actions", defaultVisible: true, canHide: false, defaultWidth: 150 },
+];
+
+function groupHeaderTint(nature: string): string {
+  switch (nature.toLowerCase()) {
+    case "asset":
+      return "bg-badge-info/30 text-foreground border-border";
+    case "liability":
+      return "bg-badge-warning/30 text-foreground border-border";
+    case "equity":
+      return "bg-primary/10 text-foreground border-border";
+    case "income":
+      return "bg-badge-success/30 text-foreground border-border";
+    case "expense":
+      return "bg-badge-caution/30 text-foreground border-border";
+    default:
+      return "bg-muted/60 text-foreground border-border";
+  }
+}
+
+function LedgerRowActions({
+  ledger,
+  groupId,
+  canWrite,
+  canMerge,
+  onViewVouchers,
+  onEdit,
+  onMoveToGroup,
+  onEditOpeningBalance,
+  onMerge,
+  onToggleArchive,
+  onDelete,
+}: {
+  ledger: LedgerRow;
+  groupId: string;
+  canWrite: boolean;
+  canMerge: boolean;
+  onViewVouchers: () => void;
+  onEdit: () => void;
+  onMoveToGroup: () => void;
+  onEditOpeningBalance: () => void;
+  onMerge: () => void;
+  onToggleArchive?: () => void;
+  onDelete: () => void;
+}) {
+  const locked = ledger.isSystem || ledger.isPredefined;
+
+  return (
+    <div className="flex items-center justify-end gap-1">
+      <Button
+        aria-label={`View vouchers for ${ledger.name}`}
+        size="xs"
+        variant="ghost"
+        onClick={onViewVouchers}
+      >
+        Vouchers
+      </Button>
+      {canWrite && !locked && (
+        <Button
+          aria-label={`Edit account ${ledger.name}`}
+          size="xs"
+          variant="ghost"
+          onClick={onEdit}
+        >
+          <EditIcon aria-hidden="true" className="size-3.5" />
+          Edit
+        </Button>
+      )}
+      {locked ? (
+        <span
+          title="Built-in system ledger"
+          className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground"
+        >
+          <LockIcon aria-hidden="true" className="size-3" />
+          Built in
+        </span>
+      ) : (
+        canWrite && (
+          <Menu>
+            <MenuTrigger
+              render={
+                <Button
+                  type="button"
+                  size="icon-xs"
+                  variant="ghost"
+                  aria-label={`More actions for ${ledger.name}`}
+                >
+                  <MoreHorizontalIcon aria-hidden="true" className="size-3.5" />
+                </Button>
+              }
+            />
+            <MenuPopup align="end" className="w-48">
+              <MenuItem onClick={onMoveToGroup}>
+                <ListTreeIcon aria-hidden="true" className="size-3.5 text-muted-foreground" />
+                Move to group
+              </MenuItem>
+              {!ledger.isParty && (
+                <MenuItem onClick={onEditOpeningBalance}>
+                  <EditIcon aria-hidden="true" className="size-3.5 text-muted-foreground" />
+                  Opening balance
+                </MenuItem>
+              )}
+              <MenuItem disabled={!canMerge} onClick={onMerge}>
+                Merge into another
+              </MenuItem>
+              {onToggleArchive && !ledger.isParty && (
+                <MenuItem onClick={onToggleArchive}>
+                  {ledger.isArchived ? "Restore account" : "Archive account"}
+                </MenuItem>
+              )}
+              <MenuSeparator />
+              <MenuItem
+                className="text-destructive"
+                onClick={() => void onDelete()}
+              >
+                <TrashIcon aria-hidden="true" className="size-3.5" />
+                Delete account
+              </MenuItem>
+            </MenuPopup>
+          </Menu>
+        )
+      )}
+    </div>
+  );
+}
+
 export function FlatLedgerGrid({
   groups,
+  allGroups,
+  viewMode = "flat",
   canWrite,
   onViewVouchers,
   onEditOpeningBalance,
   onEdit,
+  onMoveToGroup,
   onDelete,
   onMerge,
   onToggleArchive,
+  toolbarExtra,
+  onCreateAccount,
 }: {
   groups: AccountGroupRow[];
+  allGroups: AccountGroupRow[];
+  viewMode?: "flat" | "grouped";
   canWrite: boolean;
   onViewVouchers: (entry: { ledger: LedgerRow; groupName: string }) => void;
   onEditOpeningBalance: (ledger: LedgerRow) => void;
   onEdit: (ledger: LedgerRow, groupId: string) => void;
+  onMoveToGroup: (ledger: LedgerRow, groupId: string) => void;
   onDelete: (ledger: LedgerRow) => void;
   onMerge: (ledger: LedgerRow, groupId: string) => void;
   onToggleArchive?: (ledger: LedgerRow) => void;
+  toolbarExtra?: React.ReactNode;
+  onCreateAccount?: () => void;
 }) {
   const [sorting, setSorting] = useState<SortingState>([]);
+  const colMgr = usePersistedTableColumns({
+    tableKey: "accounts",
+    columns: ACCOUNTS_TABLE_COLUMNS,
+  });
 
   const rows = useMemo<FlatLedgerEntry[]>(() => {
     const out: FlatLedgerEntry[] = [];
@@ -72,6 +242,7 @@ export function FlatLedgerGrid({
           ledger,
           groupId: group.id,
           groupName: group.name,
+          groupPath: ledger.groupPath || group.path || group.name,
           nature: group.nature,
         });
       }
@@ -86,8 +257,7 @@ export function FlatLedgerGrid({
       const val = new Decimal(
         item.ledger.netBalance ?? item.ledger.openingBalance ?? "0",
       );
-      const side =
-        item.ledger.netBalanceType ?? item.ledger.openingBalanceType;
+      const side = item.ledger.netBalanceType ?? item.ledger.openingBalanceType;
       if (side === "Cr") credit = credit.plus(val.abs());
       else debit = debit.plus(val.abs());
     }
@@ -97,10 +267,22 @@ export function FlatLedgerGrid({
     };
   }, [rows]);
 
+  const canMergeInGroup = (ledger: LedgerRow, groupId: string) => {
+    const g = allGroups.find((c) => c.id === groupId);
+    return Boolean(
+      g?.ledgers.some(
+        (candidate) =>
+          candidate.id !== ledger.id &&
+          !candidate.isSystem &&
+          !candidate.isPredefined,
+      ),
+    );
+  };
+
   const columns = useMemo<
     ColumnDef<DataGridFeatures, FlatLedgerEntry, unknown>[]
-  >(() => {
-    const cols: ColumnDef<DataGridFeatures, FlatLedgerEntry, unknown>[] = [
+  >(
+    () => [
       {
         id: "name",
         accessorFn: (row) => row.ledger.name,
@@ -110,48 +292,59 @@ export function FlatLedgerGrid({
         cell: ({ row }) => {
           const { ledger } = row.original;
           return (
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
+            <div className="flex flex-wrap items-center gap-2 py-1">
+              <button
                 type="button"
-                variant="ghost"
-                size="xs"
                 onClick={() =>
                   onViewVouchers({
                     ledger,
                     groupName: row.original.groupName,
                   })
                 }
-                className="justify-start font-medium text-foreground"
+                className="text-left text-sm font-medium text-foreground hover:underline cursor-pointer"
               >
                 {ledger.name}
-              </Button>
-              {ledger.code && (
-                <span className="tabular-nums text-xs text-muted-foreground">
-                  {ledger.code}
-                </span>
+              </button>
+              {ledger.isParty && (
+                <Badge variant="info-light" size="xs">
+                  Party
+                </Badge>
               )}
-              {ledger.isPredefined && <Badge variant="secondary">Built in</Badge>}
-              {ledger.isParty && <Badge variant="outline">Party</Badge>}
-              {ledger.isArchived && <Badge variant="warning-outline">Archived</Badge>}
+              {ledger.isArchived && (
+                <Badge variant="warning-outline" size="xs">
+                  Archived
+                </Badge>
+              )}
             </div>
           );
         },
-        size: 280,
-        minSize: 200,
+        size: colMgr.columnSizing.name ?? 240,
       },
       {
-        id: "groupName",
-        accessorFn: (row) => row.groupName,
+        id: "code",
+        accessorFn: (row) => row.ledger.code ?? "",
         header: ({ column }) => (
-          <DataGridColumnHeader column={column} title="Group" />
+          <DataGridColumnHeader column={column} title="Code" />
         ),
         cell: ({ row }) => (
-          <span className="text-sm text-foreground">
-            {row.original.groupName}
+          <span className="text-xs text-muted-foreground tabular-nums">
+            {row.original.ledger.code ?? "—"}
           </span>
         ),
-        size: 180,
-        minSize: 130,
+        size: colMgr.columnSizing.code ?? 110,
+      },
+      {
+        id: "groupPath",
+        accessorFn: (row) => row.groupPath,
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Group path" />
+        ),
+        cell: ({ row }) => (
+          <span className="text-xs text-muted-foreground">
+            {row.original.groupPath}
+          </span>
+        ),
+        size: colMgr.columnSizing.groupPath ?? 220,
       },
       {
         id: "nature",
@@ -160,244 +353,524 @@ export function FlatLedgerGrid({
           <DataGridColumnHeader column={column} title="Nature" />
         ),
         cell: ({ row }) => (
-          <Badge variant="outline" className="capitalize">
-            {row.original.nature}
+          <Badge variant={natureBadgeVariant(row.original.nature)} size="xs">
+            {natureLabel(row.original.nature)}
           </Badge>
         ),
-        size: 120,
-        minSize: 100,
+        size: colMgr.columnSizing.nature ?? 110,
       },
       {
-        id: "opening",
-        accessorFn: (row) =>
-          Number(row.ledger.openingBalance) *
-          (row.ledger.openingBalanceType === "Cr" ? -1 : 1),
+        id: "openingBalance",
+        accessorFn: (row) => Number(row.ledger.openingBalance || 0),
         header: ({ column }) => (
           <DataGridColumnHeader column={column} title="Opening balance" />
         ),
         meta: {
-          headerClassName: "text-right",
-          cellClassName: "text-right tabular-nums",
+          headerClassName: "text-end",
+          cellClassName: "text-end",
         },
-        cell: ({ row }) => {
-          const { ledger } = row.original;
-          return (
-            <div className="flex items-center justify-end gap-1.5">
-              <Money value={ledger.openingBalance} />
-              <span className="w-5 text-left text-xs text-muted-foreground">
-                {ledger.openingBalanceType}
-              </span>
-              {canWrite && !ledger.isParty && (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => onEditOpeningBalance(ledger)}
-                >
-                  Edit
-                </Button>
-              )}
-            </div>
-          );
-        },
-        size: 185,
-        minSize: 160,
+        cell: ({ row }) => (
+          <div className="inline-flex items-center justify-end gap-1.5 tabular-nums text-xs text-muted-foreground">
+            <Money value={row.original.ledger.openingBalance} alignRight={false} />
+            <span>{row.original.ledger.openingBalanceType}</span>
+          </div>
+        ),
+        size: colMgr.columnSizing.openingBalance ?? 150,
       },
       {
         id: "netBalance",
         accessorFn: (row) =>
-          Number(row.ledger.netBalance ?? row.ledger.openingBalance) *
-          ((row.ledger.netBalanceType ?? row.ledger.openingBalanceType) === "Cr"
-            ? -1
-            : 1),
+          Number(row.ledger.netBalance ?? row.ledger.openingBalance ?? 0),
         header: ({ column }) => (
           <DataGridColumnHeader column={column} title="Net balance" />
         ),
         meta: {
-          headerClassName: "text-right",
-          cellClassName: "text-right tabular-nums",
+          headerClassName: "text-end",
+          cellClassName: "text-end",
         },
         cell: ({ row }) => {
           const { ledger, groupName } = row.original;
           const amount = ledger.netBalance ?? ledger.openingBalance;
           const side = ledger.netBalanceType ?? ledger.openingBalanceType;
           return (
-            <Button
+            <button
               type="button"
-              variant="ghost"
-              size="xs"
               onClick={() => onViewVouchers({ ledger, groupName })}
-              className="ml-auto justify-end tabular-nums"
+              className="inline-flex items-center justify-end gap-1.5 text-sm font-medium text-foreground tabular-nums hover:underline cursor-pointer"
             >
-              <Money value={amount} className="font-medium" />
-              <span className="w-5 text-left text-xs text-muted-foreground">
-                {side}
-              </span>
-            </Button>
+              <Money value={amount} alignRight={false} />
+              <span className="text-xs text-muted-foreground">{side}</span>
+            </button>
           );
         },
-        size: 165,
-        minSize: 140,
+        size: colMgr.columnSizing.netBalance ?? 150,
       },
-    ];
-
-    cols.push({
-      id: "actions",
-      header: () => <span className="sr-only">Actions</span>,
-      meta: {
-        headerClassName: "text-right",
-        cellClassName: "text-right tabular-nums",
+      {
+        id: "lastEntryDate",
+        accessorFn: (row) => row.ledger.lastEntryDate ?? "",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Last entry" />
+        ),
+        cell: ({ row }) => (
+          <span className="text-xs text-muted-foreground tabular-nums">
+            {row.original.ledger.lastEntryDate
+              ? formatDate(row.original.ledger.lastEntryDate)
+              : "—"}
+          </span>
+        ),
+        size: colMgr.columnSizing.lastEntryDate ?? 130,
       },
-      enableSorting: false,
-      size: canWrite ? 210 : 120,
-      minSize: canWrite ? 190 : 110,
-      cell: ({ row }) => {
-        const { ledger, groupId, groupName } = row.original;
-        const canModify =
-          canWrite && !ledger.isSystem && !ledger.isPredefined && !ledger.isParty;
-        return (
-          <div className="flex items-center justify-end gap-1">
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => onViewVouchers({ ledger, groupName })}
-            >
-              Vouchers
-            </Button>
-            {canModify && (
-              <>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => onEdit(ledger, groupId)}
-                >
-                  <EditIcon className="size-3.5" aria-hidden="true" />
-                  <span className="sr-only">Rename {ledger.name}</span>
-                </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => onDelete(ledger)}
-                >
-                  <TrashIcon className="size-3.5" aria-hidden="true" />
-                  <span className="sr-only">Delete {ledger.name}</span>
-                </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => onMerge(ledger, groupId)}
-                >
-                  Merge
-                </Button>
-                {onToggleArchive && (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => onToggleArchive(ledger)}
-                  >
-                    {ledger.isArchived ? "Restore" : "Archive"}
-                  </Button>
-                )}
-              </>
-            )}
-          </div>
-        );
+      {
+        id: "gstType",
+        accessorFn: (row) => row.ledger.gstType ?? "",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="GST type" />
+        ),
+        cell: ({ row }) => (
+          <span className="text-xs text-muted-foreground">
+            {row.original.ledger.gstType ?? "—"}
+          </span>
+        ),
+        size: colMgr.columnSizing.gstType ?? 140,
       },
-    });
-
-    return cols;
-  }, [
-    canWrite,
-    onDelete,
-    onEdit,
-    onEditOpeningBalance,
-    onMerge,
-    onToggleArchive,
-    onViewVouchers,
-  ]);
+      {
+        id: "actions",
+        accessorFn: () => "",
+        header: "",
+        enableSorting: false,
+        meta: {
+          headerClassName: "text-end",
+          cellClassName: "text-end",
+        },
+        cell: ({ row }) => {
+          const { ledger, groupId, groupName } = row.original;
+          return (
+            <LedgerRowActions
+              ledger={ledger}
+              groupId={groupId}
+              canWrite={canWrite}
+              canMerge={canMergeInGroup(ledger, groupId)}
+              onViewVouchers={() => onViewVouchers({ ledger, groupName })}
+              onEdit={() => onEdit(ledger, groupId)}
+              onMoveToGroup={() => onMoveToGroup(ledger, groupId)}
+              onEditOpeningBalance={() => onEditOpeningBalance(ledger)}
+              onMerge={() => onMerge(ledger, groupId)}
+              onToggleArchive={
+                onToggleArchive ? () => onToggleArchive(ledger) : undefined
+              }
+              onDelete={() => onDelete(ledger)}
+            />
+          );
+        },
+        size: colMgr.columnSizing.actions ?? 150,
+      },
+    ],
+    [
+      allGroups,
+      canWrite,
+      colMgr.columnSizing,
+      onDelete,
+      onEdit,
+      onEditOpeningBalance,
+      onMerge,
+      onMoveToGroup,
+      onToggleArchive,
+      onViewVouchers,
+    ],
+  );
 
   const table = useTable({
     features: dataGridFeatures,
     data: rows,
     columns,
     getRowId: (row) => row.ledger.id,
+    state: {
+      sorting,
+      columnVisibility: colMgr.columnVisibility,
+      columnOrder: colMgr.columnOrder,
+      columnSizing: colMgr.columnSizing,
+      columnPinning: colMgr.columnPinning,
+    },
+    onSortingChange: setSorting,
+    onColumnOrderChange: (updater) => {
+      const next =
+        typeof updater === "function" ? updater(colMgr.columnOrder) : updater;
+      colMgr.setState({ ...colMgr.state, columnOrder: next });
+    },
+    onColumnSizingChange: (updater) => {
+      const next =
+        typeof updater === "function" ? updater(colMgr.columnSizing) : updater;
+      colMgr.setState({ ...colMgr.state, columnWidths: next });
+    },
     manualPagination: true,
-    state: { sorting },
-    onSortingChange: (updater) =>
-      setSorting((prev) =>
-        typeof updater === "function" ? updater(prev) : updater,
-      ),
   });
 
-  const visibleColumns = table.getVisibleLeafColumns();
-
-  const footerContent =
-    rows.length > 0 ? (
-      <DataGridTableFootRow>
-        {visibleColumns.map((column) => {
-          if (column.id === "name") {
-            return (
-              <DataGridTableFootRowCell
-                key={column.id}
-                className="text-xs font-semibold text-foreground"
-              >
-                Register total · {rows.length} ledgers
-              </DataGridTableFootRowCell>
-            );
+  if (rows.length === 0) {
+    return (
+      <FramePanel className="p-8">
+        <EmptyState
+          icon={BookOpenIcon}
+          title="No ledgers in this view"
+          description="Select another group on the left or add a ledger to start posting."
+          primaryAction={
+            canWrite && onCreateAccount ? (
+              <Button type="button" size="sm" onClick={onCreateAccount}>
+                Add account
+              </Button>
+            ) : undefined
           }
-          if (column.id === "opening") {
-            return (
-              <DataGridTableFootRowCell
-                key={column.id}
-                className="text-right text-xs text-muted-foreground"
-              >
-                Dr <Money value={totals.debitTotal} alignRight={false} />
-              </DataGridTableFootRowCell>
-            );
-          }
-          if (column.id === "netBalance") {
-            return (
-              <DataGridTableFootRowCell
-                key={column.id}
-                className="text-right text-xs text-muted-foreground"
-              >
-                Cr <Money value={totals.creditTotal} alignRight={false} />
-              </DataGridTableFootRowCell>
-            );
-          }
-          return <DataGridTableFootRowCell key={column.id} />;
-        })}
-      </DataGridTableFootRow>
-    ) : undefined;
+        />
+      </FramePanel>
+    );
+  }
 
   return (
-    <FramePanel className="p-0">
-      <DataGrid
-        table={table}
-        recordCount={rows.length}
-        emptyMessage={
-          <EmptyState
-            icon={BookOpenIcon}
-            title="No ledgers match your filters"
-            description="Adjust the nature tab or search term to view ledgers."
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground tabular-nums">
+          <span>
+            {rows.length} {rows.length === 1 ? "ledger" : "ledgers"}
+          </span>
+          <span>·</span>
+          <span>Dr total: ₹{totals.debitTotal}</span>
+          <span>·</span>
+          <span>Cr total: ₹{totals.creditTotal}</span>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {toolbarExtra}
+          <ColumnManager
+            columns={ACCOUNTS_TABLE_COLUMNS}
+            state={colMgr.state}
+            onChange={colMgr.setState}
+            onReset={colMgr.resetToDefault}
+            isSaving={colMgr.isSaving}
           />
-        }
-        tableLayout={{
-          dense: true,
-          cellBorder: true,
-          rowBorder: true,
-          headerBackground: true,
-          headerBorder: true,
-          headerSticky: true,
-          width: "fixed",
-          columnsResizable: true,
-        }}
-      >
-        <DataGridContainer>
-          <DataGridScrollArea>
-            <DataGridTable footerContent={footerContent} />
-          </DataGridScrollArea>
-        </DataGridContainer>
-      </DataGrid>
-    </FramePanel>
+        </div>
+      </div>
+
+      {viewMode === "grouped" ? (
+        <div className="flex flex-col gap-3">
+          {groups
+            .filter((g) => g.ledgers.length > 0)
+            .map((grp) => {
+              let netDr = new Decimal(0);
+              for (const l of grp.ledgers) {
+                const v = new Decimal(l.netBalance ?? l.openingBalance ?? "0");
+                const s = l.netBalanceType ?? l.openingBalanceType;
+                netDr = netDr.plus(s === "Cr" ? v.neg() : v);
+              }
+              return (
+                <FramePanel key={grp.id} className="overflow-hidden">
+                  <div
+                    className={`sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 border-b px-4 py-2.5 ${groupHeaderTint(grp.nature)}`}
+                  >
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-sm font-semibold">{grp.path || grp.name}</span>
+                      <Badge variant={natureBadgeVariant(grp.nature)} size="xs">
+                        {natureLabel(grp.nature)}
+                      </Badge>
+                      <span className="text-xs text-muted-foreground tabular-nums">
+                        {grp.ledgers.length}{" "}
+                        {grp.ledgers.length === 1 ? "ledger" : "ledgers"}
+                      </span>
+                    </div>
+                    <div className="inline-flex items-center gap-1.5 text-sm font-semibold tabular-nums">
+                      <Money value={netDr.abs().toFixed(2)} alignRight={false} />
+                      <span className="text-xs text-muted-foreground">
+                        {netDr.isNegative() ? "Cr" : "Dr"}
+                      </span>
+                    </div>
+                  </div>
+                  <GroupSubTable
+                    group={grp}
+                    allGroups={allGroups}
+                    colMgr={colMgr}
+                    canWrite={canWrite}
+                    onViewVouchers={onViewVouchers}
+                    onEdit={onEdit}
+                    onMoveToGroup={onMoveToGroup}
+                    onEditOpeningBalance={onEditOpeningBalance}
+                    onMerge={onMerge}
+                    onToggleArchive={onToggleArchive}
+                    onDelete={onDelete}
+                  />
+                </FramePanel>
+              );
+            })}
+        </div>
+      ) : (
+        <DataGrid
+          table={table}
+          recordCount={rows.length}
+          tableLayout={{
+            headerSticky: true,
+            columnsResizable: true,
+            columnsPinnable: true,
+            columnsVisibility: true,
+            rowBorder: true,
+          }}
+        >
+          <DataGridContainer>
+            <DataGridScrollArea>
+              <DataGridTable
+                footerContent={
+                  <DataGridTableFootRow>
+                    <DataGridTableFootRowCell colSpan={2} className="font-medium">
+                      Total ({rows.length} {rows.length === 1 ? "ledger" : "ledgers"})
+                    </DataGridTableFootRowCell>
+                    <DataGridTableFootRowCell
+                      colSpan={Math.max(1, colMgr.state.visibleColumns.length - 2)}
+                      className="text-end font-medium tabular-nums"
+                    >
+                      Dr ₹{totals.debitTotal} · Cr ₹{totals.creditTotal}
+                    </DataGridTableFootRowCell>
+                  </DataGridTableFootRow>
+                }
+              />
+            </DataGridScrollArea>
+          </DataGridContainer>
+        </DataGrid>
+      )}
+    </div>
+  );
+}
+
+function GroupSubTable({
+  group,
+  allGroups,
+  colMgr,
+  canWrite,
+  onViewVouchers,
+  onEdit,
+  onMoveToGroup,
+  onEditOpeningBalance,
+  onMerge,
+  onToggleArchive,
+  onDelete,
+}: {
+  group: AccountGroupRow;
+  allGroups: AccountGroupRow[];
+  colMgr: ReturnType<typeof usePersistedTableColumns>;
+  canWrite: boolean;
+  onViewVouchers: (entry: { ledger: LedgerRow; groupName: string }) => void;
+  onEdit: (ledger: LedgerRow, groupId: string) => void;
+  onMoveToGroup: (ledger: LedgerRow, groupId: string) => void;
+  onEditOpeningBalance: (ledger: LedgerRow) => void;
+  onMerge: (ledger: LedgerRow, groupId: string) => void;
+  onToggleArchive?: (ledger: LedgerRow) => void;
+  onDelete: (ledger: LedgerRow) => void;
+}) {
+  const rows = useMemo<FlatLedgerEntry[]>(
+    () =>
+      group.ledgers.map((ledger) => ({
+        ledger,
+        groupId: group.id,
+        groupName: group.name,
+        groupPath: ledger.groupPath || group.path || group.name,
+        nature: group.nature,
+      })),
+    [group],
+  );
+
+  const columns = useMemo<
+    ColumnDef<DataGridFeatures, FlatLedgerEntry, unknown>[]
+  >(
+    () => [
+      {
+        id: "name",
+        accessorFn: (r) => r.ledger.name,
+        header: "Ledger",
+        cell: ({ row }) => {
+          const { ledger } = row.original;
+          return (
+            <div className="flex flex-wrap items-center gap-2 py-1">
+              <button
+                type="button"
+                onClick={() =>
+                  onViewVouchers({ ledger, groupName: group.name })
+                }
+                className="text-left text-sm font-medium text-foreground hover:underline cursor-pointer"
+              >
+                {ledger.name}
+              </button>
+              {ledger.isParty && (
+                <Badge variant="info-light" size="xs">
+                  Party
+                </Badge>
+              )}
+              {ledger.isArchived && (
+                <Badge variant="warning-outline" size="xs">
+                  Archived
+                </Badge>
+              )}
+            </div>
+          );
+        },
+      },
+      {
+        id: "code",
+        accessorFn: (r) => r.ledger.code ?? "",
+        header: "Code",
+        cell: ({ row }) => (
+          <span className="text-xs text-muted-foreground tabular-nums">
+            {row.original.ledger.code ?? "—"}
+          </span>
+        ),
+      },
+      {
+        id: "groupPath",
+        accessorFn: (r) => r.groupPath,
+        header: "Group path",
+        cell: ({ row }) => (
+          <span className="text-xs text-muted-foreground">
+            {row.original.groupPath}
+          </span>
+        ),
+      },
+      {
+        id: "nature",
+        accessorFn: (r) => r.nature,
+        header: "Nature",
+        cell: ({ row }) => (
+          <Badge variant={natureBadgeVariant(row.original.nature)} size="xs">
+            {natureLabel(row.original.nature)}
+          </Badge>
+        ),
+      },
+      {
+        id: "openingBalance",
+        accessorFn: (r) => Number(r.ledger.openingBalance || 0),
+        header: "Opening",
+        meta: { headerClassName: "text-end", cellClassName: "text-end" },
+        cell: ({ row }) => (
+          <span className="inline-flex items-center justify-end gap-1 text-xs tabular-nums text-muted-foreground">
+            <Money value={row.original.ledger.openingBalance} alignRight={false} />
+            <span>{row.original.ledger.openingBalanceType}</span>
+          </span>
+        ),
+      },
+      {
+        id: "netBalance",
+        accessorFn: (r) =>
+          Number(r.ledger.netBalance ?? r.ledger.openingBalance ?? 0),
+        header: "Balance",
+        meta: { headerClassName: "text-end", cellClassName: "text-end" },
+        cell: ({ row }) => {
+          const l = row.original.ledger;
+          return (
+            <button
+              type="button"
+              onClick={() => onViewVouchers({ ledger: l, groupName: group.name })}
+              className="inline-flex items-center justify-end gap-1 text-sm font-medium tabular-nums hover:underline cursor-pointer"
+            >
+              <Money
+                value={l.netBalance ?? l.openingBalance}
+                alignRight={false}
+              />
+              <span className="text-xs text-muted-foreground">
+                {l.netBalanceType ?? l.openingBalanceType}
+              </span>
+            </button>
+          );
+        },
+      },
+      {
+        id: "lastEntryDate",
+        accessorFn: (r) => r.ledger.lastEntryDate ?? "",
+        header: "Last entry",
+        cell: ({ row }) => (
+          <span className="text-xs text-muted-foreground tabular-nums">
+            {row.original.ledger.lastEntryDate
+              ? formatDate(row.original.ledger.lastEntryDate)
+              : "—"}
+          </span>
+        ),
+      },
+      {
+        id: "gstType",
+        accessorFn: (r) => r.ledger.gstType ?? "",
+        header: "GST type",
+        cell: ({ row }) => (
+          <span className="text-xs text-muted-foreground">
+            {row.original.ledger.gstType ?? "—"}
+          </span>
+        ),
+      },
+      {
+        id: "actions",
+        accessorFn: () => "",
+        header: "",
+        enableSorting: false,
+        meta: { headerClassName: "text-end", cellClassName: "text-end" },
+        cell: ({ row }) => {
+          const l = row.original.ledger;
+          const canMerge = Boolean(
+            allGroups
+              .find((g) => g.id === group.id)
+              ?.ledgers.some(
+                (c) => c.id !== l.id && !c.isSystem && !c.isPredefined,
+              ),
+          );
+          return (
+            <LedgerRowActions
+              ledger={l}
+              groupId={group.id}
+              canWrite={canWrite}
+              canMerge={canMerge}
+              onViewVouchers={() => onViewVouchers({ ledger: l, groupName: group.name })}
+              onEdit={() => onEdit(l, group.id)}
+              onMoveToGroup={() => onMoveToGroup(l, group.id)}
+              onEditOpeningBalance={() => onEditOpeningBalance(l)}
+              onMerge={() => onMerge(l, group.id)}
+              onToggleArchive={
+                onToggleArchive ? () => onToggleArchive(l) : undefined
+              }
+              onDelete={() => onDelete(l)}
+            />
+          );
+        },
+      },
+    ],
+    [
+      allGroups,
+      canWrite,
+      group.id,
+      group.name,
+      onDelete,
+      onEdit,
+      onEditOpeningBalance,
+      onMerge,
+      onMoveToGroup,
+      onToggleArchive,
+      onViewVouchers,
+    ],
+  );
+
+  const table = useTable({
+    features: dataGridFeatures,
+    data: rows,
+    columns,
+    getRowId: (r) => r.ledger.id,
+    state: {
+      columnVisibility: colMgr.columnVisibility,
+      columnOrder: colMgr.columnOrder,
+      columnSizing: colMgr.columnSizing,
+      columnPinning: colMgr.columnPinning,
+    },
+    manualPagination: true,
+  });
+
+  return (
+    <DataGrid
+      table={table}
+      recordCount={rows.length}
+      tableLayout={{ rowBorder: true, columnsResizable: true }}
+    >
+      <DataGridContainer border={false}>
+        <DataGridScrollArea>
+          <DataGridTable />
+        </DataGridScrollArea>
+      </DataGridContainer>
+    </DataGrid>
   );
 }

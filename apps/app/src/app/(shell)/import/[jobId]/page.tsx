@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { and, eq } from "drizzle-orm";
 import { auth } from "@indisoftpro/auth";
 import { createDb, createSql, schema, withUserTx } from "@indisoftpro/db";
+import { listAccountMasters } from "@indisoftpro/services/accounts";
 import {
   ENTITY_LABELS,
   REASON_MESSAGES,
@@ -42,13 +43,19 @@ async function ImportCentreContent({
     .limit(1);
 
   const sqlClient = createSql();
-  const summary = await withUserTx(sqlClient, userId, (tx) =>
-    getImportSummary(tx, job.id),
-  );
+  const [summary, accountGroups] = await Promise.all([
+    withUserTx(sqlClient, userId, (tx) => getImportSummary(tx, job.id)),
+    listAccountMasters({
+      companyId,
+      userId,
+      period: { key: "custom", from: "2000-01-01", to: "2099-12-31" },
+    }).catch(() => []),
+  ]);
 
   return (
     <ImportCentreView
       canRun={role === "owner" || role === "admin"}
+      accountGroups={accountGroups}
       companyName={company?.tradeName || company?.legalName || "Your company"}
       jobId={job.id}
       labels={{ entities: ENTITY_LABELS, reasons: REASON_MESSAGES }}
