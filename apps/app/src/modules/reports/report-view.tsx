@@ -52,6 +52,7 @@ import {
 import { EmptyScene } from "@/components/patterns/empty-scene";
 import { InfoBanner } from "@/components/patterns/info-banner";
 import { FilterBar } from "@/components/patterns/filter-bar";
+import { AccountGroupPicker } from "@/components/patterns/account-group-picker";
 import { SceneHeader } from "@/components/shell/scene-header";
 import type { PeriodSelection } from "@/lib/dashboard-data";
 import type {
@@ -512,6 +513,15 @@ function GridTable({ grid }: { grid: ReportGrid }) {
   );
 }
 
+const GROUP_FILTERABLE_REPORTS = new Set([
+  "ledger",
+  "trial-balance",
+  "profit-loss",
+  "balance-sheet",
+  "receivables",
+  "payables",
+]);
+
 export function ReportView({
   page,
   selection,
@@ -519,13 +529,28 @@ export function ReportView({
   page: ReportPage;
   selection: PeriodSelection;
 }) {
-  const { model, ledgers, selectedLedgerId, letterhead } = page;
+  const {
+    model,
+    ledgers,
+    selectedLedgerId,
+    accountGroups,
+    selectedGroupId,
+    includeSubgroups,
+    letterhead,
+  } = page;
   const router = useRouter();
   const pathname = usePathname();
+  const canFilterByGroup =
+    GROUP_FILTERABLE_REPORTS.has(model.id) && accountGroups.length > 0;
 
   const push = (
     next: Partial<
-      PeriodSelection & { view: "accounting" | "simple"; account: string }
+      PeriodSelection & {
+        view: "accounting" | "simple";
+        account: string;
+        groupId: string | null;
+        subgroups: boolean;
+      }
     >,
   ) => {
     const merged = {
@@ -536,6 +561,8 @@ export function ReportView({
         ? ("accounting" as const)
         : ("simple" as const),
       account: selectedLedgerId ?? "",
+      groupId: selectedGroupId,
+      subgroups: includeSubgroups,
       ...next,
     };
     const params = new URLSearchParams({
@@ -549,6 +576,10 @@ export function ReportView({
     if (merged.view === "simple") params.set("view", "simple");
     if (model.id === "ledger" && merged.account) {
       params.set("account", merged.account);
+    }
+    if (merged.groupId) {
+      params.set("groupId", merged.groupId);
+      if (!merged.subgroups) params.set("subgroups", "0");
     }
     router.replace(`${pathname}?${params.toString()}`);
   };
@@ -663,6 +694,33 @@ export function ReportView({
                     }
                     value={selection.custom?.to ?? model.period.to}
                   />
+                </div>
+              )}
+              {canFilterByGroup && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="w-56">
+                    <AccountGroupPicker
+                      groups={accountGroups}
+                      value={selectedGroupId ?? ""}
+                      allowAllOption
+                      allOptionLabel="All account groups"
+                      allowCreateGroup={false}
+                      ariaLabel="Filter report by account group"
+                      onValueChange={(id) => push({ groupId: id || null })}
+                    />
+                  </div>
+                  {selectedGroupId && (
+                    <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
+                      <Switch
+                        aria-label="Include sub-groups"
+                        checked={includeSubgroups}
+                        onCheckedChange={(checked) =>
+                          push({ subgroups: Boolean(checked) })
+                        }
+                      />
+                      <span>Include sub-groups</span>
+                    </label>
+                  )}
                 </div>
               )}
               {model.id === "ledger" && ledgers.length > 0 && (

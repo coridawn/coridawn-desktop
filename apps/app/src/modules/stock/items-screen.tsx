@@ -95,11 +95,26 @@ import {
 } from "@/app/(shell)/items/actions";
 import { isServiceItem, isLowStock, isOutOfStock } from "./item-predicates";
 import {
+  ColumnManager,
+  usePersistedTableColumns,
+  type ManagedColumnMeta,
+} from "@/components/patterns/column-manager";
+import {
   buildItemColumns,
+  ITEM_COLUMN_CONFIG,
   SORTABLE_COLUMNS,
-  DEFAULT_COLUMN_ORDER,
-  COLUMN_LABELS,
 } from "./item-columns";
+
+const ITEMS_TABLE_COLUMNS: ManagedColumnMeta[] = [
+  ...ITEM_COLUMN_CONFIG.map((c) => ({
+    id: c.id,
+    label: c.label,
+    defaultVisible: true,
+    canHide: c.hideable,
+    defaultWidth: c.size,
+  })),
+  { id: "actions", label: "Actions", defaultVisible: true, canHide: false, defaultWidth: 72 },
+];
 
 /** Blank master. Amounts and dates stay strings so nothing becomes a float. */
 const EMPTY_ITEM: ItemForm = {
@@ -270,16 +285,13 @@ export function ItemsScreen({
   const [activeTab, setActiveTab] = useState("all");
   const [activeFilters, setActiveFilters] = useState<ActiveFilter[]>([]);
   const [sorts, setSorts] = useState<SortSpec[]>([]);
-  const [hiddenColumnIds, setHiddenColumnIds] = useState<string[]>([]);
-  const [columnOrder, setColumnOrder] =
-    useState<string[]>(DEFAULT_COLUMN_ORDER);
+  const colMgr = usePersistedTableColumns({
+    tableKey: "items",
+    columns: ITEMS_TABLE_COLUMNS,
+  });
   const [density, setDensity] = useState<"comfortable" | "compact">("compact");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 10 });
-  const [columnPinning, setColumnPinning] = useState({
-    start: ["__select", "name"],
-    end: ["actions"],
-  });
 
   const filterFields = useMemo<FilterFieldDef[]>(() => {
     const uniqueGroups = Array.from(
@@ -352,7 +364,7 @@ export function ItemsScreen({
     [bundle.items],
   );
 
-  const tabs: SavedViewTabItem[] = useMemo(
+  const builtInTabs: SavedViewTabItem[] = useMemo(
     () => [
       { id: "all", label: "All items", count: bundle.items.length },
       { id: "low_stock", label: "Low stock", count: lowStockCount },
@@ -367,6 +379,17 @@ export function ItemsScreen({
       servicesCount,
       inactiveCount,
     ],
+  );
+  const tabs: SavedViewTabItem[] = useMemo(
+    () => [
+      ...builtInTabs,
+      ...colMgr.savedViews.map((v) => ({
+        id: v.id,
+        label: v.label,
+        isCustom: true,
+      })),
+    ],
+    [builtInTabs, colMgr.savedViews],
   );
 
   const filteredItems = useMemo(() => {
@@ -479,9 +502,6 @@ export function ItemsScreen({
   const rowSelection: RowSelectionState = Object.fromEntries(
     selectedIds.map((id) => [id, true]),
   );
-  const columnVisibility = Object.fromEntries(
-    hiddenColumnIds.map((id) => [id, false]),
-  );
   const effectivePagination = {
     ...pagination,
     pageIndex: Math.min(
@@ -501,9 +521,15 @@ export function ItemsScreen({
     state: {
       sorting,
       rowSelection,
-      columnVisibility,
-      columnOrder: ["__select", ...columnOrder],
-      columnPinning,
+      columnVisibility: colMgr.columnVisibility,
+      columnOrder: ["__select", ...colMgr.columnOrder],
+      columnSizing: colMgr.columnSizing,
+      columnPinning: {
+        start: colMgr.state.pinFirstColumn
+          ? ["__select", ...(colMgr.columnPinning.start ?? [])]
+          : [],
+        end: ["actions"],
+      },
       pagination: effectivePagination,
     },
     onPaginationChange: (updater) =>
@@ -527,27 +553,20 @@ export function ItemsScreen({
       const newlySelectedIds = Object.keys(next).filter((id) => next[id]);
       setSelectedIds([...retainedIds, ...newlySelectedIds]);
     },
-    onColumnVisibilityChange: (updater) => {
-      const next =
-        typeof updater === "function" ? updater(columnVisibility) : updater;
-      setHiddenColumnIds(
-        Object.entries(next)
-          .filter(([, visible]) => !visible)
-          .map(([id]) => id),
-      );
-    },
     onColumnOrderChange: (updater) => {
-      setColumnOrder((previous) => {
-        const previousOrder = ["__select", ...previous];
-        const next =
-          typeof updater === "function" ? updater(previousOrder) : updater;
-        return next.filter((id) => id !== "__select");
+      const previousOrder = ["__select", ...colMgr.columnOrder];
+      const next =
+        typeof updater === "function" ? updater(previousOrder) : updater;
+      colMgr.setState({
+        ...colMgr.state,
+        columnOrder: next.filter((id) => id !== "__select"),
       });
     },
-    onColumnPinningChange: (updater) =>
-      setColumnPinning((previous) =>
-        typeof updater === "function" ? updater(previous) : updater,
-      ),
+    onColumnSizingChange: (updater) => {
+      const next =
+        typeof updater === "function" ? updater(colMgr.columnSizing) : updater;
+      colMgr.setState({ ...colMgr.state, columnWidths: next });
+    },
   });
 
   const displayedRows = filteredItems;
@@ -677,8 +696,19 @@ export function ItemsScreen({
         <SavedViewTabs
           tabs={tabs}
           value={activeTab}
-          onValueChange={setActiveTab}
-          storageKey="items"
+          onValueChange={(nextId) => {
+            setActiveTab(nextId);
+            const applied = colMgr.applyView(nextId);
+            if (applied?.search !== undefined) {
+              setSearch(applied.search);
+            }
+          }}
+          onSaveView={(name) => {
+            const created = colMgr.saveView(name, { search });
+            setActiveTab(created.id);
+          }}
+          onRenameView={(id, newName) => colMgr.renameView(id, newName)}
+          onDeleteView={(id) => colMgr.deleteView(id)}
         />
 
         <DataToolbar
@@ -692,40 +722,19 @@ export function ItemsScreen({
           sortableColumns={SORTABLE_COLUMNS}
           sorts={sorts}
           onSortsChange={setSorts}
-          columnOptions={columnOrder
-            .filter((id) => id !== "actions")
-            .map((id) => ({
-              id,
-              label: COLUMN_LABELS[id] ?? id,
-              visible: !hiddenColumnIds.includes(id),
-              pinned: id === "name",
-            }))}
-          onToggleColumn={(id, visible) => {
-            setHiddenColumnIds((prev) =>
-              visible ? prev.filter((c) => c !== id) : [...prev, id],
-            );
-          }}
-          onMoveColumn={(id, direction) => {
-            setColumnOrder((prev) => {
-              const idx = prev.indexOf(id);
-              if (idx < 0) return prev;
-              const targetIdx = direction === "up" ? idx - 1 : idx + 1;
-              if (targetIdx < 0 || targetIdx >= prev.length) return prev;
-              const next = [...prev];
-              const [moved] = next.splice(idx, 1);
-              if (moved) next.splice(targetIdx, 0, moved);
-              return next;
-            });
-          }}
-          onResetColumns={() => {
-            setHiddenColumnIds([]);
-            setColumnOrder(DEFAULT_COLUMN_ORDER);
-          }}
           density={density}
           onDensityChange={setDensity}
           onExportCsv={exportCsv}
           onExportExcel={exportCsv}
-        />
+        >
+          <ColumnManager
+            columns={ITEMS_TABLE_COLUMNS}
+            state={colMgr.state}
+            onChange={colMgr.setState}
+            onReset={colMgr.resetToDefault}
+            isSaving={colMgr.isSaving}
+          />
+        </DataToolbar>
 
         <div
           role="region"

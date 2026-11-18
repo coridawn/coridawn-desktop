@@ -59,6 +59,14 @@ import {
   type SortSpec,
 } from "@indisoftpro/ui/lib/table-query";
 import { ENTRY_FLOWS } from "@indisoftpro/services/transactions/flows";
+import type { AccountGroupRow } from "@indisoftpro/services/accounts";
+import { AccountGroupPicker } from "@/components/patterns/account-group-picker";
+import {
+  ColumnManager,
+  usePersistedTableColumns,
+  type ManagedColumnMeta,
+} from "@/components/patterns/column-manager";
+import { Switch } from "@indisoftpro/ui/components/ui/switch";
 import {
   compareDecimalValues,
   fromSortingState,
@@ -80,12 +88,26 @@ export type EntryRow = {
   referenceNo: string | null;
   status: string;
   totalAmount: string;
+  groupIds?: string[];
 };
 
 export interface EntriesGridProps {
   rows: EntryRow[];
+  accountGroups?: AccountGroupRow[];
   error?: string | null;
 }
+
+const ENTRIES_TABLE_COLUMNS: ManagedColumnMeta[] = [
+  { id: "voucherNumber", label: "Number", defaultVisible: true, canHide: false, defaultWidth: 140 },
+  { id: "date", label: "Date", defaultVisible: true, defaultWidth: 120 },
+  { id: "voucherType", label: "Type", defaultVisible: true, defaultWidth: 120 },
+  { id: "partyName", label: "Party", defaultVisible: true, defaultWidth: 200 },
+  { id: "referenceNo", label: "Reference", defaultVisible: false, defaultWidth: 140 },
+  { id: "narration", label: "Note", defaultVisible: true, defaultWidth: 220 },
+  { id: "totalAmount", label: "Amount", defaultVisible: true, defaultWidth: 140 },
+  { id: "status", label: "Status", defaultVisible: true, defaultWidth: 110 },
+  { id: "actions", label: "Actions", defaultVisible: true, canHide: false, defaultWidth: 64 },
+];
 
 const TYPE_LABELS: Record<string, string> = {
   sales: "Sale",
@@ -126,7 +148,11 @@ function getEntryFieldValue(row: EntryRow, fieldId: string): unknown {
   }
 }
 
-export function EntriesGrid({ rows, error }: EntriesGridProps) {
+export function EntriesGrid({
+  rows,
+  accountGroups = [],
+  error,
+}: EntriesGridProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [, startTransition] = useTransition();
@@ -142,17 +168,12 @@ export function EntriesGrid({ rows, error }: EntriesGridProps) {
   const [search, setSearch] = useState(searchParams?.get("q") ?? "");
   const [activeFilters, setActiveFilters] = useState<ActiveFilter[]>([]);
   const [sorts, setSorts] = useState<SortSpec[]>([]);
-  const [hiddenColumnIds, setHiddenColumnIds] = useState<string[]>([]);
-  const [columnOrder, setColumnOrder] = useState<string[]>([
-    "voucherNumber",
-    "date",
-    "voucherType",
-    "partyName",
-    "narration",
-    "totalAmount",
-    "status",
-    "actions",
-  ]);
+  const [groupFilterId, setGroupFilterId] = useState("");
+  const [includeSubgroups, setIncludeSubgroups] = useState(true);
+  const colMgr = usePersistedTableColumns({
+    tableKey: "entries",
+    columns: ENTRIES_TABLE_COLUMNS,
+  });
   const [density, setDensity] = useState<"comfortable" | "compact">("compact");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
@@ -178,7 +199,7 @@ export function EntriesGrid({ rows, error }: EntriesGridProps) {
     [rows],
   );
 
-  const tabs: SavedViewTabItem[] = useMemo(
+  const builtInTabs: SavedViewTabItem[] = useMemo(
     () => [
       { id: "all", label: "All entries", count: rows.length },
       { id: "sales", label: "Sales" },
@@ -190,6 +211,34 @@ export function EntriesGrid({ rows, error }: EntriesGridProps) {
     ],
     [rows.length, draftCount],
   );
+  const tabs: SavedViewTabItem[] = useMemo(
+    () => [
+      ...builtInTabs,
+      ...colMgr.savedViews.map((v) => ({
+        id: v.id,
+        label: v.label,
+        isCustom: true,
+      })),
+    ],
+    [builtInTabs, colMgr.savedViews],
+  );
+
+  const groupFilterIds = useMemo(() => {
+    if (!groupFilterId) return null;
+    if (!includeSubgroups) return new Set([groupFilterId]);
+    const allowed = new Set<string>([groupFilterId]);
+    let grew = true;
+    while (grew) {
+      grew = false;
+      for (const g of accountGroups) {
+        if (g.parentId && allowed.has(g.parentId) && !allowed.has(g.id)) {
+          allowed.add(g.id);
+          grew = true;
+        }
+      }
+    }
+    return allowed;
+  }, [accountGroups, groupFilterId, includeSubgroups]);
 
   const filterFields = useMemo<FilterFieldDef[]>(() => {
     const uniqueParties = Array.from(
@@ -255,6 +304,11 @@ export function EntriesGrid({ rows, error }: EntriesGridProps) {
 
   const filteredRows = useMemo(() => {
     let result = rows;
+    if (groupFilterIds) {
+      result = result.filter((r) =>
+        (r.groupIds ?? []).some((gid) => groupFilterIds.has(gid)),
+      );
+    }
     if (activeTab === "draft") {
       result = result.filter((r) => r.status === "draft");
     } else if (activeTab === "sales") {
@@ -301,7 +355,7 @@ export function EntriesGrid({ rows, error }: EntriesGridProps) {
       );
     }
     return result;
-  }, [rows, activeTab, search, activeFilters, filterFields]);
+  }, [rows, groupFilterIds, activeTab, search, activeFilters, filterFields]);
 
   const downloadExport = (subset?: EntryRow[], ext: "csv" | "xls" = "csv") => {
     const targetRows = subset ?? filteredRows;
@@ -408,6 +462,21 @@ export function EntriesGrid({ rows, error }: EntriesGridProps) {
         meta: { headerTitle: "Party" },
       },
       {
+        id: "referenceNo",
+        accessorFn: (row) => row.referenceNo ?? "",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Reference" visibility />
+        ),
+        cell: ({ row }) => (
+          <span className="text-muted-foreground truncate max-w-40 block">
+            {row.original.referenceNo || "-"}
+          </span>
+        ),
+        size: colMgr.columnSizing.referenceNo ?? 140,
+        sortFn: "alphanumeric",
+        meta: { headerTitle: "Reference" },
+      },
+      {
         id: "narration",
         accessorFn: (row) => row.narration ?? row.referenceNo ?? "",
         header: ({ column }) => (
@@ -490,15 +559,12 @@ export function EntriesGrid({ rows, error }: EntriesGridProps) {
         meta: { headerTitle: "Actions" },
       },
     ],
-    [],
+    [colMgr.columnSizing],
   );
 
   const sorting = toSortingState(sorts);
   const rowSelection: RowSelectionState = Object.fromEntries(
     selectedIds.map((id) => [id, true]),
-  );
-  const columnVisibility = Object.fromEntries(
-    hiddenColumnIds.map((id) => [id, false]),
   );
   const table = useTable({
     features: dataGridFeatures,
@@ -511,9 +577,15 @@ export function EntriesGrid({ rows, error }: EntriesGridProps) {
     state: {
       sorting,
       rowSelection,
-      columnVisibility,
-      columnOrder: ["__select", ...columnOrder],
-      columnPinning: { start: ["__select", "voucherNumber"], end: ["actions"] },
+      columnVisibility: colMgr.columnVisibility,
+      columnOrder: ["__select", ...colMgr.columnOrder],
+      columnSizing: colMgr.columnSizing,
+      columnPinning: {
+        start: colMgr.state.pinFirstColumn
+          ? ["__select", ...(colMgr.columnPinning.start ?? [])]
+          : [],
+        end: ["actions"],
+      },
     },
     onSortingChange: (updater) =>
       setSorts(fromSortingState(resolveTableUpdater(updater, sorting))),
@@ -525,19 +597,16 @@ export function EntriesGrid({ rows, error }: EntriesGridProps) {
           new Set(filteredRows.map((row) => row.id)),
         ),
       ),
-    onColumnVisibilityChange: (updater) => {
-      const next = resolveTableUpdater(updater, columnVisibility);
-      setHiddenColumnIds(
-        columns
-          .map((column) => column.id)
-          .filter(
-            (id): id is string => typeof id === "string" && next[id] === false,
-          ),
-      );
-    },
     onColumnOrderChange: (updater) => {
-      const next = resolveTableUpdater(updater, ["__select", ...columnOrder]);
-      setColumnOrder(next.filter((id) => id !== "__select"));
+      const next = resolveTableUpdater(updater, ["__select", ...colMgr.columnOrder]);
+      colMgr.setState({
+        ...colMgr.state,
+        columnOrder: next.filter((id) => id !== "__select"),
+      });
+    },
+    onColumnSizingChange: (updater) => {
+      const next = resolveTableUpdater(updater, colMgr.columnSizing);
+      colMgr.setState({ ...colMgr.state, columnWidths: next });
     },
   });
   const visibleRows = table.getRowModel().rows.map((row) => row.original);
@@ -562,28 +631,11 @@ export function EntriesGrid({ rows, error }: EntriesGridProps) {
     [],
   );
 
-  const columnOptions = useMemo(() => {
-    const labels: Record<string, string> = {
-      voucherNumber: "Number",
-      date: "Date",
-      voucherType: "Type",
-      partyName: "Party",
-      narration: "Note",
-      totalAmount: "Amount",
-      status: "Status",
-    };
-    return columnOrder
-      .filter((id) => id !== "actions")
-      .map((id) => ({
-        id,
-        label: labels[id] ?? id,
-        visible: !hiddenColumnIds.includes(id),
-        pinned: id === "voucherNumber",
-      }));
-  }, [columnOrder, hiddenColumnIds]);
-
   const hasActiveFilters =
-    Boolean(search.trim()) || activeFilters.length > 0 || activeTab !== "all";
+    Boolean(search.trim()) ||
+    activeFilters.length > 0 ||
+    activeTab !== "all" ||
+    Boolean(groupFilterId);
 
   return (
     <div className="flex flex-col gap-6">
@@ -626,8 +678,31 @@ export function EntriesGrid({ rows, error }: EntriesGridProps) {
         <SavedViewTabs
           tabs={tabs}
           value={activeTab}
-          onValueChange={setActiveTab}
-          storageKey="entries"
+          onValueChange={(nextId) => {
+            setActiveTab(nextId);
+            const applied = colMgr.applyView(nextId);
+            if (applied) {
+              if (applied.groupId !== undefined) {
+                setGroupFilterId(applied.groupId ?? "");
+              }
+              if (applied.includeSubgroups !== undefined) {
+                setIncludeSubgroups(applied.includeSubgroups);
+              }
+              if (applied.search !== undefined) {
+                setSearch(applied.search);
+              }
+            }
+          }}
+          onSaveView={(name) => {
+            const created = colMgr.saveView(name, {
+              groupId: groupFilterId || null,
+              includeSubgroups,
+              search,
+            });
+            setActiveTab(created.id);
+          }}
+          onRenameView={(id, newName) => colMgr.renameView(id, newName)}
+          onDeleteView={(id) => colMgr.deleteView(id)}
         />
 
         <DataToolbar
@@ -640,42 +715,48 @@ export function EntriesGrid({ rows, error }: EntriesGridProps) {
           sortableColumns={sortableColumns}
           sorts={sorts}
           onSortsChange={setSorts}
-          columnOptions={columnOptions}
-          onToggleColumn={(id, visible) => {
-            setHiddenColumnIds((prev) =>
-              visible ? prev.filter((c) => c !== id) : [...prev, id],
-            );
-          }}
-          onMoveColumn={(id, direction) => {
-            setColumnOrder((prev) => {
-              const idx = prev.indexOf(id);
-              if (idx < 0) return prev;
-              const targetIdx = direction === "up" ? idx - 1 : idx + 1;
-              if (targetIdx < 0 || targetIdx >= prev.length) return prev;
-              const next = [...prev];
-              const [moved] = next.splice(idx, 1);
-              if (moved) next.splice(targetIdx, 0, moved);
-              return next;
-            });
-          }}
-          onResetColumns={() => {
-            setHiddenColumnIds([]);
-            setColumnOrder([
-              "voucherNumber",
-              "date",
-              "voucherType",
-              "partyName",
-              "narration",
-              "totalAmount",
-              "status",
-              "actions",
-            ]);
-          }}
           density={density}
           onDensityChange={setDensity}
           onExportCsv={() => downloadExport(undefined, "csv")}
           onExportExcel={() => downloadExport(undefined, "xls")}
-        />
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            {accountGroups.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="w-56">
+                  <AccountGroupPicker
+                    groups={accountGroups}
+                    value={groupFilterId}
+                    allowAllOption
+                    allOptionLabel="All account groups"
+                    allowCreateGroup={false}
+                    ariaLabel="Filter entries by account group"
+                    onValueChange={(id) => setGroupFilterId(id)}
+                  />
+                </div>
+                {groupFilterId && (
+                  <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
+                    <Switch
+                      aria-label="Include sub-groups"
+                      checked={includeSubgroups}
+                      onCheckedChange={(checked) =>
+                        setIncludeSubgroups(Boolean(checked))
+                      }
+                    />
+                    <span>Include sub-groups</span>
+                  </label>
+                )}
+              </div>
+            )}
+            <ColumnManager
+              columns={ENTRIES_TABLE_COLUMNS}
+              state={colMgr.state}
+              onChange={colMgr.setState}
+              onReset={colMgr.resetToDefault}
+              isSaving={colMgr.isSaving}
+            />
+          </div>
+        </DataToolbar>
 
         <div
           role="region"
@@ -734,6 +815,7 @@ export function EntriesGrid({ rows, error }: EntriesGridProps) {
                       setSearch("");
                       setActiveFilters([]);
                       setActiveTab("all");
+                      setGroupFilterId("");
                     }}
                   >
                     Clear filters

@@ -1,6 +1,6 @@
 "use server";
 
-import { and, asc, eq, desc, gte, ilike, lte, or, sql } from "drizzle-orm";
+import { and, asc, eq, desc, gte, ilike, inArray, lte, or, sql } from "drizzle-orm";
 import { createDb, createSql, ensureCompanyMasters, schema, withTenantTx } from "@indisoftpro/db";
 import { resolveTenant } from "@/lib/tenant-context";
 import {
@@ -163,7 +163,11 @@ export async function getVouchersAction(params?: {
   page?: number;
   pageSize?: number;
 }): Promise<
-  ServerActionResult<{ vouchers: VoucherRow[]; totalCount: number }>
+  ServerActionResult<{
+    vouchers: VoucherRow[];
+    totalCount: number;
+    voucherGroupIds: Record<string, string[]>;
+  }>
 > {
   const authRes = await getTenantContext(false);
   if (!authRes.ok)
@@ -240,9 +244,31 @@ export async function getVouchersAction(params?: {
         .from(schema.voucher)
         .where(whereClause);
 
+      const voucherGroupIds: Record<string, string[]> = {};
+      if (vouchers.length > 0) {
+        const ids = vouchers.map((v) => v.id);
+        const groupLinks = await tx
+          .select({
+            voucherId: schema.voucherLine.voucherId,
+            groupId: schema.account.accountGroupId,
+          })
+          .from(schema.voucherLine)
+          .innerJoin(
+            schema.account,
+            eq(schema.account.id, schema.voucherLine.accountId),
+          )
+          .where(inArray(schema.voucherLine.voucherId, ids));
+        for (const row of groupLinks) {
+          if (!row.groupId) continue;
+          const bucket = (voucherGroupIds[row.voucherId] ??= []);
+          if (!bucket.includes(row.groupId)) bucket.push(row.groupId);
+        }
+      }
+
       return {
         vouchers,
         totalCount: countRow?.count ?? 0,
+        voucherGroupIds,
       };
     });
 

@@ -8,6 +8,10 @@ import {
   type ReportScope,
 } from "@indisoftpro/contracts";
 import { createReportQueries, resolvePeriod } from "@indisoftpro/services";
+import {
+  listAccountMasters,
+  type AccountGroupRow,
+} from "@indisoftpro/services/accounts";
 import { createRegisterQueries } from "@indisoftpro/services/reports/registers";
 import { createStockValuation } from "@indisoftpro/services/stock";
 import {
@@ -73,7 +77,7 @@ export type ReportModel = {
   empty: boolean;
 };
 
-export type LedgerOption = { id: string; name: string };
+export type LedgerOption = { id: string; name: string; groupId: string | null };
 
 export type Letterhead = {
   name: string;
@@ -86,6 +90,9 @@ export type ReportPage = {
   model: ReportModel;
   ledgers: LedgerOption[];
   selectedLedgerId: string | null;
+  accountGroups: AccountGroupRow[];
+  selectedGroupId: string | null;
+  includeSubgroups: boolean;
   letterhead: Letterhead | null;
 };
 
@@ -97,6 +104,8 @@ export type ReportParams = {
   report: string;
   view?: string;
   account?: string;
+  groupId?: string;
+  subgroups?: string;
 };
 
 const DASH = "–";
@@ -162,12 +171,39 @@ const BUCKETS: { key: AgeingBucket; header: string }[] = [
 async function listLedgers(tenant: Tenant): Promise<LedgerOption[]> {
   return withTenantTx(dbSql, tenant.companyId, tenant.userId, async (tx) => {
     const rows = await tx
-      .select({ id: schema.account.id, name: schema.account.name })
+      .select({
+        id: schema.account.id,
+        name: schema.account.name,
+        groupId: schema.account.accountGroupId,
+      })
       .from(schema.account)
       .where(eq(schema.account.companyId, tenant.companyId))
       .orderBy(asc(schema.account.name));
     return rows;
   });
+}
+
+function resolveGroupSubtree(
+  groups: AccountGroupRow[],
+  rootGroupId: string | null,
+  includeSubgroups: boolean,
+): Set<string> | null {
+  if (!rootGroupId) return null;
+  const exists = groups.some((g) => g.id === rootGroupId);
+  if (!exists) return null;
+  if (!includeSubgroups) return new Set([rootGroupId]);
+  const allowed = new Set<string>([rootGroupId]);
+  let grew = true;
+  while (grew) {
+    grew = false;
+    for (const g of groups) {
+      if (g.parentId && allowed.has(g.parentId) && !allowed.has(g.id)) {
+        allowed.add(g.id);
+        grew = true;
+      }
+    }
+  }
+  return allowed;
 }
 
 async function loadLetterhead(tenant: Tenant): Promise<Letterhead | null> {
@@ -208,6 +244,8 @@ async function build(
   accountingView: boolean,
   accountId: string,
   idsByName: Map<string, string>,
+  ledgerGroupById: Map<string, string | null>,
+  allowedGroupIds: Set<string> | null,
   ledgerHref: (id: string) => string,
   entryHref: (id: string) => string,
 ): Promise<{
@@ -269,6 +307,18 @@ async function build(
 
   if (report === "trial-balance") {
     const tb = await reports.getTrialBalance(scope, scope.period.to);
+    const filteredTbRows = allowedGroupIds
+      ? tb.rows.filter((row) => {
+          const gid = ledgerGroupById.get(row.accountId);
+          return Boolean(gid && allowedGroupIds.has(gid));
+        })
+      : tb.rows;
+    const totalDebit = filteredTbRows
+      .reduce((sum, r) => sum.plus(r.closingDr), new Decimal(0))
+      .toFixed(2);
+    const totalCredit = filteredTbRows
+      .reduce((sum, r) => sum.plus(r.closingCr), new Decimal(0))
+      .toFixed(2);
     const columns = accountingView
       ? [
           col("Account"),
@@ -281,7 +331,7 @@ async function build(
           num("Closing Cr"),
         ]
       : [col("Account"), col("Group"), num("Opening"), num("Balance")];
-    const rows = tb.rows.map((row) => ({
+    const rows = filteredTbRows.map((row) => ({
       id: row.accountId,
       group: row.groupName,
       cells: accountingView
@@ -310,25 +360,56 @@ async function build(
           { text: "" },
           { text: "" },
           { text: "" },
-          total(tb.totalDebit),
-          total(tb.totalCredit),
+          total(allowedGroupIds ? totalDebit : tb.totalDebit),
+          total(allowedGroupIds ? totalCredit : tb.totalCredit),
         ]
       : undefined;
     return {
       grids: [{ caption: "Trial balance", columns, rows, footer }],
       stats: [
-        { label: "Ledgers", value: String(tb.rows.length) },
-        { label: "Total", value: money(tb.totalDebit) },
+        { label: "Ledgers", value: String(filteredTbRows.length) },
+        {
+          label: "Total Dr",
+          value: money(allowedGroupIds ? totalDebit : tb.totalDebit),
+        },
       ],
-      notice: tb.isBalanced
-        ? null
-        : "Debits and credits do not match, so a posted entry is out of balance.",
-      total: new Decimal(tb.totalDebit),
+      notice:
+        !allowedGroupIds && !tb.isBalanced
+          ? "Debits and credits do not match, so a posted entry is out of balance."
+          : null,
+      total: new Decimal(allowedGroupIds ? totalDebit : tb.totalDebit),
     };
   }
 
   if (report === "profit-loss") {
     const pnl = await reports.getProfitAndLoss(scope);
+    const matchesGroup = (accountName: string) => {
+      if (!allowedGroupIds) return true;
+      const aid = idsByName.get(accountName);
+      const gid = aid ? ledgerGroupById.get(aid) : null;
+      return Boolean(gid && allowedGroupIds.has(gid));
+    };
+    const incomeRows = allowedGroupIds
+      ? pnl.income.filter((r) => matchesGroup(r.accountName))
+      : pnl.income;
+    const expenseRows = allowedGroupIds
+      ? pnl.expenses.filter((r) => matchesGroup(r.accountName))
+      : pnl.expenses;
+    const totalIncome = allowedGroupIds
+      ? incomeRows.reduce((s, r) => s.plus(r.amount), new Decimal(0)).toFixed(2)
+      : pnl.totalIncome;
+    const totalExpenses = allowedGroupIds
+      ? expenseRows.reduce((s, r) => s.plus(r.amount), new Decimal(0)).toFixed(2)
+      : pnl.totalExpenses;
+    const netDiff = new Decimal(totalIncome).minus(totalExpenses);
+    const netProfit = allowedGroupIds
+      ? netDiff.abs().toFixed(2)
+      : pnl.netProfit;
+    const netProfitType = allowedGroupIds
+      ? netDiff.isNegative()
+        ? "Dr"
+        : "Cr"
+      : pnl.netProfitType;
     const grid = (
       caption: string,
       rows: typeof pnl.income,
@@ -352,24 +433,44 @@ async function build(
     });
     return {
       grids: [
-        grid("Income", pnl.income, pnl.totalIncome),
-        grid("Expenses", pnl.expenses, pnl.totalExpenses),
+        grid("Income", incomeRows, totalIncome),
+        grid("Expenses", expenseRows, totalExpenses),
       ],
       stats: [
-        { label: "Income", value: money(pnl.totalIncome) },
-        { label: "Expenses", value: money(pnl.totalExpenses) },
+        { label: "Income", value: money(totalIncome) },
+        { label: "Expenses", value: money(totalExpenses) },
         {
-          label: pnl.netProfitType === "Dr" ? "Net loss" : "Net profit",
-          value: money(pnl.netProfit),
+          label: netProfitType === "Dr" ? "Net loss" : "Net profit",
+          value: money(netProfit),
         },
       ],
       notice: null,
-      total: new Decimal(pnl.totalIncome).minus(pnl.totalExpenses),
+      total: netDiff,
     };
   }
 
   if (report === "balance-sheet") {
     const bs = await reports.getBalanceSheet(scope, scope.period.to);
+    const matchesGroup = (accountName: string) => {
+      if (!allowedGroupIds) return true;
+      const aid = idsByName.get(accountName);
+      const gid = aid ? ledgerGroupById.get(aid) : null;
+      return Boolean(gid && allowedGroupIds.has(gid));
+    };
+    const assetRows = allowedGroupIds
+      ? bs.assets.filter((r) => matchesGroup(r.accountName))
+      : bs.assets;
+    const liabilityRows = allowedGroupIds
+      ? bs.liabilities.filter((r) => matchesGroup(r.accountName))
+      : bs.liabilities;
+    const totalAssets = allowedGroupIds
+      ? assetRows.reduce((s, r) => s.plus(r.amount), new Decimal(0)).toFixed(2)
+      : bs.totalAssets;
+    const totalLiabilities = allowedGroupIds
+      ? liabilityRows
+          .reduce((s, r) => s.plus(r.amount), new Decimal(0))
+          .toFixed(2)
+      : bs.totalLiabilities;
     const grid = (
       caption: string,
       rows: typeof bs.assets,
@@ -393,16 +494,17 @@ async function build(
     });
     return {
       grids: [
-        grid("Assets", bs.assets, bs.totalAssets),
-        grid("Liabilities and capital", bs.liabilities, bs.totalLiabilities),
+        grid("Assets", assetRows, totalAssets),
+        grid("Liabilities and capital", liabilityRows, totalLiabilities),
       ],
       stats: [
-        { label: "Assets", value: money(bs.totalAssets) },
-        { label: "Liabilities and capital", value: money(bs.totalLiabilities) },
+        { label: "Assets", value: money(totalAssets) },
+        { label: "Liabilities and capital", value: money(totalLiabilities) },
       ],
-      notice: bs.isBalanced
-        ? null
-        : "Assets and liabilities plus capital disagree — check the latest posted entries.",
+      notice:
+        !allowedGroupIds && !bs.isBalanced
+          ? "Assets and liabilities plus capital disagree — check the latest posted entries."
+          : null,
       total: null,
     };
   }
@@ -644,6 +746,28 @@ async function build(
         ? await reports.getReceivables(scope, asOf)
         : await reports.getPayables(scope, asOf);
     const bills = await registers.listBillOutstanding(scope, sideOfIt, asOf);
+    const filteredOutstanding = allowedGroupIds
+      ? outstanding.rows.filter((r) => {
+          const gid = ledgerGroupById.get(r.accountId);
+          return Boolean(gid && allowedGroupIds.has(gid));
+        })
+      : outstanding.rows;
+    const filteredBills = allowedGroupIds
+      ? bills.rows.filter((b) => {
+          const gid = ledgerGroupById.get(b.accountId);
+          return Boolean(gid && allowedGroupIds.has(gid));
+        })
+      : bills.rows;
+    const outstandingTotal = allowedGroupIds
+      ? filteredOutstanding
+          .reduce((s, r) => s.plus(r.totalDue), new Decimal(0))
+          .toFixed(2)
+      : outstanding.total;
+    const billsTotal = allowedGroupIds
+      ? filteredBills
+          .reduce((s, b) => s.plus(b.outstanding), new Decimal(0))
+          .toFixed(2)
+      : bills.total;
     const caption = report === "receivables" ? "By customer" : "By supplier";
     const billGrid: ReportGrid = {
       caption: "Bill-wise detail",
@@ -658,7 +782,7 @@ async function build(
         num("Outstanding"),
         num("Age (days)"),
       ],
-      rows: bills.rows.map((bill) => ({
+      rows: filteredBills.map((bill) => ({
         id: `${bill.accountId}-${bill.billName}`,
         cells: [
           { text: bill.billName },
@@ -688,17 +812,17 @@ async function build(
       })),
       footer: [
         { text: "" },
-        { text: `${bills.rows.length} open bills`, strong: true },
+        { text: `${filteredBills.length} open bills`, strong: true },
         { text: "" },
         { text: "" },
         { text: "" },
         { text: "" },
         { text: "" },
-        total(bills.total),
+        total(billsTotal),
         { text: "" },
       ],
       note: bills.truncated
-        ? `Showing the first ${bills.rows.length} open bills.`
+        ? `Showing the first ${filteredBills.length} open bills.`
         : undefined,
     };
     const isPayables = report === "payables";
@@ -715,7 +839,7 @@ async function build(
             num("Open bills"),
             col("Last entry"),
           ],
-          rows: outstanding.rows.map((row) => ({
+          rows: filteredOutstanding.map((row) => ({
             id: row.accountId,
             cells: [
               { text: row.partyName, href: ledgerHref(row.accountId) },
@@ -748,13 +872,13 @@ async function build(
           footer: [
             { text: "Total", strong: true },
             ...(isPayables ? [{ text: "" }] : []),
-            total(outstanding.total),
+            total(outstandingTotal),
             { text: "" },
             ...BUCKETS.map((bucket) => {
-              const row = outstanding.ageing.find(
-                (a) => a.bucket === bucket.key,
-              );
-              return { text: row ? money(row.amount) : DASH, strong: true };
+              const bucketSum = filteredOutstanding
+                .reduce((s, r) => s.plus(r.buckets[bucket.key] || "0"), new Decimal(0))
+                .toFixed(2);
+              return { text: new Decimal(bucketSum).isZero() ? DASH : money(bucketSum), strong: true };
             }),
             { text: "" },
             { text: "" },
@@ -763,9 +887,9 @@ async function build(
         billGrid,
       ],
       stats: [
-        { label: "Outstanding", value: money(outstanding.total) },
-        { label: "Parties", value: String(outstanding.rows.length) },
-        { label: "Open bills", value: String(bills.rows.length) },
+        { label: "Outstanding", value: money(outstandingTotal) },
+        { label: "Parties", value: String(filteredOutstanding.length) },
+        { label: "Open bills", value: String(filteredBills.length) },
       ],
       notice: bills.truncated ? "Some open bills are not on this page." : null,
       total: null,
@@ -1112,15 +1236,39 @@ export async function loadReport(
     : false;
 
   const needsLedgerPicker = params.report === "ledger";
-  const allLedgers = await listLedgers(tenant);
+  const [allLedgers, accountGroups] = await Promise.all([
+    listLedgers(tenant),
+    listAccountMasters({
+      companyId: tenant.companyId,
+      userId: tenant.userId,
+      period,
+    }).catch(() => [] as AccountGroupRow[]),
+  ]);
+  const includeSubgroups = params.subgroups !== "0";
+  const selectedGroupId =
+    params.groupId && accountGroups.some((g) => g.id === params.groupId)
+      ? params.groupId
+      : null;
+  const allowedGroupIds = resolveGroupSubtree(
+    accountGroups,
+    selectedGroupId,
+    includeSubgroups,
+  );
+  const ledgerGroupById = new Map(
+    allLedgers.map((row) => [row.id, row.groupId] as const),
+  );
   const idsByName = new Map(allLedgers.map((row) => [row.name, row.id] as const));
-  const ids = new Set(allLedgers.map((row) => row.id));
-  const ledgers = needsLedgerPicker ? allLedgers : [];
+  const ledgers = needsLedgerPicker
+    ? allowedGroupIds
+      ? allLedgers.filter((l) => Boolean(l.groupId && allowedGroupIds.has(l.groupId)))
+      : allLedgers
+    : [];
+  const ids = new Set(ledgers.map((row) => row.id));
   // An unknown account in the URL falls back to the first ledger on ledger report only.
   const selectedLedgerId = needsLedgerPicker
     ? params.account && ids.has(params.account)
       ? params.account
-      : (allLedgers[0]?.id ?? null)
+      : (ledgers[0]?.id ?? null)
     : null;
   if (params.report === "ledger" && !selectedLedgerId) {
     return {
@@ -1128,6 +1276,9 @@ export async function loadReport(
       page: {
         ledgers,
         selectedLedgerId: null,
+        accountGroups,
+        selectedGroupId,
+        includeSubgroups,
         letterhead: null,
         model: {
           id: params.report,
@@ -1139,7 +1290,9 @@ export async function loadReport(
           notice: null,
           hasAccountingView: true,
           accountingView,
-          pending: "Add a ledger account before you can read its ledger.",
+          pending: selectedGroupId
+            ? null
+            : "Add a ledger account before you can read its ledger.",
           csvName: "ledger",
           empty: true,
         },
@@ -1155,6 +1308,10 @@ export async function loadReport(
   }
   if (selection.compare) query.set("compare", "1");
   if (!accountingView) query.set("view", "simple");
+  if (selectedGroupId) {
+    query.set("groupId", selectedGroupId);
+    if (!includeSubgroups) query.set("subgroups", "0");
+  }
   const suffix = query.toString();
 
   const ledgerHref = (id: string) => `/reports/ledger?${suffix}&account=${id}`;
@@ -1167,6 +1324,8 @@ export async function loadReport(
     accountingView,
     accountId,
     idsByName,
+    ledgerGroupById,
+    allowedGroupIds,
     ledgerHref,
     entryHref,
   );
@@ -1181,6 +1340,8 @@ export async function loadReport(
         accountingView,
         accountId,
         idsByName,
+        ledgerGroupById,
+        allowedGroupIds,
         ledgerHref,
         entryHref,
       );
@@ -1221,5 +1382,16 @@ export async function loadReport(
   };
 
   const letterhead = await loadLetterhead(tenant);
-  return { ok: true, page: { model, ledgers, selectedLedgerId, letterhead } };
+  return {
+    ok: true,
+    page: {
+      model,
+      ledgers,
+      selectedLedgerId,
+      accountGroups,
+      selectedGroupId,
+      includeSubgroups,
+      letterhead,
+    },
+  };
 }
