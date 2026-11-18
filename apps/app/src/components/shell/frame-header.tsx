@@ -67,11 +67,85 @@ function resolveBreadcrumbs(
       title: "Stock",
       icon: <WarehouseIcon className="size-4" />,
     };
-  if (pathname === "/vouchers")
+  if (pathname === "/vouchers") {
+    const t = (typeParam ?? "").toLowerCase();
+    if (t === "sales") {
+      return {
+        parent: { label: "Sales", href: "/vouchers?type=sales" },
+        title: "Invoices",
+        icon: <ReceiptIcon className="size-4" />,
+      };
+    }
+    if (t === "credit_note") {
+      return {
+        parent: { label: "Sales", href: "/vouchers?type=sales" },
+        title: "Credit notes",
+        icon: <ReceiptIcon className="size-4" />,
+      };
+    }
+    if (t === "receipt") {
+      return {
+        parent: { label: "Sales", href: "/vouchers?type=sales" },
+        title: "Payment receipts",
+        icon: <CreditCardIcon className="size-4" />,
+      };
+    }
+    if (t === "purchases" || t === "purchase") {
+      return {
+        parent: { label: "Purchases", href: "/vouchers?type=purchases" },
+        title: "Bills",
+        icon: <ReceiptIcon className="size-4" />,
+      };
+    }
+    if (t === "debit_note") {
+      return {
+        parent: { label: "Purchases", href: "/vouchers?type=purchases" },
+        title: "Debit notes",
+        icon: <ReceiptIcon className="size-4" />,
+      };
+    }
+    if (t === "payment") {
+      return {
+        parent: { label: "Purchases", href: "/vouchers?type=purchases" },
+        title: "Supplier payments",
+        icon: <CreditCardIcon className="size-4" />,
+      };
+    }
     return {
-      title: "Sales & Entries",
+      title: "All entries",
       icon: <ReceiptIcon className="size-4" />,
     };
+  }
+  if (pathname === "/purchases/orders") {
+    return {
+      parent: { label: "Purchases", href: "/vouchers?type=purchases" },
+      title: "Purchase orders",
+      icon: <ReceiptIcon className="size-4" />,
+    };
+  }
+  if (pathname === "/purchases/orders/new") {
+    return {
+      parent: { label: "Purchase orders", href: "/purchases/orders" },
+      title: "New purchase order",
+      icon: <ReceiptIcon className="size-4" />,
+      isChild: true,
+    };
+  }
+  if (pathname === "/purchases/grn") {
+    return {
+      parent: { label: "Purchases", href: "/vouchers?type=purchases" },
+      title: "Goods receipts (GRN)",
+      icon: <PackageIcon className="size-4" />,
+    };
+  }
+  if (pathname === "/purchases/grn/new") {
+    return {
+      parent: { label: "Goods receipts", href: "/purchases/grn" },
+      title: "New GRN",
+      icon: <PackageIcon className="size-4" />,
+      isChild: true,
+    };
+  }
   if (pathname === "/vouchers/new") {
     const key = (typeParam ?? "sale").toLowerCase();
     const map: Record<string, BreadcrumbConfig> = {

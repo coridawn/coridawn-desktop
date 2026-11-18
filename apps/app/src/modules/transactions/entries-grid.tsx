@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState, useTransition } from "react";
+import React, { useEffect, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import Decimal from "decimal.js";
@@ -14,6 +14,8 @@ import { DateText } from "@indisoftpro/ui/components/ui/date-text";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import {
   Menu,
+  MenuGroup,
+  MenuGroupLabel,
   MenuTrigger,
   MenuPopup,
   MenuItem,
@@ -26,6 +28,11 @@ import {
   EyeIcon,
   DownloadIcon,
 } from "@indisoftpro/ui/components/ui/icons";
+import {
+  getAddEntryMenuItems,
+  resolveRouteContext,
+  type RouteContext,
+} from "@/config/navigation";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import {
   DataGrid,
@@ -58,7 +65,6 @@ import {
   type FilterFieldDef,
   type SortSpec,
 } from "@indisoftpro/ui/lib/table-query";
-import { ENTRY_FLOWS } from "@indisoftpro/services/transactions/flows";
 import type { AccountGroupRow } from "@indisoftpro/services/accounts";
 import { AccountGroupPicker } from "@/components/patterns/account-group-picker";
 import {
@@ -157,14 +163,32 @@ export function EntriesGrid({
   const searchParams = useSearchParams();
   const [, startTransition] = useTransition();
   const initialTypeParam = searchParams?.get("type");
-  const initialTab =
-    initialTypeParam === "sales"
-      ? "sales"
-      : initialTypeParam === "purchases" || initialTypeParam === "purchase"
-        ? "purchase"
-        : "all";
+  const tabFromType = (raw: string | null): string => {
+    if (raw === "sales") return "sales";
+    if (raw === "purchases" || raw === "purchase") return "purchase";
+    if (raw === "receipt" || raw === "payment" || raw === "journal" || raw === "credit_note" || raw === "debit_note") {
+      return raw;
+    }
+    return "all";
+  };
 
-  const [activeTab, setActiveTab] = useState(initialTab);
+  const [activeTab, setActiveTab] = useState(() => tabFromType(initialTypeParam));
+  useEffect(() => {
+    setActiveTab(tabFromType(initialTypeParam));
+  }, [initialTypeParam]);
+
+  const routeContext: RouteContext = useMemo(() => {
+    const contextType =
+      initialTypeParam ??
+      (activeTab === "sales"
+        ? "sales"
+        : activeTab === "purchase"
+          ? "purchases"
+          : activeTab !== "all" && activeTab !== "draft"
+            ? activeTab
+            : null);
+    return resolveRouteContext("/vouchers", contextType, null);
+  }, [initialTypeParam, activeTab]);
   const [search, setSearch] = useState(searchParams?.get("q") ?? "");
   const [activeFilters, setActiveFilters] = useState<ActiveFilter[]>([]);
   const [sorts, setSorts] = useState<SortSpec[]>([]);
@@ -323,6 +347,10 @@ export function EntriesGrid({
       result = result.filter((r) => r.voucherType === "payment");
     } else if (activeTab === "journal") {
       result = result.filter((r) => r.voucherType === "journal");
+    } else if (activeTab === "credit_note") {
+      result = result.filter((r) => r.voucherType === "credit_note");
+    } else if (activeTab === "debit_note") {
+      result = result.filter((r) => r.voucherType === "debit_note");
     }
 
     const parsed = parseSearchQuery(search);
@@ -642,21 +670,40 @@ export function EntriesGrid({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-title font-semibold tracking-tight text-foreground">
-            Entries
+            {routeContext === "sales"
+              ? initialTypeParam === "credit_note"
+                ? "Credit notes"
+                : initialTypeParam === "receipt"
+                  ? "Payment receipts"
+                  : "Sales"
+              : routeContext === "purchases"
+                ? initialTypeParam === "debit_note"
+                  ? "Debit notes"
+                  : initialTypeParam === "payment"
+                    ? "Supplier payments"
+                    : "Purchases"
+                : "All entries"}
           </h1>
           <p className="text-meta text-muted-foreground mt-1">
-            Every sale, purchase, receipt, payment and transfer you have
-            recorded.
+            {routeContext === "sales"
+              ? "Sales invoices, credit notes and customer payment receipts."
+              : routeContext === "purchases"
+                ? "Supplier bills, debit notes, purchase orders and goods receipts."
+                : "Every sale, purchase, receipt, payment and transfer you have recorded."}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Button size="sm" variant="outline" render={<Link href="/purchases/orders" />}>
-            Purchase orders
-          </Button>
-          <Button size="sm" variant="outline" render={<Link href="/purchases/grn" />}>
-            GRNs
-          </Button>
-          <AddEntryMenu />
+          {routeContext !== "sales" && (
+            <>
+              <Button size="sm" variant="outline" render={<Link href="/purchases/orders" />}>
+                Purchase orders
+              </Button>
+              <Button size="sm" variant="outline" render={<Link href="/purchases/grn" />}>
+                GRNs
+              </Button>
+            </>
+          )}
+          <AddEntryMenu context={routeContext} />
         </div>
       </div>
 
@@ -898,9 +945,14 @@ export function EntriesGrid({
 }
 
 /**
- * The Add menu. Commands are the same eight flows the command palette uses.
+ * The contextual Add menu driven from src/config/navigation.ts.
  */
-function AddEntryMenu() {
+function AddEntryMenu({ context }: { context: RouteContext }) {
+  const items = getAddEntryMenuItems(context);
+  const salesItems = items.filter((i) => i.group === "sales");
+  const purchaseItems = items.filter((i) => i.group === "purchases");
+  const accountingItems = items.filter((i) => i.group === "accounting");
+
   return (
     <Menu>
       <MenuTrigger
@@ -912,27 +964,58 @@ function AddEntryMenu() {
         }
       />
       <MenuPopup align="end" className="w-64">
-        {ENTRY_FLOWS.map((flow, index) => (
-          <React.Fragment key={flow.id}>
-            {index === 5 && <MenuSeparator />}
-            <MenuItem render={<Link href={`/vouchers/new?flow=${flow.id}`} />}>
+        {context !== "all" ? (
+          items.map((item) => (
+            <MenuItem key={item.id} render={<Link href={item.href} />}>
               <FileTextIcon
                 className="size-4 text-muted-foreground"
                 aria-hidden="true"
               />
-              {flow.label}
+              {item.label}
             </MenuItem>
-          </React.Fragment>
-        ))}
-        <MenuSeparator />
-        <MenuItem render={<Link href="/purchases/orders/new" />}>
-          <FileTextIcon className="size-4 text-muted-foreground" aria-hidden="true" />
-          New purchase order
-        </MenuItem>
-        <MenuItem render={<Link href="/purchases/grn/new" />}>
-          <FileTextIcon className="size-4 text-muted-foreground" aria-hidden="true" />
-          New goods receipt (GRN)
-        </MenuItem>
+          ))
+        ) : (
+          <>
+            <MenuGroup>
+              <MenuGroupLabel>Sales</MenuGroupLabel>
+              {salesItems.map((item) => (
+                <MenuItem key={item.id} render={<Link href={item.href} />}>
+                  <FileTextIcon
+                    className="size-4 text-muted-foreground"
+                    aria-hidden="true"
+                  />
+                  {item.label}
+                </MenuItem>
+              ))}
+            </MenuGroup>
+            <MenuSeparator />
+            <MenuGroup>
+              <MenuGroupLabel>Purchases</MenuGroupLabel>
+              {purchaseItems.map((item) => (
+                <MenuItem key={item.id} render={<Link href={item.href} />}>
+                  <FileTextIcon
+                    className="size-4 text-muted-foreground"
+                    aria-hidden="true"
+                  />
+                  {item.label}
+                </MenuItem>
+              ))}
+            </MenuGroup>
+            <MenuSeparator />
+            <MenuGroup>
+              <MenuGroupLabel>Accounting</MenuGroupLabel>
+              {accountingItems.map((item) => (
+                <MenuItem key={item.id} render={<Link href={item.href} />}>
+                  <FileTextIcon
+                    className="size-4 text-muted-foreground"
+                    aria-hidden="true"
+                  />
+                  {item.label}
+                </MenuItem>
+              ))}
+            </MenuGroup>
+          </>
+        )}
       </MenuPopup>
     </Menu>
   );
