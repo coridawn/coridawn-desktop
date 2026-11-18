@@ -371,12 +371,19 @@ export function ItemContextProvider({
       },
     ].filter((x): x is { label: string; value: string } => Boolean(x)),
     ...(itemAlerts.length > 0 ? { alerts: itemAlerts } : {}),
+    screenHighlights: [
+      "GST Rate (%) uses pill buttons (0%, 5%, 12%, 18%, 28%, Custom %), not a dropdown.",
+      "HSN / SAC code can be typed directly (press Enter to keep custom code), picked from the search combobox, or applied in one click from the Suggested chips below it.",
+      "Packed dimensions unit (e.g. cm, mm, in) is for package shipping size only and is separate from the item's Base unit.",
+    ],
   });
 
-  // Track initial title & live hsnSac ref so suggestions stay instantaneous without loops
+  // Track initial title & live hsnSac/provenance refs so suggestions stay instantaneous without stale closures
   const initialTitleRef = useRef<string>(initialData.name?.trim() ?? "");
   const latestHsnSacRef = useRef<string | null | undefined>(state.data.hsnSac);
   latestHsnSacRef.current = state.data.hsnSac;
+  const latestHsnProvenanceRef = useRef<string | undefined>(state.provenance.hsnSac?.source);
+  latestHsnProvenanceRef.current = state.provenance.hsnSac?.source;
 
   // Instant (<1ms) client HSN/SAC suggestion + fast async company-history refinement
   const hsnTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -432,7 +439,7 @@ export function ItemContextProvider({
     const canAutoFill =
       (isNew || title !== initialTitleRef.current) &&
       !latestHsnSacRef.current?.trim() &&
-      state.provenance.hsnSac?.source !== "user";
+      latestHsnProvenanceRef.current !== "user";
 
     const topInstant = instantSuggestions[0];
     if (
@@ -472,7 +479,8 @@ export function ItemContextProvider({
           const top = normalizedServer[0];
           const allowServerAutoFill =
             (isNew || title !== initialTitleRef.current) &&
-            state.provenance.hsnSac?.source !== "user";
+            latestHsnProvenanceRef.current !== "user" &&
+            (!latestHsnSacRef.current?.trim() || latestHsnProvenanceRef.current === "ai");
           if (
             allowServerAutoFill &&
             top &&
@@ -505,7 +513,6 @@ export function ItemContextProvider({
     isNew,
     state.data.name,
     state.data.description,
-    state.provenance.hsnSac?.source,
     state.dismissedSuggestions,
     resolvedCategoryLabel,
     resolvedGroupLabel,

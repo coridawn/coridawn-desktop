@@ -12,7 +12,7 @@ export function Card({
 }: useRender.ComponentProps<"div">): React.ReactElement {
   const defaultProps = {
     className: cn(
-      "relative flex flex-col rounded-card border-0 bg-card text-card-foreground shadow-container not-has-[[data-slot=card-header],[data-slot=card-panel],[data-slot=card-footer]]:p-[var(--space-card-pad)]",
+      "relative flex flex-col rounded-card border-0 x-bg-card text-card-foreground shadow-container not-has-[[data-slot=card-header],[data-slot=card-panel],[data-slot=card-footer]]:p-[var(--space-card-pad)]",
       className,
     ),
     "data-slot": "card",
@@ -125,7 +125,10 @@ export function CardFrameFooter({
   ...props
 }: useRender.ComponentProps<"div">): React.ReactElement {
   const defaultProps = {
-    className: cn("px-[var(--space-card-pad)] py-[var(--space-card-pad-sm)]", className),
+    className: cn(
+      "px-[var(--space-card-pad)] py-[var(--space-card-pad-sm)]",
+      className,
+    ),
     "data-slot": "card-frame-footer",
   };
 
@@ -217,7 +220,7 @@ export function CardPanel({
 }: useRender.ComponentProps<"div">): React.ReactElement {
   const defaultProps = {
     className: cn(
-      "flex-1 px-[var(--space-card-pad)] py-[var(--space-card-pad)] in-[[data-slot=card]:has(>[data-slot=card-header])]:pt-0 in-[[data-slot=card]:has(>[data-slot=card-footer]:not(.border-t))]:pb-[var(--space-section-gap)]",
+      "flex-1 px-[var(--space-card-pad)] py-[var(--space-card-pad)] in-[[data-slot=card]:has(>[data-slot=card-footer]:not(.border-t))]:pb-[var(--space-section-gap)]",
       className,
     ),
     "data-slot": "card-panel",

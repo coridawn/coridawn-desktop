@@ -508,7 +508,7 @@ export function DimensionInput({
           value={value.unit}
         >
           <SelectTrigger
-            aria-label="Unit"
+            aria-label="Packed dimension unit"
             className="h-[calc(100%-6px)] shrink-0"
             icon="always"
             onFocus={() => setFocusAxis(null)}

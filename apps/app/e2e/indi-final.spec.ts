@@ -215,6 +215,16 @@ test.describe("Indi Final Overhaul E2E", () => {
     await expect(hsnInput).toHaveValue("4802", { timeout: 5_000 });
     await expect(page.getByRole("button", { name: /4802/i }).first()).toBeVisible();
 
+    // Verify keyword search + Enter selects 4802 and custom HSN code + Enter does NOT clear on Enter/blur
+    await hsnInput.fill("48021090");
+    await hsnInput.press("Enter");
+    await titleInput.click();
+    await expect(hsnInput).toHaveValue("48021090");
+
+    // Re-apply curated 4802 chip before asking Indi
+    await page.getByRole("button", { name: /4802/i }).first().click();
+    await expect(hsnInput).toHaveValue("4802");
+
     // Open Indi right-rail assistant panel on the live Item Details / New Item screen
     await page.getByRole("button", { name: "AI assistant" }).first().click();
     const panel = page.getByRole("complementary", { name: "AI assistant" });
