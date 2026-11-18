@@ -53,6 +53,73 @@ export class XmlParseError extends Error {
   }
 }
 
+/**
+ * Decodes raw uploaded bytes from Windows/Mac/Linux ERP exports.
+ * Handles UTF-16 LE/BE (with or without BOM — common in Tally.ERP 9 on Windows)
+ * as well as UTF-8 (with or without BOM).
+ */
+export function decodeErpBuffer(buffer: Buffer): string {
+  if (buffer.length >= 2 && buffer[0] === 0xff && buffer[1] === 0xfe) {
+    return buffer.subarray(2).toString("utf16le");
+  }
+  if (buffer.length >= 2 && buffer[0] === 0xfe && buffer[1] === 0xff) {
+    const swapped = Buffer.from(buffer.subarray(2));
+    swapped.swap16();
+    return swapped.toString("utf16le");
+  }
+  if (
+    buffer.length >= 3 &&
+    buffer[0] === 0xef &&
+    buffer[1] === 0xbb &&
+    buffer[2] === 0xbf
+  ) {
+    return buffer.subarray(3).toString("utf8");
+  }
+  // Heuristic for BOM-less UTF-16 LE / BE ASCII headers (e.g. "<\0E\0N\0V...")
+  if (buffer.length >= 4) {
+    if (buffer[0] !== 0 && buffer[1] === 0 && buffer[2] !== 0 && buffer[3] === 0) {
+      return buffer.toString("utf16le");
+    }
+    if (buffer[0] === 0 && buffer[1] !== 0 && buffer[2] === 0 && buffer[3] !== 0) {
+      const evenLen = buffer.length - (buffer.length % 2);
+      const swapped = Buffer.from(buffer.subarray(0, evenLen));
+      swapped.swap16();
+      return swapped.toString("utf16le");
+    }
+  }
+  const text = buffer.toString("utf8");
+  return text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
+}
+
+/**
+ * Removes illegal XML 1.0 control characters and disallowed numeric character
+ * references emitted by Tally/BUSY while keeping tabs, newlines, and `&#4;`.
+ */
+export function cleanTallyXml(raw: string): string {
+  const withoutNumeric = raw.replace(
+    /&#(x[0-9a-fA-F]+|\d+);/g,
+    (whole, body: string) => {
+      const code =
+        body.startsWith("x") || body.startsWith("X")
+          ? Number.parseInt(body.slice(1), 16)
+          : Number.parseInt(body, 10);
+      if (!Number.isFinite(code)) return "";
+      if (code === 4 || code === 9 || code === 10 || code === 13 || code >= 32) {
+        return whole;
+      }
+      return "";
+    },
+  );
+  let out = "";
+  for (let i = 0; i < withoutNumeric.length; i += 1) {
+    const code = withoutNumeric.charCodeAt(i);
+    if (code === 4 || code === 9 || code === 10 || code === 13 || code >= 32) {
+      out += withoutNumeric[i]!;
+    }
+  }
+  return out.charCodeAt(0) === 0xfeff ? out.slice(1) : out;
+}
+
 /** Parses a document and returns its root element. Throws XmlParseError on malformed input. */
 export function parseXml(source: string): XmlNode {
   const src = source.charCodeAt(0) === 0xfeff ? source.slice(1) : source;

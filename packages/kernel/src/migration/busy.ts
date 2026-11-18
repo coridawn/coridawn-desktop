@@ -2,7 +2,15 @@ import { sql } from "drizzle-orm";
 import Decimal from "decimal.js";
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import { parseXml, findNodes, tagText, nodeToJson, type XmlNode } from "./xml";
+import {
+  decodeErpBuffer,
+  parseXml,
+  findNodes,
+  tagText,
+  nodeToJson,
+  type XmlNode,
+} from "./xml";
+import { isTallyJsonContent, isTallyXmlContent } from "./tally-json";
 import {
   ENTITY_ORDER,
   listNodes,
@@ -205,9 +213,13 @@ export function isBusyDocument(content: Buffer | string, filename?: string): boo
   const text =
     typeof content === "string"
       ? content
-      : content.slice(0, 4096).toString("utf-8");
+      : decodeErpBuffer(content);
   const trimmed = text.trim();
   const lower = trimmed.toLowerCase();
+
+  if (isTallyXmlContent(trimmed) || isTallyJsonContent(trimmed, filename)) {
+    return false;
+  }
 
   if (
     lower.includes("<busydata") ||
@@ -920,11 +932,27 @@ function parseBusyCsv(source: string): ParsedBusyBundle {
     sourceAdapter: "busy_csv",
   };
 
-  const accCol = idx(["account name", "accname", "ledger", "party name"]);
-  const grpCol = idx(["parent group", "group", "group name"]);
+  const accCol = idx([
+    "account name",
+    "accname",
+    "ledger",
+    "ledger name",
+    "party name",
+    "customer name",
+    "vendor name",
+    "supplier name",
+  ]);
+  const itemCol = idx(["item name", "product name", "stock item", "item"]);
+  const unitCol = idx(["unit", "uom", "base unit"]);
+  const hsnCol = idx(["hsn", "hsn/sac", "hsn code", "sac", "hsn/sac code"]);
+  const gstRateCol = idx(["gst rate", "gst %", "tax rate", "tax %"]);
+  const salePriceCol = idx(["sale price", "selling price", "mrp", "rate"]);
+  const grpCol = idx(["parent group", "group", "group name", "category"]);
   const drCol = idx(["opening dr", "op dr", "debit", "dr"]);
   const crCol = idx(["opening cr", "op cr", "credit", "cr"]);
-  const gstinCol = idx(["gstin", "gst no", "gstno"]);
+  const balCol = idx(["opening balance", "balance", "op bal"]);
+  const drcrCol = idx(["dr/cr", "balance type", "side"]);
+  const gstinCol = idx(["gstin", "gst no", "gstno", "gstin/uin"]);
 
   const vchNoCol = idx(["vch no", "voucher no", "invoice no"]);
   const vchTypeCol = idx(["vch type", "voucher type"]);
@@ -932,6 +960,7 @@ function parseBusyCsv(source: string): ParsedBusyBundle {
   const vchDrAccCol = idx(["dr account", "debit account", "party"]);
   const vchCrAccCol = idx(["cr account", "credit account", "sales/purchase"]);
   const vchAmtCol = idx(["amount", "net amount", "total"]);
+  const seenUnits = new Set<string>();
 
   for (const row of rows.slice(1)) {
     if (vchNoCol >= 0 && vchDateCol >= 0 && vchAmtCol >= 0) {
@@ -968,6 +997,36 @@ function parseBusyCsv(source: string): ParsedBusyBundle {
       continue;
     }
 
+    if (itemCol >= 0 && accCol < 0) {
+      const name = (row[itemCol] ?? "").trim();
+      if (!name) continue;
+      const unit = (unitCol >= 0 ? row[unitCol] : "NOS")?.trim() || "NOS";
+      if (!seenUnits.has(unit.toLowerCase())) {
+        seenUnits.add(unit.toLowerCase());
+        pushRecord(records, "unit", unit, {
+          name: unit,
+          symbol: unit,
+          isSimple: true,
+          decimalPlaces: 2,
+        });
+      }
+      const gstRaw = gstRateCol >= 0 ? row[gstRateCol] : undefined;
+      const gstMatch = gstRaw?.match(/(\d+(?:\.\d+)?)/);
+      pushRecord(records, "stock_item", name, {
+        name,
+        parent: grpCol >= 0 ? row[grpCol]?.trim() || undefined : undefined,
+        baseUnit: unit,
+        hsnSac: hsnCol >= 0 ? row[hsnCol]?.trim() || undefined : undefined,
+        gstRate: gstMatch?.[1],
+        standardSellingPrice:
+          salePriceCol >= 0 ? parseNumber(row[salePriceCol], 2) ?? undefined : undefined,
+        openingQuantity: "0.0000",
+        openingRate: "0.00",
+        openingValue: "0.00",
+      });
+      continue;
+    }
+
     if (accCol >= 0) {
       const name = (row[accCol] ?? "").trim();
       if (!name) continue;
@@ -976,12 +1035,18 @@ function parseBusyCsv(source: string): ParsedBusyBundle {
       );
       const dr = drCol >= 0 ? parseNumber(row[drCol], 2) : null;
       const cr = crCol >= 0 ? parseNumber(row[crCol], 2) : null;
-      const opening =
+      let opening =
         dr && !new Decimal(dr).isZero()
           ? new Decimal(dr).abs().negated().toFixed(2)
           : cr && !new Decimal(cr).isZero()
             ? new Decimal(cr).abs().toFixed(2)
             : "0.00";
+      if (opening === "0.00" && balCol >= 0 && row[balCol]) {
+        opening = toSignedTallyBalance(
+          row[balCol],
+          drcrCol >= 0 ? row[drcrCol] : undefined,
+        );
+      }
       pushRecord(records, "account", name, {
         name,
         parent,

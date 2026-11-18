@@ -8,6 +8,14 @@ import {
   sanitizeTallyXml,
   TallyCircuitBreaker,
 } from "../tally/tally-safety";
+import {
+  buildTallyHandshakeXml,
+  buildTallyTdlCollectionXml,
+  extractTallyLineError,
+  postToTallyBridge,
+  TALLY_SYNC_PHASES,
+  TallyTdlError,
+} from "../tally/tally-bridge-client";
 
 let server: http.Server;
 let baseUrl: string;
@@ -101,6 +109,63 @@ describe("WS6: Tally Bridge Safety Guards, XML Sanitiser, Circuit Breaker & Mock
     await new Promise<void>((resolve) => {
       server.close(() => resolve());
     });
+  });
+
+  it("uses self-contained inline TDL collections (including Unit & Voucher) and surfaces LINEERROR without hanging", async () => {
+    const unitReq = buildTallyTdlCollectionXml({
+      collectionName: "ISP_Units",
+      objectType: "Unit",
+      companyName: "Nav Bharat Trading Corporation- Mundka",
+    });
+    expect(unitReq).not.toContain("List of Units");
+    expect(unitReq).toContain("<TDLMESSAGE>");
+    expect(unitReq).toContain("<TYPE>Unit</TYPE>");
+    expect(() =>
+      assertTallyOutboundRequestSafe(
+        unitReq,
+        "Nav Bharat Trading Corporation- Mundka",
+      ),
+    ).not.toThrow();
+
+    const voucherReq = buildTallyTdlCollectionXml({
+      collectionName: "ISP_Vouchers",
+      objectType: "Voucher",
+      companyName: "Nav Bharat Trading Corporation- Mundka",
+      fromDate: "2026-04-01",
+      toDate: "2027-03-31",
+    });
+    expect(voucherReq).toContain('<SVFROMDATE TYPE="Date">20260401</SVFROMDATE>');
+    expect(voucherReq).toContain("<TYPE>Voucher</TYPE>");
+    expect(TALLY_SYNC_PHASES.find((p) => p.id === "units")?.required).toBe(false);
+    expect(buildTallyHandshakeXml()).toContain("<ID>List of Companies</ID>");
+
+    const lineErrorXml = `<RESPONSE><LINEERROR>'Collection:Missing' Could not find description!</LINEERROR></RESPONSE>`;
+    expect(extractTallyLineError(lineErrorXml)).toBe(
+      "'Collection:Missing' Could not find description!",
+    );
+
+    const errServer = http.createServer((_req, res) => {
+      res.writeHead(200, { "Content-Type": "text/xml; charset=utf-8" });
+      res.end(lineErrorXml);
+    });
+    await new Promise<void>((resolve) => errServer.listen(0, "127.0.0.1", resolve));
+    const errAddr = errServer.address() as AddressInfo;
+    const breaker = new TallyCircuitBreaker();
+    try {
+      await expect(
+        postToTallyBridge({
+          endpoint: `http://127.0.0.1:${errAddr.port}`,
+          xml: unitReq,
+          companyName: "Nav Bharat Trading Corporation- Mundka",
+          breaker,
+        }),
+      ).rejects.toThrow(TallyTdlError);
+      expect(breaker.getState(`http://127.0.0.1:${errAddr.port}`).isOpen).toBe(
+        false,
+      );
+    } finally {
+      await new Promise<void>((resolve) => errServer.close(() => resolve()));
+    }
   });
 
   it("completes handshake and 4-phase collection pull against a mock TallyPrime listener", async () => {

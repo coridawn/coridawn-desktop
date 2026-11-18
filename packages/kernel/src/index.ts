@@ -2049,5 +2049,6 @@ export async function closeFiscalYearWithClosingEntry(
 export * from "./migration/types";
 export * from "./migration/xml";
 export * from "./migration/tally";
+export * from "./migration/tally-json";
 export * from "./migration/busy";
 export * from "./migration/commit";
