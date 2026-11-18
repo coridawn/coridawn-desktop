@@ -403,6 +403,7 @@ export function PurchaseOrderEditor({
               Supplier
             </Label>
             <Select
+              items={masters.suppliers.map((s) => ({ value: s.id, label: s.name }))}
               value={supplierAccountId}
               onValueChange={(v) => setSupplierAccountId(v ?? "")}
               disabled={isLockedForEdit}
@@ -449,6 +450,7 @@ export function PurchaseOrderEditor({
               Delivery godown
             </Label>
             <Select
+              items={masters.godowns.map((g) => ({ value: g.id, label: g.name }))}
               value={deliveryGodownId}
               onValueChange={(v) => setDeliveryGodownId(v ?? "")}
               disabled={isLockedForEdit}
@@ -553,6 +555,7 @@ export function PurchaseOrderEditor({
                       <td className="py-2 pr-2 min-w-56">
                         <div className="flex items-center gap-1.5">
                           <Select
+                            items={itemsList.map((it) => ({ value: it.id, label: it.name }))}
                             value={line.stockItemId}
                             onValueChange={(val) => val && handleSelectItem(idx, val)}
                             disabled={isLockedForEdit}

@@ -565,49 +565,61 @@ export function TotalsStack({
 
         {/* Additional Charges (Ledger-backed Charge Master) */}
         {showCharges &&
-          charges.map((ch, idx) => (
-            <div key={idx} className="flex flex-col gap-1">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1 min-w-0 flex-1">
-                  <Select
-                    value={ch.chargeMasterId ?? "__custom__"}
-                    onValueChange={(val) => {
-                      if (val === "__new__") {
-                        setChargeDialogOpen(true);
-                        return;
-                      }
-                      const chosen = availableCharges.find((c) => c.id === val);
-                      if (!chosen) return;
-                      const next = charges.map((item, i) =>
-                        i === idx
-                          ? {
-                              ...item,
-                              chargeMasterId: chosen.id,
-                              label: chosen.name,
-                              accountId: chosen.accountId,
-                              gstHandling: chosen.gstHandling,
-                              sacCode: chosen.sacCode,
-                              gstRate: chosen.gstRate,
-                              affectsLandedCost: chosen.affectsLandedCost,
-                              landedCostBasis: chosen.landedCostBasis,
-                            }
-                          : item,
-                      );
-                      onChargesChange(next);
-                    }}
-                  >
-                    <SelectTrigger size="sm" className="text-xs w-full max-w-44">
-                      <SelectValue placeholder={ch.label || "Select charge"} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {availableCharges.map((c) => (
-                        <SelectItem key={c.id} value={c.id}>
-                          {c.name}
-                        </SelectItem>
-                      ))}
-                      <SelectItem value="__new__">+ New ledger-backed charge...</SelectItem>
-                    </SelectContent>
-                  </Select>
+          charges.map((ch, idx) => {
+            const chargeItems = [
+              ...availableCharges.map((c) => ({ value: c.id, label: c.name })),
+              { value: "__new__", label: "+ New ledger-backed charge..." },
+            ];
+            const selectedChargeLabel =
+              availableCharges.find((c) => c.id === ch.chargeMasterId)?.name ||
+              ch.label ||
+              undefined;
+            return (
+              <div key={idx} className="flex flex-col gap-1">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1 min-w-0 flex-1">
+                    <Select
+                      items={chargeItems}
+                      value={ch.chargeMasterId ?? "__custom__"}
+                      onValueChange={(val) => {
+                        if (val === "__new__") {
+                          setChargeDialogOpen(true);
+                          return;
+                        }
+                        const chosen = availableCharges.find((c) => c.id === val);
+                        if (!chosen) return;
+                        const next = charges.map((item, i) =>
+                          i === idx
+                            ? {
+                                ...item,
+                                chargeMasterId: chosen.id,
+                                label: chosen.name,
+                                accountId: chosen.accountId,
+                                gstHandling: chosen.gstHandling,
+                                sacCode: chosen.sacCode,
+                                gstRate: chosen.gstRate,
+                                affectsLandedCost: chosen.affectsLandedCost,
+                                landedCostBasis: chosen.landedCostBasis,
+                              }
+                            : item,
+                        );
+                        onChargesChange(next);
+                      }}
+                    >
+                      <SelectTrigger size="sm" className="text-xs w-full max-w-44">
+                        <SelectValue placeholder="Select charge">
+                          {selectedChargeLabel}
+                        </SelectValue>
+                      </SelectTrigger>
+                      <SelectContent>
+                        {availableCharges.map((c) => (
+                          <SelectItem key={c.id} value={c.id}>
+                            {c.name}
+                          </SelectItem>
+                        ))}
+                        <SelectItem value="__new__">+ New ledger-backed charge...</SelectItem>
+                      </SelectContent>
+                    </Select>
                   <Button
                     type="button"
                     variant="ghost"
@@ -652,7 +664,8 @@ export function TotalsStack({
                 )}
               </div>
             </div>
-          ))}
+            );
+          })}
 
         {isPurchaseFlow && Number(landedCostTotal || 0) > 0 && (
           <div className="flex items-center justify-between text-xs text-muted-foreground voucher-no-print">
@@ -667,6 +680,7 @@ export function TotalsStack({
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-1 min-w-0 flex-1 text-caption text-paper-muted">
                 <Select
+                  items={tdsRules.map((r) => ({ value: r.code, label: r.label }))}
                   value={tdsSectionCode || ""}
                   onValueChange={(val) => {
                     if (!val) return;
@@ -721,6 +735,7 @@ export function TotalsStack({
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-1 min-w-0 flex-1 text-caption text-paper-muted">
                 <Select
+                  items={tcsRules.map((r) => ({ value: r.code, label: r.label }))}
                   value={tcsSectionCode || ""}
                   onValueChange={(val) => {
                     if (!val) return;
@@ -796,6 +811,7 @@ export function TotalsStack({
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="new-charge-ledger">Linked ledger account</Label>
                 <Select
+                  items={chargeLedgerOptions.map((a) => ({ value: a.id, label: a.name }))}
                   value={newChargeLedgerId || chargeLedgerOptions[0]?.id || ""}
                   onValueChange={(v) => v && setNewChargeLedgerId(v)}
                 >

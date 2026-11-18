@@ -13,7 +13,76 @@ import {
 import * as React from "react";
 import { cn } from "@indisoftpro/ui/lib/utils";
 
-export const Select: typeof SelectPrimitive.Root = SelectPrimitive.Root;
+function extractSelectNodeText(node: React.ReactNode): string {
+  if (node == null || typeof node === "boolean") return "";
+  if (typeof node === "string" || typeof node === "number") return String(node);
+  if (Array.isArray(node)) {
+    return node.map(extractSelectNodeText).filter(Boolean).join(" ").trim();
+  }
+  if (React.isValidElement(node)) {
+    const props = node.props as {
+      "aria-hidden"?: boolean | "true" | "false";
+      children?: React.ReactNode;
+    };
+    if (props["aria-hidden"] === true || props["aria-hidden"] === "true") {
+      return "";
+    }
+    return extractSelectNodeText(props.children);
+  }
+  return "";
+}
+
+function collectSelectItemsFromTree(
+  children: React.ReactNode,
+  out: Array<{ value: unknown; label: React.ReactNode }>,
+): void {
+  React.Children.forEach(children, (child) => {
+    if (!React.isValidElement(child)) return;
+    const props = child.props as {
+      value?: unknown;
+      label?: React.ReactNode;
+      children?: React.ReactNode;
+    };
+    if (
+      (child.type === SelectItem || child.type === SelectPrimitive.Item) &&
+      "value" in props
+    ) {
+      const text = extractSelectNodeText(props.children);
+      out.push({
+        value: props.value,
+        label: props.label ?? (text || props.children),
+      });
+      return;
+    }
+    if (props.children !== undefined) {
+      collectSelectItemsFromTree(props.children, out);
+    }
+  });
+}
+
+/**
+ * Select root wrapper that automatically extracts `{ value, label }` pairs from nested
+ * `<SelectItem>` descendants whenever `items` is omitted, ensuring `<SelectValue />`
+ * renders the human-readable option label instead of raw option IDs / UUIDs.
+ */
+export function Select<Value, Multiple extends boolean | undefined = false>({
+  items: itemsProp,
+  children,
+  ...props
+}: SelectPrimitive.Root.Props<Value, Multiple>): React.ReactElement {
+  const resolvedItems = React.useMemo(() => {
+    if (itemsProp !== undefined) return itemsProp;
+    const collected: Array<{ value: unknown; label: React.ReactNode }> = [];
+    collectSelectItemsFromTree(children, collected);
+    return collected.length > 0 ? collected : undefined;
+  }, [itemsProp, children]);
+
+  return (
+    <SelectPrimitive.Root items={resolvedItems} {...props}>
+      {children}
+    </SelectPrimitive.Root>
+  );
+}
 
 /* -------------------------------------------------------------------------- */
 /*  Status dot                                                                 */

@@ -474,6 +474,7 @@ export function TdsTcsScreen({
             <div className="flex flex-col gap-1.5">
               <Label>Linked ledger</Label>
               <Select
+                items={ledgers.map((l) => ({ value: l.id, label: l.name }))}
                 value={accountId}
                 onValueChange={(v) => v && setAccountId(v)}
               >

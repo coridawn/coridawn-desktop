@@ -84,8 +84,14 @@ test.describe("Step 2 E2E: Charges Master, Duplicate Safety, Statutory TDS/TCS &
     await serviceLabel.click();
     await expect(page.locator("#service-billing-mode")).toBeVisible();
 
-    // Check Add Charge & TDS section controls inside TotalsStack
+    // Check Add Charge & TDS section controls inside TotalsStack render human labels, never raw UUIDs
     await page.getByRole("button", { name: "Add Charge" }).click();
+    const chargeSelect = page.getByRole("combobox").filter({ hasText: /Freight & Forwarding|Select charge/i }).first();
+    await expect(chargeSelect).toBeVisible();
+    const chargeText = await chargeSelect.innerText();
+    expect(chargeText).toContain("Freight & Forwarding");
+    expect(chargeText).not.toMatch(/[0-9a-f]{8}-[0-9a-f]{4}-/i);
+
     await page.getByRole("button", { name: "TDS" }).click();
     await expect(page.getByRole("combobox", { name: "TDS section" })).toBeVisible();
   });

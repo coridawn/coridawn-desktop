@@ -438,7 +438,17 @@ export function GrnEditor({
               <Label htmlFor="grn-po" className="text-xs font-medium">
                 Link Purchase Order (optional)
               </Label>
-              <Select value={purchaseOrderId} onValueChange={(v) => handleSelectPo(v ?? "")}>
+              <Select
+                items={[
+                  { value: "", label: "Standalone GRN" },
+                  ...eligiblePos.map((po) => ({
+                    value: po.id,
+                    label: `${po.poNumber} · ${po.supplierName}`,
+                  })),
+                ]}
+                value={purchaseOrderId}
+                onValueChange={(v) => handleSelectPo(v ?? "")}
+              >
                 <SelectTrigger id="grn-po" size="sm">
                   <SelectValue placeholder="Standalone / Select PO" />
                 </SelectTrigger>
@@ -459,6 +469,7 @@ export function GrnEditor({
               Supplier
             </Label>
             <Select
+              items={masters.suppliers.map((s) => ({ value: s.id, label: s.name }))}
               value={supplierAccountId}
               onValueChange={(v) => setSupplierAccountId(v ?? "")}
               disabled={isReadOnly}
@@ -493,6 +504,7 @@ export function GrnEditor({
               Receiving godown
             </Label>
             <Select
+              items={masters.godowns.map((g) => ({ value: g.id, label: g.name }))}
               value={godownId}
               onValueChange={(v) => setGodownId(v ?? "")}
               disabled={isReadOnly}
@@ -632,6 +644,7 @@ export function GrnEditor({
                     <td className="py-2 pr-2 min-w-52">
                       <div className="flex items-center gap-1.5">
                         <Select
+                          items={itemsList.map((it) => ({ value: it.id, label: it.name }))}
                           value={line.stockItemId}
                           onValueChange={(v) => v && handleSelectItem(idx, v)}
                           disabled={isReadOnly}
