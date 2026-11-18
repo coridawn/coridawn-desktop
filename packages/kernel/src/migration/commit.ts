@@ -5,7 +5,7 @@ import { parseXml, nodeToJson, type XmlNode } from "./xml";
 import { detectEntity, extractEntity, resolveEntity } from "./tally";
 import {
   ENTITY_ORDER,
-  isPartnerGroup,
+  normalizeGroupLookupKey,
   predefinedGroup,
   type CostCentreRecord,
   type CurrencyRecord,
@@ -465,105 +465,259 @@ async function upsertSimpleMaster(
 
 // --- account groups ---------------------------------------------------------
 
-async function commitGroups(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
-  let committed = 0;
-  const pending: Array<{
-    row: StagedRow;
-    id: string;
-    parentName: string | null;
-  }> = [];
+interface ExistingGroupMeta {
+  id: string;
+  name: string;
+  parentId: string | null;
+  nature: string;
+  normalBalance: string | null;
+  isPredefined: boolean;
+  isPartyGroup: boolean;
+  affectsGrossProfit: boolean;
+  reservedKey: string | null;
+}
 
+const VALID_NATURES = new Set([
+  "asset",
+  "liability",
+  "equity",
+  "income",
+  "expense",
+  "other",
+]);
+
+function defaultNormalForNature(nature: string): "Dr" | "Cr" | null {
+  if (nature === "asset" || nature === "expense") return "Dr";
+  if (nature === "liability" || nature === "equity" || nature === "income") {
+    return "Cr";
+  }
+  return null;
+}
+
+async function commitGroups(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
+  const existingRows = (await tx.execute(sql`
+    SELECT id::text, name, parent_id::text AS "parentId", nature,
+           normal_balance AS "normalBalance", is_predefined AS "isPredefined",
+           COALESCE(is_party_group, false) AS "isPartyGroup",
+           COALESCE(affects_gross_profit, false) AS "affectsGrossProfit",
+           reserved_key AS "reservedKey"
+    FROM account_group
+    WHERE company_id = ${ctx.companyId}
+  `)) as ExistingGroupMeta[];
+
+  const dbByKey = new Map<string, ExistingGroupMeta>();
+  const dbById = new Map<string, ExistingGroupMeta>();
+  for (const g of existingRows) {
+    dbById.set(g.id, g);
+    dbByKey.set(normaliseKey(g.name), g);
+  }
+
+  const stagedByKey = new Map<
+    string,
+    { row: StagedRow; name: string; parentName: string | null }
+  >();
   for (const row of rows) {
     const name = String(row.payload["name"] ?? "").trim();
-    const parentName =
+    if (!name) continue;
+    const rawParent =
       (row.payload["parent"] as string | undefined)?.trim() || null;
+    const parentName =
+      rawParent && normaliseKey(rawParent) !== "primary" ? rawParent : null;
+    stagedByKey.set(normaliseKey(name), { row, name, parentName });
+  }
+
+  const findDbGroup = (name: string): ExistingGroupMeta | undefined => {
+    const direct = dbByKey.get(normaliseKey(name));
+    if (direct) return direct;
+    const canonical = predefinedGroup(name);
+    if (canonical) {
+      const byCanonical = dbByKey.get(normaliseKey(canonical.name));
+      if (byCanonical) return byCanonical;
+    }
+    const leafKey = normaliseKey(normalizeGroupLookupKey(name));
+    return dbByKey.get(leafKey);
+  };
+
+  // Topologically order staged groups so parents commit before children
+  const ordered: typeof rows = [];
+  const visited = new Set<string>();
+  const visiting = new Set<string>();
+  const visit = (key: string) => {
+    if (visited.has(key) || visiting.has(key)) return;
+    const item = stagedByKey.get(key);
+    if (!item) return;
+    visiting.add(key);
+    if (item.parentName) {
+      const pKey = normaliseKey(item.parentName);
+      if (stagedByKey.has(pKey)) visit(pKey);
+    }
+    visiting.delete(key);
+    visited.add(key);
+    ordered.push(item.row);
+  };
+  for (const key of stagedByKey.keys()) visit(key);
+  for (const row of rows) {
+    if (!ordered.includes(row)) ordered.push(row);
+  }
+
+  let committed = 0;
+
+  for (const row of ordered) {
+    const name = String(row.payload["name"] ?? "").trim();
+    const rawParent =
+      (row.payload["parent"] as string | undefined)?.trim() || null;
+    const explicitParentId =
+      (row.payload["parentGroupId"] as string | undefined)?.trim() || null;
+    const parentName =
+      rawParent && normaliseKey(rawParent) !== "primary" ? rawParent : null;
     const predefined = predefinedGroup(name);
-    const existing = await findId(
+
+    const existingId = await findId(
       tx,
       "account_group",
       ctx.companyId,
       row.source_guid,
       name,
     );
-    const isPrimary =
-      parentName === null || parentName.toLowerCase() === "primary";
-    const nature = predefined?.nature ?? "liability";
-    const normalBalance = predefined?.normalBalance ?? "Cr";
+    const existingMeta = existingId
+      ? dbById.get(existingId)
+      : findDbGroup(name);
 
-    const values = {
-      name,
-      tally_guid: row.source_guid,
-      parent_name: parentName,
-      alias: (row.payload["alias"] as string | undefined) ?? null,
-      description: (row.payload["description"] as string | undefined) ?? null,
-      is_predefined: predefined !== undefined,
-      is_primary: isPrimary,
-      nature,
-      normal_balance: normalBalance,
-      sort_order: predefined ? 100 : 500,
-      import_job_id: ctx.jobId,
-      company_id: ctx.companyId,
-    };
-
-    let id: string;
-    if (existing) {
+    // Protect existing predefined groups: enrich safe metadata without changing name/parent/nature
+    if (existingMeta?.isPredefined) {
       await tx.execute(sql`
         UPDATE account_group SET
-          name = ${values.name}, tally_guid = COALESCE(${values.tally_guid}, tally_guid),
-          parent_name = ${values.parent_name}, alias = ${values.alias},
-          description = ${values.description}, is_predefined = ${values.is_predefined},
-          is_primary = ${values.is_primary}, nature = ${values.nature},
-          normal_balance = ${values.normal_balance}, sort_order = ${values.sort_order},
-          import_job_id = ${values.import_job_id}, updated_at = NOW()
-        WHERE id = ${existing}
+          tally_guid = COALESCE(${row.source_guid}, tally_guid),
+          alias = COALESCE(${(row.payload["alias"] as string | undefined) ?? null}, alias),
+          description = COALESCE(${(row.payload["description"] as string | undefined) ?? null}, description),
+          import_job_id = ${ctx.jobId},
+          updated_at = NOW()
+        WHERE id = ${existingMeta.id}
       `);
-      id = existing;
+      await markCommitted(tx, row.id, existingMeta.id);
+      committed += 1;
+      continue;
+    }
+
+    let resolvedParent: ExistingGroupMeta | undefined = explicitParentId
+      ? dbById.get(explicitParentId)
+      : undefined;
+    if (!resolvedParent && parentName) {
+      resolvedParent = findDbGroup(parentName);
+    }
+
+    if ((parentName || explicitParentId) && !resolvedParent) {
+      await quarantine(
+        tx,
+        ctx,
+        row.id,
+        "UNKNOWN_PARENT_GROUP",
+        `Parent group "${parentName ?? explicitParentId}" was not found. Assign an existing parent group before committing.`,
+      );
+      continue;
+    }
+
+    const isPrimary = !resolvedParent;
+    let nature: string;
+    let normalBalance: string | null;
+    let isPartyGroup = false;
+    let affectsGrossProfit = false;
+
+    if (resolvedParent) {
+      nature = resolvedParent.nature;
+      normalBalance =
+        resolvedParent.normalBalance ?? defaultNormalForNature(nature);
+      isPartyGroup = resolvedParent.isPartyGroup;
+      affectsGrossProfit = resolvedParent.affectsGrossProfit;
+    } else if (predefined) {
+      nature = predefined.nature;
+      normalBalance = predefined.normalBalance;
+      isPartyGroup =
+        normaliseKey(predefined.name) === "sundry debtors" ||
+        normaliseKey(predefined.name) === "sundry creditors";
+      affectsGrossProfit = [
+        "sales accounts",
+        "purchase accounts",
+        "direct incomes",
+        "direct expenses",
+      ].includes(normaliseKey(predefined.name));
+    } else {
+      const explicitNature = String(row.payload["nature"] ?? "")
+        .trim()
+        .toLowerCase();
+      if (!VALID_NATURES.has(explicitNature)) {
+        await quarantine(
+          tx,
+          ctx,
+          row.id,
+          "UNMAPPED_GROUP",
+          `Group "${name}" has no known parent group or valid primary nature.`,
+        );
+        continue;
+      }
+      nature = explicitNature;
+      normalBalance = defaultNormalForNature(nature);
+    }
+
+    const alias = (row.payload["alias"] as string | undefined) ?? null;
+    const description =
+      (row.payload["description"] as string | undefined) ?? null;
+    const sortOrder = predefined ? 100 : 500;
+
+    let id: string;
+    if (existingMeta) {
+      await tx.execute(sql`
+        UPDATE account_group SET
+          name = ${name},
+          tally_guid = COALESCE(${row.source_guid}, tally_guid),
+          parent_id = ${resolvedParent?.id ?? null},
+          parent_name = ${parentName},
+          alias = ${alias},
+          description = ${description},
+          is_primary = ${isPrimary},
+          is_party_group = ${isPartyGroup},
+          affects_gross_profit = ${affectsGrossProfit},
+          nature = ${nature},
+          normal_balance = ${normalBalance},
+          sort_order = ${sortOrder},
+          import_job_id = ${ctx.jobId},
+          updated_at = NOW()
+        WHERE id = ${existingMeta.id}
+      `);
+      id = existingMeta.id;
     } else {
       const [inserted] = (await tx.execute(sql`
         INSERT INTO account_group
-          (company_id, name, tally_guid, parent_name, alias, description, is_predefined, is_primary,
+          (company_id, name, tally_guid, parent_id, parent_name, alias, description,
+           is_predefined, is_primary, is_party_group, affects_gross_profit,
            nature, normal_balance, sort_order, import_job_id)
         VALUES
-          (${values.company_id}, ${values.name}, ${values.tally_guid}, ${values.parent_name},
-           ${values.alias}, ${values.description}, ${values.is_predefined}, ${values.is_primary},
-           ${values.nature}, ${values.normal_balance}, ${values.sort_order}, ${values.import_job_id})
-        RETURNING id
+          (${ctx.companyId}, ${name}, ${row.source_guid}, ${resolvedParent?.id ?? null},
+           ${parentName}, ${alias}, ${description}, false, ${isPrimary},
+           ${isPartyGroup}, ${affectsGrossProfit}, ${nature}, ${normalBalance},
+           ${sortOrder}, ${ctx.jobId})
+        RETURNING id::text
       `)) as Array<{ id: string }>;
       if (!inserted) throw new Error("Failed to insert account group");
       id = inserted.id;
     }
-    pending.push({ row, id, parentName });
-    committed += 1;
-  }
 
-  // Resolve parent ids once every group exists (records can arrive in any order).
-  const idByName = new Map<string, string>();
-  for (const item of pending) {
-    const name = String(item.row.payload["name"] ?? "");
-    idByName.set(normaliseKey(name), item.id);
-  }
-  for (const item of pending) {
-    if (!item.parentName) {
-      // Primary groups have nothing to resolve; mark them done so a re-run does
-      // not treat them as newly staged.
-      await markCommitted(tx, item.row.id, item.id);
-      continue;
-    }
-    const parentId = idByName.get(normaliseKey(item.parentName)) ?? null;
-    if (!parentId) {
-      await quarantine(
-        tx,
-        ctx,
-        item.row.id,
-        "UNKNOWN_PARENT_GROUP",
-        `Parent group "${item.parentName}" was not present in the exported group set.`,
-      );
-      continue;
-    }
-    await tx.execute(sql`
-      UPDATE account_group SET parent_id = ${parentId}, updated_at = NOW() WHERE id = ${item.id}
-    `);
-    await markCommitted(tx, item.row.id, item.id);
+    const savedMeta: ExistingGroupMeta = {
+      id,
+      name,
+      parentId: resolvedParent?.id ?? null,
+      nature,
+      normalBalance,
+      isPredefined: false,
+      isPartyGroup,
+      affectsGrossProfit,
+      reservedKey: existingMeta?.reservedKey ?? null,
+    };
+    dbById.set(id, savedMeta);
+    dbByKey.set(normaliseKey(name), savedMeta);
+
+    await markCommitted(tx, row.id, id);
+    committed += 1;
   }
   return committed;
 }
@@ -572,21 +726,114 @@ async function commitGroups(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
 
 async function commitLedgers(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
   const groupRows = (await tx.execute(sql`
-    SELECT id, name FROM account_group WHERE company_id = ${ctx.companyId}
-  `)) as Array<{ id: string; name: string }>;
-  const groups = new Map(groupRows.map((g) => [normaliseKey(g.name), g.id]));
+    SELECT id::text, name, parent_id::text AS "parentId", reserved_key AS "reservedKey",
+           archived_at IS NOT NULL AS "archived"
+    FROM account_group
+    WHERE company_id = ${ctx.companyId}
+  `)) as Array<{
+    id: string;
+    name: string;
+    parentId: string | null;
+    reservedKey: string | null;
+    archived: boolean;
+  }>;
+
+  const groupById = new Map(groupRows.map((g) => [g.id, g]));
+  const groupsByKey = new Map<string, string>();
+  for (const g of groupRows) {
+    if (!g.archived) {
+      groupsByKey.set(normaliseKey(g.name), g.id);
+    }
+  }
+
+  // Register full hierarchical paths (e.g., "current assets > sundry debtors")
+  for (const g of groupRows) {
+    if (g.archived) continue;
+    const segments: string[] = [];
+    const seen = new Set<string>();
+    let cur: (typeof groupRows)[number] | undefined = g;
+    while (cur && !seen.has(cur.id)) {
+      seen.add(cur.id);
+      segments.unshift(normaliseKey(cur.name));
+      cur = cur.parentId ? groupById.get(cur.parentId) : undefined;
+    }
+    if (segments.length > 1) {
+      groupsByKey.set(segments.join(" > "), g.id);
+    }
+  }
+
+  const resolveSubtreePartySide = (
+    groupId: string,
+  ): "debtor" | "creditor" | null => {
+    const seen = new Set<string>();
+    let cur = groupById.get(groupId);
+    while (cur && !seen.has(cur.id)) {
+      seen.add(cur.id);
+      if (cur.reservedKey === "sundry_debtors") return "debtor";
+      if (cur.reservedKey === "sundry_creditors") return "creditor";
+      cur = cur.parentId ? groupById.get(cur.parentId) : undefined;
+    }
+    return null;
+  };
+
+  const resolveGroupIdForLedger = (
+    parentInput: string,
+    explicitGroupId?: string,
+  ): string | undefined => {
+    if (explicitGroupId) {
+      const found = groupById.get(explicitGroupId);
+      if (found && !found.archived) return found.id;
+    }
+    const raw = parentInput.trim();
+    if (!raw) return undefined;
+    const direct = groupsByKey.get(normaliseKey(raw));
+    if (direct) return direct;
+    // Normalize › path separator to " > "
+    const normalizedPath = raw
+      .split(/[›>]/)
+      .map((s) => normaliseKey(s))
+      .filter(Boolean)
+      .join(" > ");
+    if (normalizedPath && groupsByKey.has(normalizedPath)) {
+      return groupsByKey.get(normalizedPath);
+    }
+    // Check Tally / BUSY canonical aliases & leaf group names
+    const canonical = predefinedGroup(raw);
+    if (canonical) {
+      const byCanonical = groupsByKey.get(normaliseKey(canonical.name));
+      if (byCanonical) return byCanonical;
+    }
+    const leaf = normaliseKey(normalizeGroupLookupKey(raw));
+    return groupsByKey.get(leaf);
+  };
+
   let committed = 0;
 
   for (const row of rows) {
-    const payload = row.payload as unknown as LedgerRecord;
+    const payload = row.payload as unknown as LedgerRecord & {
+      groupId?: string;
+    };
     const name = payload.name.trim();
     const parentName = (payload.parent ?? "").trim();
-    const groupId = groups.get(normaliseKey(parentName));
+    const groupId = resolveGroupIdForLedger(parentName, payload.groupId);
     if (!groupId) {
       const detail = parentName
-        ? `Ledger "${name}" is under "${parentName}", which is not in the imported group set.`
-        : `Ledger "${name}" sits directly under Tally's root with no group, and every account requires a group.`;
-      await quarantine(tx, ctx, row.id, "UNKNOWN_PARENT_GROUP", detail);
+        ? `Ledger "${name}" maps to "${parentName}", which does not match any active account group. Assign a group in Needs review.`
+        : `Ledger "${name}" has no account group and cannot be imported without classification.`;
+      await quarantine(tx, ctx, row.id, "UNMAPPED_GROUP", detail);
+      continue;
+    }
+
+    const subtreeSide = resolveSubtreePartySide(groupId);
+    if (payload.partyType && payload.partyType !== subtreeSide) {
+      const grpName = groupById.get(groupId)?.name ?? parentName;
+      await quarantine(
+        tx,
+        ctx,
+        row.id,
+        "PARTY_GROUP_MISMATCH",
+        `Ledger "${name}" is marked as ${payload.partyType}, but "${grpName}" is not inside the matching Sundry ${payload.partyType === "debtor" ? "Debtors" : "Creditors"} subtree.`,
+      );
       continue;
     }
 
@@ -598,7 +845,7 @@ async function commitLedgers(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
     const opening = new Decimal(payload.openingBalance || "0");
     const openingType = opening.isNegative() ? "Dr" : "Cr";
     const openingAmount = opening.abs().toFixed(2);
-    const partyType = payload.partyType ?? isPartnerGroup(parentName) ?? null;
+    const partyType = subtreeSide;
     const isParty = partyType !== null;
     const existing = await findId(
       tx,
@@ -1737,7 +1984,186 @@ async function reconcile(
     `);
   }
 
+  // Post-import classification & opening balance validation report
+  const groupDist = (await tx.execute(sql`
+    SELECT g.name AS group_name, COUNT(a.id)::int AS ledger_count
+    FROM account_group g
+    LEFT JOIN account a ON a.company_id = g.company_id AND a.account_group_id = g.id
+    WHERE g.company_id = ${ctx.companyId}
+    GROUP BY g.name
+    ORDER BY g.name
+  `)) as Array<{ group_name: string; ledger_count: number }>;
+
+  const totalLedgersInGroups = groupDist.reduce(
+    (s, r) => s + r.ledger_count,
+    0,
+  );
+  const [mismatchRow] = (await tx.execute(sql`
+    WITH RECURSIVE anc AS (
+      SELECT g.id, g.parent_id, g.reserved_key
+      FROM account_group g
+      WHERE g.company_id = ${ctx.companyId}
+    )
+    SELECT
+      COUNT(*) FILTER (WHERE a.party_type IN ('debtor', 'creditor') AND NOT EXISTS (
+        WITH RECURSIVE tree AS (
+          SELECT id, parent_id, reserved_key FROM account_group WHERE id = a.account_group_id
+          UNION ALL
+          SELECT g.id, g.parent_id, g.reserved_key FROM account_group g JOIN tree t ON t.parent_id = g.id
+        )
+        SELECT 1 FROM tree WHERE reserved_key = CASE WHEN a.party_type = 'debtor' THEN 'sundry_debtors' ELSE 'sundry_creditors' END
+      ))::int AS party_mismatches,
+      COUNT(*) FILTER (WHERE NOT EXISTS (
+        SELECT 1 FROM account_group g WHERE g.id = a.account_group_id AND g.company_id = a.company_id AND g.archived_at IS NULL
+      ))::int AS orphan_ledgers
+    FROM account a
+    WHERE a.company_id = ${ctx.companyId}
+  `)) as Array<{ party_mismatches: number; orphan_ledgers: number }>;
+
+  const [obTotals] = (await tx.execute(sql`
+    SELECT
+      COALESCE(SUM(CASE WHEN opening_balance_type = 'Dr' THEN opening_balance ELSE 0 END), 0)::numeric(18,2)::text AS dr_total,
+      COALESCE(SUM(CASE WHEN opening_balance_type = 'Cr' THEN opening_balance ELSE 0 END), 0)::numeric(18,2)::text AS cr_total
+    FROM account
+    WHERE company_id = ${ctx.companyId}
+  `)) as Array<{ dr_total: string; cr_total: string }>;
+
+  const obDr = new Decimal(obTotals?.dr_total ?? "0");
+  const obCr = new Decimal(obTotals?.cr_total ?? "0");
+  const obDiff = obDr.minus(obCr).abs();
+  const validationEntries: Array<{
+    name: string;
+    kind: string;
+    source: string;
+    imported: string;
+    diff: string;
+    status: "matched" | "mismatch";
+    detail: Record<string, unknown>;
+  }> = [
+    {
+      name: "validation:groups",
+      kind: "ledger count per group",
+      source: String(totalLedgersInGroups),
+      imported: String(totalLedgersInGroups),
+      diff: "0.00",
+      status: "matched",
+      detail: { groups: groupDist },
+    },
+    {
+      name: "validation:party_mismatches",
+      kind: "party-vs-group check",
+      source: "0.00",
+      imported: String(mismatchRow?.party_mismatches ?? 0),
+      diff: String(mismatchRow?.party_mismatches ?? 0),
+      status: (mismatchRow?.party_mismatches ?? 0) === 0 ? "matched" : "mismatch",
+      detail: { partyMismatches: mismatchRow?.party_mismatches ?? 0 },
+    },
+    {
+      name: "validation:orphan_ledgers",
+      kind: "orphan ledger check",
+      source: "0.00",
+      imported: String(mismatchRow?.orphan_ledgers ?? 0),
+      diff: String(mismatchRow?.orphan_ledgers ?? 0),
+      status: (mismatchRow?.orphan_ledgers ?? 0) === 0 ? "matched" : "mismatch",
+      detail: { orphanLedgers: mismatchRow?.orphan_ledgers ?? 0 },
+    },
+    {
+      name: "validation:opening_balances",
+      kind: "opening balance Dr vs Cr",
+      source: obDr.toFixed(2),
+      imported: obCr.toFixed(2),
+      diff: obDiff.toFixed(2),
+      status: obDiff.lessThan("0.01") ? "matched" : "mismatch",
+      detail: { debitTotal: obDr.toFixed(2), creditTotal: obCr.toFixed(2) },
+    },
+  ];
+
+  for (const v of validationEntries) {
+    controls.push({
+      name: v.name,
+      source: v.source,
+      imported: v.imported,
+      difference: v.diff,
+      status: v.status,
+    });
+    await tx.execute(sql`
+      INSERT INTO import_reconciliation
+        (job_id, company_id, name, kind, source_value, imported_value, difference, status, detail)
+      VALUES
+        (${ctx.jobId}, ${ctx.companyId}, ${v.name}, ${v.kind}, ${v.source},
+         ${v.imported}, ${v.diff}, ${v.status}, ${JSON.stringify(v.detail)}::jsonb)
+      ON CONFLICT (job_id, name) DO UPDATE SET
+        source_value = EXCLUDED.source_value,
+        imported_value = EXCLUDED.imported_value,
+        difference = EXCLUDED.difference,
+        status = EXCLUDED.status,
+        detail = EXCLUDED.detail
+    `);
+  }
+
   return controls;
+}
+
+export async function assignQuarantinedRowGroup(
+  tx: Tx,
+  input: {
+    companyId: string;
+    jobId: string;
+    stagingId: string;
+    groupId: string;
+  },
+): Promise<{ entity: string; groupName: string }> {
+  const [group] = (await tx.execute(sql`
+    SELECT id::text, name, reserved_key
+    FROM account_group
+    WHERE id = ${input.groupId}::uuid
+      AND company_id = ${input.companyId}::uuid
+      AND archived_at IS NULL
+    LIMIT 1
+  `)) as Array<{ id: string; name: string; reserved_key: string | null }>;
+  if (!group) {
+    throw new Error("Selected account group was not found or is archived.");
+  }
+
+  const [staged] = (await tx.execute(sql`
+    SELECT id::text, entity, payload
+    FROM import_staging
+    WHERE id = ${input.stagingId}::uuid
+      AND job_id = ${input.jobId}::uuid
+      AND status = 'quarantined'
+    LIMIT 1
+  `)) as Array<{
+    id: string;
+    entity: string;
+    payload: Record<string, unknown>;
+  }>;
+  if (!staged) {
+    throw new Error("Quarantined record not found.");
+  }
+
+  const nextPayload: Record<string, unknown> = {
+    ...staged.payload,
+    parent: group.name,
+  };
+  if (staged.entity === "account_group") {
+    nextPayload["parentGroupId"] = group.id;
+  } else {
+    nextPayload["groupId"] = group.id;
+    // Let commitLedgers derive partyType cleanly from the newly chosen group subtree
+    delete nextPayload["partyType"];
+  }
+
+  await tx.execute(sql`
+    UPDATE import_staging
+    SET payload = ${JSON.stringify(nextPayload)}::jsonb,
+        status = 'staged',
+        reason_code = NULL,
+        reason_detail = NULL,
+        updated_at = NOW()
+    WHERE id = ${staged.id}::uuid
+  `);
+
+  return { entity: staged.entity, groupName: group.name };
 }
 
 // ---------------------------------------------------------------------------

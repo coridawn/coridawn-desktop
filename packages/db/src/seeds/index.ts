@@ -83,6 +83,9 @@ export interface AccountGroupSeed {
     "asset" | "liability" | "equity" | "income" | "expense" | "other";
   readonly normalBalance: "Dr" | "Cr" | null;
   readonly isPrimary: boolean;
+  readonly isPartyGroup?: boolean;
+  readonly affectsGrossProfit?: boolean;
+  readonly scheduleIiiHead?: string;
   readonly parentReservedKey: string | null;
   readonly sortOrder: number;
 }
@@ -996,6 +999,13 @@ export async function runEnsureMasters(
           normalBalance: g.normalBalance,
           isPredefined: true,
           isPrimary: true,
+          isPartyGroup: g.isPartyGroup ?? false,
+          affectsGrossProfit:
+            g.affectsGrossProfit ??
+            ["sales_accounts", "purchase_accounts", "direct_incomes", "direct_expenses"].includes(
+              g.reservedKey,
+            ),
+          scheduleIiiHead: g.scheduleIiiHead ?? null,
           reservedKey: g.reservedKey,
           sortOrder: g.sortOrder,
         })
@@ -1036,6 +1046,11 @@ export async function runEnsureMasters(
           parentId,
           isPredefined: true,
           isPrimary: false,
+          isPartyGroup:
+            g.isPartyGroup ??
+            ["sundry_debtors", "sundry_creditors"].includes(g.reservedKey),
+          affectsGrossProfit: g.affectsGrossProfit ?? false,
+          scheduleIiiHead: g.scheduleIiiHead ?? null,
           reservedKey: g.reservedKey,
           sortOrder: g.sortOrder,
         })

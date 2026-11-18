@@ -108,11 +108,18 @@ export async function importPartiesAction(
 export async function getPartiesAction(
   side?: PartySide,
   search?: string,
+  options?: { groupId?: string; includeSubgroups?: boolean },
 ): Promise<GateResult<{ rows: PartyRow[]; asOf: IsoDate }>> {
   const gate = await readGate();
   return attempt(gate, "load your parties", (scope) =>
     service
-      .listParties(scope, { asOf: scope.period.to, search, side })
+      .listParties(scope, {
+        asOf: scope.period.to,
+        search,
+        side,
+        groupId: options?.groupId,
+        includeSubgroups: options?.includeSubgroups,
+      })
       .then((rows) => ({ rows, asOf: scope.period.to })),
   );
 }

@@ -1,9 +1,11 @@
 "use server";
 
 import {
+  archiveAccountGroup,
   archiveLedger,
   balanceOpeningDifferenceToSuspense,
   closeFiscalYearAndCarryForward,
+  createAccountGroup,
   createLedger,
   deleteLedger,
   exportChartOfAccountsCsv,
@@ -11,12 +13,18 @@ import {
   listAccountMasters,
   listLedgerVouchers,
   mergeLedgers,
+  moveAccountGroup,
+  previewLedgerReclassification,
   previewMergeLedgers,
+  previewMoveAccountGroup,
   setLedgerOpeningBalance,
+  updateAccountGroup,
   updateLedger,
   type AccountGroupRow,
+  type LedgerReclassifyPreview,
   type LedgerVoucherEntryRow,
   type MergePreview,
+  type MoveGroupPreview,
   type OpeningBalanceSummary,
 } from "@indisoftpro/services/accounts";
 import {
@@ -86,6 +94,9 @@ export async function createLedgerAction(input: {
   groupId: string;
   code?: string | null;
   scheduleIiiHead?: string | null;
+  openingBalance?: string;
+  openingBalanceType?: "Dr" | "Cr";
+  asOfDate?: string | null;
 }): Promise<GateResult<{ id: string }>> {
   const gate = await writeGate("master:write");
   return attempt(gate, "create that account", (scope) =>
@@ -99,10 +110,78 @@ export async function updateLedgerAction(input: {
   groupId: string;
   code?: string | null;
   scheduleIiiHead?: string | null;
+  confirmReclassify?: boolean;
 }): Promise<GateResult<void>> {
   const gate = await writeGate("master:write");
   return attempt(gate, "update that account", (scope) =>
     updateLedger(scope, input),
+  );
+}
+
+export async function createAccountGroupAction(input: {
+  name: string;
+  parentId: string;
+  nature?: string;
+  code?: string | null;
+  scheduleIiiHead?: string | null;
+  affectsGrossProfit?: boolean;
+}): Promise<GateResult<{ id: string; nature: string; path: string }>> {
+  const gate = await writeGate("master:write");
+  return attempt(gate, "create account group", (scope) =>
+    createAccountGroup(scope, input),
+  );
+}
+
+export async function updateAccountGroupAction(input: {
+  id: string;
+  name: string;
+  code?: string | null;
+  scheduleIiiHead?: string | null;
+  affectsGrossProfit?: boolean;
+}): Promise<GateResult<void>> {
+  const gate = await writeGate("master:write");
+  return attempt(gate, "update account group", (scope) =>
+    updateAccountGroup(scope, input),
+  );
+}
+
+export async function previewMoveAccountGroupAction(input: {
+  groupId: string;
+  newParentId: string;
+}): Promise<GateResult<MoveGroupPreview>> {
+  const gate = await readGate();
+  return attempt(gate, "preview moving account group", (scope) =>
+    previewMoveAccountGroup(scope, input),
+  );
+}
+
+export async function moveAccountGroupAction(input: {
+  groupId: string;
+  newParentId: string;
+}): Promise<GateResult<MoveGroupPreview>> {
+  const gate = await writeGate("master:write");
+  return attempt(gate, "move account group", (scope) =>
+    moveAccountGroup(scope, input),
+  );
+}
+
+export async function archiveAccountGroupAction(input: {
+  groupId: string;
+  archive: boolean;
+}): Promise<GateResult<void>> {
+  const gate = await writeGate("master:write");
+  return attempt(gate, "archive account group", (scope) =>
+    archiveAccountGroup(scope, input),
+  );
+}
+
+export async function previewLedgerReclassificationAction(input: {
+  ledgerId: string;
+  targetGroupId: string;
+}): Promise<GateResult<LedgerReclassifyPreview>> {
+  const gate = await readGate();
+  return attempt(gate, "preview ledger reclassification", (scope) =>
+    previewLedgerReclassification(scope, input),
   );
 }
 

@@ -100,7 +100,9 @@ export type ReasonCode =
   | "INVALID_NUMBER"
   | "MISSING_CURRENCY"
   | "UNKNOWN_VOUCHER_TYPE"
-  | "INVALID_XML";
+  | "INVALID_XML"
+  | "UNMAPPED_GROUP"
+  | "PARTY_GROUP_MISMATCH";
 
 export const REASON_MESSAGES: Record<ReasonCode, string> = {
   MISSING_NAME: "Record has no name or Tally GUID, so it cannot be identified.",
@@ -125,6 +127,10 @@ export const REASON_MESSAGES: Record<ReasonCode, string> = {
   UNKNOWN_VOUCHER_TYPE:
     "The voucher type is not in the imported voucher-type set; the voucher was imported with its Tally type name.",
   INVALID_XML: "Tally XML could not be parsed.",
+  UNMAPPED_GROUP:
+    "The ledger or group could not be mapped to an account group. Assign a group in the review queue before committing.",
+  PARTY_GROUP_MISMATCH:
+    "Party role conflicts with the selected account group subtree (customers must sit under Sundry Debtors; suppliers under Sundry Creditors).",
 };
 
 // ---------------------------------------------------------------------------
@@ -344,8 +350,66 @@ const GROUP_INDEX = new Map(
   TALLY_PREDEFINED_GROUPS.map((g) => [g.name.toLowerCase(), g]),
 );
 
+const GROUP_ALIASES: Record<string, string> = {
+  "bank od a/c (bank occ accounts)": "Bank OD A/c",
+  "bank occ a/c": "Bank OD A/c",
+  "bank occ accounts": "Bank OD A/c",
+  "bank o/d account": "Bank OD A/c",
+  "cash in hand": "Cash-in-hand",
+  "cash": "Cash-in-hand",
+  "bank": "Bank Accounts",
+  "stock in hand": "Stock-in-hand",
+  "duties and taxes": "Duties & Taxes",
+  "taxes": "Duties & Taxes",
+  "gst payable": "Duties & Taxes",
+  "debtors": "Sundry Debtors",
+  "customers": "Sundry Debtors",
+  "accounts receivable": "Sundry Debtors",
+  "trade receivables": "Sundry Debtors",
+  "creditors": "Sundry Creditors",
+  "suppliers": "Sundry Creditors",
+  "vendors": "Sundry Creditors",
+  "accounts payable": "Sundry Creditors",
+  "trade payables": "Sundry Creditors",
+  "direct income": "Direct Incomes",
+  "indirect income": "Indirect Incomes",
+  "direct expense": "Direct Expenses",
+  "indirect expense": "Indirect Expenses",
+  "sales": "Sales Accounts",
+  "sales account": "Sales Accounts",
+  "purchase": "Purchase Accounts",
+  "purchases": "Purchase Accounts",
+  "purchase account": "Purchase Accounts",
+  "loans & advances": "Loans & Advances (Asset)",
+  "deposits": "Deposits (Asset)",
+  "suspense": "Suspense A/c",
+  "reserves and surplus": "Reserves & Surplus",
+  "capital": "Capital Account",
+  "statutory & tax payables": "Duties & Taxes",
+  "input tax credit (gst)": "Current Assets",
+};
+
+export function normalizeGroupLookupKey(raw: string): string {
+  const cleaned = raw.trim().toLowerCase().replace(/\s+/g, " ");
+  if (GROUP_INDEX.has(cleaned) || GROUP_ALIASES[cleaned]) return cleaned;
+  // Support hierarchical path strings such as "Assets › Current Assets › Sundry Debtors"
+  if (cleaned.includes("›") || cleaned.includes(">")) {
+    const parts = cleaned
+      .split(/[›>]/)
+      .map((p) => p.trim())
+      .filter(Boolean);
+    const leaf = parts[parts.length - 1];
+    if (leaf) return leaf;
+  }
+  return cleaned;
+}
+
 export function predefinedGroup(name: string): PredefinedGroup | undefined {
-  return GROUP_INDEX.get(name.trim().toLowerCase());
+  const key = normalizeGroupLookupKey(name);
+  const direct = GROUP_INDEX.get(key);
+  if (direct) return direct;
+  const canonical = GROUP_ALIASES[key];
+  return canonical ? GROUP_INDEX.get(canonical.toLowerCase()) : undefined;
 }
 
 export function isPartnerGroup(

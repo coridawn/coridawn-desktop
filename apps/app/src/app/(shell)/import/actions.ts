@@ -2,7 +2,7 @@
 
 import { and, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { createSql, schema, withTenantTx, withUserTx } from "@indisoftpro/db";
-import { reverseVoucher } from "@indisoftpro/kernel";
+import { assignQuarantinedRowGroup, reverseVoucher } from "@indisoftpro/kernel";
 import {
   ExcelCsvImporter,
   exportVouchersToTallyXml,
@@ -431,6 +431,37 @@ export async function rollbackImportJobAction(
     return {
       ok: false,
       error: err instanceof Error ? err.message : "Could not roll back import batch.",
+    };
+  }
+}
+
+export async function assignQuarantinedRowGroupAction(input: {
+  jobId: string;
+  stagingId: string;
+  groupId: string;
+}): Promise<ActionResult<{ entity: string; groupName: string }>> {
+  const gate = await writeGate("master:write");
+  if (!gate.ok) return { ok: false, error: gate.error };
+
+  try {
+    const result = await withTenantTx(
+      dbSql,
+      gate.scope.companyId,
+      gate.scope.userId,
+      (tx) =>
+        assignQuarantinedRowGroup(tx, {
+          companyId: gate.scope.companyId,
+          jobId: input.jobId,
+          stagingId: input.stagingId,
+          groupId: input.groupId,
+        }),
+    );
+    return { ok: true, data: result };
+  } catch (err) {
+    return {
+      ok: false,
+      error:
+        err instanceof Error ? err.message : "Could not assign group to quarantined record.",
     };
   }
 }

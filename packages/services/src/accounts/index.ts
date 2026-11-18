@@ -1,5 +1,6 @@
 import Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
+import { z } from "zod";
 import { createSql, withTenantTx } from "@indisoftpro/db";
 import { checkDuplicateName, type IsoDate, type ReportScope } from "@indisoftpro/contracts";
 import { createAndPostVoucher } from "@indisoftpro/kernel";
@@ -10,14 +11,23 @@ export type LedgerRow = {
   id: string;
   name: string;
   code: string | null;
+  groupId: string;
+  groupName: string;
+  groupPath: string;
+  nature: string;
+  normalBalance: "Dr" | "Cr" | null;
   openingBalance: string;
   openingBalanceType: "Dr" | "Cr";
   netBalance?: string;
   netBalanceType?: "Dr" | "Cr";
+  lastEntryDate?: string | null;
+  gstType?: string | null;
   isParty: boolean;
+  partyType?: "debtor" | "creditor" | null;
   isSystem: boolean;
   isPredefined: boolean;
   isUsed: boolean;
+  hasPostedEntries: boolean;
   isArchived?: boolean;
   scheduleIiiHead?: string | null;
 };
@@ -35,22 +45,103 @@ export type LedgerVoucherEntryRow = {
 export type AccountGroupRow = {
   id: string;
   name: string;
+  code: string | null;
   reservedKey: string | null;
   nature: string;
+  normalBalance: "Dr" | "Cr" | null;
   isPredefined: boolean;
   isPrimary: boolean;
+  isPartyGroup: boolean;
+  affectsGrossProfit: boolean;
+  scheduleIiiHead: string | null;
   parentId: string | null;
+  path: string;
+  sortOrder: number;
+  archivedAt: string | null;
   ledgers: LedgerRow[];
 };
+
+export type MoveGroupPreview = {
+  groupId: string;
+  groupName: string;
+  fromParentName: string | null;
+  toParentId: string;
+  toParentName: string;
+  sameNature: boolean;
+  fromNature: string;
+  toNature: string;
+  subtreeGroupCount: number;
+  ledgerCount: number;
+  balanceAmount: string;
+  balanceType: "Dr" | "Cr";
+  allowed: boolean;
+  blockedReason: string | null;
+};
+
+export type LedgerReclassifyPreview = {
+  ledgerId: string;
+  ledgerName: string;
+  fromGroupId: string;
+  fromGroupName: string;
+  fromGroupPath: string;
+  fromNature: string;
+  beforeStatement: "Balance Sheet" | "Profit & Loss";
+  toGroupId: string;
+  toGroupName: string;
+  toGroupPath: string;
+  toNature: string;
+  afterStatement: "Balance Sheet" | "Profit & Loss";
+  sameNature: boolean;
+  hasPostedEntries: boolean;
+  netBalance: string;
+  netBalanceType: "Dr" | "Cr";
+  requiresConfirmation: boolean;
+  allowed: boolean;
+  blockedReason: string | null;
+};
+
+export const createAccountGroupInputSchema = z.object({
+  name: z.string().trim().min(1, "Enter a group name.").max(120),
+  parentId: z.string().uuid("Choose a valid parent account group."),
+  nature: z.enum(["asset", "liability", "equity", "income", "expense", "other"]).optional(),
+  code: z.string().trim().max(32).optional().nullable(),
+  scheduleIiiHead: z.string().trim().max(120).optional().nullable(),
+  affectsGrossProfit: z.boolean().optional(),
+});
+
+export const updateAccountGroupInputSchema = z.object({
+  id: z.string().uuid("Choose a valid account group."),
+  name: z.string().trim().min(1, "Enter a group name.").max(120),
+  code: z.string().trim().max(32).optional().nullable(),
+  scheduleIiiHead: z.string().trim().max(120).optional().nullable(),
+  affectsGrossProfit: z.boolean().optional(),
+});
+
+export const createLedgerInputSchema = z.object({
+  name: z.string().trim().min(1, "Enter an account name.").max(200),
+  groupId: z.string().uuid("Choose an account group."),
+  code: z.string().trim().max(32).optional().nullable(),
+  scheduleIiiHead: z.string().trim().max(120).optional().nullable(),
+  openingBalance: z.string().trim().optional(),
+  openingBalanceType: z.enum(["Dr", "Cr"]).optional(),
+  asOfDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().nullable(),
+});
 
 type AccountMasterSqlRow = {
   group_id: string;
   group_name: string;
+  group_code: string | null;
   reserved_key: string | null;
   nature: string;
+  normal_balance: "Dr" | "Cr" | null;
   group_is_predefined: boolean;
   is_primary: boolean;
+  is_party_group: boolean;
+  affects_gross_profit: boolean;
+  group_schedule_iii_head: string | null;
   parent_id: string | null;
+  sort_order: number;
+  archived_at: string | null;
   account_id: string | null;
   account_name: string | null;
   code: string | null;
@@ -58,12 +149,16 @@ type AccountMasterSqlRow = {
   opening_balance_type: "Dr" | "Cr" | null;
   net_balance: string | null;
   net_balance_type: "Dr" | "Cr" | null;
+  last_entry_date: string | null;
+  gst_registration_type: string | null;
   is_party: boolean | null;
+  party_type: "debtor" | "creditor" | null;
   is_system: boolean | null;
   is_predefined: boolean | null;
   is_archived: boolean | null;
   schedule_iii_head: string | null;
   is_used: boolean | null;
+  has_posted_entries: boolean | null;
 };
 
 type AccountSqlRow = {
@@ -189,6 +284,16 @@ async function assertGroupInCompany(
   if (!groups[0]) throw new Error("Choose an account group in this company.");
 }
 
+function statementForNature(nature: string): "Balance Sheet" | "Profit & Loss" {
+  return nature === "income" || nature === "expense"
+    ? "Profit & Loss"
+    : "Balance Sheet";
+}
+
+function defaultNormalForNature(nature: string): "Dr" | "Cr" {
+  return nature === "asset" || nature === "expense" ? "Dr" : "Cr";
+}
+
 export async function listAccountMasters(
   scope: ReportScope,
 ): Promise<AccountGroupRow[]> {
@@ -198,17 +303,31 @@ export async function listAccountMasters(
     scope.userId,
     (tx) =>
       tx.execute<AccountMasterSqlRow>(sql`
-        SELECT g.id AS group_id, g.name AS group_name, g.reserved_key,
-               g.nature,
+        SELECT g.id::text AS group_id, g.name AS group_name, g.code AS group_code,
+               g.reserved_key, g.nature, g.normal_balance,
                g.is_predefined AS group_is_predefined, g.is_primary,
-               g.parent_id,
-               a.id AS account_id, a.name AS account_name, a.code,
+               COALESCE(g.is_party_group, false) AS is_party_group,
+               COALESCE(g.affects_gross_profit, false) AS affects_gross_profit,
+               g.schedule_iii_head AS group_schedule_iii_head,
+               g.parent_id::text, g.sort_order,
+               g.archived_at::text,
+               a.id::text AS account_id, a.name AS account_name, a.code,
                a.opening_balance::text AS opening_balance,
                a.opening_balance_type,
                COALESCE(ab.net_balance, a.opening_balance)::text AS net_balance,
                COALESCE(ab.net_balance_type, a.opening_balance_type) AS net_balance_type,
-               a.is_party, a.is_system, a.is_predefined,
+               le.last_entry_date,
+               a.gst_registration_type,
+               a.is_party, a.party_type, a.is_system, a.is_predefined,
                a.is_archived, a.schedule_iii_head,
+               CASE WHEN a.id IS NULL THEN NULL ELSE (
+                 EXISTS (
+                   SELECT 1 FROM voucher_line vl
+                   JOIN voucher v ON v.id = vl.voucher_id AND v.company_id = vl.company_id
+                   WHERE vl.company_id = a.company_id AND vl.account_id = a.id
+                     AND v.status = 'posted' AND v.is_cancelled = false
+                 )
+               ) END AS has_posted_entries,
                CASE WHEN a.id IS NULL THEN NULL ELSE (
                  EXISTS (
                    SELECT 1 FROM voucher_line vl
@@ -237,6 +356,13 @@ export async function listAccountMasters(
           ON a.company_id = g.company_id AND a.account_group_id = g.id
         LEFT JOIN account_balance ab
           ON ab.company_id = a.company_id AND ab.account_id = a.id
+        LEFT JOIN LATERAL (
+          SELECT MAX(v.date)::text AS last_entry_date
+          FROM voucher_line vl
+          JOIN voucher v ON v.id = vl.voucher_id AND v.company_id = vl.company_id
+          WHERE vl.company_id = a.company_id AND vl.account_id = a.id
+            AND v.status = 'posted' AND v.is_cancelled = false
+        ) le ON a.id IS NOT NULL
         WHERE g.company_id = ${scope.companyId}::uuid
         ORDER BY g.sort_order, g.name, a.name
       `),
@@ -249,11 +375,19 @@ export async function listAccountMasters(
       group = {
         id: row.group_id,
         name: row.group_name,
+        code: row.group_code,
         reservedKey: row.reserved_key,
         nature: row.nature,
+        normalBalance: row.normal_balance,
         isPredefined: row.group_is_predefined,
         isPrimary: row.is_primary,
+        isPartyGroup: row.is_party_group,
+        affectsGrossProfit: row.affects_gross_profit,
+        scheduleIiiHead: row.group_schedule_iii_head,
         parentId: row.parent_id,
+        path: row.group_name,
+        sortOrder: row.sort_order,
+        archivedAt: row.archived_at,
         ledgers: [],
       };
       groups.set(row.group_id, group);
@@ -263,19 +397,46 @@ export async function listAccountMasters(
         id: row.account_id,
         name: row.account_name,
         code: row.code,
+        groupId: row.group_id,
+        groupName: row.group_name,
+        groupPath: row.group_name,
+        nature: row.nature,
+        normalBalance: row.normal_balance,
         openingBalance: row.opening_balance ?? "0.00",
         openingBalanceType: row.opening_balance_type ?? "Dr",
         netBalance: row.net_balance ?? row.opening_balance ?? "0.00",
         netBalanceType: row.net_balance_type ?? row.opening_balance_type ?? "Dr",
+        lastEntryDate: row.last_entry_date,
+        gstType: row.gst_registration_type,
         isParty: row.is_party ?? false,
+        partyType: row.party_type ?? null,
         isSystem: row.is_system ?? false,
         isPredefined: row.is_predefined ?? false,
         isUsed: row.is_used ?? false,
+        hasPostedEntries: row.has_posted_entries ?? false,
         isArchived: row.is_archived ?? false,
         scheduleIiiHead: row.schedule_iii_head ?? null,
       });
     }
   }
+
+  // Compute full ancestor path ("Current Assets › Sundry Debtors") on every group & ledger
+  for (const g of groups.values()) {
+    const segs: string[] = [];
+    const seen = new Set<string>();
+    let cur: AccountGroupRow | undefined = g;
+    while (cur && !seen.has(cur.id)) {
+      seen.add(cur.id);
+      segs.unshift(cur.name);
+      cur = cur.parentId ? groups.get(cur.parentId) : undefined;
+    }
+    const fullPath = segs.join(" › ");
+    g.path = fullPath;
+    for (const l of g.ledgers) {
+      l.groupPath = fullPath;
+    }
+  }
+
   return [...groups.values()];
 }
 
@@ -524,20 +685,501 @@ export async function balanceOpeningDifferenceToSuspense(
   });
 }
 
+export async function createAccountGroup(
+  scope: ReportScope,
+  rawInput: {
+    name: string;
+    parentId: string;
+    nature?: string;
+    code?: string | null;
+    scheduleIiiHead?: string | null;
+    affectsGrossProfit?: boolean;
+  },
+): Promise<{ id: string; nature: string; path: string }> {
+  const input = createAccountGroupInputSchema.parse(rawInput);
+
+  return withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
+    const [parent] = await tx.execute<{
+      id: string;
+      name: string;
+      nature: string;
+      normal_balance: "Dr" | "Cr" | null;
+      is_party_group: boolean;
+      affects_gross_profit: boolean;
+      archived_at: string | null;
+    }>(sql`
+      SELECT id::text, name, nature, normal_balance,
+             COALESCE(is_party_group, false) AS is_party_group,
+             COALESCE(affects_gross_profit, false) AS affects_gross_profit,
+             archived_at::text
+      FROM account_group
+      WHERE company_id = ${scope.companyId}::uuid
+        AND id = ${input.parentId}::uuid
+      LIMIT 1
+    `);
+    if (!parent) throw new Error("Choose a valid parent account group.");
+    if (parent.archived_at) {
+      throw new Error(`Cannot create a sub-group under archived group "${parent.name}".`);
+    }
+    if (input.nature && input.nature !== parent.nature) {
+      throw new Error(
+        `Child group nature (${input.nature}) must match parent "${parent.name}" (${parent.nature}).`,
+      );
+    }
+
+    const existing = await tx.execute<{ id: string; name: string }>(sql`
+      SELECT id::text, name FROM account_group WHERE company_id = ${scope.companyId}::uuid
+    `);
+    const dup = checkDuplicateName(input.name, existing);
+    if (dup.exact) {
+      throw new Error(`Account group "${dup.exact.name}" already exists.`);
+    }
+
+    const normalBalance =
+      parent.normal_balance ?? defaultNormalForNature(parent.nature);
+    const affectsGrossProfit =
+      input.affectsGrossProfit ?? parent.affects_gross_profit;
+
+    const [created] = await tx.execute<{ id: string }>(sql`
+      INSERT INTO account_group (
+        company_id, parent_id, parent_name, name, code, nature, normal_balance,
+        is_predefined, is_primary, is_party_group, affects_gross_profit,
+        schedule_iii_head, sort_order
+      ) VALUES (
+        ${scope.companyId}::uuid, ${parent.id}::uuid, ${parent.name},
+        ${input.name}, ${input.code?.toUpperCase() || null},
+        ${parent.nature}, ${normalBalance},
+        false, false, ${parent.is_party_group}, ${affectsGrossProfit},
+        ${input.scheduleIiiHead || null}, 500
+      )
+      RETURNING id::text
+    `);
+    if (!created) throw new Error("Account group could not be created.");
+
+    await tx.execute(sql`
+      INSERT INTO audit_log
+        (company_id, user_id, action, entity_type, entity_id, changes)
+      VALUES (
+        ${scope.companyId}::uuid, ${scope.userId}, 'create',
+        'account_group', ${created.id},
+        ${JSON.stringify({
+          after: {
+            name: input.name,
+            parentId: parent.id,
+            parentName: parent.name,
+            nature: parent.nature,
+          },
+        })}::jsonb
+      )
+    `);
+
+    return {
+      id: created.id,
+      nature: parent.nature,
+      path: `${parent.name} › ${input.name}`,
+    };
+  });
+}
+
+export async function updateAccountGroup(
+  scope: ReportScope,
+  rawInput: {
+    id: string;
+    name: string;
+    code?: string | null;
+    scheduleIiiHead?: string | null;
+    affectsGrossProfit?: boolean;
+  },
+): Promise<void> {
+  const input = updateAccountGroupInputSchema.parse(rawInput);
+
+  await withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
+    const [grp] = await tx.execute<{
+      id: string;
+      name: string;
+      is_predefined: boolean;
+    }>(sql`
+      SELECT id::text, name, is_predefined
+      FROM account_group
+      WHERE company_id = ${scope.companyId}::uuid AND id = ${input.id}::uuid
+      FOR UPDATE
+    `);
+    if (!grp) throw new Error("Account group not found.");
+    if (grp.is_predefined && input.name !== grp.name) {
+      throw new Error(`System group "${grp.name}" cannot be renamed.`);
+    }
+
+    await tx.execute(sql`
+      UPDATE account_group
+      SET name = ${input.name},
+          code = ${input.code !== undefined ? input.code?.toUpperCase() || null : sql`code`},
+          schedule_iii_head = ${input.scheduleIiiHead !== undefined ? input.scheduleIiiHead || null : sql`schedule_iii_head`},
+          affects_gross_profit = ${input.affectsGrossProfit !== undefined ? input.affectsGrossProfit : sql`affects_gross_profit`},
+          updated_at = NOW()
+      WHERE company_id = ${scope.companyId}::uuid AND id = ${input.id}::uuid
+    `);
+  });
+}
+
+export async function previewMoveAccountGroup(
+  scope: ReportScope,
+  input: { groupId: string; newParentId: string },
+): Promise<MoveGroupPreview> {
+  assertUuid(input.groupId, "account group");
+  assertUuid(input.newParentId, "target parent group");
+
+  return withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
+    const rows = await tx.execute<{
+      id: string;
+      name: string;
+      parent_id: string | null;
+      nature: string;
+      is_predefined: boolean;
+      reserved_key: string | null;
+      archived_at: string | null;
+    }>(sql`
+      SELECT id::text, name, parent_id::text, nature, is_predefined, reserved_key, archived_at::text
+      FROM account_group
+      WHERE company_id = ${scope.companyId}::uuid
+    `);
+    const byId = new Map(rows.map((r) => [r.id, r]));
+    const grp = byId.get(input.groupId);
+    const target = byId.get(input.newParentId);
+    if (!grp || !target) throw new Error("Choose valid account groups.");
+
+    const subtreeIds = new Set<string>();
+    const queue = [grp.id];
+    while (queue.length > 0) {
+      const id = queue.shift()!;
+      if (subtreeIds.has(id)) continue;
+      subtreeIds.add(id);
+      for (const r of rows) {
+        if (r.parent_id === id) queue.push(r.id);
+      }
+    }
+
+    const [agg] = await tx.execute<{
+      ledger_count: number;
+      net_signed: string;
+      party_conflict: boolean;
+    }>(sql`
+      SELECT
+        COUNT(a.id)::int AS ledger_count,
+        COALESCE(SUM(
+          CASE
+            WHEN COALESCE(ab.net_balance_type, a.opening_balance_type) = 'Cr'
+              THEN -COALESCE(ab.net_balance, a.opening_balance)
+            ELSE COALESCE(ab.net_balance, a.opening_balance)
+          END
+        ), 0)::numeric(18,2)::text AS net_signed,
+        BOOL_OR(a.party_type IN ('debtor', 'creditor')) AS party_conflict
+      FROM account a
+      LEFT JOIN account_balance ab ON ab.company_id = a.company_id AND ab.account_id = a.id
+      WHERE a.company_id = ${scope.companyId}::uuid
+        AND a.account_group_id = ANY(${[...subtreeIds]}::uuid[])
+    `);
+
+    const signed = new Decimal(agg?.net_signed ?? "0");
+    let blockedReason: string | null = null;
+    if (grp.is_predefined) {
+      blockedReason = `System group "${grp.name}" cannot be moved.`;
+    } else if (subtreeIds.has(target.id)) {
+      blockedReason = `Cannot move "${grp.name}" inside its own subtree.`;
+    } else if (target.archived_at) {
+      blockedReason = `Target parent "${target.name}" is archived.`;
+    } else if (grp.nature !== target.nature) {
+      blockedReason = `Cross-nature move blocked: "${grp.name}" (${grp.nature}) cannot move under "${target.name}" (${target.nature}).`;
+    } else if (agg?.party_conflict) {
+      // Walk target's ancestors to confirm party groups stay under Sundry Debtors/Creditors
+      const targetAncKeys = new Set<string>();
+      let cur: (typeof rows)[number] | undefined = target;
+      const seen = new Set<string>();
+      while (cur && !seen.has(cur.id)) {
+        seen.add(cur.id);
+        if (cur.reserved_key) targetAncKeys.add(cur.reserved_key);
+        cur = cur.parent_id ? byId.get(cur.parent_id) : undefined;
+      }
+      if (!targetAncKeys.has("sundry_debtors") && !targetAncKeys.has("sundry_creditors")) {
+        blockedReason = `"${grp.name}" contains customer/supplier ledgers and must stay under Sundry Debtors or Sundry Creditors.`;
+      }
+    }
+
+    const fromParentName = grp.parent_id ? byId.get(grp.parent_id)?.name ?? null : null;
+    return {
+      groupId: grp.id,
+      groupName: grp.name,
+      fromParentName,
+      toParentId: target.id,
+      toParentName: target.name,
+      sameNature: grp.nature === target.nature,
+      fromNature: grp.nature,
+      toNature: target.nature,
+      subtreeGroupCount: subtreeIds.size,
+      ledgerCount: agg?.ledger_count ?? 0,
+      balanceAmount: signed.abs().toFixed(2),
+      balanceType: signed.isNegative() ? "Cr" : "Dr",
+      allowed: blockedReason === null,
+      blockedReason,
+    };
+  });
+}
+
+export async function moveAccountGroup(
+  scope: ReportScope,
+  input: { groupId: string; newParentId: string },
+): Promise<MoveGroupPreview> {
+  const preview = await previewMoveAccountGroup(scope, input);
+  if (!preview.allowed) {
+    throw new Error(preview.blockedReason ?? "Group move is not allowed.");
+  }
+
+  await withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
+    await tx.execute(sql`
+      UPDATE account_group
+      SET parent_id = ${input.newParentId}::uuid,
+          parent_name = ${preview.toParentName},
+          updated_at = NOW()
+      WHERE company_id = ${scope.companyId}::uuid
+        AND id = ${input.groupId}::uuid
+    `);
+    await tx.execute(sql`
+      INSERT INTO audit_log
+        (company_id, user_id, action, entity_type, entity_id, changes)
+      VALUES (
+        ${scope.companyId}::uuid, ${scope.userId}, 'move',
+        'account_group', ${input.groupId},
+        ${JSON.stringify({
+          before: { parentName: preview.fromParentName },
+          after: {
+            parentId: preview.toParentId,
+            parentName: preview.toParentName,
+            ledgerCount: preview.ledgerCount,
+            balanceAmount: preview.balanceAmount,
+            balanceType: preview.balanceType,
+          },
+        })}::jsonb
+      )
+    `);
+  });
+
+  return preview;
+}
+
+export async function archiveAccountGroup(
+  scope: ReportScope,
+  input: { groupId: string; archive: boolean },
+): Promise<void> {
+  assertUuid(input.groupId, "account group");
+  await withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
+    await tx.execute(sql`
+      UPDATE account_group
+      SET archived_at = ${input.archive ? sql`NOW()` : sql`NULL`},
+          updated_at = NOW()
+      WHERE company_id = ${scope.companyId}::uuid
+        AND id = ${input.groupId}::uuid
+    `);
+    await tx.execute(sql`
+      INSERT INTO audit_log
+        (company_id, user_id, action, entity_type, entity_id, changes)
+      VALUES (
+        ${scope.companyId}::uuid, ${scope.userId},
+        ${input.archive ? "archive" : "unarchive"},
+        'account_group', ${input.groupId},
+        ${JSON.stringify({ archived: input.archive })}::jsonb
+      )
+    `);
+  });
+}
+
+export async function previewLedgerReclassification(
+  scope: ReportScope,
+  input: { ledgerId: string; targetGroupId: string },
+): Promise<LedgerReclassifyPreview> {
+  assertUuid(input.ledgerId, "account");
+  assertUuid(input.targetGroupId, "account group");
+
+  return withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
+    const groups = await tx.execute<{
+      id: string;
+      name: string;
+      parent_id: string | null;
+      nature: string;
+      reserved_key: string | null;
+      archived_at: string | null;
+    }>(sql`
+      SELECT id::text, name, parent_id::text, nature, reserved_key, archived_at::text
+      FROM account_group
+      WHERE company_id = ${scope.companyId}::uuid
+    `);
+    const groupById = new Map(groups.map((g) => [g.id, g]));
+    const pathOf = (id: string) => {
+      const segs: string[] = [];
+      const seen = new Set<string>();
+      let cur = groupById.get(id);
+      while (cur && !seen.has(cur.id)) {
+        seen.add(cur.id);
+        segs.unshift(cur.name);
+        cur = cur.parent_id ? groupById.get(cur.parent_id) : undefined;
+      }
+      return segs.join(" › ");
+    };
+    const hasAncKey = (id: string, key: string) => {
+      const seen = new Set<string>();
+      let cur = groupById.get(id);
+      while (cur && !seen.has(cur.id)) {
+        seen.add(cur.id);
+        if (cur.reserved_key === key) return true;
+        cur = cur.parent_id ? groupById.get(cur.parent_id) : undefined;
+      }
+      return false;
+    };
+
+    const [acc] = await tx.execute<{
+      id: string;
+      name: string;
+      account_group_id: string;
+      is_system: boolean;
+      is_predefined: boolean;
+      party_type: "debtor" | "creditor" | null;
+      net_balance: string;
+      net_balance_type: "Dr" | "Cr";
+      has_posted: boolean;
+    }>(sql`
+      SELECT a.id::text, a.name, a.account_group_id::text, a.is_system, a.is_predefined,
+             a.party_type,
+             COALESCE(ab.net_balance, a.opening_balance)::text AS net_balance,
+             COALESCE(ab.net_balance_type, a.opening_balance_type) AS net_balance_type,
+             EXISTS (
+               SELECT 1 FROM voucher_line vl
+               JOIN voucher v ON v.id = vl.voucher_id AND v.company_id = vl.company_id
+               WHERE vl.company_id = a.company_id AND vl.account_id = a.id
+                 AND v.status = 'posted' AND v.is_cancelled = false
+             ) AS has_posted
+      FROM account a
+      LEFT JOIN account_balance ab ON ab.company_id = a.company_id AND ab.account_id = a.id
+      WHERE a.company_id = ${scope.companyId}::uuid AND a.id = ${input.ledgerId}::uuid
+      LIMIT 1
+    `);
+    if (!acc) throw new Error("This account no longer exists.");
+
+    const fromGrp = groupById.get(acc.account_group_id);
+    const toGrp = groupById.get(input.targetGroupId);
+    if (!fromGrp || !toGrp) throw new Error("Choose a valid account group.");
+
+    const sameNature = fromGrp.nature === toGrp.nature;
+    const beforeStatement = statementForNature(fromGrp.nature);
+    const afterStatement = statementForNature(toGrp.nature);
+
+    let blockedReason: string | null = null;
+    if (acc.is_system || acc.is_predefined) {
+      blockedReason = "Predefined system ledgers cannot be reclassified.";
+    } else if (toGrp.archived_at) {
+      blockedReason = `Target group "${toGrp.name}" is archived.`;
+    } else if (!sameNature && acc.has_posted) {
+      blockedReason = `"${acc.name}" already has posted entries and cannot move from ${fromGrp.nature} (${beforeStatement}) to ${toGrp.nature} (${afterStatement}).`;
+    } else if (acc.party_type === "debtor" && !hasAncKey(toGrp.id, "sundry_debtors")) {
+      blockedReason = "Customer ledgers can only move inside the Sundry Debtors subtree.";
+    } else if (acc.party_type === "creditor" && !hasAncKey(toGrp.id, "sundry_creditors")) {
+      blockedReason = "Supplier ledgers can only move inside the Sundry Creditors subtree.";
+    }
+
+    return {
+      ledgerId: acc.id,
+      ledgerName: acc.name,
+      fromGroupId: fromGrp.id,
+      fromGroupName: fromGrp.name,
+      fromGroupPath: pathOf(fromGrp.id),
+      fromNature: fromGrp.nature,
+      beforeStatement,
+      toGroupId: toGrp.id,
+      toGroupName: toGrp.name,
+      toGroupPath: pathOf(toGrp.id),
+      toNature: toGrp.nature,
+      afterStatement,
+      sameNature,
+      hasPostedEntries: acc.has_posted,
+      netBalance: acc.net_balance,
+      netBalanceType: acc.net_balance_type,
+      requiresConfirmation: acc.has_posted || !sameNature,
+      allowed: blockedReason === null,
+      blockedReason,
+    };
+  });
+}
+
 export async function createLedger(
   scope: ReportScope,
-  input: { name: string; groupId: string; code?: string | null; scheduleIiiHead?: string | null },
+  rawInput: {
+    name: string;
+    groupId: string;
+    code?: string | null;
+    scheduleIiiHead?: string | null;
+    openingBalance?: string;
+    openingBalanceType?: "Dr" | "Cr";
+    asOfDate?: string | null;
+  },
 ): Promise<{ id: string }> {
+  const input = createLedgerInputSchema.parse(rawInput);
   const name = validateName(input.name);
   await assertGroupInCompany(scope, input.groupId);
   const code = input.code?.trim().toUpperCase() || null;
   const scheduleIiiHead = input.scheduleIiiHead?.trim() || null;
+  const hasOpening =
+    Boolean(input.openingBalance?.trim()) &&
+    new Decimal(input.openingBalance?.trim() || "0").gt(0);
+  const openingAmount = hasOpening
+    ? validateOpeningBalance(input.openingBalance!)
+    : "0.00";
 
   const created = await withTenantTx(
     pgClient,
     scope.companyId,
     scope.userId,
     async (tx) => {
+      const grpAncestors = await tx.execute<{
+        reserved_key: string | null;
+        nature: string;
+        normal_balance: "Dr" | "Cr" | null;
+        is_party_group: boolean;
+        archived_at: string | null;
+      }>(sql`
+        WITH RECURSIVE anc AS (
+          SELECT id, parent_id, reserved_key, nature, normal_balance,
+                 COALESCE(is_party_group, false) AS is_party_group, archived_at::text
+          FROM account_group
+          WHERE company_id = ${scope.companyId}::uuid AND id = ${input.groupId}::uuid
+          UNION ALL
+          SELECT g.id, g.parent_id, g.reserved_key, g.nature, g.normal_balance,
+                 COALESCE(g.is_party_group, false) AS is_party_group, g.archived_at::text
+          FROM account_group g JOIN anc ON anc.parent_id = g.id
+          WHERE g.company_id = ${scope.companyId}::uuid
+        )
+        SELECT reserved_key, nature, normal_balance, is_party_group, archived_at FROM anc
+      `);
+      const targetGroup = grpAncestors[0];
+      if (!targetGroup) throw new Error("Choose an account group in this company.");
+      if (targetGroup.archived_at) {
+        throw new Error("Cannot add an account inside an archived group.");
+      }
+
+      const subtreePartyType: "debtor" | "creditor" | null =
+        grpAncestors.some((g) => g.reserved_key === "sundry_debtors")
+          ? "debtor"
+          : grpAncestors.some((g) => g.reserved_key === "sundry_creditors")
+            ? "creditor"
+            : null;
+
+      if (hasOpening && subtreePartyType !== null) {
+        throw new Error(
+          "Opening balances for customers and suppliers are managed on the Parties screen.",
+        );
+      }
+
+      const openingType: "Dr" | "Cr" =
+        input.openingBalanceType ??
+        targetGroup.normal_balance ??
+        defaultNormalForNature(targetGroup.nature);
+
       const existing = await tx.execute<{ id: string; name: string }>(sql`
         SELECT id, name FROM account WHERE company_id = ${scope.companyId}::uuid
       `);
@@ -548,19 +1190,31 @@ export async function createLedger(
       const rows = await tx.execute<{ id: string }>(sql`
         INSERT INTO account
           (company_id, account_group_id, name, code, schedule_iii_head, opening_balance,
-           opening_balance_type, is_system, is_predefined, is_party)
+           opening_balance_type, is_system, is_predefined, is_party, party_type)
         VALUES
           (${scope.companyId}::uuid, ${input.groupId}::uuid, ${name},
-           ${code}, ${scheduleIiiHead}, '0.00', 'Dr', false, false, false)
+           ${code}, ${scheduleIiiHead}, ${openingAmount}::numeric, ${openingType},
+           false, false, ${subtreePartyType !== null}, ${subtreePartyType})
         RETURNING id
       `);
       const created = rows[0];
       if (!created) throw new Error("The account could not be created.");
+      await rebuildLedgerBalance(tx, scope.companyId, created.id);
       await tx.execute(sql`
         INSERT INTO audit_log
           (company_id, user_id, action, entity_type, entity_id, changes)
         VALUES (${scope.companyId}::uuid, ${scope.userId}, 'create',
-                'account', ${created.id}, ${JSON.stringify({ after: { name, code, scheduleIiiHead } })}::jsonb)
+                'account', ${created.id}, ${JSON.stringify({
+                  after: {
+                    name,
+                    groupId: input.groupId,
+                    code,
+                    scheduleIiiHead,
+                    openingBalance: openingAmount,
+                    openingBalanceType: openingType,
+                    asOfDate: input.asOfDate ?? null,
+                  },
+                })}::jsonb)
       `);
       return created;
     },
@@ -570,7 +1224,14 @@ export async function createLedger(
 
 export async function updateLedger(
   scope: ReportScope,
-  input: { id: string; name: string; groupId: string; code?: string | null; scheduleIiiHead?: string | null },
+  input: {
+    id: string;
+    name: string;
+    groupId: string;
+    code?: string | null;
+    scheduleIiiHead?: string | null;
+    confirmReclassify?: boolean;
+  },
 ): Promise<void> {
   assertUuid(input.id, "account");
   const name = validateName(input.name);
@@ -578,6 +1239,26 @@ export async function updateLedger(
   const code = input.code !== undefined ? input.code?.trim().toUpperCase() || null : undefined;
   const scheduleIiiHead =
     input.scheduleIiiHead !== undefined ? input.scheduleIiiHead?.trim() || null : undefined;
+
+  let reclassifyInfo: LedgerReclassifyPreview | null = null;
+  const preCheck = await withTenantTx(pgClient, scope.companyId, scope.userId, (tx) =>
+    tx.execute<{ account_group_id: string }>(sql`
+      SELECT account_group_id::text FROM account
+      WHERE company_id = ${scope.companyId}::uuid AND id = ${input.id}::uuid LIMIT 1
+    `),
+  );
+  if (preCheck[0] && preCheck[0].account_group_id !== input.groupId) {
+    reclassifyInfo = await previewLedgerReclassification(scope, {
+      ledgerId: input.id,
+      targetGroupId: input.groupId,
+    });
+    if (!reclassifyInfo.allowed) {
+      throw new Error(reclassifyInfo.blockedReason ?? "Reclassification is not allowed.");
+    }
+    if (reclassifyInfo.requiresConfirmation && !input.confirmReclassify) {
+      throw new Error("Confirm the statement impact before changing this ledger's group.");
+    }
+  }
 
   await withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
     const accounts = await tx.execute<AccountSqlRow>(sql`
@@ -608,14 +1289,22 @@ export async function updateLedger(
     await tx.execute(sql`
       INSERT INTO audit_log
         (company_id, user_id, action, entity_type, entity_id, changes)
-      VALUES (${scope.companyId}::uuid, ${scope.userId}, 'update',
+      VALUES (${scope.companyId}::uuid, ${scope.userId},
+              ${reclassifyInfo ? "reclassify" : "update"},
               'account', ${input.id},
               ${JSON.stringify({
                 before: {
                   name: account.name,
                   groupId: account.account_group_id,
+                  groupName: account.account_group_name,
+                  statement: reclassifyInfo?.beforeStatement ?? null,
                 },
-                after: { name, groupId: input.groupId },
+                after: {
+                  name,
+                  groupId: input.groupId,
+                  groupName: reclassifyInfo?.toGroupName ?? null,
+                  statement: reclassifyInfo?.afterStatement ?? null,
+                },
               })}::jsonb)
     `);
   });

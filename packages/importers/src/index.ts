@@ -193,7 +193,7 @@ export class BusyBackupImporter implements AccountingImporter<ParsedBusyBundle> 
 export const csvPartySchema = z.object({
   kind: z.literal("parties"),
   name: z.string().min(1),
-  group: z.string().min(1),
+  group: z.string().default(""),
   gstin: z.string().optional(),
   pan: z.string().optional(),
   phone: z.string().optional(),
@@ -219,7 +219,7 @@ export const csvItemSchema = z.object({
 export const csvOpeningBalanceSchema = z.object({
   kind: z.literal("opening_balances"),
   accountName: z.string().min(1),
-  group: z.string().min(1),
+  group: z.string().default(""),
   amount: z.string(),
   drCr: z.enum(["Dr", "Cr"]),
 });
@@ -392,11 +392,16 @@ export class ExcelCsvImporter implements AccountingImporter<NormalizedCsvRow> {
         }
         const rawAmt = idx.openingBalance >= 0 ? row[idx.openingBalance] : undefined;
         const drCr = inferDrCr(cell(row, idx.drCr), rawAmt);
-        const defaultGroup = drCr === "Cr" ? "Sundry Creditors" : "Sundry Debtors";
+        const explicitGroup = cell(row, idx.group);
+        if (!explicitGroup) {
+          warnings.push(
+            `Row ${rowNumber}: "${name}" has no Account Group column value — it will be placed in the Needs review queue instead of guessing.`,
+          );
+        }
         const parsed = csvPartySchema.parse({
           kind: "parties",
           name,
-          group: cell(row, idx.group) || defaultGroup,
+          group: explicitGroup,
           gstin: gstinRaw || undefined,
           pan: cell(row, idx.pan).toUpperCase() || undefined,
           phone: cell(row, idx.phone) || undefined,
@@ -422,10 +427,16 @@ export class ExcelCsvImporter implements AccountingImporter<NormalizedCsvRow> {
         entities.push(parsed);
       } else {
         const rawAmt = idx.openingBalance >= 0 ? row[idx.openingBalance] : undefined;
+        const explicitGroup = cell(row, idx.group);
+        if (!explicitGroup) {
+          warnings.push(
+            `Row ${rowNumber}: "${name}" has no Account Group — it requires assignment in the Needs review queue.`,
+          );
+        }
         const parsed = csvOpeningBalanceSchema.parse({
           kind: "opening_balances",
           accountName: name,
-          group: cell(row, idx.group) || "Current Liabilities",
+          group: explicitGroup,
           amount: parseMoney(rawAmt, 2),
           drCr: inferDrCr(cell(row, idx.drCr), rawAmt),
         });

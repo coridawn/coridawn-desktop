@@ -54,6 +54,14 @@ export type PartyRow = {
   accountId: string;
   name: string;
   side: PartySide;
+  groupId: string;
+  groupName: string;
+  groupPath: string;
+  openingBalance: Money;
+  openingBalanceType: "Dr" | "Cr";
+  netBalance: Money;
+  netBalanceType: "Dr" | "Cr";
+  createdAt: string | null;
   gstin: string | null;
   gstinStatus?: string | null;
   gstinVerifiedAt?: string | null;
@@ -120,6 +128,9 @@ export interface PartyProfile {
 
 export interface PartyInput {
   name?: string;
+  groupId?: string | null;
+  openingBalance?: string | null;
+  openingBalanceType?: "Dr" | "Cr" | null;
   gstin?: string | null;
   pan?: string | null;
   msmeNumber?: string | null;
@@ -166,6 +177,13 @@ type PartySqlRow = {
   id: string;
   name: string;
   party_type: string | null;
+  account_group_id: string;
+  group_name: string;
+  opening_balance: string;
+  opening_balance_type: "Dr" | "Cr";
+  net_balance: string;
+  net_balance_type: "Dr" | "Cr";
+  created_at: string | null;
   gstin: string | null;
   gstin_status: string | null;
   gstin_verified_at: string | null;
@@ -240,7 +258,13 @@ export interface PartyService {
   ): Promise<PartyImportResult>;
   listParties(
     scope: ReportScope,
-    options?: { side?: PartySide; search?: string; asOf?: IsoDate },
+    options?: {
+      side?: PartySide;
+      search?: string;
+      asOf?: IsoDate;
+      groupId?: string;
+      includeSubgroups?: boolean;
+    },
   ): Promise<PartyRow[]>;
   getParty(
     scope: ReportScope,
@@ -278,14 +302,113 @@ export interface PartyService {
 }
 
 export function createPartyService(): PartyService {
+  async function groupPathsForCompany(
+    tx: Tx,
+    companyId: string,
+  ): Promise<Map<string, string>> {
+    const groups = await tx.execute<{
+      id: string;
+      name: string;
+      parent_id: string | null;
+    }>(sql`
+      SELECT id::text, name, parent_id::text
+      FROM account_group
+      WHERE company_id = ${companyId}::uuid
+    `);
+    const byId = new Map(groups.map((g) => [g.id, g]));
+    const paths = new Map<string, string>();
+    for (const g of groups) {
+      const segs: string[] = [];
+      const seen = new Set<string>();
+      let cur: (typeof groups)[number] | undefined = g;
+      while (cur && !seen.has(cur.id)) {
+        seen.add(cur.id);
+        segs.unshift(cur.name);
+        cur = cur.parent_id ? byId.get(cur.parent_id) : undefined;
+      }
+      paths.set(g.id, segs.join(" › "));
+    }
+    return paths;
+  }
+
+  async function resolvePartySubtreeGroupId(
+    tx: Tx,
+    companyId: string,
+    side: PartySide,
+    requestedGroupId?: string | null,
+  ): Promise<string> {
+    const requiredRootKey =
+      side === "creditor" ? "sundry_creditors" : "sundry_debtors";
+    const requiredLabel =
+      side === "creditor" ? "Sundry Creditors" : "Sundry Debtors";
+
+    if (!requestedGroupId?.trim()) {
+      const roots = await tx.execute<{ id: string }>(sql`
+        SELECT id::text
+        FROM account_group
+        WHERE company_id = ${companyId}::uuid
+          AND reserved_key = ${requiredRootKey}
+        LIMIT 1
+      `);
+      const groupId = roots[0]?.id;
+      if (!groupId) {
+        throw new Error(`This company is missing its ${requiredLabel} group.`);
+      }
+      return groupId;
+    }
+
+    const id = requestedGroupId.trim();
+    const check = await tx.execute<{ ok: boolean; archived: boolean }>(sql`
+      WITH RECURSIVE anc AS (
+        SELECT id, parent_id, reserved_key, archived_at IS NOT NULL AS archived
+        FROM account_group
+        WHERE company_id = ${companyId}::uuid AND id = ${id}::uuid
+        UNION ALL
+        SELECT g.id, g.parent_id, g.reserved_key, g.archived_at IS NOT NULL
+        FROM account_group g
+        JOIN anc ON anc.parent_id = g.id
+        WHERE g.company_id = ${companyId}::uuid
+      )
+      SELECT
+        EXISTS (SELECT 1 FROM anc WHERE reserved_key = ${requiredRootKey}) AS ok,
+        EXISTS (SELECT 1 FROM anc WHERE id = ${id}::uuid AND archived) AS archived
+    `);
+    const row = check[0];
+    if (!row) throw new Error("Choose a valid account group.");
+    if (row.archived) {
+      throw new Error("Cannot assign a party to an archived group.");
+    }
+    if (!row.ok) {
+      throw new Error(
+        `${side === "creditor" ? "Supplier" : "Customer"} ledgers must live inside the ${requiredLabel} subtree.`,
+      );
+    }
+    return id;
+  }
+
   async function profiles(
     scope: ReportScope,
-    options?: { side?: PartySide; search?: string },
-  ): Promise<PartySqlRow[]> {
+    options?: {
+      side?: PartySide;
+      search?: string;
+      groupId?: string;
+      includeSubgroups?: boolean;
+    },
+  ): Promise<{ rows: PartySqlRow[]; paths: Map<string, string> }> {
     const search = options?.search?.trim().toLowerCase();
-    return withTenantTx(pgClient, scope.companyId, scope.userId, (tx) =>
-      tx.execute<PartySqlRow>(sql`
-        SELECT a.id, a.name, a.party_type, a.gstin, a.gstin_status,
+    const includeSubgroups = options?.includeSubgroups ?? true;
+    const filterGroupId = options?.groupId?.trim() || null;
+
+    return withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
+      const paths = await groupPathsForCompany(tx, scope.companyId);
+      const rows = await tx.execute<PartySqlRow>(sql`
+        SELECT a.id::text, a.name, a.party_type,
+               a.account_group_id::text, g.name AS group_name,
+               a.opening_balance::text, a.opening_balance_type,
+               COALESCE(ab.net_balance, a.opening_balance)::text AS net_balance,
+               COALESCE(ab.net_balance_type, a.opening_balance_type) AS net_balance_type,
+               a.created_at::text,
+               a.gstin, a.gstin_status,
                a.gstin_verified_at::text, a.gst_taxpayer_type, a.gst_constitution,
                a.gst_registration_type, a.gst_return_status, a.pan,
                a.pan_verified_at::text, a.pan_status, a.aadhaar_seeding_status,
@@ -298,10 +421,26 @@ export function createPartyService(): PartyService {
                a.credit_limit::text,
                a.credit_period_days, a.description
         FROM account a
+        JOIN account_group g ON g.id = a.account_group_id AND g.company_id = a.company_id
+        LEFT JOIN account_balance ab ON ab.company_id = a.company_id AND ab.account_id = a.id
         WHERE a.company_id = ${scope.companyId}::uuid
           AND a.is_party
           AND a.party_type IS NOT NULL
           ${options?.side ? sql`AND a.party_type = ${options.side}` : sql``}
+          ${
+            filterGroupId
+              ? includeSubgroups
+                ? sql`AND a.account_group_id IN (
+                    WITH RECURSIVE sub AS (
+                      SELECT id FROM account_group WHERE company_id = ${scope.companyId}::uuid AND id = ${filterGroupId}::uuid
+                      UNION ALL
+                      SELECT cg.id FROM account_group cg JOIN sub ON cg.parent_id = sub.id WHERE cg.company_id = ${scope.companyId}::uuid
+                    )
+                    SELECT id FROM sub
+                  )`
+                : sql`AND a.account_group_id = ${filterGroupId}::uuid`
+              : sql``
+          }
           ${
             search
               ? sql`AND (
@@ -312,8 +451,9 @@ export function createPartyService(): PartyService {
               : sql``
           }
         ORDER BY a.name
-      `),
-    );
+      `);
+      return { rows, paths };
+    });
   }
 
   async function outstandingBy(
@@ -334,11 +474,20 @@ export function createPartyService(): PartyService {
   function toPartyRow(
     row: PartySqlRow,
     seen: OutstandingRow | undefined,
+    paths: Map<string, string>,
   ): PartyRow {
     return {
       accountId: row.id,
       name: row.name,
       side: row.party_type === "creditor" ? "creditor" : "debtor",
+      groupId: row.account_group_id,
+      groupName: row.group_name,
+      groupPath: paths.get(row.account_group_id) ?? row.group_name,
+      openingBalance: row.opening_balance as Money,
+      openingBalanceType: row.opening_balance_type,
+      netBalance: row.net_balance as Money,
+      netBalanceType: row.net_balance_type,
+      createdAt: row.created_at,
       gstin: row.gstin,
       gstinStatus: row.gstin_status,
       gstinVerifiedAt: row.gstin_verified_at,
@@ -502,14 +651,14 @@ export function createPartyService(): PartyService {
 
     async listParties(scope, options) {
       const asOf = options?.asOf ?? scope.period.to;
-      const rows = await profiles(scope, options);
+      const { rows, paths } = await profiles(scope, options);
       const owed = await outstandingBy(scope, asOf);
-      return rows.map((row) => toPartyRow(row, owed.get(row.id)));
+      return rows.map((row) => toPartyRow(row, owed.get(row.id), paths));
     },
 
     async getParty(scope, accountId, options) {
       const asOf = options?.asOf ?? scope.period.to;
-      const rows = await profiles(scope);
+      const { rows, paths } = await profiles(scope);
       const row = rows.find((r) => r.id === accountId);
       if (!row) {
         return { party: null, entries: [], balanceCleared: true };
@@ -522,7 +671,7 @@ export function createPartyService(): PartyService {
           accountId,
         ),
       ]);
-      const party = toPartyRow(row, owed.get(accountId));
+      const party = toPartyRow(row, owed.get(accountId), paths);
       return {
         party,
         entries: ledger.rows
@@ -579,26 +728,30 @@ export function createPartyService(): PartyService {
       ) {
         throw new Error("Credit days must be a non-negative whole number.");
       }
+      let openingBalance = "0.00";
+      if (input.openingBalance?.trim()) {
+        const val = input.openingBalance.trim();
+        if (!/^\d{1,16}(?:\.\d{1,2})?$/.test(val)) {
+          throw new Error(
+            "Enter a non-negative opening balance with up to 2 decimal places.",
+          );
+        }
+        openingBalance = new Decimal(val).toFixed(2);
+      }
+      const openingBalanceType: "Dr" | "Cr" =
+        input.openingBalanceType ?? (side === "creditor" ? "Cr" : "Dr");
+
       const accountId = await withTenantTx(
         pgClient,
         scope.companyId,
         scope.userId,
         async (tx) => {
-          const reservedKey =
-            side === "creditor" ? "sundry_creditors" : "sundry_debtors";
-          const groups = await tx.execute<{ id: string }>(sql`
-            SELECT id
-            FROM account_group
-            WHERE company_id = ${scope.companyId}::uuid
-              AND reserved_key = ${reservedKey}
-            LIMIT 1
-          `);
-          const groupId = groups[0]?.id;
-          if (!groupId) {
-            throw new Error(
-              `This company is missing its ${side} ledger group.`,
-            );
-          }
+          const groupId = await resolvePartySubtreeGroupId(
+            tx,
+            scope.companyId,
+            side,
+            input.groupId,
+          );
           const existingAccounts = await tx.execute<{ id: string; name: string }>(sql`
             SELECT id, name
             FROM account
@@ -618,6 +771,7 @@ export function createPartyService(): PartyService {
           const created = await tx.execute<{ id: string }>(sql`
             INSERT INTO account (
               company_id, account_group_id, name, is_party, party_type,
+              opening_balance, opening_balance_type,
               gstin, pan, msme_number, msme_category,
               default_tds_section, default_tcs_section, entity_status,
               state_code, email, phone, address, contact_person,
@@ -625,7 +779,9 @@ export function createPartyService(): PartyService {
               credit_limit, credit_period_days, description, bill_wise_enabled
             ) VALUES (
               ${scope.companyId}::uuid, ${groupId}::uuid, ${name},
-              true, ${side}, ${gstin}, ${derivedPan},
+              true, ${side},
+              ${openingBalance}::numeric, ${openingBalanceType},
+              ${gstin}, ${derivedPan},
               ${input.msmeNumber?.trim().toUpperCase() || null},
               ${input.msmeCategory ?? null},
               ${input.defaultTdsSection?.trim() || null},
@@ -648,10 +804,20 @@ export function createPartyService(): PartyService {
             RETURNING id
           `);
           const id = one(created, "The party").id;
+          await rebuildLedgerBalance(tx, scope.companyId, id);
           await audit(tx, scope, {
             action: "create",
             entityId: id,
-            changes: { after: { name, side, gstin } },
+            changes: {
+              after: {
+                name,
+                side,
+                groupId,
+                openingBalance,
+                openingBalanceType,
+                gstin,
+              },
+            },
           });
           return id;
         },
@@ -663,9 +829,11 @@ export function createPartyService(): PartyService {
     },
 
     async updateParty(scope, accountId, input) {
-      const current = await profiles(scope);
+      const { rows: current } = await profiles(scope);
       const row = current.find((r) => r.id === accountId);
       if (!row) throw new Error("This party no longer exists.");
+      const side: PartySide =
+        row.party_type === "creditor" ? "creditor" : "debtor";
       const gstin =
         input.gstin === undefined
           ? row.gstin
@@ -681,6 +849,23 @@ export function createPartyService(): PartyService {
       if (name.length > 200) {
         throw new Error("Party names must be 200 characters or fewer.");
       }
+      let openingBalance = row.opening_balance;
+      if (input.openingBalance !== undefined) {
+        const val = input.openingBalance?.trim() ?? "";
+        if (!val) {
+          openingBalance = "0.00";
+        } else {
+          if (!/^\d{1,16}(?:\.\d{1,2})?$/.test(val)) {
+            throw new Error(
+              "Enter a non-negative opening balance with up to 2 decimal places.",
+            );
+          }
+          openingBalance = new Decimal(val).toFixed(2);
+        }
+      }
+      const openingBalanceType: "Dr" | "Cr" =
+        input.openingBalanceType ?? row.opening_balance_type;
+
       let creditLimit = row.credit_limit;
       if (input.creditLimit !== undefined) {
         const value = input.creditLimit?.trim() ?? "";
@@ -710,9 +895,22 @@ export function createPartyService(): PartyService {
         scope.companyId,
         scope.userId,
         async (tx) => {
+          const nextGroupId =
+            input.groupId !== undefined && input.groupId !== row.account_group_id
+              ? await resolvePartySubtreeGroupId(
+                  tx,
+                  scope.companyId,
+                  side,
+                  input.groupId,
+                )
+              : row.account_group_id;
+
           await tx.execute(sql`
           UPDATE account SET
             name = ${name},
+            account_group_id = ${nextGroupId}::uuid,
+            opening_balance = ${openingBalance}::numeric,
+            opening_balance_type = ${openingBalanceType},
             gstin = ${gstin},
             pan = ${input.pan === undefined ? row.pan : input.pan?.trim().toUpperCase() || resolvePartyPan({ gstin })},
             msme_number = ${input.msmeNumber === undefined ? row.msme_number : input.msmeNumber?.trim().toUpperCase() || null},
@@ -739,10 +937,24 @@ export function createPartyService(): PartyService {
             updated_at = NOW()
           WHERE company_id = ${scope.companyId}::uuid AND id = ${accountId}::uuid
         `);
+          await rebuildLedgerBalance(tx, scope.companyId, accountId);
           await audit(tx, scope, {
             action: "update",
             entityId: accountId,
-            changes: { before: { name: row.name }, after: { name } },
+            changes: {
+              before: {
+                name: row.name,
+                groupId: row.account_group_id,
+                openingBalance: row.opening_balance,
+                openingBalanceType: row.opening_balance_type,
+              },
+              after: {
+                name,
+                groupId: nextGroupId,
+                openingBalance,
+                openingBalanceType,
+              },
+            },
           });
         },
       );

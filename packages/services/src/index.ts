@@ -12,6 +12,7 @@ export * from "./transactions";
 export * from "./procurement";
 export * from "./charges";
 export * from "./accounts/onboarding";
+export * from "./table-preferences";
 export * from "./errors/error-mapper";
 export * from "./tally/tally-safety";
 export * from "./tally/tally-bridge-client";

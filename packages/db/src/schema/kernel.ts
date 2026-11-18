@@ -31,13 +31,37 @@ export const accountGroup = pgTable("account_group", {
   description: text("description"),
   isPredefined: boolean("is_predefined").notNull().default(false),
   isPrimary: boolean("is_primary").notNull().default(false),
+  isPartyGroup: boolean("is_party_group").notNull().default(false),
+  affectsGrossProfit: boolean("affects_gross_profit").notNull().default(false),
+  scheduleIiiHead: text("schedule_iii_head"),
   normalBalance: text("normal_balance"), // 'Dr' | 'Cr' | null for either-side groups
   sortOrder: integer("sort_order").notNull().default(0),
   reservedKey: text("reserved_key"), // stable immutable key for predefined groups; null for user groups
   importJobId: uuid("import_job_id"),
+  archivedAt: timestamp("archived_at"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
+
+export const userTablePreference = pgTable(
+  "user_table_preference",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => company.id, { onDelete: "cascade" }),
+    userId: text("user_id").notNull(),
+    tableKey: text("table_key").notNull(),
+    config: jsonb("config").notNull().default({}),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (table) => ({
+    companyUserTableUnique: uniqueIndex(
+      "user_table_preference_company_user_table_uq",
+    ).on(table.companyId, table.userId, table.tableKey),
+  }),
+);
 
 export const account = pgTable("account", {
   id: uuid("id").primaryKey().defaultRandom(),
