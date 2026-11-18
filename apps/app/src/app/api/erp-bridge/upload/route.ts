@@ -3,53 +3,23 @@ import { headers } from "next/headers";
 import { eq } from "drizzle-orm";
 import { auth } from "@indisoftpro/auth";
 import { createSql, withUserTx, schema } from "@indisoftpro/db";
-import { GST_STATES } from "@indisoftpro/tax";
 import {
+  cleanTallyXml,
   computePreCommitReconciliation,
+  decodeErpBuffer,
+  extractTallyCompanyProfile,
   isBusyDocument,
+  isTallyJsonContent,
+  isTallyXmlContent,
   stageBusyPayload,
   stageTallyBundle,
+  stageTallyJson,
   stageTallyXml,
 } from "@indisoftpro/kernel";
 import { isTrustedAppOrigin } from "@/lib/request-security";
+import { resolveTenant } from "@/lib/tenant-context";
 
 const MAX_FILE_SIZE = 50 * 1024 * 1024;
-
-function findXmlTag(xml: string, tag: string): string | undefined {
-  const match = xml.match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)<\\/${tag}>`, "i"));
-  return match?.[1]?.replace(/<!\[CDATA\[(.*?)\]\]>/gi, "$1").trim() || undefined;
-}
-
-function extractTallyProfile(xml: string) {
-  const gstin = findXmlTag(xml, "GSTIN") || findXmlTag(xml, "PARTYGSTIN");
-  const stateName = findXmlTag(xml, "STATENAME") || findXmlTag(xml, "STATE");
-  const stateCode = stateName
-    ? GST_STATES.find((s) =>
-        stateName.toLowerCase().includes(s.name.toLowerCase()),
-      )?.code
-    : gstin && /^\d{2}/.test(gstin)
-      ? gstin.slice(0, 2)
-      : undefined;
-
-  return {
-    legalName:
-      findXmlTag(xml, "SVCURRENTCOMPANY") ||
-      findXmlTag(xml, "COMPANYNAME") ||
-      findXmlTag(xml, "NAME") ||
-      "Imported Tally Company",
-    gstin: gstin?.toUpperCase(),
-    pan:
-      findXmlTag(xml, "INCOMETAXNUMBER") ||
-      findXmlTag(xml, "PAN") ||
-      (gstin && gstin.length >= 12 ? gstin.slice(2, 12).toUpperCase() : undefined),
-    stateCode,
-    fyStart: "2026-04-01",
-    booksBeginDate: "2026-04-01",
-    currency: "INR",
-    numberFormat: "indian",
-    sourceAdapter: "tally_xml",
-  };
-}
 
 export async function POST(req: Request) {
   if (!isTrustedAppOrigin(req)) {
@@ -79,12 +49,13 @@ export async function POST(req: Request) {
   if (
     lowerName.endsWith(".900") ||
     lowerName.endsWith(".tsf") ||
-    lowerName.endsWith(".sav")
+    lowerName.endsWith(".sav") ||
+    lowerName.endsWith(".bds")
   ) {
     return NextResponse.json(
       {
         error:
-          "Native Tally binary data folders (.900/.tsf/.sav) cannot be read directly in browser upload. Use the Local Bridge Connector (port 9000) or export to XML from Tally (Alt+E > XML).",
+          "Native Tally/BUSY binary data files (.900/.tsf/.sav/.bds) cannot be parsed directly. Use the Local Bridge Connector (port 9000) or export Masters/DayBook as XML, JSON, or CSV.",
       },
       { status: 422 },
     );
@@ -104,23 +75,29 @@ export async function POST(req: Request) {
     );
   }
 
-  const text = buffer.toString("utf-8");
+  const text = decodeErpBuffer(buffer);
   const trimmed = text.trim();
-  const lowerSample = trimmed.slice(0, 4096).toLowerCase();
-  const isTallyXml =
-    lowerSample.includes("<envelope") ||
-    lowerSample.includes("<tallymessage") ||
-    (lowerSample.includes("<company") && lowerSample.includes("<startingfrom"));
-  const isBusy = !isTallyXml && isBusyDocument(text, filename);
+  const isTallyXml = isTallyXmlContent(trimmed);
+  const isTallyJson = !isTallyXml && isTallyJsonContent(trimmed, filename);
+  const isBusy = !isTallyXml && !isTallyJson && isBusyDocument(text, filename);
 
-  if (!isTallyXml && !isBusy) {
+  if (!isTallyXml && !isTallyJson && !isBusy) {
     return NextResponse.json(
       {
         error:
-          "Unrecognised ERP export format. Upload a Tally XML export, or a BUSY XML/JSON/CSV export.",
+          "Unrecognised ERP export format. Upload a Tally XML/JSON export (Master.xml, Master.json, DayBook), or a BUSY XML/JSON/CSV export.",
       },
       { status: 422 },
     );
+  }
+
+  const mode = String(formData.get("mode") ?? "").trim().toLowerCase();
+  let linkedCompanyId: string | null = null;
+  if (mode !== "onboarding") {
+    const resolved = await resolveTenant();
+    if (resolved.ok) {
+      linkedCompanyId = resolved.tenant.companyId;
+    }
   }
 
   try {
@@ -133,6 +110,7 @@ export async function POST(req: Request) {
           .insert(schema.importJob)
           .values({
             userId: session.user.id,
+            companyId: linkedCompanyId,
             sourceType,
             status: "profile_ready",
             expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
@@ -146,25 +124,38 @@ export async function POST(req: Request) {
           const staged = await stageBusyPayload(tx, {
             jobId: job.id,
             userId: session.user.id,
-            companyId: null,
+            companyId: linkedCompanyId,
             content: text,
             filename,
           });
           profile = staged.profile as unknown as Record<string, unknown>;
+        } else if (isTallyJson) {
+          const staged = await stageTallyJson(tx, {
+            jobId: job.id,
+            userId: session.user.id,
+            companyId: linkedCompanyId,
+            json: trimmed,
+            filename,
+          });
+          profile = staged.profile as unknown as Record<string, unknown>;
         } else {
-          profile = extractTallyProfile(text);
+          const cleanXml = cleanTallyXml(trimmed);
+          profile = extractTallyCompanyProfile(cleanXml) as unknown as Record<
+            string,
+            unknown
+          >;
           const bundleRes = await stageTallyBundle(tx, {
             jobId: job.id,
             userId: session.user.id,
-            companyId: null,
-            xml: text,
+            companyId: linkedCompanyId,
+            xml: cleanXml,
           });
           if (bundleRes.totalStaged === 0) {
             await stageTallyXml(tx, {
               jobId: job.id,
               userId: session.user.id,
-              companyId: null,
-              xml: text,
+              companyId: linkedCompanyId,
+              xml: cleanXml,
             });
           }
         }

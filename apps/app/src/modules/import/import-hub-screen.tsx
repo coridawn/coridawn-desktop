@@ -26,6 +26,7 @@ import { DataGridPagination } from "@indisoftpro/ui/components/reui/data-grid/da
 import { DataGridScrollArea } from "@indisoftpro/ui/components/reui/data-grid/data-grid-scroll-area";
 import { DataGridTable } from "@indisoftpro/ui/components/reui/data-grid/data-grid-table";
 import { FileUpload } from "@indisoftpro/ui/components/ui/file-upload";
+import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
 import {
   Select,
@@ -148,6 +149,103 @@ export function ImportHubScreen({
   const [exportBusy, setExportBusy] = React.useState(false);
   const [exportMessage, setExportMessage] = React.useState<string | null>(null);
   const [exportError, setExportError] = React.useState<string | null>(null);
+
+  const [bridgeHost, setBridgeHost] = React.useState("127.0.0.1");
+  const [bridgePort, setBridgePort] = React.useState("9000");
+  const [bridgeFrom, setBridgeFrom] = React.useState("2026-04-01");
+  const [bridgeTo, setBridgeTo] = React.useState("2027-03-31");
+  const [bridgeTesting, setBridgeTesting] = React.useState(false);
+  const [bridgeSyncing, setBridgeSyncing] = React.useState(false);
+  const [bridgeError, setBridgeError] = React.useState<string | null>(null);
+  const [bridgeVersion, setBridgeVersion] = React.useState<string | null>(null);
+  const [bridgeLatencyMs, setBridgeLatencyMs] = React.useState<number | null>(null);
+  const [bridgeCompanies, setBridgeCompanies] = React.useState<
+    Array<{ name: string; gstin?: string; stateName?: string }>
+  >([]);
+  const [selectedBridgeCompany, setSelectedBridgeCompany] = React.useState<string>("");
+
+  async function handleTestTallyBridge() {
+    setBridgeTesting(true);
+    setBridgeError(null);
+    try {
+      const response = await fetch("/api/erp-bridge/tally", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "handshake",
+          host: bridgeHost.trim() || "127.0.0.1",
+          port: Number(bridgePort) || 9000,
+        }),
+      });
+      const json = (await response.json()) as {
+        connected?: boolean;
+        version?: string | null;
+        latencyMs?: number | null;
+        companies?: Array<{ name: string; gstin?: string; stateName?: string }>;
+        activeCompany?: { name: string } | null;
+        error?: string;
+      };
+      if (!response.ok || !json.connected) {
+        setBridgeVersion(null);
+        setBridgeCompanies([]);
+        setBridgeError(
+          json.error ??
+            "Could not reach Tally XML listener. Enable F12 > Client/Server XML Server on port 9000.",
+        );
+        return;
+      }
+      const list = json.companies ?? [];
+      setBridgeVersion(json.version ?? "Tally");
+      setBridgeLatencyMs(json.latencyMs ?? null);
+      setBridgeCompanies(list);
+      setSelectedBridgeCompany(
+        json.activeCompany?.name || list[0]?.name || "",
+      );
+    } catch (err) {
+      setBridgeError(
+        err instanceof Error ? err.message : "Live Tally handshake failed.",
+      );
+    } finally {
+      setBridgeTesting(false);
+    }
+  }
+
+  async function handleRunTallyBridgeSync() {
+    if (!canWrite) return;
+    setBridgeSyncing(true);
+    setBridgeError(null);
+    try {
+      const response = await fetch("/api/erp-bridge/tally", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "sync",
+          host: bridgeHost.trim() || "127.0.0.1",
+          port: Number(bridgePort) || 9000,
+          companyName: selectedBridgeCompany || undefined,
+          fromDate: bridgeFrom || "2026-04-01",
+          toDate: bridgeTo || "2027-03-31",
+          linkActiveCompany: true,
+        }),
+      });
+      const json = (await response.json()) as {
+        success?: boolean;
+        jobId?: string;
+        error?: string;
+      };
+      if (!response.ok || !json.success || !json.jobId) {
+        setBridgeError(json.error ?? "Live Tally sync failed.");
+        return;
+      }
+      router.push(`/import/${json.jobId}`);
+    } catch (err) {
+      setBridgeError(
+        err instanceof Error ? err.message : "Live Tally extraction failed.",
+      );
+    } finally {
+      setBridgeSyncing(false);
+    }
+  }
 
   async function handleErpUpload() {
     if (!erpFile) return;
@@ -301,7 +399,8 @@ export function ImportHubScreen({
 
       <Tabs defaultValue="erp" className="flex flex-col gap-4">
         <TabsList className="max-w-full overflow-x-auto">
-          <TabsTrigger value="erp">Tally &amp; BUSY XML</TabsTrigger>
+          <TabsTrigger value="erp">Tally &amp; BUSY File</TabsTrigger>
+          <TabsTrigger value="bridge">Live Tally Bridge</TabsTrigger>
           <TabsTrigger value="csv">Excel / Vyapar CSV</TabsTrigger>
           <TabsTrigger value="export">Tally DayBook Export</TabsTrigger>
         </TabsList>
@@ -312,7 +411,7 @@ export function ImportHubScreen({
             <AlertTitle>Do not upload raw binary backups</AlertTitle>
             <AlertDescription>
               <span>
-                Tally and BUSY binary files (.900, .tsf, .sav, .bds) cannot be parsed directly. Export Masters and DayBook as XML, JSON, or CSV first.
+                Tally and BUSY binary files (.900, .tsf, .sav, .bds) cannot be parsed directly. Export Masters and DayBook as XML, JSON, or CSV first, or use the Live Tally Bridge tab.
               </span>
             </AlertDescription>
           </Alert>
@@ -328,8 +427,8 @@ export function ImportHubScreen({
               <FileUpload
                 accept=".xml,.json,.csv"
                 disabled={!canWrite || erpBusy}
-                label="Drop your Tally XML or BUSY export file here, or click to browse"
-                helperText="Supported: .xml, .json, .csv (max 10 MB). Binary .900 / .tsf / .sav / .bds files are blocked."
+                label="Drop your Tally XML/JSON (Master.json, DayBook.xml) or BUSY export file here"
+                helperText="Supported: .xml, .json, .csv (max 50 MB). Binary .900 / .tsf / .sav / .bds files are blocked."
                 onFilesChange={(files) => {
                   setErpFile(files[0] ?? null);
                   setErpError(null);
@@ -347,7 +446,7 @@ export function ImportHubScreen({
               </div>
 
               {erpBusy && (
-                <div className="flex flex-col gap-2">
+                <div className="flex flex-col gap-2" role="status">
                   <Skeleton className="h-4 w-2/3" />
                   <Skeleton className="h-4 w-1/2" />
                 </div>
@@ -360,6 +459,7 @@ export function ImportHubScreen({
                   <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
                     <span>{erpError}</span>
                     <Button
+                      type="button"
                       size="sm"
                       variant="outline"
                       onClick={handleErpUpload}
@@ -372,15 +472,175 @@ export function ImportHubScreen({
               )}
 
               <div className="grid gap-3 md:grid-cols-2">
-                <div className="rounded-lg border bg-muted/30 p-3 text-xs text-muted-foreground">
-                  <p className="font-medium text-foreground mb-1">Tally Prime Export Guide</p>
-                  <p>Gateway of Tally &rarr; Export &rarr; Masters / Day Book &rarr; Configure File Format: XML (Data Interchange).</p>
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Tally Prime Export Guide</CardTitle>
+                    <CardDescription>
+                      Gateway of Tally &rarr; Export &rarr; Masters / Day Book &rarr; Configure File Format: XML or JSON (Data Interchange).
+                    </CardDescription>
+                  </CardHeader>
+                </Card>
+                <Card>
+                  <CardHeader>
+                    <CardTitle>BUSY / Vyapar Export Guide</CardTitle>
+                    <CardDescription>
+                      Export Masters or Transactions as XML, JSON, or CSV with GSTIN, HSN/SAC, and Dr/Cr balance columns.
+                    </CardDescription>
+                  </CardHeader>
+                </Card>
+              </div>
+            </CardPanel>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="bridge" className="flex flex-col gap-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Live TallyPrime / Tally.ERP 9 Bridge</CardTitle>
+              <CardDescription>
+                Connects read-only to Tally&apos;s local XML Server (port 9000) to pull groups, ledgers, units, stock items, and vouchers into Import Centre.
+              </CardDescription>
+            </CardHeader>
+            <CardPanel className="flex flex-col gap-4">
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="bridge-host">Loopback Host</Label>
+                  <Input
+                    id="bridge-host"
+                    value={bridgeHost}
+                    onChange={(e) => setBridgeHost(e.target.value)}
+                    disabled={bridgeTesting || bridgeSyncing}
+                  />
                 </div>
-                <div className="rounded-lg border bg-muted/30 p-3 text-xs text-muted-foreground">
-                  <p className="font-medium text-foreground mb-1">BUSY / Vyapar Export Guide</p>
-                  <p>Export Masters or Transactions as XML, JSON, or CSV with GSTIN, HSN/SAC, and Dr/Cr balance columns.</p>
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="bridge-port">Listener Port</Label>
+                  <Input
+                    id="bridge-port"
+                    value={bridgePort}
+                    onChange={(e) => setBridgePort(e.target.value)}
+                    disabled={bridgeTesting || bridgeSyncing}
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="bridge-from">Sync Period From</Label>
+                  <Input
+                    id="bridge-from"
+                    type="date"
+                    value={bridgeFrom}
+                    onChange={(e) => setBridgeFrom(e.target.value)}
+                    disabled={bridgeTesting || bridgeSyncing}
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="bridge-to">Sync Period To</Label>
+                  <Input
+                    id="bridge-to"
+                    type="date"
+                    value={bridgeTo}
+                    onChange={(e) => setBridgeTo(e.target.value)}
+                    disabled={bridgeTesting || bridgeSyncing}
+                  />
                 </div>
               </div>
+
+              <div className="flex flex-wrap items-center gap-3">
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={bridgeTesting || bridgeSyncing}
+                  onClick={handleTestTallyBridge}
+                >
+                  <RefreshCwIcon aria-hidden="true" className="size-3.5" />
+                  {bridgeTesting ? "Testing connection..." : "Test Connection"}
+                </Button>
+                {bridgeVersion && (
+                  <Badge variant="success-light">
+                    Connected · {bridgeVersion}
+                    {bridgeLatencyMs !== null ? ` (${bridgeLatencyMs} ms)` : ""}
+                  </Badge>
+                )}
+              </div>
+
+              {bridgeTesting && (
+                <div className="flex flex-col gap-2" role="status">
+                  <Skeleton className="h-4 w-1/2" />
+                </div>
+              )}
+
+              {bridgeCompanies.length > 0 ? (
+                <div className="flex flex-col gap-3">
+                  <div className="flex flex-col gap-1.5 max-w-md">
+                    <Label htmlFor="bridge-company">Open Tally Company</Label>
+                    <Select
+                      value={selectedBridgeCompany}
+                      items={bridgeCompanies.map((c) => ({
+                        value: c.name,
+                        label: c.name,
+                      }))}
+                      onValueChange={(value) => {
+                        if (typeof value === "string") setSelectedBridgeCompany(value);
+                      }}
+                    >
+                      <SelectTrigger id="bridge-company">
+                        <SelectValue placeholder="Choose open company" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {bridgeCompanies.map((c) => (
+                          <SelectItem key={c.name} value={c.name}>
+                            {c.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <Button
+                      type="button"
+                      disabled={!canWrite || bridgeSyncing || !selectedBridgeCompany}
+                      onClick={handleRunTallyBridgeSync}
+                    >
+                      <UploadIcon aria-hidden="true" className="size-3.5" />
+                      {bridgeSyncing
+                        ? "Extracting Masters & Vouchers..."
+                        : "Extract & Stage to Import Centre"}
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                !bridgeTesting && (
+                  <EmptyScene
+                    icon={BoxesIcon}
+                    title="Tally listener not connected yet"
+                    description="Open TallyPrime or Tally.ERP 9 with F12 > Client/Server XML enabled on port 9000, then click Test Connection above."
+                  />
+                )
+              )}
+
+              {bridgeSyncing && (
+                <div className="flex flex-col gap-2" role="status">
+                  <Skeleton className="h-4 w-2/3" />
+                  <Skeleton className="h-4 w-1/2" />
+                </div>
+              )}
+
+              {bridgeError && (
+                <Alert variant="error">
+                  <AlertTriangleIcon aria-hidden="true" className="size-4" />
+                  <AlertTitle>Tally bridge error</AlertTitle>
+                  <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
+                    <span>{bridgeError}</span>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={bridgeVersion ? handleRunTallyBridgeSync : handleTestTallyBridge}
+                    >
+                      <RefreshCwIcon aria-hidden="true" className="size-3.5" />
+                      Retry
+                    </Button>
+                  </AlertDescription>
+                </Alert>
+              )}
             </CardPanel>
           </Card>
         </TabsContent>
@@ -436,6 +696,11 @@ export function ImportHubScreen({
                 <Label htmlFor="csv-template-kind">Template Type</Label>
                 <Select
                   value={csvKind}
+                  items={[
+                    { value: "parties", label: "Parties (Debtors / Creditors)" },
+                    { value: "items", label: "Stock Items & HSN" },
+                    { value: "opening_balances", label: "Opening Balances" },
+                  ]}
                   onValueChange={(value) => setCsvKind(value as ImportTemplateKind)}
                 >
                   <SelectTrigger id="csv-template-kind">
@@ -470,6 +735,7 @@ export function ImportHubScreen({
                   <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
                     <span>{csvError}</span>
                     <Button
+                      type="button"
                       size="sm"
                       variant="outline"
                       onClick={() => void handlePreviewCsv(csvFile, csvKind)}
@@ -555,7 +821,7 @@ export function ImportHubScreen({
                   <AlertTitle>Export failed</AlertTitle>
                   <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
                     <span>{exportError}</span>
-                    <Button size="sm" variant="outline" onClick={handleExportTallyDayBook}>
+                    <Button type="button" size="sm" variant="outline" onClick={handleExportTallyDayBook}>
                       <RefreshCwIcon aria-hidden="true" className="size-3.5" />
                       Retry
                     </Button>

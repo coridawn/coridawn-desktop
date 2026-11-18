@@ -20,7 +20,15 @@ import {
   sanitizeTallyXml,
   TallyCircuitBreaker,
 } from "@indisoftpro/services/tally-safety";
+import {
+  buildTallyHandshakeXml,
+  buildTallyTdlCollectionXml,
+  extractTallyLineError,
+  TALLY_SYNC_PHASES,
+  TallyTdlError,
+} from "@indisoftpro/services/tally-bridge";
 import { isTrustedAppOrigin } from "@/lib/request-security";
+import { resolveTenant } from "@/lib/tenant-context";
 
 const tallyCircuitBreaker = new TallyCircuitBreaker({
   failureThreshold: 3,
@@ -34,6 +42,7 @@ const requestSchema = z.object({
   companyName: z.string().trim().max(200).optional(),
   fromDate: z.string().regex(/^\d{8}$|^\d{4}-\d{2}-\d{2}$/).optional(),
   toDate: z.string().regex(/^\d{8}$|^\d{4}-\d{2}-\d{2}$/).optional(),
+  linkActiveCompany: z.boolean().optional(),
 });
 
 function assertSafeLocalHost(host: string): string {
@@ -50,48 +59,12 @@ function assertSafeLocalHost(host: string): string {
   );
 }
 
-function escapeXml(value: string): string {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&apos;");
-}
-
-function buildCollectionXml(
-  collectionId: string,
-  companyName?: string,
-  extraVars = "",
-): string {
-  const companyVar = companyName
-    ? `<SVCURRENTCOMPANY>${escapeXml(companyName)}</SVCURRENTCOMPANY>`
-    : "";
-  return `<?xml version="1.0" encoding="utf-8"?>
-<ENVELOPE>
-  <HEADER>
-    <VERSION>1</VERSION>
-    <TALLYREQUEST>Export</TALLYREQUEST>
-    <TYPE>Collection</TYPE>
-    <ID>${escapeXml(collectionId)}</ID>
-  </HEADER>
-  <BODY>
-    <DESC>
-      <STATICVARIABLES>
-        <SVEXPORTFORMAT>$$SysName:XML</SVEXPORTFORMAT>
-        ${companyVar}
-        ${extraVars}
-      </STATICVARIABLES>
-    </DESC>
-  </BODY>
-</ENVELOPE>`;
-}
-
 async function postToTallyWithRetry(
   url: string,
   xmlBody: string,
-  attempts = 3,
+  attempts = 2,
   targetCompanyName?: string,
+  timeoutMs = 20_000,
 ): Promise<{ text: string; latencyMs: number; serverHeader: string | null }> {
   assertTallyOutboundRequestSafe(xmlBody, targetCompanyName);
   let lastError: Error | null = null;
@@ -100,7 +73,7 @@ async function postToTallyWithRetry(
     const start = Date.now();
     try {
       const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 8000);
+      const timeout = setTimeout(() => controller.abort(), timeoutMs);
       const res = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": "text/xml; charset=utf-8" },
@@ -113,6 +86,11 @@ async function postToTallyWithRetry(
         throw new Error(`Tally responded with HTTP ${res.status}`);
       }
       const text = sanitizeTallyXml(await res.text());
+      const lineError = extractTallyLineError(text);
+      if (lineError) {
+        tallyCircuitBreaker.recordSuccess(url);
+        throw new TallyTdlError(lineError);
+      }
       tallyCircuitBreaker.recordSuccess(url);
       return {
         text,
@@ -120,7 +98,16 @@ async function postToTallyWithRetry(
         serverHeader: res.headers.get("server"),
       };
     } catch (err) {
+      if (err instanceof TallyTdlError) {
+        throw err;
+      }
       tallyCircuitBreaker.recordFailure(url);
+      if (err instanceof Error && err.name === "AbortError") {
+        throw new Error(
+          `Tally listener timed out after ${Math.round(timeoutMs / 1000)}s. Ensure no modal dialog is open inside Tally and retry.`,
+          { cause: err },
+        );
+      }
       lastError = err instanceof Error ? err : new Error(String(err));
       if (i < attempts - 1) {
         await new Promise((r) => setTimeout(r, 250 * 2 ** i));
@@ -164,7 +151,8 @@ export async function POST(req: Request) {
     );
   }
 
-  const { action, host, port, companyName, fromDate, toDate } = parsed.data;
+  const { action, host, port, companyName, fromDate, toDate, linkActiveCompany } =
+    parsed.data;
 
   let baseUrl: string;
   try {
@@ -180,9 +168,10 @@ export async function POST(req: Request) {
     try {
       const { text, latencyMs, serverHeader } = await postToTallyWithRetry(
         baseUrl,
-        buildCollectionXml("List of Companies", companyName),
+        buildTallyHandshakeXml(),
         2,
         companyName,
+        10_000,
       );
       const root = parseXml(text);
       const companyNodes = findNodes(root, "COMPANY");
@@ -239,55 +228,88 @@ export async function POST(req: Request) {
     }
   }
 
-  // action === "sync": Sequential 4-phase extraction (single-threaded Tally listener)
+  // action === "sync": Sequential extraction using inline TDL collections
   try {
     const cleanFrom = fromDate ? fromDate.replace(/-/g, "") : "20260401";
     const cleanTo = toDate ? toDate.replace(/-/g, "") : "20270331";
-    const periodVars = `<SVFROMDATE>${cleanFrom}</SVFROMDATE><SVTODATE>${cleanTo}</SVTODATE>`;
 
-    const phases: Array<{
-      id: string;
-      label: string;
-      collection: string;
-      vars?: string;
-    }> = [
-      { id: "groups", label: "Phase 1 · Account Groups", collection: "List of Groups" },
-      { id: "ledgers", label: "Phase 2 · Ledgers & Parties", collection: "List of Ledgers" },
-      { id: "units", label: "Phase 3a · Units of Measure", collection: "List of Units" },
-      { id: "items", label: "Phase 3b · Stock Items & HSN", collection: "List of Stock Items" },
-      {
-        id: "vouchers",
-        label: "Phase 4 · Vouchers & Day Book",
-        collection: "Day Book",
-        vars: periodVars,
-      },
-    ];
+    let linkedCompanyId: string | null = null;
+    if (linkActiveCompany) {
+      const resolved = await resolveTenant();
+      if (resolved.ok) {
+        linkedCompanyId = resolved.tenant.companyId;
+      }
+    }
 
     const phaseLogs: Array<{
       id: string;
       label: string;
-      status: "done" | "error";
+      status: "done" | "warning" | "error";
       latencyMs: number;
       staged: number;
       error?: string;
     }> = [];
 
-    const extractedPayloads: Array<{ collection: string; xml: string }> = [];
-    for (const phase of phases) {
-      const res = await postToTallyWithRetry(
-        baseUrl,
-        buildCollectionXml(phase.collection, companyName, phase.vars ?? ""),
-        3,
+    const extractedPayloads: Array<{
+      logIdx: number;
+      collection: string;
+      xml: string;
+    }> = [];
+
+    for (const phase of TALLY_SYNC_PHASES) {
+      const requestXml = buildTallyTdlCollectionXml({
+        collectionName: phase.collectionName,
+        objectType: phase.objectType,
         companyName,
-      );
-      extractedPayloads.push({ collection: phase.collection, xml: res.text });
-      phaseLogs.push({
-        id: phase.id,
-        label: phase.label,
-        status: "done",
-        latencyMs: res.latencyMs,
-        staged: 0,
+        fromDate: phase.usePeriod ? cleanFrom : undefined,
+        toDate: phase.usePeriod ? cleanTo : undefined,
       });
+
+      try {
+        const res = await postToTallyWithRetry(
+          baseUrl,
+          requestXml,
+          2,
+          companyName,
+          20_000,
+        );
+        const logIdx = phaseLogs.length;
+        extractedPayloads.push({
+          logIdx,
+          collection: phase.objectType,
+          xml: res.text,
+        });
+        phaseLogs.push({
+          id: phase.id,
+          label: phase.label,
+          status: "done",
+          latencyMs: res.latencyMs,
+          staged: 0,
+        });
+      } catch (phaseErr) {
+        const msg =
+          phaseErr instanceof Error ? phaseErr.message : String(phaseErr);
+        // Optional auxiliary collections (units/stock groups/godowns/items/vouchers)
+        // degrade to warnings instead of aborting the whole Tally sync.
+        if (phase.required !== false && extractedPayloads.length === 0) {
+          throw phaseErr;
+        }
+        phaseLogs.push({
+          id: phase.id,
+          label: phase.label,
+          status: phase.required !== false ? "error" : "warning",
+          latencyMs: 0,
+          staged: 0,
+          error: msg,
+        });
+      }
+    }
+
+    if (extractedPayloads.length === 0) {
+      throw new Error(
+        phaseLogs[0]?.error ||
+          "Could not extract any data from the local Tally listener.",
+      );
     }
 
     const { jobId, reconciliation } = await withUserTx(
@@ -298,14 +320,15 @@ export async function POST(req: Request) {
           .insert(schema.importJob)
           .values({
             userId: session.user.id,
+            companyId: linkedCompanyId,
             sourceType: "tally_bridge",
             status: "profile_ready",
             sourceCompany: companyName ?? "Live Tally Company",
             companyProfile: {
               legalName: companyName ?? "Live Tally Company",
               sourceAdapter: "tally_bridge",
-              fyStart: "2026-04-01",
-              booksBeginDate: "2026-04-01",
+              fyStart: `${cleanFrom.slice(0, 4)}-${cleanFrom.slice(4, 6)}-${cleanFrom.slice(6, 8)}`,
+              booksBeginDate: `${cleanFrom.slice(0, 4)}-${cleanFrom.slice(4, 6)}-${cleanFrom.slice(6, 8)}`,
               currency: "INR",
               numberFormat: "indian",
             },
@@ -320,22 +343,25 @@ export async function POST(req: Request) {
           const bundleRes = await stageTallyBundle(tx, {
             jobId: job.id,
             userId: session.user.id,
-            companyId: null,
+            companyId: linkedCompanyId,
             xml: item.xml,
             sequence: idx,
           });
-          if (bundleRes.totalStaged === 0) {
-            await stageTallyXml(tx, {
+          let stagedCount = bundleRes.totalStaged;
+          if (stagedCount === 0) {
+            const singleRes = await stageTallyXml(tx, {
               jobId: job.id,
               userId: session.user.id,
-              companyId: null,
+              companyId: linkedCompanyId,
               entityHint: item.collection,
               xml: item.xml,
               sequence: idx,
-            }).catch(() => undefined);
+            }).catch(() => null);
+            stagedCount = singleRes?.staged ?? 0;
           }
-          if (phaseLogs[idx]) {
-            phaseLogs[idx]!.staged = bundleRes.totalStaged;
+          const logEntry = phaseLogs[item.logIdx];
+          if (logEntry) {
+            logEntry.staged = stagedCount;
           }
         }
 

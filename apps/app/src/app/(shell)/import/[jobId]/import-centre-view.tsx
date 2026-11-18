@@ -346,6 +346,7 @@ export function ImportCentreView({
     data: summary.progress,
     columns: progressColumns,
     getRowId: (row) => row.entity,
+    initialState: { pagination: { pageIndex: 0, pageSize: 25 } },
   });
 
   const controlColumns = useMemo<

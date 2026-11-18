@@ -185,7 +185,7 @@ test("Tally Import Centre enforces owner access and resumes a partial import", a
       (tx) =>
         tx.execute<{ accounts: number; vouchers: number }>(sql`
           SELECT
-            (SELECT COUNT(*)::int FROM account WHERE company_id = ${company.companyId}::uuid) AS accounts,
+            (SELECT COUNT(*)::int FROM account WHERE company_id = ${company.companyId}::uuid AND name <> 'Opening Balance Difference') AS accounts,
             (SELECT COUNT(*)::int FROM voucher WHERE company_id = ${company.companyId}::uuid) AS vouchers
         `),
     );

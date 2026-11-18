@@ -5,9 +5,13 @@ import { auth } from "@indisoftpro/auth";
 import { createSql, withUserTx, schema } from "@indisoftpro/db";
 import { ACCOUNTS_URL, isAllowedOrigin } from "@indisoftpro/config/urls";
 import {
+  cleanTallyXml,
   computePreCommitReconciliation,
+  decodeErpBuffer,
+  isTallyJsonContent,
   stageBusyPayload,
   stageTallyBundle,
+  stageTallyJson,
   stageTallyXml,
 } from "@indisoftpro/kernel";
 import {
@@ -86,7 +90,13 @@ export async function POST(req: Request) {
 
   try {
     const profile = await adapter.readCompanyProfile(buffer);
-    const rawText = buffer.toString("utf-8");
+    const rawText = decodeErpBuffer(buffer);
+    const isTallyJson =
+      adapter.id === "tally_xml" && isTallyJsonContent(rawText, filename);
+    const cleanXml =
+      adapter.id === "tally_xml" && !isTallyJson
+        ? cleanTallyXml(rawText)
+        : rawText;
 
     const { jobId, reconciliation } = await withUserTx(
       createSql(),
@@ -116,19 +126,27 @@ export async function POST(req: Request) {
             content: rawText,
             filename,
           });
+        } else if (adapter.id === "tally_xml" && isTallyJson) {
+          await stageTallyJson(tx, {
+            jobId: job.id,
+            userId: session.user.id,
+            companyId: null,
+            json: rawText,
+            filename,
+          });
         } else if (adapter.id === "tally_xml") {
           const bundleRes = await stageTallyBundle(tx, {
             jobId: job.id,
             userId: session.user.id,
             companyId: null,
-            xml: rawText,
+            xml: cleanXml,
           });
           if (bundleRes.totalStaged === 0) {
             await stageTallyXml(tx, {
               jobId: job.id,
               userId: session.user.id,
               companyId: null,
-              xml: rawText,
+              xml: cleanXml,
             }).catch(() => undefined);
           }
         }

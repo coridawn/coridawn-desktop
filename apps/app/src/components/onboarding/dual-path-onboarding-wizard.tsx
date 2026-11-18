@@ -562,6 +562,7 @@ export function DualPathOnboardingWizard({
     try {
       const formData = new FormData();
       formData.append("file", file);
+      formData.append("mode", "onboarding");
       const uploadUrl =
         apiBase === "accounts"
           ? "/api/onboarding/import/file"
