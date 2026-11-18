@@ -128,6 +128,125 @@ export function buildTallyHandshakeXml(): string {
 </ENVELOPE>`;
 }
 
+/**
+ * Fetches full Company master metadata (`BasicCompanyFormalName`, `StateName`,
+ * `PriorStateName`, `Address`, `PinCode`, `Email`, `PhoneNumber`, `MobileNumber`,
+ * `IncomeTaxNumber`, `GSTRegNumber`, `CMPGSTaxNumber`, `GSTRegistrationDetails.LIST`)
+ * via inline TDL because Tally's built-in `List of Companies` omits statutory fields.
+ */
+export function buildTallyCompanyCollectionXml(companyName?: string): string {
+  const companyBlock = companyName
+    ? `<SVCURRENTCOMPANY>${escapeTallyXmlText(companyName)}</SVCURRENTCOMPANY>`
+    : "";
+  return `<ENVELOPE>
+  <HEADER>
+    <VERSION>1</VERSION>
+    <TALLYREQUEST>Export</TALLYREQUEST>
+    <TYPE>Collection</TYPE>
+    <ID>ISP_Companies</ID>
+  </HEADER>
+  <BODY>
+    <DESC>
+      <STATICVARIABLES>
+        <SVEXPORTFORMAT>$$SysName:XML</SVEXPORTFORMAT>
+        ${companyBlock}
+      </STATICVARIABLES>
+      <TDL>
+        <TDLMESSAGE>
+          <COLLECTION NAME="ISP_Companies" ISMODIFY="No" ISFIXED="No" ISINITIALIZE="Yes" ISOPTION="No" ISINTERNAL="No">
+            <TYPE>Company</TYPE>
+            <NATIVEMETHOD>*</NATIVEMETHOD>
+            <FETCH>*, Name, GUID, BasicCompanyFormalName, MailingName, Address, StateName, PriorStateName, CountryName, PinCode, PhoneNumber, MobileNumber, Email, IncomeTaxNumber, GSTRegNumber, CMPGSTaxNumber, GSTRegistrationNumber, GSTRegistrationType, BooksFrom, StartingFrom, Address.List.*, GSTRegistrationDetails.List.*</FETCH>
+          </COLLECTION>
+        </TDLMESSAGE>
+      </TDL>
+    </DESC>
+  </BODY>
+</ENVELOPE>`;
+}
+
+/**
+ * Direct Company object export fetching statutory registration & contact methods.
+ */
+export function buildTallyCompanyObjectXml(companyName: string): string {
+  const safeName = escapeTallyXmlText(companyName);
+  return `<ENVELOPE>
+  <HEADER>
+    <VERSION>1</VERSION>
+    <TALLYREQUEST>Export</TALLYREQUEST>
+    <TYPE>Object</TYPE>
+    <SUBTYPE>Company</SUBTYPE>
+    <ID TYPE="Name">${safeName}</ID>
+  </HEADER>
+  <BODY>
+    <DESC>
+      <STATICVARIABLES>
+        <SVEXPORTFORMAT>$$SysName:XML</SVEXPORTFORMAT>
+        <SVCURRENTCOMPANY>${safeName}</SVCURRENTCOMPANY>
+      </STATICVARIABLES>
+      <FETCHLIST>
+        <FETCH>Name</FETCH>
+        <FETCH>GUID</FETCH>
+        <FETCH>BasicCompanyFormalName</FETCH>
+        <FETCH>MailingName</FETCH>
+        <FETCH>Address</FETCH>
+        <FETCH>StateName</FETCH>
+        <FETCH>PriorStateName</FETCH>
+        <FETCH>CountryName</FETCH>
+        <FETCH>PinCode</FETCH>
+        <FETCH>PhoneNumber</FETCH>
+        <FETCH>MobileNumber</FETCH>
+        <FETCH>Email</FETCH>
+        <FETCH>IncomeTaxNumber</FETCH>
+        <FETCH>StartingFrom</FETCH>
+        <FETCH>BooksFrom</FETCH>
+        <FETCH>GSTRegNumber</FETCH>
+        <FETCH>CMPGSTaxNumber</FETCH>
+        <FETCH>GSTRegistrationNumber</FETCH>
+        <FETCH>GSTRegistrationType</FETCH>
+        <FETCH>GSTRegistrationDetails.List.*</FETCH>
+      </FETCHLIST>
+    </DESC>
+  </BODY>
+</ENVELOPE>`;
+}
+
+/**
+ * Queries TallyPrime 3.0+ Multi-GSTIN `TaxUnit` registrations (which hold
+ * `GSTRegNumber`, `GSTRegistrationNumber`, `StateName`, `GSTRegistrationType`,
+ * `EInvoiceApplicable`, `EWayBillApplicable`).
+ */
+export function buildTallyTaxUnitCollectionXml(companyName?: string): string {
+  const companyBlock = companyName
+    ? `<SVCURRENTCOMPANY>${escapeTallyXmlText(companyName)}</SVCURRENTCOMPANY>`
+    : "";
+  return `<ENVELOPE>
+  <HEADER>
+    <VERSION>1</VERSION>
+    <TALLYREQUEST>Export</TALLYREQUEST>
+    <TYPE>Collection</TYPE>
+    <ID>ISP_TaxUnits</ID>
+  </HEADER>
+  <BODY>
+    <DESC>
+      <STATICVARIABLES>
+        <SVEXPORTFORMAT>$$SysName:XML</SVEXPORTFORMAT>
+        ${companyBlock}
+      </STATICVARIABLES>
+      <TDL>
+        <TDLMESSAGE>
+          <COLLECTION NAME="ISP_TaxUnits" ISMODIFY="No" ISFIXED="No" ISINITIALIZE="Yes" ISOPTION="No" ISINTERNAL="No">
+            <TYPE>TaxUnit</TYPE>
+            <NATIVEMETHOD>*</NATIVEMETHOD>
+            <FETCH>*, Name, GSTRegNumber, GSTRegistrationNumber, GSTIN, StateName, PriorStateName, GSTRegistrationType, EWayBillApplicable, EInvoiceApplicable</FETCH>
+          </COLLECTION>
+        </TDLMESSAGE>
+      </TDL>
+    </DESC>
+  </BODY>
+</ENVELOPE>`;
+}
+
 export function buildTallyTdlCollectionXml(input: {
   collectionName: string;
   objectType: TallySyncPhaseSpec["objectType"];

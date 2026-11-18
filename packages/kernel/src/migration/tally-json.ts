@@ -2,8 +2,8 @@ import { createHash } from "node:crypto";
 import { sql, type SQL } from "drizzle-orm";
 import { GST_STATES } from "@indisoftpro/tax";
 import { extractEntity } from "./tally";
-import { ENTITY_ORDER } from "./types";
-import { decodeXmlEntities, type XmlNode } from "./xml";
+import { ENTITY_ORDER, parseTallyDate } from "./types";
+import { findNodes, parseXml, tagList, tagText, type XmlNode } from "./xml";
 
 interface SqlExecutor {
   execute: (query: SQL) => Promise<unknown>;
@@ -14,8 +14,13 @@ export interface TallyCompanyProfile {
   tradeName?: string;
   gstin?: string;
   pan?: string;
+  gstRegistrationType?: "regular" | "composition" | "unregistered";
+  stateName?: string;
   stateCode?: string;
   address?: string;
+  pincode?: string;
+  phone?: string;
+  email?: string;
   fyStart: string;
   booksBeginDate: string;
   currency: string;
@@ -529,57 +534,60 @@ export function parseTallyJsonToXmlNode(
   ]);
 }
 
-function firstXmlTag(xml: string, tag: string): string | undefined {
-  const match = xml.match(
-    new RegExp(`<${tag}[^>]*>([\\s\\S]*?)<\\/${tag}>`, "i"),
-  );
-  const raw = match?.[1]?.replace(/<!\[CDATA\[(.*?)\]\]>/gi, "$1").trim();
-  return raw ? decodeXmlEntities(raw) : undefined;
+const GSTIN_PATTERN = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][0-9A-Z]Z[0-9A-Z]$/;
+
+function cleanGstinCandidate(raw: string | undefined): string | undefined {
+  if (!raw) return undefined;
+  const norm = raw.toUpperCase().replace(/[^0-9A-Z]/g, "");
+  if (norm.length === 15 && GSTIN_PATTERN.test(norm)) return norm;
+  if (norm.length === 15 && /^[0-9]{2}[A-Z0-9]{13}$/.test(norm)) return norm;
+  return undefined;
 }
 
-function extractXmlAddress(xml: string): string | undefined {
-  const matches = xml.match(/<ADDRESS[^>]*>([\s\S]*?)<\/ADDRESS>/gi) ?? [];
-  const lines = matches
-    .map((a) => decodeXmlEntities(a.replace(/<[^>]+>/g, "").trim()))
-    .filter(Boolean);
-  return lines.length > 0 ? lines.join(", ") : undefined;
+function normalizeGstRegType(
+  raw: string | undefined,
+): "regular" | "composition" | "unregistered" | undefined {
+  if (!raw) return undefined;
+  const lower = raw.trim().toLowerCase();
+  if (!lower) return undefined;
+  if (lower.includes("composition")) return "composition";
+  if (
+    lower.includes("unregistered") ||
+    lower.includes("consumer") ||
+    lower.includes("not applicable")
+  ) {
+    return "unregistered";
+  }
+  if (lower.includes("regular") || lower.includes("sez")) return "regular";
+  return undefined;
 }
 
-function findFirstJsonValue(
-  obj: unknown,
-  candidateKeys: string[],
-  depth = 0,
+function normalizePincode(
+  raw: string | undefined,
+  addressFallback?: string,
 ): string | undefined {
-  if (depth > 16 || obj === null || obj === undefined) return undefined;
-  if (Array.isArray(obj)) {
-    for (const item of obj.slice(0, 20)) {
-      const found = findFirstJsonValue(item, candidateKeys, depth + 1);
-      if (found) return found;
-    }
-    return undefined;
+  if (raw) {
+    const digits = raw.replace(/\D/g, "");
+    if (digits.length === 6) return digits;
   }
-  if (!isPlainObject(obj)) return undefined;
-
-  const lowerCandidates = candidateKeys.map((k) => k.toLowerCase());
-  for (const target of lowerCandidates) {
-    for (const [k, v] of Object.entries(obj)) {
-      if (k.toLowerCase() === target && v !== null && v !== undefined && typeof v !== "object") {
-        const s = String(v).trim();
-        if (s) return s;
-      }
-    }
-  }
-  for (const v of Object.values(obj)) {
-    if (typeof v === "object" && v !== null) {
-      const found = findFirstJsonValue(v, candidateKeys, depth + 1);
-      if (found) return found;
-    }
+  if (addressFallback) {
+    const m = addressFallback.match(/\b(\d{6})\b/);
+    if (m?.[1]) return m[1];
   }
   return undefined;
 }
 
+function normalizePhone(raw: string | undefined): string | undefined {
+  if (!raw) return undefined;
+  const clean = raw.replace(/\s+/g, " ").trim();
+  if (!clean) return undefined;
+  return clean.slice(0, 60);
+}
+
 function parseProfileDate(raw: string | undefined): string {
   if (!raw) return "2026-04-01";
+  const parsed = parseTallyDate(raw.trim());
+  if (parsed) return parsed;
   const clean = raw.trim();
   if (/^\d{8}$/.test(clean)) {
     return `${clean.slice(0, 4)}-${clean.slice(4, 6)}-${clean.slice(6, 8)}`;
@@ -606,82 +614,255 @@ function resolveStateCode(stateName?: string, gstin?: string): string | undefine
   return undefined;
 }
 
+function firstTagInNodes(nodes: XmlNode[], ...tags: string[]): string | undefined {
+  for (const node of nodes) {
+    for (const tag of tags) {
+      const direct = tagText(node, tag);
+      if (direct?.trim()) return direct.trim();
+      const attr = node.attrs[tag.toLowerCase()];
+      if (attr?.trim()) return attr.trim();
+      const nested = findNodes(node, tag)
+        .map((n) => n.text.trim())
+        .find(Boolean);
+      if (nested) return nested;
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Extracts normalized Company Profile across Tally `<COMPANY>`, `<TAXUNIT>`,
+ * `<GSTREGISTRATIONDETAILS.LIST>`, and fallback voucher `<CMPGSTIN>` nodes.
+ * Intentionally avoids reading customer/supplier `<LEDGER>` `PARTYGSTIN` values.
+ */
+export function extractTallyCompanyProfileFromNodes(
+  roots: XmlNode[],
+  options?: { targetCompanyName?: string; sourceFormat?: "xml" | "json" },
+): TallyCompanyProfile {
+  const companyNodes = roots.flatMap((r) => findNodes(r, "COMPANY"));
+  const targetLower = options?.targetCompanyName?.trim().toLowerCase();
+  const svCurrent =
+    firstTagInNodes(roots, "SVCURRENTCOMPANY") ?? options?.targetCompanyName;
+  const preferredCompany =
+    (targetLower
+      ? companyNodes.find(
+          (c) =>
+            (tagText(c, "NAME") ?? c.attrs["name"] ?? "")
+              .trim()
+              .toLowerCase() === targetLower,
+        )
+      : undefined) ?? companyNodes[0];
+
+  const scopedCompanyNodes = preferredCompany ? [preferredCompany] : companyNodes;
+
+  // TaxUnit (TallyPrime 3+/4+/5+ GST Registration Alteration) & GST registration sub-lists
+  const taxUnitNodes = roots.flatMap((r) =>
+    findNodes(
+      r,
+      "TAXUNIT",
+      "GSTREGISTRATIONDETAILS.LIST",
+      "STATEREGISTRATIONDETAILS.LIST",
+      "GSTREGISTRATION.LIST",
+    ),
+  );
+  const companyAndTaxNodes = [...scopedCompanyNodes, ...taxUnitNodes];
+
+  const legalName =
+    firstTagInNodes(scopedCompanyNodes, "NAME") ||
+    svCurrent ||
+    firstTagInNodes(roots, "COMPANYNAME", "SVCURRENTCOMPANY") ||
+    "Imported Tally Company";
+
+  const tradeName =
+    firstTagInNodes(
+      scopedCompanyNodes,
+      "BASICCOMPANYFORMALNAME",
+      "MAILINGNAME",
+      "FORMALNAME",
+    ) || legalName;
+
+  // Search TaxUnit & Company nodes cleanly for company GSTIN
+  const gstinTagPriority = [
+    "GSTREGNUMBER",
+    "CMPGSTAXNUMBER",
+    "GSTREGISTRATIONNUMBER",
+    "CMPGSTIN",
+    "COMPANYGSTIN",
+    "GSTIN",
+    "VATREGISTRATIONNUMBER",
+  ];
+  let gstin: string | undefined;
+  for (const node of companyAndTaxNodes) {
+    for (const tag of gstinTagPriority) {
+      const candidate = cleanGstinCandidate(
+        firstTagInNodes([node], tag),
+      );
+      if (candidate) {
+        gstin = candidate;
+        break;
+      }
+    }
+    if (gstin) break;
+  }
+
+  // Fallback to company GSTIN emitted on vouchers if Company/TaxUnit collections omitted it
+  if (!gstin) {
+    const voucherNodes = roots.flatMap((r) => findNodes(r, "VOUCHER"));
+    for (const v of voucherNodes.slice(0, 50)) {
+      const candidate = cleanGstinCandidate(
+        firstTagInNodes([v], "CMPGSTIN", "COMPANYGSTIN"),
+      );
+      if (candidate) {
+        gstin = candidate;
+        break;
+      }
+    }
+  }
+
+  const rawStateName =
+    firstTagInNodes(
+      scopedCompanyNodes,
+      "STATENAME",
+      "PRIORSTATENAME",
+      "LEDSTATENAME",
+      "STATE",
+    ) ||
+    firstTagInNodes(taxUnitNodes, "STATENAME", "STATE");
+  const stateCode = resolveStateCode(rawStateName, gstin);
+  const stateName =
+    rawStateName ||
+    (stateCode
+      ? GST_STATES.find((s) => s.code === stateCode)?.name
+      : undefined);
+
+  const rawPan = firstTagInNodes(
+    scopedCompanyNodes,
+    "INCOMETAXNUMBER",
+    "PAN",
+    "PANNUMBER",
+  );
+  const pan =
+    (rawPan ? rawPan.toUpperCase().replace(/[^0-9A-Z]/g, "").slice(0, 10) : undefined) ||
+    (gstin && gstin.length >= 12 ? gstin.slice(2, 12).toUpperCase() : undefined);
+
+  const gstRegistrationType = normalizeGstRegType(
+    firstTagInNodes(
+      [...taxUnitNodes, ...scopedCompanyNodes],
+      "GSTREGISTRATIONTYPE",
+      "REGISTRATIONTYPE",
+    ),
+  );
+
+  const addressLines: string[] = [];
+  for (const co of scopedCompanyNodes) {
+    for (const line of tagList(co, "ADDRESS")) {
+      if (line && !addressLines.includes(line)) addressLines.push(line);
+    }
+    for (const addrNode of findNodes(co, "ADDRESS")) {
+      const t = addrNode.text.trim();
+      if (t && !addressLines.includes(t)) addressLines.push(t);
+    }
+  }
+  const address = addressLines.length > 0 ? addressLines.join(", ") : undefined;
+
+  const pincode = normalizePincode(
+    firstTagInNodes(scopedCompanyNodes, "PINCODE", "PIN", "POSTALCODE"),
+    address,
+  );
+  const phone = normalizePhone(
+    firstTagInNodes(
+      scopedCompanyNodes,
+      "MOBILENUMBER",
+      "PHONENUMBER",
+      "TELEPHONENUMBER",
+      "CONTACTNUMBER",
+      "MOBILE",
+      "PHONE",
+    ),
+  );
+  const email = firstTagInNodes(
+    scopedCompanyNodes,
+    "EMAIL",
+    "EMAILID",
+    "EMAILADDRESS",
+  )?.toLowerCase();
+
+  const fyRaw = firstTagInNodes(
+    scopedCompanyNodes,
+    "STARTINGFROM",
+    "FINANCIALYEARFROM",
+    "FYSTART",
+  );
+  const booksRaw = firstTagInNodes(
+    scopedCompanyNodes,
+    "BOOKSFROM",
+    "BOOKSBEGINNINGFROM",
+    "BOOKSBEGINDATE",
+  );
+  const fyStart = parseProfileDate(fyRaw);
+  const booksBeginDate = booksRaw ? parseProfileDate(booksRaw) : fyStart;
+
+  return {
+    legalName,
+    tradeName,
+    gstin,
+    pan: pan && pan.length === 10 ? pan : undefined,
+    gstRegistrationType,
+    stateName,
+    stateCode,
+    address,
+    pincode,
+    phone,
+    email,
+    fyStart,
+    booksBeginDate,
+    currency: "INR",
+    numberFormat: "indian",
+    sourceAdapter: "tally_xml",
+    sourceFormat: options?.sourceFormat,
+  };
+}
+
 /**
  * Extracts normalized company profile metadata from either Tally XML or Tally JSON.
  */
 export function extractTallyCompanyProfile(content: string): TallyCompanyProfile {
   const trimmed = content.trim();
   if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
-    let parsed: unknown;
     try {
-      parsed = JSON.parse(trimmed);
+      const jsonRoot = parseTallyJsonToXmlNode(trimmed);
+      return extractTallyCompanyProfileFromNodes([jsonRoot], {
+        sourceFormat: "json",
+      });
     } catch {
-      parsed = {};
+      return {
+        legalName: "Imported Tally Company",
+        fyStart: "2026-04-01",
+        booksBeginDate: "2026-04-01",
+        currency: "INR",
+        numberFormat: "indian",
+        sourceAdapter: "tally_xml",
+        sourceFormat: "json",
+      };
     }
-    const gstin = findFirstJsonValue(parsed, [
-      "GSTIN",
-      "COMPANYGSTIN",
-      "GSTREGISTRATIONNUMBER",
-      "PARTYGSTIN",
-    ])?.toUpperCase();
-    const stateName = findFirstJsonValue(parsed, ["STATENAME", "STATE"]);
-    const legalName =
-      findFirstJsonValue(parsed, [
-        "SVCURRENTCOMPANY",
-        "COMPANYNAME",
-        "BASICCOMPANYFORMALNAME",
-      ]) ||
-      findFirstJsonValue(parsed, ["NAME"]) ||
-      "Imported Tally Company";
-    const fyRaw = findFirstJsonValue(parsed, ["STARTINGFROM", "FYSTART"]);
-    const booksRaw = findFirstJsonValue(parsed, ["BOOKSFROM", "BOOKSBEGINDATE"]);
-    const pan =
-      findFirstJsonValue(parsed, ["INCOMETAXNUMBER", "PAN"])?.toUpperCase() ||
-      (gstin && gstin.length >= 12 ? gstin.slice(2, 12).toUpperCase() : undefined);
+  }
 
+  try {
+    const xmlRoot = parseXml(trimmed);
+    return extractTallyCompanyProfileFromNodes([xmlRoot], {
+      sourceFormat: "xml",
+    });
+  } catch {
     return {
-      legalName,
-      gstin,
-      pan,
-      stateCode: resolveStateCode(stateName, gstin),
-      fyStart: parseProfileDate(fyRaw),
-      booksBeginDate: parseProfileDate(booksRaw ?? fyRaw),
+      legalName: "Imported Tally Company",
+      fyStart: "2026-04-01",
+      booksBeginDate: "2026-04-01",
       currency: "INR",
       numberFormat: "indian",
       sourceAdapter: "tally_xml",
-      sourceFormat: "json",
+      sourceFormat: "xml",
     };
   }
-
-  const gstin = (
-    firstXmlTag(content, "GSTIN") || firstXmlTag(content, "PARTYGSTIN")
-  )?.toUpperCase();
-  const stateName =
-    firstXmlTag(content, "STATENAME") || firstXmlTag(content, "STATE");
-  const legalName =
-    firstXmlTag(content, "SVCURRENTCOMPANY") ||
-    firstXmlTag(content, "COMPANYNAME") ||
-    firstXmlTag(content, "NAME") ||
-    "Imported Tally Company";
-  const fyRaw = firstXmlTag(content, "STARTINGFROM");
-  const booksRaw = firstXmlTag(content, "BOOKSFROM");
-
-  return {
-    legalName,
-    address: extractXmlAddress(content),
-    gstin,
-    pan:
-      firstXmlTag(content, "INCOMETAXNUMBER")?.toUpperCase() ||
-      firstXmlTag(content, "PAN")?.toUpperCase() ||
-      (gstin && gstin.length >= 12 ? gstin.slice(2, 12).toUpperCase() : undefined),
-    stateCode: resolveStateCode(stateName, gstin),
-    fyStart: parseProfileDate(fyRaw),
-    booksBeginDate: parseProfileDate(booksRaw ?? fyRaw),
-    currency: "INR",
-    numberFormat: "indian",
-    sourceAdapter: "tally_xml",
-    sourceFormat: "xml",
-  };
 }
 
 /**

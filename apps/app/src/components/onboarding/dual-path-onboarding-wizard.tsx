@@ -73,6 +73,7 @@ interface ExtractedProfile {
   tradeName?: string;
   gstin?: string;
   pan?: string;
+  gstRegistrationType?: GstStatus;
   stateCode?: string;
   address?: string;
   city?: string;
@@ -121,9 +122,16 @@ interface ReconciliationReport {
 
 interface TallyHandshakeCompany {
   name: string;
+  tradeName?: string;
   gstin?: string;
+  pan?: string;
+  gstRegistrationType?: GstStatus;
   stateName?: string;
   stateCode?: string;
+  address?: string;
+  pincode?: string;
+  phone?: string;
+  email?: string;
   booksFrom?: string;
   startingFrom?: string;
   guid?: string;
@@ -342,7 +350,14 @@ export function DualPathOnboardingWizard({
     if (!profile) return;
     if (profile.legalName) {
       setLegalName(profile.legalName);
-      if (!tradeName) setTradeName(profile.tradeName ?? profile.legalName);
+    }
+    if (profile.tradeName) {
+      setTradeName(profile.tradeName);
+    } else if (profile.legalName && !tradeName) {
+      setTradeName(profile.legalName);
+    }
+    if (profile.gstRegistrationType) {
+      setGstStatus(profile.gstRegistrationType);
     }
     if (profile.gstin) {
       handleGstinChange(profile.gstin);
@@ -475,9 +490,15 @@ export function DualPathOnboardingWizard({
           setSelectedBridgeCompany(preferred.name);
           applyExtractedProfile({
             legalName: preferred.name,
-            tradeName: preferred.name,
+            tradeName: preferred.tradeName ?? preferred.name,
             gstin: preferred.gstin,
+            pan: preferred.pan,
+            gstRegistrationType: preferred.gstRegistrationType,
             stateCode: preferred.stateCode,
+            address: preferred.address,
+            pincode: preferred.pincode,
+            phone: preferred.phone,
+            email: preferred.email,
             booksBeginDate: preferred.booksFrom,
             fyStart: preferred.startingFrom,
           });
@@ -518,6 +539,7 @@ export function DualPathOnboardingWizard({
       const json = (await res.json()) as {
         success?: boolean;
         jobId?: string;
+        profile?: ExtractedProfile;
         phases?: PhaseLog[];
         reconciliation?: ReconciliationReport;
         error?: string;
@@ -535,12 +557,21 @@ export function DualPathOnboardingWizard({
       if (selectedMeta) {
         applyExtractedProfile({
           legalName: selectedMeta.name,
-          tradeName: selectedMeta.name,
+          tradeName: selectedMeta.tradeName ?? selectedMeta.name,
           gstin: selectedMeta.gstin,
+          pan: selectedMeta.pan,
+          gstRegistrationType: selectedMeta.gstRegistrationType,
           stateCode: selectedMeta.stateCode,
+          address: selectedMeta.address,
+          pincode: selectedMeta.pincode,
+          phone: selectedMeta.phone,
+          email: selectedMeta.email,
           fyStart: selectedMeta.startingFrom ?? fyStart,
           booksBeginDate: selectedMeta.booksFrom ?? booksBeginDate,
         });
+      }
+      if (json.profile) {
+        applyExtractedProfile(json.profile);
       }
       setErpStep(1);
     } catch (err) {
@@ -1796,9 +1827,22 @@ export function DualPathOnboardingWizard({
 
                 {/* Confirm extracted company metadata */}
                 <div className="flex flex-col gap-3">
-                  <span className="text-sm font-medium text-foreground">
-                    Confirm Target Company Details
-                  </span>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-sm font-medium text-foreground">
+                      Confirm Target Company Details
+                    </span>
+                    {liveGstinCheck ? (
+                      <Badge
+                        variant={
+                          liveGstinCheck.valid ? "success-light" : "warning-light"
+                        }
+                      >
+                        {liveGstinCheck.valid
+                          ? `GSTIN Valid · ${liveGstinCheck.stateName}`
+                          : (liveGstinCheck.reason ?? "Check GSTIN")}
+                      </Badge>
+                    ) : null}
+                  </div>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div className="flex flex-col gap-1.5">
                       <Label htmlFor="erp-legal-name">Company Name *</Label>
@@ -1807,9 +1851,20 @@ export function DualPathOnboardingWizard({
                         value={legalName || tradeName}
                         onChange={(e) => {
                           setLegalName(e.target.value);
-                          setTradeName(e.target.value);
+                          if (!tradeName) setTradeName(e.target.value);
                         }}
                         placeholder="Extracted Company Name"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <Label htmlFor="erp-trade-name">
+                        Mailing / Trade Name
+                      </Label>
+                      <Input
+                        id="erp-trade-name"
+                        value={tradeName}
+                        onChange={(e) => setTradeName(e.target.value)}
+                        placeholder="Trade or Mailing Name"
                       />
                     </div>
                     <div className="flex flex-col gap-1.5">
@@ -1826,19 +1881,59 @@ export function DualPathOnboardingWizard({
                       />
                     </div>
                     <div className="flex flex-col gap-1.5">
+                      <Label htmlFor="erp-gst-status">
+                        GST Registration Type
+                      </Label>
+                      <Select
+                        items={GST_STATUS_OPTIONS.map((opt) => ({
+                          value: opt.value,
+                          label: opt.label,
+                        }))}
+                        value={gstStatus}
+                        onValueChange={(v) => {
+                          if (v) setGstStatus(v as GstStatus);
+                        }}
+                      >
+                        <SelectTrigger id="erp-gst-status" className="w-full">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {GST_STATUS_OPTIONS.map((opt) => (
+                            <SelectItem key={opt.value} value={opt.value}>
+                              {opt.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <Label htmlFor="erp-pan">PAN</Label>
+                      <Input
+                        id="erp-pan"
+                        value={pan}
+                        onChange={(e) => {
+                          setPanTouched(true);
+                          setPan(e.target.value.toUpperCase().slice(0, 10));
+                        }}
+                        placeholder="10-character PAN"
+                        maxLength={10}
+                        className="uppercase tabular-nums"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1.5">
                       <Label htmlFor="erp-state">State / UT *</Label>
                       <Select
                         items={GST_STATES.map((st) => ({
                           value: st.code,
                           label: `${st.name} (${st.code})`,
                         }))}
-                        value={stateCode || "27"}
+                        value={stateCode || ""}
                         onValueChange={(v) => {
                           if (v) setStateCode(v);
                         }}
                       >
                         <SelectTrigger id="erp-state" className="w-full">
-                          <SelectValue />
+                          <SelectValue placeholder="Select State / UT" />
                         </SelectTrigger>
                         <SelectContent>
                           {GST_STATES.map((st) => (
@@ -1856,6 +1951,60 @@ export function DualPathOnboardingWizard({
                         value={fyStart}
                         onChange={setFyStart}
                         className="tabular-nums"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <Label htmlFor="erp-books-from">
+                        Books Beginning From
+                      </Label>
+                      <DateField
+                        id="erp-books-from"
+                        value={booksBeginDate}
+                        onChange={setBooksBeginDate}
+                        className="tabular-nums"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <Label htmlFor="erp-phone">Phone / Mobile</Label>
+                      <Input
+                        id="erp-phone"
+                        value={phone}
+                        onChange={(e) => setPhone(e.target.value)}
+                        placeholder="+91 98XXXXXXXX"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <Label htmlFor="erp-email">Business Email</Label>
+                      <Input
+                        id="erp-email"
+                        type="email"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        placeholder="accounts@company.in"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <Label htmlFor="erp-pincode">Pincode</Label>
+                      <Input
+                        id="erp-pincode"
+                        value={pincode}
+                        onChange={(e) =>
+                          setPincode(
+                            e.target.value.replace(/\D/g, "").slice(0, 6),
+                          )
+                        }
+                        placeholder="6-digit PIN"
+                        maxLength={6}
+                        className="tabular-nums"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1.5 sm:col-span-2">
+                      <Label htmlFor="erp-address">Registered Address</Label>
+                      <Input
+                        id="erp-address"
+                        value={address}
+                        onChange={(e) => setAddress(e.target.value)}
+                        placeholder="Building, street, locality, city"
                       />
                     </div>
                   </div>

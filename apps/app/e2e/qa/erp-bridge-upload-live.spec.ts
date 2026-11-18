@@ -237,8 +237,24 @@ test.describe("ERP Bridge: Master.json, UTF-16 XML, and Live Tally Bridge E2E", 
           Server: "Tally.ERP 9/6.6",
         });
         if (body.includes("List of Companies")) {
+          // Simulate TallyPrime's minimal List of Companies (no GSTIN/state in default collection)
           res.end(
-            `<ENVELOPE><BODY><DATA><SVCURRENTCOMPANY>Nav Bharat Trading Corporation (Demo)</SVCURRENTCOMPANY><COLLECTION><COMPANY NAME="Nav Bharat Trading Corporation (Demo)"><NAME>Nav Bharat Trading Corporation (Demo)</NAME><STATENAME>Delhi</STATENAME><GSTIN>07AABCN1234F1ZY</GSTIN></COMPANY></COLLECTION></DATA></BODY></ENVELOPE>`,
+            `<ENVELOPE><BODY><DATA><SVCURRENTCOMPANY>Nav Bharat Trading Corporation- Mundka</SVCURRENTCOMPANY><COLLECTION><COMPANY NAME="Nav Bharat Trading Corporation- Mundka"><NAME>Nav Bharat Trading Corporation- Mundka</NAME><STARTINGFROM>20260401</STARTINGFROM></COMPANY></COLLECTION></DATA></BODY></ENVELOPE>`,
+          );
+          return;
+        }
+        if (
+          body.includes("ISP_Companies") ||
+          body.includes("<SUBTYPE>Company</SUBTYPE>")
+        ) {
+          res.end(
+            `<ENVELOPE><BODY><DATA><COMPANY NAME="Nav Bharat Trading Corporation- Mundka"><NAME>Nav Bharat Trading Corporation- Mundka</NAME><BASICCOMPANYFORMALNAME>Nav Bharat Trading Corporation</BASICCOMPANYFORMALNAME><ADDRESS.LIST><ADDRESS>Ind Area Vill Mundka Kh No 87/1</ADDRESS><ADDRESS>New Delhi-110041</ADDRESS></ADDRESS.LIST><PRIORSTATENAME>Delhi</PRIORSTATENAME><PINCODE>110041</PINCODE><MOBILENUMBER>+91 - 9711599345</MOBILENUMBER><EMAIL>INFO.NAVBHARAT@GMAIL.COM</EMAIL><STARTINGFROM>20260401</STARTINGFROM><BOOKSFROM>20260401</BOOKSFROM></COMPANY></DATA></BODY></ENVELOPE>`,
+          );
+          return;
+        }
+        if (body.includes("<TYPE>TaxUnit</TYPE>")) {
+          res.end(
+            `<ENVELOPE><BODY><DATA><COLLECTION><TAXUNIT NAME="Default Tax Unit"><STATENAME>Delhi</STATENAME><GSTREGISTRATIONTYPE>Regular</GSTREGISTRATIONTYPE><GSTREGNUMBER>07AABCN1234F1ZY</GSTREGNUMBER></TAXUNIT></COLLECTION></DATA></BODY></ENVELOPE>`,
           );
           return;
         }
@@ -294,6 +310,19 @@ test.describe("ERP Bridge: Master.json, UTF-16 XML, and Live Tally Bridge E2E", 
       await expect(page.getByText("Opening Trial Balance Check")).toBeVisible();
       await expect(page.getByText("Sample Mapped Ledgers")).toBeVisible();
       await expect(page.getByText("Acme Delhi")).toBeVisible();
+      await expect(page.locator("#erp-legal-name")).toHaveValue(
+        "Nav Bharat Trading Corporation- Mundka",
+      );
+      await expect(page.locator("#erp-trade-name")).toHaveValue(
+        "Nav Bharat Trading Corporation",
+      );
+      await expect(page.locator("#erp-gstin")).toHaveValue("07AABCN1234F1ZY");
+      await expect(page.locator("#erp-pan")).toHaveValue("AABCN1234F");
+      await expect(page.locator("#erp-state")).toContainText("Delhi (07)");
+      await expect(page.locator("#erp-pincode")).toHaveValue("110041");
+      await expect(page.locator("#erp-email")).toHaveValue(
+        "info.navbharat@gmail.com",
+      );
 
       // Step 3: Commit Migration via /api/onboarding/finish
       const finishPromise = page.waitForResponse(

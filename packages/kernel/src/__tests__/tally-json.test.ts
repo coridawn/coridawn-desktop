@@ -4,6 +4,7 @@ import {
   decodeErpBuffer,
   extractEntity,
   extractTallyCompanyProfile,
+  extractTallyCompanyProfileFromNodes,
   isBusyDocument,
   isTallyJsonContent,
   isTallyXmlContent,
@@ -210,5 +211,53 @@ describe("ERP buffer decoding, XML sanitizer, and Tally JSON parser", () => {
     });
     expect(isTallyJsonContent(busyJson, "busy.json")).toBe(false);
     expect(isBusyDocument(busyJson, "busy.json")).toBe(true);
+  });
+
+  it("extracts TallyPrime 3+/4+/5+ Company & TaxUnit profile fields without leaking customer PARTYGSTIN", () => {
+    const companyRoot = parseXml(`<ENVELOPE><BODY><DATA><COLLECTION>
+      <COMPANY NAME="Nav Bharat Trading Corporation- Mundka">
+        <NAME>Nav Bharat Trading Corporation- Mundka</NAME>
+        <BASICCOMPANYFORMALNAME>Nav Bharat Trading Corporation</BASICCOMPANYFORMALNAME>
+        <ADDRESS.LIST><ADDRESS>Ind Area Vill Mundka Kh No 87/1 Rohtak Road</ADDRESS><ADDRESS>New Delhi-110041</ADDRESS></ADDRESS.LIST>
+        <PRIORSTATENAME>Delhi</PRIORSTATENAME>
+        <PINCODE>110041</PINCODE>
+        <MOBILENUMBER>+91 - 9711599345, 9953001733</MOBILENUMBER>
+        <EMAIL>INFO.NAVBHARAT@GMAIL.COM</EMAIL>
+        <STARTINGFROM>20260401</STARTINGFROM>
+        <BOOKSFROM>20260401</BOOKSFROM>
+      </COMPANY>
+      <LEDGER NAME="Random Customer"><PARTYGSTIN>27AAACR5055K1Z2</PARTYGSTIN></LEDGER>
+    </COLLECTION></DATA></BODY></ENVELOPE>`);
+
+    const taxUnitRoot = parseXml(`<ENVELOPE><BODY><DATA><COLLECTION>
+      <TAXUNIT NAME="Default Tax Unit">
+        <NAME>Default Tax Unit</NAME>
+        <STATENAME>Delhi</STATENAME>
+        <GSTREGISTRATIONTYPE>Regular</GSTREGISTRATIONTYPE>
+        <GSTREGNUMBER>07AADPA0637L1Z0</GSTREGNUMBER>
+      </TAXUNIT>
+    </COLLECTION></DATA></BODY></ENVELOPE>`);
+
+    const profile = extractTallyCompanyProfileFromNodes(
+      [companyRoot, taxUnitRoot],
+      { targetCompanyName: "Nav Bharat Trading Corporation- Mundka", sourceFormat: "xml" },
+    );
+
+    expect(profile.legalName).toBe("Nav Bharat Trading Corporation- Mundka");
+    expect(profile.tradeName).toBe("Nav Bharat Trading Corporation");
+    expect(profile.gstin).toBe("07AADPA0637L1Z0");
+    expect(profile.pan).toBe("AADPA0637L");
+    expect(profile.gstRegistrationType).toBe("regular");
+    expect(profile.stateCode).toBe("07");
+    expect(profile.stateName).toBe("Delhi");
+    expect(profile.pincode).toBe("110041");
+    expect(profile.phone).toBe("+91 - 9711599345, 9953001733");
+    expect(profile.email).toBe("info.navbharat@gmail.com");
+    expect(profile.address).toContain("Ind Area Vill Mundka");
+
+    // Also verify XML missing GSTIN does NOT steal customer ledger PARTYGSTIN
+    const noGstinProfile = extractTallyCompanyProfileFromNodes([companyRoot]);
+    expect(noGstinProfile.gstin).toBeUndefined();
+    expect(noGstinProfile.stateCode).toBe("07");
   });
 });

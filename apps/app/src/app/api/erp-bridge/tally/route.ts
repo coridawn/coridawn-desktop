@@ -4,15 +4,15 @@ import { z } from "zod";
 import { eq } from "drizzle-orm";
 import { auth } from "@indisoftpro/auth";
 import { createSql, withUserTx, schema } from "@indisoftpro/db";
-import { GST_STATES } from "@indisoftpro/tax";
 import {
   computePreCommitReconciliation,
+  extractTallyCompanyProfileFromNodes,
   findNodes,
-  parseTallyDate,
   parseXml,
   stageTallyBundle,
   stageTallyXml,
   tagText,
+  type XmlNode,
 } from "@indisoftpro/kernel";
 import {
   assertTallyOutboundRequestSafe,
@@ -21,7 +21,10 @@ import {
   TallyCircuitBreaker,
 } from "@indisoftpro/services/tally-safety";
 import {
+  buildTallyCompanyCollectionXml,
+  buildTallyCompanyObjectXml,
   buildTallyHandshakeXml,
+  buildTallyTaxUnitCollectionXml,
   buildTallyTdlCollectionXml,
   extractTallyLineError,
   TALLY_SYNC_PHASES,
@@ -117,13 +120,24 @@ async function postToTallyWithRetry(
   throw lastError ?? new Error("Unable to reach Tally listener on configured port");
 }
 
-function matchStateCode(stateName?: string): string | undefined {
-  if (!stateName) return undefined;
-  const lower = stateName.toLowerCase().trim();
-  return GST_STATES.find(
-    (s) =>
-      s.name.toLowerCase() === lower || lower.includes(s.name.toLowerCase()),
-  )?.code;
+async function tryPostTallyXmlNode(
+  url: string,
+  xmlBody: string,
+  companyName?: string,
+  timeoutMs = 6000,
+): Promise<XmlNode | null> {
+  try {
+    const res = await postToTallyWithRetry(
+      url,
+      xmlBody,
+      1,
+      companyName,
+      timeoutMs,
+    );
+    return parseXml(res.text);
+  } catch {
+    return null;
+  }
 }
 
 export async function POST(req: Request) {
@@ -173,44 +187,115 @@ export async function POST(req: Request) {
         companyName,
         10_000,
       );
-      const root = parseXml(text);
-      const companyNodes = findNodes(root, "COMPANY");
+      const listRoot = parseXml(text);
+      const listCompanyNodes = findNodes(listRoot, "COMPANY");
       const activeCompanyName =
-        tagText(root, "SVCURRENTCOMPANY")?.trim() || undefined;
+        tagText(listRoot, "SVCURRENTCOMPANY")?.trim() || undefined;
 
-      const companies = companyNodes.map((node) => {
-        const name =
-          tagText(node, "NAME")?.trim() ||
-          node.attrs["name"] ||
-          "Unnamed Company";
-        const gstin =
-          tagText(node, "GSTIN")?.trim() ||
-          tagText(node, "PARTYGSTIN")?.trim() ||
-          undefined;
-        const stateName = tagText(node, "STATENAME")?.trim() || undefined;
-        const booksFrom = parseTallyDate(tagText(node, "BOOKSFROM")) ?? undefined;
-        const startingFrom =
-          parseTallyDate(tagText(node, "STARTINGFROM")) ?? undefined;
-        const guid = tagText(node, "GUID")?.trim() || undefined;
+      // Enrich company metadata + TallyPrime 3+/4+/5+ TaxUnit GST registrations cleanly
+      const richCompaniesRoot = await tryPostTallyXmlNode(
+        baseUrl,
+        buildTallyCompanyCollectionXml(companyName ?? activeCompanyName),
+        companyName ?? activeCompanyName,
+        6_000,
+      );
+      const taxUnitsRoot = await tryPostTallyXmlNode(
+        baseUrl,
+        buildTallyTaxUnitCollectionXml(companyName ?? activeCompanyName),
+        companyName ?? activeCompanyName,
+        6_000,
+      );
+
+      const seenNames: string[] = [];
+      for (const node of [
+        ...listCompanyNodes,
+        ...(richCompaniesRoot ? findNodes(richCompaniesRoot, "COMPANY") : []),
+      ]) {
+        const nm =
+          tagText(node, "NAME")?.trim() || node.attrs["name"]?.trim();
+        if (nm && !seenNames.includes(nm)) seenNames.push(nm);
+      }
+
+      const rootsForProfile: XmlNode[] = [
+        ...(richCompaniesRoot ? [richCompaniesRoot] : []),
+        listRoot,
+        ...(taxUnitsRoot ? [taxUnitsRoot] : []),
+      ];
+
+      const companies = seenNames.map((name) => {
+        const isCurrentTarget =
+          name === (companyName ?? activeCompanyName) ||
+          seenNames.length === 1;
+        const companyRoots: XmlNode[] = [
+          ...(richCompaniesRoot ? [richCompaniesRoot] : []),
+          listRoot,
+          ...(isCurrentTarget && taxUnitsRoot ? [taxUnitsRoot] : []),
+        ];
+        const profile = extractTallyCompanyProfileFromNodes(companyRoots, {
+          targetCompanyName: name,
+          sourceFormat: "xml",
+        });
         return {
           name,
-          gstin: gstin?.toUpperCase(),
-          stateName,
-          stateCode: matchStateCode(stateName),
-          booksFrom,
-          startingFrom,
-          guid,
+          tradeName: profile.tradeName,
+          gstin: profile.gstin,
+          pan: profile.pan,
+          gstRegistrationType: profile.gstRegistrationType,
+          stateName: profile.stateName,
+          stateCode: profile.stateCode,
+          address: profile.address,
+          pincode: profile.pincode,
+          phone: profile.phone,
+          email: profile.email,
+          booksFrom: profile.booksBeginDate,
+          startingFrom: profile.fyStart,
+          guid:
+            findNodes(
+              richCompaniesRoot ?? listRoot,
+              "COMPANY",
+            )
+              .find(
+                (n) =>
+                  (tagText(n, "NAME") ?? n.attrs["name"] ?? "").trim() === name,
+              )
+              ?.children.find((c) => c.name.toLowerCase() === "guid")
+              ?.text.trim() || undefined,
         };
       });
 
       const version = detectTallyFlavor(text, serverHeader);
+      const fallbackActive =
+        companies.length === 0 && rootsForProfile.length > 0
+          ? extractTallyCompanyProfileFromNodes(rootsForProfile, {
+              targetCompanyName: activeCompanyName,
+              sourceFormat: "xml",
+            })
+          : null;
 
       return NextResponse.json({
         connected: true,
         latencyMs,
         version,
         activeCompany:
-          companies.find((c) => c.name === activeCompanyName) ?? companies[0] ?? null,
+          companies.find((c) => c.name === activeCompanyName) ??
+          companies[0] ??
+          (fallbackActive
+            ? {
+                name: fallbackActive.legalName,
+                tradeName: fallbackActive.tradeName,
+                gstin: fallbackActive.gstin,
+                pan: fallbackActive.pan,
+                gstRegistrationType: fallbackActive.gstRegistrationType,
+                stateName: fallbackActive.stateName,
+                stateCode: fallbackActive.stateCode,
+                address: fallbackActive.address,
+                pincode: fallbackActive.pincode,
+                phone: fallbackActive.phone,
+                email: fallbackActive.email,
+                booksFrom: fallbackActive.booksBeginDate,
+                startingFrom: fallbackActive.fyStart,
+              }
+            : null),
         companies,
       });
     } catch (err) {
@@ -312,6 +397,57 @@ export async function POST(req: Request) {
       );
     }
 
+    // Fetch complete Company + TallyPrime TaxUnit GSTIN profile for the selected company
+    const profileRoots: XmlNode[] = [];
+    if (companyName) {
+      const objNode = await tryPostTallyXmlNode(
+        baseUrl,
+        buildTallyCompanyObjectXml(companyName),
+        companyName,
+        6_000,
+      );
+      if (objNode) profileRoots.push(objNode);
+    }
+    const colNode = await tryPostTallyXmlNode(
+      baseUrl,
+      buildTallyCompanyCollectionXml(companyName),
+      companyName,
+      6_000,
+    );
+    if (colNode) profileRoots.push(colNode);
+
+    const taxUnitNode = await tryPostTallyXmlNode(
+      baseUrl,
+      buildTallyTaxUnitCollectionXml(companyName),
+      companyName,
+      6_000,
+    );
+    if (taxUnitNode) profileRoots.push(taxUnitNode);
+
+    // Include vouchers payload cleanly for <CMPGSTIN>/<COMPANYGSTIN> fallback only
+    for (const item of extractedPayloads) {
+      if (item.collection === "Voucher") {
+        try {
+          profileRoots.push(parseXml(item.xml));
+        } catch {
+          // ignore unparseable fallback slice
+        }
+      }
+    }
+
+    const extractedProfile = extractTallyCompanyProfileFromNodes(profileRoots, {
+      targetCompanyName: companyName,
+      sourceFormat: "xml",
+    });
+    const companyProfile = {
+      ...extractedProfile,
+      legalName:
+        extractedProfile.legalName !== "Imported Tally Company"
+          ? extractedProfile.legalName
+          : (companyName ?? extractedProfile.legalName),
+      sourceAdapter: "tally_bridge" as const,
+    };
+
     const { jobId, reconciliation } = await withUserTx(
       createSql(),
       session.user.id,
@@ -323,15 +459,8 @@ export async function POST(req: Request) {
             companyId: linkedCompanyId,
             sourceType: "tally_bridge",
             status: "profile_ready",
-            sourceCompany: companyName ?? "Live Tally Company",
-            companyProfile: {
-              legalName: companyName ?? "Live Tally Company",
-              sourceAdapter: "tally_bridge",
-              fyStart: `${cleanFrom.slice(0, 4)}-${cleanFrom.slice(4, 6)}-${cleanFrom.slice(6, 8)}`,
-              booksBeginDate: `${cleanFrom.slice(0, 4)}-${cleanFrom.slice(4, 6)}-${cleanFrom.slice(6, 8)}`,
-              currency: "INR",
-              numberFormat: "indian",
-            },
+            sourceCompany: companyProfile.legalName,
+            companyProfile,
             expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
           })
           .returning();
@@ -382,6 +511,7 @@ export async function POST(req: Request) {
     return NextResponse.json({
       success: true,
       jobId,
+      profile: companyProfile,
       phases: phaseLogs,
       reconciliation,
     });

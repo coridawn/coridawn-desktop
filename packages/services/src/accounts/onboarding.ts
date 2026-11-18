@@ -67,7 +67,7 @@ export const onboardCompanySchema = z.object({
     (v) => (typeof v === "string" && v.trim() === "" ? undefined : v),
     z.string().trim().email("Enter a valid email address").optional(),
   ),
-  phone: optionalTrimmed(30),
+  phone: optionalTrimmed(60),
   fyStart: z
     .string()
     .trim()
