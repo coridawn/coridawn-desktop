@@ -1,7 +1,13 @@
 "use client";
 
 import * as React from "react";
-import { HSN_DIRECTORY, type HsnDirectoryEntry } from "@indisoftpro/contracts";
+import {
+  HSN_DIRECTORY,
+  findHsnEntry,
+  suggestHsnMatches,
+  type HsnContextHints,
+  type HsnDirectoryEntry,
+} from "@indisoftpro/contracts";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import {
   Combobox,
@@ -19,6 +25,7 @@ export interface HsnSacComboboxProps {
   value: string;
   onChange: (code: string) => void;
   onSelectEntry?: (entry: HsnDirectoryEntry) => void;
+  contextHint?: HsnContextHints & { title?: string | null; description?: string | null };
   placeholder?: string;
   size?: "xs" | "sm" | "default";
   className?: string;
@@ -32,27 +39,52 @@ export function HsnSacCombobox({
   value,
   onChange,
   onSelectEntry,
-  placeholder = "Search HSN / SAC (e.g. 8471 or laptops)",
+  contextHint,
+  placeholder = "Search HSN / SAC (e.g. 4802, copier paper)",
   size = "default",
   className,
   disabled,
   "aria-label": ariaLabel = "HSN or SAC code",
 }: HsnSacComboboxProps) {
   const matchedEntry = React.useMemo(
-    () => HSN_DIRECTORY.find((item) => item.code === value.trim()) ?? null,
+    () => findHsnEntry(value) ?? null,
     [value],
   );
 
   const filteredItems = React.useMemo(() => {
-    const q = value.trim().toLowerCase();
-    if (!q) return [...HSN_DIRECTORY];
-    return HSN_DIRECTORY.filter(
-      (entry) =>
-        entry.code.toLowerCase().includes(q) ||
-        entry.description.toLowerCase().includes(q) ||
-        entry.category.toLowerCase().includes(q),
+    const q = value.trim();
+    const hasContext = Boolean(
+      contextHint?.title?.trim() ||
+        contextHint?.description?.trim() ||
+        contextHint?.categoryHint ||
+        contextHint?.groupHint ||
+        contextHint?.unitHint ||
+        contextHint?.supplyTypeHint,
     );
-  }, [value]);
+
+    if (!q && !hasContext) {
+      return [...HSN_DIRECTORY];
+    }
+
+    return suggestHsnMatches({
+      searchQuery: q || undefined,
+      title: contextHint?.title,
+      description: contextHint?.description,
+      categoryHint: contextHint?.categoryHint,
+      groupHint: contextHint?.groupHint,
+      unitHint: contextHint?.unitHint,
+      supplyTypeHint: contextHint?.supplyTypeHint,
+      limit: q ? 20 : 25,
+    });
+  }, [
+    value,
+    contextHint?.title,
+    contextHint?.description,
+    contextHint?.categoryHint,
+    contextHint?.groupHint,
+    contextHint?.unitHint,
+    contextHint?.supplyTypeHint,
+  ]);
 
   return (
     <Combobox

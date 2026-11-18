@@ -10,6 +10,7 @@ import {
 } from "@indisoftpro/ai";
 import { createAiExecutor } from "./executor";
 import { createStockMasters } from "../stock/masters";
+import { suggestHsnAndTax } from "../stock/hsn-suggestions";
 import { createPartyService } from "../parties/index";
 import { createTransactionService } from "../transactions/index";
 import { resolveEntryFlow } from "../transactions/flows";
@@ -171,6 +172,49 @@ export function createIndiSdkTools(
         reason: z.string().optional(),
       }),
       execute: async (input) => runCachedReadTool(scope, "navigate_to_page", input, options.onTrace),
+    }),
+
+    suggest_hsn_sac: tool({
+      description:
+        "Suggest the top verified Indian CBIC HSN (goods) or SAC (services) code and GST rate for an item or service name using company history and surrounding hints (category, group, unit).",
+      inputSchema: z.object({
+        title: z.string().min(1).max(200).describe("Item or service name, e.g. 'A4 Copier Paper 75 GSM'"),
+        description: z.string().optional().describe("Optional extra description"),
+        categoryHint: z.string().optional().describe("Item category on screen"),
+        groupHint: z.string().optional().describe("Stock group on screen"),
+        unitHint: z.string().optional().describe("Base unit on screen, e.g. Nos, Kgs, Hrs"),
+        supplyTypeHint: z.enum(["goods", "services"]).optional(),
+      }),
+      execute: async (input) => {
+        try {
+          const res = await suggestHsnAndTax(scope, input.title, input.description, {
+            categoryHint: input.categoryHint,
+            groupHint: input.groupHint,
+            unitHint: input.unitHint,
+            supplyTypeHint: input.supplyTypeHint,
+          });
+          const out = sanitizeForAssistant({
+            query: input.title,
+            suggestions: res.suggestions.map((s) => ({
+              code: s.code,
+              type: s.isService ? "SAC" : "HSN",
+              gstRate: `${s.gstRate}%`,
+              description: s.description,
+              category: s.category,
+              recommendedUnit: s.unit,
+              confidence: s.confidence,
+              reason: s.reason,
+              source: s.source,
+            })),
+          });
+          options.onTrace?.({ tool: "suggest_hsn_sac", input, status: "ok", output: out });
+          return out;
+        } catch (err) {
+          const message = err instanceof Error ? err.message : "Could not look up HSN/SAC codes.";
+          options.onTrace?.({ tool: "suggest_hsn_sac", input, status: "failed", output: { error: message } });
+          return { error: message };
+        }
+      },
     }),
 
     // WRITE TOOLS — STRICTLY DRAFT ONLY & ALWAYS APPROVAL-GATED VIA AI ELEMENTS <Confirmation>

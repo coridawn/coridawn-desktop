@@ -9,6 +9,7 @@ import {
   type UIMessage,
 } from "ai";
 import { getStarterSuggestionsForRoute } from "@indisoftpro/ai";
+import { collectLiveDomPageContext } from "./live-dom-context";
 import {
   Attachment,
   AttachmentInfo,
@@ -153,7 +154,17 @@ export function IndiWorkspace({
     () =>
       new DefaultChatTransport({
         api: "/api/assistant/chat",
-        body: () => requestBodyRef.current,
+        body: () => {
+          const current = requestBodyRef.current;
+          const basePageContext = (current.pageContext ?? null) as Parameters<typeof collectLiveDomPageContext>[0];
+          const enrichedPageContext = current.includePageContext
+            ? collectLiveDomPageContext(basePageContext)
+            : basePageContext;
+          return {
+            ...current,
+            pageContext: enrichedPageContext,
+          };
+        },
         fetch: async (url, init) => {
           const res = await fetch(url, init);
           const headerChatId = res.headers.get("X-Indi-Chat-Id");

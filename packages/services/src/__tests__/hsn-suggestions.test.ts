@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { suggestHsnMatches } from "@indisoftpro/contracts";
 import {
   normalizeText,
   reRankCandidates,
@@ -107,5 +108,36 @@ describe("HSN/SAC and Tax Suggestion Engine", () => {
     const qtyBoxes = 2;
     const reducedAltQty = qtyBoxes * conversionFactor;
     expect(reducedAltQty).toBe(24);
+  });
+
+  it("matches A4 Copier Paper 75 GSM to CBIC HSN 4802 at 18% GST instantaneously", () => {
+    const start = performance.now();
+    const matches = suggestHsnMatches({
+      title: "A4 Copier Paper 75 GSM",
+      unitHint: "Nos",
+      supplyTypeHint: "goods",
+    });
+    const elapsedMs = performance.now() - start;
+
+    expect(elapsedMs).toBeLessThan(15);
+    expect(matches[0]?.code).toBe("4802");
+    expect(matches[0]?.gstRate).toBe("18");
+    expect(matches[0]?.notificationRef).toContain("09/2025");
+  });
+
+  it("uses surrounding unit and supplyType hints to disambiguate goods vs services", async () => {
+    const serviceMatches = suggestHsnMatches({
+      title: "Annual support retainer",
+      unitHint: "Hrs",
+      supplyTypeHint: "services",
+    });
+    expect(serviceMatches[0]?.isService).toBe(true);
+    expect(serviceMatches[0]?.code.startsWith("99")).toBe(true);
+
+    expect(await validateHsnCode("4802")).toBe(true);
+    expect(await validateHsnCode("4817")).toBe(true);
+    expect(await validateHsnCode("3215")).toBe(true);
+    expect(await validateHsnCode("9608")).toBe(true);
+    expect(await validateHsnCode("850760")).toBe(true);
   });
 });

@@ -11,6 +11,7 @@ import {
   type StockGroupRow,
   type StockItemRow,
   type UnitRow,
+  type HsnContextHints,
   type HsnSuggestion,
 } from "@indisoftpro/services/stock";
 import {
@@ -277,10 +278,11 @@ export async function getItemViewAction(itemId: string): Promise<
 export async function suggestHsnAction(
   title: string,
   description?: string,
+  hints?: HsnContextHints,
 ): Promise<GateResult<{ suggestions: HsnSuggestion[]; cached: boolean }>> {
   const gate = await readGate();
   return attempt(gate, "suggest tax codes", async (scope) =>
-    suggestHsnAndTax(scope, title, description),
+    suggestHsnAndTax(scope, title, description, hints),
   );
 }
 

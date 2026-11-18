@@ -891,8 +891,23 @@ export function OverviewTab() {
               <HsnSacCombobox
                 id="item-hsn"
                 name="hsnSac"
-                placeholder="Search HSN / SAC (e.g. 8471 or laptops)"
+                placeholder="Search HSN / SAC (e.g. 4802, copier paper)"
                 value={data.hsnSac || ""}
+                contextHint={{
+                  title: data.name,
+                  description: data.description,
+                  unitHint: baseUnit?.symbol ?? baseUnit?.name ?? undefined,
+                  groupHint:
+                    bundle.groups.find((g) => g.id === data.stockGroupId)?.name ??
+                    undefined,
+                  categoryHint:
+                    bundle.categories.find((c) => c.id === data.stockCategoryId)?.name ??
+                    undefined,
+                  supplyTypeHint:
+                    data.itemType === "service" || data.gstSupplyType === "services"
+                      ? "services"
+                      : "goods",
+                }}
                 onChange={(val) =>
                   dispatch({
                     type: "SET_FIELD",
@@ -910,7 +925,7 @@ export function OverviewTab() {
                     dispatch({
                       type: "SET_FIELD",
                       field: "gstRate",
-                      value: String(entry.gstRate),
+                      value: String(Number(entry.gstRate)),
                     });
                   }
                 }}
@@ -941,6 +956,42 @@ export function OverviewTab() {
                 </Button>
               )}
             </div>
+            {state.suggestions.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5" aria-live="polite">
+                <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                  <SparklesIcon aria-hidden="true" className="size-3 text-ai" />
+                  <span>Suggested:</span>
+                </span>
+                {state.suggestions.slice(0, 3).map((s) => {
+                  const rateStr = String(Number(s.gstRate));
+                  const isActive = data.hsnSac?.trim() === s.code;
+                  return (
+                    <Button
+                      key={s.code}
+                      type="button"
+                      size="xs"
+                      variant={isActive ? "solid" : "outline"}
+                      onClick={() =>
+                        dispatch({
+                          type: "APPLY_SUGGESTION",
+                          suggestion: s,
+                          appliedFields: {
+                            hsnSac: s.code,
+                            gstRate: rateStr,
+                            gstSupplyType: s.isService ? "services" : "goods",
+                          },
+                        })
+                      }
+                      title={`${s.description} — ${s.reason}`}
+                      className="tabular-nums"
+                    >
+                      <span>{s.code}</span>
+                      <span className="text-muted-foreground">· {rateStr}% GST</span>
+                    </Button>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           {/* Synchronized Taxability */}

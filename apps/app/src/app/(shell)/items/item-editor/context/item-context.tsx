@@ -14,6 +14,7 @@ import {
   createDefaultItemFormData,
   formatZodItemErrors,
   itemFormSchema,
+  suggestHsnMatches,
   PACKED_DIMENSIONS_CUSTOM_FIELD_KEY,
   customFieldRowSchema,
   packedDimensionsSchema,
@@ -21,7 +22,8 @@ import {
   type ItemFormData,
   type ItemTabId,
 } from "@indisoftpro/contracts";
-import type { StockItemRow } from "@indisoftpro/services/stock";
+import type { HsnSuggestion, StockItemRow } from "@indisoftpro/services/stock";
+import { useAssistantPageContext } from "@/components/shell/ai-panel-context";
 import {
   clearDraftAction,
   saveDraftAction,
@@ -208,7 +210,12 @@ export function ItemContextProvider({
 
   const initialProvenance: Record<string, FieldProvenance> = {};
   for (const key of Object.keys(initialData)) {
-    initialProvenance[key] = { source: item ? "user" : "default" };
+    const val = initialData[key as keyof ItemFormData];
+    const hasValue =
+      val !== null &&
+      val !== undefined &&
+      (typeof val !== "string" || val.trim() !== "");
+    initialProvenance[key] = { source: item && hasValue ? "user" : "default" };
   }
 
   const [state, dispatch] = useReducer(itemEditorReducer, {
@@ -295,50 +302,216 @@ export function ItemContextProvider({
     };
   }, [state.dirty, state.data, state.provenance, draftKey]);
 
-  // HSN suggestions debounced query
+  const resolvedUnitLabel =
+    bundle.units.find((u) => u.id === state.data.unitId)?.symbol ??
+    bundle.units.find((u) => u.id === state.data.unitId)?.name ??
+    undefined;
+  const resolvedGroupLabel =
+    bundle.groups.find((g) => g.id === state.data.stockGroupId)?.name ?? undefined;
+  const resolvedCategoryLabel =
+    bundle.categories.find((c) => c.id === state.data.stockCategoryId)?.name ?? undefined;
+  const resolvedSupplyTypeHint: "goods" | "services" =
+    state.data.itemType === "service" || state.data.gstSupplyType === "services"
+      ? "services"
+      : "goods";
+
+  // Expose structured live Item Detail context synchronously to Indi AI
+  const itemAlerts: string[] = [];
+  if (
+    state.data.taxability === "taxable" &&
+    (!state.data.hsnSac?.trim() || !state.data.gstRate?.trim())
+  ) {
+    itemAlerts.push("Review needed: GST rate or HSN code is not yet specified.");
+  }
+
+  useAssistantPageContext({
+    pathname: isNew ? "/items/new" : `/items/${item?.id ?? "detail"}`,
+    pageTitle: isNew ? "New item" : "Item details",
+    module: "items",
+    activeEntity: state.data.name?.trim()
+      ? {
+          kind: "item",
+          name: state.data.name.trim(),
+          ...(state.data.hsnSac?.trim() ? { code: state.data.hsnSac.trim() } : {}),
+        }
+      : undefined,
+    visibleSummary: {
+      itemType: state.data.itemType,
+      taxability: state.data.taxability,
+      ...(resolvedUnitLabel ? { unit: resolvedUnitLabel } : {}),
+      ...(resolvedGroupLabel ? { stockGroup: resolvedGroupLabel } : {}),
+      ...(resolvedCategoryLabel ? { category: resolvedCategoryLabel } : {}),
+      ...(state.data.sellingPrice ? { sellingPrice: `₹${state.data.sellingPrice}` } : {}),
+      ...(state.data.buyingPrice ? { buyingPrice: `₹${state.data.buyingPrice}` } : {}),
+      hsnSac: state.data.hsnSac?.trim() || "Empty",
+      gstRate: state.data.gstRate?.trim() ? `${state.data.gstRate}%` : "Not set",
+    },
+    activeFields: [
+      state.data.name?.trim() ? { label: "Item title", value: state.data.name.trim() } : null,
+      state.data.alias?.trim() ? { label: "SKU / Alias", value: state.data.alias.trim() } : null,
+      state.data.description?.trim()
+        ? { label: "Description", value: state.data.description.trim() }
+        : null,
+      resolvedUnitLabel ? { label: "Base unit", value: resolvedUnitLabel } : null,
+      resolvedGroupLabel ? { label: "Stock group", value: resolvedGroupLabel } : null,
+      resolvedCategoryLabel ? { label: "Category", value: resolvedCategoryLabel } : null,
+      state.data.sellingPrice
+        ? { label: "Selling price (₹)", value: `₹${state.data.sellingPrice}` }
+        : null,
+      state.data.buyingPrice
+        ? { label: "Buying price (₹)", value: `₹${state.data.buyingPrice}` }
+        : null,
+      state.data.openingQuantity
+        ? { label: "Opening stock quantity", value: state.data.openingQuantity }
+        : null,
+      { label: "HSN / SAC code", value: state.data.hsnSac?.trim() || "Empty" },
+      {
+        label: "GST Rate (%)",
+        value: state.data.gstRate?.trim() ? `${state.data.gstRate}%` : "Unset",
+      },
+    ].filter((x): x is { label: string; value: string } => Boolean(x)),
+    ...(itemAlerts.length > 0 ? { alerts: itemAlerts } : {}),
+  });
+
+  // Track initial title & live hsnSac ref so suggestions stay instantaneous without loops
+  const initialTitleRef = useRef<string>(initialData.name?.trim() ?? "");
+  const latestHsnSacRef = useRef<string | null | undefined>(state.data.hsnSac);
+  latestHsnSacRef.current = state.data.hsnSac;
+
+  // Instant (<1ms) client HSN/SAC suggestion + fast async company-history refinement
   const hsnTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   useEffect(() => {
     const title = state.data.name?.trim();
-    if (!title || title.length < 3) return;
+    if (!title || title.length < 3) {
+      dispatch({ type: "SET_SUGGESTIONS", suggestions: [] });
+      return;
+    }
+
+    const descriptionText = state.data.description?.trim() || undefined;
+    const hints = {
+      categoryHint: resolvedCategoryLabel,
+      groupHint: resolvedGroupLabel,
+      unitHint: resolvedUnitLabel,
+      supplyTypeHint: resolvedSupplyTypeHint,
+    };
+
+    const instantMatches = suggestHsnMatches({
+      title,
+      description: descriptionText,
+      ...hints,
+      limit: 4,
+    });
+
+    const normalizeGstRate = (rate: string) => {
+      const n = Number(rate);
+      return Number.isFinite(n) ? String(n) : rate;
+    };
+
+    const instantSuggestions: HsnSuggestion[] = instantMatches.map((m) => {
+      const rateNum = Number(m.gstRate) || 18;
+      const half = (rateNum / 2).toFixed(2);
+      return {
+        code: m.code,
+        description: m.description,
+        unit: m.unit,
+        isService: m.isService,
+        gstRate: normalizeGstRate(m.gstRate),
+        cgstRate: half,
+        sgstRate: half,
+        igstRate: rateNum.toFixed(2),
+        cessRate: "0.00",
+        category: m.category,
+        reason: m.reason,
+        confidence: m.confidence,
+        source: "retrieval",
+      };
+    });
+
+    dispatch({ type: "SET_SUGGESTIONS", suggestions: instantSuggestions });
+
+    const canAutoFill =
+      (isNew || title !== initialTitleRef.current) &&
+      !latestHsnSacRef.current?.trim() &&
+      state.provenance.hsnSac?.source !== "user";
+
+    const topInstant = instantSuggestions[0];
+    if (
+      canAutoFill &&
+      topInstant &&
+      topInstant.confidence >= 0.72 &&
+      !state.dismissedSuggestions.has(topInstant.code)
+    ) {
+      dispatch({
+        type: "APPLY_SUGGESTION",
+        suggestion: topInstant,
+        appliedFields: {
+          hsnSac: topInstant.code,
+          gstRate: normalizeGstRate(topInstant.gstRate),
+          gstSupplyType: topInstant.isService ? "services" : "goods",
+        },
+      });
+    }
 
     if (hsnTimeoutRef.current) clearTimeout(hsnTimeoutRef.current);
 
+    let cancelled = false;
     hsnTimeoutRef.current = setTimeout(async () => {
       dispatch({ type: "SET_LOADING_SUGGESTIONS", isLoading: true });
       try {
-        const res = await suggestHsnAction(title, state.data.description || undefined);
-        if (res.ok && res.data.suggestions) {
-          dispatch({
-            type: "SET_SUGGESTIONS",
-            suggestions: res.data.suggestions,
-          });
+        const res = await suggestHsnAction(title, descriptionText, hints);
+        if (cancelled) return;
+        dispatch({ type: "SET_LOADING_SUGGESTIONS", isLoading: false });
 
-          // Auto-fill top AI suggestion into target fields if user hasn't typed an override
-          if (res.data.suggestions.length > 0) {
-            const top = res.data.suggestions[0];
-            const isUserTyped = state.provenance.hsnSac?.source === "user";
-            if (!isUserTyped && top && top.confidence >= 0.5) {
-              dispatch({
-                type: "APPLY_SUGGESTION",
-                suggestion: top,
-                appliedFields: {
-                  hsnSac: top.code,
-                  gstRate: top.gstRate,
-                  gstSupplyType: top.isService ? "services" : "goods",
-                },
-              });
-            }
+        if (res.ok && res.data.suggestions) {
+          const normalizedServer = res.data.suggestions.map((s) => ({
+            ...s,
+            gstRate: normalizeGstRate(s.gstRate),
+          }));
+          dispatch({ type: "SET_SUGGESTIONS", suggestions: normalizedServer });
+
+          const top = normalizedServer[0];
+          const allowServerAutoFill =
+            (isNew || title !== initialTitleRef.current) &&
+            state.provenance.hsnSac?.source !== "user";
+          if (
+            allowServerAutoFill &&
+            top &&
+            top.confidence >= 0.65 &&
+            !state.dismissedSuggestions.has(top.code)
+          ) {
+            dispatch({
+              type: "APPLY_SUGGESTION",
+              suggestion: top,
+              appliedFields: {
+                hsnSac: top.code,
+                gstRate: top.gstRate,
+                gstSupplyType: top.isService ? "services" : "goods",
+              },
+            });
           }
         }
       } catch {
-        dispatch({ type: "SET_LOADING_SUGGESTIONS", isLoading: false });
+        if (!cancelled) {
+          dispatch({ type: "SET_LOADING_SUGGESTIONS", isLoading: false });
+        }
       }
-    }, 400);
+    }, 150);
 
     return () => {
+      cancelled = true;
       if (hsnTimeoutRef.current) clearTimeout(hsnTimeoutRef.current);
     };
-  }, [state.data.name, state.data.description, state.provenance.hsnSac?.source]);
+  }, [
+    isNew,
+    state.data.name,
+    state.data.description,
+    state.provenance.hsnSac?.source,
+    state.dismissedSuggestions,
+    resolvedCategoryLabel,
+    resolvedGroupLabel,
+    resolvedUnitLabel,
+    resolvedSupplyTypeHint,
+  ]);
 
   // Discard draft
   const discardDraft = useCallback(async () => {

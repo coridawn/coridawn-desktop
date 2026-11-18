@@ -182,7 +182,15 @@ export function buildSystemPrompt(ctx: CompanyContext): string {
         safePage.visibleSummary
           ? `\n- Screen filters/summary: ${JSON.stringify(safePage.visibleSummary)}`
           : ""
-      }\nUse this context naturally when the user says "this page", "here", or "these records".`
+      }${
+        safePage.activeFields?.length
+          ? `\n- Live form fields:\n${safePage.activeFields.map((f) => `  - ${f.label}: ${f.value}`).join("\n")}`
+          : ""
+      }${
+        safePage.alerts?.length
+          ? `\n- Visible screen alerts:\n${safePage.alerts.map((a) => `  - ${a}`).join("\n")}`
+          : ""
+      }\nUse this context directly when the user says "this item", "this page", "here", or "these records" and never ask them to repeat visible field values.`
     : "\nACTIVE USER SCREEN CONTEXT: Disabled or general workspace.";
 
   const notesSection =

@@ -39,7 +39,7 @@ import { formatInr } from "../../../indian-states";
 import type { TaxRateOption } from "../../../types";
 import type { LineExtraMeta } from "../../../sections/items-section";
 import { normalizeTemplateId } from "../../templates/registry";
-import { type HsnDirectoryEntry } from "@indisoftpro/contracts";
+import { suggestHsnMatches, type HsnDirectoryEntry } from "@indisoftpro/contracts";
 import { HsnSacCombobox } from "@/components/patterns/hsn-sac-combobox";
 import {
   getStockItemOptionState,
@@ -71,63 +71,23 @@ interface HsnAiSuggestion {
   category: string;
 }
 
-function suggestHsnAndGstForDescription(desc: string): HsnAiSuggestion | null {
-  const lower = desc.trim().toLowerCase();
-  if (!lower || lower.length < 3) return null;
-
-  if (/pump|motor|submersible|compressor/.test(lower)) {
-    return { hsnSac: "8413", gstPercent: 18, category: "Pumps & Compressors" };
-  }
-  if (/monitor|display|screen|tv|led\b|lcd\b/.test(lower)) {
-    return { hsnSac: "8528", gstPercent: 18, category: "Monitors & Displays" };
-  }
-  if (
-    /laptop|notebook|desktop|computer|macbook|pc\b|server|workstation/.test(
-      lower,
-    )
-  ) {
-    return { hsnSac: "8471", gstPercent: 18, category: "Computing Hardware" };
-  }
-  if (/printer|scanner|toner|cartridge/.test(lower)) {
-    return {
-      hsnSac: "8443",
-      gstPercent: 18,
-      category: "Printers & Peripherals",
-    };
-  }
-  if (
-    /keyboard|mouse|usb|cable|charger|adapter|dock|router|switch/.test(lower)
-  ) {
-    return { hsnSac: "8517", gstPercent: 18, category: "IT Accessories" };
-  }
-  if (
-    /consult|software|design|develop|retainer|audit|advisory|service|saas|support|maintenance|seo|marketing/.test(
-      lower,
-    )
-  ) {
-    return {
-      hsnSac: "998314",
-      gstPercent: 18,
-      category: "IT & Business Services",
-    };
-  }
-  if (/freight|shipping|delivery|courier|transport|logistics/.test(lower)) {
-    return {
-      hsnSac: "9965",
-      gstPercent: 18,
-      category: "Transport & Logistics",
-    };
-  }
-  if (/furniture|chair|desk|table|cabinet/.test(lower)) {
-    return { hsnSac: "9403", gstPercent: 18, category: "Office Furniture" };
-  }
-  if (/stationery|paper|register|notebook paper|book|envelope/.test(lower)) {
-    return { hsnSac: "4820", gstPercent: 12, category: "Paper & Stationery" };
-  }
-  if (/garment|shirt|apparel|textile|fabric|cloth/.test(lower)) {
-    return { hsnSac: "6205", gstPercent: 12, category: "Apparel & Textiles" };
-  }
-  return null;
+function suggestHsnAndGstForDescription(
+  desc: string,
+  unitHint?: string | null,
+): HsnAiSuggestion | null {
+  const trimmed = desc.trim();
+  if (!trimmed || trimmed.length < 3) return null;
+  const top = suggestHsnMatches({
+    title: trimmed,
+    unitHint: unitHint ?? undefined,
+    limit: 1,
+  })[0];
+  if (!top || top.confidence < 0.55) return null;
+  return {
+    hsnSac: top.code,
+    gstPercent: Number(top.gstRate) || 18,
+    category: top.category,
+  };
 }
 
 function computeLineAmount(qty: string, rate: string, disc: string): string {
@@ -511,7 +471,10 @@ export function LineTable({
 
               const hsnSuggestion =
                 !meta.hsnSac && line.description
-                  ? suggestHsnAndGstForDescription(line.description)
+                  ? suggestHsnAndGstForDescription(
+                      line.description,
+                      meta.unit || selectedItem?.baseUnit,
+                    )
                   : null;
 
               return (
@@ -643,6 +606,14 @@ export function LineTable({
                         value={meta.hsnSac || ""}
                         placeholder="HSN"
                         size="xs"
+                        contextHint={{
+                          title: line.description,
+                          unitHint: meta.unit || selectedItem?.baseUnit,
+                          supplyTypeHint:
+                            selectedItem?.itemType === "service"
+                              ? "services"
+                              : undefined,
+                        }}
                         onChange={(val) =>
                           handleUpdateMeta(line.key, { hsnSac: val })
                         }

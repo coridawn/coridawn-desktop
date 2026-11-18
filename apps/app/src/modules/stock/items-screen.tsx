@@ -74,6 +74,7 @@ import {
   type SortSpec,
 } from "@indisoftpro/ui/lib/table-query";
 import { EmptyState } from "@indisoftpro/ui/components/patterns/states";
+import { HsnSacCombobox } from "@/components/patterns/hsn-sac-combobox";
 import { ItemChooserDialog } from "./item-chooser-dialog";
 import type { GateResult } from "@/lib/tenant-gate";
 import { RECORD_TABLE_LAYOUT } from "@/lib/record-table-layout";
@@ -899,10 +900,22 @@ export function ItemsScreen({
               />
             </Field>
             <Field id="item-hsn-sac" label="HSN / SAC">
-              <Input
+              <HsnSacCombobox
                 id="item-hsn-sac"
+                size="sm"
                 value={form.hsnSac}
-                onChange={(e) => setForm({ ...form, hsnSac: e.target.value })}
+                contextHint={{
+                  title: form.name,
+                  description: form.description,
+                  groupHint:
+                    bundle.groups.find((g) => g.id === form.stockGroupId)?.name ??
+                    undefined,
+                  unitHint:
+                    bundle.units.find((u) => u.id === form.unitId)?.symbol ??
+                    bundle.units.find((u) => u.id === form.unitId)?.name ??
+                    undefined,
+                }}
+                onChange={(val) => setForm({ ...form, hsnSac: val })}
               />
             </Field>
             <Field id="item-reorder-level" label="Reorder level">

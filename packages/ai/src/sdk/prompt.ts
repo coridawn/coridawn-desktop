@@ -57,6 +57,7 @@ export function buildIndiCompactSystemPrompt(input: CompactPromptInput): string 
     "- Gross Total (incl. GST) is the headline sales figure; mention taxable + GST separately when non-zero.",
     "- Write tools create DRAFTS only and require user approval in the confirmation card before saving. Never claim a voucher or return was auto-posted.",
     "- Keep replies crisp and human: lead with the direct takeaway, use exact Indisoftpro button/screen names (never paste raw URLs like /vouchers?type=sales when describing steps).",
+    "- LIVE SCREEN AWARENESS: Read ACTIVE SCREEN, ON-PAGE SUMMARY, LIVE FORM / SCREEN FIELDS, and VISIBLE SCREEN ALERTS carefully. When the user refers to 'this item', 'this record', 'this page', or 'here', answer directly from those visible fields—never ask them to re-type details already shown on screen. For HSN/SAC or GST rate questions on an item, call the suggest_hsn_sac tool immediately using the visible title, category, group, and unit.",
   ];
 
   if (input.voiceMode) {
@@ -81,6 +82,38 @@ export function buildIndiCompactSystemPrompt(input: CompactPromptInput): string 
         safePage.activeEntity ? ` | Record: ${safePage.activeEntity.kind} "${safePage.activeEntity.name}"` : ""
       }`,
     );
+
+    if (safePage.visibleSummary && Object.keys(safePage.visibleSummary).length > 0) {
+      lines.push(
+        "ON-PAGE SUMMARY / STATE:",
+        ...Object.entries(safePage.visibleSummary).map(
+          ([k, v]) => `- ${k}: ${neutralizeUntrustedText(String(v), 140)}`,
+        ),
+      );
+    }
+
+    if (safePage.activeFields && safePage.activeFields.length > 0) {
+      lines.push(
+        "LIVE FORM / SCREEN FIELDS (currently visible in user's UI):",
+        ...safePage.activeFields.map(
+          (f) => `- ${f.label}: ${neutralizeUntrustedText(f.value, 140)}`,
+        ),
+      );
+    }
+
+    if (safePage.alerts && safePage.alerts.length > 0) {
+      lines.push(
+        "VISIBLE SCREEN ALERTS / VALIDATION ISSUES:",
+        ...safePage.alerts.map((a) => `- ${neutralizeUntrustedText(a, 180)}`),
+      );
+    }
+
+    if (safePage.screenHighlights && safePage.screenHighlights.length > 0) {
+      lines.push(
+        "SCREEN HIGHLIGHTS:",
+        ...safePage.screenHighlights.map((s) => `- ${neutralizeUntrustedText(s, 140)}`),
+      );
+    }
   }
 
   if (input.confirmedNotes && input.confirmedNotes.length > 0) {

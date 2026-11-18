@@ -60,6 +60,7 @@ import {
   trackPartyGstrComplianceAction,
   verifyPartyGstinLiveAction,
 } from "@/app/(shell)/parties/actions";
+import { useAssistantPageContext } from "@/components/shell/ai-panel-context";
 import { EditPartyDialog } from "./parties-screen";
 
 const CHANNELS: { value: ReminderDraft["channel"]; label: string }[] = [
@@ -228,6 +229,42 @@ export function PartyProfileView({
     party?.side === "debtor" ? "Customer" : "Supplier",
     party?.gstin ? "GST Registered" : "Unregistered",
   ]);
+
+  useAssistantPageContext(
+    party
+      ? {
+          pathname: `/parties/${party.accountId}`,
+          pageTitle: party.name,
+          module: "parties",
+          activeEntity: {
+            kind: "party",
+            name: party.name,
+            ...(party.gstin ? { code: party.gstin } : {}),
+          },
+          visibleSummary: {
+            side: party.side === "debtor" ? "Customer" : "Supplier",
+            outstanding: `₹${party.outstanding}`,
+            overdue: `₹${party.overdue || "0.00"}`,
+            gstin: party.gstin || "Unregistered",
+            stateCode: party.stateCode || "Unset",
+          },
+          activeFields: [
+            { label: "Party name", value: party.name },
+            { label: "Type", value: party.side === "debtor" ? "Customer (Debtor)" : "Supplier (Creditor)" },
+            { label: "GSTIN", value: party.gstin || "Unregistered" },
+            { label: "Outstanding balance (₹)", value: `₹${party.outstanding}` },
+            ...(party.overdue && new Decimal(party.overdue).gt(0)
+              ? [{ label: "Overdue balance (₹)", value: `₹${party.overdue}` }]
+              : []),
+            ...(party.creditLimit !== null ? [{ label: "Credit limit (₹)", value: `₹${party.creditLimit}` }] : []),
+          ],
+        }
+      : {
+          pathname: "/parties",
+          pageTitle: "Party Profile",
+          module: "parties",
+        },
+  );
 
   if (!party) return null;
 

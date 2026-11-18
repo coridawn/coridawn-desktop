@@ -25,6 +25,8 @@ import {
   LoaderIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { cn } from "@indisoftpro/ui/lib/utils";
+import { suggestHsnMatches } from "@indisoftpro/contracts";
+import { HsnSacCombobox } from "@/components/patterns/hsn-sac-combobox";
 import { DuplicateNameWarning } from "@/components/patterns/duplicate-name-warning";
 import type { StockItemOption } from "@/app/(shell)/vouchers/actions";
 import { quickCreateItemAction } from "@/app/(shell)/vouchers/actions";
@@ -62,42 +64,16 @@ const GST_SLABS = [
   { value: "40", label: "40% (GST 2.0 Demerit / Sin goods)" },
 ];
 
-function suggestHsnSac(name: string, isService: boolean): string {
-  const q = name.toLowerCase();
-  if (isService) {
-    if (
-      q.includes("consult") ||
-      q.includes("software") ||
-      q.includes("it") ||
-      q.includes("dev")
-    )
-      return "9983";
-    if (
-      q.includes("transport") ||
-      q.includes("freight") ||
-      q.includes("delivery")
-    )
-      return "9965";
-    if (q.includes("repair") || q.includes("maint") || q.includes("install"))
-      return "9987";
-    if (q.includes("legal") || q.includes("account") || q.includes("audit"))
-      return "9982";
-    if (q.includes("rent") || q.includes("lease")) return "9972";
-    return "9983";
-  }
-  if (q.includes("pump") || q.includes("motor") || q.includes("compressor"))
-    return "8413";
-  if (q.includes("computer") || q.includes("laptop") || q.includes("server"))
-    return "8471";
-  if (q.includes("cable") || q.includes("wire") || q.includes("electric"))
-    return "8544";
-  if (q.includes("steel") || q.includes("pipe") || q.includes("iron"))
-    return "7306";
-  if (q.includes("paper") || q.includes("box") || q.includes("carton"))
-    return "4819";
-  if (q.includes("cloth") || q.includes("fabric") || q.includes("cotton"))
-    return "5208";
-  return "";
+function getTopHsnSuggestion(name: string, unit: string, isService: boolean) {
+  const trimmed = name.trim();
+  if (!trimmed || trimmed.length < 3) return null;
+  const top = suggestHsnMatches({
+    title: trimmed,
+    unitHint: unit,
+    supplyTypeHint: isService ? "services" : "goods",
+    limit: 1,
+  })[0];
+  return top && top.confidence >= 0.55 ? top : null;
 }
 
 export function QuickCreateItemDialog({
@@ -113,6 +89,7 @@ export function QuickCreateItemDialog({
   const [standardCost, setStandardCost] = React.useState("");
   const [gstRate, setGstRate] = React.useState("18");
   const [hsnSac, setHsnSac] = React.useState("");
+  const [hasCustomHsn, setHasCustomHsn] = React.useState(false);
   const [openingQuantity, setOpeningQuantity] = React.useState("");
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
@@ -120,26 +97,52 @@ export function QuickCreateItemDialog({
   React.useEffect(() => {
     if (open) {
       setName(initialName);
+      setHasCustomHsn(false);
       const isServ = itemType === "service";
-      const suggested = suggestHsnSac(initialName, isServ);
-      if (suggested) setHsnSac(suggested);
-      setUnit(isServ ? "Hrs" : "Nos");
+      const nextUnit = isServ ? "Hrs" : "Nos";
+      setUnit(nextUnit);
+      const suggested = getTopHsnSuggestion(initialName, nextUnit, isServ);
+      if (suggested) {
+        setHsnSac(suggested.code);
+        setGstRate(String(Number(suggested.gstRate)));
+      }
       setErrorMessage(null);
     }
   }, [open, initialName, itemType]);
 
+  const handleNameChange = (nextName: string) => {
+    setName(nextName);
+    if (!hasCustomHsn) {
+      const suggested = getTopHsnSuggestion(nextName, unit, itemType === "service");
+      if (suggested) {
+        setHsnSac(suggested.code);
+        setGstRate(String(Number(suggested.gstRate)));
+      }
+    }
+  };
+
   const handleNameBlur = () => {
     if (!hsnSac && name.trim()) {
-      const suggested = suggestHsnSac(name, itemType === "service");
-      if (suggested) setHsnSac(suggested);
+      const suggested = getTopHsnSuggestion(name, unit, itemType === "service");
+      if (suggested) {
+        setHsnSac(suggested.code);
+        setGstRate(String(Number(suggested.gstRate)));
+      }
     }
   };
 
   const handleTypeChange = (type: "stock" | "service") => {
     setItemType(type);
-    setUnit(type === "service" ? "Hrs" : "Nos");
-    if (!hsnSac || hsnSac === "9983" || hsnSac === "8413") {
-      setHsnSac(suggestHsnSac(name, type === "service"));
+    const nextUnit = type === "service" ? "Hrs" : "Nos";
+    setUnit(nextUnit);
+    if (!hasCustomHsn) {
+      const suggested = getTopHsnSuggestion(name, nextUnit, type === "service");
+      if (suggested) {
+        setHsnSac(suggested.code);
+        setGstRate(String(Number(suggested.gstRate)));
+      } else {
+        setHsnSac("");
+      }
     }
   };
 
@@ -258,7 +261,7 @@ export function QuickCreateItemDialog({
                 required
                 autoFocus
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                onChange={(e) => handleNameChange(e.target.value)}
                 onBlur={handleNameBlur}
                 placeholder={
                   itemType === "stock"
@@ -306,19 +309,30 @@ export function QuickCreateItemDialog({
                     {itemType === "stock" ? "HSN Code" : "SAC Code"}
                   </Label>
                   {name.trim() && (
-                    <span className="flex items-center gap-1 text-caption text-muted-foreground">
-                      <SparklesIcon className="size-2.5 text-warning-foreground" />
-                      <span>Auto-suggested</span>
+                    <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                      <SparklesIcon aria-hidden="true" className="size-3 text-ai" />
+                      <span>Instant match</span>
                     </span>
                   )}
                 </div>
-                <Input
+                <HsnSacCombobox
                   id="item-hsn"
-                  type="text"
+                  size="sm"
                   value={hsnSac}
-                  onChange={(e) => setHsnSac(e.target.value)}
-                  placeholder={itemType === "stock" ? "e.g. 8413" : "e.g. 9983"}
-                  className="h-9 text-xs tabular-nums"
+                  contextHint={{
+                    title: name,
+                    unitHint: unit,
+                    supplyTypeHint: itemType === "service" ? "services" : "goods",
+                  }}
+                  onChange={(val) => {
+                    setHasCustomHsn(Boolean(val));
+                    setHsnSac(val);
+                  }}
+                  onSelectEntry={(entry) => {
+                    setHasCustomHsn(true);
+                    setGstRate(String(Number(entry.gstRate)));
+                  }}
+                  placeholder={itemType === "stock" ? "e.g. 4802 or paper" : "e.g. 998313"}
                 />
               </div>
             </div>

@@ -200,4 +200,51 @@ test.describe("Indi Final Overhaul E2E", () => {
       timeout: 10_000,
     });
   });
+
+  test("8. Live Item page HSN auto-suggestion (4802 @ 18%) & real-time Indi pageContext awareness", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`${app}/items/new`, { waitUntil: "networkidle" });
+
+    const titleInput = page.getByRole("textbox", { name: /Item title/i });
+    await titleInput.fill("A4 Copier Paper 75 GSM");
+
+    // Instant <1ms HSN suggestion auto-fills #item-hsn with 4802 and shows suggestion chip
+    const hsnInput = page.locator("#item-hsn");
+    await expect(hsnInput).toHaveValue("4802", { timeout: 5_000 });
+    await expect(page.getByRole("button", { name: /4802/i }).first()).toBeVisible();
+
+    // Open Indi right-rail assistant panel on the live Item Details / New Item screen
+    await page.getByRole("button", { name: "AI assistant" }).first().click();
+    const panel = page.getByRole("complementary", { name: "AI assistant" });
+    await expect(panel).toBeVisible();
+
+    const chatRequestPromise = page.waitForRequest(
+      (req) => req.url().includes("/api/assistant/chat") && req.method() === "POST",
+    );
+
+    const input = panel.getByTestId("ai-panel-input");
+    await input.fill("What could I use as the HSN/SAC for this item?");
+    await input.press("Enter");
+
+    const chatReq = await chatRequestPromise;
+    const payload = chatReq.postDataJSON() as {
+      pageContext?: {
+        activeEntity?: { name?: string };
+        activeFields?: Array<{ label: string; value: string }>;
+      };
+    };
+
+    expect(payload.pageContext?.activeEntity?.name).toBe("A4 Copier Paper 75 GSM");
+    expect(
+      payload.pageContext?.activeFields?.some(
+        (f) => f.label === "Item title" && f.value.includes("A4 Copier Paper 75 GSM"),
+      ),
+    ).toBe(true);
+
+    const reply = panel.getByTestId("indi-assistant-message").first();
+    await expect(reply).toContainText(/4802/i, { timeout: 25_000 });
+    await expect(reply).toContainText(/18%/i, { timeout: 25_000 });
+  });
 });

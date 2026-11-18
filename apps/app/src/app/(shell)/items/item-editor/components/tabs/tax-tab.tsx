@@ -34,8 +34,16 @@ const ITC_OPTIONS = [
 ];
 
 export function TaxTab() {
-  const { state, dispatch } = useItemEditor();
+  const { state, dispatch, bundle } = useItemEditor();
   const { data } = state;
+  const unitHint =
+    bundle.units.find((u) => u.id === data.unitId)?.symbol ??
+    bundle.units.find((u) => u.id === data.unitId)?.name ??
+    undefined;
+  const groupHint =
+    bundle.groups.find((g) => g.id === data.stockGroupId)?.name ?? undefined;
+  const categoryHint =
+    bundle.categories.find((c) => c.id === data.stockCategoryId)?.name ?? undefined;
 
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -59,6 +67,17 @@ export function TaxTab() {
             <HsnSacCombobox
               id="tax-tab-hsn"
               value={data.hsnSac || ""}
+              contextHint={{
+                title: data.name,
+                description: data.description,
+                unitHint,
+                groupHint,
+                categoryHint,
+                supplyTypeHint:
+                  data.itemType === "service" || data.gstSupplyType === "services"
+                    ? "services"
+                    : "goods",
+              }}
               onChange={(val) =>
                 dispatch({
                   type: "SET_FIELD",
@@ -75,7 +94,7 @@ export function TaxTab() {
                 dispatch({
                   type: "SET_FIELD",
                   field: "gstRate",
-                  value: String(entry.gstRate),
+                  value: String(Number(entry.gstRate)),
                 });
               }}
             />

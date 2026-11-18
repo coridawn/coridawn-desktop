@@ -276,4 +276,44 @@ describe("Indi Streaming Markdown, Delta Preserving & How-To Fast-Path (D-12..D-
     expect(res.envelope.skeleton).not.toContain("/vouchers?type=sales");
     expect(res.envelope.blocks.some((b) => b.kind === "action")).toBe(true);
   });
+
+  it("preserves sanitized activeFields and alerts and injects live item details into Indi prompt", async () => {
+    const { buildIndiCompactSystemPrompt } = await import("../sdk/prompt");
+
+    const sanitized = sanitizePageContextSnapshot({
+      pathname: "/items/550e8400-e29b-41d4-a716-446655440000",
+      pageTitle: "Item details",
+      activeEntity: { kind: "item", name: "A4 Copier Paper 75 GSM" },
+      visibleSummary: {
+        sellingPrice: "₹2,653.5",
+        hsnSac: "Empty",
+        apiPasswordSecret: "should-never-appear",
+      },
+      activeFields: [
+        { label: "Item title", value: "A4 Copier Paper 75 GSM" },
+        { label: "Base unit", value: "Numbers (Nos)" },
+        { label: "Selling price (₹)", value: "₹2,653.5" },
+        { label: "Admin Password", value: "super-secret-123" },
+        { label: "Ref Id", value: "Record 550e8400-e29b-41d4-a716-446655440000" },
+      ],
+      alerts: ["Review needed: GST rate or HSN code is not yet specified."],
+    });
+
+    expect(sanitized?.activeFields?.map((f) => f.label)).not.toContain("Admin Password");
+    expect(sanitized?.visibleSummary && "apiPasswordSecret" in sanitized.visibleSummary).toBe(false);
+    expect(containsRawUuid(JSON.stringify(sanitized))).toBe(false);
+
+    const prompt = buildIndiCompactSystemPrompt({
+      companyName: "Demo Traders",
+      pageContext: sanitized,
+      includePageContext: true,
+    });
+
+    expect(prompt).toContain("A4 Copier Paper 75 GSM");
+    expect(prompt).toContain("Numbers (Nos)");
+    expect(prompt).toContain("₹2,653.5");
+    expect(prompt).toContain("Review needed: GST rate or HSN code is not yet specified.");
+    expect(prompt).toContain("suggest_hsn_sac");
+    expect(prompt).not.toContain("super-secret-123");
+  });
 });

@@ -45,6 +45,11 @@ export interface AppRouteAtlasEntry {
   aliases: string[];
 }
 
+export interface PageFieldEntry {
+  label: string;
+  value: string;
+}
+
 export interface PageContextSnapshot {
   pathname: string;
   query?: string;
@@ -56,6 +61,9 @@ export interface PageContextSnapshot {
     code?: string;
   };
   visibleSummary?: Record<string, string | number>;
+  activeFields?: PageFieldEntry[];
+  alerts?: string[];
+  screenHighlights?: string[];
 }
 
 export const KEYBOARD_SHORTCUTS = [
@@ -628,24 +636,81 @@ export function sanitizePageContextSnapshot(
     }
   }
 
+  const sensitiveKeyRe = /password|secret|token|api[-_ ]?key|private[-_ ]?key|passphrase|otp/i;
+
   let visibleSummary: Record<string, string | number> | undefined;
   if (obj.visibleSummary && typeof obj.visibleSummary === "object") {
     const cleanSummary: Record<string, string | number> = {};
     let count = 0;
     for (const [k, v] of Object.entries(obj.visibleSummary as Record<string, unknown>)) {
-      if (count >= 8) break;
-      const safeKey = k.replace(/[^a-zA-Z0-9_ -]/g, "").slice(0, 32);
+      if (count >= 16) break;
+      if (sensitiveKeyRe.test(k)) continue;
+      const safeKey = k.replace(/[^a-zA-Z0-9_ ()/-]/g, "").trim().slice(0, 40);
       if (!safeKey) continue;
       if (typeof v === "number" && Number.isFinite(v)) {
         cleanSummary[safeKey] = v;
         count++;
       } else if (typeof v === "string" && v.trim()) {
-        cleanSummary[safeKey] = stripUuidsFromText(v).slice(0, 60);
+        cleanSummary[safeKey] = stripUuidsFromText(v).trim().slice(0, 140);
         count++;
       }
     }
     if (Object.keys(cleanSummary).length > 0) {
       visibleSummary = cleanSummary;
+    }
+  }
+
+  let activeFields: PageFieldEntry[] | undefined;
+  if (Array.isArray(obj.activeFields)) {
+    const cleanFields: PageFieldEntry[] = [];
+    const seenLabels = new Set<string>();
+    for (const entry of obj.activeFields) {
+      if (cleanFields.length >= 24) break;
+      if (!entry || typeof entry !== "object") continue;
+      const rawLabel = (entry as Record<string, unknown>).label;
+      const rawValue = (entry as Record<string, unknown>).value;
+      if (typeof rawLabel !== "string" || typeof rawValue !== "string") continue;
+      const label = stripUuidsFromText(rawLabel).replace(/\s+/g, " ").trim().slice(0, 60);
+      if (!label || sensitiveKeyRe.test(label) || seenLabels.has(label.toLowerCase())) continue;
+      const value = stripUuidsFromText(rawValue).replace(/\s+/g, " ").trim().slice(0, 140);
+      if (!value) continue;
+      seenLabels.add(label.toLowerCase());
+      cleanFields.push({ label, value });
+    }
+    if (cleanFields.length > 0) {
+      activeFields = cleanFields;
+    }
+  }
+
+  let alerts: string[] | undefined;
+  if (Array.isArray(obj.alerts)) {
+    const cleanAlerts: string[] = [];
+    for (const rawAlert of obj.alerts) {
+      if (cleanAlerts.length >= 6) break;
+      if (typeof rawAlert !== "string") continue;
+      const clean = stripUuidsFromText(rawAlert).replace(/\s+/g, " ").trim().slice(0, 180);
+      if (clean && !cleanAlerts.includes(clean)) {
+        cleanAlerts.push(clean);
+      }
+    }
+    if (cleanAlerts.length > 0) {
+      alerts = cleanAlerts;
+    }
+  }
+
+  let screenHighlights: string[] | undefined;
+  if (Array.isArray(obj.screenHighlights)) {
+    const cleanHighlights: string[] = [];
+    for (const rawItem of obj.screenHighlights) {
+      if (cleanHighlights.length >= 6) break;
+      if (typeof rawItem !== "string") continue;
+      const clean = stripUuidsFromText(rawItem).replace(/\s+/g, " ").trim().slice(0, 140);
+      if (clean && !cleanHighlights.includes(clean)) {
+        cleanHighlights.push(clean);
+      }
+    }
+    if (cleanHighlights.length > 0) {
+      screenHighlights = cleanHighlights;
     }
   }
 
@@ -656,5 +721,8 @@ export function sanitizePageContextSnapshot(
     module: moduleName,
     ...(activeEntity ? { activeEntity } : {}),
     ...(visibleSummary ? { visibleSummary } : {}),
+    ...(activeFields ? { activeFields } : {}),
+    ...(alerts ? { alerts } : {}),
+    ...(screenHighlights ? { screenHighlights } : {}),
   };
 }
