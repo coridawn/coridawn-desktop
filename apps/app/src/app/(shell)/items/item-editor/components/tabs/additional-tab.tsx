@@ -133,11 +133,11 @@ export function AdditionalTab() {
   };
 
   return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 @3xl/main:grid-cols-2">
       {/* ------------------------------------------------------------------ */}
       {/* Product Images & Media (Drag & Drop)                               */}
       {/* ------------------------------------------------------------------ */}
-      <Card className="shadow-(--p-shadow-100) lg:col-span-2">
+      <Card className="shadow-(--p-shadow-100) @3xl/main:col-span-2">
         <CardHeader className="p-3.5 pb-2">
           <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
             <ImageAdd02Icon className="size-3.5 text-foreground" />

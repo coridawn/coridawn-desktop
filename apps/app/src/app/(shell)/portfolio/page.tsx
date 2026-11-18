@@ -78,7 +78,7 @@ export default async function PortfolioPage() {
         </InfoBanner>
       )}
 
-      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <section className="grid gap-3 @md/main:grid-cols-2 @4xl/main:grid-cols-4">
         <Total label="Sales" value={totals.sales} />
         <Total label="Profit" value={totals.profit} />
         <Total label="Owed to you" value={totals.receivable} />
@@ -87,7 +87,7 @@ export default async function PortfolioPage() {
 
       <section className="flex flex-col gap-3">
         <h2 className="font-semibold text-lg">Companies</h2>
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-3 @2xl/main:grid-cols-2 @5xl/main:grid-cols-3">
           {companies.map((row) => (
             <CompanyCard
               company={{

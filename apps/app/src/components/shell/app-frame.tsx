@@ -197,7 +197,10 @@ function AppFrameContent({
                   <Suspense fallback={<div className="h-12 shrink-0" />}>
                     <FrameHeader />
                   </Suspense>
-                  <div className="min-w-0 flex-1 overflow-y-auto bg-page-bg print:overflow-visible">
+                  <div
+                    data-ai-panel-open={open ? "true" : undefined}
+                    className="@container/main min-w-0 flex-1 overflow-y-auto bg-page-bg print:overflow-visible"
+                  >
                     {children}
                   </div>
                 </div>

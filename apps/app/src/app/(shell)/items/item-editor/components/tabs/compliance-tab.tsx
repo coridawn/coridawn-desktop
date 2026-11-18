@@ -28,7 +28,7 @@ export function ComplianceTab() {
   const { data } = state;
 
   return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 @3xl/main:grid-cols-2">
       {/* Product Identifiers */}
       <Card className="shadow-(--p-shadow-100)">
         <CardHeader className="p-3.5 pb-2">

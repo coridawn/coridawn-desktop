@@ -76,7 +76,7 @@ export function SalesTab() {
   const isChallanActive = selectedTemplates.includes("delivery_challan");
 
   return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 @3xl/main:grid-cols-2">
       {/* ------------------------------------------------------------------ */}
       {/* Sales & Order Limits                                               */}
       {/* ------------------------------------------------------------------ */}

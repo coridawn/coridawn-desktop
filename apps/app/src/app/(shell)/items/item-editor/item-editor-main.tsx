@@ -68,9 +68,9 @@ export function ItemEditorMain() {
         </div>
       )}
 
-      {/* Main body: 12-column responsive layout with Form on Left and Guide Panel on Right */}
-      <div className="flex-1 px-13 py-4">
-        <div className="mx-auto flex max-w-7xl flex-col gap-6 lg:flex-row">
+      {/* Main body: container-responsive layout with Form on Left and Guide Panel on Right (stacks when Indi panel opens) */}
+      <div className="flex-1 px-4 py-4 @3xl/main:px-6 @5xl/main:px-13">
+        <div className="mx-auto flex max-w-7xl flex-col gap-6 @5xl/main:flex-row">
           {/* Main content area */}
           <main className="min-w-0 flex-1">
             {activeTab === "overview" && <OverviewTab />}
@@ -84,8 +84,8 @@ export function ItemEditorMain() {
             {activeTab === "additional" && <AdditionalTab />}
           </main>
 
-          {/* Right Guide Panel matching Reference Image */}
-          <div className="w-full shrink-0 lg:w-80">
+          {/* Right Guide Panel: stays side-docked when container >= 1024px, docks cleanly below when Indi is open */}
+          <div className="w-full shrink-0 @5xl/main:w-80">
             <div className="sticky top-6">
               <RightGuidePanel />
             </div>

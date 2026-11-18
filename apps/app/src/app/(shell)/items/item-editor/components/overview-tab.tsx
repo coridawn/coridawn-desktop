@@ -285,7 +285,7 @@ export function OverviewTab() {
   };
 
   return (
-    <div className="grid grid-cols-1 gap-y-8 gap-x-6 lg:grid-cols-2">
+    <div className="grid grid-cols-1 gap-y-8 gap-x-6 @3xl/main:grid-cols-2">
       {/* ------------------------------------------------------------------ */}
       {/* Card 1: Item Identity                                              */}
       {/* ------------------------------------------------------------------ */}
@@ -297,7 +297,7 @@ export function OverviewTab() {
         </CardHeader>
         <CardContent
           className={cn(
-            "flex flex-col gap-3 rounded-2xl bg-card p-4 shadow",
+            "@container/card flex flex-col gap-3 rounded-2xl bg-card p-4 shadow",
             activeOverviewGuideStepId === "basic-details"
               ? "ring-2 ring-brand"
               : undefined,
@@ -331,9 +331,9 @@ export function OverviewTab() {
           </div>
 
           {/* SKU and lifecycle status */}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 @[21rem]/card:grid-cols-2">
             <div className="flex flex-col gap-1.5">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
                 <Label htmlFor="item-alias" className="text-foreground">
                   SKU / Alias
                 </Label>
@@ -395,7 +395,7 @@ export function OverviewTab() {
           </div>
 
           {/* Stock Group & Stock Category Grid */}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 @[21rem]/card:grid-cols-2">
             {/* Hierarchical stock group picker */}
             <div className="flex flex-col gap-1.5">
               <div className="flex items-center justify-between">
@@ -514,7 +514,7 @@ export function OverviewTab() {
         </CardHeader>
         <CardContent
           className={cn(
-            "flex flex-col gap-3 rounded-2xl bg-card p-4 shadow",
+            "@container/card flex flex-col gap-3 rounded-2xl bg-card p-4 shadow",
             activeOverviewGuideStepId === "unit-of-measure"
               ? "ring-2 ring-brand"
               : undefined,
@@ -571,7 +571,7 @@ export function OverviewTab() {
           </div>
 
           {/* Alternate Unit & Conversion */}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 @[21rem]/card:grid-cols-2">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="item-alt-unit" className="text-foreground">
                 Alternate unit
@@ -661,13 +661,13 @@ export function OverviewTab() {
         </CardHeader>
         <CardContent
           className={cn(
-            "flex flex-col gap-3 rounded-2xl bg-card p-4 shadow",
+            "@container/card flex flex-col gap-3 rounded-2xl bg-card p-4 shadow",
             activeOverviewGuideStepId === "pricing"
               ? "ring-2 ring-brand"
               : undefined,
           )}
         >
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 @[20rem]/card:grid-cols-2">
             {/* Selling Price with CurrencyInput matching image 5 */}
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="item-selling-price" className="text-foreground">
@@ -712,7 +712,7 @@ export function OverviewTab() {
           {/* Progressive Opening Stock (only for stock items) */}
           {!isService && (
             <div className="flex flex-col gap-2 pt-1">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
                 <Label htmlFor="item-opening-qty" className="text-foreground">
                   Opening stock quantity
                 </Label>
@@ -737,7 +737,7 @@ export function OverviewTab() {
 
               {/* Reveal Godown, Rate, Value only if Qty > 0 */}
               {hasOpeningStock && (
-                <div className="mt-1 grid grid-cols-1 gap-2.5 pt-2 border-t border-border/50 sm:grid-cols-3">
+                <div className="mt-1 grid grid-cols-1 gap-2.5 pt-2 border-t border-border/50 @[22rem]/card:grid-cols-3">
                   <div className="flex flex-col gap-1">
                     <Label
                       htmlFor="item-godown"
@@ -795,8 +795,8 @@ export function OverviewTab() {
                     </div>
                   </div>
 
-                  <div className="flex flex-col gap-1 sm:col-span-3">
-                    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                  <div className="flex flex-col gap-1 @[22rem]/card:col-span-3">
+                    <div className="grid grid-cols-1 gap-2.5 @[20rem]/card:grid-cols-2">
                       <div className="flex flex-col gap-1">
                         <Label htmlFor="item-opening-po" className="text-xs font-medium text-muted-foreground">
                           Initial Purchase Order (optional)
@@ -863,7 +863,7 @@ export function OverviewTab() {
         </CardHeader>
         <CardContent
           className={cn(
-            "flex flex-col gap-3 rounded-2xl bg-card p-4 shadow",
+            "@container/card flex flex-col gap-3 rounded-2xl bg-card p-4 shadow",
             activeOverviewGuideStepId === "gst-tax"
               ? "ring-2 ring-brand"
               : undefined,
@@ -871,7 +871,7 @@ export function OverviewTab() {
         >
           {/* HSN/SAC Code with AI Surface & Border State */}
           <div className="flex flex-col gap-1.5">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
               <Label
                 htmlFor="item-hsn"
                 className="text-foreground flex items-center gap-1.5"

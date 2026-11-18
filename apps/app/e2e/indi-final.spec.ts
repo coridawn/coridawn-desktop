@@ -230,6 +230,14 @@ test.describe("Indi Final Overhaul E2E", () => {
     const panel = page.getByRole("complementary", { name: "AI assistant" });
     await expect(panel).toBeVisible();
 
+    // Verify container-query responsiveness keeps Item Identity card roomy and docks Standard Guide cleanly below
+    const identityBox = await page.locator("#card-identity").boundingBox();
+    const guideBox = await page.locator("aside").filter({ hasText: /Standard Guide|Advanced Guide/i }).boundingBox();
+    expect(identityBox).not.toBeNull();
+    expect(guideBox).not.toBeNull();
+    expect(identityBox!.width).toBeGreaterThanOrEqual(330);
+    expect(guideBox!.y).toBeGreaterThan(identityBox!.y + 100);
+
     const chatRequestPromise = page.waitForRequest(
       (req) => req.url().includes("/api/assistant/chat") && req.method() === "POST",
     );

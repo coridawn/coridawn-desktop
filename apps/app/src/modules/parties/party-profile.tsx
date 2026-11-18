@@ -449,9 +449,9 @@ export function PartyProfileView({
       </div>
 
       {/* Two-Column Order Detail Grid (Twins 10 & 11) */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+      <div className="grid grid-cols-1 @4xl/main:grid-cols-3 gap-6 items-start">
         {/* Left Column (2/3 width): Entries Card + Account Summary Card + Reminder Drafts */}
-        <div className="lg:col-span-2 space-y-4">
+        <div className="@4xl/main:col-span-2 space-y-4">
           {party.notes && (
             <div className="rounded-lg border border-border bg-card p-4 space-y-1.5">
               <span className="text-xs font-medium text-text-secondary">

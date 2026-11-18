@@ -119,7 +119,7 @@ export function DashboardView({
   }));
 
   return (
-    <main className="flex flex-col gap-6 px-6 py-4">
+    <main className="flex flex-col gap-6 px-4 py-4 @3xl/main:px-6">
       <SceneHeader
         actions={
           hasEntries ? (
@@ -254,13 +254,13 @@ export function DashboardView({
         </div>
       )}
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
+      <div className="grid gap-3 grid-cols-1 @md/main:grid-cols-2 @4xl/main:grid-cols-3 @7xl/main:grid-cols-6">
         {data.kpis.map((kpi) => (
           <KpiTile key={kpi.key} kpi={kpi} onExplain={ask} />
         ))}
       </div>
 
-      <div className="flex flex-col gap-6 xl:flex-row">
+      <div className="flex flex-col gap-6 @5xl/main:flex-row">
         <div className="flex min-w-0 flex-1 flex-col gap-6">
           <ChartCard
             config={{
@@ -275,7 +275,7 @@ export function DashboardView({
             xKey="label"
           />
 
-          <div className="grid gap-6 lg:grid-cols-2">
+          <div className="grid gap-6 @3xl/main:grid-cols-2">
             <ChartCard
               config={{
                 inflow: { color: "var(--chart-3)", label: "Money in" },

@@ -46,7 +46,7 @@ export function TaxTab() {
     bundle.categories.find((c) => c.id === data.stockCategoryId)?.name ?? undefined;
 
   return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 @3xl/main:grid-cols-2">
       {/* Statutory GST Classification */}
       <Card className="shadow-(--p-shadow-100)">
         <CardHeader className="p-3.5 pb-2">

@@ -52,7 +52,7 @@ export function AccountingTab() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 @4xl/main:grid-cols-3">
         {/* Income / Sales Account */}
         <Card className="shadow-(--p-shadow-100)">
           <CardHeader className="p-3.5 pb-2">

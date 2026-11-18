@@ -205,7 +205,7 @@ export function RightGuidePanel() {
   };
 
   return (
-    <aside className="w-full shrink-0 lg:w-80 x-mt-7.5 flex flex-col gap-3">
+    <aside className="w-full shrink-0 @5xl/main:w-80 x-mt-7.5 flex flex-col gap-3">
       <div className="space-y-1 flex flex-col gap-1">
         <div className="flex items-center justify-between gap-2 w-full">
           <span className="text-label text-muted-foreground">Status</span>

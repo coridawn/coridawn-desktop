@@ -187,7 +187,7 @@ function decNum(value: string | null | undefined): number {
 function DashboardLoadingState() {
   return (
     <div className="mt-8 w-full max-w-5xl space-y-6" aria-busy="true">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 @md/main:grid-cols-2 @4xl/main:grid-cols-4">
         {[1, 2, 3, 4].map((slot) => (
           <Frame key={slot}>
             <FramePanel className="space-y-2">
@@ -198,14 +198,14 @@ function DashboardLoadingState() {
           </Frame>
         ))}
       </div>
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <Frame className="lg:col-span-7">
+      <div className="grid grid-cols-1 gap-6 @4xl/main:grid-cols-12">
+        <Frame className="@4xl/main:col-span-7">
           <FramePanel className="space-y-4">
             <Skeleton className="h-4 w-36" />
             <Skeleton className="h-60 w-full" />
           </FramePanel>
         </Frame>
-        <Frame className="lg:col-span-5">
+        <Frame className="@4xl/main:col-span-5">
           <FramePanel className="space-y-4">
             <Skeleton className="h-4 w-40" />
             <Skeleton className="h-60 w-full" />
@@ -254,7 +254,7 @@ function CashFlowAnalyticsCard({
   }, [series]);
 
   return (
-    <Frame className="lg:col-span-7">
+    <Frame className="@4xl/main:col-span-7">
       <FrameHeader className="flex-row items-start justify-between gap-3">
         <div className="space-y-1">
           <FrameTitle>Cash flow trend</FrameTitle>
@@ -402,7 +402,7 @@ function ReceivablesPayablesDonutCard({
   }, [dashboardData.receivablesSummary.total, dashboardData.payablesSummary.total]);
 
   return (
-    <Frame className="lg:col-span-5">
+    <Frame className="@4xl/main:col-span-5">
       <FrameHeader className="flex-row items-start justify-between gap-3">
         <div className="space-y-1">
           <FrameTitle>Receivables &amp; Payables</FrameTitle>
@@ -546,7 +546,7 @@ function GstLiabilityChartCard({
   );
 
   return (
-    <Frame className="lg:col-span-6">
+    <Frame className="@4xl/main:col-span-6">
       <FrameHeader className="flex-row items-start justify-between gap-3">
         <div className="space-y-1">
           <FrameTitle>6-Month GST liability</FrameTitle>
@@ -668,7 +668,7 @@ function ProfitAndHealthCard({
   ).toNumber();
 
   return (
-    <Frame className="lg:col-span-6">
+    <Frame className="@4xl/main:col-span-6">
       <FrameHeader className="flex-row items-start justify-between gap-3">
         <div className="space-y-1">
           <FrameTitle>Profit flow &amp; business health</FrameTitle>
@@ -682,7 +682,7 @@ function ProfitAndHealthCard({
       </FrameHeader>
       <FramePanel className="space-y-5">
         {/* Profit Flow Cascade */}
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 @2xl/main:grid-cols-4">
           <div className="rounded-lg border border-border bg-surface-secondary/40 px-3 py-2">
             <div className="text-xs text-muted-foreground">Income</div>
             <div className="mt-0.5 text-sm font-semibold text-foreground tabular-nums">
@@ -1480,7 +1480,7 @@ export function HomeView({
       {/* 3-Column Setup Cards Grid */}
       <div
         data-home-setup-grid=""
-        className="mt-8 grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
+        className="mt-8 grid w-full grid-cols-1 gap-4 @lg/main:grid-cols-2 @4xl/main:grid-cols-3"
       >
         {setupCards.map((card) => {
           const Icon = card.icon;
@@ -1583,7 +1583,7 @@ export function HomeView({
           {/* 4-KPI Summary Strip */}
           <Frame>
             <FramePanel>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="grid grid-cols-1 gap-4 @md/main:grid-cols-2 @4xl/main:grid-cols-4">
                 <div className="space-y-1">
                   <span className="text-xs font-medium text-muted-foreground">
                     Sales recorded
@@ -1680,7 +1680,7 @@ export function HomeView({
           </Frame>
 
           {/* Row 2: Cash Flow Area Chart + AR vs AP Donut */}
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <div className="grid grid-cols-1 gap-6 @4xl/main:grid-cols-12">
             <CashFlowAnalyticsCard
               weekly={dashboardData.cashFlowWeekly}
               monthly={dashboardData.cashFlowMonthly}
@@ -1689,7 +1689,7 @@ export function HomeView({
           </div>
 
           {/* Row 3: 6-Month GST Liability + Profit Flow & Health Gauges */}
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <div className="grid grid-cols-1 gap-6 @4xl/main:grid-cols-12">
             <GstLiabilityChartCard gstLiability={dashboardData.gstLiability} />
             <ProfitAndHealthCard dashboardData={dashboardData} />
           </div>
