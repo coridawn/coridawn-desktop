@@ -528,6 +528,15 @@ export const PREDEFINED_LEDGERS_SEED: readonly PredefinedLedgerSeed[] = [
     partyType: "debtor",
   },
   {
+    groupReservedKey: "capital_account",
+    name: "Owner / Proprietor",
+    code: "OWNER_CAP",
+    openingBalanceType: "Cr",
+    isSystem: false,
+    isParty: true,
+    partyType: null,
+  },
+  {
     groupReservedKey: "duties_taxes",
     name: "TDS Payable",
     code: "TDS_PAY",

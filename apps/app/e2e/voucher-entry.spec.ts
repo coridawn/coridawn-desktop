@@ -104,4 +104,43 @@ test.describe("Voucher Entry Studio (FreshBooks A4 Sheet & Polaris Rail Overhaul
     await expect(page.getByText("Subtotal").first()).toBeVisible();
     await expect(page.getByText(/Amount Due/).first()).toBeVisible();
   });
+
+  test("Flow 4: Billed To & Billed From offer Owner / Proprietor quick option without duplication", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+
+    // 1. Customer side ("Billed To" on Sale)
+    await page.goto(`${app}/vouchers/new?type=sale`, { waitUntil: "networkidle" });
+    const salePartyBlock = page.getByTestId("paper-party-block");
+    await expect(salePartyBlock.getByText("Billed To")).toBeVisible();
+
+    await page.locator("#party-picker-button").click();
+    await expect(page.getByText("B2C over-the-counter supply")).toBeVisible();
+    const saleOwnerOption = page.getByRole("button", {
+      name: /Owner \/ Proprietor.*Business owner capital & drawings account/,
+    });
+    await expect(saleOwnerOption).toHaveCount(1);
+
+    await saleOwnerOption.click();
+    await expect(salePartyBlock.getByText("Owner / Proprietor")).toBeVisible();
+
+    // Re-opening keeps Owner quick option deduplicated and selectable
+    await salePartyBlock.locator("#party-picker-button").click();
+    await expect(saleOwnerOption).toHaveCount(1);
+    await page.keyboard.press("Escape");
+
+    // 2. Supplier side ("Supplier" on Purchase)
+    await page.goto(`${app}/vouchers/new?type=purchase`, { waitUntil: "networkidle" });
+    const purchasePartyBlock = page.getByTestId("paper-party-block");
+    await expect(purchasePartyBlock.getByText("Supplier")).toBeVisible();
+
+    await page.locator("#party-picker-button").click();
+    const purchaseOwnerOption = page.getByRole("button", {
+      name: /Owner \/ Proprietor.*Business owner capital & drawings account/,
+    });
+    await expect(purchaseOwnerOption).toHaveCount(1);
+    await purchaseOwnerOption.click();
+    await expect(purchasePartyBlock.getByText("Owner / Proprietor")).toBeVisible();
+  });
 });

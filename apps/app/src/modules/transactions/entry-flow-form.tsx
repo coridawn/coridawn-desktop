@@ -209,7 +209,8 @@ export function EntryFlowForm({
       accounts.filter(
         (a) =>
           a.isParty &&
-          a.partyType === (flow.party === "supplier" ? "creditor" : "debtor"),
+          (a.partyType === (flow.party === "supplier" ? "creditor" : "debtor") ||
+            (a.partyType === null && a.reservedKey === "capital_account")),
       ),
     [accounts, flow.party],
   );
@@ -842,7 +843,7 @@ export function EntryFlowForm({
         ...prev,
         party: false,
       }));
-      if (accountId === "walk-in") {
+      if (accountId === "walk-in" || accountId === "owner") {
         setPlaceOfSupplyStateCode(companyProfile.stateCode ?? "27");
         setSupplyCategory("B2CS");
         setPaymentTermsDays(0);

@@ -163,7 +163,13 @@ export function FormView({
 }: FormViewProps) {
   const [previewCollapsed, setPreviewCollapsed] = React.useState(false);
   const [showAccountingView, setShowAccountingView] = React.useState(false);
-  const selectedParty = parties.find((p) => p.id === selectedPartyId);
+  const selectedParty = parties.find(
+    (p) =>
+      p.id === selectedPartyId ||
+      (selectedPartyId === "walk-in" &&
+        p.name === "Walk-in / Cash Customer") ||
+      (selectedPartyId === "owner" && p.name === "Owner / Proprietor"),
+  );
 
   // Line item helpers
   const handleUpdateLine = (index: number, patch: Partial<FlowLine>) => {
@@ -365,11 +371,21 @@ export function FormView({
                     type="button"
                     variant="outline"
                     size="xs"
-                    onClick={() => onSelectPartyId("")}
+                    onClick={() => onSelectPartyId("walk-in")}
                     className="h-6 text-caption gap-1 text-info-foreground"
                   >
                     <UserIcon className="size-3" />
                     <span>Walk-in / Cash (B2C)</span>
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="xs"
+                    onClick={() => onSelectPartyId("owner")}
+                    className="h-6 text-caption gap-1 text-info-foreground"
+                  >
+                    <BuildingIcon className="size-3" />
+                    <span>Owner / Proprietor</span>
                   </Button>
                   {selectedParty && (
                     <span className="tabular-nums text-xs font-medium text-muted-foreground">
@@ -399,7 +415,11 @@ export function FormView({
                     className="w-full"
                   >
                     {selectedParty?.name ??
-                      `Select ${blueprint.partyLabel.toLowerCase()}...`}
+                      (selectedPartyId === "walk-in"
+                        ? "Walk-in / Cash Customer"
+                        : selectedPartyId === "owner"
+                          ? "Owner / Proprietor"
+                          : `Select ${blueprint.partyLabel.toLowerCase()}...`)}
                   </ComboboxButton>
                   <ComboboxPopup className="w-80">
                     <ComboboxSearch

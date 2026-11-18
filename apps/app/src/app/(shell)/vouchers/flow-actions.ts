@@ -211,7 +211,8 @@ async function scheduleRemindersForPostedFlow(
       let recipientPhone: string | null = null;
       if (
         submission.partyAccountId &&
-        submission.partyAccountId !== "walk-in"
+        submission.partyAccountId !== "walk-in" &&
+        submission.partyAccountId !== "owner"
       ) {
         const partyRows = await tx.execute<{
           email: string | null;
@@ -1283,6 +1284,14 @@ export async function getLastVoucherForPartyAction(
   const gate = await readGate();
   if (!gate.ok) return { ok: false, error: gate.error, code: gate.code };
   const { companyId } = gate.scope;
+
+  if (
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+      partyAccountId,
+    )
+  ) {
+    return { ok: true, data: null };
+  }
 
   try {
     const vouchers = await pgSql`

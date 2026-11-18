@@ -392,4 +392,128 @@ describe("Phase C: Items, Stock & Services Catalog Combobox & Postings", () => {
       true,
     );
   });
+
+  it("posts an owner sale (Billed To Owner / Proprietor) on credit using the seeded capital ledger UUID", async () => {
+    const ownerParty = (await service.listAccounts(scope)).find(
+      (account) =>
+        account.isParty &&
+        account.partyType === null &&
+        account.reservedKey === "capital_account" &&
+        account.name === "Owner / Proprietor",
+    );
+    if (!ownerParty) throw new Error("Owner / Proprietor fixture is missing.");
+
+    const saleFlow = ENTRY_FLOWS.find((f) => f.id === "sale")!;
+    const submission = {
+      flow: saleFlow,
+      partyAccountId: "owner",
+      cashAccountId: null,
+      toAccountId: null,
+      date: "2026-06-29",
+      reference: `INV/OWN-${stamp}`,
+      narration: "Sale billed to business owner",
+      dueDate: null,
+      creditPeriodDays: 0,
+      taxInclusive: false,
+      items: [
+        {
+          key: "line-owner-sale",
+          accountId: salesLedgerId,
+          description: "Annual Maintenance Contract",
+          quantity: "1.0000",
+          rate: "100.00",
+          discount: "0.00",
+          stockItemId: maintenanceServiceId,
+          taxRateId: taxRate18Id,
+        },
+      ],
+      journal: [],
+      amount: "118.00",
+      allocations: [],
+      stock: [],
+    };
+
+    const preview = await service.previewFlow(scope, submission);
+    expect(
+      preview.lines.some((line) => line.accountId === ownerParty.id),
+    ).toBe(true);
+
+    const posted = await service.postFlow(scope, submission);
+    const voucherLines = await client<{ account_id: string; debit: string; credit: string }[]>`
+      SELECT account_id::text, debit::text, credit::text
+      FROM voucher_line
+      WHERE company_id = ${companyId}::uuid
+        AND voucher_id = ${posted.voucherId}::uuid
+    `;
+    const ownerLine = voucherLines.find((line) => line.account_id === ownerParty.id);
+    expect(ownerLine).toBeDefined();
+    expect(Number(ownerLine?.debit)).toBe(118);
+
+    const voucherRows = await client<{ party_name: string | null }[]>`
+      SELECT party_name FROM voucher WHERE company_id = ${companyId}::uuid AND id = ${posted.voucherId}::uuid
+    `;
+    expect(voucherRows[0]?.party_name).toBe("Owner / Proprietor");
+  });
+
+  it("posts an owner purchase (Billed From Owner / Proprietor) on credit using the seeded capital ledger UUID", async () => {
+    const ownerParty = (await service.listAccounts(scope)).find(
+      (account) =>
+        account.isParty &&
+        account.partyType === null &&
+        account.reservedKey === "capital_account" &&
+        account.name === "Owner / Proprietor",
+    );
+    if (!ownerParty) throw new Error("Owner / Proprietor fixture is missing.");
+
+    const purchaseFlow = ENTRY_FLOWS.find((f) => f.id === "purchase")!;
+    const submission = {
+      flow: purchaseFlow,
+      partyAccountId: "owner",
+      cashAccountId: null,
+      toAccountId: null,
+      date: "2026-06-29",
+      reference: `PUR/OWN-${stamp}`,
+      narration: "Initial stock introduced by business owner",
+      dueDate: null,
+      creditPeriodDays: 0,
+      taxInclusive: false,
+      items: [
+        {
+          key: "line-owner-purchase",
+          accountId: purchaseLedgerId,
+          description: "Industrial Submersible Pump 5HP",
+          quantity: "1.0000",
+          rate: "500.00",
+          discount: "0.00",
+          stockItemId: industrialPumpId,
+          taxRateId: taxRate18Id,
+        },
+      ],
+      journal: [],
+      amount: "590.00",
+      allocations: [],
+      stock: [],
+    };
+
+    const preview = await service.previewFlow(scope, submission);
+    expect(
+      preview.lines.some((line) => line.accountId === ownerParty.id),
+    ).toBe(true);
+
+    const posted = await service.postFlow(scope, submission);
+    const voucherLines = await client<{ account_id: string; debit: string; credit: string }[]>`
+      SELECT account_id::text, debit::text, credit::text
+      FROM voucher_line
+      WHERE company_id = ${companyId}::uuid
+        AND voucher_id = ${posted.voucherId}::uuid
+    `;
+    const ownerLine = voucherLines.find((line) => line.account_id === ownerParty.id);
+    expect(ownerLine).toBeDefined();
+    expect(Number(ownerLine?.credit)).toBe(590);
+
+    const voucherRows = await client<{ party_name: string | null }[]>`
+      SELECT party_name FROM voucher WHERE company_id = ${companyId}::uuid AND id = ${posted.voucherId}::uuid
+    `;
+    expect(voucherRows[0]?.party_name).toBe("Owner / Proprietor");
+  });
 });

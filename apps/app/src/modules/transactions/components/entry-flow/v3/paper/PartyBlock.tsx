@@ -140,6 +140,7 @@ export function PartyBlock({
             onCreateClient={onOpenCreateParty}
             onGstinAutofill={onGstinAutofill}
             allowWalkIn
+            allowOwner
             invalid={isInvalid || Boolean(error)}
             aiFilled={aiFilledParty}
           />
@@ -203,6 +204,7 @@ export function PartyBlock({
         onCreateClient={onOpenCreateParty}
         onGstinAutofill={onGstinAutofill}
         allowWalkIn
+        allowOwner
         invalid={isInvalid || Boolean(error)}
         aiFilled={aiFilledParty}
       />

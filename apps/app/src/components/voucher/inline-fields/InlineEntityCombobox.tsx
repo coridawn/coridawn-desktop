@@ -81,6 +81,7 @@ export interface InlineEntityComboboxProps {
   onRepeatLastSale?: () => void;
   allowShipTo?: boolean;
   allowWalkIn?: boolean;
+  allowOwner?: boolean;
   aiFilled?: boolean;
   isInvalid?: boolean;
   invalid?: boolean;
@@ -112,6 +113,7 @@ export function InlineEntityCombobox({
   onRepeatLastSale,
   allowShipTo = true,
   allowWalkIn = true,
+  allowOwner = true,
   aiFilled = false,
   isInvalid = false,
   invalid = false,
@@ -146,11 +148,14 @@ export function InlineEntityCombobox({
   const isWalkIn = activeSelectedId === "walk-in";
   const selectedParty = React.useMemo(
     () =>
-      isWalkIn
+      isWalkIn || activeSelectedId === "owner"
         ? null
         : (resolvedParties.find((p) => p.id === activeSelectedId) ?? null),
     [isWalkIn, resolvedParties, activeSelectedId],
   );
+  const isOwner =
+    activeSelectedId === "owner" ||
+    selectedParty?.name === "Owner / Proprietor";
 
   React.useEffect(() => {
     if (open) {
@@ -163,15 +168,18 @@ export function InlineEntityCombobox({
   }, [open]);
 
   const filteredParties = React.useMemo(() => {
+    const directory = allowOwner
+      ? resolvedParties.filter((p) => p.name !== "Owner / Proprietor")
+      : resolvedParties;
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return resolvedParties;
-    return resolvedParties.filter(
+    if (!q) return directory;
+    return directory.filter(
       (p) =>
         p.name.toLowerCase().includes(q) ||
         (p.gstin && p.gstin.toLowerCase().includes(q)) ||
         (p.stateCode && p.stateCode.toLowerCase().includes(q)),
     );
-  }, [resolvedParties, searchQuery]);
+  }, [allowOwner, resolvedParties, searchQuery]);
 
   const handleRunGstinLookup = async (rawInput?: string) => {
     const candidate = (rawInput ?? gstinValue).trim().toUpperCase();
@@ -276,7 +284,7 @@ export function InlineEntityCombobox({
       )}
 
       {/* Selected Party Details (Clean FreshBooks Resting Typography) */}
-      {selectedParty || isWalkIn ? (
+      {selectedParty || isWalkIn || isOwner ? (
         <div
           className={cn(
             "flex flex-col gap-1.5 rounded-control transition-colors",
@@ -288,6 +296,8 @@ export function InlineEntityCombobox({
             <div className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-badge-info text-caption font-semibold text-badge-info-foreground">
               {isWalkIn ? (
                 <UserIcon className="size-3.5" />
+              ) : isOwner ? (
+                <BuildingIcon className="size-3.5" />
               ) : (
                 getInitials(selectedParty?.name || "C")
               )}
@@ -310,7 +320,11 @@ export function InlineEntityCombobox({
                   }
                 >
                   <span className="wrap-break-word text-left">
-                    {isWalkIn ? "Walk-in / Cash Customer" : selectedParty?.name}
+                    {isWalkIn
+                      ? "Walk-in / Cash Customer"
+                      : isOwner
+                        ? "Owner / Proprietor"
+                        : selectedParty?.name}
                   </span>
                 </PopoverTrigger>
                 <PartyPopoverPopup
@@ -320,10 +334,16 @@ export function InlineEntityCombobox({
                   searchRef={searchRef}
                   filteredParties={filteredParties}
                   selectedPartyId={activeSelectedId}
+                  isOwnerSelected={isOwner}
                   roleNoun={roleNoun}
                   allowWalkIn={allowWalkIn}
+                  allowOwner={allowOwner}
                   onSelectWalkIn={() => {
                     handleSelectId("walk-in");
+                    setOpen(false);
+                  }}
+                  onSelectOwner={() => {
+                    handleSelectId("owner");
                     setOpen(false);
                   }}
                   onSelectParty={(p) => {
@@ -353,6 +373,10 @@ export function InlineEntityCombobox({
               {isWalkIn ? (
                 <span className="text-caption text-paper-muted">
                   Over-the-counter B2C cash / UPI invoice
+                </span>
+              ) : isOwner ? (
+                <span className="text-caption text-paper-muted">
+                  Business owner capital / drawings account
                 </span>
               ) : (
                 <>
@@ -491,10 +515,16 @@ export function InlineEntityCombobox({
               searchRef={searchRef}
               filteredParties={filteredParties}
               selectedPartyId={activeSelectedId}
+              isOwnerSelected={isOwner}
               roleNoun={roleNoun}
               allowWalkIn={allowWalkIn}
+              allowOwner={allowOwner}
               onSelectWalkIn={() => {
                 handleSelectId("walk-in");
+                setOpen(false);
+              }}
+              onSelectOwner={() => {
+                handleSelectId("owner");
                 setOpen(false);
               }}
               onSelectParty={(p) => {
@@ -556,9 +586,12 @@ interface PartyPopoverPopupProps {
   searchRef: React.RefObject<HTMLInputElement | null>;
   filteredParties: EntityOption[];
   selectedPartyId: string;
+  isOwnerSelected: boolean;
   roleNoun: string;
   allowWalkIn: boolean;
+  allowOwner: boolean;
   onSelectWalkIn: () => void;
+  onSelectOwner: () => void;
   onSelectParty: (p: EntityOption) => void;
   onOpenCreateParty?: () => void;
   gstinMode: boolean;
@@ -578,9 +611,12 @@ function PartyPopoverPopup({
   searchRef,
   filteredParties,
   selectedPartyId,
+  isOwnerSelected,
   roleNoun,
   allowWalkIn,
+  allowOwner,
   onSelectWalkIn,
+  onSelectOwner,
   onSelectParty,
   onOpenCreateParty,
   gstinMode,
@@ -664,35 +700,65 @@ function PartyPopoverPopup({
         </div>
       )}
 
-      {/* Quick Row: Walk-in / Cash Customer */}
-      {allowWalkIn && (
-        <div className="border-b border-border p-1.5">
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={onSelectWalkIn}
-            className={cn(
-              "h-auto w-full justify-between rounded-control px-2.5 py-2 text-left font-normal hover:bg-surface-hover",
-              selectedPartyId === "walk-in" && "bg-badge-success/40",
-            )}
-          >
-            <div className="flex items-center gap-2.5">
-              <div className="flex size-7 items-center justify-center rounded-full bg-badge-success text-badge-success-foreground">
-                <UserIcon className="size-3.5" />
+      {/* Quick Rows: Walk-in / Cash Customer & Owner */}
+      {(allowWalkIn || allowOwner) && (
+        <div className="border-b border-border p-1.5 space-y-0.5">
+          {allowWalkIn && (
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={onSelectWalkIn}
+              className={cn(
+                "h-auto w-full justify-between rounded-control px-2.5 py-2 text-left font-normal hover:bg-surface-hover",
+                selectedPartyId === "walk-in" && "bg-badge-success/40",
+              )}
+            >
+              <div className="flex items-center gap-2.5">
+                <div className="flex size-7 items-center justify-center rounded-full bg-badge-success text-badge-success-foreground">
+                  <UserIcon className="size-3.5" />
+                </div>
+                <div className="flex flex-col items-start">
+                  <span className="text-body font-medium text-foreground">
+                    Walk-in / Cash Customer
+                  </span>
+                  <span className="text-caption text-muted-foreground">
+                    B2C over-the-counter supply
+                  </span>
+                </div>
               </div>
-              <div className="flex flex-col items-start">
-                <span className="text-body font-medium text-foreground">
-                  Walk-in / Cash Customer
-                </span>
-                <span className="text-caption text-muted-foreground">
-                  B2C over-the-counter supply
-                </span>
+              {selectedPartyId === "walk-in" && (
+                <CheckIcon className="size-4 text-success" />
+              )}
+            </Button>
+          )}
+          {allowOwner && (
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={onSelectOwner}
+              className={cn(
+                "h-auto w-full justify-between rounded-control px-2.5 py-2 text-left font-normal hover:bg-surface-hover",
+                isOwnerSelected && "bg-badge-info/40",
+              )}
+            >
+              <div className="flex items-center gap-2.5">
+                <div className="flex size-7 items-center justify-center rounded-full bg-badge-info text-badge-info-foreground">
+                  <BuildingIcon className="size-3.5" />
+                </div>
+                <div className="flex flex-col items-start">
+                  <span className="text-body font-medium text-foreground">
+                    Owner / Proprietor
+                  </span>
+                  <span className="text-caption text-muted-foreground">
+                    Business owner capital &amp; drawings account
+                  </span>
+                </div>
               </div>
-            </div>
-            {selectedPartyId === "walk-in" && (
-              <CheckIcon className="size-4 text-success" />
-            )}
-          </Button>
+              {isOwnerSelected && (
+                <CheckIcon className="size-4 text-success" />
+              )}
+            </Button>
+          )}
         </div>
       )}
 

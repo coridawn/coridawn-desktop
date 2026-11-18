@@ -56,6 +56,8 @@ type Tx = ReturnType<typeof createDb>;
 const pgClient = createSql();
 const WALK_IN_PARTY_ID = "walk-in";
 const WALK_IN_PARTY_NAME = "Walk-in / Cash Customer";
+const OWNER_PARTY_ID = "owner";
+const OWNER_PARTY_NAME = "Owner / Proprietor";
 
 export interface FlowAccount {
   id: string;
@@ -201,10 +203,26 @@ function withoutBlankFlowLines(submission: FlowSubmission): FlowSubmission {
     : { ...submission, items };
 }
 
-function resolveWalkInParty(
+function resolveDefaultParty(
   submission: FlowSubmission,
   list: FlowAccount[],
 ): FlowSubmission {
+  if (submission.partyAccountId === OWNER_PARTY_ID) {
+    const ownerParty = list.find(
+      (account) =>
+        account.name === OWNER_PARTY_NAME ||
+        (account.isParty &&
+          account.partyType === null &&
+          account.reservedKey === "capital_account"),
+    );
+    if (!ownerParty) {
+      throw new Error(
+        "The Owner / Proprietor capital account is missing. Refresh your accounts and try again.",
+      );
+    }
+    return { ...submission, partyAccountId: ownerParty.id };
+  }
+
   if (submission.partyAccountId !== WALK_IN_PARTY_ID) return submission;
 
   const walkInParty = list.find(
@@ -746,13 +764,15 @@ export function createTransactionService(deps?: {
     const cash = list.find((a) => a.id === submission.cashAccountId);
     const to = list.find((a) => a.id === submission.toAccountId);
     const defaultPartyLabel =
-      submission.partyAccountId === "walk-in"
-        ? "Walk-in / Cash Customer"
-        : submission.flow.party === "customer"
-          ? "Customer Account"
-          : submission.flow.party === "supplier"
-            ? "Supplier Account"
-            : "Party Account";
+      submission.partyAccountId === OWNER_PARTY_ID
+        ? OWNER_PARTY_NAME
+        : submission.partyAccountId === WALK_IN_PARTY_ID
+          ? WALK_IN_PARTY_NAME
+          : submission.flow.party === "customer"
+            ? "Customer Account"
+            : submission.flow.party === "supplier"
+              ? "Supplier Account"
+              : "Party Account";
     const enrichedCharges = resolveEnrichedCharges(submission, list, tax);
     const { tds, tcs } = resolveStatutoryTaxes(submission, list, tax, party);
     const rcmPayableAccountId = submission.isReverseCharge
@@ -1131,7 +1151,7 @@ export function createTransactionService(deps?: {
         };
       },
     );
-    const submission = resolveWalkInParty(preparedSubmission, list);
+    const submission = resolveDefaultParty(preparedSubmission, list);
     assertSubmittable(submission, list, hasStockItems);
 
     const partyForRule = list.find((a) => a.id === submission.partyAccountId);
@@ -1746,7 +1766,7 @@ export function createTransactionService(deps?: {
         scope.userId,
         async (tx) => {
           const list = await accounts(tx, scope.companyId);
-          const resolvedSubmission = resolveWalkInParty(preparedSubmission, list);
+          const resolvedSubmission = resolveDefaultParty(preparedSubmission, list);
           return computeTaxFor(tx, scope, resolvedSubmission, list);
         },
       );
@@ -1765,7 +1785,7 @@ export function createTransactionService(deps?: {
         scope.userId,
         async (tx) => {
           const list = await accounts(tx, scope.companyId);
-          const resolvedSubmission = resolveWalkInParty(
+          const resolvedSubmission = resolveDefaultParty(
             preparedSubmission,
             list,
           );
@@ -1929,7 +1949,7 @@ export function createTransactionService(deps?: {
         scope.userId,
         (tx) => accounts(tx, scope.companyId),
       );
-      const submission = resolveWalkInParty(preparedSubmission, list);
+      const submission = resolveDefaultParty(preparedSubmission, list);
       return withTenantTx(
         pgClient,
         scope.companyId,

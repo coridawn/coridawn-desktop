@@ -58,7 +58,13 @@ export function MobileForm({
   canPost,
   className,
 }: MobileFormProps) {
-  const selectedParty = parties.find((p) => p.id === selectedPartyId);
+  const selectedParty = parties.find(
+    (p) =>
+      p.id === selectedPartyId ||
+      (selectedPartyId === "walk-in" &&
+        p.name === "Walk-in / Cash Customer") ||
+      (selectedPartyId === "owner" && p.name === "Owner / Proprietor"),
+  );
   const [previewOpen, setPreviewOpen] = React.useState(false);
 
   const handlePreviewClick = () => {
@@ -76,7 +82,7 @@ export function MobileForm({
     if (onLinesChange) {
       // Generate keys on user actions so newly inserted draft lines remain distinct.
       const newLine: FlowLine = {
-        key: `item-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        key: `item-${crypto.randomUUID()}`,
         accountId: selectedPartyId || "",
         description: "",
         quantity: "1",
