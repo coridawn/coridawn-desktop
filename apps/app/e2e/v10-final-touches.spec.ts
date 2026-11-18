@@ -1,12 +1,13 @@
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { expect, test } from "@playwright/test";
 import { createCompany, signInAs } from "./support/qa-session";
 
 const app = process.env.E2E_APP_URL ?? "http://localhost:3300";
 const accounts = process.env.E2E_ACCOUNTS_URL ?? "http://localhost:3301";
 const SCREENSHOT_DIR = path.resolve(
-  __dirname,
+  path.dirname(fileURLToPath(import.meta.url)),
   "../../../docs/v10/screenshots",
 );
 
@@ -45,7 +46,7 @@ test.describe("Workstream G E2E: V10 Final Touches & Screenshots", () => {
     // 1. Chart of Accounts two-pane tree view
     await page.goto(`${app}/accounts`, { waitUntil: "networkidle" });
     await expect(page.getByText(/groups · \d+ ledgers/i)).toBeVisible();
-    await expect(page.getByText("Sundry Debtors")).toBeVisible();
+    await expect(page.getByText("Sundry Debtors").first()).toBeVisible();
     await page.screenshot({
       path: path.join(SCREENSHOT_DIR, "01-coa-tree-view.png"),
       fullPage: false,
@@ -58,20 +59,19 @@ test.describe("Workstream G E2E: V10 Final Touches & Screenshots", () => {
     await accDlg.locator("#account-name").fill("Factory Power & Fuel");
     await accDlg.locator("#account-code").fill("EXP-PWR");
     // Open AccountGroupPicker inside dialog and select Indirect Expenses
-    await accDlg.getByRole("button", { name: /Account group/i }).click();
-    await page.getByPlaceholder("Search account groups...").fill("Indirect Expenses");
+    await accDlg.locator("#ledger-group-picker").click();
+    await page.getByPlaceholder("Search groups or path…").fill("Indirect Expenses");
     await page.getByRole("option", { name: /Indirect Expenses/i }).first().click();
-    const obInput = accDlg.locator("#account-opening-balance");
-    if (await obInput.count()) {
-      await obInput.fill("12500.00");
-    }
+    const obInput = accDlg.locator("#add-account-opening-balance");
+    await expect(obInput).toBeVisible();
+    await obInput.fill("12500.00");
     await page.screenshot({
       path: path.join(SCREENSHOT_DIR, "02-add-account-dialog.png"),
       fullPage: false,
     });
     await accDlg.getByRole("button", { name: "Save account" }).click();
     await expect(accDlg).toBeHidden({ timeout: 15_000 });
-    await expect(page.getByText("Factory Power & Fuel")).toBeVisible();
+    await expect(page.getByText("Factory Power & Fuel").first()).toBeVisible();
 
     // 3. New party dialog with Account Classification + Opening Balance
     await page.goto(`${app}/parties`, { waitUntil: "networkidle" });
@@ -85,22 +85,25 @@ test.describe("Workstream G E2E: V10 Final Touches & Screenshots", () => {
       path: path.join(SCREENSHOT_DIR, "03-new-party-dialog.png"),
       fullPage: false,
     });
-    await partyDlg.getByRole("button", { name: "Save customer" }).click();
+    await partyDlg.getByRole("button", { name: "Create party" }).click();
     await expect(partyDlg).toBeHidden({ timeout: 15_000 });
-    await expect(page.getByText("Mehta Steel Traders")).toBeVisible();
+    await expect(page.getByText("Mehta Steel Traders").first()).toBeVisible();
 
     // Verify customer sits under Sundry Debtors classification
     await expect(page.getByText(/Sundry Debtors/).first()).toBeVisible();
 
     // 4. Column Manager persistence on Parties
-    await page.getByRole("button", { name: "Columns" }).click();
+    await page.getByTestId("column-manager-trigger").click();
     await expect(page.getByText("Customize columns")).toBeVisible();
     await page.screenshot({
       path: path.join(SCREENSHOT_DIR, "04-column-manager.png"),
       fullPage: false,
     });
-    // Toggle GSTIN column on and verify it persists after reload
-    await page.getByRole("checkbox", { name: "Toggle GSTIN" }).click();
+    // Toggle GSTIN column on, wait for DB persistence, and verify after reload
+    await page.getByRole("checkbox", { name: "GSTIN" }).click();
+    await expect(page.getByText("Saved automatically per table")).toBeVisible({
+      timeout: 10_000,
+    });
     await expect(page.getByRole("columnheader", { name: /GSTIN/i })).toBeVisible();
     await page.keyboard.press("Escape");
     await page.reload({ waitUntil: "networkidle" });
@@ -108,8 +111,8 @@ test.describe("Workstream G E2E: V10 Final Touches & Screenshots", () => {
 
     // 5. Redesigned /gst page
     await page.goto(`${app}/gst`, { waitUntil: "networkidle" });
-    await expect(page.getByText("Output tax")).toBeVisible();
-    await expect(page.getByText("Input tax credit")).toBeVisible();
+    await expect(page.getByText("Output tax", { exact: true })).toBeVisible();
+    await expect(page.getByText("Input tax credit", { exact: true })).toBeVisible();
     await expect(page.getByText("Net payable", { exact: true }).first()).toBeVisible();
     await expect(page.getByText(/Return preparation checklist/i)).toBeVisible();
     await page.screenshot({
