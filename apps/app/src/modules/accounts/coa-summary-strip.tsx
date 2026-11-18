@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import Link from "next/link";
 import Decimal from "decimal.js";
 import type { AccountGroupRow } from "@indisoftpro/services/accounts";
+import { Button } from "@indisoftpro/ui/components/ui/button";
 import { FramePanel } from "@indisoftpro/ui/components/ui/frame";
 import { Money } from "@indisoftpro/ui/components/ui/money";
 import {
@@ -132,10 +133,11 @@ export function CoaSummaryStrip({
               isSelected ? "ring-2 ring-primary/60 bg-primary/5" : ""
             }`}
           >
-            <button
+            <Button
               type="button"
+              variant="ghost"
               onClick={() => onSelectNature?.(isSelected ? "all" : bucket.key)}
-              className="flex flex-col gap-2 text-left cursor-pointer"
+              className="h-auto w-full flex-col items-stretch gap-2 p-0 text-left font-normal hover:bg-transparent"
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-medium text-muted-foreground">
@@ -153,7 +155,7 @@ export function CoaSummaryStrip({
                   {displaySide} · {count} {count === 1 ? "ledger" : "ledgers"}
                 </span>
               </div>
-            </button>
+            </Button>
             <Link
               href={bucket.href}
               className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline w-fit"

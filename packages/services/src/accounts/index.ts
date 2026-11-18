@@ -876,7 +876,10 @@ export async function previewMoveAccountGroup(
       FROM account a
       LEFT JOIN account_balance ab ON ab.company_id = a.company_id AND ab.account_id = a.id
       WHERE a.company_id = ${scope.companyId}::uuid
-        AND a.account_group_id = ANY(${[...subtreeIds]}::uuid[])
+        AND a.account_group_id IN (${sql.join(
+          [...subtreeIds].map((id) => sql`${id}::uuid`),
+          sql`, `,
+        )})
     `);
 
     const signed = new Decimal(agg?.net_signed ?? "0");

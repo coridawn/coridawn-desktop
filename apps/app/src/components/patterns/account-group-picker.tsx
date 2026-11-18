@@ -391,20 +391,22 @@ export function AccountGroupPicker({
           className="max-h-64 overflow-y-auto p-1.5 flex flex-col gap-0.5"
         >
           {allowAllOption && !search.trim() && (
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="sm"
               onClick={() => {
                 onValueChange("", null);
                 setOpen(false);
               }}
               className={cn(
-                "flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-xs transition-colors hover:bg-muted",
+                "w-full justify-between px-2.5 text-left text-xs font-normal",
                 !value && "bg-muted font-medium",
               )}
             >
               <span>{allOptionLabel}</span>
               {!value && <CheckIcon aria-hidden="true" className="size-3.5 text-primary" />}
-            </button>
+            </Button>
           )}
 
           {visibleEntries.length === 0 ? (
@@ -440,8 +442,10 @@ export function AccountGroupPicker({
                 >
                   <div className="flex min-w-0 items-center gap-1">
                     {!search.trim() && hasChildren ? (
-                      <button
+                      <Button
                         type="button"
+                        variant="ghost"
+                        size="icon-xs"
                         aria-label={
                           isExpanded
                             ? `Collapse ${group.name}`
@@ -451,14 +455,14 @@ export function AccountGroupPicker({
                           e.stopPropagation();
                           toggleExpand(group.id);
                         }}
-                        className="flex size-5 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-background"
+                        className="size-5 shrink-0 text-muted-foreground hover:bg-background"
                       >
                         {isExpanded ? (
                           <ChevronDownIcon className="size-3.5" />
                         ) : (
                           <ChevronRightIcon className="size-3.5" />
                         )}
-                      </button>
+                      </Button>
                     ) : (
                       <span className="size-5 shrink-0" />
                     )}
@@ -531,12 +535,14 @@ export function AccountGroupPicker({
                   </Label>
                   <div className="max-h-28 overflow-y-auto rounded-md border border-border bg-surface p-1 flex flex-col gap-0.5">
                     {activeGroups.map((pg) => (
-                      <button
+                      <Button
                         key={pg.id}
                         type="button"
+                        variant="ghost"
+                        size="xs"
                         onClick={() => setNewParentId(pg.id)}
                         className={cn(
-                          "flex items-center justify-between gap-2 rounded px-2 py-1 text-left text-xs transition-colors hover:bg-muted",
+                          "w-full justify-between gap-2 px-2 text-left text-xs font-normal",
                           newParentId === pg.id && "bg-primary/10 font-medium",
                         )}
                       >
@@ -544,7 +550,7 @@ export function AccountGroupPicker({
                         <Badge variant={natureBadgeVariant(pg.nature)} size="xs">
                           {natureLabel(pg.nature)}
                         </Badge>
-                      </button>
+                      </Button>
                     ))}
                   </div>
                 </div>

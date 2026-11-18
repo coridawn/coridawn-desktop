@@ -835,10 +835,11 @@ export function GstWorkspace({
         className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4"
       >
         <FramePanel className="p-4 transition-colors hover:bg-surface-hover">
-          <button
+          <Button
             type="button"
+            variant="ghost"
             onClick={() => setActiveTab("sales")}
-            className="flex w-full flex-col gap-1 text-left cursor-pointer"
+            className="h-auto w-full flex-col items-start gap-1 p-0 text-left font-normal hover:bg-transparent"
           >
             <span className="text-xs font-medium text-muted-foreground">
               Output tax
@@ -849,14 +850,15 @@ export function GstWorkspace({
             <span className="text-xs text-muted-foreground tabular-nums">
               {summary.b2b.count} B2B · {summary.b2c.count} B2C invoices
             </span>
-          </button>
+          </Button>
         </FramePanel>
 
         <FramePanel className="p-4 transition-colors hover:bg-surface-hover">
-          <button
+          <Button
             type="button"
+            variant="ghost"
             onClick={() => setActiveTab("itc")}
-            className="flex w-full flex-col gap-1 text-left cursor-pointer"
+            className="h-auto w-full flex-col items-start gap-1 p-0 text-left font-normal hover:bg-transparent"
           >
             <span className="text-xs font-medium text-muted-foreground">
               Input tax credit
@@ -867,14 +869,15 @@ export function GstWorkspace({
             <span className="text-xs text-muted-foreground tabular-nums">
               From {summary.inward.length} purchase rate slabs
             </span>
-          </button>
+          </Button>
         </FramePanel>
 
         <FramePanel className="p-4 transition-colors hover:bg-surface-hover">
-          <button
+          <Button
             type="button"
+            variant="ghost"
             onClick={() => setActiveTab("summary")}
-            className="flex w-full flex-col gap-1 text-left cursor-pointer"
+            className="h-auto w-full flex-col items-start gap-1 p-0 text-left font-normal hover:bg-transparent"
           >
             <span className="text-xs font-medium text-muted-foreground">
               Net payable
@@ -887,16 +890,17 @@ export function GstWorkspace({
               {formatINR(summary.net.sgst, { symbol: false })} · IGST{" "}
               {formatINR(summary.net.igst, { symbol: false })}
             </span>
-          </button>
+          </Button>
         </FramePanel>
 
         <FramePanel className="p-4 transition-colors hover:bg-surface-hover">
-          <button
+          <Button
             type="button"
+            variant="ghost"
             onClick={() => setActiveTab("itc")}
-            className="flex w-full flex-col gap-1 text-left cursor-pointer"
+            className="h-auto w-full flex-col items-stretch gap-1 p-0 text-left font-normal hover:bg-transparent"
           >
-            <span className="flex items-center justify-between gap-2 text-xs font-medium text-muted-foreground">
+            <span className="flex w-full items-center justify-between gap-2 text-xs font-medium text-muted-foreground">
               <span>ITC mismatch (2B)</span>
               {latestRun ? (
                 <Badge
@@ -922,7 +926,7 @@ export function GstWorkspace({
                 ? `Period ${latestRun.return_period} · ${latestRun.matched_count} matched`
                 : "Upload GSTR-2B JSON in Purchases / ITC"}
             </span>
-          </button>
+          </Button>
         </FramePanel>
       </section>
 

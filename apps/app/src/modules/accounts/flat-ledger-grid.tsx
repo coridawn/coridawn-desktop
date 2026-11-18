@@ -95,7 +95,7 @@ function groupHeaderTint(nature: string): string {
 
 function LedgerRowActions({
   ledger,
-  groupId,
+  groupId: _groupId,
   canWrite,
   canMerge,
   onViewVouchers,
@@ -267,18 +267,6 @@ export function FlatLedgerGrid({
     };
   }, [rows]);
 
-  const canMergeInGroup = (ledger: LedgerRow, groupId: string) => {
-    const g = allGroups.find((c) => c.id === groupId);
-    return Boolean(
-      g?.ledgers.some(
-        (candidate) =>
-          candidate.id !== ledger.id &&
-          !candidate.isSystem &&
-          !candidate.isPredefined,
-      ),
-    );
-  };
-
   const columns = useMemo<
     ColumnDef<DataGridFeatures, FlatLedgerEntry, unknown>[]
   >(
@@ -293,18 +281,20 @@ export function FlatLedgerGrid({
           const { ledger } = row.original;
           return (
             <div className="flex flex-wrap items-center gap-2 py-1">
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="xs"
                 onClick={() =>
                   onViewVouchers({
                     ledger,
                     groupName: row.original.groupName,
                   })
                 }
-                className="text-left text-sm font-medium text-foreground hover:underline cursor-pointer"
+                className="h-auto px-0 text-left text-sm font-medium text-foreground hover:bg-transparent hover:underline"
               >
                 {ledger.name}
-              </button>
+              </Button>
               {ledger.isParty && (
                 <Badge variant="info-light" size="xs">
                   Party
@@ -393,14 +383,16 @@ export function FlatLedgerGrid({
           const amount = ledger.netBalance ?? ledger.openingBalance;
           const side = ledger.netBalanceType ?? ledger.openingBalanceType;
           return (
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="xs"
               onClick={() => onViewVouchers({ ledger, groupName })}
-              className="inline-flex items-center justify-end gap-1.5 text-sm font-medium text-foreground tabular-nums hover:underline cursor-pointer"
+              className="h-auto px-0 inline-flex items-center justify-end gap-1.5 text-sm font-medium text-foreground tabular-nums hover:bg-transparent hover:underline"
             >
               <Money value={amount} alignRight={false} />
               <span className="text-xs text-muted-foreground">{side}</span>
-            </button>
+            </Button>
           );
         },
         size: colMgr.columnSizing.netBalance ?? 150,
@@ -444,12 +436,21 @@ export function FlatLedgerGrid({
         },
         cell: ({ row }) => {
           const { ledger, groupId, groupName } = row.original;
+          const grpObj = allGroups.find((c) => c.id === groupId);
+          const canMerge = Boolean(
+            grpObj?.ledgers.some(
+              (candidate) =>
+                candidate.id !== ledger.id &&
+                !candidate.isSystem &&
+                !candidate.isPredefined,
+            ),
+          );
           return (
             <LedgerRowActions
               ledger={ledger}
               groupId={groupId}
               canWrite={canWrite}
-              canMerge={canMergeInGroup(ledger, groupId)}
+              canMerge={canMerge}
               onViewVouchers={() => onViewVouchers({ ledger, groupName })}
               onEdit={() => onEdit(ledger, groupId)}
               onMoveToGroup={() => onMoveToGroup(ledger, groupId)}
@@ -684,15 +685,17 @@ function GroupSubTable({
           const { ledger } = row.original;
           return (
             <div className="flex flex-wrap items-center gap-2 py-1">
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="xs"
                 onClick={() =>
                   onViewVouchers({ ledger, groupName: group.name })
                 }
-                className="text-left text-sm font-medium text-foreground hover:underline cursor-pointer"
+                className="h-auto px-0 text-left text-sm font-medium text-foreground hover:bg-transparent hover:underline"
               >
                 {ledger.name}
-              </button>
+              </Button>
               {ledger.isParty && (
                 <Badge variant="info-light" size="xs">
                   Party
@@ -758,10 +761,12 @@ function GroupSubTable({
         cell: ({ row }) => {
           const l = row.original.ledger;
           return (
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="xs"
               onClick={() => onViewVouchers({ ledger: l, groupName: group.name })}
-              className="inline-flex items-center justify-end gap-1 text-sm font-medium tabular-nums hover:underline cursor-pointer"
+              className="h-auto px-0 inline-flex items-center justify-end gap-1 text-sm font-medium tabular-nums hover:bg-transparent hover:underline"
             >
               <Money
                 value={l.netBalance ?? l.openingBalance}
@@ -770,7 +775,7 @@ function GroupSubTable({
               <span className="text-xs text-muted-foreground">
                 {l.netBalanceType ?? l.openingBalanceType}
               </span>
-            </button>
+            </Button>
           );
         },
       },

@@ -951,8 +951,10 @@ export function AccountsScreen({
                         />
                       )}
                       {hasChildren ? (
-                        <button
+                        <Button
                           type="button"
+                          variant="ghost"
+                          size="icon-xs"
                           aria-label={
                             isExpanded
                               ? `Collapse ${group.name}`
@@ -967,14 +969,14 @@ export function AccountsScreen({
                               return next;
                             });
                           }}
-                          className="flex size-4 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-background"
+                          className="size-4 shrink-0 text-muted-foreground hover:bg-background"
                         >
                           {isExpanded ? (
                             <ChevronDownIcon className="size-3.5" />
                           ) : (
                             <ChevronRightIcon className="size-3.5" />
                           )}
-                        </button>
+                        </Button>
                       ) : (
                         <span className="size-4 shrink-0" />
                       )}
