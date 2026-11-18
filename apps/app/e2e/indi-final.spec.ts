@@ -230,7 +230,9 @@ test.describe("Indi Final Overhaul E2E", () => {
     const panel = page.getByRole("complementary", { name: "AI assistant" });
     await expect(panel).toBeVisible();
 
-    // Verify container-query responsiveness keeps Item Identity card roomy and docks Standard Guide cleanly below
+    // Verify container-query responsiveness keeps Item Identity card roomy, docks Standard Guide below,
+    // and automatically collapses the left sidebar to free horizontal room when the AI panel opens
+    await expect(page.getByRole("button", { name: "Expand sidebar" })).toBeVisible();
     const identityBox = await page.locator("#card-identity").boundingBox();
     const guideBox = await page.locator("aside").filter({ hasText: /Standard Guide|Advanced Guide/i }).boundingBox();
     expect(identityBox).not.toBeNull();
@@ -264,5 +266,10 @@ test.describe("Indi Final Overhaul E2E", () => {
     const reply = panel.getByTestId("indi-assistant-message").first();
     await expect(reply).toContainText(/4802/i, { timeout: 25_000 });
     await expect(reply).toContainText(/18%/i, { timeout: 25_000 });
+
+    // Closing the AI panel automatically restores the sidebar when space is unconstrained again
+    await page.keyboard.press("Control+j");
+    await expect(panel).not.toBeVisible();
+    await expect(page.getByRole("button", { name: "Collapse sidebar" })).toBeVisible();
   });
 });

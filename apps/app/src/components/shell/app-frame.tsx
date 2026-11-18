@@ -6,7 +6,7 @@ import {
 } from "@indisoftpro/ui/components/ui/sidebar";
 import { ToastProvider } from "@indisoftpro/ui/components/ui/toast";
 import { TooltipProvider } from "@indisoftpro/ui/components/ui/tooltip";
-import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import type { PageContextSnapshot } from "@indisoftpro/ai";
 import type { Tenant } from "@/lib/tenant-context";
@@ -150,6 +150,55 @@ function AppFrameContent({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [handleSetOpen]);
 
+  const [aiPanelWidth, setAiPanelWidth] = useState(410);
+  const [viewportWidth, setViewportWidth] = useState<number>(() =>
+    typeof window === "undefined" ? 1440 : window.innerWidth,
+  );
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const userPreferredSidebarOpenRef = useRef(true);
+  const autoCollapsedRef = useRef(false);
+  const manualOverrideInCrampRef = useRef(false);
+
+  useEffect(() => {
+    const onResize = () => setViewportWidth(window.innerWidth);
+    onResize();
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+
+  const isDesktop = viewportWidth >= 768;
+  const isSmudged =
+    isDesktop && viewportWidth - (open ? aiPanelWidth : 0) - 220 < 900;
+
+  useEffect(() => {
+    if (isSmudged) {
+      if (!manualOverrideInCrampRef.current && sidebarOpen) {
+        autoCollapsedRef.current = true;
+        setSidebarOpen(false);
+      }
+    } else {
+      manualOverrideInCrampRef.current = false;
+      if (autoCollapsedRef.current && userPreferredSidebarOpenRef.current) {
+        autoCollapsedRef.current = false;
+        setSidebarOpen(true);
+      }
+    }
+  }, [isSmudged, sidebarOpen]);
+
+  const handleSidebarOpenChange = useCallback(
+    (nextOpen: boolean) => {
+      userPreferredSidebarOpenRef.current = nextOpen;
+      if (isSmudged && nextOpen) {
+        manualOverrideInCrampRef.current = true;
+        autoCollapsedRef.current = false;
+      } else if (!nextOpen) {
+        autoCollapsedRef.current = false;
+      }
+      setSidebarOpen(nextOpen);
+    },
+    [isSmudged],
+  );
+
   const ai = useMemo<AiPanelContextValue>(
     () => ({
       ask,
@@ -185,6 +234,8 @@ function AppFrameContent({
           <SidebarProvider
             data-layer="L0"
             className="bg-shell-bg text-shell-text"
+            open={sidebarOpen}
+            onOpenChange={handleSidebarOpenChange}
           >
             <AppSidebar initialTenant={initialTenant} />
             <SidebarInset className="flex-row gap-1.25 overflow-hidden bg-shell-bg pt-1.25 pr-1.25 pb-1.25 pl-0 h-svh print:h-auto print:overflow-visible print:p-0">
@@ -205,7 +256,11 @@ function AppFrameContent({
                   </div>
                 </div>
               </div>
-              <AiPanel initialAiLanguage={initialTenant?.aiLanguage ?? "en"} />
+              <AiPanel
+                initialAiLanguage={initialTenant?.aiLanguage ?? "en"}
+                widthPx={aiPanelWidth}
+                onWidthChange={setAiPanelWidth}
+              />
             </SidebarInset>
           </SidebarProvider>
         </AssistantContextProvider>

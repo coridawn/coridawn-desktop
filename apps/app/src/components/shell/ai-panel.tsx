@@ -9,11 +9,23 @@ import { useAiPanel } from "./ai-panel-context";
  */
 export function AiPanel({
   initialAiLanguage = "en",
+  widthPx: controlledWidth,
+  onWidthChange,
 }: {
   initialAiLanguage?: "en" | "hinglish" | "hi";
+  widthPx?: number;
+  onWidthChange?: (width: number) => void;
 }) {
   const { open, setOpen } = useAiPanel();
-  const [widthPx, setWidthPx] = React.useState(410);
+  const [internalWidthPx, setInternalWidthPx] = React.useState(410);
+  const widthPx = controlledWidth ?? internalWidthPx;
+  const setWidthPx = React.useCallback(
+    (next: number) => {
+      if (controlledWidth === undefined) setInternalWidthPx(next);
+      onWidthChange?.(next);
+    },
+    [controlledWidth, onWidthChange],
+  );
   const draggingRef = React.useRef(false);
 
   React.useEffect(() => {
@@ -42,7 +54,7 @@ export function AiPanel({
       window.removeEventListener("mousemove", onMouseMove);
       window.removeEventListener("mouseup", onMouseUp);
     };
-  }, []);
+  }, [setWidthPx]);
 
   if (!open) return null;
 
