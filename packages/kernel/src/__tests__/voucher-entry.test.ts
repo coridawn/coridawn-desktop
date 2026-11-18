@@ -44,20 +44,30 @@ describe("Voucher Entry & Kernel Accounting (P6)", () => {
       VALUES (${testCompanyId}, 'FY 2026-27', '2026-04-01', '2027-03-31')
     `;
 
-    // 3. Create primary account group
+    // 3. Create primary account groups
     const [grpAssets] = await sql`
-      INSERT INTO account_group (company_id, name, nature, is_predefined)
-      VALUES (${testCompanyId}, 'Current Assets', 'asset', true)
+      INSERT INTO account_group (company_id, name, nature, is_predefined, is_primary, reserved_key)
+      VALUES (${testCompanyId}, 'Current Assets', 'asset', true, true, 'current_assets')
+      RETURNING id
+    `;
+    const [grpDebtors] = await sql`
+      INSERT INTO account_group (company_id, parent_id, name, nature, is_predefined, is_party_group, reserved_key)
+      VALUES (${testCompanyId}, ${grpAssets.id}, 'Sundry Debtors', 'asset', true, true, 'sundry_debtors')
       RETURNING id
     `;
     const [grpLiab] = await sql`
-      INSERT INTO account_group (company_id, name, nature, is_predefined)
-      VALUES (${testCompanyId}, 'Current Liabilities', 'liability', true)
+      INSERT INTO account_group (company_id, name, nature, is_predefined, is_primary, reserved_key)
+      VALUES (${testCompanyId}, 'Current Liabilities', 'liability', true, true, 'current_liabilities')
+      RETURNING id
+    `;
+    const [grpCreditors] = await sql`
+      INSERT INTO account_group (company_id, parent_id, name, nature, is_predefined, is_party_group, reserved_key)
+      VALUES (${testCompanyId}, ${grpLiab.id}, 'Sundry Creditors', 'liability', true, true, 'sundry_creditors')
       RETURNING id
     `;
     const [grpIncome] = await sql`
-      INSERT INTO account_group (company_id, name, nature, is_predefined)
-      VALUES (${testCompanyId}, 'Sales Accounts', 'income', true)
+      INSERT INTO account_group (company_id, name, nature, is_predefined, is_primary, reserved_key)
+      VALUES (${testCompanyId}, 'Sales Accounts', 'income', true, true, 'sales_accounts')
       RETURNING id
     `;
 
@@ -96,14 +106,14 @@ describe("Voucher Entry & Kernel Accounting (P6)", () => {
 
     const [cust] = await sql`
       INSERT INTO account (company_id, account_group_id, name, is_party, party_type, opening_balance, opening_balance_type)
-      VALUES (${testCompanyId}, ${grpAssets.id}, 'Alpha Enterprises', true, 'debtor', '0.00', 'Dr')
+      VALUES (${testCompanyId}, ${grpDebtors.id}, 'Alpha Enterprises', true, 'debtor', '0.00', 'Dr')
       RETURNING id
     `;
     customerAccountId = cust.id;
 
     const [supp] = await sql`
       INSERT INTO account (company_id, account_group_id, name, is_party, party_type, opening_balance, opening_balance_type)
-      VALUES (${testCompanyId}, ${grpLiab.id}, 'Beta Supplies', true, 'creditor', '0.00', 'Cr')
+      VALUES (${testCompanyId}, ${grpCreditors.id}, 'Beta Supplies', true, 'creditor', '0.00', 'Cr')
       RETURNING id
     `;
     supplierAccountId = supp.id;
@@ -376,8 +386,13 @@ describe("Voucher Entry & Kernel Accounting (P6)", () => {
           RETURNING id
         `;
         const [grpLiabilities] = await sql`
-          INSERT INTO account_group (company_id, name, nature, is_predefined)
-          VALUES (${company.id}, 'Current Liabilities', 'liability', true)
+          INSERT INTO account_group (company_id, name, nature, is_predefined, is_primary, reserved_key)
+          VALUES (${company.id}, 'Current Liabilities', 'liability', true, true, 'current_liabilities')
+          RETURNING id
+        `;
+        const [grpCreditors] = await sql`
+          INSERT INTO account_group (company_id, parent_id, name, nature, is_predefined, is_party_group, reserved_key)
+          VALUES (${company.id}, ${grpLiabilities.id}, 'Sundry Creditors', 'liability', true, true, 'sundry_creditors')
           RETURNING id
         `;
         const [cash] = await sql`
@@ -387,7 +402,7 @@ describe("Voucher Entry & Kernel Accounting (P6)", () => {
         `;
         const [supplier] = await sql`
           INSERT INTO account (company_id, account_group_id, name, is_party, party_type, opening_balance, opening_balance_type)
-          VALUES (${company.id}, ${grpLiabilities.id}, 'Supplier', true, 'creditor', '0.00', 'Cr')
+          VALUES (${company.id}, ${grpCreditors.id}, 'Supplier', true, 'creditor', '0.00', 'Cr')
           RETURNING id
         `;
         await sql`

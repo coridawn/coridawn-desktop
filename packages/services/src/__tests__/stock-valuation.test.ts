@@ -137,13 +137,19 @@ afterAll(async () => {
 
 describe("weighted-average valuation", () => {
   it("repairs a missing stock ledger group before posting opening stock", async () => {
-    await withTenantTx(client, scope.companyId, scope.userId, (tx) =>
-      tx.execute(sql`
+    await withTenantTx(client, scope.companyId, scope.userId, async (tx) => {
+      await tx.execute(sql`
+        UPDATE account_group
+        SET is_predefined = false
+        WHERE company_id = ${scope.companyId}::uuid
+          AND reserved_key = 'stock_in_hand'
+      `);
+      await tx.execute(sql`
         DELETE FROM account_group
         WHERE company_id = ${scope.companyId}::uuid
           AND reserved_key = 'stock_in_hand'
-      `),
-    );
+      `);
+    });
 
     const item = await masters.createItem(scope, {
       name: "Steel Bolt",

@@ -2079,13 +2079,6 @@ async function reconcile(
   ];
 
   for (const v of validationEntries) {
-    controls.push({
-      name: v.name,
-      source: v.source,
-      imported: v.imported,
-      difference: v.diff,
-      status: v.status,
-    });
     await tx.execute(sql`
       INSERT INTO import_reconciliation
         (job_id, company_id, name, kind, source_value, imported_value, difference, status, detail)

@@ -43,6 +43,11 @@ beforeAll(async () => {
     VALUES (${companyId}::uuid, 'Current Assets', 'asset', true, true, 'current_assets')
     RETURNING id::text AS id
   `;
+  const [debtorsG] = await sql`
+    INSERT INTO account_group (company_id, parent_id, name, nature, is_predefined, is_primary, is_party_group, reserved_key)
+    VALUES (${companyId}::uuid, ${assetG.id}::uuid, 'Sundry Debtors', 'asset', true, false, true, 'sundry_debtors')
+    RETURNING id::text AS id
+  `;
   const [incG] = await sql`
     INSERT INTO account_group (company_id, name, nature, is_predefined, is_primary, reserved_key)
     VALUES (${companyId}::uuid, 'Sales Accounts', 'income', true, true, 'sales_accounts')
@@ -66,7 +71,7 @@ beforeAll(async () => {
   `;
   const [debA] = await sql`
     INSERT INTO account (company_id, account_group_id, name, is_party, party_type)
-    VALUES (${companyId}::uuid, ${assetG.id}::uuid, 'Test Debtor', true, 'debtor')
+    VALUES (${companyId}::uuid, ${debtorsG.id}::uuid, 'Test Debtor', true, 'debtor')
     RETURNING id::text AS id
   `;
   const [salA] = await sql`

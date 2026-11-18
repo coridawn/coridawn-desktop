@@ -26,6 +26,7 @@ import { DataGridPagination } from "@indisoftpro/ui/components/reui/data-grid/da
 import { DataGridScrollArea } from "@indisoftpro/ui/components/reui/data-grid/data-grid-scroll-area";
 import { DataGridTable } from "@indisoftpro/ui/components/reui/data-grid/data-grid-table";
 import { FileUpload } from "@indisoftpro/ui/components/ui/file-upload";
+import { DateField } from "@indisoftpro/ui/components/patterns/date-field";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
 import {
@@ -523,21 +524,19 @@ export function ImportHubScreen({
                 </div>
                 <div className="flex flex-col gap-1.5">
                   <Label htmlFor="bridge-from">Sync Period From</Label>
-                  <Input
+                  <DateField
                     id="bridge-from"
-                    type="date"
                     value={bridgeFrom}
-                    onChange={(e) => setBridgeFrom(e.target.value)}
+                    onChange={setBridgeFrom}
                     disabled={bridgeTesting || bridgeSyncing}
                   />
                 </div>
                 <div className="flex flex-col gap-1.5">
                   <Label htmlFor="bridge-to">Sync Period To</Label>
-                  <Input
+                  <DateField
                     id="bridge-to"
-                    type="date"
                     value={bridgeTo}
-                    onChange={(e) => setBridgeTo(e.target.value)}
+                    onChange={setBridgeTo}
                     disabled={bridgeTesting || bridgeSyncing}
                   />
                 </div>

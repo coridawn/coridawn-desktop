@@ -94,7 +94,7 @@ beforeAll(async () => {
 
     // Create supplier (creditor party)
     const credGroup = await tx.execute<{ id: string }>(sql`
-      SELECT id FROM account_group WHERE company_id = ${companyId}::uuid AND (name = 'Sundry Creditors' OR nature = 'liability') LIMIT 1
+      SELECT id FROM account_group WHERE company_id = ${companyId}::uuid AND reserved_key = 'sundry_creditors' LIMIT 1
     `);
     const sup = await tx.execute<{ id: string }>(sql`
       INSERT INTO account (company_id, account_group_id, name, is_party, party_type)
