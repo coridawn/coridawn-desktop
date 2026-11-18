@@ -10,11 +10,13 @@ import {
   createBankAccountAction,
   ignoreBankRowAction,
   importStatementAction,
+  lookupIfscAction,
   previewStatementAction,
   rejectMatchAction,
   setBankCategoryAction,
   suggestMatchesAction,
   teachBankRuleAction,
+  verifyBankAccountAction,
 } from "@/app/(shell)/banking/actions";
 import type { VoucherAccountOption } from "@/app/(shell)/vouchers/actions";
 import type {
@@ -1008,6 +1010,24 @@ function AddAccountDialog({
 }) {
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [lookingUpIfsc, setLookingUpIfsc] = useState(false);
+  const [ifscMeta, setIfscMeta] = useState<{
+    bank: string;
+    branch: string;
+    city: string;
+    state: string;
+    micr: string | null;
+    neft: boolean;
+    rtgs: boolean;
+    imps: boolean;
+    upi: boolean;
+  } | null>(null);
+  const [fullAccountNo, setFullAccountNo] = useState("");
+  const [verifyingBank, setVerifyingBank] = useState(false);
+  const [verifyMeta, setVerifyMeta] = useState<{
+    accountExists: boolean;
+    nameAtBank: string | null;
+  } | null>(null);
   const [form, setForm] = useState({
     name: "",
     bankName: "",
@@ -1018,6 +1038,63 @@ function AddAccountDialog({
     openingBalance: "",
     openingOn: "",
   });
+
+  async function handleLookupIfsc() {
+    const clean = form.ifsc.trim().toUpperCase();
+    if (clean.length !== 11) {
+      setError("Enter a valid 11-character IFSC before lookup.");
+      return;
+    }
+    setError(null);
+    setLookingUpIfsc(true);
+    try {
+      const res = await lookupIfscAction({ ifsc: clean });
+      if (!res.ok) {
+        setError(res.error);
+        return;
+      }
+      setIfscMeta(res.data);
+      setForm((prev) => ({
+        ...prev,
+        ifsc: res.data.ifsc,
+        bankName: res.data.bank || prev.bankName,
+      }));
+    } finally {
+      setLookingUpIfsc(false);
+    }
+  }
+
+  async function handleVerifyBankAccount() {
+    const cleanIfsc = form.ifsc.trim().toUpperCase();
+    const cleanAcc = fullAccountNo.replace(/\s+/g, "");
+    if (cleanIfsc.length !== 11 || cleanAcc.length < 6) {
+      setError("Enter an 11-char IFSC and full bank account number to verify.");
+      return;
+    }
+    setError(null);
+    setVerifyingBank(true);
+    try {
+      const res = await verifyBankAccountAction({
+        ifsc: cleanIfsc,
+        accountNumber: cleanAcc,
+        expectedName: form.name.trim() || undefined,
+      });
+      if (!res.ok) {
+        setError(res.error);
+        return;
+      }
+      setVerifyMeta({
+        accountExists: res.data.accountExists,
+        nameAtBank: res.data.nameAtBank,
+      });
+      setForm((prev) => ({
+        ...prev,
+        accountLast4: res.data.accountNumberLast4,
+      }));
+    } finally {
+      setVerifyingBank(false);
+    }
+  }
 
   function save() {
     setError(null);
@@ -1093,13 +1170,73 @@ function AddAccountDialog({
             />
           </div>
           <div className="flex flex-col gap-1">
-            <Label className="text-xs">IFSC</Label>
+            <div className="flex items-center justify-between gap-2">
+              <Label className="text-xs">IFSC</Label>
+              <Button
+                disabled={lookingUpIfsc || form.ifsc.trim().length !== 11}
+                onClick={handleLookupIfsc}
+                size="xs"
+                type="button"
+                variant="outline"
+              >
+                {lookingUpIfsc ? "Looking up..." : "Lookup"}
+              </Button>
+            </div>
             <Input
+              maxLength={11}
               onChange={(event) =>
-                setForm({ ...form, ifsc: event.target.value })
+                setForm({ ...form, ifsc: event.target.value.toUpperCase() })
               }
+              placeholder="e.g. HDFC0000001"
               value={form.ifsc}
             />
+            {ifscMeta && (
+              <p className="text-xs text-muted-foreground">
+                {ifscMeta.branch}, {ifscMeta.city}, {ifscMeta.state}
+                {ifscMeta.micr ? ` · MICR ${ifscMeta.micr}` : ""}
+              </p>
+            )}
+          </div>
+          <div className="flex flex-col gap-1 sm:col-span-2">
+            <div className="flex items-center justify-between gap-2">
+              <Label className="text-xs">
+                Verify bank account via Sandbox (optional full A/c #)
+              </Label>
+              <Button
+                disabled={
+                  verifyingBank ||
+                  form.ifsc.trim().length !== 11 ||
+                  fullAccountNo.trim().length < 6
+                }
+                onClick={handleVerifyBankAccount}
+                size="xs"
+                type="button"
+                variant="outline"
+              >
+                {verifyingBank ? "Verifying..." : "Verify Account"}
+              </Button>
+            </div>
+            <Input
+              inputMode="numeric"
+              onChange={(event) => setFullAccountNo(event.target.value)}
+              placeholder="Enter full A/c # to verify holder name (only last 4 stored)"
+              value={fullAccountNo}
+            />
+            {verifyMeta && (
+              <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                <Badge
+                  variant={
+                    verifyMeta.accountExists
+                      ? "success-light"
+                      : "destructive-light"
+                  }
+                >
+                  {verifyMeta.accountExists
+                    ? `Active${verifyMeta.nameAtBank ? ` · ${verifyMeta.nameAtBank}` : ""}`
+                    : "Account Not Found"}
+                </Badge>
+              </div>
+            )}
           </div>
           <div className="flex flex-col gap-1">
             <Label className="text-xs">Account in your books</Label>

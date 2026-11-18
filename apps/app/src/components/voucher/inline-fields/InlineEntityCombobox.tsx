@@ -37,14 +37,23 @@ export interface EntityOption {
   gstin?: string | null;
   stateCode?: string | null;
   balance?: string | null;
+  gstinStatus?: string | null;
+  gstTaxpayerType?: string | null;
+  gstRegistrationType?: string | null;
+  itcRiskStatus?: string | null;
 }
 
 export interface GstinAutofillPayload {
   gstin: string;
   name: string;
   legalName?: string;
+  pan?: string | null;
   stateCode: string;
   address: string;
+  gstinStatus?: string | null;
+  gstTaxpayerType?: string | null;
+  gstConstitution?: string | null;
+  gstRegistrationType?: string | null;
   creditPeriodDays: number;
 }
 
@@ -182,14 +191,57 @@ export function InlineEntityCombobox({
       const existing = resolvedParties.find(
         (p) => p.gstin?.trim().toUpperCase() === candidate,
       );
+
+      let livePayload: Partial<GstinAutofillPayload> = {};
+      try {
+        const res = await fetch("/api/gstin/lookup", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ gstin: candidate, includeTrack: true }),
+        });
+        if (res.ok) {
+          const live = (await res.json()) as {
+            legalName?: string | null;
+            tradeName?: string | null;
+            pan?: string | null;
+            stateCode?: string | null;
+            address?: string | null;
+            status?: string | null;
+            taxpayerType?: string | null;
+            constitution?: string | null;
+            isComposition?: boolean;
+          };
+          livePayload = {
+            legalName: live.legalName || live.tradeName || undefined,
+            name: live.legalName || live.tradeName || undefined,
+            pan: live.pan || undefined,
+            stateCode: live.stateCode || check.stateCode,
+            address: live.address || stateName,
+            gstinStatus: live.status || undefined,
+            gstTaxpayerType: live.taxpayerType || undefined,
+            gstConstitution: live.constitution || undefined,
+            gstRegistrationType: live.isComposition ? "composition" : "regular",
+          };
+        }
+      } catch {
+        // Offline / unauthenticated fallback keeps local checksum-derived autofill working.
+      }
+
       const resolvedName =
-        existing?.name ?? `GSTIN Party (${candidate.slice(2, 12)})`;
+        existing?.name ??
+        livePayload.legalName ??
+        `GSTIN Party (${candidate.slice(2, 12)})`;
       const payload: GstinAutofillPayload = {
         gstin: candidate,
         name: resolvedName,
         legalName: resolvedName,
-        stateCode: check.stateCode,
-        address: stateName,
+        pan: livePayload.pan ?? check.pan ?? null,
+        stateCode: livePayload.stateCode ?? check.stateCode,
+        address: livePayload.address ?? stateName,
+        gstinStatus: livePayload.gstinStatus ?? null,
+        gstTaxpayerType: livePayload.gstTaxpayerType ?? null,
+        gstConstitution: livePayload.gstConstitution ?? null,
+        gstRegistrationType: livePayload.gstRegistrationType ?? null,
         creditPeriodDays: 30,
       };
       if (onGstinAutofill) {
@@ -305,9 +357,30 @@ export function InlineEntityCombobox({
               ) : (
                 <>
                   {selectedParty?.gstin && (
-                    <span className="text-caption text-paper-muted tabular-nums">
-                      GSTIN {selectedParty.gstin}
-                    </span>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-caption text-paper-muted tabular-nums">
+                        GSTIN {selectedParty.gstin}
+                      </span>
+                      {selectedParty.gstinStatus &&
+                        ["cancelled", "canceled", "suspended", "inactive"].includes(
+                          selectedParty.gstinStatus.toLowerCase(),
+                        ) && (
+                          <Badge variant="destructive-light" className="text-xs">
+                            GSTIN {selectedParty.gstinStatus}
+                          </Badge>
+                        )}
+                      {(selectedParty.gstRegistrationType?.toLowerCase() === "composition" ||
+                        selectedParty.gstTaxpayerType?.toLowerCase().includes("composition")) && (
+                        <Badge variant="warning-light" className="text-xs">
+                          Composition · No ITC
+                        </Badge>
+                      )}
+                      {selectedParty.itcRiskStatus === "itc_at_risk" && (
+                        <Badge variant="destructive-light" className="text-xs">
+                          ITC at Risk (GSTR-1 Pending)
+                        </Badge>
+                      )}
+                    </div>
                   )}
                   {showBillingEditor && (
                     <InlineTextarea

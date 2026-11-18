@@ -3,9 +3,17 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { GstSettings } from "@indisoftpro/services/gst";
+import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
+import {
+  Select,
+  SelectItem,
+  SelectPopup,
+  SelectTrigger,
+  SelectValue,
+} from "@indisoftpro/ui/components/ui/select";
 import { Switch } from "@indisoftpro/ui/components/ui/switch";
 import { CheckCircle2Icon } from "@indisoftpro/ui/components/ui/icons";
 import { saveGstSettingsAction } from "@/app/(shell)/gst/actions";
@@ -32,6 +40,12 @@ export function SettingsScreen({
     ewayApplicable: settings.ewayApplicable,
     ewayThreshold: settings.ewayThreshold ?? "",
     thresholdSource: settings.thresholdSource ?? "",
+    sandboxMode: settings.sandboxMode ?? "auto",
+    irpGstin: settings.irpGstin ?? "",
+    irpUsername: settings.irpUsername ?? "",
+    irpPassword: "",
+    ewayUsername: settings.ewayUsername ?? "",
+    ewayPassword: "",
   });
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -54,9 +68,16 @@ export function SettingsScreen({
         ewayApplicable: form.ewayApplicable,
         ewayThreshold: clean(form.ewayThreshold),
         thresholdSource: clean(form.thresholdSource),
+        sandboxMode: form.sandboxMode,
+        irpGstin: clean(form.irpGstin),
+        irpUsername: clean(form.irpUsername),
+        irpPassword: form.irpPassword.trim() || undefined,
+        ewayUsername: clean(form.ewayUsername),
+        ewayPassword: form.ewayPassword.trim() || undefined,
       });
       if (result.ok) {
         setSaved(true);
+        setForm((prev) => ({ ...prev, irpPassword: "", ewayPassword: "" }));
         router.refresh();
       } else {
         setError(result.error);
@@ -167,6 +188,134 @@ export function SettingsScreen({
             placeholder="Notification number, link, or who confirmed it"
             value={form.thresholdSource}
           />
+        </div>
+      </section>
+
+      <section className="rounded-lg border bg-card">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 bg-muted/40 border-b">
+          <h2 className="text-xs font-semibold uppercase tracking-wider">
+            Sandbox.co.in GSP &amp; NIC IRP Credentials
+          </h2>
+          <Badge
+            variant={
+              settings.sandboxPlatformConfigured ? "success-light" : "warning-light"
+            }
+          >
+            {settings.sandboxPlatformConfigured
+              ? "Sandbox GSP Keys Active"
+              : "Sandbox Env Keys Not Set"}
+          </Badge>
+        </div>
+        <div className="grid gap-4 p-4 sm:grid-cols-2">
+          <div className="grid gap-1.5 sm:col-span-2">
+            <Label htmlFor="gsp-mode">GSP Execution Mode</Label>
+            <Select
+              disabled={!canWrite}
+              onValueChange={(value) =>
+                value &&
+                setForm({
+                  ...form,
+                  sandboxMode: value as "auto" | "sandbox" | "mock",
+                })
+              }
+              value={form.sandboxMode}
+            >
+              <SelectTrigger id="gsp-mode">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectPopup>
+                <SelectItem value="auto">
+                  Auto (Live Sandbox IRP when keys &amp; IRP credentials exist)
+                </SelectItem>
+                <SelectItem value="sandbox">Live NIC IRP (Sandbox.co.in)</SelectItem>
+                <SelectItem value="mock">Offline Deterministic Mock</SelectItem>
+              </SelectPopup>
+            </Select>
+          </div>
+          <div className="grid gap-1.5">
+            <Label htmlFor="irp-gstin">NIC IRP GSTIN (optional override)</Label>
+            <Input
+              disabled={!canWrite}
+              id="irp-gstin"
+              maxLength={15}
+              className="uppercase tabular-nums"
+              placeholder="Defaults to company GSTIN"
+              onChange={(event) =>
+                setForm({ ...form, irpGstin: event.target.value.toUpperCase() })
+              }
+              value={form.irpGstin}
+            />
+          </div>
+          <div className="grid gap-1.5">
+            <Label htmlFor="irp-username">NIC IRP API Username</Label>
+            <Input
+              disabled={!canWrite}
+              id="irp-username"
+              placeholder="e-Invoice NIC API sub-user"
+              onChange={(event) =>
+                setForm({ ...form, irpUsername: event.target.value })
+              }
+              value={form.irpUsername}
+            />
+          </div>
+          <div className="grid gap-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <Label htmlFor="irp-password">NIC IRP API Password</Label>
+              {settings.irpPasswordSet && (
+                <Badge variant="success-light">Saved</Badge>
+              )}
+            </div>
+            <Input
+              disabled={!canWrite}
+              id="irp-password"
+              type="password"
+              autoComplete="new-password"
+              placeholder={
+                settings.irpPasswordSet
+                  ? "•••••••• (leave blank to keep)"
+                  : "NIC IRP API password"
+              }
+              onChange={(event) =>
+                setForm({ ...form, irpPassword: event.target.value })
+              }
+              value={form.irpPassword}
+            />
+          </div>
+          <div className="grid gap-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <Label htmlFor="eway-username">E-Way API Username (optional)</Label>
+              {settings.ewayPasswordSet && (
+                <Badge variant="success-light">Saved</Badge>
+              )}
+            </div>
+            <Input
+              disabled={!canWrite}
+              id="eway-username"
+              placeholder="Reuses IRP credentials if blank"
+              onChange={(event) =>
+                setForm({ ...form, ewayUsername: event.target.value })
+              }
+              value={form.ewayUsername}
+            />
+          </div>
+          <div className="grid gap-1.5 sm:col-span-2">
+            <Label htmlFor="eway-password">E-Way API Password (optional)</Label>
+            <Input
+              disabled={!canWrite}
+              id="eway-password"
+              type="password"
+              autoComplete="new-password"
+              placeholder={
+                settings.ewayPasswordSet
+                  ? "•••••••• (leave blank to keep)"
+                  : "Optional E-Way portal password"
+              }
+              onChange={(event) =>
+                setForm({ ...form, ewayPassword: event.target.value })
+              }
+              value={form.ewayPassword}
+            />
+          </div>
         </div>
       </section>
 

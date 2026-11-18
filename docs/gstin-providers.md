@@ -8,22 +8,21 @@ Indisoftpro supports zero-cost offline validation by default and cleanly plugs i
 
 | Value | Behavior when lookup is triggered | Cost |
 | :--- | :--- | :--- |
-| `auto` *(default)* | Uses live/sandbox GSP if `GSP_CLIENT_ID` & `GSP_CLIENT_SECRET` are set; otherwise performs offline Mod-36 checksum + PAN entity derivation + 24h DB cache + optional local mock preview explicitly labelled `MOCK`. | Free |
-| `sandbox` | Forces NIC / Sandbox GSP HTTP endpoint (`GSP_BASE_URL`) when `GSP_CLIENT_ID` & `GSP_CLIENT_SECRET` are present; throws an honest configuration error if missing. | Free sandbox |
+| `auto` *(default)* | Uses live **Sandbox.co.in** (`SANDBOX_API_KEY` & `SANDBOX_API_SECRET`) when configured (falling back to legacy `GSP_*` if present); otherwise performs offline Mod-36 checksum + PAN entity derivation + cache (`statutory_verification_cache`, 7d/30d TTL). Automated test suites (`VITEST`) stay isolated offline unless `SANDBOX_LIVE_TESTS=1`. | API usage / Free tier |
+| `sandbox` | Forces live Sandbox.co.in or GSP endpoint when credentials are present; throws an honest configuration error if missing. | API usage |
 | `mock` | Validates GSTIN Mod-36 locally and returns deterministic synthetic taxpayer metadata marked `isMock: true` (never claims live GSTN status). | Free |
 | `manual` | Performs strictly offline Mod-36 validation, state code extraction, PAN derivation, and entity type inference (`requiresManualEntry: true`); user enters legal/trade name directly. | Free |
 
-## 2. Official GSP / NIC Providers in India
+## 2. Live Sandbox.co.in Integration & Endpoint Mapping
 
-1. **NIC IRP & E-Way Bill Portal (Government Direct / Sandbox)**
-   - Docs: `https://einv-apisandbox.nic.in/` and `https://einvoice1.gst.gov.in/`
-   - Auth: Registered taxpayer/GSP `client_id`, `client_secret`, ASP username/password, and RSA-2048 public key encryption for app-key exchange.
-   - Notes: Direct IRP access requires turnover qualification or empanelled GSP route. Indisoftpro's `SandboxGspAdapter` & `mockEInvoiceProvider` mirror the NIC Schema v1.1 (`DocDtls`, `SellerDtls`, `BuyerDtls`, `ValDtls`, `ItemList`).
-2. **MasterGST / Alankit / Cygnet / ClearTax / IRIS GSP**
-   - Sandbox tier: Usually free time-limited developer sandbox keys; production billing is typically per-API-call or annual GSTIN slab.
-   - Supported endpoints mapped cleanly behind `GspProvider` (`packages/services/src/gst/gsp-adapter.ts`):
-     - Public GSTIN Search (`Search Taxpayer`) -> populated into `gstin_lookup_cache` (24-hour TTL).
-     - Generate IRN (`POST /eicore/v1.03/Invoice`), Cancel IRN (within 24h statutory limit), Generate E-Way Bill (`POST /eiewb/v1.03/ewaybill`).
+Set `SANDBOX_API_KEY`, `SANDBOX_API_SECRET`, and `SANDBOX_BASE_URL` (default `https://api.sandbox.co.in`) in `.env` (per-tenant NIC IRP & E-Way sub-user credentials are stored encrypted per company on `/gst/settings`):
+
+1. **Auth Lifecycle (`SandboxClient`)**: `POST /authenticate` with `x-api-key`, `x-api-secret`, and `x-api-version: 1.0`. The returned JWT `access_token` is cached in memory with a 23-hour TTL, single-flight dedup, and a single auto-retry on HTTP `401`. Downstream calls pass raw `Authorization: <access_token>` (no `Bearer ` prefix).
+2. **GSTIN Search & Auto-fill**: `POST /gst/compliance/public/gstin/search` (7-day cache) -> Legal/Trade Name, Constitution, Taxpayer Type (Regular vs Composition), Status (`Active`/`Cancelled`/`Suspended`), Address, Nature of Business.
+3. **Vendor Return Track (Sec. 16(2)(aa))**: `POST /gst/compliance/public/gstrs/track` -> Filing frequency (Monthly vs QRMP) & `"ITC Safe"` vs `"ITC at Risk (GSTR-1 Pending)"`.
+4. **PAN & TDS Check (Sec. 194C / Sec. 206AA)**: `POST /kyc/pan/verify` -> Entity category (`Individual/HUF` 1% vs `Company/Firm/LLP` 2%) & Inoperative PAN alert (`20%` u/s 206AA).
+5. **IFSC & Bank Account Verification**: `GET /bank/{ifsc}` and `GET /bank/{ifsc}/accounts/{account_number}/penniless-verify` (30-day cache).
+6. **Live E-Invoice (IRN) & E-Way Bill**: `POST /gst/compliance/e-invoice/tax-payer/authenticate`, `POST /gst/compliance/e-invoice/tax-payer/invoice`, `.../cancel`, and `.../e-way-bill`.
 
 ## 3. UI Transparency Rules
 

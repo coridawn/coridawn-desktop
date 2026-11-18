@@ -8,12 +8,16 @@ import {
   generateGstr1PortalJson,
   generateGstr3bPortalJson,
 } from "./portal-json";
+import { isSandboxConfigured } from "./sandbox-client";
+import { encryptTenantSecret } from "./statutory-verification";
 
 export * from "./einvoice";
 export * from "./eway";
 export * from "./einvoice-schema";
 export * from "./gsp-adapter";
 export * from "./portal-json";
+export * from "./sandbox-client";
+export * from "./statutory-verification";
 
 const client = createSql();
 
@@ -28,6 +32,20 @@ export type GstSettings = {
   ewayApplicable: boolean;
   ewayThreshold: string | null;
   thresholdSource: string | null;
+  irpUsername?: string | null;
+  irpPasswordSet?: boolean;
+  irpGstin?: string | null;
+  ewayUsername?: string | null;
+  ewayPasswordSet?: boolean;
+  sandboxMode?: "auto" | "sandbox" | "mock";
+  sandboxPlatformConfigured?: boolean;
+};
+
+export type SaveGstSettingsInput = GstSettings & {
+  irpPassword?: string | null;
+  ewayPassword?: string | null;
+  clearIrpPassword?: boolean;
+  clearEwayPassword?: boolean;
 };
 
 export type RateRow = {
@@ -88,6 +106,12 @@ type SettingsRow = {
   eway_applicable: boolean;
   eway_threshold: string | null;
   threshold_source: string | null;
+  irp_username: string | null;
+  irp_password_enc: string | null;
+  irp_gstin: string | null;
+  eway_username: string | null;
+  eway_password_enc: string | null;
+  sandbox_mode: string | null;
 };
 
 export function createGstService() {
@@ -219,22 +243,107 @@ export function createGstService() {
       };
     },
 
-    async saveSettings(scope: ReportScope, input: GstSettings): Promise<void> {
-      await withTenantTx(client, scope.companyId, scope.userId, (tx) =>
-        tx.execute(sql`
-          INSERT INTO gst_settings (company_id, einvoice_applicable, einvoice_threshold,
-                                    eway_applicable, eway_threshold, threshold_source)
-          VALUES (${scope.companyId}::uuid, ${input.einvoiceApplicable},
-                  ${input.einvoiceThreshold}, ${input.ewayApplicable},
-                  ${input.ewayThreshold}, ${input.thresholdSource})
+    async getSettingsWithGsp(scope: ReportScope): Promise<GstSettings> {
+      const rows = await withTenantTx(
+        client,
+        scope.companyId,
+        scope.userId,
+        async (tx) =>
+          (await tx.execute<SettingsRow>(sql`
+          SELECT einvoice_applicable, einvoice_threshold::text, eway_applicable,
+                 eway_threshold::text, threshold_source,
+                 irp_username, irp_password_enc, irp_gstin,
+                 eway_username, eway_password_enc, sandbox_mode
+          FROM gst_settings WHERE company_id = ${scope.companyId}::uuid`)) as SettingsRow[],
+      );
+      const row = rows[0];
+      const modeRaw = (row?.sandbox_mode ?? "auto").toLowerCase();
+      const sandboxMode: "auto" | "sandbox" | "mock" =
+        modeRaw === "sandbox" || modeRaw === "mock" ? modeRaw : "auto";
+      return {
+        einvoiceApplicable: row?.einvoice_applicable ?? false,
+        einvoiceThreshold: row?.einvoice_threshold ?? null,
+        ewayApplicable: row?.eway_applicable ?? false,
+        ewayThreshold: row?.eway_threshold ?? null,
+        thresholdSource: row?.threshold_source ?? null,
+        irpUsername: row?.irp_username ?? null,
+        irpPasswordSet: Boolean(row?.irp_password_enc),
+        irpGstin: row?.irp_gstin ?? null,
+        ewayUsername: row?.eway_username ?? null,
+        ewayPasswordSet: Boolean(row?.eway_password_enc),
+        sandboxMode,
+        sandboxPlatformConfigured: isSandboxConfigured(),
+      };
+    },
+
+    async saveSettings(scope: ReportScope, input: SaveGstSettingsInput): Promise<void> {
+      const irpEnc = input.irpPassword?.trim()
+        ? encryptTenantSecret(input.irpPassword.trim())
+        : null;
+      const ewayEnc = input.ewayPassword?.trim()
+        ? encryptTenantSecret(input.ewayPassword.trim())
+        : null;
+      const sandboxMode =
+        input.sandboxMode === "sandbox" || input.sandboxMode === "mock"
+          ? input.sandboxMode
+          : "auto";
+      const irpGstin = input.irpGstin?.trim() ? input.irpGstin.trim().toUpperCase() : null;
+      const irpUsername = input.irpUsername?.trim() || null;
+      const ewayUsername = input.ewayUsername?.trim() || null;
+
+      await withTenantTx(client, scope.companyId, scope.userId, async (tx) => {
+        await tx.execute(sql`
+          INSERT INTO gst_settings (
+            company_id, einvoice_applicable, einvoice_threshold,
+            eway_applicable, eway_threshold, threshold_source,
+            irp_username, irp_password_enc, irp_gstin,
+            eway_username, eway_password_enc, sandbox_mode
+          )
+          VALUES (
+            ${scope.companyId}::uuid, ${input.einvoiceApplicable},
+            ${input.einvoiceThreshold}, ${input.ewayApplicable},
+            ${input.ewayThreshold}, ${input.thresholdSource},
+            ${irpUsername}, ${irpEnc}, ${irpGstin},
+            ${ewayUsername}, ${ewayEnc}, ${sandboxMode}
+          )
           ON CONFLICT ("company_id") DO UPDATE SET
             einvoice_applicable = EXCLUDED.einvoice_applicable,
             einvoice_threshold = EXCLUDED.einvoice_threshold,
             eway_applicable = EXCLUDED.eway_applicable,
             eway_threshold = EXCLUDED.eway_threshold,
             threshold_source = EXCLUDED.threshold_source,
-            updated_at = NOW()`),
-      );
+            irp_username = COALESCE(${irpUsername}, gst_settings.irp_username),
+            irp_gstin = COALESCE(${irpGstin}, gst_settings.irp_gstin),
+            eway_username = COALESCE(${ewayUsername}, gst_settings.eway_username),
+            sandbox_mode = ${sandboxMode},
+            irp_password_enc = CASE
+              WHEN ${Boolean(input.clearIrpPassword)} THEN NULL
+              WHEN ${irpEnc !== null} THEN ${irpEnc}
+              ELSE gst_settings.irp_password_enc
+            END,
+            eway_password_enc = CASE
+              WHEN ${Boolean(input.clearEwayPassword)} THEN NULL
+              WHEN ${ewayEnc !== null} THEN ${ewayEnc}
+              ELSE gst_settings.eway_password_enc
+            END,
+            updated_at = NOW()`);
+
+        await tx.execute(sql`
+          INSERT INTO audit_log (company_id, user_id, action, entity_type, entity_id, changes)
+          VALUES (
+            ${scope.companyId}::uuid, ${scope.userId}, 'gst_settings.update',
+            'gst_settings', ${scope.companyId},
+            ${JSON.stringify({
+              einvoiceApplicable: input.einvoiceApplicable,
+              ewayApplicable: input.ewayApplicable,
+              sandboxMode,
+              irpUsernameUpdated: Boolean(irpUsername),
+              irpPasswordUpdated: Boolean(irpEnc || input.clearIrpPassword),
+              ewayPasswordUpdated: Boolean(ewayEnc || input.clearEwayPassword),
+            })}::jsonb
+          )
+        `);
+      });
     },
 
     /** Sales invoices with whatever e-invoice state exists, for the queue. */

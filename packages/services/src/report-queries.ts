@@ -489,6 +489,35 @@ async function outstandingReport(
         ? new Map<string, PartyAgeingSummaryRow>()
         : await loadPartyAgeingSummary(tx, scope.companyId, side, asOf);
 
+    const msmeByParty = new Map<
+      string,
+      { msmeNumber: string | null; msmeCategory: "micro" | "small" | "medium" | null }
+    >();
+    if (side === "creditor" && parties.length > 0) {
+      const msmeRows = (await tx.execute<{
+        id: string;
+        msme_number: string | null;
+        msme_category: "micro" | "small" | "medium" | null;
+      }>(sql`
+        SELECT id, msme_number, msme_category
+        FROM account
+        WHERE company_id = ${scope.companyId}::uuid
+          AND is_party = true
+          AND party_type = 'creditor'
+          AND (msme_number IS NOT NULL OR msme_category IS NOT NULL)
+      `)) as Array<{
+        id: string;
+        msme_number: string | null;
+        msme_category: "micro" | "small" | "medium" | null;
+      }>;
+      for (const mr of msmeRows) {
+        msmeByParty.set(mr.id, {
+          msmeNumber: mr.msme_number,
+          msmeCategory: mr.msme_category,
+        });
+      }
+    }
+
     const ageingTotals: Record<AgeingBucket, Decimal> = {
       current: new Decimal(0),
       days_1_30: new Decimal(0),
@@ -524,6 +553,18 @@ async function outstandingReport(
       }
 
       const overdue = due.minus(buckets.current);
+      const msme = msmeByParty.get(party.account.id);
+      let msme43BhStatus: OutstandingRow["msme43BhStatus"] = null;
+      if (msme?.msmeCategory === "micro" || msme?.msmeCategory === "small") {
+        const past45OrOverdue =
+          overdue.gt(0) ||
+          buckets.days_31_60.gt(0) ||
+          buckets.days_61_90.gt(0) ||
+          buckets.over_90.gt(0);
+        msme43BhStatus = past45OrOverdue ? "overdue_43bh" : "within_limit";
+      } else if (msme?.msmeCategory === "medium") {
+        msme43BhStatus = "exempt_medium";
+      }
       return {
         accountId: party.account.id,
         partyName: party.account.name,
@@ -538,6 +579,9 @@ async function outstandingReport(
         },
         openBillCount: s ? Number(s.open_bill_count) : 0,
         lastEntryDate,
+        msmeNumber: msme?.msmeNumber ?? null,
+        msmeCategory: msme?.msmeCategory ?? null,
+        msme43BhStatus,
       };
     });
 

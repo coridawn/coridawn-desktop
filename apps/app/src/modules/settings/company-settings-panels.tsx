@@ -34,12 +34,14 @@ import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
 import {
   CopyIcon,
   DownloadIcon,
+  RefreshCwIcon,
   Tick02Icon,
   TriangleAlertIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import {
   cancelCompanyDeletionAction,
   getBooksHealthAction,
+  lookupCompanyGstinAction,
   reconcileBooksAction,
   revokeSessionAction,
   saveCustomDomainAction,
@@ -128,7 +130,57 @@ export function ProfileSettingsPanel({
   const [address, setAddress] = React.useState(bundle.company.address ?? "");
   const [city, setCity] = React.useState(bundle.company.city ?? "");
   const [pincode, setPincode] = React.useState(bundle.company.pincode ?? "");
+  const [gstinMeta, setGstinMeta] = React.useState<{
+    status: string;
+    taxpayerType: string | null;
+    constitution: string | null;
+    isInactive?: boolean;
+    fetchedAt: string;
+    cached: boolean;
+  } | null>(null);
+  const [lookingUpGstin, setLookingUpGstin] = React.useState(false);
   const [status, setStatus] = React.useState<{ type: "ok" | "err"; text: string } | null>(null);
+
+  const handleLookupCompanyGstin = async (forceRefresh = false) => {
+    const clean = gstin.trim().toUpperCase();
+    if (clean.length !== 15) {
+      setStatus({ type: "err", text: "Enter a 15-character GSTIN to fetch details." });
+      return;
+    }
+    setStatus(null);
+    setLookingUpGstin(true);
+    try {
+      const res = await lookupCompanyGstinAction({ gstin: clean, forceRefresh });
+      if (!res.ok) {
+        setStatus({ type: "err", text: res.error });
+        return;
+      }
+      const d = res.data;
+      if (!d.valid) {
+        setStatus({ type: "err", text: d.error || "GSTIN validation failed." });
+        return;
+      }
+      if (d.legalName) setLegalName(d.legalName);
+      if (d.tradeName) setTradeName(d.tradeName);
+      if (d.address) setAddress(d.address);
+      if (d.city) setCity(d.city);
+      if (d.pincode) setPincode(d.pincode);
+      setGstinMeta({
+        status: d.status,
+        taxpayerType: d.taxpayerType,
+        constitution: d.constitution ?? d.entityType,
+        isInactive: d.isInactive,
+        fetchedAt: d.fetchedAt,
+        cached: d.cached,
+      });
+      setStatus({
+        type: "ok",
+        text: `Fetched GSTN details (${d.status}). Review and save changes.`,
+      });
+    } finally {
+      setLookingUpGstin(false);
+    }
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -236,7 +288,32 @@ export function ProfileSettingsPanel({
           />
         </div>
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="company-gstin">GSTIN</Label>
+          <div className="flex items-center justify-between gap-2">
+            <Label htmlFor="company-gstin">GSTIN</Label>
+            <div className="flex items-center gap-1">
+              <Button
+                type="button"
+                size="xs"
+                variant="outline"
+                disabled={lookingUpGstin || gstin.trim().length !== 15}
+                onClick={() => handleLookupCompanyGstin(false)}
+              >
+                <RefreshCwIcon aria-hidden="true" className="size-3" />
+                {lookingUpGstin ? "Fetching..." : "Auto-fill"}
+              </Button>
+              {gstinMeta && (
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="ghost"
+                  disabled={lookingUpGstin}
+                  onClick={() => handleLookupCompanyGstin(true)}
+                >
+                  Refresh Live
+                </Button>
+              )}
+            </div>
+          </div>
           <Input
             id="company-gstin"
             value={gstin}
@@ -245,6 +322,17 @@ export function ProfileSettingsPanel({
             placeholder="22AAAAA0000A1Z5"
             className="uppercase tabular-nums"
           />
+          {gstinMeta && (
+            <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+              <Badge variant={gstinMeta.isInactive ? "destructive-light" : "success-light"}>
+                {gstinMeta.status}
+              </Badge>
+              {gstinMeta.taxpayerType && (
+                <Badge variant="outline">{gstinMeta.taxpayerType}</Badge>
+              )}
+              {gstinMeta.constitution && <span>{gstinMeta.constitution}</span>}
+            </div>
+          )}
           <FormIssue
             issues={
               validateSettingsCandidate({

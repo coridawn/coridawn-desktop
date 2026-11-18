@@ -73,14 +73,18 @@ import {
   checkGstinAction,
   createPartyAction,
   importPartiesAction,
+  lookupPartyBankIfscAction,
   mergePartiesAction,
   previewPartiesAction,
   savePartyAction,
+  verifyPartyBankAccountAction,
+  verifyPartyGstinLiveAction,
+  verifyPartyPanLiveAction,
+  verifyPartyUdyamLiveAction,
   type GstinCheck,
 } from "@/app/(shell)/parties/actions";
 import {
   bulkVerifyPartyGstinsAction,
-  lookupGstinAction,
 } from "@/app/(shell)/gst/actions";
 import {
   Alert,
@@ -922,6 +926,7 @@ export function EditPartyDialog({
     bankName: party?.bankName ?? "",
     bankAccountNumber: party?.bankAccountNumber ?? "",
     bankIfsc: party?.bankIfsc ?? "",
+    bankBranch: party?.bankBranch ?? "",
     creditLimit: party?.creditLimit ?? "",
     creditPeriodDays: party?.creditPeriodDays ?? null,
     notes: party?.notes ?? "",
@@ -930,6 +935,19 @@ export function EditPartyDialog({
   const [lookingUp, setLookingUp] = useState(false);
   const [gstinCheck, setGstinCheck] = useState<GstinCheck | null>(null);
   const [gstinLookupNote, setGstinLookupNote] = useState<string | null>(null);
+  const [panVerifyBusy, setPanVerifyBusy] = useState(false);
+  const [panVerifyNote, setPanVerifyNote] = useState<{
+    text: string;
+    isInoperative: boolean;
+  } | null>(null);
+  const [udyamVerifyBusy, setUdyamVerifyBusy] = useState(false);
+  const [udyamNote, setUdyamNote] = useState<string | null>(null);
+  const [ifscBusy, setIfscBusy] = useState(false);
+  const [bankVerifyBusy, setBankVerifyBusy] = useState(false);
+  const [bankVerifyNote, setBankVerifyNote] = useState<{
+    text: string;
+    ok: boolean;
+  } | null>(null);
 
   const [prevParty, setPrevParty] = useState(party);
   if (party !== prevParty) {
@@ -951,6 +969,7 @@ export function EditPartyDialog({
       bankName: party?.bankName ?? "",
       bankAccountNumber: party?.bankAccountNumber ?? "",
       bankIfsc: party?.bankIfsc ?? "",
+      bankBranch: party?.bankBranch ?? "",
       creditLimit: party?.creditLimit ?? "",
       creditPeriodDays: party?.creditPeriodDays ?? null,
       notes: party?.notes ?? "",
@@ -959,6 +978,9 @@ export function EditPartyDialog({
     setError(null);
     setGstinCheck(null);
     setGstinLookupNote(null);
+    setPanVerifyNote(null);
+    setUdyamNote(null);
+    setBankVerifyNote(null);
   }
 
   const set = (patch: Partial<PartyInput>) =>
@@ -973,14 +995,18 @@ export function EditPartyDialog({
     });
   }
 
-  async function autoFetchGstin() {
+  async function autoFetchGstin(forceRefresh = false) {
     const value = (form.gstin ?? "").trim();
     if (!value || lookingUp) return;
     setError(null);
     setGstinLookupNote(null);
     setLookingUp(true);
     try {
-      const res = await lookupGstinAction({ gstin: value });
+      const res = await verifyPartyGstinLiveAction({
+        gstin: value,
+        accountId: party?.accountId,
+        forceRefresh,
+      });
       if (!res.ok) {
         setError(res.error);
         return;
@@ -1011,10 +1037,127 @@ export function EditPartyDialog({
           ? `Sandbox Mock: ${res.data.entityType ?? "Verified"} (${res.data.stateName ?? ""})`
           : res.data.requiresManualEntry
             ? `Mod-36 & PAN derived (${res.data.entityType ?? "Verified"}). Enter business legal name manually or connect GSP.`
-            : `${res.data.status}: ${res.data.legalName ?? res.data.stateName ?? ""}`,
+            : `${res.data.status}${res.data.taxpayerType ? ` · ${res.data.taxpayerType}` : ""}${res.data.constitution ? ` · ${res.data.constitution}` : ""}: ${res.data.legalName ?? res.data.stateName ?? ""}`,
       );
     } finally {
       setLookingUp(false);
+    }
+  }
+
+  async function verifyPanLive() {
+    const value = (form.pan ?? "").trim().toUpperCase();
+    if (value.length !== 10 || panVerifyBusy) return;
+    setError(null);
+    setPanVerifyBusy(true);
+    try {
+      const res = await verifyPartyPanLiveAction({
+        pan: value,
+        nameAsPerPan: form.name ?? undefined,
+        accountId: party?.accountId,
+        forceRefresh: true,
+      });
+      if (!res.ok) {
+        setError(res.error);
+        return;
+      }
+      setForm((prev) => ({
+        ...prev,
+        pan: res.data.pan,
+        entityStatus:
+          res.data.tdsSectionSuggestion === "194C_1%"
+            ? "individual_huf"
+            : "company_firm_other",
+        defaultTdsSection:
+          res.data.recommendedTdsCode === "206AA"
+            ? "206AA"
+            : prev.defaultTdsSection || res.data.recommendedTdsCode,
+      }));
+      setPanVerifyNote({
+        isInoperative: res.data.isInoperative,
+        text: `${res.data.category} · Aadhaar ${res.data.aadhaarSeedingStatus} · ${
+          res.data.tdsWarning ?? `Recommended TDS: ${res.data.tdsSectionSuggestion}`
+        }`,
+      });
+    } finally {
+      setPanVerifyBusy(false);
+    }
+  }
+
+  async function verifyUdyamLive() {
+    const value = (form.msmeNumber ?? "").trim().toUpperCase();
+    if (!value || udyamVerifyBusy) return;
+    setError(null);
+    setUdyamVerifyBusy(true);
+    try {
+      const res = await verifyPartyUdyamLiveAction({
+        udyamNumber: value,
+        claimedCategory: form.msmeCategory ?? null,
+        accountId: party?.accountId,
+        forceRefresh: true,
+      });
+      if (!res.ok) {
+        setError(res.error);
+        return;
+      }
+      setForm((prev) => ({
+        ...prev,
+        msmeNumber: res.data.udyamNumber,
+        msmeCategory: res.data.category,
+      }));
+      setUdyamNote(res.data.note);
+    } finally {
+      setUdyamVerifyBusy(false);
+    }
+  }
+
+  async function lookupIfscLive() {
+    const value = (form.bankIfsc ?? "").trim().toUpperCase();
+    if (value.length !== 11 || ifscBusy) return;
+    setError(null);
+    setIfscBusy(true);
+    try {
+      const res = await lookupPartyBankIfscAction({ ifsc: value });
+      if (!res.ok) {
+        setError(res.error);
+        return;
+      }
+      setForm((prev) => ({
+        ...prev,
+        bankIfsc: res.data.ifsc,
+        bankName: res.data.bank || prev.bankName,
+        bankBranch: `${res.data.branch}, ${res.data.city}`,
+      }));
+    } finally {
+      setIfscBusy(false);
+    }
+  }
+
+  async function verifyBankAccountLive() {
+    const ifsc = (form.bankIfsc ?? "").trim().toUpperCase();
+    const accountNumber = (form.bankAccountNumber ?? "").trim();
+    if (ifsc.length !== 11 || accountNumber.length < 6 || bankVerifyBusy) return;
+    setError(null);
+    setBankVerifyBusy(true);
+    try {
+      const res = await verifyPartyBankAccountAction({
+        ifsc,
+        accountNumber,
+        expectedName: form.name ?? undefined,
+        accountId: party?.accountId,
+        forceRefresh: true,
+      });
+      if (!res.ok) {
+        setError(res.error);
+        return;
+      }
+      setBankVerifyNote({
+        ok: res.data.accountExists && res.data.nameMatch.verdict !== "mismatch",
+        text: res.data.accountExists
+          ? `Account Active · Bank Holder: ${res.data.nameAtBank ?? "Verified"} (${res.data.nameMatch.verdict})`
+          : "Account could not be verified at bank.",
+      });
+    } finally {
+      setBankVerifyBusy(false);
     }
   }
 
@@ -1141,9 +1284,18 @@ export function EditPartyDialog({
                     size="sm"
                     variant="outline"
                     disabled={lookingUp || !(form.gstin ?? "").trim()}
-                    onClick={autoFetchGstin}
+                    onClick={() => autoFetchGstin(false)}
                   >
                     {lookingUp ? "Fetching…" : "Auto-fetch"}
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    disabled={lookingUp || !(form.gstin ?? "").trim()}
+                    onClick={() => autoFetchGstin(true)}
+                  >
+                    Refresh Live
                   </Button>
                   {gstinCheck && (
                     <Badge
@@ -1228,18 +1380,63 @@ export function EditPartyDialog({
               />
             </Row>
             <Row label="Bank account" id="party-bank-account">
-              <Input
-                id="party-bank-account"
-                value={form.bankAccountNumber ?? ""}
-                onChange={(e) => set({ bankAccountNumber: e.target.value })}
-              />
+              <div className="flex flex-col gap-1 w-full">
+                <div className="flex gap-2">
+                  <Input
+                    id="party-bank-account"
+                    value={form.bankAccountNumber ?? ""}
+                    onChange={(e) => set({ bankAccountNumber: e.target.value })}
+                  />
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={
+                      bankVerifyBusy ||
+                      (form.bankIfsc ?? "").trim().length !== 11 ||
+                      (form.bankAccountNumber ?? "").trim().length < 6
+                    }
+                    onClick={verifyBankAccountLive}
+                  >
+                    {bankVerifyBusy ? "Verifying…" : "Verify Beneficiary"}
+                  </Button>
+                </div>
+                {bankVerifyNote && (
+                  <p
+                    className={
+                      bankVerifyNote.ok
+                        ? "text-xs text-muted-foreground"
+                        : "text-xs text-destructive"
+                    }
+                  >
+                    {bankVerifyNote.text}
+                  </p>
+                )}
+              </div>
             </Row>
             <Row label="IFSC" id="party-ifsc">
-              <Input
-                id="party-ifsc"
-                value={form.bankIfsc ?? ""}
-                onChange={(e) => set({ bankIfsc: e.target.value })}
-              />
+              <div className="flex flex-col gap-1 w-full">
+                <div className="flex gap-2">
+                  <Input
+                    id="party-ifsc"
+                    maxLength={11}
+                    value={form.bankIfsc ?? ""}
+                    onChange={(e) => set({ bankIfsc: e.target.value.toUpperCase() })}
+                  />
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={ifscBusy || (form.bankIfsc ?? "").trim().length !== 11}
+                    onClick={lookupIfscLive}
+                  >
+                    {ifscBusy ? "Fetching…" : "Lookup"}
+                  </Button>
+                </div>
+                {form.bankBranch && (
+                  <p className="text-xs text-muted-foreground">{form.bankBranch}</p>
+                )}
+              </div>
             </Row>
             <Row label="Address" id="party-address">
               <Input
@@ -1249,24 +1446,64 @@ export function EditPartyDialog({
               />
             </Row>
             <Row label="PAN" id="party-pan">
-              <Input
-                id="party-pan"
-                maxLength={10}
-                placeholder="AAAAA0000A (or auto from GSTIN)"
-                value={form.pan ?? ""}
-                onChange={(e) => set({ pan: e.target.value.toUpperCase() })}
-              />
+              <div className="flex flex-col gap-1 w-full">
+                <div className="flex gap-2">
+                  <Input
+                    id="party-pan"
+                    maxLength={10}
+                    placeholder="AAAAA0000A (or auto from GSTIN)"
+                    value={form.pan ?? ""}
+                    onChange={(e) => set({ pan: e.target.value.toUpperCase() })}
+                  />
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={panVerifyBusy || (form.pan ?? "").trim().length !== 10}
+                    onClick={verifyPanLive}
+                  >
+                    {panVerifyBusy ? "Checking…" : "Verify PAN"}
+                  </Button>
+                </div>
+                {panVerifyNote && (
+                  <p
+                    className={
+                      panVerifyNote.isInoperative
+                        ? "text-xs text-destructive"
+                        : "text-xs text-muted-foreground"
+                    }
+                  >
+                    {panVerifyNote.text}
+                  </p>
+                )}
+              </div>
             </Row>
             <Row label="MSME Udyam #" id="party-msme">
-              <Input
-                id="party-msme"
-                maxLength={30}
-                placeholder="e.g. UDYAM-MH-01-0001234 (for Sec. 43B(h))"
-                value={form.msmeNumber ?? ""}
-                onChange={(e) =>
-                  set({ msmeNumber: e.target.value.toUpperCase() })
-                }
-              />
+              <div className="flex flex-col gap-1 w-full">
+                <div className="flex gap-2">
+                  <Input
+                    id="party-msme"
+                    maxLength={30}
+                    placeholder="e.g. UDYAM-MH-01-0001234 (for Sec. 43B(h))"
+                    value={form.msmeNumber ?? ""}
+                    onChange={(e) =>
+                      set({ msmeNumber: e.target.value.toUpperCase() })
+                    }
+                  />
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={udyamVerifyBusy || !(form.msmeNumber ?? "").trim()}
+                    onClick={verifyUdyamLive}
+                  >
+                    {udyamVerifyBusy ? "Checking…" : "Verify Udyam"}
+                  </Button>
+                </div>
+                {udyamNote && (
+                  <p className="text-xs text-muted-foreground">{udyamNote}</p>
+                )}
+              </div>
             </Row>
             <Row label="MSME Category">
               <Select

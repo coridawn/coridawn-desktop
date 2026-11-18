@@ -5,6 +5,7 @@ import {
   uuid,
   date,
   boolean,
+  jsonb,
   numeric,
   integer,
   unique,
@@ -459,6 +460,33 @@ export const taxCalculationDocument = pgTable(
   (table) => [
     index("tax_calculation_document_voucher_idx").on(table.voucherId),
     index("tax_calculation_document_company_idx").on(table.companyId),
+  ],
+);
+
+export const statutoryVerificationCache = pgTable(
+  "statutory_verification_cache",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => company.id, { onDelete: "cascade" }),
+    entityType: text("entity_type").notNull(),
+    identifier: text("identifier").notNull(),
+    status: text("status").notNull().default("unknown"),
+    provider: text("provider").notNull().default("sandbox"),
+    isMock: boolean("is_mock").notNull().default(false),
+    normalizedPayload: jsonb("normalized_payload").notNull().default({}),
+    rawResponse: jsonb("raw_response"),
+    verifiedAt: timestamp("verified_at").notNull().defaultNow(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("statutory_verification_cache_company_type_id_uq").on(
+      table.companyId,
+      table.entityType,
+      table.identifier,
+    ),
   ],
 );
 

@@ -701,12 +701,14 @@ async function build(
         ? `Showing the first ${bills.rows.length} open bills.`
         : undefined,
     };
+    const isPayables = report === "payables";
     return {
       grids: [
         {
           caption,
           columns: [
             col("Party"),
+            ...(isPayables ? [col("MSME / Sec. 43B(h)")] : []),
             num("Total due"),
             num("Overdue"),
             ...BUCKETS.map((bucket) => num(bucket.header)),
@@ -717,6 +719,22 @@ async function build(
             id: row.accountId,
             cells: [
               { text: row.partyName, href: ledgerHref(row.accountId) },
+              ...(isPayables
+                ? [
+                    row.msme43BhStatus === "overdue_43bh"
+                      ? {
+                          text: `43B(h) Overdue (${row.msmeCategory?.toUpperCase() ?? "MSME"})`,
+                          strong: true,
+                        }
+                      : row.msme43BhStatus === "within_limit"
+                        ? {
+                            text: `${row.msmeCategory?.toUpperCase() ?? "MSME"} · Within 15/45d`,
+                          }
+                        : row.msme43BhStatus === "exempt_medium"
+                          ? { text: "Medium (43B(h) Exempt)", muted: true }
+                          : { text: DASH, muted: true },
+                  ]
+                : []),
               amount(row.totalDue),
               side(row.overdue),
               ...BUCKETS.map((bucket) => side(row.buckets[bucket.key])),
@@ -729,6 +747,7 @@ async function build(
           })),
           footer: [
             { text: "Total", strong: true },
+            ...(isPayables ? [{ text: "" }] : []),
             total(outstanding.total),
             { text: "" },
             ...BUCKETS.map((bucket) => {

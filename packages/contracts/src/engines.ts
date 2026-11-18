@@ -268,6 +268,9 @@ export interface OutstandingRow {
   buckets: Record<AgeingBucket, Money>;
   openBillCount: number;
   lastEntryDate: IsoDate | null;
+  msmeNumber?: string | null;
+  msmeCategory?: "micro" | "small" | "medium" | null;
+  msme43BhStatus?: "overdue_43bh" | "within_limit" | "exempt_medium" | null;
 }
 
 export interface OutstandingReport {

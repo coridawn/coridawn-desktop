@@ -48,6 +48,8 @@ import {
   createChargeMasterAction,
   updateChargeMasterAction,
 } from "@/app/(shell)/charges/actions";
+import { verifyPanAction } from "@/app/(shell)/gst/actions";
+import type { PanVerificationResult } from "@indisoftpro/services/gst";
 import { DuplicateNameWarning } from "@/components/patterns/duplicate-name-warning";
 
 export interface TdsTcsScreenProps {
@@ -79,6 +81,10 @@ export function TdsTcsScreen({
   const [landedCostBasis, setLandedCostBasis] = useState<"value" | "qty" | "weight">(
     "value",
   );
+  const [panInput, setPanInput] = useState("");
+  const [panResult, setPanResult] = useState<PanVerificationResult | null>(null);
+  const [panError, setPanError] = useState<string | null>(null);
+  const [panPending, startPanTransition] = useTransition();
 
   function saveCharge() {
     setError(null);
@@ -247,6 +253,82 @@ export function TdsTcsScreen({
               ))}
             </TableBody>
           </Table>
+        )}
+      </section>
+
+      {/* Deductee PAN Verification & Sec. 206AA Guard */}
+      <section className="rounded-lg border bg-card p-4 flex flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-semibold">
+              Deductee PAN Check (Sec. 194C / Sec. 206AA)
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              Verify deductee PAN status, Aadhaar seeding, and exact TDS rate (1% Individual/HUF, 2% Company/Firm, or 20% Sec. 206AA if inoperative).
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <Input
+              aria-label="Deductee PAN"
+              maxLength={10}
+              className="w-40 uppercase tabular-nums"
+              placeholder="ABCDE1234F"
+              value={panInput}
+              onChange={(e) => setPanInput(e.target.value.toUpperCase())}
+            />
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={panPending || panInput.trim().length !== 10}
+              onClick={() => {
+                setPanError(null);
+                startPanTransition(async () => {
+                  const res = await verifyPanAction({
+                    pan: panInput.trim(),
+                    forceRefresh: true,
+                  });
+                  if (!res.ok) setPanError(res.error);
+                  else setPanResult(res.data);
+                });
+              }}
+            >
+              {panPending ? "Checking..." : "Verify PAN"}
+            </Button>
+          </div>
+        </div>
+        {panError && (
+          <p className="text-xs text-destructive" role="alert">
+            {panError}
+          </p>
+        )}
+        {panResult && (
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <Badge
+              variant={
+                panResult.isInoperative ? "destructive-light" : "success-light"
+              }
+            >
+              {panResult.category} · {panResult.status}
+            </Badge>
+            <Badge variant="outline">
+              Aadhaar Seeding: {panResult.aadhaarSeedingStatus}
+            </Badge>
+            <Badge
+              variant={panResult.isInoperative ? "destructive" : "info-light"}
+            >
+              Suggested TDS:{" "}
+              {panResult.tdsSectionSuggestion === "206AA_20%"
+                ? "Sec. 206AA (20%)"
+                : panResult.tdsSectionSuggestion === "194C_1%"
+                  ? "Sec. 194C Individual/HUF (1%)"
+                  : "Sec. 194C Company/Firm (2%)"}
+            </Badge>
+            {panResult.tdsWarning && (
+              <span className="text-destructive font-medium">
+                {panResult.tdsWarning}
+              </span>
+            )}
+          </div>
         )}
       </section>
 

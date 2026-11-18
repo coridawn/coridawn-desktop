@@ -1442,6 +1442,12 @@ export function EntryFlowForm({
         partyType: flow.party === "supplier" ? "creditor" : "debtor",
         gstin: normalizedGstin,
         stateCode: payload.stateCode,
+        pan: payload.pan ?? null,
+        address: payload.address || null,
+        gstinStatus: payload.gstinStatus ?? null,
+        gstTaxpayerType: payload.gstTaxpayerType ?? null,
+        gstConstitution: payload.gstConstitution ?? null,
+        gstRegistrationType: payload.gstRegistrationType ?? null,
         phone: null,
         email: null,
         creditPeriodDays: 30,
@@ -1465,6 +1471,10 @@ export function EntryFlowForm({
           creditPeriodDays: 30,
           stateCode: payload.stateCode,
           gstin: normalizedGstin,
+          pan: payload.pan ?? null,
+          gstinStatus: payload.gstinStatus ?? null,
+          gstTaxpayerType: payload.gstTaxpayerType ?? null,
+          gstRegistrationType: payload.gstRegistrationType ?? null,
         },
       ]);
       setPartyAccountId(res.data.id);

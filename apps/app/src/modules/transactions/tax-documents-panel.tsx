@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import QRCode from "qrcode";
 import { formatDate } from "@indisoftpro/i18n";
 import type { EInvoiceRecord, EwayRecord } from "@indisoftpro/services/gst";
@@ -54,6 +55,9 @@ export type TaxDocumentsInitial = {
   eway: EwayRecord | null;
   einvoiceApplicable: boolean;
   ewayApplicable: boolean;
+  gspConnected?: boolean;
+  irpConfigured?: boolean;
+  sandboxMode?: "auto" | "sandbox" | "mock";
 };
 
 export function TaxDocumentsPanel({
@@ -148,7 +152,11 @@ export function TaxDocumentsPanel({
             Tax documents
           </h2>
           <Badge variant={chip.variant}>{chip.label}</Badge>
-          {(generated || cancelled) && <Badge variant="outline">MOCK</Badge>}
+          {(generated || cancelled) && (
+            <Badge variant={record?.provider === "nic" ? "success-light" : "outline"}>
+              {record?.provider === "nic" ? "LIVE NIC IRP" : "MOCK"}
+            </Badge>
+          )}
         </div>
         {einvoiceApplicable && !generated && !cancelled && (
           <Button
@@ -182,6 +190,19 @@ export function TaxDocumentsPanel({
               E-invoices are switched off for this company.
             </p>
           )}
+          {einvoiceApplicable &&
+            initial.gspConnected &&
+            initial.sandboxMode !== "mock" &&
+            !initial.irpConfigured &&
+            !generated && (
+              <p className="text-xs text-muted-foreground">
+                Sandbox.co.in GSP is connected. Add NIC IRP credentials in{" "}
+                <Link className="font-medium underline" href="/gst/settings">
+                  Tax settings
+                </Link>{" "}
+                to issue live IRNs.
+              </p>
+            )}
 
           {record?.error && (
             <p className="flex items-start gap-2 text-xs text-destructive">

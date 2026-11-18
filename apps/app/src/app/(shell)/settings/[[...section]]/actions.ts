@@ -6,6 +6,7 @@ import { resolveTxt } from "node:dns/promises";
 import { and, eq, gte, lte, sql } from "drizzle-orm";
 import { createSql, schema, withTenantTx } from "@indisoftpro/db";
 import { validateGstin } from "@indisoftpro/tax";
+import { lookupGstin, type GstinLookupResult } from "@indisoftpro/services/gst";
 import {
   closeFiscalYearWithClosingEntry,
   reconcileAccountBalances,
@@ -455,6 +456,16 @@ export async function getSettingsBundleAction(): Promise<
       };
     });
   });
+}
+
+export async function lookupCompanyGstinAction(input: {
+  gstin: string;
+  forceRefresh?: boolean;
+}): Promise<GateResult<GstinLookupResult>> {
+  const gate = await readGate();
+  return attempt(gate, "lookup GSTIN details", (scope) =>
+    lookupGstin(scope, input.gstin, { forceRefresh: input.forceRefresh }),
+  );
 }
 
 export async function updateBusinessProfileAction(input: {

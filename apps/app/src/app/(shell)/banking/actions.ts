@@ -12,6 +12,12 @@ import {
   type MatchSuggestion,
   type PreviewResult,
 } from "@indisoftpro/services/bank";
+import {
+  lookupBankIfsc,
+  verifyBeneficiaryBankAccount,
+  type BankAccountVerificationResult,
+  type IfscLookupResult,
+} from "@indisoftpro/services/gst";
 import type { Tenant } from "@/lib/tenant-context";
 import { reportScope, resolveTenant } from "@/lib/tenant-context";
 import type { ServerActionResult } from "../vouchers/actions";
@@ -290,5 +296,38 @@ export async function setBankCategoryAction(
     return { ok: true, data: null };
   } catch (error) {
     return failure(error, "The category could not be set.", "UPDATE_FAILED");
+  }
+}
+
+export async function lookupIfscAction(input: {
+  ifsc: string;
+  forceRefresh?: boolean;
+}): Promise<ServerActionResult<IfscLookupResult>> {
+  const access = await gate(false);
+  if (!access.ok) return access;
+  try {
+    const data = await lookupBankIfsc(access.scope, input.ifsc, {
+      forceRefresh: input.forceRefresh,
+    });
+    return { ok: true, data };
+  } catch (error) {
+    return failure(error, "IFSC lookup failed.", "IFSC_LOOKUP_FAILED");
+  }
+}
+
+export async function verifyBankAccountAction(input: {
+  ifsc: string;
+  accountNumber: string;
+  expectedName?: string;
+  mode?: "penniless" | "pennydrop";
+  forceRefresh?: boolean;
+}): Promise<ServerActionResult<BankAccountVerificationResult>> {
+  const access = await gate(true);
+  if (!access.ok) return access;
+  try {
+    const data = await verifyBeneficiaryBankAccount(access.scope, input);
+    return { ok: true, data };
+  } catch (error) {
+    return failure(error, "Bank account verification failed.", "BANK_VERIFY_FAILED");
   }
 }

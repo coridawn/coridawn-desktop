@@ -57,9 +57,24 @@ export type PartyRow = {
   gstin: string | null;
   gstinStatus?: string | null;
   gstinVerifiedAt?: string | null;
+  gstTaxpayerType?: string | null;
+  gstConstitution?: string | null;
+  gstRegistrationType?: string | null;
+  gstReturnStatus?: {
+    filingFrequency?: string;
+    latestGstr1Period?: string | null;
+    latestGstr3bPeriod?: string | null;
+    itcRiskStatus?: "itc_safe" | "itc_at_risk" | "unknown";
+    itcRiskReason?: string;
+    verifiedAt?: string;
+  } | null;
   pan: string | null;
+  panVerifiedAt?: string | null;
+  panStatus?: string | null;
+  aadhaarSeedingStatus?: string | null;
   msmeNumber?: string | null;
   msmeCategory?: "micro" | "small" | "medium" | null;
+  msmeVerifiedAt?: string | null;
   defaultTdsSection: string | null;
   defaultTcsSection: string | null;
   entityStatus: "individual_huf" | "company_firm_other" | null;
@@ -71,6 +86,9 @@ export type PartyRow = {
   bankName: string | null;
   bankAccountNumber: string | null;
   bankIfsc: string | null;
+  bankBranch?: string | null;
+  bankAccountVerifiedAt?: string | null;
+  bankBeneficiaryName?: string | null;
   creditLimit: Money | null;
   creditPeriodDays: number | null;
   notes: string | null;
@@ -151,9 +169,17 @@ type PartySqlRow = {
   gstin: string | null;
   gstin_status: string | null;
   gstin_verified_at: string | null;
+  gst_taxpayer_type: string | null;
+  gst_constitution: string | null;
+  gst_registration_type: string | null;
+  gst_return_status: PartyRow["gstReturnStatus"];
   pan: string | null;
+  pan_verified_at: string | null;
+  pan_status: string | null;
+  aadhaar_seeding_status: string | null;
   msme_number: string | null;
   msme_category: "micro" | "small" | "medium" | null;
+  msme_verified_at: string | null;
   default_tds_section: string | null;
   default_tcs_section: string | null;
   entity_status: "individual_huf" | "company_firm_other" | null;
@@ -165,6 +191,9 @@ type PartySqlRow = {
   bank_name: string | null;
   bank_account_number: string | null;
   bank_ifsc: string | null;
+  bank_branch: string | null;
+  bank_account_verified_at: string | null;
+  bank_beneficiary_name: string | null;
   credit_limit: string | null;
   credit_period_days: number | null;
   description: string | null;
@@ -257,11 +286,16 @@ export function createPartyService(): PartyService {
     return withTenantTx(pgClient, scope.companyId, scope.userId, (tx) =>
       tx.execute<PartySqlRow>(sql`
         SELECT a.id, a.name, a.party_type, a.gstin, a.gstin_status,
-               a.gstin_verified_at::text, a.pan, a.msme_number, a.msme_category,
+               a.gstin_verified_at::text, a.gst_taxpayer_type, a.gst_constitution,
+               a.gst_registration_type, a.gst_return_status, a.pan,
+               a.pan_verified_at::text, a.pan_status, a.aadhaar_seeding_status,
+               a.msme_number, a.msme_category, a.msme_verified_at::text,
                a.default_tds_section, a.default_tcs_section, a.entity_status,
                a.state_code, a.email,
                a.phone, a.address, a.contact_person, a.bank_name,
-               a.bank_account_number, a.bank_ifsc, a.credit_limit::text,
+               a.bank_account_number, a.bank_ifsc, a.bank_branch,
+               a.bank_account_verified_at::text, a.bank_beneficiary_name,
+               a.credit_limit::text,
                a.credit_period_days, a.description
         FROM account a
         WHERE a.company_id = ${scope.companyId}::uuid
@@ -308,9 +342,17 @@ export function createPartyService(): PartyService {
       gstin: row.gstin,
       gstinStatus: row.gstin_status,
       gstinVerifiedAt: row.gstin_verified_at,
+      gstTaxpayerType: row.gst_taxpayer_type,
+      gstConstitution: row.gst_constitution,
+      gstRegistrationType: row.gst_registration_type,
+      gstReturnStatus: row.gst_return_status,
       pan: resolvePartyPan({ pan: row.pan, gstin: row.gstin }),
+      panVerifiedAt: row.pan_verified_at,
+      panStatus: row.pan_status,
+      aadhaarSeedingStatus: row.aadhaar_seeding_status,
       msmeNumber: row.msme_number,
       msmeCategory: row.msme_category,
+      msmeVerifiedAt: row.msme_verified_at,
       defaultTdsSection: row.default_tds_section,
       defaultTcsSection: row.default_tcs_section,
       entityStatus: row.entity_status,
@@ -322,6 +364,9 @@ export function createPartyService(): PartyService {
       bankName: row.bank_name,
       bankAccountNumber: row.bank_account_number,
       bankIfsc: row.bank_ifsc,
+      bankBranch: row.bank_branch,
+      bankAccountVerifiedAt: row.bank_account_verified_at,
+      bankBeneficiaryName: row.bank_beneficiary_name,
       creditLimit: (row.credit_limit as Money | null) ?? null,
       creditPeriodDays: row.credit_period_days,
       notes: row.description,
@@ -576,7 +621,7 @@ export function createPartyService(): PartyService {
               gstin, pan, msme_number, msme_category,
               default_tds_section, default_tcs_section, entity_status,
               state_code, email, phone, address, contact_person,
-              bank_name, bank_account_number, bank_ifsc,
+              bank_name, bank_account_number, bank_ifsc, bank_branch,
               credit_limit, credit_period_days, description, bill_wise_enabled
             ) VALUES (
               ${scope.companyId}::uuid, ${groupId}::uuid, ${name},
@@ -594,6 +639,7 @@ export function createPartyService(): PartyService {
               ${input.bankName?.trim() || null},
               ${input.bankAccountNumber?.trim() || null},
               ${input.bankIfsc?.trim() || null},
+              ${input.bankBranch?.trim() || null},
               ${creditLimit === null ? sql`NULL` : sql`${creditLimit}::numeric`},
               ${creditPeriodDays === null ? sql`NULL` : sql`${creditPeriodDays}`},
               ${input.notes?.trim() || null},
@@ -682,6 +728,7 @@ export function createPartyService(): PartyService {
             bank_name = ${input.bankName ?? row.bank_name},
             bank_account_number = ${input.bankAccountNumber ?? row.bank_account_number},
             bank_ifsc = ${input.bankIfsc ?? row.bank_ifsc},
+            bank_branch = ${input.bankBranch === undefined ? row.bank_branch : input.bankBranch?.trim() || null},
             credit_limit = ${
               creditLimit === null ? sql`NULL` : sql`${creditLimit}::numeric`
             },

@@ -57,6 +57,8 @@ export function InvoiceQueue({
   applicable,
   canWrite,
   gspConnected = false,
+  irpConfigured = false,
+  sandboxMode = "auto",
 }: {
   invoices: InvoiceRow[];
   from: string;
@@ -64,6 +66,8 @@ export function InvoiceQueue({
   applicable: boolean;
   canWrite: boolean;
   gspConnected?: boolean;
+  irpConfigured?: boolean;
+  sandboxMode?: "auto" | "sandbox" | "mock";
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -81,7 +85,9 @@ export function InvoiceQueue({
         setBusyId(null);
         if (result.ok) {
           setNotice(
-            `Invoice ${invoice.voucherNumber} has a mock IRN. It is not filed with the government.`,
+            result.data.provider === "nic"
+              ? `Invoice ${invoice.voucherNumber} registered with live NIC IRP (IRN ${result.data.irn?.slice(0, 12)}...).`
+              : `Invoice ${invoice.voucherNumber} has a mock IRN. It is not filed with the government.`,
           );
           router.refresh();
         } else {
@@ -226,22 +232,36 @@ export function InvoiceQueue({
 
   return (
     <div className="flex flex-col gap-4">
-      {!gspConnected && (
+      {!gspConnected ? (
         <Alert variant="warning">
           <AlertTitle>Connect GSP for Live NIC IRP</AlertTitle>
           <AlertDescription>
-            Live NIC / GSP credentials are not configured, so production IRN filing is paused. Sandbox actions below generate deterministic test IRNs explicitly labelled MOCK.{" "}
+            Live Sandbox GSP keys are not configured on this server, so production IRN filing uses offline mock mode. Configure SANDBOX_API_KEY and SANDBOX_API_SECRET or{" "}
             <Link href="/gst/settings" className="font-medium underline">
-              Review GST settings
+              review GST settings
             </Link>
+            .
           </AlertDescription>
         </Alert>
-      )}
+      ) : sandboxMode !== "mock" && !irpConfigured ? (
+        <Alert variant="warning">
+          <AlertTitle>NIC IRP Sub-User Credentials Needed</AlertTitle>
+          <AlertDescription>
+            Sandbox.co.in GSP is connected. Enter your NIC IRP API Username and Password in{" "}
+            <Link href="/gst/settings" className="font-medium underline">
+              Tax settings
+            </Link>{" "}
+            to generate live IRNs (or switch GSP Mode to Offline Mock for test invoices).
+          </AlertDescription>
+        </Alert>
+      ) : null}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-muted-foreground">
-          {applicable
-            ? "The mock provider returns a deterministic IRN. Nothing is sent to the NIC."
-            : "E-invoices are switched off for this company. Turn them on in tax settings."}
+          {!applicable
+            ? "E-invoices are switched off for this company. Turn them on in tax settings."
+            : gspConnected && irpConfigured && sandboxMode !== "mock"
+              ? "Connected to NIC IRP via Sandbox.co.in GSP."
+              : "Offline deterministic mock provider active. Switch to Live NIC IRP in tax settings when ready."}
         </p>
         {canWrite && applicable && pendingRows.length > 0 && (
           <Button

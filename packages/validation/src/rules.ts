@@ -38,7 +38,12 @@ export interface VoucherValidationInput {
     name?: string;
     partyType?: string | null;
     gstin?: string | null;
+    gstinStatus?: string | null;
+    gstTaxpayerType?: string | null;
+    gstRegistrationType?: string | null;
     pan?: string | null;
+    aadhaarSeedingStatus?: string | null;
+    gstReturnStatus?: { itcRiskStatus?: string | null } | null;
     stateCode?: string | null;
     creditLimit?: string | null;
     outstanding?: string | null;
@@ -266,6 +271,67 @@ export function validateVoucherCandidate(
         },
       });
     }
+  }
+
+  // 4b. Statutory status guardrails (Cancelled/Suspended GSTIN, Composition ITC, Sec 16(2)(aa), Sec 206AA)
+  if (input.party?.gstinStatus) {
+    const st = input.party.gstinStatus.trim().toLowerCase();
+    if (st === "cancelled" || st === "canceled" || st === "suspended" || st === "inactive") {
+      issues.push({
+        id: "party-gstin-inactive",
+        code: "GSTIN_INACTIVE",
+        severity: "warning",
+        field: "partyGstin",
+        targetId: "party-picker-button",
+        title: `Party GSTIN is ${input.party.gstinStatus}`,
+        messageEn: `GSTN reports ${input.party.name ?? "this party"}'s GSTIN as ${input.party.gstinStatus}. Verify registration before claiming ITC or issuing B2B invoices.`,
+        messageHi: `पार्टी का GSTIN ${input.party.gstinStatus} है। ट्रांजेक्शन से पहले पोर्टल पर स्थिति जांचें।`,
+      });
+    }
+  }
+  const isCompositionSupplier =
+    (input.party?.gstRegistrationType ?? "").toLowerCase() === "composition" ||
+    (input.party?.gstTaxpayerType ?? "").toLowerCase().includes("composition");
+  if (input.flowId === "purchase" && isCompositionSupplier) {
+    issues.push({
+      id: "composition-vendor-no-itc",
+      code: "COMPOSITION_ITC_BLOCKED",
+      severity: "warning",
+      field: "partyAccountId",
+      targetId: "party-picker-button",
+      title: "Composition dealer — ITC not eligible",
+      messageEn: `${input.party?.name ?? "Supplier"} is registered under Composition Scheme (Sec. 10). Composition dealers cannot charge GST or pass Input Tax Credit — enter purchase lines at 0% GST.`,
+      messageHi: "यह सप्लायर कम्पोजीशन डीलर है — इस खरीद पर इनपुट टैक्स क्रेडिट (ITC) मान्य नहीं है।",
+    });
+  }
+  if (
+    input.flowId === "purchase" &&
+    input.party?.gstReturnStatus?.itcRiskStatus === "itc_at_risk"
+  ) {
+    issues.push({
+      id: "vendor-gstr1-pending-itc-risk",
+      code: "VENDOR_ITC_AT_RISK",
+      severity: "warning",
+      field: "partyAccountId",
+      targetId: "party-picker-button",
+      title: "Supplier ITC at risk (Sec. 16(2)(aa))",
+      messageEn: `Supplier ${input.party?.name ?? ""} has pending GSTR-1 returns on GSTN. ITC will only be claimable after supplier files GSTR-1.`,
+      messageHi: "सप्लायर का GSTR-1 लंबित है — धारा 16(2)(aa) के तहत ITC जोखिम में है।",
+    });
+  }
+  if (
+    (input.flowId === "purchase" || input.tdsSectionCode) &&
+    input.party?.aadhaarSeedingStatus === "N"
+  ) {
+    issues.push({
+      id: "inoperative-pan-206aa",
+      code: "INOPERATIVE_PAN_TDS",
+      severity: "warning",
+      field: "tdsSectionCode",
+      title: "Inoperative PAN — 20% TDS u/s 206AA",
+      messageEn: `${input.party?.name ?? "Party"}'s PAN is inoperative (Aadhaar not seeded). Apply 20% TDS rate under Sec. 206AA.`,
+      messageHi: "पार्टी का PAN निष्क्रिय है (आधार से लिंक नहीं)। धारा 206AA के तहत 20% TDS लागू होगा।",
+    });
   }
 
   // 5. Item rows: HSN/SAC, negative stock, catalog link

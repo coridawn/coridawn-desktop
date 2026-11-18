@@ -15,6 +15,11 @@ import {
   listGstr2bRuns,
   lookupGstin,
   reconcileGstr2bJson,
+  refreshVendorComplianceBatch,
+  resolveEInvoiceProviderForCompany,
+  resolveEwayProviderForCompany,
+  trackVendorGstrCompliance,
+  verifyPartyPan,
   type BulkGstinVerifyReport,
   type ComplianceCalendarItem,
   type EInvoiceRecord,
@@ -23,9 +28,13 @@ import {
   type GstSummary,
   type GstinLookupResult,
   type Gstr2bReconciliationResult,
+  type GstrComplianceVerification,
   type InvoiceRow,
   type Msme43BhSummary,
+  type PanVerificationResult,
+  type SaveGstSettingsInput,
   type TaxRateRecord,
+  type VendorComplianceBatchResult,
 } from "@indisoftpro/services/gst";
 import { exportFullTallyXml } from "@indisoftpro/services";
 import type { Tenant } from "@/lib/tenant-context";
@@ -182,20 +191,21 @@ export async function getGstSettingsAction(): Promise<
   const checked = await gate(false, "2000-04-01", "2099-03-31");
   if (!checked.ok) return checked;
   try {
-    return { ok: true, data: await gst.getSettings(checked.scope) };
+    return { ok: true, data: await gst.getSettingsWithGsp(checked.scope) };
   } catch (error) {
     return failure(error, "Tax settings could not be read.", "SETTINGS_FAILED");
   }
 }
 
 export async function saveGstSettingsAction(
-  input: GstSettings,
+  input: SaveGstSettingsInput,
 ): Promise<ServerActionResult<null>> {
   const checked = await gate(true, "2000-04-01", "2099-03-31");
   if (!checked.ok) return checked;
   try {
     await gst.saveSettings(checked.scope, input);
     revalidatePath("/gst/settings");
+    revalidatePath("/gst/e-invoices");
     revalidatePath("/gst");
     return { ok: true, data: null };
   } catch (error) {
@@ -227,7 +237,9 @@ export async function generateEInvoiceAction(
   const checked = await gate(true, today, today);
   if (!checked.ok) return checked;
   try {
-    const record = await eInvoice.generate(checked.scope, voucherId);
+    const provider = await resolveEInvoiceProviderForCompany(checked.scope);
+    const service = createEInvoiceService(provider);
+    const record = await service.generate(checked.scope, voucherId);
     revalidatePath("/gst/e-invoices");
     revalidatePath(`/vouchers/${voucherId}`);
     return { ok: true, data: record };
@@ -249,7 +261,9 @@ export async function cancelEInvoiceAction(
   const checked = await gate(true, today, today);
   if (!checked.ok) return checked;
   try {
-    await eInvoice.cancel(checked.scope, voucherId, reason);
+    const provider = await resolveEInvoiceProviderForCompany(checked.scope);
+    const service = createEInvoiceService(provider);
+    await service.cancel(checked.scope, voucherId, reason);
     revalidatePath("/gst/e-invoices");
     revalidatePath(`/vouchers/${voucherId}`);
     return { ok: true, data: null };
@@ -276,6 +290,8 @@ export async function bulkGenerateEInvoicesAction(
   const checked = await gate(true, from, to);
   if (!checked.ok) return checked;
   try {
+    const provider = await resolveEInvoiceProviderForCompany(checked.scope);
+    const service = createEInvoiceService(provider);
     const invoices = await gst.listInvoices(checked.scope, from, to);
     const pending = invoices.filter(
       (invoice) =>
@@ -285,7 +301,7 @@ export async function bulkGenerateEInvoicesAction(
     const errors: string[] = [];
     for (const invoice of pending) {
       try {
-        await eInvoice.generate(checked.scope, invoice.voucherId);
+        await service.generate(checked.scope, invoice.voucherId);
         generated += 1;
       } catch (error) {
         errors.push(
@@ -311,6 +327,9 @@ export async function getEInvoicePanelAction(voucherId: string): Promise<
     eway: EwayRecord | null;
     einvoiceApplicable: boolean;
     ewayApplicable: boolean;
+    gspConnected: boolean;
+    irpConfigured: boolean;
+    sandboxMode: "auto" | "sandbox" | "mock";
   }>
 > {
   const today = new Date().toISOString().slice(0, 10);
@@ -320,7 +339,7 @@ export async function getEInvoicePanelAction(voucherId: string): Promise<
     const [record, bill, settings] = await Promise.all([
       eInvoice.get(checked.scope, voucherId),
       eway.get(checked.scope, voucherId),
-      gst.getSettings(checked.scope),
+      gst.getSettingsWithGsp(checked.scope),
     ]);
     return {
       ok: true,
@@ -329,6 +348,9 @@ export async function getEInvoicePanelAction(voucherId: string): Promise<
         eway: bill,
         einvoiceApplicable: settings.einvoiceApplicable,
         ewayApplicable: settings.ewayApplicable,
+        gspConnected: Boolean(settings.sandboxPlatformConfigured),
+        irpConfigured: Boolean(settings.irpUsername && settings.irpPasswordSet),
+        sandboxMode: settings.sandboxMode ?? "auto",
       },
     };
   } catch (error) {
@@ -349,7 +371,9 @@ export async function generateEwayAction(
   const checked = await gate(true, today, today);
   if (!checked.ok) return checked;
   try {
-    const record = await eway.generate(checked.scope, voucherId, {
+    const provider = await resolveEwayProviderForCompany(checked.scope);
+    const service = createEwayService(provider);
+    const record = await service.generate(checked.scope, voucherId, {
       transporterName,
       vehicleNumber,
     });
@@ -560,5 +584,69 @@ export async function updateLanguagePreferencesAction(input: {
     return { ok: true, data: { uiLocale, aiLanguage } };
   } catch (error) {
     return failure(error, "Could not save language preferences.", "LANG_SAVE_FAILED");
+  }
+}
+
+export async function trackVendorGstrComplianceAction(input: {
+  gstin: string;
+  financialYear?: string;
+  accountId?: string;
+  forceRefresh?: boolean;
+}): Promise<ServerActionResult<GstrComplianceVerification>> {
+  const today = new Date().toISOString().slice(0, 10);
+  const checked = await gate(false, today, today);
+  if (!checked.ok) return checked;
+  try {
+    const data = await trackVendorGstrCompliance(checked.scope, input.gstin, {
+      financialYear: input.financialYear,
+      accountId: input.accountId,
+      forceRefresh: input.forceRefresh,
+    });
+    revalidatePath("/gst/compliance");
+    revalidatePath("/parties");
+    return { ok: true, data };
+  } catch (error) {
+    return failure(error, "GSTR filing check failed.", "GSTR_TRACK_FAILED");
+  }
+}
+
+export async function refreshVendorComplianceBatchAction(input?: {
+  limit?: number;
+  forceRefresh?: boolean;
+}): Promise<ServerActionResult<VendorComplianceBatchResult>> {
+  const today = new Date().toISOString().slice(0, 10);
+  const checked = await gate(true, today, today);
+  if (!checked.ok) return checked;
+  try {
+    const data = await refreshVendorComplianceBatch(checked.scope, input);
+    revalidatePath("/gst/compliance");
+    revalidatePath("/parties");
+    return { ok: true, data };
+  } catch (error) {
+    return failure(
+      error,
+      "Vendor compliance refresh failed.",
+      "VENDOR_COMPLIANCE_BATCH_FAILED",
+    );
+  }
+}
+
+export async function verifyPanAction(input: {
+  pan: string;
+  nameAsPerPan?: string;
+  dateOfBirth?: string;
+  accountId?: string;
+  forceRefresh?: boolean;
+}): Promise<ServerActionResult<PanVerificationResult>> {
+  const today = new Date().toISOString().slice(0, 10);
+  const checked = await gate(false, today, today);
+  if (!checked.ok) return checked;
+  try {
+    const data = await verifyPartyPan(checked.scope, input);
+    revalidatePath("/gst/tds-tcs");
+    revalidatePath("/parties");
+    return { ok: true, data };
+  } catch (error) {
+    return failure(error, "PAN verification failed.", "PAN_VERIFY_FAILED");
   }
 }

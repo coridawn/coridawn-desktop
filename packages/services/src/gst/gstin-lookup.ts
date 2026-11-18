@@ -2,6 +2,11 @@ import { sql } from "drizzle-orm";
 import { createSql, withTenantTx } from "@indisoftpro/db";
 import type { ReportScope } from "@indisoftpro/contracts";
 import { GST_STATE_MAP, validateGstin } from "@indisoftpro/tax";
+import {
+  SandboxClient,
+  isSandboxConfigured,
+  shouldUseLiveSandbox,
+} from "./sandbox-client";
 
 const pgClient = createSql();
 
@@ -19,8 +24,14 @@ export interface GstinLookupResult {
   tradeName: string | null;
   status: string;
   taxpayerType: string | null;
+  constitution?: string | null;
   registrationDate: string | null;
   address: string | null;
+  city?: string | null;
+  pincode?: string | null;
+  natureOfBusiness?: string[];
+  isComposition?: boolean;
+  isInactive?: boolean;
   provider: "sandbox_gsp" | "mock" | "manual";
   isMock: boolean;
   cached: boolean;
@@ -111,10 +122,25 @@ async function fetchLiveOrSandboxGsp(
   };
 }
 
-export async function lookupGstin(
-  scope: ReportScope,
+function deriveGstinFlags(status: string, taxpayerType: string | null | undefined): {
+  isComposition: boolean;
+  isInactive: boolean;
+} {
+  const s = status.trim().toLowerCase();
+  const t = (taxpayerType ?? "").trim().toLowerCase();
+  return {
+    isComposition: t.includes("composition"),
+    isInactive: s === "cancelled" || s === "canceled" || s === "suspended" || s === "inactive",
+  };
+}
+
+/**
+ * Un-scoped GSTIN lookup for pre-company onboarding in `apps/accounts`.
+ * Uses live Sandbox.co.in when configured, otherwise validates format/checksum cleanly.
+ */
+export async function lookupPublicGstinForOnboarding(
   rawGstin: string,
-  options: { forceRefresh?: boolean } = {},
+  options?: { fetchFn?: typeof fetch },
 ): Promise<GstinLookupResult> {
   const clean = rawGstin.trim().toUpperCase().replace(/\s+/g, "");
   const check = validateGstin(clean);
@@ -131,8 +157,113 @@ export async function lookupGstin(
       tradeName: null,
       status: "Invalid",
       taxpayerType: null,
+      constitution: null,
       registrationDate: null,
       address: null,
+      city: null,
+      pincode: null,
+      natureOfBusiness: [],
+      isComposition: false,
+      isInactive: false,
+      provider: "manual",
+      isMock: false,
+      cached: false,
+      fetchedAt: new Date().toISOString(),
+      requiresManualEntry: true,
+    };
+  }
+
+  const stateCode = check.stateCode!;
+  const stateName = GST_STATE_MAP.get(stateCode) ?? null;
+  const pan = check.pan!;
+  const entityType = inferEntityTypeFromPan(pan);
+  const mode = resolveGstinProviderMode();
+
+  if (mode !== "manual" && mode !== "mock" && shouldUseLiveSandbox({ hasCustomFetch: Boolean(options?.fetchFn) })) {
+    const sandbox = new SandboxClient({ fetchFn: options?.fetchFn });
+    const live = await sandbox.searchGstin(clean);
+    const flags = deriveGstinFlags(live.status, live.taxpayerType);
+    return {
+      gstin: live.gstin,
+      valid: true,
+      stateCode,
+      stateName,
+      pan,
+      entityType,
+      legalName: live.legalName,
+      tradeName: live.tradeName,
+      status: live.status,
+      taxpayerType: live.taxpayerType,
+      constitution: live.constitution,
+      registrationDate: live.registrationDate,
+      address: live.address || null,
+      city: live.city,
+      pincode: live.pincode,
+      natureOfBusiness: live.natureOfBusiness,
+      ...flags,
+      provider: "sandbox_gsp",
+      isMock: false,
+      cached: false,
+      fetchedAt: new Date().toISOString(),
+      requiresManualEntry: false,
+    };
+  }
+
+  return {
+    gstin: clean,
+    valid: true,
+    stateCode,
+    stateName,
+    pan,
+    entityType,
+    legalName: mode === "mock" ? `${entityType ?? "Enterprise"} (${pan})` : null,
+    tradeName: mode === "mock" ? `Sandbox GSTIN ${clean.slice(-4)}` : null,
+    status: mode === "mock" ? "Active" : "Checksum Verified (Offline)",
+    taxpayerType: "Regular",
+    constitution: entityType,
+    registrationDate: null,
+    address: stateName ? `${stateName} (${stateCode}), India` : null,
+    city: null,
+    pincode: null,
+    natureOfBusiness: [],
+    isComposition: false,
+    isInactive: false,
+    provider: mode === "mock" ? "mock" : "manual",
+    isMock: mode === "mock",
+    cached: false,
+    fetchedAt: new Date().toISOString(),
+    requiresManualEntry: mode !== "mock",
+  };
+}
+
+export async function lookupGstin(
+  scope: ReportScope,
+  rawGstin: string,
+  options: { forceRefresh?: boolean; accountId?: string; fetchFn?: typeof fetch } = {},
+): Promise<GstinLookupResult> {
+  const clean = rawGstin.trim().toUpperCase().replace(/\s+/g, "");
+  const check = validateGstin(clean);
+  if (!check.valid) {
+    return {
+      gstin: clean,
+      valid: false,
+      error: check.reason ?? "Invalid GSTIN format or Mod-36 checksum.",
+      stateCode: check.stateCode ?? null,
+      stateName: check.stateCode ? GST_STATE_MAP.get(check.stateCode) ?? null : null,
+      pan: check.pan ?? null,
+      entityType: inferEntityTypeFromPan(check.pan ?? null),
+      legalName: null,
+      tradeName: null,
+      status: "Invalid",
+      taxpayerType: null,
+      constitution: null,
+      registrationDate: null,
+      address: null,
+      city: null,
+      pincode: null,
+      natureOfBusiness: [],
+      isComposition: false,
+      isInactive: false,
       provider: "manual",
       isMock: false,
       cached: false,
@@ -149,13 +280,70 @@ export async function lookupGstin(
 
   return withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
     if (!options.forceRefresh) {
+      // Check 7-day statutory_verification_cache first
+      const statutoryRows = await tx.execute<{
+        normalized_payload: Record<string, unknown> | null;
+        provider: string;
+        is_mock: boolean;
+        verified_at: string;
+      }>(sql`
+        SELECT normalized_payload, provider, is_mock, verified_at::text
+        FROM statutory_verification_cache
+        WHERE company_id = ${scope.companyId}::uuid
+          AND entity_type = 'gstin'
+          AND identifier = ${clean}
+          AND verified_at > NOW() - INTERVAL '7 days'
+        LIMIT 1
+      `);
+      const sc = statutoryRows[0];
+      if (sc?.normalized_payload) {
+        const p = sc.normalized_payload as Partial<GstinLookupResult>;
+        const statusVal = p.status ?? "Active";
+        const flags = deriveGstinFlags(statusVal, p.taxpayerType);
+        return {
+          gstin: clean,
+          valid: true,
+          stateCode,
+          stateName,
+          pan,
+          entityType: p.entityType ?? entityType,
+          legalName: p.legalName ?? null,
+          tradeName: p.tradeName ?? null,
+          status: statusVal,
+          taxpayerType: p.taxpayerType ?? null,
+          constitution: p.constitution ?? null,
+          registrationDate: p.registrationDate ?? null,
+          address: p.address ?? null,
+          city: p.city ?? null,
+          pincode: p.pincode ?? null,
+          natureOfBusiness: p.natureOfBusiness ?? [],
+          ...flags,
+          provider:
+            sc.provider === "sandbox" || sc.provider === "sandbox_gsp"
+              ? "sandbox_gsp"
+              : sc.provider === "mock"
+                ? "mock"
+                : "manual",
+          isMock: Boolean(sc.is_mock),
+          cached: true,
+          fetchedAt: sc.verified_at,
+          requiresManualEntry: sc.provider === "manual",
+        };
+      }
+
       const cachedRows = await tx.execute<{
         legal_name: string | null;
         trade_name: string | null;
         status: string;
         taxpayer_type: string | null;
         registration_date: string | null;
-        address_json: { formatted?: string } | null;
+        address_json: {
+          formatted?: string;
+          constitution?: string | null;
+          city?: string | null;
+          pincode?: string | null;
+          natureOfBusiness?: string[];
+        } | null;
         provider: "sandbox_gsp" | "mock" | "manual";
         is_mock: boolean;
         fetched_at: string;
@@ -165,11 +353,12 @@ export async function lookupGstin(
         FROM gstin_lookup_cache
         WHERE company_id = ${scope.companyId}::uuid
           AND gstin = ${clean}
-          AND fetched_at > NOW() - INTERVAL '24 hours'
+          AND fetched_at > NOW() - INTERVAL '7 days'
         LIMIT 1
       `);
       const c = cachedRows[0];
       if (c) {
+        const flags = deriveGstinFlags(c.status, c.taxpayer_type);
         return {
           gstin: clean,
           valid: true,
@@ -181,8 +370,13 @@ export async function lookupGstin(
           tradeName: c.trade_name,
           status: c.status,
           taxpayerType: c.taxpayer_type,
+          constitution: c.address_json?.constitution ?? null,
           registrationDate: c.registration_date,
           address: c.address_json?.formatted ?? null,
+          city: c.address_json?.city ?? null,
+          pincode: c.address_json?.pincode ?? null,
+          natureOfBusiness: c.address_json?.natureOfBusiness ?? [],
+          ...flags,
           provider: c.provider,
           isMock: Boolean(c.is_mock),
           cached: true,
@@ -192,11 +386,12 @@ export async function lookupGstin(
       }
     }
 
-    const hasGspCreds = Boolean(
+    const hasLegacyGspCreds = Boolean(
       process.env.GSP_BASE_URL?.trim() &&
         process.env.GSP_CLIENT_ID?.trim() &&
         process.env.GSP_CLIENT_SECRET?.trim(),
     );
+    const useSandbox = shouldUseLiveSandbox({ hasCustomFetch: Boolean(options.fetchFn) });
 
     let provider: "sandbox_gsp" | "mock" | "manual" = "manual";
     let isMock = false;
@@ -204,11 +399,30 @@ export async function lookupGstin(
     let tradeName: string | null = null;
     let status = "Checksum Verified (Offline)";
     let taxpayerType: string | null = "Regular";
+    let constitution: string | null = entityType;
     let registrationDate: string | null = null;
     let address: string | null = stateName ? `${stateName} (${stateCode}), India` : null;
+    let city: string | null = null;
+    let pincode: string | null = null;
+    let natureOfBusiness: string[] = [];
     let rawPayload: Record<string, unknown> = { checksumValid: true, pan, stateCode };
 
-    if (mode === "sandbox" || (mode === "auto" && hasGspCreds)) {
+    if (mode !== "mock" && mode !== "manual" && useSandbox) {
+      const sandbox = new SandboxClient({ fetchFn: options.fetchFn });
+      const live = await sandbox.searchGstin(clean);
+      provider = "sandbox_gsp";
+      legalName = live.legalName;
+      tradeName = live.tradeName;
+      status = live.status;
+      taxpayerType = live.taxpayerType;
+      constitution = live.constitution;
+      registrationDate = live.registrationDate;
+      address = live.address || null;
+      city = live.city;
+      pincode = live.pincode;
+      natureOfBusiness = live.natureOfBusiness;
+      rawPayload = live.raw;
+    } else if ((mode === "sandbox" || (mode === "auto" && hasLegacyGspCreds)) && hasLegacyGspCreds) {
       const live = await fetchLiveOrSandboxGsp(clean);
       provider = "sandbox_gsp";
       legalName = live.legalName;
@@ -218,7 +432,8 @@ export async function lookupGstin(
       registrationDate = live.registrationDate;
       address = live.address;
       rawPayload = live.raw;
-    } else if (mode === "mock") {
+    } else if (mode === "mock" || (isSandboxConfigured() && !useSandbox)) {
+      // Deterministic mock fallback when running automated test suites or explicit mock mode
       provider = "mock";
       isMock = true;
       legalName = `${entityType ?? "Enterprise"} (${pan})`;
@@ -228,7 +443,9 @@ export async function lookupGstin(
       rawPayload = { isMock: true, note: "Synthetic preview generated locally; not live GSTN data." };
     }
 
+    const flags = deriveGstinFlags(status, taxpayerType);
     const nowIso = new Date().toISOString();
+
     await tx.execute(sql`
       INSERT INTO gstin_lookup_cache (
         company_id, gstin, legal_name, trade_name, status, taxpayer_type,
@@ -238,7 +455,8 @@ export async function lookupGstin(
       VALUES (
         ${scope.companyId}::uuid, ${clean}, ${legalName}, ${tradeName}, ${status},
         ${taxpayerType}, ${stateCode}, ${stateName}, ${pan}, ${entityType},
-        ${registrationDate}, ${JSON.stringify({ formatted: address })}::jsonb,
+        ${registrationDate},
+        ${JSON.stringify({ formatted: address, constitution, city, pincode, natureOfBusiness })}::jsonb,
         ${provider}, ${isMock}, ${JSON.stringify(rawPayload)}::jsonb, NOW(), NOW()
       )
       ON CONFLICT (company_id, gstin)
@@ -260,16 +478,7 @@ export async function lookupGstin(
         updated_at = NOW()
     `);
 
-    await tx.execute(sql`
-      INSERT INTO audit_log (company_id, user_id, action, entity_type, entity_id, changes)
-      VALUES (
-        ${scope.companyId}::uuid, ${scope.userId}, 'gstin_lookup',
-        'gstin_lookup_cache', ${clean},
-        ${JSON.stringify({ gstin: clean, provider, isMock, status })}::jsonb
-      )
-    `);
-
-    return {
+    const normalizedForStatutory: GstinLookupResult = {
       gstin: clean,
       valid: true,
       stateCode,
@@ -280,14 +489,71 @@ export async function lookupGstin(
       tradeName,
       status,
       taxpayerType,
+      constitution,
       registrationDate,
       address,
+      city,
+      pincode,
+      natureOfBusiness,
+      ...flags,
       provider,
       isMock,
       cached: false,
       fetchedAt: nowIso,
       requiresManualEntry: provider === "manual",
     };
+
+    const statutoryProvider = provider === "sandbox_gsp" ? "sandbox" : provider;
+    await tx.execute(sql`
+      INSERT INTO statutory_verification_cache (
+        company_id, entity_type, identifier, status, provider, is_mock,
+        normalized_payload, raw_response, verified_at, updated_at
+      )
+      VALUES (
+        ${scope.companyId}::uuid, 'gstin', ${clean}, ${status}, ${statutoryProvider}, ${isMock},
+        ${JSON.stringify(normalizedForStatutory)}::jsonb,
+        ${isMock ? null : JSON.stringify(rawPayload)}::jsonb,
+        NOW(), NOW()
+      )
+      ON CONFLICT ("company_id", "entity_type", "identifier") DO UPDATE SET
+        status = EXCLUDED.status,
+        provider = EXCLUDED.provider,
+        is_mock = EXCLUDED.is_mock,
+        normalized_payload = EXCLUDED.normalized_payload,
+        raw_response = COALESCE(EXCLUDED.raw_response, statutory_verification_cache.raw_response),
+        verified_at = NOW(),
+        updated_at = NOW()
+    `);
+
+    if (options.accountId) {
+      const regType = flags.isComposition ? "composition" : undefined;
+      await tx.execute(sql`
+        UPDATE account
+        SET gstin = ${clean},
+            gstin_status = ${status},
+            gstin_verified_at = NOW(),
+            gst_taxpayer_type = ${taxpayerType},
+            gst_constitution = ${constitution},
+            gst_registration_type = COALESCE(${regType ?? null}, gst_registration_type),
+            state_code = COALESCE(NULLIF(state_code, ''), ${stateCode}),
+            pan = COALESCE(NULLIF(pan, ''), ${pan}),
+            address = COALESCE(NULLIF(address, ''), ${address}),
+            updated_at = NOW()
+        WHERE id = ${options.accountId}::uuid
+          AND company_id = ${scope.companyId}::uuid
+      `);
+    }
+
+    await tx.execute(sql`
+      INSERT INTO audit_log (company_id, user_id, action, entity_type, entity_id, changes)
+      VALUES (
+        ${scope.companyId}::uuid, ${scope.userId}, 'gstin_lookup',
+        'gstin_lookup_cache', ${clean},
+        ${JSON.stringify({ gstin: clean, provider, isMock, status, taxpayerType, isComposition: flags.isComposition })}::jsonb
+      )
+    `);
+
+    return normalizedForStatutory;
   });
 }
 

@@ -4,6 +4,18 @@ import { sql } from "drizzle-orm";
 import { createSql, withTenantTx } from "@indisoftpro/db";
 import type { ReportScope } from "@indisoftpro/contracts";
 import { validateGstin } from "@indisoftpro/tax";
+import {
+  NIC_EINVOICE_SCHEMA_VERSION,
+  NIC_ERROR_MAPPINGS,
+  type NicEInvoicePayload,
+} from "./einvoice-schema";
+import {
+  SandboxApiError,
+  SandboxClient,
+  shouldUseLiveSandbox,
+  type SandboxTaxpayerCredentials,
+} from "./sandbox-client";
+import { decryptTenantSecret } from "./statutory-verification";
 
 const client = createSql();
 
@@ -25,13 +37,24 @@ export type EInvoiceRecord = {
 export type EInvoiceRequest = {
   companyId: string;
   voucherId: string;
+  invoiceNumber?: string;
   documentType: string;
   date: string;
-  seller: { legalName: string; gstin: string | null; stateCode: string | null };
+  seller: {
+    legalName: string;
+    gstin: string | null;
+    stateCode: string | null;
+    address?: string | null;
+    city?: string | null;
+    pincode?: string | null;
+  };
   buyer: {
     name: string | null;
     gstin: string | null;
     stateCode: string | null;
+    address?: string | null;
+    city?: string | null;
+    pincode?: string | null;
   };
   totals: {
     taxable: string;
@@ -42,10 +65,15 @@ export type EInvoiceRequest = {
     total: string;
   };
   lines: Array<{
+    description?: string | null;
     hsnSac: string | null;
     rate: string;
     taxable: string;
     quantity: string | null;
+    cgst?: string;
+    sgst?: string;
+    igst?: string;
+    cess?: string;
   }>;
 };
 
@@ -98,9 +126,256 @@ export const mockEInvoiceProvider: EInvoiceProvider = {
   },
 };
 
+function toNicDate(isoDate: string): string {
+  const parts = isoDate.slice(0, 10).split("-");
+  if (parts.length !== 3) return isoDate;
+  return `${parts[2]}/${parts[1]}/${parts[0]}`;
+}
+
+function parsePinCode(pin: string | null | undefined, address?: string | null): number {
+  const direct = (pin ?? "").replace(/\D/g, "");
+  if (/^\d{6}$/.test(direct)) return Number(direct);
+  const fromAddr = (address ?? "").match(/\b(\d{6})\b/);
+  if (fromAddr?.[1]) return Number(fromAddr[1]);
+  return 400001;
+}
+
+export function buildNicEInvoicePayload(request: EInvoiceRequest): NicEInvoicePayload {
+  const sellerGstin = (request.seller.gstin ?? "").trim().toUpperCase();
+  const buyerGstin = (request.buyer.gstin ?? "URP").trim().toUpperCase() || "URP";
+  const sellerStcd = request.seller.stateCode ?? sellerGstin.slice(0, 2);
+  const buyerStcd =
+    request.buyer.stateCode ?? (buyerGstin.length >= 2 && /^\d{2}/.test(buyerGstin) ? buyerGstin.slice(0, 2) : sellerStcd);
+  const isInterState = sellerStcd !== buyerStcd;
+
+  const docTyp =
+    request.documentType === "credit_note"
+      ? "CRN"
+      : request.documentType === "debit_note"
+        ? "DBN"
+        : "INV";
+
+  const itemList = (request.lines.length > 0
+    ? request.lines
+    : [
+        {
+          description: "Invoice Goods / Services",
+          hsnSac: "9983",
+          rate: "18",
+          taxable: request.totals.taxable,
+          quantity: "1",
+          cgst: request.totals.cgst,
+          sgst: request.totals.sgst,
+          igst: request.totals.igst,
+          cess: request.totals.cess,
+        },
+      ]
+  ).map((line, idx) => {
+    const qty = Math.max(Number(line.quantity ?? "1") || 1, 0.001);
+    const taxable = new Decimal(line.taxable || 0);
+    const rate = new Decimal(line.rate || 0);
+    const taxTotal = taxable.times(rate).dividedBy(100);
+    const igstAmt =
+      line.igst !== undefined
+        ? new Decimal(line.igst)
+        : isInterState
+          ? taxTotal
+          : new Decimal(0);
+    const cgstAmt =
+      line.cgst !== undefined
+        ? new Decimal(line.cgst)
+        : isInterState
+          ? new Decimal(0)
+          : taxTotal.dividedBy(2);
+    const sgstAmt =
+      line.sgst !== undefined
+        ? new Decimal(line.sgst)
+        : isInterState
+          ? new Decimal(0)
+          : taxTotal.minus(cgstAmt);
+    const cesAmt = new Decimal(line.cess ?? 0);
+    const totItemVal = taxable.plus(igstAmt).plus(cgstAmt).plus(sgstAmt).plus(cesAmt);
+    const unitPrice = taxable.dividedBy(qty);
+    const hsn = (line.hsnSac ?? "9983").replace(/\D/g, "") || "9983";
+
+    return {
+      SlNo: String(idx + 1),
+      PrdDesc: (line.description ?? "Taxable Supply").slice(0, 300),
+      IsServc: hsn.startsWith("99") ? ("Y" as const) : ("N" as const),
+      HsnCd: hsn,
+      Qty: Number(qty.toFixed(3)),
+      Unit: "NOS",
+      UnitPrice: Number(unitPrice.toFixed(2)),
+      TotAmt: Number(taxable.toFixed(2)),
+      Discount: 0,
+      AssAmt: Number(taxable.toFixed(2)),
+      GstRt: Number(rate.toFixed(2)),
+      IgstAmt: Number(igstAmt.toFixed(2)),
+      CgstAmt: Number(cgstAmt.toFixed(2)),
+      SgstAmt: Number(sgstAmt.toFixed(2)),
+      CesAmt: Number(cesAmt.toFixed(2)),
+      TotItemVal: Number(totItemVal.toFixed(2)),
+    };
+  });
+
+  const assVal = new Decimal(request.totals.taxable || 0);
+  const cgstVal = new Decimal(request.totals.cgst || 0);
+  const sgstVal = new Decimal(request.totals.sgst || 0);
+  const igstVal = new Decimal(request.totals.igst || 0);
+  const cesVal = new Decimal(request.totals.cess || 0);
+  const totInvVal = new Decimal(request.totals.total || 0);
+  const rndOff = totInvVal.minus(assVal.plus(cgstVal).plus(sgstVal).plus(igstVal).plus(cesVal));
+
+  return {
+    Version: NIC_EINVOICE_SCHEMA_VERSION,
+    TranDtls: {
+      TaxSch: "GST",
+      SupTyp: "B2B",
+      RegRev: "N",
+      EcmGstin: null,
+      IgstOnIntra: "N",
+    },
+    DocDtls: {
+      Typ: docTyp,
+      No: (request.invoiceNumber ?? request.voucherId.slice(0, 12)).slice(0, 16),
+      Dt: toNicDate(request.date),
+    },
+    SellerDtls: {
+      Gstin: sellerGstin,
+      LglNm: request.seller.legalName.slice(0, 100),
+      Addr1: (request.seller.address || "Registered Principal Place of Business").slice(0, 100),
+      Loc: (request.seller.city || "India").slice(0, 50),
+      Pin: parsePinCode(request.seller.pincode, request.seller.address),
+      Stcd: sellerStcd,
+    },
+    BuyerDtls: {
+      Gstin: buyerGstin,
+      LglNm: (request.buyer.name || "Registered Buyer").slice(0, 100),
+      Pos: buyerStcd,
+      Addr1: (request.buyer.address || "Buyer Registered Address").slice(0, 100),
+      Loc: (request.buyer.city || "India").slice(0, 50),
+      Pin: parsePinCode(request.buyer.pincode, request.buyer.address),
+      Stcd: buyerStcd,
+    },
+    ItemList: itemList,
+    ValDtls: {
+      AssVal: Number(assVal.toFixed(2)),
+      CgstVal: Number(cgstVal.toFixed(2)),
+      SgstVal: Number(sgstVal.toFixed(2)),
+      IgstVal: Number(igstVal.toFixed(2)),
+      CesVal: Number(cesVal.toFixed(2)),
+      StCesVal: 0,
+      Discount: 0,
+      OthChrg: 0,
+      RndOffAmt: Number(rndOff.toFixed(2)),
+      TotInvVal: Number(totInvVal.toFixed(2)),
+    },
+  };
+}
+
 /**
- * NIC sandbox skeleton. It is disabled until real credentials exist; the
- * official payload schema has not been obtained, so it does not invent one.
+ * Live NIC IRP bridge via Sandbox.co.in GSP APIs.
+ */
+export function sandboxEInvoiceProvider(
+  creds: SandboxTaxpayerCredentials,
+  options?: { fetchFn?: typeof fetch },
+): EInvoiceProvider {
+  const sandbox = new SandboxClient({ fetchFn: options?.fetchFn });
+  return {
+    id: "nic",
+    async generate(request) {
+      const payload = buildNicEInvoicePayload(request);
+      try {
+        const res = await sandbox.generateIrn(
+          creds,
+          payload as unknown as Record<string, unknown>,
+        );
+        return {
+          irn: res.irn,
+          ackNo: res.ackNo,
+          ackDate: (res.ackDate || request.date).slice(0, 10),
+          qrPayload: res.signedQrCode || JSON.stringify({ Irn: res.irn, AckNo: res.ackNo }),
+        };
+      } catch (err) {
+        if (err instanceof SandboxApiError && NIC_ERROR_MAPPINGS[err.code]) {
+          throw new Error(`${NIC_ERROR_MAPPINGS[err.code]} (${err.message})`, { cause: err });
+        }
+        throw err;
+      }
+    },
+    async cancel(irn, reason) {
+      await sandbox.cancelIrn(creds, {
+        irn,
+        cancelReason: "1",
+        cancelRemark: reason.trim() || "Cancelled by taxpayer",
+      });
+    },
+  };
+}
+
+export async function resolveEInvoiceProviderForCompany(
+  scope: ReportScope,
+  options?: { fetchFn?: typeof fetch },
+): Promise<EInvoiceProvider> {
+  const rows = await withTenantTx(client, scope.companyId, scope.userId, async (tx) => {
+    return (await tx.execute<{
+      sandbox_mode: string | null;
+      irp_username: string | null;
+      irp_password_enc: string | null;
+      irp_gstin: string | null;
+      company_gstin: string | null;
+    }>(sql`
+      SELECT gs.sandbox_mode, gs.irp_username, gs.irp_password_enc, gs.irp_gstin,
+             c.gstin AS company_gstin
+      FROM company c
+      LEFT JOIN gst_settings gs ON gs.company_id = c.id
+      WHERE c.id = ${scope.companyId}::uuid
+      LIMIT 1
+    `)) as Array<{
+      sandbox_mode: string | null;
+      irp_username: string | null;
+      irp_password_enc: string | null;
+      irp_gstin: string | null;
+      company_gstin: string | null;
+    }>;
+  });
+
+  const cfg = rows[0];
+  const mode = (cfg?.sandbox_mode ?? "auto").toLowerCase();
+  if (mode === "mock") {
+    return mockEInvoiceProvider;
+  }
+
+  const useSandbox = shouldUseLiveSandbox({ hasCustomFetch: Boolean(options?.fetchFn) });
+  if (!useSandbox) {
+    return mockEInvoiceProvider;
+  }
+
+  const username = cfg?.irp_username?.trim() ?? "";
+  const password = decryptTenantSecret(cfg?.irp_password_enc);
+  const gstin = (cfg?.irp_gstin || cfg?.company_gstin || "").trim().toUpperCase();
+
+  if (!username || !password || !gstin) {
+    return {
+      id: "nic",
+      async generate() {
+        throw new Error(
+          "Configure your NIC IRP API Username, Password, and Company GSTIN in GST Settings (/gst/settings) before generating live IRNs via Sandbox.co.in (or switch GSP Mode to Offline Mock).",
+        );
+      },
+      async cancel() {
+        throw new Error(
+          "Configure your NIC IRP API credentials in GST Settings (/gst/settings) to cancel a live IRN.",
+        );
+      },
+    };
+  }
+
+  return sandboxEInvoiceProvider({ username, password, gstin }, options);
+}
+
+/**
+ * NIC sandbox skeleton. It is disabled until real credentials exist.
  */
 export function nicSandboxProvider(env: {
   NIC_EINVOICE_CLIENT_ID?: string;
@@ -114,11 +389,11 @@ export function nicSandboxProvider(env: {
     async generate() {
       if (!ready) {
         throw new Error(
-          "The e-invoice sandbox is not configured. Add its credentials or use the mock provider.",
+          "The e-invoice sandbox is not configured. Add SANDBOX_API_KEY / SANDBOX_API_SECRET or NIC credentials.",
         );
       }
       throw new Error(
-        "The official NIC e-invoice schema is UNRESOLVED in docs/ca-signoff.md, so no payload is sent.",
+        "Use sandboxEInvoiceProvider with per-tenant NIC IRP credentials via GST Settings.",
       );
     },
     async cancel() {
@@ -168,11 +443,13 @@ type Row = {
 
 type DocumentRow = {
   voucher_id: string;
+  voucher_number: string | null;
   document_type: string;
   document_date: string;
   party_name: string | null;
   party_gstin: string | null;
   party_state_code: string | null;
+  buyer_address: string | null;
   taxable_value: string;
   cgst: string;
   sgst: string;
@@ -182,6 +459,9 @@ type DocumentRow = {
   legal_name: string;
   seller_gstin: string | null;
   seller_state: string | null;
+  seller_address: string | null;
+  seller_city: string | null;
+  seller_pincode: string | null;
 };
 
 function toRecord(row: Row | undefined): EInvoiceRecord | null {
@@ -208,12 +488,24 @@ export function createEInvoiceService(
   ): Promise<{ request: EInvoiceRequest; sellerState: string | null } | null> {
     return withTenantTx(client, scope.companyId, scope.userId, async (tx) => {
       const rows = (await tx.execute<DocumentRow>(sql`
-        SELECT d.voucher_id, d.document_type, d.document_date::text, d.party_name,
-               d.party_gstin, d.party_state_code, d.taxable_value::text, d.cgst::text,
-               d.sgst::text, d.igst::text, d.cess::text, d.grand_total::text,
-               c.legal_name, c.gstin AS seller_gstin, c.state_code AS seller_state
+        SELECT d.voucher_id, v.voucher_number::text, d.document_type, d.document_date::text,
+               d.party_name, d.party_gstin, d.party_state_code, ba.address AS buyer_address,
+               d.taxable_value::text, d.cgst::text, d.sgst::text, d.igst::text, d.cess::text,
+               d.grand_total::text, c.legal_name, c.gstin AS seller_gstin,
+               c.state_code AS seller_state, c.address AS seller_address,
+               c.city AS seller_city, c.pincode AS seller_pincode
         FROM gst_document d
         JOIN company c ON c.id = d.company_id
+        LEFT JOIN voucher v ON v.id = d.voucher_id AND v.company_id = d.company_id
+        LEFT JOIN LATERAL (
+          SELECT a.address
+          FROM voucher_line vl
+          JOIN account a ON a.id = vl.account_id AND a.company_id = vl.company_id
+          WHERE vl.company_id = d.company_id
+            AND vl.voucher_id = d.voucher_id
+            AND vl.is_party = true
+          LIMIT 1
+        ) ba ON true
         WHERE d.company_id = ${scope.companyId}::uuid
           AND d.voucher_id = ${voucherId}::uuid
         LIMIT 1`)) as DocumentRow[];
@@ -223,9 +515,14 @@ export function createEInvoiceService(
         hsn_sac: string | null;
         rate: string;
         taxable_value: string;
+        cgst: string | null;
+        sgst: string | null;
+        igst: string | null;
+        cess: string | null;
         quantity: string | null;
       }>(sql`
-        SELECT hsn_sac, rate::text, taxable_value::text, quantity::text
+        SELECT hsn_sac, rate::text, taxable_value::text,
+               cgst::text, sgst::text, igst::text, cess::text, quantity::text
         FROM gst_document_line
         WHERE company_id = ${scope.companyId}::uuid AND document_id = (
           SELECT id FROM gst_document
@@ -235,6 +532,10 @@ export function createEInvoiceService(
         hsn_sac: string | null;
         rate: string;
         taxable_value: string;
+        cgst: string | null;
+        sgst: string | null;
+        igst: string | null;
+        cess: string | null;
         quantity: string | null;
       }>;
       return {
@@ -242,17 +543,22 @@ export function createEInvoiceService(
         request: {
           companyId: scope.companyId,
           voucherId,
+          invoiceNumber: doc.voucher_number ?? undefined,
           documentType: doc.document_type,
           date: doc.document_date,
           seller: {
             legalName: doc.legal_name,
             gstin: doc.seller_gstin,
             stateCode: doc.seller_state,
+            address: doc.seller_address,
+            city: doc.seller_city,
+            pincode: doc.seller_pincode,
           },
           buyer: {
             name: doc.party_name,
             gstin: doc.party_gstin,
             stateCode: doc.party_state_code,
+            address: doc.buyer_address,
           },
           totals: {
             taxable: doc.taxable_value,
@@ -267,6 +573,10 @@ export function createEInvoiceService(
             rate: line.rate,
             taxable: line.taxable_value,
             quantity: line.quantity,
+            cgst: line.cgst ?? undefined,
+            sgst: line.sgst ?? undefined,
+            igst: line.igst ?? undefined,
+            cess: line.cess ?? undefined,
           })),
         },
       };

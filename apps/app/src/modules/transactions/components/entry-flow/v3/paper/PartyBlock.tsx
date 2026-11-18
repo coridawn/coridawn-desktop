@@ -83,6 +83,10 @@ export function PartyBlock({
         gstin: p.gstin,
         stateCode: p.stateCode,
         balance: p.balance,
+        gstinStatus: p.gstinStatus,
+        gstTaxpayerType: p.gstTaxpayerType,
+        gstRegistrationType: p.gstRegistrationType,
+        itcRiskStatus: p.gstReturnStatus?.itcRiskStatus ?? null,
       })),
     [parties],
   );

@@ -69,6 +69,12 @@ export interface FlowAccount {
   creditPeriodDays: number | null;
   stateCode: string | null;
   gstin: string | null;
+  gstinStatus?: string | null;
+  gstTaxpayerType?: string | null;
+  gstRegistrationType?: string | null;
+  gstReturnStatus?: { itcRiskStatus?: string | null; latestGstr1Period?: string | null } | null;
+  aadhaarSeedingStatus?: string | null;
+  msmeCategory?: string | null;
   pan?: string | null;
   defaultTdsSection?: string | null;
   defaultTcsSection?: string | null;
@@ -99,6 +105,12 @@ export interface NewParty {
   partyType: "debtor" | "creditor";
   gstin?: string | null;
   stateCode?: string | null;
+  pan?: string | null;
+  address?: string | null;
+  gstinStatus?: string | null;
+  gstTaxpayerType?: string | null;
+  gstConstitution?: string | null;
+  gstRegistrationType?: string | null;
   phone?: string | null;
   email?: string | null;
   creditPeriodDays?: number | null;
@@ -302,6 +314,12 @@ export function createTransactionService(deps?: {
       credit_period_days: number | null;
       state_code: string | null;
       gstin: string | null;
+      gstin_status: string | null;
+      gst_taxpayer_type: string | null;
+      gst_registration_type: string | null;
+      gst_return_status: { itcRiskStatus?: string | null; latestGstr1Period?: string | null } | null;
+      aadhaar_seeding_status: string | null;
+      msme_category: string | null;
       pan: string | null;
       default_tds_section: string | null;
       default_tcs_section: string | null;
@@ -318,6 +336,12 @@ export function createTransactionService(deps?: {
              a.credit_period_days,
              a.state_code,
              a.gstin,
+             a.gstin_status,
+             a.gst_taxpayer_type,
+             a.gst_registration_type,
+             a.gst_return_status,
+             a.aadhaar_seeding_status,
+             a.msme_category,
              a.pan,
              a.default_tds_section,
              a.default_tcs_section,
@@ -340,6 +364,12 @@ export function createTransactionService(deps?: {
       creditPeriodDays: r.credit_period_days,
       stateCode: r.state_code,
       gstin: r.gstin,
+      gstinStatus: r.gstin_status,
+      gstTaxpayerType: r.gst_taxpayer_type,
+      gstRegistrationType: r.gst_registration_type,
+      gstReturnStatus: r.gst_return_status,
+      aadhaarSeedingStatus: r.aadhaar_seeding_status,
+      msmeCategory: r.msme_category,
       pan: resolvePartyPan({ pan: r.pan, gstin: r.gstin }),
       defaultTdsSection: r.default_tds_section,
       defaultTcsSection: r.default_tcs_section,
@@ -1117,6 +1147,11 @@ export function createTransactionService(deps?: {
             name: partyForRule.name,
             partyType: partyForRule.partyType,
             gstin: partyForRule.gstin,
+            gstinStatus: partyForRule.gstinStatus,
+            gstTaxpayerType: partyForRule.gstTaxpayerType,
+            gstRegistrationType: partyForRule.gstRegistrationType,
+            aadhaarSeedingStatus: partyForRule.aadhaarSeedingStatus,
+            gstReturnStatus: partyForRule.gstReturnStatus,
             pan: partyForRule.pan,
             stateCode: partyForRule.stateCode,
           }
@@ -1669,13 +1704,30 @@ export function createTransactionService(deps?: {
               );
             }
           }
+          const derivedPan =
+            party.pan?.trim().toUpperCase() || resolvePartyPan({ gstin: cleanGstin });
+          const derivedState =
+            party.stateCode ?? (cleanGstin ? cleanGstin.slice(0, 2) : null);
+          const regType =
+            party.gstRegistrationType ??
+            (party.gstTaxpayerType?.toLowerCase().includes("composition")
+              ? "composition"
+              : null);
           const inserted = await tx.execute<{ id: string }>(sql`
           INSERT INTO account (
             company_id, account_group_id, name, is_party, party_type,
-            gstin, state_code, phone, email, credit_period_days, bill_wise_enabled
+            gstin, pan, state_code, address, gstin_status, gstin_verified_at,
+            gst_taxpayer_type, gst_constitution, gst_registration_type,
+            phone, email, credit_period_days, bill_wise_enabled
           ) VALUES (
             ${scope.companyId}, ${groupId}, ${name}, true, ${party.partyType},
-            ${cleanGstin}, ${party.stateCode ?? null},
+            ${cleanGstin}, ${derivedPan}, ${derivedState},
+            ${party.address?.trim() || null},
+            ${party.gstinStatus ?? null},
+            ${party.gstinStatus ? sql`NOW()` : sql`NULL`},
+            ${party.gstTaxpayerType ?? null},
+            ${party.gstConstitution ?? null},
+            ${regType},
             ${party.phone ?? null}, ${party.email ?? null},
             ${party.creditPeriodDays ?? null}, true
           )

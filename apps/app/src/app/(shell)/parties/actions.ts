@@ -13,6 +13,20 @@ import {
   type ReminderDraft,
 } from "@indisoftpro/services/parties";
 import {
+  lookupBankIfsc,
+  lookupGstin,
+  trackVendorGstrCompliance,
+  verifyBeneficiaryBankAccount,
+  verifyPartyPan,
+  verifyPartyUdyam,
+  type BankAccountVerificationResult,
+  type GstinLookupResult,
+  type GstrComplianceVerification,
+  type IfscLookupResult,
+  type PanVerificationResult,
+  type UdyamVerificationResult,
+} from "@indisoftpro/services/gst";
+import {
   attempt,
   readGate,
   writeGate,
@@ -166,5 +180,83 @@ export async function mergePartiesAction(input: {
   const gate = await writeGate("master:write");
   return attempt(gate, "merge those parties", (scope) =>
     service.mergeParties(scope, input),
+  );
+}
+
+export async function verifyPartyGstinLiveAction(input: {
+  gstin: string;
+  accountId?: string;
+  forceRefresh?: boolean;
+}): Promise<GateResult<GstinLookupResult>> {
+  const gate = input.accountId ? await writeGate("master:write") : await readGate();
+  return attempt(gate, "verify GSTIN", (scope) =>
+    lookupGstin(scope, input.gstin, {
+      accountId: input.accountId,
+      forceRefresh: input.forceRefresh,
+    }),
+  );
+}
+
+export async function trackPartyGstrComplianceAction(input: {
+  gstin: string;
+  accountId?: string;
+  financialYear?: string;
+  forceRefresh?: boolean;
+}): Promise<GateResult<GstrComplianceVerification>> {
+  const gate = input.accountId ? await writeGate("master:write") : await readGate();
+  return attempt(gate, "check GSTR filing status", (scope) =>
+    trackVendorGstrCompliance(scope, input.gstin, {
+      accountId: input.accountId,
+      financialYear: input.financialYear,
+      forceRefresh: input.forceRefresh,
+    }),
+  );
+}
+
+export async function verifyPartyPanLiveAction(input: {
+  pan: string;
+  nameAsPerPan?: string;
+  accountId?: string;
+  forceRefresh?: boolean;
+}): Promise<GateResult<PanVerificationResult>> {
+  const gate = input.accountId ? await writeGate("master:write") : await readGate();
+  return attempt(gate, "verify PAN", (scope) =>
+    verifyPartyPan(scope, input),
+  );
+}
+
+export async function verifyPartyUdyamLiveAction(input: {
+  udyamNumber: string;
+  claimedCategory?: "micro" | "small" | "medium" | null;
+  accountId?: string;
+  forceRefresh?: boolean;
+}): Promise<GateResult<UdyamVerificationResult>> {
+  const gate = input.accountId ? await writeGate("master:write") : await readGate();
+  return attempt(gate, "verify Udyam registration", (scope) =>
+    verifyPartyUdyam(scope, input),
+  );
+}
+
+export async function lookupPartyBankIfscAction(input: {
+  ifsc: string;
+  forceRefresh?: boolean;
+}): Promise<GateResult<IfscLookupResult>> {
+  const gate = await readGate();
+  return attempt(gate, "lookup IFSC details", (scope) =>
+    lookupBankIfsc(scope, input.ifsc, { forceRefresh: input.forceRefresh }),
+  );
+}
+
+export async function verifyPartyBankAccountAction(input: {
+  ifsc: string;
+  accountNumber: string;
+  expectedName?: string;
+  accountId?: string;
+  mode?: "penniless" | "pennydrop";
+  forceRefresh?: boolean;
+}): Promise<GateResult<BankAccountVerificationResult>> {
+  const gate = input.accountId ? await writeGate("master:write") : await readGate();
+  return attempt(gate, "verify beneficiary bank account", (scope) =>
+    verifyBeneficiaryBankAccount(scope, input),
   );
 }

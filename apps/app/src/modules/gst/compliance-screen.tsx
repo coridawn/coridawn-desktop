@@ -31,6 +31,7 @@ import {
   CheckCircle2Icon,
   ExternalLinkIcon,
   FileTextIcon,
+  RefreshCwIcon,
   TriangleAlertIcon,
   UploadIcon,
 } from "@indisoftpro/ui/components/ui/icons";
@@ -49,7 +50,13 @@ import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
 import {
   getComplianceCalendarAction,
   reconcileGstr2bAction,
+  refreshVendorComplianceBatchAction,
+  trackVendorGstrComplianceAction,
 } from "@/app/(shell)/gst/actions";
+import type {
+  GstrComplianceVerification,
+  VendorComplianceBatchResult,
+} from "@indisoftpro/services/gst";
 
 interface PreviousRun {
   id: string;
@@ -103,6 +110,11 @@ export function ComplianceScreen({
   });
   const [gstr2bText, setGstr2bText] = useState("");
   const [gstr2bFileName, setGstr2bFileName] = useState("gstr2b.json");
+  const [vendorGstin, setVendorGstin] = useState("");
+  const [vendorTrack, setVendorTrack] = useState<GstrComplianceVerification | null>(null);
+  const [batchResult, setBatchResult] = useState<VendorComplianceBatchResult | null>(null);
+  const [vendorBusy, startVendorTransition] = useTransition();
+  const [vendorErr, setVendorErr] = useState<string | null>(null);
   const [reconResult, setReconResult] =
     useState<Gstr2bReconciliationResult | null>(null);
   const [runs, setRuns] = useState<PreviousRun[]>(initialRuns);
@@ -444,6 +456,108 @@ export function ComplianceScreen({
 
       {activeTab === "gstr2b" && (
         <section className="flex flex-col gap-4">
+          <FramePanel className="flex flex-col gap-3 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-col gap-0.5">
+                <h2 className="text-sm font-semibold text-foreground">
+                  Supplier Filing Shield (Sec. 16(2)(aa) · Sandbox.co.in)
+                </h2>
+                <p className="text-xs text-muted-foreground">
+                  Check supplier GSTR-1 and GSTR-3B filing status before claiming Input Tax Credit.
+                </p>
+              </div>
+              {canWrite && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={vendorBusy}
+                  onClick={() => {
+                    setVendorErr(null);
+                    startVendorTransition(async () => {
+                      const res = await refreshVendorComplianceBatchAction({ limit: 20 });
+                      if (!res.ok) setVendorErr(res.error);
+                      else setBatchResult(res.data);
+                    });
+                  }}
+                >
+                  <RefreshCwIcon aria-hidden="true" className="size-3.5" />
+                  {vendorBusy ? "Checking suppliers..." : "Batch Verify Vendors"}
+                </Button>
+              )}
+            </div>
+            <div className="flex flex-wrap items-end gap-2">
+              <div className="flex flex-col gap-1 min-w-56 flex-1">
+                <Label htmlFor="vendor-track-gstin">Check Supplier GSTIN</Label>
+                <Input
+                  id="vendor-track-gstin"
+                  maxLength={15}
+                  className="uppercase tabular-nums"
+                  placeholder="27AABCA1234F1Z9"
+                  value={vendorGstin}
+                  onChange={(e) => setVendorGstin(e.target.value.toUpperCase())}
+                />
+              </div>
+              <Button
+                size="sm"
+                disabled={vendorBusy || vendorGstin.trim().length !== 15}
+                onClick={() => {
+                  setVendorErr(null);
+                  startVendorTransition(async () => {
+                    const res = await trackVendorGstrComplianceAction({
+                      gstin: vendorGstin.trim(),
+                      forceRefresh: true,
+                    });
+                    if (!res.ok) setVendorErr(res.error);
+                    else setVendorTrack(res.data);
+                  });
+                }}
+              >
+                Check Return Track
+              </Button>
+            </div>
+            {vendorErr && (
+              <p className="text-xs text-destructive" role="alert">
+                {vendorErr}
+              </p>
+            )}
+            {batchResult && (
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <Badge variant="outline">Scanned: {batchResult.totalScanned}</Badge>
+                <Badge variant="success-light">ITC Safe: {batchResult.itcSafe}</Badge>
+                <Badge variant="destructive-light">
+                  ITC at Risk: {batchResult.itcAtRisk}
+                </Badge>
+              </div>
+            )}
+            {vendorTrack && (
+              <div className="flex flex-wrap items-center gap-2 rounded-lg border p-3 text-xs">
+                <Badge
+                  variant={
+                    vendorTrack.itcRiskStatus === "itc_safe"
+                      ? "success-light"
+                      : vendorTrack.itcRiskStatus === "itc_at_risk"
+                        ? "destructive-light"
+                        : "warning-light"
+                  }
+                >
+                  {vendorTrack.itcRiskStatus === "itc_safe"
+                    ? "ITC Safe"
+                    : vendorTrack.itcRiskStatus === "itc_at_risk"
+                      ? "ITC at Risk (GSTR-1 Pending)"
+                      : "Unknown"}
+                </Badge>
+                <Badge variant="outline">{vendorTrack.filingFrequency}</Badge>
+                {vendorTrack.latestGstr1Period && (
+                  <span>Latest GSTR-1: {vendorTrack.latestGstr1Period}</span>
+                )}
+                {vendorTrack.latestGstr3bPeriod && (
+                  <span>Latest GSTR-3B: {vendorTrack.latestGstr3bPeriod}</span>
+                )}
+                <span className="text-muted-foreground">{vendorTrack.itcRiskReason}</span>
+              </div>
+            )}
+          </FramePanel>
+
           <FramePanel className="flex flex-col gap-4 p-4">
             <div className="flex flex-col gap-1">
               <h2 className="text-sm font-semibold text-foreground">

@@ -16,6 +16,7 @@ import {
   ChevronLeftIcon,
   FileTextIcon,
   PlusIcon,
+  RefreshCwIcon,
   SparklesIcon,
   UploadIcon,
   WalletIcon,
@@ -196,6 +197,15 @@ export function OnboardingWizard() {
     "regular" | "composition" | "unregistered"
   >("regular");
   const [gstin, setGstin] = React.useState("");
+  const [gstinLookupBusy, setGstinLookupBusy] = React.useState(false);
+  const [gstinLookupMeta, setGstinLookupMeta] = React.useState<{
+    status: string;
+    taxpayerType: string | null;
+    constitution: string | null;
+    provider: string;
+    isInactive?: boolean;
+  } | null>(null);
+  const [gstinLookupError, setGstinLookupError] = React.useState<string | null>(null);
   const [stateCode, setStateCode] = React.useState("27");
   const [address, setAddress] = React.useState("");
   const [city, setCity] = React.useState("");
@@ -477,6 +487,62 @@ export function OnboardingWizard() {
     }
   };
 
+  const handleFetchFromGstin = async () => {
+    const clean = gstin.trim().toUpperCase();
+    if (clean.length !== 15) {
+      setGstinLookupError("Enter a 15-character GSTIN first.");
+      return;
+    }
+    setGstinLookupError(null);
+    setGstinLookupBusy(true);
+    try {
+      const res = await fetch("/api/gstin/lookup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ gstin: clean }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setGstinLookupError(json.error || "GSTIN lookup failed.");
+        return;
+      }
+      if (json.legalName) setLegalName(json.legalName);
+      if (json.tradeName) setTradeName(json.tradeName);
+      if (json.stateCode) setStateCode(json.stateCode);
+      if (json.address) setAddress(json.address);
+      if (json.city) setCity(json.city);
+      if (json.pincode) setPincode(json.pincode);
+      if (typeof json.taxpayerType === "string") {
+        setGstRegistrationType(
+          json.taxpayerType.toLowerCase().includes("composition")
+            ? "composition"
+            : "regular",
+        );
+      }
+      if (typeof json.constitution === "string") {
+        const c = json.constitution.toLowerCase();
+        if (c.includes("private")) setBusinessConstitution("pvt_ltd");
+        else if (c.includes("llp") || c.includes("limited liability"))
+          setBusinessConstitution("llp");
+        else if (c.includes("partnership")) setBusinessConstitution("partnership");
+        else if (c.includes("one person")) setBusinessConstitution("opc");
+        else if (c.includes("proprietorship"))
+          setBusinessConstitution("proprietorship");
+      }
+      setGstinLookupMeta({
+        status: json.status || "Verified",
+        taxpayerType: json.taxpayerType || null,
+        constitution: json.constitution || null,
+        provider: json.provider || "manual",
+        isInactive: Boolean(json.isInactive),
+      });
+    } catch {
+      setGstinLookupError("Network error while looking up GSTIN.");
+    } finally {
+      setGstinLookupBusy(false);
+    }
+  };
+
   const currentMeta = STEP_META[step] ?? STEP_META[0]!;
 
   return (
@@ -699,19 +765,56 @@ export function OnboardingWizard() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-foreground">
-                    GSTIN (optional)
-                  </label>
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="text-xs font-medium text-foreground">
+                      GSTIN (optional)
+                    </label>
+                    <Button
+                      type="button"
+                      size="xs"
+                      variant="outline"
+                      disabled={gstinLookupBusy || gstin.trim().length !== 15}
+                      onClick={handleFetchFromGstin}
+                    >
+                      <RefreshCwIcon aria-hidden="true" className="size-3" />
+                      {gstinLookupBusy ? "Fetching..." : "Fetch from GSTIN"}
+                    </Button>
+                  </div>
                   <GstinField
                     value={gstin}
                     onChange={(val) => {
                       setGstin(val);
+                      setGstinLookupError(null);
                       if (val.length >= 2) {
                         setStateCode(val.slice(0, 2));
                       }
                     }}
                     placeholder="e.g. 27AAAAA0000A1Z5"
                   />
+                  {gstinLookupError && (
+                    <p className="text-xs text-destructive" role="alert">
+                      {gstinLookupError}
+                    </p>
+                  )}
+                  {gstinLookupMeta && (
+                    <div className="flex flex-wrap items-center gap-1.5 pt-1 text-xs text-muted-foreground">
+                      <Badge
+                        variant={
+                          gstinLookupMeta.isInactive
+                            ? "destructive-light"
+                            : "success-light"
+                        }
+                      >
+                        {gstinLookupMeta.status}
+                      </Badge>
+                      {gstinLookupMeta.taxpayerType && (
+                        <Badge variant="outline">{gstinLookupMeta.taxpayerType}</Badge>
+                      )}
+                      {gstinLookupMeta.constitution && (
+                        <span>{gstinLookupMeta.constitution}</span>
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 <div className="space-y-1.5">

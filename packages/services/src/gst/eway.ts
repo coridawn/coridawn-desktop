@@ -2,6 +2,12 @@ import { createHash } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { createSql, withTenantTx } from "@indisoftpro/db";
 import type { ReportScope } from "@indisoftpro/contracts";
+import {
+  SandboxClient,
+  shouldUseLiveSandbox,
+  type SandboxTaxpayerCredentials,
+} from "./sandbox-client";
+import { decryptTenantSecret } from "./statutory-verification";
 
 const client = createSql();
 
@@ -28,6 +34,13 @@ export type EwayRequest = {
   total: string;
   transporterName: string | null;
   vehicleNumber: string | null;
+  irn?: string | null;
+  distanceKm?: number;
+  transporterId?: string | null;
+  transMode?: "1" | "2" | "3" | "4";
+  transDocNo?: string | null;
+  transDocDate?: string | null;
+  vehicleType?: "R" | "O";
 };
 
 export interface EwayProvider {
@@ -52,6 +65,96 @@ export const mockEwayProvider: EwayProvider = {
   },
 };
 
+export function sandboxEwayProvider(
+  creds: SandboxTaxpayerCredentials,
+  options?: { fetchFn?: typeof fetch },
+): EwayProvider {
+  const sandbox = new SandboxClient({ fetchFn: options?.fetchFn });
+  return {
+    id: "nic",
+    async generate(request) {
+      if (!request.irn) {
+        throw new Error(
+          "Generate the invoice's IRN first to issue a live E-Way Bill via Sandbox IRP-by-IRN.",
+        );
+      }
+      const res = await sandbox.generateEwayByIrn(creds, {
+        irn: request.irn,
+        distanceKm: request.distanceKm ?? 50,
+        transMode: request.transMode ?? "1",
+        transporterId: request.transporterId ?? undefined,
+        transporterName: request.transporterName ?? undefined,
+        transDocNo: request.transDocNo ?? undefined,
+        transDocDate: request.transDocDate ?? undefined,
+        vehicleNo: request.vehicleNumber ?? undefined,
+        vehicleType: request.vehicleType ?? "R",
+      });
+      return {
+        ewbNo: res.ewbNo,
+        validUntil: (res.ewbValidTill || request.date).slice(0, 10),
+      };
+    },
+  };
+}
+
+export async function resolveEwayProviderForCompany(
+  scope: ReportScope,
+  options?: { fetchFn?: typeof fetch },
+): Promise<EwayProvider> {
+  const rows = await withTenantTx(client, scope.companyId, scope.userId, async (tx) => {
+    return (await tx.execute<{
+      sandbox_mode: string | null;
+      irp_username: string | null;
+      irp_password_enc: string | null;
+      irp_gstin: string | null;
+      eway_username: string | null;
+      eway_password_enc: string | null;
+      company_gstin: string | null;
+    }>(sql`
+      SELECT gs.sandbox_mode, gs.irp_username, gs.irp_password_enc, gs.irp_gstin,
+             gs.eway_username, gs.eway_password_enc, c.gstin AS company_gstin
+      FROM company c
+      LEFT JOIN gst_settings gs ON gs.company_id = c.id
+      WHERE c.id = ${scope.companyId}::uuid
+      LIMIT 1
+    `)) as Array<{
+      sandbox_mode: string | null;
+      irp_username: string | null;
+      irp_password_enc: string | null;
+      irp_gstin: string | null;
+      eway_username: string | null;
+      eway_password_enc: string | null;
+      company_gstin: string | null;
+    }>;
+  });
+
+  const cfg = rows[0];
+  const mode = (cfg?.sandbox_mode ?? "auto").toLowerCase();
+  if (mode === "mock") {
+    return mockEwayProvider;
+  }
+  const useSandbox = shouldUseLiveSandbox({ hasCustomFetch: Boolean(options?.fetchFn) });
+  if (!useSandbox) {
+    return mockEwayProvider;
+  }
+
+  const username = (cfg?.eway_username || cfg?.irp_username || "").trim();
+  const password = decryptTenantSecret(cfg?.eway_password_enc || cfg?.irp_password_enc);
+  const gstin = (cfg?.irp_gstin || cfg?.company_gstin || "").trim().toUpperCase();
+
+  if (!username || !password || !gstin) {
+    return {
+      id: "nic",
+      async generate() {
+        throw new Error(
+          "Configure NIC IRP / E-Way credentials in GST Settings (/gst/settings) before generating live E-Way Bills via Sandbox.co.in.",
+        );
+      },
+    };
+  }
+  return sandboxEwayProvider({ username, password, gstin }, options);
+}
+
 export function nicEwayProvider(env: {
   NIC_EWAY_CLIENT_ID?: string;
   NIC_EWAY_CLIENT_SECRET?: string;
@@ -66,7 +169,7 @@ export function nicEwayProvider(env: {
         );
       }
       throw new Error(
-        "The official NIC e-way bill API schema is UNRESOLVED in docs/ca-signoff.md, so no payload is sent.",
+        "Use sandboxEwayProvider with per-tenant NIC IRP credentials via GST Settings.",
       );
     },
   };
@@ -119,7 +222,12 @@ export function createEwayService(provider: EwayProvider = mockEwayProvider) {
     async generate(
       scope: ReportScope,
       voucherId: string,
-      details: { transporterName: string; vehicleNumber: string },
+      details: {
+        transporterName: string;
+        vehicleNumber: string;
+        distanceKm?: number;
+        transporterId?: string;
+      },
     ): Promise<EwayRecord> {
       if (!details.transporterName.trim() || !details.vehicleNumber.trim()) {
         throw new Error("Enter the transporter and vehicle number.");
@@ -135,12 +243,15 @@ export function createEwayService(provider: EwayProvider = mockEwayProvider) {
             party_gstin: string | null;
             seller_gstin: string | null;
             voucher_number: string;
+            irn: string | null;
           }>(sql`
           SELECT d.document_date::text, d.grand_total::text, d.party_gstin,
-                 c.gstin AS seller_gstin, v.voucher_number::text
+                 c.gstin AS seller_gstin, v.voucher_number::text, ei.irn
           FROM gst_document d
           JOIN company c ON c.id = d.company_id
           JOIN voucher v ON v.id = d.voucher_id
+          LEFT JOIN e_invoice ei
+            ON ei.company_id = d.company_id AND ei.voucher_id = d.voucher_id
           WHERE d.company_id = ${scope.companyId}::uuid
             AND d.voucher_id = ${voucherId}::uuid
           LIMIT 1`)) as Array<{
@@ -149,6 +260,7 @@ export function createEwayService(provider: EwayProvider = mockEwayProvider) {
             party_gstin: string | null;
             seller_gstin: string | null;
             voucher_number: string;
+            irn: string | null;
           }>,
       );
       const doc = rows[0];
@@ -166,6 +278,9 @@ export function createEwayService(provider: EwayProvider = mockEwayProvider) {
           total: doc.grand_total,
           transporterName: details.transporterName.trim(),
           vehicleNumber: details.vehicleNumber.trim().toUpperCase(),
+          irn: doc.irn,
+          distanceKm: details.distanceKm,
+          transporterId: details.transporterId ?? null,
         });
       } catch (error) {
         const message =

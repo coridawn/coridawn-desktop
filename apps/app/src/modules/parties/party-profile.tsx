@@ -57,6 +57,8 @@ import {
 import {
   mergePartiesAction,
   saveReminderDraftAction,
+  trackPartyGstrComplianceAction,
+  verifyPartyGstinLiveAction,
 } from "@/app/(shell)/parties/actions";
 import { EditPartyDialog } from "./parties-screen";
 
@@ -212,9 +214,12 @@ export function PartyProfileView({
   canWrite: boolean;
 }) {
   const party = profile.party;
+  const router = useRouter();
   const [editOpen, setEditOpen] = useState(false);
   const [reminderOpen, setReminderOpen] = useState(false);
   const [mergeOpen, setMergeOpen] = useState(false);
+  const [statutoryPending, startStatutoryTransition] = useTransition();
+  const [statutoryNote, setStatutoryNote] = useState<string | null>(null);
   const [commentText, setCommentText] = useState("");
   const [localComments, setLocalComments] = useState<
     Array<{ text: string; time: string }>
@@ -271,6 +276,44 @@ export function PartyProfileView({
                   : "Open balance"}
             </span>
             {overLimit && <Badge variant="warning">Over limit</Badge>}
+            {party.gstinStatus && (
+              <Badge
+                variant={
+                  ["cancelled", "canceled", "suspended", "inactive"].includes(
+                    party.gstinStatus.toLowerCase(),
+                  )
+                    ? "destructive-light"
+                    : "success-light"
+                }
+              >
+                GSTIN: {party.gstinStatus}
+              </Badge>
+            )}
+            {(party.gstRegistrationType?.toLowerCase() === "composition" ||
+              party.gstTaxpayerType?.toLowerCase().includes("composition")) && (
+              <Badge variant="warning-light">Composition · No ITC</Badge>
+            )}
+            {party.gstReturnStatus?.itcRiskStatus === "itc_at_risk" && (
+              <Badge variant="destructive-light">
+                ITC at Risk (GSTR-1 Pending)
+              </Badge>
+            )}
+            {party.gstReturnStatus?.itcRiskStatus === "itc_safe" && (
+              <Badge variant="success-light">
+                ITC Safe · GSTR-1 {party.gstReturnStatus.latestGstr1Period ?? "Filed"}
+              </Badge>
+            )}
+            {party.aadhaarSeedingStatus === "N" && (
+              <Badge variant="destructive-light">
+                Inoperative PAN · 20% u/s 206AA
+              </Badge>
+            )}
+            {party.msmeCategory &&
+              (party.msmeCategory === "micro" || party.msmeCategory === "small") && (
+                <Badge variant="info-light">
+                  MSME {party.msmeCategory.toUpperCase()} · Sec. 43B(h)
+                </Badge>
+              )}
           </div>
           <p className="text-xs text-text-secondary">
             {party.gstin ? `GSTIN ${party.gstin} • ` : "Unregistered party • "}
@@ -566,16 +609,75 @@ export function PartyProfileView({
           </div>
 
           {/* Address & GSTIN Block */}
-          <div className="space-y-1.5 pb-4 pt-1 text-xs">
-            <span className="block text-xs font-medium text-text-secondary">
-              Billing address &amp; GSTIN
-            </span>
+          <div className="space-y-2 pb-4 pt-1 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-medium text-text-secondary">
+                Billing address &amp; Statutory Compliance
+              </span>
+              {canWrite && party.gstin && (
+                <div className="flex flex-wrap gap-1.5">
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant="outline"
+                    disabled={statutoryPending}
+                    onClick={() => {
+                      setStatutoryNote(null);
+                      startStatutoryTransition(async () => {
+                        const res = await verifyPartyGstinLiveAction({
+                          gstin: party.gstin!,
+                          accountId: party.accountId,
+                          forceRefresh: true,
+                        });
+                        if (!res.ok) setStatutoryNote(res.error);
+                        else {
+                          setStatutoryNote(
+                            `GSTN verified: ${res.data.status}${res.data.taxpayerType ? ` (${res.data.taxpayerType})` : ""}`,
+                          );
+                          router.refresh();
+                        }
+                      });
+                    }}
+                  >
+                    Refresh Live GSTIN
+                  </Button>
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant="outline"
+                    disabled={statutoryPending}
+                    onClick={() => {
+                      setStatutoryNote(null);
+                      startStatutoryTransition(async () => {
+                        const res = await trackPartyGstrComplianceAction({
+                          gstin: party.gstin!,
+                          accountId: party.accountId,
+                          forceRefresh: true,
+                        });
+                        if (!res.ok) setStatutoryNote(res.error);
+                        else {
+                          setStatutoryNote(res.data.itcRiskReason);
+                          router.refresh();
+                        }
+                      });
+                    }}
+                  >
+                    Check Filing Track
+                  </Button>
+                </div>
+              )}
+            </div>
             <p className="text-foreground font-medium">{party.name}</p>
             <p className="text-text-secondary leading-relaxed">
               {party.address || "Registered place of business"}
               <br />
               {party.gstin ? `GSTIN: ${party.gstin}` : "Unregistered (B2C)"}
+              {party.pan ? ` · PAN: ${party.pan}` : ""}
+              {party.msmeNumber ? ` · Udyam: ${party.msmeNumber}` : ""}
             </p>
+            {statutoryNote && (
+              <p className="text-xs text-muted-foreground">{statutoryNote}</p>
+            )}
           </div>
 
           {/* Credit Risk Bar (Twin 10 & 11) */}
@@ -638,11 +740,18 @@ export function PartyProfileView({
                 <BuildingIcon className="size-3.5 text-text-secondary shrink-0" />
                 <span>
                   {party.bankName}
+                  {party.bankBranch ? ` (${party.bankBranch})` : ""}
                   {party.bankAccountNumber
                     ? ` · ${party.bankAccountNumber}`
                     : ""}
                   {party.bankIfsc ? ` · ${party.bankIfsc}` : ""}
                 </span>
+              </div>
+            )}
+            {party.bankBeneficiaryName && (
+              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                <Badge variant="success-light">Beneficiary Verified</Badge>
+                <span>{party.bankBeneficiaryName}</span>
               </div>
             )}
           </div>
