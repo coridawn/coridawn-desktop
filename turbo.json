@@ -24,7 +24,20 @@
       "inputs": ["$TURBO_DEFAULT$", ".env*"]
     },
     "lint": {},
-    "test": { "env": ["DATABASE_URL"] },
+    "test": {
+      "env": [
+        "DATABASE_URL",
+        "BETTER_AUTH_SECRET",
+        "QA_MODE",
+        "QA_PORT",
+        "QA_SESSION_SECRET",
+        "APP_URL",
+        "ACCOUNTS_URL",
+        "NEXT_PUBLIC_APP_URL",
+        "NEXT_PUBLIC_ACCOUNTS_URL",
+        "COOKIE_DOMAIN"
+      ]
+    },
     "dev": { "cache": false, "persistent": true }
   }
 }
