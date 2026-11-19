@@ -23,10 +23,10 @@ import {
   UsersIcon,
   WarehouseIcon,
 } from "@indisoftpro/ui/components/ui/icons";
-import { useSidebar } from "@indisoftpro/ui/components/ui/sidebar";
 import { cn } from "@indisoftpro/ui/lib/utils";
 import { useAiPanel } from "./ai-panel-context";
-import { resolveSectionId } from "@/app/(shell)/settings/[[...section]]/settings-tree";
+import { useShell } from "./shell-context";
+import { resolveSettingsEntry } from "@/config/nav-manifest";
 
 interface BreadcrumbConfig {
   parent?: { label: string; href: string };
@@ -302,10 +302,10 @@ function resolveBreadcrumbs(
     };
   if (pathname.startsWith("/settings/")) {
     const slug = pathname.slice("/settings/".length).split("/")[0];
-    const resolved = resolveSectionId(slug);
+    const resolved = resolveSettingsEntry(slug);
     return {
       parent: { label: "Settings", href: "/settings" },
-      title: resolved.label,
+      title: resolved.title,
       icon: <SettingsIcon className="size-4" />,
       isChild: true,
     };
@@ -345,7 +345,7 @@ export function FrameHeader() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const { open, setOpen } = useAiPanel();
-  const { toggleSidebar } = useSidebar();
+  const { setMobileDrawerOpen } = useShell();
   const { parent, title, icon, isChild } = resolveBreadcrumbs(
     pathname,
     searchParams?.get("type") ?? searchParams?.get("flow"),
@@ -355,11 +355,11 @@ export function FrameHeader() {
     <header className="sticky top-0 z-20 flex h-12 w-full shrink-0 items-center justify-between bg-page-bg px-4 text-frame-text">
       <div className="flex items-center gap-2 min-w-0">
         <Button
-          aria-label="Toggle navigation menu"
+          aria-label="Open navigation menu"
           size="icon-sm"
           variant="ghost"
-          onClick={toggleSidebar}
-          className="size-8 rounded-md text-muted-foreground hover:text-foreground hover:bg-surface-secondary md:hidden"
+          onClick={() => setMobileDrawerOpen(true)}
+          className="size-11 rounded-md text-muted-foreground hover:text-foreground hover:bg-surface-secondary md:hidden"
         >
           <PanelLeftIcon className="size-4" />
         </Button>

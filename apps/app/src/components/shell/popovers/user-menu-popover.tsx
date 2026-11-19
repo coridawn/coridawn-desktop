@@ -1,0 +1,231 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import {
+  Avatar,
+  AvatarFallback,
+  AvatarImage,
+} from "@indisoftpro/ui/components/ui/avatar";
+import { Button } from "@indisoftpro/ui/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@indisoftpro/ui/components/ui/dialog";
+import { Kbd } from "@indisoftpro/ui/components/ui/kbd";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@indisoftpro/ui/components/ui/popover";
+import {
+  HelpCircleIcon,
+  KeyboardIcon,
+  LogOutIcon,
+  UserIcon,
+} from "@indisoftpro/ui/components/ui/icons";
+import { useAiPanel } from "../ai-panel-context";
+
+const ACCOUNTS_URL =
+  process.env.NEXT_PUBLIC_ACCOUNTS_URL ?? "http://localhost:3001";
+
+const SHORTCUTS = [
+  { keys: ["Ctrl", "K"], label: "Open command search" },
+  { keys: ["/"], label: "Quick focus search" },
+  { keys: ["["], label: "Toggle sidebar rail" },
+  { keys: ["Ctrl", "J"], label: "Toggle Indi AI side panel" },
+  { keys: ["G", "H"], label: "Go to Home" },
+  { keys: ["G", "S"], label: "Go to Sales" },
+  { keys: ["G", "P"], label: "Go to Purchases" },
+  { keys: ["G", "I"], label: "Go to Items" },
+];
+
+export function UserMenuPopover() {
+  const { ask } = useAiPanel();
+  const [open, setOpen] = React.useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = React.useState(false);
+  const [user, setUser] = React.useState<{
+    name: string | null;
+    email: string;
+    image: string | null;
+  } | null>(null);
+
+  React.useEffect(() => {
+    let active = true;
+    fetch("/api/auth/get-session", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((sess) => {
+        if (!active || !sess?.user?.email) return;
+        setUser({
+          name: sess.user.name ?? null,
+          email: sess.user.email,
+          image: sess.user.image ?? null,
+        });
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const displayName = user?.name || user?.email?.split("@")[0] || "Account";
+  const initials = displayName
+    .split(/\s+/)
+    .map((p) => p.charAt(0))
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+
+  const handleSignOut = async () => {
+    setOpen(false);
+    try {
+      await fetch("/api/auth/sign-out", { method: "POST" });
+    } catch {
+      // ignore
+    }
+    window.location.assign(`${ACCOUNTS_URL}/sign-in`);
+  };
+
+  return (
+    <>
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger
+          render={
+            <Button
+              type="button"
+              variant="ghost"
+              aria-label="User menu"
+              className="h-auto w-full justify-start gap-2.5 rounded-[var(--nav-radius)] px-2.5 py-2 text-left font-normal transition-colors duration-[var(--motion-fast)] hover:bg-[var(--shell-nav-hover-bg)] focus-visible:ring-2 focus-visible:ring-white/40"
+            />
+          }
+        >
+          <Avatar className="size-7 shrink-0 rounded-full">
+            {user?.image && <AvatarImage src={user.image} alt={displayName} />}
+            <AvatarFallback className="bg-fuchsia-500 text-[11px] font-bold text-white">
+              {initials}
+            </AvatarFallback>
+          </Avatar>
+          <div className="flex min-w-0 flex-1 flex-col">
+            <span className="truncate text-xs font-semibold leading-tight text-white">
+              {displayName}
+            </span>
+            {user?.email && (
+              <span className="truncate text-[11px] leading-tight text-[var(--shell-text-muted)]">
+                {user.email}
+              </span>
+            )}
+          </div>
+        </PopoverTrigger>
+
+        <PopoverContent
+          align="start"
+          side="top"
+          sideOffset={8}
+          className="w-64 rounded-2xl border border-border bg-surface p-2 text-foreground shadow-dialog"
+        >
+          <div className="flex items-center gap-2.5 px-2.5 py-2">
+            <Avatar className="size-8 shrink-0 rounded-full">
+              {user?.image && <AvatarImage src={user.image} alt={displayName} />}
+              <AvatarFallback className="bg-fuchsia-500 text-xs font-bold text-white">
+                {initials}
+              </AvatarFallback>
+            </Avatar>
+            <div className="flex min-w-0 flex-col">
+              <span className="truncate text-sm font-semibold text-foreground">
+                {displayName}
+              </span>
+              {user?.email && (
+                <span className="truncate text-xs text-muted-foreground">
+                  {user.email}
+                </span>
+              )}
+            </div>
+          </div>
+
+          <div className="my-1.5 h-px bg-border" />
+
+          <div className="flex flex-col gap-0.5">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="w-full justify-start gap-2.5 rounded-xl px-2.5 font-normal"
+              render={<Link href="/settings/profile" onClick={() => setOpen(false)} />}
+            >
+              <UserIcon className="size-4 text-muted-foreground" aria-hidden="true" />
+              <span>Profile</span>
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setOpen(false);
+                ask("Help me get started with Indisoftpro accounting and GST workflows.");
+              }}
+              className="w-full justify-start gap-2.5 rounded-xl px-2.5 font-normal"
+            >
+              <HelpCircleIcon className="size-4 text-muted-foreground" aria-hidden="true" />
+              <span>Help Center</span>
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setOpen(false);
+                setShortcutsOpen(true);
+              }}
+              className="w-full justify-start gap-2.5 rounded-xl px-2.5 font-normal"
+            >
+              <KeyboardIcon className="size-4 text-muted-foreground" aria-hidden="true" />
+              <span>Keyboard shortcuts</span>
+            </Button>
+          </div>
+
+          <div className="my-1.5 h-px bg-border" />
+
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={handleSignOut}
+            className="w-full justify-start gap-2.5 rounded-xl px-2.5 font-normal text-foreground"
+          >
+            <LogOutIcon className="size-4 text-muted-foreground" aria-hidden="true" />
+            <span>Log out</span>
+          </Button>
+        </PopoverContent>
+      </Popover>
+
+      <Dialog open={shortcutsOpen} onOpenChange={setShortcutsOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Keyboard shortcuts</DialogTitle>
+            <DialogDescription>
+              Navigate Indisoftpro quickly without leaving your keyboard.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="divide-y divide-border py-1">
+            {SHORTCUTS.map((s) => (
+              <div
+                key={s.label}
+                className="flex items-center justify-between py-2 text-sm"
+              >
+                <span className="text-foreground">{s.label}</span>
+                <div className="flex items-center gap-1">
+                  {s.keys.map((k) => (
+                    <Kbd key={k}>{k}</Kbd>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}

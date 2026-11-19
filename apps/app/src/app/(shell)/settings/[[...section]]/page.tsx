@@ -40,7 +40,7 @@ import {
   TeamSettingsPanel,
   TemplateSettingsPanel,
 } from "@/modules/settings/company-settings-panels";
-import { SettingsTree, resolveSectionId } from "./settings-tree";
+import { resolveSettingsEntry } from "@/config/nav-manifest";
 
 export default async function SettingsPage({
   params,
@@ -51,7 +51,12 @@ export default async function SettingsPage({
   const rawId = section?.[0];
   if ((section?.length ?? 0) > 1) notFound();
 
-  const item = resolveSectionId(rawId);
+  const resolved = resolveSettingsEntry(rawId);
+  const item = {
+    id: resolved.id.replace(/^settings\./, ""),
+    label: resolved.title,
+    description: resolved.description,
+  };
   if (
     rawId === "billing" ||
     rawId === "subscription" ||
@@ -108,10 +113,8 @@ export default async function SettingsPage({
   const activeSessions = sessionsRes?.ok ? sessionsRes.data : [];
 
   return (
-    <main className="flex flex-col gap-6 p-6 md:flex-row">
-      <SettingsTree active={item.id} />
-
-      <div className="flex max-w-3xl flex-1 flex-col gap-6">
+    <main className="mx-auto flex w-full max-w-4xl flex-col gap-6 p-6">
+      <div className="flex flex-1 flex-col gap-6">
         <div>
           <h1 className="text-title text-foreground">
             Settings - {item.label}

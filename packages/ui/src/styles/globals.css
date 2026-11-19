@@ -1130,7 +1130,12 @@
 
   /* Timing and motion. All motion can be reduced through the media query below. */
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-enter: cubic-bezier(0, 0, 0, 1);
+  --ease-exit: cubic-bezier(0.3, 0, 1, 1);
   --ease-emphasized: cubic-bezier(0.2, 0, 0, 1.2);
+  --motion-fast: 120ms;
+  --motion-base: 200ms;
+  --motion-slow: 280ms;
   --duration-instant: 80ms;
   --duration-fast: 150ms;
   --duration-normal: 200ms;
@@ -1290,25 +1295,38 @@
   --brand: #7fc11c;
   --brand-foreground: #ffffff;
 
-  /* Layer 0 (Polaris Charcoal Shell Canvas & Dark Navigation Sidebar) */
-  --shell-bg: #1a1a1a;
-  --shell-text: #ebebeb;
-  --shell-hover-text: #ffffff;
-  --shell-text-muted: #b5b5b5;
-  --shell-active-bg: #303030;
-  --shell-hover-bg: rgba(255, 255, 255, 0.08);
-  --shell-search-bg: #303030;
-  --shell-nav-hover-bg: rgba(255, 255, 255, 0.06);
-  --shell-border: #303030;
+  /* Layer 0 (Shopify Sep 2026 Admin Dark Shell Canvas & Navigation Sidebar) */
+  --nav-width: 240px;
+  --nav-rail-width: 56px;
+  --nav-secondary-width: 240px;
+  --nav-row-h: 36px;
+  --nav-sub-row-h: 32px;
+  --nav-radius: 10px;
+  --nav-gap: 2px;
+  --shell-card-radius: 16px;
+  --shell-gutter: 8px;
 
-  --nav-bg: #1a1a1a;
-  --nav-fg: #ebebeb;
-  --nav-fg-muted: #b5b5b5;
-  --nav-active: #303030;
-  --nav-item-active: #303030;
-  --nav-item-hover: #262626;
+  --shell-bg: #111112;
+  --shell-text: rgba(255, 255, 255, 0.74);
+  --shell-hover-text: #ffffff;
+  --shell-text-muted: rgba(255, 255, 255, 0.54);
+  --shell-active-bg: rgba(255, 255, 255, 0.12);
+  --shell-active-highlight: rgba(255, 255, 255, 0.08);
+  --shell-hover-bg: rgba(255, 255, 255, 0.08);
+  --shell-search-bg: rgba(255, 255, 255, 0.09);
+  --shell-nav-hover-bg: rgba(255, 255, 255, 0.06);
+  --shell-border: rgba(255, 255, 255, 0.1);
+  --shell-glow-olive: rgba(75, 124, 0, 0.34);
+  --shell-glow-lime: rgba(131, 204, 0, 0.56);
+
+  --nav-bg: #111112;
+  --nav-fg: rgba(255, 255, 255, 0.74);
+  --nav-fg-muted: rgba(255, 255, 255, 0.54);
+  --nav-active: rgba(255, 255, 255, 0.12);
+  --nav-item-active: rgba(255, 255, 255, 0.12);
+  --nav-item-hover: rgba(255, 255, 255, 0.06);
   --background: #f1f2f4;
-  --frame-gutter: 5px;
+  --frame-gutter: 8px;
 
   /* Layer 1 (Polaris #f1f2f4 Admin Page Frame Canvas — ALWAYS LIGHT) */
   --frame-bg: #f1f2f4;
@@ -1880,5 +1898,63 @@
     z-index: 99999 !important;
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
+  }
+}
+
+
+/* -------------------------------------------------------------------------- */
+/* Final Sidebar Shell: Scrollbar, Active Pill, Trial Glow, Reduced Motion    */
+/* -------------------------------------------------------------------------- */
+.shell-nav-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
+}
+
+.shell-nav-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+
+.shell-nav-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.shell-nav-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.22);
+  border-radius: 9999px;
+}
+
+.shell-nav-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.34);
+}
+
+.shell-nav-active {
+  background-color: var(--shell-active-bg);
+  box-shadow: inset 0 1px 0 var(--shell-active-highlight);
+}
+
+.shell-trial-glow {
+  background:
+    radial-gradient(
+      120% 90% at 50% 100%,
+      var(--shell-glow-lime) 0%,
+      var(--shell-glow-olive) 48%,
+      transparent 100%
+    ),
+    linear-gradient(
+      to top,
+      var(--shell-glow-olive) 0%,
+      transparent 78%
+    );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 0ms;
+    --motion-base: 0ms;
+    --motion-slow: 0ms;
+    --duration-instant: 0ms;
+    --duration-fast: 0ms;
+    --duration-normal: 0ms;
+    --duration-slow: 0ms;
   }
 }
