@@ -52,6 +52,7 @@ export const purchaseOrder = pgTable(
       .notNull()
       .default("0.00"),
     voucherId: uuid("voucher_id").references(() => voucher.id),
+    creditDays: integer("credit_days"),
     createdBy: text("created_by").notNull(),
     version: integer("version").notNull().default(1),
     createdAt: timestamp("created_at").notNull().defaultNow(),

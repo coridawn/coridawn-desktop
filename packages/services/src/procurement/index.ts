@@ -2,11 +2,12 @@ import { and, eq, sql } from "drizzle-orm";
 import Decimal from "decimal.js";
 import { createDb, createSql, schema, withTenantTx } from "@indisoftpro/db";
 import { createAndPostVoucher, reverseVoucher } from "@indisoftpro/kernel";
-import type {
-  IsoDate,
-  Money,
-  Quantity,
-  ReportScope,
+import {
+  parsePaymentTermsToDays,
+  type IsoDate,
+  type Money,
+  type Quantity,
+  type ReportScope,
 } from "@indisoftpro/contracts";
 import {
   postStockJournal,
@@ -737,6 +738,7 @@ export async function createPurchaseOrder(
           referenceNo: input.referenceNo?.trim() || null,
           deliveryGodownId: resolvedDeliveryGodownId,
           paymentTerms: input.paymentTerms?.trim() || null,
+          creditDays: parsePaymentTermsToDays(input.paymentTerms),
           notes: input.notes?.trim() || null,
           status,
           approvalRequired: needsApproval,

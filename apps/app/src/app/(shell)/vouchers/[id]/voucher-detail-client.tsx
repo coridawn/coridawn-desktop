@@ -66,6 +66,11 @@ import {
 } from "../actions";
 
 import { GST_STATE_MAP } from "@indisoftpro/tax";
+import {
+  describeDueStatus,
+  diffDaysIso,
+  type IsoDate,
+} from "@indisoftpro/contracts";
 
 interface VoucherDetailClientProps extends VoucherDetail {
   accounts: VoucherAccountOption[];
@@ -668,32 +673,83 @@ export function VoucherDetailClient({
                         <TableRow className="bg-surface-secondary/30">
                           <TableCell />
                           <TableCell colSpan={3} className="py-2">
-                            <div className="text-text-secondary font-medium text-xs mb-1">
+                            <div className="text-text-secondary font-medium text-xs mb-1.5">
                               Bill allocations
                             </div>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                              {lineBills.map((b) => (
-                                <div
-                                  key={b.id}
-                                  className="rounded border border-border bg-card px-2.5 py-1.5 flex items-center justify-between text-xs"
-                                >
-                                  <span>
-                                    <strong className="capitalize">
-                                      {(b.billType ?? "new_ref").replace(
-                                        /_/g,
-                                        " ",
+                            <div className="flex flex-col gap-1.5">
+                              {lineBills.map((b) => {
+                                const billDateIso = voucher.date as IsoDate;
+                                const dueDateIso = (b.dueDate ?? null) as IsoDate | null;
+                                const creditDays =
+                                  dueDateIso && billDateIso
+                                    ? Math.max(
+                                        0,
+                                        diffDaysIso(billDateIso, dueDateIso),
+                                      )
+                                    : null;
+                                const todayIso = new Date()
+                                  .toISOString()
+                                  .slice(0, 10) as IsoDate;
+                                const dueStatus = dueDateIso
+                                  ? describeDueStatus(dueDateIso, todayIso)
+                                  : null;
+                                return (
+                                  <div
+                                    key={b.id}
+                                    className="rounded border border-border bg-card px-2.5 py-2 flex flex-wrap items-center justify-between gap-2 text-xs"
+                                  >
+                                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                                      <span>
+                                        <strong className="capitalize">
+                                          {(b.billType ?? "new_ref").replace(
+                                            /_/g,
+                                            " ",
+                                          )}
+                                          :
+                                        </strong>{" "}
+                                        <span className="tabular-nums font-medium text-foreground">
+                                          {b.billName}
+                                        </span>
+                                      </span>
+                                      <span className="text-muted-foreground">
+                                        Bill date:{" "}
+                                        <span className="tabular-nums text-foreground">
+                                          {formatDate(voucher.date)}
+                                        </span>
+                                      </span>
+                                      {creditDays !== null && (
+                                        <span className="text-muted-foreground">
+                                          Credit:{" "}
+                                          <span className="tabular-nums text-foreground">
+                                            {creditDays === 0
+                                              ? "Immediate"
+                                              : `${creditDays} days`}
+                                          </span>
+                                        </span>
                                       )}
-                                      :
-                                    </strong>{" "}
-                                    <span className="tabular-nums">
-                                      {b.billName}
+                                      {dueDateIso && (
+                                        <span className="text-muted-foreground">
+                                          Due:{" "}
+                                          <span className="tabular-nums text-foreground">
+                                            {formatDate(dueDateIso)}
+                                          </span>
+                                        </span>
+                                      )}
+                                      {dueStatus && (
+                                        <Badge
+                                          variant={dueStatus.variant}
+                                          size="xs"
+                                        >
+                                          {dueStatus.label}
+                                        </Badge>
+                                      )}
+                                    </div>
+                                    <span className="tabular-nums font-semibold text-foreground">
+                                      {formatINR(b.amount)}
                                     </span>
-                                  </span>
-                                  <span className="tabular-nums font-semibold text-foreground">
-                                    {formatINR(b.amount)}
-                                  </span>
-                                </div>
-                              ))}
+                                  </div>
+                                );
+                              })}
                             </div>
                           </TableCell>
                         </TableRow>

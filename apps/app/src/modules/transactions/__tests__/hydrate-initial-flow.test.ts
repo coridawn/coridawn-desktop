@@ -156,6 +156,9 @@ function baseVoucherDetail(
     voucher: {
       id: "v-orig",
       companyId: "comp-1",
+      creditDays: null,
+      dueDate: null,
+      dueDateSource: null,
       voucherType: "sales",
       voucherNumber: "INV/0004",
       date: "2026-11-15",

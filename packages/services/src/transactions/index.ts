@@ -24,6 +24,7 @@ import {
 } from "@indisoftpro/tax";
 import { validateVoucherCandidate } from "@indisoftpro/validation";
 import {
+  resolveCreditPeriodAndDueDate,
   type IsoDate,
   type Money,
   type ReportScope,
@@ -1660,6 +1661,48 @@ export function createTransactionService(deps?: {
         })),
         tax,
       });
+    }
+
+    // v11 Phase 4: Persist resolved credit_days, due_date, due_date_source on voucher & bill_allocation
+    if (
+      effectiveSubmission.flow.voucherType === "sales" ||
+      effectiveSubmission.flow.voucherType === "purchase"
+    ) {
+      let poCreditDays: number | null = null;
+      if (effectiveSubmission.procurement?.purchaseOrderId) {
+        const poRows = await tx.execute<{ credit_days: number | null }>(sql`
+          SELECT credit_days FROM purchase_order
+          WHERE company_id = ${scope.companyId}::uuid
+            AND id = ${effectiveSubmission.procurement.purchaseOrderId}::uuid
+          LIMIT 1
+        `);
+        poCreditDays = poRows[0]?.credit_days ?? null;
+      }
+      const partyForDue = list.find(
+        (a) => a.id === effectiveSubmission.partyAccountId,
+      );
+      const resolvedDue = resolveCreditPeriodAndDueDate({
+        billDate: effectiveSubmission.date,
+        manualDueDate: effectiveSubmission.dueDate ?? null,
+        billCreditDays: effectiveSubmission.creditPeriodDays ?? null,
+        poCreditDays,
+        partyCreditDays: partyForDue?.creditPeriodDays ?? null,
+      });
+      await tx.execute(sql`
+        UPDATE voucher
+        SET credit_days = ${resolvedDue.creditDays},
+            due_date = ${resolvedDue.dueDate}::date,
+            due_date_source = ${resolvedDue.source}
+        WHERE company_id = ${scope.companyId}::uuid
+          AND id = ${voucher.id}::uuid
+      `);
+      await tx.execute(sql`
+        UPDATE bill_allocation
+        SET credit_days = ${resolvedDue.creditDays},
+            due_date = ${resolvedDue.dueDate}::date
+        WHERE company_id = ${scope.companyId}::uuid
+          AND voucher_id = ${voucher.id}::uuid
+      `);
     }
 
     // S-07: Auto-settle paid_full / partly_paid sales & purchases, and default Walk-in cash sales
