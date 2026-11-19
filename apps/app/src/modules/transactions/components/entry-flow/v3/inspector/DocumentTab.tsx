@@ -19,6 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@indisoftpro/ui/components/ui/select";
+import { getVoucherSectionVisibility } from "@indisoftpro/contracts";
 import { cn } from "@indisoftpro/ui/lib/utils";
 import { SettingRow } from "../rail/RailCard";
 import { verifyFileMagicBytes } from "../../sections/notes-attachments-section";
@@ -27,6 +28,7 @@ import type { VoucherAttachmentItem } from "../../types";
 const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024; // 10 MB
 
 export interface DocumentTabProps {
+  voucherType?: string;
   voucherNumber: string;
   series?: string;
   onChangeSeries?: () => void;
@@ -51,6 +53,7 @@ export interface DocumentTabProps {
 }
 
 export function DocumentTab({
+  voucherType = "sales",
   voucherNumber,
   series = "INV/26-27/",
   onChangeSeries,
@@ -196,14 +199,18 @@ export function DocumentTab({
         </p>
       </section>
 
-      {/* 2. Statutory GST & Trade Rules Card */}
-      <section
-        aria-label="Statutory and tax rules"
-        className="rounded-xl bg-surface p-4 shadow-2xs"
-      >
-        <h3 className="text-xs font-semibold text-foreground pb-2">
-          Statutory &amp; Tax Rules
-        </h3>
+      {/* 2. Statutory GST & Trade Rules Card (only for tax/inventory vouchers per VOUCHER_SECTION_VISIBILITY) */}
+      {(() => {
+        const vis = getVoucherSectionVisibility(voucherType);
+        if (!vis.supplyCategory && !vis.godown) return null;
+        return (
+          <section
+            aria-label="Statutory and tax rules"
+            className="rounded-xl bg-surface p-4 shadow-2xs"
+          >
+            <h3 className="text-xs font-semibold text-foreground pb-2">
+              Statutory &amp; Tax Rules
+            </h3>
 
         {/* Copy Label Select */}
         <div className="flex flex-col gap-1.5 py-2.5 border-b border-border">
@@ -351,7 +358,7 @@ export function DocumentTab({
           }
         />
 
-        {godowns.length > 0 && onGodownChange && (
+        {vis.godown && godowns.length > 0 && onGodownChange && (
           <div className="flex flex-col gap-1.5 pt-2.5 mt-2 border-t border-border">
             <label className="text-xs font-medium text-foreground">
               Warehouse / Godown
@@ -382,7 +389,9 @@ export function DocumentTab({
             </Select>
           </div>
         )}
-      </section>
+          </section>
+        );
+      })()}
 
       {/* 3. Currency & Locale Card */}
       <section

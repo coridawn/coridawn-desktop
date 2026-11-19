@@ -69,6 +69,7 @@ import { GST_STATE_MAP } from "@indisoftpro/tax";
 import {
   describeDueStatus,
   diffDaysIso,
+  getVoucherSectionVisibility,
   type IsoDate,
 } from "@indisoftpro/contracts";
 
@@ -539,7 +540,10 @@ export function VoucherDetailClient({
                 <span className="font-medium text-foreground">
                   {voucher.voucherType.replace(/_/g, " ").toUpperCase()}
                 </span>
-                <span>{stockLines[0]?.godownName || "Primary Godown"}</span>
+                {getVoucherSectionVisibility(voucher.voucherType).godown &&
+                  stockLines[0]?.godownName && (
+                    <span>{stockLines[0].godownName}</span>
+                  )}
               </div>
 
               {stockLines.length > 0 ? (
@@ -558,7 +562,7 @@ export function VoucherDetailClient({
                             {s.stockItemName}
                           </p>
                           <span className="inline-flex items-center rounded bg-surface-secondary px-1.5 py-0.5 text-xs font-medium text-text-secondary mt-0.5">
-                            {s.godownName || "Main location"} •{" "}
+                            {s.godownName ? `${s.godownName} • ` : ""}
                             {s.unitSymbol || "Nos"}
                           </span>
                         </div>
@@ -773,55 +777,94 @@ export function VoucherDetailClient({
 
         {/* Right Rail Column (1/3 width — Twins 10 & 11: Customer, Address, Risk/Status, Tags, Timeline with "Leave a comment") */}
         <div className="rounded-lg border border-border bg-card p-4 divide-y divide-border space-y-4">
-          {/* Customer / Counterparty Block */}
-          <div className="space-y-2 pb-4">
-            <h2 className="text-sm font-semibold text-foreground">
-              {partyName}
-            </h2>
-            <div className="space-y-1.5 text-xs text-text-secondary">
-              <div className="flex items-center gap-2">
-                <MailIcon className="size-3.5 shrink-0" />
-                <span className="truncate text-foreground">
-                  {partyMeta?.email || "No email on file"}
-                </span>
-              </div>
-              <div className="flex items-center gap-2">
-                <FileTextIcon className="size-3.5 shrink-0" />
-                <span>
-                  {lines.length} account postings • {voucher.status}
-                </span>
-              </div>
-            </div>
-          </div>
+          {/* Customer / Counterparty Block (v11 Phase 5 — S6, S7) */}
+          {(() => {
+            const vis = getVoucherSectionVisibility(voucher.voucherType);
+            const matchedFlowAccount = flowAccounts?.find(
+              (a) => a.name === partyName,
+            );
+            const isPartyCounterparty = Boolean(matchedFlowAccount?.isParty);
+            const counterpartyKindLabel =
+              matchedFlowAccount?.ledgerKind === "customer" ||
+              matchedFlowAccount?.partyType === "debtor"
+                ? "Customer"
+                : matchedFlowAccount?.ledgerKind === "supplier" ||
+                    matchedFlowAccount?.partyType === "creditor"
+                  ? "Supplier"
+                  : "Ledger";
+            return (
+              <>
+                <div className="space-y-2 pb-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="text-sm font-semibold text-foreground">
+                      {partyName}
+                    </h2>
+                    <Badge
+                      variant={
+                        counterpartyKindLabel === "Customer"
+                          ? "info-light"
+                          : counterpartyKindLabel === "Supplier"
+                            ? "warning-light"
+                            : "neutral"
+                      }
+                      size="xs"
+                    >
+                      {counterpartyKindLabel}
+                    </Badge>
+                  </div>
+                  <div className="space-y-1.5 text-xs text-text-secondary">
+                    {(isPartyCounterparty || partyMeta?.email) && (
+                      <div className="flex items-center gap-2">
+                        <MailIcon className="size-3.5 shrink-0" />
+                        <span className="truncate text-foreground">
+                          {partyMeta?.email || "No email on file"}
+                        </span>
+                      </div>
+                    )}
+                    <div className="flex items-center gap-2">
+                      <FileTextIcon className="size-3.5 shrink-0" />
+                      <span>
+                        {lines.length} account postings • {voucher.status}
+                      </span>
+                    </div>
+                  </div>
+                </div>
 
-          {/* Billing / Place of Supply Block */}
-          <div className="space-y-1.5 pb-4 pt-1 text-xs">
-            <span className="block text-xs font-medium text-text-secondary">
-              Billing &amp; Place of supply
-            </span>
-            <p className="text-foreground font-medium">{partyName}</p>
-            <p className="text-text-secondary leading-relaxed">
-              {(() => {
-                const sc =
-                  partyMeta?.stateCode ?? partyMeta?.gstin?.slice(0, 2) ?? null;
-                const stateLabel = sc
-                  ? `${GST_STATE_MAP.get(sc) ?? "India"} (${sc})`
-                  : "State not set";
-                const regLabel = partyMeta?.gstRegistrationType
-                  ? `GST ${partyMeta.gstRegistrationType}`
-                  : partyMeta?.gstin
-                    ? `GSTIN ${partyMeta.gstin}`
-                    : "Unregistered / Walk-in";
-                return `${stateLabel} • ${regLabel}`;
-              })()}
-              {partyMeta?.address ? (
-                <>
-                  <br />
-                  {partyMeta.address}
-                </>
-              ) : null}
-            </p>
-          </div>
+                {/* Billing / Place of Supply Block (only for tax vouchers per VOUCHER_SECTION_VISIBILITY) */}
+                {vis.placeOfSupply && (
+                  <div className="space-y-1.5 pb-4 pt-1 text-xs">
+                    <span className="block text-xs font-medium text-text-secondary">
+                      Billing &amp; Place of supply
+                    </span>
+                    <p className="text-foreground font-medium">{partyName}</p>
+                    <p className="text-text-secondary leading-relaxed">
+                      {(() => {
+                        const sc =
+                          partyMeta?.stateCode ??
+                          partyMeta?.gstin?.slice(0, 2) ??
+                          null;
+                        const stateLabel = sc
+                          ? `${GST_STATE_MAP.get(sc) ?? "India"} (${sc})`
+                          : "State not set";
+                        const regLabel = partyMeta?.gstRegistrationType
+                          ? `GST ${partyMeta.gstRegistrationType}`
+                          : partyMeta?.gstin
+                            ? `GSTIN ${partyMeta.gstin}`
+                            : "Unregistered / Walk-in";
+                        return `${stateLabel} • ${regLabel}`;
+                      })()}
+                      {partyMeta?.address ? (
+                        <>
+                          <br />
+                          {partyMeta.address}
+                        </>
+                      ) : null}
+                    </p>
+                  </div>
+                )}
+              </>
+            );
+          })()}
 
           {/* Real Computed Compliance & Books Check (S-09) */}
           <div
@@ -878,7 +921,8 @@ export function VoucherDetailClient({
                   {hasPartyAssigned ? partyName : "Unassigned"}
                 </span>
               </li>
-              {exceedsEwayThreshold && (
+              {getVoucherSectionVisibility(voucher.voucherType).ewayBill &&
+                exceedsEwayThreshold && (
                 <li className="flex items-center justify-between">
                   <span className="text-text-secondary">E-Way Bill</span>
                   <span className="font-medium text-warning-foreground">

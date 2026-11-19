@@ -2199,7 +2199,7 @@ export function createTransactionService(deps?: {
                  OR al.changes->>'originalVoucherId' = ${voucherId})
           ORDER BY al.created_at, al.id
         `);
-          return rows.map((r) => ({
+          const events: TimelineEvent[] = rows.map((r) => ({
             at: r.created_at,
             label:
               r.action === "COMMENT_VOUCHER" && r.comment_text
@@ -2212,6 +2212,41 @@ export function createTransactionService(deps?: {
                 ? null
                 : new Decimal(r.total_amount).toFixed(2),
           }));
+
+          // v11 Phase 5 (S7): Ensure a Posted event is always visible on posted vouchers
+          const hasPostedEvent = rows.some(
+            (r) =>
+              r.action === "POST_VOUCHER" ||
+              r.action === "CREATE_AND_POST_VOUCHER",
+          );
+          if (!hasPostedEvent) {
+            const vRows = await tx.execute<{
+              status: string;
+              voucher_number: string;
+              total_amount: string;
+              created_at: string;
+              updated_at: string;
+            }>(sql`
+              SELECT status, voucher_number, total_amount::text,
+                     created_at::text, updated_at::text
+              FROM voucher
+              WHERE company_id = ${scope.companyId}::uuid
+                AND id = ${voucherId}::uuid
+              LIMIT 1
+            `);
+            const v = vRows[0];
+            if (v && v.status === "posted") {
+              events.push({
+                at: v.updated_at || v.created_at,
+                label: TIMELINE_LABELS.POST_VOUCHER!,
+                voucherId,
+                voucherNumber: v.voucher_number,
+                amount: new Decimal(v.total_amount).toFixed(2),
+              });
+            }
+          }
+
+          return events;
         },
       );
     },
@@ -2221,6 +2256,7 @@ export function createTransactionService(deps?: {
 const TIMELINE_LABELS: Record<string, string> = {
   CREATE_VOUCHER_DRAFT: "Saved as a draft",
   UPDATE_VOUCHER_DRAFT: "Draft updated",
+  CREATE_AND_POST_VOUCHER: "Posted to your books",
   POST_VOUCHER: "Posted to your books",
   REVERSE_VOUCHER: "Cancelled by reversal",
   AMEND_VOUCHER: "Amended",
