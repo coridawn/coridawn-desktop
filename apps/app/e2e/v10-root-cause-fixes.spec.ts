@@ -126,8 +126,10 @@ test.describe("V10 Root-Cause Fixes E2E (Phases 1-6)", () => {
     // Verify DateField: Expected delivery date is empty -> open calendar -> click Today -> sets today
     const expectedInput = page.locator("#po-expected-date");
     await expectedInput.fill("");
-    const expectedContainer = expectedInput.locator("..");
-    await expectedContainer.getByRole("button", { name: "Open calendar" }).click();
+    const expectedDateField = page.locator('[data-slot="date-field"]', {
+      has: expectedInput,
+    });
+    await expectedDateField.getByRole("button", { name: "Open calendar" }).click();
     await page.getByRole("button", { name: "Today", exact: true }).click();
     await expect(expectedInput).toHaveValue(/^\d{2}\/\d{2}\/\d{4}$/);
 
@@ -156,8 +158,8 @@ test.describe("V10 Root-Cause Fixes E2E (Phases 1-6)", () => {
     // Phase 5: Money-in shows "Owner Capital A/c" & Sales shows Walk-in ONCE
     // -------------------------------------------------------------------------
     await page.goto(`${app}/vouchers/new?flow=money-in`, { waitUntil: "networkidle" });
-    await page.locator('[data-testid="party-selector-trigger"]').first().click();
-    await expect(page.getByText("Owner Capital A/c")).toBeVisible();
+    await page.getByRole("combobox", { name: "Received From" }).click();
+    await expect(page.getByRole("option", { name: /Owner Capital A\/c/i })).toBeVisible();
     await page.screenshot({
       path: path.join(SCREENSHOT_DIR, "04-money-in-capital-picker.png"),
       fullPage: false,
