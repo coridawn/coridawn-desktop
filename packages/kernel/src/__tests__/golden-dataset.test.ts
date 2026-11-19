@@ -137,13 +137,24 @@ describe("P6 Gate: Golden Dataset Accounting Tie-Out", () => {
     `;
     zenithSuppliersId = zenithRow.id;
 
-    // Depreciation (Expense)
-    const [depRow] = await sql`
-      INSERT INTO account (company_id, account_group_id, name, is_system, opening_balance, opening_balance_type)
-      VALUES (${companyId}, ${expGrp.id}, 'Depreciation', false, '0.00', 'Dr')
-      RETURNING id
+    // Depreciation (Expense) — reuse seeded ledger if present
+    const [existingDep] = await sql`
+      SELECT id FROM account
+      WHERE company_id = ${companyId}
+        AND lower(trim(name)) = 'depreciation'
+        AND COALESCE(is_archived, false) = false
+      LIMIT 1
     `;
-    depreciationId = depRow.id;
+    if (existingDep) {
+      depreciationId = existingDep.id;
+    } else {
+      const [depRow] = await sql`
+        INSERT INTO account (company_id, account_group_id, name, is_system, opening_balance, opening_balance_type)
+        VALUES (${companyId}, ${expGrp.id}, 'Depreciation', false, '0.00', 'Dr')
+        RETURNING id
+      `;
+      depreciationId = depRow.id;
+    }
   });
 
   afterAll(async () => {
