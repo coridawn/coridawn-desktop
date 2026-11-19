@@ -77,8 +77,7 @@ export function AlertsPopover({
   }, [open, loadAlerts]);
 
   const visible = React.useMemo(
-    () =>
-      unreadOnly ? notifications.filter((n) => !n.readAt) : notifications,
+    () => (unreadOnly ? notifications.filter((n) => !n.readAt) : notifications),
     [notifications, unreadOnly],
   );
 
@@ -102,9 +101,7 @@ export function AlertsPopover({
         await markNotificationReadAction(notice.id);
         setNotifications((prev) =>
           prev.map((n) =>
-            n.id === notice.id
-              ? { ...n, readAt: new Date().toISOString() }
-              : n,
+            n.id === notice.id ? { ...n, readAt: new Date().toISOString() } : n,
           ),
         );
         setUnreadCount((c) => Math.max(0, c - 1));
@@ -127,18 +124,16 @@ export function AlertsPopover({
             variant="ghost"
             size="icon"
             aria-label={
-              unreadCount > 0
-                ? `Alerts (${unreadCount} unread)`
-                : "Alerts"
+              unreadCount > 0 ? `Alerts (${unreadCount} unread)` : "Alerts"
             }
             className={cn(
-              "relative size-9 rounded-[var(--nav-radius)] text-[var(--shell-text)] transition-colors duration-[var(--motion-fast)] hover:bg-[var(--shell-nav-hover-bg)] hover:text-[var(--shell-hover-text)] focus-visible:ring-2 focus-visible:ring-white/40",
+              "relative size-7 rounded-nav text-shell-text transition-colors duration-fast hover:bg-shell-nav-hover-bg hover:text-shell-text-hover focus-visible:ring-2 focus-visible:ring-white/40",
               triggerClassName,
             )}
           />
         }
       >
-        <BellIcon className="size-[18px]" aria-hidden="true" />
+        <BellIcon className="size-4" aria-hidden="true" />
         {unreadCount > 0 && (
           <span
             aria-hidden="true"
@@ -196,7 +191,7 @@ export function AlertsPopover({
                 type="button"
                 variant="ghost"
                 onClick={() => handleRowClick(notice)}
-                className="flex h-auto w-full items-start justify-start gap-2.5 rounded-none px-4 py-3 text-left font-normal transition-colors duration-[var(--motion-fast)] hover:bg-muted/50 focus-visible:bg-muted/60"
+                className="flex h-auto w-full items-start justify-start gap-2.5 rounded-none px-4 py-3 text-left font-normal transition-colors duration-fast hover:bg-muted/50 focus-visible:bg-muted/60"
               >
                 <span
                   aria-hidden="true"

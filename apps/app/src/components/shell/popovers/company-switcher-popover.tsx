@@ -31,12 +31,42 @@ const ACCOUNTS_URL =
   process.env.NEXT_PUBLIC_ACCOUNTS_URL ?? "http://localhost:3001";
 
 const GST_STATE_ABBR: Record<string, string> = {
-  "01": "JK", "02": "HP", "03": "PB", "04": "CH", "05": "UK", "06": "HR",
-  "07": "DL", "08": "RJ", "09": "UP", "10": "BR", "11": "SK", "12": "AR",
-  "13": "NL", "14": "MN", "15": "MZ", "16": "TR", "17": "ML", "18": "AS",
-  "19": "WB", "20": "JH", "21": "OD", "22": "CG", "23": "MP", "24": "GJ",
-  "26": "DN", "27": "MH", "29": "KA", "30": "GA", "31": "LD", "32": "KL",
-  "33": "TN", "34": "PY", "35": "AN", "36": "TG", "37": "AP", "38": "LA",
+  "01": "JK",
+  "02": "HP",
+  "03": "PB",
+  "04": "CH",
+  "05": "UK",
+  "06": "HR",
+  "07": "DL",
+  "08": "RJ",
+  "09": "UP",
+  "10": "BR",
+  "11": "SK",
+  "12": "AR",
+  "13": "NL",
+  "14": "MN",
+  "15": "MZ",
+  "16": "TR",
+  "17": "ML",
+  "18": "AS",
+  "19": "WB",
+  "20": "JH",
+  "21": "OD",
+  "22": "CG",
+  "23": "MP",
+  "24": "GJ",
+  "26": "DN",
+  "27": "MH",
+  "29": "KA",
+  "30": "GA",
+  "31": "LD",
+  "32": "KL",
+  "33": "TN",
+  "34": "PY",
+  "35": "AN",
+  "36": "TG",
+  "37": "AP",
+  "38": "LA",
 };
 
 export function formatCompanySubtitle(
@@ -162,7 +192,11 @@ export function CompanySwitcherPopover({
         }
         if (sessRes.ok) {
           const sess = (await sessRes.json()) as {
-            user?: { name?: string | null; email?: string; image?: string | null };
+            user?: {
+              name?: string | null;
+              email?: string;
+              image?: string | null;
+            };
           };
           if (sess?.user?.email) {
             setUser({
@@ -233,14 +267,16 @@ export function CompanySwitcherPopover({
         type="button"
         variant="ghost"
         size="icon"
-        aria-label={current ? `Switch company (${current.name})` : "Switch company"}
-        className="size-9 rounded-[var(--nav-radius)] p-0 text-[var(--shell-text)] hover:bg-[var(--shell-nav-hover-bg)] hover:text-[var(--shell-hover-text)] focus-visible:ring-2 focus-visible:ring-white/40"
+        aria-label={
+          current ? `Switch company (${current.name})` : "Switch company"
+        }
+        className="size-9 rounded-nav p-0 text-shell-text hover:bg-shell-nav-hover-bg hover:text-shell-text-hover focus-visible:ring-2 focus-visible:ring-white/40"
       >
-        <Avatar className="size-7 rounded-md border border-[var(--shell-border)]">
+        <Avatar className="size-7 rounded-md border border-shell-border">
           {current && (
             <AvatarImage src={companyIconSrc(current)} alt={current.name} />
           )}
-          <AvatarFallback className="rounded-md bg-amber-300 text-[11px] font-bold text-black">
+          <AvatarFallback className="rounded-md bg-amber-300 text-2xs font-bold text-black">
             {(current?.name ?? "IN").slice(0, 2).toUpperCase()}
           </AvatarFallback>
         </Avatar>
@@ -251,34 +287,28 @@ export function CompanySwitcherPopover({
         variant="ghost"
         data-testid="company-switcher-trigger"
         className={cn(
-          "h-auto w-full justify-between gap-2 rounded-[var(--nav-radius)] px-2 py-1.5 text-left font-normal transition-colors duration-[var(--motion-fast)] hover:bg-[var(--shell-nav-hover-bg)] focus-visible:ring-2 focus-visible:ring-white/40",
-          open && "bg-[var(--shell-hover-bg)]",
+          "h-auto w-auto justify-between gap-2 rounded-nav px-2 py-1.5 text-left font-normal transition-colors duration-fast hover:bg-shell-nav-hover-bg focus-visible:ring-2 focus-visible:ring-white/40",
+          open && "bg-shell-hover-bg",
         )}
       >
         <div className="flex min-w-0 items-center gap-2.5">
-          <Avatar className="size-7 shrink-0 rounded-md border border-[var(--shell-border)]">
+          <Avatar className="size-7 shrink-0 rounded-md">
             {current && (
               <AvatarImage src={companyIconSrc(current)} alt={current.name} />
             )}
-            <AvatarFallback className="rounded-md bg-amber-300 text-[11px] font-bold text-black">
+            <AvatarFallback className="rounded-md bg-amber-300 text-2xs font-medium">
               {(current?.name ?? "IN").slice(0, 2).toUpperCase()}
             </AvatarFallback>
           </Avatar>
           <div className="flex min-w-0 flex-col">
-            <span className="truncate text-[13px] font-semibold leading-tight text-white">
+            <span className="truncate text-label font-semibold leading-tight text-white">
               {current?.name ?? "Indisoftpro"}
             </span>
-            <span className="truncate text-[11px] leading-tight text-[var(--shell-text-muted)]">
+            <span className="truncate text-2xs leading-tight text-shell-text-muted">
               {subtitle}
             </span>
           </div>
         </div>
-        {mode === "expanded" && (
-          <ChevronsUpDownIcon
-            aria-hidden="true"
-            className="size-3.5 shrink-0 text-[var(--shell-text-muted)]"
-          />
-        )}
       </Button>
     );
 
@@ -299,7 +329,7 @@ export function CompanySwitcherPopover({
       >
         {/* Header */}
         <div className="flex items-center justify-between px-2.5 py-1.5">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+          <span className="text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
             Switch company
           </span>
           <Button
@@ -307,7 +337,9 @@ export function CompanySwitcherPopover({
             variant="ghost"
             size="icon-xs"
             aria-label="Create new company"
-            render={<Link href="/onboarding?new=1" onClick={() => setOpen(false)} />}
+            render={
+              <Link href="/onboarding?new=1" onClick={() => setOpen(false)} />
+            }
           >
             <PlusIcon className="size-3.5" aria-hidden="true" />
           </Button>
@@ -363,9 +395,14 @@ export function CompanySwitcherPopover({
             variant="ghost"
             size="sm"
             className="w-full justify-start gap-2.5 rounded-xl px-2.5 font-normal"
-            render={<Link href="/onboarding?new=1" onClick={() => setOpen(false)} />}
+            render={
+              <Link href="/onboarding?new=1" onClick={() => setOpen(false)} />
+            }
           >
-            <PlusIcon className="size-4 text-muted-foreground" aria-hidden="true" />
+            <PlusIcon
+              className="size-4 text-muted-foreground"
+              aria-hidden="true"
+            />
             <span>New company</span>
           </Button>
           <Button
@@ -373,9 +410,14 @@ export function CompanySwitcherPopover({
             variant="ghost"
             size="sm"
             className="w-full justify-start gap-2.5 rounded-xl px-2.5 font-normal"
-            render={<Link href="/settings/profile" onClick={() => setOpen(false)} />}
+            render={
+              <Link href="/settings/profile" onClick={() => setOpen(false)} />
+            }
           >
-            <SettingsIcon className="size-4 text-muted-foreground" aria-hidden="true" />
+            <SettingsIcon
+              className="size-4 text-muted-foreground"
+              aria-hidden="true"
+            />
             <span>Company settings</span>
           </Button>
           <Button
@@ -383,9 +425,14 @@ export function CompanySwitcherPopover({
             variant="ghost"
             size="sm"
             className="w-full justify-start gap-2.5 rounded-xl px-2.5 font-normal"
-            render={<Link href="/settings/team" onClick={() => setOpen(false)} />}
+            render={
+              <Link href="/settings/team" onClick={() => setOpen(false)} />
+            }
           >
-            <UsersIcon className="size-4 text-muted-foreground" aria-hidden="true" />
+            <UsersIcon
+              className="size-4 text-muted-foreground"
+              aria-hidden="true"
+            />
             <span>Invite members</span>
           </Button>
         </div>
@@ -396,7 +443,9 @@ export function CompanySwitcherPopover({
         {user && (
           <div className="flex items-center gap-2.5 px-2.5 py-1.5">
             <Avatar className="size-8 shrink-0 rounded-full">
-              {user.image && <AvatarImage src={user.image} alt={user.name ?? user.email} />}
+              {user.image && (
+                <AvatarImage src={user.image} alt={user.name ?? user.email} />
+              )}
               <AvatarFallback className="bg-primary text-xs font-semibold text-primary-foreground">
                 {userInitial}
               </AvatarFallback>
@@ -419,7 +468,10 @@ export function CompanySwitcherPopover({
           onClick={handleSignOut}
           className="w-full justify-start gap-2.5 rounded-xl px-2.5 font-normal text-foreground"
         >
-          <LogOutIcon className="size-4 text-muted-foreground" aria-hidden="true" />
+          <LogOutIcon
+            className="size-4 text-muted-foreground"
+            aria-hidden="true"
+          />
           <span>Log out</span>
         </Button>
       </PopoverContent>

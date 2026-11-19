@@ -91,15 +91,15 @@ function RailFlyoutItem({
               }
             }}
             className={cn(
-              "mx-auto flex size-9 items-center justify-center rounded-[var(--nav-radius)] transition-colors duration-[var(--motion-fast)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40",
+              "mx-auto flex size-9 items-center justify-center rounded-nav transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40",
               isActive
                 ? "shell-nav-active text-white"
-                : "text-[var(--shell-text)] hover:bg-[var(--shell-nav-hover-bg)] hover:text-white",
+                : "text-shell-text hover:bg-shell-nav-hover-bg hover:text-white",
             )}
           />
         }
       >
-        <Icon className="size-[18px] shrink-0" aria-hidden={true} />
+        <Icon className="size-4 shrink-0" aria-hidden={true} />
       </PopoverTrigger>
       <PopoverContent
         side="right"
@@ -107,7 +107,7 @@ function RailFlyoutItem({
         sideOffset={8}
         onMouseEnter={handleEnter}
         onMouseLeave={handleLeave}
-        className="w-52 rounded-xl border border-[var(--shell-border)] bg-[var(--shell-bg)] p-1.5 text-[var(--shell-text)] shadow-dialog"
+        className="w-52 rounded-xl border border-shell-border bg-shell-bg p-1.5 text-shell-text shadow-dialog"
       >
         <div className="px-2.5 py-1.5 text-xs font-semibold text-white">
           {entry.title}
@@ -122,10 +122,10 @@ function RailFlyoutItem({
                 onClick={() => setOpen(false)}
                 aria-current={childActive ? "page" : undefined}
                 className={cn(
-                  "flex h-8 items-center rounded-lg px-2.5 text-[13px] transition-colors duration-[var(--motion-fast)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40",
+                  "flex h-8 items-center rounded-lg px-2.5 text-[13px] transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40",
                   childActive
                     ? "shell-nav-active font-semibold text-white"
-                    : "text-[var(--shell-text)] hover:bg-[var(--shell-nav-hover-bg)] hover:text-white",
+                    : "text-shell-text hover:bg-shell-nav-hover-bg hover:text-white",
                 )}
               >
                 {child.title}
@@ -155,15 +155,15 @@ function RailTooltipLink({
             aria-label={entry.title}
             aria-current={isActive ? "page" : undefined}
             className={cn(
-              "mx-auto flex size-9 items-center justify-center rounded-[var(--nav-radius)] transition-colors duration-[var(--motion-fast)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40",
+              "mx-auto flex size-9 items-center justify-center rounded-nav transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40",
               isActive
                 ? "shell-nav-active text-white"
-                : "text-[var(--shell-text)] hover:bg-[var(--shell-nav-hover-bg)] hover:text-white",
+                : "text-shell-text hover:bg-shell-nav-hover-bg hover:text-white",
             )}
           />
         }
       >
-        <Icon className="size-[18px] shrink-0" aria-hidden={true} />
+        <Icon className="size-4 shrink-0" aria-hidden={true} />
       </TooltipTrigger>
       <TooltipPopup side="right" sideOffset={8}>
         {entry.title}
@@ -271,7 +271,8 @@ export function PrimarySidebar({
     const childActive = hasChildren
       ? children.some((c) => isNavEntryActive(c, pathname, searchParams))
       : false;
-    const selfActive = !hasChildren && isNavEntryActive(entry, pathname, searchParams);
+    const selfActive =
+      !hasChildren && isNavEntryActive(entry, pathname, searchParams);
     const isParentOpen = expandedParents[entry.id] ?? childActive;
 
     if (!hasChildren) {
@@ -281,16 +282,16 @@ export function PrimarySidebar({
           href={entry.href ?? "/"}
           aria-current={selfActive ? "page" : undefined}
           className={cn(
-            "flex h-[var(--nav-row-h)] items-center gap-2.5 rounded-[var(--nav-radius)] px-2.5 text-[14px] whitespace-nowrap overflow-hidden transition-colors duration-[var(--motion-fast)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40",
+            "flex h-nav-row items-center gap-2 rounded-nav px-2.5 text-label whitespace-nowrap overflow-hidden transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40",
             selfActive
               ? "shell-nav-active font-semibold text-white"
-              : "font-medium text-[var(--shell-text)] hover:bg-[var(--shell-nav-hover-bg)] hover:text-white",
+              : "font-medium text-shell-text hover:bg-shell-nav-hover-bg hover:text-white",
           )}
         >
           <Icon
             className={cn(
-              "size-[18px] shrink-0",
-              selfActive ? "text-white" : "text-[var(--shell-text)]",
+              "size-4 shrink-0",
+              selfActive ? "text-white" : "text-shell-text",
             )}
             aria-hidden={true}
           />
@@ -303,10 +304,10 @@ export function PrimarySidebar({
       <div key={entry.id} className="flex flex-col">
         <div
           className={cn(
-            "group/parent flex h-[var(--nav-row-h)] items-center rounded-[var(--nav-radius)] pr-1.5 transition-colors duration-[var(--motion-fast)]",
+            "group/parent flex h-nav-row items-center rounded-nav pr-1.5 transition-colors duration-fast",
             childActive
               ? "shell-nav-active text-white"
-              : "text-[var(--shell-text)] hover:bg-[var(--shell-nav-hover-bg)] hover:text-white",
+              : "text-shell-text hover:bg-shell-nav-hover-bg hover:text-white",
           )}
         >
           <Link
@@ -317,12 +318,12 @@ export function PrimarySidebar({
               }
             }}
             aria-current={childActive ? "page" : undefined}
-            className="flex min-w-0 flex-1 items-center gap-2.5 px-2.5 h-full text-[14px] whitespace-nowrap overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 rounded-[var(--nav-radius)]"
+            className="flex min-w-0 flex-1 items-center gap-2 px-2.5 h-full text-label whitespace-nowrap overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 rounded-nav"
           >
             <Icon
               className={cn(
-                "size-[18px] shrink-0",
-                childActive ? "text-white" : "text-[var(--shell-text)]",
+                "size-4 shrink-0",
+                childActive ? "text-white" : "text-shell-text",
               )}
               aria-hidden={true}
             />
@@ -340,9 +341,7 @@ export function PrimarySidebar({
             variant="ghost"
             size="icon-xs"
             aria-label={
-              isParentOpen
-                ? `Collapse ${entry.title}`
-                : `Expand ${entry.title}`
+              isParentOpen ? `Collapse ${entry.title}` : `Expand ${entry.title}`
             }
             aria-expanded={isParentOpen}
             aria-controls={`nav-sub-${entry.id}`}
@@ -352,14 +351,14 @@ export function PrimarySidebar({
               toggleParent(entry.id);
             }}
             className={cn(
-              "size-6 shrink-0 rounded-full p-0 text-[var(--shell-text-muted)] transition-colors duration-[var(--motion-fast)] hover:bg-white/12 hover:text-white",
+              "size-6 shrink-0 rounded-full p-0 text-shell-text-muted transition-colors duration-fast hover:bg-white/12 hover:text-white",
               isParentOpen && "bg-white/10 text-white",
             )}
           >
             <ChevronRightIcon
               aria-hidden="true"
               className={cn(
-                "size-3.5 transition-transform duration-[var(--motion-base)] ease-[var(--ease-standard)]",
+                "size-3.5 transition-transform duration-base ease-standard",
                 isParentOpen && "rotate-90",
               )}
             />
@@ -370,12 +369,12 @@ export function PrimarySidebar({
         <div
           id={`nav-sub-${entry.id}`}
           className={cn(
-            "grid transition-[grid-template-rows] duration-[var(--motion-base)] ease-[var(--ease-standard)]",
+            "grid transition-[grid-template-rows] duration-base ease-standard",
             isParentOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
           )}
         >
           <div className="min-h-0 overflow-hidden">
-            <div className="flex flex-col gap-[var(--nav-gap)] py-1">
+            <div className="flex flex-col gap-nav-gap py-1">
               {children.map((child, idx) => {
                 const isChildActive = isNavEntryActive(
                   child,
@@ -393,13 +392,13 @@ export function PrimarySidebar({
                         : "0ms",
                     }}
                     className={cn(
-                      "flex h-[var(--nav-sub-row-h)] items-center rounded-[var(--nav-radius)] pl-[38px] pr-2.5 text-[13.5px] whitespace-nowrap overflow-hidden transition-[color,background-color,opacity,transform] duration-[var(--motion-fast)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40",
+                      "flex h-nav-sub-row items-center rounded-nav pl-9.5 pr-2.5 text-[13.5px] whitespace-nowrap overflow-hidden transition-[color,background-color,opacity,transform] duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40",
                       isParentOpen
                         ? "translate-y-0 opacity-100"
                         : "-translate-y-0.5 opacity-0",
                       isChildActive
                         ? "bg-white/10 font-semibold text-white"
-                        : "font-normal text-[var(--shell-text)] hover:bg-[var(--shell-nav-hover-bg)] hover:text-white",
+                        : "font-normal text-shell-text hover:bg-shell-nav-hover-bg hover:text-white",
                     )}
                   >
                     <span className="truncate">{child.title}</span>
@@ -418,15 +417,15 @@ export function PrimarySidebar({
       aria-label="Primary navigation"
       data-rail={isRail ? "true" : "false"}
       className={cn(
-        "relative flex h-dvh shrink-0 flex-col bg-[var(--shell-bg)] text-[var(--shell-text)] select-none transition-[width] duration-[var(--motion-slow)] ease-[var(--ease-standard)] print:hidden",
-        isRail ? "w-[var(--nav-rail-width)]" : "w-[var(--nav-width)]",
+        "relative flex h-dvh shrink-0 flex-col bg-shell-bg text-shell-text select-none transition-[width] duration-slow ease-standard print:hidden",
+        isRail ? "w-nav-rail" : "w-nav",
       )}
     >
       {/* 1. Header: Brand mark + Collapse toggle */}
       <div
         className={cn(
           "flex shrink-0 flex-col gap-2 pt-3 pb-2",
-          isRail ? "items-center px-2" : "px-2.5",
+          isRail ? "items-center px-2" : "px-3.5",
         )}
       >
         <div
@@ -458,7 +457,7 @@ export function PrimarySidebar({
                     size="icon-xs"
                     aria-label="Collapse sidebar"
                     onClick={toggleCollapsed}
-                    className="size-7 rounded-lg text-[var(--shell-text-muted)] transition-colors duration-[var(--motion-fast)] hover:bg-[var(--shell-hover-bg)] hover:text-white focus-visible:ring-2 focus-visible:ring-white/40"
+                    className="size-7 rounded-lg text-shell-text-muted transition-colors duration-fast hover:bg-shell-hover-bg hover:text-white focus-visible:ring-2 focus-visible:ring-white/40"
                   />
                 }
               >
@@ -471,14 +470,6 @@ export function PrimarySidebar({
           )}
         </div>
 
-        {/* Company switcher (expanded mode sits directly below header) */}
-        {!isRail && (
-          <CompanySwitcherPopover
-            initialTenant={initialTenant}
-            mode="expanded"
-          />
-        )}
-
         {/* 2. Search pill (or icon in rail) */}
         {isRail ? (
           <Tooltip>
@@ -490,11 +481,11 @@ export function PrimarySidebar({
                   size="icon"
                   aria-label="Search (Ctrl K)"
                   onClick={() => setCommandOpen(true)}
-                  className="size-9 rounded-[var(--nav-radius)] text-[var(--shell-text)] transition-colors duration-[var(--motion-fast)] hover:bg-[var(--shell-nav-hover-bg)] hover:text-white focus-visible:ring-2 focus-visible:ring-white/40"
+                  className="size-9 rounded-nav text-shell-text transition-colors duration-fast hover:bg-shell-nav-hover-bg hover:text-white focus-visible:ring-2 focus-visible:ring-white/40"
                 />
               }
             >
-              <SearchIcon className="size-[18px]" aria-hidden="true" />
+              <SearchIcon className="size-4" aria-hidden="true" />
             </TooltipTrigger>
             <TooltipPopup side="right" sideOffset={8}>
               Search ({isMac ? "⌘K" : "Ctrl K"})
@@ -505,7 +496,7 @@ export function PrimarySidebar({
             type="button"
             variant="ghost"
             onClick={() => setCommandOpen(true)}
-            className="h-[34px] w-full justify-between rounded-[var(--nav-radius)] border border-white/[0.06] bg-[var(--shell-search-bg)] px-2.5 text-[13px] font-normal text-[var(--shell-text-muted)] transition-colors duration-[var(--motion-fast)] hover:bg-white/[0.13] hover:text-white focus-visible:ring-2 focus-visible:ring-white/40"
+            className="h-7 w-full justify-between rounded-nav border border-white/6 bg-shell-search-bg px-2.5 text-[13px] font-normal text-shell-text-muted transition-colors duration-fast hover:bg-white/13 hover:text-white focus-visible:ring-2 focus-visible:ring-white/40"
           >
             <span className="flex items-center gap-2">
               <SearchIcon className="size-3.5 shrink-0" aria-hidden="true" />
@@ -513,7 +504,7 @@ export function PrimarySidebar({
             </span>
             <span
               aria-hidden="true"
-              className="text-[11px] font-medium text-[var(--shell-text-muted)]"
+              className="text-[11px] font-medium text-shell-text-muted"
             >
               {isMac ? "⌘K" : "Ctrl K"}
             </span>
@@ -526,7 +517,7 @@ export function PrimarySidebar({
         {fadeTop && (
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute top-0 right-0 left-0 z-10 h-5 bg-gradient-to-b from-[var(--shell-bg)] to-transparent"
+            className="pointer-events-none absolute top-0 right-0 left-0 z-10 h-5 bg-linear-to-b from-shell-bg to-transparent"
           />
         )}
 
@@ -540,7 +531,7 @@ export function PrimarySidebar({
           )}
         >
           {/* Main items */}
-          <div className="flex flex-col gap-[var(--nav-gap)]">
+          <div className="flex flex-col gap-nav-gap">
             {mainEntries.map((entry) => {
               if (!isRail) return renderExpandedRow(entry);
               const children = getSidebarChildren(entry.id);
@@ -575,11 +566,11 @@ export function PrimarySidebar({
 
           {/* Business group */}
           {businessEntries.length > 0 && (
-            <div className="mt-3.5 flex flex-col gap-[var(--nav-gap)]">
+            <div className="mt-3.5 flex flex-col gap-nav-gap">
               {isRail ? (
                 <div
                   aria-hidden="true"
-                  className="mx-auto my-1.5 h-px w-6 bg-[var(--shell-border)]"
+                  className="mx-auto my-1.5 h-px w-6 bg-shell-border"
                 />
               ) : (
                 <Button
@@ -588,7 +579,7 @@ export function PrimarySidebar({
                   size="xs"
                   aria-expanded={openGroups.business}
                   onClick={() => toggleGroup("business")}
-                  className="mb-0.5 h-auto w-fit justify-start gap-1 rounded-md px-2.5 py-1 text-[12px] font-medium text-[var(--shell-text-muted)] transition-colors duration-[var(--motion-fast)] hover:bg-transparent hover:text-white focus-visible:ring-2 focus-visible:ring-white/40"
+                  className="mb-0.5 h-auto w-fit justify-start gap-1 rounded-md px-2.5 py-1 text-xs font-medium text-shell-text-muted transition-colors duration-fast hover:bg-transparent hover:text-white focus-visible:ring-2 focus-visible:ring-white/40"
                 >
                   <span>Business</span>
                   {openGroups.business ? (
@@ -616,11 +607,11 @@ export function PrimarySidebar({
 
           {/* Books group */}
           {booksEntries.length > 0 && (
-            <div className="mt-3.5 flex flex-col gap-[var(--nav-gap)]">
+            <div className="mt-3.5 flex flex-col gap-nav-gap">
               {isRail ? (
                 <div
                   aria-hidden="true"
-                  className="mx-auto my-1.5 h-px w-6 bg-[var(--shell-border)]"
+                  className="mx-auto my-1.5 h-px w-6 bg-shell-border"
                 />
               ) : (
                 <Button
@@ -629,7 +620,7 @@ export function PrimarySidebar({
                   size="xs"
                   aria-expanded={openGroups.books}
                   onClick={() => toggleGroup("books")}
-                  className="mb-0.5 h-auto w-fit justify-start gap-1 rounded-md px-2.5 py-1 text-[12px] font-medium text-[var(--shell-text-muted)] transition-colors duration-[var(--motion-fast)] hover:bg-transparent hover:text-white focus-visible:ring-2 focus-visible:ring-white/40"
+                  className="mb-0.5 h-auto w-fit justify-start gap-1 rounded-md px-2.5 py-1 text-xs font-medium text-shell-text-muted transition-colors duration-fast hover:bg-transparent hover:text-white focus-visible:ring-2 focus-visible:ring-white/40"
                 >
                   <span>Books</span>
                   {openGroups.books ? (
@@ -659,14 +650,14 @@ export function PrimarySidebar({
         {fadeBottom && (
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute right-0 bottom-0 left-0 z-10 h-5 bg-gradient-to-t from-[var(--shell-bg)] to-transparent"
+            className="pointer-events-none absolute right-0 bottom-0 left-0 z-10 h-5 bg-linear-to-t from-shell-bg to-transparent"
           />
         )}
       </div>
 
       {/* 4. Non-scrolling footer + bottom green-lime trial glow */}
       {isRail ? (
-        <div className="flex shrink-0 flex-col items-center gap-1.5 border-t border-[var(--shell-border)] px-2 py-2.5">
+        <div className="flex shrink-0 flex-col items-center gap-1.5 border-t border-shell-border px-2 py-2.5">
           {!isSettingsMode && (
             <Tooltip>
               <TooltipTrigger
@@ -677,7 +668,7 @@ export function PrimarySidebar({
                     size="icon"
                     aria-label="Expand sidebar"
                     onClick={toggleCollapsed}
-                    className="size-9 rounded-[var(--nav-radius)] text-[var(--shell-text-muted)] hover:bg-[var(--shell-nav-hover-bg)] hover:text-white"
+                    className="size-9 rounded-nav text-shell-text-muted hover:bg-shell-nav-hover-bg hover:text-white"
                   />
                 }
               >
@@ -697,15 +688,15 @@ export function PrimarySidebar({
                   aria-label="Settings"
                   aria-current={isSettingsMode ? "page" : undefined}
                   className={cn(
-                    "flex size-9 items-center justify-center transition-colors duration-[var(--motion-fast)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40",
+                    "flex h-9 items-center justify-center transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40",
                     isSettingsMode
                       ? "rounded-full bg-white/18 text-white"
-                      : "rounded-[var(--nav-radius)] text-[var(--shell-text)] hover:bg-[var(--shell-nav-hover-bg)] hover:text-white",
+                      : "rounded-nav text-shell-text hover:bg-shell-nav-hover-bg hover:text-white",
                   )}
                 />
               }
             >
-              <SettingsIcon className="size-[18px]" aria-hidden="true" />
+              <SettingsIcon className="size-4" aria-hidden="true" />
             </TooltipTrigger>
             <TooltipPopup side="right" sideOffset={8}>
               Settings
@@ -716,52 +707,39 @@ export function PrimarySidebar({
           <CompanySwitcherPopover initialTenant={initialTenant} mode="rail" />
         </div>
       ) : (
-        <div className="shell-trial-glow flex shrink-0 flex-col gap-2 px-2.5 pt-2 pb-3">
-          <div className="flex flex-col gap-[var(--nav-gap)] border-b border-[var(--shell-border)] pb-2.5">
-            <div className="flex items-center justify-between gap-1">
-              <Link
-                href="/settings/profile"
-                aria-current={isSettingsMode ? "page" : undefined}
-                className={cn(
-                  "flex h-[var(--nav-row-h)] flex-1 items-center gap-2.5 rounded-[var(--nav-radius)] px-2.5 text-[14px] font-medium transition-colors duration-[var(--motion-fast)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40",
-                  isSettingsMode
-                    ? "shell-nav-active font-semibold text-white"
-                    : "text-[var(--shell-text)] hover:bg-[var(--shell-nav-hover-bg)] hover:text-white",
-                )}
-              >
-                <SettingsIcon className="size-[18px] shrink-0" aria-hidden="true" />
-                <span>Settings</span>
-              </Link>
-              <AlertsPopover side="right" />
-            </div>
-
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={toggleHideAdvanced}
-              aria-pressed={hideAdvanced}
-              className="h-[var(--nav-row-h)] w-full justify-start gap-2.5 rounded-[var(--nav-radius)] px-2.5 text-[14px] font-medium text-[var(--shell-text)] transition-colors duration-[var(--motion-fast)] hover:bg-[var(--shell-nav-hover-bg)] hover:text-white focus-visible:ring-2 focus-visible:ring-white/40"
+        <div className="shell-trial-glow flex shrink-0 flex-col gap-2 px-5 pt-2 pb-3">
+          <div className="flex items-center -mx-2.5">
+            <Link
+              href="/settings/profile"
+              aria-current={isSettingsMode ? "page" : undefined}
+              className={cn(
+                "flex h-nav-row flex-1 items-center gap-2 rounded-nav px-2.5 text-label font-medium transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40",
+                isSettingsMode
+                  ? "shell-nav-active font-semibold text-white"
+                  : "text-shell-text hover:bg-shell-nav-hover-bg hover:text-white",
+              )}
             >
-              <SlidersIcon className="size-[18px] shrink-0" aria-hidden="true" />
-              <span>{hideAdvanced ? "Show advanced" : "Hide advanced"}</span>
-            </Button>
+              <SettingsIcon className="size-4 shrink-0" aria-hidden="true" />
+              <span>Settings</span>
+            </Link>
           </div>
 
           {/* Trial / Plan card over bottom green-lime glow */}
-          <div className="flex flex-col gap-2 pt-0.5">
-            <div className="flex items-center justify-between gap-2 px-0.5">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-lime-300 px-2.5 py-0.5 text-[11.5px] font-semibold text-lime-950">
-                <span
-                  aria-hidden="true"
-                  className="size-1.5 rounded-full bg-lime-800"
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center justify-between -ml-2.5 -mr-1 gap-nav-gap">
+              {/* Company switcher (expanded mode sits directly below header) */}
+              {!isRail && (
+                <CompanySwitcherPopover
+                  initialTenant={initialTenant}
+                  mode="expanded"
                 />
-                14-day free trial
-              </span>
-              <span className="text-xs font-medium text-white/80">Growth</span>
+              )}
+              <AlertsPopover side="right" />
             </div>
+
             <Link
               href="/billing/plans"
-              className="flex h-9 w-full items-center justify-center rounded-full bg-white text-[13px] font-semibold text-neutral-950 transition-opacity duration-[var(--motion-fast)] hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+              className="flex h-9 w-full items-center justify-center rounded-full bg-white text-[13px] font-semibold text-neutral-950 transition-opacity duration-fast hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
             >
               Plans from ₹299/mo
             </Link>
