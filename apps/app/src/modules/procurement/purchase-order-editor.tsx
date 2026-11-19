@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState, useTransition } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Decimal from "decimal.js";
@@ -9,14 +9,21 @@ import type {
   PurchaseOrderDetail,
   PoStatus,
 } from "@indisoftpro/services/procurement";
-import type { StockItemOption } from "@/app/(shell)/vouchers/actions";
 import {
   approvePurchaseOrderAction,
   closeOrCancelPurchaseOrderAction,
   savePurchaseOrderAction,
   type ProcurementMastersBundle,
 } from "@/app/(shell)/purchases/actions";
-import { QuickCreateItemDialog } from "@/modules/transactions/components/entry-flow/v3/dialogs/QuickCreateItemDialog";
+import { PartyPicker, type PartyOption } from "@/components/patterns/party-picker";
+import { ItemPicker, type PickerStockItem } from "@/components/patterns/item-picker";
+import { GodownPicker } from "@/components/patterns/godown-picker";
+import {
+  autofillItemLine,
+  autofillSupplierTerms,
+  computePurchaseOrderTotals,
+} from "@/lib/procurement/autofill";
+import { toIsoDateLocal } from "@indisoftpro/ui/components/patterns/date-field";
 import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
@@ -35,20 +42,15 @@ import { Money } from "@indisoftpro/ui/components/ui/money";
 import { Quantity } from "@indisoftpro/ui/components/ui/quantity";
 import { DateField } from "@indisoftpro/ui/components/ui/date-field";
 import { DateText } from "@indisoftpro/ui/components/ui/date-text";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
 import { Table } from "@indisoftpro/ui/components/ui/table";
 import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
 import {
   ArrowLeftIcon,
   CheckIcon,
+  CopyIcon,
   PlusIcon,
   PrinterIcon,
+  RefreshCwIcon,
   TrashIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 
@@ -63,9 +65,13 @@ type LineState = {
   discount: string;
   gstRate: string;
   godownId: string;
+  autofilledFromMaster: boolean;
 };
 
-const PO_BADGE_MAP: Record<PoStatus, "success-light" | "warning-light" | "info-light" | "destructive-light" | "secondary"> = {
+const PO_BADGE_MAP: Record<
+  PoStatus,
+  "success-light" | "warning-light" | "info-light" | "destructive-light" | "secondary"
+> = {
   draft: "secondary",
   pending_approval: "warning-light",
   approved: "info-light",
@@ -75,8 +81,26 @@ const PO_BADGE_MAP: Record<PoStatus, "success-light" | "warning-light" | "info-l
   cancelled: "destructive-light",
 };
 
+const DRAFT_STORAGE_KEY = "indisoftpro:po:draft:v1";
+
 function todayIso(): IsoDate {
-  return new Date().toISOString().slice(0, 10) as IsoDate;
+  return toIsoDateLocal(new Date()) as IsoDate;
+}
+
+function emptyLine(godownId: string): LineState {
+  return {
+    key: `po-line-${crypto.randomUUID()}`,
+    stockItemId: "",
+    itemName: "",
+    hsnSac: "",
+    unitSymbol: "Nos",
+    orderedQty: "1",
+    rate: "0.00",
+    discount: "0.00",
+    gstRate: "18.00",
+    godownId,
+    autofilledFromMaster: false,
+  };
 }
 
 export function PurchaseOrderEditor({
@@ -88,10 +112,22 @@ export function PurchaseOrderEditor({
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
-  const [itemsList, setItemsList] = useState(masters.stockItems);
+  const submittingRef = useRef(false);
+
+  const [suppliersList, setSuppliersList] = useState<PartyOption[]>(() =>
+    masters.suppliers.map((s) => ({
+      id: s.id,
+      name: s.name,
+      partyType: "creditor",
+      gstin: s.gstin,
+      stateCode: s.stateCode,
+      creditPeriodDays: s.creditPeriodDays,
+    })),
+  );
+  const [itemsList, setItemsList] = useState<PickerStockItem[]>(masters.stockItems);
 
   const [supplierAccountId, setSupplierAccountId] = useState(
-    initialPo?.supplierAccountId ?? masters.suppliers[0]?.id ?? "",
+    initialPo?.supplierAccountId ?? "",
   );
   const [poDate, setPoDate] = useState<string>(initialPo?.poDate ?? todayIso());
   const [expectedDeliveryDate, setExpectedDeliveryDate] = useState<string>(
@@ -116,26 +152,13 @@ export function PurchaseOrderEditor({
           discount: l.discount,
           gstRate: l.gstRate,
           godownId: l.godownId ?? "",
+          autofilledFromMaster: false,
         }))
-      : [
-          {
-            key: `po-line-1`,
-            stockItemId: "",
-            itemName: "",
-            hsnSac: "",
-            unitSymbol: "Nos",
-            orderedQty: "1",
-            rate: "0.00",
-            discount: "0.00",
-            gstRate: "18.00",
-            godownId: masters.godowns[0]?.id ?? "",
-          },
-        ],
+      : [emptyLine(masters.godowns[0]?.id ?? "")],
   );
 
+  const [isDirty, setIsDirty] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [quickItemOpen, setQuickItemOpen] = useState(false);
-  const [quickItemLineIndex, setQuickItemLineIndex] = useState<number | null>(null);
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
   const [cancelReason, setCancelReason] = useState("");
   const [cancelMode, setCancelMode] = useState<"cancel" | "close">("cancel");
@@ -144,125 +167,235 @@ export function PurchaseOrderEditor({
     initialPo !== null &&
     ["partially_received", "fully_received", "closed", "cancelled"].includes(initialPo.status);
 
-  const totals = useMemo(() => {
-    let subtotal = new Decimal(0);
-    let taxTotal = new Decimal(0);
-    for (const l of lines) {
-      const qty = new Decimal(l.orderedQty || "0");
-      const rate = new Decimal(l.rate || "0");
-      const disc = new Decimal(l.discount || "0");
-      const taxable = Decimal.max(0, qty.times(rate).minus(disc));
-      const gst = taxable.times(new Decimal(l.gstRate || "0")).div(100);
-      subtotal = subtotal.plus(taxable);
-      taxTotal = taxTotal.plus(gst);
+  // Restore draft from sessionStorage for new POs
+  useEffect(() => {
+    if (initialPo || typeof window === "undefined") return;
+    try {
+      const raw = window.sessionStorage.getItem(DRAFT_STORAGE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as Partial<{
+        supplierAccountId: string;
+        poDate: string;
+        expectedDeliveryDate: string;
+        deliveryGodownId: string;
+        referenceNo: string;
+        paymentTerms: string;
+        notes: string;
+        lines: LineState[];
+      }>;
+      if (parsed.supplierAccountId) setSupplierAccountId(parsed.supplierAccountId);
+      if (parsed.poDate) setPoDate(parsed.poDate);
+      if (parsed.expectedDeliveryDate) setExpectedDeliveryDate(parsed.expectedDeliveryDate);
+      if (parsed.deliveryGodownId) setDeliveryGodownId(parsed.deliveryGodownId);
+      if (parsed.referenceNo) setReferenceNo(parsed.referenceNo);
+      if (parsed.paymentTerms) setPaymentTerms(parsed.paymentTerms);
+      if (parsed.notes) setNotes(parsed.notes);
+      if (Array.isArray(parsed.lines) && parsed.lines.length > 0) {
+        setLines(parsed.lines);
+      }
+    } catch {
+      // Ignore malformed draft
     }
-    return {
-      subtotal: subtotal.toFixed(2),
-      taxTotal: taxTotal.toFixed(2),
-      grandTotal: subtotal.plus(taxTotal).toFixed(2),
-    };
-  }, [lines]);
+  }, [initialPo]);
 
-  const handleSelectItem = (idx: number, stockItemId: string) => {
-    const found = itemsList.find((i) => i.id === stockItemId);
-    if (!found) return;
+  // Autosave draft for new POs when dirty
+  useEffect(() => {
+    if (initialPo || !isDirty || typeof window === "undefined") return;
+    const timer = window.setTimeout(() => {
+      try {
+        window.sessionStorage.setItem(
+          DRAFT_STORAGE_KEY,
+          JSON.stringify({
+            supplierAccountId,
+            poDate,
+            expectedDeliveryDate,
+            deliveryGodownId,
+            referenceNo,
+            paymentTerms,
+            notes,
+            lines,
+          }),
+        );
+      } catch {
+        // Ignore storage quota errors
+      }
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [
+    initialPo,
+    isDirty,
+    supplierAccountId,
+    poDate,
+    expectedDeliveryDate,
+    deliveryGodownId,
+    referenceNo,
+    paymentTerms,
+    notes,
+    lines,
+  ]);
+
+  // Unsaved-changes guard
+  useEffect(() => {
+    if (!isDirty || isLockedForEdit) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [isDirty, isLockedForEdit]);
+
+  const selectedSupplier = useMemo(
+    () => suppliersList.find((s) => s.id === supplierAccountId) ?? null,
+    [suppliersList, supplierAccountId],
+  );
+
+  const supplierTaxInfo = useMemo(
+    () => autofillSupplierTerms(selectedSupplier, masters.companyStateCode, poDate),
+    [selectedSupplier, masters.companyStateCode, poDate],
+  );
+
+  const totals = useMemo(
+    () => computePurchaseOrderTotals(lines, supplierTaxInfo.isInterstate),
+    [lines, supplierTaxInfo.isInterstate],
+  );
+
+  const addLine = useCallback(() => {
+    setIsDirty(true);
+    setLines((prev) => [...prev, emptyLine(deliveryGodownId)]);
+  }, [deliveryGodownId]);
+
+  const duplicateLine = useCallback((idx: number) => {
+    setIsDirty(true);
+    setLines((prev) => {
+      const src = prev[idx];
+      if (!src) return prev;
+      const copy: LineState = { ...src, key: `po-line-${crypto.randomUUID()}` };
+      return [...prev.slice(0, idx + 1), copy, ...prev.slice(idx + 1)];
+    });
+  }, []);
+
+  const handleSelectSupplier = (nextId: string, party: PartyOption | null) => {
+    setIsDirty(true);
+    setSupplierAccountId(nextId);
+    if (!party) return;
+    const auto = autofillSupplierTerms(party, masters.companyStateCode, poDate);
+    if (auto.paymentTerms) {
+      setPaymentTerms(auto.paymentTerms);
+    }
+    if (!expectedDeliveryDate && auto.suggestedExpectedDeliveryDate) {
+      setExpectedDeliveryDate(auto.suggestedExpectedDeliveryDate);
+    }
+  };
+
+  const handleSelectItem = (idx: number, _itemId: string, item: PickerStockItem | null) => {
+    if (!item) return;
+    setIsDirty(true);
+    const filled = autofillItemLine(item, "purchase", lines[idx]?.rate ?? "0.00");
     setLines((prev) =>
       prev.map((l, i) =>
         i === idx
           ? {
               ...l,
-              stockItemId: found.id,
-              itemName: found.name,
-              hsnSac: found.hsnSac ?? "",
-              unitSymbol: found.unitSymbol ?? "Nos",
-              rate: found.buyingPrice ?? l.rate,
-              gstRate: found.gstRate ?? "18.00",
+              stockItemId: filled.stockItemId,
+              itemName: filled.itemName,
+              hsnSac: filled.hsnSac,
+              unitSymbol: filled.unitSymbol,
+              rate: filled.rate,
+              gstRate: filled.gstRate,
+              autofilledFromMaster: filled.autofilledFields.length > 0,
             }
           : l,
       ),
     );
   };
 
-  const handleQuickItemCreated = (created: StockItemOption) => {
-    const mapped = {
-      id: created.id,
-      name: created.name,
-      unitSymbol: created.baseUnit,
-      hsnSac: created.hsnSac,
-      gstRate: created.gstRate ?? "18.00",
-      buyingPrice: created.standardCost,
-      itemType: created.itemType,
-      isBatchWise: false,
-      isSerialWise: false,
-    };
-    setItemsList((prev) => [mapped, ...prev]);
-    if (quickItemLineIndex !== null) {
-      setLines((prev) =>
-        prev.map((l, i) =>
-          i === quickItemLineIndex
-            ? {
-                ...l,
-                stockItemId: mapped.id,
-                itemName: mapped.name,
-                hsnSac: mapped.hsnSac ?? "",
-                unitSymbol: mapped.unitSymbol ?? "Nos",
-                rate: mapped.buyingPrice ?? l.rate,
-                gstRate: mapped.gstRate ?? "18.00",
-              }
-            : l,
-        ),
-      );
-    }
-    setQuickItemLineIndex(null);
+  const handleResetLineToMaster = (idx: number) => {
+    const line = lines[idx];
+    if (!line?.stockItemId) return;
+    const item = itemsList.find((it) => it.id === line.stockItemId);
+    if (!item) return;
+    handleSelectItem(idx, item.id, item);
   };
 
-  const submitPo = (submitForApproval: boolean) => {
-    setError(null);
-    if (!supplierAccountId) {
-      setError("Choose a supplier before saving this purchase order.");
-      return;
+  const validLines = useMemo(
+    () => lines.filter((l) => l.itemName.trim().length > 0),
+    [lines],
+  );
+
+  const disabledSubmitReason = useMemo(() => {
+    if (!supplierAccountId) return "Choose a supplier to continue.";
+    if (!poDate) return "Enter a valid PO date.";
+    if (expectedDeliveryDate && expectedDeliveryDate < poDate) {
+      return "Expected delivery date cannot be before PO date.";
     }
-    const validLines = lines.filter((l) => l.itemName.trim().length > 0);
-    if (!validLines.length) {
-      setError("Add at least one item line to the purchase order.");
-      return;
-    }
-    startTransition(async () => {
-      const res = await savePurchaseOrderAction(
-        {
-          poDate: poDate as IsoDate,
-          expectedDeliveryDate: expectedDeliveryDate ? (expectedDeliveryDate as IsoDate) : null,
-          supplierAccountId,
-          deliveryGodownId: deliveryGodownId || null,
-          referenceNo: referenceNo || null,
-          paymentTerms: paymentTerms || null,
-          notes: notes || null,
-          submitForApproval,
-          lines: validLines.map((l) => ({
-            stockItemId: l.stockItemId || null,
-            itemName: l.itemName,
-            hsnSac: l.hsnSac || null,
-            unitSymbol: l.unitSymbol || null,
-            orderedQty: l.orderedQty,
-            rate: l.rate,
-            discount: l.discount,
-            gstRate: l.gstRate,
-            godownId: l.godownId || deliveryGodownId || null,
-          })),
-        },
-        initialPo?.id,
-      );
-      if (!res.ok) {
-        setError(res.error);
-        return;
+    if (validLines.length === 0) return "Add at least one item line.";
+    for (const l of validLines) {
+      let qty: Decimal;
+      try {
+        qty = new Decimal(l.orderedQty || "0");
+      } catch {
+        return `Enter a valid quantity for ${l.itemName}.`;
       }
-      router.push(`/purchases/orders/${res.data.id}`);
-      router.refresh();
+      if (qty.lte(0)) return `Quantity must be greater than zero for ${l.itemName}.`;
+    }
+    return null;
+  }, [supplierAccountId, poDate, expectedDeliveryDate, validLines]);
+
+  const submitPo = (submitForApproval: boolean) => {
+    if (submittingRef.current || isPending) return;
+    setError(null);
+    if (disabledSubmitReason) {
+      setError(disabledSubmitReason);
+      return;
+    }
+    submittingRef.current = true;
+    startTransition(async () => {
+      try {
+        const res = await savePurchaseOrderAction(
+          {
+            poDate: poDate as IsoDate,
+            expectedDeliveryDate: expectedDeliveryDate
+              ? (expectedDeliveryDate as IsoDate)
+              : null,
+            supplierAccountId,
+            deliveryGodownId: deliveryGodownId || null,
+            referenceNo: referenceNo.trim() || null,
+            paymentTerms: paymentTerms.trim() || null,
+            notes: notes.trim() || null,
+            submitForApproval,
+            lines: validLines.map((l) => ({
+              stockItemId: l.stockItemId || null,
+              itemName: l.itemName,
+              hsnSac: l.hsnSac || null,
+              unitSymbol: l.unitSymbol || null,
+              orderedQty: l.orderedQty,
+              rate: l.rate,
+              discount: l.discount || "0.00",
+              gstRate: l.gstRate,
+              godownId: l.godownId || deliveryGodownId || null,
+            })),
+          },
+          initialPo?.id,
+        );
+        if (!res.ok) {
+          setError(res.error);
+          return;
+        }
+        setIsDirty(false);
+        if (typeof window !== "undefined") {
+          window.sessionStorage.removeItem(DRAFT_STORAGE_KEY);
+        }
+        router.push(`/purchases/orders/${res.data.id}`);
+        router.refresh();
+      } finally {
+        submittingRef.current = false;
+      }
     });
   };
 
   const handleApprove = () => {
-    if (!initialPo) return;
+    if (!initialPo || isPending) return;
     setError(null);
     startTransition(async () => {
       const res = await approvePurchaseOrderAction(initialPo.id);
@@ -275,7 +408,7 @@ export function PurchaseOrderEditor({
   };
 
   const handleConfirmCloseOrCancel = () => {
-    if (!initialPo) return;
+    if (!initialPo || isPending) return;
     setError(null);
     startTransition(async () => {
       const res = await closeOrCancelPurchaseOrderAction(
@@ -293,7 +426,16 @@ export function PurchaseOrderEditor({
   };
 
   return (
-    <div className="flex flex-col gap-5">
+    <div
+      className="flex flex-col gap-6 pb-20"
+      onKeyDown={(e) => {
+        if (!isLockedForEdit && (e.ctrlKey || e.metaKey) && e.key === "Enter") {
+          e.preventDefault();
+          addLine();
+        }
+      }}
+    >
+      {/* Top action bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <Button size="sm" variant="ghost" render={<Link href="/purchases/orders" />}>
@@ -388,87 +530,105 @@ export function PurchaseOrderEditor({
       {masters.settings.poApprovalEnabled && (
         <Alert variant="info">
           <AlertDescription>
-            Approval rule active: POs of <Money value={masters.settings.poApprovalThreshold} tabular /> or more require manager/accountant sign-off before GRN receipt.
+            Approval rule active: POs of{" "}
+            <Money value={masters.settings.poApprovalThreshold} tabular /> or more require
+            manager/accountant sign-off before GRN receipt.
           </AlertDescription>
         </Alert>
       )}
 
+      {/* Supplier & Order Details — 12-column aligned grid */}
       <Card>
-        <CardHeader>
-          <CardTitle className="text-sm font-semibold">Supplier & order terms</CardTitle>
+        <CardHeader className="flex flex-row items-center justify-between gap-2">
+          <CardTitle>Supplier &amp; order terms</CardTitle>
+          {selectedSupplier && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              {selectedSupplier.gstin && (
+                <Badge variant="neutral" size="xs">
+                  GSTIN {selectedSupplier.gstin}
+                </Badge>
+              )}
+              <Badge
+                variant={supplierTaxInfo.isInterstate ? "warning-light" : "info-light"}
+                size="xs"
+              >
+                {supplierTaxInfo.isInterstate ? "Interstate · IGST" : "Intrastate · CGST + SGST"}
+              </Badge>
+            </div>
+          )}
         </CardHeader>
-        <CardContent className="grid grid-cols-1 gap-4 md:grid-cols-3">
-          <div className="flex flex-col gap-1.5">
+        <CardContent className="grid grid-cols-1 gap-4 md:grid-cols-12">
+          <div className="flex flex-col gap-1.5 md:col-span-6">
             <Label htmlFor="po-supplier" className="text-xs font-medium">
-              Supplier
+              Supplier *
             </Label>
-            <Select
-              items={masters.suppliers.map((s) => ({ value: s.id, label: s.name }))}
+            <PartyPicker
+              id="po-supplier"
+              kind="supplier"
+              parties={suppliersList}
               value={supplierAccountId}
-              onValueChange={(v) => setSupplierAccountId(v ?? "")}
-              disabled={isLockedForEdit}
-            >
-              <SelectTrigger id="po-supplier" size="sm">
-                <SelectValue placeholder="Choose supplier" />
-              </SelectTrigger>
-              <SelectContent>
-                {masters.suppliers.map((s) => (
-                  <SelectItem key={s.id} value={s.id}>
-                    {s.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="po-date" className="text-xs font-medium">
-              PO Date
-            </Label>
-            <DateField
-              id="po-date"
-              value={poDate}
-              onChange={(val) => setPoDate(val as IsoDate)}
+              onValueChange={handleSelectSupplier}
+              onPartyCreated={(created) =>
+                setSuppliersList((prev) =>
+                  prev.some((p) => p.id === created.id) ? prev : [created, ...prev],
+                )
+              }
+              placeholder="Select or add supplier…"
               disabled={isLockedForEdit}
             />
           </div>
 
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-1.5 md:col-span-3">
+            <Label htmlFor="po-date" className="text-xs font-medium">
+              PO date *
+            </Label>
+            <DateField
+              id="po-date"
+              required
+              value={poDate}
+              onChange={(val) => {
+                setIsDirty(true);
+                setPoDate(val);
+              }}
+              disabled={isLockedForEdit}
+            />
+          </div>
+
+          <div className="flex flex-col gap-1.5 md:col-span-3">
             <Label htmlFor="po-expected-date" className="text-xs font-medium">
               Expected delivery date
             </Label>
             <DateField
               id="po-expected-date"
               value={expectedDeliveryDate}
-              onChange={(val) => setExpectedDeliveryDate(val as IsoDate)}
+              min={poDate}
+              onChange={(val) => {
+                setIsDirty(true);
+                setExpectedDeliveryDate(val);
+              }}
+              invalid={Boolean(expectedDeliveryDate && expectedDeliveryDate < poDate)}
               disabled={isLockedForEdit}
             />
           </div>
 
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-1.5 md:col-span-4">
             <Label htmlFor="po-godown" className="text-xs font-medium">
               Delivery godown
             </Label>
-            <Select
-              items={masters.godowns.map((g) => ({ value: g.id, label: g.name }))}
+            <GodownPicker
+              id="po-godown"
+              godowns={masters.godowns}
               value={deliveryGodownId}
-              onValueChange={(v) => setDeliveryGodownId(v ?? "")}
+              onValueChange={(id) => {
+                setIsDirty(true);
+                setDeliveryGodownId(id);
+              }}
+              allowClear
               disabled={isLockedForEdit}
-            >
-              <SelectTrigger id="po-godown" size="sm">
-                <SelectValue placeholder="Select godown" />
-              </SelectTrigger>
-              <SelectContent>
-                {masters.godowns.map((g) => (
-                  <SelectItem key={g.id} value={g.id}>
-                    {g.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            />
           </div>
 
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-1.5 md:col-span-4">
             <Label htmlFor="po-ref" className="text-xs font-medium">
               Quotation / reference #
             </Label>
@@ -476,13 +636,16 @@ export function PurchaseOrderEditor({
               id="po-ref"
               size="sm"
               value={referenceNo}
-              onChange={(e) => setReferenceNo(e.target.value)}
+              onChange={(e) => {
+                setIsDirty(true);
+                setReferenceNo(e.target.value);
+              }}
               placeholder="e.g. QTN-8821"
               disabled={isLockedForEdit}
             />
           </div>
 
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-1.5 md:col-span-4">
             <Label htmlFor="po-terms" className="text-xs font-medium">
               Payment terms
             </Label>
@@ -490,7 +653,10 @@ export function PurchaseOrderEditor({
               id="po-terms"
               size="sm"
               value={paymentTerms}
-              onChange={(e) => setPaymentTerms(e.target.value)}
+              onChange={(e) => {
+                setIsDirty(true);
+                setPaymentTerms(e.target.value);
+              }}
               placeholder="e.g. Net 30 days"
               disabled={isLockedForEdit}
             />
@@ -498,161 +664,222 @@ export function PurchaseOrderEditor({
         </CardContent>
       </Card>
 
+      {/* Order line items */}
       <Card>
         <CardHeader className="flex flex-row items-center justify-between gap-2">
-          <CardTitle className="text-sm font-semibold">Order line items</CardTitle>
+          <div className="flex items-center gap-2">
+            <CardTitle>Order line items</CardTitle>
+            <span className="text-xs text-muted-foreground">
+              Press Ctrl+Enter to add a line
+            </span>
+          </div>
           {!isLockedForEdit && (
-            <Button
-              size="xs"
-              variant="outline"
-              onClick={() =>
-                setLines((prev) => [
-                  ...prev,
-                  {
-                    key: `po-line-${crypto.randomUUID()}`,
-                    stockItemId: "",
-                    itemName: "",
-                    hsnSac: "",
-                    unitSymbol: "Nos",
-                    orderedQty: "1",
-                    rate: "0.00",
-                    discount: "0.00",
-                    gstRate: "18.00",
-                    godownId: deliveryGodownId,
-                  },
-                ])
-              }
-            >
+            <Button type="button" size="xs" variant="outline" onClick={addLine}>
               <PlusIcon className="size-3.5" aria-hidden="true" />
               Add line
             </Button>
           )}
         </CardHeader>
-        <CardContent className="flex flex-col gap-3">
-          <Table className="w-full text-sm">
+        <CardContent className="flex flex-col gap-4">
+          <div className="overflow-x-auto">
+            <Table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-border text-xs text-muted-foreground">
-                  <th className="py-2 text-left font-medium">Item</th>
-                  <th className="py-2 text-left font-medium">HSN</th>
-                  <th className="py-2 text-right font-medium">Qty</th>
-                  <th className="py-2 text-right font-medium">Rate</th>
-                  <th className="py-2 text-right font-medium">GST %</th>
-                  <th className="py-2 text-right font-medium">Line total</th>
-                  {!isLockedForEdit && <th className="py-2 text-right font-medium"></th>}
+                  <th className="px-2 py-2.5 text-left font-medium min-w-64">Item</th>
+                  <th className="px-2 py-2.5 text-left font-medium w-28">HSN / SAC</th>
+                  <th className="px-2 py-2.5 text-right font-medium w-28">Qty</th>
+                  <th className="px-2 py-2.5 text-right font-medium w-32">Rate (₹)</th>
+                  <th className="px-2 py-2.5 text-right font-medium w-28">Disc (₹)</th>
+                  <th className="px-2 py-2.5 text-right font-medium w-24">GST %</th>
+                  <th className="px-2 py-2.5 text-right font-medium w-32">Line total</th>
+                  {!isLockedForEdit && (
+                    <th className="px-2 py-2.5 text-right font-medium w-16" aria-label="Row actions" />
+                  )}
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/50">
                 {lines.map((line, idx) => {
-                  const qty = new Decimal(line.orderedQty || "0");
-                  const rate = new Decimal(line.rate || "0");
-                  const disc = new Decimal(line.discount || "0");
+                  let qty = new Decimal(0);
+                  let rate = new Decimal(0);
+                  let disc = new Decimal(0);
+                  let gst = new Decimal(0);
+                  try {
+                    qty = new Decimal(line.orderedQty || "0");
+                    rate = new Decimal(line.rate || "0");
+                    disc = new Decimal(line.discount || "0");
+                    gst = new Decimal(line.gstRate || "0");
+                  } catch {
+                    // keep 0 on partial numeric typing
+                  }
                   const taxable = Decimal.max(0, qty.times(rate).minus(disc));
-                  const total = taxable.plus(
-                    taxable.times(new Decimal(line.gstRate || "0")).div(100),
-                  );
+                  const total = taxable.plus(taxable.times(gst).div(100));
+
                   return (
                     <tr key={line.key} className="align-top">
-                      <td className="py-2 pr-2 min-w-56">
-                        <div className="flex items-center gap-1.5">
-                          <Select
-                            items={itemsList.map((it) => ({ value: it.id, label: it.name }))}
+                      <td className="px-2 py-2 min-w-64">
+                        <div className="flex flex-col gap-1">
+                          <ItemPicker
+                            id={`po-item-${idx}`}
+                            context="purchase"
+                            items={itemsList}
                             value={line.stockItemId}
-                            onValueChange={(val) => val && handleSelectItem(idx, val)}
+                            onValueChange={(id, item) => handleSelectItem(idx, id, item)}
+                            onItemCreated={(created) =>
+                              setItemsList((prev) =>
+                                prev.some((i) => i.id === created.id) ? prev : [created, ...prev],
+                              )
+                            }
+                            placeholder={line.itemName || "Select or add item…"}
                             disabled={isLockedForEdit}
-                          >
-                            <SelectTrigger size="sm">
-                              <SelectValue placeholder={line.itemName || "Pick item"} />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {itemsList.map((it) => (
-                                <SelectItem key={it.id} value={it.id}>
-                                  {it.name}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                          {!isLockedForEdit && (
-                            <Button
-                              size="xs"
-                              variant="ghost"
-                              title="Quick-create item"
-                              onClick={() => {
-                                setQuickItemLineIndex(idx);
-                                setQuickItemOpen(true);
-                              }}
-                            >
-                              <PlusIcon className="size-3.5" aria-hidden="true" />
-                            </Button>
+                          />
+                          {line.stockItemId && (
+                            <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                              <span>
+                                {line.autofilledFromMaster
+                                  ? `From item master · ${line.unitSymbol}`
+                                  : `Unit: ${line.unitSymbol}`}
+                              </span>
+                              {!isLockedForEdit && (
+                                <Button
+                                  type="button"
+                                  size="xs"
+                                  variant="ghost"
+                                  onClick={() => handleResetLineToMaster(idx)}
+                                  className="text-xs text-muted-foreground"
+                                >
+                                  <RefreshCwIcon className="size-3" aria-hidden="true" />
+                                  Reset
+                                </Button>
+                              )}
+                            </div>
                           )}
                         </div>
                       </td>
-                      <td className="py-2 pr-2 w-24">
+                      <td className="px-2 py-2 w-28">
                         <Input
+                          aria-label={`Row ${idx + 1} HSN`}
                           size="sm"
+                          placeholder="HSN"
                           value={line.hsnSac}
-                          onChange={(e) =>
+                          onChange={(e) => {
+                            setIsDirty(true);
                             setLines((p) =>
-                              p.map((x, i) => (i === idx ? { ...x, hsnSac: e.target.value } : x)),
-                            )
-                          }
+                              p.map((x, i) =>
+                                i === idx
+                                  ? { ...x, hsnSac: e.target.value, autofilledFromMaster: false }
+                                  : x,
+                              ),
+                            );
+                          }}
                           disabled={isLockedForEdit}
                         />
                       </td>
-                      <td className="py-2 pr-2 w-24">
+                      <td className="px-2 py-2 w-28">
                         <Input
+                          aria-label={`Row ${idx + 1} quantity`}
                           size="sm"
+                          inputMode="decimal"
                           className="text-right tabular-nums"
                           value={line.orderedQty}
-                          onChange={(e) =>
+                          onChange={(e) => {
+                            setIsDirty(true);
                             setLines((p) =>
                               p.map((x, i) =>
                                 i === idx ? { ...x, orderedQty: e.target.value } : x,
                               ),
-                            )
-                          }
+                            );
+                          }}
                           disabled={isLockedForEdit}
                         />
                       </td>
-                      <td className="py-2 pr-2 w-28">
+                      <td className="px-2 py-2 w-32">
                         <Input
+                          aria-label={`Row ${idx + 1} rate`}
                           size="sm"
+                          inputMode="decimal"
                           className="text-right tabular-nums"
                           value={line.rate}
-                          onChange={(e) =>
+                          onChange={(e) => {
+                            setIsDirty(true);
                             setLines((p) =>
-                              p.map((x, i) => (i === idx ? { ...x, rate: e.target.value } : x)),
-                            )
-                          }
+                              p.map((x, i) =>
+                                i === idx
+                                  ? { ...x, rate: e.target.value, autofilledFromMaster: false }
+                                  : x,
+                              ),
+                            );
+                          }}
                           disabled={isLockedForEdit}
                         />
                       </td>
-                      <td className="py-2 pr-2 w-20">
+                      <td className="px-2 py-2 w-28">
                         <Input
+                          aria-label={`Row ${idx + 1} discount`}
                           size="sm"
+                          inputMode="decimal"
+                          className="text-right tabular-nums"
+                          value={line.discount}
+                          onChange={(e) => {
+                            setIsDirty(true);
+                            setLines((p) =>
+                              p.map((x, i) =>
+                                i === idx ? { ...x, discount: e.target.value } : x,
+                              ),
+                            );
+                          }}
+                          disabled={isLockedForEdit}
+                        />
+                      </td>
+                      <td className="px-2 py-2 w-24">
+                        <Input
+                          aria-label={`Row ${idx + 1} GST percent`}
+                          size="sm"
+                          inputMode="decimal"
                           className="text-right tabular-nums"
                           value={line.gstRate}
-                          onChange={(e) =>
+                          onChange={(e) => {
+                            setIsDirty(true);
                             setLines((p) =>
-                              p.map((x, i) => (i === idx ? { ...x, gstRate: e.target.value } : x)),
-                            )
-                          }
+                              p.map((x, i) =>
+                                i === idx
+                                  ? { ...x, gstRate: e.target.value, autofilledFromMaster: false }
+                                  : x,
+                              ),
+                            );
+                          }}
                           disabled={isLockedForEdit}
                         />
                       </td>
-                      <td className="py-2 pr-2 text-right font-medium tabular-nums">
+                      <td className="px-2 py-2.5 w-32 text-right font-medium tabular-nums">
                         <Money value={total.toFixed(2)} tabular />
                       </td>
                       {!isLockedForEdit && (
-                        <td className="py-2 text-right">
-                          {lines.length > 1 && (
+                        <td className="px-2 py-2 text-right">
+                          <div className="flex items-center justify-end gap-0.5">
                             <Button
-                              size="xs"
+                              type="button"
+                              size="icon-xs"
                               variant="ghost"
-                              onClick={() => setLines((p) => p.filter((_, i) => i !== idx))}
+                              aria-label={`Duplicate row ${idx + 1}`}
+                              onClick={() => duplicateLine(idx)}
                             >
-                              <TrashIcon className="size-3.5" aria-hidden="true" />
+                              <CopyIcon className="size-3.5" aria-hidden="true" />
                             </Button>
-                          )}
+                            {lines.length > 1 && (
+                              <Button
+                                type="button"
+                                size="icon-xs"
+                                variant="ghost"
+                                aria-label={`Remove row ${idx + 1}`}
+                                onClick={() => {
+                                  setIsDirty(true);
+                                  setLines((p) => p.filter((_, i) => i !== idx));
+                                }}
+                              >
+                                <TrashIcon className="size-3.5" aria-hidden="true" />
+                              </Button>
+                            )}
+                          </div>
                         </td>
                       )}
                     </tr>
@@ -660,63 +887,76 @@ export function PurchaseOrderEditor({
                 })}
               </tbody>
             </Table>
-
-          <div className="flex flex-col items-end gap-1 border-t border-border pt-3 text-sm">
-            <div className="flex w-64 justify-between text-xs text-muted-foreground">
-              <span>Taxable subtotal</span>
-              <Money value={totals.subtotal} tabular />
-            </div>
-            <div className="flex w-64 justify-between text-xs text-muted-foreground">
-              <span>Estimated GST</span>
-              <Money value={totals.taxTotal} tabular />
-            </div>
-            <div className="flex w-64 justify-between font-semibold text-foreground">
-              <span>Order total</span>
-              <Money value={totals.grandTotal} tabular />
-            </div>
           </div>
 
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="po-notes" className="text-xs font-medium">
-              Notes / delivery instructions
-            </Label>
-            <Textarea
-              id="po-notes"
-              rows={2}
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              disabled={isLockedForEdit}
-            />
-          </div>
-
-          {!isLockedForEdit && (
-            <div className="flex items-center justify-end gap-2 print:hidden">
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => submitPo(false)}
-                disabled={isPending}
-              >
-                Save draft
-              </Button>
-              <Button
-                size="sm"
-                data-primary-cta=""
-                onClick={() => submitPo(true)}
-                disabled={isPending}
-              >
-                {initialPo ? "Update & submit PO" : "Submit purchase order"}
-              </Button>
+          {/* Notes + GST Totals Breakdown */}
+          <div className="grid grid-cols-1 gap-6 border-t border-border pt-4 md:grid-cols-12">
+            <div className="flex flex-col gap-1.5 md:col-span-7">
+              <Label htmlFor="po-notes" className="text-xs font-medium">
+                Notes / delivery instructions
+              </Label>
+              <Textarea
+                id="po-notes"
+                rows={3}
+                value={notes}
+                onChange={(e) => {
+                  setIsDirty(true);
+                  setNotes(e.target.value);
+                }}
+                placeholder="Delivery window, packaging requirements, or vendor instructions…"
+                disabled={isLockedForEdit}
+              />
             </div>
-          )}
+
+            <div className="flex flex-col gap-1.5 rounded-md bg-muted/40 p-4 text-sm md:col-span-5">
+              <div className="flex justify-between text-xs text-muted-foreground">
+                <span>Taxable subtotal</span>
+                <Money value={totals.subtotal} tabular />
+              </div>
+              {new Decimal(totals.discountTotal).gt(0) && (
+                <div className="flex justify-between text-xs text-muted-foreground">
+                  <span>Line discounts</span>
+                  <Money value={totals.discountTotal} tabular />
+                </div>
+              )}
+              {supplierTaxInfo.isInterstate ? (
+                <div className="flex justify-between text-xs text-muted-foreground">
+                  <span>IGST</span>
+                  <Money value={totals.igstTotal} tabular />
+                </div>
+              ) : (
+                <>
+                  <div className="flex justify-between text-xs text-muted-foreground">
+                    <span>CGST</span>
+                    <Money value={totals.cgstTotal} tabular />
+                  </div>
+                  <div className="flex justify-between text-xs text-muted-foreground">
+                    <span>SGST</span>
+                    <Money value={totals.sgstTotal} tabular />
+                  </div>
+                </>
+              )}
+              {!new Decimal(totals.roundOff).isZero() && (
+                <div className="flex justify-between text-xs text-muted-foreground">
+                  <span>Round-off</span>
+                  <Money value={totals.roundOff} tabular />
+                </div>
+              )}
+              <div className="mt-1 flex justify-between border-t border-border pt-2 text-sm font-semibold text-foreground">
+                <span>Order grand total</span>
+                <Money value={totals.grandTotal} tabular />
+              </div>
+            </div>
+          </div>
         </CardContent>
       </Card>
 
+      {/* Linked documents (for existing PO) */}
       {initialPo && (initialPo.linkedGrns.length > 0 || initialPo.linkedBills.length > 0) && (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <Card>
             <CardHeader>
-              <CardTitle className="text-sm font-semibold">
+              <CardTitle>
                 Linked Goods Receipt Notes ({initialPo.linkedGrns.length})
               </CardTitle>
             </CardHeader>
@@ -746,7 +986,7 @@ export function PurchaseOrderEditor({
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-sm font-semibold">
+              <CardTitle>
                 Linked Purchase Bills ({initialPo.linkedBills.length})
               </CardTitle>
             </CardHeader>
@@ -770,11 +1010,50 @@ export function PurchaseOrderEditor({
         </div>
       )}
 
-      <QuickCreateItemDialog
-        open={quickItemOpen}
-        onOpenChange={setQuickItemOpen}
-        onItemCreated={handleQuickItemCreated}
-      />
+      {/* Sticky totals & action bar */}
+      {!isLockedForEdit && (
+        <div className="sticky bottom-3 z-20 flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-surface/95 px-4 py-3 shadow-sm backdrop-blur print:hidden">
+          <div className="flex flex-col gap-0.5">
+            <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
+              <span>Total:</span>
+              <Money value={totals.grandTotal} tabular />
+              <span className="text-xs font-normal text-muted-foreground">
+                ({validLines.length} {validLines.length === 1 ? "line" : "lines"})
+              </span>
+            </div>
+            {disabledSubmitReason && (
+              <span className="text-xs text-muted-foreground">
+                {disabledSubmitReason}
+              </span>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => submitPo(false)}
+              disabled={isPending || Boolean(disabledSubmitReason)}
+            >
+              {isPending ? "Saving…" : "Save draft"}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              data-primary-cta=""
+              onClick={() => submitPo(true)}
+              disabled={isPending || Boolean(disabledSubmitReason)}
+            >
+              {isPending
+                ? "Submitting…"
+                : initialPo
+                  ? "Update & submit PO"
+                  : "Submit purchase order"}
+            </Button>
+          </div>
+        </div>
+      )}
 
       <Dialog open={cancelDialogOpen} onOpenChange={setCancelDialogOpen}>
         <DialogContent>

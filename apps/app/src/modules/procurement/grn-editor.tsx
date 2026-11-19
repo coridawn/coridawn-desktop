@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState, useTransition } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Decimal from "decimal.js";
@@ -10,14 +10,20 @@ import type {
   PurchaseOrderDetail,
   PurchaseOrderSummary,
 } from "@indisoftpro/services/procurement";
-import type { StockItemOption } from "@/app/(shell)/vouchers/actions";
 import {
   cancelGrnAction,
   createGrnAction,
   getPurchaseOrderAction,
   type ProcurementMastersBundle,
 } from "@/app/(shell)/purchases/actions";
-import { QuickCreateItemDialog } from "@/modules/transactions/components/entry-flow/v3/dialogs/QuickCreateItemDialog";
+import { PartyPicker, type PartyOption } from "@/components/patterns/party-picker";
+import { ItemPicker, type PickerStockItem } from "@/components/patterns/item-picker";
+import { GodownPicker } from "@/components/patterns/godown-picker";
+import {
+  autofillItemLine,
+  buildGrnLinesFromPo,
+} from "@/lib/procurement/autofill";
+import { toIsoDateLocal } from "@indisoftpro/ui/components/patterns/date-field";
 import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
@@ -46,6 +52,8 @@ import { Table } from "@indisoftpro/ui/components/ui/table";
 import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
 import {
   ArrowLeftIcon,
+  ChevronDownIcon,
+  ChevronRightIcon,
   PlusIcon,
   PrinterIcon,
   TrashIcon,
@@ -57,6 +65,8 @@ type GrnLineState = {
   stockItemId: string;
   itemName: string;
   unitSymbol: string;
+  orderedQty: string;
+  pendingQty: string;
   receivedQty: string;
   acceptedQty: string;
   rejectedQty: string;
@@ -66,10 +76,46 @@ type GrnLineState = {
   serialNumber: string;
   expiryDate: string;
   godownId: string;
+  isBatchWise: boolean;
+  isSerialWise: boolean;
+  showTrackingOverride?: boolean;
 };
 
+const DRAFT_STORAGE_KEY = "indisoftpro:grn:draft:v1";
+
 function todayIso(): IsoDate {
-  return new Date().toISOString().slice(0, 10) as IsoDate;
+  return toIsoDateLocal(new Date()) as IsoDate;
+}
+
+function safeDecimal(v: string | undefined): Decimal {
+  try {
+    return new Decimal((v ?? "").trim() || "0");
+  } catch {
+    return new Decimal(0);
+  }
+}
+
+function emptyGrnLine(godownId: string): GrnLineState {
+  return {
+    key: `grn-line-${crypto.randomUUID()}`,
+    purchaseOrderLineId: "",
+    stockItemId: "",
+    itemName: "",
+    unitSymbol: "Nos",
+    orderedQty: "",
+    pendingQty: "",
+    receivedQty: "1",
+    acceptedQty: "1",
+    rejectedQty: "0",
+    rejectionReason: "",
+    rate: "0.00",
+    batchName: "",
+    serialNumber: "",
+    expiryDate: "",
+    godownId,
+    isBatchWise: false,
+    isSerialWise: false,
+  };
 }
 
 export function GrnEditor({
@@ -85,16 +131,30 @@ export function GrnEditor({
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
-  const [itemsList, setItemsList] = useState(masters.stockItems);
+  const submittingRef = useRef(false);
+
+  const [suppliersList, setSuppliersList] = useState<PartyOption[]>(() =>
+    masters.suppliers.map((s) => ({
+      id: s.id,
+      name: s.name,
+      partyType: "creditor",
+      gstin: s.gstin,
+      stateCode: s.stateCode,
+      creditPeriodDays: s.creditPeriodDays,
+    })),
+  );
+  const [itemsList, setItemsList] = useState<PickerStockItem[]>(masters.stockItems);
+
+  const itemsById = useMemo(
+    () => new Map(itemsList.map((i) => [i.id, i])),
+    [itemsList],
+  );
 
   const [purchaseOrderId, setPurchaseOrderId] = useState(
     initialGrn?.purchaseOrderId ?? initialPo?.id ?? "",
   );
   const [supplierAccountId, setSupplierAccountId] = useState(
-    initialGrn?.supplierAccountId ??
-      initialPo?.supplierAccountId ??
-      masters.suppliers[0]?.id ??
-      "",
+    initialGrn?.supplierAccountId ?? initialPo?.supplierAccountId ?? "",
   );
   const [grnDate, setGrnDate] = useState<string>(initialGrn?.grnDate ?? todayIso());
   const [godownId, setGodownId] = useState(
@@ -115,93 +175,153 @@ export function GrnEditor({
     initialGrn?.transporterName ?? "",
   );
   const [notes, setNotes] = useState(initialGrn?.notes ?? "");
-
-  const buildLinesFromPo = (po: PurchaseOrderDetail): GrnLineState[] =>
-    po.lines
-      .filter((l) => new Decimal(l.pendingReceiveQty).gt(0))
-      .map((l) => ({
-        key: l.id,
-        purchaseOrderLineId: l.id,
-        stockItemId: l.stockItemId ?? "",
-        itemName: l.itemName,
-        unitSymbol: l.unitSymbol ?? "Nos",
-        receivedQty: l.pendingReceiveQty,
-        acceptedQty: l.pendingReceiveQty,
-        rejectedQty: "0.0000",
-        rejectionReason: "",
-        rate: l.rate,
-        batchName: "",
-        serialNumber: "",
-        expiryDate: "",
-        godownId: l.godownId ?? po.deliveryGodownId ?? godownId,
-      }));
+  const [transportOpen, setTransportOpen] = useState(() =>
+    Boolean(
+      initialGrn?.supplierChallanNo ||
+        initialGrn?.supplierChallanDate ||
+        initialGrn?.ewayBillNo ||
+        initialGrn?.vehicleNo ||
+        initialGrn?.transporterName,
+    ),
+  );
 
   const [lines, setLines] = useState<GrnLineState[]>(() => {
     if (initialGrn) {
-      return initialGrn.lines.map((l) => ({
-        key: l.id,
-        purchaseOrderLineId: l.purchaseOrderLineId ?? "",
-        stockItemId: l.stockItemId ?? "",
-        itemName: l.itemName,
-        unitSymbol: l.unitSymbol ?? "Nos",
-        receivedQty: l.receivedQty,
-        acceptedQty: l.acceptedQty,
-        rejectedQty: l.rejectedQty,
-        rejectionReason: l.rejectionReason ?? "",
-        rate: l.rate,
-        batchName: l.batchName ?? "",
-        serialNumber: l.serialNumber ?? "",
-        expiryDate: l.expiryDate ?? "",
-        godownId: l.godownId ?? initialGrn.godownId ?? "",
-      }));
+      return initialGrn.lines.map((l) => {
+        const master = l.stockItemId ? itemsById.get(l.stockItemId) : undefined;
+        return {
+          key: l.id,
+          purchaseOrderLineId: l.purchaseOrderLineId ?? "",
+          stockItemId: l.stockItemId ?? "",
+          itemName: l.itemName,
+          unitSymbol: l.unitSymbol ?? "Nos",
+          orderedQty: "",
+          pendingQty: "",
+          receivedQty: l.receivedQty,
+          acceptedQty: l.acceptedQty,
+          rejectedQty: l.rejectedQty,
+          rejectionReason: l.rejectionReason ?? "",
+          rate: l.rate,
+          batchName: l.batchName ?? "",
+          serialNumber: l.serialNumber ?? "",
+          expiryDate: l.expiryDate ?? "",
+          godownId: l.godownId ?? initialGrn.godownId ?? "",
+          isBatchWise: Boolean(master?.isBatchWise || l.batchName),
+          isSerialWise: Boolean(master?.isSerialWise || l.serialNumber),
+        };
+      });
     }
     if (initialPo) {
-      const prefilled = buildLinesFromPo(initialPo);
+      const prefilled = buildGrnLinesFromPo(
+        initialPo,
+        itemsById,
+        masters.godowns[0]?.id ?? "",
+      );
       if (prefilled.length > 0) return prefilled;
     }
-    return [
-      {
-        key: "grn-line-1",
-        purchaseOrderLineId: "",
-        stockItemId: "",
-        itemName: "",
-        unitSymbol: "Nos",
-        receivedQty: "1",
-        acceptedQty: "1",
-        rejectedQty: "0",
-        rejectionReason: "",
-        rate: "0.00",
-        batchName: "",
-        serialNumber: "",
-        expiryDate: "",
-        godownId: masters.godowns[0]?.id ?? "",
-      },
-    ];
+    return [emptyGrnLine(masters.godowns[0]?.id ?? "")];
   });
 
+  const [isDirty, setIsDirty] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [quickItemOpen, setQuickItemOpen] = useState(false);
-  const [quickItemLineIndex, setQuickItemLineIndex] = useState<number | null>(null);
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
   const [cancelReason, setCancelReason] = useState("");
 
   const isReadOnly = initialGrn !== null;
 
-  const subtotal = useMemo(
-    () =>
-      lines
-        .reduce(
-          (sum, l) =>
-            sum.plus(
-              new Decimal(l.acceptedQty || "0").times(new Decimal(l.rate || "0")),
-            ),
-          new Decimal(0),
-        )
-        .toFixed(2),
-    [lines],
-  );
+  // Restore draft for new standalone GRN
+  useEffect(() => {
+    if (initialGrn || initialPo || typeof window === "undefined") return;
+    try {
+      const raw = window.sessionStorage.getItem(DRAFT_STORAGE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as Partial<{
+        supplierAccountId: string;
+        grnDate: string;
+        godownId: string;
+        supplierChallanNo: string;
+        supplierChallanDate: string;
+        ewayBillNo: string;
+        vehicleNo: string;
+        transporterName: string;
+        notes: string;
+        lines: GrnLineState[];
+      }>;
+      if (parsed.supplierAccountId) setSupplierAccountId(parsed.supplierAccountId);
+      if (parsed.grnDate) setGrnDate(parsed.grnDate);
+      if (parsed.godownId) setGodownId(parsed.godownId);
+      if (parsed.supplierChallanNo) setSupplierChallanNo(parsed.supplierChallanNo);
+      if (parsed.supplierChallanDate) setSupplierChallanDate(parsed.supplierChallanDate);
+      if (parsed.ewayBillNo) setEwayBillNo(parsed.ewayBillNo);
+      if (parsed.vehicleNo) setVehicleNo(parsed.vehicleNo);
+      if (parsed.transporterName) setTransporterName(parsed.transporterName);
+      if (parsed.notes) setNotes(parsed.notes);
+      if (Array.isArray(parsed.lines) && parsed.lines.length > 0) {
+        setLines(parsed.lines);
+      }
+    } catch {
+      // Ignore malformed draft
+    }
+  }, [initialGrn, initialPo]);
+
+  // Autosave draft when dirty
+  useEffect(() => {
+    if (isReadOnly || !isDirty || typeof window === "undefined") return;
+    const timer = window.setTimeout(() => {
+      try {
+        window.sessionStorage.setItem(
+          DRAFT_STORAGE_KEY,
+          JSON.stringify({
+            supplierAccountId,
+            grnDate,
+            godownId,
+            supplierChallanNo,
+            supplierChallanDate,
+            ewayBillNo,
+            vehicleNo,
+            transporterName,
+            notes,
+            lines,
+          }),
+        );
+      } catch {
+        // Ignore quota errors
+      }
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [
+    isReadOnly,
+    isDirty,
+    supplierAccountId,
+    grnDate,
+    godownId,
+    supplierChallanNo,
+    supplierChallanDate,
+    ewayBillNo,
+    vehicleNo,
+    transporterName,
+    notes,
+    lines,
+  ]);
+
+  // Unsaved-changes guard
+  useEffect(() => {
+    if (!isDirty || isReadOnly) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [isDirty, isReadOnly]);
+
+  const addLine = useCallback(() => {
+    setIsDirty(true);
+    setLines((prev) => [...prev, emptyGrnLine(godownId)]);
+  }, [godownId]);
 
   const handleSelectPo = (poId: string) => {
+    setIsDirty(true);
     setPurchaseOrderId(poId);
     if (!poId) return;
     startTransition(async () => {
@@ -209,136 +329,193 @@ export function GrnEditor({
       if (!res.ok || !res.data) return;
       setSupplierAccountId(res.data.supplierAccountId);
       if (res.data.deliveryGodownId) setGodownId(res.data.deliveryGodownId);
-      const poLines = buildLinesFromPo(res.data);
+      const poLines = buildGrnLinesFromPo(res.data, itemsById, godownId);
       if (poLines.length > 0) setLines(poLines);
     });
   };
 
-  const handleSelectItem = (idx: number, stockItemId: string) => {
-    const found = itemsList.find((i) => i.id === stockItemId);
-    if (!found) return;
+  const handleSelectItem = (idx: number, _itemId: string, item: PickerStockItem | null) => {
+    if (!item) return;
+    setIsDirty(true);
+    const filled = autofillItemLine(item, "grn", lines[idx]?.rate ?? "0.00");
     setLines((prev) =>
       prev.map((l, i) =>
         i === idx
           ? {
               ...l,
-              stockItemId: found.id,
-              itemName: found.name,
-              unitSymbol: found.unitSymbol ?? "Nos",
-              rate: found.buyingPrice ?? l.rate,
+              stockItemId: filled.stockItemId,
+              itemName: filled.itemName,
+              unitSymbol: filled.unitSymbol,
+              rate: filled.rate,
+              isBatchWise: filled.isBatchWise,
+              isSerialWise: filled.isSerialWise,
             }
           : l,
       ),
     );
   };
 
-  const handleQuickItemCreated = (created: StockItemOption) => {
-    const mapped = {
-      id: created.id,
-      name: created.name,
-      unitSymbol: created.baseUnit,
-      hsnSac: created.hsnSac,
-      gstRate: created.gstRate ?? "18.00",
-      buyingPrice: created.standardCost,
-      itemType: created.itemType,
-      isBatchWise: false,
-      isSerialWise: false,
-    };
-    setItemsList((prev) => [mapped, ...prev]);
-    if (quickItemLineIndex !== null) {
-      setLines((prev) =>
-        prev.map((l, i) =>
-          i === quickItemLineIndex
-            ? {
-                ...l,
-                stockItemId: mapped.id,
-                itemName: mapped.name,
-                unitSymbol: mapped.unitSymbol ?? "Nos",
-                rate: mapped.buyingPrice ?? l.rate,
-              }
-            : l,
-        ),
-      );
-    }
-    setQuickItemLineIndex(null);
-  };
-
   const updateReceived = (idx: number, nextReceived: string) => {
+    setIsDirty(true);
     setLines((prev) =>
       prev.map((l, i) => {
         if (i !== idx) return l;
-        const rec = new Decimal(nextReceived || "0");
-        const rej = new Decimal(l.rejectedQty || "0");
+        const rec = safeDecimal(nextReceived);
+        const rej = safeDecimal(l.rejectedQty);
         const acc = Decimal.max(0, rec.minus(rej));
-        return { ...l, receivedQty: nextReceived, acceptedQty: acc.toFixed(4) };
+        return { ...l, receivedQty: nextReceived, acceptedQty: acc.toString() };
       }),
     );
   };
 
   const updateRejected = (idx: number, nextRejected: string) => {
+    setIsDirty(true);
     setLines((prev) =>
       prev.map((l, i) => {
         if (i !== idx) return l;
-        const rec = new Decimal(l.receivedQty || "0");
-        const rej = new Decimal(nextRejected || "0");
+        const rec = safeDecimal(l.receivedQty);
+        const rej = safeDecimal(nextRejected);
         const acc = Decimal.max(0, rec.minus(rej));
-        return { ...l, rejectedQty: nextRejected, acceptedQty: acc.toFixed(4) };
+        return { ...l, rejectedQty: nextRejected, acceptedQty: acc.toString() };
       }),
     );
   };
 
-  const submitGrn = () => {
-    setError(null);
-    if (!supplierAccountId) {
-      setError("Choose a supplier before posting this GRN.");
-      return;
+  const updateAccepted = (idx: number, nextAccepted: string) => {
+    setIsDirty(true);
+    setLines((prev) =>
+      prev.map((l, i) => (i === idx ? { ...l, acceptedQty: nextAccepted } : l)),
+    );
+  };
+
+  // Per-row reconciliation & summary metrics
+  const rowDiagnostics = useMemo(
+    () =>
+      lines.map((l) => {
+        const rec = safeDecimal(l.receivedQty);
+        const acc = safeDecimal(l.acceptedQty);
+        const rej = safeDecimal(l.rejectedQty);
+        const sumMismatch = !acc.plus(rej).equals(rec);
+        const missingRejectionReason = rej.gt(0) && !l.rejectionReason.trim();
+        const overReceipt =
+          Boolean(l.pendingQty) && rec.gt(safeDecimal(l.pendingQty));
+        const acceptedValue = acc.times(safeDecimal(l.rate));
+        return {
+          rec,
+          acc,
+          rej,
+          sumMismatch,
+          missingRejectionReason,
+          overReceipt,
+          acceptedValue,
+        };
+      }),
+    [lines],
+  );
+
+  const summary = useMemo(() => {
+    let acceptedValuation = new Decimal(0);
+    let totalReceived = new Decimal(0);
+    let totalAccepted = new Decimal(0);
+    let totalRejected = new Decimal(0);
+    for (const d of rowDiagnostics) {
+      acceptedValuation = acceptedValuation.plus(d.acceptedValue);
+      totalReceived = totalReceived.plus(d.rec);
+      totalAccepted = totalAccepted.plus(d.acc);
+      totalRejected = totalRejected.plus(d.rej);
     }
-    const valid = lines.filter((l) => l.itemName.trim().length > 0);
-    if (!valid.length) {
-      setError("Add at least one received item line.");
-      return;
+    return {
+      acceptedValuation: acceptedValuation.toFixed(2),
+      totalReceived: totalReceived.toString(),
+      totalAccepted: totalAccepted.toString(),
+      totalRejected: totalRejected.toString(),
+    };
+  }, [rowDiagnostics]);
+
+  const validLines = useMemo(
+    () => lines.filter((l) => l.itemName.trim().length > 0),
+    [lines],
+  );
+
+  const disabledSubmitReason = useMemo(() => {
+    if (!supplierAccountId) return "Choose a supplier to post this GRN.";
+    if (!grnDate) return "Enter a valid receipt date.";
+    if (supplierChallanDate && supplierChallanDate > grnDate) {
+      return "Challan date cannot be after receipt date.";
     }
-    startTransition(async () => {
-      const res = await createGrnAction({
-        grnDate: grnDate as IsoDate,
-        purchaseOrderId: purchaseOrderId || null,
-        supplierAccountId,
-        godownId: godownId || null,
-        supplierChallanNo: supplierChallanNo || null,
-        supplierChallanDate: supplierChallanDate
-          ? (supplierChallanDate as IsoDate)
-          : null,
-        ewayBillNo: ewayBillNo || null,
-        vehicleNo: vehicleNo || null,
-        transporterName: transporterName || null,
-        notes: notes || null,
-        lines: valid.map((l) => ({
-          purchaseOrderLineId: l.purchaseOrderLineId || null,
-          stockItemId: l.stockItemId || null,
-          itemName: l.itemName,
-          unitSymbol: l.unitSymbol || null,
-          godownId: l.godownId || godownId || null,
-          receivedQty: l.receivedQty,
-          acceptedQty: l.acceptedQty,
-          rejectedQty: l.rejectedQty || "0",
-          rejectionReason: l.rejectionReason || null,
-          rate: l.rate,
-          batchName: l.batchName || null,
-          serialNumber: l.serialNumber || null,
-          expiryDate: l.expiryDate ? (l.expiryDate as IsoDate) : null,
-        })),
-      });
-      if (!res.ok) {
-        setError(res.error);
-        return;
+    if (validLines.length === 0) return "Add at least one received item line.";
+    for (let i = 0; i < lines.length; i++) {
+      const l = lines[i]!;
+      if (!l.itemName.trim()) continue;
+      const diag = rowDiagnostics[i]!;
+      if (diag.rec.lte(0)) return `Received qty must be > 0 for ${l.itemName}.`;
+      if (diag.sumMismatch) {
+        return `Row ${i + 1} (${l.itemName}): Accepted + Rejected must equal Received.`;
       }
-      router.push(`/purchases/grn/${res.data.id}`);
-      router.refresh();
+      if (diag.missingRejectionReason) {
+        return `Row ${i + 1} (${l.itemName}): Enter a rejection reason when rejected > 0.`;
+      }
+    }
+    return null;
+  }, [supplierAccountId, grnDate, supplierChallanDate, validLines, lines, rowDiagnostics]);
+
+  const submitGrn = () => {
+    if (submittingRef.current || isPending) return;
+    setError(null);
+    if (disabledSubmitReason) {
+      setError(disabledSubmitReason);
+      return;
+    }
+    submittingRef.current = true;
+    startTransition(async () => {
+      try {
+        const res = await createGrnAction({
+          grnDate: grnDate as IsoDate,
+          purchaseOrderId: purchaseOrderId || null,
+          supplierAccountId,
+          godownId: godownId || null,
+          supplierChallanNo: supplierChallanNo.trim() || null,
+          supplierChallanDate: supplierChallanDate
+            ? (supplierChallanDate as IsoDate)
+            : null,
+          ewayBillNo: ewayBillNo.trim() || null,
+          vehicleNo: vehicleNo.trim() || null,
+          transporterName: transporterName.trim() || null,
+          notes: notes.trim() || null,
+          lines: validLines.map((l) => ({
+            purchaseOrderLineId: l.purchaseOrderLineId || null,
+            stockItemId: l.stockItemId || null,
+            itemName: l.itemName,
+            unitSymbol: l.unitSymbol || null,
+            godownId: l.godownId || godownId || null,
+            receivedQty: l.receivedQty,
+            acceptedQty: l.acceptedQty,
+            rejectedQty: l.rejectedQty || "0",
+            rejectionReason: l.rejectionReason.trim() || null,
+            rate: l.rate,
+            batchName: l.batchName.trim() || null,
+            serialNumber: l.serialNumber.trim() || null,
+            expiryDate: l.expiryDate ? (l.expiryDate as IsoDate) : null,
+          })),
+        });
+        if (!res.ok) {
+          setError(res.error);
+          return;
+        }
+        setIsDirty(false);
+        if (typeof window !== "undefined") {
+          window.sessionStorage.removeItem(DRAFT_STORAGE_KEY);
+        }
+        router.push(`/purchases/grn/${res.data.id}`);
+        router.refresh();
+      } finally {
+        submittingRef.current = false;
+      }
     });
   };
 
   const handleCancelGrn = () => {
-    if (!initialGrn) return;
+    if (!initialGrn || isPending) return;
     setError(null);
     startTransition(async () => {
       const res = await cancelGrnAction(initialGrn.id, cancelReason || "Cancelled");
@@ -352,7 +529,16 @@ export function GrnEditor({
   };
 
   return (
-    <div className="flex flex-col gap-5">
+    <div
+      className="flex flex-col gap-6 pb-20"
+      onKeyDown={(e) => {
+        if (!isReadOnly && (e.ctrlKey || e.metaKey) && e.key === "Enter") {
+          e.preventDefault();
+          addLine();
+        }
+      }}
+    >
+      {/* Top action bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <Button size="sm" variant="ghost" render={<Link href="/purchases/grn" />}>
@@ -417,410 +603,529 @@ export function GrnEditor({
       {masters.settings.grnAccrualEnabled ? (
         <Alert variant="info">
           <AlertDescription>
-            GRN Accrual mode is active: posting this GRN books physical stock and credits GRN Accrual (unbilled liability), cleanly cleared when the supplier bill posts.
+            GRN Accrual mode is active: posting this GRN books physical stock and credits GRN
+            Accrual (unbilled liability), cleanly cleared when the supplier bill posts.
           </AlertDescription>
         </Alert>
       ) : (
         <Alert variant="info">
           <AlertDescription>
-            Stock inward is recorded immediately when this GRN posts without creating premature GST or supplier liability entries.
+            Stock inward is recorded immediately when this GRN posts without creating premature GST
+            or supplier liability entries.
           </AlertDescription>
         </Alert>
       )}
 
+      {/* Receipt Header — aligned 12-column grid */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-sm font-semibold">Receipt & transport details</CardTitle>
+          <CardTitle>Receipt details</CardTitle>
         </CardHeader>
-        <CardContent className="grid grid-cols-1 gap-4 md:grid-cols-3">
-          {!isReadOnly && (
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="grn-po" className="text-xs font-medium">
-                Link Purchase Order (optional)
+        <CardContent className="flex flex-col gap-4">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
+            {!isReadOnly && (
+              <div className="flex flex-col gap-1.5 md:col-span-4">
+                <Label htmlFor="grn-po" className="text-xs font-medium">
+                  Link Purchase Order (optional)
+                </Label>
+                <Select
+                  items={[
+                    { value: "", label: "Standalone GRN" },
+                    ...eligiblePos.map((po) => ({
+                      value: po.id,
+                      label: `${po.poNumber} · ${po.supplierName}`,
+                    })),
+                  ]}
+                  value={purchaseOrderId}
+                  onValueChange={(v) => handleSelectPo(v ?? "")}
+                >
+                  <SelectTrigger id="grn-po" size="sm">
+                    <SelectValue placeholder="Standalone / Select PO" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="">Standalone GRN</SelectItem>
+                    {eligiblePos.map((po) => (
+                      <SelectItem key={po.id} value={po.id}>
+                        {po.poNumber} · {po.supplierName}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+
+            <div
+              className={
+                isReadOnly
+                  ? "flex flex-col gap-1.5 md:col-span-6"
+                  : "flex flex-col gap-1.5 md:col-span-4"
+              }
+            >
+              <Label htmlFor="grn-supplier" className="text-xs font-medium">
+                Supplier *
               </Label>
-              <Select
-                items={[
-                  { value: "", label: "Standalone GRN" },
-                  ...eligiblePos.map((po) => ({
-                    value: po.id,
-                    label: `${po.poNumber} · ${po.supplierName}`,
-                  })),
-                ]}
-                value={purchaseOrderId}
-                onValueChange={(v) => handleSelectPo(v ?? "")}
-              >
-                <SelectTrigger id="grn-po" size="sm">
-                  <SelectValue placeholder="Standalone / Select PO" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="">Standalone GRN</SelectItem>
-                  {eligiblePos.map((po) => (
-                    <SelectItem key={po.id} value={po.id}>
-                      {po.poNumber} · {po.supplierName}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <PartyPicker
+                id="grn-supplier"
+                kind="supplier"
+                parties={suppliersList}
+                value={supplierAccountId}
+                onValueChange={(nextId) => {
+                  setIsDirty(true);
+                  setSupplierAccountId(nextId);
+                }}
+                onPartyCreated={(created) =>
+                  setSuppliersList((prev) =>
+                    prev.some((p) => p.id === created.id) ? prev : [created, ...prev],
+                  )
+                }
+                placeholder="Select or add supplier…"
+                disabled={isReadOnly}
+              />
             </div>
-          )}
 
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="grn-supplier" className="text-xs font-medium">
-              Supplier
-            </Label>
-            <Select
-              items={masters.suppliers.map((s) => ({ value: s.id, label: s.name }))}
-              value={supplierAccountId}
-              onValueChange={(v) => setSupplierAccountId(v ?? "")}
-              disabled={isReadOnly}
+            <div
+              className={
+                isReadOnly
+                  ? "flex flex-col gap-1.5 md:col-span-3"
+                  : "flex flex-col gap-1.5 md:col-span-2"
+              }
             >
-              <SelectTrigger id="grn-supplier" size="sm">
-                <SelectValue placeholder="Select supplier" />
-              </SelectTrigger>
-              <SelectContent>
-                {masters.suppliers.map((s) => (
-                  <SelectItem key={s.id} value={s.id}>
-                    {s.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+              <Label htmlFor="grn-date" className="text-xs font-medium">
+                Receipt date *
+              </Label>
+              <DateField
+                id="grn-date"
+                required
+                value={grnDate}
+                onChange={(val) => {
+                  setIsDirty(true);
+                  setGrnDate(val);
+                }}
+                disabled={isReadOnly}
+              />
+            </div>
 
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="grn-date" className="text-xs font-medium">
-              Receipt date
-            </Label>
-            <DateField
-              id="grn-date"
-              value={grnDate}
-              onChange={(val) => setGrnDate(val as IsoDate)}
-              disabled={isReadOnly}
-            />
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="grn-godown" className="text-xs font-medium">
-              Receiving godown
-            </Label>
-            <Select
-              items={masters.godowns.map((g) => ({ value: g.id, label: g.name }))}
-              value={godownId}
-              onValueChange={(v) => setGodownId(v ?? "")}
-              disabled={isReadOnly}
+            <div
+              className={
+                isReadOnly
+                  ? "flex flex-col gap-1.5 md:col-span-3"
+                  : "flex flex-col gap-1.5 md:col-span-2"
+              }
             >
-              <SelectTrigger id="grn-godown" size="sm">
-                <SelectValue placeholder="Select godown" />
-              </SelectTrigger>
-              <SelectContent>
-                {masters.godowns.map((g) => (
-                  <SelectItem key={g.id} value={g.id}>
-                    {g.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+              <Label htmlFor="grn-godown" className="text-xs font-medium">
+                Receiving godown
+              </Label>
+              <GodownPicker
+                id="grn-godown"
+                godowns={masters.godowns}
+                value={godownId}
+                onValueChange={(id) => {
+                  setIsDirty(true);
+                  setGodownId(id);
+                }}
+                allowClear
+                disabled={isReadOnly}
+              />
+            </div>
           </div>
 
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="grn-challan" className="text-xs font-medium">
-              Supplier challan / DC #
-            </Label>
-            <Input
-              id="grn-challan"
-              size="sm"
-              value={supplierChallanNo}
-              onChange={(e) => setSupplierChallanNo(e.target.value)}
-              placeholder="e.g. DC-2026-44"
-              disabled={isReadOnly}
-            />
-          </div>
+          {/* Collapsible Transport & Challan Details */}
+          <div className="border-t border-border pt-3">
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              onClick={() => setTransportOpen((v) => !v)}
+              className="gap-1.5 px-1 text-xs font-medium text-muted-foreground hover:text-foreground"
+            >
+              {transportOpen ? (
+                <ChevronDownIcon className="size-3.5" aria-hidden="true" />
+              ) : (
+                <ChevronRightIcon className="size-3.5" aria-hidden="true" />
+              )}
+              Challan, e-Way bill &amp; transport details (optional)
+            </Button>
 
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="grn-challan-date" className="text-xs font-medium">
-              Challan date
-            </Label>
-            <DateField
-              id="grn-challan-date"
-              value={supplierChallanDate}
-              onChange={(val) => setSupplierChallanDate(val as IsoDate)}
-              disabled={isReadOnly}
-            />
-          </div>
+            {transportOpen && (
+              <div className="mt-3 grid grid-cols-1 gap-4 md:grid-cols-12">
+                <div className="flex flex-col gap-1.5 md:col-span-3">
+                  <Label htmlFor="grn-challan" className="text-xs font-medium">
+                    Supplier challan / DC #
+                  </Label>
+                  <Input
+                    id="grn-challan"
+                    size="sm"
+                    value={supplierChallanNo}
+                    onChange={(e) => {
+                      setIsDirty(true);
+                      setSupplierChallanNo(e.target.value);
+                    }}
+                    placeholder="e.g. DC-2026-44"
+                    disabled={isReadOnly}
+                  />
+                </div>
 
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="grn-eway" className="text-xs font-medium">
-              e-Way bill #
-            </Label>
-            <Input
-              id="grn-eway"
-              size="sm"
-              value={ewayBillNo}
-              onChange={(e) => setEwayBillNo(e.target.value)}
-              placeholder="12-digit EWB"
-              disabled={isReadOnly}
-            />
-          </div>
+                <div className="flex flex-col gap-1.5 md:col-span-3">
+                  <Label htmlFor="grn-challan-date" className="text-xs font-medium">
+                    Challan date
+                  </Label>
+                  <DateField
+                    id="grn-challan-date"
+                    value={supplierChallanDate}
+                    max={grnDate}
+                    invalid={Boolean(supplierChallanDate && supplierChallanDate > grnDate)}
+                    onChange={(val) => {
+                      setIsDirty(true);
+                      setSupplierChallanDate(val);
+                    }}
+                    disabled={isReadOnly}
+                  />
+                </div>
 
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="grn-vehicle" className="text-xs font-medium">
-              Vehicle #
-            </Label>
-            <Input
-              id="grn-vehicle"
-              size="sm"
-              value={vehicleNo}
-              onChange={(e) => setVehicleNo(e.target.value)}
-              placeholder="e.g. MH12AB1234"
-              disabled={isReadOnly}
-            />
-          </div>
+                <div className="flex flex-col gap-1.5 md:col-span-2">
+                  <Label htmlFor="grn-eway" className="text-xs font-medium">
+                    e-Way bill #
+                  </Label>
+                  <Input
+                    id="grn-eway"
+                    size="sm"
+                    value={ewayBillNo}
+                    onChange={(e) => {
+                      setIsDirty(true);
+                      setEwayBillNo(e.target.value);
+                    }}
+                    placeholder="12-digit EWB"
+                    disabled={isReadOnly}
+                  />
+                </div>
 
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="grn-transporter" className="text-xs font-medium">
-              Transporter
-            </Label>
-            <Input
-              id="grn-transporter"
-              size="sm"
-              value={transporterName}
-              onChange={(e) => setTransporterName(e.target.value)}
-              disabled={isReadOnly}
-            />
+                <div className="flex flex-col gap-1.5 md:col-span-2">
+                  <Label htmlFor="grn-vehicle" className="text-xs font-medium">
+                    Vehicle #
+                  </Label>
+                  <Input
+                    id="grn-vehicle"
+                    size="sm"
+                    value={vehicleNo}
+                    onChange={(e) => {
+                      setIsDirty(true);
+                      setVehicleNo(e.target.value);
+                    }}
+                    placeholder="MH12AB1234"
+                    disabled={isReadOnly}
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1.5 md:col-span-2">
+                  <Label htmlFor="grn-transporter" className="text-xs font-medium">
+                    Transporter
+                  </Label>
+                  <Input
+                    id="grn-transporter"
+                    size="sm"
+                    value={transporterName}
+                    onChange={(e) => {
+                      setIsDirty(true);
+                      setTransporterName(e.target.value);
+                    }}
+                    placeholder="Carrier name"
+                    disabled={isReadOnly}
+                  />
+                </div>
+              </div>
+            )}
           </div>
         </CardContent>
       </Card>
 
+      {/* Received Quantities & Inspection Grid */}
       <Card>
         <CardHeader className="flex flex-row items-center justify-between gap-2">
-          <CardTitle className="text-sm font-semibold">Received quantities & inspection</CardTitle>
+          <div className="flex items-center gap-2">
+            <CardTitle>Received quantities &amp; inspection</CardTitle>
+            <span className="text-xs text-muted-foreground">
+              Received = Accepted + Rejected
+            </span>
+          </div>
           {!isReadOnly && (
-            <Button
-              size="xs"
-              variant="outline"
-              onClick={() =>
-                setLines((prev) => [
-                  ...prev,
-                  {
-                    key: `grn-line-${crypto.randomUUID()}`,
-                    purchaseOrderLineId: "",
-                    stockItemId: "",
-                    itemName: "",
-                    unitSymbol: "Nos",
-                    receivedQty: "1",
-                    acceptedQty: "1",
-                    rejectedQty: "0",
-                    rejectionReason: "",
-                    rate: "0.00",
-                    batchName: "",
-                    serialNumber: "",
-                    expiryDate: "",
-                    godownId,
-                  },
-                ])
-              }
-            >
+            <Button type="button" size="xs" variant="outline" onClick={addLine}>
               <PlusIcon className="size-3.5" aria-hidden="true" />
               Add line
             </Button>
           )}
         </CardHeader>
-        <CardContent className="flex flex-col gap-3">
-          <Table className="w-full text-sm">
+        <CardContent className="flex flex-col gap-4">
+          <div className="overflow-x-auto">
+            <Table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-border text-xs text-muted-foreground">
-                  <th className="py-2 text-left font-medium">Item</th>
-                  <th className="py-2 text-right font-medium">Received</th>
-                  <th className="py-2 text-right font-medium">Accepted</th>
-                  <th className="py-2 text-right font-medium">Rejected</th>
-                  <th className="py-2 text-left font-medium">Rejection reason / Batch</th>
-                  <th className="py-2 text-right font-medium">Rate</th>
-                  {!isReadOnly && <th className="py-2 text-right font-medium"></th>}
+                  <th className="px-2 py-2.5 text-left font-medium min-w-60">Item</th>
+                  <th className="px-2 py-2.5 text-right font-medium w-24">Received</th>
+                  <th className="px-2 py-2.5 text-right font-medium w-24">Accepted</th>
+                  <th className="px-2 py-2.5 text-right font-medium w-24">Rejected</th>
+                  <th className="px-2 py-2.5 text-left font-medium min-w-52">
+                    Quality &amp; tracking
+                  </th>
+                  <th className="px-2 py-2.5 text-right font-medium w-28">Rate (₹)</th>
+                  <th className="px-2 py-2.5 text-right font-medium w-32">Accepted value</th>
+                  {!isReadOnly && (
+                    <th className="px-2 py-2.5 text-right font-medium w-10" aria-label="Remove" />
+                  )}
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/50">
-                {lines.map((line, idx) => (
-                  <tr key={line.key} className="align-top">
-                    <td className="py-2 pr-2 min-w-52">
-                      <div className="flex items-center gap-1.5">
-                        <Select
-                          items={itemsList.map((it) => ({ value: it.id, label: it.name }))}
-                          value={line.stockItemId}
-                          onValueChange={(v) => v && handleSelectItem(idx, v)}
-                          disabled={isReadOnly}
-                        >
-                          <SelectTrigger size="sm">
-                            <SelectValue placeholder={line.itemName || "Select item"} />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {itemsList.map((it) => (
-                              <SelectItem key={it.id} value={it.id}>
-                                {it.name}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        {!isReadOnly && (
-                          <Button
-                            size="xs"
-                            variant="ghost"
-                            title="Quick-create item"
-                            onClick={() => {
-                              setQuickItemLineIndex(idx);
-                              setQuickItemOpen(true);
-                            }}
-                          >
-                            <PlusIcon className="size-3.5" aria-hidden="true" />
-                          </Button>
-                        )}
-                      </div>
-                    </td>
-                    <td className="py-2 pr-2 w-24">
-                      <Input
-                        size="sm"
-                        className="text-right tabular-nums"
-                        value={line.receivedQty}
-                        onChange={(e) => updateReceived(idx, e.target.value)}
-                        disabled={isReadOnly}
-                      />
-                    </td>
-                    <td className="py-2 pr-2 w-24">
-                      <Input
-                        size="sm"
-                        className="text-right tabular-nums"
-                        value={line.acceptedQty}
-                        onChange={(e) =>
-                          setLines((p) =>
-                            p.map((x, i) => (i === idx ? { ...x, acceptedQty: e.target.value } : x)),
-                          )
-                        }
-                        disabled={isReadOnly}
-                      />
-                    </td>
-                    <td className="py-2 pr-2 w-24">
-                      <Input
-                        size="sm"
-                        className="text-right tabular-nums"
-                        value={line.rejectedQty}
-                        onChange={(e) => updateRejected(idx, e.target.value)}
-                        disabled={isReadOnly}
-                      />
-                    </td>
-                    <td className="py-2 pr-2 min-w-44">
-                      <div className="flex flex-col gap-1">
-                        {new Decimal(line.rejectedQty || "0").gt(0) && (
-                          <Input
-                            size="sm"
-                            placeholder="Rejection reason (required)"
-                            value={line.rejectionReason}
-                            onChange={(e) =>
-                              setLines((p) =>
-                                p.map((x, i) =>
-                                  i === idx ? { ...x, rejectionReason: e.target.value } : x,
-                                ),
+                {lines.map((line, idx) => {
+                  const diag = rowDiagnostics[idx]!;
+                  const showTracking =
+                    line.isBatchWise ||
+                    line.isSerialWise ||
+                    line.showTrackingOverride ||
+                    Boolean(line.batchName || line.serialNumber);
+
+                  return (
+                    <tr key={line.key} className="align-top">
+                      <td className="px-2 py-2 min-w-60">
+                        <div className="flex flex-col gap-1">
+                          <ItemPicker
+                            id={`grn-item-${idx}`}
+                            context="grn"
+                            items={itemsList}
+                            value={line.stockItemId}
+                            onValueChange={(id, item) => handleSelectItem(idx, id, item)}
+                            onItemCreated={(created) =>
+                              setItemsList((prev) =>
+                                prev.some((i) => i.id === created.id) ? prev : [created, ...prev],
                               )
                             }
+                            placeholder={line.itemName || "Select or add item…"}
                             disabled={isReadOnly}
                           />
-                        )}
-                        <div className="grid grid-cols-2 gap-1">
-                          <Input
-                            size="sm"
-                            placeholder="Batch #"
-                            value={line.batchName}
-                            onChange={(e) =>
-                              setLines((p) =>
-                                p.map((x, i) =>
-                                  i === idx ? { ...x, batchName: e.target.value } : x,
-                                ),
-                              )
-                            }
-                            disabled={isReadOnly}
-                          />
-                          <Input
-                            size="sm"
-                            placeholder="Serial #"
-                            value={line.serialNumber}
-                            onChange={(e) =>
-                              setLines((p) =>
-                                p.map((x, i) =>
-                                  i === idx ? { ...x, serialNumber: e.target.value } : x,
-                                ),
-                              )
-                            }
-                            disabled={isReadOnly}
-                          />
+                          {(line.pendingQty || line.unitSymbol) && (
+                            <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                              <span>Unit: {line.unitSymbol}</span>
+                              {line.pendingQty && (
+                                <Badge
+                                  variant={diag.overReceipt ? "warning-light" : "neutral"}
+                                  size="xs"
+                                >
+                                  PO pending: {line.pendingQty}
+                                </Badge>
+                              )}
+                            </div>
+                          )}
                         </div>
-                      </div>
-                    </td>
-                    <td className="py-2 pr-2 w-28">
-                      <Input
-                        size="sm"
-                        className="text-right tabular-nums"
-                        value={line.rate}
-                        onChange={(e) =>
-                          setLines((p) =>
-                            p.map((x, i) => (i === idx ? { ...x, rate: e.target.value } : x)),
-                          )
-                        }
-                        disabled={isReadOnly}
-                      />
-                    </td>
-                    {!isReadOnly && (
-                      <td className="py-2 text-right">
-                        {lines.length > 1 && (
-                          <Button
-                            size="xs"
-                            variant="ghost"
-                            onClick={() => setLines((p) => p.filter((_, i) => i !== idx))}
-                          >
-                            <TrashIcon className="size-3.5" aria-hidden="true" />
-                          </Button>
-                        )}
                       </td>
-                    )}
-                  </tr>
-                ))}
+
+                      <td className="px-2 py-2 w-24">
+                        <Input
+                          aria-label={`Row ${idx + 1} received quantity`}
+                          size="sm"
+                          inputMode="decimal"
+                          className="text-right tabular-nums"
+                          value={line.receivedQty}
+                          onChange={(e) => updateReceived(idx, e.target.value)}
+                          disabled={isReadOnly}
+                        />
+                      </td>
+
+                      <td className="px-2 py-2 w-24">
+                        <Input
+                          aria-label={`Row ${idx + 1} accepted quantity`}
+                          size="sm"
+                          inputMode="decimal"
+                          aria-invalid={diag.sumMismatch || undefined}
+                          className="text-right tabular-nums"
+                          value={line.acceptedQty}
+                          onChange={(e) => updateAccepted(idx, e.target.value)}
+                          disabled={isReadOnly}
+                        />
+                      </td>
+
+                      <td className="px-2 py-2 w-24">
+                        <Input
+                          aria-label={`Row ${idx + 1} rejected quantity`}
+                          size="sm"
+                          inputMode="decimal"
+                          aria-invalid={diag.sumMismatch || undefined}
+                          className="text-right tabular-nums"
+                          value={line.rejectedQty}
+                          onChange={(e) => updateRejected(idx, e.target.value)}
+                          disabled={isReadOnly}
+                        />
+                      </td>
+
+                      <td className="px-2 py-2 min-w-52">
+                        <div className="flex flex-col gap-1.5">
+                          {diag.sumMismatch && (
+                            <p role="alert" className="text-xs text-destructive">
+                              Accepted + Rejected ({diag.acc.plus(diag.rej).toString()}) must equal
+                              Received ({diag.rec.toString()}).
+                            </p>
+                          )}
+                          {diag.overReceipt && (
+                            <p className="text-xs text-muted-foreground">
+                              Exceeds PO pending qty ({line.pendingQty}).
+                            </p>
+                          )}
+                          {diag.rej.gt(0) && (
+                            <Input
+                              aria-label={`Row ${idx + 1} rejection reason`}
+                              size="sm"
+                              aria-invalid={diag.missingRejectionReason || undefined}
+                              placeholder="Rejection reason (required)"
+                              value={line.rejectionReason}
+                              onChange={(e) => {
+                                setIsDirty(true);
+                                setLines((p) =>
+                                  p.map((x, i) =>
+                                    i === idx ? { ...x, rejectionReason: e.target.value } : x,
+                                  ),
+                                );
+                              }}
+                              disabled={isReadOnly}
+                            />
+                          )}
+                          {showTracking ? (
+                            <div className="grid grid-cols-2 gap-1.5">
+                              <Input
+                                aria-label={`Row ${idx + 1} batch number`}
+                                size="sm"
+                                placeholder="Batch #"
+                                value={line.batchName}
+                                onChange={(e) => {
+                                  setIsDirty(true);
+                                  setLines((p) =>
+                                    p.map((x, i) =>
+                                      i === idx ? { ...x, batchName: e.target.value } : x,
+                                    ),
+                                  );
+                                }}
+                                disabled={isReadOnly}
+                              />
+                              <Input
+                                aria-label={`Row ${idx + 1} serial number`}
+                                size="sm"
+                                placeholder="Serial #"
+                                value={line.serialNumber}
+                                onChange={(e) => {
+                                  setIsDirty(true);
+                                  setLines((p) =>
+                                    p.map((x, i) =>
+                                      i === idx ? { ...x, serialNumber: e.target.value } : x,
+                                    ),
+                                  );
+                                }}
+                                disabled={isReadOnly}
+                              />
+                            </div>
+                          ) : (
+                            !isReadOnly && (
+                              <Button
+                                type="button"
+                                size="xs"
+                                variant="ghost"
+                                onClick={() =>
+                                  setLines((p) =>
+                                    p.map((x, i) =>
+                                      i === idx ? { ...x, showTrackingOverride: true } : x,
+                                    ),
+                                  )
+                                }
+                                className="w-fit px-1.5 text-xs text-muted-foreground"
+                              >
+                                + Batch / Serial
+                              </Button>
+                            )
+                          )}
+                        </div>
+                      </td>
+
+                      <td className="px-2 py-2 w-28">
+                        <Input
+                          aria-label={`Row ${idx + 1} rate`}
+                          size="sm"
+                          inputMode="decimal"
+                          className="text-right tabular-nums"
+                          value={line.rate}
+                          onChange={(e) => {
+                            setIsDirty(true);
+                            setLines((p) =>
+                              p.map((x, i) =>
+                                i === idx ? { ...x, rate: e.target.value } : x,
+                              ),
+                            );
+                          }}
+                          disabled={isReadOnly}
+                        />
+                      </td>
+
+                      <td className="px-2 py-2.5 w-32 text-right font-medium tabular-nums">
+                        <Money value={diag.acceptedValue.toFixed(2)} tabular />
+                      </td>
+
+                      {!isReadOnly && (
+                        <td className="px-2 py-2 text-right">
+                          {lines.length > 1 && (
+                            <Button
+                              type="button"
+                              size="icon-xs"
+                              variant="ghost"
+                              aria-label={`Remove row ${idx + 1}`}
+                              onClick={() => {
+                                setIsDirty(true);
+                                setLines((p) => p.filter((_, i) => i !== idx));
+                              }}
+                            >
+                              <TrashIcon className="size-3.5" aria-hidden="true" />
+                            </Button>
+                          )}
+                        </td>
+                      )}
+                    </tr>
+                  );
+                })}
               </tbody>
             </Table>
-
-          <div className="flex items-center justify-between border-t border-border pt-3 text-sm">
-            <span className="text-xs text-muted-foreground">Accepted goods valuation</span>
-            <Money value={subtotal} tabular />
           </div>
 
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="grn-notes" className="text-xs font-medium">
-              Inspection notes
-            </Label>
-            <Textarea
-              id="grn-notes"
-              rows={2}
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              disabled={isReadOnly}
-            />
-          </div>
-
-          {!isReadOnly && (
-            <div className="flex justify-end gap-2 print:hidden">
-              <Button
-                size="sm"
-                data-primary-cta=""
-                onClick={submitGrn}
-                disabled={isPending}
-              >
-                Post Goods Receipt Note
-              </Button>
+          <div className="grid grid-cols-1 gap-6 border-t border-border pt-4 md:grid-cols-12">
+            <div className="flex flex-col gap-1.5 md:col-span-7">
+              <Label htmlFor="grn-notes" className="text-xs font-medium">
+                Inspection notes
+              </Label>
+              <Textarea
+                id="grn-notes"
+                rows={2}
+                value={notes}
+                onChange={(e) => {
+                  setIsDirty(true);
+                  setNotes(e.target.value);
+                }}
+                placeholder="Quality remarks, damaged packaging notes, or warehouse instructions…"
+                disabled={isReadOnly}
+              />
             </div>
-          )}
+
+            <div className="flex flex-col gap-1.5 rounded-md bg-muted/40 p-4 text-sm md:col-span-5">
+              <div className="flex justify-between text-xs text-muted-foreground">
+                <span>Total received / accepted / rejected</span>
+                <span className="tabular-nums font-medium text-foreground">
+                  {summary.totalReceived} / {summary.totalAccepted} / {summary.totalRejected}
+                </span>
+              </div>
+              <div className="mt-1 flex justify-between border-t border-border pt-2 text-sm font-semibold text-foreground">
+                <span>Accepted goods valuation</span>
+                <Money value={summary.acceptedValuation} tabular />
+              </div>
+            </div>
+          </div>
         </CardContent>
       </Card>
 
       {initialGrn && initialGrn.linkedBills.length > 0 && (
         <Card>
           <CardHeader>
-            <CardTitle className="text-sm font-semibold">
+            <CardTitle>
               Linked Purchase Bills ({initialGrn.linkedBills.length})
             </CardTitle>
           </CardHeader>
@@ -846,18 +1151,43 @@ export function GrnEditor({
         </Card>
       )}
 
-      <QuickCreateItemDialog
-        open={quickItemOpen}
-        onOpenChange={setQuickItemOpen}
-        onItemCreated={handleQuickItemCreated}
-      />
+      {/* Sticky totals & action bar */}
+      {!isReadOnly && (
+        <div className="sticky bottom-3 z-20 flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-surface/95 px-4 py-3 shadow-sm backdrop-blur print:hidden">
+          <div className="flex flex-col gap-0.5">
+            <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
+              <span>Accepted valuation:</span>
+              <Money value={summary.acceptedValuation} tabular />
+              <span className="text-xs font-normal text-muted-foreground">
+                ({validLines.length} {validLines.length === 1 ? "line" : "lines"})
+              </span>
+            </div>
+            {disabledSubmitReason && (
+              <span className="text-xs text-muted-foreground">
+                {disabledSubmitReason}
+              </span>
+            )}
+          </div>
+
+          <Button
+            type="button"
+            size="sm"
+            data-primary-cta=""
+            onClick={submitGrn}
+            disabled={isPending || Boolean(disabledSubmitReason)}
+          >
+            {isPending ? "Posting…" : "Post Goods Receipt Note"}
+          </Button>
+        </div>
+      )}
 
       <Dialog open={cancelDialogOpen} onOpenChange={setCancelDialogOpen}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Cancel Goods Receipt Note</DialogTitle>
             <DialogDescription>
-              Reverses stock inward movements and restores pending quantities on any linked Purchase Order.
+              Reverses stock inward movements and restores pending quantities on any linked Purchase
+              Order.
             </DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-1.5">

@@ -35,7 +35,14 @@ const stockMasters = createStockMasters();
 const txService = createTransactionService();
 
 export type ProcurementMastersBundle = {
-  suppliers: Array<{ id: string; name: string; gstin: string | null; stateCode: string | null }>;
+  companyStateCode: string | null;
+  suppliers: Array<{
+    id: string;
+    name: string;
+    gstin: string | null;
+    stateCode: string | null;
+    creditPeriodDays: number | null;
+  }>;
   stockItems: Array<{
     id: string;
     name: string;
@@ -53,7 +60,7 @@ export type ProcurementMastersBundle = {
 
 export async function getProcurementMastersAction(): Promise<GateResult<ProcurementMastersBundle>> {
   const gate = await readGate();
-  return attempt(gate, "load procurement masters", async (scope) => {
+  return attempt(gate, "load procurement masters", async (scope, tenant) => {
     const [accounts, items, godowns, settings] = await Promise.all([
       txService.listAccounts(scope),
       stockMasters.listItems(scope),
@@ -67,8 +74,10 @@ export async function getProcurementMastersAction(): Promise<GateResult<Procurem
         name: a.name,
         gstin: a.gstin,
         stateCode: a.stateCode,
+        creditPeriodDays: a.creditPeriodDays,
       }));
     return {
+      companyStateCode: tenant.stateCode ?? null,
       suppliers,
       stockItems: items.map((i) => ({
         id: i.id,
