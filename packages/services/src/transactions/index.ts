@@ -73,6 +73,8 @@ const OWNER_PARTY_NAME = "Owner / Proprietor";
 export interface FlowAccount {
   id: string;
   name: string;
+  ledgerKind?: "general" | "customer" | "supplier";
+  isSystem?: boolean;
   isParty: boolean;
   partyType: string | null;
   reservedKey: string | null;
@@ -338,6 +340,8 @@ export function createTransactionService(deps?: {
     const rows = await tx.execute<{
       id: string;
       name: string;
+      ledger_kind: "general" | "customer" | "supplier" | null;
+      is_system: boolean;
       is_party: boolean;
       party_type: string | null;
       reserved_key: string | null;
@@ -364,6 +368,8 @@ export function createTransactionService(deps?: {
     }>(sql`
       SELECT a.id,
              a.name,
+             a.ledger_kind,
+             COALESCE(a.is_system, false) AS is_system,
              a.is_party,
              a.party_type,
              g.reserved_key,
@@ -394,6 +400,14 @@ export function createTransactionService(deps?: {
     return rows.map((r) => ({
       id: r.id,
       name: r.name,
+      ledgerKind:
+        r.ledger_kind ??
+        (r.party_type === "debtor"
+          ? "customer"
+          : r.party_type === "creditor"
+            ? "supplier"
+            : "general"),
+      isSystem: r.is_system,
       isParty: r.is_party,
       partyType: r.party_type,
       reservedKey: r.reserved_key,

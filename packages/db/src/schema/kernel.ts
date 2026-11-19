@@ -82,6 +82,7 @@ export const account = pgTable("account", {
   parentGroupName: text("parent_group_name"),
   alias: text("alias"),
   isPredefined: boolean("is_predefined").notNull().default(false),
+  ledgerKind: text("ledger_kind").notNull().default("general"), // 'general' | 'customer' | 'supplier'
   isParty: boolean("is_party").notNull().default(false),
   partyType: text("party_type"), // 'debtor' | 'creditor' | null
   gstin: text("gstin"),

@@ -81,6 +81,12 @@ export const ACCOUNTS_TABLE_COLUMNS: ManagedColumnMeta[] = [
   },
   { id: "nature", label: "Nature", defaultVisible: true, defaultWidth: 110 },
   {
+    id: "ledgerKind",
+    label: "Type",
+    defaultVisible: true,
+    defaultWidth: 110,
+  },
+  {
     id: "openingBalance",
     label: "Opening balance",
     defaultVisible: true,
@@ -391,6 +397,35 @@ export function FlatLedgerGrid({
           </Badge>
         ),
         size: colMgr.columnSizing.nature ?? 110,
+      },
+      {
+        id: "ledgerKind",
+        accessorFn: (row) => row.ledger.ledgerKind ?? "general",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Type" />
+        ),
+        cell: ({ row }) => {
+          const kind = row.original.ledger.ledgerKind ?? "general";
+          return (
+            <Badge
+              variant={
+                kind === "customer"
+                  ? "info-light"
+                  : kind === "supplier"
+                    ? "warning-light"
+                    : "neutral"
+              }
+              size="xs"
+            >
+              {kind === "customer"
+                ? "Customer"
+                : kind === "supplier"
+                  ? "Supplier"
+                  : "Ledger"}
+            </Badge>
+          );
+        },
+        size: colMgr.columnSizing.ledgerKind ?? 110,
       },
       {
         id: "openingBalance",

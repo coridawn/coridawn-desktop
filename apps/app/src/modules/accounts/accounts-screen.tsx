@@ -164,6 +164,9 @@ export function AccountsScreen({
 
   // Filters & navigation state
   const [natureFilter, setNatureFilter] = useState<NatureFilter>("all");
+  const [kindFilter, setKindFilter] = useState<
+    "all" | "general" | "customer" | "supplier"
+  >("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [treeSearch, setTreeSearch] = useState("");
   const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
@@ -176,6 +179,7 @@ export function AccountsScreen({
 
   // Dialog & action state
   const [error, setError] = useState<string | null>(null);
+  const [addChooserOpen, setAddChooserOpen] = useState(false);
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<EditingLedger | null>(null);
   const [movingLedger, setMovingLedger] = useState<EditingLedger | null>(null);
@@ -389,9 +393,13 @@ export function AccountsScreen({
         return true;
       })
       .map((g) => {
-        const visibleLedgers = g.ledgers.filter(
-          (l) => showArchived || !l.isArchived,
-        );
+        const visibleLedgers = g.ledgers.filter((l) => {
+          if (!showArchived && l.isArchived) return false;
+          if (kindFilter !== "all" && (l.ledgerKind ?? "general") !== kindFilter) {
+            return false;
+          }
+          return true;
+        });
         if (!q) return { ...g, ledgers: visibleLedgers };
         const grpMatch =
           g.name.toLowerCase().includes(q) || g.path.toLowerCase().includes(q);
@@ -406,6 +414,7 @@ export function AccountsScreen({
   }, [
     activeGroups,
     includeSubgroups,
+    kindFilter,
     natureFilter,
     rollupByGroup.stats,
     searchQuery,
@@ -847,7 +856,7 @@ export function AccountsScreen({
               data-testid="add-account-btn"
               onClick={() => {
                 setError(null);
-                setAdding(true);
+                setAddChooserOpen(true);
               }}
             >
               <PlusIcon aria-hidden="true" className="size-3.5" />
@@ -1191,6 +1200,27 @@ export function AccountsScreen({
                 />
               </div>
 
+              <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Filter by account type">
+                {(
+                  [
+                    { id: "all", label: "All types" },
+                    { id: "general", label: "Ledger" },
+                    { id: "customer", label: "Customer" },
+                    { id: "supplier", label: "Supplier" },
+                  ] as const
+                ).map((opt) => (
+                  <Button
+                    key={opt.id}
+                    type="button"
+                    size="xs"
+                    variant={kindFilter === opt.id ? "secondary" : "ghost"}
+                    onClick={() => setKindFilter(opt.id)}
+                  >
+                    {opt.label}
+                  </Button>
+                ))}
+              </div>
+
               <Button
                 type="button"
                 size="sm"
@@ -1253,6 +1283,74 @@ export function AccountsScreen({
           if (!open) setDrillTarget(null);
         }}
       />
+
+      {/* 3-Card Add Account Chooser Dialog (v11 Phase 2) */}
+      <Dialog open={addChooserOpen} onOpenChange={setAddChooserOpen}>
+        <DialogPopup className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>What would you like to add?</DialogTitle>
+            <DialogDescription>
+              Keep your Chart of Accounts clean by choosing the right account
+              type. Customers and Suppliers get GSTIN, credit terms, and
+              bill-wise tracking automatically.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid grid-cols-1 gap-3 py-3 sm:grid-cols-3">
+            <Button
+              type="button"
+              variant="outline"
+              className="h-auto flex-col items-start gap-1.5 p-3.5 text-left"
+              onClick={() => {
+                setAddChooserOpen(false);
+                setAdding(true);
+              }}
+            >
+              <span className="text-sm font-semibold text-foreground">
+                Ledger account
+              </span>
+              <span className="text-xs font-normal text-muted-foreground">
+                Bank, expense, income, capital, loan, or asset ledger.
+              </span>
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              className="h-auto flex-col items-start gap-1.5 p-3.5 text-left"
+              render={<Link href="/customers?new=1" />}
+            >
+              <span className="text-sm font-semibold text-foreground">
+                Customer
+              </span>
+              <span className="text-xs font-normal text-muted-foreground">
+                Sundry Debtor with GSTIN, credit days, and sales receivables.
+              </span>
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              className="h-auto flex-col items-start gap-1.5 p-3.5 text-left"
+              render={<Link href="/suppliers?new=1" />}
+            >
+              <span className="text-sm font-semibold text-foreground">
+                Supplier
+              </span>
+              <span className="text-xs font-normal text-muted-foreground">
+                Sundry Creditor with GSTIN, payment terms, and PO/GRN bills.
+              </span>
+            </Button>
+          </div>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => setAddChooserOpen(false)}
+            >
+              Cancel
+            </Button>
+          </DialogFooter>
+        </DialogPopup>
+      </Dialog>
 
       {/* Add / Edit / Move Ledger Dialog */}
       <LedgerDialog

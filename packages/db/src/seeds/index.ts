@@ -536,7 +536,7 @@ export const PREDEFINED_LEDGERS_SEED: readonly PredefinedLedgerSeed[] = [
     code: "OWNER_CAP",
     openingBalanceType: "Cr",
     isSystem: false,
-    isParty: true,
+    isParty: false,
     partyType: null,
   },
   {
@@ -1166,8 +1166,19 @@ export async function runEnsureMasters(
       continue;
     }
 
-    const isParty = l.isParty ?? false;
-    const partyType = l.partyType ?? null;
+    const ledgerKind =
+      l.groupReservedKey === "sundry_debtors"
+        ? "customer"
+        : l.groupReservedKey === "sundry_creditors"
+          ? "supplier"
+          : "general";
+    const isParty = ledgerKind !== "general";
+    const partyType =
+      ledgerKind === "customer"
+        ? "debtor"
+        : ledgerKind === "supplier"
+          ? "creditor"
+          : null;
 
     const [acc] = await tx
       .insert(schema.account)
@@ -1177,6 +1188,7 @@ export async function runEnsureMasters(
         name: l.name,
         code: l.code,
         isSystem: l.isSystem ?? true,
+        ledgerKind,
         isParty,
         partyType,
         isPredefined: true,
