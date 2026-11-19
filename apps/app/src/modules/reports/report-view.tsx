@@ -372,10 +372,46 @@ function ReportDataGrid({
 function GridTable({ grid }: { grid: ReportGrid }) {
   const [closed, setClosed] = useState<Record<string, boolean>>({});
   const [search, setSearch] = useState("");
+  const [groupFilter, setGroupFilter] = useState("");
+  const [rowStatusFilter, setRowStatusFilter] = useState<
+    "all" | "overdue" | "non_zero"
+  >("all");
   const [sorts, setSorts] = useState<SortSpec[]>([]);
+
+  const availableGroups = useMemo(() => {
+    const seen = new Set<string>();
+    for (const r of grid.rows) {
+      if (r.group) seen.add(r.group);
+    }
+    return Array.from(seen);
+  }, [grid.rows]);
+
+  const hasOverdueColumn = useMemo(
+    () =>
+      grid.columns.some((c) => {
+        const h = c.header.toLowerCase();
+        return h.includes("overdue") || h.includes("due");
+      }),
+    [grid.columns],
+  );
 
   const filteredAndSortedRows = useMemo(() => {
     let result = grid.rows;
+    if (groupFilter) {
+      result = result.filter((row) => (row.group ?? "") === groupFilter);
+    }
+    if (rowStatusFilter === "overdue") {
+      result = result.filter((row) =>
+        row.cells.some((c) => c.text.toLowerCase().includes("overdue")),
+      );
+    } else if (rowStatusFilter === "non_zero") {
+      result = result.filter((row) =>
+        row.cells.some(
+          (c) =>
+            c.value !== undefined && c.value !== "" && Number(c.value) !== 0,
+        ),
+      );
+    }
     const q = search.trim().toLowerCase();
     if (q) {
       result = result.filter(
@@ -397,7 +433,7 @@ function GridTable({ grid }: { grid: ReportGrid }) {
       });
     }
     return result;
-  }, [grid.rows, grid.columns, search, sorts]);
+  }, [grid.rows, grid.columns, groupFilter, rowStatusFilter, search, sorts]);
 
   const groups = useMemo(() => {
     if (!filteredAndSortedRows.some((row) => row.group)) return null;
@@ -449,18 +485,77 @@ function GridTable({ grid }: { grid: ReportGrid }) {
             <p className="text-muted-foreground text-xs">{grid.note}</p>
           )}
         </div>
-        <div className="flex items-center gap-2 print:hidden">
-          {grid.rows.length > 3 && (
-            <div className="relative w-52">
-              <SearchIcon className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Filter rows..."
-                aria-label={`Filter ${grid.caption}`}
-                className="pl-8"
-              />
-            </div>
+        <div className="flex flex-wrap items-center gap-2 print:hidden">
+          {grid.rows.length > 0 && (
+            <>
+              <div className="relative w-52">
+                <SearchIcon className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  size="sm"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Filter rows..."
+                  aria-label={`Filter ${grid.caption}`}
+                  className="pl-8"
+                />
+              </div>
+              {availableGroups.length > 1 && (
+                <Select
+                  items={[
+                    { value: "", label: "All groups" },
+                    ...availableGroups.map((g) => ({ value: g, label: g })),
+                  ]}
+                  value={groupFilter}
+                  onValueChange={(v) => setGroupFilter(v ?? "")}
+                >
+                  <SelectTrigger
+                    aria-label={`Filter ${grid.caption} by group`}
+                    className="w-44"
+                    size="sm"
+                  >
+                    <SelectValue placeholder="All groups" />
+                  </SelectTrigger>
+                  <SelectPopup>
+                    <SelectItem value="">All groups</SelectItem>
+                    {availableGroups.map((g) => (
+                      <SelectItem key={g} value={g}>
+                        {g}
+                      </SelectItem>
+                    ))}
+                  </SelectPopup>
+                </Select>
+              )}
+              <Select
+                items={[
+                  { value: "all", label: "All rows" },
+                  ...(hasOverdueColumn
+                    ? [{ value: "overdue", label: "Overdue only" }]
+                    : []),
+                  { value: "non_zero", label: "Non-zero only" },
+                ]}
+                value={rowStatusFilter}
+                onValueChange={(v) =>
+                  setRowStatusFilter(
+                    (v as "all" | "overdue" | "non_zero") ?? "all",
+                  )
+                }
+              >
+                <SelectTrigger
+                  aria-label={`Filter ${grid.caption} status`}
+                  className="w-36"
+                  size="sm"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectPopup>
+                  <SelectItem value="all">All rows</SelectItem>
+                  {hasOverdueColumn && (
+                    <SelectItem value="overdue">Overdue only</SelectItem>
+                  )}
+                  <SelectItem value="non_zero">Non-zero only</SelectItem>
+                </SelectPopup>
+              </Select>
+            </>
           )}
           {groups && (
             <Button

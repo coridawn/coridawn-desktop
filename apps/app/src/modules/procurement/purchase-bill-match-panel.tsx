@@ -1,6 +1,12 @@
 "use client";
 
-import React, { useCallback, useEffect, useState, useTransition } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  useTransition,
+} from "react";
 import type {
   BillableProcurementLine,
   BillableProcurementSource,
@@ -23,14 +29,22 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@indisoftpro/ui/components/ui/dialog";
+import { DateField } from "@indisoftpro/ui/components/ui/date-field";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
 import { Money } from "@indisoftpro/ui/components/ui/money";
 import { DateText } from "@indisoftpro/ui/components/ui/date-text";
 import { Quantity } from "@indisoftpro/ui/components/ui/quantity";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@indisoftpro/ui/components/ui/select";
 import { Table } from "@indisoftpro/ui/components/ui/table";
 import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
-import { FileTextIcon } from "@indisoftpro/ui/components/ui/icons";
+import { FileTextIcon, SearchIcon } from "@indisoftpro/ui/components/ui/icons";
 
 export interface ImportedProcurementPayload {
   supplierAccountId: string;
@@ -39,6 +53,8 @@ export interface ImportedProcurementPayload {
   lines: Array<{
     itemName: string;
     stockItemId: string | null;
+    hsnSac: string | null;
+    unitSymbol: string | null;
     gstRate: string;
     quantity: string;
     rate: string;
@@ -86,6 +102,85 @@ export function PurchaseBillMatchPanel({
   const [isPending, startTransition] = useTransition();
   const [didAutoLoad, setDidAutoLoad] = useState(false);
 
+  // Dialog filters
+  const [searchQuery, setSearchQuery] = useState("");
+  const [sourceTypeFilter, setSourceTypeFilter] = useState<
+    "all" | "po" | "grn"
+  >("all");
+  const [supplierFilterId, setSupplierFilterId] = useState("");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
+  const [minQty, setMinQty] = useState("");
+
+  const supplierFilterOptions = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const s of sources) {
+      if (!map.has(s.supplierAccountId)) {
+        map.set(s.supplierAccountId, s.supplierName);
+      }
+    }
+    return Array.from(map.entries())
+      .map(([id, name]) => ({ id, name }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }, [sources]);
+
+  const filteredSources = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const minQtyNum = minQty.trim() ? Number(minQty) : null;
+    return sources.filter((src) => {
+      if (sourceTypeFilter !== "all" && src.sourceType !== sourceTypeFilter) {
+        return false;
+      }
+      if (
+        !supplierAccountId &&
+        supplierFilterId &&
+        src.supplierAccountId !== supplierFilterId
+      ) {
+        return false;
+      }
+      if (dateFrom && src.date < dateFrom) return false;
+      if (dateTo && src.date > dateTo) return false;
+      if (
+        minQtyNum !== null &&
+        Number.isFinite(minQtyNum) &&
+        Number(src.totalBillableQty) < minQtyNum
+      ) {
+        return false;
+      }
+      if (q) {
+        const matchesHeader =
+          src.number.toLowerCase().includes(q) ||
+          src.supplierName.toLowerCase().includes(q) ||
+          (src.poNumber ?? "").toLowerCase().includes(q);
+        const matchesLine = src.lines.some(
+          (l) =>
+            l.itemName.toLowerCase().includes(q) ||
+            (l.hsnSac ?? "").toLowerCase().includes(q),
+        );
+        if (!matchesHeader && !matchesLine) return false;
+      }
+      return true;
+    });
+  }, [
+    sources,
+    searchQuery,
+    sourceTypeFilter,
+    supplierAccountId,
+    supplierFilterId,
+    dateFrom,
+    dateTo,
+    minQty,
+  ]);
+
+  const hasActiveFilters = Boolean(
+    searchQuery.trim() ||
+    sourceTypeFilter !== "all" ||
+    (!supplierAccountId && supplierFilterId) ||
+    dateFrom ||
+    dateTo ||
+    minQty.trim(),
+  );
+
   const loadSources = useCallback(() => {
     startTransition(async () => {
       const res = await listBillableProcurementSourcesAction(
@@ -118,6 +213,8 @@ export function PurchaseBillMatchPanel({
         lines: allLines.map((l) => ({
           itemName: l.itemName,
           stockItemId: l.stockItemId,
+          hsnSac: l.hsnSac ?? null,
+          unitSymbol: l.unitSymbol ?? null,
           gstRate: l.gstRate,
           quantity: l.remainingBillableQty,
           rate: l.rate,
@@ -336,17 +433,154 @@ export function PurchaseBillMatchPanel({
                 : "No supplier selected yet — choose a PO or GRN below to auto-fill the supplier and line items."}
             </DialogDescription>
           </DialogHeader>
-          <div className="max-h-80 overflow-y-auto flex flex-col gap-2 py-2">
+
+          {/* Filter bar */}
+          <div className="flex flex-col gap-2 rounded-md border border-border bg-muted/30 p-2.5">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-12">
+              <div className="relative sm:col-span-5">
+                <SearchIcon className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  size="sm"
+                  aria-label="Search PO, GRN, supplier, item, or HSN"
+                  placeholder="Search #, supplier, item, HSN…"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="pl-8"
+                />
+              </div>
+
+              <div className="sm:col-span-3">
+                <Select
+                  items={[
+                    { value: "all", label: "All types (PO & GRN)" },
+                    { value: "po", label: "Purchase Orders (PO)" },
+                    { value: "grn", label: "Goods Receipts (GRN)" },
+                  ]}
+                  value={sourceTypeFilter}
+                  onValueChange={(v) =>
+                    setSourceTypeFilter((v as "all" | "po" | "grn") ?? "all")
+                  }
+                >
+                  <SelectTrigger aria-label="Document type" size="sm">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">
+                      All types (PO &amp; GRN)
+                    </SelectItem>
+                    <SelectItem value="po">Purchase Orders (PO)</SelectItem>
+                    <SelectItem value="grn">Goods Receipts (GRN)</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {!supplierAccountId ? (
+                <div className="sm:col-span-4">
+                  <Select
+                    items={[
+                      { value: "", label: "All suppliers" },
+                      ...supplierFilterOptions.map((s) => ({
+                        value: s.id,
+                        label: s.name,
+                      })),
+                    ]}
+                    value={supplierFilterId}
+                    onValueChange={(v) => setSupplierFilterId(v ?? "")}
+                  >
+                    <SelectTrigger aria-label="Filter by supplier" size="sm">
+                      <SelectValue placeholder="All suppliers" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="">All suppliers</SelectItem>
+                      {supplierFilterOptions.map((s) => (
+                        <SelectItem key={s.id} value={s.id}>
+                          {s.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              ) : (
+                <div className="sm:col-span-4">
+                  <Input
+                    size="sm"
+                    inputMode="decimal"
+                    aria-label="Minimum remaining quantity"
+                    placeholder="Min remaining qty"
+                    className="tabular-nums"
+                    value={minQty}
+                    onChange={(e) => setMinQty(e.target.value)}
+                  />
+                </div>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 items-center gap-2 sm:grid-cols-12">
+              <div className="sm:col-span-4">
+                <DateField
+                  ariaLabel="From date"
+                  placeholder="From date"
+                  value={dateFrom}
+                  onChange={setDateFrom}
+                />
+              </div>
+              <div className="sm:col-span-4">
+                <DateField
+                  ariaLabel="To date"
+                  placeholder="To date"
+                  value={dateTo}
+                  min={dateFrom || undefined}
+                  onChange={setDateTo}
+                />
+              </div>
+              {!supplierAccountId && (
+                <div className="sm:col-span-2">
+                  <Input
+                    size="sm"
+                    inputMode="decimal"
+                    aria-label="Minimum remaining quantity"
+                    placeholder="Min qty"
+                    className="tabular-nums"
+                    value={minQty}
+                    onChange={(e) => setMinQty(e.target.value)}
+                  />
+                </div>
+              )}
+              <div className="flex items-center justify-end gap-2 sm:col-span-2">
+                {hasActiveFilters && (
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant="ghost"
+                    onClick={() => {
+                      setSearchQuery("");
+                      setSourceTypeFilter("all");
+                      setSupplierFilterId("");
+                      setDateFrom("");
+                      setDateTo("");
+                      setMinQty("");
+                    }}
+                  >
+                    Clear
+                  </Button>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="max-h-72 overflow-y-auto flex flex-col gap-2 py-1">
             {isPending && sources.length === 0 ? (
               <p className="text-xs text-muted-foreground">
-                Loading POs & GRNs...
+                Loading POs &amp; GRNs...
               </p>
-            ) : sources.length === 0 ? (
+            ) : filteredSources.length === 0 ? (
               <p className="text-xs text-muted-foreground">
-                No pending POs or unbilled GRNs found for this supplier.
+                {sources.length === 0
+                  ? "No pending POs or unbilled GRNs found for this supplier."
+                  : "No POs or GRNs match the current filters."}
               </p>
             ) : (
-              sources.map((src) => {
+              filteredSources.map((src) => {
                 const key = `${src.sourceType}:${src.id}`;
                 const checked = selectedSourceKeys.includes(key);
                 return (

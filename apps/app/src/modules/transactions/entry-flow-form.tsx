@@ -347,47 +347,6 @@ export function EntryFlowForm({
   const [threeWayRequiresOverride, setThreeWayRequiresOverride] =
     useState(false);
 
-  const handleApplyImportedProcurement = useCallback(
-    (payload: ImportedProcurementPayload) => {
-      if (payload.supplierAccountId) {
-        setPartyAccountId(payload.supplierAccountId);
-      }
-      const nextItems: FlowLine[] = payload.lines.map((l, idx) => {
-        const parsedRate = Number(l.gstRate || "0");
-        const matchedTax = taxRates.find(
-          (r) => Math.abs(Number(r.rate) - parsedRate) < 0.01,
-        );
-        return {
-          ...emptyLine(defaultLedger, `imp-${idx + 1}`),
-          description: l.itemName,
-          stockItemId: l.stockItemId,
-          taxRateId: matchedTax?.id ?? null,
-          quantity: l.quantity,
-          rate: l.rate,
-          discount: l.discount,
-          accountId: defaultLedger,
-        };
-      });
-      setItems(nextItems);
-      setProcurementLink({
-        purchaseOrderId: payload.purchaseOrderId,
-        grnIds: payload.grnIds,
-        overrideReason: null,
-        lines: payload.lines.map((l, idx) => ({
-          itemKey: `imp-${idx + 1}`,
-          stockItemId: l.stockItemId,
-          itemName: l.itemName,
-          purchaseOrderLineId: l.purchaseOrderLineId,
-          grnLineId: l.grnLineId,
-          billedQty: l.quantity,
-          billedRate: l.rate,
-        })),
-      });
-      setSaveStatus("dirty");
-    },
-    [defaultLedger, taxRates],
-  );
-
   const handleOpenCreateItem = useCallback(
     (initialName?: string, lineIdx?: number) => {
       setQuickItemInitialName(initialName ?? "");
@@ -923,6 +882,70 @@ export function EntryFlowForm({
       settlementUserTouched,
       supportsImmediateSettlement,
     ],
+  );
+
+  const handleApplyImportedProcurement = useCallback(
+    (payload: ImportedProcurementPayload) => {
+      if (payload.supplierAccountId) {
+        setPartyAccountId(payload.supplierAccountId);
+        const chosen = allParties.find((p) => p.id === payload.supplierAccountId);
+        if (chosen) {
+          if (flow.party !== "supplier" && chosen.stateCode) {
+            setPlaceOfSupplyStateCode(chosen.stateCode);
+          } else if (flow.party === "supplier" && companyProfile.stateCode) {
+            setPlaceOfSupplyStateCode(companyProfile.stateCode);
+          }
+          setSupplyCategory(chosen.gstin ? "B2B" : "B2CS");
+          setPaymentTermsDays(chosen.creditPeriodDays ?? 30);
+          setDueDateOverride(null);
+        }
+      }
+      const nextMeta: Record<string, LineExtraMeta> = {};
+      const nextItems: FlowLine[] = payload.lines.map((l, idx) => {
+        const lineKey = `imp-${idx + 1}`;
+        const parsedRate = Number(l.gstRate || "0");
+        const matchedTax = taxRates.find(
+          (r) => Math.abs(Number(r.rate) - parsedRate) < 0.01,
+        );
+        const masterItem = l.stockItemId
+          ? stockItems.find((s) => s.id === l.stockItemId)
+          : undefined;
+        nextMeta[lineKey] = {
+          hsnSac: (l.hsnSac ?? masterItem?.hsnSac ?? "").trim(),
+          unit: (l.unitSymbol ?? masterItem?.baseUnit ?? "Nos").trim() || "Nos",
+          discountMode: "amount",
+          discountPercent: "",
+        };
+        return {
+          ...emptyLine(defaultLedger, lineKey),
+          description: l.itemName,
+          stockItemId: l.stockItemId,
+          taxRateId: matchedTax?.id ?? null,
+          quantity: l.quantity,
+          rate: l.rate,
+          discount: l.discount,
+          accountId: defaultLedger,
+        };
+      });
+      setItems(nextItems);
+      setLineMeta((prev) => ({ ...prev, ...nextMeta }));
+      setProcurementLink({
+        purchaseOrderId: payload.purchaseOrderId,
+        grnIds: payload.grnIds,
+        overrideReason: null,
+        lines: payload.lines.map((l, idx) => ({
+          itemKey: `imp-${idx + 1}`,
+          stockItemId: l.stockItemId,
+          itemName: l.itemName,
+          purchaseOrderLineId: l.purchaseOrderLineId,
+          grnLineId: l.grnLineId,
+          billedQty: l.quantity,
+          billedRate: l.rate,
+        })),
+      });
+      setSaveStatus("dirty");
+    },
+    [allParties, companyProfile.stateCode, defaultLedger, flow.party, stockItems, taxRates],
   );
 
   const negativeStockWarnings = useMemo(() => {

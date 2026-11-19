@@ -771,6 +771,15 @@ async function build(
           .toFixed(2)
       : bills.total;
     const caption = report === "receivables" ? "By customer" : "By supplier";
+    const earliestDueByParty = new Map<string, string>();
+    for (const bill of filteredBills) {
+      const effectiveDue = bill.dueDate ?? bill.billDate;
+      const prev = earliestDueByParty.get(bill.accountId);
+      if (!prev || effectiveDue < prev) {
+        earliestDueByParty.set(bill.accountId, effectiveDue);
+      }
+    }
+
     const billGrid: ReportGrid = {
       caption: "Bill-wise detail",
       columns: [
@@ -778,40 +787,47 @@ async function build(
         col("Party"),
         col("Voucher"),
         col("Date"),
-        col("Due"),
+        col("Due date"),
         num("Billed value"),
         num("Settled"),
         num("Outstanding"),
         num("Age (days)"),
       ],
-      rows: filteredBills.map((bill) => ({
-        id: `${bill.accountId}-${bill.billName}`,
-        cells: [
-          { text: bill.billName },
-          {
-            text: bill.partyName,
-            href: ledgerHref(bill.accountId),
-          },
-          bill.voucherId
-            ? {
-                text: bill.voucherNumber ?? bill.billName,
-                href: entryHref(bill.voucherId),
-              }
-            : { text: "Opening balance" },
-          { text: formatDate(bill.billDate) },
-          {
-            text: bill.dueDate ? formatDate(bill.dueDate) : DASH,
-            muted: !bill.dueDate,
-          },
-          amount(bill.billed),
-          side(bill.settled),
-          amount(bill.outstanding),
-          {
-            text: bill.daysLate > 0 ? String(bill.daysLate) : DASH,
-            muted: bill.daysLate <= 0,
-          },
-        ],
-      })),
+      rows: filteredBills.map((bill) => {
+        const effectiveDue = bill.dueDate ?? bill.billDate;
+        const dueLabel =
+          bill.daysLate > 0
+            ? `${formatDate(effectiveDue)} · Overdue ${bill.daysLate}d`
+            : formatDate(effectiveDue);
+        return {
+          id: `${bill.accountId}-${bill.billName}`,
+          cells: [
+            { text: bill.billName },
+            {
+              text: bill.partyName,
+              href: ledgerHref(bill.accountId),
+            },
+            bill.voucherId
+              ? {
+                  text: bill.voucherNumber ?? bill.billName,
+                  href: entryHref(bill.voucherId),
+                }
+              : { text: "Opening balance" },
+            { text: formatDate(bill.billDate) },
+            {
+              text: dueLabel,
+              strong: bill.daysLate > 0,
+            },
+            amount(bill.billed),
+            side(bill.settled),
+            amount(bill.outstanding),
+            {
+              text: bill.daysLate > 0 ? String(bill.daysLate) : DASH,
+              muted: bill.daysLate <= 0,
+            },
+          ],
+        };
+      }),
       footer: [
         { text: "" },
         { text: `${filteredBills.length} open bills`, strong: true },
@@ -839,38 +855,48 @@ async function build(
             num("Overdue"),
             ...BUCKETS.map((bucket) => num(bucket.header)),
             num("Open bills"),
+            col("Next due"),
             col("Last entry"),
           ],
-          rows: filteredOutstanding.map((row) => ({
-            id: row.accountId,
-            cells: [
-              { text: row.partyName, href: ledgerHref(row.accountId) },
-              ...(isPayables
-                ? [
-                    row.msme43BhStatus === "overdue_43bh"
-                      ? {
-                          text: `43B(h) Overdue (${row.msmeCategory?.toUpperCase() ?? "MSME"})`,
-                          strong: true,
-                        }
-                      : row.msme43BhStatus === "within_limit"
+          rows: filteredOutstanding.map((row) => {
+            const nextDue = earliestDueByParty.get(row.accountId) ?? null;
+            return {
+              id: row.accountId,
+              cells: [
+                { text: row.partyName, href: ledgerHref(row.accountId) },
+                ...(isPayables
+                  ? [
+                      row.msme43BhStatus === "overdue_43bh"
                         ? {
-                            text: `${row.msmeCategory?.toUpperCase() ?? "MSME"} · Within 15/45d`,
+                            text: `43B(h) Overdue (${row.msmeCategory?.toUpperCase() ?? "MSME"})`,
+                            strong: true,
                           }
-                        : row.msme43BhStatus === "exempt_medium"
-                          ? { text: "Medium (43B(h) Exempt)", muted: true }
-                          : { text: DASH, muted: true },
-                  ]
-                : []),
-              amount(row.totalDue),
-              side(row.overdue),
-              ...BUCKETS.map((bucket) => side(row.buckets[bucket.key])),
-              { text: String(row.openBillCount) },
-              {
-                text: row.lastEntryDate ? formatDate(row.lastEntryDate) : DASH,
-                muted: !row.lastEntryDate,
-              },
-            ],
-          })),
+                        : row.msme43BhStatus === "within_limit"
+                          ? {
+                              text: `${row.msmeCategory?.toUpperCase() ?? "MSME"} · Within 15/45d`,
+                            }
+                          : row.msme43BhStatus === "exempt_medium"
+                            ? { text: "Medium (43B(h) Exempt)", muted: true }
+                            : { text: DASH, muted: true },
+                    ]
+                  : []),
+                amount(row.totalDue),
+                side(row.overdue),
+                ...BUCKETS.map((bucket) => side(row.buckets[bucket.key])),
+                { text: String(row.openBillCount) },
+                {
+                  text: nextDue ? formatDate(nextDue) : DASH,
+                  muted: !nextDue,
+                },
+                {
+                  text: row.lastEntryDate
+                    ? formatDate(row.lastEntryDate)
+                    : DASH,
+                  muted: !row.lastEntryDate,
+                },
+              ],
+            };
+          }),
           footer: [
             { text: "Total", strong: true },
             ...(isPayables ? [{ text: "" }] : []),
