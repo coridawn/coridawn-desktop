@@ -436,9 +436,10 @@ export function EntryFlowForm({
   >(hydrated?.settlementMode ?? "on_credit");
   const [settlementUserTouched, setSettlementUserTouched] = useState(false);
   const [amountPaidNow, setAmountPaidNow] = useState("0.00");
+  const isMultiGodown = godowns.length > 1;
   const defaultGodown = useMemo(
-    () => godowns.find((g) => /main/i.test(g.name)) ?? godowns[0] ?? null,
-    [godowns],
+    () => (isMultiGodown ? null : (godowns[0] ?? null)),
+    [godowns, isMultiGodown],
   );
   const [selectedGodownId, setSelectedGodownId] = useState<string>(() => {
     if (
@@ -447,15 +448,10 @@ export function EntryFlowForm({
     ) {
       return hydrated.selectedGodownId;
     }
-    if (typeof window !== "undefined") {
-      try {
-        const saved = window.localStorage.getItem("isp:lastGodownId");
-        if (saved && godowns.some((g) => g.id === saved)) return saved;
-      } catch {
-        // ignore storage access issues
-      }
+    if (!isMultiGodown) {
+      return defaultGodown?.id ?? "";
     }
-    return defaultGodown?.id ?? "";
+    return "";
   });
   const [confirmNegativeStock, setConfirmNegativeStock] = useState(false);
   const [attachments, setAttachments] = useState<VoucherAttachmentItem[]>([]);
@@ -3706,6 +3702,7 @@ export function EntryFlowForm({
         open={quickItemOpen}
         onOpenChange={setQuickItemOpen}
         initialName={quickItemInitialName}
+        godowns={godowns}
         onItemCreated={handleItemCreated}
       />
 

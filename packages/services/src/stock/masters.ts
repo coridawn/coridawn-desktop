@@ -13,7 +13,12 @@ import {
   type ReportScope,
   type Taxability,
 } from "@indisoftpro/contracts";
-import { postOpeningStock } from "./postings";
+import {
+  postOpeningStock,
+  syncOpeningStockByGodown,
+  type GodownOpeningBalanceInput,
+  type GodownOpeningBalanceRow,
+} from "./postings";
 
 const pgClient = createSql();
 
@@ -152,6 +157,7 @@ export type ItemInput = {
   openingRate?: string;
   openingDate?: IsoDate;
   godownId?: string | null;
+  openingBalances?: GodownOpeningBalanceInput[];
   gstRate?: string | null;
   gstSupplyType?: string | null;
   taxInclusive?: boolean;
@@ -522,6 +528,10 @@ export interface StockMasters {
     scope: ReportScope,
     stockItemId: string,
   ): Promise<StockItemRow | null>;
+  getItemOpeningBalances(
+    scope: ReportScope,
+    stockItemId: string,
+  ): Promise<GodownOpeningBalanceRow[]>;
   createItem(scope: ReportScope, input: ItemInput): Promise<StockItemRow>;
   updateItem(
     scope: ReportScope,
@@ -1003,22 +1013,31 @@ export function createStockMasters(): StockMasters {
         },
       );
 
-      if (qty.gt(0)) {
-        await postOpeningStock(scope, {
+      const openingRows: GodownOpeningBalanceInput[] =
+        input.openingBalances && input.openingBalances.length > 0
+          ? input.openingBalances
+          : qty.gt(0)
+            ? [
+                {
+                  godownId: input.godownId ?? null,
+                  quantity: qty.toFixed(4),
+                  rate: rate.toFixed(2),
+                },
+              ]
+            : [];
+
+      if (openingRows.length > 0) {
+        await syncOpeningStockByGodown(scope, {
           stockItemId: created,
-          godownId: input.godownId ?? null,
-          quantity: qty.toFixed(4) as Quantity,
-          rate: rate.toFixed(2),
-          date: input.openingDate ?? scope.period.to,
           itemLabel: name,
+          defaultRate: rate.toFixed(2),
+          date: input.openingDate ?? scope.period.from,
+          rows: openingRows,
           purchaseOrderId: input.openingPoId ?? null,
           grnId: input.openingGrnId ?? null,
-          referenceNote:
-            input.openingPoId || input.openingGrnId
-              ? "Opening stock linked to initial PO/GRN"
-              : null,
         });
       }
+      void postOpeningStock;
       const saved = await this.getItem(scope, created);
       if (!saved) throw new Error("The item could not be read back.");
       return saved;
@@ -1257,9 +1276,58 @@ export function createStockMasters(): StockMasters {
           });
         },
       );
+      if (input.openingBalances !== undefined) {
+        const defaultRate = input.buyingPrice ?? current.buyingPrice ?? "0.00";
+        await syncOpeningStockByGodown(scope, {
+          stockItemId,
+          itemLabel: name,
+          defaultRate,
+          date: input.openingDate ?? scope.period.from,
+          rows: input.openingBalances,
+        });
+      }
       const saved = await this.getItem(scope, stockItemId);
       if (!saved) throw new Error("The item could not be read back.");
       return saved;
+    },
+
+    async getItemOpeningBalances(
+      scope: ReportScope,
+      stockItemId: string,
+    ): Promise<GodownOpeningBalanceRow[]> {
+      return withTenantTx(
+        pgClient,
+        scope.companyId,
+        scope.userId,
+        async (tx) => {
+          const rows = await tx.execute<{
+            godown_id: string | null;
+            godown_name: string | null;
+            quantity: string;
+            rate: string;
+            value: string;
+            occurred_on: string;
+          }>(sql`
+            SELECT m.godown_id::text, g.name AS godown_name,
+                   m.quantity::text, m.rate::text, m.value::text,
+                   m.occurred_on::text
+            FROM stock_movement m
+            LEFT JOIN godown g ON g.id = m.godown_id
+            WHERE m.company_id = ${scope.companyId}::uuid
+              AND m.stock_item_id = ${stockItemId}::uuid
+              AND m.kind = 'opening'
+            ORDER BY g.name ASC NULLS LAST, m.id ASC
+          `);
+          return rows.map((r) => ({
+            godownId: r.godown_id,
+            godownName: r.godown_name,
+            quantity: r.quantity as Quantity,
+            rate: r.rate,
+            value: r.value as Money,
+            occurredOn: r.occurred_on as IsoDate,
+          }));
+        },
+      );
     },
 
     async setItemActive(scope, stockItemId, isActive) {
@@ -1619,6 +1687,29 @@ export function createStockMasters(): StockMasters {
             VALUES (${scope.companyId}::uuid, ${name}, ${input.parentName ?? null})
             RETURNING id, name, parent_name AS "parentName", 0 AS "usageCount"
           `);
+          // Auto-enable multi_godown_enabled when a company creates its 2nd+ godown
+          const gdCount = await tx.execute<{ cnt: number }>(sql`
+            SELECT COUNT(*)::int AS cnt FROM godown WHERE company_id = ${scope.companyId}::uuid
+          `);
+          if ((gdCount[0]?.cnt ?? 0) > 1) {
+            await tx.execute(sql`
+              UPDATE company SET multi_godown_enabled = true WHERE id = ${scope.companyId}::uuid
+            `);
+            // Assign any legacy NULL godown_id opening rows to the first/default godown
+            await tx.execute(sql`
+              WITH first_gd AS (
+                SELECT id, name FROM godown
+                WHERE company_id = ${scope.companyId}::uuid
+                ORDER BY CASE WHEN lower(name) = 'main location' THEN 0 ELSE 1 END, created_at ASC
+                LIMIT 1
+              )
+              UPDATE stock_movement sm
+              SET godown_id = (SELECT id FROM first_gd)
+              WHERE sm.company_id = ${scope.companyId}::uuid
+                AND sm.kind = 'opening'
+                AND sm.godown_id IS NULL
+            `);
+          }
           await writeAudit(tx, scope, {
             action: "create",
             entityType: "godown",

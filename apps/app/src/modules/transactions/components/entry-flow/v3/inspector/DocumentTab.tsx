@@ -358,7 +358,10 @@ export function DocumentTab({
             </label>
             <Select
               items={godowns.map((g) => ({ value: g.id, label: g.name }))}
-              value={selectedGodownId || godowns[0]?.id || ""}
+              value={
+                selectedGodownId ||
+                (godowns.length === 1 ? (godowns[0]?.id ?? "") : "")
+              }
               onValueChange={(val) => {
                 if (val) onGodownChange(val);
               }}

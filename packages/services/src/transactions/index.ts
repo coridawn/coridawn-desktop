@@ -36,6 +36,7 @@ import {
   cogsContraInTx,
   purchaseContraInTx,
   recordStockMovementInTx,
+  resolveCompanyGodownPolicy,
   reverseVoucherStockMovementsInTx,
 } from "../stock/postings";
 import { recordGstDocument } from "../gst/documents";
@@ -1280,31 +1281,61 @@ export function createTransactionService(deps?: {
     rawSubmission: FlowSubmission,
     options?: { draftVoucherId?: string; referenceId?: string },
   ): Promise<PostedFlow> {
-    // Resolve missing godowns for outbound stock lines before inserting voucher_stock_line so
-    // voucher details and stock_movement point to the actual warehouse holding stock (S-06).
+    // Godown integrity: inherit godown from linked GRN line when present; in multi-godown
+    // companies require explicit godown on every stock line (never silently default to Main Location).
+    const godownPolicy =
+      submission.stock.length > 0
+        ? await resolveCompanyGodownPolicy(tx, scope.companyId)
+        : null;
+    const godownNameById = new Map(
+      (godownPolicy?.godowns ?? []).map((g) => [g.id, g.name]),
+    );
+    const procLines = submission.procurement?.lines ?? [];
+
     const resolvedStock = await Promise.all(
-      submission.stock.map(async (s) => {
-        if (s.godownId || s.direction !== "out") return s;
-        const best = await tx.execute<{
-          godown_id: string;
-          godown_name: string;
-        }>(sql`
-          SELECT g.id::text AS godown_id, g.name AS godown_name
-          FROM stock_movement m
-          JOIN godown g ON g.id = m.godown_id
-          WHERE m.company_id = ${scope.companyId}::uuid
-            AND m.stock_item_id = ${s.stockItemId}::uuid
-            AND m.occurred_on <= ${submission.date}
-          GROUP BY g.id, g.name
-          HAVING SUM(CASE WHEN m.direction = 'in' THEN m.quantity ELSE -m.quantity END) > 0
-          ORDER BY SUM(CASE WHEN m.direction = 'in' THEN m.quantity ELSE -m.quantity END) DESC
-          LIMIT 1
-        `);
-        if (best[0]) {
+      submission.stock.map(async (s, idx) => {
+        let nextGodownId = s.godownId || null;
+        let nextGodownName = s.godownName || null;
+
+        // Inherit godown from linked GRN line if present
+        const matchedProc = procLines[idx];
+        if (matchedProc?.grnLineId) {
+          const grnGd = await tx.execute<{
+            godown_id: string | null;
+            godown_name: string | null;
+          }>(sql`
+            SELECT gl.godown_id::text, g.name AS godown_name
+            FROM grn_line gl
+            LEFT JOIN godown g ON g.id = gl.godown_id
+            WHERE gl.company_id = ${scope.companyId}::uuid
+              AND gl.id = ${matchedProc.grnLineId}::uuid
+            LIMIT 1
+          `);
+          if (grnGd[0]?.godown_id) {
+            nextGodownId = grnGd[0].godown_id;
+            nextGodownName = grnGd[0].godown_name ?? godownNameById.get(nextGodownId) ?? null;
+          }
+        }
+
+        if (!nextGodownId && godownPolicy) {
+          if (godownPolicy.isMultiGodown) {
+            throw new Error(
+              `Select a godown for "${s.stockItemName}" before posting.`,
+            );
+          }
+          if (godownPolicy.godowns.length === 1) {
+            nextGodownId = godownPolicy.godowns[0]!.id;
+            nextGodownName = godownPolicy.godowns[0]!.name;
+          }
+        } else if (nextGodownId && !nextGodownName) {
+          nextGodownName = godownNameById.get(nextGodownId) ?? null;
+        }
+
+        if (nextGodownId !== s.godownId || nextGodownName !== s.godownName) {
           return {
             ...s,
-            godownId: best[0].godown_id,
-            godownName: best[0].godown_name,
+            godownId: nextGodownId,
+            godownName: nextGodownName,
           };
         }
         return s;

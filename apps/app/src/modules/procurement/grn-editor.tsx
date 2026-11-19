@@ -79,6 +79,8 @@ import {
 
 type GrnLineState = {
   key: string;
+  purchaseOrderId: string;
+  poNumber: string;
   purchaseOrderLineId: string;
   stockItemId: string;
   itemName: string;
@@ -94,6 +96,8 @@ type GrnLineState = {
   serialNumber: string;
   expiryDate: string;
   godownId: string;
+  poGodownId: string;
+  poGodownName: string;
   isBatchWise: boolean;
   isSerialWise: boolean;
   showTrackingOverride?: boolean;
@@ -116,6 +120,8 @@ function safeDecimal(v: string | undefined): Decimal {
 function emptyGrnLine(godownId: string): GrnLineState {
   return {
     key: `grn-line-${crypto.randomUUID()}`,
+    purchaseOrderId: "",
+    poNumber: "",
     purchaseOrderLineId: "",
     stockItemId: "",
     itemName: "",
@@ -131,6 +137,8 @@ function emptyGrnLine(godownId: string): GrnLineState {
     serialNumber: "",
     expiryDate: "",
     godownId,
+    poGodownId: "",
+    poGodownName: "",
     isBatchWise: false,
     isSerialWise: false,
   };
@@ -170,6 +178,19 @@ export function GrnEditor({
     [itemsList],
   );
 
+  const isMultiGodown = masters.godowns.length > 1;
+  const singleGodownId = isMultiGodown ? "" : (masters.godowns[0]?.id ?? "");
+  const godownNameById = useMemo(
+    () => new Map(masters.godowns.map((g) => [g.id, g.name])),
+    [masters.godowns],
+  );
+  const idempotencyKeyRef = useRef<string>(crypto.randomUUID());
+
+  const [linkedPoIds, setLinkedPoIds] = useState<string[]>(() => {
+    if (initialGrn?.purchaseOrderId) return [initialGrn.purchaseOrderId];
+    if (initialPo?.id) return [initialPo.id];
+    return [];
+  });
   const [purchaseOrderId, setPurchaseOrderId] = useState(
     initialGrn?.purchaseOrderId ?? initialPo?.id ?? "",
   );
@@ -180,10 +201,7 @@ export function GrnEditor({
     initialGrn?.grnDate ?? todayIso(),
   );
   const [godownId, setGodownId] = useState(
-    initialGrn?.godownId ??
-      initialPo?.deliveryGodownId ??
-      masters.godowns[0]?.id ??
-      "",
+    initialGrn?.godownId ?? initialPo?.deliveryGodownId ?? singleGodownId,
   );
   const [supplierChallanNo, setSupplierChallanNo] = useState(
     initialGrn?.supplierChallanNo ?? "",
@@ -213,6 +231,8 @@ export function GrnEditor({
         const master = l.stockItemId ? itemsById.get(l.stockItemId) : undefined;
         return {
           key: l.id,
+          purchaseOrderId: initialGrn.purchaseOrderId ?? "",
+          poNumber: initialGrn.poNumber ?? "",
           purchaseOrderLineId: l.purchaseOrderLineId ?? "",
           stockItemId: l.stockItemId ?? "",
           itemName: l.itemName,
@@ -228,6 +248,8 @@ export function GrnEditor({
           serialNumber: l.serialNumber ?? "",
           expiryDate: l.expiryDate ?? "",
           godownId: l.godownId ?? initialGrn.godownId ?? "",
+          poGodownId: "",
+          poGodownName: "",
           isBatchWise: Boolean(master?.isBatchWise || l.batchName),
           isSerialWise: Boolean(master?.isSerialWise || l.serialNumber),
         };
@@ -237,11 +259,12 @@ export function GrnEditor({
       const prefilled = buildGrnLinesFromPo(
         initialPo,
         itemsById,
-        masters.godowns[0]?.id ?? "",
+        singleGodownId,
+        godownNameById,
       );
       if (prefilled.length > 0) return prefilled;
     }
-    return [emptyGrnLine(masters.godowns[0]?.id ?? "")];
+    return [emptyGrnLine(singleGodownId)];
   });
 
   const [isDirty, setIsDirty] = useState(false);
@@ -355,34 +378,89 @@ export function GrnEditor({
   const handleSelectSupplier = (nextId: string) => {
     setIsDirty(true);
     setSupplierAccountId(nextId);
-    if (purchaseOrderId) {
-      const linkedPo = eligiblePos.find((po) => po.id === purchaseOrderId);
-      if (!linkedPo || linkedPo.supplierAccountId !== nextId) {
-        setPurchaseOrderId("");
+    if (linkedPoIds.length > 0) {
+      const stillValid = linkedPoIds.filter((pid) => {
+        const linkedPo = eligiblePos.find((po) => po.id === pid);
+        return linkedPo && linkedPo.supplierAccountId === nextId;
+      });
+      if (stillValid.length !== linkedPoIds.length) {
+        setLinkedPoIds(stillValid);
+        setPurchaseOrderId(stillValid[0] ?? "");
+        const validSet = new Set(stillValid);
         setLines((prev) =>
-          prev.map((l) => ({
-            ...l,
-            purchaseOrderLineId: "",
-            orderedQty: "",
-            pendingQty: "",
-          })),
+          prev.map((l) =>
+            l.purchaseOrderId && !validSet.has(l.purchaseOrderId)
+              ? {
+                  ...l,
+                  purchaseOrderId: "",
+                  poNumber: "",
+                  purchaseOrderLineId: "",
+                  orderedQty: "",
+                  pendingQty: "",
+                  poGodownId: "",
+                  poGodownName: "",
+                }
+              : l,
+          ),
         );
       }
     }
   };
 
-  const handleSelectPo = (poId: string) => {
+  const handleAddPo = (poId: string) => {
     setIsDirty(true);
-    setPurchaseOrderId(poId);
-    if (!poId) return;
+    if (!poId) {
+      setLinkedPoIds([]);
+      setPurchaseOrderId("");
+      return;
+    }
+    if (linkedPoIds.includes(poId)) return;
     startTransition(async () => {
       const res = await getPurchaseOrderAction(poId);
       if (!res.ok || !res.data) return;
-      setSupplierAccountId(res.data.supplierAccountId);
-      if (res.data.deliveryGodownId) setGodownId(res.data.deliveryGodownId);
-      const poLines = buildGrnLinesFromPo(res.data, itemsById, godownId);
-      if (poLines.length > 0) setLines(poLines);
+      const po = res.data;
+      if (supplierAccountId && po.supplierAccountId !== supplierAccountId) {
+        setError(
+          `PO ${po.poNumber} belongs to ${po.supplierName}. All POs on a single GRN must belong to the same supplier.`,
+        );
+        return;
+      }
+      setSupplierAccountId(po.supplierAccountId);
+      setLinkedPoIds((prev) => (prev.includes(po.id) ? prev : [...prev, po.id]));
+      setPurchaseOrderId((prev) => prev || po.id);
+      if (!isMultiGodown && po.deliveryGodownId) {
+        setGodownId(po.deliveryGodownId);
+      }
+      const poLines = buildGrnLinesFromPo(
+        po,
+        itemsById,
+        singleGodownId,
+        godownNameById,
+      );
+      if (poLines.length > 0) {
+        setLines((prev) => {
+          const nonBlank = prev.filter((l) => l.itemName.trim().length > 0);
+          return nonBlank.length > 0 ? [...nonBlank, ...poLines] : poLines;
+        });
+      }
     });
+  };
+
+  const handleRemovePo = (poId: string) => {
+    setIsDirty(true);
+    const nextIds = linkedPoIds.filter((id) => id !== poId);
+    setLinkedPoIds(nextIds);
+    setPurchaseOrderId(nextIds[0] ?? "");
+    setLines((prev) => {
+      const remaining = prev.filter((l) => l.purchaseOrderId !== poId);
+      return remaining.length > 0 ? remaining : [emptyGrnLine(singleGodownId)];
+    });
+  };
+
+  const applyHeaderGodownToAllLines = () => {
+    if (!godownId) return;
+    setIsDirty(true);
+    setLines((prev) => prev.map((l) => ({ ...l, godownId })));
   };
 
   const handleSelectItem = (
@@ -502,6 +580,9 @@ export function GrnEditor({
     for (let i = 0; i < lines.length; i++) {
       const l = lines[i]!;
       if (!l.itemName.trim()) continue;
+      if (isMultiGodown && !l.godownId) {
+        return `Row ${i + 1} (${l.itemName}): Select a godown before posting.`;
+      }
       const diag = rowDiagnostics[i]!;
       if (diag.rec.lte(0)) return `Received qty must be > 0 for ${l.itemName}.`;
       if (diag.sumMismatch) {
@@ -519,6 +600,7 @@ export function GrnEditor({
     validLines,
     lines,
     rowDiagnostics,
+    isMultiGodown,
   ]);
 
   const submitGrn = () => {
@@ -533,7 +615,9 @@ export function GrnEditor({
       try {
         const res = await createGrnAction({
           grnDate: grnDate as IsoDate,
-          purchaseOrderId: purchaseOrderId || null,
+          purchaseOrderId: linkedPoIds[0] || purchaseOrderId || null,
+          purchaseOrderIds: linkedPoIds.length > 0 ? linkedPoIds : undefined,
+          idempotencyKey: idempotencyKeyRef.current,
           supplierAccountId,
           godownId: godownId || null,
           supplierChallanNo: supplierChallanNo.trim() || null,
@@ -545,11 +629,13 @@ export function GrnEditor({
           transporterName: transporterName.trim() || null,
           notes: notes.trim() || null,
           lines: validLines.map((l) => ({
+            purchaseOrderId: l.purchaseOrderId || null,
             purchaseOrderLineId: l.purchaseOrderLineId || null,
             stockItemId: l.stockItemId || null,
             itemName: l.itemName,
             unitSymbol: l.unitSymbol || null,
-            godownId: l.godownId || godownId || null,
+            godownId:
+              l.godownId || (!isMultiGodown ? godownId || null : null),
             receivedQty: l.receivedQty,
             acceptedQty: l.acceptedQty,
             rejectedQty: l.rejectedQty || "0",
@@ -729,41 +815,78 @@ export function GrnEditor({
             {!isReadOnly && (
               <div className="flex flex-col gap-1.5 md:col-span-4">
                 <Label htmlFor="grn-po" className="text-xs font-medium">
-                  Link Purchase Order (optional)
+                  Link Purchase Order(s) (optional)
                 </Label>
                 <Select
                   items={[
-                    { value: "", label: "Standalone GRN" },
-                    ...filteredEligiblePos.map((po) => ({
-                      value: po.id,
-                      label: supplierAccountId
-                        ? po.poNumber
-                        : `${po.poNumber} · ${po.supplierName}`,
-                    })),
+                    { value: "", label: "Add Purchase Order…" },
+                    ...filteredEligiblePos
+                      .filter((po) => !linkedPoIds.includes(po.id))
+                      .map((po) => ({
+                        value: po.id,
+                        label: supplierAccountId
+                          ? po.poNumber
+                          : `${po.poNumber} · ${po.supplierName}`,
+                      })),
                   ]}
-                  value={purchaseOrderId}
-                  onValueChange={(v) => handleSelectPo(v ?? "")}
+                  value=""
+                  onValueChange={(v) => {
+                    if (v) handleAddPo(v);
+                  }}
                 >
                   <SelectTrigger id="grn-po" size="sm">
                     <SelectValue
                       placeholder={
                         supplierAccountId && filteredEligiblePos.length === 0
                           ? "No open POs for this supplier"
-                          : "Standalone / Select PO"
+                          : linkedPoIds.length > 0
+                            ? "Add another PO for this supplier…"
+                            : "Standalone / Select PO"
                       }
                     />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">Standalone GRN</SelectItem>
-                    {filteredEligiblePos.map((po) => (
-                      <SelectItem key={po.id} value={po.id}>
-                        {supplierAccountId
-                          ? po.poNumber
-                          : `${po.poNumber} · ${po.supplierName}`}
-                      </SelectItem>
-                    ))}
+                    {filteredEligiblePos
+                      .filter((po) => !linkedPoIds.includes(po.id))
+                      .map((po) => (
+                        <SelectItem key={po.id} value={po.id}>
+                          {supplierAccountId
+                            ? po.poNumber
+                            : `${po.poNumber} · ${po.supplierName}`}
+                        </SelectItem>
+                      ))}
                   </SelectContent>
                 </Select>
+                {linkedPoIds.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                    {linkedPoIds.map((pid) => {
+                      const poMeta = eligiblePos.find((p) => p.id === pid);
+                      const label =
+                        poMeta?.poNumber ??
+                        (initialPo?.id === pid ? initialPo.poNumber : pid.slice(0, 8));
+                      return (
+                        <Badge
+                          key={pid}
+                          variant="info-light"
+                          size="xs"
+                          className="gap-1"
+                        >
+                          <span>{label}</span>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="xs"
+                            className="h-auto px-0.5 py-0 text-xs"
+                            aria-label={`Remove ${label}`}
+                            onClick={() => handleRemovePo(pid)}
+                          >
+                            ×
+                          </Button>
+                        </Badge>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             )}
 
@@ -797,7 +920,7 @@ export function GrnEditor({
               }
             >
               <Label htmlFor="grn-godown" className="text-xs font-medium">
-                Receiving godown
+                {isMultiGodown ? "Bulk godown helper" : "Receiving godown"}
               </Label>
               <GodownPicker
                 id="grn-godown"
@@ -807,9 +930,20 @@ export function GrnEditor({
                   setIsDirty(true);
                   setGodownId(id);
                 }}
+                placeholder="Select godown"
                 allowClear
                 disabled={isReadOnly}
               />
+              {!isReadOnly && isMultiGodown && godownId && (
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="outline"
+                  onClick={applyHeaderGodownToAllLines}
+                >
+                  Set godown for all lines
+                </Button>
+              )}
             </div>
           </div>
 
@@ -954,6 +1088,11 @@ export function GrnEditor({
                   <th className="px-2 py-2.5 text-left font-medium min-w-60">
                     Item
                   </th>
+                  {isMultiGodown && (
+                    <th className="px-2 py-2.5 text-left font-medium min-w-44">
+                      Godown *
+                    </th>
+                  )}
                   <th className="px-2 py-2.5 text-right font-medium w-24">
                     Received
                   </th>
@@ -1011,8 +1150,13 @@ export function GrnEditor({
                             placeholder={line.itemName || "Select or add item…"}
                             disabled={isReadOnly}
                           />
-                          {(line.pendingQty || line.unitSymbol) && (
+                          {(line.pendingQty || line.unitSymbol || line.poNumber) && (
                             <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                              {line.poNumber && (
+                                <Badge variant="info-light" size="xs">
+                                  {line.poNumber}
+                                </Badge>
+                              )}
                               <span>Unit: {line.unitSymbol}</span>
                               {line.pendingQty && (
                                 <Badge
@@ -1030,6 +1174,42 @@ export function GrnEditor({
                           )}
                         </div>
                       </td>
+
+                      {isMultiGodown && (
+                        <td className="px-2 py-2 min-w-44">
+                          <div className="flex flex-col gap-1">
+                            <GodownPicker
+                              id={`grn-line-godown-${idx}`}
+                              godowns={masters.godowns}
+                              value={line.godownId}
+                              onValueChange={(nextGodownId) => {
+                                setIsDirty(true);
+                                setLines((prev) =>
+                                  prev.map((row, rowIdx) =>
+                                    rowIdx === idx
+                                      ? { ...row, godownId: nextGodownId }
+                                      : row,
+                                  ),
+                                );
+                              }}
+                              placeholder="Select godown"
+                              allowClear={false}
+                              disabled={isReadOnly}
+                            />
+                            {line.poGodownId &&
+                              line.godownId &&
+                              line.godownId !== line.poGodownId && (
+                                <Badge variant="warning-light" size="xs">
+                                  Differs from PO (
+                                  {line.poGodownName ||
+                                    godownNameById.get(line.poGodownId) ||
+                                    "PO"}
+                                  )
+                                </Badge>
+                              )}
+                          </div>
+                        </td>
+                      )}
 
                       <td className="px-2 py-2 w-24">
                         <Input

@@ -28,6 +28,11 @@ import { cn } from "@indisoftpro/ui/lib/utils";
 import { suggestHsnMatches } from "@indisoftpro/contracts";
 import { HsnSacCombobox } from "@/components/patterns/hsn-sac-combobox";
 import { DuplicateNameWarning } from "@/components/patterns/duplicate-name-warning";
+import {
+  GodownOpeningStockGrid,
+  createEmptyOpeningRow,
+  type GodownOpeningRow,
+} from "@/components/patterns/godown-opening-stock-grid";
 import type { StockItemOption } from "@/app/(shell)/vouchers/actions";
 import { quickCreateItemAction } from "@/app/(shell)/vouchers/actions";
 
@@ -35,6 +40,7 @@ export interface QuickCreateItemDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   initialName?: string;
+  godowns?: ReadonlyArray<{ id: string; name: string }>;
   onItemCreated: (item: StockItemOption) => void;
 }
 
@@ -80,8 +86,10 @@ export function QuickCreateItemDialog({
   open,
   onOpenChange,
   initialName = "",
+  godowns = [],
   onItemCreated,
 }: QuickCreateItemDialogProps) {
+  const isMultiGodown = godowns.length > 1;
   const [itemType, setItemType] = React.useState<"stock" | "service">("stock");
   const [name, setName] = React.useState(initialName);
   const [unit, setUnit] = React.useState("Nos");
@@ -90,7 +98,9 @@ export function QuickCreateItemDialog({
   const [gstRate, setGstRate] = React.useState("18");
   const [hsnSac, setHsnSac] = React.useState("");
   const [hasCustomHsn, setHasCustomHsn] = React.useState(false);
-  const [openingQuantity, setOpeningQuantity] = React.useState("");
+  const [openingRows, setOpeningRows] = React.useState<GodownOpeningRow[]>(() => [
+    createEmptyOpeningRow(isMultiGodown ? "" : (godowns[0]?.id ?? ""), ""),
+  ]);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
 
@@ -172,6 +182,17 @@ export function QuickCreateItemDialog({
       );
       return;
     }
+    const positiveOpeningRows =
+      itemType === "stock"
+        ? openingRows.filter((r) => Number(r.quantity.trim() || "0") > 0)
+        : [];
+    if (isMultiGodown && positiveOpeningRows.some((r) => !r.godownId)) {
+      setErrorMessage(
+        "Select a godown for every opening stock row with quantity > 0.",
+      );
+      return;
+    }
+
     setIsSubmitting(true);
     setErrorMessage(null);
 
@@ -184,8 +205,14 @@ export function QuickCreateItemDialog({
         standardCost: standardCost.trim() || undefined,
         gstRate,
         hsnSac: hsnSac.trim() || undefined,
-        openingQuantity:
-          itemType === "stock" ? openingQuantity.trim() : undefined,
+        openingBalances:
+          positiveOpeningRows.length > 0
+            ? positiveOpeningRows.map((r) => ({
+                godownId: r.godownId || null,
+                quantity: r.quantity.trim(),
+                rate: r.rate.trim() || standardCost.trim() || "0",
+              }))
+            : undefined,
       });
 
       if (!res.ok) {
@@ -414,38 +441,15 @@ export function QuickCreateItemDialog({
 
             {/* Opening stock (goods only) */}
             {itemType === "stock" && (
-              <div className="rounded-lg border border-border/70 p-3 bg-muted/20 space-y-2">
-                <span className="text-xs font-semibold text-foreground">
-                  Opening stock (optional)
-                </span>
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-1">
-                    <Label
-                      htmlFor="item-opening-qty"
-                      className="text-caption text-muted-foreground"
-                    >
-                      Opening quantity
-                    </Label>
-                    <Input
-                      id="item-opening-qty"
-                      type="text"
-                      value={openingQuantity}
-                      onChange={(e) => setOpeningQuantity(e.target.value)}
-                      placeholder="0"
-                      className="h-8 text-xs text-right tabular-nums"
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <Label className="text-caption text-muted-foreground">
-                      Current available
-                    </Label>
-                    <div className="flex h-8 items-center px-2.5 text-xs text-muted-foreground bg-background rounded-md border border-border/60">
-                      {openingQuantity.trim()
-                        ? `${openingQuantity} ${unit}`
-                        : `0 ${unit}`}
-                    </div>
-                  </div>
-                </div>
+              <div className="rounded-lg border border-border/70 p-3 bg-muted/20">
+                <GodownOpeningStockGrid
+                  godowns={godowns}
+                  rows={openingRows}
+                  onChange={setOpeningRows}
+                  defaultRate={standardCost.trim()}
+                  unitLabel={unit}
+                  compact
+                />
               </div>
             )}
 

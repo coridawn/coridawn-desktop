@@ -8,7 +8,10 @@ import type {
   Quantity,
   ReportScope,
 } from "@indisoftpro/contracts";
-import { postStockJournal } from "../stock/postings";
+import {
+  postStockJournal,
+  resolveCompanyGodownPolicy,
+} from "../stock/postings";
 import type {
   BillableProcurementLine,
   BillableProcurementSource,
@@ -700,6 +703,26 @@ export async function createPurchaseOrder(
           poDate,
         ));
 
+      const godownPolicy = await resolveCompanyGodownPolicy(tx, scope.companyId);
+      const validGodownIds = new Set(godownPolicy.godowns.map((g) => g.id));
+      let resolvedDeliveryGodownId = input.deliveryGodownId || null;
+      if (resolvedDeliveryGodownId && !validGodownIds.has(resolvedDeliveryGodownId)) {
+        throw new Error("Selected delivery godown does not belong to this company.");
+      }
+      if (!godownPolicy.isMultiGodown && !resolvedDeliveryGodownId && godownPolicy.godowns.length === 1) {
+        resolvedDeliveryGodownId = godownPolicy.godowns[0]!.id;
+      }
+      if (godownPolicy.isMultiGodown) {
+        const missingLineGodown = computedLines.find(
+          (item) => !(item.raw.godownId || resolvedDeliveryGodownId),
+        );
+        if (missingLineGodown) {
+          throw new Error(
+            `Select a delivery godown (or a line godown for "${missingLineGodown.raw.itemName}") before submitting this purchase order.`,
+          );
+        }
+      }
+
       const [createdPo] = await tx
         .insert(schema.purchaseOrder)
         .values({
@@ -712,7 +735,7 @@ export async function createPurchaseOrder(
           supplierGstin: supplier.gstin ?? null,
           placeOfSupply: input.placeOfSupply ?? supplier.stateCode ?? null,
           referenceNo: input.referenceNo?.trim() || null,
-          deliveryGodownId: input.deliveryGodownId || null,
+          deliveryGodownId: resolvedDeliveryGodownId,
           paymentTerms: input.paymentTerms?.trim() || null,
           notes: input.notes?.trim() || null,
           status,
@@ -729,6 +752,10 @@ export async function createPurchaseOrder(
         .returning({ id: schema.purchaseOrder.id });
 
       for (const item of computedLines) {
+        const lineGodownId = item.raw.godownId || resolvedDeliveryGodownId || null;
+        if (lineGodownId && !validGodownIds.has(lineGodownId)) {
+          throw new Error(`Selected godown for "${item.raw.itemName}" does not belong to this company.`);
+        }
         await tx.insert(schema.purchaseOrderLine).values({
           companyId: scope.companyId,
           purchaseOrderId: createdPo!.id,
@@ -743,7 +770,7 @@ export async function createPurchaseOrder(
           gstRate: item.calc.gstRate,
           taxAmount: item.calc.taxAmount,
           lineTotal: item.calc.lineTotal,
-          godownId: item.raw.godownId || input.deliveryGodownId || null,
+          godownId: lineGodownId,
           notes: item.raw.notes?.trim() || null,
         });
       }
@@ -851,6 +878,30 @@ export async function updatePurchaseOrder(
       nextStatus = needsApproval ? "pending_approval" : "approved";
     }
 
+    const godownPolicy = await resolveCompanyGodownPolicy(tx, scope.companyId);
+    const validGodownIds = new Set(godownPolicy.godowns.map((g) => g.id));
+    const resolvedHeaderGodownId =
+      input.deliveryGodownId ||
+      (!godownPolicy.isMultiGodown ? godownPolicy.godowns[0]?.id ?? null : null);
+
+    if (resolvedHeaderGodownId && !validGodownIds.has(resolvedHeaderGodownId)) {
+      throw new Error("Selected delivery godown does not belong to this company.");
+    }
+    for (const item of computedLines) {
+      const targetLineGodown =
+        item.raw.godownId || resolvedHeaderGodownId || null;
+      if (godownPolicy.isMultiGodown && !targetLineGodown) {
+        throw new Error(
+          `Select a delivery godown for "${item.raw.itemName}" before saving this purchase order.`,
+        );
+      }
+      if (targetLineGodown && !validGodownIds.has(targetLineGodown)) {
+        throw new Error(
+          `Selected godown for "${item.raw.itemName}" does not belong to this company.`,
+        );
+      }
+    }
+
     await tx
       .update(schema.purchaseOrder)
       .set({
@@ -861,7 +912,7 @@ export async function updatePurchaseOrder(
         supplierGstin: supplier.gstin ?? null,
         placeOfSupply: input.placeOfSupply ?? supplier.stateCode ?? null,
         referenceNo: input.referenceNo?.trim() || null,
-        deliveryGodownId: input.deliveryGodownId || null,
+        deliveryGodownId: resolvedHeaderGodownId,
         paymentTerms: input.paymentTerms?.trim() || null,
         notes: input.notes?.trim() || null,
         status: nextStatus,
@@ -900,7 +951,7 @@ export async function updatePurchaseOrder(
         gstRate: item.calc.gstRate,
         taxAmount: item.calc.taxAmount,
         lineTotal: item.calc.lineTotal,
-        godownId: item.raw.godownId || input.deliveryGodownId || null,
+        godownId: item.raw.godownId || resolvedHeaderGodownId || null,
         notes: item.raw.notes?.trim() || null,
       });
     }
@@ -1016,10 +1067,12 @@ export async function closeOrCancelPurchaseOrder(
 
     if (action === "cancel") {
       const activeGrns = await tx.execute<{ id: string }>(sql`
-        SELECT id::text FROM goods_receipt_note
-        WHERE company_id = ${scope.companyId}::uuid
-          AND purchase_order_id = ${poId}::uuid
-          AND status <> 'cancelled'
+        SELECT g.id::text FROM goods_receipt_note g
+        LEFT JOIN grn_purchase_order gpo
+          ON gpo.grn_id = g.id AND gpo.company_id = g.company_id
+        WHERE g.company_id = ${scope.companyId}::uuid
+          AND (g.purchase_order_id = ${poId}::uuid OR gpo.purchase_order_id = ${poId}::uuid)
+          AND g.status <> 'cancelled'
         LIMIT 1
       `);
       if (activeGrns[0]) {
@@ -1393,23 +1446,56 @@ export async function createGrn(
         throw new Error("Selected supplier account was not found.");
       }
 
-      if (input.purchaseOrderId) {
+      // Idempotency guard for double-click safe GRN posting
+      if (input.idempotencyKey?.trim()) {
+        const existingIdem = await tx.execute<{ id: string }>(sql`
+          SELECT id::text FROM goods_receipt_note
+          WHERE company_id = ${scope.companyId}::uuid
+            AND idempotency_key = ${input.idempotencyKey.trim()}
+          LIMIT 1
+        `);
+        if (existingIdem[0]?.id) {
+          return existingIdem[0].id;
+        }
+      }
+
+      const godownPolicy = await resolveCompanyGodownPolicy(tx, scope.companyId);
+      const validGodownIds = new Set(godownPolicy.godowns.map((g) => g.id));
+
+      // Collect & lock all linked POs (header + multi-PO array + line-level references)
+      const linkedPoIdSet = new Set<string>();
+      if (input.purchaseOrderId) linkedPoIdSet.add(input.purchaseOrderId);
+      for (const pid of input.purchaseOrderIds ?? []) {
+        if (pid) linkedPoIdSet.add(pid);
+      }
+      for (const line of input.lines) {
+        if (line.purchaseOrderId) linkedPoIdSet.add(line.purchaseOrderId);
+      }
+
+      const poDeliveryGodownMap = new Map<string, string | null>();
+      for (const poId of linkedPoIdSet) {
         const [po] = await tx
           .select()
           .from(schema.purchaseOrder)
           .where(
             and(
               eq(schema.purchaseOrder.companyId, scope.companyId),
-              eq(schema.purchaseOrder.id, input.purchaseOrderId),
+              eq(schema.purchaseOrder.id, poId),
             ),
           )
           .for("update");
         if (!po) throw new Error("Linked purchase order not found.");
+        if (po.supplierAccountId !== supplier.id) {
+          throw new Error(
+            `Purchase order ${po.poNumber} belongs to a different supplier. All POs on a single GRN must belong to the same supplier.`,
+          );
+        }
         if (po.status !== "approved" && po.status !== "partially_received") {
           throw new Error(
             `Purchase order ${po.poNumber} must be Approved before receiving goods (current status: ${po.status}).`,
           );
         }
+        poDeliveryGodownMap.set(po.id, po.deliveryGodownId ?? null);
       }
 
       const validatedLines = [];
@@ -1443,6 +1529,9 @@ export async function createGrn(
         }
 
         let effectiveRate = dec(line.rate ?? "0");
+        let resolvedLinePoId = line.purchaseOrderId || null;
+        let poLineGodownId: string | null = null;
+
         if (line.purchaseOrderLineId) {
           const [poLine] = await tx
             .select()
@@ -1459,9 +1548,58 @@ export async function createGrn(
               `Referenced PO line for "${line.itemName}" was not found.`,
             );
           }
+          resolvedLinePoId = poLine.purchaseOrderId;
+          if (!linkedPoIdSet.has(poLine.purchaseOrderId)) {
+            const [po] = await tx
+              .select()
+              .from(schema.purchaseOrder)
+              .where(
+                and(
+                  eq(schema.purchaseOrder.companyId, scope.companyId),
+                  eq(schema.purchaseOrder.id, poLine.purchaseOrderId),
+                ),
+              )
+              .for("update");
+            if (!po) throw new Error("Linked purchase order not found.");
+            if (po.supplierAccountId !== supplier.id) {
+              throw new Error(
+                `Purchase order ${po.poNumber} belongs to a different supplier.`,
+              );
+            }
+            if (po.status !== "approved" && po.status !== "partially_received") {
+              throw new Error(
+                `Purchase order ${po.poNumber} must be Approved before receiving goods.`,
+              );
+            }
+            linkedPoIdSet.add(po.id);
+            poDeliveryGodownMap.set(po.id, po.deliveryGodownId ?? null);
+          }
+          poLineGodownId =
+            poLine.godownId ?? poDeliveryGodownMap.get(poLine.purchaseOrderId) ?? null;
           if (effectiveRate.isZero() && dec(poLine.rate).gt(0)) {
             effectiveRate = dec(poLine.rate);
           }
+        } else if (resolvedLinePoId) {
+          poLineGodownId = poDeliveryGodownMap.get(resolvedLinePoId) ?? null;
+        }
+
+        // Strict godown resolution: NEVER silently fall back to Main Location in multi-godown mode!
+        const targetGodownId =
+          line.godownId ||
+          poLineGodownId ||
+          (!godownPolicy.isMultiGodown
+            ? input.godownId || godownPolicy.godowns[0]?.id || null
+            : null);
+
+        if (godownPolicy.isMultiGodown && !targetGodownId) {
+          throw new Error(
+            `Select a godown for "${line.itemName}" before posting this GRN.`,
+          );
+        }
+        if (targetGodownId && !validGodownIds.has(targetGodownId)) {
+          throw new Error(
+            `Selected godown for "${line.itemName}" does not belong to this company.`,
+          );
         }
 
         const lineAmount = accepted.times(effectiveRate);
@@ -1469,6 +1607,8 @@ export async function createGrn(
         validatedLines.push({
           lineNo: idx + 1,
           raw: line,
+          resolvedLinePoId,
+          targetGodownId,
           received,
           accepted,
           rejected,
@@ -1477,6 +1617,8 @@ export async function createGrn(
         });
       }
 
+      const linkedPoIds = Array.from(linkedPoIdSet);
+      const primaryPoId = input.purchaseOrderId || linkedPoIds[0] || null;
       const status: GrnStatus = input.saveAsDraft ? "draft" : "posted";
       const grnNumber =
         input.grnNumber?.trim() ||
@@ -1493,7 +1635,8 @@ export async function createGrn(
           companyId: scope.companyId,
           grnNumber,
           grnDate,
-          purchaseOrderId: input.purchaseOrderId || null,
+          purchaseOrderId: primaryPoId,
+          idempotencyKey: input.idempotencyKey?.trim() || null,
           supplierAccountId: supplier.id,
           supplierName: supplier.name,
           godownId: input.godownId || null,
@@ -1509,6 +1652,17 @@ export async function createGrn(
         })
         .returning({ id: schema.goodsReceiptNote.id });
 
+      for (const poId of linkedPoIds) {
+        await tx
+          .insert(schema.grnPurchaseOrder)
+          .values({
+            companyId: scope.companyId,
+            grnId: createdGrn!.id,
+            purchaseOrderId: poId,
+          })
+          .onConflictDoNothing();
+      }
+
       const insertedLineRows: Array<{
         id: string;
         stockItemId: string | null;
@@ -1521,18 +1675,18 @@ export async function createGrn(
       }> = [];
 
       for (const item of validatedLines) {
-        const targetGodownId = item.raw.godownId || input.godownId || null;
         const [gl] = await tx
           .insert(schema.grnLine)
           .values({
             companyId: scope.companyId,
             grnId: createdGrn!.id,
+            purchaseOrderId: item.resolvedLinePoId,
             purchaseOrderLineId: item.raw.purchaseOrderLineId || null,
             lineNo: item.lineNo,
             stockItemId: item.raw.stockItemId || null,
             itemName: item.raw.itemName.trim(),
             unitSymbol: item.raw.unitSymbol?.trim() || null,
-            godownId: targetGodownId,
+            godownId: item.targetGodownId,
             receivedQty: qtyStr(item.received),
             acceptedQty: qtyStr(item.accepted),
             rejectedQty: qtyStr(item.rejected),
@@ -1549,7 +1703,7 @@ export async function createGrn(
           id: gl!.id,
           stockItemId: item.raw.stockItemId || null,
           itemName: item.raw.itemName.trim(),
-          godownId: targetGodownId,
+          godownId: item.targetGodownId,
           accepted: item.accepted,
           rate: item.rate,
           amount: item.lineAmount,
@@ -1644,12 +1798,8 @@ export async function createGrn(
             .where(eq(schema.goodsReceiptNote.id, createdGrn!.id));
         }
 
-        if (input.purchaseOrderId) {
-          await refreshPurchaseOrderStatusInTx(
-            tx,
-            scope.companyId,
-            input.purchaseOrderId,
-          );
+        for (const poId of linkedPoIds) {
+          await refreshPurchaseOrderStatusInTx(tx, scope.companyId, poId);
         }
       }
 
@@ -1759,12 +1909,18 @@ export async function cancelGrn(
         );
       }
 
-      if (grn.purchaseOrderId) {
-        await refreshPurchaseOrderStatusInTx(
-          tx,
-          scope.companyId,
-          grn.purchaseOrderId,
-        );
+      const linkedPoRows = await tx.execute<{ purchase_order_id: string }>(sql`
+        SELECT DISTINCT purchase_order_id::text
+        FROM grn_purchase_order
+        WHERE company_id = ${scope.companyId}::uuid
+          AND grn_id = ${grn.id}::uuid
+      `);
+      const poIdsToRefresh = new Set<string>(
+        linkedPoRows.map((r) => r.purchase_order_id),
+      );
+      if (grn.purchaseOrderId) poIdsToRefresh.add(grn.purchaseOrderId);
+      for (const poId of poIdsToRefresh) {
+        await refreshPurchaseOrderStatusInTx(tx, scope.companyId, poId);
       }
     }
 

@@ -212,6 +212,8 @@ export function computePurchaseOrderTotals(
 
 export interface PrefilledGrnLine {
   key: string;
+  purchaseOrderId: string;
+  poNumber: string;
   purchaseOrderLineId: string;
   stockItemId: string;
   itemName: string;
@@ -227,12 +229,15 @@ export interface PrefilledGrnLine {
   serialNumber: string;
   expiryDate: string;
   godownId: string;
+  poGodownId: string;
+  poGodownName: string;
   isBatchWise: boolean;
   isSerialWise: boolean;
 }
 
 /**
- * Prefills GRN lines from a Purchase Order with pending quantities and item tracking flags.
+ * Prefills GRN lines from a Purchase Order with pending quantities, PO godown provenance,
+ * and item tracking flags. Never invents a fallback godown when `fallbackGodownId` is empty.
  */
 export function buildGrnLinesFromPo(
   po: PurchaseOrderDetail,
@@ -241,13 +246,21 @@ export function buildGrnLinesFromPo(
     { isBatchWise?: boolean; isSerialWise?: boolean }
   >,
   fallbackGodownId: string,
+  godownNameById?: ReadonlyMap<string, string>,
 ): PrefilledGrnLine[] {
   return po.lines
     .filter((l) => new Decimal(l.pendingReceiveQty).gt(0))
     .map((l) => {
       const master = l.stockItemId ? itemsById.get(l.stockItemId) : undefined;
+      const poGodownId = l.godownId ?? po.deliveryGodownId ?? "";
+      const poGodownName =
+        (poGodownId && godownNameById?.get(poGodownId)) ||
+        po.deliveryGodownName ||
+        "";
       return {
         key: l.id,
+        purchaseOrderId: po.id,
+        poNumber: po.poNumber,
         purchaseOrderLineId: l.id,
         stockItemId: l.stockItemId ?? "",
         itemName: l.itemName,
@@ -262,7 +275,9 @@ export function buildGrnLinesFromPo(
         batchName: "",
         serialNumber: "",
         expiryDate: "",
-        godownId: l.godownId ?? po.deliveryGodownId ?? fallbackGodownId,
+        godownId: poGodownId || fallbackGodownId,
+        poGodownId,
+        poGodownName,
         isBatchWise: Boolean(master?.isBatchWise),
         isSerialWise: Boolean(master?.isSerialWise),
       };

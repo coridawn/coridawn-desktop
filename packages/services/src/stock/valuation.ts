@@ -47,11 +47,13 @@ export interface MovementRow {
   value: Money;
   occurredOn: IsoDate;
   voucherId: string | null;
+  voucherNumber?: string | null;
   purchaseOrderId?: string | null;
   poNumber?: string | null;
   grnId?: string | null;
   grnNumber?: string | null;
   referenceNote?: string | null;
+  displayLabel?: string;
 }
 
 export interface ItemMovementRow extends MovementRow {
@@ -236,6 +238,7 @@ type RawMovement = {
   value: string;
   occurred_on: string;
   voucher_id: string | null;
+  voucher_number: string | null;
   purchase_order_id: string | null;
   po_number: string | null;
   grn_id: string | null;
@@ -344,12 +347,14 @@ export function createStockValuation(): StockValuation {
                    m.godown_id, g.name AS godown_name, u.symbol AS unit_symbol,
                    m.direction, m.kind, m.quantity::text, m.rate::text,
                    m.value::text, m.occurred_on::text, m.voucher_id,
+                   v.voucher_number,
                    m.purchase_order_id::text, po.po_number,
                    m.grn_id::text, grn.grn_number, m.reference_note
             FROM stock_movement m
               JOIN stock_item i ON i.id = m.stock_item_id
               LEFT JOIN godown g ON g.id = m.godown_id
               LEFT JOIN unit u ON u.id = i.unit_id
+              LEFT JOIN voucher v ON v.id = m.voucher_id
               LEFT JOIN purchase_order po ON po.id = m.purchase_order_id
               LEFT JOIN goods_receipt_note grn ON grn.id = m.grn_id
             WHERE m.company_id = ${scope.companyId}::uuid
@@ -372,6 +377,26 @@ export function createStockValuation(): StockValuation {
           qty = qty.minus(movementQty);
           val = val.minus(movementValue);
         }
+        const sourceName =
+          row.grn_number ??
+          row.voucher_number ??
+          row.po_number ??
+          (row.kind === "opening"
+            ? "Opening stock"
+            : row.kind === "transfer"
+              ? "Stock transfer"
+              : row.kind === "count"
+                ? "Stock adjustment"
+                : "Stock entry");
+        const dirTag = row.direction === "in" ? "IN" : "OUT";
+        const displayLabel = [
+          sourceName,
+          `${dirTag} ${asQuantity(movementQty)}`,
+          row.godown_name ?? null,
+        ]
+          .filter(Boolean)
+          .join(" · ");
+
         history.push({
           id: row.id,
           stockItemId: row.stock_item_id,
@@ -385,11 +410,13 @@ export function createStockValuation(): StockValuation {
           value: asMoney(movementValue),
           occurredOn: row.occurred_on as IsoDate,
           voucherId: row.voucher_id,
+          voucherNumber: row.voucher_number,
           purchaseOrderId: row.purchase_order_id,
           poNumber: row.po_number,
           grnId: row.grn_id,
           grnNumber: row.grn_number,
           referenceNote: row.reference_note,
+          displayLabel,
           unitSymbol: row.unit_symbol,
           runningQuantity: asQuantity(qty),
           runningValue: asMoney(val),
