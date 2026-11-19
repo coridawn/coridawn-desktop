@@ -65,6 +65,7 @@ export interface FlowAccount {
   isParty: boolean;
   partyType: string | null;
   reservedKey: string | null;
+  groupName?: string | null;
   nature: string | null;
   balance: Money;
   balanceType: string;
@@ -326,6 +327,7 @@ export function createTransactionService(deps?: {
       is_party: boolean;
       party_type: string | null;
       reserved_key: string | null;
+      group_name: string | null;
       nature: string | null;
       balance: string;
       balance_type: string;
@@ -348,6 +350,7 @@ export function createTransactionService(deps?: {
              a.is_party,
              a.party_type,
              g.reserved_key,
+             g.name AS group_name,
              g.nature,
              COALESCE(b.net_balance, a.opening_balance, 0)::text AS balance,
              COALESCE(b.net_balance_type, a.opening_balance_type, 'Dr') AS balance_type,
@@ -368,6 +371,7 @@ export function createTransactionService(deps?: {
       LEFT JOIN account_group g ON g.id = a.account_group_id
       LEFT JOIN account_balance b ON b.account_id = a.id AND b.company_id = a.company_id
       WHERE a.company_id = ${companyId}
+        AND COALESCE(a.is_archived, false) = false
       ORDER BY a.name
     `);
     return rows.map((r) => ({
@@ -376,6 +380,7 @@ export function createTransactionService(deps?: {
       isParty: r.is_party,
       partyType: r.party_type,
       reservedKey: r.reserved_key,
+      groupName: r.group_name,
       nature: r.nature,
       balance: new Decimal(r.balance).toFixed(2),
       balanceType: r.balance_type,
@@ -784,6 +789,12 @@ export function createTransactionService(deps?: {
       accounts: {
         partyAccountId: submission.partyAccountId,
         partyName: party?.name ?? defaultPartyLabel,
+        counterLedgerIsParty: party
+          ? Boolean(
+              party.isParty &&
+                (party.partyType === "debtor" || party.partyType === "creditor"),
+            )
+          : true,
         cashAccountId: submission.cashAccountId,
         cashAccountName: cash?.name ?? "Cash / Bank",
         toAccountId: submission.toAccountId,

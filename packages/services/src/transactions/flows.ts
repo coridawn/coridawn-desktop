@@ -385,6 +385,8 @@ export interface BookEffect {
 export interface FlowAccounts {
   partyAccountId: string;
   partyName: string;
+  /** False when receipt/payment counter-ledger is a non-party ledger (Capital, Loan, Income, Expense). */
+  counterLedgerIsParty?: boolean;
   /** Cash or bank account for Money in / Money out / Transfer. */
   cashAccountId: string;
   cashAccountName: string;
@@ -649,6 +651,7 @@ export function buildFlowLines(args: BuildFlowArgs): FlowPosting {
   if (flow.settlesBills) {
     const value = new Decimal(amount || "0");
     const cashDebit = flow.cash === "in";
+    const isPartyCounter = accounts.counterLedgerIsParty !== false;
     push(
       accounts.cashAccountId,
       cashDebit ? value : new Decimal(0),
@@ -661,8 +664,8 @@ export function buildFlowLines(args: BuildFlowArgs): FlowPosting {
       accounts.partyAccountId,
       cashDebit ? new Decimal(0) : value,
       cashDebit ? value : new Decimal(0),
-      "party",
-      allocations,
+      isPartyCounter ? "party" : "other",
+      isPartyCounter ? allocations : [],
       args.narration,
     );
     return finish(lines, effect);

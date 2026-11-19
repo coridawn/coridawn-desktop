@@ -39,6 +39,7 @@ import {
   type ChargeItemInput,
 } from "./hooks/useVoucherCalculations";
 import { listChargesAction } from "@/app/(shell)/charges/actions";
+import { getEligibleCounterLedgers } from "@/lib/accounting/ledger-eligibility";
 import { Switch } from "@indisoftpro/ui/components/ui/switch";
 import { useAssistantPageContext } from "@/components/shell/ai-panel-context";
 import {
@@ -186,6 +187,40 @@ export interface EntryFlowFormProps {
   initialGrnId?: string | null;
 }
 
+const inFlightChargesCache = new Map<
+  "sale" | "purchase",
+  { promise: ReturnType<typeof listChargesAction>; at: number }
+>();
+
+const inFlightVoucherNumberCache = new Map<
+  string,
+  { promise: ReturnType<typeof checkVoucherNumberAction>; at: number }
+>();
+
+function fetchChargesDeduped(dir: "sale" | "purchase") {
+  const now = Date.now();
+  const cached = inFlightChargesCache.get(dir);
+  if (cached && now - cached.at < 2000) return cached.promise;
+  const promise = listChargesAction(dir);
+  inFlightChargesCache.set(dir, { promise, at: now });
+  return promise;
+}
+
+function checkVoucherNumberDeduped(
+  flowId: EntryFlow["id"],
+  candidate: string,
+  excludeId: string | null,
+  date: string,
+) {
+  const key = `${flowId}:${candidate}:${excludeId ?? ""}:${date}`;
+  const now = Date.now();
+  const cached = inFlightVoucherNumberCache.get(key);
+  if (cached && now - cached.at < 2000) return cached.promise;
+  const promise = checkVoucherNumberAction(flowId, candidate, excludeId, date);
+  inFlightVoucherNumberCache.set(key, { promise, at: now });
+  return promise;
+}
+
 export function EntryFlowForm({
   flow,
   accounts,
@@ -205,14 +240,8 @@ export function EntryFlowForm({
   const router = useRouter();
 
   const parties = useMemo(
-    () =>
-      accounts.filter(
-        (a) =>
-          a.isParty &&
-          (a.partyType === (flow.party === "supplier" ? "creditor" : "debtor") ||
-            (a.partyType === null && a.reservedKey === "capital_account")),
-      ),
-    [accounts, flow.party],
+    () => getEligibleCounterLedgers(accounts, { flowId: flow.id }),
+    [accounts, flow.id],
   );
   const cashAccounts = useMemo(
     () =>
@@ -942,7 +971,7 @@ export function EntryFlowForm({
         ? "purchase"
         : "sale";
     let active = true;
-    listChargesAction(dir).then((res) => {
+    fetchChargesDeduped(dir).then((res) => {
       if (active && res.ok) setAvailableCharges(res.data);
     });
     return () => {
@@ -1091,10 +1120,21 @@ export function EntryFlowForm({
     setSaveStatus("dirty");
   }, []);
 
+  const initialDateRef = useRef(date);
+  const initialNumberProvidedRef = useRef(Boolean(initialNextNumber));
+
   useEffect(() => {
     if (isVoucherPosted || isCustomVoucherNumber) return;
+    // Skip redundant round-trip on mount when server already provided initialNextNumber for initial date
+    if (
+      initialNumberProvidedRef.current &&
+      !savedVoucherId &&
+      date === initialDateRef.current
+    ) {
+      return;
+    }
     let cancelled = false;
-    checkVoucherNumberAction(flow.id, "", savedVoucherId ?? null, date).then(
+    checkVoucherNumberDeduped(flow.id, "", savedVoucherId ?? null, date).then(
       (res) => {
         if (cancelled || !res.ok) return;
         setVoucherNumber(res.data.suggestedNext);
@@ -1320,12 +1360,31 @@ export function EntryFlowForm({
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const previewReqIdRef = useRef(0);
 
+  const hasMeaningfulDraft = useMemo(() => {
+    if (flow.hasItems) {
+      return items.some((l) => !isBlankFlowLine(l));
+    }
+    if (flow.id === "adjustment") {
+      return journal.some(
+        (j) =>
+          Boolean(j.accountId) &&
+          (Number(j.debit || 0) > 0 || Number(j.credit || 0) > 0),
+      );
+    }
+    return Number(amount || 0) > 0;
+  }, [flow.hasItems, flow.id, items, journal, amount]);
+
   /**
    * Debounced live effect with monotonic request ID so out-of-order responses
-   * never overwrite newer state.
+   * never overwrite newer state. Skips untouched empty drafts to avoid noisy
+   * server action traffic on initial page load.
    */
   useEffect(() => {
     if (timer.current) clearTimeout(timer.current);
+    if (!hasMeaningfulDraft) {
+      setEvaluatedPreviewKey(previewKey);
+      return;
+    }
     const reqId = ++previewReqIdRef.current;
 
     timer.current = setTimeout(() => {
@@ -1360,7 +1419,7 @@ export function EntryFlowForm({
       if (timer.current) clearTimeout(timer.current);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [previewKey, flow.id]);
+  }, [previewKey, flow.id, hasMeaningfulDraft]);
 
   function onPartyCreated(created: {
     id: string;

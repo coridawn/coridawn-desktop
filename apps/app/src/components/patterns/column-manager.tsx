@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import type {
   SavedViewColumnState,
   TablePreferenceConfig,
@@ -58,6 +58,20 @@ export function defaultColumnState(
   };
 }
 
+const inFlightTablePrefCache = new Map<
+  string,
+  { promise: ReturnType<typeof getTablePreferenceAction>; at: number }
+>();
+
+function fetchTablePreferenceDeduped(tableKey: string) {
+  const now = Date.now();
+  const cached = inFlightTablePrefCache.get(tableKey);
+  if (cached && now - cached.at < 2000) return cached.promise;
+  const promise = getTablePreferenceAction(tableKey);
+  inFlightTablePrefCache.set(tableKey, { promise, at: now });
+  return promise;
+}
+
 export function usePersistedTableColumns({
   tableKey,
   columns,
@@ -70,30 +84,38 @@ export function usePersistedTableColumns({
   const [savedViews, setSavedViews] = useState<SavedViewColumnState[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [isSaving, startTransition] = useTransition();
+  const columnsRef = useRef(columns);
+  columnsRef.current = columns;
+  const defaultsRef = useRef(defaults);
+  defaultsRef.current = defaults;
 
   useEffect(() => {
     let active = true;
-    void getTablePreferenceAction(tableKey).then((res) => {
+    void fetchTablePreferenceDeduped(tableKey).then((res) => {
       if (!active) return;
       if (res.ok && res.data) {
         const pref = res.data;
-        const validIds = new Set(columns.map((c) => c.id));
+        const currentColumns = columnsRef.current;
+        const currentDefaults = defaultsRef.current;
+        const validIds = new Set(currentColumns.map((c) => c.id));
         const nextOrder = pref.columnOrder?.length
           ? [
               ...pref.columnOrder.filter((id) => validIds.has(id)),
-              ...defaults.columnOrder.filter(
+              ...currentDefaults.columnOrder.filter(
                 (id) => !pref.columnOrder?.includes(id),
               ),
             ]
-          : defaults.columnOrder;
+          : currentDefaults.columnOrder;
         const nextVisible = pref.visibleColumns?.length
           ? pref.visibleColumns.filter((id) => validIds.has(id))
-          : defaults.visibleColumns;
+          : currentDefaults.visibleColumns;
         setState({
-          visibleColumns: nextVisible.length ? nextVisible : defaults.visibleColumns,
+          visibleColumns: nextVisible.length
+            ? nextVisible
+            : currentDefaults.visibleColumns,
           columnOrder: nextOrder,
-          columnWidths: pref.columnWidths ?? defaults.columnWidths,
-          pinFirstColumn: pref.pinFirstColumn ?? defaults.pinFirstColumn,
+          columnWidths: pref.columnWidths ?? currentDefaults.columnWidths,
+          pinFirstColumn: pref.pinFirstColumn ?? currentDefaults.pinFirstColumn,
         });
         setSavedViews(pref.savedViews ?? []);
       }
@@ -102,7 +124,7 @@ export function usePersistedTableColumns({
     return () => {
       active = false;
     };
-  }, [tableKey, columns, defaults]);
+  }, [tableKey]);
 
   const saveConfig = useCallback(
     (nextState: ColumnManagerState, nextViews: SavedViewColumnState[]) => {

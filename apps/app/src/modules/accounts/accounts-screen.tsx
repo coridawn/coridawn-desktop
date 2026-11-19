@@ -75,6 +75,7 @@ import {
   natureBadgeVariant,
   natureLabel,
 } from "@/components/patterns/account-group-picker";
+import { describeLedgerPickerAvailability } from "@/lib/accounting/ledger-eligibility";
 import {
   archiveAccountGroupAction,
   archiveLedgerAction,
@@ -1191,7 +1192,7 @@ export function AccountsScreen({
 
       {/* Add / Edit / Move Ledger Dialog */}
       <LedgerDialog
-        key={editing?.id ?? movingLedger?.id ?? (adding ? `new-${selectedGroupId ?? "none"}` : "closed")}
+        key={editing?.id ?? movingLedger?.id ?? (adding ? `new-${selectedGroupId ?? "none"}` : "ledger-dialog-closed")}
         groups={activeGroups}
         isPending={isPending}
         ledger={editing ?? movingLedger}
@@ -1256,7 +1257,7 @@ export function AccountsScreen({
 
       {/* Group Add / Edit Dialog */}
       <GroupDialog
-        key={editingGroup?.id ?? (addingGroupParentId !== null ? `add-${addingGroupParentId}` : "closed")}
+        key={editingGroup?.id ?? (addingGroupParentId !== null ? `add-${addingGroupParentId}` : "group-dialog-closed")}
         groups={activeGroups}
         group={editingGroup}
         defaultParentId={addingGroupParentId ?? ""}
@@ -1368,7 +1369,7 @@ export function AccountsScreen({
       </Dialog>
 
       <OpeningBalanceDialog
-        key={openingBalanceEditing?.id ?? "closed"}
+        key={openingBalanceEditing?.id ?? "opening-balance-dialog-closed"}
         isPending={isPending}
         ledger={openingBalanceEditing}
         onOpenChange={(open) => {
@@ -1868,6 +1869,11 @@ function LedgerDialog({
               placeholder="Choose account group…"
               onValueChange={(nextId) => setGroupId(nextId)}
             />
+            {selectedGroup && (
+              <p className="text-xs text-muted-foreground">
+                {describeLedgerPickerAvailability(selectedGroup)}
+              </p>
+            )}
           </div>
 
           {!ledger && selectedGroup?.isPartyGroup && (

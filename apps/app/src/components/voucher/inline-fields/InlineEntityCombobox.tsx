@@ -41,6 +41,8 @@ export interface EntityOption {
   gstTaxpayerType?: string | null;
   gstRegistrationType?: string | null;
   itcRiskStatus?: string | null;
+  section?: string;
+  groupName?: string | null;
 }
 
 export interface GstinAutofillPayload {
@@ -168,18 +170,31 @@ export function InlineEntityCombobox({
   }, [open]);
 
   const filteredParties = React.useMemo(() => {
-    const directory = allowOwner
-      ? resolvedParties.filter((p) => p.name !== "Owner / Proprietor")
-      : resolvedParties;
+    const seenNames = new Set<string>();
+    const directory = resolvedParties.filter((p) => {
+      const lower = p.name.trim().toLowerCase();
+      if (allowOwner && lower === "owner / proprietor") return false;
+      if (
+        allowWalkIn &&
+        (lower === "walk-in / cash customer" || lower === "walk-in customer")
+      ) {
+        return false;
+      }
+      if (seenNames.has(lower)) return false;
+      seenNames.add(lower);
+      return true;
+    });
     const q = searchQuery.trim().toLowerCase();
     if (!q) return directory;
     return directory.filter(
       (p) =>
         p.name.toLowerCase().includes(q) ||
         (p.gstin && p.gstin.toLowerCase().includes(q)) ||
-        (p.stateCode && p.stateCode.toLowerCase().includes(q)),
+        (p.stateCode && p.stateCode.toLowerCase().includes(q)) ||
+        (p.section && p.section.toLowerCase().includes(q)) ||
+        (p.groupName && p.groupName.toLowerCase().includes(q)),
     );
-  }, [allowOwner, resolvedParties, searchQuery]);
+  }, [allowOwner, allowWalkIn, resolvedParties, searchQuery]);
 
   const handleRunGstinLookup = async (rawInput?: string) => {
     const candidate = (rawInput ?? gstinValue).trim().toUpperCase();
@@ -762,51 +777,65 @@ function PartyPopoverPopup({
         </div>
       )}
 
-      {/* Party Directory List */}
-      <div className="max-h-60 overflow-y-auto p-1.5 space-y-0.5">
+      {/* Party / Ledger Directory List */}
+      <div className="max-h-60 overflow-y-auto p-1.5 flex flex-col gap-0.5">
         {filteredParties.length === 0 ? (
           <div className="px-3 py-5 text-center text-caption text-muted-foreground">
             No matching {roleNoun.toLowerCase()}s found.
           </div>
         ) : (
-          filteredParties.map((party) => {
+          filteredParties.map((party, idx) => {
             const isSelected = party.id === selectedPartyId;
+            const prevSection = idx > 0 ? filteredParties[idx - 1]?.section : undefined;
+            const showSectionHeader = Boolean(
+              party.section &&
+                party.section !== prevSection &&
+                filteredParties.some((p) => p.section && p.section !== party.section),
+            );
             return (
-              <Button
-                key={party.id}
-                type="button"
-                variant="ghost"
-                onClick={() => onSelectParty(party)}
-                className={cn(
-                  "h-auto w-full justify-between rounded-control px-2.5 py-2 text-left font-normal hover:bg-surface-hover",
-                  isSelected && "bg-surface-secondary",
-                )}
-              >
-                <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                  <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-caption font-semibold text-foreground">
-                    {party.gstin ? (
-                      <BuildingIcon className="size-3.5 text-muted-foreground" />
-                    ) : (
-                      getInitials(party.name)
-                    )}
+              <React.Fragment key={party.id}>
+                {showSectionHeader && (
+                  <div className="px-2.5 pt-2 pb-0.5 text-xs font-medium text-muted-foreground">
+                    {party.section}
                   </div>
-                  <div className="flex min-w-0 flex-1 flex-col items-start">
-                    <span className="truncate max-w-full text-body font-medium text-foreground">
-                      {party.name}
-                    </span>
-                    <span className="truncate max-w-full text-caption text-muted-foreground tabular-nums">
-                      {party.gstin
-                        ? `${party.gstin}${party.stateCode ? ` · ${formatStateLabel(party.stateCode)}` : ""}`
-                        : party.stateCode
-                          ? formatStateLabel(party.stateCode)
-                          : "Unregistered / Consumer"}
-                    </span>
-                  </div>
-                </div>
-                {isSelected && (
-                  <CheckIcon className="size-4 shrink-0 text-primary" />
                 )}
-              </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => onSelectParty(party)}
+                  className={cn(
+                    "h-auto w-full justify-between rounded-control px-2.5 py-2 text-left font-normal hover:bg-surface-hover",
+                    isSelected && "bg-surface-secondary",
+                  )}
+                >
+                  <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                    <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-caption font-semibold text-foreground">
+                      {party.gstin ? (
+                        <BuildingIcon className="size-3.5 text-muted-foreground" />
+                      ) : (
+                        getInitials(party.name)
+                      )}
+                    </div>
+                    <div className="flex min-w-0 flex-1 flex-col items-start">
+                      <span className="truncate max-w-full text-body font-medium text-foreground">
+                        {party.name}
+                      </span>
+                      <span className="truncate max-w-full text-caption text-muted-foreground tabular-nums">
+                        {party.gstin
+                          ? `${party.gstin}${party.stateCode ? ` · ${formatStateLabel(party.stateCode)}` : ""}`
+                          : party.stateCode
+                            ? formatStateLabel(party.stateCode)
+                            : party.groupName
+                              ? party.groupName
+                              : "Unregistered / Consumer"}
+                      </span>
+                    </div>
+                  </div>
+                  {isSelected && (
+                    <CheckIcon className="size-4 shrink-0 text-primary" />
+                  )}
+                </Button>
+              </React.Fragment>
             );
           })
         )}
