@@ -84,7 +84,7 @@ export interface AccountGroupPickerProps {
   value: string | null | undefined;
   onValueChange: (groupId: string, group: PickerGroupItem | null) => void;
   subtreeRootKey?: "sundry_debtors" | "sundry_creditors";
-  excludedGroupIds?: string[];
+  excludedGroupIds?: readonly string[];
   allowAllOption?: boolean;
   allOptionLabel?: string;
   allowCreateGroup?: boolean;
@@ -96,12 +96,22 @@ export interface AccountGroupPickerProps {
   className?: string;
 }
 
+const EMPTY_EXCLUDED_IDS: readonly string[] = [];
+
+function setsEqual(a: Set<string>, b: Set<string>): boolean {
+  if (a.size !== b.size) return false;
+  for (const item of a) {
+    if (!b.has(item)) return false;
+  }
+  return true;
+}
+
 export function AccountGroupPicker({
   groups,
   value,
   onValueChange,
   subtreeRootKey,
-  excludedGroupIds = [],
+  excludedGroupIds = EMPTY_EXCLUDED_IDS,
   allowAllOption = false,
   allOptionLabel = "All account groups",
   allowCreateGroup = true,
@@ -121,13 +131,34 @@ export function AccountGroupPicker({
   const [newName, setNewName] = useState("");
   const [newParentId, setNewParentId] = useState("");
   const [createError, setCreateError] = useState<string | null>(null);
+  const [optimisticGroups, setOptimisticGroups] = useState<PickerGroupItem[]>([]);
   const [isPending, startTransition] = useTransition();
   const searchRef = useRef<HTMLInputElement | null>(null);
+  const newNameRef = useRef<HTMLInputElement | null>(null);
+  const prevOpenRef = useRef(false);
+  const prevSubtreeRef = useRef(subtreeRootKey);
 
-  const excludedSet = useMemo(() => new Set(excludedGroupIds), [excludedGroupIds]);
+  // Merge server groups with optimistically created groups until router.refresh() arrives
+  const mergedGroups = useMemo(() => {
+    if (optimisticGroups.length === 0) return groups;
+    const seen = new Set(groups.map((g) => g.id));
+    const extras = optimisticGroups.filter((g) => !seen.has(g.id));
+    return extras.length === 0 ? groups : [...groups, ...extras];
+  }, [groups, optimisticGroups]);
+
+  // Content-stable key so callers passing fresh array literals never retrigger memos/effects
+  const excludedKey =
+    excludedGroupIds.length === 0 ? "" : [...excludedGroupIds].sort().join("\0");
+
+  const excludedSet = useMemo(
+    () => (excludedKey ? new Set(excludedKey.split("\0")) : new Set<string>()),
+    [excludedKey],
+  );
 
   const activeGroups = useMemo(() => {
-    const nonArchived = groups.filter((g) => !g.archivedAt && !excludedSet.has(g.id));
+    const nonArchived = mergedGroups.filter(
+      (g) => !g.archivedAt && !excludedSet.has(g.id),
+    );
     if (!subtreeRootKey) return nonArchived;
     const root = nonArchived.find((g) => g.reservedKey === subtreeRootKey);
     if (!root) return nonArchived;
@@ -144,58 +175,139 @@ export function AccountGroupPicker({
       }
     }
     return nonArchived.filter((g) => allowed.has(g.id));
-  }, [groups, excludedSet, subtreeRootKey]);
+  }, [mergedGroups, excludedSet, subtreeRootKey]);
+
+  const byId = useMemo(
+    () => new Map(activeGroups.map((g) => [g.id, g])),
+    [activeGroups],
+  );
 
   const childrenMap = useMemo(() => {
     const map = new Map<string, PickerGroupItem[]>();
-    const activeIds = new Set(activeGroups.map((g) => g.id));
     for (const g of activeGroups) {
-      const pKey = g.parentId && activeIds.has(g.parentId) ? g.parentId : "__root__";
+      const pKey = g.parentId && byId.has(g.parentId) ? g.parentId : "__root__";
       const list = map.get(pKey) ?? [];
       list.push(g);
       map.set(pKey, list);
     }
     return map;
-  }, [activeGroups]);
+  }, [activeGroups, byId]);
 
-  // Expand top-level and ancestor chain of selected value when opening
+  // Latest-value refs so open-transition effect reads fresh tree without re-firing on array identity churn
+  const childrenMapRef = useRef(childrenMap);
+  childrenMapRef.current = childrenMap;
+  const byIdRef = useRef(byId);
+  byIdRef.current = byId;
+  const valueRef = useRef(value);
+  valueRef.current = value;
+  const creatingOpenRef = useRef(creatingOpen);
+  creatingOpenRef.current = creatingOpen;
+
+  // Reset search/create state when subtreeRootKey switches (e.g. Customer <-> Supplier)
   useEffect(() => {
-    if (!open) {
+    if (prevSubtreeRef.current !== subtreeRootKey) {
+      prevSubtreeRef.current = subtreeRootKey;
+      setSearch("");
       setCreatingOpen(false);
       setCreateError(null);
+      setNewName("");
+    }
+  }, [subtreeRootKey]);
+
+  // Expand roots + selected ancestor chain and focus search ONLY on open false -> true transition
+  useEffect(() => {
+    const wasOpen = prevOpenRef.current;
+    prevOpenRef.current = open;
+
+    if (!open) {
+      if (wasOpen) {
+        setCreatingOpen(false);
+        setCreateError(null);
+        setSearch("");
+      }
       return;
     }
+
+    if (wasOpen) return;
+
+    const currentChildren = childrenMapRef.current;
+    const currentById = byIdRef.current;
+    const currentValue = valueRef.current;
+
     const nextExpanded = new Set<string>();
-    for (const root of childrenMap.get("__root__") ?? []) {
+    for (const root of currentChildren.get("__root__") ?? []) {
       nextExpanded.add(root.id);
     }
-    const byId = new Map(activeGroups.map((g) => [g.id, g]));
-    let cur = value ? byId.get(value) : undefined;
+    let cur = currentValue ? currentById.get(currentValue) : undefined;
     const seen = new Set<string>();
     while (cur && !seen.has(cur.id)) {
       seen.add(cur.id);
       if (cur.parentId) nextExpanded.add(cur.parentId);
-      cur = cur.parentId ? byId.get(cur.parentId) : undefined;
+      cur = cur.parentId ? currentById.get(cur.parentId) : undefined;
     }
-    setExpandedIds(nextExpanded);
-    setFocusedIndex(0);
-    setTimeout(() => searchRef.current?.focus(), 20);
-  }, [open, activeGroups, childrenMap, value]);
+
+    setExpandedIds((prev) => (setsEqual(prev, nextExpanded) ? prev : nextExpanded));
+    setFocusedIndex((prev) => (prev === 0 ? prev : 0));
+
+    const timer = window.setTimeout(() => {
+      if (!creatingOpenRef.current) {
+        searchRef.current?.focus();
+      }
+    }, 20);
+    return () => window.clearTimeout(timer);
+  }, [open]);
+
+  // Focus inline "Group name" input when inline create form opens
+  useEffect(() => {
+    if (!creatingOpen) return;
+    const timer = window.setTimeout(() => {
+      newNameRef.current?.focus();
+    }, 20);
+    return () => window.clearTimeout(timer);
+  }, [creatingOpen]);
 
   const visibleEntries = useMemo<TreeEntry[]>(() => {
     const q = search.trim().toLowerCase();
     if (q) {
-      const matches = activeGroups.filter(
-        (g) =>
+      // Match name, full path, or nature; include ancestor chain and auto-expand matches
+      const matchedIds = new Set<string>();
+      for (const g of activeGroups) {
+        if (
           g.name.toLowerCase().includes(q) ||
           g.path.toLowerCase().includes(q) ||
-          g.nature.toLowerCase().includes(q),
-      );
-      return matches.map((g) => ({
-        group: g,
-        depth: 0,
-        hasChildren: (childrenMap.get(g.id)?.length ?? 0) > 0,
-      }));
+          g.nature.toLowerCase().includes(q)
+        ) {
+          matchedIds.add(g.id);
+        }
+      }
+      if (matchedIds.size === 0) return [];
+
+      const includedIds = new Set<string>(matchedIds);
+      for (const id of matchedIds) {
+        let cur = byId.get(id);
+        const seen = new Set<string>();
+        while (cur && !seen.has(cur.id)) {
+          seen.add(cur.id);
+          includedIds.add(cur.id);
+          cur = cur.parentId ? byId.get(cur.parentId) : undefined;
+        }
+      }
+
+      const flat: TreeEntry[] = [];
+      const walkFiltered = (parentKey: string, depth: number) => {
+        for (const node of childrenMap.get(parentKey) ?? []) {
+          if (!includedIds.has(node.id)) continue;
+          const kids = (childrenMap.get(node.id) ?? []).filter((k) =>
+            includedIds.has(k.id),
+          );
+          flat.push({ group: node, depth, hasChildren: kids.length > 0 });
+          if (kids.length > 0) {
+            walkFiltered(node.id, depth + 1);
+          }
+        }
+      };
+      walkFiltered("__root__", 0);
+      return flat;
     }
 
     const flat: TreeEntry[] = [];
@@ -210,11 +322,14 @@ export function AccountGroupPicker({
     };
     walk("__root__", 0);
     return flat;
-  }, [activeGroups, childrenMap, expandedIds, search]);
+  }, [activeGroups, byId, childrenMap, expandedIds, search]);
 
   const selectedGroup = useMemo(
-    () => activeGroups.find((g) => g.id === value) ?? groups.find((g) => g.id === value) ?? null,
-    [activeGroups, groups, value],
+    () =>
+      (value ? byId.get(value) : undefined) ??
+      mergedGroups.find((g) => g.id === value) ??
+      null,
+    [byId, mergedGroups, value],
   );
 
   const toggleExpand = useCallback((groupId: string) => {
@@ -227,7 +342,16 @@ export function AccountGroupPicker({
   }, []);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (creatingOpen) return;
+    if (creatingOpen) {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        setCreatingOpen(false);
+        setCreateError(null);
+        window.setTimeout(() => searchRef.current?.focus(), 0);
+      }
+      return;
+    }
     if (e.key === "ArrowDown") {
       e.preventDefault();
       setFocusedIndex((prev) =>
@@ -236,6 +360,12 @@ export function AccountGroupPicker({
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
       setFocusedIndex((prev) => Math.max(0, prev - 1));
+    } else if (e.key === "Home") {
+      e.preventDefault();
+      setFocusedIndex(0);
+    } else if (e.key === "End") {
+      e.preventDefault();
+      setFocusedIndex(Math.max(0, visibleEntries.length - 1));
     } else if (e.key === "ArrowRight") {
       const entry = visibleEntries[focusedIndex];
       if (entry?.hasChildren && !expandedIds.has(entry.group.id)) {
@@ -258,11 +388,20 @@ export function AccountGroupPicker({
     }
   };
 
+  const duplicateGroupName = useMemo(() => {
+    const trimmed = newName.trim().toLowerCase();
+    if (!trimmed) return null;
+    return (
+      mergedGroups.find((g) => g.name.trim().toLowerCase() === trimmed)?.name ??
+      null
+    );
+  }, [mergedGroups, newName]);
+
   const openInlineCreate = () => {
     setCreateError(null);
     setNewName(search.trim());
     const defaultParent =
-      (value && activeGroups.some((g) => g.id === value) ? value : null) ??
+      (value && byId.has(value) ? value : null) ??
       activeGroups[0]?.id ??
       "";
     setNewParentId(defaultParent);
@@ -270,15 +409,20 @@ export function AccountGroupPicker({
   };
 
   const handleCreateGroup = () => {
-    if (!newName.trim() || !newParentId) {
+    const trimmed = newName.trim();
+    if (!trimmed || !newParentId) {
       setCreateError("Enter a group name and choose its parent group.");
       return;
     }
+    if (duplicateGroupName) {
+      setCreateError(`Account group "${duplicateGroupName}" already exists.`);
+      return;
+    }
     setCreateError(null);
-    const parent = activeGroups.find((g) => g.id === newParentId);
+    const parent = byId.get(newParentId);
     startTransition(async () => {
       const res = await createAccountGroupAction({
-        name: newName.trim(),
+        name: trimmed,
         parentId: newParentId,
         nature: parent?.nature,
       });
@@ -288,15 +432,23 @@ export function AccountGroupPicker({
       }
       const createdItem: PickerGroupItem = {
         id: res.data.id,
-        name: newName.trim(),
+        name: trimmed,
         parentId: newParentId,
         nature: res.data.nature,
         normalBalance: parent?.normalBalance ?? null,
         reservedKey: null,
         isPartyGroup: parent?.isPartyGroup ?? false,
-        path: parent ? `${parent.path} › ${newName.trim()}` : res.data.path,
+        path: parent ? `${parent.path} › ${trimmed}` : res.data.path,
         archivedAt: null,
       };
+      setOptimisticGroups((prev) =>
+        prev.some((g) => g.id === createdItem.id) ? prev : [...prev, createdItem],
+      );
+      setExpandedIds((prev) => {
+        const next = new Set(prev);
+        next.add(newParentId);
+        return next;
+      });
       onGroupCreated?.({
         id: createdItem.id,
         name: createdItem.name,
@@ -374,6 +526,12 @@ export function AccountGroupPicker({
           <Input
             ref={searchRef}
             aria-label="Search account groups"
+            aria-controls={id ? `${id}-listbox` : "account-group-listbox"}
+            aria-activedescendant={
+              visibleEntries[focusedIndex]
+                ? `${id ?? "ag"}-opt-${visibleEntries[focusedIndex].group.id}`
+                : undefined
+            }
             placeholder="Search groups or path…"
             size="sm"
             value={search}
@@ -386,6 +544,7 @@ export function AccountGroupPicker({
         </div>
 
         <div
+          id={id ? `${id}-listbox` : "account-group-listbox"}
           role="listbox"
           aria-label={ariaLabel}
           className="max-h-64 overflow-y-auto p-1.5 flex flex-col gap-0.5"
@@ -417,14 +576,17 @@ export function AccountGroupPicker({
             visibleEntries.map((entry, idx) => {
               const { group, depth, hasChildren } = entry;
               const isSelected = value === group.id;
-              const isExpanded = expandedIds.has(group.id);
+              const isExpanded = Boolean(search.trim()) || expandedIds.has(group.id);
               const isFocused = idx === focusedIndex;
 
               return (
                 <div
                   key={group.id}
+                  id={`${id ?? "ag"}-opt-${group.id}`}
                   role="option"
                   aria-selected={isSelected}
+                  aria-expanded={hasChildren ? isExpanded : undefined}
+                  aria-level={depth + 1}
                   style={{ paddingLeft: `${depth * 14 + 6}px` }}
                   className={cn(
                     "flex items-center justify-between gap-1.5 rounded-md pr-2 py-1 text-xs transition-colors cursor-pointer",
@@ -503,7 +665,18 @@ export function AccountGroupPicker({
                 New group
               </Button>
             ) : (
-              <div className="flex flex-col gap-2 rounded-lg bg-muted/50 p-2.5">
+              <div
+                className="flex flex-col gap-2 rounded-md bg-muted/50 p-2.5"
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setCreatingOpen(false);
+                    setCreateError(null);
+                    window.setTimeout(() => searchRef.current?.focus(), 0);
+                  }
+                }}
+              >
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-medium text-foreground">
                     Create sub-group
@@ -512,9 +685,10 @@ export function AccountGroupPicker({
                     Inherits parent nature
                   </span>
                 </div>
-                {createError && (
+                {(createError || duplicateGroupName) && (
                   <p role="alert" className="text-xs text-destructive">
-                    {createError}
+                    {createError ??
+                      `Account group "${duplicateGroupName}" already exists.`}
                   </p>
                 )}
                 <div className="flex flex-col gap-1">
@@ -522,18 +696,34 @@ export function AccountGroupPicker({
                     Group name
                   </Label>
                   <Input
+                    ref={newNameRef}
                     id="inline-new-group-name"
                     size="sm"
                     placeholder="e.g. Export Debtors"
                     value={newName}
-                    onChange={(e) => setNewName(e.target.value)}
+                    onChange={(e) => {
+                      setNewName(e.target.value);
+                      if (createError) setCreateError(null);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        if (!isPending && newName.trim() && newParentId && !duplicateGroupName) {
+                          handleCreateGroup();
+                        }
+                      }
+                    }}
                   />
                 </div>
                 <div className="flex flex-col gap-1">
                   <Label htmlFor="inline-new-group-parent" className="text-xs">
                     Parent group
                   </Label>
-                  <div className="max-h-28 overflow-y-auto rounded-md border border-border bg-surface p-1 flex flex-col gap-0.5">
+                  <div
+                    id="inline-new-group-parent"
+                    className="max-h-28 overflow-y-auto rounded-md border border-border bg-surface p-1 flex flex-col gap-0.5"
+                  >
                     {activeGroups.map((pg) => (
                       <Button
                         key={pg.id}
@@ -560,14 +750,22 @@ export function AccountGroupPicker({
                     size="xs"
                     variant="outline"
                     disabled={isPending}
-                    onClick={() => setCreatingOpen(false)}
+                    onClick={() => {
+                      setCreatingOpen(false);
+                      setCreateError(null);
+                    }}
                   >
                     Cancel
                   </Button>
                   <Button
                     type="button"
                     size="xs"
-                    disabled={isPending || !newName.trim() || !newParentId}
+                    disabled={
+                      isPending ||
+                      !newName.trim() ||
+                      !newParentId ||
+                      Boolean(duplicateGroupName)
+                    }
                     onClick={handleCreateGroup}
                   >
                     {isPending ? "Creating…" : "Create"}
