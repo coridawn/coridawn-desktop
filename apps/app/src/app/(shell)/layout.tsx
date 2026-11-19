@@ -1,5 +1,10 @@
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { AppFrame } from "@/components/shell/app-frame";
+import {
+  SHELL_PREFS_COOKIE,
+  parseShellPrefs,
+} from "@/lib/shell-preferences";
 import { resolveTenant } from "@/lib/tenant-context";
 
 const ACCOUNTS_URL = process.env.ACCOUNTS_URL ?? "http://localhost:3001";
@@ -9,7 +14,10 @@ export default async function ShellLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const resolution = await resolveTenant();
+  const [resolution, cookieStore] = await Promise.all([
+    resolveTenant(),
+    cookies(),
+  ]);
 
   if (!resolution.ok) {
     if (resolution.block === "signed-out") {
@@ -18,5 +26,16 @@ export default async function ShellLayout({
     redirect("/onboarding");
   }
 
-  return <AppFrame initialTenant={resolution.tenant}>{children}</AppFrame>;
+  const initialShellPrefs = parseShellPrefs(
+    cookieStore.get(SHELL_PREFS_COOKIE)?.value,
+  );
+
+  return (
+    <AppFrame
+      initialTenant={resolution.tenant}
+      initialShellPrefs={initialShellPrefs}
+    >
+      {children}
+    </AppFrame>
+  );
 }

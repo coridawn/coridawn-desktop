@@ -1,28 +1,12 @@
 import type * as React from "react";
 import {
-  HomeIcon,
-  GaugeIcon,
-  SalesIcon,
-  PurchasesIcon,
-  MoneyInIcon,
-  UsersIcon,
-  PackageIcon,
-  WarehouseIcon,
-  BarChart3Icon,
-  ZapIcon,
-  BookOpenIcon,
-  ListTreeIcon,
-  TaxesIcon,
-  UploadIcon,
-  ActivityIcon,
-  BuildingIcon,
-  PrinterIcon,
-  MessageSquareIcon,
-  WalletIcon,
-  DownloadIcon,
-  SparklesIcon,
-  SlidersIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+  getSettingsEntries,
+  getSidebarChildren,
+  getSidebarMainEntries,
+  getSidebarSectionEntries,
+  type NavEntry,
+} from "./nav-manifest";
+import { getNavIcon } from "@/components/shell/nav-icons";
 
 export interface NavChildItem {
   id: string;
@@ -68,163 +52,36 @@ export interface SettingsNavGroup {
   items: SettingsNavItemDef[];
 }
 
-export const primaryNav: NavItem[] = [
-  { id: "home", href: "/", label: "Home", icon: HomeIcon },
-  {
-    id: "sales",
-    href: "/vouchers?type=sales",
-    label: "Sales",
-    icon: SalesIcon,
-    children: [
-      {
-        id: "sales-invoices",
-        href: "/vouchers?type=sales",
-        label: "Invoices",
-        matchType: "sales",
-      },
-      {
-        id: "sales-credit-notes",
-        href: "/vouchers?type=credit_note",
-        label: "Credit notes",
-        matchType: "credit_note",
-      },
-      {
-        id: "sales-receipts",
-        href: "/vouchers?type=receipt",
-        label: "Payment receipts",
-        matchType: "receipt",
-      },
-      {
-        id: "sales-customers",
-        href: "/parties?side=debtor",
-        label: "Customers",
-        matchSide: "debtor",
-        matchPathPrefix: "/parties",
-      },
-      {
-        id: "sales-register",
-        href: "/reports/sales-register",
-        label: "Sales register",
-        matchPathPrefix: "/reports/sales-register",
-      },
-    ],
-  },
-  {
-    id: "purchases",
-    href: "/vouchers?type=purchases",
-    label: "Purchases",
-    icon: PurchasesIcon,
-    children: [
-      {
-        id: "purchase-bills",
-        href: "/vouchers?type=purchases",
-        label: "Bills",
-        matchType: "purchases",
-      },
-      {
-        id: "purchase-orders",
-        href: "/purchases/orders",
-        label: "Purchase orders",
-        matchPathPrefix: "/purchases/orders",
-      },
-      {
-        id: "purchase-grn",
-        href: "/purchases/grn",
-        label: "Goods receipts (GRN)",
-        matchPathPrefix: "/purchases/grn",
-      },
-      {
-        id: "purchase-debit-notes",
-        href: "/vouchers?type=debit_note",
-        label: "Debit notes",
-        matchType: "debit_note",
-      },
-      {
-        id: "purchase-payments",
-        href: "/vouchers?type=payment",
-        label: "Supplier payments",
-        matchType: "payment",
-      },
-      {
-        id: "purchase-suppliers",
-        href: "/parties?side=creditor",
-        label: "Suppliers",
-        matchSide: "creditor",
-        matchPathPrefix: "/parties",
-      },
-      {
-        id: "purchase-register",
-        href: "/reports/purchase-register",
-        label: "Purchase register",
-        matchPathPrefix: "/reports/purchase-register",
-      },
-    ],
-  },
-  { id: "banking", href: "/banking", label: "Money", icon: MoneyInIcon },
-  {
-    id: "parties",
-    href: "/parties",
-    label: "Customers & Suppliers",
-    icon: UsersIcon,
-  },
-  { id: "items", href: "/items", label: "Items", icon: PackageIcon },
-  { id: "stock", href: "/stock", label: "Stock", icon: WarehouseIcon },
-  { id: "reports", href: "/reports", label: "Reports", icon: BarChart3Icon },
-  {
-    id: "automation",
-    href: "/automation",
-    label: "Automations",
-    icon: ZapIcon,
-  },
-];
+function toNavItem(entry: NavEntry): NavItem {
+  const children = getSidebarChildren(entry.id);
+  return {
+    id: entry.id,
+    href: entry.href ?? "/",
+    label: entry.title,
+    icon: getNavIcon(entry.icon),
+    description: entry.description,
+    badge: entry.badge,
+    children:
+      children.length > 0
+        ? children.map((c) => ({
+            id: c.id,
+            href: c.href ?? "/",
+            label: c.title,
+            matchType: c.matchType,
+            matchSide: c.matchSide,
+            matchPathPrefix: c.matchPathPrefix,
+          }))
+        : undefined,
+  };
+}
 
-export const businessNav: NavItem[] = [
-  {
-    id: "dashboard",
-    href: "/dashboard",
-    label: "Overview",
-    icon: GaugeIcon,
-    description: "Business performance and KPI summary.",
-  },
-];
+export const primaryNav: NavItem[] = getSidebarMainEntries().map(toNavItem);
 
-export const booksNav: NavItem[] = [
-  {
-    id: "entries",
-    href: "/vouchers",
-    label: "All entries",
-    icon: BookOpenIcon,
-    description: "Day book and transaction journal.",
-  },
-  {
-    id: "accounts",
-    href: "/accounts",
-    label: "Chart of accounts",
-    icon: ListTreeIcon,
-    description: "Account heads and balances.",
-  },
-  {
-    id: "gst",
-    href: "/gst",
-    label: "GST",
-    icon: TaxesIcon,
-    description: "Returns, e-invoices and tax summary.",
-  },
-  {
-    id: "imports",
-    href: "/imports",
-    label: "Imports",
-    icon: UploadIcon,
-    description: "Spreadsheet files and accounting archives.",
-  },
-  {
-    id: "activity",
-    href: "/activity",
-    label: "Activity",
-    icon: ActivityIcon,
-    description: "Audit trail of every change.",
-  },
-];
+export const businessNav: NavItem[] =
+  getSidebarSectionEntries("business", false).map(toNavItem);
+
+export const booksNav: NavItem[] =
+  getSidebarSectionEntries("books", false).map(toNavItem);
 
 export const SALES_ENTRY_MENU: EntryMenuOption[] = [
   {
@@ -366,91 +223,32 @@ export function isNavChildActive(
   return pathname === child.href;
 }
 
-export const SETTINGS_NAV_ITEMS: SettingsNavItemDef[] = [
-  {
-    id: "profile",
-    href: "/settings/profile",
-    label: "Business profile",
-    description: "Company identity, contact info, and legal registration",
-    group: "organization",
-    icon: BuildingIcon,
-  },
-  {
-    id: "books",
-    href: "/settings/books",
-    label: "Books & periods",
-    description: "Financial years, numbering series, and GST defaults",
-    group: "organization",
-    icon: SalesIcon,
-  },
-  {
-    id: "templates",
-    href: "/settings/templates",
-    label: "Print & PDF templates",
-    description: "Document header, branding, bank details, and footer notes",
-    group: "organization",
-    icon: PrinterIcon,
-  },
-  {
-    id: "messaging",
-    href: "/settings/messaging",
-    label: "Messaging & Reminders",
-    description:
-      "WhatsApp, Email (Resend), SMS DLT status, and payment notifications",
-    group: "communication",
-    icon: MessageSquareIcon,
-  },
-  {
-    id: "team",
-    href: "/settings/team",
-    label: "Users & roles",
-    description: "Team members, role permissions, and user invites",
-    group: "team",
-    icon: UsersIcon,
-  },
-  {
-    id: "billing",
-    href: "/settings/billing",
-    label: "Plans & billing",
-    description:
-      "Subscription tier, usage quotas, payment methods, and receipts",
-    group: "team",
-    icon: WalletIcon,
-  },
-  {
-    id: "backup",
-    href: "/settings/backup",
-    label: "Connected accounts & backup",
-    description: "Automated backups, bank feeds, and export files",
-    group: "system",
-    icon: DownloadIcon,
-  },
-  {
-    id: "assistant",
-    href: "/settings/assistant",
-    label: "AI assistant",
-    description:
-      "Hosted model consent, quotas, confirmed business notes, and derived profile",
-    group: "system",
-    icon: SparklesIcon,
-  },
-  {
-    id: "appearance",
-    href: "/settings/appearance",
-    label: "Appearance & Accessibility",
-    description: "Density, reduced motion, and contrast display preferences",
-    group: "system",
-    icon: SlidersIcon,
-  },
-  {
-    id: "developer",
-    href: "/settings/developer",
-    label: "Developer & data",
-    description: "Company identifiers, API tokens, and danger zone",
-    group: "system",
-    icon: SlidersIcon,
-  },
-];
+const SETTINGS_GROUP_MAP: Record<string, SettingsNavItemDef["group"]> = {
+  profile: "organization",
+  books: "organization",
+  templates: "organization",
+  messaging: "communication",
+  team: "team",
+  billing: "team",
+  backup: "system",
+  assistant: "system",
+  appearance: "system",
+  developer: "system",
+};
+
+export const SETTINGS_NAV_ITEMS: SettingsNavItemDef[] = getSettingsEntries(
+  true,
+).map((entry) => {
+  const shortId = entry.id.replace(/^settings\./, "");
+  return {
+    id: shortId,
+    href: entry.href ?? `/settings/${shortId}`,
+    label: entry.title,
+    description: entry.description,
+    group: SETTINGS_GROUP_MAP[shortId] ?? "system",
+    icon: getNavIcon(entry.icon),
+  };
+});
 
 export function getSettingsNavGroups(
   includeBilling: boolean,

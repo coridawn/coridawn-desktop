@@ -17,7 +17,9 @@ import {
 import { usePathname, useSearchParams } from "next/navigation";
 import type { PageContextSnapshot } from "@indisoftpro/ai";
 import type { Tenant } from "@/lib/tenant-context";
+import type { ShellPrefs } from "@/lib/shell-preferences";
 import { AiPanel } from "./ai-panel";
+import { ShellProvider } from "./shell-context";
 import {
   AssistantContextProvider,
   buildRouteFallbackContext,
@@ -33,16 +35,20 @@ import { FrameHeader } from "./frame-header";
 export function AppFrame({
   children,
   initialTenant,
+  initialShellPrefs,
 }: {
   children: React.ReactNode;
   initialTenant?: Tenant | null;
+  initialShellPrefs?: ShellPrefs;
 }) {
   return (
-    <DashboardDrawerProvider>
-      <AppFrameContent initialTenant={initialTenant}>
-        {children}
-      </AppFrameContent>
-    </DashboardDrawerProvider>
+    <ShellProvider initialPrefs={initialShellPrefs}>
+      <DashboardDrawerProvider>
+        <AppFrameContent initialTenant={initialTenant}>
+          {children}
+        </AppFrameContent>
+      </DashboardDrawerProvider>
+    </ShellProvider>
   );
 }
 
