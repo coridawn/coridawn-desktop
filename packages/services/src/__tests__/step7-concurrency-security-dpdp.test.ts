@@ -8,10 +8,7 @@ import {
   validateDbTarget,
   withTenantTx,
 } from "@indisoftpro/db";
-import {
-  createAndPostVoucher,
-  verifyBooksHealth,
-} from "@indisoftpro/kernel";
+import { createAndPostVoucher, verifyBooksHealth } from "@indisoftpro/kernel";
 import { authorize } from "../index";
 import { provisionOnboardedCompany } from "../accounts/onboarding";
 
@@ -19,7 +16,8 @@ function appRoleUrl(): string {
   const url = process.env.DATABASE_URL;
   validateDbTarget(url);
   const resolved = new URL(
-    url ?? "postgres://indisoftpro:indisoftpro@localhost:54330/indisoftpro_test",
+    url ??
+      "postgres://indisoftpro:indisoftpro@localhost:54330/indisoftpro_test",
   );
   return `postgres://app:app@${resolved.hostname}:${resolved.port}${resolved.pathname}`;
 }
@@ -76,7 +74,9 @@ describe("Step 7: Concurrency, Idempotency, Non-BYPASSRLS Isolation & DPDP Reten
         .select()
         .from(schema.accountGroup)
         .where(eq(schema.accountGroup.companyId, companyA));
-      const debtorsGroup = groups.find((g) => g.reservedKey === "sundry_debtors")!;
+      const debtorsGroup = groups.find(
+        (g) => g.reservedKey === "sundry_debtors",
+      )!;
       const [debtor] = await tx
         .insert(schema.account)
         .values({
@@ -89,7 +89,9 @@ describe("Step 7: Concurrency, Idempotency, Non-BYPASSRLS Isolation & DPDP Reten
         .returning();
       debtorAccA = debtor!.id;
 
-      const salesGroup = groups.find((g) => g.reservedKey === "sales_accounts")!;
+      const salesGroup = groups.find(
+        (g) => g.reservedKey === "sales_accounts",
+      )!;
       const [sales] = await tx
         .insert(schema.account)
         .values({
@@ -102,7 +104,12 @@ describe("Step 7: Concurrency, Idempotency, Non-BYPASSRLS Isolation & DPDP Reten
 
       const [unit] = await tx
         .insert(schema.unit)
-        .values({ companyId: companyA, name: "Nos", symbol: "NOS", isSimple: true })
+        .values({
+          companyId: companyA,
+          name: "Nos",
+          symbol: "NOS",
+          isSimple: true,
+        })
         .returning();
       const [item] = await tx
         .insert(schema.stockItem)
@@ -125,10 +132,14 @@ describe("Step 7: Concurrency, Idempotency, Non-BYPASSRLS Isolation & DPDP Reten
   afterAll(async () => {
     for (const cid of [companyA, companyB, onboardedCompanyId]) {
       if (cid) {
-        await ownerSql`DELETE FROM company WHERE id = ${cid}::uuid`.catch(() => {});
+        await ownerSql`DELETE FROM company WHERE id = ${cid}::uuid`.catch(
+          () => {},
+        );
       }
     }
-    await ownerSql`DELETE FROM "user" WHERE id IN (${userA}, ${userB})`.catch(() => {});
+    await ownerSql`DELETE FROM "user" WHERE id IN (${userA}, ${userB})`.catch(
+      () => {},
+    );
     await appSql.end();
     await ownerSql.end();
   });
@@ -145,8 +156,18 @@ describe("Step 7: Concurrency, Idempotency, Non-BYPASSRLS Isolation & DPDP Reten
             narration: `Parallel sale #${idx + 1}`,
             partyName: "Concurrent Buyer Pvt Ltd",
             lines: [
-              { accountId: debtorAccA, debit: "100.00", credit: "0.00", isParty: true },
-              { accountId: salesAccA, debit: "0.00", credit: "100.00", isParty: false },
+              {
+                accountId: debtorAccA,
+                debit: "100.00",
+                credit: "0.00",
+                isParty: true,
+              },
+              {
+                accountId: salesAccA,
+                debit: "0.00",
+                credit: "100.00",
+                isParty: false,
+              },
             ],
           });
         }),

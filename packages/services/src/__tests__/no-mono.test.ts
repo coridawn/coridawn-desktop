@@ -18,7 +18,9 @@ function scanDirectory(dir: string, fileList: string[] = []): string[] {
         scanDirectory(fullPath, fileList);
       }
     } else if (
-      (entry.name.endsWith(".ts") || entry.name.endsWith(".tsx") || entry.name.endsWith(".css")) &&
+      (entry.name.endsWith(".ts") ||
+        entry.name.endsWith(".tsx") ||
+        entry.name.endsWith(".css")) &&
       !entry.name.includes(".test.") &&
       !entry.name.includes(".spec.")
     ) {
@@ -40,7 +42,12 @@ describe("Typography Gate (D1): No monospace font in Voucher Entry Studio v3 pre
     expect(files.length).toBeGreaterThan(5);
 
     const monoRegex = /font-mono|font-\[.*mono.*\]|monospace/i;
-    const violations: { file: string; line: number; match: string; text: string }[] = [];
+    const violations: {
+      file: string;
+      line: number;
+      match: string;
+      text: string;
+    }[] = [];
 
     for (const file of files) {
       const content = fs.readFileSync(file, "utf-8");
@@ -61,7 +68,9 @@ describe("Typography Gate (D1): No monospace font in Voucher Entry Studio v3 pre
     expect(
       violations,
       `Found ${violations.length} monospace font occurrences in entry-flow/v3:\n` +
-        violations.map((v) => `  ${v.file}:${v.line} [${v.match}]: ${v.text}`).join("\n"),
+        violations
+          .map((v) => `  ${v.file}:${v.line} [${v.match}]: ${v.text}`)
+          .join("\n"),
     ).toEqual([]);
   });
 });

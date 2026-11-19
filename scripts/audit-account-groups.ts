@@ -67,7 +67,9 @@ async function main() {
       }>;
 
       const groupById = new Map(groups.map((g) => [g.id, g]));
-      const debtorsRoot = groups.find((g) => g.reserved_key === "sundry_debtors");
+      const debtorsRoot = groups.find(
+        (g) => g.reserved_key === "sundry_debtors",
+      );
       const creditorsRoot = groups.find(
         (g) => g.reserved_key === "sundry_creditors",
       );
@@ -97,7 +99,8 @@ async function main() {
               entityName: g.name,
               findingKind: "group_missing_parent",
               currentValue: `parent_id=${g.parent_id} (missing)`,
-              proposedFix: "Clear dangling parent_id or re-link to parent group",
+              proposedFix:
+                "Clear dangling parent_id or re-link to parent group",
             });
           } else {
             // Walk up to highest non-dangling ancestor to find authoritative nature
@@ -261,10 +264,7 @@ async function main() {
     if (apply && findings.length > 0) {
       await sql.begin(async (tx) => {
         for (const f of findings) {
-          if (
-            f.findingKind === "group_nature_mismatch" &&
-            f.targetNature
-          ) {
+          if (f.findingKind === "group_nature_mismatch" && f.targetNature) {
             await tx`
               UPDATE account_group
               SET nature = ${f.targetNature},

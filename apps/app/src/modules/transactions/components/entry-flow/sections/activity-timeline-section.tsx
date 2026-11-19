@@ -50,24 +50,16 @@ export function ActivityTimelineSection({
   const renderIcon = (label: string) => {
     const l = label.toLowerCase();
     if (l.includes("post") || l.includes("posted")) {
-      return (
-        <CheckCircle2Icon className="size-3.5 text-success-foreground" />
-      );
+      return <CheckCircle2Icon className="size-3.5 text-success-foreground" />;
     }
     if (l.includes("pay") || l.includes("payment")) {
-      return (
-        <CreditCardIcon className="size-3.5 text-info-foreground" />
-      );
+      return <CreditCardIcon className="size-3.5 text-info-foreground" />;
     }
     if (l.includes("remind") || l.includes("mail")) {
-      return (
-        <MailIcon className="size-3.5 text-warning-foreground" />
-      );
+      return <MailIcon className="size-3.5 text-warning-foreground" />;
     }
     if (l.includes("ai")) {
-      return (
-        <SparklesIcon className="size-3.5 text-info-foreground" />
-      );
+      return <SparklesIcon className="size-3.5 text-info-foreground" />;
     }
     return <FileTextIcon className="size-3.5 text-muted-foreground" />;
   };

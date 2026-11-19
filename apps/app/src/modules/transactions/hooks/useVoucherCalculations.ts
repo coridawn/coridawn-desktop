@@ -84,7 +84,9 @@ export interface VoucherCalculationsResult extends DocumentComputedOutput {
 function safeD(val: string | number | null | undefined): Decimal {
   if (val === undefined || val === null || val === "") return new Decimal(0);
   try {
-    const clean = String(val).replace(/₹|,|\s+/g, "").trim();
+    const clean = String(val)
+      .replace(/₹|,|\s+/g, "")
+      .trim();
     if (!clean || Number.isNaN(Number(clean))) return new Decimal(0);
     return new Decimal(clean);
   } catch {
@@ -244,7 +246,9 @@ export function useVoucherCalculations(
     const totalCgstD = safeD(computed.totals.cgstTotal).plus(chargeCgstD);
     const totalSgstD = safeD(computed.totals.sgstTotal).plus(chargeSgstD);
     const totalIgstD = safeD(computed.totals.igstTotal).plus(chargeIgstD);
-    const totalTaxWithChargesD = safeD(computed.totals.totalTax).plus(chargeGstD);
+    const totalTaxWithChargesD = safeD(computed.totals.totalTax).plus(
+      chargeGstD,
+    );
 
     const taxableD = safeD(computed.totals.taxableAmount);
     const partyTaxToBillD =
@@ -301,13 +305,19 @@ export function useVoucherCalculations(
     const tdsAmtD = tdsComputed
       ? safeD(tdsComputed.taxAmount)
       : tdsPct.gt(0)
-        ? taxableD.times(tdsPct).dividedBy(100).toDecimalPlaces(2, Decimal.ROUND_HALF_UP)
+        ? taxableD
+            .times(tdsPct)
+            .dividedBy(100)
+            .toDecimalPlaces(2, Decimal.ROUND_HALF_UP)
         : new Decimal(0);
 
     const tcsAmtD = tcsComputed
       ? safeD(tcsComputed.taxAmount)
       : tcsPct.gt(0)
-        ? billGrandD.times(tcsPct).dividedBy(100).toDecimalPlaces(2, Decimal.ROUND_HALF_UP)
+        ? billGrandD
+            .times(tcsPct)
+            .dividedBy(100)
+            .toDecimalPlaces(2, Decimal.ROUND_HALF_UP)
         : new Decimal(0);
 
     const baseGrandD = billGrandD.plus(tcsAmtD).minus(tdsAmtD);

@@ -104,7 +104,10 @@ export function buildGeminiPayload(
         functionDeclarations: tools.map((t) => ({
           name: t.name,
           description: t.description,
-          parameters: cleanGeminiSchema(t.parameters) as Record<string, unknown>,
+          parameters: cleanGeminiSchema(t.parameters) as Record<
+            string,
+            unknown
+          >,
         })),
       },
     ];
@@ -231,7 +234,8 @@ export function parseGeminiCompletion(
   const candidate = data.candidates?.[0];
   if (candidate?.content?.parts) {
     for (const part of candidate.content.parts) {
-      if (part.thought) thought = (thought ? `${thought}\n` : "") + part.thought;
+      if (part.thought)
+        thought = (thought ? `${thought}\n` : "") + part.thought;
       if (part.text) text += part.text;
       if (part.functionCall) {
         toolCalls.push({

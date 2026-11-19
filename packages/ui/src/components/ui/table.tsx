@@ -49,7 +49,10 @@ export function TableHeader({
 }: React.ComponentProps<"thead">): React.ReactElement {
   return (
     <thead
-      className={cn("bg-grid-header-bg border-b border-grid-border [&_tr]:border-b [&_tr]:border-grid-border", className)}
+      className={cn(
+        "bg-grid-header-bg border-b border-grid-border [&_tr]:border-b [&_tr]:border-grid-border",
+        className,
+      )}
       data-slot="table-header"
       {...props}
     />

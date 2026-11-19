@@ -99,9 +99,7 @@ export function MessageActions({
               aria-label={copied ? "Copied" : "Copy"}
             >
               {copied ? (
-                <CheckIcon
-                  className="size-4 text-success animate-in zoom-in-50"
-                />
+                <CheckIcon className="size-4 text-success animate-in zoom-in-50" />
               ) : (
                 <CopyIcon className="size-4" />
               )}
@@ -192,9 +190,15 @@ export function MessageAvatar({
     >
       {src ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={src} alt={name || role} className="size-full rounded-full object-cover" />
+        <img
+          src={src}
+          alt={name || role}
+          className="size-full rounded-full object-cover"
+        />
       ) : (
-        <span>{name ? name[0]?.toUpperCase() : role === "user" ? "U" : "M"}</span>
+        <span>
+          {name ? name[0]?.toUpperCase() : role === "user" ? "U" : "M"}
+        </span>
       )}
     </div>
   );

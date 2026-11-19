@@ -10,9 +10,19 @@ export { normaliseHeader };
  * so existing mapping, deduplication, and matching work identically to CSV imports.
  */
 export function parseOfxStatement(ofxText: string): ParsedTable {
-  const headers = ["Date", "Description", "Reference", "Debit", "Credit", "Balance"];
+  const headers = [
+    "Date",
+    "Description",
+    "Reference",
+    "Debit",
+    "Credit",
+    "Balance",
+  ];
   const rows: string[][] = [];
-  const blocks = ofxText.match(/<STMTTRN>[\s\S]*?(?:<\/STMTTRN>|(?=<STMTTRN>|<\/BANKTRANLIST>|$))/gi) ?? [];
+  const blocks =
+    ofxText.match(
+      /<STMTTRN>[\s\S]*?(?:<\/STMTTRN>|(?=<STMTTRN>|<\/BANKTRANLIST>|$))/gi,
+    ) ?? [];
 
   const extractTag = (block: string, tag: string): string => {
     const match = block.match(new RegExp(`<${tag}>([^<\\r\\n]+)`, "i"));

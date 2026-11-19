@@ -2,10 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { SceneHeader } from "@/components/shell/scene-header";
 import { PackageIcon } from "@indisoftpro/ui/components/ui/icons";
-import {
-  getGrnAction,
-  getProcurementMastersAction,
-} from "../../actions";
+import { getGrnAction, getProcurementMastersAction } from "../../actions";
 import { GrnEditor } from "@/modules/procurement/grn-editor";
 
 export const metadata: Metadata = {
@@ -30,7 +27,9 @@ export default async function GrnDetailPage({
       <SceneHeader
         title={`GRN ${grnRes.data.grnNumber}`}
         description={`${grnRes.data.supplierName} · Received ${grnRes.data.grnDate}`}
-        icon={<PackageIcon aria-hidden="true" className="size-5 text-primary" />}
+        icon={
+          <PackageIcon aria-hidden="true" className="size-5 text-primary" />
+        }
       />
       <GrnEditor
         masters={mastersRes.data}

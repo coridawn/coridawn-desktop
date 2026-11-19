@@ -77,7 +77,9 @@ function loadRecents(key: string | undefined): string[] {
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed)
-      ? parsed.filter((x): x is string => typeof x === "string").slice(0, MAX_RECENTS)
+      ? parsed
+          .filter((x): x is string => typeof x === "string")
+          .slice(0, MAX_RECENTS)
       : [];
   } catch {
     return [];
@@ -156,7 +158,7 @@ export function EntityCombobox<TMeta = unknown>({
   }, [open, search, onSearch]);
 
   const selectedOption = React.useMemo(
-    () => (value ? options.find((o) => o.id === value) ?? null : null),
+    () => (value ? (options.find((o) => o.id === value) ?? null) : null),
     [options, value],
   );
 
@@ -165,13 +167,17 @@ export function EntityCombobox<TMeta = unknown>({
     const q = search.trim().toLowerCase();
     const filtered = q
       ? options.filter((o) => {
-          const hay = `${o.label} ${o.subtitle ?? ""} ${o.badge ?? ""} ${o.keywords ?? ""}`.toLowerCase();
+          const hay =
+            `${o.label} ${o.subtitle ?? ""} ${o.badge ?? ""} ${o.keywords ?? ""}`.toLowerCase();
           return hay.includes(q);
         })
       : options;
 
     const hasGroups = filtered.some((o) => Boolean(o.group));
-    const grouped: Array<{ title: string | null; items: ComboboxOption<TMeta>[] }> = [];
+    const grouped: Array<{
+      title: string | null;
+      items: ComboboxOption<TMeta>[];
+    }> = [];
 
     if (!q && recentIds.length > 0 && filtered.length > 3) {
       const byId = new Map(filtered.map((o) => [o.id, o]));
@@ -216,7 +222,9 @@ export function EntityCombobox<TMeta = unknown>({
 
   // Apply window cap for very large lists (>100 rows)
   const isWindowed = flatItems.length > VIRTUAL_THRESHOLD;
-  const displayedCount = isWindowed ? Math.min(visibleLimit, flatItems.length) : flatItems.length;
+  const displayedCount = isWindowed
+    ? Math.min(visibleLimit, flatItems.length)
+    : flatItems.length;
 
   const handleSelect = React.useCallback(
     (option: ComboboxOption<TMeta>) => {
@@ -260,7 +268,9 @@ export function EntityCombobox<TMeta = unknown>({
     if (!isWindowed || visibleLimit >= flatItems.length) return;
     const el = e.currentTarget;
     if (el.scrollTop + el.clientHeight >= el.scrollHeight - 40) {
-      setVisibleLimit((prev) => Math.min(prev + INITIAL_WINDOW, flatItems.length));
+      setVisibleLimit((prev) =>
+        Math.min(prev + INITIAL_WINDOW, flatItems.length),
+      );
     }
   };
 
@@ -270,7 +280,7 @@ export function EntityCombobox<TMeta = unknown>({
   const resolvedCreateLabel =
     trimmedSearch && onCreateNew
       ? `Add "${trimmedSearch}"`
-      : createLabel ?? `Add ${entityNoun}`;
+      : (createLabel ?? `Add ${entityNoun}`);
 
   let runningIndex = 0;
 

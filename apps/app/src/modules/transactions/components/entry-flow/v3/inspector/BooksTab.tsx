@@ -23,7 +23,10 @@ import { formatInr } from "../../indian-states";
 import type { FlowPreview } from "@indisoftpro/services/transactions";
 import type { EntryFlow } from "@indisoftpro/services/transactions/flows";
 
-function getBooksFlowMeta(flowId: string | undefined, resolvedPartyName: string) {
+function getBooksFlowMeta(
+  flowId: string | undefined,
+  resolvedPartyName: string,
+) {
   switch (flowId) {
     case "purchase":
       return {
@@ -136,7 +139,8 @@ function getBooksFlowMeta(flowId: string | undefined, resolvedPartyName: string)
         counterPolicyText:
           "Sales income is recognized net of trade discounts and taxes collected for the government.",
         taxTitle: "GST Output Tax Liability",
-        taxSubtitle: "Liability increases (CGST/SGST/IGST collected for government)",
+        taxSubtitle:
+          "Liability increases (CGST/SGST/IGST collected for government)",
       };
   }
 }

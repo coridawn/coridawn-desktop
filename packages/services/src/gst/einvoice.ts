@@ -132,7 +132,10 @@ function toNicDate(isoDate: string): string {
   return `${parts[2]}/${parts[1]}/${parts[0]}`;
 }
 
-function parsePinCode(pin: string | null | undefined, address?: string | null): number {
+function parsePinCode(
+  pin: string | null | undefined,
+  address?: string | null,
+): number {
   const direct = (pin ?? "").replace(/\D/g, "");
   if (/^\d{6}$/.test(direct)) return Number(direct);
   const fromAddr = (address ?? "").match(/\b(\d{6})\b/);
@@ -140,12 +143,18 @@ function parsePinCode(pin: string | null | undefined, address?: string | null): 
   return 400001;
 }
 
-export function buildNicEInvoicePayload(request: EInvoiceRequest): NicEInvoicePayload {
+export function buildNicEInvoicePayload(
+  request: EInvoiceRequest,
+): NicEInvoicePayload {
   const sellerGstin = (request.seller.gstin ?? "").trim().toUpperCase();
-  const buyerGstin = (request.buyer.gstin ?? "URP").trim().toUpperCase() || "URP";
+  const buyerGstin =
+    (request.buyer.gstin ?? "URP").trim().toUpperCase() || "URP";
   const sellerStcd = request.seller.stateCode ?? sellerGstin.slice(0, 2);
   const buyerStcd =
-    request.buyer.stateCode ?? (buyerGstin.length >= 2 && /^\d{2}/.test(buyerGstin) ? buyerGstin.slice(0, 2) : sellerStcd);
+    request.buyer.stateCode ??
+    (buyerGstin.length >= 2 && /^\d{2}/.test(buyerGstin)
+      ? buyerGstin.slice(0, 2)
+      : sellerStcd);
   const isInterState = sellerStcd !== buyerStcd;
 
   const docTyp =
@@ -155,21 +164,22 @@ export function buildNicEInvoicePayload(request: EInvoiceRequest): NicEInvoicePa
         ? "DBN"
         : "INV";
 
-  const itemList = (request.lines.length > 0
-    ? request.lines
-    : [
-        {
-          description: "Invoice Goods / Services",
-          hsnSac: "9983",
-          rate: "18",
-          taxable: request.totals.taxable,
-          quantity: "1",
-          cgst: request.totals.cgst,
-          sgst: request.totals.sgst,
-          igst: request.totals.igst,
-          cess: request.totals.cess,
-        },
-      ]
+  const itemList = (
+    request.lines.length > 0
+      ? request.lines
+      : [
+          {
+            description: "Invoice Goods / Services",
+            hsnSac: "9983",
+            rate: "18",
+            taxable: request.totals.taxable,
+            quantity: "1",
+            cgst: request.totals.cgst,
+            sgst: request.totals.sgst,
+            igst: request.totals.igst,
+            cess: request.totals.cess,
+          },
+        ]
   ).map((line, idx) => {
     const qty = Math.max(Number(line.quantity ?? "1") || 1, 0.001);
     const taxable = new Decimal(line.taxable || 0);
@@ -194,7 +204,11 @@ export function buildNicEInvoicePayload(request: EInvoiceRequest): NicEInvoicePa
           ? new Decimal(0)
           : taxTotal.minus(cgstAmt);
     const cesAmt = new Decimal(line.cess ?? 0);
-    const totItemVal = taxable.plus(igstAmt).plus(cgstAmt).plus(sgstAmt).plus(cesAmt);
+    const totItemVal = taxable
+      .plus(igstAmt)
+      .plus(cgstAmt)
+      .plus(sgstAmt)
+      .plus(cesAmt);
     const unitPrice = taxable.dividedBy(qty);
     const hsn = (line.hsnSac ?? "9983").replace(/\D/g, "") || "9983";
 
@@ -224,7 +238,9 @@ export function buildNicEInvoicePayload(request: EInvoiceRequest): NicEInvoicePa
   const igstVal = new Decimal(request.totals.igst || 0);
   const cesVal = new Decimal(request.totals.cess || 0);
   const totInvVal = new Decimal(request.totals.total || 0);
-  const rndOff = totInvVal.minus(assVal.plus(cgstVal).plus(sgstVal).plus(igstVal).plus(cesVal));
+  const rndOff = totInvVal.minus(
+    assVal.plus(cgstVal).plus(sgstVal).plus(igstVal).plus(cesVal),
+  );
 
   return {
     Version: NIC_EINVOICE_SCHEMA_VERSION,
@@ -237,13 +253,18 @@ export function buildNicEInvoicePayload(request: EInvoiceRequest): NicEInvoicePa
     },
     DocDtls: {
       Typ: docTyp,
-      No: (request.invoiceNumber ?? request.voucherId.slice(0, 12)).slice(0, 16),
+      No: (request.invoiceNumber ?? request.voucherId.slice(0, 12)).slice(
+        0,
+        16,
+      ),
       Dt: toNicDate(request.date),
     },
     SellerDtls: {
       Gstin: sellerGstin,
       LglNm: request.seller.legalName.slice(0, 100),
-      Addr1: (request.seller.address || "Registered Principal Place of Business").slice(0, 100),
+      Addr1: (
+        request.seller.address || "Registered Principal Place of Business"
+      ).slice(0, 100),
       Loc: (request.seller.city || "India").slice(0, 50),
       Pin: parsePinCode(request.seller.pincode, request.seller.address),
       Stcd: sellerStcd,
@@ -252,7 +273,10 @@ export function buildNicEInvoicePayload(request: EInvoiceRequest): NicEInvoicePa
       Gstin: buyerGstin,
       LglNm: (request.buyer.name || "Registered Buyer").slice(0, 100),
       Pos: buyerStcd,
-      Addr1: (request.buyer.address || "Buyer Registered Address").slice(0, 100),
+      Addr1: (request.buyer.address || "Buyer Registered Address").slice(
+        0,
+        100,
+      ),
       Loc: (request.buyer.city || "India").slice(0, 50),
       Pin: parsePinCode(request.buyer.pincode, request.buyer.address),
       Stcd: buyerStcd,
@@ -294,11 +318,15 @@ export function sandboxEInvoiceProvider(
           irn: res.irn,
           ackNo: res.ackNo,
           ackDate: (res.ackDate || request.date).slice(0, 10),
-          qrPayload: res.signedQrCode || JSON.stringify({ Irn: res.irn, AckNo: res.ackNo }),
+          qrPayload:
+            res.signedQrCode ||
+            JSON.stringify({ Irn: res.irn, AckNo: res.ackNo }),
         };
       } catch (err) {
         if (err instanceof SandboxApiError && NIC_ERROR_MAPPINGS[err.code]) {
-          throw new Error(`${NIC_ERROR_MAPPINGS[err.code]} (${err.message})`, { cause: err });
+          throw new Error(`${NIC_ERROR_MAPPINGS[err.code]} (${err.message})`, {
+            cause: err,
+          });
         }
         throw err;
       }
@@ -317,14 +345,18 @@ export async function resolveEInvoiceProviderForCompany(
   scope: ReportScope,
   options?: { fetchFn?: typeof fetch },
 ): Promise<EInvoiceProvider> {
-  const rows = await withTenantTx(client, scope.companyId, scope.userId, async (tx) => {
-    return (await tx.execute<{
-      sandbox_mode: string | null;
-      irp_username: string | null;
-      irp_password_enc: string | null;
-      irp_gstin: string | null;
-      company_gstin: string | null;
-    }>(sql`
+  const rows = await withTenantTx(
+    client,
+    scope.companyId,
+    scope.userId,
+    async (tx) => {
+      return (await tx.execute<{
+        sandbox_mode: string | null;
+        irp_username: string | null;
+        irp_password_enc: string | null;
+        irp_gstin: string | null;
+        company_gstin: string | null;
+      }>(sql`
       SELECT gs.sandbox_mode, gs.irp_username, gs.irp_password_enc, gs.irp_gstin,
              c.gstin AS company_gstin
       FROM company c
@@ -332,13 +364,14 @@ export async function resolveEInvoiceProviderForCompany(
       WHERE c.id = ${scope.companyId}::uuid
       LIMIT 1
     `)) as Array<{
-      sandbox_mode: string | null;
-      irp_username: string | null;
-      irp_password_enc: string | null;
-      irp_gstin: string | null;
-      company_gstin: string | null;
-    }>;
-  });
+        sandbox_mode: string | null;
+        irp_username: string | null;
+        irp_password_enc: string | null;
+        irp_gstin: string | null;
+        company_gstin: string | null;
+      }>;
+    },
+  );
 
   const cfg = rows[0];
   const mode = (cfg?.sandbox_mode ?? "auto").toLowerCase();
@@ -346,14 +379,18 @@ export async function resolveEInvoiceProviderForCompany(
     return mockEInvoiceProvider;
   }
 
-  const useSandbox = shouldUseLiveSandbox({ hasCustomFetch: Boolean(options?.fetchFn) });
+  const useSandbox = shouldUseLiveSandbox({
+    hasCustomFetch: Boolean(options?.fetchFn),
+  });
   if (!useSandbox) {
     return mockEInvoiceProvider;
   }
 
   const username = cfg?.irp_username?.trim() ?? "";
   const password = decryptTenantSecret(cfg?.irp_password_enc);
-  const gstin = (cfg?.irp_gstin || cfg?.company_gstin || "").trim().toUpperCase();
+  const gstin = (cfg?.irp_gstin || cfg?.company_gstin || "")
+    .trim()
+    .toUpperCase();
 
   if (!username || !password || !gstin) {
     return {

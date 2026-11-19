@@ -4,7 +4,11 @@ import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { auth, setActiveCompany } from "@indisoftpro/auth";
 import { createDb, schema, ensureCompanyMasters } from "@indisoftpro/db";
-import { ACCOUNTS_URL, appUrl, isAllowedOrigin } from "@indisoftpro/config/urls";
+import {
+  ACCOUNTS_URL,
+  appUrl,
+  isAllowedOrigin,
+} from "@indisoftpro/config/urls";
 
 export async function POST(req: Request) {
   const requestId = randomUUID();

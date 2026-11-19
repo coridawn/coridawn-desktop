@@ -25,12 +25,16 @@ test("shell AI panel answers a book question and opens the saved conversation", 
     await page.goto(`${appBaseUrl()}/dashboard`);
     await page.getByRole("button", { name: "AI assistant" }).first().click();
 
-    const panel = page.getByRole("complementary", { name: "Indi AI assistant" });
+    const panel = page.getByRole("complementary", {
+      name: "Indi AI assistant",
+    });
     await expect(panel).toBeVisible();
     await panel
       .getByRole("textbox", { name: "Ask Indi" })
       .fill("What were my sales this month?");
-    await panel.getByRole("button", { name: "Send message", exact: true }).click();
+    await panel
+      .getByRole("button", { name: "Send message", exact: true })
+      .click();
 
     await expect(panel.getByRole("article")).toBeVisible({
       timeout: 20_000,
@@ -52,9 +56,12 @@ test("shell AI panel answers a book question and opens the saved conversation", 
     await conversationLink.click();
     await expect(page).toHaveURL(/\/assistant\/[0-9a-f-]+$/);
     await expect(
-      page.getByRole("main").last().getByText("What were my sales this month?", {
-        exact: true,
-      }),
+      page
+        .getByRole("main")
+        .last()
+        .getByText("What were my sales this month?", {
+          exact: true,
+        }),
     ).toBeVisible();
     await expect(
       page.getByRole("main").last().getByRole("article"),

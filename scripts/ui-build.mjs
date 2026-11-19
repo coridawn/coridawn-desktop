@@ -7,7 +7,11 @@
 import { spawnSync } from "node:child_process";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { applyQaTestTarget, readQaSettings, DEFAULT_QA_PORT } from "./qa-target.mjs";
+import {
+  applyQaTestTarget,
+  readQaSettings,
+  DEFAULT_QA_PORT,
+} from "./qa-target.mjs";
 
 const QA_PORT = readQaSettings()?.port ?? DEFAULT_QA_PORT;
 

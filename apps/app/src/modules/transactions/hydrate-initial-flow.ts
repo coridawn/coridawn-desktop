@@ -1,9 +1,19 @@
 import Decimal from "decimal.js";
 import type { FlowAccount } from "@indisoftpro/services/transactions";
-import { emptyLine, type EntryFlow, type FlowLine } from "@indisoftpro/services/transactions/flows";
-import type { InventoryMasters, VoucherDetail } from "@/app/(shell)/vouchers/actions";
+import {
+  emptyLine,
+  type EntryFlow,
+  type FlowLine,
+} from "@indisoftpro/services/transactions/flows";
+import type {
+  InventoryMasters,
+  VoucherDetail,
+} from "@/app/(shell)/vouchers/actions";
 import type { LineExtraMeta } from "./components/entry-flow/sections/items-section";
-import type { SupplyCategory, TaxRateOption } from "./components/entry-flow/types";
+import type {
+  SupplyCategory,
+  TaxRateOption,
+} from "./components/entry-flow/types";
 
 const CASH_GROUP_KEYS = ["cash_in_hand", "bank_accounts"];
 const STANDARD_GST_SLABS = [0, 0.25, 3, 5, 12, 18, 28];
@@ -38,7 +48,9 @@ function matchTaxRateOption(
 ): TaxRateOption | undefined {
   if (taxRates.length === 0) return undefined;
   if (rateNum !== null && Number.isFinite(rateNum)) {
-    const exact = taxRates.find((t) => Math.abs(Number(t.rate) - rateNum) < 0.001);
+    const exact = taxRates.find(
+      (t) => Math.abs(Number(t.rate) - rateNum) < 0.001,
+    );
     if (exact) return exact;
   }
   return taxRates.find((t) => Number(t.rate) === 18) ?? taxRates[0];
@@ -153,9 +165,9 @@ export function hydrateFlowStateFromVoucher(params: {
   const placeOfSupplyStateCode =
     voucher.placeOfSupply && /^\d{2}$/.test(voucher.placeOfSupply.trim())
       ? voucher.placeOfSupply.trim()
-      : selectedParty?.stateCode ??
+      : (selectedParty?.stateCode ??
         selectedParty?.gstin?.slice(0, 2) ??
-        companyStateCode;
+        companyStateCode);
 
   const supplyCategory: SupplyCategory = selectedParty?.gstin ? "B2B" : "B2CS";
 
@@ -168,9 +180,7 @@ export function hydrateFlowStateFromVoucher(params: {
   // so post-time GST numbering allocates cleanly unless the user supplied an external reference.
   const rawRef = (voucher.referenceNo ?? "").trim();
   const reference =
-    flow.party === "customer" && rawRef === voucher.voucherNumber
-      ? ""
-      : rawRef;
+    flow.party === "customer" && rawRef === voucher.voucherNumber ? "" : rawRef;
 
   const isCustomDraftNum =
     mode === "edit-draft" &&
@@ -214,7 +224,8 @@ export function hydrateFlowStateFromVoucher(params: {
         const explicitRate =
           s.gstRate !== null
             ? Number(s.gstRate)
-            : matchedItem?.gstRate !== null && matchedItem?.gstRate !== undefined
+            : matchedItem?.gstRate !== null &&
+                matchedItem?.gstRate !== undefined
               ? Number(matchedItem.gstRate)
               : inferredPct;
         const taxOpt = matchTaxRateOption(

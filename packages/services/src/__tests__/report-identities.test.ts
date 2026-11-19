@@ -210,7 +210,10 @@ beforeAll(async () => {
     ],
   });
 
-  const zenithBills = await service.listOpenBills(scope, id["Zenith Suppliers"]!);
+  const zenithBills = await service.listOpenBills(
+    scope,
+    id["Zenith Suppliers"]!,
+  );
   await post("money-out", {
     partyAccountId: id["Zenith Suppliers"],
     cashAccountId: id["Cash"],
@@ -250,12 +253,18 @@ describe("S-08 accounting identities across financial & GST reports", () => {
     expect(salesRow?.amount).toBe("2049.00");
 
     // S-08: credit-net Round Off (+0.18 Cr) must appear under Income, not as -0.18 under Expenses.
-    const roundOffIncome = pnl.income.find((r) => r.accountName === "Round Off");
-    const roundOffExpense = pnl.expenses.find((r) => r.accountName === "Round Off");
+    const roundOffIncome = pnl.income.find(
+      (r) => r.accountName === "Round Off",
+    );
+    const roundOffExpense = pnl.expenses.find(
+      (r) => r.accountName === "Round Off",
+    );
     expect(roundOffIncome?.amount).toBe("0.18");
     expect(roundOffExpense).toBeUndefined();
 
-    const purchaseRow = pnl.expenses.find((r) => r.accountName === "Purchase Account");
+    const purchaseRow = pnl.expenses.find(
+      (r) => r.accountName === "Purchase Account",
+    );
     expect(purchaseRow?.amount).toBe("1000.00");
 
     expect(dec(pnl.totalIncome).toFixed(2)).toBe("2049.18");
@@ -296,7 +305,9 @@ describe("S-08 accounting identities across financial & GST reports", () => {
 
     expect(dec(payables.total).toFixed(2)).toBe("780.00");
     expect(dec(payables.total).toFixed(2)).toBe(creditorTbTotal.toFixed(2));
-    expect(dec(creditorBills.total).toFixed(2)).toBe(creditorTbTotal.toFixed(2));
+    expect(dec(creditorBills.total).toFixed(2)).toBe(
+      creditorTbTotal.toFixed(2),
+    );
   });
 
   it("GSTR-1 outward & GSTR-3B inward/net summaries reconcile to the GST tax ledgers in Trial Balance", async () => {

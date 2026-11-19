@@ -30,10 +30,12 @@ keywords:
 Monitor your outward GST liability, Input Tax Credit (ITC), tax slabs, and e-Invoice readiness in the **GST** section under **Books** (`/gst`).
 
 ## GST Summary & Return Windows
+
 - Open **GST** (`/gst`) to review outward tax, inward ITC, and net GST payable for any date range, or download **CSV** / **Excel** summaries directly from the page.
 - Standard Indian GST filing reminders: **GSTR-1** outward supply details (typically due on the 11th of the following month for monthly filers) and **GSTR-3B** summary return & tax payment (typically due on the 20th). Verify statutory deadlines with your CA/CMA for QRMP or state-specific extensions.
 
 ## Configuring Tax Settings & Rates
+
 1. Open **GST** (`/gst`) -> **Tax settings** (`/gst/settings`) to configure your e-Invoice and e-Way bill thresholds, GSP mode, and encrypted NIC IRP / E-Way API sub-user credentials for Sandbox.co.in.
 2. Open **GST Tax Rates** (`/gst/rates`) to inspect configured GST slabs (`0%`, `5%`, `12%`, `18%`, `28%`) and cess rules.
 3. Open **E-Invoices** (`/gst/e-invoices`) to track IRN / signed QR status on eligible B2B invoices (live NIC IRP when Sandbox keys + IRP credentials are saved, or offline `MOCK` mode for testing).

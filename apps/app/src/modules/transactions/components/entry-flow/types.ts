@@ -15,7 +15,8 @@ export interface TaxRateOption {
   devPlaceholder: boolean;
 }
 
-export type SupplyCategory = "B2B" | "B2CS" | "B2CL" | "SEZ" | "EXP" | "DEEMED" | "NIL";
+export type SupplyCategory =
+  "B2B" | "B2CS" | "B2CL" | "SEZ" | "EXP" | "DEEMED" | "NIL";
 
 export type CanonicalTemplateId =
   | "modern-gst-a4"

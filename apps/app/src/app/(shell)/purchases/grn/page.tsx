@@ -15,9 +15,14 @@ export default async function GrnsListPage() {
       <SceneHeader
         title="Goods Receipt Notes (GRN)"
         description="Log inward deliveries, inspect accepted vs rejected quantities, and match supplier bills against receipts."
-        icon={<PackageIcon aria-hidden="true" className="size-5 text-primary" />}
+        icon={
+          <PackageIcon aria-hidden="true" className="size-5 text-primary" />
+        }
       />
-      <GrnsGrid rows={res.ok ? res.data : []} error={res.ok ? null : res.error} />
+      <GrnsGrid
+        rows={res.ok ? res.data : []}
+        error={res.ok ? null : res.error}
+      />
     </main>
   );
 }

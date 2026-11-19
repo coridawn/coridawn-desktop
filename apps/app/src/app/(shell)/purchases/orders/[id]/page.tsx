@@ -30,7 +30,9 @@ export default async function PurchaseOrderDetailPage({
       <SceneHeader
         title={`Purchase order ${poRes.data.poNumber}`}
         description={`${poRes.data.supplierName} · Ordered ${poRes.data.poDate}`}
-        icon={<FileTextIcon aria-hidden="true" className="size-5 text-primary" />}
+        icon={
+          <FileTextIcon aria-hidden="true" className="size-5 text-primary" />
+        }
       />
       <PurchaseOrderEditor masters={mastersRes.data} initialPo={poRes.data} />
     </main>

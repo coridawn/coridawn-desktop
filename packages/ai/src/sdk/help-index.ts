@@ -31,9 +31,31 @@ interface StoredEmbeddingsFile {
 }
 
 const STOPWORDS = new Set([
-  "the", "and", "for", "with", "that", "this", "from", "you", "your",
-  "how", "what", "where", "when", "can", "use", "are", "into", "any",
-  "all", "under", "click", "open", "page", "screen", "new",
+  "the",
+  "and",
+  "for",
+  "with",
+  "that",
+  "this",
+  "from",
+  "you",
+  "your",
+  "how",
+  "what",
+  "where",
+  "when",
+  "can",
+  "use",
+  "are",
+  "into",
+  "any",
+  "all",
+  "under",
+  "click",
+  "open",
+  "page",
+  "screen",
+  "new",
 ]);
 
 function tokenize(text: string): string[] {
@@ -102,7 +124,10 @@ let cachedChunks: HelpDocChunk[] | null = null;
 let cachedDocVectors: Record<string, number[]> | null = null;
 let idfMap: Map<string, number> | null = null;
 let avgDocLen = 60;
-const queryEmbeddingCache = new Map<string, { vec: number[]; expiresAt: number }>();
+const queryEmbeddingCache = new Map<
+  string,
+  { vec: number[]; expiresAt: number }
+>();
 
 function loadDocVectors(): Record<string, number[]> {
   if (cachedDocVectors) return cachedDocVectors;
@@ -117,7 +142,8 @@ function loadDocVectors(): Record<string, number[]> {
       const parsed = JSON.parse(
         readFileSync(/*turbopackIgnore: true*/ vecPath, "utf8"),
       ) as StoredEmbeddingsFile;
-      cachedDocVectors = parsed && typeof parsed.vectors === "object" ? parsed.vectors : {};
+      cachedDocVectors =
+        parsed && typeof parsed.vectors === "object" ? parsed.vectors : {};
       return cachedDocVectors;
     } catch {
       cachedDocVectors = {};
@@ -154,13 +180,18 @@ function loadHelpIndex(): {
 
   const chunks: HelpDocChunk[] = [];
   for (const file of files) {
-    const raw = readFileSync(/*turbopackIgnore: true*/ resolve(helpDir, file), "utf8");
+    const raw = readFileSync(
+      /*turbopackIgnore: true*/ resolve(helpDir, file),
+      "utf8",
+    );
     const { meta, body } = parseFrontmatter(raw);
     const docId = String(meta.id ?? file.replace(/\.md$/, ""));
     const title = String(meta.title ?? docId);
     const route = String(meta.route ?? "/");
     const actionLabel = String(meta.actionLabel ?? `Open ${title}`);
-    const relatedRoutes = Array.isArray(meta.relatedRoutes) ? meta.relatedRoutes : [route];
+    const relatedRoutes = Array.isArray(meta.relatedRoutes)
+      ? meta.relatedRoutes
+      : [route];
     const keywords = Array.isArray(meta.keywords) ? meta.keywords : [];
 
     // Split Markdown body on ## headings so each section becomes a crisp retrievable chunk
@@ -249,7 +280,8 @@ function scoreBm25(
     const f = tf.get(q) ?? 0;
     if (f === 0) continue;
     const termIdf = idf.get(q) ?? 0.5;
-    score += termIdf * ((f * (k1 + 1)) / (f + k1 * (1 - b + (b * dl) / avgLen)));
+    score +=
+      termIdf * ((f * (k1 + 1)) / (f + k1 * (1 - b + (b * dl) / avgLen)));
   }
 
   // Exact keyword / heading phrase boosts
@@ -259,7 +291,10 @@ function scoreBm25(
       score += 3.5;
     }
   }
-  if (chunk.heading.toLowerCase().includes(qLower) || qLower.includes(chunk.heading.toLowerCase())) {
+  if (
+    chunk.heading.toLowerCase().includes(qLower) ||
+    qLower.includes(chunk.heading.toLowerCase())
+  ) {
     score += 2.5;
   }
   return score;
@@ -279,7 +314,10 @@ function cosineSimilarity(a: number[], b: number[]): number {
   return denom > 0 ? dot / denom : 0;
 }
 
-async function getQueryVectorFast(query: string, budgetMs = 45): Promise<number[] | null> {
+async function getQueryVectorFast(
+  query: string,
+  budgetMs = 45,
+): Promise<number[] | null> {
   const key = query.trim().toLowerCase();
   const cached = queryEmbeddingCache.get(key);
   if (cached && cached.expiresAt > Date.now()) {
@@ -312,7 +350,11 @@ async function getQueryVectorFast(query: string, budgetMs = 45): Promise<number[
  */
 export async function searchHelpDocsHybrid(
   query: string,
-  options?: { limit?: number; useEmbeddings?: boolean; embeddingBudgetMs?: number },
+  options?: {
+    limit?: number;
+    useEmbeddings?: boolean;
+    embeddingBudgetMs?: number;
+  },
 ): Promise<{ hits: HelpHit[]; elapsedMs: number; usedVector: boolean }> {
   const t0 = performance.now();
   const { chunks, idf, avgLen } = loadHelpIndex();
@@ -333,7 +375,10 @@ export async function searchHelpDocsHybrid(
     .map((chunk) => {
       const bm25 = scoreBm25(queryTokens, query, chunk, idf, avgLen);
       const docVec = vectors[chunk.chunkId];
-      const vecSim = queryVec && docVec ? Math.max(0, cosineSimilarity(queryVec, docVec)) : 0;
+      const vecSim =
+        queryVec && docVec
+          ? Math.max(0, cosineSimilarity(queryVec, docVec))
+          : 0;
       const combined = bm25 + vecSim * 4.0;
       return {
         chunk,

@@ -49,8 +49,10 @@ export function LedgerPicker({
         label: acc.name,
         subtitle: acc.gstin
           ? `${acc.gstin} · ${acc.groupName ?? acc.section}`
-          : acc.groupName ?? acc.section,
-        badge: acc.nature ? acc.nature.charAt(0).toUpperCase() + acc.nature.slice(1) : null,
+          : (acc.groupName ?? acc.section),
+        badge: acc.nature
+          ? acc.nature.charAt(0).toUpperCase() + acc.nature.slice(1)
+          : null,
         badgeVariant: "neutral",
         group: acc.section,
         keywords: `${acc.gstin ?? ""} ${acc.groupName ?? ""} ${acc.nature ?? ""} ${acc.section}`,

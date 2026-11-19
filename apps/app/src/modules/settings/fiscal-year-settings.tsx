@@ -118,7 +118,9 @@ export function FiscalYearSettings({
     });
   }
 
-  const columns = useMemo<ColumnDef<DataGridFeatures, FiscalYearRow, unknown>[]>(
+  const columns = useMemo<
+    ColumnDef<DataGridFeatures, FiscalYearRow, unknown>[]
+  >(
     () => [
       {
         accessorKey: "name",

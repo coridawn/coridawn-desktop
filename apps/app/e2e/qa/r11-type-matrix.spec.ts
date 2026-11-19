@@ -1,16 +1,60 @@
 import { expect, test } from "@playwright/test";
-import { setupQaCompany, teardownQaCompany, type QaCompanyFixture } from "../support/qa-company-setup";
+import {
+  setupQaCompany,
+  teardownQaCompany,
+  type QaCompanyFixture,
+} from "../support/qa-company-setup";
 import { assertNoLeak, assertNoOverflow } from "../support/helpers";
 
 const FLOWS = [
-  { id: "sale", name: "Sales Invoice", type: "sale", defaultTitle: "TAX INVOICE" },
-  { id: "purchase", name: "Purchase Bill", type: "purchase", defaultTitle: "PURCHASE BILL" },
-  { id: "sale-return", name: "Credit Note", type: "sale-return", defaultTitle: "CREDIT NOTE" },
-  { id: "purchase-return", name: "Debit Note", type: "purchase-return", defaultTitle: "DEBIT NOTE" },
-  { id: "money-in", name: "Receipt Voucher", type: "money-in", defaultTitle: "RECEIPT VOUCHER" },
-  { id: "money-out", name: "Payment Voucher", type: "money-out", defaultTitle: "PAYMENT VOUCHER" },
-  { id: "adjustment", name: "Journal Voucher", type: "adjustment", defaultTitle: "JOURNAL VOUCHER" },
-  { id: "transfer", name: "Contra Voucher", type: "transfer", defaultTitle: "CONTRA VOUCHER" },
+  {
+    id: "sale",
+    name: "Sales Invoice",
+    type: "sale",
+    defaultTitle: "TAX INVOICE",
+  },
+  {
+    id: "purchase",
+    name: "Purchase Bill",
+    type: "purchase",
+    defaultTitle: "PURCHASE BILL",
+  },
+  {
+    id: "sale-return",
+    name: "Credit Note",
+    type: "sale-return",
+    defaultTitle: "CREDIT NOTE",
+  },
+  {
+    id: "purchase-return",
+    name: "Debit Note",
+    type: "purchase-return",
+    defaultTitle: "DEBIT NOTE",
+  },
+  {
+    id: "money-in",
+    name: "Receipt Voucher",
+    type: "money-in",
+    defaultTitle: "RECEIPT VOUCHER",
+  },
+  {
+    id: "money-out",
+    name: "Payment Voucher",
+    type: "money-out",
+    defaultTitle: "PAYMENT VOUCHER",
+  },
+  {
+    id: "adjustment",
+    name: "Journal Voucher",
+    type: "adjustment",
+    defaultTitle: "JOURNAL VOUCHER",
+  },
+  {
+    id: "transfer",
+    name: "Contra Voucher",
+    type: "transfer",
+    defaultTitle: "CONTRA VOUCHER",
+  },
 ] as const;
 
 test.describe("Phase R11: Voucher Type Matrix Across Form Factors", () => {
@@ -36,18 +80,27 @@ test.describe("Phase R11: Voucher Type Matrix Across Form Factors", () => {
         waitUntil: "domcontentloaded",
       });
       expect(res?.status()).toBe(200);
-      await page.locator("main").first().waitFor({ state: "visible", timeout: 15000 });
+      await page
+        .locator("main")
+        .first()
+        .waitFor({ state: "visible", timeout: 15000 });
 
       // Verify no leak & no horizontal scrollbar overflow
       await assertNoLeak(page);
       await assertNoOverflow(page);
 
       // Verify page/document title or header exists
-      const hasHeading = await page.locator("h1, h2, [data-testid='document-title']").first().isVisible();
+      const hasHeading = await page
+        .locator("h1, h2, [data-testid='document-title']")
+        .first()
+        .isVisible();
       expect(hasHeading).toBe(true);
 
       // Verify post button is present and visible
-      const postBtn = page.locator("button:visible").filter({ hasText: /Post|Save/i }).first();
+      const postBtn = page
+        .locator("button:visible")
+        .filter({ hasText: /Post|Save/i })
+        .first();
       await expect(postBtn).toBeVisible();
     });
 
@@ -61,13 +114,19 @@ test.describe("Phase R11: Voucher Type Matrix Across Form Factors", () => {
         waitUntil: "domcontentloaded",
       });
       expect(res?.status()).toBe(200);
-      await page.locator("main").first().waitFor({ state: "visible", timeout: 15000 });
+      await page
+        .locator("main")
+        .first()
+        .waitFor({ state: "visible", timeout: 15000 });
 
       await assertNoLeak(page);
       await assertNoOverflow(page);
 
       // Verify touch actionability on mobile (save/post action in bottom bar reachable)
-      const actionBtn = page.locator("div.fixed.bottom-0 button:visible, button:visible").filter({ hasText: /Post|Save/i }).first();
+      const actionBtn = page
+        .locator("div.fixed.bottom-0 button:visible, button:visible")
+        .filter({ hasText: /Post|Save/i })
+        .first();
       await expect(actionBtn).toBeVisible();
     });
   }

@@ -29,7 +29,18 @@ export function validateFileSafety(
 
   // 1. Block dangerous extensions
   const lowerName = fileName.toLowerCase();
-  const dangerousExtensions = [".exe", ".bat", ".cmd", ".sh", ".php", ".js", ".ts", ".html", ".svg", ".dll"];
+  const dangerousExtensions = [
+    ".exe",
+    ".bat",
+    ".cmd",
+    ".sh",
+    ".php",
+    ".js",
+    ".ts",
+    ".html",
+    ".svg",
+    ".dll",
+  ];
   for (const ext of dangerousExtensions) {
     if (lowerName.endsWith(ext)) {
       return {
@@ -71,6 +82,7 @@ export function validateFileSafety(
 
   return {
     valid: false,
-    error: "Invalid file signature. Only authentic JPEG, PNG, and PDF files are accepted.",
+    error:
+      "Invalid file signature. Only authentic JPEG, PNG, and PDF files are accepted.",
   };
 }

@@ -31,7 +31,11 @@ import {
   suggestHsnAction,
 } from "../../actions";
 import { itemEditorReducer } from "../state/item-reducer";
-import type { ItemEditorAction, ItemEditorBundle, ItemEditorState } from "../state/types";
+import type {
+  ItemEditorAction,
+  ItemEditorBundle,
+  ItemEditorState,
+} from "../state/types";
 
 interface ItemContextValue {
   state: ItemEditorState;
@@ -39,7 +43,10 @@ interface ItemContextValue {
   bundle: ItemEditorBundle;
   item: StockItemRow | null;
   isNew: boolean;
-  saveForm: (options?: { stayOnPage?: boolean; addAnother?: boolean }) => Promise<boolean>;
+  saveForm: (options?: {
+    stayOnPage?: boolean;
+    addAnother?: boolean;
+  }) => Promise<boolean>;
   discardDraft: () => Promise<void>;
   restoreDraft: () => void;
   autosaveStatus: "idle" | "saving" | "saved";
@@ -48,7 +55,10 @@ interface ItemContextValue {
 
 const ItemContext = createContext<ItemContextValue | null>(null);
 
-function itemToFormData(item: StockItemRow, _bundle: ItemEditorBundle): ItemFormData {
+function itemToFormData(
+  item: StockItemRow,
+  _bundle: ItemEditorBundle,
+): ItemFormData {
   const customFieldsList: Array<{
     key: string;
     value: string;
@@ -123,7 +133,9 @@ function itemToFormData(item: StockItemRow, _bundle: ItemEditorBundle): ItemForm
     taxInclusive: item.taxInclusive ?? false,
     taxability: item.taxability || "taxable",
     reverseCharge: item.reverseCharge ?? false,
-    itcEligibility: (item.itcEligibility as "eligible" | "ineligible" | "blocked") || "eligible",
+    itcEligibility:
+      (item.itcEligibility as "eligible" | "ineligible" | "blocked") ||
+      "eligible",
     isManualTaxAcknowledged: false,
     cessRate: item.cessRate || "0.00",
     status: (item.status as "active" | "draft" | "archived") || "active",
@@ -205,7 +217,8 @@ export function ItemContextProvider({
   const initialData: ItemFormData = item
     ? itemToFormData(item, bundle)
     : createDefaultItemFormData({
-        initialType: (initialType as "stock" | "service" | "non-stock") || "stock",
+        initialType:
+          (initialType as "stock" | "service" | "non-stock") || "stock",
       });
 
   const initialProvenance: Record<string, FieldProvenance> = {};
@@ -236,7 +249,9 @@ export function ItemContextProvider({
   const saveInFlightRef = useRef(false);
   const savedNewItemRef = useRef(false);
 
-  const [autosaveStatus, setAutosaveStatus] = useState<"idle" | "saving" | "saved">("idle");
+  const [autosaveStatus, setAutosaveStatus] = useState<
+    "idle" | "saving" | "saved"
+  >("idle");
   const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
 
   // Check for saved draft on mount
@@ -256,7 +271,10 @@ export function ItemContextProvider({
           dispatch({
             type: "SET_DRAFT_AVAILABLE",
             // Draft hydration fallback timestamp inside useEffect (not render).
-            draft: { data: parsed.data, timestamp: parsed.timestamp || Date.now() },
+            draft: {
+              data: parsed.data,
+              timestamp: parsed.timestamp || Date.now(),
+            },
           });
         }
       }
@@ -307,9 +325,11 @@ export function ItemContextProvider({
     bundle.units.find((u) => u.id === state.data.unitId)?.name ??
     undefined;
   const resolvedGroupLabel =
-    bundle.groups.find((g) => g.id === state.data.stockGroupId)?.name ?? undefined;
+    bundle.groups.find((g) => g.id === state.data.stockGroupId)?.name ??
+    undefined;
   const resolvedCategoryLabel =
-    bundle.categories.find((c) => c.id === state.data.stockCategoryId)?.name ?? undefined;
+    bundle.categories.find((c) => c.id === state.data.stockCategoryId)?.name ??
+    undefined;
   const resolvedSupplyTypeHint: "goods" | "services" =
     state.data.itemType === "service" || state.data.gstSupplyType === "services"
       ? "services"
@@ -321,7 +341,9 @@ export function ItemContextProvider({
     state.data.taxability === "taxable" &&
     (!state.data.hsnSac?.trim() || !state.data.gstRate?.trim())
   ) {
-    itemAlerts.push("Review needed: GST rate or HSN code is not yet specified.");
+    itemAlerts.push(
+      "Review needed: GST rate or HSN code is not yet specified.",
+    );
   }
 
   useAssistantPageContext({
@@ -332,7 +354,9 @@ export function ItemContextProvider({
       ? {
           kind: "item",
           name: state.data.name.trim(),
-          ...(state.data.hsnSac?.trim() ? { code: state.data.hsnSac.trim() } : {}),
+          ...(state.data.hsnSac?.trim()
+            ? { code: state.data.hsnSac.trim() }
+            : {}),
         }
       : undefined,
     visibleSummary: {
@@ -341,20 +365,36 @@ export function ItemContextProvider({
       ...(resolvedUnitLabel ? { unit: resolvedUnitLabel } : {}),
       ...(resolvedGroupLabel ? { stockGroup: resolvedGroupLabel } : {}),
       ...(resolvedCategoryLabel ? { category: resolvedCategoryLabel } : {}),
-      ...(state.data.sellingPrice ? { sellingPrice: `₹${state.data.sellingPrice}` } : {}),
-      ...(state.data.buyingPrice ? { buyingPrice: `₹${state.data.buyingPrice}` } : {}),
+      ...(state.data.sellingPrice
+        ? { sellingPrice: `₹${state.data.sellingPrice}` }
+        : {}),
+      ...(state.data.buyingPrice
+        ? { buyingPrice: `₹${state.data.buyingPrice}` }
+        : {}),
       hsnSac: state.data.hsnSac?.trim() || "Empty",
-      gstRate: state.data.gstRate?.trim() ? `${state.data.gstRate}%` : "Not set",
+      gstRate: state.data.gstRate?.trim()
+        ? `${state.data.gstRate}%`
+        : "Not set",
     },
     activeFields: [
-      state.data.name?.trim() ? { label: "Item title", value: state.data.name.trim() } : null,
-      state.data.alias?.trim() ? { label: "SKU / Alias", value: state.data.alias.trim() } : null,
+      state.data.name?.trim()
+        ? { label: "Item title", value: state.data.name.trim() }
+        : null,
+      state.data.alias?.trim()
+        ? { label: "SKU / Alias", value: state.data.alias.trim() }
+        : null,
       state.data.description?.trim()
         ? { label: "Description", value: state.data.description.trim() }
         : null,
-      resolvedUnitLabel ? { label: "Base unit", value: resolvedUnitLabel } : null,
-      resolvedGroupLabel ? { label: "Stock group", value: resolvedGroupLabel } : null,
-      resolvedCategoryLabel ? { label: "Category", value: resolvedCategoryLabel } : null,
+      resolvedUnitLabel
+        ? { label: "Base unit", value: resolvedUnitLabel }
+        : null,
+      resolvedGroupLabel
+        ? { label: "Stock group", value: resolvedGroupLabel }
+        : null,
+      resolvedCategoryLabel
+        ? { label: "Category", value: resolvedCategoryLabel }
+        : null,
       state.data.sellingPrice
         ? { label: "Selling price (₹)", value: `₹${state.data.sellingPrice}` }
         : null,
@@ -382,7 +422,9 @@ export function ItemContextProvider({
   const initialTitleRef = useRef<string>(initialData.name?.trim() ?? "");
   const latestHsnSacRef = useRef<string | null | undefined>(state.data.hsnSac);
   latestHsnSacRef.current = state.data.hsnSac;
-  const latestHsnProvenanceRef = useRef<string | undefined>(state.provenance.hsnSac?.source);
+  const latestHsnProvenanceRef = useRef<string | undefined>(
+    state.provenance.hsnSac?.source,
+  );
   latestHsnProvenanceRef.current = state.provenance.hsnSac?.source;
 
   // Instant (<1ms) client HSN/SAC suggestion + fast async company-history refinement
@@ -480,7 +522,8 @@ export function ItemContextProvider({
           const allowServerAutoFill =
             (isNew || title !== initialTitleRef.current) &&
             latestHsnProvenanceRef.current !== "user" &&
-            (!latestHsnSacRef.current?.trim() || latestHsnProvenanceRef.current === "ai");
+            (!latestHsnSacRef.current?.trim() ||
+              latestHsnProvenanceRef.current === "ai");
           if (
             allowServerAutoFill &&
             top &&
@@ -545,7 +588,10 @@ export function ItemContextProvider({
 
   // Primary Save Action
   const saveForm = useCallback(
-    async (options?: { stayOnPage?: boolean; addAnother?: boolean }): Promise<boolean> => {
+    async (options?: {
+      stayOnPage?: boolean;
+      addAnother?: boolean;
+    }): Promise<boolean> => {
       if (saveInFlightRef.current || savedNewItemRef.current) return false;
       saveInFlightRef.current = true;
       dispatch({ type: "SET_SAVING", isSaving: true });
@@ -562,7 +608,8 @@ export function ItemContextProvider({
             : null;
           dispatch({
             type: "SET_SAVE_ERROR",
-            error: firstErrorMessage || "Please resolve the highlighted fields.",
+            error:
+              firstErrorMessage || "Please resolve the highlighted fields.",
           });
 
           if (formatted.firstInvalidTab) {
@@ -591,8 +638,8 @@ export function ItemContextProvider({
         const validData = result.data;
         const hasPackedDimensions = Boolean(
           validData.packedDimensions.length ||
-            validData.packedDimensions.width ||
-            validData.packedDimensions.height,
+          validData.packedDimensions.width ||
+          validData.packedDimensions.height,
         );
         const persistedCustomFields = [
           ...validData.customFields.filter(

@@ -132,7 +132,9 @@ export function AiDescribeDialog({
                 onClick={handleParse}
               >
                 <SparklesIcon className="size-3.5" aria-hidden="true" />
-                <span>{loading ? "Parsing lines…" : "Generate draft lines"}</span>
+                <span>
+                  {loading ? "Parsing lines…" : "Generate draft lines"}
+                </span>
               </Button>
             </div>
           </div>
@@ -187,7 +189,9 @@ export function AiDescribeDialog({
                       <TableHead className="w-20">HSN</TableHead>
                       <TableHead className="w-20 text-right">Qty</TableHead>
                       <TableHead className="w-20">Unit</TableHead>
-                      <TableHead className="w-28 text-right">Rate (₹)</TableHead>
+                      <TableHead className="w-28 text-right">
+                        Rate (₹)
+                      </TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>

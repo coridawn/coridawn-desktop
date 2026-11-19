@@ -8,14 +8,14 @@ Scope: End-to-end audit of `Indi` across `@indisoftpro/ai`, `@indisoftpro/servic
 
 ## 1. Existing Architecture Inventory
 
-| Layer | Current Files | Current Role |
-|---|---|---|
-| Core AI library (`@indisoftpro/ai`) | `packages/ai/src/agent-loop.ts`, `router.ts`, `models-config.ts`, `assistant.models.ts`, `adapters/vertex-ai.ts`, `adapters/gemini.ts`, `adapters/gemini-wire.ts`, `adapters/openai-compatible.ts`, `adapters/local-fallback.ts`, `sanitizer.ts`, `assistant.identity.ts`, `knowledge/app-atlas.ts`, `tools.ts`, `intent.ts`, `provider.ts`, `grounding.ts` | Custom provider router, hand-rolled fetch adapters, regex fast-paths, 5-step synchronous tool loop, disclosure regex scrubbing, static route atlas. **Does not use Vercel AI SDK (`ai`, `@ai-sdk/react`, `@ai-sdk/google-vertex`).** |
-| Services (`@indisoftpro/services`) | `packages/services/src/ai/answer.ts`, `executor.ts`, `chat.ts`, `config.ts`, `learning.ts`, `reports.ts`, `companies.ts`, `glossary.ts`, `overlap.ts`, `portfolio.ts` | Executes 25+ Drizzle accounting/report/draft tools against Postgres via `withTenantTx`; stores chat threads in `ai_chat` / `ai_message` / `ai_tool_call`, config in `ai_config`, notes/feedback in `company_ai_notes` / `ai_feedback`. |
-| UI Primitives (`@indisoftpro/ui`) | `packages/ui/src/components/ai/{conversation,message,trace,prompt-input,suggestion,markdown,navigation-action-card,generative-report-card}.tsx` | Custom hand-rolled chat primitives (`react-markdown` + `remark-gfm`, manual `MutationObserver` scroller, custom `PromptInput` without attachment pills or `@mention` picker). |
-| App Duplicate Primitives (`@indisoftpro/app`) | `apps/app/src/components/ai-elements/{message,message-scroller,reasoning,suggestion,trace}.tsx`, `apps/app/src/components/assistant/streaming-text.tsx` | Second parallel set of custom AI UI primitives used by `/assistant` and `answer-card.tsx`. |
-| App Integration & Routes | `apps/app/src/components/shell/ai-panel.tsx`, `ai-panel-context.tsx`, `apps/app/src/modules/ai/{assistant-screen,answer-card}.tsx`, `apps/app/src/app/api/assistant/stream/route.ts`, `apps/app/src/lib/ai-context.ts`, `apps/app/src/app/(shell)/assistant/actions.ts` | Manual `fetch("/api/assistant/stream")` SSE reader, `AnswerCard`, full-page `/assistant` workspace, server actions for chat history & bill draft scanning. |
-| Database Migrations (`packages/db`) | `202610311500_lane-d-ai_chat-tables.sql`, `202611011000_lane-d-ai_hosted-usage.sql`, `202611031600_lane-d-ai_notes-and-feedback.sql`, `drizzle/0018_ai_notes_and_feedback.sql` | Tenant-isolated RLS tables (`ai_chat`, `ai_message`, `ai_tool_call`, `ai_config`, `ai_glossary`, `ai_report`, `company_ai_notes`, `ai_feedback`). |
+| Layer                                         | Current Files                                                                                                                                                                                                                                                                                                                                               | Current Role                                                                                                                                                                                                                           |
+| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Core AI library (`@indisoftpro/ai`)           | `packages/ai/src/agent-loop.ts`, `router.ts`, `models-config.ts`, `assistant.models.ts`, `adapters/vertex-ai.ts`, `adapters/gemini.ts`, `adapters/gemini-wire.ts`, `adapters/openai-compatible.ts`, `adapters/local-fallback.ts`, `sanitizer.ts`, `assistant.identity.ts`, `knowledge/app-atlas.ts`, `tools.ts`, `intent.ts`, `provider.ts`, `grounding.ts` | Custom provider router, hand-rolled fetch adapters, regex fast-paths, 5-step synchronous tool loop, disclosure regex scrubbing, static route atlas. **Does not use Vercel AI SDK (`ai`, `@ai-sdk/react`, `@ai-sdk/google-vertex`).**   |
+| Services (`@indisoftpro/services`)            | `packages/services/src/ai/answer.ts`, `executor.ts`, `chat.ts`, `config.ts`, `learning.ts`, `reports.ts`, `companies.ts`, `glossary.ts`, `overlap.ts`, `portfolio.ts`                                                                                                                                                                                       | Executes 25+ Drizzle accounting/report/draft tools against Postgres via `withTenantTx`; stores chat threads in `ai_chat` / `ai_message` / `ai_tool_call`, config in `ai_config`, notes/feedback in `company_ai_notes` / `ai_feedback`. |
+| UI Primitives (`@indisoftpro/ui`)             | `packages/ui/src/components/ai/{conversation,message,trace,prompt-input,suggestion,markdown,navigation-action-card,generative-report-card}.tsx`                                                                                                                                                                                                             | Custom hand-rolled chat primitives (`react-markdown` + `remark-gfm`, manual `MutationObserver` scroller, custom `PromptInput` without attachment pills or `@mention` picker).                                                          |
+| App Duplicate Primitives (`@indisoftpro/app`) | `apps/app/src/components/ai-elements/{message,message-scroller,reasoning,suggestion,trace}.tsx`, `apps/app/src/components/assistant/streaming-text.tsx`                                                                                                                                                                                                     | Second parallel set of custom AI UI primitives used by `/assistant` and `answer-card.tsx`.                                                                                                                                             |
+| App Integration & Routes                      | `apps/app/src/components/shell/ai-panel.tsx`, `ai-panel-context.tsx`, `apps/app/src/modules/ai/{assistant-screen,answer-card}.tsx`, `apps/app/src/app/api/assistant/stream/route.ts`, `apps/app/src/lib/ai-context.ts`, `apps/app/src/app/(shell)/assistant/actions.ts`                                                                                     | Manual `fetch("/api/assistant/stream")` SSE reader, `AnswerCard`, full-page `/assistant` workspace, server actions for chat history & bill draft scanning.                                                                             |
+| Database Migrations (`packages/db`)           | `202610311500_lane-d-ai_chat-tables.sql`, `202611011000_lane-d-ai_hosted-usage.sql`, `202611031600_lane-d-ai_notes-and-feedback.sql`, `drizzle/0018_ai_notes_and_feedback.sql`                                                                                                                                                                              | Tenant-isolated RLS tables (`ai_chat`, `ai_message`, `ai_tool_call`, `ai_config`, `ai_glossary`, `ai_report`, `company_ai_notes`, `ai_feedback`).                                                                                      |
 
 ---
 
@@ -24,6 +24,7 @@ Scope: End-to-end audit of `Indi` across `@indisoftpro/ai`, `@indisoftpro/servic
 Live HTTP requests executed on 2026-11-17 (without printing credentials):
 
 ### Google Cloud Vertex AI (`GOOGLE_VERTEX_PROJECT=indisoftpro-erp`)
+
 - **OAuth2 Service Account RS256 Token Exchange**: **Succeeded** in `306 ms`.
 - **Gemini 2.0 & 2.5 Publisher Models (`asia-south1`, `us-central1`, `global`, `asia-southeast1`, `us-east4`, `europe-west1`)**: All tested IDs (`gemini-2.5-flash`, `gemini-2.5-flash-lite`, `gemini-2.5-pro`, `gemini-2.0-flash`, `gemini-2.0-flash-001`, `gemini-2.0-flash-lite-001`, `gemini-1.5-flash`) returned **HTTP 404** (`Publisher model ... was not found or your project does not have access to it`).
 - **Gemini 3 Publisher Models on `location=global`**:
@@ -38,9 +39,11 @@ Live HTTP requests executed on 2026-11-17 (without printing credentials):
   - `text-embedding-004`: **HTTP 200 OK** (`567 ms`).
 
 ### Google AI Studio (`GEMINI_API_KEY`)
-- `gemini-2.5-flash`, `gemini-2.5-flash-lite`, `gemini-2.0-flash`: **HTTP 402** (*"Your prepayment credits are depleted."*). Completely non-viable until funded; removed from primary runtime path.
+
+- `gemini-2.5-flash`, `gemini-2.5-flash-lite`, `gemini-2.0-flash`: **HTTP 402** (_"Your prepayment credits are depleted."_). Completely non-viable until funded; removed from primary runtime path.
 
 ### NVIDIA NIM (`NVIDIA_API_KEY`, fallback)
+
 - `GET /v1/models`: **HTTP 200** (32 models listed).
 - Legacy configured models in `models-config.ts`: `meta/llama-3.3-70b-instruct` (**HTTP 410 Gone**), `meta/llama-3.1-8b-instruct` (**HTTP 410 Gone**), `qwen/qwen2.5-72b-instruct` (**HTTP 404**).
 - Active working models verified live:
@@ -52,6 +55,7 @@ Live HTTP requests executed on 2026-11-17 (without printing credentials):
 ## 3. Root Causes of Reported Defects
 
 ### A. Why Indi is Slow (~10 seconds, even on simple turns)
+
 1. **Broken Provider Cascade Before First Healthy Call**: `AiProviderRouter` tries `vertex` first with `gemini-2.5-flash` / `gemini-2.0-flash-001` across 3 locations (`global`, `us-central1`, `us-central1`) — every call fails with HTTP 404 until the 6s budget exhausts (`vertex-ai.ts:216`). Next, `gemini` fails with HTTP 402. Next, `nvidia` fails HTTP 410/404 across candidate slugs, runs `GET /models`, and falls back to `nemotron-3-nano-omni-30b-a3b-reasoning` which thinks in `reasoning_content` for several seconds before emitting the first visible `content` token.
 2. **Blocking Sequential Server Setup**: `askForTenant()` (`apps/app/src/lib/ai-context.ts:98`) awaits `ensureBootModelCheck()` (which probes the depleted AI Studio key), then sequentially queries `configStore.get()`, `configStore.reserveHostedCall()`, and `stream/route.ts` awaits `chats.get()`/`chats.create()` before even starting the model.
 3. **High-Latency Reasoning Defaults & Uncached Mega-Prompt**: `buildSystemPrompt()` embeds full company metadata + entire `APP_ROUTE_ATLAS` + all 30+ JSON tool schemas on every call without Vertex context caching or thinking budget caps.
@@ -59,16 +63,19 @@ Live HTTP requests executed on 2026-11-17 (without printing credentials):
 5. **Narrow Fast-Path Coverage**: Only strict regex greetings/model-inquiries bypass the LLM; common navigation commands, capability queries, and help queries trigger multi-second LLM calls.
 
 ### B. Why Replies Cut Off Mid-Sentence / Garble Markdown
+
 1. **Total-Request Timeout Treated as Provider Timeout**: `packages/services/src/ai/answer.ts:263` sets `perProviderTimeoutMs: 8_000`, which `composeTimeoutSignal` attaches as a hard `AbortSignal.timeout(8_000)` covering the **entire SSE stream duration**. Any turn whose model thinking + streaming exceeds 8 seconds aborts cleanly mid-sentence (for example, truncating item 3 of a numbered list).
 2. **No `finishReason === "length"` Continuation or Warning**: `gemini-wire.ts` / `openai-compatible.ts` yield `{ type: "finish", reason: "length" }`, but `agent-loop.ts` ignores `reason === "length"` and returns incomplete prose.
 3. **Chunk-Level Markdown & Spacing Corruption**: Running regex replacements (`sanitizeModelDisclosure`, `stripUuidsFromDelta`) independently per partial SSE chunk rather than buffered markdown / Streamdown rendering produces missing inter-token spaces (`"Here'syour sales summary forFY 2026-27"`) and unparsed inline `###` / `---` / broken pipe tables (visible in QA screenshots).
 
 ### C. Why Raw Chain-of-Thought / Internal Reasoning Leaks
+
 1. **Explicit `envelope.thought` Rendering**: `gemini-wire.ts` and `openai-compatible.ts` emit `thought-delta` / `reasoning_content` into `stepThought` -> `envelope.thought` -> `answer-card.tsx:726` -> `StreamingText` (`streaming-text.tsx:37-64`), rendering internal model scratchpad text inside the UI under `"Thought for 1s"`.
 2. **Inline `<think>` Tags on Fallback Models**: Reasoning-enabled fallback models on NVIDIA or raw JSON tool leakage can appear in `delta.content` when reasoning is not explicitly disabled/stripped before streaming to the client.
 3. **Unfriendly Step Labels & System Prompt Leakage Surface**: When provider metadata or fallback steps show raw labels, internal execution details become visible instead of concise human-readable `Task` / `Tool` progress indicators.
 
 ### D. UI, Grounding, Voice, Attachments & Security Gaps
+
 1. **Hand-Rolled Split UI Components**: `@indisoftpro/ui/components/ai` and `apps/app/src/components/ai-elements` duplicate custom components instead of unified official `shadcn/ui` AI Elements (`Conversation`, `Message`, `MessageResponse` / Streamdown, `PromptInput`, `Reasoning` kept non-CoT/collapsed or clean `Task`, `Tool`, `Sources`, `Confirmation`, `SpeechInput`, `Persona`, `Suggestion`, `Attachments`).
 2. **Fake Voice Button**: `ai-panel.tsx:862` wires `onVoiceClick` to `() => void submit("Show this month's sales")`.
 3. **No Help Knowledge Base (`/content/help/*.md`)**: Answers rely purely on LLM memory plus a thin route atlas (`app-atlas.ts`), causing inaccurate UI instructions and stale routes (e.g., `/automations` in `answer-card.tsx:808` vs actual `/automation` route in `apps/app/src/app/(shell)/automation/page.tsx`, `/books/accounts` vs `/accounts`).

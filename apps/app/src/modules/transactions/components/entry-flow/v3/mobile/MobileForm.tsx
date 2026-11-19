@@ -11,7 +11,12 @@ import {
   PlusIcon,
   SlidersIcon,
 } from "@indisoftpro/ui/components/ui/icons";
-import { Dialog, DialogPopup, DialogHeader, DialogTitle } from "@indisoftpro/ui/components/ui/dialog";
+import {
+  Dialog,
+  DialogPopup,
+  DialogHeader,
+  DialogTitle,
+} from "@indisoftpro/ui/components/ui/dialog";
 import { cn } from "@indisoftpro/ui/lib/utils";
 import { formatInr } from "../../indian-states";
 import type { VoucherBlueprint } from "../blueprints/types";
@@ -61,8 +66,7 @@ export function MobileForm({
   const selectedParty = parties.find(
     (p) =>
       p.id === selectedPartyId ||
-      (selectedPartyId === "walk-in" &&
-        p.name === "Walk-in / Cash Customer") ||
+      (selectedPartyId === "walk-in" && p.name === "Walk-in / Cash Customer") ||
       (selectedPartyId === "owner" && p.name === "Owner / Proprietor"),
   );
   const [previewOpen, setPreviewOpen] = React.useState(false);
@@ -104,8 +108,12 @@ export function MobileForm({
             <FileTextIcon className="size-4" />
           </div>
           <div className="flex flex-col">
-            <span className="font-semibold text-foreground">{blueprint.defaultTitle}</span>
-            <span className="tabular-nums text-caption text-muted-foreground">{voucherNumber}</span>
+            <span className="font-semibold text-foreground">
+              {blueprint.defaultTitle}
+            </span>
+            <span className="tabular-nums text-caption text-muted-foreground">
+              {voucherNumber}
+            </span>
           </div>
         </div>
 
@@ -152,7 +160,9 @@ export function MobileForm({
           <div className="flex items-center gap-2 rounded-lg border border-border bg-muted p-2.5">
             <BuildingIcon className="size-4 text-muted-foreground" />
             <span className="font-medium text-foreground">
-              {selectedParty ? selectedParty.name : `Select ${blueprint.partyLabel.toLowerCase()}...`}
+              {selectedParty
+                ? selectedParty.name
+                : `Select ${blueprint.partyLabel.toLowerCase()}...`}
             </span>
           </div>
         </div>
@@ -173,12 +183,18 @@ export function MobileForm({
           {items.length > 0 && (
             <div className="divide-y divide-border">
               {items.map((item, idx) => {
-                const lineAmount = (Number(item.quantity || "1") * Number(item.rate || "0")).toFixed(2);
+                const lineAmount = (
+                  Number(item.quantity || "1") * Number(item.rate || "0")
+                ).toFixed(2);
                 return (
-                  <div key={item.key || idx} className="flex flex-col gap-1 py-2 text-xs">
+                  <div
+                    key={item.key || idx}
+                    className="flex flex-col gap-1 py-2 text-xs"
+                  >
                     <div className="flex items-center justify-between">
                       <span className="truncate font-medium text-foreground">
-                        {item.description || (item.accountId ? "Stock Item" : `Item #${idx + 1}`)}
+                        {item.description ||
+                          (item.accountId ? "Stock Item" : `Item #${idx + 1}`)}
                       </span>
                       <span className="tabular-nums font-semibold text-foreground">
                         {formatInr(lineAmount)}
@@ -225,7 +241,9 @@ export function MobileForm({
 
       {/* 4. Total Amount Summary Card */}
       <div className="flex items-center justify-between rounded-xl border border-border bg-muted p-4">
-        <span className="text-sm font-semibold text-foreground">Total Amount</span>
+        <span className="text-sm font-semibold text-foreground">
+          Total Amount
+        </span>
         <span className="tabular-nums text-xl font-bold text-foreground">
           {formatInr(totalAmount)}
         </span>
@@ -234,7 +252,9 @@ export function MobileForm({
       {/* 5. Mobile Sticky Bottom Action Bar (44px min tap target) */}
       <div className="fixed bottom-0 left-0 right-0 z-40 flex items-center justify-between gap-3 border-t border-border bg-surface/95 p-3.5 backdrop-blur-md">
         <div className="flex flex-col min-w-0">
-          <span className="text-caption uppercase tracking-wider text-muted-foreground">Total Due</span>
+          <span className="text-caption uppercase tracking-wider text-muted-foreground">
+            Total Due
+          </span>
           <span className="tabular-nums text-base font-bold text-foreground truncate">
             {formatInr(totalAmount)}
           </span>

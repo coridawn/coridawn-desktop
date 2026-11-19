@@ -70,32 +70,30 @@ test.describe("Step 5 E2E: GSTIN Auto-Fetch, Compliance & MSME, GSTR-2B, E-Invoi
     ).toBeVisible();
 
     await page.getByRole("tab", { name: "GSTR-2B Reconciliation" }).click();
-    await page
-      .locator("#gstr2b-raw")
-      .fill(
-        JSON.stringify({
-          data: {
-            docdata: {
-              b2b: [
-                {
-                  ctin: "27AABCA1234F1Z9",
-                  trdnm: "Narmada Precision Micro Works",
-                  inv: [
-                    {
-                      inum: "NP-404",
-                      dt: "10-11-2026",
-                      txval: 2000,
-                      igst: 0,
-                      cgst: 180,
-                      sgst: 180,
-                    },
-                  ],
-                },
-              ],
-            },
+    await page.locator("#gstr2b-raw").fill(
+      JSON.stringify({
+        data: {
+          docdata: {
+            b2b: [
+              {
+                ctin: "27AABCA1234F1Z9",
+                trdnm: "Narmada Precision Micro Works",
+                inv: [
+                  {
+                    inum: "NP-404",
+                    dt: "10-11-2026",
+                    txval: 2000,
+                    igst: 0,
+                    cgst: 180,
+                    sgst: 180,
+                  },
+                ],
+              },
+            ],
           },
-        }),
-      );
+        },
+      }),
+    );
     await page
       .getByRole("button", { name: /Reconcile GSTR-2B vs Books/i })
       .click();
@@ -105,20 +103,18 @@ test.describe("Step 5 E2E: GSTIN Auto-Fetch, Compliance & MSME, GSTR-2B, E-Invoi
 
     // 3. /gst/e-invoices: Honest Connect GSP banner & MOCK label
     await page.goto(`${app}/gst/e-invoices`, { waitUntil: "networkidle" });
-    await expect(
-      page.getByText(/Connect GSP for Live NIC IRP/i),
-    ).toBeVisible();
+    await expect(page.getByText(/Connect GSP for Live NIC IRP/i)).toBeVisible();
 
     // 4. /gst hub links & Hindi sidebar toggle
     await page.goto(`${app}/gst`, { waitUntil: "networkidle" });
     await expect(
       page.getByRole("link", { name: /Compliance & MSME/i }),
     ).toBeVisible();
-    await expect(page.getByRole("button", { name: /Tally XML/i })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: /Tally XML/i }),
+    ).toBeVisible();
 
-    await page
-      .getByRole("button", { name: /Language: English/i })
-      .click();
+    await page.getByRole("button", { name: /Language: English/i }).click();
     await expect(page.getByText("रिपोर्ट्स")).toBeVisible({ timeout: 10_000 });
     // Toggle back to English so clean default remains
     await page.getByRole("button", { name: /भाषा: हिन्दी/i }).click();

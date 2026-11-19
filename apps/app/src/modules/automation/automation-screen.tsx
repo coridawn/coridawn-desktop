@@ -564,10 +564,7 @@ export function AutomationScreen({
           />
         ) : (
           <div className="overflow-hidden rounded-lg border border-border bg-card">
-            <DataGrid
-              table={draftTable}
-              recordCount={openDrafts.length}
-            >
+            <DataGrid table={draftTable} recordCount={openDrafts.length}>
               <DataGridContainer>
                 <DataGridScrollArea>
                   <DataGridTable />
@@ -587,10 +584,7 @@ export function AutomationScreen({
           />
         ) : (
           <div className="overflow-hidden rounded-lg border border-border bg-card">
-            <DataGrid
-              table={runsTable}
-              recordCount={overview.runs.length}
-            >
+            <DataGrid table={runsTable} recordCount={overview.runs.length}>
               <DataGridContainer>
                 <DataGridScrollArea>
                   <DataGridTable />

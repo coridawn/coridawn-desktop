@@ -49,11 +49,7 @@ export function ItemEditorMain() {
             >
               Discard
             </Button>
-            <Button
-              type="button"
-              size="xs"
-              onClick={restoreDraft}
-            >
+            <Button type="button" size="xs" onClick={restoreDraft}>
               Restore draft
             </Button>
           </div>

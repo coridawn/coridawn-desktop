@@ -58,7 +58,9 @@ describe("Phase A: Masters & Seeds Auto-Provisioning and Idempotency", () => {
     expect(keys.has("sales_accounts")).toBe(true);
     expect(keys.has("duties_taxes")).toBe(true);
 
-    const partyAccount = await client<{ id: string; name: string; party_type: string }[]>`
+    const partyAccount = await client<
+      { id: string; name: string; party_type: string }[]
+    >`
       SELECT id, name, party_type FROM account WHERE id = ${party.id}::uuid
     `;
     expect(partyAccount[0]?.name).toBe("Bharat Abc Pvt Ltd");
@@ -69,18 +71,31 @@ describe("Phase A: Masters & Seeds Auto-Provisioning and Idempotency", () => {
     // Run 1st explicit ensureCompanyMasters
     await ensureCompanyMasters(companyId);
 
-    const counts1 = await withTenantTx(client, companyId, userId, async (tx) => {
-      const g = await tx.execute<{ count: string }>(sql`SELECT count(*)::text AS count FROM account_group WHERE company_id = ${companyId}::uuid`);
-      const a = await tx.execute<{ count: string }>(sql`SELECT count(*)::text AS count FROM account WHERE company_id = ${companyId}::uuid`);
-      const u = await tx.execute<{ count: string }>(sql`SELECT count(*)::text AS count FROM unit WHERE company_id = ${companyId}::uuid`);
-      const t = await tx.execute<{ count: string }>(sql`SELECT count(*)::text AS count FROM tax_rate WHERE company_id = ${companyId}::uuid`);
-      return {
-        groups: Number(g[0]!.count),
-        accounts: Number(a[0]!.count),
-        units: Number(u[0]!.count),
-        taxRates: Number(t[0]!.count),
-      };
-    });
+    const counts1 = await withTenantTx(
+      client,
+      companyId,
+      userId,
+      async (tx) => {
+        const g = await tx.execute<{ count: string }>(
+          sql`SELECT count(*)::text AS count FROM account_group WHERE company_id = ${companyId}::uuid`,
+        );
+        const a = await tx.execute<{ count: string }>(
+          sql`SELECT count(*)::text AS count FROM account WHERE company_id = ${companyId}::uuid`,
+        );
+        const u = await tx.execute<{ count: string }>(
+          sql`SELECT count(*)::text AS count FROM unit WHERE company_id = ${companyId}::uuid`,
+        );
+        const t = await tx.execute<{ count: string }>(
+          sql`SELECT count(*)::text AS count FROM tax_rate WHERE company_id = ${companyId}::uuid`,
+        );
+        return {
+          groups: Number(g[0]!.count),
+          accounts: Number(a[0]!.count),
+          units: Number(u[0]!.count),
+          taxRates: Number(t[0]!.count),
+        };
+      },
+    );
 
     expect(counts1.groups).toBe(30); // 15 primary + 15 sub-groups
     expect(counts1.units).toBe(11); // 11 standard units (Nos, Pcs, Kg, Gm, Ltr, Mtr, Box, Dozen, Hrs, Day, Month)
@@ -91,18 +106,31 @@ describe("Phase A: Masters & Seeds Auto-Provisioning and Idempotency", () => {
     // Run 2nd explicit ensureCompanyMasters
     await ensureCompanyMasters(companyId);
 
-    const counts2 = await withTenantTx(client, companyId, userId, async (tx) => {
-      const g = await tx.execute<{ count: string }>(sql`SELECT count(*)::text AS count FROM account_group WHERE company_id = ${companyId}::uuid`);
-      const a = await tx.execute<{ count: string }>(sql`SELECT count(*)::text AS count FROM account WHERE company_id = ${companyId}::uuid`);
-      const u = await tx.execute<{ count: string }>(sql`SELECT count(*)::text AS count FROM unit WHERE company_id = ${companyId}::uuid`);
-      const t = await tx.execute<{ count: string }>(sql`SELECT count(*)::text AS count FROM tax_rate WHERE company_id = ${companyId}::uuid`);
-      return {
-        groups: Number(g[0]!.count),
-        accounts: Number(a[0]!.count),
-        units: Number(u[0]!.count),
-        taxRates: Number(t[0]!.count),
-      };
-    });
+    const counts2 = await withTenantTx(
+      client,
+      companyId,
+      userId,
+      async (tx) => {
+        const g = await tx.execute<{ count: string }>(
+          sql`SELECT count(*)::text AS count FROM account_group WHERE company_id = ${companyId}::uuid`,
+        );
+        const a = await tx.execute<{ count: string }>(
+          sql`SELECT count(*)::text AS count FROM account WHERE company_id = ${companyId}::uuid`,
+        );
+        const u = await tx.execute<{ count: string }>(
+          sql`SELECT count(*)::text AS count FROM unit WHERE company_id = ${companyId}::uuid`,
+        );
+        const t = await tx.execute<{ count: string }>(
+          sql`SELECT count(*)::text AS count FROM tax_rate WHERE company_id = ${companyId}::uuid`,
+        );
+        return {
+          groups: Number(g[0]!.count),
+          accounts: Number(a[0]!.count),
+          units: Number(u[0]!.count),
+          taxRates: Number(t[0]!.count),
+        };
+      },
+    );
 
     // Counts must be IDENTICAL - zero duplicates allowed
     expect(counts2.groups).toBe(counts1.groups);
@@ -112,7 +140,9 @@ describe("Phase A: Masters & Seeds Auto-Provisioning and Idempotency", () => {
   });
 
   it("verifies Walk-in Cash Customer and standard ledgers are seeded and queryable", async () => {
-    const accounts = await client<{ name: string; is_party: boolean; is_system: boolean }[]>`
+    const accounts = await client<
+      { name: string; is_party: boolean; is_system: boolean }[]
+    >`
       SELECT name, is_party, is_system FROM account WHERE company_id = ${companyId}::uuid ORDER BY name
     `;
     const names = new Set(accounts.map((a) => a.name));
@@ -187,7 +217,9 @@ describe("Phase A: Masters & Seeds Auto-Provisioning and Idempotency", () => {
     expect(Number(posted.total)).toBeGreaterThan(0);
 
     // Verify voucher lines in kernel
-    const lines = await client<{ ledger_name: string; debit: string; credit: string }[]>`
+    const lines = await client<
+      { ledger_name: string; debit: string; credit: string }[]
+    >`
       SELECT vl.debit::text, vl.credit::text, a.name AS ledger_name
       FROM voucher_line vl
       JOIN account a ON a.id = vl.account_id

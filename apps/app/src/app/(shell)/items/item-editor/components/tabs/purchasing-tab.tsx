@@ -2,7 +2,12 @@
 
 import React, { useState } from "react";
 import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@indisoftpro/ui/components/patterns";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@indisoftpro/ui/components/patterns";
 import { Checkbox } from "@indisoftpro/ui/components/ui/checkbox";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
@@ -66,7 +71,10 @@ export function PurchasingTab() {
           </CardHeader>
           <CardContent className="flex flex-col gap-3 p-3.5 pt-0">
             <div className="flex flex-col gap-1">
-              <Label htmlFor="item-preferred-supplier" className="text-xs font-medium">
+              <Label
+                htmlFor="item-preferred-supplier"
+                className="text-xs font-medium"
+              >
                 Preferred supplier
               </Label>
               <Select
@@ -143,7 +151,10 @@ export function PurchasingTab() {
             </div>
 
             <div className="flex flex-col gap-1">
-              <Label htmlFor="item-default-purchase-unit" className="text-xs font-medium">
+              <Label
+                htmlFor="item-default-purchase-unit"
+                className="text-xs font-medium"
+              >
                 Default purchase unit
               </Label>
               <Input
@@ -172,7 +183,10 @@ export function PurchasingTab() {
           </CardHeader>
           <CardContent className="flex flex-col gap-3 p-3.5 pt-0">
             <div className="flex flex-col gap-1">
-              <Label htmlFor="item-purchase-desc" className="text-xs font-medium">
+              <Label
+                htmlFor="item-purchase-desc"
+                className="text-xs font-medium"
+              >
                 Purchase description
               </Label>
               <Textarea
@@ -229,13 +243,17 @@ export function PurchasingTab() {
                     <TableRow key={idx} className="h-9 text-xs">
                       <TableCell className="font-medium">
                         {s.supplierName ||
-                          bundle.suppliers.find((b) => b.id === s.supplierPartyId)?.name ||
+                          bundle.suppliers.find(
+                            (b) => b.id === s.supplierPartyId,
+                          )?.name ||
                           "Vendor"}
                       </TableCell>
                       <TableCell className="text-xs">
                         {s.supplierPartNumber || "—"}
                       </TableCell>
-                      <TableCell>{s.leadTimeDays ? `${s.leadTimeDays}d` : "—"}</TableCell>
+                      <TableCell>
+                        {s.leadTimeDays ? `${s.leadTimeDays}d` : "—"}
+                      </TableCell>
                       <TableCell className="tabular-nums">
                         {s.purchaseCost ? `₹${s.purchaseCost}` : "—"}
                       </TableCell>
@@ -257,7 +275,9 @@ export function PurchasingTab() {
                           type="button"
                           variant="ghost"
                           size="sm"
-                          onClick={() => dispatch({ type: "REMOVE_SUPPLIER", index: idx })}
+                          onClick={() =>
+                            dispatch({ type: "REMOVE_SUPPLIER", index: idx })
+                          }
                           className="size-7 p-0 text-muted-foreground hover:text-destructive"
                         >
                           <TrashIcon className="size-3.5" />

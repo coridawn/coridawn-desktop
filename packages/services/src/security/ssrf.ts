@@ -20,7 +20,10 @@ const FORBIDDEN_HOSTNAMES = new Set([
  * Validates that an outbound URL is safe from Server-Side Request Forgery (SSRF).
  * Blocks internal infrastructure, loopback addresses, cloud metadata endpoints, and non-HTTP protocols.
  */
-export function isSsrfSafeUrl(rawUrl: string): { safe: boolean; reason?: string } {
+export function isSsrfSafeUrl(rawUrl: string): {
+  safe: boolean;
+  reason?: string;
+} {
   try {
     const parsed = new URL(rawUrl);
 

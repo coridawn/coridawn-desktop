@@ -6,10 +6,7 @@ import { useRouter } from "next/navigation";
 import Decimal from "decimal.js";
 import type { IsoDate } from "@indisoftpro/contracts";
 import type { NegativeStockPolicy } from "@indisoftpro/services/stock";
-import {
-  useTable,
-  type ColumnDef,
-} from "@tanstack/react-table";
+import { useTable, type ColumnDef } from "@tanstack/react-table";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { DateField } from "@indisoftpro/ui/components/patterns/date-field";
@@ -96,7 +93,9 @@ export function StockScreen({
   const [error, setError] = useState<string | null>(null);
   const [countOpen, setCountOpen] = useState(false);
   const [transferOpen, setTransferOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState<string>(splitByGodown ? "godowns" : "overview");
+  const [activeTab, setActiveTab] = useState<string>(
+    splitByGodown ? "godowns" : "overview",
+  );
   const [search, setSearch] = useState("");
   const [activeFilters, setActiveFilters] = useState<ActiveFilter[]>([]);
   const [sorts, setSorts] = useState<SortSpec[]>([]);
@@ -138,7 +137,7 @@ export function StockScreen({
         allFilters.every((f) => {
           const val =
             f.fieldId === "godown"
-              ? l.godownName ?? "Primary"
+              ? (l.godownName ?? "Primary")
               : f.fieldId === "qty"
                 ? l.quantity
                 : f.fieldId === "amount" || f.fieldId === "total"
@@ -194,8 +193,14 @@ export function StockScreen({
     URL.revokeObjectURL(url);
   };
 
-  const levelColumns = useMemo<ColumnDef<DataGridFeatures, StockView["levels"][number], unknown>[]>(() => {
-    const cols: ColumnDef<DataGridFeatures, StockView["levels"][number], unknown>[] = [
+  const levelColumns = useMemo<
+    ColumnDef<DataGridFeatures, StockView["levels"][number], unknown>[]
+  >(() => {
+    const cols: ColumnDef<
+      DataGridFeatures,
+      StockView["levels"][number],
+      unknown
+    >[] = [
       {
         id: "item",
         accessorFn: (level) => level.stockItemName,
@@ -257,7 +262,11 @@ export function StockScreen({
         id: "valuationRate",
         accessorFn: (level) => level.valuationRate,
         header: ({ column }) => (
-          <DataGridColumnHeader column={column} title="Average rate" visibility />
+          <DataGridColumnHeader
+            column={column}
+            title="Average rate"
+            visibility
+          />
         ),
         cell: ({ row }) => <Money value={row.original.valuationRate} tabular />,
         sortFn: compareDecimalValues,
@@ -319,7 +328,9 @@ export function StockScreen({
     onSortingChange: (updater) =>
       setSorts(fromSortingState(resolveTableUpdater(updater, stockSorting))),
   });
-  const visibleLevels = levelsTable.getRowModel().rows.map((row) => row.original);
+  const visibleLevels = levelsTable
+    .getRowModel()
+    .rows.map((row) => row.original);
   const visibleStockValue = visibleLevels.reduce((sum, level) => {
     const value = new Decimal(level.value || "0");
     return value.isNegative() ? sum : sum.plus(value);
@@ -371,7 +382,11 @@ export function StockScreen({
         id: "reorderLevel",
         accessorFn: (row) => row.reorderLevel ?? "0",
         header: ({ column }) => (
-          <DataGridColumnHeader column={column} title="Reorder level" visibility />
+          <DataGridColumnHeader
+            column={column}
+            title="Reorder level"
+            visibility
+          />
         ),
         cell: ({ row }) =>
           row.original.reorderLevel ? (
@@ -395,11 +410,19 @@ export function StockScreen({
         id: "suggested",
         accessorFn: (row) => {
           const inStock = new Decimal(row.quantity);
-          const reorder = row.reorderLevel ? new Decimal(row.reorderLevel) : null;
-          return reorder ? Decimal.max(0, reorder.minus(inStock)).toString() : "0";
+          const reorder = row.reorderLevel
+            ? new Decimal(row.reorderLevel)
+            : null;
+          return reorder
+            ? Decimal.max(0, reorder.minus(inStock)).toString()
+            : "0";
         },
         header: ({ column }) => (
-          <DataGridColumnHeader column={column} title="Suggested order" visibility />
+          <DataGridColumnHeader
+            column={column}
+            title="Suggested order"
+            visibility
+          />
         ),
         cell: ({ row }) => {
           const inStock = new Decimal(row.original.quantity);
@@ -532,10 +555,10 @@ export function StockScreen({
             </div>
           )}
           <span className="text-xs text-muted-foreground">
-            As of {view.asOf} · Stock valued at <Money value={totalValue.toFixed(2)} tabular />{" "}
-            across {view.levels.length}{" "}
-            {view.levels.length === 1 ? "line" : "lines"}. Books balance{" "}
-            <Money value={view.reconcile.ledgerBalance} tabular />
+            As of {view.asOf} · Stock valued at{" "}
+            <Money value={totalValue.toFixed(2)} tabular /> across{" "}
+            {view.levels.length} {view.levels.length === 1 ? "line" : "lines"}.
+            Books balance <Money value={view.reconcile.ledgerBalance} tabular />
             {view.reconcile.isBalanced
               ? "."
               : ` (difference: ${view.reconcile.difference}).`}
@@ -699,24 +722,26 @@ export function StockScreen({
               footerContent={
                 visibleLevels.length > 0 ? (
                   <DataGridTableFootRow>
-                    {levelsTable.getVisibleLeafColumns().map((column, index) => (
-                      <DataGridTableFootRowCell
-                        key={column.id}
-                        className={
-                          column.id === "value"
-                            ? "text-right tabular-nums"
-                            : undefined
-                        }
-                      >
-                        {column.id === "value" ? (
-                          <Money value={visibleStockValue.toFixed(2)} />
-                        ) : index === 0 ? (
-                          `Total (${visibleLevels.length} ${
-                            visibleLevels.length === 1 ? "row" : "rows"
-                          })`
-                        ) : null}
-                      </DataGridTableFootRowCell>
-                    ))}
+                    {levelsTable
+                      .getVisibleLeafColumns()
+                      .map((column, index) => (
+                        <DataGridTableFootRowCell
+                          key={column.id}
+                          className={
+                            column.id === "value"
+                              ? "text-right tabular-nums"
+                              : undefined
+                          }
+                        >
+                          {column.id === "value" ? (
+                            <Money value={visibleStockValue.toFixed(2)} />
+                          ) : index === 0 ? (
+                            `Total (${visibleLevels.length} ${
+                              visibleLevels.length === 1 ? "row" : "rows"
+                            })`
+                          ) : null}
+                        </DataGridTableFootRowCell>
+                      ))}
                   </DataGridTableFootRow>
                 ) : undefined
               }
@@ -730,8 +755,8 @@ export function StockScreen({
         <span>
           Negative stock rule:{" "}
           <strong className="font-medium text-foreground">
-            {POLICIES.find((p) => p.value === view.config.negativeStock)?.label ??
-              view.config.negativeStock}
+            {POLICIES.find((p) => p.value === view.config.negativeStock)
+              ?.label ?? view.config.negativeStock}
           </strong>
         </span>
         <Link
@@ -981,12 +1006,18 @@ function MovementDialog({
               <Select
                 items={[
                   { value: "", label: "None" },
-                  ...purchaseOrders.map((p) => ({ value: p.id, label: p.label })),
+                  ...purchaseOrders.map((p) => ({
+                    value: p.id,
+                    label: p.label,
+                  })),
                 ]}
                 value={poId}
                 onValueChange={(v) => setPoId(v ?? "")}
               >
-                <SelectTrigger id={`${askCount ? "count" : "transfer"}-po`} className="w-full">
+                <SelectTrigger
+                  id={`${askCount ? "count" : "transfer"}-po`}
+                  className="w-full"
+                >
                   <SelectValue />
                 </SelectTrigger>
                 <SelectPopup>
@@ -1015,7 +1046,10 @@ function MovementDialog({
                 value={grnId}
                 onValueChange={(v) => setGrnId(v ?? "")}
               >
-                <SelectTrigger id={`${askCount ? "count" : "transfer"}-grn`} className="w-full">
+                <SelectTrigger
+                  id={`${askCount ? "count" : "transfer"}-grn`}
+                  className="w-full"
+                >
                   <SelectValue />
                 </SelectTrigger>
                 <SelectPopup>

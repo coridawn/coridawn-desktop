@@ -53,10 +53,7 @@ export function VoucherPreviewModal({
           <div className="flex items-center justify-between">
             <DialogTitle>Accounting Ledger Preview</DialogTitle>
             <div className="flex items-center gap-2">
-              <Badge
-                variant="outline"
-                className="uppercase tabular-nums"
-              >
+              <Badge variant="outline" className="uppercase tabular-nums">
                 {voucherType}
               </Badge>
               <span className="text-xs text-muted-foreground">
@@ -79,94 +76,94 @@ export function VoucherPreviewModal({
           )}
 
           <Table>
-              <TableHeader className="bg-muted/60 text-muted-foreground border-b">
-                <TableRow>
-                  <TableHead className="py-2.5 px-3 text-left font-medium">
-                    Ledger Account
-                  </TableHead>
-                  <TableHead className="py-2.5 px-3 text-right font-medium">
-                    Current Bal
-                  </TableHead>
-                  <TableHead className="py-2.5 px-3 text-right font-medium text-foreground">
-                    Debit Delta
-                  </TableHead>
-                  <TableHead className="py-2.5 px-3 text-right font-medium text-foreground">
-                    Credit Delta
-                  </TableHead>
-                  <TableHead className="py-2.5 px-3 text-right font-medium font-semibold text-foreground">
-                    Projected Bal
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody className="divide-y">
-                {preview.ledgerEffects?.map((effect, idx) => (
-                  <TableRow
-                    key={idx}
-                    className="hover:bg-muted/30 transition-colors"
-                  >
-                    <TableCell className="py-2.5 px-3">
-                      <div className="font-medium text-foreground">
-                        {effect.ledgerName}
-                      </div>
-                      {effect.billAllocationsCount > 0 && (
-                        <span className="text-caption tabular-nums">
-                          {effect.billAllocationsCount} bill allocation(s)
-                        </span>
-                      )}
-                    </TableCell>
-                    <TableCell className="py-2.5 px-3 text-right tabular-nums text-muted-foreground">
-                      ₹{effect.currentBalance} {effect.currentBalanceType}
-                    </TableCell>
-                    <TableCell className="py-2.5 px-3 text-right tabular-nums font-medium">
-                      {Number(effect.debitDelta) > 0 ? (
-                        <span className="text-success-foreground">
-                          ₹{effect.debitDelta}
-                        </span>
-                      ) : (
-                        <span className="text-muted-foreground/40">—</span>
-                      )}
-                    </TableCell>
-                    <TableCell className="py-2.5 px-3 text-right tabular-nums font-medium">
-                      {Number(effect.creditDelta) > 0 ? (
-                        <span className="text-info-foreground">
-                          ₹{effect.creditDelta}
-                        </span>
-                      ) : (
-                        <span className="text-muted-foreground/40">—</span>
-                      )}
-                    </TableCell>
-                    <TableCell className="py-2.5 px-3 text-right tabular-nums font-bold text-foreground">
-                      ₹{effect.projectedBalance} {effect.projectedBalanceType}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-              <TableFooter className="bg-muted/40 border-t font-semibold">
-                <TableRow>
-                  <TableCell className="py-2.5 px-3 text-foreground">
-                    Total Entry
-                  </TableCell>
-                  <TableCell className="py-2.5 px-3"></TableCell>
-                  <TableCell className="py-2.5 px-3 text-right tabular-nums text-success-foreground">
-                    ₹{preview.totalDebit}
-                  </TableCell>
-                  <TableCell className="py-2.5 px-3 text-right tabular-nums text-info-foreground">
-                    ₹{preview.totalCredit}
-                  </TableCell>
-                  <TableCell className="py-2.5 px-3 text-right">
-                    {preview.isBalanced ? (
-                      <span className="inline-flex items-center gap-1 text-caption text-success-foreground font-medium">
-                        <CheckIcon className="size-3" /> Balanced
-                      </span>
-                    ) : (
-                      <span className="text-caption text-destructive font-medium tabular-nums">
-                        Diff: ₹{preview.difference}
+            <TableHeader className="bg-muted/60 text-muted-foreground border-b">
+              <TableRow>
+                <TableHead className="py-2.5 px-3 text-left font-medium">
+                  Ledger Account
+                </TableHead>
+                <TableHead className="py-2.5 px-3 text-right font-medium">
+                  Current Bal
+                </TableHead>
+                <TableHead className="py-2.5 px-3 text-right font-medium text-foreground">
+                  Debit Delta
+                </TableHead>
+                <TableHead className="py-2.5 px-3 text-right font-medium text-foreground">
+                  Credit Delta
+                </TableHead>
+                <TableHead className="py-2.5 px-3 text-right font-medium font-semibold text-foreground">
+                  Projected Bal
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y">
+              {preview.ledgerEffects?.map((effect, idx) => (
+                <TableRow
+                  key={idx}
+                  className="hover:bg-muted/30 transition-colors"
+                >
+                  <TableCell className="py-2.5 px-3">
+                    <div className="font-medium text-foreground">
+                      {effect.ledgerName}
+                    </div>
+                    {effect.billAllocationsCount > 0 && (
+                      <span className="text-caption tabular-nums">
+                        {effect.billAllocationsCount} bill allocation(s)
                       </span>
                     )}
                   </TableCell>
+                  <TableCell className="py-2.5 px-3 text-right tabular-nums text-muted-foreground">
+                    ₹{effect.currentBalance} {effect.currentBalanceType}
+                  </TableCell>
+                  <TableCell className="py-2.5 px-3 text-right tabular-nums font-medium">
+                    {Number(effect.debitDelta) > 0 ? (
+                      <span className="text-success-foreground">
+                        ₹{effect.debitDelta}
+                      </span>
+                    ) : (
+                      <span className="text-muted-foreground/40">—</span>
+                    )}
+                  </TableCell>
+                  <TableCell className="py-2.5 px-3 text-right tabular-nums font-medium">
+                    {Number(effect.creditDelta) > 0 ? (
+                      <span className="text-info-foreground">
+                        ₹{effect.creditDelta}
+                      </span>
+                    ) : (
+                      <span className="text-muted-foreground/40">—</span>
+                    )}
+                  </TableCell>
+                  <TableCell className="py-2.5 px-3 text-right tabular-nums font-bold text-foreground">
+                    ₹{effect.projectedBalance} {effect.projectedBalanceType}
+                  </TableCell>
                 </TableRow>
-              </TableFooter>
-            </Table>
+              ))}
+            </TableBody>
+            <TableFooter className="bg-muted/40 border-t font-semibold">
+              <TableRow>
+                <TableCell className="py-2.5 px-3 text-foreground">
+                  Total Entry
+                </TableCell>
+                <TableCell className="py-2.5 px-3"></TableCell>
+                <TableCell className="py-2.5 px-3 text-right tabular-nums text-success-foreground">
+                  ₹{preview.totalDebit}
+                </TableCell>
+                <TableCell className="py-2.5 px-3 text-right tabular-nums text-info-foreground">
+                  ₹{preview.totalCredit}
+                </TableCell>
+                <TableCell className="py-2.5 px-3 text-right">
+                  {preview.isBalanced ? (
+                    <span className="inline-flex items-center gap-1 text-caption text-success-foreground font-medium">
+                      <CheckIcon className="size-3" /> Balanced
+                    </span>
+                  ) : (
+                    <span className="text-caption text-destructive font-medium tabular-nums">
+                      Diff: ₹{preview.difference}
+                    </span>
+                  )}
+                </TableCell>
+              </TableRow>
+            </TableFooter>
+          </Table>
 
           <div className="text-caption leading-relaxed">
             Posting assigns the next gapless sequential voucher number per CGST

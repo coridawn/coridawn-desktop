@@ -54,7 +54,8 @@ export function GradientPlanCard({
       <div className="divide-y divide-border/40 p-3 space-y-2.5">
         {steps.map((step, idx) => {
           const isDone = step.status === "done";
-          const isInProgress = step.status === "in_progress" || (!isDone && idx === 0);
+          const isInProgress =
+            step.status === "in_progress" || (!isDone && idx === 0);
           const hasSubSteps = step.subSteps && step.subSteps.length > 0;
 
           return (

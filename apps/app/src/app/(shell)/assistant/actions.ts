@@ -84,7 +84,10 @@ export async function confirmAiNoteAction(input: {
     revalidatePath("/settings/assistant");
     return { ok: true, id: note.id };
   } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : "Could not save note." };
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : "Could not save note.",
+    };
   }
 }
 
@@ -99,7 +102,10 @@ export async function updateAiNoteAction(input: {
     revalidatePath("/settings/assistant");
     return { ok: true };
   } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : "Could not update note." };
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : "Could not update note.",
+    };
   }
 }
 
@@ -113,7 +119,10 @@ export async function deleteAiNoteAction(input: {
     revalidatePath("/settings/assistant");
     return { ok: true };
   } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : "Could not delete note." };
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : "Could not delete note.",
+    };
   }
 }
 
@@ -145,7 +154,11 @@ export async function renameChatAction(input: {
     revalidatePath(`/assistant/${input.chatId}`);
     return { ok: true };
   } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : "Could not rename conversation." };
+    return {
+      ok: false,
+      error:
+        err instanceof Error ? err.message : "Could not rename conversation.",
+    };
   }
 }
 
@@ -159,7 +172,11 @@ export async function deleteChatAction(input: {
     revalidatePath("/assistant");
     return { ok: true };
   } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : "Could not delete conversation." };
+    return {
+      ok: false,
+      error:
+        err instanceof Error ? err.message : "Could not delete conversation.",
+    };
   }
 }
 
@@ -188,7 +205,9 @@ export async function attachBillDraftAction(input: {
 
     if (!parsed) {
       // Graceful fallback for offline / local demo environment: infer from file name
-      const cleanName = input.fileName.replace(/\.[^/.]+$/, "").replace(/[-_]/g, " ");
+      const cleanName = input.fileName
+        .replace(/\.[^/.]+$/, "")
+        .replace(/[-_]/g, " ");
       parsed = {
         supplierName: cleanName.length > 3 ? cleanName : "Scanned Supplier",
         totalAmount: "1250.00",
@@ -215,14 +234,20 @@ export async function attachBillDraftAction(input: {
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Failed to extract bill draft.",
+      error:
+        err instanceof Error ? err.message : "Failed to extract bill draft.",
     };
   }
 }
 
 export async function listChatsAction(): Promise<{
   ok: boolean;
-  history: Array<{ id: string; title: string; updatedAt: string; scope: "company" | "all" }>;
+  history: Array<{
+    id: string;
+    title: string;
+    updatedAt: string;
+    scope: "company" | "all";
+  }>;
   error?: string;
 }> {
   const gate = await writeGate();
@@ -284,13 +309,15 @@ export async function getChatAction(chatId: string): Promise<{
         messages: chatData.messages.map((m) => ({
           id: m.id,
           question: m.role === "user" ? m.content : "",
-          envelope: m.envelope ?? ({
-            headline: m.content,
-            explanation: "",
-            caveats: [],
-            nextSteps: [],
-            blocks: [],
-          } as unknown as AnswerEnvelope),
+          envelope:
+            m.envelope ??
+            ({
+              headline: m.content,
+              explanation: "",
+              caveats: [],
+              nextSteps: [],
+              blocks: [],
+            } as unknown as AnswerEnvelope),
           traces: m.toolCalls?.map((r, idx) => ({
             id: r.id || `${chatData.chat.id}-${m.id}-${idx}`,
             tool: r.tool,
@@ -304,6 +331,9 @@ export async function getChatAction(chatId: string): Promise<{
       },
     };
   } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : "Could not load chat." };
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : "Could not load chat.",
+    };
   }
 }

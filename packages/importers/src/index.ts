@@ -49,8 +49,7 @@ export const BLOCKED_BINARY_BACKUP_EXTENSIONS = [
   ".bak",
 ] as const;
 
-const GSTIN_REGEX =
-  /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/;
+const GSTIN_REGEX = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/;
 
 /**
  * Removes dangerous spreadsheet formula prefixes (`=`, `+`, `@`, control chars)
@@ -115,8 +114,8 @@ export class TallyXmlImporter implements AccountingImporter<ExtractedEntity> {
     const root = parseXml(input.content);
     const companyNode = findNodes(root, "COMPANY", "COMPANYDETAILS")[0];
     const companyName = companyNode
-      ? tagText(companyNode, "NAME", "REMOTECOMPANYNAME") ??
-        companyNode.attrs["name"]
+      ? (tagText(companyNode, "NAME", "REMOTECOMPANYNAME") ??
+        companyNode.attrs["name"])
       : undefined;
 
     const entities: ExtractedEntity[] = [];
@@ -177,7 +176,9 @@ export class BusyBackupImporter implements AccountingImporter<ParsedBusyBundle> 
 
     const warnings: string[] = [];
     if (Object.keys(counts).length === 0) {
-      warnings.push("No groups, ledgers, items, or vouchers found in BUSY backup.");
+      warnings.push(
+        "No groups, ledgers, items, or vouchers found in BUSY backup.",
+      );
     }
 
     return {
@@ -263,7 +264,13 @@ const HEADER_ALIASES: Record<string, string[]> = {
   openingQty: ["openingqty", "opqty", "openingquantity", "qty", "quantity"],
   openingRate: ["openingrate", "oprate", "costprice", "purchaseprice"],
   sellingPrice: ["sellingprice", "saleprice", "mrp", "salesrate", "rate"],
-  openingBalance: ["openingbalance", "opbal", "openingbal", "balance", "amount"],
+  openingBalance: [
+    "openingbalance",
+    "opbal",
+    "openingbal",
+    "balance",
+    "amount",
+  ],
   drCr: ["drcr", "balancetype", "side", "type", "debitcredit"],
 };
 
@@ -291,7 +298,10 @@ function parseMoney(raw: string | undefined, decimals = 2): string {
   }
 }
 
-function inferDrCr(rawSide: string | undefined, rawAmount: string | undefined): "Dr" | "Cr" {
+function inferDrCr(
+  rawSide: string | undefined,
+  rawAmount: string | undefined,
+): "Dr" | "Cr" {
   const side = (rawSide ?? "").trim().toLowerCase();
   if (side === "cr" || side === "credit" || side === "c") return "Cr";
   if (side === "dr" || side === "debit" || side === "d") return "Dr";
@@ -300,7 +310,9 @@ function inferDrCr(rawSide: string | undefined, rawAmount: string | undefined): 
   return "Dr";
 }
 
-function detectCsvTemplateKind(normalisedHeaders: string[]): ImportTemplateKind {
+function detectCsvTemplateKind(
+  normalisedHeaders: string[],
+): ImportTemplateKind {
   if (
     findColumnIndex(normalisedHeaders, "hsnSac") !== -1 ||
     findColumnIndex(normalisedHeaders, "unit") !== -1 ||
@@ -327,7 +339,11 @@ export class ExcelCsvImporter implements AccountingImporter<NormalizedCsvRow> {
   canHandle(input: ImporterInput): boolean {
     const trimmed = input.content.trim();
     if (!trimmed) return false;
-    if (trimmed.startsWith("<") || trimmed.startsWith("{") || trimmed.startsWith("[")) {
+    if (
+      trimmed.startsWith("<") ||
+      trimmed.startsWith("{") ||
+      trimmed.startsWith("[")
+    ) {
       return false;
     }
     const lower = (input.filename ?? "").toLowerCase();
@@ -388,9 +404,12 @@ export class ExcelCsvImporter implements AccountingImporter<NormalizedCsvRow> {
       if (kind === "parties") {
         const gstinRaw = cell(row, idx.gstin).toUpperCase();
         if (gstinRaw && !GSTIN_REGEX.test(gstinRaw)) {
-          warnings.push(`Row ${rowNumber}: GSTIN "${gstinRaw}" does not match 15-character Indian GSTIN format.`);
+          warnings.push(
+            `Row ${rowNumber}: GSTIN "${gstinRaw}" does not match 15-character Indian GSTIN format.`,
+          );
         }
-        const rawAmt = idx.openingBalance >= 0 ? row[idx.openingBalance] : undefined;
+        const rawAmt =
+          idx.openingBalance >= 0 ? row[idx.openingBalance] : undefined;
         const drCr = inferDrCr(cell(row, idx.drCr), rawAmt);
         const explicitGroup = cell(row, idx.group);
         if (!explicitGroup) {
@@ -426,7 +445,8 @@ export class ExcelCsvImporter implements AccountingImporter<NormalizedCsvRow> {
         });
         entities.push(parsed);
       } else {
-        const rawAmt = idx.openingBalance >= 0 ? row[idx.openingBalance] : undefined;
+        const rawAmt =
+          idx.openingBalance >= 0 ? row[idx.openingBalance] : undefined;
         const explicitGroup = cell(row, idx.group);
         if (!explicitGroup) {
           warnings.push(
@@ -463,7 +483,9 @@ export function detectAccountingImporter(
   input: ImporterInput,
 ): AccountingImporter | null {
   assertNotBinaryBackup(input.filename);
-  return IMPORTER_REGISTRY.find((importer) => importer.canHandle(input)) ?? null;
+  return (
+    IMPORTER_REGISTRY.find((importer) => importer.canHandle(input)) ?? null
+  );
 }
 
 export function getImportTemplateCsv(kind: ImportTemplateKind): {
@@ -472,24 +494,83 @@ export function getImportTemplateCsv(kind: ImportTemplateKind): {
 } {
   if (kind === "parties") {
     const lines = [
-      ["Party Name", "Group", "GSTIN", "PAN", "Phone", "Email", "State", "Opening Balance", "Dr/Cr"],
-      ["Shree Ganesh Enterprises", "Sundry Debtors", "27AABCS1429B1Z5", "AABCS1429B", "9820112233", "accounts@ganesh.in", "Maharashtra", "45000.00", "Dr"],
-      ["Bharat Steel Suppliers", "Sundry Creditors", "29AAACB2894G1Z9", "AAACB2894G", "9845009911", "billing@bharatsteel.in", "Karnataka", "18500.00", "Cr"],
+      [
+        "Party Name",
+        "Group",
+        "GSTIN",
+        "PAN",
+        "Phone",
+        "Email",
+        "State",
+        "Opening Balance",
+        "Dr/Cr",
+      ],
+      [
+        "Shree Ganesh Enterprises",
+        "Sundry Debtors",
+        "27AABCS1429B1Z5",
+        "AABCS1429B",
+        "9820112233",
+        "accounts@ganesh.in",
+        "Maharashtra",
+        "45000.00",
+        "Dr",
+      ],
+      [
+        "Bharat Steel Suppliers",
+        "Sundry Creditors",
+        "29AAACB2894G1Z9",
+        "AAACB2894G",
+        "9845009911",
+        "billing@bharatsteel.in",
+        "Karnataka",
+        "18500.00",
+        "Cr",
+      ],
     ];
     return {
       filename: "indisoftpro-parties-template.csv",
-      csv: lines.map((r) => r.map(formatSafeCsvCell).join(",")).join("\n") + "\n",
+      csv:
+        lines.map((r) => r.map(formatSafeCsvCell).join(",")).join("\n") + "\n",
     };
   }
   if (kind === "items") {
     const lines = [
-      ["Item Name", "Group", "Unit", "HSN/SAC", "GST Rate", "Opening Qty", "Opening Rate", "Selling Price"],
-      ["LED Industrial Floodlight 100W", "Electricals", "NOS", "94054090", "18", "25", "950.00", "1350.00"],
-      ["Copper Armoured Cable 4C", "Cables", "MTR", "85444999", "18", "120", "180.00", "245.00"],
+      [
+        "Item Name",
+        "Group",
+        "Unit",
+        "HSN/SAC",
+        "GST Rate",
+        "Opening Qty",
+        "Opening Rate",
+        "Selling Price",
+      ],
+      [
+        "LED Industrial Floodlight 100W",
+        "Electricals",
+        "NOS",
+        "94054090",
+        "18",
+        "25",
+        "950.00",
+        "1350.00",
+      ],
+      [
+        "Copper Armoured Cable 4C",
+        "Cables",
+        "MTR",
+        "85444999",
+        "18",
+        "120",
+        "180.00",
+        "245.00",
+      ],
     ];
     return {
       filename: "indisoftpro-items-template.csv",
-      csv: lines.map((r) => r.map(formatSafeCsvCell).join(",")).join("\n") + "\n",
+      csv:
+        lines.map((r) => r.map(formatSafeCsvCell).join(",")).join("\n") + "\n",
     };
   }
   const lines = [

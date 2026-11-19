@@ -47,7 +47,10 @@ describe("Honesty Gate: No hardcoded fake or demo data in voucher production cod
   it("ensures voucher entry flow and payment documents contain zero fabricated bank/UPI/IFSC strings", () => {
     const repoRoot = path.resolve(__dirname, "../../../..");
     const scanTargets = [
-      path.join(repoRoot, "apps/app/src/modules/transactions/components/entry-flow"),
+      path.join(
+        repoRoot,
+        "apps/app/src/modules/transactions/components/entry-flow",
+      ),
       path.join(repoRoot, "apps/app/src/app/(shell)/vouchers"),
       path.join(repoRoot, "apps/app/src/app/(shell)/settings"),
       path.join(repoRoot, "apps/app/src/components/onboarding"),
@@ -57,7 +60,12 @@ describe("Honesty Gate: No hardcoded fake or demo data in voucher production cod
       path.join(repoRoot, "packages/services/src/transactions"),
     ];
 
-    const violations: { file: string; line: number; forbidden: string; text: string }[] = [];
+    const violations: {
+      file: string;
+      line: number;
+      forbidden: string;
+      text: string;
+    }[] = [];
 
     for (const target of scanTargets) {
       const files = scanDirectory(target);
@@ -82,7 +90,9 @@ describe("Honesty Gate: No hardcoded fake or demo data in voucher production cod
     expect(
       violations,
       `Found ${violations.length} hardcoded fake demo data strings in production voucher code:\n` +
-        violations.map((v) => `  ${v.file}:${v.line} [${v.forbidden}]: ${v.text}`).join("\n"),
+        violations
+          .map((v) => `  ${v.file}:${v.line} [${v.forbidden}]: ${v.text}`)
+          .join("\n"),
     ).toEqual([]);
   });
 });

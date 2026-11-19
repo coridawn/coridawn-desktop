@@ -51,7 +51,9 @@ export function AppearanceSettingsPanel() {
       } catch {
         // ignore
       }
-      document.documentElement.dataset.reducedMotion = enabled ? "reduce" : "system";
+      document.documentElement.dataset.reducedMotion = enabled
+        ? "reduce"
+        : "system";
       setSavedNotice("Reduced motion preference updated.");
     } else {
       const next = enabled ? "compact" : "comfortable";
@@ -70,12 +72,18 @@ export function AppearanceSettingsPanel() {
     <section className="flex flex-col gap-5 rounded-xl bg-card p-5 shadow-(--p-shadow-container)">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 className="text-section text-foreground">Display &amp; Accessibility</h2>
+          <h2 className="text-section text-foreground">
+            Display &amp; Accessibility
+          </h2>
           <p className="text-xs text-muted-foreground mt-1">
-            Customize row density, border contrast, and animation reduction across all registers and forms.
+            Customize row density, border contrast, and animation reduction
+            across all registers and forms.
           </p>
         </div>
-        <SlidersIcon aria-hidden="true" className="size-4 text-muted-foreground shrink-0" />
+        <SlidersIcon
+          aria-hidden="true"
+          className="size-4 text-muted-foreground shrink-0"
+        />
       </div>
 
       {savedNotice && (
@@ -87,21 +95,30 @@ export function AppearanceSettingsPanel() {
       <div className="flex flex-col divide-y rounded-lg border border-border">
         <div className="flex items-center justify-between gap-4 p-4">
           <div className="flex flex-col gap-0.5">
-            <Label htmlFor="pref-compact-density" className="text-sm font-medium">
+            <Label
+              htmlFor="pref-compact-density"
+              className="text-sm font-medium"
+            >
               Compact table density
             </Label>
             <p className="text-xs text-muted-foreground">
-              Tightens row padding on ledgers, registers, and stock tables for high-volume entry work.
+              Tightens row padding on ledgers, registers, and stock tables for
+              high-volume entry work.
             </p>
           </div>
           <div className="flex items-center gap-2">
-            <Badge variant={density === "compact" ? "info-light" : "outline"} size="xs">
+            <Badge
+              variant={density === "compact" ? "info-light" : "outline"}
+              size="xs"
+            >
               {density === "compact" ? "Compact" : "Comfortable"}
             </Badge>
             <Switch
               id="pref-compact-density"
               checked={density === "compact"}
-              onCheckedChange={(checked) => applyPreference("density", Boolean(checked))}
+              onCheckedChange={(checked) =>
+                applyPreference("density", Boolean(checked))
+              }
             />
           </div>
         </div>
@@ -112,28 +129,38 @@ export function AppearanceSettingsPanel() {
               High contrast borders &amp; focus rings
             </Label>
             <p className="text-xs text-muted-foreground">
-              Deepens cell dividers, muted labels, and keyboard focus outlines for bright-office readability.
+              Deepens cell dividers, muted labels, and keyboard focus outlines
+              for bright-office readability.
             </p>
           </div>
           <div className="flex items-center gap-2">
-            <Badge variant={highContrast ? "success-light" : "outline"} size="xs">
+            <Badge
+              variant={highContrast ? "success-light" : "outline"}
+              size="xs"
+            >
               {highContrast ? "High contrast" : "Standard"}
             </Badge>
             <Switch
               id="pref-high-contrast"
               checked={highContrast}
-              onCheckedChange={(checked) => applyPreference("contrast", Boolean(checked))}
+              onCheckedChange={(checked) =>
+                applyPreference("contrast", Boolean(checked))
+              }
             />
           </div>
         </div>
 
         <div className="flex items-center justify-between gap-4 p-4">
           <div className="flex flex-col gap-0.5">
-            <Label htmlFor="pref-reduced-motion" className="text-sm font-medium">
+            <Label
+              htmlFor="pref-reduced-motion"
+              className="text-sm font-medium"
+            >
               Reduce animations &amp; transitions
             </Label>
             <p className="text-xs text-muted-foreground">
-              Overrides micro-transitions and drawer slides regardless of OS motion settings.
+              Overrides micro-transitions and drawer slides regardless of OS
+              motion settings.
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -143,7 +170,9 @@ export function AppearanceSettingsPanel() {
             <Switch
               id="pref-reduced-motion"
               checked={reducedMotion}
-              onCheckedChange={(checked) => applyPreference("motion", Boolean(checked))}
+              onCheckedChange={(checked) =>
+                applyPreference("motion", Boolean(checked))
+              }
             />
           </div>
         </div>

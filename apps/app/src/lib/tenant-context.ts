@@ -203,7 +203,8 @@ export async function resolveUser(): Promise<{
 } | null> {
   const session = await auth.api.getSession({ headers: await headers() });
   const user = session?.user;
-  if (user?.id) return { id: user.id, name: user.name ?? user.email ?? "there" };
+  if (user?.id)
+    return { id: user.id, name: user.name ?? user.email ?? "there" };
   return null;
 }
 

@@ -319,7 +319,9 @@ export function ActionBar({
                   size="sm"
                   onClick={handlePostClick}
                   disabled={isPosting || !canPost}
-                  className={cn(showPostOptions && "rounded-s-full rounded-e-none")}
+                  className={cn(
+                    showPostOptions && "rounded-s-full rounded-e-none",
+                  )}
                   aria-label={primaryActionLabel}
                 >
                   {isPosting ? (

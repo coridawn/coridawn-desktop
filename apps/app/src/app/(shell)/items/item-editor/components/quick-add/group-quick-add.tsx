@@ -40,7 +40,11 @@ export function GroupQuickAdd({
     if (res.ok) {
       if (res.data) {
         bundle.groups.push(res.data);
-        dispatch({ type: "SET_FIELD", field: "stockGroupId", value: res.data.id });
+        dispatch({
+          type: "SET_FIELD",
+          field: "stockGroupId",
+          value: res.data.id,
+        });
         onCreated?.(res.data.id);
       }
       setName("");

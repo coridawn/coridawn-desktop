@@ -6,7 +6,11 @@ const SENSITIVE_FIELD_RE =
   /password|passwd|secret|token|api[-_ ]?key|private[-_ ]?key|passphrase|otp/i;
 
 function scrubText(value: string, maxLen: number): string {
-  return value.replace(UUID_REGEX, "").replace(/\s+/g, " ").trim().slice(0, maxLen);
+  return value
+    .replace(UUID_REGEX, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, maxLen);
 }
 
 function resolveControlLabel(el: HTMLElement, root: HTMLElement): string {
@@ -25,10 +29,13 @@ function resolveControlLabel(el: HTMLElement, root: HTMLElement): string {
   const id = el.getAttribute("id");
   if (id) {
     try {
-      const escaped = typeof CSS !== "undefined" && typeof CSS.escape === "function"
-        ? CSS.escape(id)
-        : id.replace(/"/g, '\\"');
-      const labelEl = root.querySelector(`label[for="${escaped}"]`) ?? document.querySelector(`label[for="${escaped}"]`);
+      const escaped =
+        typeof CSS !== "undefined" && typeof CSS.escape === "function"
+          ? CSS.escape(id)
+          : id.replace(/"/g, '\\"');
+      const labelEl =
+        root.querySelector(`label[for="${escaped}"]`) ??
+        document.querySelector(`label[for="${escaped}"]`);
       const text = labelEl?.textContent?.trim();
       if (text) return scrubText(text.replace(/\*+$/, ""), 60);
     } catch {
@@ -53,7 +60,8 @@ function resolveControlLabel(el: HTMLElement, root: HTMLElement): string {
 function isSensitiveControl(el: HTMLElement, label: string): boolean {
   if (el instanceof HTMLInputElement) {
     const type = (el.type || "").toLowerCase();
-    if (type === "password" || type === "hidden" || type === "file") return true;
+    if (type === "password" || type === "hidden" || type === "file")
+      return true;
   }
   const autocomplete = (el.getAttribute("autocomplete") || "").toLowerCase();
   if (autocomplete.includes("password")) return true;
@@ -79,7 +87,9 @@ export function collectLiveDomPageContext(
   }
 
   const pathname = base?.pathname || window.location.pathname || "/";
-  const query = base?.query || (window.location.search ? window.location.search.slice(1) : undefined);
+  const query =
+    base?.query ||
+    (window.location.search ? window.location.search.slice(1) : undefined);
   const pageTitle = base?.pageTitle || document.title || "Indisoftpro";
   const moduleName = base?.module || "workspace";
 
@@ -127,7 +137,9 @@ export function collectLiveDomPageContext(
   const screenHighlights: string[] = [...(base?.screenHighlights ?? [])];
 
   if (mainRoot) {
-    for (const alertEl of mainRoot.querySelectorAll<HTMLElement>("[role='alert'], [data-slot='alert']")) {
+    for (const alertEl of mainRoot.querySelectorAll<HTMLElement>(
+      "[role='alert'], [data-slot='alert']",
+    )) {
       if (alerts.length >= 6) break;
       const txt = scrubText(alertEl.textContent || "", 180);
       if (txt && !alerts.includes(txt)) {
@@ -153,6 +165,8 @@ export function collectLiveDomPageContext(
     ...(base?.visibleSummary ? { visibleSummary: base.visibleSummary } : {}),
     ...(mergedFields.length > 0 ? { activeFields: mergedFields } : {}),
     ...(alerts.length > 0 ? { alerts } : {}),
-    ...(screenHighlights.length > 0 ? { screenHighlights: screenHighlights } : {}),
+    ...(screenHighlights.length > 0
+      ? { screenHighlights: screenHighlights }
+      : {}),
   };
 }

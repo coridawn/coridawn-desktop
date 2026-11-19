@@ -220,14 +220,18 @@ describe("Voucher Entry Studio Unit Tests", () => {
 
   describe("verifyFileMagicBytes", () => {
     it("detects and validates PDF files by header magic bytes", () => {
-      const pdfBytes = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x37]);
+      const pdfBytes = new Uint8Array([
+        0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x37,
+      ]);
       const res = verifyFileMagicBytes(pdfBytes);
       assert.equal(res.valid, true);
       assert.equal(res.detectedMime, "application/pdf");
     });
 
     it("detects and validates PNG files", () => {
-      const pngBytes = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+      const pngBytes = new Uint8Array([
+        0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+      ]);
       const res = verifyFileMagicBytes(pngBytes);
       assert.equal(res.valid, true);
       assert.equal(res.detectedMime, "image/png");
@@ -251,7 +255,12 @@ describe("Voucher Entry Studio Unit Tests", () => {
         .update(`${timestamp}${rawBody}`)
         .digest("base64");
 
-      const valid = verifyCashfreeSignature(rawBody, timestamp, signature, secret);
+      const valid = verifyCashfreeSignature(
+        rawBody,
+        timestamp,
+        signature,
+        secret,
+      );
       assert.equal(valid, true);
 
       const invalid = verifyCashfreeSignature(
@@ -321,16 +330,14 @@ describe("Voucher Entry Studio Unit Tests", () => {
         process.cwd(),
         "src/modules/transactions/components/entry-flow",
       );
-      assert.ok(fs.existsSync(entryFlowDir), `Directory not found: ${entryFlowDir}`);
+      assert.ok(
+        fs.existsSync(entryFlowDir),
+        `Directory not found: ${entryFlowDir}`,
+      );
       const files = findTsxFiles(entryFlowDir);
       assert.ok(files.length > 5, "Expected entry-flow components to exist");
 
-      const bannedPatterns = [
-        "<input ",
-        "<select ",
-        "<textarea ",
-        "<table ",
-      ];
+      const bannedPatterns = ["<input ", "<select ", "<textarea ", "<table "];
 
       const violations: string[] = [];
 
@@ -338,12 +345,18 @@ describe("Voucher Entry Studio Unit Tests", () => {
         const code = fs.readFileSync(file, "utf8");
         for (const pattern of bannedPatterns) {
           if (code.includes(pattern)) {
-            violations.push(`${path.basename(file)} contains raw tag '${pattern.trim()}'`);
+            violations.push(
+              `${path.basename(file)} contains raw tag '${pattern.trim()}'`,
+            );
           }
         }
       }
 
-      assert.deepEqual(violations, [], `Found banned raw HTML tags: ${violations.join(", ")}`);
+      assert.deepEqual(
+        violations,
+        [],
+        `Found banned raw HTML tags: ${violations.join(", ")}`,
+      );
     });
   });
 });

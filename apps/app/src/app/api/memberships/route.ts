@@ -47,7 +47,10 @@ export async function GET() {
       })
       .from(schema.fiscalYear)
       .where(inArray(schema.fiscalYear.companyId, companyIds))
-      .orderBy(asc(schema.fiscalYear.isClosed), desc(schema.fiscalYear.startDate));
+      .orderBy(
+        asc(schema.fiscalYear.isClosed),
+        desc(schema.fiscalYear.startDate),
+      );
     for (const fy of fyRows) {
       if (!fyMap.has(fy.companyId)) {
         fyMap.set(fy.companyId, fy.name);

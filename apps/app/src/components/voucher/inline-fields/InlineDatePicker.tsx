@@ -195,8 +195,7 @@ export function InlineDatePicker({
               align === "end"
                 ? "justify-end text-right"
                 : "justify-start text-left",
-              open &&
-                "bg-surface text-foreground shadow-input-focus",
+              open && "bg-surface text-foreground shadow-input-focus",
               aiFilled && "bg-badge-ai/25 ring-1 ring-badge-ai-border/80",
               textClassName,
               valueClassName,
@@ -220,10 +219,7 @@ export function InlineDatePicker({
       >
         {showQuickPresets && (
           <div className="mb-2.5 flex flex-col gap-2 border-b border-border pb-2.5">
-            <Select
-              value={quickPreset}
-              onValueChange={handleQuickPresetChange}
-            >
+            <Select value={quickPreset} onValueChange={handleQuickPresetChange}>
               <SelectTrigger
                 size="sm"
                 aria-label="Quick date preset"

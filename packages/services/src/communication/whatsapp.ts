@@ -183,7 +183,10 @@ export async function sendWhatsAppMessage(
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Network error contacting Meta WhatsApp API",
+      error:
+        err instanceof Error
+          ? err.message
+          : "Network error contacting Meta WhatsApp API",
     };
   }
 }

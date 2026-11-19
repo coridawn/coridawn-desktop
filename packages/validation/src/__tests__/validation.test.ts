@@ -17,7 +17,10 @@ import {
 
 describe("@indisoftpro/validation shared rules", () => {
   it("validates Indian statutory identifiers and cross-field state/PAN consistency", () => {
-    expect(checkPanFormat("AAPFU0939F")).toEqual({ valid: true, entityHint: "Firm" in {} ? "Partnership / LLP" : "Partnership / LLP" });
+    expect(checkPanFormat("AAPFU0939F")).toEqual({
+      valid: true,
+      entityHint: "Firm" in {} ? "Partnership / LLP" : "Partnership / LLP",
+    });
     expect(checkPanFormat("BADPAN").valid).toBe(false);
 
     const gst = checkGstinExtended("27AAPFU0939F1ZV", {
@@ -36,7 +39,10 @@ describe("@indisoftpro/validation shared rules", () => {
     expect(checkTanFormat("MUMS12345A")).toBe(true);
     expect(checkUdyamFormat("UDYAM-MH-27-0012345")).toBe(true);
     expect(checkHsnSacFormat("998314", { isService: true }).valid).toBe(true);
-    expect(checkHsnSacFormat("8413", { isService: false, turnoverAbove5Cr: true }).valid).toBe(false);
+    expect(
+      checkHsnSacFormat("8413", { isService: false, turnoverAbove5Cr: true })
+        .valid,
+    ).toBe(false);
   });
 
   it("evaluates voucher pre-post checklist & produces draft-only Fix with Indi plan", () => {
@@ -71,10 +77,14 @@ describe("@indisoftpro/validation shared rules", () => {
       ],
     });
 
-    expect(summary.issues.some((i) => i.code === "DUPLICATE_SUPPLIER_BILL")).toBe(true);
+    expect(
+      summary.issues.some((i) => i.code === "DUPLICATE_SUPPLIER_BILL"),
+    ).toBe(true);
     expect(summary.issues.some((i) => i.code === "LARGE_ROUND_OFF")).toBe(true);
     expect(summary.issues.some((i) => i.code === "MSME_43BH_RISK")).toBe(true);
-    expect(summary.issues.some((i) => i.code === "TDS_SECTION_HINT")).toBe(true);
+    expect(summary.issues.some((i) => i.code === "TDS_SECTION_HINT")).toBe(
+      true,
+    );
     expect(summary.issues.some((i) => i.code === "HSN_SAC_CHECK")).toBe(true);
 
     const plan = buildIndiDraftFixPlan(summary.issues);
@@ -91,7 +101,9 @@ describe("@indisoftpro/validation shared rules", () => {
       pinCode: "400001",
       bankIfsc: "BADIFSC",
     });
-    expect(pRes.issues.some((i) => i.code === "GSTIN_STATE_MISMATCH")).toBe(true);
+    expect(pRes.issues.some((i) => i.code === "GSTIN_STATE_MISMATCH")).toBe(
+      true,
+    );
     expect(pRes.issues.some((i) => i.code === "INVALID_IFSC")).toBe(true);
 
     const ob = validateOpeningBalancesCandidate([

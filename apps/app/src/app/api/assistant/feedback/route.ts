@@ -8,7 +8,10 @@ export const dynamic = "force-dynamic";
 export async function POST(request: Request) {
   const resolution = await resolveTenant();
   if (!resolution.ok) {
-    return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json(
+      { ok: false, error: "Unauthorized" },
+      { status: 401 },
+    );
   }
 
   const body = (await request.json().catch(() => ({}))) as {
@@ -20,7 +23,10 @@ export async function POST(request: Request) {
   };
 
   if (body.sentiment !== "up" && body.sentiment !== "down") {
-    return NextResponse.json({ ok: false, error: "sentiment must be 'up' or 'down'" }, { status: 400 });
+    return NextResponse.json(
+      { ok: false, error: "sentiment must be 'up' or 'down'" },
+      { status: 400 },
+    );
   }
 
   const result = await saveMessageFeedback(scopeFor(resolution.tenant), {

@@ -1,6 +1,11 @@
 import { sql } from "drizzle-orm";
 import Decimal from "decimal.js";
-import { createDb, createSql, withTenantTx, ensureCompanyMasters } from "@indisoftpro/db";
+import {
+  createDb,
+  createSql,
+  withTenantTx,
+  ensureCompanyMasters,
+} from "@indisoftpro/db";
 import { validateGstin, isValidPan, resolvePartyPan } from "@indisoftpro/tax";
 import {
   checkDuplicateName,
@@ -566,7 +571,10 @@ export function createPartyService(): PartyService {
       try {
         await ensureCompanyMasters(scope.companyId, { userId: scope.userId });
       } catch (err) {
-        console.error("[ensureCompanyMasters] lazy setup failed in importParties:", err);
+        console.error(
+          "[ensureCompanyMasters] lazy setup failed in importParties:",
+          err,
+        );
       }
       const parsed = await parsePartyImport(upload);
       const problems = [...parsed.problems];
@@ -695,7 +703,10 @@ export function createPartyService(): PartyService {
       try {
         await ensureCompanyMasters(scope.companyId, { userId: scope.userId });
       } catch (err) {
-        console.error("[ensureCompanyMasters] lazy setup failed in createParty:", err);
+        console.error(
+          "[ensureCompanyMasters] lazy setup failed in createParty:",
+          err,
+        );
       }
       const name = (input.name ?? "").trim();
       if (!name) throw new Error("Enter a party name.");
@@ -752,14 +763,19 @@ export function createPartyService(): PartyService {
             side,
             input.groupId,
           );
-          const existingAccounts = await tx.execute<{ id: string; name: string }>(sql`
+          const existingAccounts = await tx.execute<{
+            id: string;
+            name: string;
+          }>(sql`
             SELECT id, name
             FROM account
             WHERE company_id = ${scope.companyId}::uuid
           `);
           const dupCheck = checkDuplicateName(name, existingAccounts);
           if (dupCheck.exact) {
-            throw new Error(`"${dupCheck.exact.name}" already exists in your books.`);
+            throw new Error(
+              `"${dupCheck.exact.name}" already exists in your books.`,
+            );
           }
           const explicitPan = input.pan?.trim().toUpperCase() || null;
           if (explicitPan && !isValidPan(explicitPan)) {
@@ -896,7 +912,8 @@ export function createPartyService(): PartyService {
         scope.userId,
         async (tx) => {
           const nextGroupId =
-            input.groupId !== undefined && input.groupId !== row.account_group_id
+            input.groupId !== undefined &&
+            input.groupId !== row.account_group_id
               ? await resolvePartySubtreeGroupId(
                   tx,
                   scope.companyId,

@@ -41,17 +41,26 @@ export function parsePromptedToolCall(text: string): AiToolCall | null {
   if (!text) return null;
 
   // Check for ```json { ... } ``` or raw JSON
-  const match = text.match(/```(?:json)?\s*(\{[\s\S]*?\})\s*```/) || text.match(/(\{[\s\S]*"tool"[\s\S]*\})/);
+  const match =
+    text.match(/```(?:json)?\s*(\{[\s\S]*?\})\s*```/) ||
+    text.match(/(\{[\s\S]*"tool"[\s\S]*\})/);
   if (!match || !match[1]) return null;
 
   try {
     const raw = match[1].trim();
     const parsed = JSON.parse(raw);
-    if (parsed && typeof parsed === "object" && typeof parsed.tool === "string") {
+    if (
+      parsed &&
+      typeof parsed === "object" &&
+      typeof parsed.tool === "string"
+    ) {
       return {
         id: `call_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
         name: parsed.tool,
-        arguments: parsed.arguments && typeof parsed.arguments === "object" ? parsed.arguments : {},
+        arguments:
+          parsed.arguments && typeof parsed.arguments === "object"
+            ? parsed.arguments
+            : {},
       };
     }
   } catch {
@@ -72,7 +81,9 @@ export function parsePromptedToolCall(text: string): AiToolCall | null {
   return null;
 }
 
-export function repairMalformedJson(raw: string): Record<string, unknown> | null {
+export function repairMalformedJson(
+  raw: string,
+): Record<string, unknown> | null {
   try {
     const cleaned = raw
       .replace(/^[^{]*/, "") // remove leading text before {

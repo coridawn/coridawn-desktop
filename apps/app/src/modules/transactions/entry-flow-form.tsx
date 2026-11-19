@@ -300,7 +300,10 @@ export function EntryFlowForm({
     pageTitle: `Voucher Studio (${flow.label})`,
     module: "voucher_studio",
     activeEntity: selectedPartyLabel
-      ? { kind: flow.party === "supplier" ? "supplier" : "customer", name: selectedPartyLabel }
+      ? {
+          kind: flow.party === "supplier" ? "supplier" : "customer",
+          name: selectedPartyLabel,
+        }
       : { kind: "flow", name: flow.label },
     visibleSummary: {
       flowType: flow.id,
@@ -341,7 +344,8 @@ export function EntryFlowForm({
   const [procurementLink, setProcurementLink] =
     useState<PurchaseBillProcurementLink | null>(null);
   const [overrideReason, setOverrideReason] = useState("");
-  const [threeWayRequiresOverride, setThreeWayRequiresOverride] = useState(false);
+  const [threeWayRequiresOverride, setThreeWayRequiresOverride] =
+    useState(false);
 
   const handleApplyImportedProcurement = useCallback(
     (payload: ImportedProcurementPayload) => {
@@ -474,10 +478,7 @@ export function EntryFlowForm({
   const [settlementUserTouched, setSettlementUserTouched] = useState(false);
   const [amountPaidNow, setAmountPaidNow] = useState("0.00");
   const defaultGodown = useMemo(
-    () =>
-      godowns.find((g) => /main/i.test(g.name)) ??
-      godowns[0] ??
-      null,
+    () => godowns.find((g) => /main/i.test(g.name)) ?? godowns[0] ?? null,
     [godowns],
   );
   const [selectedGodownId, setSelectedGodownId] = useState<string>(() => {
@@ -560,7 +561,8 @@ export function EntryFlowForm({
     hydrated?.isCustomVoucherNumber ?? false,
   );
   const [voucherNumberUnique, setVoucherNumberUnique] = useState(true);
-  const [voucherNumberValidFormat, setVoucherNumberValidFormat] = useState(true);
+  const [voucherNumberValidFormat, setVoucherNumberValidFormat] =
+    useState(true);
   const [dueDateOverride, setDueDateOverride] = useState<string | null>(
     hydrated?.dueDateOverride ?? null,
   );
@@ -569,7 +571,9 @@ export function EntryFlowForm({
     hydrated?.supplyCategory ?? "B2B",
   );
   const [placeOfSupplyStateCode, setPlaceOfSupplyStateCode] = useState(
-    hydrated?.placeOfSupplyStateCode ?? initialCompanyProfile?.stateCode ?? "27",
+    hydrated?.placeOfSupplyStateCode ??
+      initialCompanyProfile?.stateCode ??
+      "27",
   );
   const [billingAddress, setBillingAddress] = useState("");
   const [shippingAddress, setShippingAddress] = useState("");
@@ -598,7 +602,9 @@ export function EntryFlowForm({
     hydrated?.paymentTermsDays ?? 30,
   );
   const [charges, setCharges] = useState<ChargeItemInput[]>([]);
-  const [availableCharges, setAvailableCharges] = useState<ChargeMasterRow[]>([]);
+  const [availableCharges, setAvailableCharges] = useState<ChargeMasterRow[]>(
+    [],
+  );
   const [tdsRate, setTdsRate] = useState("0");
   const [tdsSectionCode, setTdsSectionCode] = useState("");
   const [tcsRate, setTcsRate] = useState("0");
@@ -914,10 +920,18 @@ export function EntryFlowForm({
   );
 
   const negativeStockWarnings = useMemo(() => {
-    const isOutbound =
-      flow.id === "sale" || flow.id === "purchase-return";
-    if (!isOutbound) return [] as Array<{ name: string; requested: string; available: string }>;
-    const warnings: Array<{ name: string; requested: string; available: string }> = [];
+    const isOutbound = flow.id === "sale" || flow.id === "purchase-return";
+    if (!isOutbound)
+      return [] as Array<{
+        name: string;
+        requested: string;
+        available: string;
+      }>;
+    const warnings: Array<{
+      name: string;
+      requested: string;
+      available: string;
+    }> = [];
     for (const line of items) {
       if (!line.stockItemId) continue;
       const item = allStockItems.find((s) => s.id === line.stockItemId);
@@ -983,14 +997,18 @@ export function EntryFlowForm({
   useEffect(() => {
     if (!party) return;
     if (party.defaultTdsSection && !tdsSectionCode) {
-      const rule = TDS_TCS_RULES.find((r) => r.code === party.defaultTdsSection);
+      const rule = TDS_TCS_RULES.find(
+        (r) => r.code === party.defaultTdsSection,
+      );
       if (rule) {
         setTdsSectionCode(rule.code);
         setTdsRate(rule.ratePercent);
       }
     }
     if (party.defaultTcsSection && !tcsSectionCode) {
-      const rule = TDS_TCS_RULES.find((r) => r.code === party.defaultTcsSection);
+      const rule = TDS_TCS_RULES.find(
+        (r) => r.code === party.defaultTcsSection,
+      );
       if (rule && !rule.isRepealed) {
         setTcsSectionCode(rule.code);
         setTcsRate(rule.ratePercent);
@@ -1016,7 +1034,9 @@ export function EntryFlowForm({
   );
 
   const handleChargeCreated = useCallback((c: ChargeMasterRow) => {
-    setAvailableCharges((prev) => [...prev, c].sort((a, b) => a.name.localeCompare(b.name)));
+    setAvailableCharges((prev) =>
+      [...prev, c].sort((a, b) => a.name.localeCompare(b.name)),
+    );
   }, []);
 
   useEffect(() => {
@@ -1081,7 +1101,9 @@ export function EntryFlowForm({
           preserveInitialAllocRef.current = false;
         } else {
           setAllocated(
-            Object.fromEntries(res.data.map((b) => [b.billName, b.outstanding])),
+            Object.fromEntries(
+              res.data.map((b) => [b.billName, b.outstanding]),
+            ),
           );
         }
         setBillsFor(partyAccountId);
@@ -1159,19 +1181,29 @@ export function EntryFlowForm({
     setVoucherNumberValidFormat(formatOk);
     let cancelled = false;
     const handle = setTimeout(() => {
-      checkVoucherNumberAction(flow.id, trimmed, savedVoucherId ?? null, date).then(
-        (res) => {
-          if (cancelled || !res.ok) return;
-          setVoucherNumberUnique(res.data.unique);
-          setVoucherNumberValidFormat(res.data.validFormat);
-        },
-      );
+      checkVoucherNumberAction(
+        flow.id,
+        trimmed,
+        savedVoucherId ?? null,
+        date,
+      ).then((res) => {
+        if (cancelled || !res.ok) return;
+        setVoucherNumberUnique(res.data.unique);
+        setVoucherNumberValidFormat(res.data.validFormat);
+      });
     }, 250);
     return () => {
       cancelled = true;
       clearTimeout(handle);
     };
-  }, [date, flow.id, isCustomVoucherNumber, isVoucherPosted, savedVoucherId, voucherNumber]);
+  }, [
+    date,
+    flow.id,
+    isCustomVoucherNumber,
+    isVoucherPosted,
+    savedVoucherId,
+    voucherNumber,
+  ]);
 
   const handleGodownChange = useCallback((nextId: string) => {
     setSelectedGodownId(nextId);
@@ -1192,23 +1224,23 @@ export function EntryFlowForm({
     const stock = isServiceVoucher
       ? []
       : submittedItems
-      .filter((line) => line.stockItemId !== null)
-      .map((line) => {
-        const item = allStockItems.find((s) => s.id === line.stockItemId);
-        if (item?.itemType === "service") return null;
-        return {
-          stockItemId: line.stockItemId as string,
-          stockItemName: item?.name ?? line.description,
-          godownId: chosenGodown?.id ?? null,
-          godownName: chosenGodown?.name ?? null,
-          quantity: new Decimal(line.quantity || "0").toFixed(4),
-          unitSymbol: item?.baseUnit ?? null,
-          rate: new Decimal(line.rate || "0").toFixed(2),
-          amount: lineAmount(line).toFixed(2),
-          direction,
-        };
-      })
-      .filter((s): s is NonNullable<typeof s> => s !== null);
+          .filter((line) => line.stockItemId !== null)
+          .map((line) => {
+            const item = allStockItems.find((s) => s.id === line.stockItemId);
+            if (item?.itemType === "service") return null;
+            return {
+              stockItemId: line.stockItemId as string,
+              stockItemName: item?.name ?? line.description,
+              godownId: chosenGodown?.id ?? null,
+              godownName: chosenGodown?.name ?? null,
+              quantity: new Decimal(line.quantity || "0").toFixed(4),
+              unitSymbol: item?.baseUnit ?? null,
+              rate: new Decimal(line.rate || "0").toFixed(2),
+              amount: lineAmount(line).toFixed(2),
+              direction,
+            };
+          })
+          .filter((s): s is NonNullable<typeof s> => s !== null);
     const settledAmtStr =
       settlementMode === "paid_full"
         ? docCalculated.totals.grandTotal || "0.00"
@@ -1262,14 +1294,20 @@ export function EntryFlowForm({
       tds: tdsSectionCode
         ? {
             sectionCode: tdsSectionCode,
-            rate: tdsRate && Number(tdsRate) > 0 && tdsSectionCode === "CUSTOM" ? tdsRate : undefined,
+            rate:
+              tdsRate && Number(tdsRate) > 0 && tdsSectionCode === "CUSTOM"
+                ? tdsRate
+                : undefined,
             partyPan: party?.pan ?? null,
           }
         : null,
       tcs: tcsSectionCode
         ? {
             sectionCode: tcsSectionCode,
-            rate: tcsRate && Number(tcsRate) > 0 && tcsSectionCode === "CUSTOM" ? tcsRate : undefined,
+            rate:
+              tcsRate && Number(tcsRate) > 0 && tcsSectionCode === "CUSTOM"
+                ? tcsRate
+                : undefined,
             partyPan: party?.pan ?? null,
           }
         : null,
@@ -1738,7 +1776,9 @@ export function EntryFlowForm({
         fieldId: issue.targetId,
         targetId: issue.targetId,
         hasAutoFix: Boolean(issue.fix),
-        onFix: issue.fix ? () => applyValidationPatch(issue.fix!.patch) : undefined,
+        onFix: issue.fix
+          ? () => applyValidationPatch(issue.fix!.patch)
+          : undefined,
       });
     }
     for (const sErr of serverErrors) {
@@ -1869,8 +1909,7 @@ export function EntryFlowForm({
 
       const previousServerErrorIds = new Set(serverErrors.map((i) => i.id));
       const blocking = reviewIssues.filter(
-        (i) =>
-          i.type === "blocking" && !previousServerErrorIds.has(i.id),
+        (i) => i.type === "blocking" && !previousServerErrorIds.has(i.id),
       );
       if (blocking.length > 0) {
         const firstTarget = blocking[0]?.targetId || blocking[0]?.fieldId;
@@ -2248,7 +2287,9 @@ export function EntryFlowForm({
               supportsImmediateSettlement ? settlementMode : undefined
             }
             onSettlementModeChange={
-              supportsImmediateSettlement ? handleSettlementModeChange : undefined
+              supportsImmediateSettlement
+                ? handleSettlementModeChange
+                : undefined
             }
             settlementCashAccountId={cashAccountId}
             onSettlementCashAccountChange={(accId) => {
@@ -2362,7 +2403,9 @@ export function EntryFlowForm({
                       availableCharges={availableCharges}
                       onChargeCreated={handleChargeCreated}
                       chargeLedgerOptions={chargeLedgerOptions}
-                      isPurchaseFlow={flow.id === "purchase" || flow.id === "purchase-return"}
+                      isPurchaseFlow={
+                        flow.id === "purchase" || flow.id === "purchase-return"
+                      }
                       tdsRate={tdsRate}
                       onTdsRateChange={setTdsRate}
                       tdsSectionCode={tdsSectionCode}
@@ -3002,7 +3045,9 @@ export function EntryFlowForm({
             <label className="inline-flex items-center gap-2 font-medium cursor-pointer">
               <Checkbox
                 checked={confirmNegativeStock}
-                onCheckedChange={(checked) => setConfirmNegativeStock(checked === true)}
+                onCheckedChange={(checked) =>
+                  setConfirmNegativeStock(checked === true)
+                }
               />
               <span>Confirm negative stock</span>
             </label>
@@ -3039,7 +3084,10 @@ export function EntryFlowForm({
                       setSaveStatus("dirty");
                     }}
                   />
-                  <Label htmlFor="service-voucher-toggle" className="text-xs font-medium cursor-pointer">
+                  <Label
+                    htmlFor="service-voucher-toggle"
+                    className="text-xs font-medium cursor-pointer"
+                  >
                     Service entry (SAC, no stock movement)
                   </Label>
                   {reverseCharge && (
@@ -3048,16 +3096,26 @@ export function EntryFlowForm({
                 </div>
                 {isServiceVoucher && (
                   <div className="flex flex-wrap items-center gap-2">
-                    <Label htmlFor="service-billing-mode" className="text-xs text-muted-foreground">
+                    <Label
+                      htmlFor="service-billing-mode"
+                      className="text-xs text-muted-foreground"
+                    >
                       Billing mode
                     </Label>
                     <Select
                       value={serviceBillingMode}
                       onValueChange={(v) =>
-                        v && setServiceBillingMode(v as "one_time" | "recurring" | "milestone")
+                        v &&
+                        setServiceBillingMode(
+                          v as "one_time" | "recurring" | "milestone",
+                        )
                       }
                     >
-                      <SelectTrigger id="service-billing-mode" size="sm" className="w-36 text-xs">
+                      <SelectTrigger
+                        id="service-billing-mode"
+                        size="sm"
+                        className="w-36 text-xs"
+                      >
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -3071,7 +3129,9 @@ export function EntryFlowForm({
                         aria-label="Milestone label"
                         size="sm"
                         value={serviceMilestoneLabel}
-                        onChange={(e) => setServiceMilestoneLabel(e.target.value)}
+                        onChange={(e) =>
+                          setServiceMilestoneLabel(e.target.value)
+                        }
                         placeholder="e.g. Phase 1 Sign-off"
                         className="w-44 text-xs"
                       />
@@ -3159,7 +3219,10 @@ export function EntryFlowForm({
                           availableCharges={availableCharges}
                           onChargeCreated={handleChargeCreated}
                           chargeLedgerOptions={chargeLedgerOptions}
-                          isPurchaseFlow={flow.id === "purchase" || flow.id === "purchase-return"}
+                          isPurchaseFlow={
+                            flow.id === "purchase" ||
+                            flow.id === "purchase-return"
+                          }
                           tdsRate={tdsRate}
                           onTdsRateChange={setTdsRate}
                           tdsSectionCode={tdsSectionCode}
@@ -3539,7 +3602,11 @@ export function EntryFlowForm({
           setPostSuccessData((prev) => ({ ...prev, open }));
           if (!open && mode === "amend" && postSuccessData.voucherId) {
             router.push(`/vouchers/${postSuccessData.voucherId}`);
-          } else if (!open && mode === "edit-draft" && postSuccessData.voucherId) {
+          } else if (
+            !open &&
+            mode === "edit-draft" &&
+            postSuccessData.voucherId
+          ) {
             if (onCancelMode) onCancelMode();
             router.refresh();
           }
@@ -3791,19 +3858,25 @@ export function EntryFlowForm({
           <DialogHeader>
             <DialogTitle>Fix with Indi — Draft Review</DialogTitle>
             <DialogDescription>
-              Review Indi&apos;s proposed fixes before applying them to your draft. Nothing is posted automatically.
+              Review Indi&apos;s proposed fixes before applying them to your
+              draft. Nothing is posted automatically.
             </DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-3 p-6 pt-2">
             {fixLoading ? (
-              <p className="text-xs text-muted-foreground">Inspecting validation issues...</p>
+              <p className="text-xs text-muted-foreground">
+                Inspecting validation issues...
+              </p>
             ) : !fixPlan || fixPlan.fixes.length === 0 ? (
               <p className="text-xs text-muted-foreground">
-                No automatic draft fixes are available. Review highlighted fields directly.
+                No automatic draft fixes are available. Review highlighted
+                fields directly.
               </p>
             ) : (
               <>
-                <p className="text-xs font-medium text-foreground">{fixPlan.summaryText}</p>
+                <p className="text-xs font-medium text-foreground">
+                  {fixPlan.summaryText}
+                </p>
                 <div className="flex flex-col gap-2">
                   {fixPlan.fixes.map((fix) => (
                     <div
@@ -3811,11 +3884,16 @@ export function EntryFlowForm({
                       className="rounded-md border border-border bg-muted/30 p-3 text-xs"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-semibold text-foreground">{fix.title}</span>
+                        <span className="font-semibold text-foreground">
+                          {fix.title}
+                        </span>
                         <Badge variant="info-light">{fix.label}</Badge>
                       </div>
                       <p className="mt-1 text-muted-foreground">
-                        Draft patch: {Object.entries(fix.patch).map(([k, v]) => `${k} -> ${String(v)}`).join(", ")}
+                        Draft patch:{" "}
+                        {Object.entries(fix.patch)
+                          .map(([k, v]) => `${k} -> ${String(v)}`)
+                          .join(", ")}
                       </p>
                     </div>
                   ))}
@@ -3824,7 +3902,11 @@ export function EntryFlowForm({
             )}
           </div>
           <DialogFooter>
-            <Button size="sm" variant="outline" onClick={() => setFixDialogOpen(false)}>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setFixDialogOpen(false)}
+            >
               Cancel
             </Button>
             <Button

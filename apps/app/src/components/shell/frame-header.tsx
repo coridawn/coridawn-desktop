@@ -346,7 +346,10 @@ export function FrameHeader() {
   const router = useRouter();
   const { open, setOpen } = useAiPanel();
   const { toggleSidebar } = useSidebar();
-  const { parent, title, icon, isChild } = resolveBreadcrumbs(pathname, searchParams?.get("type") ?? searchParams?.get("flow"));
+  const { parent, title, icon, isChild } = resolveBreadcrumbs(
+    pathname,
+    searchParams?.get("type") ?? searchParams?.get("flow"),
+  );
 
   return (
     <header className="sticky top-0 z-20 flex h-12 w-full shrink-0 items-center justify-between bg-page-bg px-4 text-frame-text">

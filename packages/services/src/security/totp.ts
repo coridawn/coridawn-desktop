@@ -43,7 +43,11 @@ export function generateTotpSecret(bytes = 20): string {
   return base32Encode(crypto.randomBytes(bytes));
 }
 
-export function generateHotpToken(secretBase32: string, counter: number, digits = 6): string {
+export function generateHotpToken(
+  secretBase32: string,
+  counter: number,
+  digits = 6,
+): string {
   const key = base32Decode(secretBase32);
   const msg = Buffer.alloc(8);
   msg.writeUInt32BE(Math.floor(counter / 0x100000000), 0);
@@ -65,7 +69,12 @@ export function generateHotpToken(secretBase32: string, counter: number, digits 
 export function verifyTotpToken(
   secretBase32: string,
   code: string,
-  options?: { nowMs?: number; stepSeconds?: number; windowSteps?: number; digits?: number },
+  options?: {
+    nowMs?: number;
+    stepSeconds?: number;
+    windowSteps?: number;
+    digits?: number;
+  },
 ): boolean {
   const digits = options?.digits ?? 6;
   const cleanCode = code.replace(/\s+/g, "");
@@ -73,11 +82,17 @@ export function verifyTotpToken(
 
   const stepSeconds = options?.stepSeconds ?? 30;
   const windowSteps = options?.windowSteps ?? 1;
-  const currentCounter = Math.floor((options?.nowMs ?? Date.now()) / 1000 / stepSeconds);
+  const currentCounter = Math.floor(
+    (options?.nowMs ?? Date.now()) / 1000 / stepSeconds,
+  );
 
   const suppliedBuf = Buffer.from(cleanCode, "utf8");
   for (let delta = -windowSteps; delta <= windowSteps; delta++) {
-    const expected = generateHotpToken(secretBase32, currentCounter + delta, digits);
+    const expected = generateHotpToken(
+      secretBase32,
+      currentCounter + delta,
+      digits,
+    );
     const expectedBuf = Buffer.from(expected, "utf8");
     if (
       suppliedBuf.length === expectedBuf.length &&

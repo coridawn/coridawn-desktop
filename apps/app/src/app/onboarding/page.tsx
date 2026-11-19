@@ -15,7 +15,9 @@ export default async function AppOnboardingPage() {
 
   if (!session?.user?.id) {
     const callbackUrl = new URL("/onboarding", APP_URL).toString();
-    redirect(`${ACCOUNTS_URL}/sign-in?callbackURL=${encodeURIComponent(callbackUrl)}`);
+    redirect(
+      `${ACCOUNTS_URL}/sign-in?callbackURL=${encodeURIComponent(callbackUrl)}`,
+    );
   }
 
   const db = createDb();

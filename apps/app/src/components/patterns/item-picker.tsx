@@ -47,7 +47,9 @@ export function ItemPicker({
   invalid = false,
   className,
 }: ItemPickerProps): React.ReactElement {
-  const [optimisticItems, setOptimisticItems] = React.useState<PickerStockItem[]>([]);
+  const [optimisticItems, setOptimisticItems] = React.useState<
+    PickerStockItem[]
+  >([]);
   const [createOpen, setCreateOpen] = React.useState(false);
   const [initialName, setInitialName] = React.useState("");
 
@@ -60,8 +62,7 @@ export function ItemPicker({
   const options = React.useMemo<ComboboxOption<PickerStockItem>[]>(
     () =>
       mergedItems.map((it) => {
-        const rate =
-          context === "sale" ? it.sellingPrice : it.buyingPrice;
+        const rate = context === "sale" ? it.sellingPrice : it.buyingPrice;
         const parts: string[] = [];
         if (it.hsnSac) parts.push(`HSN ${it.hsnSac}`);
         if (it.unitSymbol) parts.push(it.unitSymbol);
@@ -107,7 +108,9 @@ export function ItemPicker({
         ariaLabel="Select item"
         options={options}
         value={value}
-        onValueChange={(nextId, opt) => onValueChange(nextId, opt?.meta ?? null)}
+        onValueChange={(nextId, opt) =>
+          onValueChange(nextId, opt?.meta ?? null)
+        }
         placeholder={placeholder}
         searchPlaceholder="Search items by name or HSN/SAC…"
         entityNoun="item"

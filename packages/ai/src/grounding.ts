@@ -32,10 +32,19 @@ export function extractSignificantNumbers(text: string): string[] {
     if (num >= 2020 && num <= 2035 && !raw.includes(".")) continue;
 
     // Ignore fiscal year 2-digit notation (e.g. 2026-27)
-    if (num >= 20 && num <= 40 && /(?:20\d\d-\d{2}|FY\s*\d{4}-\d{2})/i.test(text)) continue;
+    if (
+      num >= 20 &&
+      num <= 40 &&
+      /(?:20\d\d-\d{2}|FY\s*\d{4}-\d{2})/i.test(text)
+    )
+      continue;
 
     // Ignore standard ageing bucket days (30, 60, 90, 180, 365)
-    if ([30, 60, 90, 180, 365].includes(num) && /days?|buckets?|overdue/i.test(text)) continue;
+    if (
+      [30, 60, 90, 180, 365].includes(num) &&
+      /days?|buckets?|overdue/i.test(text)
+    )
+      continue;
 
     // Ignore statutory standard GST rates: 5, 12, 18, 28
     if ([5, 12, 18, 28].includes(num) && text.includes(`${raw}%`)) continue;
@@ -90,7 +99,8 @@ export function verifyGrounding(
     const norm = normalizeNumeric(n);
     const raw = n.replace(/[^0-9]/g, "");
 
-    const found = factNumbers.has(norm) || factNumbers.has(n) || factNumbers.has(raw);
+    const found =
+      factNumbers.has(norm) || factNumbers.has(n) || factNumbers.has(raw);
     if (!found) {
       unverified.push(n);
     }

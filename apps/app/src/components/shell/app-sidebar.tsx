@@ -115,8 +115,7 @@ function NavListInner({
 
   const toggleGroup = (id: string) => {
     setExpandedGroups((prev) => {
-      const currentlyOpen =
-        prev[id] ?? (routeContext === id ? true : false);
+      const currentlyOpen = prev[id] ?? (routeContext === id ? true : false);
       const next = { ...prev, [id]: !currentlyOpen };
       try {
         localStorage.setItem(EXPANDED_NAV_KEY, JSON.stringify(next));
@@ -146,8 +145,7 @@ function NavListInner({
             !pathname.startsWith("/purchases") &&
             pathname !== "/reports/purchase-register";
         } else if (href === "/vouchers") {
-          isActive =
-            pathname === "/vouchers" && !currentType;
+          isActive = pathname === "/vouchers" && !currentType;
         } else {
           isActive = pathname === href || pathname.startsWith(href + "/");
         }
@@ -169,7 +167,9 @@ function NavListInner({
               key={`${href}-${label}`}
               data-sidebar-nav-item={markPrimary ? "" : undefined}
               data-icon-id={
-                markPrimary ? label.toLowerCase().replace(/\s+/g, "-") : undefined
+                markPrimary
+                  ? label.toLowerCase().replace(/\s+/g, "-")
+                  : undefined
               }
               className="h-8 flex items-center group-data-[collapsible=icon]:justify-center"
             >
@@ -218,7 +218,9 @@ function NavListInner({
             <SidebarMenuItem
               data-sidebar-nav-item={markPrimary ? "" : undefined}
               data-icon-id={
-                markPrimary ? label.toLowerCase().replace(/\s+/g, "-") : undefined
+                markPrimary
+                  ? label.toLowerCase().replace(/\s+/g, "-")
+                  : undefined
               }
               className="flex flex-col items-stretch group-data-[collapsible=icon]:items-center"
             >
@@ -233,7 +235,10 @@ function NavListInner({
                       setExpandedGroups((prev) => {
                         const next = { ...prev, [groupId]: true };
                         try {
-                          localStorage.setItem(EXPANDED_NAV_KEY, JSON.stringify(next));
+                          localStorage.setItem(
+                            EXPANDED_NAV_KEY,
+                            JSON.stringify(next),
+                          );
                         } catch {
                           // Ignore storage errors.
                         }
@@ -382,7 +387,10 @@ function SettingsSidebarPanel({
 
         <div className="px-2 pt-1 group-data-[collapsible=icon]:hidden">
           <div className="flex items-center gap-2 text-sm font-semibold text-shell-hover-text">
-            <SettingsIcon aria-hidden="true" className="size-4 text-shell-text" />
+            <SettingsIcon
+              aria-hidden="true"
+              className="size-4 text-shell-text"
+            />
             <span>Settings</span>
           </div>
           <div className="relative mt-2">

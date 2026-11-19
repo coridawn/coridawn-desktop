@@ -6,7 +6,10 @@ import {
   type AuditLogEntry,
 } from "../security/audit-chain";
 import { validateFileSafety } from "../security/file-security";
-import { getTenantPaymentConfig, saveTenantPaymentConfig } from "../payments/service";
+import {
+  getTenantPaymentConfig,
+  saveTenantPaymentConfig,
+} from "../payments/service";
 
 describe("Phase W11: Security & Compliance Hardening Suite", () => {
   describe("SSRF Outbound Fetch Defense", () => {
@@ -24,9 +27,14 @@ describe("Phase W11: Security & Compliance Hardening Suite", () => {
 
     it("blocks cloud metadata service IP (169.254.169.254)", () => {
       expect(
-        isSsrfSafeUrl("http://169.254.169.254/latest/meta-data/iam/security-credentials").safe,
+        isSsrfSafeUrl(
+          "http://169.254.169.254/latest/meta-data/iam/security-credentials",
+        ).safe,
       ).toBe(false);
-      expect(isSsrfSafeUrl("http://metadata.google.internal/computeMetadata/v1").safe).toBe(false);
+      expect(
+        isSsrfSafeUrl("http://metadata.google.internal/computeMetadata/v1")
+          .safe,
+      ).toBe(false);
     });
 
     it("blocks dangerous non-HTTP URI schemes", () => {
@@ -36,8 +44,12 @@ describe("Phase W11: Security & Compliance Hardening Suite", () => {
     });
 
     it("permits safe public outbound URLs", () => {
-      expect(isSsrfSafeUrl("https://api.cashfree.com/pg/orders").safe).toBe(true);
-      expect(isSsrfSafeUrl("https://graph.facebook.com/v18.0/messages").safe).toBe(true);
+      expect(isSsrfSafeUrl("https://api.cashfree.com/pg/orders").safe).toBe(
+        true,
+      );
+      expect(
+        isSsrfSafeUrl("https://graph.facebook.com/v18.0/messages").safe,
+      ).toBe(true);
       expect(isSsrfSafeUrl("https://api.resend.com/emails").safe).toBe(true);
     });
   });
@@ -70,17 +82,36 @@ describe("Phase W11: Security & Compliance Hardening Suite", () => {
     };
 
     it("verifies authentic audit log chain successfully", () => {
-      const entry1 = createEntry("log_1", genesisHash, "voucher_created", { total: "5310.00" });
-      const entry2 = createEntry("log_2", entry1.currentHash, "payment_link_created", { linkId: "cf_123" });
-      const entry3 = createEntry("log_3", entry2.currentHash, "payment_settled", { amount: "5310.00" });
+      const entry1 = createEntry("log_1", genesisHash, "voucher_created", {
+        total: "5310.00",
+      });
+      const entry2 = createEntry(
+        "log_2",
+        entry1.currentHash,
+        "payment_link_created",
+        { linkId: "cf_123" },
+      );
+      const entry3 = createEntry(
+        "log_3",
+        entry2.currentHash,
+        "payment_settled",
+        { amount: "5310.00" },
+      );
 
       const result = verifyAuditChain([entry1, entry2, entry3]);
       expect(result.valid).toBe(true);
     });
 
     it("detects modification of data within an audit entry", () => {
-      const entry1 = createEntry("log_1", genesisHash, "voucher_created", { total: "5310.00" });
-      const entry2 = createEntry("log_2", entry1.currentHash, "payment_link_created", { linkId: "cf_123" });
+      const entry1 = createEntry("log_1", genesisHash, "voucher_created", {
+        total: "5310.00",
+      });
+      const entry2 = createEntry(
+        "log_2",
+        entry1.currentHash,
+        "payment_link_created",
+        { linkId: "cf_123" },
+      );
 
       // Malicious modification of historical changes
       entry1.changes["total"] = "100.00";
@@ -92,8 +123,15 @@ describe("Phase W11: Security & Compliance Hardening Suite", () => {
     });
 
     it("detects broken hash pointer link between entries", () => {
-      const entry1 = createEntry("log_1", genesisHash, "voucher_created", { total: "5000" });
-      const entry2 = createEntry("log_2", "FORGED_PREVIOUS_HASH_1234567890", "payment_settled", { total: "5000" });
+      const entry1 = createEntry("log_1", genesisHash, "voucher_created", {
+        total: "5000",
+      });
+      const entry2 = createEntry(
+        "log_2",
+        "FORGED_PREVIOUS_HASH_1234567890",
+        "payment_settled",
+        { total: "5000" },
+      );
 
       const result = verifyAuditChain([entry1, entry2]);
       expect(result.valid).toBe(false);
@@ -104,21 +142,27 @@ describe("Phase W11: Security & Compliance Hardening Suite", () => {
 
   describe("File Upload Magic Bytes & Security Caps", () => {
     it("accepts valid JPEG by magic bytes FF D8 FF", () => {
-      const jpegBuffer = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46]);
+      const jpegBuffer = new Uint8Array([
+        0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46,
+      ]);
       const res = validateFileSafety(jpegBuffer, "invoice_scan.jpg");
       expect(res.valid).toBe(true);
       expect(res.mimeType).toBe("image/jpeg");
     });
 
     it("accepts valid PNG by magic bytes 89 50 4E 47", () => {
-      const pngBuffer = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+      const pngBuffer = new Uint8Array([
+        0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+      ]);
       const res = validateFileSafety(pngBuffer, "receipt.png");
       expect(res.valid).toBe(true);
       expect(res.mimeType).toBe("image/png");
     });
 
     it("accepts valid PDF by magic bytes %PDF (25 50 44 46)", () => {
-      const pdfBuffer = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x37]);
+      const pdfBuffer = new Uint8Array([
+        0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x37,
+      ]);
       const res = validateFileSafety(pdfBuffer, "contract.pdf");
       expect(res.valid).toBe(true);
       expect(res.mimeType).toBe("application/pdf");
@@ -133,7 +177,9 @@ describe("Phase W11: Security & Compliance Hardening Suite", () => {
     });
 
     it("blocks SVG files to eliminate SVG-based stored XSS vectors", () => {
-      const svgBuffer = new TextEncoder().encode("<svg><script>alert(1)</script></svg>");
+      const svgBuffer = new TextEncoder().encode(
+        "<svg><script>alert(1)</script></svg>",
+      );
       const res = validateFileSafety(svgBuffer, "logo.svg");
       expect(res.valid).toBe(false);
       expect(res.error).toMatch(/prohibited for security reasons/i);

@@ -1,6 +1,12 @@
 import { getCurrentIstDate } from "../date-parser";
-import { ASSISTANT_NAME, SAFE_MODEL_DISCLOSURE_RESPONSE } from "../assistant.identity";
-import { sanitizePageContextSnapshot, type PageContextSnapshot } from "../knowledge/app-atlas";
+import {
+  ASSISTANT_NAME,
+  SAFE_MODEL_DISCLOSURE_RESPONSE,
+} from "../assistant.identity";
+import {
+  sanitizePageContextSnapshot,
+  type PageContextSnapshot,
+} from "../knowledge/app-atlas";
 import { stripUuidsFromText } from "../sanitizer";
 import { neutralizeUntrustedText } from "./redaction";
 import type { HelpHit } from "./help-index";
@@ -38,7 +44,9 @@ export interface CompactPromptInput {
  * Keeps static instructions first for implicit prefix caching and injects only
  * minimal grounded help snippets, screen context, mentions, and safe attachment extracts.
  */
-export function buildIndiCompactSystemPrompt(input: CompactPromptInput): string {
+export function buildIndiCompactSystemPrompt(
+  input: CompactPromptInput,
+): string {
   const today = input.todayIso ?? getCurrentIstDate();
   const safePage =
     input.includePageContext !== false && input.pageContext
@@ -79,11 +87,16 @@ export function buildIndiCompactSystemPrompt(input: CompactPromptInput): string 
     lines.push(
       "",
       `ACTIVE SCREEN: ${safePage.pageTitle} (${safePage.pathname}${safePage.query ? `?${safePage.query}` : ""})${
-        safePage.activeEntity ? ` | Record: ${safePage.activeEntity.kind} "${safePage.activeEntity.name}"` : ""
+        safePage.activeEntity
+          ? ` | Record: ${safePage.activeEntity.kind} "${safePage.activeEntity.name}"`
+          : ""
       }`,
     );
 
-    if (safePage.visibleSummary && Object.keys(safePage.visibleSummary).length > 0) {
+    if (
+      safePage.visibleSummary &&
+      Object.keys(safePage.visibleSummary).length > 0
+    ) {
       lines.push(
         "ON-PAGE SUMMARY / STATE:",
         ...Object.entries(safePage.visibleSummary).map(
@@ -111,7 +124,9 @@ export function buildIndiCompactSystemPrompt(input: CompactPromptInput): string 
     if (safePage.screenHighlights && safePage.screenHighlights.length > 0) {
       lines.push(
         "SCREEN HIGHLIGHTS:",
-        ...safePage.screenHighlights.map((s) => `- ${neutralizeUntrustedText(s, 140)}`),
+        ...safePage.screenHighlights.map(
+          (s) => `- ${neutralizeUntrustedText(s, 140)}`,
+        ),
       );
     }
   }

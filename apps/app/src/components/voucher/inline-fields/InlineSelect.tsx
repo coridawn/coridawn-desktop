@@ -14,10 +14,7 @@ import {
   PlusIcon,
   SearchIcon,
 } from "@indisoftpro/ui/components/ui/icons";
-import {
-  Badge,
-  type BadgeProps,
-} from "@indisoftpro/ui/components/reui/badge";
+import { Badge, type BadgeProps } from "@indisoftpro/ui/components/reui/badge";
 import { cn } from "@indisoftpro/ui/lib/utils";
 
 export interface InlineSelectOption {
@@ -149,8 +146,7 @@ export function InlineSelect({
               pill
                 ? "rounded-full bg-paper-accent px-2.5 py-0.5"
                 : "rounded-control bg-transparent pl-2 pr-1.5 py-1 -my-1",
-              open &&
-                "bg-surface text-foreground shadow-input-focus",
+              open && "bg-surface text-foreground shadow-input-focus",
               aiFilled && "bg-badge-ai/25 ring-1 ring-badge-ai-border/80",
               align === "end"
                 ? "justify-end text-right"
@@ -232,7 +228,9 @@ export function InlineSelect({
               role="status"
             >
               <span>
-                {options.length === 0 ? "No items in the catalog" : "No matching options"}
+                {options.length === 0
+                  ? "No items in the catalog"
+                  : "No matching options"}
               </span>
               {options.length === 0 && onCreate && (
                 <Button

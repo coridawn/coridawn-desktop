@@ -25,7 +25,9 @@ function monthKeyNow(now = new Date()): string {
   return `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, "0")}`;
 }
 
-export async function getMonthlyAiUsage(scope: ReportScope): Promise<MonthlyAiUsage> {
+export async function getMonthlyAiUsage(
+  scope: ReportScope,
+): Promise<MonthlyAiUsage> {
   const monthKey = monthKeyNow();
   const rows = await withTenantTx(client, scope.companyId, scope.userId, (tx) =>
     tx.execute<{ tokens_used: number; request_count: number }>(sql`
@@ -114,7 +116,10 @@ export async function listAiAttachmentsByIds(
       SELECT id, file_name, mime_type, byte_size, extracted_text, storage_data_base64, created_at::text
       FROM ai_attachment
       WHERE company_id = ${scope.companyId}::uuid
-        AND id IN (${sql.join(cleanIds.map((id) => sql`${id}::uuid`), sql`, `)})
+        AND id IN (${sql.join(
+          cleanIds.map((id) => sql`${id}::uuid`),
+          sql`, `,
+        )})
     `),
   );
 
@@ -215,7 +220,9 @@ export async function saveMessageFeedback(
 ): Promise<{ id: string }> {
   const safeQuestion = redactSensitiveForLogs(input.question.slice(0, 500));
   const messageUuid =
-    input.messageId && /^[0-9a-f-]{36}$/i.test(input.messageId) ? input.messageId : null;
+    input.messageId && /^[0-9a-f-]{36}$/i.test(input.messageId)
+      ? input.messageId
+      : null;
 
   return withTenantTx(client, scope.companyId, scope.userId, async (tx) => {
     if (messageUuid) {
@@ -288,7 +295,9 @@ export async function listMentionVouchers(
 }
 
 /** Extracts tabular rows from uploaded Excel workbooks inside services (owns read-excel-file dep). */
-export async function extractSpreadsheetRows(buffer: Buffer): Promise<string | null> {
+export async function extractSpreadsheetRows(
+  buffer: Buffer,
+): Promise<string | null> {
   try {
     const { default: readXlsx } = await import("read-excel-file/node");
     const sheets = await readXlsx(buffer);

@@ -10,7 +10,10 @@ const dbSql = createSql();
 export async function GET(request: NextRequest): Promise<NextResponse> {
   const token = new URL(request.url).searchParams.get("token")?.trim();
   if (!token) {
-    return NextResponse.json({ error: "Missing receipt token" }, { status: 400 });
+    return NextResponse.json(
+      { error: "Missing receipt token" },
+      { status: 400 },
+    );
   }
 
   const links = await dbSql<
@@ -59,7 +62,10 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   }
 
   const pdfBuffer = renderVoucherPdfBuffer(vm);
-  const safeFilename = (link.voucherNumber || "receipt").replace(/[^A-Za-z0-9_-]/g, "_");
+  const safeFilename = (link.voucherNumber || "receipt").replace(
+    /[^A-Za-z0-9_-]/g,
+    "_",
+  );
 
   return new NextResponse(new Uint8Array(pdfBuffer), {
     status: 200,

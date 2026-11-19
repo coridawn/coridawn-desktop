@@ -94,7 +94,8 @@ export const STUDIO_TOOLTIPS = {
   hsn: "Harmonised System of Nomenclature (4 or 6-digit statutory code for GST)",
   sac: "Services Accounting Code for service GST compliance",
   lut: "Letter of Undertaking for zero-rated export supplies without GST payment",
-  taxInclusive: "Back-calculates GST from line totals rather than adding it on top",
+  taxInclusive:
+    "Back-calculates GST from line totals rather than adding it on top",
   msme: "MSMED Act Section 15 mandates payment within 45 days for registered micro & small enterprises",
 } as const;
 

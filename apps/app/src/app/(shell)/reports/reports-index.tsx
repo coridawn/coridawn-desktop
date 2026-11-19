@@ -314,7 +314,8 @@ export function ReportsIndex() {
             </EmptyMedia>
             <EmptyTitle>No report matches &ldquo;{query}&rdquo;</EmptyTitle>
             <EmptyDescription>
-              Try a broader term like Profit, GST, Receivables, or Trial Balance.
+              Try a broader term like Profit, GST, Receivables, or Trial
+              Balance.
             </EmptyDescription>
           </EmptyHeader>
           <EmptyContent>

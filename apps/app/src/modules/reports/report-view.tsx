@@ -118,17 +118,22 @@ function buildSpreadsheetXml(model: ReportModel): string {
   ];
   for (const grid of model.grids) {
     if (grid.rows.length === 0) continue;
-    rows.push(`<Row><Cell><Data ss:Type="String">${esc(grid.caption)}</Data></Cell></Row>`);
+    rows.push(
+      `<Row><Cell><Data ss:Type="String">${esc(grid.caption)}</Data></Cell></Row>`,
+    );
     rows.push(
       `<Row>${grid.columns
-        .map((c) => `<Cell><Data ss:Type="String">${esc(c.header)}</Data></Cell>`)
+        .map(
+          (c) => `<Cell><Data ss:Type="String">${esc(c.header)}</Data></Cell>`,
+        )
         .join("")}</Row>`,
     );
     for (const row of grid.rows) {
       const cellsXml = row.cells
         .map((c) => {
           const val = c.value ?? c.text;
-          const isNum = c.value !== undefined && /^-?\d+(\.\d+)?$/.test(c.value);
+          const isNum =
+            c.value !== undefined && /^-?\d+(\.\d+)?$/.test(c.value);
           return `<Cell><Data ss:Type="${isNum ? "Number" : "String"}">${esc(val === DASH ? "" : val)}</Data></Cell>`;
         })
         .join("");
@@ -264,7 +269,9 @@ function ReportDataGrid({
   sorts: SortSpec[];
   onToggleSort: (colIdx: number, shiftKey: boolean) => void;
 }) {
-  const columns = useMemo<ColumnDef<DataGridFeatures, ReportDataRow, unknown>[]>(
+  const columns = useMemo<
+    ColumnDef<DataGridFeatures, ReportDataRow, unknown>[]
+  >(
     () =>
       grid.columns.map((column, colIdx) => ({
         id: String(colIdx),
@@ -312,7 +319,9 @@ function ReportDataGrid({
         enableSorting: false,
         meta: {
           headerTitle: column.header,
-          headerClassName: column.numeric ? "text-right tabular-nums" : undefined,
+          headerClassName: column.numeric
+            ? "text-right tabular-nums"
+            : undefined,
           cellClassName: column.numeric ? "text-right tabular-nums" : undefined,
         },
       })),
@@ -381,7 +390,8 @@ function GridTable({ grid }: { grid: ReportGrid }) {
         const col = grid.columns[colIdx];
         if (!col) return null;
         return {
-          accessor: (r) => r.cells[colIdx]?.value ?? r.cells[colIdx]?.text ?? "",
+          accessor: (r) =>
+            r.cells[colIdx]?.value ?? r.cells[colIdx]?.text ?? "",
           type: col.numeric ? "money" : "text",
         };
       });
@@ -413,7 +423,8 @@ function GridTable({ grid }: { grid: ReportGrid }) {
     const colId = String(colIdx);
     const existing = sorts.find((s) => s.columnId === colId);
     if (shiftKey) {
-      if (!existing) setSorts([...sorts, { columnId: colId, direction: "asc" }]);
+      if (!existing)
+        setSorts([...sorts, { columnId: colId, direction: "asc" }]);
       else if (existing.direction === "asc")
         setSorts(
           sorts.map((s) =>
@@ -591,18 +602,22 @@ export function ReportView({
       <SceneHeader
         actions={
           <div className="print:hidden">
-          <div className="flex items-center gap-2 print:hidden">
-            <Button
-              size="sm"
-              variant="outline"
-              render={<Link href={`/assistant?q=${encodeURIComponent(`Explain the ${model.name} for ${range}`)}`} />}
-              className="gap-1.5"
-            >
-              <SparklesIcon aria-hidden="true" className="size-3.5" />
-              Ask Assistant
-            </Button>
-            <ExportMenu model={model} />
-          </div>
+            <div className="flex items-center gap-2 print:hidden">
+              <Button
+                size="sm"
+                variant="outline"
+                render={
+                  <Link
+                    href={`/assistant?q=${encodeURIComponent(`Explain the ${model.name} for ${range}`)}`}
+                  />
+                }
+                className="gap-1.5"
+              >
+                <SparklesIcon aria-hidden="true" className="size-3.5" />
+                Ask Assistant
+              </Button>
+              <ExportMenu model={model} />
+            </div>
           </div>
         }
         description={range}

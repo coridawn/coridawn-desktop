@@ -8,7 +8,11 @@ export interface SuggestionsProps extends React.HTMLAttributes<HTMLDivElement> {
   children: React.ReactNode;
 }
 
-export function Suggestions({ children, className, ...props }: SuggestionsProps) {
+export function Suggestions({
+  children,
+  className,
+  ...props
+}: SuggestionsProps) {
   return (
     <div
       data-slot="ai-suggestions"
@@ -25,16 +29,11 @@ export function Suggestions({ children, className, ...props }: SuggestionsProps)
   );
 }
 
-export interface SuggestionProps
-  extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+export interface SuggestionProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   children: React.ReactNode;
 }
 
-export function Suggestion({
-  children,
-  className,
-  ...props
-}: SuggestionProps) {
+export function Suggestion({ children, className, ...props }: SuggestionProps) {
   return (
     <Button
       type="button"

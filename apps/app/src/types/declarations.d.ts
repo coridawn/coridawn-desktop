@@ -24,10 +24,7 @@ declare module "jsqr" {
     height: number,
     options?: {
       inversionAttempts?:
-        | "dontInvert"
-        | "onlyInvert"
-        | "attemptBoth"
-        | "invertFirst";
+        "dontInvert" | "onlyInvert" | "attemptBoth" | "invertFirst";
     },
   ): QRCode | null;
 }

@@ -47,7 +47,11 @@ const LOAN_LIABILITY_KEYS = new Set([
   "unsecured_loans",
 ]);
 const LOAN_ASSET_KEYS = new Set(["loans_advances_asset", "deposits_asset"]);
-const INCOME_KEYS = new Set(["indirect_income", "direct_income", "sales_accounts"]);
+const INCOME_KEYS = new Set([
+  "indirect_income",
+  "direct_income",
+  "sales_accounts",
+]);
 const EXPENSE_KEYS = new Set([
   "indirect_expenses",
   "direct_expenses",
@@ -91,14 +95,14 @@ function isExpenseAccount(a: FlowAccount): boolean {
 export function isDebtorParty(a: FlowAccount): boolean {
   return Boolean(
     (a.isParty && a.partyType === "debtor") ||
-      a.reservedKey === "sundry_debtors",
+    a.reservedKey === "sundry_debtors",
   );
 }
 
 export function isCreditorParty(a: FlowAccount): boolean {
   return Boolean(
     (a.isParty && a.partyType === "creditor") ||
-      a.reservedKey === "sundry_creditors",
+    a.reservedKey === "sundry_creditors",
   );
 }
 
@@ -145,7 +149,8 @@ function classifyForMoneyIn(a: FlowAccount): {
   return {
     section: "Other Ledgers",
     sectionOrder: 6,
-    matchesPurpose: (p) => p === "all" || p === "refund" || p === "other_income",
+    matchesPurpose: (p) =>
+      p === "all" || p === "refund" || p === "other_income",
   };
 }
 
@@ -275,7 +280,8 @@ export function getEligibleCounterLedgers(
   }
 
   result.sort((a, b) => {
-    if (a.sectionOrder !== b.sectionOrder) return a.sectionOrder - b.sectionOrder;
+    if (a.sectionOrder !== b.sectionOrder)
+      return a.sectionOrder - b.sectionOrder;
     return a.name.localeCompare(b.name);
   });
 
@@ -310,13 +316,16 @@ export const MONEY_OUT_PURPOSES: ReadonlyArray<{
  * Human-readable hint shown on `/accounts` when creating a ledger under a group,
  * explaining which voucher pickers it will automatically appear in.
  */
-export function describeLedgerPickerAvailability(group: {
-  reservedKey?: string | null;
-  nature?: string | null;
-  isPartyGroup?: boolean;
-  path?: string;
-} | null): string {
-  if (!group) return "Choose an account group to see where this ledger will appear.";
+export function describeLedgerPickerAvailability(
+  group: {
+    reservedKey?: string | null;
+    nature?: string | null;
+    isPartyGroup?: boolean;
+    path?: string;
+  } | null,
+): string {
+  if (!group)
+    return "Choose an account group to see where this ledger will appear.";
   const key = group.reservedKey ?? "";
   const pathLower = (group.path ?? "").toLowerCase();
 

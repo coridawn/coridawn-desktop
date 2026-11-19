@@ -28,7 +28,10 @@ function loadEnv() {
     if (eq === -1) continue;
     const k = t.slice(0, eq).trim();
     let v = t.slice(eq + 1).trim();
-    if ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'"))) {
+    if (
+      (v.startsWith('"') && v.endsWith('"')) ||
+      (v.startsWith("'") && v.endsWith("'"))
+    ) {
       v = v.slice(1, -1);
     }
     if (!process.env[k]) process.env[k] = v;
@@ -59,7 +62,9 @@ async function main() {
     try {
       const authT0 = Date.now();
       await getVertexAccessToken();
-      console.log(`[PASS] Vertex OAuth token acquired (${Date.now() - authT0} ms)`);
+      console.log(
+        `[PASS] Vertex OAuth token acquired (${Date.now() - authT0} ms)`,
+      );
 
       const coldFast = await probeIndiModelStream(
         "fast",
@@ -84,7 +89,9 @@ async function main() {
       );
     } catch (err) {
       failures++;
-      console.error(`[FAIL] Vertex AI probe: ${err instanceof Error ? err.message : err}`);
+      console.error(
+        `[FAIL] Vertex AI probe: ${err instanceof Error ? err.message : err}`,
+      );
     }
   } else {
     failures++;
@@ -100,7 +107,9 @@ async function main() {
       );
     } catch (err) {
       failures++;
-      console.error(`[FAIL] Fallback model probe: ${err instanceof Error ? err.message : err}`);
+      console.error(
+        `[FAIL] Fallback model probe: ${err instanceof Error ? err.message : err}`,
+      );
     }
   } else {
     console.warn("[WARN] NVIDIA_API_KEY not set — cloud fallback disabled.");
@@ -121,7 +130,9 @@ async function main() {
       );
     } catch (err) {
       failures++;
-      console.error(`[FAIL] Postgres check: ${err instanceof Error ? err.message : err}`);
+      console.error(
+        `[FAIL] Postgres check: ${err instanceof Error ? err.message : err}`,
+      );
     } finally {
       await sql.end({ timeout: 2 }).catch(() => {});
     }

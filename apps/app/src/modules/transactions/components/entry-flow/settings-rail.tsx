@@ -183,7 +183,8 @@ export function SettingsRail({
       flow={flow}
       documentProps={{
         voucherNumber: voucherNumber || "Draft",
-        series: numberingSeries || companyProfile?.invoicePrefix || "INV/26-27/",
+        series:
+          numberingSeries || companyProfile?.invoicePrefix || "INV/26-27/",
         onChangeSeries: () => setActiveSheet("style"),
         copyLabel,
         onCopyLabelChange,
@@ -383,7 +384,10 @@ export function SettingsRail({
                 items={[
                   { value: "compact", label: "Compact (Dense rows & numbers)" },
                   { value: "comfortable", label: "Comfortable (Standard)" },
-                  { value: "spacious", label: "Spacious (Generous whitespace)" },
+                  {
+                    value: "spacious",
+                    label: "Spacious (Generous whitespace)",
+                  },
                 ]}
                 value={
                   styleConfig.density ??
@@ -564,7 +568,10 @@ export function SettingsRail({
               </Label>
               <Select
                 items={[
-                  { value: "draft", label: "Create draft only (Requires manual review)" },
+                  {
+                    value: "draft",
+                    label: "Create draft only (Requires manual review)",
+                  },
                   { value: "post", label: "Auto-post immediately" },
                 ]}
                 value={recurring.mode}
@@ -642,7 +649,10 @@ export function SettingsRail({
               </Label>
               <Select
                 items={[
-                  { value: "percentage", label: "Percentage of invoice total (%)" },
+                  {
+                    value: "percentage",
+                    label: "Percentage of invoice total (%)",
+                  },
                   { value: "flat", label: "Flat amount (INR ₹)" },
                 ]}
                 value={lateFee.feeType}

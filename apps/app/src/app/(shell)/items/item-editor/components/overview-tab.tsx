@@ -376,9 +376,10 @@ export function OverviewTab() {
                 value={data.status}
               >
                 <SelectTrigger
-                  dot={ITEM_STATUSES.find(
-                    (status) => status.value === data.status,
-                  )?.tone}
+                  dot={
+                    ITEM_STATUSES.find((status) => status.value === data.status)
+                      ?.tone
+                  }
                   id="item-status"
                 >
                   <SelectValue />
@@ -798,7 +799,10 @@ export function OverviewTab() {
                   <div className="flex flex-col gap-1 @[22rem]/card:col-span-3">
                     <div className="grid grid-cols-1 gap-2.5 @[20rem]/card:grid-cols-2">
                       <div className="flex flex-col gap-1">
-                        <Label htmlFor="item-opening-po" className="text-xs font-medium text-muted-foreground">
+                        <Label
+                          htmlFor="item-opening-po"
+                          className="text-xs font-medium text-muted-foreground"
+                        >
                           Initial Purchase Order (optional)
                         </Label>
                         <MasterPickerCombobox
@@ -818,7 +822,10 @@ export function OverviewTab() {
                         />
                       </div>
                       <div className="flex flex-col gap-1">
-                        <Label htmlFor="item-opening-grn" className="text-xs font-medium text-muted-foreground">
+                        <Label
+                          htmlFor="item-opening-grn"
+                          className="text-xs font-medium text-muted-foreground"
+                        >
                           Initial GRN reference (optional)
                         </Label>
                         <MasterPickerCombobox
@@ -898,13 +905,14 @@ export function OverviewTab() {
                   description: data.description,
                   unitHint: baseUnit?.symbol ?? baseUnit?.name ?? undefined,
                   groupHint:
-                    bundle.groups.find((g) => g.id === data.stockGroupId)?.name ??
-                    undefined,
+                    bundle.groups.find((g) => g.id === data.stockGroupId)
+                      ?.name ?? undefined,
                   categoryHint:
-                    bundle.categories.find((c) => c.id === data.stockCategoryId)?.name ??
-                    undefined,
+                    bundle.categories.find((c) => c.id === data.stockCategoryId)
+                      ?.name ?? undefined,
                   supplyTypeHint:
-                    data.itemType === "service" || data.gstSupplyType === "services"
+                    data.itemType === "service" ||
+                    data.gstSupplyType === "services"
                       ? "services"
                       : "goods",
                 }}
@@ -957,7 +965,10 @@ export function OverviewTab() {
               )}
             </div>
             {state.suggestions.length > 0 && (
-              <div className="flex flex-wrap items-center gap-1.5" aria-live="polite">
+              <div
+                className="flex flex-wrap items-center gap-1.5"
+                aria-live="polite"
+              >
                 <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
                   <SparklesIcon aria-hidden="true" className="size-3 text-ai" />
                   <span>Suggested:</span>
@@ -986,7 +997,9 @@ export function OverviewTab() {
                       className="tabular-nums"
                     >
                       <span>{s.code}</span>
-                      <span className="text-muted-foreground">· {rateStr}% GST</span>
+                      <span className="text-muted-foreground">
+                        · {rateStr}% GST
+                      </span>
                     </Button>
                   );
                 })}
@@ -1017,7 +1030,8 @@ export function OverviewTab() {
                   dispatch({
                     type: "SET_FIELD",
                     field: "taxability",
-                    value: next as "taxable" | "exempt" | "nil_rated" | "non_gst",
+                    value: next as
+                      "taxable" | "exempt" | "nil_rated" | "non_gst",
                   });
                 }
               }}
@@ -1035,7 +1049,9 @@ export function OverviewTab() {
                 <SelectValue />
               </SelectTrigger>
               <SelectPopup>
-                <SelectItem value="taxable">Taxable (Standard GST applied)</SelectItem>
+                <SelectItem value="taxable">
+                  Taxable (Standard GST applied)
+                </SelectItem>
                 <SelectItem value="exempt">Exempt (Sec 11)</SelectItem>
                 <SelectItem value="nil_rated">Nil Rated (0%)</SelectItem>
                 <SelectItem value="non_gst">Non-GST Supply</SelectItem>
@@ -1150,8 +1166,8 @@ export function OverviewTab() {
               <AlertDescription className="text-foreground">
                 <div>
                   <span className="font-semibold">Review needed:</span> GST rate
-                  or HSN code is not yet specified. Indisoftpro never defaults to
-                  18% automatically to ensure tax compliance.
+                  or HSN code is not yet specified. Indisoftpro never defaults
+                  to 18% automatically to ensure tax compliance.
                 </div>
               </AlertDescription>
             </Alert>

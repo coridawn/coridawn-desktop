@@ -52,15 +52,24 @@ export class GeminiAdapter implements AiProviderAdapter {
     this.visionModel = sanitizeFlash(config.visionModel, "gemini-2.5-flash");
     const rawCandidates = [
       this.defaultModel,
-      ...(config.candidateModels ?? ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"]),
+      ...(config.candidateModels ?? [
+        "gemini-2.5-flash",
+        "gemini-2.5-flash-lite",
+        "gemini-2.0-flash",
+      ]),
     ]
       .map((m) => m.replace(/^models\//, ""))
       .filter((m) => Boolean(m) && !/pro|latest/i.test(m));
     this.candidateModels = Array.from(new Set(rawCandidates));
     if (this.candidateModels.length === 0) {
-      this.candidateModels = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"];
+      this.candidateModels = [
+        "gemini-2.5-flash",
+        "gemini-2.5-flash-lite",
+        "gemini-2.0-flash",
+      ];
     }
-    this.baseUrl = config.baseUrl ?? "https://generativelanguage.googleapis.com/v1beta";
+    this.baseUrl =
+      config.baseUrl ?? "https://generativelanguage.googleapis.com/v1beta";
     this.fetchImpl = config.fetchImpl ?? fetch;
   }
 
@@ -80,10 +89,14 @@ export class GeminiAdapter implements AiProviderAdapter {
       return /pro/i.test(requested) ? this.candidateModels : [requested];
     }
     if (options?.role === "fast") {
-      return Array.from(new Set([this.fastModel, "gemini-2.5-flash", "gemini-2.5-flash-lite"]));
+      return Array.from(
+        new Set([this.fastModel, "gemini-2.5-flash", "gemini-2.5-flash-lite"]),
+      );
     }
     if (options?.role === "vision") {
-      return Array.from(new Set([this.visionModel, "gemini-2.5-flash", "gemini-2.0-flash"]));
+      return Array.from(
+        new Set([this.visionModel, "gemini-2.5-flash", "gemini-2.0-flash"]),
+      );
     }
     return this.candidateModels;
   }
@@ -171,10 +184,14 @@ export class GeminiAdapter implements AiProviderAdapter {
     }
 
     if (!res || !res.ok) {
-      throw new Error(`Gemini HTTP ${lastStatus}: ${lastErrText.slice(0, 200)}`);
+      throw new Error(
+        `Gemini HTTP ${lastStatus}: ${lastErrText.slice(0, 200)}`,
+      );
     }
 
-    const data = (await res.json()) as Parameters<typeof parseGeminiCompletion>[0];
+    const data = (await res.json()) as Parameters<
+      typeof parseGeminiCompletion
+    >[0];
     return parseGeminiCompletion(data, model, "gemini");
   }
 }

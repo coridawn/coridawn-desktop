@@ -27,7 +27,11 @@ export default async function BillingPage({
     if (statusRes.code === "NO_COMPANY") {
       redirect("/onboarding");
     }
-    return <TenantBlocked block={statusRes.code === "SIGNED_OUT" ? "signed-out" : "not-a-member"} />;
+    return (
+      <TenantBlocked
+        block={statusRes.code === "SIGNED_OUT" ? "signed-out" : "not-a-member"}
+      />
+    );
   }
 
   const { subscription, entitlements, invoices } = statusRes.data;

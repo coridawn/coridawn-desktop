@@ -1,7 +1,24 @@
 "use server";
 
-import { and, asc, eq, desc, gte, ilike, inArray, lte, or, sql } from "drizzle-orm";
-import { createDb, createSql, ensureCompanyMasters, schema, withTenantTx } from "@indisoftpro/db";
+import {
+  and,
+  asc,
+  eq,
+  desc,
+  gte,
+  ilike,
+  inArray,
+  lte,
+  or,
+  sql,
+} from "drizzle-orm";
+import {
+  createDb,
+  createSql,
+  ensureCompanyMasters,
+  schema,
+  withTenantTx,
+} from "@indisoftpro/db";
 import { resolveTenant } from "@/lib/tenant-context";
 import {
   createDraftVoucher,
@@ -119,7 +136,8 @@ async function getTenantContext(
     }
     return {
       ok: false,
-      error: "No active company selected. Please select a company from the menu.",
+      error:
+        "No active company selected. Please select a company from the menu.",
       code: "NO_ACTIVE_COMPANY",
     };
   }
@@ -453,7 +471,8 @@ export async function getInventoryMastersAction(
       const items: StockItemOption[] = itemRows.map((r) => ({
         id: r.id,
         name: r.name,
-        itemType: (r.itemType === "service" ? "service" : "stock") as "stock" | "service",
+        itemType: (r.itemType === "service" ? "service" : "stock") as
+          "stock" | "service",
         baseUnit: r.baseUnit,
         hsnSac: r.hsnSac,
         gstRate: r.gstRate,
@@ -462,7 +481,8 @@ export async function getInventoryMastersAction(
         incomeAccountId: r.incomeAccountId,
         expenseAccountId: r.expenseAccountId,
         allowNegativeStock: r.allowNegativeStock,
-        currentStock: r.itemType === "service" ? "0.0000" : (r.currentStock || "0.0000"),
+        currentStock:
+          r.itemType === "service" ? "0.0000" : r.currentStock || "0.0000",
         isActive: r.isActive,
         reorderLevel: r.reorderLevel,
       }));
@@ -526,18 +546,28 @@ export async function quickCreateItemAction(
   // Statutory Indian GST validation:
   // - Goods (itemType = 'stock') fall under Chapters 01 through 97 and cannot have SAC (99xxxx)
   // - Services (itemType = 'service') fall under Chapter 99 (SAC)
-  if (input.itemType === "stock" && resolvedHsnSac && resolvedHsnSac.startsWith("99")) {
+  if (
+    input.itemType === "stock" &&
+    resolvedHsnSac &&
+    resolvedHsnSac.startsWith("99")
+  ) {
     return {
       ok: false,
-      error: "Goods cannot have a Services Accounting Code (SAC 99xxxx). Please specify a valid HSN (Chapters 01–97, e.g. 8413 for pumps).",
+      error:
+        "Goods cannot have a Services Accounting Code (SAC 99xxxx). Please specify a valid HSN (Chapters 01–97, e.g. 8413 for pumps).",
       code: "INVALID_HSN_FOR_GOODS",
     };
   }
 
-  if (input.itemType === "service" && resolvedHsnSac && !resolvedHsnSac.startsWith("99")) {
+  if (
+    input.itemType === "service" &&
+    resolvedHsnSac &&
+    !resolvedHsnSac.startsWith("99")
+  ) {
     return {
       ok: false,
-      error: "Services must have a Services Accounting Code starting with 99 (e.g. 9983 for professional services, 9987 for maintenance).",
+      error:
+        "Services must have a Services Accounting Code starting with 99 (e.g. 9983 for professional services, 9987 for maintenance).",
       code: "INVALID_SAC_FOR_SERVICE",
     };
   }
@@ -545,13 +575,18 @@ export async function quickCreateItemAction(
   try {
     await ensureCompanyMasters(companyId, { userId });
   } catch (err) {
-    console.error("[ensureCompanyMasters] lazy setup failed in quickCreateItemAction:", err);
+    console.error(
+      "[ensureCompanyMasters] lazy setup failed in quickCreateItemAction:",
+      err,
+    );
   }
 
   try {
     const newItem = await withTenantTx(dbSql, companyId, userId, async (tx) => {
       // 1. Resolve or create unit
-      const unitSymbol = (input.baseUnit || (input.itemType === "service" ? "Hrs" : "Nos")).trim();
+      const unitSymbol = (
+        input.baseUnit || (input.itemType === "service" ? "Hrs" : "Nos")
+      ).trim();
       const existingUnits = await tx.execute<{ id: string; name: string }>(sql`
         SELECT id, name FROM unit
         WHERE company_id = ${companyId}::uuid
@@ -659,7 +694,8 @@ export async function quickCreateItemAction(
       return {
         id: r.id,
         name: r.name,
-        itemType: (r.item_type === "service" ? "service" : "stock") as "stock" | "service",
+        itemType: (r.item_type === "service" ? "service" : "stock") as
+          "stock" | "service",
         baseUnit: r.base_unit,
         hsnSac: r.hsn_sac,
         gstRate: r.gst_rate ?? "0.00",
@@ -668,7 +704,10 @@ export async function quickCreateItemAction(
         incomeAccountId: r.income_account_id,
         expenseAccountId: r.expense_account_id,
         allowNegativeStock: r.allow_negative_stock ?? false,
-        currentStock: r.item_type === "service" ? "0.0000" : (r.opening_quantity ?? "0.0000"),
+        currentStock:
+          r.item_type === "service"
+            ? "0.0000"
+            : (r.opening_quantity ?? "0.0000"),
         isActive: true,
         reorderLevel: null,
       };

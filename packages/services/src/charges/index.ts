@@ -245,7 +245,9 @@ export function createChargeService() {
             );
           }
 
-          const inserted = await tx.execute<Omit<ChargeSqlRow, "account_name">>(sql`
+          const inserted = await tx.execute<
+            Omit<ChargeSqlRow, "account_name">
+          >(sql`
             INSERT INTO charge_master (
               company_id, name, normalized_name, direction, account_id,
               gst_handling, sac_code, gst_rate, affects_landed_cost, landed_cost_basis
@@ -294,7 +296,9 @@ export function createChargeService() {
         scope.companyId,
         scope.userId,
         async (tx) => {
-          const [current] = await tx.execute<Omit<ChargeSqlRow, "account_name">>(sql`
+          const [current] = await tx.execute<
+            Omit<ChargeSqlRow, "account_name">
+          >(sql`
             SELECT id, name, normalized_name, direction, account_id,
                    gst_handling, sac_code, gst_rate::text,
                    affects_landed_cost, landed_cost_basis, is_active
@@ -304,7 +308,8 @@ export function createChargeService() {
           `);
           if (!current) throw new Error("This charge no longer exists.");
 
-          const nextName = input.name !== undefined ? input.name.trim() : current.name;
+          const nextName =
+            input.name !== undefined ? input.name.trim() : current.name;
           if (!nextName) throw new Error("Give the charge a name.");
           const nextNorm = duplicateKeyOf(nextName);
 
@@ -314,7 +319,9 @@ export function createChargeService() {
             `);
             const dup = checkDuplicateName(nextName, existing, chargeId);
             if (dup.exact) {
-              throw new Error(`A charge named "${dup.exact.name}" already exists.`);
+              throw new Error(
+                `A charge named "${dup.exact.name}" already exists.`,
+              );
             }
           }
 
@@ -324,14 +331,17 @@ export function createChargeService() {
             WHERE company_id = ${scope.companyId}::uuid AND id = ${nextAccountId}::uuid
             LIMIT 1
           `);
-          if (!acct) throw new Error("Choose a valid ledger account for this charge.");
+          if (!acct)
+            throw new Error("Choose a valid ledger account for this charge.");
 
           const nextRate =
             input.gstRate !== undefined && input.gstRate !== null
               ? new Decimal(input.gstRate).toFixed(2)
               : new Decimal(current.gst_rate).toFixed(2);
 
-          const updated = await tx.execute<Omit<ChargeSqlRow, "account_name">>(sql`
+          const updated = await tx.execute<
+            Omit<ChargeSqlRow, "account_name">
+          >(sql`
             UPDATE charge_master SET
               name = ${nextName},
               normalized_name = ${nextNorm},
@@ -440,10 +450,14 @@ export function createChargeService() {
 
       const mapped: TdsTcsRegisterRow[] = rows.map((r) => {
         const amt = new Decimal(r.tax_amount || "0");
-        if (r.kind === "tds" && r.direction === "payable") tdsPay = tdsPay.plus(amt);
-        if (r.kind === "tds" && r.direction === "receivable") tdsRec = tdsRec.plus(amt);
-        if (r.kind === "tcs" && r.direction === "payable") tcsPay = tcsPay.plus(amt);
-        if (r.kind === "tcs" && r.direction === "receivable") tcsRec = tcsRec.plus(amt);
+        if (r.kind === "tds" && r.direction === "payable")
+          tdsPay = tdsPay.plus(amt);
+        if (r.kind === "tds" && r.direction === "receivable")
+          tdsRec = tdsRec.plus(amt);
+        if (r.kind === "tcs" && r.direction === "payable")
+          tcsPay = tcsPay.plus(amt);
+        if (r.kind === "tcs" && r.direction === "receivable")
+          tcsRec = tcsRec.plus(amt);
         if (r.pan_missing) panMissingCount += 1;
 
         const key = `${r.kind}:${r.section_code}:${r.direction}`;
@@ -457,7 +471,9 @@ export function createChargeService() {
           taxTotal: new Decimal(0),
         };
         existing.entryCount += 1;
-        existing.baseTotal = existing.baseTotal.plus(new Decimal(r.base_amount || "0"));
+        existing.baseTotal = existing.baseTotal.plus(
+          new Decimal(r.base_amount || "0"),
+        );
         existing.taxTotal = existing.taxTotal.plus(amt);
         secMap.set(key, existing);
 

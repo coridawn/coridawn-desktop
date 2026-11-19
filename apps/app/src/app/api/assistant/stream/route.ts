@@ -15,7 +15,9 @@ export const dynamic = "force-dynamic";
 
 function sseChunk(event: string, payload: unknown): Uint8Array {
   const encoder = new TextEncoder();
-  return encoder.encode(`event: ${event}\ndata: ${JSON.stringify(payload)}\n\n`);
+  return encoder.encode(
+    `event: ${event}\ndata: ${JSON.stringify(payload)}\n\n`,
+  );
 }
 
 function sleep(ms: number) {
@@ -42,15 +44,22 @@ export async function POST(request: Request) {
   try {
     body = (await request.json()) as typeof body;
   } catch {
-    return NextResponse.json({ ok: false, error: "Invalid request payload." }, { status: 400 });
+    return NextResponse.json(
+      { ok: false, error: "Invalid request payload." },
+      { status: 400 },
+    );
   }
 
   const question = (body.question ?? "").trim().slice(0, 1000);
   if (!question) {
-    return NextResponse.json({ ok: false, error: "Type a question first." }, { status: 400 });
+    return NextResponse.json(
+      { ok: false, error: "Type a question first." },
+      { status: 400 },
+    );
   }
 
-  const scopeMode: "company" | "all" = body.scopeMode === "all" ? "all" : "company";
+  const scopeMode: "company" | "all" =
+    body.scopeMode === "all" ? "all" : "company";
   const includePageContext = body.includePageContext !== false;
   const pageContext = includePageContext
     ? sanitizePageContextSnapshot(body.pageContext)
@@ -88,7 +97,10 @@ export async function POST(request: Request) {
       const abortHandler = () => {
         try {
           controller.enqueue(
-            sseChunk("thinking_status", { status: "Generation stopped by user.", elapsedMs: 0 }),
+            sseChunk("thinking_status", {
+              status: "Generation stopped by user.",
+              elapsedMs: 0,
+            }),
           );
           controller.close();
         } catch {
@@ -126,7 +138,10 @@ export async function POST(request: Request) {
             try {
               if (step.tool === "thinking") {
                 controller.enqueue(
-                  sseChunk("thinking_status", { status: step.label, elapsedMs: step.elapsedMs }),
+                  sseChunk("thinking_status", {
+                    status: step.label,
+                    elapsedMs: step.elapsedMs,
+                  }),
                 );
               } else if (step.status === "running") {
                 controller.enqueue(
@@ -155,7 +170,9 @@ export async function POST(request: Request) {
             accumulatedProse += delta;
             try {
               controller.enqueue(sseChunk("text_delta", { text: delta }));
-              controller.enqueue(sseChunk("token", { delta, text: accumulatedProse }));
+              controller.enqueue(
+                sseChunk("token", { delta, text: accumulatedProse }),
+              );
             } catch {
               // Ignore
             }
@@ -177,7 +194,9 @@ export async function POST(request: Request) {
             if (abortSignal.aborted) break;
             accumulatedProse += word;
             controller.enqueue(sseChunk("text_delta", { text: word }));
-            controller.enqueue(sseChunk("token", { delta: word, text: accumulatedProse }));
+            controller.enqueue(
+              sseChunk("token", { delta: word, text: accumulatedProse }),
+            );
             await sleep(15);
           }
         }

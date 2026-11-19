@@ -17,7 +17,8 @@ import {
 
 describe("ERP buffer decoding, XML sanitizer, and Tally JSON parser", () => {
   it("decodes UTF-16 LE, UTF-16 BE, and UTF-8 BOM buffers accurately", () => {
-    const sample = "<ENVELOPE><HEADER><TALLYREQUEST>Export</TALLYREQUEST></HEADER></ENVELOPE>";
+    const sample =
+      "<ENVELOPE><HEADER><TALLYREQUEST>Export</TALLYREQUEST></HEADER></ENVELOPE>";
 
     const utf16Le = Buffer.concat([
       Buffer.from([0xff, 0xfe]),
@@ -52,7 +53,9 @@ describe("ERP buffer decoding, XML sanitizer, and Tally JSON parser", () => {
     const root = parseXml(cleaned);
     const groups = extractEntity(root, "account_group");
     expect(groups.records).toHaveLength(1);
-    expect((groups.records[0]!.payload as { parent?: string }).parent).toBeUndefined();
+    expect(
+      (groups.records[0]!.payload as { parent?: string }).parent,
+    ).toBeUndefined();
   });
 
   it("parses TallyPrime Master.json (ENVELOPE/IMPORTDATA/TALLYMESSAGE) with LANGUAGENAME.LIST and transactions", () => {
@@ -95,7 +98,10 @@ describe("ERP buffer decoding, XML sanitizer, and Tally JSON parser", () => {
                         NAME: ["Rohan Hardware Pvt Ltd"],
                       },
                     },
-                    "ADDRESS.LIST": ["Plot 12, Mundka Industrial Area", "New Delhi"],
+                    "ADDRESS.LIST": [
+                      "Plot 12, Mundka Industrial Area",
+                      "New Delhi",
+                    ],
                   },
                 },
                 {
@@ -197,8 +203,16 @@ describe("ERP buffer decoding, XML sanitizer, and Tally JSON parser", () => {
   it("parses flat Tally JSON exports while leaving BUSY JSON for BUSY parser", () => {
     const flatTally = JSON.stringify({
       groups: [{ NAME: "Indirect Expenses", PARENT: "Primary" }],
-      ledgers: [{ NAME: "Office Rent", PARENT: "Indirect Expenses", OPENINGBALANCE: "-5000" }],
-      stockItems: [{ NAME: "A4 Paper Ream", BASEUNITS: "Nos", HSNCODE: "4802" }],
+      ledgers: [
+        {
+          NAME: "Office Rent",
+          PARENT: "Indirect Expenses",
+          OPENINGBALANCE: "-5000",
+        },
+      ],
+      stockItems: [
+        { NAME: "A4 Paper Ream", BASEUNITS: "Nos", HSNCODE: "4802" },
+      ],
     });
     expect(isTallyJsonContent(flatTally, "export.json")).toBe(true);
     const root = parseTallyJsonToXmlNode(flatTally);
@@ -240,7 +254,10 @@ describe("ERP buffer decoding, XML sanitizer, and Tally JSON parser", () => {
 
     const profile = extractTallyCompanyProfileFromNodes(
       [companyRoot, taxUnitRoot],
-      { targetCompanyName: "Nav Bharat Trading Corporation- Mundka", sourceFormat: "xml" },
+      {
+        targetCompanyName: "Nav Bharat Trading Corporation- Mundka",
+        sourceFormat: "xml",
+      },
     );
 
     expect(profile.legalName).toBe("Nav Bharat Trading Corporation- Mundka");

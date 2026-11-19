@@ -31,7 +31,8 @@ export class SandboxApiError extends Error {
     this.code = opts.code;
     this.transactionId = opts.transactionId;
     this.retryable =
-      opts.retryable ?? (opts.status === 429 || opts.status >= 500 || opts.status === 408);
+      opts.retryable ??
+      (opts.status === 429 || opts.status >= 500 || opts.status === 408);
     this.retryAfterSeconds = opts.retryAfterSeconds;
     this.details = opts.details;
   }
@@ -209,12 +210,12 @@ export function clearSandboxTokenCache(): void {
 }
 
 function isIsolatedTestRuntime(env: NodeJS.ProcessEnv = process.env): boolean {
-  return Boolean(
-    env.VITEST || env.VITEST_WORKER_ID || env.QA_MODE === "1",
-  );
+  return Boolean(env.VITEST || env.VITEST_WORKER_ID || env.QA_MODE === "1");
 }
 
-export function isSandboxConfigured(env: NodeJS.ProcessEnv = process.env): boolean {
+export function isSandboxConfigured(
+  env: NodeJS.ProcessEnv = process.env,
+): boolean {
   if (isIsolatedTestRuntime(env) && env.SANDBOX_LIVE_TESTS !== "1") {
     return false;
   }
@@ -268,7 +269,12 @@ function formatSandboxAddress(pradr: unknown): {
   }
   const rec = pradr as Record<string, unknown>;
   if (typeof rec.adr === "string" && rec.adr.trim().length > 0 && !rec.addr) {
-    return { address: rec.adr.trim(), pincode: null, city: null, stateName: null };
+    return {
+      address: rec.adr.trim(),
+      pincode: null,
+      city: null,
+      stateName: null,
+    };
   }
   const parsed = addressObjSchema.safeParse(rec.addr ?? rec);
   if (!parsed.success) {
@@ -280,10 +286,20 @@ function formatSandboxAddress(pradr: unknown): {
     };
   }
   const a = parsed.data;
-  const parts = [a.flno, a.bno, a.bnm, a.st, a.loc ?? a.locality, a.dst, a.stcd, a.pncd]
+  const parts = [
+    a.flno,
+    a.bno,
+    a.bnm,
+    a.st,
+    a.loc ?? a.locality,
+    a.dst,
+    a.stcd,
+    a.pncd,
+  ]
     .map((s) => (typeof s === "string" ? s.trim() : ""))
     .filter(Boolean);
-  const joined = parts.join(", ") || (typeof rec.adr === "string" ? rec.adr.trim() : "");
+  const joined =
+    parts.join(", ") || (typeof rec.adr === "string" ? rec.adr.trim() : "");
   return {
     address: joined,
     pincode: a.pncd?.trim() || null,
@@ -310,7 +326,11 @@ function asRecord(val: unknown): Record<string, unknown> {
 }
 
 function asString(val: unknown): string {
-  return typeof val === "string" ? val.trim() : typeof val === "number" ? String(val) : "";
+  return typeof val === "string"
+    ? val.trim()
+    : typeof val === "number"
+      ? String(val)
+      : "";
 }
 
 function maskAccountTail(accountNumber: string): string {
@@ -339,7 +359,11 @@ export class SandboxClient {
 
   constructor(config: SandboxClientConfig = {}) {
     this.apiKey = (config.apiKey ?? process.env.SANDBOX_API_KEY ?? "").trim();
-    this.apiSecret = (config.apiSecret ?? process.env.SANDBOX_API_SECRET ?? "").trim();
+    this.apiSecret = (
+      config.apiSecret ??
+      process.env.SANDBOX_API_SECRET ??
+      ""
+    ).trim();
     const rawBase = (
       config.baseUrl ??
       process.env.SANDBOX_BASE_URL ??
@@ -381,7 +405,10 @@ export class SandboxClient {
     }
   }
 
-  private mapErrorResponse(res: Response, body: Record<string, unknown>): SandboxApiError {
+  private mapErrorResponse(
+    res: Response,
+    body: Record<string, unknown>,
+  ): SandboxApiError {
     const transactionId = asString(body.transaction_id) || undefined;
     const nestedData = asRecord(body.data);
     const apiMessage =
@@ -391,7 +418,9 @@ export class SandboxClient {
       res.statusText ||
       `Sandbox API error (HTTP ${res.status})`;
     const retryHeader = res.headers.get("retry-after");
-    const retryAfterSeconds = retryHeader ? Number.parseInt(retryHeader, 10) : undefined;
+    const retryAfterSeconds = retryHeader
+      ? Number.parseInt(retryHeader, 10)
+      : undefined;
     const code =
       res.status === 401
         ? "SANDBOX_UNAUTHORIZED"
@@ -411,7 +440,9 @@ export class SandboxClient {
       status: res.status,
       code,
       transactionId,
-      retryAfterSeconds: Number.isFinite(retryAfterSeconds) ? retryAfterSeconds : undefined,
+      retryAfterSeconds: Number.isFinite(retryAfterSeconds)
+        ? retryAfterSeconds
+        : undefined,
       details: body,
     });
   }
@@ -456,14 +487,18 @@ export class SandboxClient {
           throw this.mapErrorResponse(res, body);
         }
         const nested = asRecord(body.data);
-        const token = asString(body.access_token) || asString(nested.access_token);
+        const token =
+          asString(body.access_token) || asString(nested.access_token);
         if (!token) {
-          throw new SandboxApiError("Sandbox /authenticate returned no access_token", {
-            status: 502,
-            code: "SANDBOX_INVALID_AUTH_RESPONSE",
-            transactionId: asString(body.transaction_id) || undefined,
-            retryable: false,
-          });
+          throw new SandboxApiError(
+            "Sandbox /authenticate returned no access_token",
+            {
+              status: 502,
+              code: "SANDBOX_INVALID_AUTH_RESPONSE",
+              transactionId: asString(body.transaction_id) || undefined,
+              retryable: false,
+            },
+          );
         }
         store.platform.set(key, {
           token,
@@ -534,7 +569,11 @@ export class SandboxClient {
 
       // Sandbox sometimes returns HTTP 200 with embedded error code (e.g. code: 422/404/401)
       const embeddedCode = typeof body.code === "number" ? body.code : 200;
-      if (embeddedCode === 401 && attempt === 0 && !init.overrideAuthorization) {
+      if (
+        embeddedCode === 401 &&
+        attempt === 0 &&
+        !init.overrideAuthorization
+      ) {
         token = await this.authenticate(true);
         continue;
       }
@@ -572,9 +611,10 @@ export class SandboxClient {
 
     const outerData = asRecord(res.data);
     // Sandbox returns `{ data: { data: { lgnm, tradeNam, ... }, status_cd } }` or `{ data: { lgnm, ... } }`
-    const payload = Object.keys(asRecord(outerData.data)).length > 0
-      ? asRecord(outerData.data)
-      : outerData;
+    const payload =
+      Object.keys(asRecord(outerData.data)).length > 0
+        ? asRecord(outerData.data)
+        : outerData;
 
     const statusCd = asString(outerData.status_cd);
     if (statusCd === "0") {
@@ -592,10 +632,13 @@ export class SandboxClient {
     }
 
     const addrInfo = formatSandboxAddress(payload.pradr);
-    const legalName = asString(payload.lgnm) || asString(payload.tradeNam) || gstin;
+    const legalName =
+      asString(payload.lgnm) || asString(payload.tradeNam) || gstin;
     const tradeName = asString(payload.tradeNam) || legalName;
     const nba = Array.isArray(payload.nba)
-      ? payload.nba.filter((x): x is string => typeof x === "string" && x.trim().length > 0)
+      ? payload.nba.filter(
+          (x): x is string => typeof x === "string" && x.trim().length > 0,
+        )
       : [];
 
     return {
@@ -633,9 +676,10 @@ export class SandboxClient {
     });
 
     const outerData = asRecord(res.data);
-    const payload = Object.keys(asRecord(outerData.data)).length > 0
-      ? asRecord(outerData.data)
-      : outerData;
+    const payload =
+      Object.keys(asRecord(outerData.data)).length > 0
+        ? asRecord(outerData.data)
+        : outerData;
     const rawList = Array.isArray(payload.EFiledlist) ? payload.EFiledlist : [];
 
     const filings: SandboxGstrTrackEntry[] = rawList
@@ -650,11 +694,21 @@ export class SandboxClient {
         arn: asString(item.arn) || null,
       }));
 
-    const gstr1s = filings.filter((f) => f.returnType.toUpperCase() === "GSTR1");
-    const gstr3bs = filings.filter((f) => f.returnType.toUpperCase() === "GSTR3B");
+    const gstr1s = filings.filter(
+      (f) => f.returnType.toUpperCase() === "GSTR1",
+    );
+    const gstr3bs = filings.filter(
+      (f) => f.returnType.toUpperCase() === "GSTR3B",
+    );
 
-    const latestGstr1 = gstr1s.find((f) => f.status.toLowerCase() === "filed") ?? gstr1s[0] ?? null;
-    const latestGstr3b = gstr3bs.find((f) => f.status.toLowerCase() === "filed") ?? gstr3bs[0] ?? null;
+    const latestGstr1 =
+      gstr1s.find((f) => f.status.toLowerCase() === "filed") ??
+      gstr1s[0] ??
+      null;
+    const latestGstr3b =
+      gstr3bs.find((f) => f.status.toLowerCase() === "filed") ??
+      gstr3bs[0] ??
+      null;
 
     // QRMP filers submit GSTR-1 quarterly (06, 09, 12, 03), whereas monthly filers file 4+ periods/yr
     const distinctGstr1Periods = new Set(gstr1s.map((f) => f.taxPeriod));
@@ -663,7 +717,9 @@ export class SandboxClient {
         ? "Unknown"
         : gstr1s.some((f) => {
               const mm = f.taxPeriod.slice(0, 2);
-              return ["01", "02", "04", "05", "07", "08", "10", "11"].includes(mm);
+              return ["01", "02", "04", "05", "07", "08", "10", "11"].includes(
+                mm,
+              );
             })
           ? "Monthly"
           : distinctGstr1Periods.size > 0
@@ -671,9 +727,12 @@ export class SandboxClient {
             : "Unknown";
 
     const hasPendingGstr1 = gstr1s.some(
-      (f) => f.status.toLowerCase() !== "filed" && f.status.toLowerCase() !== "submitted",
+      (f) =>
+        f.status.toLowerCase() !== "filed" &&
+        f.status.toLowerCase() !== "submitted",
     );
-    const noGstr1Filed = gstr1s.filter((f) => f.status.toLowerCase() === "filed").length === 0;
+    const noGstr1Filed =
+      gstr1s.filter((f) => f.status.toLowerCase() === "filed").length === 0;
 
     const itcRiskStatus: "itc_safe" | "itc_at_risk" | "unknown" = noGstr1Filed
       ? filings.length === 0
@@ -723,12 +782,14 @@ export class SandboxClient {
         name_as_per_pan: (input.nameAsPerPan ?? "").trim() || "UNKNOWN",
         date_of_birth: (input.dateOfBirth ?? "").trim() || "01/01/1990",
         consent: "Y",
-        reason: input.reason ?? "Supplier & TDS statutory compliance verification",
+        reason:
+          input.reason ?? "Supplier & TDS statutory compliance verification",
       },
     });
 
     const data = asRecord(res.data);
-    const category = asString(data.category) || inferPanCategoryFromChar(pan[3]);
+    const category =
+      asString(data.category) || inferPanCategoryFromChar(pan[3]);
     const status = asString(data.status) || "unknown";
     const seedingRaw = asString(data.aadhaar_seeding_status).toUpperCase();
     const aadhaarSeedingStatus: "Y" | "N" | "NA" | "Unknown" =
@@ -739,27 +800,33 @@ export class SandboxClient {
           : seedingRaw === "NA"
             ? "NA"
             : "Unknown";
-    const isIndividual = category.toLowerCase().includes("individual") || pan[3] === "P";
+    const isIndividual =
+      category.toLowerCase().includes("individual") || pan[3] === "P";
     const isHuf = category.toLowerCase().includes("huf") || pan[3] === "H";
     const isInoperative =
       (isIndividual && aadhaarSeedingStatus === "N") ||
       status.toLowerCase() === "invalid" ||
       status.toLowerCase() === "inoperative";
 
-    const tdsSectionSuggestion: "194C_1%" | "194C_2%" | "206AA_20%" = isInoperative
-      ? "206AA_20%"
-      : isIndividual || isHuf
-        ? "194C_1%"
-        : "194C_2%";
+    const tdsSectionSuggestion: "194C_1%" | "194C_2%" | "206AA_20%" =
+      isInoperative
+        ? "206AA_20%"
+        : isIndividual || isHuf
+          ? "194C_1%"
+          : "194C_2%";
 
     return {
       pan,
       category,
       status,
       nameAsPerPanMatch:
-        typeof data.name_as_per_pan_match === "boolean" ? data.name_as_per_pan_match : null,
+        typeof data.name_as_per_pan_match === "boolean"
+          ? data.name_as_per_pan_match
+          : null,
       dateOfBirthMatch:
-        typeof data.date_of_birth_match === "boolean" ? data.date_of_birth_match : null,
+        typeof data.date_of_birth_match === "boolean"
+          ? data.date_of_birth_match
+          : null,
       aadhaarSeedingStatus,
       tdsSectionSuggestion,
       isInoperative,
@@ -786,7 +853,8 @@ export class SandboxClient {
     const data = asRecord(res.data);
     return {
       sessionId: asString(data.session_id) || asString(data.id),
-      authorizeUrl: asString(data.authorization_url) || asString(data.url) || null,
+      authorizeUrl:
+        asString(data.authorization_url) || asString(data.url) || null,
       status: asString(data.status) || "initiated",
       raw: res,
     };
@@ -795,29 +863,37 @@ export class SandboxClient {
   /**
    * Fetch consented Udyam certificate from EntityLocker session.
    */
-  async fetchEntityLockerUdyamDocument(sessionId: string): Promise<SandboxUdyamDocumentResult> {
+  async fetchEntityLockerUdyamDocument(
+    sessionId: string,
+  ): Promise<SandboxUdyamDocumentResult> {
     const res = await this.requestJson(
       `/kyc/entitylocker/sessions/${encodeURIComponent(sessionId)}/documents/udhyam_certificate`,
       { method: "GET" },
     );
     const data = asRecord(res.data);
-    const typeRaw = asString(data.enterprise_type || data.enterpriseType || data.category).toLowerCase();
-    const enterpriseType: "Micro" | "Small" | "Medium" | null = typeRaw.includes("micro")
-      ? "Micro"
-      : typeRaw.includes("small")
-        ? "Small"
-        : typeRaw.includes("medium")
-          ? "Medium"
-          : null;
+    const typeRaw = asString(
+      data.enterprise_type || data.enterpriseType || data.category,
+    ).toLowerCase();
+    const enterpriseType: "Micro" | "Small" | "Medium" | null =
+      typeRaw.includes("micro")
+        ? "Micro"
+        : typeRaw.includes("small")
+          ? "Small"
+          : typeRaw.includes("medium")
+            ? "Medium"
+            : null;
 
     return {
-      udyamNumber: asString(data.udyam_number || data.udyam_registration_number) || null,
-      enterpriseName: asString(data.enterprise_name || data.name_of_enterprise) || null,
+      udyamNumber:
+        asString(data.udyam_number || data.udyam_registration_number) || null,
+      enterpriseName:
+        asString(data.enterprise_name || data.name_of_enterprise) || null,
       enterpriseType,
       majorActivity: asString(data.major_activity) || null,
       socialCategory: asString(data.social_category) || null,
       dateOfIncorporation: asString(data.date_of_incorporation) || null,
-      dateOfUdyamRegistration: asString(data.date_of_udyam_registration) || null,
+      dateOfUdyamRegistration:
+        asString(data.date_of_udyam_registration) || null,
       sec43BhEligible: enterpriseType === "Micro" || enterpriseType === "Small",
       raw: res,
     };
@@ -832,7 +908,8 @@ export class SandboxClient {
       method: "GET",
     });
     // Sandbox IFSC endpoint returns flat or `data` wrapper
-    const data = Object.keys(asRecord(res.data)).length > 0 ? asRecord(res.data) : res;
+    const data =
+      Object.keys(asRecord(res.data)).length > 0 ? asRecord(res.data) : res;
     return {
       ifsc: asString(data.IFSC || data.ifsc) || ifsc,
       bank: asString(data.BANK || data.bank),
@@ -912,27 +989,33 @@ export class SandboxClient {
 
     const promise = (async () => {
       try {
-        const res = await this.requestJson("/gst/compliance/e-invoice/tax-payer/authenticate", {
-          method: "POST",
-          body: {
-            username: creds.username,
-            password: creds.password,
-            gstin: creds.gstin.toUpperCase(),
+        const res = await this.requestJson(
+          "/gst/compliance/e-invoice/tax-payer/authenticate",
+          {
+            method: "POST",
+            body: {
+              username: creds.username,
+              password: creds.password,
+              gstin: creds.gstin.toUpperCase(),
+            },
           },
-        });
+        );
         const data = asRecord(res.data);
         const token =
           asString(data.access_token) ||
           asString(data.AuthToken) ||
           asString(res.access_token);
         if (!token) {
-          throw new SandboxApiError("NIC E-Invoice taxpayer auth returned no token", {
-            status: 502,
-            code: "IRP_AUTH_FAILED",
-            transactionId: asString(res.transaction_id) || undefined,
-            retryable: false,
-            details: res,
-          });
+          throw new SandboxApiError(
+            "NIC E-Invoice taxpayer auth returned no token",
+            {
+              status: 502,
+              code: "IRP_AUTH_FAILED",
+              transactionId: asString(res.transaction_id) || undefined,
+              retryable: false,
+              details: res,
+            },
+          );
         }
         store.taxpayer.set(key, {
           token,
@@ -962,7 +1045,11 @@ export class SandboxClient {
           overrideAuthorization: taxpayerToken,
         });
       } catch (err) {
-        if (err instanceof SandboxApiError && err.status === 401 && attempt === 0) {
+        if (
+          err instanceof SandboxApiError &&
+          err.status === 401 &&
+          attempt === 0
+        ) {
           taxpayerToken = await this.authenticateEInvoice(creds, true);
           continue;
         }
@@ -989,12 +1076,15 @@ export class SandboxClient {
       { method: "POST", body: nicPayload },
     );
     const outerData = asRecord(res.data);
-    const data = Object.keys(asRecord(outerData.Data)).length > 0
-      ? asRecord(outerData.Data)
-      : outerData;
+    const data =
+      Object.keys(asRecord(outerData.Data)).length > 0
+        ? asRecord(outerData.Data)
+        : outerData;
     const status = outerData.Status ?? data.Status;
     if (status === 0) {
-      const errArr = Array.isArray(outerData.ErrorDetails) ? outerData.ErrorDetails : [];
+      const errArr = Array.isArray(outerData.ErrorDetails)
+        ? outerData.ErrorDetails
+        : [];
       const firstErr = asRecord(errArr[0]);
       throw new SandboxApiError(
         asString(firstErr.ErrorMessage) || "NIC IRP rejected e-Invoice payload",
@@ -1026,7 +1116,11 @@ export class SandboxClient {
    */
   async cancelIrn(
     creds: SandboxTaxpayerCredentials,
-    input: { irn: string; cancelReason: "1" | "2" | "3" | "4"; cancelRemark: string },
+    input: {
+      irn: string;
+      cancelReason: "1" | "2" | "3" | "4";
+      cancelRemark: string;
+    },
   ): Promise<Record<string, unknown>> {
     return this.taxpayerRequestJson(
       creds,
@@ -1091,9 +1185,10 @@ export class SandboxClient {
       { method: "POST", body },
     );
     const outerData = asRecord(res.data);
-    const data = Object.keys(asRecord(outerData.Data)).length > 0
-      ? asRecord(outerData.Data)
-      : outerData;
+    const data =
+      Object.keys(asRecord(outerData.Data)).length > 0
+        ? asRecord(outerData.Data)
+        : outerData;
 
     return {
       ewbNo: asString(data.EwbNo),
@@ -1118,7 +1213,9 @@ export class SandboxClient {
   }
 }
 
-export function inferPanCategoryFromChar(fourthChar: string | undefined): string {
+export function inferPanCategoryFromChar(
+  fourthChar: string | undefined,
+): string {
   switch ((fourthChar ?? "").toUpperCase()) {
     case "P":
       return "Individual";
@@ -1145,6 +1242,8 @@ export function inferPanCategoryFromChar(fourthChar: string | undefined): string
   }
 }
 
-export function createSandboxClient(config?: SandboxClientConfig): SandboxClient {
+export function createSandboxClient(
+  config?: SandboxClientConfig,
+): SandboxClient {
   return new SandboxClient(config);
 }

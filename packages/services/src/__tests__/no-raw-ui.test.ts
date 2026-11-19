@@ -29,13 +29,15 @@ function collectSourceFiles(dir: string): string[] {
 describe("WS2 — No raw HTML inputs, font-mono, or leaked env names in UI", () => {
   const files = SCAN_DIRS.flatMap(collectSourceFiles);
 
-  it("uses DateField instead of raw type=\"date\" inputs across apps/app & apps/accounts", () => {
+  it('uses DateField instead of raw type="date" inputs across apps/app & apps/accounts', () => {
     const hits: string[] = [];
     for (const file of files) {
       const lines = fs.readFileSync(file, "utf8").split(/\r?\n/);
       lines.forEach((line, idx) => {
         if (/type\s*=\s*["'{]\s*date\s*["'}]/i.test(line)) {
-          hits.push(`${path.relative(REPO_ROOT, file)}:${idx + 1}: ${line.trim()}`);
+          hits.push(
+            `${path.relative(REPO_ROOT, file)}:${idx + 1}: ${line.trim()}`,
+          );
         }
       });
     }
@@ -48,7 +50,9 @@ describe("WS2 — No raw HTML inputs, font-mono, or leaked env names in UI", () 
       const lines = fs.readFileSync(file, "utf8").split(/\r?\n/);
       lines.forEach((line, idx) => {
         if (/\bfont-mono\b/.test(line)) {
-          hits.push(`${path.relative(REPO_ROOT, file)}:${idx + 1}: ${line.trim()}`);
+          hits.push(
+            `${path.relative(REPO_ROOT, file)}:${idx + 1}: ${line.trim()}`,
+          );
         }
       });
     }
@@ -69,7 +73,9 @@ describe("WS2 — No raw HTML inputs, font-mono, or leaked env names in UI", () 
         if (/process\.env(?:\.|\[)/.test(line)) return;
         for (const token of forbidden) {
           if (line.includes(token)) {
-            hits.push(`${path.relative(REPO_ROOT, file)}:${idx + 1} (${token})`);
+            hits.push(
+              `${path.relative(REPO_ROOT, file)}:${idx + 1} (${token})`,
+            );
           }
         }
       });

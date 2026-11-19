@@ -17,7 +17,8 @@ export const HSN_DIRECTORY: readonly HsnDirectoryEntry[] = [
   // Exempt / 0% Necessities & Services
   {
     code: "0401",
-    description: "Fresh milk and cream, not concentrated nor containing added sugar",
+    description:
+      "Fresh milk and cream, not concentrated nor containing added sugar",
     isService: false,
     gstRate: "0",
     unit: "LTR",
@@ -53,7 +54,8 @@ export const HSN_DIRECTORY: readonly HsnDirectoryEntry[] = [
   },
   {
     code: "9993",
-    description: "Human health care services by clinical establishments & practitioners",
+    description:
+      "Human health care services by clinical establishments & practitioners",
     isService: true,
     gstRate: "0",
     unit: null,
@@ -99,7 +101,8 @@ export const HSN_DIRECTORY: readonly HsnDirectoryEntry[] = [
   },
   {
     code: "5208",
-    description: "Woven fabrics of cotton, containing 85% or more by weight of cotton",
+    description:
+      "Woven fabrics of cotton, containing 85% or more by weight of cotton",
     isService: false,
     gstRate: "5",
     unit: "MTR",
@@ -117,7 +120,8 @@ export const HSN_DIRECTORY: readonly HsnDirectoryEntry[] = [
   },
   {
     code: "996331",
-    description: "Restaurant, cafe and eating facilities services (without ITC)",
+    description:
+      "Restaurant, cafe and eating facilities services (without ITC)",
     isService: true,
     gstRate: "5",
     unit: null,
@@ -145,7 +149,8 @@ export const HSN_DIRECTORY: readonly HsnDirectoryEntry[] = [
   },
   {
     code: "3004",
-    description: "Medicaments for therapeutic or prophylactic uses (tablets, syrups)",
+    description:
+      "Medicaments for therapeutic or prophylactic uses (tablets, syrups)",
     isService: false,
     gstRate: "12",
     unit: "BOX",
@@ -154,7 +159,8 @@ export const HSN_DIRECTORY: readonly HsnDirectoryEntry[] = [
   },
   {
     code: "4819",
-    description: "Cartons, boxes, cases and corrugated packing containers of paperboard",
+    description:
+      "Cartons, boxes, cases and corrugated packing containers of paperboard",
     isService: false,
     gstRate: "12",
     unit: "PCS",
@@ -163,7 +169,8 @@ export const HSN_DIRECTORY: readonly HsnDirectoryEntry[] = [
   },
   {
     code: "6203",
-    description: "Men's or boys' suits, jackets, blazers and trousers (above threshold)",
+    description:
+      "Men's or boys' suits, jackets, blazers and trousers (above threshold)",
     isService: false,
     gstRate: "12",
     unit: "PCS",
@@ -200,7 +207,8 @@ export const HSN_DIRECTORY: readonly HsnDirectoryEntry[] = [
   },
   {
     code: "2201",
-    description: "Packaged drinking water, mineral water and aerated waters (plain)",
+    description:
+      "Packaged drinking water, mineral water and aerated waters (plain)",
     isService: false,
     gstRate: "18",
     unit: "BTL",
@@ -209,7 +217,8 @@ export const HSN_DIRECTORY: readonly HsnDirectoryEntry[] = [
   },
   {
     code: "3215",
-    description: "Printing ink, writing or drawing ink, inkjet/laser refill ink and toners",
+    description:
+      "Printing ink, writing or drawing ink, inkjet/laser refill ink and toners",
     isService: false,
     gstRate: "18",
     unit: "BTL",
@@ -236,7 +245,8 @@ export const HSN_DIRECTORY: readonly HsnDirectoryEntry[] = [
   },
   {
     code: "3923",
-    description: "Plastic conveyance & packing articles, bottles, caps and closures",
+    description:
+      "Plastic conveyance & packing articles, bottles, caps and closures",
     isService: false,
     gstRate: "18",
     unit: "PCS",
@@ -245,7 +255,8 @@ export const HSN_DIRECTORY: readonly HsnDirectoryEntry[] = [
   },
   {
     code: "3926",
-    description: "Articles of plastics including mobile covers, clips and washers",
+    description:
+      "Articles of plastics including mobile covers, clips and washers",
     isService: false,
     gstRate: "18",
     unit: "PCS",
@@ -254,7 +265,8 @@ export const HSN_DIRECTORY: readonly HsnDirectoryEntry[] = [
   },
   {
     code: "4802",
-    description: "Uncoated writing, printing & copier paper (A4/A3 sheets, 70-80 GSM reams)",
+    description:
+      "Uncoated writing, printing & copier paper (A4/A3 sheets, 70-80 GSM reams)",
     isService: false,
     gstRate: "18",
     unit: "NOS",
@@ -263,7 +275,8 @@ export const HSN_DIRECTORY: readonly HsnDirectoryEntry[] = [
   },
   {
     code: "4817",
-    description: "Envelopes, letter cards, plain postcards and correspondence cards of paper",
+    description:
+      "Envelopes, letter cards, plain postcards and correspondence cards of paper",
     isService: false,
     gstRate: "18",
     unit: "PKT",
@@ -308,7 +321,8 @@ export const HSN_DIRECTORY: readonly HsnDirectoryEntry[] = [
   },
   {
     code: "8413",
-    description: "Pumps for liquids, whether or not fitted with a measuring device; liquid elevators",
+    description:
+      "Pumps for liquids, whether or not fitted with a measuring device; liquid elevators",
     isService: false,
     gstRate: "18",
     unit: "PCS",
@@ -317,7 +331,8 @@ export const HSN_DIRECTORY: readonly HsnDirectoryEntry[] = [
   },
   {
     code: "8443",
-    description: "Printing machinery, inkjet/laser printers and toner cartridges",
+    description:
+      "Printing machinery, inkjet/laser printers and toner cartridges",
     isService: false,
     gstRate: "18",
     unit: "PCS",
@@ -326,7 +341,8 @@ export const HSN_DIRECTORY: readonly HsnDirectoryEntry[] = [
   },
   {
     code: "8471",
-    description: "Computers, laptops, servers, keyboards and data storage units",
+    description:
+      "Computers, laptops, servers, keyboards and data storage units",
     isService: false,
     gstRate: "18",
     unit: "PCS",
@@ -344,7 +360,8 @@ export const HSN_DIRECTORY: readonly HsnDirectoryEntry[] = [
   },
   {
     code: "8504",
-    description: "Electrical transformers, UPS, inverters and static converters",
+    description:
+      "Electrical transformers, UPS, inverters and static converters",
     isService: false,
     gstRate: "18",
     unit: "PCS",
@@ -353,7 +370,8 @@ export const HSN_DIRECTORY: readonly HsnDirectoryEntry[] = [
   },
   {
     code: "850760",
-    description: "Lithium-ion accumulators, rechargeable batteries and power banks",
+    description:
+      "Lithium-ion accumulators, rechargeable batteries and power banks",
     isService: false,
     gstRate: "18",
     unit: "PCS",
@@ -389,7 +407,8 @@ export const HSN_DIRECTORY: readonly HsnDirectoryEntry[] = [
   },
   {
     code: "8544",
-    description: "Insulated electric wires, copper cables and optical fibre cables",
+    description:
+      "Insulated electric wires, copper cables and optical fibre cables",
     isService: false,
     gstRate: "18",
     unit: "MTR",
@@ -407,7 +426,8 @@ export const HSN_DIRECTORY: readonly HsnDirectoryEntry[] = [
   },
   {
     code: "9608",
-    description: "Ball-point pens, felt-tipped markers, fountain pens and highlighters",
+    description:
+      "Ball-point pens, felt-tipped markers, fountain pens and highlighters",
     isService: false,
     gstRate: "18",
     unit: "PCS",
@@ -416,7 +436,8 @@ export const HSN_DIRECTORY: readonly HsnDirectoryEntry[] = [
   },
   {
     code: "9954",
-    description: "Construction, civil engineering and interior works contract services",
+    description:
+      "Construction, civil engineering and interior works contract services",
     isService: true,
     gstRate: "18",
     unit: null,
@@ -434,7 +455,8 @@ export const HSN_DIRECTORY: readonly HsnDirectoryEntry[] = [
   },
   {
     code: "9972",
-    description: "Real estate commercial renting, leasing and property management",
+    description:
+      "Real estate commercial renting, leasing and property management",
     isService: true,
     gstRate: "18",
     unit: null,
@@ -452,7 +474,8 @@ export const HSN_DIRECTORY: readonly HsnDirectoryEntry[] = [
   },
   {
     code: "998222",
-    description: "Accounting, auditing, GST compliance and bookkeeping services",
+    description:
+      "Accounting, auditing, GST compliance and bookkeeping services",
     isService: true,
     gstRate: "18",
     unit: null,
@@ -461,7 +484,8 @@ export const HSN_DIRECTORY: readonly HsnDirectoryEntry[] = [
   },
   {
     code: "998311",
-    description: "Management consulting, strategy and business advisory services",
+    description:
+      "Management consulting, strategy and business advisory services",
     isService: true,
     gstRate: "18",
     unit: null,
@@ -479,7 +503,8 @@ export const HSN_DIRECTORY: readonly HsnDirectoryEntry[] = [
   },
   {
     code: "998314",
-    description: "IT design, cloud infrastructure, hosting, implementation and support services",
+    description:
+      "IT design, cloud infrastructure, hosting, implementation and support services",
     isService: true,
     gstRate: "18",
     unit: null,
@@ -497,7 +522,8 @@ export const HSN_DIRECTORY: readonly HsnDirectoryEntry[] = [
   },
   {
     code: "9985",
-    description: "Security agency, housekeeping, manpower and office support services",
+    description:
+      "Security agency, housekeeping, manpower and office support services",
     isService: true,
     gstRate: "18",
     unit: null,
@@ -506,7 +532,8 @@ export const HSN_DIRECTORY: readonly HsnDirectoryEntry[] = [
   },
   {
     code: "9987",
-    description: "Maintenance, AMC, repair and installation services (machinery/IT)",
+    description:
+      "Maintenance, AMC, repair and installation services (machinery/IT)",
     isService: true,
     gstRate: "18",
     unit: null,
@@ -534,7 +561,8 @@ export const HSN_DIRECTORY: readonly HsnDirectoryEntry[] = [
   },
   {
     code: "8708",
-    description: "Motor vehicle parts and accessories (brakes, gearboxes, clutches)",
+    description:
+      "Motor vehicle parts and accessories (brakes, gearboxes, clutches)",
     isService: false,
     gstRate: "28",
     unit: "PCS",
@@ -650,7 +678,9 @@ const GOODS_UNIT_HINTS = new Set([
  * Curated Indian trade keyword + vernacular synonym weights mapped to CBIC HSN/SAC codes.
  * Evaluated synchronously in < 1 ms without network or LLM round-trips.
  */
-const HSN_SYNONYM_WEIGHTS: Readonly<Record<string, readonly { code: string; weight: number }[]>> = {
+const HSN_SYNONYM_WEIGHTS: Readonly<
+  Record<string, readonly { code: string; weight: number }[]>
+> = {
   // Paper, stationery & printing
   a4: [{ code: "4802", weight: 0.92 }],
   a3: [{ code: "4802", weight: 0.88 }],
@@ -867,7 +897,10 @@ const HSN_SYNONYM_WEIGHTS: Readonly<Record<string, readonly { code: string; weig
   banking: [{ code: "9971", weight: 0.92 }],
 };
 
-const indexCache = new WeakMap<readonly HsnDirectoryEntry[], readonly IndexedHsnEntry[]>();
+const indexCache = new WeakMap<
+  readonly HsnDirectoryEntry[],
+  readonly IndexedHsnEntry[]
+>();
 
 function tokenize(text: string | null | undefined): string[] {
   if (!text) return [];
@@ -887,7 +920,9 @@ function tokenize(text: string | null | undefined): string[] {
   return Array.from(new Set(out));
 }
 
-function getIndexedDirectory(directory: readonly HsnDirectoryEntry[]): readonly IndexedHsnEntry[] {
+function getIndexedDirectory(
+  directory: readonly HsnDirectoryEntry[],
+): readonly IndexedHsnEntry[] {
   const cached = indexCache.get(directory);
   if (cached) return cached;
   const built = directory.map((entry) => ({
@@ -967,7 +1002,10 @@ export function suggestHsnMatches(
     }
 
     // 2. Synonym table match (primary tokens + search tokens)
-    const activeTokens = queryTokens.length > 0 ? [...queryTokens, ...primaryTokens] : primaryTokens;
+    const activeTokens =
+      queryTokens.length > 0
+        ? [...queryTokens, ...primaryTokens]
+        : primaryTokens;
     let bestSynonym = 0;
     let synonymHits = 0;
     for (const tok of activeTokens) {
@@ -982,7 +1020,13 @@ export function suggestHsnMatches(
       }
     }
     if (bestSynonym > 0) {
-      score = Math.max(score, Math.min(0.97, bestSynonym * 0.82 + Math.min(synonymHits - 1, 3) * 0.05));
+      score = Math.max(
+        score,
+        Math.min(
+          0.97,
+          bestSynonym * 0.82 + Math.min(synonymHits - 1, 3) * 0.05,
+        ),
+      );
     }
 
     // 3. Phrase / substring bonus against description
@@ -1037,7 +1081,12 @@ export function suggestHsnMatches(
       const reason = matchedViaCode
         ? `Code match for "${input.searchQuery?.trim()}"`
         : matchedWords.length > 0
-          ? `Matched ${matchedWords.slice(0, 3).map((w) => `"${w}"`).join(", ")} -> ${item.entry.isService ? "SAC" : "HSN"} ${item.entry.code}`
+          ? `Matched ${matchedWords
+              .slice(0, 3)
+              .map((w) => `"${w}"`)
+              .join(
+                ", ",
+              )} -> ${item.entry.isService ? "SAC" : "HSN"} ${item.entry.code}`
           : ctxHits > 0
             ? `Aligned with ${input.categoryHint || input.groupHint} (${item.entry.category})`
             : item.entry.category;
@@ -1050,6 +1099,8 @@ export function suggestHsnMatches(
     }
   }
 
-  results.sort((a, b) => b.confidence - a.confidence || a.code.localeCompare(b.code));
+  results.sort(
+    (a, b) => b.confidence - a.confidence || a.code.localeCompare(b.code),
+  );
   return results.slice(0, limit);
 }

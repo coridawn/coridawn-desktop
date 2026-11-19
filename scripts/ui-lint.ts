@@ -30,8 +30,12 @@ import {
 } from "./ui-harness";
 
 const appRequire = createRequire(resolve(ROOT, "apps/app/package.json"));
-const { chromium } = appRequire("@playwright/test") as typeof import("@playwright/test");
-const AxeBuilder = (appRequire("@axe-core/playwright") as typeof import("@axe-core/playwright")).default;
+const { chromium } = appRequire(
+  "@playwright/test",
+) as typeof import("@playwright/test");
+const AxeBuilder = (
+  appRequire("@axe-core/playwright") as typeof import("@axe-core/playwright")
+).default;
 
 interface Finding {
   rule: string;
@@ -182,7 +186,10 @@ function runStaticChecks(): Finding[] {
     }
 
     // FD-09 / C3: No arbitrary small pixel font sizes (text-[10px], text-[11px], etc.)
-    if (rel.endsWith(".tsx") && /\btext-\[(?:9|10|11|12|13|14|16|18|20|24)px\]/.test(text)) {
+    if (
+      rel.endsWith(".tsx") &&
+      /\btext-\[(?:9|10|11|12|13|14|16|18|20|24)px\]/.test(text)
+    ) {
       const m = /\btext-\[(?:9|10|11|12|13|14|16|18|20|24)px\]/.exec(text);
       findings.push({
         rule: "M1.no-arbitrary-font-size",
@@ -338,7 +345,9 @@ async function runDomChecks(
           const isOnboarding = route.path === "/onboarding";
           const activePage = isSignIn ? anonPage : page;
           const baseUrl = isSignIn || isOnboarding ? ACCOUNTS_URL : APP_URL;
-          const targetUrl = isSignIn ? `${ACCOUNTS_URL}/` : `${baseUrl}${route.path}`;
+          const targetUrl = isSignIn
+            ? `${ACCOUNTS_URL}/`
+            : `${baseUrl}${route.path}`;
           const target = `${route.path} (${vp.label})`;
 
           const consoleErrors: string[] = [];
@@ -399,9 +408,14 @@ async function runDomChecks(
                 const main = document.querySelector("main") ?? document.body;
 
                 // Helper: parse rgb/rgba/color() to [r, g, b, a]
-                const parseRgba = (str: string): [number, number, number, number] | null => {
+                const parseRgba = (
+                  str: string,
+                ): [number, number, number, number] | null => {
                   if (!str || str === "transparent") return [0, 0, 0, 0];
-                  const m = /rgba?\(\s*(\d+(?:\.\d+)?)[,\s]+(\d+(?:\.\d+)?)[,\s]+(\d+(?:\.\d+)?)(?:[,/\s]+(\d+(?:\.\d+)?))?\s*\)/.exec(str);
+                  const m =
+                    /rgba?\(\s*(\d+(?:\.\d+)?)[,\s]+(\d+(?:\.\d+)?)[,\s]+(\d+(?:\.\d+)?)(?:[,/\s]+(\d+(?:\.\d+)?))?\s*\)/.exec(
+                      str,
+                    );
                   if (m) {
                     return [
                       Number(m[1]),
@@ -410,7 +424,10 @@ async function runDomChecks(
                       m[4] !== undefined ? Number(m[4]) : 1,
                     ];
                   }
-                  const p3 = /color\(display-p3\s+(\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)(?:\s*\/\s*(\d+(?:\.\d+)?))?\)/.exec(str);
+                  const p3 =
+                    /color\(display-p3\s+(\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)(?:\s*\/\s*(\d+(?:\.\d+)?))?\)/.exec(
+                      str,
+                    );
                   if (p3) {
                     return [
                       Math.round(Number(p3[1]) * 255),
@@ -422,10 +439,23 @@ async function runDomChecks(
                   return null;
                 };
 
-                const relLuminance = (r: number, g: number, b: number): number => {
-                  const sR = r / 255 <= 0.03928 ? r / 255 / 12.92 : Math.pow((r / 255 + 0.055) / 1.055, 2.4);
-                  const sG = g / 255 <= 0.03928 ? g / 255 / 12.92 : Math.pow((g / 255 + 0.055) / 1.055, 2.4);
-                  const sB = b / 255 <= 0.03928 ? b / 255 / 12.92 : Math.pow((b / 255 + 0.055) / 1.055, 2.4);
+                const relLuminance = (
+                  r: number,
+                  g: number,
+                  b: number,
+                ): number => {
+                  const sR =
+                    r / 255 <= 0.03928
+                      ? r / 255 / 12.92
+                      : Math.pow((r / 255 + 0.055) / 1.055, 2.4);
+                  const sG =
+                    g / 255 <= 0.03928
+                      ? g / 255 / 12.92
+                      : Math.pow((g / 255 + 0.055) / 1.055, 2.4);
+                  const sB =
+                    b / 255 <= 0.03928
+                      ? b / 255 / 12.92
+                      : Math.pow((b / 255 + 0.055) / 1.055, 2.4);
                   return 0.2126 * sR + 0.7152 * sG + 0.0722 * sB;
                 };
 
@@ -440,7 +470,9 @@ async function runDomChecks(
                   return (lighter + 0.05) / (darker + 0.05);
                 };
 
-                const getEffectiveBg = (el: Element): [number, number, number] => {
+                const getEffectiveBg = (
+                  el: Element,
+                ): [number, number, number] => {
                   let cur: Element | null = el;
                   while (cur) {
                     const st = window.getComputedStyle(cur);
@@ -450,7 +482,13 @@ async function runDomChecks(
                     }
                     // If element has a radial/linear gradient background-image (e.g. dark auth page or dark sheen button)
                     if (st.backgroundImage && st.backgroundImage !== "none") {
-                      if (st.backgroundImage.includes("rgb(2, 9, 10)") || st.backgroundImage.includes("#02090a") || st.backgroundImage.includes("rgb(7, 20, 22)") || st.backgroundImage.includes("rgb(16, 16, 16)") || st.backgroundImage.includes("rgb(10, 10, 10)")) {
+                      if (
+                        st.backgroundImage.includes("rgb(2, 9, 10)") ||
+                        st.backgroundImage.includes("#02090a") ||
+                        st.backgroundImage.includes("rgb(7, 20, 22)") ||
+                        st.backgroundImage.includes("rgb(16, 16, 16)") ||
+                        st.backgroundImage.includes("rgb(10, 10, 10)")
+                      ) {
                         return [10, 10, 10];
                       }
                     }
@@ -460,7 +498,10 @@ async function runDomChecks(
                 };
 
                 // C1 (Part B): Custom computed contrast check across every visible text node
-                const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+                const walker = document.createTreeWalker(
+                  document.body,
+                  NodeFilter.SHOW_TEXT,
+                );
                 let textNode: Text | null;
                 let contrastFailCount = 0;
                 while ((textNode = walker.nextNode() as Text | null)) {
@@ -469,11 +510,25 @@ async function runDomChecks(
                   if (!txt) continue;
                   const parent = textNode.parentElement;
                   if (!parent) continue;
-                  if (parent.closest("[aria-hidden='true'], .sr-only, template, script, style")) continue;
-                  if ((parent as HTMLButtonElement).disabled || parent.closest("[disabled], [data-disabled]")) continue;
+                  if (
+                    parent.closest(
+                      "[aria-hidden='true'], .sr-only, template, script, style",
+                    )
+                  )
+                    continue;
+                  if (
+                    (parent as HTMLButtonElement).disabled ||
+                    parent.closest("[disabled], [data-disabled]")
+                  )
+                    continue;
 
                   const st = window.getComputedStyle(parent);
-                  if (st.display === "none" || st.visibility === "hidden" || Number(st.opacity) < 0.5) continue;
+                  if (
+                    st.display === "none" ||
+                    st.visibility === "hidden" ||
+                    Number(st.opacity) < 0.5
+                  )
+                    continue;
                   const rect = parent.getBoundingClientRect();
                   if (rect.width < 2 || rect.height < 2) continue;
 
@@ -483,7 +538,8 @@ async function runDomChecks(
                   const ratio = contrastRatio([fg[0], fg[1], fg[2]], bg);
                   const fontSize = parseFloat(st.fontSize) || 14;
                   const fontWeight = parseInt(st.fontWeight, 10) || 400;
-                  const isLarge = fontSize >= 24 || (fontSize >= 18 && fontWeight >= 600);
+                  const isLarge =
+                    fontSize >= 24 || (fontSize >= 18 && fontWeight >= 600);
                   const minRatio = isLarge ? 3.0 : 4.5;
 
                   if (ratio < minRatio) {
@@ -544,7 +600,9 @@ async function runDomChecks(
 
                 // 3. No nested [data-slot=card], [data-slot=panel] or [data-container]
                 const containers = Array.from(
-                  main.querySelectorAll('[data-slot="card"], [data-slot="panel"], [data-container]'),
+                  main.querySelectorAll(
+                    '[data-slot="card"], [data-slot="panel"], [data-container]',
+                  ),
                 );
                 for (const c of containers) {
                   const parent = c.parentElement?.closest(
@@ -553,7 +611,8 @@ async function runDomChecks(
                   if (parent) {
                     issues.push({
                       rule: "M2.no-nested-containers",
-                      detail: "Nested [data-slot=card], [data-slot=panel] or [data-container] found",
+                      detail:
+                        "Nested [data-slot=card], [data-slot=panel] or [data-container] found",
                     });
                     break;
                   }
@@ -657,7 +716,10 @@ async function runDomChecks(
                 for (const btn of mainButtons) {
                   const rect = btn.getBoundingClientRect();
                   const st = window.getComputedStyle(btn);
-                  if (rect.height > 0 && (rect.height < 28 || rect.height > 48)) {
+                  if (
+                    rect.height > 0 &&
+                    (rect.height < 28 || rect.height > 48)
+                  ) {
                     issues.push({
                       rule: "C2.primary-button-height",
                       detail: `Primary CTA height ${Math.round(rect.height)}px outside 28-48px range`,
@@ -675,10 +737,14 @@ async function runDomChecks(
                 }
 
                 // 10. Copy check (M3 / C3) on ALL routes including /dev/ui and sidebar
-                const visibleText = (document.body as HTMLElement).innerText ?? "";
+                const visibleText =
+                  (document.body as HTMLElement).innerText ?? "";
                 const lower = visibleText.toLowerCase();
                 for (const word of copy.bannedWords) {
-                  const re = new RegExp(`\\b${word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i");
+                  const re = new RegExp(
+                    `\\b${word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`,
+                    "i",
+                  );
                   if (re.test(lower)) {
                     issues.push({
                       rule: "M3.copy-banned-words",
@@ -688,7 +754,9 @@ async function runDomChecks(
                   }
                 }
                 for (const tok of copy.bannedCaseSensitiveTokens) {
-                  const re = new RegExp(`\\b${tok.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`);
+                  const re = new RegExp(
+                    `\\b${tok.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`,
+                  );
                   if (re.test(visibleText)) {
                     issues.push({
                       rule: "M3.copy-banned-words",
@@ -747,7 +815,11 @@ async function runDomChecks(
                 }
 
                 // 13. C2 Shell & Frame geometry checks on desktop (1440px) for app shell routes
-                if (width >= 1024 && routePath !== "/sign-in" && routePath !== "/onboarding") {
+                if (
+                  width >= 1024 &&
+                  routePath !== "/sign-in" &&
+                  routePath !== "/onboarding"
+                ) {
                   const l1Frame = document.querySelector('[data-layer="L1"]');
                   if (!l1Frame) {
                     issues.push({
@@ -758,15 +830,23 @@ async function runDomChecks(
                     const frameRect = l1Frame.getBoundingClientRect();
                     const frameStyle = window.getComputedStyle(l1Frame);
                     const frameBg = parseRgba(frameStyle.backgroundColor);
-                    if (!frameBg || frameBg[3] < 0.9 || relLuminance(frameBg[0], frameBg[1], frameBg[2]) < 0.85) {
+                    if (
+                      !frameBg ||
+                      frameBg[3] < 0.9 ||
+                      relLuminance(frameBg[0], frameBg[1], frameBg[2]) < 0.85
+                    ) {
                       issues.push({
                         rule: "C2.frame-white-surface",
                         detail: `Main frame [data-layer="L1"] background is ${frameStyle.backgroundColor} (expected white #ffffff)`,
                       });
                     }
                     const topInset = Math.round(frameRect.top);
-                    const rightInset = Math.round(window.innerWidth - frameRect.right);
-                    const bottomInset = Math.round(window.innerHeight - frameRect.bottom);
+                    const rightInset = Math.round(
+                      window.innerWidth - frameRect.right,
+                    );
+                    const bottomInset = Math.round(
+                      window.innerHeight - frameRect.bottom,
+                    );
                     if (
                       topInset !== 5 ||
                       rightInset !== 5 ||
@@ -777,7 +857,8 @@ async function runDomChecks(
                         detail: `Frame inset top=${topInset}px right=${rightInset}px bottom=${bottomInset}px (expected 5px)`,
                       });
                     }
-                    const frameRadius = parseFloat(frameStyle.borderTopLeftRadius) || 0;
+                    const frameRadius =
+                      parseFloat(frameStyle.borderTopLeftRadius) || 0;
                     if (Math.abs(frameRadius - 12) > 2) {
                       issues.push({
                         rule: "C2.frame-radius",
@@ -786,9 +867,13 @@ async function runDomChecks(
                     }
                   }
 
-                  const sidebarContainer = document.querySelector('[data-slot="sidebar-container"]');
+                  const sidebarContainer = document.querySelector(
+                    '[data-slot="sidebar-container"]',
+                  );
                   if (sidebarContainer) {
-                    const sbWidth = Math.round(sidebarContainer.getBoundingClientRect().width);
+                    const sbWidth = Math.round(
+                      sidebarContainer.getBoundingClientRect().width,
+                    );
                     if (Math.abs(sbWidth - 275) > 4) {
                       issues.push({
                         rule: "C2.sidebar-width",
@@ -860,7 +945,12 @@ const ALL_LINT_ROUTES = [
     ? [{ slug: "voucher-detail", path: `/vouchers/${demoEntities.voucherId}` }]
     : []),
   ...(demoEntities.partyAccountId
-    ? [{ slug: "party-detail", path: `/parties/${demoEntities.partyAccountId}` }]
+    ? [
+        {
+          slug: "party-detail",
+          path: `/parties/${demoEntities.partyAccountId}`,
+        },
+      ]
     : []),
   ...(demoEntities.itemId
     ? [{ slug: "item-detail", path: `/items/${demoEntities.itemId}` }]
@@ -946,7 +1036,11 @@ if (sliceId) {
   writeFileSync(resolve(evDir, "ui-lint.txt"), reportText, "utf8");
 }
 
-if (!writeBaseline && allFindings.length > 0 && !process.argv.includes("--allow-failures")) {
+if (
+  !writeBaseline &&
+  allFindings.length > 0 &&
+  !process.argv.includes("--allow-failures")
+) {
   if (sliceId) {
     if (domFindings.length > 0) {
       process.exitCode = 1;

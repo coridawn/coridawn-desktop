@@ -58,9 +58,12 @@ describe("Grounded /content/help/*.md Retrieval", () => {
   });
 
   it("retrieves troubleshooting help for viewer role errors and tally XML", async () => {
-    const errRes = await searchHelpDocsHybrid("Viewers have read-only access error", {
-      useEmbeddings: false,
-    });
+    const errRes = await searchHelpDocsHybrid(
+      "Viewers have read-only access error",
+      {
+        useEmbeddings: false,
+      },
+    );
     expect(errRes.hits[0]?.chunk.docId).toBe("settings-and-troubleshooting");
 
     const tallyRes = await searchHelpDocsHybrid("How to import Tally XML", {

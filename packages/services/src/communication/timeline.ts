@@ -26,7 +26,9 @@ export interface VoucherTimelineEntry {
 
 const timelineStore = new Map<string, VoucherTimelineEntry[]>();
 
-export function recordTimelineEvent(event: Omit<VoucherTimelineEntry, "id" | "timestamp">): VoucherTimelineEntry {
+export function recordTimelineEvent(
+  event: Omit<VoucherTimelineEntry, "id" | "timestamp">,
+): VoucherTimelineEntry {
   const id = `tl_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
   const entry: VoucherTimelineEntry = {
     ...event,
@@ -41,8 +43,13 @@ export function recordTimelineEvent(event: Omit<VoucherTimelineEntry, "id" | "ti
   return entry;
 }
 
-export function getVoucherTimeline(companyId: string, voucherId: string): VoucherTimelineEntry[] {
+export function getVoucherTimeline(
+  companyId: string,
+  voucherId: string,
+): VoucherTimelineEntry[] {
   const key = `${companyId}:${voucherId}`;
   const list = timelineStore.get(key) ?? [];
-  return [...list].sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
+  return [...list].sort(
+    (a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime(),
+  );
 }

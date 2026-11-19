@@ -187,7 +187,9 @@ describe("Item Persistence Round-Trip & Invariants", () => {
       leadTimeDays: 14,
       defaultSalesUnit: "Pcs",
       defaultPurchaseUnit: "Box",
-      customFields: JSON.stringify([{ key: "Material", value: "AISI 52100 Chrome Steel" }]),
+      customFields: JSON.stringify([
+        { key: "Material", value: "AISI 52100 Chrome Steel" },
+      ]),
       notes: "Strict temperature rating -20C to +120C.",
     };
 
@@ -307,13 +309,18 @@ describe("Item Persistence Round-Trip & Invariants", () => {
     expect(retrieved.variants).toHaveLength(2);
     expect(retrieved.variants![0]!.title).toBe("Black / Small");
     expect(retrieved.variants![0]!.sku).toBe("PMH-BLK-S");
-    expect(retrieved.variants![0]!.optionValues).toEqual({ Color: "Black", Size: "Small" });
+    expect(retrieved.variants![0]!.optionValues).toEqual({
+      Color: "Black",
+      Size: "Small",
+    });
     expect(retrieved.variants![1]!.title).toBe("Silver / Large");
 
     // BOM line verification
     expect(retrieved.bomComponents).toHaveLength(1);
     expect(retrieved.bomComponents![0]!.componentItemId).toBe(componentItemId);
-    expect(retrieved.bomComponents![0]!.componentItemName).toBe("Sub-assembly Gear");
+    expect(retrieved.bomComponents![0]!.componentItemName).toBe(
+      "Sub-assembly Gear",
+    );
     expect(retrieved.bomComponents![0]!.quantity).toBe("2.0000");
     expect(retrieved.bomComponents![0]!.scrapPercent).toBe("1.50");
 
@@ -377,7 +384,9 @@ describe("Item Persistence Round-Trip & Invariants", () => {
       }),
     ]);
 
-    expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(1);
+    expect(
+      results.filter((result) => result.status === "fulfilled"),
+    ).toHaveLength(1);
     const rejected = results.find((result) => result.status === "rejected");
     expect(rejected?.status).toBe("rejected");
     if (rejected?.status === "rejected") {
@@ -444,12 +453,16 @@ describe("Item Persistence Round-Trip & Invariants", () => {
   });
 
   it("manages stock categories independently from stock groups", async () => {
-    const newCat = await masters.createStockCategory(scope, { name: "Electrical Components" });
+    const newCat = await masters.createStockCategory(scope, {
+      name: "Electrical Components",
+    });
     expect(newCat.id).toBeDefined();
     expect(newCat.name).toBe("Electrical Components");
 
     const categories = await masters.listStockCategories(scope);
-    expect(categories.some((c) => c.name === "Electrical Components")).toBe(true);
+    expect(categories.some((c) => c.name === "Electrical Components")).toBe(
+      true,
+    );
 
     const deleted = await masters.deleteStockCategory(scope, newCat.id);
     expect(deleted.blocked).toBe(false);

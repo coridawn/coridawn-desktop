@@ -1,7 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { attempt, readGate, writeGate, type GateResult } from "@/lib/tenant-gate";
+import {
+  attempt,
+  readGate,
+  writeGate,
+  type GateResult,
+} from "@/lib/tenant-gate";
 import {
   createBillingService,
   getEntitlements,
@@ -21,7 +26,9 @@ export interface BillingOverviewData {
   invoices: BillingInvoiceRecord[];
 }
 
-export async function getSubscriptionStatusAction(): Promise<GateResult<BillingOverviewData>> {
+export async function getSubscriptionStatusAction(): Promise<
+  GateResult<BillingOverviewData>
+> {
   const gate = await readGate();
   return attempt(gate, "retrieve subscription details", async (scope) => {
     const subscription = await billingService.getSubscription(scope.companyId);

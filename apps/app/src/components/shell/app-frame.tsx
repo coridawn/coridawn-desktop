@@ -6,7 +6,14 @@ import {
 } from "@indisoftpro/ui/components/ui/sidebar";
 import { ToastProvider } from "@indisoftpro/ui/components/ui/toast";
 import { TooltipProvider } from "@indisoftpro/ui/components/ui/tooltip";
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import type { PageContextSnapshot } from "@indisoftpro/ai";
 import type { Tenant } from "@/lib/tenant-context";

@@ -95,7 +95,9 @@ test.describe("No Dead Controls & Zero Console/Hydration Error Crawl", () => {
 
     for (const route of AUTH_ROUTES) {
       currentRoute = route;
-      const res = await page.goto(`${app}${route}`, { waitUntil: "networkidle" });
+      const res = await page.goto(`${app}${route}`, {
+        waitUntil: "networkidle",
+      });
       expect(res?.status(), `HTTP status for ${route}`).toBeLessThan(400);
       await expect(
         page.getByText(/No active company selected/i),
@@ -105,19 +107,25 @@ test.describe("No Dead Controls & Zero Console/Hydration Error Crawl", () => {
 
     // Verify Chart of Accounts shows non-zero Assets & Liabilities ledgers (Step 0 Bug #6)
     await page.goto(`${app}/accounts`, { waitUntil: "networkidle" });
-    const coaSummary = page.getByRole("region", { name: "Chart of Accounts summary" });
+    const coaSummary = page.getByRole("region", {
+      name: "Chart of Accounts summary",
+    });
     await expect(coaSummary.getByText("Assets")).toBeVisible();
     await expect(coaSummary.getByText("Liabilities & Capital")).toBeVisible();
     await expect(coaSummary.getByText("0 ledgers")).toHaveCount(0);
 
     // Verify Add Sale defaults Place of Supply to Haryana (06), never Maharashtra (27) (Step 0 Bug #2)
-    await page.goto(`${app}/vouchers/new?flow=sale`, { waitUntil: "networkidle" });
+    await page.goto(`${app}/vouchers/new?flow=sale`, {
+      waitUntil: "networkidle",
+    });
     await expect(page.locator("body")).toContainText(/06.*Haryana|Haryana/i);
 
     // Verify Activity 'Verify sequence' executes real DB verification (Step 0 Bug #7)
     await page.goto(`${app}/activity`, { waitUntil: "networkidle" });
     await page.getByRole("button", { name: /Verify sequence/i }).click();
-    await expect(page.getByText(/Verified \d+ entries/i)).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText(/Verified \d+ entries/i)).toBeVisible({
+      timeout: 10_000,
+    });
 
     // Verify Settings > Backup 'Download backup archive' produces live archive notice (Step 0 Bug #8)
     await page.goto(`${app}/settings/backup`, { waitUntil: "networkidle" });
@@ -126,14 +134,18 @@ test.describe("No Dead Controls & Zero Console/Hydration Error Crawl", () => {
       page.getByRole("button", { name: /Download backup archive/i }).click(),
     ]);
     expect(download.suggestedFilename()).toMatch(/\.json$/i);
-    await expect(page.getByText(/Downloaded .*Export logged in Activity/i)).toBeVisible({
+    await expect(
+      page.getByText(/Downloaded .*Export logged in Activity/i),
+    ).toBeVisible({
       timeout: 10_000,
     });
 
     // Verify Quick start popover opens & lists live navigation links cleanly
     await page.goto(`${app}/dashboard`, { waitUntil: "networkidle" });
     await page.getByRole("button", { name: /Quick start/i }).click();
-    await expect(page.getByRole("link", { name: /Add your first entry/i })).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: /Add your first entry/i }),
+    ).toBeVisible();
 
     expect(issues).toEqual([]);
   });

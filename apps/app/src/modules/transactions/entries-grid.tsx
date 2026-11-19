@@ -104,15 +104,37 @@ export interface EntriesGridProps {
 }
 
 const ENTRIES_TABLE_COLUMNS: ManagedColumnMeta[] = [
-  { id: "voucherNumber", label: "Number", defaultVisible: true, canHide: false, defaultWidth: 140 },
+  {
+    id: "voucherNumber",
+    label: "Number",
+    defaultVisible: true,
+    canHide: false,
+    defaultWidth: 140,
+  },
   { id: "date", label: "Date", defaultVisible: true, defaultWidth: 120 },
   { id: "voucherType", label: "Type", defaultVisible: true, defaultWidth: 120 },
   { id: "partyName", label: "Party", defaultVisible: true, defaultWidth: 200 },
-  { id: "referenceNo", label: "Reference", defaultVisible: false, defaultWidth: 140 },
+  {
+    id: "referenceNo",
+    label: "Reference",
+    defaultVisible: false,
+    defaultWidth: 140,
+  },
   { id: "narration", label: "Note", defaultVisible: true, defaultWidth: 220 },
-  { id: "totalAmount", label: "Amount", defaultVisible: true, defaultWidth: 140 },
+  {
+    id: "totalAmount",
+    label: "Amount",
+    defaultVisible: true,
+    defaultWidth: 140,
+  },
   { id: "status", label: "Status", defaultVisible: true, defaultWidth: 110 },
-  { id: "actions", label: "Actions", defaultVisible: true, canHide: false, defaultWidth: 64 },
+  {
+    id: "actions",
+    label: "Actions",
+    defaultVisible: true,
+    canHide: false,
+    defaultWidth: 64,
+  },
 ];
 
 const TYPE_LABELS: Record<string, string> = {
@@ -166,13 +188,21 @@ export function EntriesGrid({
   const tabFromType = (raw: string | null): string => {
     if (raw === "sales") return "sales";
     if (raw === "purchases" || raw === "purchase") return "purchase";
-    if (raw === "receipt" || raw === "payment" || raw === "journal" || raw === "credit_note" || raw === "debit_note") {
+    if (
+      raw === "receipt" ||
+      raw === "payment" ||
+      raw === "journal" ||
+      raw === "credit_note" ||
+      raw === "debit_note"
+    ) {
       return raw;
     }
     return "all";
   };
 
-  const [activeTab, setActiveTab] = useState(() => tabFromType(initialTypeParam));
+  const [activeTab, setActiveTab] = useState(() =>
+    tabFromType(initialTypeParam),
+  );
   useEffect(() => {
     setActiveTab(tabFromType(initialTypeParam));
   }, [initialTypeParam]);
@@ -626,7 +656,10 @@ export function EntriesGrid({
         ),
       ),
     onColumnOrderChange: (updater) => {
-      const next = resolveTableUpdater(updater, ["__select", ...colMgr.columnOrder]);
+      const next = resolveTableUpdater(updater, [
+        "__select",
+        ...colMgr.columnOrder,
+      ]);
       colMgr.setState({
         ...colMgr.state,
         columnOrder: next.filter((id) => id !== "__select"),
@@ -695,10 +728,18 @@ export function EntriesGrid({
         <div className="flex flex-wrap items-center gap-2">
           {routeContext !== "sales" && (
             <>
-              <Button size="sm" variant="outline" render={<Link href="/purchases/orders" />}>
+              <Button
+                size="sm"
+                variant="outline"
+                render={<Link href="/purchases/orders" />}
+              >
                 Purchase orders
               </Button>
-              <Button size="sm" variant="outline" render={<Link href="/purchases/grn" />}>
+              <Button
+                size="sm"
+                variant="outline"
+                render={<Link href="/purchases/grn" />}
+              >
                 GRNs
               </Button>
             </>

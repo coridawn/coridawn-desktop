@@ -29,7 +29,8 @@ async function ensureBootModelCheck() {
       apiKey: process.env.GEMINI_API_KEY,
       model: process.env.GEMINI_MODEL ?? "gemini-2.5-flash",
       fastModel: process.env.GEMINI_FAST_MODEL ?? "gemini-2.5-flash-lite",
-      embeddingModel: process.env.GEMINI_EMBEDDING_MODEL ?? "text-embedding-004",
+      embeddingModel:
+        process.env.GEMINI_EMBEDDING_MODEL ?? "text-embedding-004",
     });
   } catch (err) {
     console.warn(

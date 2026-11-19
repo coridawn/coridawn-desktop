@@ -1,5 +1,9 @@
 import { expect, test } from "@playwright/test";
-import { setupQaCompany, teardownQaCompany, type QaCompanyFixture } from "../support/qa-company-setup";
+import {
+  setupQaCompany,
+  teardownQaCompany,
+  type QaCompanyFixture,
+} from "../support/qa-company-setup";
 import { createDb, schema } from "@indisoftpro/db";
 import { eq } from "drizzle-orm";
 import { assertNoLeak } from "../support/helpers";
@@ -32,7 +36,9 @@ test.describe("Defect C-08: Bank and UPI QR toggles truthfulness", () => {
 
     const appUrl = process.env.E2E_APP_URL ?? "http://localhost:3300";
     await page.setViewportSize({ width: 1920, height: 1080 });
-    await page.goto(`${appUrl}/vouchers/new?type=sale`, { waitUntil: "networkidle" });
+    await page.goto(`${appUrl}/vouchers/new?type=sale`, {
+      waitUntil: "networkidle",
+    });
 
     // Open Collect or Style tab in settings rail
     const collectTab = page.getByRole("tab", { name: /Collect/i });
@@ -41,8 +47,10 @@ test.describe("Defect C-08: Bank and UPI QR toggles truthfulness", () => {
     }
 
     // Toggle for bank details must be disabled or have a helper "Add bank / UPI first"
-    const bankSwitch = page.locator('button[role="switch"]:has-text("bank"), [data-testid="toggle-bank"]');
-    if (await bankSwitch.count() > 0) {
+    const bankSwitch = page.locator(
+      'button[role="switch"]:has-text("bank"), [data-testid="toggle-bank"]',
+    );
+    if ((await bankSwitch.count()) > 0) {
       const isDisabled = await bankSwitch.first().isDisabled();
       const ariaChecked = await bankSwitch.first().getAttribute("aria-checked");
       // If no bank details exist, it must NOT be checked

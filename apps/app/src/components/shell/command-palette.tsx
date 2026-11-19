@@ -134,9 +134,12 @@ export function CommandPalette() {
     const controller = new AbortController();
     const timer = setTimeout(async () => {
       try {
-        const res = await fetch(`/api/search?q=${encodeURIComponent(trimmed)}`, {
-          signal: controller.signal,
-        });
+        const res = await fetch(
+          `/api/search?q=${encodeURIComponent(trimmed)}`,
+          {
+            signal: controller.signal,
+          },
+        );
         if (!res.ok) return;
         const json = (await res.json()) as typeof liveResults;
         setLiveResults(json);
@@ -270,7 +273,10 @@ export function CommandPalette() {
         {!collapsed && (
           <>
             <span className="flex-1 text-left font-normal">Search</span>
-            <Kbd aria-hidden="true" className="inline-flex items-center gap-0.5 bg-transparent text-xs font-medium text-shell-text">
+            <Kbd
+              aria-hidden="true"
+              className="inline-flex items-center gap-0.5 bg-transparent text-xs font-medium text-shell-text"
+            >
               Ctrl K
             </Kbd>
           </>

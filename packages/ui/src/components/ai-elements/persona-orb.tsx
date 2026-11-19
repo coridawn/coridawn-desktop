@@ -29,7 +29,11 @@ export function PersonaOrb({
       ) : state === "listening" ? (
         <MicIcon className="size-6 text-primary" aria-hidden="true" />
       ) : (
-        <SparklesIcon className="size-6 text-ai" weight="fill" aria-hidden="true" />
+        <SparklesIcon
+          className="size-6 text-ai"
+          weight="fill"
+          aria-hidden="true"
+        />
       )}
     </div>
   );

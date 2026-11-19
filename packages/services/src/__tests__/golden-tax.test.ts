@@ -141,12 +141,14 @@ describe("Phase D: Golden Tax Engine & Totals & Journal (To the Paisa)", () => {
     expect(posted.total).toBe("53100.00");
 
     // Verify journal postings in DB
-    const voucherLines = await client<{
-      account_id: string;
-      ledger_name: string;
-      debit: string;
-      credit: string;
-    }[]>`
+    const voucherLines = await client<
+      {
+        account_id: string;
+        ledger_name: string;
+        debit: string;
+        credit: string;
+      }[]
+    >`
       SELECT vl.account_id, a.name AS ledger_name, vl.debit::text, vl.credit::text
       FROM voucher_line vl
       JOIN account a ON a.id = vl.account_id
@@ -156,7 +158,9 @@ describe("Phase D: Golden Tax Engine & Totals & Journal (To the Paisa)", () => {
 
     expect(voucherLines.length).toBe(4);
     // 1. Sales Account Cr 45,000.00
-    const salesLine = voucherLines.find((l) => l.ledger_name.toLowerCase().includes("sales"));
+    const salesLine = voucherLines.find((l) =>
+      l.ledger_name.toLowerCase().includes("sales"),
+    );
     expect(salesLine).toBeDefined();
     expect(Number(salesLine!.credit)).toBe(45000.0);
 
@@ -171,14 +175,22 @@ describe("Phase D: Golden Tax Engine & Totals & Journal (To the Paisa)", () => {
     expect(Number(sgstLine!.credit)).toBe(4050.0);
 
     // 4. Customer Dr 53,100.00 with real customer name
-    const partyLine = voucherLines.find((l) => l.account_id === customerIntraId);
+    const partyLine = voucherLines.find(
+      (l) => l.account_id === customerIntraId,
+    );
     expect(partyLine).toBeDefined();
     expect(partyLine!.ledger_name).toBe("Apex Logistics India");
     expect(Number(partyLine!.debit)).toBe(53100.0);
 
     // Dr = Cr strictly
-    const sumDr = voucherLines.reduce((acc, l) => acc.plus(l.debit), new Decimal(0));
-    const sumCr = voucherLines.reduce((acc, l) => acc.plus(l.credit), new Decimal(0));
+    const sumDr = voucherLines.reduce(
+      (acc, l) => acc.plus(l.debit),
+      new Decimal(0),
+    );
+    const sumCr = voucherLines.reduce(
+      (acc, l) => acc.plus(l.credit),
+      new Decimal(0),
+    );
     expect(sumDr.toFixed(2)).toBe("53100.00");
     expect(sumCr.toFixed(2)).toBe("53100.00");
   });
@@ -238,12 +250,14 @@ describe("Phase D: Golden Tax Engine & Totals & Journal (To the Paisa)", () => {
     const posted = await service.postFlow(scope, submission);
     expect(posted.total).toBe("53100.00");
 
-    const voucherLines = await client<{
-      account_id: string;
-      ledger_name: string;
-      debit: string;
-      credit: string;
-    }[]>`
+    const voucherLines = await client<
+      {
+        account_id: string;
+        ledger_name: string;
+        debit: string;
+        credit: string;
+      }[]
+    >`
       SELECT vl.account_id, a.name AS ledger_name, vl.debit::text, vl.credit::text
       FROM voucher_line vl
       JOIN account a ON a.id = vl.account_id
@@ -256,12 +270,20 @@ describe("Phase D: Golden Tax Engine & Totals & Journal (To the Paisa)", () => {
     expect(igstLine).toBeDefined();
     expect(Number(igstLine!.credit)).toBe(8100.0);
 
-    const partyLine = voucherLines.find((l) => l.account_id === customerInterId);
+    const partyLine = voucherLines.find(
+      (l) => l.account_id === customerInterId,
+    );
     expect(partyLine!.ledger_name).toBe("Bangalore Tech Logistics");
     expect(Number(partyLine!.debit)).toBe(53100.0);
 
-    const sumDr = voucherLines.reduce((acc, l) => acc.plus(l.debit), new Decimal(0));
-    const sumCr = voucherLines.reduce((acc, l) => acc.plus(l.credit), new Decimal(0));
+    const sumDr = voucherLines.reduce(
+      (acc, l) => acc.plus(l.debit),
+      new Decimal(0),
+    );
+    const sumCr = voucherLines.reduce(
+      (acc, l) => acc.plus(l.credit),
+      new Decimal(0),
+    );
     expect(sumDr.toFixed(2)).toBe("53100.00");
     expect(sumCr.toFixed(2)).toBe("53100.00");
   });
@@ -324,8 +346,14 @@ describe("Phase D: Golden Tax Engine & Totals & Journal (To the Paisa)", () => {
       WHERE voucher_id = ${posted.voucherId}::uuid
     `;
 
-    const sumDr = voucherLines.reduce((acc, l) => acc.plus(l.debit), new Decimal(0));
-    const sumCr = voucherLines.reduce((acc, l) => acc.plus(l.credit), new Decimal(0));
+    const sumDr = voucherLines.reduce(
+      (acc, l) => acc.plus(l.debit),
+      new Decimal(0),
+    );
+    const sumCr = voucherLines.reduce(
+      (acc, l) => acc.plus(l.credit),
+      new Decimal(0),
+    );
     expect(sumDr.toFixed(2)).toBe("53100.00");
     expect(sumCr.toFixed(2)).toBe("53100.00");
   });
@@ -394,12 +422,14 @@ describe("Phase D: Golden Tax Engine & Totals & Journal (To the Paisa)", () => {
     expect(preview.tax.cgst).toBe(preview.tax.sgst);
 
     const posted = await service.postFlow(scope, submission);
-    const voucherLines = await client<{
-      account_id: string;
-      ledger_name: string;
-      debit: string;
-      credit: string;
-    }[]>`
+    const voucherLines = await client<
+      {
+        account_id: string;
+        ledger_name: string;
+        debit: string;
+        credit: string;
+      }[]
+    >`
       SELECT vl.account_id, a.name AS ledger_name, vl.debit::text, vl.credit::text
       FROM voucher_line vl
       JOIN account a ON a.id = vl.account_id
@@ -407,8 +437,14 @@ describe("Phase D: Golden Tax Engine & Totals & Journal (To the Paisa)", () => {
     `;
 
     // Strictly assert journal balance Dr = Cr
-    const sumDr = voucherLines.reduce((acc, l) => acc.plus(l.debit), new Decimal(0));
-    const sumCr = voucherLines.reduce((acc, l) => acc.plus(l.credit), new Decimal(0));
+    const sumDr = voucherLines.reduce(
+      (acc, l) => acc.plus(l.debit),
+      new Decimal(0),
+    );
+    const sumCr = voucherLines.reduce(
+      (acc, l) => acc.plus(l.credit),
+      new Decimal(0),
+    );
     expect(sumDr.toFixed(2)).toBe(sumCr.toFixed(2));
   });
 
@@ -457,8 +493,14 @@ describe("Phase D: Golden Tax Engine & Totals & Journal (To the Paisa)", () => {
       WHERE voucher_id = ${posted.voucherId}::uuid
     `;
 
-    const sumDr = voucherLines.reduce((acc, l) => acc.plus(l.debit), new Decimal(0));
-    const sumCr = voucherLines.reduce((acc, l) => acc.plus(l.credit), new Decimal(0));
+    const sumDr = voucherLines.reduce(
+      (acc, l) => acc.plus(l.debit),
+      new Decimal(0),
+    );
+    const sumCr = voucherLines.reduce(
+      (acc, l) => acc.plus(l.credit),
+      new Decimal(0),
+    );
     expect(sumDr.toFixed(2)).toBe("5000.00");
     expect(sumCr.toFixed(2)).toBe("5000.00");
   });
@@ -545,22 +587,34 @@ describe("Phase D: Golden Tax Engine & Totals & Journal (To the Paisa)", () => {
     expect(preview.total).toBe("58.00");
 
     const posted = await service.postFlow(scope, submission);
-    const voucherLines = await client<{
-      ledger_name: string;
-      debit: string;
-      credit: string;
-    }[]>`
+    const voucherLines = await client<
+      {
+        ledger_name: string;
+        debit: string;
+        credit: string;
+      }[]
+    >`
       SELECT a.name AS ledger_name, vl.debit::text, vl.credit::text
       FROM voucher_line vl
       JOIN account a ON a.id = vl.account_id
       WHERE vl.voucher_id = ${posted.voucherId}::uuid
     `;
 
-    expect(voucherLines.find((l) => l.ledger_name === "Sales Account")?.credit).toBe("49.00");
-    expect(voucherLines.find((l) => l.ledger_name === "Output CGST")?.credit).toBe("4.41");
-    expect(voucherLines.find((l) => l.ledger_name === "Output SGST")?.credit).toBe("4.41");
-    expect(voucherLines.find((l) => l.ledger_name === "Round Off")?.credit).toBe("0.18");
-    expect(voucherLines.find((l) => l.ledger_name === "Apex Logistics India")?.debit).toBe("58.00");
+    expect(
+      voucherLines.find((l) => l.ledger_name === "Sales Account")?.credit,
+    ).toBe("49.00");
+    expect(
+      voucherLines.find((l) => l.ledger_name === "Output CGST")?.credit,
+    ).toBe("4.41");
+    expect(
+      voucherLines.find((l) => l.ledger_name === "Output SGST")?.credit,
+    ).toBe("4.41");
+    expect(
+      voucherLines.find((l) => l.ledger_name === "Round Off")?.credit,
+    ).toBe("0.18");
+    expect(
+      voucherLines.find((l) => l.ledger_name === "Apex Logistics India")?.debit,
+    ).toBe("58.00");
   });
 
   it("Golden Case 8: Mixed 3×1000@5%, 2×2500@12%, 1×10000@18% -> taxable 18,000, CGST 1,275, SGST 1,275, total 20,550", async () => {

@@ -2,7 +2,10 @@
 
 import * as React from "react";
 import Decimal from "decimal.js";
-import type { FlowAccount, FlowPreview } from "@indisoftpro/services/transactions";
+import type {
+  FlowAccount,
+  FlowPreview,
+} from "@indisoftpro/services/transactions";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import {
@@ -28,7 +31,9 @@ export function AccountingImpactSection({
   previewPending,
   accounts,
 }: AccountingImpactSectionProps) {
-  const [viewMode, setViewMode] = React.useState<"journal" | "plain">("journal");
+  const [viewMode, setViewMode] = React.useState<"journal" | "plain">(
+    "journal",
+  );
 
   const accountNameById = React.useMemo(() => {
     const map = new Map<string, string>();
@@ -61,7 +66,8 @@ export function AccountingImpactSection({
         const label = l.ledgerName ?? accountNameById.get(l.accountId);
         return Boolean(label && label.trim().length > 0);
       });
-    const balanced = hasCompleteLedgers && hasNonZero && diff.lte(new Decimal("0.01"));
+    const balanced =
+      hasCompleteLedgers && hasNonZero && diff.lte(new Decimal("0.01"));
     return {
       totalDr: totalDr.toFixed(2),
       totalCr: totalCr.toFixed(2),
@@ -81,12 +87,15 @@ export function AccountingImpactSection({
           </span>
           {previewPending ? (
             <Badge variant="secondary">updating…</Badge>
-          ) : !journalSummary.hasCompleteLedgers && (preview?.lines.length ?? 0) > 0 ? (
+          ) : !journalSummary.hasCompleteLedgers &&
+            (preview?.lines.length ?? 0) > 0 ? (
             <Badge variant="secondary">Awaiting customer selection</Badge>
           ) : journalSummary.balanced ? (
             <Badge variant="success-light">Dr = Cr ✓</Badge>
           ) : (preview?.lines.length ?? 0) > 0 ? (
-            <Badge variant="warning-light">Diff {formatInr(journalSummary.diff)}</Badge>
+            <Badge variant="warning-light">
+              Diff {formatInr(journalSummary.diff)}
+            </Badge>
           ) : null}
         </div>
 
@@ -110,10 +119,12 @@ export function AccountingImpactSection({
         </div>
       </div>
 
-      {!preview || (preview.lines.length === 0 && preview.effects.length === 0) ? (
+      {!preview ||
+      (preview.lines.length === 0 && preview.effects.length === 0) ? (
         <div className="flex items-center justify-between rounded-lg border border-solid border-border/70 bg-muted/15 px-4 py-3 text-xs text-muted-foreground">
           <span>
-            Add a party or line amount above to see the exact Debit / Credit ledger postings.
+            Add a party or line amount above to see the exact Debit / Credit
+            ledger postings.
           </span>
           <Badge variant="outline">Awaiting lines</Badge>
         </div>
@@ -122,28 +133,40 @@ export function AccountingImpactSection({
           <Table className="text-xs">
             <TableHeader>
               <TableRow className="border-b border-border/60 bg-muted/30 text-left text-muted-foreground">
-                <TableHead className="px-3 py-2 font-medium">Ledger Account</TableHead>
-                <TableHead className="w-24 px-3 py-2 font-medium">Type</TableHead>
-                <TableHead className="w-36 px-3 py-2 text-right font-medium">Debit (Dr)</TableHead>
-                <TableHead className="w-36 px-3 py-2 text-right font-medium">Credit (Cr)</TableHead>
+                <TableHead className="px-3 py-2 font-medium">
+                  Ledger Account
+                </TableHead>
+                <TableHead className="w-24 px-3 py-2 font-medium">
+                  Type
+                </TableHead>
+                <TableHead className="w-36 px-3 py-2 text-right font-medium">
+                  Debit (Dr)
+                </TableHead>
+                <TableHead className="w-36 px-3 py-2 text-right font-medium">
+                  Credit (Cr)
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {preview.lines.map((line, index) => {
-                const rawLabel = line.ledgerName ?? accountNameById.get(line.accountId);
+                const rawLabel =
+                  line.ledgerName ?? accountNameById.get(line.accountId);
                 const ledgerLabel =
                   rawLabel && rawLabel.trim().length > 0
                     ? rawLabel
                     : line.isParty
                       ? "Select customer / party…"
-                      : (line.narration || `System Account (${line.accountId.slice(0, 8)})`);
+                      : line.narration ||
+                        `System Account (${line.accountId.slice(0, 8)})`;
                 const drDec = new Decimal(line.debit || "0");
                 const crDec = new Decimal(line.credit || "0");
                 const isDebit = drDec.greaterThan(0);
                 return (
                   <TableRow key={`${line.accountId}-${index}`}>
                     <TableCell className="px-3 py-2 font-medium text-foreground">
-                      <span className={isDebit ? "" : "pl-4 text-muted-foreground"}>
+                      <span
+                        className={isDebit ? "" : "pl-4 text-muted-foreground"}
+                      >
                         {isDebit ? "" : "To "}
                         {ledgerLabel}
                       </span>
@@ -186,11 +209,17 @@ export function AccountingImpactSection({
               className="flex items-center justify-between rounded-lg border border-border/70 bg-muted/15 px-3.5 py-2.5"
             >
               <div className="flex flex-col gap-0.5">
-                <span className="text-xs font-medium text-foreground">{eff.ledgerName}</span>
-                <span className="text-xs text-muted-foreground">{eff.meaning}</span>
+                <span className="text-xs font-medium text-foreground">
+                  {eff.ledgerName}
+                </span>
+                <span className="text-xs text-muted-foreground">
+                  {eff.meaning}
+                </span>
               </div>
               <div className="flex items-center gap-1.5 text-xs font-semibold tabular-nums lining-nums">
-                <Badge variant={eff.side === "debit" ? "info-light" : "secondary"}>
+                <Badge
+                  variant={eff.side === "debit" ? "info-light" : "secondary"}
+                >
                   {eff.side === "debit" ? "Dr" : "Cr"}
                 </Badge>
                 <span>{formatInr(eff.amount)}</span>

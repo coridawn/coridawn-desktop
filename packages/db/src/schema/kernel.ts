@@ -166,52 +166,56 @@ export const periodLock = pgTable("period_lock", {
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
 
-export const voucher = pgTable("voucher", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  companyId: uuid("company_id")
-    .notNull()
-    .references(() => company.id, { onDelete: "cascade" }),
-  voucherType: text("voucher_type").notNull(), // 'sales', 'purchase', 'receipt', 'payment', 'journal', 'contra', 'credit_note', 'debit_note'
-  voucherNumber: text("voucher_number").notNull(),
-  date: date("date").notNull(),
-  narration: text("narration"),
-  status: text("status").notNull().default("draft"), // 'draft', 'posted', 'reversed', 'amended'
-  referenceId: uuid("reference_id"),
-  createdBy: text("created_by").notNull(),
-  sourceGuid: text("source_guid"),
-  voucherTypeName: text("voucher_type_name"),
-  voucherSubtype: text("voucher_subtype"),
-  partyName: text("party_name"),
-  partyGstin: text("party_gstin"),
-  placeOfSupply: text("place_of_supply"),
-  effectiveDate: date("effective_date"),
-  referenceNo: text("reference_no"),
-  referenceDate: date("reference_date"),
-  totalAmount: numeric("total_amount", { precision: 18, scale: 2 })
-    .notNull()
-    .default("0.00"),
-  roundOff: numeric("round_off", { precision: 18, scale: 2 })
-    .notNull()
-    .default("0.00"),
-  isInvoice: boolean("is_invoice").notNull().default(false),
-  isCancelled: boolean("is_cancelled").notNull().default(false),
-  isOptional: boolean("is_optional").notNull().default(false),
-  isPostDated: boolean("is_post_dated").notNull().default(false),
-  source: text("source").notNull().default("manual"),
-  importJobId: uuid("import_job_id"),
-  purchaseOrderId: uuid("purchase_order_id"),
-  grnId: uuid("grn_id"),
-  isServiceVoucher: boolean("is_service_voucher").notNull().default(false),
-  isReverseCharge: boolean("is_reverse_charge").notNull().default(false),
-  serviceBillingMode: text("service_billing_mode"),
-  serviceMilestoneLabel: text("service_milestone_label"),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
-  updatedAt: timestamp("updated_at").notNull().defaultNow(),
-}, (t) => ({
-  postedNumberUnique: uniqueIndex("uq_voucher_company_type_number_posted")
-    .on(t.companyId, t.voucherType, t.voucherNumber)
-    .where(sql`"status" = 'posted' AND "is_cancelled" = false`),
-}));
+export const voucher = pgTable(
+  "voucher",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => company.id, { onDelete: "cascade" }),
+    voucherType: text("voucher_type").notNull(), // 'sales', 'purchase', 'receipt', 'payment', 'journal', 'contra', 'credit_note', 'debit_note'
+    voucherNumber: text("voucher_number").notNull(),
+    date: date("date").notNull(),
+    narration: text("narration"),
+    status: text("status").notNull().default("draft"), // 'draft', 'posted', 'reversed', 'amended'
+    referenceId: uuid("reference_id"),
+    createdBy: text("created_by").notNull(),
+    sourceGuid: text("source_guid"),
+    voucherTypeName: text("voucher_type_name"),
+    voucherSubtype: text("voucher_subtype"),
+    partyName: text("party_name"),
+    partyGstin: text("party_gstin"),
+    placeOfSupply: text("place_of_supply"),
+    effectiveDate: date("effective_date"),
+    referenceNo: text("reference_no"),
+    referenceDate: date("reference_date"),
+    totalAmount: numeric("total_amount", { precision: 18, scale: 2 })
+      .notNull()
+      .default("0.00"),
+    roundOff: numeric("round_off", { precision: 18, scale: 2 })
+      .notNull()
+      .default("0.00"),
+    isInvoice: boolean("is_invoice").notNull().default(false),
+    isCancelled: boolean("is_cancelled").notNull().default(false),
+    isOptional: boolean("is_optional").notNull().default(false),
+    isPostDated: boolean("is_post_dated").notNull().default(false),
+    source: text("source").notNull().default("manual"),
+    importJobId: uuid("import_job_id"),
+    purchaseOrderId: uuid("purchase_order_id"),
+    grnId: uuid("grn_id"),
+    isServiceVoucher: boolean("is_service_voucher").notNull().default(false),
+    isReverseCharge: boolean("is_reverse_charge").notNull().default(false),
+    serviceBillingMode: text("service_billing_mode"),
+    serviceMilestoneLabel: text("service_milestone_label"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => ({
+    postedNumberUnique: uniqueIndex("uq_voucher_company_type_number_posted")
+      .on(t.companyId, t.voucherType, t.voucherNumber)
+      .where(sql`"status" = 'posted' AND "is_cancelled" = false`),
+  }),
+);
 
 export const voucherLine = pgTable("voucher_line", {
   id: uuid("id").primaryKey().defaultRandom(),

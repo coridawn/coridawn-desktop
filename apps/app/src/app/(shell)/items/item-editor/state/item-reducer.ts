@@ -40,7 +40,10 @@ export function itemEditorReducer(
 
       for (const field of Object.keys(action.appliedFields)) {
         nextProvenance[field] = {
-          source: action.suggestion.source === "ai" ? "ai_suggested" : "verified_reference",
+          source:
+            action.suggestion.source === "ai"
+              ? "ai_suggested"
+              : "verified_reference",
           confidence: action.suggestion.confidence,
           reason: action.suggestion.reason,
           referenceCode: action.suggestion.code,
@@ -281,7 +284,9 @@ export function itemEditorReducer(
         dirty: true,
         data: {
           ...state.data,
-          bomComponents: state.data.bomComponents.filter((_, i) => i !== action.index),
+          bomComponents: state.data.bomComponents.filter(
+            (_, i) => i !== action.index,
+          ),
         },
       };
     }

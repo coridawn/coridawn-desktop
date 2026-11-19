@@ -57,7 +57,10 @@ describe("Phase W4: Inspector Right-Edge Clipping & Responsive Layout (D8)", () 
       const fixedWidthMatches = content.match(/w-\[(\d+)px\]/g) || [];
       for (const m of fixedWidthMatches) {
         const num = parseInt(m.replace(/\D/g, ""), 10);
-        expect(num, `${file} has oversized fixed width ${m}`).toBeLessThanOrEqual(360);
+        expect(
+          num,
+          `${file} has oversized fixed width ${m}`,
+        ).toBeLessThanOrEqual(360);
       }
     }
   });

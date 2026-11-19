@@ -30,7 +30,10 @@ export function AiPanel({
 
   React.useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && (e.key === "/" || e.key.toLowerCase() === "j")) {
+      if (
+        (e.ctrlKey || e.metaKey) &&
+        (e.key === "/" || e.key.toLowerCase() === "j")
+      ) {
         e.preventDefault();
         setOpen(!open);
       }

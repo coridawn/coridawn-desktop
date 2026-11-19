@@ -20,7 +20,13 @@ export const receiptBlueprint: VoucherBlueprint = {
   copyLabels: ["Customer Receipt", "Office Copy"],
   allowedChips: ["reference", "tds"],
   columns: [
-    { id: "billNo", label: "Invoice No.", width: "25%", align: "left", isPrimary: true },
+    {
+      id: "billNo",
+      label: "Invoice No.",
+      width: "25%",
+      align: "left",
+      isPrimary: true,
+    },
     { id: "billDate", label: "Date", width: "15%", align: "left" },
     { id: "dueAmount", label: "Pending (₹)", width: "20%", align: "right" },
     { id: "allocated", label: "Settlement (₹)", width: "20%", align: "right" },

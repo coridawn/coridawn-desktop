@@ -9,11 +9,7 @@ import {
   PopoverPopup,
   PopoverTrigger,
 } from "@indisoftpro/ui/components/ui/popover";
-import {
-  PlusIcon,
-  XIcon,
-  EditIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+import { PlusIcon, XIcon, EditIcon } from "@indisoftpro/ui/components/ui/icons";
 
 export interface SavedViewTabItem {
   id: string;

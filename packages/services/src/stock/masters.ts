@@ -264,15 +264,13 @@ async function reserveItemAlias(
     FROM stock_item
     WHERE company_id = ${companyId}::uuid
       AND lower(btrim(alias)) = lower(${normalizedAlias})
-      ${
-        exceptItemId
-          ? sql`AND id <> ${exceptItemId}::uuid`
-          : sql``
-      }
+      ${exceptItemId ? sql`AND id <> ${exceptItemId}::uuid` : sql``}
     LIMIT 1
   `);
   if (existing.length > 0) {
-    throw new Error(`SKU / alias "${normalizedAlias}" is already used by another item.`);
+    throw new Error(
+      `SKU / alias "${normalizedAlias}" is already used by another item.`,
+    );
   }
 
   return normalizedAlias;
@@ -602,7 +600,9 @@ export interface StockMasters {
     categoryId: string,
   ): Promise<{ blocked: true; reason: string } | { blocked: false }>;
 
-  listSuppliers(scope: ReportScope): Promise<Array<{ id: string; name: string }>>;
+  listSuppliers(
+    scope: ReportScope,
+  ): Promise<Array<{ id: string; name: string }>>;
   listAccountsByNature(
     scope: ReportScope,
     nature: "income" | "expense" | "asset",
@@ -611,11 +611,21 @@ export interface StockMasters {
     scope: ReportScope,
   ): Promise<Array<{ id: string; name: string }>>;
 
-  saveDraft(scope: ReportScope, draftKey: string, payload: string): Promise<void>;
+  saveDraft(
+    scope: ReportScope,
+    draftKey: string,
+    payload: string,
+  ): Promise<void>;
   getDraft(scope: ReportScope, draftKey: string): Promise<string | null>;
   clearDraft(scope: ReportScope, draftKey: string): Promise<void>;
-  saveViewPreference(scope: ReportScope, mode: string, activeViews: string[]): Promise<void>;
-  getViewPreference(scope: ReportScope): Promise<{ mode: string; activeViews: string[] } | null>;
+  saveViewPreference(
+    scope: ReportScope,
+    mode: string,
+    activeViews: string[],
+  ): Promise<void>;
+  getViewPreference(
+    scope: ReportScope,
+  ): Promise<{ mode: string; activeViews: string[] } | null>;
 }
 
 type UnitSqlRow = {
@@ -716,7 +726,7 @@ export function createStockMasters(): StockMasters {
       optionValues:
         typeof v.option_values === "string"
           ? JSON.parse(v.option_values)
-          : v.option_values ?? {},
+          : (v.option_values ?? {}),
       sku: v.sku,
       barcode: v.barcode,
       sellingPrice: v.selling_price,
@@ -809,14 +819,23 @@ export function createStockMasters(): StockMasters {
         scope.companyId,
         scope.userId,
         async (tx) => {
-          const existingItems = await tx.execute<{ id: string; name: string }>(sql`
+          const existingItems = await tx.execute<{
+            id: string;
+            name: string;
+          }>(sql`
             SELECT id, name FROM stock_item WHERE company_id = ${scope.companyId}::uuid
           `);
           const dup = checkDuplicateName(name, existingItems);
           if (dup.exact) {
-            throw new Error(`An item named "${dup.exact.name}" already exists in your catalog.`);
+            throw new Error(
+              `An item named "${dup.exact.name}" already exists in your catalog.`,
+            );
           }
-          const alias = await reserveItemAlias(tx, scope.companyId, input.alias);
+          const alias = await reserveItemAlias(
+            tx,
+            scope.companyId,
+            input.alias,
+          );
           const rows = await tx.execute<{ id: string }>(sql`
             INSERT INTO stock_item (
               company_id, name, alias, description,
@@ -939,7 +958,9 @@ export function createStockMasters(): StockMasters {
           if (input.bomComponents && input.bomComponents.length > 0) {
             for (const b of input.bomComponents) {
               if (b.componentItemId === id) {
-                throw new Error("A Bill of Materials cannot reference the parent item itself as a component.");
+                throw new Error(
+                  "A Bill of Materials cannot reference the parent item itself as a component.",
+                );
               }
               await tx.execute(sql`
                 INSERT INTO item_bom_line (
@@ -1036,19 +1057,26 @@ export function createStockMasters(): StockMasters {
           )
         : [];
 
-      await withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
-        const alias = await reserveItemAlias(
-          tx,
-          scope.companyId,
-          input.alias,
-          stockItemId,
-        );
-        const versionCondition =
-          input.version !== undefined
-            ? sql`AND version = ${input.version}`
-            : sql``;
+      await withTenantTx(
+        pgClient,
+        scope.companyId,
+        scope.userId,
+        async (tx) => {
+          const alias = await reserveItemAlias(
+            tx,
+            scope.companyId,
+            input.alias,
+            stockItemId,
+          );
+          const versionCondition =
+            input.version !== undefined
+              ? sql`AND version = ${input.version}`
+              : sql``;
 
-        const updateRes = await tx.execute<{ id: string; version: number }>(sql`
+          const updateRes = await tx.execute<{
+            id: string;
+            version: number;
+          }>(sql`
           UPDATE stock_item SET
             name = ${name},
             alias = ${alias},
@@ -1058,7 +1086,9 @@ export function createStockMasters(): StockMasters {
             },
             stock_group_name = ${group[0]?.name ?? null},
             stock_category_id = ${
-              input.stockCategoryId ? sql`${input.stockCategoryId}::uuid` : sql`NULL`
+              input.stockCategoryId
+                ? sql`${input.stockCategoryId}::uuid`
+                : sql`NULL`
             },
             stock_category_name = ${category[0]?.name ?? null},
             unit_id = ${input.unitId ? sql`${input.unitId}::uuid` : sql`NULL`},
@@ -1138,18 +1168,20 @@ export function createStockMasters(): StockMasters {
             ${versionCondition}
           RETURNING id, version
         `);
-        if (updateRes.length === 0) {
-          throw new Error("STALE_DATA: This item was modified by another user or session. Please reload.");
-        }
+          if (updateRes.length === 0) {
+            throw new Error(
+              "STALE_DATA: This item was modified by another user or session. Please reload.",
+            );
+          }
 
-        // Child rows: sync variants if provided
-        if (input.variants !== undefined) {
-          await tx.execute(sql`
+          // Child rows: sync variants if provided
+          if (input.variants !== undefined) {
+            await tx.execute(sql`
             DELETE FROM item_variant
             WHERE company_id = ${scope.companyId}::uuid AND stock_item_id = ${stockItemId}::uuid
           `);
-          for (const v of input.variants) {
-            await tx.execute(sql`
+            for (const v of input.variants) {
+              await tx.execute(sql`
               INSERT INTO item_variant (
                 company_id, stock_item_id, title, option_values,
                 sku, barcode, selling_price, buying_price, opening_quantity, is_active
@@ -1162,22 +1194,24 @@ export function createStockMasters(): StockMasters {
                 ${v.isActive ?? true}
               )
             `);
-          }
-        }
-
-        // Child rows: sync BOM components if provided
-        if (input.bomComponents !== undefined) {
-          for (const b of input.bomComponents) {
-            if (b.componentItemId === stockItemId) {
-              throw new Error("A Bill of Materials cannot reference the parent item itself as a component.");
             }
           }
-          await tx.execute(sql`
+
+          // Child rows: sync BOM components if provided
+          if (input.bomComponents !== undefined) {
+            for (const b of input.bomComponents) {
+              if (b.componentItemId === stockItemId) {
+                throw new Error(
+                  "A Bill of Materials cannot reference the parent item itself as a component.",
+                );
+              }
+            }
+            await tx.execute(sql`
             DELETE FROM item_bom_line
             WHERE company_id = ${scope.companyId}::uuid AND parent_item_id = ${stockItemId}::uuid
           `);
-          for (const b of input.bomComponents) {
-            await tx.execute(sql`
+            for (const b of input.bomComponents) {
+              await tx.execute(sql`
               INSERT INTO item_bom_line (
                 company_id, parent_item_id, component_item_id,
                 quantity, scrap_percent, unit_name, notes
@@ -1188,17 +1222,17 @@ export function createStockMasters(): StockMasters {
                 ${b.unitName ?? null}, ${b.notes ?? null}
               )
             `);
+            }
           }
-        }
 
-        // Child rows: sync suppliers if provided
-        if (input.suppliers !== undefined) {
-          await tx.execute(sql`
+          // Child rows: sync suppliers if provided
+          if (input.suppliers !== undefined) {
+            await tx.execute(sql`
             DELETE FROM item_supplier
             WHERE company_id = ${scope.companyId}::uuid AND stock_item_id = ${stockItemId}::uuid
           `);
-          for (const s of input.suppliers) {
-            await tx.execute(sql`
+            for (const s of input.suppliers) {
+              await tx.execute(sql`
               INSERT INTO item_supplier (
                 company_id, stock_item_id, supplier_party_id,
                 supplier_part_number, lead_time_days, purchase_cost, is_preferred
@@ -1209,19 +1243,20 @@ export function createStockMasters(): StockMasters {
                 ${s.isPreferred ?? false}
               )
             `);
+            }
           }
-        }
 
-        await writeAudit(tx, scope, {
-          action: "update",
-          entityType: "stock_item",
-          entityId: stockItemId,
-          changes: {
-            before: { name: current.name, group: current.stockGroupName },
-            after: { name, group: group[0]?.name ?? null },
-          },
-        });
-      });
+          await writeAudit(tx, scope, {
+            action: "update",
+            entityType: "stock_item",
+            entityId: stockItemId,
+            changes: {
+              before: { name: current.name, group: current.stockGroupName },
+              after: { name, group: group[0]?.name ?? null },
+            },
+          });
+        },
+      );
       const saved = await this.getItem(scope, stockItemId);
       if (!saved) throw new Error("The item could not be read back.");
       return saved;
@@ -1261,7 +1296,9 @@ export function createStockMasters(): StockMasters {
         );
       }
       const cleanRate =
-        input.gstRate !== undefined && input.gstRate !== null && input.gstRate.trim() !== ""
+        input.gstRate !== undefined &&
+        input.gstRate !== null &&
+        input.gstRate.trim() !== ""
           ? new Decimal(input.gstRate.trim()).toFixed(2)
           : input.gstRate === null
             ? null
@@ -1318,8 +1355,12 @@ export function createStockMasters(): StockMasters {
           reason: "This item is on entries already. Make it inactive instead.",
         };
       }
-      const bomUsage = await withTenantTx(pgClient, scope.companyId, scope.userId, (tx) =>
-        tx.execute<{ count: number }>(sql`
+      const bomUsage = await withTenantTx(
+        pgClient,
+        scope.companyId,
+        scope.userId,
+        (tx) =>
+          tx.execute<{ count: number }>(sql`
           SELECT COUNT(*)::int AS count FROM item_bom_line
           WHERE company_id = ${scope.companyId}::uuid AND component_item_id = ${stockItemId}::uuid
         `),
@@ -1327,51 +1368,57 @@ export function createStockMasters(): StockMasters {
       if ((bomUsage[0]?.count ?? 0) > 0) {
         return {
           blocked: true,
-          reason: "This item is used as a component in a Bill of Materials. Remove it from the BOM first or make it inactive.",
+          reason:
+            "This item is used as a component in a Bill of Materials. Remove it from the BOM first or make it inactive.",
         };
       }
-      await withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
-        // If an opening journal voucher was posted for this item, reverse it cleanly through kernel
-        if (item.openingValue && new Decimal(item.openingValue).gt(0)) {
-          const vouchers = await tx.execute<{ id: string }>(sql`
+      await withTenantTx(
+        pgClient,
+        scope.companyId,
+        scope.userId,
+        async (tx) => {
+          // If an opening journal voucher was posted for this item, reverse it cleanly through kernel
+          if (item.openingValue && new Decimal(item.openingValue).gt(0)) {
+            const vouchers = await tx.execute<{ id: string }>(sql`
             SELECT id FROM voucher
             WHERE company_id = ${scope.companyId}::uuid
               AND voucher_type = 'journal'
               AND narration = ${`Opening stock - ${item.name}`}
             LIMIT 1
           `);
-          if (vouchers[0]?.id) {
-            await reverseVoucher(
-              tx,
-              scope.companyId,
-              scope.userId,
-              vouchers[0].id,
-              `Reversal on deleting item ${item.name}`,
-            );
+            if (vouchers[0]?.id) {
+              await reverseVoucher(
+                tx,
+                scope.companyId,
+                scope.userId,
+                vouchers[0].id,
+                `Reversal on deleting item ${item.name}`,
+              );
+            }
           }
-        }
 
-        // Delete opening stock movement(s) before deleting the item
-        await tx.execute(sql`
+          // Delete opening stock movement(s) before deleting the item
+          await tx.execute(sql`
           DELETE FROM stock_movement WHERE company_id = ${scope.companyId}::uuid
             AND stock_item_id = ${stockItemId}::uuid
             AND kind = 'opening'
         `);
-        await tx.execute(sql`
+          await tx.execute(sql`
           DELETE FROM stock_opening WHERE company_id = ${scope.companyId}::uuid
             AND stock_item_id = ${stockItemId}::uuid
         `);
-        await tx.execute(sql`
+          await tx.execute(sql`
           DELETE FROM stock_item WHERE company_id = ${scope.companyId}::uuid
             AND id = ${stockItemId}::uuid
         `);
-        await writeAudit(tx, scope, {
-          action: "delete",
-          entityType: "stock_item",
-          entityId: stockItemId,
-          changes: { before: { name: item.name } },
-        });
-      });
+          await writeAudit(tx, scope, {
+            action: "delete",
+            entityType: "stock_item",
+            entityId: stockItemId,
+            changes: { before: { name: item.name } },
+          });
+        },
+      );
       return { blocked: false };
     },
 
@@ -1406,7 +1453,8 @@ export function createStockMasters(): StockMasters {
       /** Tally derives a simple unit's symbol from its name when none is given. */
       const symbol = input.symbol?.trim() || name;
       const dp = input.decimalPlaces ?? 0;
-      if (dp < 0 || dp > 4) throw new Error("Decimal places must be between 0 and 4.");
+      if (dp < 0 || dp > 4)
+        throw new Error("Decimal places must be between 0 and 4.");
       const conversion = input.isSimple
         ? null
         : input.conversion
@@ -1775,18 +1823,23 @@ export function createStockMasters(): StockMasters {
           reason: "Items are still filed under this category.",
         };
       }
-      await withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
-        await tx.execute(sql`
+      await withTenantTx(
+        pgClient,
+        scope.companyId,
+        scope.userId,
+        async (tx) => {
+          await tx.execute(sql`
           DELETE FROM stock_category WHERE company_id = ${scope.companyId}::uuid
             AND id = ${categoryId}::uuid
         `);
-        await writeAudit(tx, scope, {
-          action: "delete",
-          entityType: "stock_category",
-          entityId: categoryId,
-          changes: {},
-        });
-      });
+          await writeAudit(tx, scope, {
+            action: "delete",
+            entityType: "stock_category",
+            entityId: categoryId,
+            changes: {},
+          });
+        },
+      );
       return { blocked: false };
     },
 
@@ -1842,16 +1895,21 @@ export function createStockMasters(): StockMasters {
     },
 
     async getDraft(scope, draftKey) {
-      return withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
-        const rows = await tx.execute<{ payload: string }>(sql`
+      return withTenantTx(
+        pgClient,
+        scope.companyId,
+        scope.userId,
+        async (tx) => {
+          const rows = await tx.execute<{ payload: string }>(sql`
           SELECT payload FROM item_form_draft
           WHERE company_id = ${scope.companyId}::uuid
             AND user_id = ${scope.userId}
             AND draft_key = ${draftKey}
           LIMIT 1
         `);
-        return rows[0]?.payload ?? null;
-      });
+          return rows[0]?.payload ?? null;
+        },
+      );
     },
 
     async clearDraft(scope, draftKey) {
@@ -1877,19 +1935,27 @@ export function createStockMasters(): StockMasters {
     },
 
     async getViewPreference(scope) {
-      return withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
-        const rows = await tx.execute<{ mode: string; active_views: string[] }>(sql`
+      return withTenantTx(
+        pgClient,
+        scope.companyId,
+        scope.userId,
+        async (tx) => {
+          const rows = await tx.execute<{
+            mode: string;
+            active_views: string[];
+          }>(sql`
           SELECT mode, active_views FROM item_view_preference
           WHERE company_id = ${scope.companyId}::uuid
             AND user_id = ${scope.userId}
           LIMIT 1
         `);
-        if (!rows[0]) return null;
-        return {
-          mode: rows[0].mode,
-          activeViews: rows[0].active_views || [],
-        };
-      });
+          if (!rows[0]) return null;
+          return {
+            mode: rows[0].mode,
+            activeViews: rows[0].active_views || [],
+          };
+        },
+      );
     },
   };
 }

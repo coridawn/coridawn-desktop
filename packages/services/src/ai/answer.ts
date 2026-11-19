@@ -138,7 +138,9 @@ async function runAcrossCompanies(
   if (plan.tool === "portfolio_summary" || DRAFT_TOOLS.has(plan.tool)) {
     const [result, companies] = await Promise.all([
       withTimeout(executor.run(scope, plan), timeoutMs),
-      plan.tool === "portfolio_summary" ? listUserCompanies(userId) : Promise.resolve([]),
+      plan.tool === "portfolio_summary"
+        ? listUserCompanies(userId)
+        : Promise.resolve([]),
     ]);
     return { result, companies };
   }
@@ -268,52 +270,65 @@ export async function ask(input: AskInput): Promise<AskResult> {
       onAdapterSuccess(adapterId) {
         router.recordSuccess(adapterId as never);
       },
-    executeTool: async (
-      toolName: ToolName,
-      toolInput: Record<string, unknown>,
-    ) => {
-      if (input.role === "viewer" && DRAFT_TOOLS.has(toolName)) {
-        throw new Error("Viewers have read-only access and cannot create drafts.");
-      }
-      const plan: ToolPlan = { tool: toolName, input: toolInput };
-      if (scopeMode === "all") {
-        const run = await runAcrossCompanies(
-          input.userId,
-          input.scope,
-          plan,
+      executeTool: async (
+        toolName: ToolName,
+        toolInput: Record<string, unknown>,
+      ) => {
+        if (input.role === "viewer" && DRAFT_TOOLS.has(toolName)) {
+          throw new Error(
+            "Viewers have read-only access and cannot create drafts.",
+          );
+        }
+        const plan: ToolPlan = { tool: toolName, input: toolInput };
+        if (scopeMode === "all") {
+          const run = await runAcrossCompanies(
+            input.userId,
+            input.scope,
+            plan,
+            timeoutMs,
+          );
+          answeredCompanies = run.companies;
+          return run.result;
+        }
+        return withTimeout(
+          executor.run(input.scope, { tool: toolName, input: toolInput }),
           timeoutMs,
         );
-        answeredCompanies = run.companies;
-        return run.result;
-      }
-      return withTimeout(
-        executor.run(input.scope, { tool: toolName, input: toolInput }),
-        timeoutMs,
-      );
-    },
-    callbacks: {
-      onThinkingStatus(status, elapsedMs) {
-        input.onStep?.({ tool: "thinking", label: status, status: "running", elapsedMs });
       },
-      onToolStart(tool) {
-        input.onStep?.({ tool: tool.tool, label: tool.label, status: "running" });
+      callbacks: {
+        onThinkingStatus(status, elapsedMs) {
+          input.onStep?.({
+            tool: "thinking",
+            label: status,
+            status: "running",
+            elapsedMs,
+          });
+        },
+        onToolStart(tool) {
+          input.onStep?.({
+            tool: tool.tool,
+            label: tool.label,
+            status: "running",
+          });
+        },
+        onToolEnd(tool) {
+          input.onStep?.({
+            tool: tool.tool,
+            label: formatToolLabel(tool.tool),
+            status: tool.summary?.includes("Error") ? "failed" : "done",
+            elapsedMs: tool.elapsedMs,
+          });
+        },
+        onTextDelta(delta) {
+          input.onTextDelta?.(delta);
+        },
+        onBlock(block) {
+          input.onBlock?.(block);
+        },
       },
-      onToolEnd(tool) {
-        input.onStep?.({
-          tool: tool.tool,
-          label: formatToolLabel(tool.tool),
-          status: tool.summary?.includes("Error") ? "failed" : "done",
-          elapsedMs: tool.elapsedMs,
-        });
-      },
-      onTextDelta(delta) {
-        input.onTextDelta?.(delta);
-      },
-      onBlock(block) {
-        input.onBlock?.(block);
-      },
-    },
-  }), timeoutMs);
+    }),
+    timeoutMs,
+  );
 
   const envelope: AnswerEnvelope = {
     ...agentResult.envelope,

@@ -5,7 +5,10 @@
  */
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { embedHelpTexts, resolveIndiEmbeddingModel } from "../packages/ai/src/server";
+import {
+  embedHelpTexts,
+  resolveIndiEmbeddingModel,
+} from "../packages/ai/src/server";
 
 const ROOT = process.cwd();
 const HELP_DIR = resolve(ROOT, "content", "help");
@@ -22,7 +25,10 @@ function loadEnvIfPresent() {
     if (eq === -1) continue;
     const k = t.slice(0, eq).trim();
     let v = t.slice(eq + 1).trim();
-    if ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'"))) {
+    if (
+      (v.startsWith('"') && v.endsWith('"')) ||
+      (v.startsWith("'") && v.endsWith("'"))
+    ) {
       v = v.slice(1, -1);
     }
     if (!process.env[k]) process.env[k] = v;
@@ -132,11 +138,15 @@ async function buildEmbeddingsIfRequested() {
   loadEnvIfPresent();
   const model = await resolveIndiEmbeddingModel();
   if (!model) {
-    console.warn("[help:verify] Skipping embedding build — Vertex credentials not configured.");
+    console.warn(
+      "[help:verify] Skipping embedding build — Vertex credentials not configured.",
+    );
     return;
   }
 
-  const files = readdirSync(HELP_DIR).filter((f) => f.endsWith(".md")).sort();
+  const files = readdirSync(HELP_DIR)
+    .filter((f) => f.endsWith(".md"))
+    .sort();
   const chunkEntries: Array<{ chunkId: string; text: string }> = [];
 
   for (const file of files) {
@@ -144,7 +154,9 @@ async function buildEmbeddingsIfRequested() {
     const { meta, body } = parseFrontmatter(raw);
     const docId = String(meta.id ?? file.replace(/\.md$/, ""));
     const title = String(meta.title ?? docId);
-    const keywords = Array.isArray(meta.keywords) ? meta.keywords.join(" ") : "";
+    const keywords = Array.isArray(meta.keywords)
+      ? meta.keywords.join(" ")
+      : "";
     const sections = body.split(/\r?\n(?=##\s+)/);
     sections.forEach((sec, idx) => {
       const clean = sec.trim();
@@ -176,7 +188,9 @@ async function buildEmbeddingsIfRequested() {
       2,
     ),
   );
-  console.log(`[help:verify] Built ${chunkEntries.length} Vertex embeddings -> ${outPath}`);
+  console.log(
+    `[help:verify] Built ${chunkEntries.length} Vertex embeddings -> ${outPath}`,
+  );
 }
 
 async function main() {
@@ -186,7 +200,9 @@ async function main() {
   }
 
   const knownRoutes = collectKnownRoutes();
-  const files = readdirSync(HELP_DIR).filter((f) => f.endsWith(".md")).sort();
+  const files = readdirSync(HELP_DIR)
+    .filter((f) => f.endsWith(".md"))
+    .sort();
   if (files.length === 0) {
     console.error("No help markdown files found in content/help/");
     process.exit(1);
@@ -197,7 +213,9 @@ async function main() {
     const raw = readFileSync(resolve(HELP_DIR, file), "utf8");
     const { meta, body } = parseFrontmatter(raw);
     if (!meta.id || !meta.title || !meta.route || !meta.actionLabel) {
-      errors.push(`${file}: missing required frontmatter fields (id, title, route, actionLabel)`);
+      errors.push(
+        `${file}: missing required frontmatter fields (id, title, route, actionLabel)`,
+      );
       continue;
     }
 
@@ -207,7 +225,9 @@ async function main() {
     ];
 
     // Also check any inline markdown (`/...`) routes mentioned inside the doc body
-    const inlineMatches = body.matchAll(/`(\/[a-z0-9/_-]+(?:\?[a-z0-9_=&-]+)?)`/gi);
+    const inlineMatches = body.matchAll(
+      /`(\/[a-z0-9/_-]+(?:\?[a-z0-9_=&-]+)?)`/gi,
+    );
     for (const m of inlineMatches) {
       routesToCheck.push(m[1]!);
     }
@@ -215,18 +235,24 @@ async function main() {
     for (const r of routesToCheck) {
       const basePath = r.split("?")[0] || "/";
       if (!knownRoutes.has(basePath)) {
-        errors.push(`${file}: references unknown app route "${r}" (base "${basePath}" not found)`);
+        errors.push(
+          `${file}: references unknown app route "${r}" (base "${basePath}" not found)`,
+        );
       }
     }
   }
 
   if (errors.length > 0) {
-    console.error("[help:verify] Failed:\n" + errors.map((e) => `  - ${e}`).join("\n"));
+    console.error(
+      "[help:verify] Failed:\n" + errors.map((e) => `  - ${e}`).join("\n"),
+    );
     process.exit(1);
   }
 
   await buildEmbeddingsIfRequested();
-  console.log(`[help:verify] OK — verified ${files.length} help articles against ${knownRoutes.size} app routes.`);
+  console.log(
+    `[help:verify] OK — verified ${files.length} help articles against ${knownRoutes.size} app routes.`,
+  );
 }
 
 void main();

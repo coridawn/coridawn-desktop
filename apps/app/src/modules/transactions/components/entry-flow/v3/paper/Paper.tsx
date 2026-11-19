@@ -163,14 +163,9 @@ export function Paper({
       {/* Crisp top hairline accent bar for FreshBooks / Minimal editorial templates */}
       {frame.showTopBar && (
         <div
-          className={cn(
-            "h-1 w-full shrink-0",
-            !customAccent && accent.bar,
-          )}
+          className={cn("h-1 w-full shrink-0", !customAccent && accent.bar)}
           style={
-            customAccent
-              ? { backgroundColor: customAccent.color }
-              : undefined
+            customAccent ? { backgroundColor: customAccent.color } : undefined
           }
           aria-hidden="true"
         />

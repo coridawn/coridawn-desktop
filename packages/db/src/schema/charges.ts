@@ -72,9 +72,15 @@ export const voucherChargeLine = pgTable(
     gstRate: numeric("gst_rate", { precision: 5, scale: 2 })
       .notNull()
       .default("0.00"),
-    cgst: numeric("cgst", { precision: 18, scale: 2 }).notNull().default("0.00"),
-    sgst: numeric("sgst", { precision: 18, scale: 2 }).notNull().default("0.00"),
-    igst: numeric("igst", { precision: 18, scale: 2 }).notNull().default("0.00"),
+    cgst: numeric("cgst", { precision: 18, scale: 2 })
+      .notNull()
+      .default("0.00"),
+    sgst: numeric("sgst", { precision: 18, scale: 2 })
+      .notNull()
+      .default("0.00"),
+    igst: numeric("igst", { precision: 18, scale: 2 })
+      .notNull()
+      .default("0.00"),
     affectsLandedCost: boolean("affects_landed_cost").notNull().default(false),
     landedCostBasis: text("landed_cost_basis").notNull().default("value"),
     createdAt: timestamp("created_at").notNull().defaultNow(),

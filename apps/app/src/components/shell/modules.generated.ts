@@ -14,7 +14,14 @@ import reportsModule from "@/modules/reports/module";
 import stockModule from "@/modules/stock/module";
 import transactionsModule from "@/modules/transactions/module";
 
-export const appModules: AppModule[] = [automationModule, bankModule, partiesModule, reportsModule, stockModule, transactionsModule];
+export const appModules: AppModule[] = [
+  automationModule,
+  bankModule,
+  partiesModule,
+  reportsModule,
+  stockModule,
+  transactionsModule,
+];
 
 /** Sidebar entries contributed by lanes, in lane order. */
 export const generatedNav: NavItem[] = appModules.flatMap((m) => m.nav);

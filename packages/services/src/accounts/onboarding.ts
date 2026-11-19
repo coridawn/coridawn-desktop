@@ -1,13 +1,22 @@
 import Decimal from "decimal.js";
 import { and, eq, gt, sql } from "drizzle-orm";
 import { z } from "zod";
-import { createSql, ensureCompanyMasters, schema, withUserTx } from "@indisoftpro/db";
+import {
+  createSql,
+  ensureCompanyMasters,
+  schema,
+  withUserTx,
+} from "@indisoftpro/db";
 import {
   createAndPostVoucher,
   rebuildAccountBalances,
   runImport,
 } from "@indisoftpro/kernel";
-import { derivePanFromGstin, GST_STATE_MAP, validateGstin } from "@indisoftpro/tax";
+import {
+  derivePanFromGstin,
+  GST_STATE_MAP,
+  validateGstin,
+} from "@indisoftpro/tax";
 
 const pgClient = createSql();
 
@@ -24,7 +33,10 @@ const optionalMoney = z.preprocess(
   z
     .string()
     .trim()
-    .regex(/^\d+(\.\d{1,2})?$/, "Enter a valid non-negative amount (max 2 decimals)")
+    .regex(
+      /^\d+(\.\d{1,2})?$/,
+      "Enter a valid non-negative amount (max 2 decimals)",
+    )
     .optional(),
 );
 
@@ -138,7 +150,11 @@ function deriveFiscalYearWindow(fyStart: string): {
     throw new Error("Invalid financial year start date.");
   }
   const end = new Date(
-    Date.UTC(start.getUTCFullYear() + 1, start.getUTCMonth(), start.getUTCDate() - 1),
+    Date.UTC(
+      start.getUTCFullYear() + 1,
+      start.getUTCMonth(),
+      start.getUTCDate() - 1,
+    ),
   );
   const startYear = start.getUTCFullYear();
   const endYearShort = String(end.getUTCFullYear()).slice(-2);
@@ -192,11 +208,7 @@ export async function provisionOnboardedCompany(params: {
   if (openingBankDec.isNegative() || openingCashDec.isNegative()) {
     throw new Error("Opening cash and bank balances cannot be negative.");
   }
-  if (
-    openingBankDec.gt(0) &&
-    !input.bankName &&
-    !input.bankAccountNumber
-  ) {
+  if (openingBankDec.gt(0) && !input.bankName && !input.bankAccountNumber) {
     throw new Error(
       "Provide a Primary Bank Name or Account Number when entering an Opening Bank Balance.",
     );
@@ -304,7 +316,9 @@ export async function provisionOnboardedCompany(params: {
       isActive: true,
     });
 
-    await tx.execute(sql`SELECT set_config('app.company_id', ${companyId}, true)`);
+    await tx.execute(
+      sql`SELECT set_config('app.company_id', ${companyId}, true)`,
+    );
 
     // 2. Create initial Fiscal Year
     const [createdFy] = await tx
@@ -323,17 +337,41 @@ export async function provisionOnboardedCompany(params: {
 
     // Apply requested Sales invoice prefix & seed FY-scoped numbering sequences cleanly
     const fyShort = `${fyWindow.startDate.slice(2, 4)}-${fyWindow.endDate.slice(2, 4)}`;
-    const defaultSeriesByType: Array<{ voucherType: string; name: string; prefix: string }> = [
-      { voucherType: "sales", name: "Sales", prefix: invoicePrefix || `INV/${fyShort}/` },
+    const defaultSeriesByType: Array<{
+      voucherType: string;
+      name: string;
+      prefix: string;
+    }> = [
+      {
+        voucherType: "sales",
+        name: "Sales",
+        prefix: invoicePrefix || `INV/${fyShort}/`,
+      },
       { voucherType: "purchase", name: "Purchase", prefix: `PUR/${fyShort}/` },
       { voucherType: "receipt", name: "Receipt", prefix: `RCT/${fyShort}/` },
       { voucherType: "payment", name: "Payment", prefix: `PMT/${fyShort}/` },
       { voucherType: "contra", name: "Contra", prefix: `CTR/${fyShort}/` },
       { voucherType: "journal", name: "Journal", prefix: `JRN/${fyShort}/` },
-      { voucherType: "credit_note", name: "Credit Note", prefix: `CN/${fyShort}/` },
-      { voucherType: "debit_note", name: "Debit Note", prefix: `DN/${fyShort}/` },
-      { voucherType: "purchase_order", name: "Purchase Order", prefix: `PO/${fyShort}/` },
-      { voucherType: "receipt_note", name: "Receipt Note", prefix: `GRN/${fyShort}/` },
+      {
+        voucherType: "credit_note",
+        name: "Credit Note",
+        prefix: `CN/${fyShort}/`,
+      },
+      {
+        voucherType: "debit_note",
+        name: "Debit Note",
+        prefix: `DN/${fyShort}/`,
+      },
+      {
+        voucherType: "purchase_order",
+        name: "Purchase Order",
+        prefix: `PO/${fyShort}/`,
+      },
+      {
+        voucherType: "receipt_note",
+        name: "Receipt Note",
+        prefix: `GRN/${fyShort}/`,
+      },
     ];
     for (const seqDef of defaultSeriesByType) {
       if (createdFy?.id) {
@@ -358,7 +396,11 @@ export async function provisionOnboardedCompany(params: {
       }
       await tx
         .update(schema.voucherType)
-        .set({ numberingPrefix: seqDef.prefix, numberingPadding: 4, updatedAt: new Date() })
+        .set({
+          numberingPrefix: seqDef.prefix,
+          numberingPadding: 4,
+          updatedAt: new Date(),
+        })
         .where(
           and(
             eq(schema.voucherType.companyId, companyId),
@@ -377,12 +419,16 @@ export async function provisionOnboardedCompany(params: {
       `);
       const bankGroupId = bankGroups[0]?.id;
       if (!bankGroupId) {
-        throw new Error("Seeded 'Bank Accounts' group missing during onboarding.");
+        throw new Error(
+          "Seeded 'Bank Accounts' group missing during onboarding.",
+        );
       }
 
       const acctNumClean = input.bankAccountNumber?.replace(/\s+/g, "") ?? "";
       const accountLast4 =
-        acctNumClean.length >= 4 ? acctNumClean.slice(-4) : acctNumClean || null;
+        acctNumClean.length >= 4
+          ? acctNumClean.slice(-4)
+          : acctNumClean || null;
       const bankDisplayName = `${input.bankName || "Primary Bank"}${
         accountLast4 ? ` (${accountLast4})` : ""
       }`;
@@ -431,7 +477,9 @@ export async function provisionOnboardedCompany(params: {
       const cashLedgerId = cashRows[0]?.id;
       const diffLedgerId = diffRows[0]?.id;
       if (!cashLedgerId || !diffLedgerId) {
-        throw new Error("Seeded Cash or Opening Balance Difference ledger missing.");
+        throw new Error(
+          "Seeded Cash or Opening Balance Difference ledger missing.",
+        );
       }
 
       const lines: Array<{
@@ -476,7 +524,8 @@ export async function provisionOnboardedCompany(params: {
     }
 
     // 5. Link staged ERP migration & commit atomically inside same transaction
-    let importedCounts: ProvisionOnboardedCompanyResult["importedCounts"] = null;
+    let importedCounts: ProvisionOnboardedCompanyResult["importedCounts"] =
+      null;
     if (input.importJobId) {
       await tx
         .update(schema.importJob)

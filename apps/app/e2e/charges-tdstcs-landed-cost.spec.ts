@@ -45,9 +45,11 @@ test.describe("Step 2 E2E: Charges Master, Duplicate Safety, Statutory TDS/TCS &
     await expect(dlg).toBeVisible();
     // Test duplicate warning against seeded "Freight & Forwarding"
     await dlg.locator("#master-charge-name").fill("Freight Forwarding");
-    await expect(dlg.getByText(/Duplicate already in your books/i)).toBeVisible({
-      timeout: 5_000,
-    });
+    await expect(dlg.getByText(/Duplicate already in your books/i)).toBeVisible(
+      {
+        timeout: 5_000,
+      },
+    );
 
     // Save a unique landed-cost charge
     await dlg.locator("#master-charge-name").fill("Transit Insurance Premium");
@@ -72,27 +74,38 @@ test.describe("Step 2 E2E: Charges Master, Duplicate Safety, Statutory TDS/TCS &
     await dupDialog.getByRole("combobox").first().click();
     await page.getByRole("option", { name: "Supplier" }).click();
     await dupDialog.locator("#party-name").fill("Shree Contractor");
-    await expect(dupDialog.getByText(/Duplicate already in your books/i)).toBeVisible({
+    await expect(
+      dupDialog.getByText(/Duplicate already in your books/i),
+    ).toBeVisible({
       timeout: 5_000,
     });
     await dupDialog.getByRole("button", { name: "Cancel" }).click();
 
     // 3. Purchase voucher with Service mode + TDS section selector + New Charge picker
-    await page.goto(`${app}/vouchers/new?flow=purchase`, { waitUntil: "networkidle" });
-    const serviceLabel = page.getByText(/Service entry \(SAC, no stock movement\)/i);
+    await page.goto(`${app}/vouchers/new?flow=purchase`, {
+      waitUntil: "networkidle",
+    });
+    const serviceLabel = page.getByText(
+      /Service entry \(SAC, no stock movement\)/i,
+    );
     await expect(serviceLabel).toBeVisible();
     await serviceLabel.click();
     await expect(page.locator("#service-billing-mode")).toBeVisible();
 
     // Check Add Charge & TDS section controls inside TotalsStack render human labels, never raw UUIDs
     await page.getByRole("button", { name: "Add Charge" }).click();
-    const chargeSelect = page.getByRole("combobox").filter({ hasText: /Freight & Forwarding|Select charge/i }).first();
+    const chargeSelect = page
+      .getByRole("combobox")
+      .filter({ hasText: /Freight & Forwarding|Select charge/i })
+      .first();
     await expect(chargeSelect).toBeVisible();
     const chargeText = await chargeSelect.innerText();
     expect(chargeText).toContain("Freight & Forwarding");
     expect(chargeText).not.toMatch(/[0-9a-f]{8}-[0-9a-f]{4}-/i);
 
     await page.getByRole("button", { name: "TDS" }).click();
-    await expect(page.getByRole("combobox", { name: "TDS section" })).toBeVisible();
+    await expect(
+      page.getByRole("combobox", { name: "TDS section" }),
+    ).toBeVisible();
   });
 });

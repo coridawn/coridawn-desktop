@@ -112,18 +112,23 @@ export default async function EInvoicesPage({ searchParams }: PageProps) {
           resolution.tenant.role !== "ca_auditor"
         }
         gspConnected={Boolean(
-          (settingsResult.ok && settingsResult.data.sandboxPlatformConfigured) ||
-            (process.env.NIC_EINV_CLIENT_ID && process.env.NIC_EINV_CLIENT_SECRET),
+          (settingsResult.ok &&
+            settingsResult.data.sandboxPlatformConfigured) ||
+          (process.env.NIC_EINV_CLIENT_ID &&
+            process.env.NIC_EINV_CLIENT_SECRET),
         )}
         irpConfigured={
           settingsResult.ok
             ? Boolean(
-                settingsResult.data.irpUsername && settingsResult.data.irpPasswordSet,
+                settingsResult.data.irpUsername &&
+                settingsResult.data.irpPasswordSet,
               )
             : false
         }
         sandboxMode={
-          settingsResult.ok ? settingsResult.data.sandboxMode ?? "auto" : "auto"
+          settingsResult.ok
+            ? (settingsResult.data.sandboxMode ?? "auto")
+            : "auto"
         }
         from={from}
         invoices={listResult.data}

@@ -65,15 +65,52 @@ export type FlatLedgerEntry = {
 };
 
 export const ACCOUNTS_TABLE_COLUMNS: ManagedColumnMeta[] = [
-  { id: "name", label: "Ledger", defaultVisible: true, canHide: false, defaultWidth: 240 },
+  {
+    id: "name",
+    label: "Ledger",
+    defaultVisible: true,
+    canHide: false,
+    defaultWidth: 240,
+  },
   { id: "code", label: "Code", defaultVisible: true, defaultWidth: 110 },
-  { id: "groupPath", label: "Group path", defaultVisible: true, defaultWidth: 220 },
+  {
+    id: "groupPath",
+    label: "Group path",
+    defaultVisible: true,
+    defaultWidth: 220,
+  },
   { id: "nature", label: "Nature", defaultVisible: true, defaultWidth: 110 },
-  { id: "openingBalance", label: "Opening balance", defaultVisible: true, defaultWidth: 150 },
-  { id: "netBalance", label: "Net balance", defaultVisible: true, defaultWidth: 150 },
-  { id: "lastEntryDate", label: "Last entry", defaultVisible: false, defaultWidth: 130 },
-  { id: "gstType", label: "GST type", defaultVisible: false, defaultWidth: 140 },
-  { id: "actions", label: "Actions", defaultVisible: true, canHide: false, defaultWidth: 150 },
+  {
+    id: "openingBalance",
+    label: "Opening balance",
+    defaultVisible: true,
+    defaultWidth: 150,
+  },
+  {
+    id: "netBalance",
+    label: "Net balance",
+    defaultVisible: true,
+    defaultWidth: 150,
+  },
+  {
+    id: "lastEntryDate",
+    label: "Last entry",
+    defaultVisible: false,
+    defaultWidth: 130,
+  },
+  {
+    id: "gstType",
+    label: "GST type",
+    defaultVisible: false,
+    defaultWidth: 140,
+  },
+  {
+    id: "actions",
+    label: "Actions",
+    defaultVisible: true,
+    canHide: false,
+    defaultWidth: 150,
+  },
 ];
 
 function groupHeaderTint(nature: string): string {
@@ -166,12 +203,18 @@ function LedgerRowActions({
             />
             <MenuPopup align="end" className="w-48">
               <MenuItem onClick={onMoveToGroup}>
-                <ListTreeIcon aria-hidden="true" className="size-3.5 text-muted-foreground" />
+                <ListTreeIcon
+                  aria-hidden="true"
+                  className="size-3.5 text-muted-foreground"
+                />
                 Move to group
               </MenuItem>
               {!ledger.isParty && (
                 <MenuItem onClick={onEditOpeningBalance}>
-                  <EditIcon aria-hidden="true" className="size-3.5 text-muted-foreground" />
+                  <EditIcon
+                    aria-hidden="true"
+                    className="size-3.5 text-muted-foreground"
+                  />
                   Opening balance
                 </MenuItem>
               )}
@@ -361,7 +404,10 @@ export function FlatLedgerGrid({
         },
         cell: ({ row }) => (
           <div className="inline-flex items-center justify-end gap-1.5 tabular-nums text-xs text-muted-foreground">
-            <Money value={row.original.ledger.openingBalance} alignRight={false} />
+            <Money
+              value={row.original.ledger.openingBalance}
+              alignRight={false}
+            />
             <span>{row.original.ledger.openingBalanceType}</span>
           </div>
         ),
@@ -566,7 +612,9 @@ export function FlatLedgerGrid({
                     className={`sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 border-b px-4 py-2.5 ${groupHeaderTint(grp.nature)}`}
                   >
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-semibold">{grp.path || grp.name}</span>
+                      <span className="text-sm font-semibold">
+                        {grp.path || grp.name}
+                      </span>
                       <Badge variant={natureBadgeVariant(grp.nature)} size="xs">
                         {natureLabel(grp.nature)}
                       </Badge>
@@ -576,7 +624,10 @@ export function FlatLedgerGrid({
                       </span>
                     </div>
                     <div className="inline-flex items-center gap-1.5 text-sm font-semibold tabular-nums">
-                      <Money value={netDr.abs().toFixed(2)} alignRight={false} />
+                      <Money
+                        value={netDr.abs().toFixed(2)}
+                        alignRight={false}
+                      />
                       <span className="text-xs text-muted-foreground">
                         {netDr.isNegative() ? "Cr" : "Dr"}
                       </span>
@@ -616,11 +667,18 @@ export function FlatLedgerGrid({
               <DataGridTable
                 footerContent={
                   <DataGridTableFootRow>
-                    <DataGridTableFootRowCell colSpan={2} className="font-medium">
-                      Total ({rows.length} {rows.length === 1 ? "ledger" : "ledgers"})
+                    <DataGridTableFootRowCell
+                      colSpan={2}
+                      className="font-medium"
+                    >
+                      Total ({rows.length}{" "}
+                      {rows.length === 1 ? "ledger" : "ledgers"})
                     </DataGridTableFootRowCell>
                     <DataGridTableFootRowCell
-                      colSpan={Math.max(1, colMgr.state.visibleColumns.length - 2)}
+                      colSpan={Math.max(
+                        1,
+                        colMgr.state.visibleColumns.length - 2,
+                      )}
                       className="text-end font-medium tabular-nums"
                     >
                       Dr ₹{totals.debitTotal} · Cr ₹{totals.creditTotal}
@@ -747,7 +805,10 @@ function GroupSubTable({
         meta: { headerClassName: "text-end", cellClassName: "text-end" },
         cell: ({ row }) => (
           <span className="inline-flex items-center justify-end gap-1 text-xs tabular-nums text-muted-foreground">
-            <Money value={row.original.ledger.openingBalance} alignRight={false} />
+            <Money
+              value={row.original.ledger.openingBalance}
+              alignRight={false}
+            />
             <span>{row.original.ledger.openingBalanceType}</span>
           </span>
         ),
@@ -765,7 +826,9 @@ function GroupSubTable({
               type="button"
               variant="ghost"
               size="xs"
-              onClick={() => onViewVouchers({ ledger: l, groupName: group.name })}
+              onClick={() =>
+                onViewVouchers({ ledger: l, groupName: group.name })
+              }
               className="h-auto px-0 inline-flex items-center justify-end gap-1 text-sm font-medium tabular-nums hover:bg-transparent hover:underline"
             >
               <Money
@@ -822,7 +885,9 @@ function GroupSubTable({
               groupId={group.id}
               canWrite={canWrite}
               canMerge={canMerge}
-              onViewVouchers={() => onViewVouchers({ ledger: l, groupName: group.name })}
+              onViewVouchers={() =>
+                onViewVouchers({ ledger: l, groupName: group.name })
+              }
               onEdit={() => onEdit(l, group.id)}
               onMoveToGroup={() => onMoveToGroup(l, group.id)}
               onEditOpeningBalance={() => onEditOpeningBalance(l)}

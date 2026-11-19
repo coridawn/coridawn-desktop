@@ -2,7 +2,10 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { resolveEntryFlow } from "@indisoftpro/services/transactions/flows";
 import type { FlowAccount } from "@indisoftpro/services/transactions";
-import type { InventoryMasters, VoucherDetail } from "@/app/(shell)/vouchers/actions";
+import type {
+  InventoryMasters,
+  VoucherDetail,
+} from "@/app/(shell)/vouchers/actions";
 import type { TaxRateOption } from "../components/entry-flow/types";
 import { hydrateFlowStateFromVoucher } from "../hydrate-initial-flow";
 
@@ -120,12 +123,35 @@ const stockItems: InventoryMasters["stockItems"] = [
 ];
 
 const taxRates: TaxRateOption[] = [
-  { id: "tax-0", label: "GST 0%", rate: "0.00", cess: "0.00", verified: true, devPlaceholder: false },
-  { id: "tax-5", label: "GST 5%", rate: "5.00", cess: "0.00", verified: true, devPlaceholder: false },
-  { id: "tax-18", label: "GST 18%", rate: "18.00", cess: "0.00", verified: true, devPlaceholder: false },
+  {
+    id: "tax-0",
+    label: "GST 0%",
+    rate: "0.00",
+    cess: "0.00",
+    verified: true,
+    devPlaceholder: false,
+  },
+  {
+    id: "tax-5",
+    label: "GST 5%",
+    rate: "5.00",
+    cess: "0.00",
+    verified: true,
+    devPlaceholder: false,
+  },
+  {
+    id: "tax-18",
+    label: "GST 18%",
+    rate: "18.00",
+    cess: "0.00",
+    verified: true,
+    devPlaceholder: false,
+  },
 ];
 
-function baseVoucherDetail(overrides?: Partial<VoucherDetail["voucher"]>): VoucherDetail {
+function baseVoucherDetail(
+  overrides?: Partial<VoucherDetail["voucher"]>,
+): VoucherDetail {
   return {
     voucher: {
       id: "v-orig",

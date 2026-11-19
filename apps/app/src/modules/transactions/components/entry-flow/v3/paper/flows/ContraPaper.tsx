@@ -80,7 +80,12 @@ export function ContraPaper({
   };
 
   return (
-    <div className={cn("flex flex-col gap-6 text-xs text-paper-foreground", className)}>
+    <div
+      className={cn(
+        "flex flex-col gap-6 text-xs text-paper-foreground",
+        className,
+      )}
+    >
       {/* 1. Header with Business details + Title + Series Number */}
       <PageHeader
         blueprint={blueprint}
@@ -143,7 +148,10 @@ export function ContraPaper({
           </Combobox>
           {fromAccount && (
             <span className="text-caption text-paper-muted">
-              Current Balance: <strong className="tabular-nums text-paper-foreground">{formatInr(fromAccount.balance)}</strong>
+              Current Balance:{" "}
+              <strong className="tabular-nums text-paper-foreground">
+                {formatInr(fromAccount.balance)}
+              </strong>
             </span>
           )}
         </div>
@@ -161,7 +169,9 @@ export function ContraPaper({
             Transfer To (Destination)
           </span>
           <Combobox
-            items={cashAccounts.filter((account) => account.id !== fromAccountId)}
+            items={cashAccounts.filter(
+              (account) => account.id !== fromAccountId,
+            )}
             value={toAccount ?? null}
             onValueChange={(account) => {
               if (account) onToAccountIdChange(account.id);
@@ -203,7 +213,10 @@ export function ContraPaper({
           </Combobox>
           {toAccount && (
             <span className="text-caption text-paper-muted">
-              Current Balance: <strong className="tabular-nums text-paper-foreground">{formatInr(toAccount.balance)}</strong>
+              Current Balance:{" "}
+              <strong className="tabular-nums text-paper-foreground">
+                {formatInr(toAccount.balance)}
+              </strong>
             </span>
           )}
         </div>
@@ -230,7 +243,9 @@ export function ContraPaper({
 
         <div className="flex flex-wrap items-center gap-4 text-xs">
           <div className="flex flex-col gap-1">
-            <span className="text-caption font-medium text-paper-muted">Transfer Date</span>
+            <span className="text-caption font-medium text-paper-muted">
+              Transfer Date
+            </span>
             <Input
               type="text"
               value={formatDisplayDate(date)}
@@ -240,7 +255,9 @@ export function ContraPaper({
             />
           </div>
           <div className="flex flex-col gap-1">
-            <span className="text-caption font-medium text-paper-muted">Cheque / UTR / Slip #</span>
+            <span className="text-caption font-medium text-paper-muted">
+              Cheque / UTR / Slip #
+            </span>
             <Input
               type="text"
               value={reference}
@@ -256,7 +273,9 @@ export function ContraPaper({
       {/* 4. Narration & Signatory */}
       <div className="flex flex-col gap-4 border-t border-paper-border pt-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex flex-col gap-1 w-full max-w-sm">
-          <span className="text-caption font-semibold text-paper-muted">Narration / Transfer Purpose</span>
+          <span className="text-caption font-semibold text-paper-muted">
+            Narration / Transfer Purpose
+          </span>
           <Textarea
             value={narration}
             onChange={(e) => onNarrationChange(e.target.value)}
@@ -269,7 +288,10 @@ export function ContraPaper({
 
         <div className="flex flex-col items-end gap-6 text-right">
           <span className="text-xs font-semibold text-paper-foreground">
-            For {companyProfile.tradeName || companyProfile.legalName || "Indisoftpro Enterprise"}
+            For{" "}
+            {companyProfile.tradeName ||
+              companyProfile.legalName ||
+              "Indisoftpro Enterprise"}
           </span>
           <div className="h-6" />
           <span className="border-t border-paper-border pt-1 text-caption font-medium text-paper-muted">

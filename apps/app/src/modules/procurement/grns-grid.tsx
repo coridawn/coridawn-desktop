@@ -26,15 +26,26 @@ import {
 } from "@indisoftpro/ui/components/patterns/saved-view-tabs";
 import { EmptyState } from "@indisoftpro/ui/components/patterns/states";
 import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
+import { PackageIcon, PlusIcon } from "@indisoftpro/ui/components/ui/icons";
 import {
-  PackageIcon,
-  PlusIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { serializeFormulaSafeCsv, type SortSpec } from "@indisoftpro/ui/lib/table-query";
-import { compareDecimalValues, fromSortingState, toSortingState } from "@/lib/data-grid-state";
+  serializeFormulaSafeCsv,
+  type SortSpec,
+} from "@indisoftpro/ui/lib/table-query";
+import {
+  compareDecimalValues,
+  fromSortingState,
+  toSortingState,
+} from "@/lib/data-grid-state";
 import { RECORD_TABLE_LAYOUT } from "@/lib/record-table-layout";
 
-const GRN_STATUS_VARIANT: Record<GrnStatus, "success-light" | "warning-light" | "info-light" | "destructive-light" | "secondary"> = {
+const GRN_STATUS_VARIANT: Record<
+  GrnStatus,
+  | "success-light"
+  | "warning-light"
+  | "info-light"
+  | "destructive-light"
+  | "secondary"
+> = {
   draft: "secondary",
   posted: "info-light",
   partially_billed: "warning-light",
@@ -67,7 +78,9 @@ export function GrnsGrid({
       {
         id: "unbilled",
         label: "Pending billing",
-        count: rows.filter((r) => r.status === "posted" || r.status === "partially_billed").length,
+        count: rows.filter(
+          (r) => r.status === "posted" || r.status === "partially_billed",
+        ).length,
       },
       {
         id: "fully_billed",
@@ -86,7 +99,12 @@ export function GrnsGrid({
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return rows.filter((r) => {
-      if (tab === "unbilled" && r.status !== "posted" && r.status !== "partially_billed") return false;
+      if (
+        tab === "unbilled" &&
+        r.status !== "posted" &&
+        r.status !== "partially_billed"
+      )
+        return false;
       if (tab !== "all" && tab !== "unbilled" && r.status !== tab) return false;
       if (!q) return true;
       return (
@@ -102,12 +120,16 @@ export function GrnsGrid({
     () => [
       {
         accessorKey: "grnDate",
-        header: ({ column }) => <DataGridColumnHeader column={column} title="Date" />,
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Date" />
+        ),
         cell: ({ row }) => <DateText value={row.original.grnDate} />,
       },
       {
         accessorKey: "grnNumber",
-        header: ({ column }) => <DataGridColumnHeader column={column} title="GRN #" />,
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="GRN #" />
+        ),
         cell: ({ row }) => (
           <Link
             href={`/purchases/grn/${row.original.id}`}
@@ -119,8 +141,14 @@ export function GrnsGrid({
       },
       {
         accessorKey: "supplierName",
-        header: ({ column }) => <DataGridColumnHeader column={column} title="Supplier" />,
-        cell: ({ row }) => <span className="font-medium text-foreground">{row.original.supplierName}</span>,
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Supplier" />
+        ),
+        cell: ({ row }) => (
+          <span className="font-medium text-foreground">
+            {row.original.supplierName}
+          </span>
+        ),
       },
       {
         accessorKey: "poNumber",
@@ -140,7 +168,10 @@ export function GrnsGrid({
       {
         accessorKey: "supplierChallanNo",
         header: "Challan #",
-        cell: ({ row }) => row.original.supplierChallanNo ?? <span className="text-muted-foreground">–</span>,
+        cell: ({ row }) =>
+          row.original.supplierChallanNo ?? (
+            <span className="text-muted-foreground">–</span>
+          ),
       },
       {
         id: "qty",
@@ -164,7 +195,9 @@ export function GrnsGrid({
       },
       {
         accessorKey: "subtotal",
-        header: ({ column }) => <DataGridColumnHeader column={column} title="Value" />,
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Value" />
+        ),
         cell: ({ row }) => (
           <div className="text-right">
             <Money value={row.original.subtotal} tabular />
@@ -178,19 +211,26 @@ export function GrnsGrid({
         header: "",
         cell: ({ row }) => {
           const r = row.original;
-          const canBill = r.status === "posted" || r.status === "partially_billed";
+          const canBill =
+            r.status === "posted" || r.status === "partially_billed";
           return (
             <div className="flex items-center justify-end gap-1">
               {canBill && (
                 <Button
                   size="xs"
                   variant="outline"
-                  render={<Link href={`/vouchers/new?flow=purchase&grnId=${r.id}`} />}
+                  render={
+                    <Link href={`/vouchers/new?flow=purchase&grnId=${r.id}`} />
+                  }
                 >
                   Create bill
                 </Button>
               )}
-              <Button size="xs" variant="ghost" render={<Link href={`/purchases/grn/${r.id}`} />}>
+              <Button
+                size="xs"
+                variant="ghost"
+                render={<Link href={`/purchases/grn/${r.id}`} />}
+              >
                 Open
               </Button>
             </div>
@@ -209,14 +249,27 @@ export function GrnsGrid({
     initialState: { pagination: { pageIndex: 0, pageSize: 25 } },
     state: { sorting: toSortingState(sorts) },
     onSortingChange: (updater) => {
-      const next = typeof updater === "function" ? updater(toSortingState(sorts)) : updater;
+      const next =
+        typeof updater === "function"
+          ? updater(toSortingState(sorts))
+          : updater;
       setSorts(fromSortingState(next));
     },
   });
 
   const exportCsv = () => {
     const csv = serializeFormulaSafeCsv(
-      ["Date", "GRN Number", "Supplier", "PO #", "Challan #", "Status", "Accepted Qty", "Rejected Qty", "Value"],
+      [
+        "Date",
+        "GRN Number",
+        "Supplier",
+        "PO #",
+        "Challan #",
+        "Status",
+        "Accepted Qty",
+        "Rejected Qty",
+        "Value",
+      ],
       filtered.map((r) => [
         r.grnDate,
         r.grnNumber,
@@ -242,17 +295,33 @@ export function GrnsGrid({
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <Button size="sm" variant="outline" render={<Link href="/vouchers?type=purchases" />}>
+          <Button
+            size="sm"
+            variant="outline"
+            render={<Link href="/vouchers?type=purchases" />}
+          >
             Purchase bills
           </Button>
-          <Button size="sm" variant="outline" render={<Link href="/purchases/orders" />}>
+          <Button
+            size="sm"
+            variant="outline"
+            render={<Link href="/purchases/orders" />}
+          >
             Purchase orders
           </Button>
-          <Button size="sm" variant="secondary" render={<Link href="/purchases/grn" />}>
+          <Button
+            size="sm"
+            variant="secondary"
+            render={<Link href="/purchases/grn" />}
+          >
             Goods receipts (GRN)
           </Button>
         </div>
-        <Button size="sm" data-primary-cta="" render={<Link href="/purchases/grn/new" />}>
+        <Button
+          size="sm"
+          data-primary-cta=""
+          render={<Link href="/purchases/grn/new" />}
+        >
           <PlusIcon className="size-4" aria-hidden="true" />
           New GRN
         </Button>
@@ -264,7 +333,12 @@ export function GrnsGrid({
         </Alert>
       )}
 
-      <SavedViewTabs value={tab} onValueChange={setTab} tabs={tabs} storageKey="grn-list" />
+      <SavedViewTabs
+        value={tab}
+        onValueChange={setTab}
+        tabs={tabs}
+        storageKey="grn-list"
+      />
 
       <DataToolbar
         search={search}
@@ -298,7 +372,11 @@ export function GrnsGrid({
         />
       ) : (
         <DataGridContainer>
-          <DataGrid table={table} recordCount={filtered.length} tableLayout={RECORD_TABLE_LAYOUT}>
+          <DataGrid
+            table={table}
+            recordCount={filtered.length}
+            tableLayout={RECORD_TABLE_LAYOUT}
+          >
             <DataGridScrollArea>
               <DataGridTable />
             </DataGridScrollArea>

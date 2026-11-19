@@ -47,7 +47,9 @@ export function ReviewPopover({
   className,
 }: ReviewPopoverProps) {
   const [showHindi, setShowHindi] = React.useState(false);
-  const blockingCount = issues.filter((i) => (i.type ?? "blocking") === "blocking").length;
+  const blockingCount = issues.filter(
+    (i) => (i.type ?? "blocking") === "blocking",
+  ).length;
   const warningCount = issues.filter((i) => i.type === "warning").length;
   const isClean = blockingCount === 0 && warningCount === 0;
 
@@ -121,10 +123,15 @@ export function ReviewPopover({
         )}
       </PopoverTrigger>
 
-      <PopoverContent align="end" className="w-80 rounded-popover border-0 p-0 shadow-popover">
+      <PopoverContent
+        align="end"
+        className="w-80 rounded-popover border-0 p-0 shadow-popover"
+      >
         <div className="flex items-center justify-between border-b border-border px-3.5 py-2.5">
           <div>
-            <p className="text-body font-semibold text-foreground">Pre-Post Checklist</p>
+            <p className="text-body font-semibold text-foreground">
+              Pre-Post Checklist
+            </p>
             <p className="text-caption text-muted-foreground">
               {isClean
                 ? "All GST and accounting checks pass."
@@ -143,7 +150,13 @@ export function ReviewPopover({
               </Button>
             )}
             <Badge
-              variant={isClean ? "success-light" : blockingCount > 0 ? "destructive-light" : "warning-light"}
+              variant={
+                isClean
+                  ? "success-light"
+                  : blockingCount > 0
+                    ? "destructive-light"
+                    : "warning-light"
+              }
             >
               {isClean
                 ? "Clear"
@@ -165,12 +178,16 @@ export function ReviewPopover({
           ) : (
             issues.map((issue) => {
               const isBlocking = (issue.type ?? "blocking") === "blocking";
-              const titleText = issue.title || issue.label || "Check required field";
+              const titleText =
+                issue.title || issue.label || "Check required field";
               const detailText =
                 showHindi && issue.messageHi
                   ? issue.messageHi
-                  : issue.description || (issue.title ? issue.label : undefined);
-              const canJump = Boolean(issue.onFix || issue.targetId || issue.fieldId);
+                  : issue.description ||
+                    (issue.title ? issue.label : undefined);
+              const canJump = Boolean(
+                issue.onFix || issue.targetId || issue.fieldId,
+              );
 
               return (
                 <div
@@ -221,7 +238,8 @@ export function ReviewPopover({
         {onFixWithIndi && fixableCount > 0 && (
           <div className="border-t border-border p-2 flex items-center justify-between gap-2 bg-muted/30">
             <span className="text-xs text-muted-foreground">
-              {fixableCount} auto-fixable draft issue{fixableCount > 1 ? "s" : ""}
+              {fixableCount} auto-fixable draft issue
+              {fixableCount > 1 ? "s" : ""}
             </span>
             <Button
               type="button"

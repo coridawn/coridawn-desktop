@@ -201,7 +201,9 @@ export async function ensureCompanyMasters(
   const passedTx =
     typeof input === "string" ? options?.tx : (input.tx ?? options?.tx);
   const passedUserId =
-    typeof input === "string" ? options?.userId : (input.userId ?? options?.userId);
+    typeof input === "string"
+      ? options?.userId
+      : (input.userId ?? options?.userId);
 
   if (passedTx) {
     await runEnsureMasters(passedTx, companyId);
@@ -213,7 +215,9 @@ export async function ensureCompanyMasters(
   let booksBeginDate: string | undefined;
 
   if (!userId) {
-    const rows = await sql<{ owner_user_id: string; books_begin_date: string | null }[]>`
+    const rows = await sql<
+      { owner_user_id: string; books_begin_date: string | null }[]
+    >`
       SELECT owner_user_id, books_begin_date FROM company WHERE id = ${companyId}::uuid LIMIT 1
     `;
     userId = rows[0]?.owner_user_id ?? "system";
@@ -241,11 +245,13 @@ export async function backfillAllCompaniesMasters(
       await ensureCompanyMasters(c.id, { userId: c.owner_user_id });
       backfilled++;
     } catch (err) {
-      console.error(`[backfillAllCompaniesMasters] Failed for company ${c.id}:`, err);
+      console.error(
+        `[backfillAllCompaniesMasters] Failed for company ${c.id}:`,
+        err,
+      );
     }
   }
   return { total: companies.length, backfilled };
 }
-
 
 /* eslint-enable @typescript-eslint/no-explicit-any */

@@ -605,8 +605,7 @@ export async function updateTemplateSettingsAction(input: {
         .where(eq(schema.company.id, scope.companyId))
         .limit(1);
 
-      const prevStyle =
-        (comp?.style as Record<string, unknown> | null) ?? {};
+      const prevStyle = (comp?.style as Record<string, unknown> | null) ?? {};
       const nextStyle = {
         ...prevStyle,
         ...(input.documentTitle !== undefined
@@ -640,7 +639,9 @@ export async function updateTemplateSettingsAction(input: {
   });
 }
 
-export async function getBooksHealthAction(): Promise<GateResult<BooksHealthReport>> {
+export async function getBooksHealthAction(): Promise<
+  GateResult<BooksHealthReport>
+> {
   const gate = await readGate();
   return attempt(gate, "verify books health", (scope) =>
     withTenantTx(dbSql, scope.companyId, scope.userId, (tx) =>
@@ -654,17 +655,28 @@ export async function reconcileBooksAction(): Promise<
 > {
   const gate = await writeGate("settings:manage");
   return attempt(gate, "reconcile ledger balances", async (scope, tenant) => {
-    const res = await withTenantTx(dbSql, scope.companyId, scope.userId, async (tx) => {
-      const reconciled = await reconcileAccountBalances(tx, scope.companyId, tenant.userId);
-      const report = await verifyBooksHealth(tx, scope.companyId);
-      return { updatedAccounts: reconciled.updatedAccounts, report };
-    });
+    const res = await withTenantTx(
+      dbSql,
+      scope.companyId,
+      scope.userId,
+      async (tx) => {
+        const reconciled = await reconcileAccountBalances(
+          tx,
+          scope.companyId,
+          tenant.userId,
+        );
+        const report = await verifyBooksHealth(tx, scope.companyId);
+        return { updatedAccounts: reconciled.updatedAccounts, report };
+      },
+    );
     revalidatePath("/settings/books");
     return res;
   });
 }
 
-export async function closeAndRolloverFiscalYearAction(fiscalYearId: string): Promise<
+export async function closeAndRolloverFiscalYearAction(
+  fiscalYearId: string,
+): Promise<
   GateResult<{
     closedYear: FiscalYearRow;
     closingVoucherId: string | null;
@@ -674,17 +686,25 @@ export async function closeAndRolloverFiscalYearAction(fiscalYearId: string): Pr
   }>
 > {
   const gate = await writeGate("fiscal_year:close");
-  return attempt(gate, "close financial year and transfer profit or loss", async (scope, tenant) => {
-    const res = await withTenantTx(dbSql, scope.companyId, scope.userId, (tx) =>
-      closeFiscalYearWithClosingEntry(tx, {
-        companyId: scope.companyId,
-        userId: tenant.userId,
-        fiscalYearId,
-      }),
-    );
-    revalidatePath("/settings/books");
-    return res;
-  });
+  return attempt(
+    gate,
+    "close financial year and transfer profit or loss",
+    async (scope, tenant) => {
+      const res = await withTenantTx(
+        dbSql,
+        scope.companyId,
+        scope.userId,
+        (tx) =>
+          closeFiscalYearWithClosingEntry(tx, {
+            companyId: scope.companyId,
+            userId: tenant.userId,
+            fiscalYearId,
+          }),
+      );
+      revalidatePath("/settings/books");
+      return res;
+    },
+  );
 }
 
 export type SecuritySettingsData = {
@@ -695,7 +715,9 @@ export type SecuritySettingsData = {
   canManageTeam: boolean;
 };
 
-export async function getSecuritySettingsAction(): Promise<GateResult<SecuritySettingsData>> {
+export async function getSecuritySettingsAction(): Promise<
+  GateResult<SecuritySettingsData>
+> {
   const gate = await readGate();
   return attempt(gate, "load security policy", async (scope, tenant) => {
     return withTenantTx(dbSql, scope.companyId, scope.userId, async (tx) => {
@@ -704,7 +726,10 @@ export async function getSecuritySettingsAction(): Promise<GateResult<SecuritySe
         FROM company_security_policy
         WHERE company_id = ${scope.companyId}::uuid
         LIMIT 1
-      `)) as Array<{ maker_checker_enabled: boolean; approval_threshold: string }>;
+      `)) as Array<{
+        maker_checker_enabled: boolean;
+        approval_threshold: string;
+      }>;
 
       const totpRows = (await tx.execute(sql`
         SELECT enabled, verified_at::text AS verified_at
@@ -727,7 +752,9 @@ export async function getSecuritySettingsAction(): Promise<GateResult<SecuritySe
 export async function saveSecurityPolicyAction(input: {
   makerCheckerEnabled: boolean;
   approvalThreshold: string;
-}): Promise<GateResult<{ makerCheckerEnabled: boolean; approvalThreshold: string }>> {
+}): Promise<
+  GateResult<{ makerCheckerEnabled: boolean; approvalThreshold: string }>
+> {
   const gate = await writeGate("team:manage");
   return attempt(gate, "update maker-checker policy", async (scope, tenant) => {
     const thresholdNum = Number(input.approvalThreshold);
@@ -751,11 +778,17 @@ export async function saveSecurityPolicyAction(input: {
         action: "update",
         entityType: "company_security_policy",
         entityId: scope.companyId,
-        changes: { makerCheckerEnabled: Boolean(input.makerCheckerEnabled), approvalThreshold: cleanThreshold },
+        changes: {
+          makerCheckerEnabled: Boolean(input.makerCheckerEnabled),
+          approvalThreshold: cleanThreshold,
+        },
       });
     });
     revalidatePath("/settings/team");
-    return { makerCheckerEnabled: Boolean(input.makerCheckerEnabled), approvalThreshold: cleanThreshold };
+    return {
+      makerCheckerEnabled: Boolean(input.makerCheckerEnabled),
+      approvalThreshold: cleanThreshold,
+    };
   });
 }
 
@@ -766,16 +799,28 @@ export async function updateMemberRoleAction(input: {
   const gate = await writeGate("team:manage");
   return attempt(gate, "update member role", async (scope, tenant) => {
     if (!["admin", "staff", "ca_auditor", "viewer"].includes(input.role)) {
-      throw new Error("Choose Accountant/Admin, Staff, External CA, or Viewer role.");
+      throw new Error(
+        "Choose Accountant/Admin, Staff, External CA, or Viewer role.",
+      );
     }
     await withTenantTx(dbSql, scope.companyId, scope.userId, async (tx) => {
       const [before] = await tx
-        .select({ id: schema.membership.id, role: schema.membership.role, userId: schema.membership.userId })
+        .select({
+          id: schema.membership.id,
+          role: schema.membership.role,
+          userId: schema.membership.userId,
+        })
         .from(schema.membership)
-        .where(and(eq(schema.membership.id, input.membershipId), eq(schema.membership.companyId, scope.companyId)))
+        .where(
+          and(
+            eq(schema.membership.id, input.membershipId),
+            eq(schema.membership.companyId, scope.companyId),
+          ),
+        )
         .limit(1);
       if (!before) throw new Error("Team member not found.");
-      if (before.role === "owner") throw new Error("Company owner role cannot be downgraded here.");
+      if (before.role === "owner")
+        throw new Error("Company owner role cannot be downgraded here.");
 
       await tx
         .update(schema.membership)
@@ -803,8 +848,15 @@ export async function enrollTotpAction(): Promise<
   return attempt(gate, "generate 2FA setup QR", async (scope, tenant) => {
     const secret = generateTotpSecret();
     const accountName = tenant.userId;
-    const otpAuthUri = buildOtpAuthUri({ secret, accountName, issuer: "Indisoftpro" });
-    const qrDataUrl = await QRCode.toDataURL(otpAuthUri, { margin: 1, width: 160 });
+    const otpAuthUri = buildOtpAuthUri({
+      secret,
+      accountName,
+      issuer: "Indisoftpro",
+    });
+    const qrDataUrl = await QRCode.toDataURL(otpAuthUri, {
+      margin: 1,
+      width: 160,
+    });
 
     await withTenantTx(dbSql, scope.companyId, scope.userId, (tx) =>
       tx.execute(sql`
@@ -821,9 +873,9 @@ export async function enrollTotpAction(): Promise<
   });
 }
 
-export async function verifyAndEnableTotpAction(code: string): Promise<
-  GateResult<{ enabled: true; backupCodes: string[] }>
-> {
+export async function verifyAndEnableTotpAction(
+  code: string,
+): Promise<GateResult<{ enabled: true; backupCodes: string[] }>> {
   const gate = await writeGate();
   return attempt(gate, "enable 2FA", async (scope, tenant) => {
     const rows = (await dbSql`
@@ -832,7 +884,9 @@ export async function verifyAndEnableTotpAction(code: string): Promise<
     const secret = rows[0]?.secret_base32;
     if (!secret) throw new Error("Start 2FA setup before verifying a code.");
     if (!verifyTotpToken(secret, code)) {
-      throw new Error("Invalid 6-digit authenticator code. Check your clock and try again.");
+      throw new Error(
+        "Invalid 6-digit authenticator code. Check your clock and try again.",
+      );
     }
     const { plainCodes, hashedCodes } = generateBackupCodes(8);
     await dbSql`
@@ -855,7 +909,9 @@ export async function verifyAndEnableTotpAction(code: string): Promise<
   });
 }
 
-export async function disableTotpAction(): Promise<GateResult<{ enabled: false }>> {
+export async function disableTotpAction(): Promise<
+  GateResult<{ enabled: false }>
+> {
   const gate = await writeGate();
   return attempt(gate, "disable 2FA", async (scope, tenant) => {
     await dbSql`
@@ -1158,7 +1214,9 @@ export async function getSetupChecklistAction(): Promise<
         label: "Enable Two-Factor Authentication (2FA)",
         done: twoFaDone,
         href: "/settings/team",
-        detail: twoFaDone ? "TOTP 2FA active" : "Protect owner actions with 2FA",
+        detail: twoFaDone
+          ? "TOTP 2FA active"
+          : "Protect owner actions with 2FA",
       },
     ];
 
@@ -1167,9 +1225,9 @@ export async function getSetupChecklistAction(): Promise<
   });
 }
 
-export async function saveCustomDomainAction(domain: string): Promise<
-  GateResult<{ customDomain: string | null; token: string | null }>
-> {
+export async function saveCustomDomainAction(
+  domain: string,
+): Promise<GateResult<{ customDomain: string | null; token: string | null }>> {
   const gate = await writeGate("settings:manage");
   return attempt(gate, "save custom domain", async (scope, tenant) => {
     const clean = domain
@@ -1215,59 +1273,67 @@ export async function verifyCustomDomainDnsAction(): Promise<
   GateResult<{ verified: boolean; message: string }>
 > {
   const gate = await writeGate("settings:manage");
-  return attempt(gate, "verify domain DNS TXT record", async (scope, tenant) => {
-    const [comp] = await withTenantTx(
-      dbSql,
-      scope.companyId,
-      scope.userId,
-      (tx) =>
-        tx
-          .select({
-            customDomain: schema.company.customDomain,
-            domainVerifyToken: schema.company.domainVerifyToken,
-          })
-          .from(schema.company)
-          .where(eq(schema.company.id, scope.companyId))
-          .limit(1),
-    );
-    if (!comp?.customDomain || !comp.domainVerifyToken) {
-      throw new Error("Save a custom domain before running DNS verification.");
-    }
-    let verified: boolean;
-    try {
-      const txtRecords = await resolveTxt(`_indisoftpro.${comp.customDomain}`);
-      const flat = txtRecords.flat();
-      verified = flat.includes(comp.domainVerifyToken);
-    } catch {
+  return attempt(
+    gate,
+    "verify domain DNS TXT record",
+    async (scope, tenant) => {
+      const [comp] = await withTenantTx(
+        dbSql,
+        scope.companyId,
+        scope.userId,
+        (tx) =>
+          tx
+            .select({
+              customDomain: schema.company.customDomain,
+              domainVerifyToken: schema.company.domainVerifyToken,
+            })
+            .from(schema.company)
+            .where(eq(schema.company.id, scope.companyId))
+            .limit(1),
+      );
+      if (!comp?.customDomain || !comp.domainVerifyToken) {
+        throw new Error(
+          "Save a custom domain before running DNS verification.",
+        );
+      }
+      let verified: boolean;
+      try {
+        const txtRecords = await resolveTxt(
+          `_indisoftpro.${comp.customDomain}`,
+        );
+        const flat = txtRecords.flat();
+        verified = flat.includes(comp.domainVerifyToken);
+      } catch {
+        return {
+          verified: false,
+          message: `TXT record "${comp.domainVerifyToken}" not found yet on _indisoftpro.${comp.customDomain}. Add it in DNS and retry.`,
+        };
+      }
+
+      if (verified) {
+        await withTenantTx(dbSql, scope.companyId, scope.userId, async (tx) => {
+          await tx
+            .update(schema.company)
+            .set({ domainVerifiedAt: new Date(), updatedAt: new Date() })
+            .where(eq(schema.company.id, scope.companyId));
+          await tx.insert(schema.auditLog).values({
+            companyId: scope.companyId,
+            userId: tenant.userId,
+            action: "VERIFY_CUSTOM_DOMAIN",
+            entityType: "company",
+            entityId: scope.companyId,
+            changes: { customDomain: comp.customDomain },
+          });
+        });
+        revalidatePath("/settings/developer");
+        return { verified: true, message: "DNS TXT record verified." };
+      }
       return {
         verified: false,
         message: `TXT record "${comp.domainVerifyToken}" not found yet on _indisoftpro.${comp.customDomain}. Add it in DNS and retry.`,
       };
-    }
-
-    if (verified) {
-      await withTenantTx(dbSql, scope.companyId, scope.userId, async (tx) => {
-        await tx
-          .update(schema.company)
-          .set({ domainVerifiedAt: new Date(), updatedAt: new Date() })
-          .where(eq(schema.company.id, scope.companyId));
-        await tx.insert(schema.auditLog).values({
-          companyId: scope.companyId,
-          userId: tenant.userId,
-          action: "VERIFY_CUSTOM_DOMAIN",
-          entityType: "company",
-          entityId: scope.companyId,
-          changes: { customDomain: comp.customDomain },
-        });
-      });
-      revalidatePath("/settings/developer");
-      return { verified: true, message: "DNS TXT record verified." };
-    }
-    return {
-      verified: false,
-      message: `TXT record "${comp.domainVerifyToken}" not found yet on _indisoftpro.${comp.customDomain}. Add it in DNS and retry.`,
-    };
-  });
+    },
+  );
 }
 
 export async function scheduleCompanyDeletionAction(input: {
@@ -1311,7 +1377,9 @@ export async function scheduleCompanyDeletionAction(input: {
         entityType: "company",
         entityId: scope.companyId,
         changes: {
-          reason: (input.reason ?? "").trim().slice(0, 500) || "Owner scheduled deletion",
+          reason:
+            (input.reason ?? "").trim().slice(0, 500) ||
+            "Owner scheduled deletion",
           purgeAfter: purge.toISOString(),
         },
       });

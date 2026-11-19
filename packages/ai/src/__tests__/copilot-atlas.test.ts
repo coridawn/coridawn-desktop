@@ -54,22 +54,36 @@ describe("Security Sanitizer (Indi)", () => {
   });
 
   it("strips raw UUIDs from plain text and sanitizes provider errors", () => {
-    const dirty = "Voucher 550e8400-e29b-41d4-a716-446655440000 at /parties/123e4567-e89b-12d3-a456-426614174000";
+    const dirty =
+      "Voucher 550e8400-e29b-41d4-a716-446655440000 at /parties/123e4567-e89b-12d3-a456-426614174000";
     const cleaned = stripUuidsFromText(dirty);
     expect(containsRawUuid(cleaned)).toBe(false);
     expect(cleaned).toContain("/parties");
 
-    expect(sanitizeErrorForClient(new Error("HTTP 429 rate limit with bearer nvapi-secret"))).not.toContain("nvapi-secret");
-    expect(sanitizeErrorForClient(new Error("401 invalid API key"))).not.toContain("401");
+    expect(
+      sanitizeErrorForClient(
+        new Error("HTTP 429 rate limit with bearer nvapi-secret"),
+      ),
+    ).not.toContain("nvapi-secret");
+    expect(
+      sanitizeErrorForClient(new Error("401 invalid API key")),
+    ).not.toContain("401");
   });
 });
 
 describe("Software Atlas & Route Context Fallback", () => {
   it("resolves exact routes, query-scoped routes, and dynamic detail routes", () => {
     expect(APP_ROUTE_ATLAS.length).toBeGreaterThanOrEqual(20);
-    expect(resolveRouteAtlasEntry("/vouchers", "type=sales").title).toBe("Sales");
-    expect(resolveRouteAtlasEntry("/vouchers", "type=purchases").title).toBe("Purchases");
-    expect(resolveRouteAtlasEntry("/items/550e8400-e29b-41d4-a716-446655440000").module).toBe("items");
+    expect(resolveRouteAtlasEntry("/vouchers", "type=sales").title).toBe(
+      "Sales",
+    );
+    expect(resolveRouteAtlasEntry("/vouchers", "type=purchases").title).toBe(
+      "Purchases",
+    );
+    expect(
+      resolveRouteAtlasEntry("/items/550e8400-e29b-41d4-a716-446655440000")
+        .module,
+    ).toBe("items");
     expect(resolveRouteAtlasEntry("/unknown/nested/path").route).toBe("/");
   });
 
@@ -86,15 +100,23 @@ describe("Software Atlas & Route Context Fallback", () => {
   });
 
   it("produces route-tailored starter suggestions and sanitizes page context", () => {
-    const voucherSuggestions = getStarterSuggestionsForRoute("/vouchers", "type=sales");
+    const voucherSuggestions = getStarterSuggestionsForRoute(
+      "/vouchers",
+      "type=sales",
+    );
     expect(voucherSuggestions.length).toBeGreaterThanOrEqual(3);
-    expect(voucherSuggestions.some((s) => /sales|overdue|gst/i.test(s))).toBe(true);
+    expect(voucherSuggestions.some((s) => /sales|overdue|gst/i.test(s))).toBe(
+      true,
+    );
 
     const safeCtx = sanitizePageContextSnapshot({
       pathname: "/vouchers/550e8400-e29b-41d4-a716-446655440000",
       pageTitle: "Voucher Detail",
       activeEntity: { kind: "party", name: "Acme Traders" },
-      visibleSummary: { total: "145000.00", secretUuid: "550e8400-e29b-41d4-a716-446655440000" },
+      visibleSummary: {
+        total: "145000.00",
+        secretUuid: "550e8400-e29b-41d4-a716-446655440000",
+      },
     });
     expect(safeCtx?.pathname).toBe("/vouchers");
     expect(safeCtx?.activeEntity?.name).toBe("Acme Traders");
@@ -109,11 +131,15 @@ describe("Cloud LLM Router & Decimal Precision", () => {
       const body = JSON.parse(String(init?.body ?? "{}")) as { model?: string };
       attemptedModels.push(body.model ?? "");
       if (attemptedModels.length < 2) {
-        return new Response(JSON.stringify({ error: "model unavailable" }), { status: 404 });
+        return new Response(JSON.stringify({ error: "model unavailable" }), {
+          status: 404,
+        });
       }
       return new Response(
         JSON.stringify({
-          choices: [{ message: { content: "Sales are ₹1,45,000.00 this FY." } }],
+          choices: [
+            { message: { content: "Sales are ₹1,45,000.00 this FY." } },
+          ],
         }),
         { status: 200, headers: { "content-type": "application/json" } },
       );
@@ -134,8 +160,13 @@ describe("Cloud LLM Router & Decimal Precision", () => {
       fetchImpl: mockFetch,
     });
 
-    const result = await adapter.complete([{ role: "user", content: "Sales?" }]);
-    expect(attemptedModels).toEqual(["custom/first-model", "meta/llama-3.3-70b-instruct"]);
+    const result = await adapter.complete([
+      { role: "user", content: "Sales?" },
+    ]);
+    expect(attemptedModels).toEqual([
+      "custom/first-model",
+      "meta/llama-3.3-70b-instruct",
+    ]);
     expect(result.model).toBe("meta/llama-3.3-70b-instruct");
     expect(result.text).toContain("1,45,000.00");
   });
@@ -155,7 +186,9 @@ describe("Cloud LLM Router & Decimal Precision", () => {
 
     const banner = router.getActiveModelMeta();
     expect(banner.isCloud).toBe(true);
-    expect(JSON.stringify(router.getHealthSummary())).not.toContain("secret-nvidia");
+    expect(JSON.stringify(router.getHealthSummary())).not.toContain(
+      "secret-nvidia",
+    );
     expect(new Decimal("100000").plus("45000").toFixed(2)).toBe("145000.00");
   });
 
@@ -165,7 +198,8 @@ describe("Cloud LLM Router & Decimal Precision", () => {
         GOOGLE_VERTEX_PROJECT: "indisoftpro-erp",
         GOOGLE_VERTEX_LOCATION: "us-central1",
         GOOGLE_CLIENT_EMAIL: "sa@indisoftpro-erp.iam.gserviceaccount.com",
-        GOOGLE_PRIVATE_KEY: "-----BEGIN PRIVATE KEY-----\\nMOCK\\n-----END PRIVATE KEY-----",
+        GOOGLE_PRIVATE_KEY:
+          "-----BEGIN PRIVATE KEY-----\\nMOCK\\n-----END PRIVATE KEY-----",
         GEMINI_API_KEY: "secret-gemini",
         GEMINI_MODEL: "gemini-2.5-pro", // Must still be downgraded to Flash on Tier 2
         NVIDIA_API_KEY: "secret-nvidia",
@@ -173,8 +207,16 @@ describe("Cloud LLM Router & Decimal Precision", () => {
       },
     });
     const order = router.getAdaptersInOrder().map((a) => a.id);
-    expect(order).toEqual(["vertex", "gemini", "nvidia", "openrouter", "local"]);
-    const geminiHealth = router.getHealthSummary().find((h) => h.id === "gemini");
+    expect(order).toEqual([
+      "vertex",
+      "gemini",
+      "nvidia",
+      "openrouter",
+      "local",
+    ]);
+    const geminiHealth = router
+      .getHealthSummary()
+      .find((h) => h.id === "gemini");
     expect(geminiHealth?.selectedModels.strong).not.toContain("pro");
     expect(router.getActiveModelMeta().speedLabel).toBe("Indi Cloud");
 
@@ -182,30 +224,44 @@ describe("Cloud LLM Router & Decimal Precision", () => {
       env: {
         GOOGLE_VERTEX_PROJECT: "indisoftpro-erp",
         GOOGLE_CLIENT_EMAIL: "sa@indisoftpro-erp.iam.gserviceaccount.com",
-        GOOGLE_PRIVATE_KEY: "-----BEGIN PRIVATE KEY-----\\nMOCK\\n-----END PRIVATE KEY-----",
+        GOOGLE_PRIVATE_KEY:
+          "-----BEGIN PRIVATE KEY-----\\nMOCK\\n-----END PRIVATE KEY-----",
         AI_PROVIDER_KILL_SWITCH: "true",
       },
     });
-    expect(killedRouter.getAdaptersInOrder().map((a) => a.id)).toEqual(["local"]);
+    expect(killedRouter.getAdaptersInOrder().map((a) => a.id)).toEqual([
+      "local",
+    ]);
   });
 });
 
 describe("Indi Streaming Markdown, Delta Preserving & How-To Fast-Path (D-12..D-15)", () => {
   it("preserves leading spaces and newlines in streamed delta chunks while still stripping UUIDs", async () => {
     const mod = await import("../index");
-    expect(mod.stripUuidsFromDelta(" your sales summary")).toBe(" your sales summary");
-    expect(mod.stripUuidsFromDelta("\n### Key Figures\n")).toBe("\n### Key Figures\n");
-    expect(mod.stripUuidsFromDelta(" id 550e8400-e29b-41d4-a716-446655440000.")).not.toContain("550e8400");
-    expect(mod.stripUuidsFromText("Line 1\n\n### Heading")).toBe("Line 1\n\n### Heading");
+    expect(mod.stripUuidsFromDelta(" your sales summary")).toBe(
+      " your sales summary",
+    );
+    expect(mod.stripUuidsFromDelta("\n### Key Figures\n")).toBe(
+      "\n### Key Figures\n",
+    );
+    expect(
+      mod.stripUuidsFromDelta(" id 550e8400-e29b-41d4-a716-446655440000."),
+    ).not.toContain("550e8400");
+    expect(mod.stripUuidsFromText("Line 1\n\n### Heading")).toBe(
+      "Line 1\n\n### Heading",
+    );
   });
 
   it("normalizes glued headings and single-line Markdown tables without touching ₹ figures", async () => {
     const mod = await import("../index");
-    const messy = "Sales FY 2026-27: --- ###Key Figures Total: ₹1,677.20 | Invoice # | Date | Amount | |---|---|---| | INV/001 | 16/11/2026 | ₹925.00 |";
+    const messy =
+      "Sales FY 2026-27: --- ###Key Figures Total: ₹1,677.20 | Invoice # | Date | Amount | |---|---|---| | INV/001 | 16/11/2026 | ₹925.00 |";
     const clean = mod.normalizeStreamingMarkdown(messy);
     expect(clean).toContain("\n### Key Figures");
     expect(clean).toContain("₹1,677.20");
-    expect(clean).toContain("| Invoice # | Date | Amount |\n|---|---|---|\n| INV/001 | 16/11/2026 | ₹925.00 |");
+    expect(clean).toContain(
+      "| Invoice # | Date | Amount |\n|---|---|---|\n| INV/001 | 16/11/2026 | ₹925.00 |",
+    );
   });
 
   it("strips duplicate Markdown pipe tables when structured blocks exist (D-15)", async () => {
@@ -227,7 +283,11 @@ describe("Indi Streaming Markdown, Delta Preserving & How-To Fast-Path (D-12..D-
 
   it("fast-paths pure How-To UI questions with tools=[] and attaches a navigation CTA without raw route URLs in prose (D-14)", async () => {
     const mod = await import("../index");
-    expect(mod.isUiGuidanceIntent("Give me proper steps to create a new sales voucher entry")).toBe(true);
+    expect(
+      mod.isUiGuidanceIntent(
+        "Give me proper steps to create a new sales voucher entry",
+      ),
+    ).toBe(true);
     expect(mod.isUiGuidanceIntent("Show my sales for this FY")).toBe(false);
     expect(mod.formatToolLabel("get_sales")).toBe("Checked Sales Register");
 
@@ -248,7 +308,8 @@ describe("Indi Streaming Markdown, Delta Preserving & How-To Fast-Path (D-12..D-
         receivedToolCount = tools.length;
         yield {
           type: "text-delta" as const,
-          delta: "1. Open **Vouchers** -> **Sales**.\n2. Click **+ New** and select customer and items.\n3. Review tax split and click **Post**.",
+          delta:
+            "1. Open **Vouchers** -> **Sales**.\n2. Click **+ New** and select customer and items.\n3. Review tax split and click **Post**.",
         };
         yield { type: "finish" as const, reason: "stop" as const };
       },
@@ -294,13 +355,21 @@ describe("Indi Streaming Markdown, Delta Preserving & How-To Fast-Path (D-12..D-
         { label: "Base unit", value: "Numbers (Nos)" },
         { label: "Selling price (₹)", value: "₹2,653.5" },
         { label: "Admin Password", value: "super-secret-123" },
-        { label: "Ref Id", value: "Record 550e8400-e29b-41d4-a716-446655440000" },
+        {
+          label: "Ref Id",
+          value: "Record 550e8400-e29b-41d4-a716-446655440000",
+        },
       ],
       alerts: ["Review needed: GST rate or HSN code is not yet specified."],
     });
 
-    expect(sanitized?.activeFields?.map((f) => f.label)).not.toContain("Admin Password");
-    expect(sanitized?.visibleSummary && "apiPasswordSecret" in sanitized.visibleSummary).toBe(false);
+    expect(sanitized?.activeFields?.map((f) => f.label)).not.toContain(
+      "Admin Password",
+    );
+    expect(
+      sanitized?.visibleSummary &&
+        "apiPasswordSecret" in sanitized.visibleSummary,
+    ).toBe(false);
     expect(containsRawUuid(JSON.stringify(sanitized))).toBe(false);
 
     const prompt = buildIndiCompactSystemPrompt({
@@ -312,7 +381,9 @@ describe("Indi Streaming Markdown, Delta Preserving & How-To Fast-Path (D-12..D-
     expect(prompt).toContain("A4 Copier Paper 75 GSM");
     expect(prompt).toContain("Numbers (Nos)");
     expect(prompt).toContain("₹2,653.5");
-    expect(prompt).toContain("Review needed: GST rate or HSN code is not yet specified.");
+    expect(prompt).toContain(
+      "Review needed: GST rate or HSN code is not yet specified.",
+    );
     expect(prompt).toContain("suggest_hsn_sac");
     expect(prompt).not.toContain("super-secret-123");
   });

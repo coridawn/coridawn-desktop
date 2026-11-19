@@ -85,8 +85,14 @@ export function paginateLines<T>(items: T[]): PaginatedPages<T> {
 
     // Otherwise, we take a continuation page of items.
     let take = CONTINUATION_ROW_CAPACITY;
-    if (remaining.length <= CONTINUATION_ROW_CAPACITY + FINAL_PAGE_WITH_FOOTER_MAX_ROWS) {
-      take = Math.min(CONTINUATION_ROW_CAPACITY, remaining.length - FINAL_PAGE_WITH_FOOTER_MAX_ROWS);
+    if (
+      remaining.length <=
+      CONTINUATION_ROW_CAPACITY + FINAL_PAGE_WITH_FOOTER_MAX_ROWS
+    ) {
+      take = Math.min(
+        CONTINUATION_ROW_CAPACITY,
+        remaining.length - FINAL_PAGE_WITH_FOOTER_MAX_ROWS,
+      );
     }
 
     const chunk = remaining.slice(0, take);

@@ -77,7 +77,9 @@ test.describe("Item Creation Screen (Shopify Alignment & ERP Views)", () => {
 
     // Verify HSN tab shows autofilled 6109
     await page.getByRole("tab", { name: /HSN/i }).click();
-    await expect(page.getByRole("textbox", { name: /hsn code/i })).toHaveValue(/6109/);
+    await expect(page.getByRole("textbox", { name: /hsn code/i })).toHaveValue(
+      /6109/,
+    );
 
     // Save item
     await page.getByRole("button", { name: "Save", exact: true }).click();
@@ -166,7 +168,10 @@ test.describe("Item Creation Screen (Shopify Alignment & ERP Views)", () => {
   test("Flow 5: Visual regression verification screenshots at 1920x1080 and 1440x900", async ({
     page,
   }) => {
-    const screenshotDir = path.resolve(process.cwd(), "docs/item-creation/screenshots");
+    const screenshotDir = path.resolve(
+      process.cwd(),
+      "docs/item-creation/screenshots",
+    );
     fs.mkdirSync(screenshotDir, { recursive: true });
 
     // 1920x1080 Light Mode

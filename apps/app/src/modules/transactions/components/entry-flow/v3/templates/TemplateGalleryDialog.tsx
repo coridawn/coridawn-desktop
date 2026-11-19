@@ -10,10 +10,7 @@ import {
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import {
-  SearchIcon,
-  CheckIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+import { SearchIcon, CheckIcon } from "@indisoftpro/ui/components/ui/icons";
 import { cn } from "@indisoftpro/ui/lib/utils";
 import { BUILTIN_TEMPLATES, normalizeTemplateId } from "./registry";
 
@@ -57,7 +54,8 @@ export function TemplateGalleryDialog({
                 Document Template Gallery
               </DialogTitle>
               <p className="mt-0.5 text-caption text-muted-foreground">
-                Choose a live document layout tailored to your billing style and GST compliance needs.
+                Choose a live document layout tailored to your billing style and
+                GST compliance needs.
               </p>
             </div>
           </div>
@@ -174,7 +172,9 @@ export function TemplateGalleryDialog({
                             : "border-paper-border",
                         )}
                       >
-                        <span className="text-caption text-muted-foreground">Total</span>
+                        <span className="text-caption text-muted-foreground">
+                          Total
+                        </span>
                         <div className="h-2 w-9 rounded bg-primary/50" />
                       </div>
                     </div>
@@ -192,7 +192,9 @@ export function TemplateGalleryDialog({
                       {tpl.name}
                     </h3>
                     <Badge
-                      variant={tpl.id === "modern-gst-a4" ? "info-light" : "secondary"}
+                      variant={
+                        tpl.id === "modern-gst-a4" ? "info-light" : "secondary"
+                      }
                       radius="full"
                     >
                       {isThermal ? "80mm Roll" : tpl.paperSpec.size}

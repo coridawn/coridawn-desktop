@@ -77,10 +77,20 @@ export function decodeErpBuffer(buffer: Buffer): string {
   }
   // Heuristic for BOM-less UTF-16 LE / BE ASCII headers (e.g. "<\0E\0N\0V...")
   if (buffer.length >= 4) {
-    if (buffer[0] !== 0 && buffer[1] === 0 && buffer[2] !== 0 && buffer[3] === 0) {
+    if (
+      buffer[0] !== 0 &&
+      buffer[1] === 0 &&
+      buffer[2] !== 0 &&
+      buffer[3] === 0
+    ) {
       return buffer.toString("utf16le");
     }
-    if (buffer[0] === 0 && buffer[1] !== 0 && buffer[2] === 0 && buffer[3] !== 0) {
+    if (
+      buffer[0] === 0 &&
+      buffer[1] !== 0 &&
+      buffer[2] === 0 &&
+      buffer[3] !== 0
+    ) {
       const evenLen = buffer.length - (buffer.length % 2);
       const swapped = Buffer.from(buffer.subarray(0, evenLen));
       swapped.swap16();
@@ -104,7 +114,13 @@ export function cleanTallyXml(raw: string): string {
           ? Number.parseInt(body.slice(1), 16)
           : Number.parseInt(body, 10);
       if (!Number.isFinite(code)) return "";
-      if (code === 4 || code === 9 || code === 10 || code === 13 || code >= 32) {
+      if (
+        code === 4 ||
+        code === 9 ||
+        code === 10 ||
+        code === 13 ||
+        code >= 32
+      ) {
         return whole;
       }
       return "";

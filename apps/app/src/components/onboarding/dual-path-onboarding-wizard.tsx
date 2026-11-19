@@ -1716,7 +1716,11 @@ export function DualPathOnboardingWizard({
                   <div className="flex items-center gap-2">
                     <Badge variant="info-light">
                       Source:{" "}
-                      {(reconciliation.sourceSystem || importSource || "tally").toUpperCase()}
+                      {(
+                        reconciliation.sourceSystem ||
+                        importSource ||
+                        "tally"
+                      ).toUpperCase()}
                     </Badge>
                     {(reconciliation.voucherBalanceCheck?.passed ?? true) ? (
                       <Badge variant="success-light">
@@ -1728,7 +1732,8 @@ export function DualPathOnboardingWizard({
                       </Badge>
                     ) : (
                       <Badge variant="warning-light">
-                        {reconciliation.voucherBalanceCheck?.unbalancedCount ?? 0}{" "}
+                        {reconciliation.voucherBalanceCheck?.unbalancedCount ??
+                          0}{" "}
                         unbalanced quarantined
                       </Badge>
                     )}
@@ -1834,7 +1839,9 @@ export function DualPathOnboardingWizard({
                     {liveGstinCheck ? (
                       <Badge
                         variant={
-                          liveGstinCheck.valid ? "success-light" : "warning-light"
+                          liveGstinCheck.valid
+                            ? "success-light"
+                            : "warning-light"
                         }
                       >
                         {liveGstinCheck.valid
@@ -2017,22 +2024,24 @@ export function DualPathOnboardingWizard({
                       Sample Mapped Ledgers
                     </span>
                     <div className="flex flex-col gap-1.5 rounded-md border border-border p-3 text-xs">
-                      {(reconciliation.sampleLedgers ?? []).slice(0, 5).map((l, i) => (
-                        <div
-                          key={`${l.name}-${i}`}
-                          className="flex items-center justify-between gap-2"
-                        >
-                          <span className="truncate font-medium text-foreground">
-                            {l.name}
-                          </span>
-                          <div className="flex items-center gap-2 shrink-0">
-                            <Badge variant="outline">{l.group}</Badge>
-                            <span className="tabular-nums text-muted-foreground">
-                              {l.openingBalance}
+                      {(reconciliation.sampleLedgers ?? [])
+                        .slice(0, 5)
+                        .map((l, i) => (
+                          <div
+                            key={`${l.name}-${i}`}
+                            className="flex items-center justify-between gap-2"
+                          >
+                            <span className="truncate font-medium text-foreground">
+                              {l.name}
                             </span>
+                            <div className="flex items-center gap-2 shrink-0">
+                              <Badge variant="outline">{l.group}</Badge>
+                              <span className="tabular-nums text-muted-foreground">
+                                {l.openingBalance}
+                              </span>
+                            </div>
                           </div>
-                        </div>
-                      ))}
+                        ))}
                     </div>
                   </div>
                 ) : null}

@@ -1,6 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 import type {
   SavedViewColumnState,
   TablePreferenceConfig,
@@ -164,7 +171,11 @@ export function usePersistedTableColumns({
   const saveView = useCallback(
     (
       label: string,
-      extra?: { groupId?: string | null; includeSubgroups?: boolean; search?: string },
+      extra?: {
+        groupId?: string | null;
+        includeSubgroups?: boolean;
+        search?: string;
+      },
     ): SavedViewColumnState => {
       const created: SavedViewColumnState = {
         id: `view-${Date.now()}`,
@@ -246,7 +257,8 @@ export function usePersistedTableColumns({
   }, [columns, state.visibleColumns]);
 
   const columnPinning = useMemo(() => {
-    if (!state.pinFirstColumn) return { start: [] as string[], end: [] as string[] };
+    if (!state.pinFirstColumn)
+      return { start: [] as string[], end: [] as string[] };
     const firstVisible = state.columnOrder.find(
       (id) => columnVisibility[id] !== false,
     );
@@ -284,10 +296,7 @@ export function ColumnManager({
   onReset: () => void;
   isSaving?: boolean;
 }) {
-  const byId = useMemo(
-    () => new Map(columns.map((c) => [c.id, c])),
-    [columns],
-  );
+  const byId = useMemo(() => new Map(columns.map((c) => [c.id, c])), [columns]);
   const orderedCols = useMemo(
     () =>
       state.columnOrder
@@ -318,8 +327,7 @@ export function ColumnManager({
   };
 
   const stepWidth = (id: string, delta: number) => {
-    const current =
-      state.columnWidths[id] ?? byId.get(id)?.defaultWidth ?? 160;
+    const current = state.columnWidths[id] ?? byId.get(id)?.defaultWidth ?? 160;
     const clamped = Math.max(80, Math.min(480, current + delta));
     onChange({
       ...state,
@@ -367,7 +375,10 @@ export function ColumnManager({
 
         <div className="flex items-center justify-between gap-2 rounded-lg bg-muted/50 px-2.5 py-2">
           <div className="flex items-center gap-2 text-xs font-medium text-foreground">
-            <PinIcon aria-hidden="true" className="size-3.5 text-muted-foreground" />
+            <PinIcon
+              aria-hidden="true"
+              className="size-3.5 text-muted-foreground"
+            />
             Pin first column
           </div>
           <Switch

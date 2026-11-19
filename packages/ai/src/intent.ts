@@ -286,15 +286,9 @@ export function matchQuestion(
   if (
     has(q, "debit note", "credit note") ||
     /debit\s*note|credit\s*note/i.test(question) ||
-    ((has(q, "how to", "how 2") || /how\s*(?:do|2|can)\s*(?:i|we)/i.test(question)) &&
-      has(
-        q,
-        "voucher",
-        "invoice",
-        "entry",
-        "bill",
-        "return",
-      ))
+    ((has(q, "how to", "how 2") ||
+      /how\s*(?:do|2|can)\s*(?:i|we)/i.test(question)) &&
+      has(q, "voucher", "invoice", "entry", "bill", "return"))
   ) {
     return null;
   }
@@ -313,7 +307,11 @@ export function matchQuestion(
         tool: "prepare_reminder_draft",
         input: {
           party,
-          channel: has(q, "email") ? "email" : has(q, "sms") ? "sms" : "whatsapp",
+          channel: has(q, "email")
+            ? "email"
+            : has(q, "sms")
+              ? "sms"
+              : "whatsapp",
         },
       });
       return { plans, chips: chips(plans, period, scopeLabel) };
@@ -341,7 +339,9 @@ export function matchQuestion(
   }
 
   // Explain figure (D3: explain_figure)
-  if (has(q, "explain", "breakdown of", "entries behind", "how did you calculate")) {
+  if (
+    has(q, "explain", "breakdown of", "entries behind", "how did you calculate")
+  ) {
     const fig = has(q, "expense", "expenses")
       ? "expenses"
       : has(q, "receivable", "receivables", "owed")
@@ -363,7 +363,17 @@ export function matchQuestion(
   // Top N items / expenses / suppliers (D3: top_n)
   if (
     has(q, "top") &&
-    has(q, "items", "item", "selling", "performing", "expenses", "expense", "suppliers", "supplier")
+    has(
+      q,
+      "items",
+      "item",
+      "selling",
+      "performing",
+      "expenses",
+      "expense",
+      "suppliers",
+      "supplier",
+    )
   ) {
     const dim = has(q, "expense", "expenses")
       ? "expenses"

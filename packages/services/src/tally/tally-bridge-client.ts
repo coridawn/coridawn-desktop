@@ -356,7 +356,9 @@ export async function postToTallyBridge(input: {
       if (lineError) {
         // Record success for transport reachability; surface TDL error without retrying.
         breaker.recordSuccess(input.endpoint);
-        throw new TallyTdlError(`Tally XML Server returned error: ${lineError}`);
+        throw new TallyTdlError(
+          `Tally XML Server returned error: ${lineError}`,
+        );
       }
 
       breaker.recordSuccess(input.endpoint);

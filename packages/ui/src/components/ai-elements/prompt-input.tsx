@@ -133,11 +133,14 @@ export function PromptInput({
 
   const [interimVoice, setInterimVoice] = React.useState("");
   const [mentionQuery, setMentionQuery] = React.useState<string | null>(null);
-  const [mentionOptions, setMentionOptions] = React.useState<MentionCandidate[]>([]);
+  const [mentionOptions, setMentionOptions] = React.useState<
+    MentionCandidate[]
+  >([]);
   const [loadingMentions, setLoadingMentions] = React.useState(false);
 
   const trimmed = value.trimStart();
-  const isSlashOpen = !pending && trimmed.startsWith("/") && !trimmed.includes(" ");
+  const isSlashOpen =
+    !pending && trimmed.startsWith("/") && !trimmed.includes(" ");
   const slashFilter = isSlashOpen ? trimmed.slice(1).toLowerCase() : "";
 
   const filteredCommands = React.useMemo(() => {
@@ -163,9 +166,14 @@ export function PromptInput({
     const timer = setTimeout(async () => {
       setLoadingMentions(true);
       try {
-        const res = await fetch(`/api/assistant/mentions?q=${encodeURIComponent(q)}`);
+        const res = await fetch(
+          `/api/assistant/mentions?q=${encodeURIComponent(q)}`,
+        );
         if (!res.ok) return;
-        const json = (await res.json()) as { ok?: boolean; items?: MentionCandidate[] };
+        const json = (await res.json()) as {
+          ok?: boolean;
+          items?: MentionCandidate[];
+        };
         if (!cancelled && json.ok && Array.isArray(json.items)) {
           setMentionOptions(json.items);
         }
@@ -239,7 +247,9 @@ export function PromptInput({
           className="absolute bottom-full left-0 z-30 mb-1.5 max-h-52 w-full overflow-y-auto rounded-card border border-border bg-card p-1 shadow-popover"
         >
           <div className="px-2 py-1 text-xs font-medium text-muted-foreground">
-            {loadingMentions ? "Searching records…" : "Mention a party, item, voucher, or report"}
+            {loadingMentions
+              ? "Searching records…"
+              : "Mention a party, item, voucher, or report"}
           </div>
           {mentionOptions.length === 0 && !loadingMentions ? (
             <div className="px-2 py-2 text-xs text-muted-foreground">
@@ -255,7 +265,9 @@ export function PromptInput({
                 onClick={() => selectMention(opt)}
                 className="flex h-auto w-full items-center justify-between gap-2 rounded-control px-2 py-1.5 text-left text-xs"
               >
-                <span className="truncate font-medium text-foreground">{opt.label}</span>
+                <span className="truncate font-medium text-foreground">
+                  {opt.label}
+                </span>
                 <Badge variant="outline">{opt.meta || opt.kind}</Badge>
               </Button>
             ))
@@ -333,7 +345,10 @@ export function PromptInput({
           className="min-h-11 max-h-30 resize-none border-0 bg-transparent px-3 py-2 text-sm shadow-none focus-visible:ring-0"
         />
 
-        <InputGroupAddon align="block-end" className="justify-between border-t border-border/40 px-2 py-1.5">
+        <InputGroupAddon
+          align="block-end"
+          className="justify-between border-t border-border/40 px-2 py-1.5"
+        >
           <div className="flex items-center gap-1">
             {onToggleScope && (
               <Button

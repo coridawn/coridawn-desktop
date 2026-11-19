@@ -1,4 +1,12 @@
-import { boolean, jsonb, numeric, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  jsonb,
+  numeric,
+  pgTable,
+  text,
+  timestamp,
+  uuid,
+} from "drizzle-orm/pg-core";
 
 export const company = pgTable("company", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -42,7 +50,10 @@ export const company = pgTable("company", {
   invoiceBeginnerMode: text("invoice_beginner_mode"),
   invoiceCoachDismissed: boolean("invoice_coach_dismissed"),
   poApprovalEnabled: boolean("po_approval_enabled").notNull().default(false),
-  poApprovalThreshold: numeric("po_approval_threshold", { precision: 18, scale: 2 })
+  poApprovalThreshold: numeric("po_approval_threshold", {
+    precision: 18,
+    scale: 2,
+  })
     .notNull()
     .default("50000.00"),
   grnAccrualEnabled: boolean("grn_accrual_enabled").notNull().default(false),
@@ -69,4 +80,3 @@ export const company = pgTable("company", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
-

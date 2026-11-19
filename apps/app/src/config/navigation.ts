@@ -170,7 +170,12 @@ export const primaryNav: NavItem[] = [
   { id: "items", href: "/items", label: "Items", icon: PackageIcon },
   { id: "stock", href: "/stock", label: "Stock", icon: WarehouseIcon },
   { id: "reports", href: "/reports", label: "Reports", icon: BarChart3Icon },
-  { id: "automation", href: "/automation", label: "Automations", icon: ZapIcon },
+  {
+    id: "automation",
+    href: "/automation",
+    label: "Automations",
+    icon: ZapIcon,
+  },
 ];
 
 export const businessNav: NavItem[] = [
@@ -331,7 +336,11 @@ export function resolveRouteContext(
 export function getAddEntryMenuItems(context: RouteContext): EntryMenuOption[] {
   if (context === "sales") return SALES_ENTRY_MENU;
   if (context === "purchases") return PURCHASES_ENTRY_MENU;
-  return [...SALES_ENTRY_MENU, ...PURCHASES_ENTRY_MENU, ...ACCOUNTING_ENTRY_MENU];
+  return [
+    ...SALES_ENTRY_MENU,
+    ...PURCHASES_ENTRY_MENU,
+    ...ACCOUNTING_ENTRY_MENU,
+  ];
 }
 
 export function isNavChildActive(
@@ -341,7 +350,8 @@ export function isNavChildActive(
   currentSide: string | null,
 ): boolean {
   if (child.matchType) {
-    const normalizedType = currentType === "purchase" ? "purchases" : currentType;
+    const normalizedType =
+      currentType === "purchase" ? "purchases" : currentType;
     return pathname === "/vouchers" && normalizedType === child.matchType;
   }
   if (child.matchSide) {
@@ -385,7 +395,8 @@ export const SETTINGS_NAV_ITEMS: SettingsNavItemDef[] = [
     id: "messaging",
     href: "/settings/messaging",
     label: "Messaging & Reminders",
-    description: "WhatsApp, Email (Resend), SMS DLT status, and payment notifications",
+    description:
+      "WhatsApp, Email (Resend), SMS DLT status, and payment notifications",
     group: "communication",
     icon: MessageSquareIcon,
   },
@@ -401,7 +412,8 @@ export const SETTINGS_NAV_ITEMS: SettingsNavItemDef[] = [
     id: "billing",
     href: "/settings/billing",
     label: "Plans & billing",
-    description: "Subscription tier, usage quotas, payment methods, and receipts",
+    description:
+      "Subscription tier, usage quotas, payment methods, and receipts",
     group: "team",
     icon: WalletIcon,
   },
@@ -417,7 +429,8 @@ export const SETTINGS_NAV_ITEMS: SettingsNavItemDef[] = [
     id: "assistant",
     href: "/settings/assistant",
     label: "AI assistant",
-    description: "Hosted model consent, quotas, confirmed business notes, and derived profile",
+    description:
+      "Hosted model consent, quotas, confirmed business notes, and derived profile",
     group: "system",
     icon: SparklesIcon,
   },
@@ -451,12 +464,13 @@ export function getSettingsNavGroups(
         item.label.toLowerCase().includes(q) ||
         item.description.toLowerCase().includes(q)),
   );
-  const groupLabels: Array<{ id: SettingsNavItemDef["group"]; label: string }> = [
-    { id: "organization", label: "Organization" },
-    { id: "communication", label: "Communication" },
-    { id: "team", label: "Team & billing" },
-    { id: "system", label: "System & AI" },
-  ];
+  const groupLabels: Array<{ id: SettingsNavItemDef["group"]; label: string }> =
+    [
+      { id: "organization", label: "Organization" },
+      { id: "communication", label: "Communication" },
+      { id: "team", label: "Team & billing" },
+      { id: "system", label: "System & AI" },
+    ];
   return groupLabels
     .map((g) => ({
       id: g.id,

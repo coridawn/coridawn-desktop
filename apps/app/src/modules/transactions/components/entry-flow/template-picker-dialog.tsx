@@ -1,7 +1,10 @@
 "use client";
 
 import * as React from "react";
-import type { EntryFlow, FlowLine } from "@indisoftpro/services/transactions/flows";
+import type {
+  EntryFlow,
+  FlowLine,
+} from "@indisoftpro/services/transactions/flows";
 import {
   deleteEntryPresetAction,
   listEntryPresetsAction,
@@ -98,9 +101,9 @@ export function TemplatePickerDialog({
   terms,
   onApplyPreset,
 }: TemplatePickerDialogProps) {
-  const [activeTab, setActiveTab] = React.useState<"presets" | "layouts" | "save">(
-    "presets",
-  );
+  const [activeTab, setActiveTab] = React.useState<
+    "presets" | "layouts" | "save"
+  >("presets");
   const [searchQuery, setSearchQuery] = React.useState("");
   const [presets, setPresets] = React.useState<EntryPresetRow[]>([]);
   const [loading, setLoading] = React.useState(false);

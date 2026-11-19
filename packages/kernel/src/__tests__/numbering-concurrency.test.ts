@@ -91,7 +91,12 @@ describe("S-01 Gapless unique invoice numbering", () => {
             partyName: "Walk-in / Cash Customer",
             isInvoice: true,
             lines: [
-              { accountId: debtorId, debit: "100.00", credit: "0.00", isParty: true },
+              {
+                accountId: debtorId,
+                debit: "100.00",
+                credit: "0.00",
+                isParty: true,
+              },
               { accountId: salesId, debit: "0.00", credit: "100.00" },
             ],
           });
@@ -120,7 +125,12 @@ describe("S-01 Gapless unique invoice numbering", () => {
         narration: "Draft invoice",
         isInvoice: true,
         lines: [
-          { accountId: debtorId, debit: "50.00", credit: "0.00", isParty: true },
+          {
+            accountId: debtorId,
+            debit: "50.00",
+            credit: "0.00",
+            isParty: true,
+          },
           { accountId: salesId, debit: "0.00", credit: "50.00" },
         ],
       }),
@@ -138,7 +148,12 @@ describe("S-01 Gapless unique invoice numbering", () => {
           customVoucherNumber: true,
           date: "2026-05-12",
           lines: [
-            { accountId: debtorId, debit: "75.00", credit: "0.00", isParty: true },
+            {
+              accountId: debtorId,
+              debit: "75.00",
+              credit: "0.00",
+              isParty: true,
+            },
             { accountId: salesId, debit: "0.00", credit: "75.00" },
           ],
         });

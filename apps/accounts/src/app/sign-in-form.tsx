@@ -17,11 +17,7 @@ export function SignInForm({ callbackURL }: { callbackURL: string }) {
 
   return (
     <div className="flex flex-col gap-3">
-      <Button
-        onClick={handleGoogleSignIn}
-        primaryCta
-        className="w-full"
-      >
+      <Button onClick={handleGoogleSignIn} primaryCta className="w-full">
         Sign in with Google
       </Button>
       <Button

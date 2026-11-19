@@ -4,10 +4,7 @@ import * as React from "react";
 import type { FlowAccount } from "@indisoftpro/services/transactions";
 import type { EntryFlow } from "@indisoftpro/services/transactions/flows";
 import { Button } from "@indisoftpro/ui/components/ui/button";
-import {
-  PlusIcon,
-  UserIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+import { PlusIcon, UserIcon } from "@indisoftpro/ui/components/ui/icons";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import {
   Combobox,
@@ -102,9 +99,15 @@ export function PartySection({
   const [searchQuery, setSearchQuery] = React.useState("");
 
   // Progressive disclosure chips state
-  const [showReference, setShowReference] = React.useState(() => Boolean(reference));
-  const [showPoNumber, setShowPoNumber] = React.useState(() => Boolean(poNumber));
-  const [showShipping, setShowShipping] = React.useState(() => Boolean(shippingAddress));
+  const [showReference, setShowReference] = React.useState(() =>
+    Boolean(reference),
+  );
+  const [showPoNumber, setShowPoNumber] = React.useState(() =>
+    Boolean(poNumber),
+  );
+  const [showShipping, setShowShipping] = React.useState(() =>
+    Boolean(shippingAddress),
+  );
   const [showChangeSupply, setShowChangeSupply] = React.useState(false);
 
   const selectedParty = React.useMemo(
@@ -114,9 +117,13 @@ export function PartySection({
 
   // Derived supply relationship
   const isInterState = Boolean(
-    companyStateCode && placeOfSupplyStateCode && companyStateCode !== placeOfSupplyStateCode,
+    companyStateCode &&
+    placeOfSupplyStateCode &&
+    companyStateCode !== placeOfSupplyStateCode,
   );
-  const supplyTypeLabel = isInterState ? "Inter-state (IGST)" : "Intra-state (CGST + SGST)";
+  const supplyTypeLabel = isInterState
+    ? "Inter-state (IGST)"
+    : "Intra-state (CGST + SGST)";
   const partyRoleLabel = flow.party === "supplier" ? "Supplier" : "Client";
 
   return (
@@ -179,7 +186,9 @@ export function PartySection({
                     type="button"
                     variant="link"
                     size="xs"
-                    onClick={() => onBillingAddressChange(billingAddress || " ")}
+                    onClick={() =>
+                      onBillingAddressChange(billingAddress || " ")
+                    }
                     className="justify-start text-caption font-normal text-muted-foreground hover:text-foreground print:hidden"
                   >
                     ＋ Add address
@@ -308,7 +317,9 @@ export function PartySection({
         <div className="flex items-center gap-2">
           <span>Supply:</span>
           <strong className="font-medium text-foreground">
-            {placeOfSupplyStateCode ? formatStateLabel(placeOfSupplyStateCode) : "Unassigned"}
+            {placeOfSupplyStateCode
+              ? formatStateLabel(placeOfSupplyStateCode)
+              : "Unassigned"}
           </strong>
           <span>·</span>
           <span>{supplyTypeLabel}</span>
@@ -395,7 +406,9 @@ export function PartySection({
         <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3 pt-2">
           {showReference && (
             <div className="flex flex-col gap-1">
-              <span className="text-caption text-muted-foreground font-medium">Reference</span>
+              <span className="text-caption text-muted-foreground font-medium">
+                Reference
+              </span>
               <Input
                 size="xs"
                 type="text"
@@ -408,7 +421,9 @@ export function PartySection({
 
           {showPoNumber && onPoNumberChange && (
             <div className="flex flex-col gap-1">
-              <span className="text-caption text-muted-foreground font-medium">PO Number</span>
+              <span className="text-caption text-muted-foreground font-medium">
+                PO Number
+              </span>
               <Input
                 size="xs"
                 type="text"
@@ -421,7 +436,9 @@ export function PartySection({
 
           {showShipping && (
             <div className="flex flex-col gap-1 sm:col-span-1">
-              <span className="text-caption text-muted-foreground font-medium">Shipping Address</span>
+              <span className="text-caption text-muted-foreground font-medium">
+                Shipping Address
+              </span>
               <Textarea
                 value={shippingAddress}
                 onChange={(e) => onShippingAddressChange(e.target.value)}

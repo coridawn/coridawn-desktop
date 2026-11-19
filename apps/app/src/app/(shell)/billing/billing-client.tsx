@@ -163,12 +163,12 @@ export function BillingClient({
         year: "numeric",
       })
     : isTrial && subscription.trialEndsAt
-    ? new Date(subscription.trialEndsAt).toLocaleDateString("en-IN", {
-        day: "2-digit",
-        month: "2-digit",
-        year: "numeric",
-      })
-    : "31/03/2027";
+      ? new Date(subscription.trialEndsAt).toLocaleDateString("en-IN", {
+          day: "2-digit",
+          month: "2-digit",
+          year: "numeric",
+        })
+      : "31/03/2027";
 
   async function handleConfirmCancel() {
     setCancelling(true);
@@ -194,9 +194,12 @@ export function BillingClient({
           aria-live="polite"
           className="rounded-xl border border-warning/40 bg-warning/8 p-4 text-xs space-y-1"
         >
-          <h2 className="font-semibold text-sm text-foreground">Company limit reached</h2>
+          <h2 className="font-semibold text-sm text-foreground">
+            Company limit reached
+          </h2>
           <p className="text-muted-foreground">
-            Your current plan includes 1 company. Upgrade to Growth or Business to manage additional companies under one account.
+            Your current plan includes 1 company. Upgrade to Growth or Business
+            to manage additional companies under one account.
           </p>
         </section>
       )}
@@ -214,14 +217,17 @@ export function BillingClient({
                   Trial ({trialDaysLeft} days remaining)
                 </Badge>
               ) : (
-                <Badge variant="success-light">
-                  Active
-                </Badge>
+                <Badge variant="success-light">Active</Badge>
               )}
             </div>
             <p className="text-xs text-text-secondary">
-              {subscription.interval === "yearly" ? "Billed annually" : "Billed monthly"} · Next payment scheduled for{" "}
-              <span className="font-medium text-foreground">{renewalDateStr}</span>
+              {subscription.interval === "yearly"
+                ? "Billed annually"
+                : "Billed monthly"}{" "}
+              · Next payment scheduled for{" "}
+              <span className="font-medium text-foreground">
+                {renewalDateStr}
+              </span>
             </p>
           </div>
 
@@ -257,19 +263,27 @@ export function BillingClient({
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
             <div className="p-3 rounded-xl bg-surface-subdued border border-border/60 flex items-center gap-2">
               <CheckCircle2Icon className="size-4 text-success-foreground dark:text-success shrink-0" />
-              <span className="font-medium text-foreground">Assistant AI Copilot</span>
+              <span className="font-medium text-foreground">
+                Assistant AI Copilot
+              </span>
             </div>
             <div className="p-3 rounded-xl bg-surface-subdued border border-border/60 flex items-center gap-2">
               <CheckCircle2Icon className="size-4 text-success-foreground dark:text-success shrink-0" />
-              <span className="font-medium text-foreground">GST E-Invoicing (IRN)</span>
+              <span className="font-medium text-foreground">
+                GST E-Invoicing (IRN)
+              </span>
             </div>
             <div className="p-3 rounded-xl bg-surface-subdued border border-border/60 flex items-center gap-2">
               <CheckCircle2Icon className="size-4 text-success-foreground dark:text-success shrink-0" />
-              <span className="font-medium text-foreground">Auto Bank Matching</span>
+              <span className="font-medium text-foreground">
+                Auto Bank Matching
+              </span>
             </div>
             <div className="p-3 rounded-xl bg-surface-subdued border border-border/60 flex items-center gap-2">
               <CheckCircle2Icon className="size-4 text-success-foreground dark:text-success shrink-0" />
-              <span className="font-medium text-foreground">Multi-Godown Stock</span>
+              <span className="font-medium text-foreground">
+                Multi-Godown Stock
+              </span>
             </div>
           </div>
         </div>
@@ -278,7 +292,9 @@ export function BillingClient({
       {/* Usage Meters Card */}
       <div className="rounded-card border-0 bg-card p-[var(--space-card-pad)] shadow-container space-y-4">
         <div className="space-y-1">
-          <h3 className="text-base font-semibold text-foreground">Monthly usage meters</h3>
+          <h3 className="text-base font-semibold text-foreground">
+            Monthly usage meters
+          </h3>
           <p className="text-xs text-text-secondary">
             Current billing period resource consumption for this business.
           </p>
@@ -287,11 +303,18 @@ export function BillingClient({
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
           <div className="p-4 rounded-card border border-border-subdued bg-surface-subdued space-y-2">
             <div className="flex justify-between items-center text-label">
-              <span className="font-medium text-foreground">Transactions / Entries</span>
-              <span className="font-semibold text-success-foreground dark:text-success">Unlimited</span>
+              <span className="font-medium text-foreground">
+                Transactions / Entries
+              </span>
+              <span className="font-semibold text-success-foreground dark:text-success">
+                Unlimited
+              </span>
             </div>
             <div className="w-full bg-border/60 h-2 rounded-full overflow-hidden">
-              <div className="bg-primary h-full rounded-full" style={{ width: "12%" }} />
+              <div
+                className="bg-primary h-full rounded-full"
+                style={{ width: "12%" }}
+              />
             </div>
             <span className="text-caption block">
               12 entries recorded this period
@@ -300,24 +323,34 @@ export function BillingClient({
 
           <div className="p-4 rounded-card border border-border-subdued bg-surface-subdued space-y-2">
             <div className="flex justify-between items-center text-caption text-foreground">
-              <span className="font-medium text-foreground">Active Stock Items</span>
-              <span className="font-semibold text-success-foreground dark:text-success">Unlimited</span>
+              <span className="font-medium text-foreground">
+                Active Stock Items
+              </span>
+              <span className="font-semibold text-success-foreground dark:text-success">
+                Unlimited
+              </span>
             </div>
             <div className="w-full bg-border/60 h-2 rounded-full overflow-hidden">
-              <div className="bg-success h-full rounded-full" style={{ width: "24%" }} />
+              <div
+                className="bg-success h-full rounded-full"
+                style={{ width: "24%" }}
+              />
             </div>
-            <span className="text-caption block">
-              48 active catalog items
-            </span>
+            <span className="text-caption block">48 active catalog items</span>
           </div>
 
           <div className="p-4 rounded-card border border-border-subdued bg-surface-subdued space-y-2">
             <div className="flex justify-between items-center text-caption text-foreground">
-              <span className="font-medium text-foreground">Assistant AI Queries</span>
+              <span className="font-medium text-foreground">
+                Assistant AI Queries
+              </span>
               <span className="font-semibold text-primary">Unlimited</span>
             </div>
             <div className="w-full bg-border/60 h-2 rounded-full overflow-hidden">
-              <div className="bg-badge-ai-solid h-full rounded-full" style={{ width: "18%" }} />
+              <div
+                className="bg-badge-ai-solid h-full rounded-full"
+                style={{ width: "18%" }}
+              />
             </div>
             <span className="text-caption block">
               9 financial assistant interactions
@@ -330,9 +363,12 @@ export function BillingClient({
       <div className="rounded-card border-0 bg-card p-[var(--space-card-pad)] shadow-container space-y-4">
         <div className="flex items-center justify-between">
           <div className="space-y-1">
-            <h3 className="text-heading-sm text-foreground">Billing invoices & tax receipts</h3>
+            <h3 className="text-heading-sm text-foreground">
+              Billing invoices & tax receipts
+            </h3>
             <p className="text-caption">
-              Statutory 18% GST tax invoices with input credit (ITC) eligibility.
+              Statutory 18% GST tax invoices with input credit (ITC)
+              eligibility.
             </p>
           </div>
         </div>
@@ -362,14 +398,20 @@ export function BillingClient({
 
       {/* Statutory Security & Mandate Guarantee */}
       <div className="rounded-card border-0 bg-card p-[var(--space-card-pad)] shadow-container space-y-3">
-        <h3 className="text-sm font-semibold text-foreground">Payment mandate & security</h3>
+        <h3 className="text-sm font-semibold text-foreground">
+          Payment mandate & security
+        </h3>
         <p className="text-xs text-text-secondary max-w-2xl leading-relaxed">
-          Payments are secured via recurring e-mandates adhering to RBI recurring transaction guidelines.
-          Subscriptions can be paused, changed, or canceled at any time with zero lock-in or penalties.
+          Payments are secured via recurring e-mandates adhering to RBI
+          recurring transaction guidelines. Subscriptions can be paused,
+          changed, or canceled at any time with zero lock-in or penalties.
         </p>
         <div className="flex items-center gap-2 pt-1 text-xs text-success-foreground dark:text-success font-medium">
           <LockIcon className="size-4 shrink-0" aria-hidden="true" />
-          <span>Statutory Compliant · 256-bit TLS Encryption · Zero Card Data Stored on Host</span>
+          <span>
+            Statutory Compliant · 256-bit TLS Encryption · Zero Card Data Stored
+            on Host
+          </span>
         </div>
       </div>
 
@@ -398,14 +440,18 @@ export function BillingClient({
           </div>
 
           <p className="text-xs text-text-secondary leading-relaxed">
-            Are you sure you want to cancel your {subscription.planDisplayName || "Pro"} subscription?
-            After your period ends, your account will be downgraded to the free Starter tier.
+            Are you sure you want to cancel your{" "}
+            {subscription.planDisplayName || "Pro"} subscription? After your
+            period ends, your account will be downgraded to the free Starter
+            tier.
           </p>
 
           {cancelSuccess && (
             <div className="p-2.5 rounded-lg border border-success/15 bg-success/10 text-success-foreground text-xs font-medium flex items-center gap-1.5 dark:border-success/25 dark:bg-success/15 dark:text-success">
               <CheckIcon className="size-4 shrink-0" />
-              <span>Subscription scheduled for cancellation at period end.</span>
+              <span>
+                Subscription scheduled for cancellation at period end.
+              </span>
             </div>
           )}
 

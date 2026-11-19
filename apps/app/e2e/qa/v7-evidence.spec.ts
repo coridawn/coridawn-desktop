@@ -89,12 +89,16 @@ test.describe("v7 Launch-Readiness Production E2E & Evidence", () => {
     });
     const paper = page.getByTestId("voucher-paper");
     await expect(paper).toBeVisible({ timeout: 30000 });
-    await expect(page.getByText("Draft", { exact: true }).first()).toBeVisible();
+    await expect(
+      page.getByText("Draft", { exact: true }).first(),
+    ).toBeVisible();
 
     // Select customer: Apex Logistics Pvt Ltd
     await page.locator("#party-picker-button").click();
     await page
-      .getByRole("button", { name: new RegExp(fixture.customers.mhB2b.name, "i") })
+      .getByRole("button", {
+        name: new RegExp(fixture.customers.mhB2b.name, "i"),
+      })
       .first()
       .click();
     await expect(paper).toContainText(fixture.customers.mhB2b.name);
@@ -145,9 +149,9 @@ test.describe("v7 Launch-Readiness Production E2E & Evidence", () => {
     await postButton.click();
 
     const modal = page.getByRole("dialog");
-    await expect(
-      modal.getByText(/Voucher Posted Successfully!/i),
-    ).toBeVisible({ timeout: 20000 });
+    await expect(modal.getByText(/Voucher Posted Successfully!/i)).toBeVisible({
+      timeout: 20000,
+    });
     await page.screenshot({
       path: path.join(EVIDENCE_DIR, `studio-posted-desktop-${SHORT_SHA}.png`),
       fullPage: false,

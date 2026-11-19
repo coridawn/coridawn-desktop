@@ -21,7 +21,15 @@ export interface DocumentComputeLineInput {
 }
 
 export interface DocumentComputeInput {
-  documentType?: "sale" | "purchase" | "sale-return" | "purchase-return" | "money-in" | "money-out" | "transfer" | "adjustment";
+  documentType?:
+    | "sale"
+    | "purchase"
+    | "sale-return"
+    | "purchase-return"
+    | "money-in"
+    | "money-out"
+    | "transfer"
+    | "adjustment";
   supplierStateCode: string; // 2-digit GST state code
   placeOfSupplyStateCode: string; // 2-digit GST state code
   customerGstin?: string | null;
@@ -143,12 +151,38 @@ export function numberToIndianWords(amount: string | number): string {
   const paisePart = abs.minus(integerPart).times(100).round().toNumber();
 
   const ones = [
-    "", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine",
-    "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen",
-    "Seventeen", "Eighteen", "Nineteen"
+    "",
+    "One",
+    "Two",
+    "Three",
+    "Four",
+    "Five",
+    "Six",
+    "Seven",
+    "Eight",
+    "Nine",
+    "Ten",
+    "Eleven",
+    "Twelve",
+    "Thirteen",
+    "Fourteen",
+    "Fifteen",
+    "Sixteen",
+    "Seventeen",
+    "Eighteen",
+    "Nineteen",
   ];
   const tens = [
-    "", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"
+    "",
+    "",
+    "Twenty",
+    "Thirty",
+    "Forty",
+    "Fifty",
+    "Sixty",
+    "Seventy",
+    "Eighty",
+    "Ninety",
   ];
 
   function convertTwoDigits(n: number): string {
@@ -207,7 +241,9 @@ export function numberToIndianWords(amount: string | number): string {
  * Pure calculation engine for Indian GST vouchers.
  * Single source of truth for Form view, Paper view, Books tab, PDF, and Server verification.
  */
-export function computeDocument(input: DocumentComputeInput): DocumentComputedOutput {
+export function computeDocument(
+  input: DocumentComputeInput,
+): DocumentComputedOutput {
   const warnings: string[] = [];
   const docType = input.documentType || "sale";
   const isInterState =
@@ -238,7 +274,10 @@ export function computeDocument(input: DocumentComputeInput): DocumentComputedOu
   let sumNetBeforeDocDisc = new Decimal(0);
 
   for (const line of input.lines) {
-    const rawQty = line.qty !== undefined && line.qty !== "" ? toD(line.qty) : new Decimal(1);
+    const rawQty =
+      line.qty !== undefined && line.qty !== ""
+        ? toD(line.qty)
+        : new Decimal(1);
     const qty = rawQty.isNegative() ? new Decimal(0) : rawQty;
     const rate = toD(line.rate);
     const gross = qty.times(rate);
@@ -261,12 +300,18 @@ export function computeDocument(input: DocumentComputeInput): DocumentComputedOu
 
     if (line.taxRatePct !== undefined && line.taxRatePct !== "") {
       taxRatePct = toD(line.taxRatePct);
-      taxRateLabel = taxRatePct.isZero() ? "0% (Nil)" : `${fmt(taxRatePct, 0)}% GST`;
+      taxRateLabel = taxRatePct.isZero()
+        ? "0% (Nil)"
+        : `${fmt(taxRatePct, 0)}% GST`;
     } else if (line.taxRateId && input.availableTaxRates) {
-      const found = input.availableTaxRates.find((t) => t.id === line.taxRateId);
+      const found = input.availableTaxRates.find(
+        (t) => t.id === line.taxRateId,
+      );
       if (found) {
         taxRatePct = toD(found.rate);
-        taxRateLabel = found.label || (taxRatePct.isZero() ? "0% (Nil)" : `${fmt(taxRatePct, 0)}% GST`);
+        taxRateLabel =
+          found.label ||
+          (taxRatePct.isZero() ? "0% (Nil)" : `${fmt(taxRatePct, 0)}% GST`);
       }
     } else if (line.taxRateLabel) {
       taxRateLabel = line.taxRateLabel;
@@ -276,7 +321,10 @@ export function computeDocument(input: DocumentComputeInput): DocumentComputedOu
       }
     }
 
-    const isTaxInclusive = line.isTaxInclusive !== undefined ? line.isTaxInclusive : isGlobalTaxInclusive;
+    const isTaxInclusive =
+      line.isTaxInclusive !== undefined
+        ? line.isTaxInclusive
+        : isGlobalTaxInclusive;
 
     sumGross = sumGross.plus(gross);
     sumNetBeforeDocDisc = sumNetBeforeDocDisc.plus(netBeforeDocDisc);
@@ -295,7 +343,9 @@ export function computeDocument(input: DocumentComputeInput): DocumentComputedOu
   }
 
   // 2. Proportional Allocation of Document Discount
-  const remainingDocDisc = docDiscount.greaterThan(sumNetBeforeDocDisc) ? sumNetBeforeDocDisc : docDiscount;
+  const remainingDocDisc = docDiscount.greaterThan(sumNetBeforeDocDisc)
+    ? sumNetBeforeDocDisc
+    : docDiscount;
   let docDiscountAllocatedSoFar = new Decimal(0);
 
   const computedLines: ComputedLine[] = [];
@@ -330,7 +380,8 @@ export function computeDocument(input: DocumentComputeInput): DocumentComputedOu
           .times(item.netBeforeDocDisc)
           .dividedBy(sumNetBeforeDocDisc)
           .toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
-        docDiscountAllocatedSoFar = docDiscountAllocatedSoFar.plus(allocatedDocDisc);
+        docDiscountAllocatedSoFar =
+          docDiscountAllocatedSoFar.plus(allocatedDocDisc);
       }
     }
 
@@ -341,7 +392,9 @@ export function computeDocument(input: DocumentComputeInput): DocumentComputedOu
     if (item.isTaxInclusive && !item.taxRatePct.isZero()) {
       // taxable = netAfterAllDisc / (1 + rate / 100)
       const factor = new Decimal(1).plus(item.taxRatePct.dividedBy(100));
-      taxable = netAfterAllDisc.dividedBy(factor).toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
+      taxable = netAfterAllDisc
+        .dividedBy(factor)
+        .toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
     }
 
     let cgstRate = new Decimal(0);
@@ -354,12 +407,21 @@ export function computeDocument(input: DocumentComputeInput): DocumentComputedOu
     if (!item.taxRatePct.isZero() && !isReverseCharge) {
       if (isInterState) {
         igstRate = item.taxRatePct;
-        igst = taxable.times(igstRate).dividedBy(100).toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
+        igst = taxable
+          .times(igstRate)
+          .dividedBy(100)
+          .toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
       } else {
         cgstRate = item.taxRatePct.dividedBy(2);
         sgstRate = item.taxRatePct.dividedBy(2);
-        cgst = taxable.times(cgstRate).dividedBy(100).toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
-        sgst = taxable.times(sgstRate).dividedBy(100).toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
+        cgst = taxable
+          .times(cgstRate)
+          .dividedBy(100)
+          .toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
+        sgst = taxable
+          .times(sgstRate)
+          .dividedBy(100)
+          .toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
       }
     }
 
@@ -433,9 +495,15 @@ export function computeDocument(input: DocumentComputeInput): DocumentComputedOu
 
   const totals = {
     subtotal: fmt(sumGross),
-    lineDiscountTotal: fmt(intermediate.reduce((acc, l) => acc.plus(l.lineDiscount), new Decimal(0))),
+    lineDiscountTotal: fmt(
+      intermediate.reduce((acc, l) => acc.plus(l.lineDiscount), new Decimal(0)),
+    ),
     docDiscountTotal: fmt(remainingDocDisc),
-    totalDiscount: fmt(intermediate.reduce((acc, l) => acc.plus(l.lineDiscount), new Decimal(0)).plus(remainingDocDisc)),
+    totalDiscount: fmt(
+      intermediate
+        .reduce((acc, l) => acc.plus(l.lineDiscount), new Decimal(0))
+        .plus(remainingDocDisc),
+    ),
     taxableAmount: fmt(totalTaxable),
     cgstTotal: fmt(totalCgst),
     sgstTotal: fmt(totalSgst),
@@ -451,22 +519,29 @@ export function computeDocument(input: DocumentComputeInput): DocumentComputedOu
   };
 
   // 4. HSN Summary Array
-  const taxSummaryByHsn: ComputedHsnSummary[] = Array.from(hsnMap.values()).map((h) => ({
-    hsnSac: h.hsnSac,
-    taxableAmount: fmt(h.taxableAmount),
-    taxRatePct: fmt(h.taxRatePct),
-    cgstAmount: fmt(h.cgstAmount),
-    sgstAmount: fmt(h.sgstAmount),
-    igstAmount: fmt(h.igstAmount),
-    cessAmount: fmt(h.cessAmount),
-    totalTax: fmt(h.cgstAmount.plus(h.sgstAmount).plus(h.igstAmount).plus(h.cessAmount)),
-  }));
+  const taxSummaryByHsn: ComputedHsnSummary[] = Array.from(hsnMap.values()).map(
+    (h) => ({
+      hsnSac: h.hsnSac,
+      taxableAmount: fmt(h.taxableAmount),
+      taxRatePct: fmt(h.taxRatePct),
+      cgstAmount: fmt(h.cgstAmount),
+      sgstAmount: fmt(h.sgstAmount),
+      igstAmount: fmt(h.igstAmount),
+      cessAmount: fmt(h.cessAmount),
+      totalTax: fmt(
+        h.cgstAmount.plus(h.sgstAmount).plus(h.igstAmount).plus(h.cessAmount),
+      ),
+    }),
+  );
 
   // 5. Double-Entry Journal Postings (To the Paisa)
   const journal: ComputedJournalLine[] = [];
-  const partyAccountName = input.ledgerAccounts?.partyName || "Sundry Debtors (Customer)";
-  const partyAccountId = input.ledgerAccounts?.partyAccountId || "party-ledger-id";
-  const salesAccountId = input.ledgerAccounts?.salesAccountId || "sales-ledger-id";
+  const partyAccountName =
+    input.ledgerAccounts?.partyName || "Sundry Debtors (Customer)";
+  const partyAccountId =
+    input.ledgerAccounts?.partyAccountId || "party-ledger-id";
+  const salesAccountId =
+    input.ledgerAccounts?.salesAccountId || "sales-ledger-id";
   const salesAccountName = "Sales Account";
   const isSale = docType === "sale" || docType === "purchase-return";
 

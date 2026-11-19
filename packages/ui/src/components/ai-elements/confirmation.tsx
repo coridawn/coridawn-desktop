@@ -17,12 +17,16 @@ interface ConfirmationContextValue {
   state: ToolUIPart["state"];
 }
 
-const ConfirmationContext = createContext<ConfirmationContextValue | null>(null);
+const ConfirmationContext = createContext<ConfirmationContextValue | null>(
+  null,
+);
 
 const useConfirmation = () => {
   const ctx = useContext(ConfirmationContext);
   if (!ctx) {
-    throw new Error("Confirmation components must be used within <Confirmation>");
+    throw new Error(
+      "Confirmation components must be used within <Confirmation>",
+    );
   }
   return ctx;
 };
@@ -48,7 +52,10 @@ export const Confirmation = ({
     <ConfirmationContext.Provider value={contextValue}>
       <Alert
         data-slot="ai-confirmation"
-        className={cn("flex w-full flex-col gap-2.5 border border-border", className)}
+        className={cn(
+          "flex w-full flex-col gap-2.5 border border-border",
+          className,
+        )}
         {...props}
       />
     </ConfirmationContext.Provider>
@@ -61,7 +68,10 @@ export const ConfirmationTitle = ({
   className,
   ...props
 }: ConfirmationTitleProps) => (
-  <AlertDescription className={cn("text-xs text-foreground", className)} {...props} />
+  <AlertDescription
+    className={cn("text-xs text-foreground", className)}
+    {...props}
+  />
 );
 
 export const ConfirmationRequest = ({ children }: { children?: ReactNode }) => {
@@ -70,7 +80,11 @@ export const ConfirmationRequest = ({ children }: { children?: ReactNode }) => {
   return children;
 };
 
-export const ConfirmationAccepted = ({ children }: { children?: ReactNode }) => {
+export const ConfirmationAccepted = ({
+  children,
+}: {
+  children?: ReactNode;
+}) => {
   const { approval, state } = useConfirmation();
   if (
     !approval?.approved ||
@@ -83,7 +97,11 @@ export const ConfirmationAccepted = ({ children }: { children?: ReactNode }) => 
   return children;
 };
 
-export const ConfirmationRejected = ({ children }: { children?: ReactNode }) => {
+export const ConfirmationRejected = ({
+  children,
+}: {
+  children?: ReactNode;
+}) => {
   const { approval, state } = useConfirmation();
   if (
     approval?.approved !== false ||

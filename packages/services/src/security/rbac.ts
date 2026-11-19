@@ -33,7 +33,8 @@ export const ROLE_MATRIX: RoleDefinition[] = [
   {
     role: "owner",
     label: "Owner",
-    description: "Full business control including team roles, statutory closing, and high-value approval overrides.",
+    description:
+      "Full business control including team roles, statutory closing, and high-value approval overrides.",
     permissions: [
       "report:view",
       "audit:view",
@@ -51,7 +52,8 @@ export const ROLE_MATRIX: RoleDefinition[] = [
   {
     role: "admin",
     label: "Accountant / Admin",
-    description: "Manage books, post/reverse entries, close financial years, and export GST returns.",
+    description:
+      "Manage books, post/reverse entries, close financial years, and export GST returns.",
     permissions: [
       "report:view",
       "audit:view",
@@ -67,7 +69,8 @@ export const ROLE_MATRIX: RoleDefinition[] = [
   {
     role: "staff",
     label: "Staff / Clerk",
-    description: "Create sales/purchase vouchers and maintain party/item masters within approval limits.",
+    description:
+      "Create sales/purchase vouchers and maintain party/item masters within approval limits.",
     permissions: [
       "report:view",
       "voucher:draft",
@@ -78,25 +81,22 @@ export const ROLE_MATRIX: RoleDefinition[] = [
   {
     role: "ca_auditor",
     label: "External CA (Read-Only)",
-    description: "Read-only Chartered Accountant access to Financial Statements, GST returns/2B, MSME tracker, and audit trail.",
-    permissions: [
-      "report:view",
-      "audit:view",
-      "gst:export",
-    ],
+    description:
+      "Read-only Chartered Accountant access to Financial Statements, GST returns/2B, MSME tracker, and audit trail.",
+    permissions: ["report:view", "audit:view", "gst:export"],
   },
   {
     role: "viewer",
     label: "Viewer (Read-Only)",
-    description: "Inspect statements, statutory reports, and immutable audit trail with zero write access.",
-    permissions: [
-      "report:view",
-      "audit:view",
-    ],
+    description:
+      "Inspect statements, statutory reports, and immutable audit trail with zero write access.",
+    permissions: ["report:view", "audit:view"],
   },
 ];
 
-export type RoleOverrides = Partial<Record<"admin" | "staff" | "ca_auditor" | "viewer", Permission[]>>;
+export type RoleOverrides = Partial<
+  Record<"admin" | "staff" | "ca_auditor" | "viewer", Permission[]>
+>;
 
 export interface AuthorizationResult {
   allowed: boolean;
@@ -104,12 +104,15 @@ export interface AuthorizationResult {
   reason?: string;
 }
 
-export function normalizeRole(rawRole: string | null | undefined): "owner" | "admin" | "staff" | "ca_auditor" | "viewer" {
+export function normalizeRole(
+  rawRole: string | null | undefined,
+): "owner" | "admin" | "staff" | "ca_auditor" | "viewer" {
   const lower = (rawRole ?? "").trim().toLowerCase();
   if (lower === "owner") return "owner";
   if (lower === "admin" || lower === "accountant") return "admin";
   if (lower === "staff" || lower === "member") return "staff";
-  if (lower === "ca_auditor" || lower === "ca" || lower === "auditor") return "ca_auditor";
+  if (lower === "ca_auditor" || lower === "ca" || lower === "auditor")
+    return "ca_auditor";
   return "viewer";
 }
 
@@ -164,11 +167,16 @@ export interface CompanySecurityPolicy {
 }
 
 export function checkMakerCheckerRequired(
-  policy: Pick<CompanySecurityPolicy, "makerCheckerEnabled" | "approvalThreshold">,
+  policy: Pick<
+    CompanySecurityPolicy,
+    "makerCheckerEnabled" | "approvalThreshold"
+  >,
   role: string | null | undefined,
   amount: string | number,
 ): boolean {
   if (!policy.makerCheckerEnabled) return false;
   if (authorize(role, "approval:override").allowed) return false;
-  return new Decimal(amount || "0").gt(new Decimal(policy.approvalThreshold || "0"));
+  return new Decimal(amount || "0").gt(
+    new Decimal(policy.approvalThreshold || "0"),
+  );
 }

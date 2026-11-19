@@ -162,9 +162,7 @@ export default async function PayPage({ params }: PayPageProps) {
               Amount to Pay
             </span>
             <div className="mt-1 flex items-baseline justify-center gap-1">
-              <span className="text-2xl font-bold text-foreground">
-                ₹
-              </span>
+              <span className="text-2xl font-bold text-foreground">₹</span>
               <span className="text-4xl font-extrabold tracking-tight text-foreground">
                 {formattedAmount}
               </span>
@@ -229,10 +227,7 @@ export default async function PayPage({ params }: PayPageProps) {
                         <span>BHIM</span>
                       </div>
 
-                      <a
-                        href={upiUri}
-                        className="w-full mt-1"
-                      >
+                      <a href={upiUri} className="w-full mt-1">
                         <Button
                           type="button"
                           variant="outline"
@@ -247,23 +242,24 @@ export default async function PayPage({ params }: PayPageProps) {
               )}
 
               {/* Cards / Netbanking Button */}
-              {(record.allowCards || record.allowNetbanking) && record.paymentUrl && (
-                <a
-                  href={record.paymentUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="w-full"
-                >
-                  <Button
-                    type="button"
-                    variant="primary"
-                    className="w-full h-11 gap-2 text-sm font-semibold"
+              {(record.allowCards || record.allowNetbanking) &&
+                record.paymentUrl && (
+                  <a
+                    href={record.paymentUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full"
                   >
-                    <CreditCardIcon className="size-4" />
-                    <span>Pay Online (Cards / Netbanking / UPI)</span>
-                  </Button>
-                </a>
-              )}
+                    <Button
+                      type="button"
+                      variant="primary"
+                      className="w-full h-11 gap-2 text-sm font-semibold"
+                    >
+                      <CreditCardIcon className="size-4" />
+                      <span>Pay Online (Cards / Netbanking / UPI)</span>
+                    </Button>
+                  </a>
+                )}
             </div>
           )}
         </div>

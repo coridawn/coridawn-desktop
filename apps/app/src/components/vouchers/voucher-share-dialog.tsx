@@ -168,10 +168,7 @@ export function VoucherShareDialog({
               />
             </div>
             <div className="flex justify-end pt-2">
-              <Button
-                data-primary-cta
-                onClick={handleOpenWhatsApp}
-              >
+              <Button data-primary-cta onClick={handleOpenWhatsApp}>
                 Send on WhatsApp
               </Button>
             </div>
@@ -204,9 +201,7 @@ export function VoucherShareDialog({
               <span>Includes PDF attachment: {voucherNumber}.pdf</span>
             </div>
             <div className="flex justify-end pt-2">
-              <Button data-primary-cta>
-                Send invoice email
-              </Button>
+              <Button data-primary-cta>Send invoice email</Button>
             </div>
           </div>
         )}
@@ -221,17 +216,17 @@ export function VoucherShareDialog({
               <Input readOnly value={shareUrl} />
               <Button size="icon" variant="outline" onClick={handleCopy}>
                 {copied ? (
-                  <Tick02Icon aria-hidden className="size-4 text-success-foreground" />
+                  <Tick02Icon
+                    aria-hidden
+                    className="size-4 text-success-foreground"
+                  />
                 ) : (
                   <CopyIcon aria-hidden className="size-4" />
                 )}
               </Button>
             </div>
             <div className="flex justify-end pt-2">
-              <Button
-                data-primary-cta
-                onClick={handleCopy}
-              >
+              <Button data-primary-cta onClick={handleCopy}>
                 {copied ? "Copied!" : "Copy link"}
               </Button>
             </div>

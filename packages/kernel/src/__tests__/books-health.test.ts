@@ -143,7 +143,13 @@ describe("WS-A: Ledger Immutability, Books Health Reconciler & FY Closing", () =
       }),
     );
     await withTenantTx(sql, companyId, ownerUserId, async (tx) =>
-      reverseVoucher(tx, companyId, ownerUserId, vExp.id, "Reverse duplicate rent"),
+      reverseVoucher(
+        tx,
+        companyId,
+        ownerUserId,
+        vExp.id,
+        "Reverse duplicate rent",
+      ),
     );
     // Re-post net rent expense of 1200.00
     await withTenantTx(sql, companyId, ownerUserId, async (tx) =>
@@ -163,7 +169,9 @@ describe("WS-A: Ledger Immutability, Books Health Reconciler & FY Closing", () =
       verifyBooksHealth(tx, companyId),
     );
     expect(health.healthy).toBe(true);
-    expect(new Decimal(health.totalDebit).equals(health.totalCredit)).toBe(true);
+    expect(new Decimal(health.totalDebit).equals(health.totalCredit)).toBe(
+      true,
+    );
     expect(health.projectionDrifts).toEqual([]);
     expect(health.unbalancedVoucherIds).toEqual([]);
   });
@@ -215,8 +223,11 @@ describe("WS-A: Ledger Immutability, Books Health Reconciler & FY Closing", () =
     expect(eqBal.net_balance_type).toBe("Cr");
 
     // Books remain 100% healthy after closing transfer
-    const postCloseHealth = await withTenantTx(sql, companyId, ownerUserId, (tx) =>
-      verifyBooksHealth(tx, companyId),
+    const postCloseHealth = await withTenantTx(
+      sql,
+      companyId,
+      ownerUserId,
+      (tx) => verifyBooksHealth(tx, companyId),
     );
     expect(postCloseHealth.healthy).toBe(true);
   });

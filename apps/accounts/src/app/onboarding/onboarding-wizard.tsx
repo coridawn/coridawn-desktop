@@ -146,19 +146,23 @@ const DATA_SOURCES = [
 const STEP_META = [
   {
     title: "What do you sell?",
-    subtitle: "We'll tailor your items, units and GST rates to match your business.",
+    subtitle:
+      "We'll tailor your items, units and GST rates to match your business.",
   },
   {
     title: "What would you like help with?",
-    subtitle: "Pick as many as you like. You can change these anytime in Settings.",
+    subtitle:
+      "Pick as many as you like. You can change these anytime in Settings.",
   },
   {
     title: "Tell us about your business",
-    subtitle: "These details appear on your tax invoices and statutory reports.",
+    subtitle:
+      "These details appear on your tax invoices and statutory reports.",
   },
   {
     title: "Bring your existing records",
-    subtitle: "Start fresh with clean books or import your customer and item list.",
+    subtitle:
+      "Start fresh with clean books or import your customer and item list.",
   },
   {
     title: "Setting up your books",
@@ -205,7 +209,9 @@ export function OnboardingWizard() {
     provider: string;
     isInactive?: boolean;
   } | null>(null);
-  const [gstinLookupError, setGstinLookupError] = React.useState<string | null>(null);
+  const [gstinLookupError, setGstinLookupError] = React.useState<string | null>(
+    null,
+  );
   const [stateCode, setStateCode] = React.useState("27");
   const [address, setAddress] = React.useState("");
   const [city, setCity] = React.useState("");
@@ -219,7 +225,8 @@ export function OnboardingWizard() {
   const [progressPercent, setProgressPercent] = React.useState(15);
   const [error, setError] = React.useState<string | null>(null);
   const [enableGodowns, setEnableGodowns] = React.useState(false);
-  const [defaultInvoicePrefix, setDefaultInvoicePrefix] = React.useState("INV/26-27/");
+  const [defaultInvoicePrefix, setDefaultInvoicePrefix] =
+    React.useState("INV/26-27/");
   const [bankName, setBankName] = React.useState("");
   const [bankAccountNumber, setBankAccountNumber] = React.useState("");
   const [bankIfsc, setBankIfsc] = React.useState("");
@@ -244,12 +251,16 @@ export function OnboardingWizard() {
           const json = await res.json();
           if (json.draft?.data) {
             const d = json.draft.data;
-            if (Array.isArray(d.selectedIndustries) && d.selectedIndustries.length > 0) {
+            if (
+              Array.isArray(d.selectedIndustries) &&
+              d.selectedIndustries.length > 0
+            ) {
               setSelectedIndustries(d.selectedIndustries);
             } else if (typeof d.selectedIndustry === "string") {
               setSelectedIndustries([d.selectedIndustry]);
             }
-            if (Array.isArray(d.selectedGoals)) setSelectedGoals(d.selectedGoals);
+            if (Array.isArray(d.selectedGoals))
+              setSelectedGoals(d.selectedGoals);
             if (typeof d.legalName === "string") setLegalName(d.legalName);
             if (typeof d.tradeName === "string") setTradeName(d.tradeName);
             if (typeof d.businessConstitution === "string") {
@@ -266,7 +277,8 @@ export function OnboardingWizard() {
             if (typeof d.email === "string") setEmail(d.email);
             if (typeof d.phone === "string") setPhone(d.phone);
             if (typeof d.dataSource === "string") setDataSource(d.dataSource);
-            if (typeof d.step === "number" && d.step >= 0 && d.step <= 3) setStep(d.step);
+            if (typeof d.step === "number" && d.step >= 0 && d.step <= 3)
+              setStep(d.step);
           }
         }
       } catch {
@@ -524,7 +536,8 @@ export function OnboardingWizard() {
         if (c.includes("private")) setBusinessConstitution("pvt_ltd");
         else if (c.includes("llp") || c.includes("limited liability"))
           setBusinessConstitution("llp");
-        else if (c.includes("partnership")) setBusinessConstitution("partnership");
+        else if (c.includes("partnership"))
+          setBusinessConstitution("partnership");
         else if (c.includes("one person")) setBusinessConstitution("opc");
         else if (c.includes("proprietorship"))
           setBusinessConstitution("proprietorship");
@@ -564,9 +577,7 @@ export function OnboardingWizard() {
         <h1 className="font-semibold text-2xl text-white tracking-tight sm:text-3xl">
           {currentMeta.title}
         </h1>
-        <p className="text-sm text-shell-text-muted">
-          {currentMeta.subtitle}
-        </p>
+        <p className="text-sm text-shell-text-muted">{currentMeta.subtitle}</p>
       </div>
 
       {/* Main row: Circular dark back button to the left of the centered white card */}
@@ -688,7 +699,8 @@ export function OnboardingWizard() {
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div className="space-y-1.5">
                     <label className="text-xs font-medium text-foreground">
-                      Business Legal Name <span className="text-destructive">*</span>
+                      Business Legal Name{" "}
+                      <span className="text-destructive">*</span>
                     </label>
                     <Input
                       value={legalName}
@@ -717,7 +729,11 @@ export function OnboardingWizard() {
                     <Select
                       value={gstRegistrationType}
                       onValueChange={(val) => {
-                        if (val === "regular" || val === "composition" || val === "unregistered") {
+                        if (
+                          val === "regular" ||
+                          val === "composition" ||
+                          val === "unregistered"
+                        ) {
                           setGstRegistrationType(val);
                         }
                       }}
@@ -726,9 +742,15 @@ export function OnboardingWizard() {
                         <SelectValue placeholder="GST registration" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="regular">Regular Taxpayer</SelectItem>
-                        <SelectItem value="composition">Composition Scheme</SelectItem>
-                        <SelectItem value="unregistered">Unregistered</SelectItem>
+                        <SelectItem value="regular">
+                          Regular Taxpayer
+                        </SelectItem>
+                        <SelectItem value="composition">
+                          Composition Scheme
+                        </SelectItem>
+                        <SelectItem value="unregistered">
+                          Unregistered
+                        </SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -754,11 +776,15 @@ export function OnboardingWizard() {
                         <SelectValue placeholder="Business constitution" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="proprietorship">Proprietorship</SelectItem>
+                        <SelectItem value="proprietorship">
+                          Proprietorship
+                        </SelectItem>
                         <SelectItem value="partnership">Partnership</SelectItem>
                         <SelectItem value="llp">LLP</SelectItem>
                         <SelectItem value="pvt_ltd">Private Limited</SelectItem>
-                        <SelectItem value="opc">One Person Company (OPC)</SelectItem>
+                        <SelectItem value="opc">
+                          One Person Company (OPC)
+                        </SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -808,7 +834,9 @@ export function OnboardingWizard() {
                         {gstinLookupMeta.status}
                       </Badge>
                       {gstinLookupMeta.taxpayerType && (
-                        <Badge variant="outline">{gstinLookupMeta.taxpayerType}</Badge>
+                        <Badge variant="outline">
+                          {gstinLookupMeta.taxpayerType}
+                        </Badge>
                       )}
                       {gstinLookupMeta.constitution && (
                         <span>{gstinLookupMeta.constitution}</span>
@@ -845,7 +873,11 @@ export function OnboardingWizard() {
                     </label>
                     <Input
                       value={pincode}
-                      onChange={(e) => setPincode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                      onChange={(e) =>
+                        setPincode(
+                          e.target.value.replace(/\D/g, "").slice(0, 6),
+                        )
+                      }
                       placeholder="6-digit PIN"
                       className="tabular-nums"
                     />
@@ -940,7 +972,9 @@ export function OnboardingWizard() {
                     <SelectContent>
                       <SelectItem value="goods">Goods only</SelectItem>
                       <SelectItem value="services">Services only</SelectItem>
-                      <SelectItem value="both">Both goods and services</SelectItem>
+                      <SelectItem value="both">
+                        Both goods and services
+                      </SelectItem>
                       <SelectItem value="exempt">Exempt supplies</SelectItem>
                       <SelectItem value="not_sure">Configure later</SelectItem>
                     </SelectContent>
@@ -1110,7 +1144,9 @@ export function OnboardingWizard() {
                           <span className="text-sm font-semibold text-foreground leading-tight">
                             {ds.label}
                           </span>
-                          {isSelected && <Badge variant="info-light">Selected</Badge>}
+                          {isSelected && (
+                            <Badge variant="info-light">Selected</Badge>
+                          )}
                         </div>
                         <span className="text-xs text-muted-foreground leading-normal mt-1">
                           {ds.desc}
@@ -1140,7 +1176,8 @@ export function OnboardingWizard() {
                     <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border p-3 text-xs">
                       <span className="font-medium text-foreground">
                         {reconSummary.sourceSystem.toUpperCase()} staged ·{" "}
-                        {reconSummary.totalMasters} masters · {reconSummary.vouchers} vouchers
+                        {reconSummary.totalMasters} masters ·{" "}
+                        {reconSummary.vouchers} vouchers
                       </span>
                       <Badge
                         variant={
@@ -1181,7 +1218,8 @@ export function OnboardingWizard() {
                   Setting up your books…
                 </h2>
                 <p className="text-xs text-muted-foreground max-w-sm">
-                  Creating your company profile, standard chart of accounts, and financial year records.
+                  Creating your company profile, standard chart of accounts, and
+                  financial year records.
                 </p>
               </div>
 

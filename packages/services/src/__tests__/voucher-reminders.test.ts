@@ -62,7 +62,9 @@ describe("Voucher Reminders Engine (Phase V6)", () => {
       expect(text).toContain("https://pay.indisoftpro.com/pay/abc-123");
 
       const shareUrl = getWhatsAppShareUrl("9876543210", text);
-      expect(shareUrl.startsWith("https://wa.me/919876543210?text=")).toBe(true);
+      expect(shareUrl.startsWith("https://wa.me/919876543210?text=")).toBe(
+        true,
+      );
     });
   });
 
@@ -128,7 +130,10 @@ describe("Voucher Reminders Engine (Phase V6)", () => {
         now: () => new Date("2026-11-13T17:00:00Z"), // 22:30 IST
         today: () => "2026-11-13",
       };
-      const nightResult = await processDueVoucherReminders({ clock: mockNightClock, pgSql });
+      const nightResult = await processDueVoucherReminders({
+        clock: mockNightClock,
+        pgSql,
+      });
       expect(nightResult.reason).toBe("quiet_hours_active");
 
       // Verify active hours processes jobs

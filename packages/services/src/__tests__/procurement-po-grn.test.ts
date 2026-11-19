@@ -41,13 +41,21 @@ describe("Procurement: PO -> GRN -> Purchase Bill 3-Way Match", () => {
   const ownerScope = (): ReportScope => ({
     companyId,
     userId: ownerId,
-    period: { key: "fy", from: "2026-04-01" as IsoDate, to: "2027-03-31" as IsoDate },
+    period: {
+      key: "fy",
+      from: "2026-04-01" as IsoDate,
+      to: "2027-03-31" as IsoDate,
+    },
   });
 
   const accountantScope = (): ReportScope => ({
     companyId,
     userId: accountantId,
-    period: { key: "fy", from: "2026-04-01" as IsoDate, to: "2027-03-31" as IsoDate },
+    period: {
+      key: "fy",
+      from: "2026-04-01" as IsoDate,
+      to: "2027-03-31" as IsoDate,
+    },
   });
 
   beforeAll(async () => {
@@ -188,8 +196,12 @@ describe("Procurement: PO -> GRN -> Purchase Bill 3-Way Match", () => {
     expect(poAfterGrn1?.lines[0]?.pendingReceiveQty).toBe("5.0000");
 
     // Stock level is immediately 5.0000 @ 1000.00 = 5000.00
-    const levelsAfterGrn1 = await stockValuation.getLevels(ownerScope(), { asOf: "2026-11-30" as IsoDate });
-    expect(levelsAfterGrn1.find((l) => l.stockItemId === itemId)?.quantity).toBe("5.0000");
+    const levelsAfterGrn1 = await stockValuation.getLevels(ownerScope(), {
+      asOf: "2026-11-30" as IsoDate,
+    });
+    expect(
+      levelsAfterGrn1.find((l) => l.stockItemId === itemId)?.quantity,
+    ).toBe("5.0000");
 
     // 5. Evaluate 3-way match within 5% rate tolerance (rate ₹1040 vs PO ₹1000 = +4%)
     const matchWithinTol = await evaluateThreeWayMatch(ownerScope(), [
@@ -283,27 +295,41 @@ describe("Procurement: PO -> GRN -> Purchase Bill 3-Way Match", () => {
       },
     });
 
-    const levelsAfterBill1 = await stockValuation.getLevels(ownerScope(), { asOf: "2026-11-30" as IsoDate });
+    const levelsAfterBill1 = await stockValuation.getLevels(ownerScope(), {
+      asOf: "2026-11-30" as IsoDate,
+    });
     const bearLevel = levelsAfterBill1.find((l) => l.stockItemId === itemId)!;
     // Quantity must remain 5.0000 (NOT 10.0000!), Value adjusted to 5200.00
     expect(bearLevel.quantity).toBe("5.0000");
     expect(bearLevel.value).toBe("5200.00");
 
-    const reconcileAfterBill1 = await stockValuation.reconcile(ownerScope(), { asOf: "2026-11-30" as IsoDate });
+    const reconcileAfterBill1 = await stockValuation.reconcile(ownerScope(), {
+      asOf: "2026-11-30" as IsoDate,
+    });
     expect(reconcileAfterBill1.isBalanced).toBe(true);
 
     const grn1AfterBill = await getGrn(ownerScope(), grn1.id);
     expect(grn1AfterBill?.status).toBe("fully_billed");
 
     // 8. Check reports show PO pending 5 Nos, 0 pending GRNs, variance report, delivery perf
-    const pendingPos = await getPendingPurchaseOrdersReport(ownerScope(), { asOf: "2026-11-30" as IsoDate });
-    expect(pendingPos.some((r) => r.poId === po.id && r.pendingQty === "5.0000")).toBe(true);
+    const pendingPos = await getPendingPurchaseOrdersReport(ownerScope(), {
+      asOf: "2026-11-30" as IsoDate,
+    });
+    expect(
+      pendingPos.some((r) => r.poId === po.id && r.pendingQty === "5.0000"),
+    ).toBe(true);
 
-    const pendingGrns = await getPendingGrnsReport(ownerScope(), { asOf: "2026-11-30" as IsoDate });
+    const pendingGrns = await getPendingGrnsReport(ownerScope(), {
+      asOf: "2026-11-30" as IsoDate,
+    });
     expect(pendingGrns.some((r) => r.grnId === grn1.id)).toBe(false);
 
     const variances = await getThreeWayMatchVarianceReport(ownerScope());
-    expect(variances.some((v) => v.poNumber === po.poNumber && v.rateVariance === "40.00")).toBe(true);
+    expect(
+      variances.some(
+        (v) => v.poNumber === po.poNumber && v.rateVariance === "40.00",
+      ),
+    ).toBe(true);
 
     const perf = await getSupplierDeliveryPerformanceReport(ownerScope());
     expect(perf[0]?.onTimeCount).toBe(1);
@@ -354,22 +380,36 @@ describe("Procurement: PO -> GRN -> Purchase Bill 3-Way Match", () => {
     expect(grn2.voucherId).toBeTruthy();
 
     // Even BEFORE Purchase Bill posts, GRN Accrual mode keeps StockReconcile balanced!
-    const reconcileBeforeBill = await stockValuation.reconcile(ownerScope(), { asOf: "2026-11-30" as IsoDate });
+    const reconcileBeforeBill = await stockValuation.reconcile(ownerScope(), {
+      asOf: "2026-11-30" as IsoDate,
+    });
     expect(reconcileBeforeBill.isBalanced).toBe(true);
 
     // Cancel GRN2 cleanly reverses stock + accrual + restores PO pending qty
-    const cancelledGrn2 = await cancelGrn(ownerScope(), grn2.id, "Wrong batch delivered");
+    const cancelledGrn2 = await cancelGrn(
+      ownerScope(),
+      grn2.id,
+      "Wrong batch delivered",
+    );
     expect(cancelledGrn2.status).toBe("cancelled");
 
     const po2Restored = await getPurchaseOrder(ownerScope(), po2.id);
     expect(po2Restored?.status).toBe("approved");
     expect(po2Restored?.lines[0]?.receivedQty).toBe("0.0000");
 
-    const billableAfterCancel = await listBillableProcurementSources(ownerScope(), supplierId);
+    const billableAfterCancel = await listBillableProcurementSources(
+      ownerScope(),
+      supplierId,
+    );
     expect(billableAfterCancel.some((s) => s.id === grn2.id)).toBe(false);
 
     // Close PO cleanly
-    const closedPo = await closeOrCancelPurchaseOrder(ownerScope(), po2.id, "close", "No longer needed");
+    const closedPo = await closeOrCancelPurchaseOrder(
+      ownerScope(),
+      po2.id,
+      "close",
+      "No longer needed",
+    );
     expect(closedPo.status).toBe("closed");
   });
 });

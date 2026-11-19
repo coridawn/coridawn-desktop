@@ -14,7 +14,8 @@ export const toggleVariants = cva(
     },
     variants: {
       size: {
-        default: "h-[var(--control-h-default)] min-w-[var(--control-h-default)] px-3 text-label",
+        default:
+          "h-[var(--control-h-default)] min-w-[var(--control-h-default)] px-3 text-label",
         lg: "h-[var(--control-h-lg)] min-w-[var(--control-h-lg)] px-3.5 text-body",
         sm: "h-[var(--control-h-compact)] min-w-[var(--control-h-compact)] px-2.5 text-label",
       },

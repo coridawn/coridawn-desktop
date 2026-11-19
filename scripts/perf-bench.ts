@@ -40,7 +40,9 @@ async function main() {
   const ownerUserId = `perf-bench-${randomUUID().slice(0, 8)}`;
 
   try {
-    console.log("Seeding 50,000 vouchers + 100,000 ledger lines in isolated tenant...");
+    console.log(
+      "Seeding 50,000 vouchers + 100,000 ledger lines in isolated tenant...",
+    );
     const seedStart = performance.now();
 
     await sql`
@@ -99,8 +101,10 @@ async function main() {
     console.log(`Seeded 50,000 vouchers / 100,000 lines in ${seedMs} ms.`);
 
     // 1. Trial balance ledger aggregation
-    const tbStats = await timeQuery(10, () =>
-      sql`
+    const tbStats = await timeQuery(
+      10,
+      () =>
+        sql`
         SELECT vl.account_id, SUM(vl.debit) AS debit, SUM(vl.credit) AS credit
         FROM voucher_line vl
         INNER JOIN voucher v ON v.id = vl.voucher_id
@@ -121,8 +125,10 @@ async function main() {
     `;
 
     // 2. Dashboard monthly P&L / Sales summary
-    const dashStats = await timeQuery(10, () =>
-      sql`
+    const dashStats = await timeQuery(
+      10,
+      () =>
+        sql`
         SELECT DATE_TRUNC('month', v.date) AS month,
                SUM(vl.credit - vl.debit) AS net_sales
         FROM voucher_line vl
@@ -151,8 +157,10 @@ async function main() {
     `;
 
     // 3. Keyset paginated voucher register (first 50)
-    const registerStats = await timeQuery(10, () =>
-      sql`
+    const registerStats = await timeQuery(
+      10,
+      () =>
+        sql`
         SELECT id, voucher_number, voucher_type, date, status
         FROM voucher
         WHERE company_id = ${companyId}::uuid
@@ -214,19 +222,29 @@ async function main() {
 
     writeFileSync("docs/v8/PERF.md", report, "utf8");
     console.log("Wrote docs/v8/PERF.md");
-    console.log(`TB p95=${tbStats.p95Ms}ms, Dash p95=${dashStats.p95Ms}ms, Register p95=${registerStats.p95Ms}ms`);
+    console.log(
+      `TB p95=${tbStats.p95Ms}ms, Dash p95=${dashStats.p95Ms}ms, Register p95=${registerStats.p95Ms}ms`,
+    );
   } finally {
     // Cleanup temporary synthetic tenant cleanly (temporarily disable trigger only for the synthetic benchmark tenant deletion)
     await sql.begin(async (tx) => {
-      await tx.unsafe("ALTER TABLE voucher_line DISABLE TRIGGER trg_protect_posted_voucher_line");
-      await tx.unsafe("ALTER TABLE voucher DISABLE TRIGGER trg_protect_posted_voucher");
+      await tx.unsafe(
+        "ALTER TABLE voucher_line DISABLE TRIGGER trg_protect_posted_voucher_line",
+      );
+      await tx.unsafe(
+        "ALTER TABLE voucher DISABLE TRIGGER trg_protect_posted_voucher",
+      );
       await tx`DELETE FROM voucher_line WHERE company_id = ${companyId}::uuid`;
       await tx`DELETE FROM voucher WHERE company_id = ${companyId}::uuid`;
       await tx`DELETE FROM account WHERE company_id = ${companyId}::uuid`;
       await tx`DELETE FROM account_group WHERE company_id = ${companyId}::uuid`;
       await tx`DELETE FROM company WHERE id = ${companyId}::uuid`;
-      await tx.unsafe("ALTER TABLE voucher_line ENABLE TRIGGER trg_protect_posted_voucher_line");
-      await tx.unsafe("ALTER TABLE voucher ENABLE TRIGGER trg_protect_posted_voucher");
+      await tx.unsafe(
+        "ALTER TABLE voucher_line ENABLE TRIGGER trg_protect_posted_voucher_line",
+      );
+      await tx.unsafe(
+        "ALTER TABLE voucher ENABLE TRIGGER trg_protect_posted_voucher",
+      );
     });
     console.log("Cleaned up temporary benchmark tenant.");
     await sql.end();

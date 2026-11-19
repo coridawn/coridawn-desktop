@@ -10,14 +10,10 @@ export const metadata: Metadata = {
   title: "Home — Indisoftpro",
 };
 
-const ACCOUNTS_URL =
-  process.env.ACCOUNTS_URL ?? "http://localhost:3001";
+const ACCOUNTS_URL = process.env.ACCOUNTS_URL ?? "http://localhost:3001";
 
 export default async function HomePage(): Promise<React.ReactElement> {
-  const [user, tenantRes] = await Promise.all([
-    resolveUser(),
-    resolveTenant(),
-  ]);
+  const [user, tenantRes] = await Promise.all([resolveUser(), resolveTenant()]);
 
   if (!tenantRes.ok) {
     if (tenantRes.block === "signed-out") {

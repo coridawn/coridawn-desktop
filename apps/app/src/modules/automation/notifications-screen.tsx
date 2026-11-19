@@ -86,16 +86,16 @@ export function NotificationsScreen({
         </div>
         {unread > 0 && (
           <div>
-          <Button
-            className="h-9 sm:h-8"
-            data-primary-cta
-            disabled={!canWrite || pending}
-            onClick={() => act(() => markAllNotificationsReadAction())}
-            size="sm"
-          >
-            <CheckCircle2Icon aria-hidden className="mr-1.5 size-3.5" />
-            Mark all read
-          </Button>
+            <Button
+              className="h-9 sm:h-8"
+              data-primary-cta
+              disabled={!canWrite || pending}
+              onClick={() => act(() => markAllNotificationsReadAction())}
+              size="sm"
+            >
+              <CheckCircle2Icon aria-hidden className="mr-1.5 size-3.5" />
+              Mark all read
+            </Button>
           </div>
         )}
       </div>

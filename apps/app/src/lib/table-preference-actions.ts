@@ -6,7 +6,12 @@ import {
   saveTablePreference,
   type TablePreferenceConfig,
 } from "@indisoftpro/services";
-import { attempt, readGate, writeGate, type GateResult } from "@/lib/tenant-gate";
+import {
+  attempt,
+  readGate,
+  writeGate,
+  type GateResult,
+} from "@/lib/tenant-gate";
 
 export async function getTablePreferenceAction(
   tableKey: string,

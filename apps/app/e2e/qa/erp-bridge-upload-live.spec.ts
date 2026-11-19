@@ -91,9 +91,9 @@ test.describe("ERP Bridge: Master.json, UTF-16 XML, and Live Tally Bridge E2E", 
       expect(uploadRes.status()).toBe(200);
 
       await page.waitForURL(/\/import\/[0-9a-f-]+$/);
-      await expect(
-        page.getByText("Company setup is not finished"),
-      ).toHaveCount(0);
+      await expect(page.getByText("Company setup is not finished")).toHaveCount(
+        0,
+      );
       await expect(
         page.getByText("Data received — ready to commit"),
       ).toBeVisible();
@@ -185,7 +185,9 @@ test.describe("ERP Bridge: Master.json, UTF-16 XML, and Live Tally Bridge E2E", 
       });
     });
 
-    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    await new Promise<void>((resolve) =>
+      server.listen(0, "127.0.0.1", resolve),
+    );
     const port = (server.address() as AddressInfo).port;
 
     try {
@@ -212,8 +214,12 @@ test.describe("ERP Bridge: Master.json, UTF-16 XML, and Live Tally Bridge E2E", 
         page.getByText("Data received — ready to commit"),
       ).toBeVisible();
 
-      expect(receivedBodies.some((b) => b.includes("List of Units"))).toBe(false);
-      expect(receivedBodies.some((b) => b.includes("<TYPE>Unit</TYPE>"))).toBe(true);
+      expect(receivedBodies.some((b) => b.includes("List of Units"))).toBe(
+        false,
+      );
+      expect(receivedBodies.some((b) => b.includes("<TYPE>Unit</TYPE>"))).toBe(
+        true,
+      );
     } finally {
       await new Promise<void>((resolve) => server.close(() => resolve()));
       await resetCompany(company.companyId);
@@ -280,13 +286,17 @@ test.describe("ERP Bridge: Master.json, UTF-16 XML, and Live Tally Bridge E2E", 
       });
     });
 
-    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    await new Promise<void>((resolve) =>
+      server.listen(0, "127.0.0.1", resolve),
+    );
     const port = (server.address() as AddressInfo).port;
 
     let provisionedCompanyId: string | null = null;
     try {
       await page.goto(`${appBaseUrl()}/onboarding`);
-      await page.getByRole("button", { name: "Import Legacy ERP Data" }).click();
+      await page
+        .getByRole("button", { name: "Import Legacy ERP Data" })
+        .click();
 
       await page.locator("#bridge-port").fill(String(port));
       await page.getByRole("button", { name: "Test Connection" }).click();

@@ -61,7 +61,12 @@ const PAN_ENTITY_MAP: Record<string, string> = {
 
 export function resolveGstinProviderMode(): GstinProviderMode {
   const raw = (process.env.INDI_GSTIN_PROVIDER ?? "auto").trim().toLowerCase();
-  if (raw === "mock" || raw === "sandbox" || raw === "manual" || raw === "auto") {
+  if (
+    raw === "mock" ||
+    raw === "sandbox" ||
+    raw === "manual" ||
+    raw === "auto"
+  ) {
     return raw;
   }
   return "auto";
@@ -72,9 +77,7 @@ function inferEntityTypeFromPan(pan: string | null): string | null {
   return PAN_ENTITY_MAP[pan[3]!.toUpperCase()] ?? "Other Registered Entity";
 }
 
-async function fetchLiveOrSandboxGsp(
-  cleanGstin: string,
-): Promise<{
+async function fetchLiveOrSandboxGsp(cleanGstin: string): Promise<{
   legalName: string | null;
   tradeName: string | null;
   status: string;
@@ -91,22 +94,25 @@ async function fetchLiveOrSandboxGsp(
       "Connect GSP credentials (GSP_BASE_URL, GSP_CLIENT_ID, GSP_CLIENT_SECRET) to query live GSTIN portal.",
     );
   }
-  const res = await fetch(`${baseUrl}/commonapi/v1.3/search?action=TP&gstin=${cleanGstin}`, {
-    method: "GET",
-    headers: {
-      "client-id": clientId,
-      "client-secret": clientSecret,
-      Accept: "application/json",
+  const res = await fetch(
+    `${baseUrl}/commonapi/v1.3/search?action=TP&gstin=${cleanGstin}`,
+    {
+      method: "GET",
+      headers: {
+        "client-id": clientId,
+        "client-secret": clientSecret,
+        Accept: "application/json",
+      },
+      signal: AbortSignal.timeout(8000),
     },
-    signal: AbortSignal.timeout(8000),
-  });
+  );
   if (!res.ok) {
     throw new Error(`GSP GSTIN lookup failed with HTTP ${res.status}.`);
   }
   const body = (await res.json()) as Record<string, unknown>;
-  const data = (body.data && typeof body.data === "object"
-    ? body.data
-    : body) as Record<string, unknown>;
+  const data = (
+    body.data && typeof body.data === "object" ? body.data : body
+  ) as Record<string, unknown>;
   const pradr =
     data.pradr && typeof data.pradr === "object"
       ? (data.pradr as { adr?: string })
@@ -122,7 +128,10 @@ async function fetchLiveOrSandboxGsp(
   };
 }
 
-function deriveGstinFlags(status: string, taxpayerType: string | null | undefined): {
+function deriveGstinFlags(
+  status: string,
+  taxpayerType: string | null | undefined,
+): {
   isComposition: boolean;
   isInactive: boolean;
 } {
@@ -130,7 +139,11 @@ function deriveGstinFlags(status: string, taxpayerType: string | null | undefine
   const t = (taxpayerType ?? "").trim().toLowerCase();
   return {
     isComposition: t.includes("composition"),
-    isInactive: s === "cancelled" || s === "canceled" || s === "suspended" || s === "inactive",
+    isInactive:
+      s === "cancelled" ||
+      s === "canceled" ||
+      s === "suspended" ||
+      s === "inactive",
   };
 }
 
@@ -150,7 +163,9 @@ export async function lookupPublicGstinForOnboarding(
       valid: false,
       error: check.reason ?? "Invalid GSTIN format or Mod-36 checksum.",
       stateCode: check.stateCode ?? null,
-      stateName: check.stateCode ? GST_STATE_MAP.get(check.stateCode) ?? null : null,
+      stateName: check.stateCode
+        ? (GST_STATE_MAP.get(check.stateCode) ?? null)
+        : null,
       pan: check.pan ?? null,
       entityType: inferEntityTypeFromPan(check.pan ?? null),
       legalName: null,
@@ -179,7 +194,11 @@ export async function lookupPublicGstinForOnboarding(
   const entityType = inferEntityTypeFromPan(pan);
   const mode = resolveGstinProviderMode();
 
-  if (mode !== "manual" && mode !== "mock" && shouldUseLiveSandbox({ hasCustomFetch: Boolean(options?.fetchFn) })) {
+  if (
+    mode !== "manual" &&
+    mode !== "mock" &&
+    shouldUseLiveSandbox({ hasCustomFetch: Boolean(options?.fetchFn) })
+  ) {
     const sandbox = new SandboxClient({ fetchFn: options?.fetchFn });
     const live = await sandbox.searchGstin(clean);
     const flags = deriveGstinFlags(live.status, live.taxpayerType);
@@ -216,7 +235,8 @@ export async function lookupPublicGstinForOnboarding(
     stateName,
     pan,
     entityType,
-    legalName: mode === "mock" ? `${entityType ?? "Enterprise"} (${pan})` : null,
+    legalName:
+      mode === "mock" ? `${entityType ?? "Enterprise"} (${pan})` : null,
     tradeName: mode === "mock" ? `Sandbox GSTIN ${clean.slice(-4)}` : null,
     status: mode === "mock" ? "Active" : "Checksum Verified (Offline)",
     taxpayerType: "Regular",
@@ -239,7 +259,11 @@ export async function lookupPublicGstinForOnboarding(
 export async function lookupGstin(
   scope: ReportScope,
   rawGstin: string,
-  options: { forceRefresh?: boolean; accountId?: string; fetchFn?: typeof fetch } = {},
+  options: {
+    forceRefresh?: boolean;
+    accountId?: string;
+    fetchFn?: typeof fetch;
+  } = {},
 ): Promise<GstinLookupResult> {
   const clean = rawGstin.trim().toUpperCase().replace(/\s+/g, "");
   const check = validateGstin(clean);
@@ -249,7 +273,9 @@ export async function lookupGstin(
       valid: false,
       error: check.reason ?? "Invalid GSTIN format or Mod-36 checksum.",
       stateCode: check.stateCode ?? null,
-      stateName: check.stateCode ? GST_STATE_MAP.get(check.stateCode) ?? null : null,
+      stateName: check.stateCode
+        ? (GST_STATE_MAP.get(check.stateCode) ?? null)
+        : null,
       pan: check.pan ?? null,
       entityType: inferEntityTypeFromPan(check.pan ?? null),
       legalName: null,
@@ -388,10 +414,12 @@ export async function lookupGstin(
 
     const hasLegacyGspCreds = Boolean(
       process.env.GSP_BASE_URL?.trim() &&
-        process.env.GSP_CLIENT_ID?.trim() &&
-        process.env.GSP_CLIENT_SECRET?.trim(),
+      process.env.GSP_CLIENT_ID?.trim() &&
+      process.env.GSP_CLIENT_SECRET?.trim(),
     );
-    const useSandbox = shouldUseLiveSandbox({ hasCustomFetch: Boolean(options.fetchFn) });
+    const useSandbox = shouldUseLiveSandbox({
+      hasCustomFetch: Boolean(options.fetchFn),
+    });
 
     let provider: "sandbox_gsp" | "mock" | "manual" = "manual";
     let isMock = false;
@@ -401,11 +429,17 @@ export async function lookupGstin(
     let taxpayerType: string | null = "Regular";
     let constitution: string | null = entityType;
     let registrationDate: string | null = null;
-    let address: string | null = stateName ? `${stateName} (${stateCode}), India` : null;
+    let address: string | null = stateName
+      ? `${stateName} (${stateCode}), India`
+      : null;
     let city: string | null = null;
     let pincode: string | null = null;
     let natureOfBusiness: string[] = [];
-    let rawPayload: Record<string, unknown> = { checksumValid: true, pan, stateCode };
+    let rawPayload: Record<string, unknown> = {
+      checksumValid: true,
+      pan,
+      stateCode,
+    };
 
     if (mode !== "mock" && mode !== "manual" && useSandbox) {
       const sandbox = new SandboxClient({ fetchFn: options.fetchFn });
@@ -422,7 +456,10 @@ export async function lookupGstin(
       pincode = live.pincode;
       natureOfBusiness = live.natureOfBusiness;
       rawPayload = live.raw;
-    } else if ((mode === "sandbox" || (mode === "auto" && hasLegacyGspCreds)) && hasLegacyGspCreds) {
+    } else if (
+      (mode === "sandbox" || (mode === "auto" && hasLegacyGspCreds)) &&
+      hasLegacyGspCreds
+    ) {
       const live = await fetchLiveOrSandboxGsp(clean);
       provider = "sandbox_gsp";
       legalName = live.legalName;
@@ -440,7 +477,10 @@ export async function lookupGstin(
       tradeName = `Sandbox GSTIN ${clean.slice(-4)}`;
       status = "Active (Sandbox Mock)";
       registrationDate = "2017-07-01";
-      rawPayload = { isMock: true, note: "Synthetic preview generated locally; not live GSTN data." };
+      rawPayload = {
+        isMock: true,
+        note: "Synthetic preview generated locally; not live GSTN data.",
+      };
     }
 
     const flags = deriveGstinFlags(status, taxpayerType);
@@ -627,7 +667,8 @@ export async function bulkVerifyPartyGstins(
     for (const p of parties) {
       const clean = (p.gstin ?? "").trim().toUpperCase();
       const check = validateGstin(clean);
-      let status: BulkGstinVerifyReport["results"][number]["status"] = "verified";
+      let status: BulkGstinVerifyReport["results"][number]["status"] =
+        "verified";
       let message = "Format & Mod-36 checksum verified.";
 
       if (!check.valid) {
@@ -651,7 +692,13 @@ export async function bulkVerifyPartyGstins(
         WHERE company_id = ${scope.companyId}::uuid AND id = ${p.id}::uuid
       `);
 
-      results.push({ accountId: p.id, name: p.name, gstin: clean, status, message });
+      results.push({
+        accountId: p.id,
+        name: p.name,
+        gstin: clean,
+        status,
+        message,
+      });
     }
 
     await tx.execute(sql`

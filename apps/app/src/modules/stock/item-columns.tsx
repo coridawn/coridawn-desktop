@@ -319,7 +319,9 @@ export function buildItemColumns({
     {
       id: "opening",
       accessorFn: (item) =>
-        isServiceItem(item) ? "0.00" : (item.stockValue ?? item.openingValue ?? "0"),
+        isServiceItem(item)
+          ? "0.00"
+          : (item.stockValue ?? item.openingValue ?? "0"),
       header: ({ column }) => (
         <DataGridColumnHeader
           column={column}

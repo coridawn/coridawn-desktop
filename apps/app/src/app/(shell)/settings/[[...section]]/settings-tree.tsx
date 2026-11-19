@@ -44,7 +44,8 @@ export const settingsSections: SettingsSectionDef[] = [
   {
     id: "messaging",
     label: "Messaging & Reminders",
-    description: "WhatsApp, Email (Resend), SMS DLT status, and payment notifications",
+    description:
+      "WhatsApp, Email (Resend), SMS DLT status, and payment notifications",
     icon: MessageSquareIcon,
     aliases: ["communication", "reminders", "channels"],
   },
@@ -73,7 +74,8 @@ export const settingsSections: SettingsSectionDef[] = [
   {
     id: "assistant",
     label: "AI assistant",
-    description: "Hosted model consent, quotas, confirmed business notes, and derived profile",
+    description:
+      "Hosted model consent, quotas, confirmed business notes, and derived profile",
     icon: SparklesIcon,
     aliases: ["ai", "what-the-assistant-knows"],
   },

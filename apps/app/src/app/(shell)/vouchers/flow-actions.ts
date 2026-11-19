@@ -202,44 +202,39 @@ async function scheduleRemindersForPostedFlow(
   if (!submission.reminders || (flow.id !== "sale" && flow.id !== "purchase")) {
     return;
   }
-  await withTenantTx(
-    pgSql,
-    scope.companyId,
-    scope.userId,
-    async (tx) => {
-      let recipientEmail: string | null = null;
-      let recipientPhone: string | null = null;
-      if (
-        submission.partyAccountId &&
-        submission.partyAccountId !== "walk-in" &&
-        submission.partyAccountId !== "owner"
-      ) {
-        const partyRows = await tx.execute<{
-          email: string | null;
-          phone: string | null;
-        }>(sql`
+  await withTenantTx(pgSql, scope.companyId, scope.userId, async (tx) => {
+    let recipientEmail: string | null = null;
+    let recipientPhone: string | null = null;
+    if (
+      submission.partyAccountId &&
+      submission.partyAccountId !== "walk-in" &&
+      submission.partyAccountId !== "owner"
+    ) {
+      const partyRows = await tx.execute<{
+        email: string | null;
+        phone: string | null;
+      }>(sql`
           SELECT email, phone FROM account
           WHERE id = ${submission.partyAccountId}::uuid
             AND company_id = ${scope.companyId}::uuid
           LIMIT 1
         `);
-        recipientEmail = partyRows[0]?.email ?? null;
-        recipientPhone = partyRows[0]?.phone ?? null;
-      }
+      recipientEmail = partyRows[0]?.email ?? null;
+      recipientPhone = partyRows[0]?.phone ?? null;
+    }
 
-      await scheduleVoucherRemindersInTx(tx, scope, {
-        voucherId: posted.voucherId,
-        voucherNumber: posted.voucherNumber,
-        dueDate: submission.dueDate ?? null,
-        enabled: submission.reminders!.enabled,
-        rules: submission.reminders!.rules,
-        recipientEmail,
-        recipientPhone,
-        repeatEveryDays: submission.reminders!.repeatEveryDays ?? null,
-        autoEmailPdfOnPost: submission.reminders!.autoEmailPdfOnPost,
-      });
-    },
-  );
+    await scheduleVoucherRemindersInTx(tx, scope, {
+      voucherId: posted.voucherId,
+      voucherNumber: posted.voucherNumber,
+      dueDate: submission.dueDate ?? null,
+      enabled: submission.reminders!.enabled,
+      rules: submission.reminders!.rules,
+      recipientEmail,
+      recipientPhone,
+      repeatEveryDays: submission.reminders!.repeatEveryDays ?? null,
+      autoEmailPdfOnPost: submission.reminders!.autoEmailPdfOnPost,
+    });
+  });
 }
 
 export async function postFlowAction(
@@ -290,11 +285,10 @@ export async function amendFlowAction(
     return { ok: false, error: "Unknown entry type.", code: "BAD_FLOW" };
   }
   try {
-    const amended = await service.amendFlow(
-      gate.scope,
-      originalVoucherId,
-      { ...submission, flow },
-    );
+    const amended = await service.amendFlow(gate.scope, originalVoucherId, {
+      ...submission,
+      flow,
+    });
     await scheduleRemindersForPostedFlow(gate.scope, flow, submission, amended);
     return {
       ok: true,
@@ -431,7 +425,9 @@ export async function getCompanyInvoiceProfileAction(): Promise<
           bankIfsc: row.bankIfsc,
           bankBranch: row.bankBranch,
           upiId: row.upiId,
-          defaultTerms: row.defaultTerms || "Payment is due within the agreed credit period.",
+          defaultTerms:
+            row.defaultTerms ||
+            "Payment is due within the agreed credit period.",
           defaultNotes: row.defaultNotes || "Thank you for your business.",
           invoicePrefix: row.invoicePrefix || "INV/26-27/",
           signatoryName: row.signatoryName || row.legalName,
@@ -444,9 +440,7 @@ export async function getCompanyInvoiceProfileAction(): Promise<
     return {
       ok: false,
       error:
-        err instanceof Error
-          ? err.message
-          : "Could not load company profile.",
+        err instanceof Error ? err.message : "Could not load company profile.",
       code: "COMPANY_PROFILE_FAILED",
     };
   }
@@ -482,14 +476,19 @@ export async function getInitialNumberingAction(
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Could not load numbering series.",
+      error:
+        err instanceof Error ? err.message : "Could not load numbering series.",
       code: "NUMBERING_FAILED",
     };
   }
 }
 
 const companyProfileInputSchema = z.object({
-  legalName: z.string().trim().min(1, "Legal business name is required.").max(200),
+  legalName: z
+    .string()
+    .trim()
+    .min(1, "Legal business name is required.")
+    .max(200),
   tradeName: z.string().trim().max(200).optional().nullable(),
   gstin: z.string().trim().max(15).optional().nullable(),
   pan: z.string().trim().max(10).optional().nullable(),
@@ -631,9 +630,8 @@ export async function checkVoucherNumberAction(
   }
 
   const trimmed = voucherNumber.trim().toUpperCase();
-  const effectiveDate = date && /^\d{4}-\d{2}-\d{2}$/.test(date)
-    ? date
-    : systemClock.today();
+  const effectiveDate =
+    date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : systemClock.today();
 
   try {
     const data = await withTenantTx(
@@ -691,9 +689,7 @@ export async function checkVoucherNumberAction(
     return {
       ok: false,
       error:
-        err instanceof Error
-          ? err.message
-          : "Could not verify voucher number.",
+        err instanceof Error ? err.message : "Could not verify voucher number.",
       code: "NUMBER_CHECK_FAILED",
     };
   }
@@ -938,7 +934,8 @@ export async function testCashfreeConnectionAction(
   if (appId.includes("@")) {
     return {
       ok: false,
-      error: "App ID cannot be an email address. Use your Cashfree Client ID (e.g. CF123456... or TEST...).",
+      error:
+        "App ID cannot be an email address. Use your Cashfree Client ID (e.g. CF123456... or TEST...).",
       code: "INVALID_APP_ID",
     };
   }
@@ -1019,7 +1016,8 @@ export async function recordManualPaymentAction(
   if (!parsed.success) {
     return {
       ok: false,
-      error: parsed.error.issues[0]?.message ?? "Invalid payment record request.",
+      error:
+        parsed.error.issues[0]?.message ?? "Invalid payment record request.",
       code: "INVALID_REQUEST",
     };
   }
@@ -1133,8 +1131,7 @@ export async function createVoucherPaymentLinkAction(
 
       if (response.ok) {
         const body = (await response.json()) as { link_url?: string };
-        const paymentUrl =
-          body.link_url ?? `${appBase}/pay/${externalLinkId}`;
+        const paymentUrl = body.link_url ?? `${appBase}/pay/${externalLinkId}`;
 
         await withTenantTx(
           pgSql,
@@ -1351,5 +1348,3 @@ export async function getLastVoucherForPartyAction(
     return { ok: true, data: null };
   }
 }
-
-

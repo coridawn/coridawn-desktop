@@ -12,6 +12,7 @@
 ## 2. Tools Catalog
 
 ### 1. `query_metrics`
+
 - **Purpose**: Aggregates multi-dimensional financial metrics (sales, purchases, receivables, payables, gross margin, GST collected, expenses, stock value) across dimensions (item, party, city, state, month, godown).
 - **Input Schema**:
   ```json
@@ -27,14 +28,15 @@
   - `facts`: `[f_metric_label, f_total, f_count, f_top_label, f_top_amount]`
   - `blocks`: `figuresBlock`, `tableBlock`, `chartBlock`
 - **Example User Triggers**:
-  - *"Show my sales by customer for this FY"*
-  - *"What are my biggest expenses this month?"*
-  - *"Mera gross margin kitna hai?"*
+  - _"Show my sales by customer for this FY"_
+  - _"What are my biggest expenses this month?"_
+  - _"Mera gross margin kitna hai?"_
 - **Execution Time**: ~12ms - 35ms.
 
 ---
 
 ### 2. `find_entities`
+
 - **Purpose**: Fuzzy and trigram search across customers, suppliers, stock items, and ledger accounts. Emits disambiguation candidates if matches are ambiguous.
 - **Input Schema**:
   ```json
@@ -49,14 +51,15 @@
   - `blocks`: `tableBlock` with similarity scores and direct links (`/parties/[id]`, `/stock`, `/accounts/[id]`)
   - `entity`: top resolved entity object
 - **Example User Triggers**:
-  - *"Find Sharma"*
-  - *"Do we have Acme Corp in our books?"*
-  - *"Search for cotton shirt item"*
+  - _"Find Sharma"_
+  - _"Do we have Acme Corp in our books?"_
+  - _"Search for cotton shirt item"_
 - **Execution Time**: ~8ms - 20ms.
 
 ---
 
 ### 3. `get_record`
+
 - **Purpose**: Fetches the complete ledger record or transaction details of a specific voucher, party, item, or account.
 - **Input Schema**:
   ```json
@@ -70,14 +73,15 @@
   - `facts`: `[f_identifier, f_kind, f_summary]`
   - `blocks`: `figuresBlock`, `actionCardBlock` with direct URL
 - **Example User Triggers**:
-  - *"Show me invoice INV-2026-004"*
-  - *"Get details for supplier Tata Steel"*
-  - *"Inspect item SKU-9042"*
+  - _"Show me invoice INV-2026-004"_
+  - _"Get details for supplier Tata Steel"_
+  - _"Inspect item SKU-9042"_
 - **Execution Time**: ~5ms - 18ms.
 
 ---
 
 ### 4. `list_records`
+
 - **Purpose**: Retrieves filtered, sorted, paginated lists of vouchers, parties, items, or accounts.
 - **Input Schema**:
   ```json
@@ -93,14 +97,15 @@
   - `facts`: `[f_count, f_kind, f_total]`
   - `blocks`: `tableBlock` with clickable table rows
 - **Example User Triggers**:
-  - *"List recent vouchers"*
-  - *"Show all active customers"*
-  - *"Catalogue items list"*
+  - _"List recent vouchers"_
+  - _"Show all active customers"_
+  - _"Catalogue items list"_
 - **Execution Time**: ~10ms - 25ms.
 
 ---
 
 ### 5. `get_report`
+
 - **Purpose**: Generates standard statutory and management reports (Trial Balance, P&L, Balance Sheet, GST Summary, Day Book, Stock Summary).
 - **Input Schema**:
   ```json
@@ -114,14 +119,15 @@
   - `facts`: `[f_report, f_primary_label, f_primary, f_secondary_label, f_secondary]`
   - `blocks`: `tableBlock`, `chartBlock`, `reportBlock`
 - **Example User Triggers**:
-  - *"Show Balance Sheet as of today"*
-  - *"Profit and loss report for Q2"*
-  - *"Trial balance for this FY"*
+  - _"Show Balance Sheet as of today"_
+  - _"Profit and loss report for Q2"_
+  - _"Trial balance for this FY"_
 - **Execution Time**: ~20ms - 60ms.
 
 ---
 
 ### 6. `explain_figure`
+
 - **Purpose**: Deconstructs and drills down into the exact posted voucher transactions that make up any report total.
 - **Input Schema**:
   ```json
@@ -135,14 +141,15 @@
   - `facts`: `[f_figure, f_total, f_count, f_top_number, f_top_amount]`
   - `blocks`: `tableBlock` listing exact constituent vouchers with drilldown links
 - **Example User Triggers**:
-  - *"Explain this sales figure"*
-  - *"Break down where the ₹12,50,000 receivables came from"*
-  - *"Why is expenses ₹4,20,000?"*
+  - _"Explain this sales figure"_
+  - _"Break down where the ₹12,50,000 receivables came from"_
+  - _"Why is expenses ₹4,20,000?"_
 - **Execution Time**: ~15ms - 40ms.
 
 ---
 
 ### 7. `draft_voucher` (Draft Only)
+
 - **Purpose**: Prepares a draft sales invoice, purchase bill, payment, or receipt for user review. Never posts automatically.
 - **Input Schema**:
   ```json
@@ -167,18 +174,19 @@
   - `facts`: `[f_kind, f_party, f_amount]`
   - `blocks`: `draft_card` with `actions: ["approve", "edit", "discard"]` and `reviewUrl: "/vouchers/{voucherId}"`
 - **Example User Triggers**:
-  - *"Draft a sale invoice to Sharma Enterprises for 10 units at 500"*
-  - *"Create a purchase bill from Tata Steel"*
-  - *"Bech diya 5 items Verma Trading ko 1200 rate pe"*
+  - _"Draft a sale invoice to Sharma Enterprises for 10 units at 500"_
+  - _"Create a purchase bill from Tata Steel"_
+  - _"Bech diya 5 items Verma Trading ko 1200 rate pe"_
 - **Execution Time**: ~35ms - 80ms.
 
 ---
 
 ### 8. `draft_item` & `draft_party` (Draft Only)
+
 - **Purpose**: Prepares draft master records for a new inventory/service item or a new customer/supplier.
 - **Output Schema**:
   - `blocks`: `draft_card` with interactive confirmation buttons
 - **Example User Triggers**:
-  - *"Add a new item Cotton Yarn HSN 5205 with 5% GST"*
-  - *"Create customer contact Apex Logistics with GSTIN 27AABCA1234F1Z5"*
+  - _"Add a new item Cotton Yarn HSN 5205 with 5% GST"_
+  - _"Create customer contact Apex Logistics with GSTIN 27AABCA1234F1Z5"_
 - **Execution Time**: ~10ms - 25ms.

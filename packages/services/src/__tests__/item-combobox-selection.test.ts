@@ -1,11 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { createSql, ensureCompanyMasters } from "@indisoftpro/db";
 import { createTransactionService } from "../transactions";
-import {
-  emptyLine,
-  ENTRY_FLOWS,
-  type FlowLine,
-} from "../transactions/flows";
+import { emptyLine, ENTRY_FLOWS, type FlowLine } from "../transactions/flows";
 import type { ReportScope } from "@indisoftpro/contracts";
 
 const client = createSql();
@@ -61,10 +57,16 @@ beforeAll(async () => {
     WHERE a.company_id = ${companyId}::uuid
       AND (g.reserved_key IN ('sales_accounts', 'purchase_accounts') OR lower(a.name) IN ('sales', 'purchase', 'sales account', 'purchase account'))
   `;
-  const salesAccount = ledgers.find((l) => l.name.toLowerCase().includes("sales"));
-  const purchaseAccount = ledgers.find((l) => l.name.toLowerCase().includes("purchase"));
+  const salesAccount = ledgers.find((l) =>
+    l.name.toLowerCase().includes("sales"),
+  );
+  const purchaseAccount = ledgers.find((l) =>
+    l.name.toLowerCase().includes("purchase"),
+  );
   if (!salesAccount || !purchaseAccount) {
-    throw new Error(`Could not find sales/purchase accounts in ${JSON.stringify(ledgers)}`);
+    throw new Error(
+      `Could not find sales/purchase accounts in ${JSON.stringify(ledgers)}`,
+    );
   }
   salesLedgerId = salesAccount.id;
   purchaseLedgerId = purchaseAccount.id;
@@ -116,22 +118,24 @@ afterAll(async () => {
 
 describe("Phase C: Items, Stock & Services Catalog Combobox & Postings", () => {
   it("autofills rate, GST slab, HSN/SAC, unit, and income ledger from item master", async () => {
-    const itemRows = await client<{
-      id: string;
-      name: string;
-      hsn_sac: string;
-      rate: string;
-      gst_rate: string;
-      income_account_id: string;
-    }[]>`
+    const itemRows = await client<
+      {
+        id: string;
+        name: string;
+        hsn_sac: string;
+        rate: string;
+        gst_rate: string;
+        income_account_id: string;
+      }[]
+    >`
       SELECT id, name, hsn_sac, standard_selling_price::text as rate, gst_rate::text, income_account_id
       FROM stock_item WHERE company_id = ${companyId}::uuid AND id = ${industrialPumpId}::uuid
     `;
     const item = itemRows[0]!;
     expect(item.name).toBe("Industrial Pump");
     expect(item.hsn_sac).toBe("841370");
-    expect(Number(item.rate)).toBe(4500.00);
-    expect(Number(item.gst_rate)).toBe(18.00);
+    expect(Number(item.rate)).toBe(4500.0);
+    expect(Number(item.gst_rate)).toBe(18.0);
     expect(item.income_account_id).toBe(salesLedgerId);
   });
 
@@ -388,9 +392,9 @@ describe("Phase C: Items, Stock & Services Catalog Combobox & Postings", () => {
       WHERE company_id = ${companyId}::uuid
         AND voucher_id = ${posted.voucherId}::uuid
     `;
-    expect(voucherLines.some((line) => line.account_id === walkInParty.id)).toBe(
-      true,
-    );
+    expect(
+      voucherLines.some((line) => line.account_id === walkInParty.id),
+    ).toBe(true);
   });
 
   it("posts an owner sale (Billed To Owner / Proprietor) on credit using the seeded capital ledger UUID", async () => {
@@ -434,18 +438,22 @@ describe("Phase C: Items, Stock & Services Catalog Combobox & Postings", () => {
     };
 
     const preview = await service.previewFlow(scope, submission);
-    expect(
-      preview.lines.some((line) => line.accountId === ownerParty.id),
-    ).toBe(true);
+    expect(preview.lines.some((line) => line.accountId === ownerParty.id)).toBe(
+      true,
+    );
 
     const posted = await service.postFlow(scope, submission);
-    const voucherLines = await client<{ account_id: string; debit: string; credit: string }[]>`
+    const voucherLines = await client<
+      { account_id: string; debit: string; credit: string }[]
+    >`
       SELECT account_id::text, debit::text, credit::text
       FROM voucher_line
       WHERE company_id = ${companyId}::uuid
         AND voucher_id = ${posted.voucherId}::uuid
     `;
-    const ownerLine = voucherLines.find((line) => line.account_id === ownerParty.id);
+    const ownerLine = voucherLines.find(
+      (line) => line.account_id === ownerParty.id,
+    );
     expect(ownerLine).toBeDefined();
     expect(Number(ownerLine?.debit)).toBe(118);
 
@@ -496,18 +504,22 @@ describe("Phase C: Items, Stock & Services Catalog Combobox & Postings", () => {
     };
 
     const preview = await service.previewFlow(scope, submission);
-    expect(
-      preview.lines.some((line) => line.accountId === ownerParty.id),
-    ).toBe(true);
+    expect(preview.lines.some((line) => line.accountId === ownerParty.id)).toBe(
+      true,
+    );
 
     const posted = await service.postFlow(scope, submission);
-    const voucherLines = await client<{ account_id: string; debit: string; credit: string }[]>`
+    const voucherLines = await client<
+      { account_id: string; debit: string; credit: string }[]
+    >`
       SELECT account_id::text, debit::text, credit::text
       FROM voucher_line
       WHERE company_id = ${companyId}::uuid
         AND voucher_id = ${posted.voucherId}::uuid
     `;
-    const ownerLine = voucherLines.find((line) => line.account_id === ownerParty.id);
+    const ownerLine = voucherLines.find(
+      (line) => line.account_id === ownerParty.id,
+    );
     expect(ownerLine).toBeDefined();
     expect(Number(ownerLine?.credit)).toBe(590);
 

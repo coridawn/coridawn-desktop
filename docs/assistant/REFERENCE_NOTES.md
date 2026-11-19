@@ -5,9 +5,11 @@ This reference specification is derived from a full-resolution audit of all refe
 ---
 
 ## 1. Primary Reference: Shopify Sidekick (UI & Motion Law)
-*References: `docs/reference/chatbot/`, `user-sidekick-todos.png`, `user-sidekick-docked.png`, and user uploaded `media_1793777077637_839bfe32.png`.*
+
+_References: `docs/reference/chatbot/`, `user-sidekick-todos.png`, `user-sidekick-docked.png`, and user uploaded `media_1793777077637_839bfe32.png`._
 
 ### A. Panel Shell & Header Treatment
+
 1. **Docked Side Panel Geometry**:
    - Width: `465px–480px` (desktop: flex sibling pushing main application canvas with smooth transition, instead of overlay occluding inputs).
    - Radius: `16px` (`rounded-2xl` / `rounded-frame`).
@@ -24,6 +26,7 @@ This reference specification is derived from a full-resolution audit of all refe
      - **Close side panel** (`XIcon`, with shortcut tooltip `Ctrl+J`)
 
 ### B. Message Styling
+
 1. **User Message**:
    - Right-aligned light-grey capsule pill (`#f1f1f1` in light mode, `#262626` in dark mode).
    - Radius: `18px` (`rounded-2xl`).
@@ -40,7 +43,9 @@ This reference specification is derived from a full-resolution audit of all refe
    - Rich Markdown: headings (`font-bold text-foreground`), bullet lists with distinct circular bullets, bold highlights, inline code, and entity record links.
 
 ### C. Reaction Row (Exactly Three Controls)
-*Shown clearly in `media_1793777077637_839bfe32.png`:*
+
+_Shown clearly in `media_1793777077637_839bfe32.png`:_
+
 - Position: Immediately below completed assistant prose (`pt-2 flex items-center gap-1 text-muted-foreground`).
 - Exactly three outline icon buttons (HugeIcons, 28px circular ghost buttons, 16px icon):
   1. **Copy** (`CopyIcon`, tooltip `"Copy"`): copies rendered answer text/markdown to clipboard; morphs to checkmark on success.
@@ -49,20 +54,24 @@ This reference specification is derived from a full-resolution audit of all refe
 - **Removed completely**: No "Try again / Regenerate", no verify badges, no dismiss X, no trace panels in user view.
 
 ### D. The Reasoning Row ("Thought for N sec")
+
 - Collapsible row at top of assistant answer with a lightbulb icon (`LightbulbIcon size-3.5 text-warning`).
 - Summary text: `Thought for 1 sec` (or dynamic elapsed duration) with right chevron (`ChevronRightIcon`).
 - **Expanded content**: Friendly human-readable step labels only (e.g. `"Checked your invoices"`, `"Looked up Sharma Traders"`). **Zero technical leakage**: no SQL, no JSON, no function names, no model names.
 
 ### E. Working State
+
 - Shimmer `"Working on it"` line with animated dots glyph (braille dot spinner `⠋ ⠙ ⠹ ⠸ ⠼ ⠴ ⠦ ⠧ ⠇ ⠏` cycling at `80ms`).
 - Animated step tree with continuous 1px left rule connecting tool step rows with checkmarks.
 
 ### F. Plan / To-Do Card
+
 - Gradient to-do banner with glowing magenta-to-orange gradient (`#e02475` to `#f97316`).
 - Badge: `To-dos 0/5`.
 - Step list with active purple indicators and indented sub-steps with `L`-shaped branch connectors.
 
 ### G. Composer
+
 - Large rounded container (`rounded-2xl` / `rounded-3xl` border `border-border/80 bg-card p-3 shadow-sm`).
 - Top: auto-resizing textarea with placeholder `"Ask Munshi…"`.
 - Bottom row:
@@ -71,6 +80,7 @@ This reference specification is derived from a full-resolution audit of all refe
 - **Pinned to bottom**: Pinned using `max(0.75rem, env(safe-area-inset-bottom))` and never hidden by mobile keyboard or scrolling.
 
 ### H. Streaming & Scrolling Behavior
+
 - Stick-to-bottom auto-scroll while streaming.
 - Floating circular scroll-to-bottom button appears when user scrolls up, with a pulsating unread cue when new tokens arrive.
 - Word-by-word blur-to-sharp fade-in (`opacity: 0 → 1`, `filter: blur(6px) → 0`, `translateY(2px) → 0` over 280ms ease-out staggered 14ms per word). Respects `prefers-reduced-motion`.
@@ -78,6 +88,7 @@ This reference specification is derived from a full-resolution audit of all refe
 ---
 
 ## 2. Brand & Identity: Munshi
+
 - **Name**: Munshi (the traditional, trusted Indian business accountant/clerk).
 - **Mascot**: Original inline SVG character with round glasses and ledger/pen accent.
 - **Voice**: Calm, confident, formal yet warm, precise with numbers. Never mentions underlying LLM models or infrastructure.

@@ -103,12 +103,17 @@ describe("WS4: Chart of Accounts (28 Tally groups) & 8 Voucher Invariants", () =
 
     await withTenantTx(client, companyId, userId, async (tx) => {
       await seedCompanyMasters({ tx, companyId });
-      const grpRows = await tx.execute<{ id: string; reserved_key: string }>(sql`
+      const grpRows = await tx.execute<{
+        id: string;
+        reserved_key: string;
+      }>(sql`
         SELECT id::text AS id, reserved_key
         FROM account_group
         WHERE company_id = ${companyId}::uuid
       `);
-      const grp = Object.fromEntries(grpRows.map((r) => [r.reserved_key, r.id]));
+      const grp = Object.fromEntries(
+        grpRows.map((r) => [r.reserved_key, r.id]),
+      );
       await tx.execute(sql`
         INSERT INTO account (company_id, account_group_id, name, is_party, party_type, state_code)
         VALUES
@@ -201,8 +206,16 @@ describe("WS4: Chart of Accounts (28 Tally groups) & 8 Voucher Invariants", () =
         label: "adjustment",
         sub: submitBase("adjustment", {
           journal: [
-            { accountId: accByName["Purchase Account"]!, debit: "50.00", credit: "0.00" },
-            { accountId: accByName["Sales Account"]!, debit: "0.00", credit: "50.00" },
+            {
+              accountId: accByName["Purchase Account"]!,
+              debit: "50.00",
+              credit: "0.00",
+            },
+            {
+              accountId: accByName["Sales Account"]!,
+              debit: "0.00",
+              credit: "50.00",
+            },
           ],
         }),
       },
@@ -291,8 +304,16 @@ describe("WS4: Chart of Accounts (28 Tally groups) & 8 Voucher Invariants", () =
         submitBase("adjustment", {
           reference: "UNBALANCED-TEST",
           journal: [
-            { accountId: accByName["Purchase Account"]!, debit: "100.00", credit: "0.00" },
-            { accountId: accByName["Sales Account"]!, debit: "0.00", credit: "99.00" },
+            {
+              accountId: accByName["Purchase Account"]!,
+              debit: "100.00",
+              credit: "0.00",
+            },
+            {
+              accountId: accByName["Sales Account"]!,
+              debit: "0.00",
+              credit: "99.00",
+            },
           ],
         }),
       ),

@@ -2,11 +2,7 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import Decimal from "decimal.js";
 import { sql as dsql } from "drizzle-orm";
-import {
-  createSql,
-  ensureCompanyMasters,
-  withTenantTx,
-} from "@indisoftpro/db";
+import { createSql, ensureCompanyMasters, withTenantTx } from "@indisoftpro/db";
 import { createAndPostVoucher, verifyBooksHealth } from "@indisoftpro/kernel";
 import type { IsoDate, ReportScope } from "@indisoftpro/contracts";
 import {
@@ -213,7 +209,9 @@ describe("Chart of Accounts Complete & DB Double-Entry Invariants", () => {
       return (seed % max) + 1;
     };
 
-    const pairs: Array<[string, string, "sales" | "purchase" | "receipt" | "payment" | "journal"]> = [
+    const pairs: Array<
+      [string, string, "sales" | "purchase" | "receipt" | "payment" | "journal"]
+    > = [
       [cashId, salesId, "sales"],
       [bankId, consultingIncId, "receipt"],
       [rentExpId, bankId, "payment"],
@@ -226,7 +224,10 @@ describe("Chart of Accounts Complete & DB Double-Entry Invariants", () => {
       const paise = nextInt(500000) + 100;
       const amt = new Decimal(paise).div(100).toFixed(2);
       const day = String((i % 28) + 1).padStart(2, "0");
-      const month = String(((Math.floor(i / 28) + 5) % 12) + 1).padStart(2, "0");
+      const month = String(((Math.floor(i / 28) + 5) % 12) + 1).padStart(
+        2,
+        "0",
+      );
       const year = Number(month) >= 4 ? "2026" : "2027";
 
       await withTenantTx(sql, companyId, ownerId, async (tx) => {
@@ -307,7 +308,10 @@ describe("Chart of Accounts Complete & DB Double-Entry Invariants", () => {
     expect(preview.combinedOpeningBalance).toBe("2000.00");
     expect(preview.combinedOpeningBalanceType).toBe("Dr");
 
-    await mergeLedgers(scope(), { keepAccountId: keepId, mergeAccountId: mergeId });
+    await mergeLedgers(scope(), {
+      keepAccountId: keepId,
+      mergeAccountId: mergeId,
+    });
 
     // Archive fails when balance != 0, succeeds when balance == 0
     await expect(archiveLedger(scope(), keepId, true)).rejects.toThrow(

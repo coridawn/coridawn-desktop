@@ -93,10 +93,20 @@ import {
 } from "@indisoftpro/ui/components/ui/meter";
 import { Money } from "@indisoftpro/ui/components/ui/money";
 import { Skeleton } from "@indisoftpro/ui/components/ui/skeleton";
-import { Tabs, TabsList, TabsTrigger } from "@indisoftpro/ui/components/ui/tabs";
+import {
+  Tabs,
+  TabsList,
+  TabsTrigger,
+} from "@indisoftpro/ui/components/ui/tabs";
 import { cn } from "@indisoftpro/ui/lib/utils";
-import { SetupGuide, type SetupTask } from "@/components/onboarding/setup-guide";
-import { useAiPanel, useAssistantPageContext } from "@/components/shell/ai-panel-context";
+import {
+  SetupGuide,
+  type SetupTask,
+} from "@/components/onboarding/setup-guide";
+import {
+  useAiPanel,
+  useAssistantPageContext,
+} from "@/components/shell/ai-panel-context";
 import type { DashboardData, GstLiabilityPoint } from "@/lib/dashboard-data";
 
 interface HomeViewProps {
@@ -127,8 +137,7 @@ interface SpeechRecognitionInstance {
   continuous: boolean;
   interimResults: boolean;
   onresult:
-    | ((event: { results: Array<Array<{ transcript: string }>> }) => void)
-    | null;
+    ((event: { results: Array<Array<{ transcript: string }>> }) => void) | null;
   onerror: (() => void) | null;
   onend: (() => void) | null;
   start: () => void;
@@ -283,7 +292,8 @@ function CashFlowAnalyticsCard({
               </EmptyMedia>
               <EmptyTitle>No cash movement yet</EmptyTitle>
               <EmptyDescription>
-                Post receipts, payments, or opening cash balances to plot real-time inflow and outflow.
+                Post receipts, payments, or opening cash balances to plot
+                real-time inflow and outflow.
               </EmptyDescription>
             </EmptyHeader>
             <EmptyContent>
@@ -399,7 +409,10 @@ function ReceivablesPayablesDonutCard({
         fill: "var(--color-payables)",
       },
     ];
-  }, [dashboardData.receivablesSummary.total, dashboardData.payablesSummary.total]);
+  }, [
+    dashboardData.receivablesSummary.total,
+    dashboardData.payablesSummary.total,
+  ]);
 
   return (
     <Frame className="@4xl/main:col-span-5">
@@ -408,11 +421,7 @@ function ReceivablesPayablesDonutCard({
           <FrameTitle>Receivables &amp; Payables</FrameTitle>
           <FrameDescription>Open AR vs AP and aging buckets</FrameDescription>
         </div>
-        <Button
-          variant="outline"
-          size="sm"
-          render={<Link href="/reminders" />}
-        >
+        <Button variant="outline" size="sm" render={<Link href="/reminders" />}>
           <SendIcon className="size-3.5" />
           Send reminders
         </Button>
@@ -426,7 +435,8 @@ function ReceivablesPayablesDonutCard({
               </EmptyMedia>
               <EmptyTitle>No open party balances</EmptyTitle>
               <EmptyDescription>
-                Customer receivables and supplier payables appear here once credit invoices or bills are posted.
+                Customer receivables and supplier payables appear here once
+                credit invoices or bills are posted.
               </EmptyDescription>
             </EmptyHeader>
             <EmptyContent>
@@ -568,15 +578,12 @@ function GstLiabilityChartCard({
               </EmptyMedia>
               <EmptyTitle>No GST postings yet</EmptyTitle>
               <EmptyDescription>
-                Post GST-taxed sales or purchases to track monthly Output Tax, Input ITC, and net tax liability.
+                Post GST-taxed sales or purchases to track monthly Output Tax,
+                Input ITC, and net tax liability.
               </EmptyDescription>
             </EmptyHeader>
             <EmptyContent>
-              <Button
-                size="sm"
-                variant="outline"
-                render={<Link href="/gst" />}
-              >
+              <Button size="sm" variant="outline" render={<Link href="/gst" />}>
                 Open GST center
               </Button>
             </EmptyContent>
@@ -676,7 +683,9 @@ function ProfitAndHealthCard({
             Income → Direct Costs → Indirect Expenses → Net Margin
           </FrameDescription>
         </div>
-        <Badge variant={profitFlow.isProfit ? "success-light" : "destructive-light"}>
+        <Badge
+          variant={profitFlow.isProfit ? "success-light" : "destructive-light"}
+        >
           {profitFlow.isProfit ? "Net Profit" : "Net Loss"}
         </Badge>
       </FrameHeader>
@@ -686,13 +695,21 @@ function ProfitAndHealthCard({
           <div className="rounded-lg border border-border bg-surface-secondary/40 px-3 py-2">
             <div className="text-xs text-muted-foreground">Income</div>
             <div className="mt-0.5 text-sm font-semibold text-foreground tabular-nums">
-              <Money value={profitFlow.totalIncome} alignRight={false} compact />
+              <Money
+                value={profitFlow.totalIncome}
+                alignRight={false}
+                compact
+              />
             </div>
           </div>
           <div className="rounded-lg border border-border bg-surface-secondary/40 px-3 py-2">
             <div className="text-xs text-muted-foreground">Direct costs</div>
             <div className="mt-0.5 text-sm font-semibold text-foreground tabular-nums">
-              <Money value={profitFlow.directCosts} alignRight={false} compact />
+              <Money
+                value={profitFlow.directCosts}
+                alignRight={false}
+                compact
+              />
             </div>
           </div>
           <div className="rounded-lg border border-border bg-surface-secondary/40 px-3 py-2">
@@ -723,14 +740,12 @@ function ProfitAndHealthCard({
           <div className="flex items-center justify-between text-xs text-muted-foreground">
             <span>Cost absorption against income</span>
             <span className="tabular-nums">
-              {directShare.toFixed(0)}% direct · {indirectShare.toFixed(0)}% indirect
+              {directShare.toFixed(0)}% direct · {indirectShare.toFixed(0)}%
+              indirect
             </span>
           </div>
           <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-muted">
-            <div
-              className="bg-chart-2"
-              style={{ width: `${directShare}%` }}
-            />
+            <div className="bg-chart-2" style={{ width: `${directShare}%` }} />
             <div
               className="bg-chart-4"
               style={{ width: `${indirectShare}%` }}
@@ -811,7 +826,12 @@ type VoucherGridRow =
 
 function statusVariant(
   status: RecentEntryRow["status"] | "overdue",
-): "success-light" | "warning-light" | "destructive-light" | "info-light" | "outline" {
+):
+  | "success-light"
+  | "warning-light"
+  | "destructive-light"
+  | "info-light"
+  | "outline" {
   switch (status) {
     case "posted":
       return "success-light";
@@ -893,7 +913,9 @@ function VouchersCommandGrid({
         accessorKey: "partyName",
         header: "Party / Account",
         cell: ({ row }) => (
-          <span className="text-sm text-foreground">{row.original.partyName}</span>
+          <span className="text-sm text-foreground">
+            {row.original.partyName}
+          </span>
         ),
         meta: { headerTitle: "Party / Account" },
       },
@@ -980,19 +1002,13 @@ function VouchersCommandGrid({
             }}
           >
             <TabsList>
-              <TabsTrigger value="recent">
-                Recent ({recent.length})
-              </TabsTrigger>
+              <TabsTrigger value="recent">Recent ({recent.length})</TabsTrigger>
               <TabsTrigger value="overdue">
                 Overdue ({overdue.length})
               </TabsTrigger>
             </TabsList>
           </Tabs>
-          <Button
-            variant="ghost"
-            size="sm"
-            render={<Link href="/vouchers" />}
-          >
+          <Button variant="ghost" size="sm" render={<Link href="/vouchers" />}>
             View all
             <ArrowRightIcon className="size-3.5" />
           </Button>
@@ -1197,7 +1213,8 @@ export function HomeView({
       {
         id: "sale",
         title: "Issue a GST sales invoice",
-        subtitle: "Bill customers with automatic CGST, SGST, IGST calculations.",
+        subtitle:
+          "Bill customers with automatic CGST, SGST, IGST calculations.",
         description:
           "Issue a GST-compliant tax invoice. Our engine automatically calculates taxes based on customer location, generates UPI payment QR code, and updates books.",
         primaryAction: {
@@ -1288,7 +1305,9 @@ export function HomeView({
         "Issue a GST-compliant sales invoice with automatic CGST, SGST, or IGST calculation and print layout.",
       href: "/vouchers/new?type=sales",
       actionText: "Create invoice",
-      done: checklist?.find((c) => c.key === "sale")?.done ?? dashboardData.recent.length > 0,
+      done:
+        checklist?.find((c) => c.key === "sale")?.done ??
+        dashboardData.recent.length > 0,
       icon: SalesIcon,
       accentClass: "text-brand",
     },
@@ -1311,7 +1330,9 @@ export function HomeView({
       href: "/gst/settings",
       actionText: "Review GST setup",
       done: checklist?.find((c) => c.key === "gst")?.done ?? false,
-      badge: checklist?.find((c) => c.key === "gst")?.done ? "GST ready" : "Action needed",
+      badge: checklist?.find((c) => c.key === "gst")?.done
+        ? "GST ready"
+        : "Action needed",
       icon: TaxesIcon,
       accentClass: "text-success",
     },
@@ -1391,7 +1412,9 @@ export function HomeView({
             variant="ghost"
             size="icon-xs"
             aria-label="Open Assistant"
-            onClick={() => ask(prompt.trim() || "How can you help with my books?")}
+            onClick={() =>
+              ask(prompt.trim() || "How can you help with my books?")
+            }
             className="flex size-7 items-center justify-center rounded-md border-transparent bg-ai/15 text-ai hover:bg-ai/25 hover:text-ai"
           >
             <SparklesIcon className="size-4" />
@@ -1430,7 +1453,8 @@ export function HomeView({
               onClick={toggleMic}
               className={cn(
                 "size-7 rounded-md border-transparent text-foreground transition-colors hover:bg-surface-secondary",
-                isListening && "bg-destructive/15 text-destructive ring-1 ring-destructive/40",
+                isListening &&
+                  "bg-destructive/15 text-destructive ring-1 ring-destructive/40",
               )}
             >
               <MicIcon className="size-4" />
@@ -1566,8 +1590,8 @@ export function HomeView({
                 Financial overview &amp; compliance
               </h2>
               <p className="text-xs text-muted-foreground">
-                Real-time books for {companyName} ({dashboardData.period.from} to{" "}
-                {dashboardData.period.to})
+                Real-time books for {companyName} ({dashboardData.period.from}{" "}
+                to {dashboardData.period.to})
               </p>
             </div>
             <Button
@@ -1589,7 +1613,10 @@ export function HomeView({
                     Sales recorded
                   </span>
                   <div className="text-lg font-semibold text-foreground tabular-nums">
-                    <Money value={salesKpi?.value ?? "0.00"} alignRight={false} />
+                    <Money
+                      value={salesKpi?.value ?? "0.00"}
+                      alignRight={false}
+                    />
                   </div>
                   <Link
                     href="/reports/sales-register"
@@ -1605,7 +1632,10 @@ export function HomeView({
                     Cash &amp; bank balance
                   </span>
                   <div className="text-lg font-semibold text-foreground tabular-nums">
-                    <Money value={cashKpi?.value ?? "0.00"} alignRight={false} />
+                    <Money
+                      value={cashKpi?.value ?? "0.00"}
+                      alignRight={false}
+                    />
                   </div>
                   <Link
                     href="/reports/cash-bank"
@@ -1641,7 +1671,8 @@ export function HomeView({
                     href="/reports/receivables"
                     className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
                   >
-                    Overdue: <Money value={overdueTotal.toFixed(2)} alignRight={false} />
+                    Overdue:{" "}
+                    <Money value={overdueTotal.toFixed(2)} alignRight={false} />
                   </Link>
                 </div>
 

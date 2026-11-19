@@ -18,7 +18,9 @@ export function createBillingService() {
    * Retrieves active subscription for a company.
    * If none exists yet, automatically provisions a 14-day full Pro tier trial (Phase 8.3 rule).
    */
-  async function getSubscription(companyId: string): Promise<SubscriptionRecord> {
+  async function getSubscription(
+    companyId: string,
+  ): Promise<SubscriptionRecord> {
     const rows = (await sql`
       SELECT s.id, s.company_id, s.plan_id, s.interval, s.status,
              s.trial_ends_at, s.current_period_start, s.current_period_end,
@@ -50,8 +52,13 @@ export function createBillingService() {
     const row = rows[0];
     if (row) {
       const now = Date.now();
-      const trialEnd = row.trial_ends_at ? new Date(row.trial_ends_at).getTime() : 0;
-      const trialDaysLeft = Math.max(0, Math.ceil((trialEnd - now) / (1000 * 60 * 60 * 24)));
+      const trialEnd = row.trial_ends_at
+        ? new Date(row.trial_ends_at).getTime()
+        : 0;
+      const trialDaysLeft = Math.max(
+        0,
+        Math.ceil((trialEnd - now) / (1000 * 60 * 60 * 24)),
+      );
 
       return {
         id: row.id,
@@ -61,7 +68,9 @@ export function createBillingService() {
         planDisplayName: row.plan_display_name,
         interval: row.interval as BillingInterval,
         status: row.status as SubscriptionStatus,
-        trialEndsAt: row.trial_ends_at ? new Date(row.trial_ends_at).toISOString() : null,
+        trialEndsAt: row.trial_ends_at
+          ? new Date(row.trial_ends_at).toISOString()
+          : null,
         currentPeriodStart: row.current_period_start
           ? new Date(row.current_period_start).toISOString()
           : null,
@@ -71,7 +80,9 @@ export function createBillingService() {
         cancelAtPeriodEnd: row.cancel_at_period_end,
         cashfreeSubscriptionId: row.cashfree_subscription_id,
         cashfreeCustomerId: row.cashfree_customer_id,
-        graceEndsAt: row.grace_ends_at ? new Date(row.grace_ends_at).toISOString() : null,
+        graceEndsAt: row.grace_ends_at
+          ? new Date(row.grace_ends_at).toISOString()
+          : null,
         trialDaysLeft,
       };
     }
@@ -117,7 +128,9 @@ export function createBillingService() {
     };
   }
 
-  async function startCheckout(input: CheckoutSessionInput): Promise<CheckoutSessionOutput> {
+  async function startCheckout(
+    input: CheckoutSessionInput,
+  ): Promise<CheckoutSessionOutput> {
     const planRows = (await sql`
       SELECT id, name, display_name FROM plan WHERE name = ${input.planName.toLowerCase()} LIMIT 1
     `) as Array<{ id: string; name: string; display_name: string }>;
@@ -129,7 +142,8 @@ export function createBillingService() {
     const result = await provider.createSubscription(input);
 
     const periodEnd = new Date(
-      Date.now() + (input.interval === "yearly" ? 365 : 30) * 24 * 60 * 60 * 1000,
+      Date.now() +
+        (input.interval === "yearly" ? 365 : 30) * 24 * 60 * 60 * 1000,
     );
 
     // Save or update subscription
@@ -148,7 +162,12 @@ export function createBillingService() {
     // Also record a paid billing invoice for active subscription
     if (result.status === "active") {
       const invoiceNumber = `INV-${Date.now().toString(36).toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}`;
-      const amount = input.planName === "pro" ? (input.interval === "yearly" ? "38388.00" : "3999.00") : "1999.00";
+      const amount =
+        input.planName === "pro"
+          ? input.interval === "yearly"
+            ? "38388.00"
+            : "3999.00"
+          : "1999.00";
       const taxAmount = (Number(amount) * 0.18).toFixed(2);
       await sql`
         INSERT INTO billing_invoice (
@@ -173,7 +192,9 @@ export function createBillingService() {
     return true;
   }
 
-  async function listInvoices(companyId: string): Promise<BillingInvoiceRecord[]> {
+  async function listInvoices(
+    companyId: string,
+  ): Promise<BillingInvoiceRecord[]> {
     const rows = (await sql`
       SELECT id, company_id, invoice_number, amount, tax_amount, status, paid_at, period_start, period_end, created_at
       FROM billing_invoice

@@ -61,9 +61,7 @@ import {
   type SettingsBundleData,
   type SetupChecklistData,
 } from "@/app/(shell)/settings/[[...section]]/actions";
-import {
-  updateProcurementSettingsAction,
-} from "@/app/(shell)/purchases/actions";
+import { updateProcurementSettingsAction } from "@/app/(shell)/purchases/actions";
 import type { ProcurementSettings } from "@indisoftpro/services/procurement";
 import { setNegativeStockAction } from "@/app/(shell)/stock/actions";
 import type { BooksHealthReport } from "@indisoftpro/kernel";
@@ -92,7 +90,12 @@ function CopyReadonlyField({
     <div className="flex flex-col gap-1.5">
       <span className="text-sm font-medium text-foreground">{label}</span>
       <div className="flex gap-2">
-        <Input aria-label={label} className="tabular-nums" readOnly value={value} />
+        <Input
+          aria-label={label}
+          className="tabular-nums"
+          readOnly
+          value={value}
+        />
         <Button
           aria-label={`Copy ${label}`}
           onClick={handleCopy}
@@ -101,7 +104,10 @@ function CopyReadonlyField({
           variant="outline"
         >
           {copied ? (
-            <Tick02Icon aria-hidden className="size-4 text-success-foreground" />
+            <Tick02Icon
+              aria-hidden
+              className="size-4 text-success-foreground"
+            />
           ) : (
             <CopyIcon aria-hidden className="size-4" />
           )}
@@ -123,7 +129,9 @@ export function ProfileSettingsPanel({
 }) {
   const [isPending, startTransition] = useTransition();
   const [legalName, setLegalName] = React.useState(bundle.company.legalName);
-  const [tradeName, setTradeName] = React.useState(bundle.company.tradeName ?? "");
+  const [tradeName, setTradeName] = React.useState(
+    bundle.company.tradeName ?? "",
+  );
   const [gstin, setGstin] = React.useState(bundle.company.gstin ?? "");
   const [phone, setPhone] = React.useState(bundle.company.phone ?? "");
   const [email, setEmail] = React.useState(bundle.company.email ?? "");
@@ -139,18 +147,27 @@ export function ProfileSettingsPanel({
     cached: boolean;
   } | null>(null);
   const [lookingUpGstin, setLookingUpGstin] = React.useState(false);
-  const [status, setStatus] = React.useState<{ type: "ok" | "err"; text: string } | null>(null);
+  const [status, setStatus] = React.useState<{
+    type: "ok" | "err";
+    text: string;
+  } | null>(null);
 
   const handleLookupCompanyGstin = async (forceRefresh = false) => {
     const clean = gstin.trim().toUpperCase();
     if (clean.length !== 15) {
-      setStatus({ type: "err", text: "Enter a 15-character GSTIN to fetch details." });
+      setStatus({
+        type: "err",
+        text: "Enter a 15-character GSTIN to fetch details.",
+      });
       return;
     }
     setStatus(null);
     setLookingUpGstin(true);
     try {
-      const res = await lookupCompanyGstinAction({ gstin: clean, forceRefresh });
+      const res = await lookupCompanyGstinAction({
+        gstin: clean,
+        forceRefresh,
+      });
       if (!res.ok) {
         setStatus({ type: "err", text: res.error });
         return;
@@ -212,7 +229,9 @@ export function ProfileSettingsPanel({
           className="flex flex-col gap-3 rounded-xl bg-card p-5 shadow-(--p-shadow-container)"
         >
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-section text-foreground">Company setup checklist</h2>
+            <h2 className="text-section text-foreground">
+              Company setup checklist
+            </h2>
             <Badge
               variant={
                 checklist.completedCount === checklist.totalCount
@@ -230,7 +249,9 @@ export function ProfileSettingsPanel({
                 className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border px-3 py-2 text-xs"
               >
                 <div className="flex flex-col gap-0.5">
-                  <span className="font-medium text-foreground">{step.label}</span>
+                  <span className="font-medium text-foreground">
+                    {step.label}
+                  </span>
                   <span className="text-muted-foreground">{step.detail}</span>
                 </div>
                 <div className="flex items-center gap-2">
@@ -250,174 +271,188 @@ export function ProfileSettingsPanel({
           </ul>
         </section>
       )}
-    <form
-      onSubmit={handleSubmit}
-      className="flex flex-col gap-5 rounded-xl bg-card p-5 shadow-(--p-shadow-container)"
-    >
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="text-section text-foreground">Company details</h2>
-        {bundle.company.stateCode && (
-          <Badge variant="outline">State Code: {bundle.company.stateCode}</Badge>
+      <form
+        onSubmit={handleSubmit}
+        className="flex flex-col gap-5 rounded-xl bg-card p-5 shadow-(--p-shadow-container)"
+      >
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-section text-foreground">Company details</h2>
+          {bundle.company.stateCode && (
+            <Badge variant="outline">
+              State Code: {bundle.company.stateCode}
+            </Badge>
+          )}
+        </div>
+
+        {status && (
+          <Alert variant={status.type === "err" ? "error" : "default"}>
+            <AlertDescription>{status.text}</AlertDescription>
+          </Alert>
         )}
-      </div>
 
-      {status && (
-        <Alert variant={status.type === "err" ? "error" : "default"}>
-          <AlertDescription>{status.text}</AlertDescription>
-        </Alert>
-      )}
-
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="company-name">Legal name</Label>
-          <Input
-            id="company-name"
-            value={legalName}
-            onChange={(e) => setLegalName(e.target.value)}
-            placeholder="Registered business legal name"
-            required
-          />
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="company-trade-name">Trade name</Label>
-          <Input
-            id="company-trade-name"
-            value={tradeName}
-            onChange={(e) => setTradeName(e.target.value)}
-            placeholder="Optional trading or brand name"
-          />
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <div className="flex items-center justify-between gap-2">
-            <Label htmlFor="company-gstin">GSTIN</Label>
-            <div className="flex items-center gap-1">
-              <Button
-                type="button"
-                size="xs"
-                variant="outline"
-                disabled={lookingUpGstin || gstin.trim().length !== 15}
-                onClick={() => handleLookupCompanyGstin(false)}
-              >
-                <RefreshCwIcon aria-hidden="true" className="size-3" />
-                {lookingUpGstin ? "Fetching..." : "Auto-fill"}
-              </Button>
-              {gstinMeta && (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="company-name">Legal name</Label>
+            <Input
+              id="company-name"
+              value={legalName}
+              onChange={(e) => setLegalName(e.target.value)}
+              placeholder="Registered business legal name"
+              required
+            />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="company-trade-name">Trade name</Label>
+            <Input
+              id="company-trade-name"
+              value={tradeName}
+              onChange={(e) => setTradeName(e.target.value)}
+              placeholder="Optional trading or brand name"
+            />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <Label htmlFor="company-gstin">GSTIN</Label>
+              <div className="flex items-center gap-1">
                 <Button
                   type="button"
                   size="xs"
-                  variant="ghost"
-                  disabled={lookingUpGstin}
-                  onClick={() => handleLookupCompanyGstin(true)}
+                  variant="outline"
+                  disabled={lookingUpGstin || gstin.trim().length !== 15}
+                  onClick={() => handleLookupCompanyGstin(false)}
                 >
-                  Refresh Live
+                  <RefreshCwIcon aria-hidden="true" className="size-3" />
+                  {lookingUpGstin ? "Fetching..." : "Auto-fill"}
                 </Button>
-              )}
+                {gstinMeta && (
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant="ghost"
+                    disabled={lookingUpGstin}
+                    onClick={() => handleLookupCompanyGstin(true)}
+                  >
+                    Refresh Live
+                  </Button>
+                )}
+              </div>
             </div>
+            <Input
+              id="company-gstin"
+              value={gstin}
+              maxLength={15}
+              onChange={(e) => setGstin(e.target.value.toUpperCase())}
+              placeholder="22AAAAA0000A1Z5"
+              className="uppercase tabular-nums"
+            />
+            {gstinMeta && (
+              <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                <Badge
+                  variant={
+                    gstinMeta.isInactive ? "destructive-light" : "success-light"
+                  }
+                >
+                  {gstinMeta.status}
+                </Badge>
+                {gstinMeta.taxpayerType && (
+                  <Badge variant="outline">{gstinMeta.taxpayerType}</Badge>
+                )}
+                {gstinMeta.constitution && (
+                  <span>{gstinMeta.constitution}</span>
+                )}
+              </div>
+            )}
+            <FormIssue
+              issues={
+                validateSettingsCandidate({
+                  gstin,
+                  stateCode: bundle.company.stateCode,
+                  pinCode: pincode,
+                }).issues
+              }
+              field="gstin"
+            />
           </div>
-          <Input
-            id="company-gstin"
-            value={gstin}
-            maxLength={15}
-            onChange={(e) => setGstin(e.target.value.toUpperCase())}
-            placeholder="22AAAAA0000A1Z5"
-            className="uppercase tabular-nums"
-          />
-          {gstinMeta && (
-            <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-              <Badge variant={gstinMeta.isInactive ? "destructive-light" : "success-light"}>
-                {gstinMeta.status}
-              </Badge>
-              {gstinMeta.taxpayerType && (
-                <Badge variant="outline">{gstinMeta.taxpayerType}</Badge>
-              )}
-              {gstinMeta.constitution && <span>{gstinMeta.constitution}</span>}
-            </div>
-          )}
-          <FormIssue
-            issues={
-              validateSettingsCandidate({
-                gstin,
-                stateCode: bundle.company.stateCode,
-                pinCode: pincode,
-              }).issues
-            }
-            field="gstin"
-          />
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="company-role">Your role</Label>
+            <Input
+              id="company-role"
+              value={role}
+              readOnly
+              className="bg-muted/30 capitalize"
+            />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="company-phone">Phone number</Label>
+            <Input
+              id="company-phone"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder="+91 98000 00000"
+            />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="company-email">Business email</Label>
+            <Input
+              id="company-email"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="accounts@yourbusiness.in"
+            />
+          </div>
+          <div className="flex flex-col gap-1.5 sm:col-span-2">
+            <Label htmlFor="company-address">Registered address</Label>
+            <Textarea
+              id="company-address"
+              value={address}
+              onChange={(e) => setAddress(e.target.value)}
+              rows={2}
+              placeholder="Building, street, industrial area"
+            />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="company-city">City</Label>
+            <Input
+              id="company-city"
+              value={city}
+              onChange={(e) => setCity(e.target.value)}
+              placeholder="City"
+            />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="company-pincode">PIN code</Label>
+            <Input
+              id="company-pincode"
+              value={pincode}
+              maxLength={6}
+              onChange={(e) => setPincode(e.target.value)}
+              placeholder="400001"
+              className="tabular-nums"
+            />
+          </div>
         </div>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="company-role">Your role</Label>
-          <Input
-            id="company-role"
-            value={role}
-            readOnly
-            className="bg-muted/30 capitalize"
-          />
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="company-phone">Phone number</Label>
-          <Input
-            id="company-phone"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            placeholder="+91 98000 00000"
-          />
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="company-email">Business email</Label>
-          <Input
-            id="company-email"
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="accounts@yourbusiness.in"
-          />
-        </div>
-        <div className="flex flex-col gap-1.5 sm:col-span-2">
-          <Label htmlFor="company-address">Registered address</Label>
-          <Textarea
-            id="company-address"
-            value={address}
-            onChange={(e) => setAddress(e.target.value)}
-            rows={2}
-            placeholder="Building, street, industrial area"
-          />
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="company-city">City</Label>
-          <Input
-            id="company-city"
-            value={city}
-            onChange={(e) => setCity(e.target.value)}
-            placeholder="City"
-          />
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="company-pincode">PIN code</Label>
-          <Input
-            id="company-pincode"
-            value={pincode}
-            maxLength={6}
-            onChange={(e) => setPincode(e.target.value)}
-            placeholder="400001"
-            className="tabular-nums"
-          />
-        </div>
-      </div>
 
-      <CopyReadonlyField
-        hint="Share this ID with support when requesting help."
-        label="Company ID"
-        value={bundle.company.id}
-      />
+        <CopyReadonlyField
+          hint="Share this ID with support when requesting help."
+          label="Company ID"
+          value={bundle.company.id}
+        />
 
-      {bundle.canManage && (
-        <div className="flex justify-end pt-2">
-          <Button className="h-9" data-primary-cta disabled={isPending} size="sm" type="submit">
-            {isPending ? "Saving…" : "Save business profile"}
-          </Button>
-        </div>
-      )}
-    </form>
+        {bundle.canManage && (
+          <div className="flex justify-end pt-2">
+            <Button
+              className="h-9"
+              data-primary-cta
+              disabled={isPending}
+              size="sm"
+              type="submit"
+            >
+              {isPending ? "Saving…" : "Save business profile"}
+            </Button>
+          </div>
+        )}
+      </form>
     </div>
   );
 }
@@ -428,11 +463,22 @@ export function NumberingSettingsPanel({
   bundle: SettingsBundleData;
 }) {
   const [isPending, startTransition] = useTransition();
-  const [salesPrefix, setSalesPrefix] = React.useState(bundle.numbering.salesPrefix);
-  const [purchasePrefix, setPurchasePrefix] = React.useState(bundle.numbering.purchasePrefix);
-  const [paymentPrefix, setPaymentPrefix] = React.useState(bundle.numbering.paymentPrefix);
-  const [receiptPrefix, setReceiptPrefix] = React.useState(bundle.numbering.receiptPrefix);
-  const [status, setStatus] = React.useState<{ type: "ok" | "err"; text: string } | null>(null);
+  const [salesPrefix, setSalesPrefix] = React.useState(
+    bundle.numbering.salesPrefix,
+  );
+  const [purchasePrefix, setPurchasePrefix] = React.useState(
+    bundle.numbering.purchasePrefix,
+  );
+  const [paymentPrefix, setPaymentPrefix] = React.useState(
+    bundle.numbering.paymentPrefix,
+  );
+  const [receiptPrefix, setReceiptPrefix] = React.useState(
+    bundle.numbering.receiptPrefix,
+  );
+  const [status, setStatus] = React.useState<{
+    type: "ok" | "err";
+    text: string;
+  } | null>(null);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -459,7 +505,8 @@ export function NumberingSettingsPanel({
     >
       <h2 className="text-section text-foreground">Invoice numbering series</h2>
       <p className="text-xs text-muted-foreground">
-        Set prefixes and sequence formats for your sales, purchases, payments, and receipts.
+        Set prefixes and sequence formats for your sales, purchases, payments,
+        and receipts.
       </p>
       {status && (
         <Alert variant={status.type === "err" ? "error" : "default"}>
@@ -469,24 +516,46 @@ export function NumberingSettingsPanel({
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="sales-prefix">Sales prefix</Label>
-          <Input id="sales-prefix" value={salesPrefix} onChange={(e) => setSalesPrefix(e.target.value)} />
+          <Input
+            id="sales-prefix"
+            value={salesPrefix}
+            onChange={(e) => setSalesPrefix(e.target.value)}
+          />
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="purchases-prefix">Purchase prefix</Label>
-          <Input id="purchases-prefix" value={purchasePrefix} onChange={(e) => setPurchasePrefix(e.target.value)} />
+          <Input
+            id="purchases-prefix"
+            value={purchasePrefix}
+            onChange={(e) => setPurchasePrefix(e.target.value)}
+          />
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="payments-prefix">Payment prefix</Label>
-          <Input id="payments-prefix" value={paymentPrefix} onChange={(e) => setPaymentPrefix(e.target.value)} />
+          <Input
+            id="payments-prefix"
+            value={paymentPrefix}
+            onChange={(e) => setPaymentPrefix(e.target.value)}
+          />
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="receipts-prefix">Receipt prefix</Label>
-          <Input id="receipts-prefix" value={receiptPrefix} onChange={(e) => setReceiptPrefix(e.target.value)} />
+          <Input
+            id="receipts-prefix"
+            value={receiptPrefix}
+            onChange={(e) => setReceiptPrefix(e.target.value)}
+          />
         </div>
       </div>
       {bundle.canManage && (
         <div className="flex justify-end pt-2">
-          <Button className="h-9" data-primary-cta disabled={isPending} size="sm" type="submit">
+          <Button
+            className="h-9"
+            data-primary-cta
+            disabled={isPending}
+            size="sm"
+            type="submit"
+          >
             {isPending ? "Saving…" : "Save numbering rules"}
           </Button>
         </div>
@@ -509,8 +578,12 @@ export function NegativeStockSettingsPanel({
   canManage: boolean;
 }) {
   const [isPending, startTransition] = useTransition();
-  const [policy, setPolicy] = React.useState<NegativeStockPolicy>(initialPolicy);
-  const [status, setStatus] = React.useState<{ type: "ok" | "err"; text: string } | null>(null);
+  const [policy, setPolicy] =
+    React.useState<NegativeStockPolicy>(initialPolicy);
+  const [status, setStatus] = React.useState<{
+    type: "ok" | "err";
+    text: string;
+  } | null>(null);
 
   const handleSave = (next: NegativeStockPolicy) => {
     setPolicy(next);
@@ -531,7 +604,8 @@ export function NegativeStockSettingsPanel({
       <div>
         <h2 className="text-section text-foreground">Negative stock policy</h2>
         <p className="text-xs text-muted-foreground">
-          Control how sales and stock transfers behave when issued quantity exceeds available stock.
+          Control how sales and stock transfers behave when issued quantity
+          exceeds available stock.
         </p>
       </div>
       {status && (
@@ -575,7 +649,10 @@ export function BooksHealthPanel({
 }) {
   const [report, setReport] = React.useState<BooksHealthReport>(initialReport);
   const [isPending, startTransition] = useTransition();
-  const [status, setStatus] = React.useState<{ type: "ok" | "err"; text: string } | null>(null);
+  const [status, setStatus] = React.useState<{
+    type: "ok" | "err";
+    text: string;
+  } | null>(null);
 
   const handleVerify = () => {
     setStatus(null);
@@ -615,9 +692,12 @@ export function BooksHealthPanel({
     <section className="flex flex-col gap-4 rounded-xl bg-card p-5 shadow-container">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-section text-foreground">Books health &amp; ledger integrity</h2>
+          <h2 className="text-section text-foreground">
+            Books health &amp; ledger integrity
+          </h2>
           <p className="text-xs text-muted-foreground">
-            Double-entry check comparing posted voucher lines against materialized account balances.
+            Double-entry check comparing posted voucher lines against
+            materialized account balances.
           </p>
         </div>
         <Badge variant={report.healthy ? "success-light" : "warning-light"}>
@@ -651,7 +731,9 @@ export function BooksHealthPanel({
           </span>
         </div>
         <div className="flex flex-col gap-0.5">
-          <span className="text-muted-foreground">Opening drift / Projection drifts</span>
+          <span className="text-muted-foreground">
+            Opening drift / Projection drifts
+          </span>
           <span className="font-semibold tabular-nums text-foreground">
             ₹{report.openingImbalance} / {report.projectionDrifts.length}
           </span>
@@ -659,11 +741,22 @@ export function BooksHealthPanel({
       </div>
 
       <div className="flex flex-wrap items-center justify-end gap-2">
-        <Button type="button" size="sm" variant="outline" disabled={isPending} onClick={handleVerify}>
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          disabled={isPending}
+          onClick={handleVerify}
+        >
           Verify now
         </Button>
         {canManage && !report.healthy && report.projectionDrifts.length > 0 && (
-          <Button type="button" size="sm" disabled={isPending} onClick={handleReconcile}>
+          <Button
+            type="button"
+            size="sm"
+            disabled={isPending}
+            onClick={handleReconcile}
+          >
             {isPending ? "Reconciling…" : "Reconcile projections"}
           </Button>
         )}
@@ -691,7 +784,10 @@ export function TemplateSettingsPanel({
   const [defaultTerms, setDefaultTerms] = React.useState(
     bundle.company.defaultTerms ?? "",
   );
-  const [status, setStatus] = React.useState<{ type: "ok" | "err"; text: string } | null>(null);
+  const [status, setStatus] = React.useState<{
+    type: "ok" | "err";
+    text: string;
+  } | null>(null);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -738,7 +834,10 @@ export function TemplateSettingsPanel({
               Print bank account number and IFSC code at the bottom of bills.
             </div>
           </div>
-          <Switch checked={showBankDetails} onCheckedChange={setShowBankDetails} />
+          <Switch
+            checked={showBankDetails}
+            onCheckedChange={setShowBankDetails}
+          />
         </div>
         <div className="flex items-center justify-between rounded-md border p-3">
           <div>
@@ -762,7 +861,13 @@ export function TemplateSettingsPanel({
       </div>
       {bundle.canManage && (
         <div className="flex justify-end pt-2">
-          <Button className="h-9" data-primary-cta disabled={isPending} size="sm" type="submit">
+          <Button
+            className="h-9"
+            data-primary-cta
+            disabled={isPending}
+            size="sm"
+            type="submit"
+          >
             {isPending ? "Saving…" : "Save template settings"}
           </Button>
         </div>
@@ -782,9 +887,16 @@ export function TeamSettingsPanel({
 }) {
   const [isPending, startTransition] = useTransition();
   const [members, setMembers] = React.useState(bundle.members);
-  const [sessions, setSessions] = React.useState<ActiveSessionRow[]>(initialSessions);
-  const [teamStatus, setTeamStatus] = React.useState<{ type: "ok" | "err"; text: string } | null>(null);
-  const [sessionStatus, setSessionStatus] = React.useState<{ type: "ok" | "err"; text: string } | null>(null);
+  const [sessions, setSessions] =
+    React.useState<ActiveSessionRow[]>(initialSessions);
+  const [teamStatus, setTeamStatus] = React.useState<{
+    type: "ok" | "err";
+    text: string;
+  } | null>(null);
+  const [sessionStatus, setSessionStatus] = React.useState<{
+    type: "ok" | "err";
+    text: string;
+  } | null>(null);
 
   const [makerCheckerEnabled, setMakerCheckerEnabled] = React.useState(
     initialSecurity?.makerCheckerEnabled ?? false,
@@ -792,7 +904,10 @@ export function TeamSettingsPanel({
   const [approvalThreshold, setApprovalThreshold] = React.useState(
     initialSecurity?.approvalThreshold ?? "100000.00",
   );
-  const [policyStatus, setPolicyStatus] = React.useState<{ type: "ok" | "err"; text: string } | null>(null);
+  const [policyStatus, setPolicyStatus] = React.useState<{
+    type: "ok" | "err";
+    text: string;
+  } | null>(null);
 
   const [totpEnabled, setTotpEnabled] = React.useState(
     initialSecurity?.totpEnabled ?? false,
@@ -803,7 +918,10 @@ export function TeamSettingsPanel({
   } | null>(null);
   const [totpCode, setTotpCode] = React.useState("");
   const [backupCodes, setBackupCodes] = React.useState<string[] | null>(null);
-  const [totpStatus, setTotpStatus] = React.useState<{ type: "ok" | "err"; text: string } | null>(null);
+  const [totpStatus, setTotpStatus] = React.useState<{
+    type: "ok" | "err";
+    text: string;
+  } | null>(null);
 
   const canManageTeam = initialSecurity?.canManageTeam ?? false;
 
@@ -819,9 +937,14 @@ export function TeamSettingsPanel({
         return;
       }
       setMembers((prev) =>
-        prev.map((m) => (m.id === membershipId ? { ...m, role: res.data.role } : m)),
+        prev.map((m) =>
+          m.id === membershipId ? { ...m, role: res.data.role } : m,
+        ),
       );
-      setTeamStatus({ type: "ok", text: "Member role updated and recorded in audit log." });
+      setTeamStatus({
+        type: "ok",
+        text: "Member role updated and recorded in audit log.",
+      });
     });
   };
 
@@ -834,7 +957,10 @@ export function TeamSettingsPanel({
         return;
       }
       setSessions((prev) => prev.filter((s) => s.id !== sessionId));
-      setSessionStatus({ type: "ok", text: "Device session signed out and logged." });
+      setSessionStatus({
+        type: "ok",
+        text: "Device session signed out and logged.",
+      });
     });
   };
 
@@ -842,14 +968,20 @@ export function TeamSettingsPanel({
     e.preventDefault();
     setPolicyStatus(null);
     startTransition(async () => {
-      const res = await saveSecurityPolicyAction({ makerCheckerEnabled, approvalThreshold });
+      const res = await saveSecurityPolicyAction({
+        makerCheckerEnabled,
+        approvalThreshold,
+      });
       if (!res.ok) {
         setPolicyStatus({ type: "err", text: res.error });
         return;
       }
       setMakerCheckerEnabled(res.data.makerCheckerEnabled);
       setApprovalThreshold(res.data.approvalThreshold);
-      setPolicyStatus({ type: "ok", text: "Maker-checker approval policy saved." });
+      setPolicyStatus({
+        type: "ok",
+        text: "Maker-checker approval policy saved.",
+      });
     });
   };
 
@@ -897,12 +1029,19 @@ export function TeamSettingsPanel({
       setTotpEnabled(false);
       setEnrollData(null);
       setBackupCodes(null);
-      setTotpStatus({ type: "ok", text: "Two-factor authentication turned off." });
+      setTotpStatus({
+        type: "ok",
+        text: "Two-factor authentication turned off.",
+      });
     });
   };
 
   const columns = useMemo<
-    ColumnDef<DataGridFeatures, SettingsBundleData["members"][number], unknown>[]
+    ColumnDef<
+      DataGridFeatures,
+      SettingsBundleData["members"][number],
+      unknown
+    >[]
   >(
     () => [
       {
@@ -961,7 +1100,9 @@ export function TeamSettingsPanel({
               <SelectPopup>
                 <SelectItem value="admin">Accountant / Admin</SelectItem>
                 <SelectItem value="staff">Staff / Clerk</SelectItem>
-                <SelectItem value="ca_auditor">External CA (Read-Only)</SelectItem>
+                <SelectItem value="ca_auditor">
+                  External CA (Read-Only)
+                </SelectItem>
                 <SelectItem value="viewer">Viewer (Read-only)</SelectItem>
               </SelectPopup>
             </Select>
@@ -996,7 +1137,8 @@ export function TeamSettingsPanel({
           <div>
             <h2 className="text-section text-foreground">Team members</h2>
             <p className="text-xs text-muted-foreground">
-              Manage members and access roles for {bundle.company.tradeName || bundle.company.legalName}.
+              Manage members and access roles for{" "}
+              {bundle.company.tradeName || bundle.company.legalName}.
             </p>
           </div>
           <Badge variant="outline">
@@ -1033,17 +1175,25 @@ export function TeamSettingsPanel({
 
       <section className="flex flex-col gap-4 rounded-xl bg-card p-5 shadow-container">
         <div>
-          <h2 className="text-section text-foreground">Role permission matrix</h2>
+          <h2 className="text-section text-foreground">
+            Role permission matrix
+          </h2>
           <p className="text-xs text-muted-foreground">
-            Server-side RBAC enforced on every voucher post, reversal, statutory filing export, and setting change.
+            Server-side RBAC enforced on every voucher post, reversal, statutory
+            filing export, and setting change.
           </p>
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           {ROLE_MATRIX.map((r) => (
-            <div key={r.role} className="flex flex-col gap-2 rounded-lg border border-border p-3 text-xs">
+            <div
+              key={r.role}
+              className="flex flex-col gap-2 rounded-lg border border-border p-3 text-xs"
+            >
               <div className="flex items-center justify-between gap-2">
                 <span className="font-semibold text-foreground">{r.label}</span>
-                <Badge variant="secondary" size="xs">{r.permissions.length} perms</Badge>
+                <Badge variant="secondary" size="xs">
+                  {r.permissions.length} perms
+                </Badge>
               </div>
               <p className="text-muted-foreground">{r.description}</p>
             </div>
@@ -1056,9 +1206,12 @@ export function TeamSettingsPanel({
         className="flex flex-col gap-4 rounded-xl bg-card p-5 shadow-container"
       >
         <div>
-          <h2 className="text-section text-foreground">Maker-checker high-value control</h2>
+          <h2 className="text-section text-foreground">
+            Maker-checker high-value control
+          </h2>
           <p className="text-xs text-muted-foreground">
-            Require owner or senior sign-off when staff draft/post vouchers above a monetary limit.
+            Require owner or senior sign-off when staff draft/post vouchers
+            above a monetary limit.
           </p>
         </div>
         {policyStatus && (
@@ -1068,9 +1221,12 @@ export function TeamSettingsPanel({
         )}
         <div className="flex items-center justify-between rounded-md border p-3">
           <div>
-            <div className="text-sm font-medium">Require approval above threshold</div>
+            <div className="text-sm font-medium">
+              Require approval above threshold
+            </div>
             <div className="text-xs text-muted-foreground">
-              Entries exceeding this value route cleanly for maker-checker review.
+              Entries exceeding this value route cleanly for maker-checker
+              review.
             </div>
           </div>
           <Switch
@@ -1101,9 +1257,12 @@ export function TeamSettingsPanel({
       <section className="flex flex-col gap-4 rounded-xl bg-card p-5 shadow-container">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-section text-foreground">Two-factor authentication (TOTP)</h2>
+            <h2 className="text-section text-foreground">
+              Two-factor authentication (TOTP)
+            </h2>
             <p className="text-xs text-muted-foreground">
-              Zero-cost RFC 6238 authenticator app protection (Google Authenticator, 1Password, Authy).
+              Zero-cost RFC 6238 authenticator app protection (Google
+              Authenticator, 1Password, Authy).
             </p>
           </div>
           <Badge variant={totpEnabled ? "success-light" : "outline"}>
@@ -1119,14 +1278,23 @@ export function TeamSettingsPanel({
 
         {!totpEnabled && !enrollData && (
           <div>
-            <Button type="button" size="sm" variant="outline" disabled={isPending} onClick={handleStartTotp}>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={isPending}
+              onClick={handleStartTotp}
+            >
               Set up authenticator app
             </Button>
           </div>
         )}
 
         {enrollData && (
-          <form onSubmit={handleVerifyTotp} className="flex flex-col gap-3 rounded-lg border border-border p-4">
+          <form
+            onSubmit={handleVerifyTotp}
+            className="flex flex-col gap-3 rounded-lg border border-border p-4"
+          >
             <div className="flex flex-wrap items-center gap-4">
               <Image
                 src={enrollData.qrDataUrl}
@@ -1153,7 +1321,11 @@ export function TeamSettingsPanel({
                     onChange={(e) => setTotpCode(e.target.value)}
                     className="w-32"
                   />
-                  <Button type="submit" size="sm" disabled={isPending || totpCode.trim().length !== 6}>
+                  <Button
+                    type="submit"
+                    size="sm"
+                    disabled={isPending || totpCode.trim().length !== 6}
+                  >
                     Verify &amp; enable
                   </Button>
                 </div>
@@ -1164,10 +1336,15 @@ export function TeamSettingsPanel({
 
         {backupCodes && backupCodes.length > 0 && (
           <div className="flex flex-col gap-2 rounded-lg border border-border bg-muted/40 p-3 text-xs">
-            <span className="font-medium text-foreground">Save these single-use backup codes:</span>
+            <span className="font-medium text-foreground">
+              Save these single-use backup codes:
+            </span>
             <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
               {backupCodes.map((code) => (
-                <span key={code} className="tabular-nums font-medium text-foreground">
+                <span
+                  key={code}
+                  className="tabular-nums font-medium text-foreground"
+                >
                   {code}
                 </span>
               ))}
@@ -1177,7 +1354,13 @@ export function TeamSettingsPanel({
 
         {totpEnabled && (
           <div>
-            <Button type="button" size="sm" variant="outline" disabled={isPending} onClick={handleDisableTotp}>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={isPending}
+              onClick={handleDisableTotp}
+            >
               Turn off 2FA
             </Button>
           </div>
@@ -1187,9 +1370,12 @@ export function TeamSettingsPanel({
       <section className="flex flex-col gap-4 rounded-xl bg-card p-5 shadow-container">
         <div className="flex items-center justify-between gap-2">
           <div>
-            <h2 className="text-section text-foreground">Active login sessions</h2>
+            <h2 className="text-section text-foreground">
+              Active login sessions
+            </h2>
             <p className="text-xs text-muted-foreground">
-              Review signed-in devices for your account and revoke stale sessions.
+              Review signed-in devices for your account and revoke stale
+              sessions.
             </p>
           </div>
           <Badge variant="outline">{sessions.length} active</Badge>
@@ -1200,7 +1386,9 @@ export function TeamSettingsPanel({
           </Alert>
         )}
         {sessions.length === 0 ? (
-          <p className="text-xs text-muted-foreground">No active database sessions recorded.</p>
+          <p className="text-xs text-muted-foreground">
+            No active database sessions recorded.
+          </p>
         ) : (
           <ul className="flex flex-col gap-2 text-xs">
             {sessions.map((s) => (
@@ -1213,7 +1401,8 @@ export function TeamSettingsPanel({
                     {s.userAgent || "Browser session"}
                   </span>
                   <span className="text-muted-foreground tabular-nums">
-                    IP: {s.ipAddress || "local"} · Expires {s.expiresAt.slice(0, 10)}
+                    IP: {s.ipAddress || "local"} · Expires{" "}
+                    {s.expiresAt.slice(0, 10)}
                   </span>
                 </div>
                 <Button
@@ -1256,12 +1445,19 @@ export function DeveloperSettingsPanel({
     type: "ok" | "err";
     text: string;
   } | null>(null);
-  const [status, setStatus] = React.useState<{ type: "ok" | "err"; text: string } | null>(null);
-  const [dpdpNotice, setDpdpNotice] = React.useState<{ type: "ok" | "err"; text: string } | null>(null);
+  const [status, setStatus] = React.useState<{
+    type: "ok" | "err";
+    text: string;
+  } | null>(null);
+  const [dpdpNotice, setDpdpNotice] = React.useState<{
+    type: "ok" | "err";
+    text: string;
+  } | null>(null);
   const [deleteReason, setDeleteReason] = React.useState("");
   const [confirmName, setConfirmName] = React.useState("");
   const [purgeAfter, setPurgeAfter] = React.useState(bundle.company.purgeAfter);
-  const displayCompanyName = bundle.company.tradeName || bundle.company.legalName;
+  const displayCompanyName =
+    bundle.company.tradeName || bundle.company.legalName;
 
   const handleDpdpExport = () => {
     setDpdpNotice(null);
@@ -1271,7 +1467,9 @@ export function DeveloperSettingsPanel({
         setDpdpNotice({ type: "err", text: res.error });
         return;
       }
-      const blob = new Blob([res.data.json], { type: "application/json;charset=utf-8" });
+      const blob = new Blob([res.data.json], {
+        type: "application/json;charset=utf-8",
+      });
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
       anchor.href = url;
@@ -1381,7 +1579,9 @@ export function DeveloperSettingsPanel({
         onSubmit={handleSubmit}
         className="flex flex-col gap-4 rounded-xl bg-card p-5 shadow-(--p-shadow-container)"
       >
-        <h2 className="text-section text-foreground">API identifiers &amp; webhooks</h2>
+        <h2 className="text-section text-foreground">
+          API identifiers &amp; webhooks
+        </h2>
         {status && (
           <Alert variant={status.type === "err" ? "error" : "default"}>
             <AlertDescription>{status.text}</AlertDescription>
@@ -1404,7 +1604,13 @@ export function DeveloperSettingsPanel({
         </div>
         {bundle.canManage && (
           <div className="flex justify-end pt-2">
-            <Button className="h-9" data-primary-cta disabled={isPending} size="sm" type="submit">
+            <Button
+              className="h-9"
+              data-primary-cta
+              disabled={isPending}
+              size="sm"
+              type="submit"
+            >
               {isPending ? "Saving…" : "Save API settings"}
             </Button>
           </div>
@@ -1418,7 +1624,11 @@ export function DeveloperSettingsPanel({
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-section text-foreground">Custom domain</h2>
           <Badge variant={domainVerifiedAt ? "success-light" : "outline"}>
-            {domainVerifiedAt ? "DNS Verified" : verifyToken ? "Pending TXT" : "Not configured"}
+            {domainVerifiedAt
+              ? "DNS Verified"
+              : verifyToken
+                ? "Pending TXT"
+                : "Not configured"}
           </Badge>
         </div>
         {domainStatus && (
@@ -1427,7 +1637,9 @@ export function DeveloperSettingsPanel({
           </Alert>
         )}
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="custom-domain">Customer portal &amp; invoice link domain</Label>
+          <Label htmlFor="custom-domain">
+            Customer portal &amp; invoice link domain
+          </Label>
           <Input
             id="custom-domain"
             value={customDomain}
@@ -1466,10 +1678,14 @@ export function DeveloperSettingsPanel({
       <section className="flex flex-col gap-3 rounded-xl bg-destructive/5 p-5 shadow-(--p-shadow-container)">
         <div className="flex items-center gap-2 text-destructive">
           <TriangleAlertIcon aria-hidden className="size-5" />
-          <h2 className="text-sm font-semibold">DPDP Data Rights &amp; Danger Zone</h2>
+          <h2 className="text-sm font-semibold">
+            DPDP Data Rights &amp; Danger Zone
+          </h2>
         </div>
         <p className="text-xs text-muted-foreground">
-          Download a portable JSON bundle of company accounts, stock items, and vouchers (DPDP Act right to portability) or schedule company deletion with a 30-day recovery grace period.
+          Download a portable JSON bundle of company accounts, stock items, and
+          vouchers (DPDP Act right to portability) or schedule company deletion
+          with a 30-day recovery grace period.
         </p>
         {dpdpNotice && (
           <Alert variant={dpdpNotice.type === "err" ? "error" : "default"}>
@@ -1477,17 +1693,24 @@ export function DeveloperSettingsPanel({
           </Alert>
         )}
         <div className="flex flex-wrap items-center gap-2">
-          <Button type="button" size="sm" variant="outline" disabled={isPending} onClick={handleDpdpExport}>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={isPending}
+            onClick={handleDpdpExport}
+          >
             Export company JSON bundle
           </Button>
         </div>
-        {bundle.canManage && (
-          purgeAfter ? (
+        {bundle.canManage &&
+          (purgeAfter ? (
             <div className="flex flex-col gap-2 pt-2 border-t border-border/60">
               <Alert variant="warning">
                 <AlertDescription>
                   Scheduled for permanent purge after{" "}
-                  <strong>{purgeAfter.slice(0, 10)}</strong> (30-day grace period).
+                  <strong>{purgeAfter.slice(0, 10)}</strong> (30-day grace
+                  period).
                 </AlertDescription>
               </Alert>
               <div>
@@ -1530,8 +1753,7 @@ export function DeveloperSettingsPanel({
                 </Button>
               </div>
             </div>
-          )
-        )}
+          ))}
       </section>
     </div>
   );
@@ -1574,7 +1796,8 @@ export function BackupSettingsPanel() {
     <section className="flex flex-col gap-5 rounded-xl bg-card p-5 shadow-container">
       <h2 className="text-section text-foreground">Backup &amp; data export</h2>
       <p className="text-xs text-muted-foreground">
-        Download a complete portable JSON archive of your company profile, accounts, parties, stock items, and vouchers at any time.
+        Download a complete portable JSON archive of your company profile,
+        accounts, parties, stock items, and vouchers at any time.
       </p>
       {notice && (
         <Alert variant={notice.type === "err" ? "error" : "default"}>
@@ -1666,7 +1889,8 @@ export function ProcurementSettingsPanel({
             Procurement, GRN &amp; 3-way match rules
           </h2>
           <p className="text-xs text-muted-foreground">
-            Control purchase order approval thresholds, Goods Received Not Invoiced (GRNI) accrual, and bill tolerance limits.
+            Control purchase order approval thresholds, Goods Received Not
+            Invoiced (GRNI) accrual, and bill tolerance limits.
           </p>
         </div>
         <Badge variant="outline">PO / GRN</Badge>
@@ -1683,7 +1907,8 @@ export function ProcurementSettingsPanel({
           <div>
             <div className="text-sm font-medium">Require PO approval</div>
             <div className="text-xs text-muted-foreground">
-              Orders at or above the threshold below enter Pending approval before receiving goods.
+              Orders at or above the threshold below enter Pending approval
+              before receiving goods.
             </div>
           </div>
           <Switch
@@ -1709,7 +1934,8 @@ export function ProcurementSettingsPanel({
           <div>
             <div className="text-sm font-medium">GRN accrual (GRNI)</div>
             <div className="text-xs text-muted-foreground">
-              Credit GRN Accrual ledger on receipt and clear it when Purchase Bill posts.
+              Credit GRN Accrual ledger on receipt and clear it when Purchase
+              Bill posts.
             </div>
           </div>
           <Switch

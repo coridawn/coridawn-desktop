@@ -6,10 +6,7 @@ import { z } from "zod";
 /* -------------------------------------------------------------------------- */
 
 export type ProvenanceSource =
-  | "user"
-  | "default"
-  | "ai_suggested"
-  | "verified_reference";
+  "user" | "default" | "ai_suggested" | "verified_reference";
 
 export interface FieldProvenance {
   source: ProvenanceSource;
@@ -151,19 +148,27 @@ export const itemFormSchema = z
     openingQuantity: decimalString(true).default("0"),
     openingRate: decimalString(true).default("0.00"),
     openingValue: decimalString(true).default("0.00"),
-    openingDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Format: YYYY-MM-DD").nullable().optional(),
+    openingDate: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, "Format: YYYY-MM-DD")
+      .nullable()
+      .optional(),
     godownId: z.string().uuid().nullable().optional(),
     openingPoId: z.string().uuid().nullable().optional(),
     openingGrnId: z.string().uuid().nullable().optional(),
 
     // GST & Tax
     hsnSac: z.string().trim().nullable().optional(),
-    taxability: z.enum(["taxable", "exempt", "nil_rated", "non_gst"]).default("taxable"),
+    taxability: z
+      .enum(["taxable", "exempt", "nil_rated", "non_gst"])
+      .default("taxable"),
     gstRate: decimalString(true).nullable().optional(),
     gstSupplyType: z.enum(["goods", "services"]).default("goods"),
     cessRate: decimalString(true).default("0.00"),
     reverseCharge: z.boolean().default(false),
-    itcEligibility: z.enum(["eligible", "ineligible", "blocked"]).default("eligible"),
+    itcEligibility: z
+      .enum(["eligible", "ineligible", "blocked"])
+      .default("eligible"),
     isManualTaxAcknowledged: z.boolean().default(false),
 
     // Sales Settings
@@ -202,7 +207,9 @@ export const itemFormSchema = z
     incomeAccountId: z.string().uuid().nullable().optional(),
     expenseAccountId: z.string().uuid().nullable().optional(),
     assetAccountId: z.string().uuid().nullable().optional(),
-    valuationMethod: z.enum(["weighted_average", "standard", "fifo"]).default("weighted_average"),
+    valuationMethod: z
+      .enum(["weighted_average", "standard", "fifo"])
+      .default("weighted_average"),
     standardCost: decimalString(true).nullable().optional(),
 
     // Variants & BOM
@@ -266,7 +273,10 @@ export const itemFormSchema = z
           message: "Alternate unit must be different from standard unit",
         });
       }
-      if (!data.altConversion || new Decimal(data.altConversion || "0").lte(0)) {
+      if (
+        !data.altConversion ||
+        new Decimal(data.altConversion || "0").lte(0)
+      ) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ["altConversion"],
@@ -282,14 +292,16 @@ export const itemFormSchema = z
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ["godownId"],
-          message: "Godown location is required when opening stock is specified",
+          message:
+            "Godown location is required when opening stock is specified",
         });
       }
       if (!data.openingDate) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ["openingDate"],
-          message: "As-on opening date is required when opening stock is specified",
+          message:
+            "As-on opening date is required when opening stock is specified",
         });
       }
     }
@@ -329,7 +341,8 @@ export const itemFormSchema = z
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ["minSalesQty"],
-          message: "Minimum sales quantity cannot exceed maximum sales quantity",
+          message:
+            "Minimum sales quantity cannot exceed maximum sales quantity",
         });
       }
     }
@@ -367,95 +380,642 @@ export interface RegistryField {
 
 export const ITEM_FIELD_REGISTRY: readonly RegistryField[] = [
   // Overview Tab
-  { id: "name", tab: "overview", tier: "essential", label: "Item Name", helperText: "Official statutory name appearing on tax invoices and Day Book.", inDraft: true, inProvenance: true },
-  { id: "itemType", tab: "overview", tier: "essential", label: "Item Classification", helperText: "Choose Stock item, Service, or Non-stock consumable.", inDraft: true, inProvenance: true },
-  { id: "status", tab: "overview", tier: "essential", label: "Item Status", helperText: "Active, draft, or archived lifecycle state.", inDraft: true, inProvenance: false },
-  { id: "stockGroupId", tab: "overview", tier: "essential", label: "Stock Group", helperText: "Tally-style accounting group hierarchy.", inDraft: true, inProvenance: true },
-  { id: "stockCategoryId", tab: "overview", tier: "essential", label: "Stock Category", helperText: "Product line or catalog category.", inDraft: true, inProvenance: true },
-  { id: "partNumber", tab: "overview", tier: "advanced", label: "Part Number", helperText: "Manufacturer or catalog part number.", inDraft: true, inProvenance: false },
-  { id: "alias", tab: "overview", tier: "advanced", label: "Alias / Alternate Name", helperText: "Secondary search keyword or regional trade name.", inDraft: true, inProvenance: false },
-  { id: "unitId", tab: "overview", tier: "essential", label: "Standard Unit of Measure (UOM)", helperText: "Primary unit mapped to official GST UQC.", inDraft: true, inProvenance: true },
-  { id: "hasAltUnit", tab: "overview", tier: "advanced", label: "Enable Alternate Unit", inDraft: true, inProvenance: false },
-  { id: "altUnitId", tab: "overview", tier: "advanced", label: "Alternate Unit", helperText: "Secondary packaging or dispensing unit.", inDraft: true, inProvenance: false },
-  { id: "altConversion", tab: "overview", tier: "advanced", label: "Conversion Factor", helperText: "Multiplier: 1 Alternate Unit = N Standard Units.", inDraft: true, inProvenance: false },
-  { id: "packedDimensions", tab: "overview", tier: "advanced", label: "Packed Dimensions", helperText: "Packed length, width, and height for shipping or storage.", inDraft: true, inProvenance: false },
-  { id: "openingQuantity", tab: "overview", tier: "essential", label: "Opening Stock Quantity", helperText: "Initial physical count brought forward.", inDraft: true, inProvenance: false },
-  { id: "openingRate", tab: "overview", tier: "essential", label: "Opening Unit Rate (₹)", helperText: "Weighted purchase cost per standard unit.", inDraft: true, inProvenance: false },
-  { id: "godownId", tab: "overview", tier: "essential", label: "Storage Godown / Location", helperText: "Warehouse where opening stock resides.", inDraft: true, inProvenance: false },
-  { id: "openingDate", tab: "overview", tier: "essential", label: "As-on Date", helperText: "Defaults to company books-beginning date.", inDraft: true, inProvenance: false },
-  { id: "hsnSac", tab: "overview", tier: "essential", label: "HSN / SAC Code", helperText: "Statutory 4/6/8-digit Goods & Services Tax classification.", inDraft: true, inProvenance: true },
-  { id: "taxability", tab: "overview", tier: "essential", label: "Taxability", helperText: "Taxable, Exempt, Nil-rated, or Non-GST.", inDraft: true, inProvenance: true },
-  { id: "gstRate", tab: "overview", tier: "essential", label: "Applicable GST Rate (%)", helperText: "Combined IGST rate (divided into CGST + SGST for intra-state).", inDraft: true, inProvenance: true },
-  { id: "cessRate", tab: "overview", tier: "advanced", label: "Compensation Cess (%)", inDraft: true, inProvenance: true },
+  {
+    id: "name",
+    tab: "overview",
+    tier: "essential",
+    label: "Item Name",
+    helperText:
+      "Official statutory name appearing on tax invoices and Day Book.",
+    inDraft: true,
+    inProvenance: true,
+  },
+  {
+    id: "itemType",
+    tab: "overview",
+    tier: "essential",
+    label: "Item Classification",
+    helperText: "Choose Stock item, Service, or Non-stock consumable.",
+    inDraft: true,
+    inProvenance: true,
+  },
+  {
+    id: "status",
+    tab: "overview",
+    tier: "essential",
+    label: "Item Status",
+    helperText: "Active, draft, or archived lifecycle state.",
+    inDraft: true,
+    inProvenance: false,
+  },
+  {
+    id: "stockGroupId",
+    tab: "overview",
+    tier: "essential",
+    label: "Stock Group",
+    helperText: "Tally-style accounting group hierarchy.",
+    inDraft: true,
+    inProvenance: true,
+  },
+  {
+    id: "stockCategoryId",
+    tab: "overview",
+    tier: "essential",
+    label: "Stock Category",
+    helperText: "Product line or catalog category.",
+    inDraft: true,
+    inProvenance: true,
+  },
+  {
+    id: "partNumber",
+    tab: "overview",
+    tier: "advanced",
+    label: "Part Number",
+    helperText: "Manufacturer or catalog part number.",
+    inDraft: true,
+    inProvenance: false,
+  },
+  {
+    id: "alias",
+    tab: "overview",
+    tier: "advanced",
+    label: "Alias / Alternate Name",
+    helperText: "Secondary search keyword or regional trade name.",
+    inDraft: true,
+    inProvenance: false,
+  },
+  {
+    id: "unitId",
+    tab: "overview",
+    tier: "essential",
+    label: "Standard Unit of Measure (UOM)",
+    helperText: "Primary unit mapped to official GST UQC.",
+    inDraft: true,
+    inProvenance: true,
+  },
+  {
+    id: "hasAltUnit",
+    tab: "overview",
+    tier: "advanced",
+    label: "Enable Alternate Unit",
+    inDraft: true,
+    inProvenance: false,
+  },
+  {
+    id: "altUnitId",
+    tab: "overview",
+    tier: "advanced",
+    label: "Alternate Unit",
+    helperText: "Secondary packaging or dispensing unit.",
+    inDraft: true,
+    inProvenance: false,
+  },
+  {
+    id: "altConversion",
+    tab: "overview",
+    tier: "advanced",
+    label: "Conversion Factor",
+    helperText: "Multiplier: 1 Alternate Unit = N Standard Units.",
+    inDraft: true,
+    inProvenance: false,
+  },
+  {
+    id: "packedDimensions",
+    tab: "overview",
+    tier: "advanced",
+    label: "Packed Dimensions",
+    helperText: "Packed length, width, and height for shipping or storage.",
+    inDraft: true,
+    inProvenance: false,
+  },
+  {
+    id: "openingQuantity",
+    tab: "overview",
+    tier: "essential",
+    label: "Opening Stock Quantity",
+    helperText: "Initial physical count brought forward.",
+    inDraft: true,
+    inProvenance: false,
+  },
+  {
+    id: "openingRate",
+    tab: "overview",
+    tier: "essential",
+    label: "Opening Unit Rate (₹)",
+    helperText: "Weighted purchase cost per standard unit.",
+    inDraft: true,
+    inProvenance: false,
+  },
+  {
+    id: "godownId",
+    tab: "overview",
+    tier: "essential",
+    label: "Storage Godown / Location",
+    helperText: "Warehouse where opening stock resides.",
+    inDraft: true,
+    inProvenance: false,
+  },
+  {
+    id: "openingDate",
+    tab: "overview",
+    tier: "essential",
+    label: "As-on Date",
+    helperText: "Defaults to company books-beginning date.",
+    inDraft: true,
+    inProvenance: false,
+  },
+  {
+    id: "hsnSac",
+    tab: "overview",
+    tier: "essential",
+    label: "HSN / SAC Code",
+    helperText: "Statutory 4/6/8-digit Goods & Services Tax classification.",
+    inDraft: true,
+    inProvenance: true,
+  },
+  {
+    id: "taxability",
+    tab: "overview",
+    tier: "essential",
+    label: "Taxability",
+    helperText: "Taxable, Exempt, Nil-rated, or Non-GST.",
+    inDraft: true,
+    inProvenance: true,
+  },
+  {
+    id: "gstRate",
+    tab: "overview",
+    tier: "essential",
+    label: "Applicable GST Rate (%)",
+    helperText:
+      "Combined IGST rate (divided into CGST + SGST for intra-state).",
+    inDraft: true,
+    inProvenance: true,
+  },
+  {
+    id: "cessRate",
+    tab: "overview",
+    tier: "advanced",
+    label: "Compensation Cess (%)",
+    inDraft: true,
+    inProvenance: true,
+  },
 
   // Sales Tab
-  { id: "sellingPrice", tab: "sales", tier: "essential", label: "Standard Selling Price (₹)", helperText: "Default price populated on sales orders and invoices.", inDraft: true, inProvenance: false },
-  { id: "taxInclusive", tab: "sales", tier: "essential", label: "Price Inclusive of GST", helperText: "When checked, GST is backed out of the selling price.", inDraft: true, inProvenance: false },
-  { id: "mrp", tab: "sales", tier: "advanced", label: "Maximum Retail Price (MRP ₹)", inDraft: true, inProvenance: false },
-  { id: "minSalesQty", tab: "sales", tier: "advanced", label: "Minimum Sales Quantity", inDraft: true, inProvenance: false },
-  { id: "maxSalesQty", tab: "sales", tier: "advanced", label: "Maximum Sales Quantity", inDraft: true, inProvenance: false },
-  { id: "defaultSalesUnit", tab: "sales", tier: "advanced", label: "Default Sales Unit", inDraft: true, inProvenance: false },
-  { id: "salesDescription", tab: "sales", tier: "advanced", label: "Sales Invoice Description", inDraft: true, inProvenance: false },
-  { id: "salesGroupId", tab: "sales", tier: "advanced", label: "Sales Group", inDraft: true, inProvenance: false },
-  { id: "salespersonId", tab: "sales", tier: "advanced", label: "Responsible Salesperson", inDraft: true, inProvenance: false },
+  {
+    id: "sellingPrice",
+    tab: "sales",
+    tier: "essential",
+    label: "Standard Selling Price (₹)",
+    helperText: "Default price populated on sales orders and invoices.",
+    inDraft: true,
+    inProvenance: false,
+  },
+  {
+    id: "taxInclusive",
+    tab: "sales",
+    tier: "essential",
+    label: "Price Inclusive of GST",
+    helperText: "When checked, GST is backed out of the selling price.",
+    inDraft: true,
+    inProvenance: false,
+  },
+  {
+    id: "mrp",
+    tab: "sales",
+    tier: "advanced",
+    label: "Maximum Retail Price (MRP ₹)",
+    inDraft: true,
+    inProvenance: false,
+  },
+  {
+    id: "minSalesQty",
+    tab: "sales",
+    tier: "advanced",
+    label: "Minimum Sales Quantity",
+    inDraft: true,
+    inProvenance: false,
+  },
+  {
+    id: "maxSalesQty",
+    tab: "sales",
+    tier: "advanced",
+    label: "Maximum Sales Quantity",
+    inDraft: true,
+    inProvenance: false,
+  },
+  {
+    id: "defaultSalesUnit",
+    tab: "sales",
+    tier: "advanced",
+    label: "Default Sales Unit",
+    inDraft: true,
+    inProvenance: false,
+  },
+  {
+    id: "salesDescription",
+    tab: "sales",
+    tier: "advanced",
+    label: "Sales Invoice Description",
+    inDraft: true,
+    inProvenance: false,
+  },
+  {
+    id: "salesGroupId",
+    tab: "sales",
+    tier: "advanced",
+    label: "Sales Group",
+    inDraft: true,
+    inProvenance: false,
+  },
+  {
+    id: "salespersonId",
+    tab: "sales",
+    tier: "advanced",
+    label: "Responsible Salesperson",
+    inDraft: true,
+    inProvenance: false,
+  },
 
   // Purchasing Tab
-  { id: "buyingPrice", tab: "purchasing", tier: "essential", label: "Default Purchase Cost (₹)", helperText: "Standard purchase rate populated on bills and POs.", inDraft: true, inProvenance: false },
-  { id: "preferredSupplierId", tab: "purchasing", tier: "essential", label: "Preferred Supplier", helperText: "Primary vendor from whom this item is procured.", inDraft: true, inProvenance: false },
-  { id: "supplierPartNumber", tab: "purchasing", tier: "essential", label: "Supplier Part / SKU", helperText: "Vendor catalogue number.", inDraft: true, inProvenance: false },
-  { id: "defaultPurchaseUnit", tab: "purchasing", tier: "advanced", label: "Default Purchase Unit", inDraft: true, inProvenance: false },
-  { id: "leadTimeDays", tab: "purchasing", tier: "advanced", label: "Supplier Lead Time (Days)", inDraft: true, inProvenance: false },
-  { id: "minOrderQty", tab: "purchasing", tier: "advanced", label: "Minimum Order Quantity (MOQ)", inDraft: true, inProvenance: false },
-  { id: "purchaseDescription", tab: "purchasing", tier: "advanced", label: "Purchase Order Description", inDraft: true, inProvenance: false },
-  { id: "purchasingGroupId", tab: "purchasing", tier: "advanced", label: "Purchasing Group", inDraft: true, inProvenance: false },
+  {
+    id: "buyingPrice",
+    tab: "purchasing",
+    tier: "essential",
+    label: "Default Purchase Cost (₹)",
+    helperText: "Standard purchase rate populated on bills and POs.",
+    inDraft: true,
+    inProvenance: false,
+  },
+  {
+    id: "preferredSupplierId",
+    tab: "purchasing",
+    tier: "essential",
+    label: "Preferred Supplier",
+    helperText: "Primary vendor from whom this item is procured.",
+    inDraft: true,
+    inProvenance: false,
+  },
+  {
+    id: "supplierPartNumber",
+    tab: "purchasing",
+    tier: "essential",
+    label: "Supplier Part / SKU",
+    helperText: "Vendor catalogue number.",
+    inDraft: true,
+    inProvenance: false,
+  },
+  {
+    id: "defaultPurchaseUnit",
+    tab: "purchasing",
+    tier: "advanced",
+    label: "Default Purchase Unit",
+    inDraft: true,
+    inProvenance: false,
+  },
+  {
+    id: "leadTimeDays",
+    tab: "purchasing",
+    tier: "advanced",
+    label: "Supplier Lead Time (Days)",
+    inDraft: true,
+    inProvenance: false,
+  },
+  {
+    id: "minOrderQty",
+    tab: "purchasing",
+    tier: "advanced",
+    label: "Minimum Order Quantity (MOQ)",
+    inDraft: true,
+    inProvenance: false,
+  },
+  {
+    id: "purchaseDescription",
+    tab: "purchasing",
+    tier: "advanced",
+    label: "Purchase Order Description",
+    inDraft: true,
+    inProvenance: false,
+  },
+  {
+    id: "purchasingGroupId",
+    tab: "purchasing",
+    tier: "advanced",
+    label: "Purchasing Group",
+    inDraft: true,
+    inProvenance: false,
+  },
 
   // Accounting Tab
-  { id: "incomeAccountId", tab: "accounting", tier: "essential", label: "Sales Revenue Ledger", helperText: "Credited on sales invoice posting.", inDraft: true, inProvenance: false },
-  { id: "expenseAccountId", tab: "accounting", tier: "essential", label: "Cost of Goods Sold (COGS) Ledger", helperText: "Debited when inventory is issued/consumed.", inDraft: true, inProvenance: false },
-  { id: "assetAccountId", tab: "accounting", tier: "essential", label: "Stock-in-Hand Asset Ledger", helperText: "Debited on receipt, credited on dispatch.", inDraft: true, inProvenance: false },
-  { id: "valuationMethod", tab: "accounting", tier: "essential", label: "Costing Valuation Method", helperText: "Ind AS 2 / AS-2 compliant Weighted Average Cost.", inDraft: true, inProvenance: false },
-  { id: "standardCost", tab: "accounting", tier: "advanced", label: "Standard Cost Benchmark (₹)", inDraft: true, inProvenance: false },
+  {
+    id: "incomeAccountId",
+    tab: "accounting",
+    tier: "essential",
+    label: "Sales Revenue Ledger",
+    helperText: "Credited on sales invoice posting.",
+    inDraft: true,
+    inProvenance: false,
+  },
+  {
+    id: "expenseAccountId",
+    tab: "accounting",
+    tier: "essential",
+    label: "Cost of Goods Sold (COGS) Ledger",
+    helperText: "Debited when inventory is issued/consumed.",
+    inDraft: true,
+    inProvenance: false,
+  },
+  {
+    id: "assetAccountId",
+    tab: "accounting",
+    tier: "essential",
+    label: "Stock-in-Hand Asset Ledger",
+    helperText: "Debited on receipt, credited on dispatch.",
+    inDraft: true,
+    inProvenance: false,
+  },
+  {
+    id: "valuationMethod",
+    tab: "accounting",
+    tier: "essential",
+    label: "Costing Valuation Method",
+    helperText: "Ind AS 2 / AS-2 compliant Weighted Average Cost.",
+    inDraft: true,
+    inProvenance: false,
+  },
+  {
+    id: "standardCost",
+    tab: "accounting",
+    tier: "advanced",
+    label: "Standard Cost Benchmark (₹)",
+    inDraft: true,
+    inProvenance: false,
+  },
 
   // Inventory Tab
-  { id: "trackInventory", tab: "inventory", tier: "essential", label: "Track Inventory Quantities", helperText: "Maintains running stock balance and godown valuation.", inDraft: true, inProvenance: false },
-  { id: "allowNegativeStock", tab: "inventory", tier: "essential", label: "Allow Negative Stock", helperText: "Allow billing even when physical stock is zero.", inDraft: true, inProvenance: false },
-  { id: "reorderLevel", tab: "inventory", tier: "essential", label: "Reorder Trigger Level", helperText: "Alerts when available stock falls below this quantity.", inDraft: true, inProvenance: false },
-  { id: "reorderQuantity", tab: "inventory", tier: "advanced", label: "Recommended Reorder Quantity", inDraft: true, inProvenance: false },
-  { id: "safetyStock", tab: "inventory", tier: "advanced", label: "Safety Stock Buffer", inDraft: true, inProvenance: false },
-  { id: "hasBatchTracking", tab: "inventory", tier: "advanced", label: "Maintain Batch-wise Details", inDraft: true, inProvenance: false },
-  { id: "hasSerialTracking", tab: "inventory", tier: "advanced", label: "Maintain Serial Number Tracking", inDraft: true, inProvenance: false },
-  { id: "trackExpiry", tab: "inventory", tier: "advanced", label: "Track Expiry Dates", inDraft: true, inProvenance: false },
-  { id: "shelfLifeDays", tab: "inventory", tier: "advanced", label: "Shelf Life (Days)", inDraft: true, inProvenance: false },
+  {
+    id: "trackInventory",
+    tab: "inventory",
+    tier: "essential",
+    label: "Track Inventory Quantities",
+    helperText: "Maintains running stock balance and godown valuation.",
+    inDraft: true,
+    inProvenance: false,
+  },
+  {
+    id: "allowNegativeStock",
+    tab: "inventory",
+    tier: "essential",
+    label: "Allow Negative Stock",
+    helperText: "Allow billing even when physical stock is zero.",
+    inDraft: true,
+    inProvenance: false,
+  },
+  {
+    id: "reorderLevel",
+    tab: "inventory",
+    tier: "essential",
+    label: "Reorder Trigger Level",
+    helperText: "Alerts when available stock falls below this quantity.",
+    inDraft: true,
+    inProvenance: false,
+  },
+  {
+    id: "reorderQuantity",
+    tab: "inventory",
+    tier: "advanced",
+    label: "Recommended Reorder Quantity",
+    inDraft: true,
+    inProvenance: false,
+  },
+  {
+    id: "safetyStock",
+    tab: "inventory",
+    tier: "advanced",
+    label: "Safety Stock Buffer",
+    inDraft: true,
+    inProvenance: false,
+  },
+  {
+    id: "hasBatchTracking",
+    tab: "inventory",
+    tier: "advanced",
+    label: "Maintain Batch-wise Details",
+    inDraft: true,
+    inProvenance: false,
+  },
+  {
+    id: "hasSerialTracking",
+    tab: "inventory",
+    tier: "advanced",
+    label: "Maintain Serial Number Tracking",
+    inDraft: true,
+    inProvenance: false,
+  },
+  {
+    id: "trackExpiry",
+    tab: "inventory",
+    tier: "advanced",
+    label: "Track Expiry Dates",
+    inDraft: true,
+    inProvenance: false,
+  },
+  {
+    id: "shelfLifeDays",
+    tab: "inventory",
+    tier: "advanced",
+    label: "Shelf Life (Days)",
+    inDraft: true,
+    inProvenance: false,
+  },
 
   // Tax & HSN Tab
-  { id: "reverseCharge", tab: "tax", tier: "advanced", label: "Reverse Charge Mechanism (RCM)", helperText: "Tax payable by recipient under Section 9(3)/9(4).", inDraft: true, inProvenance: false },
-  { id: "itcEligibility", tab: "tax", tier: "advanced", label: "Input Tax Credit (ITC) Eligibility", helperText: "Eligible, Ineligible (blocked credit under Section 17(5)).", inDraft: true, inProvenance: false },
+  {
+    id: "reverseCharge",
+    tab: "tax",
+    tier: "advanced",
+    label: "Reverse Charge Mechanism (RCM)",
+    helperText: "Tax payable by recipient under Section 9(3)/9(4).",
+    inDraft: true,
+    inProvenance: false,
+  },
+  {
+    id: "itcEligibility",
+    tab: "tax",
+    tier: "advanced",
+    label: "Input Tax Credit (ITC) Eligibility",
+    helperText: "Eligible, Ineligible (blocked credit under Section 17(5)).",
+    inDraft: true,
+    inProvenance: false,
+  },
 
   // Variants & Manufacturing Tab
-  { id: "variants", tab: "variants", tier: "essential", label: "Product Variants Matrix", inDraft: true, inProvenance: false },
-  { id: "isBomActive", tab: "variants", tier: "essential", label: "Bill of Materials (BOM)", helperText: "Activate for manufactured or assembled goods.", inDraft: true, inProvenance: false },
-  { id: "productionUnit", tab: "variants", tier: "advanced", label: "BOM Yield / Production Batch Size", inDraft: true, inProvenance: false },
-  { id: "byProducts", tab: "variants", tier: "advanced", label: "By-Products / Scrap Notes", inDraft: true, inProvenance: false },
-  { id: "bomComponents", tab: "variants", tier: "essential", label: "BOM Component Lines", inDraft: true, inProvenance: false },
+  {
+    id: "variants",
+    tab: "variants",
+    tier: "essential",
+    label: "Product Variants Matrix",
+    inDraft: true,
+    inProvenance: false,
+  },
+  {
+    id: "isBomActive",
+    tab: "variants",
+    tier: "essential",
+    label: "Bill of Materials (BOM)",
+    helperText: "Activate for manufactured or assembled goods.",
+    inDraft: true,
+    inProvenance: false,
+  },
+  {
+    id: "productionUnit",
+    tab: "variants",
+    tier: "advanced",
+    label: "BOM Yield / Production Batch Size",
+    inDraft: true,
+    inProvenance: false,
+  },
+  {
+    id: "byProducts",
+    tab: "variants",
+    tier: "advanced",
+    label: "By-Products / Scrap Notes",
+    inDraft: true,
+    inProvenance: false,
+  },
+  {
+    id: "bomComponents",
+    tab: "variants",
+    tier: "essential",
+    label: "BOM Component Lines",
+    inDraft: true,
+    inProvenance: false,
+  },
 
   // Compliance Tab
-  { id: "countryOfOrigin", tab: "compliance", tier: "essential", label: "Country of Origin", helperText: "ISO-3166 2-letter country code.", inDraft: true, inProvenance: false },
-  { id: "eInvoiceApplicable", tab: "compliance", tier: "advanced", label: "E-Invoice Generation", inDraft: true, inProvenance: false },
-  { id: "eWayBillThresholdOverride", tab: "compliance", tier: "advanced", label: "E-Way Bill Exemption / Threshold", inDraft: true, inProvenance: false },
-  { id: "customsTariffDuty", tab: "compliance", tier: "advanced", label: "Customs Tariff / BCD Rate (%)", inDraft: true, inProvenance: false },
-  { id: "mrpBasedTax", tab: "compliance", tier: "advanced", label: "MRP-based Valuation (Section 4A)", inDraft: true, inProvenance: false },
-  { id: "abatementRate", tab: "compliance", tier: "advanced", label: "Abatement Rate (%)", inDraft: true, inProvenance: false },
+  {
+    id: "countryOfOrigin",
+    tab: "compliance",
+    tier: "essential",
+    label: "Country of Origin",
+    helperText: "ISO-3166 2-letter country code.",
+    inDraft: true,
+    inProvenance: false,
+  },
+  {
+    id: "eInvoiceApplicable",
+    tab: "compliance",
+    tier: "advanced",
+    label: "E-Invoice Generation",
+    inDraft: true,
+    inProvenance: false,
+  },
+  {
+    id: "eWayBillThresholdOverride",
+    tab: "compliance",
+    tier: "advanced",
+    label: "E-Way Bill Exemption / Threshold",
+    inDraft: true,
+    inProvenance: false,
+  },
+  {
+    id: "customsTariffDuty",
+    tab: "compliance",
+    tier: "advanced",
+    label: "Customs Tariff / BCD Rate (%)",
+    inDraft: true,
+    inProvenance: false,
+  },
+  {
+    id: "mrpBasedTax",
+    tab: "compliance",
+    tier: "advanced",
+    label: "MRP-based Valuation (Section 4A)",
+    inDraft: true,
+    inProvenance: false,
+  },
+  {
+    id: "abatementRate",
+    tab: "compliance",
+    tier: "advanced",
+    label: "Abatement Rate (%)",
+    inDraft: true,
+    inProvenance: false,
+  },
 
   // Additional Tab
-  { id: "barcode", tab: "additional", tier: "essential", label: "Barcode / GTIN", inDraft: true, inProvenance: false },
-  { id: "eanUpc", tab: "additional", tier: "advanced", label: "EAN / UPC Code", inDraft: true, inProvenance: false },
-  { id: "mpn", tab: "additional", tier: "advanced", label: "Manufacturer Part Number (MPN)", inDraft: true, inProvenance: false },
-  { id: "brand", tab: "additional", tier: "essential", label: "Brand Name", inDraft: true, inProvenance: false },
-  { id: "asin", tab: "additional", tier: "advanced", label: "Amazon ASIN", inDraft: true, inProvenance: false },
-  { id: "attachments", tab: "additional", tier: "essential", label: "Document Attachments", inDraft: true, inProvenance: false },
-  { id: "customFields", tab: "additional", tier: "advanced", label: "Custom Attributes", inDraft: true, inProvenance: false },
-  { id: "notes", tab: "additional", tier: "essential", label: "Internal Notes", inDraft: true, inProvenance: false },
-  { id: "tags", tab: "additional", tier: "advanced", label: "Tags / Labels", inDraft: true, inProvenance: false },
+  {
+    id: "barcode",
+    tab: "additional",
+    tier: "essential",
+    label: "Barcode / GTIN",
+    inDraft: true,
+    inProvenance: false,
+  },
+  {
+    id: "eanUpc",
+    tab: "additional",
+    tier: "advanced",
+    label: "EAN / UPC Code",
+    inDraft: true,
+    inProvenance: false,
+  },
+  {
+    id: "mpn",
+    tab: "additional",
+    tier: "advanced",
+    label: "Manufacturer Part Number (MPN)",
+    inDraft: true,
+    inProvenance: false,
+  },
+  {
+    id: "brand",
+    tab: "additional",
+    tier: "essential",
+    label: "Brand Name",
+    inDraft: true,
+    inProvenance: false,
+  },
+  {
+    id: "asin",
+    tab: "additional",
+    tier: "advanced",
+    label: "Amazon ASIN",
+    inDraft: true,
+    inProvenance: false,
+  },
+  {
+    id: "attachments",
+    tab: "additional",
+    tier: "essential",
+    label: "Document Attachments",
+    inDraft: true,
+    inProvenance: false,
+  },
+  {
+    id: "customFields",
+    tab: "additional",
+    tier: "advanced",
+    label: "Custom Attributes",
+    inDraft: true,
+    inProvenance: false,
+  },
+  {
+    id: "notes",
+    tab: "additional",
+    tier: "essential",
+    label: "Internal Notes",
+    inDraft: true,
+    inProvenance: false,
+  },
+  {
+    id: "tags",
+    tab: "additional",
+    tier: "advanced",
+    label: "Tags / Labels",
+    inDraft: true,
+    inProvenance: false,
+  },
 ] as const;
 
 /* -------------------------------------------------------------------------- */
@@ -472,9 +1032,11 @@ export function getTabForField(fieldId: string): ItemTabId {
 }
 
 /** Formats Zod errors into structured field-level errors `{ [fieldId]: message }`. */
-export function formatZodItemErrors(
-  error: z.ZodError,
-): { fieldErrors: Record<string, string>; firstInvalidTab: ItemTabId; firstInvalidField: string } {
+export function formatZodItemErrors(error: z.ZodError): {
+  fieldErrors: Record<string, string>;
+  firstInvalidTab: ItemTabId;
+  firstInvalidField: string;
+} {
   const fieldErrors: Record<string, string> = {};
   let firstInvalidField = "";
   let firstInvalidTab: ItemTabId = "overview";

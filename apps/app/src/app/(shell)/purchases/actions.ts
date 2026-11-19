@@ -28,8 +28,16 @@ import {
   type ThreeWayMatchLineInput,
 } from "@indisoftpro/services/procurement";
 import { createStockMasters } from "@indisoftpro/services/stock";
-import { createTransactionService, type FlowAccount } from "@indisoftpro/services/transactions";
-import { attempt, readGate, writeGate, type GateResult } from "@/lib/tenant-gate";
+import {
+  createTransactionService,
+  type FlowAccount,
+} from "@indisoftpro/services/transactions";
+import {
+  attempt,
+  readGate,
+  writeGate,
+  type GateResult,
+} from "@/lib/tenant-gate";
 
 const stockMasters = createStockMasters();
 const txService = createTransactionService();
@@ -58,7 +66,9 @@ export type ProcurementMastersBundle = {
   settings: ProcurementSettings;
 };
 
-export async function getProcurementMastersAction(): Promise<GateResult<ProcurementMastersBundle>> {
+export async function getProcurementMastersAction(): Promise<
+  GateResult<ProcurementMastersBundle>
+> {
   const gate = await readGate();
   return attempt(gate, "load procurement masters", async (scope, tenant) => {
     const [accounts, items, godowns, settings] = await Promise.all([
@@ -121,7 +131,9 @@ export async function savePurchaseOrderAction(
 ): Promise<GateResult<PurchaseOrderDetail>> {
   const gate = await writeGate();
   return attempt(gate, "save purchase order", (scope) =>
-    poId ? updatePurchaseOrder(scope, poId, input) : createPurchaseOrder(scope, input),
+    poId
+      ? updatePurchaseOrder(scope, poId, input)
+      : createPurchaseOrder(scope, input),
   );
 }
 
@@ -202,7 +214,9 @@ export async function evaluateThreeWayMatchAction(
   );
 }
 
-export async function getProcurementSettingsAction(): Promise<GateResult<ProcurementSettings>> {
+export async function getProcurementSettingsAction(): Promise<
+  GateResult<ProcurementSettings>
+> {
   const gate = await readGate();
   return attempt(gate, "load procurement settings", (scope) =>
     getProcurementSettings(scope),

@@ -2,7 +2,11 @@ import Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
 import { z } from "zod";
 import { createSql, withTenantTx } from "@indisoftpro/db";
-import { checkDuplicateName, type IsoDate, type ReportScope } from "@indisoftpro/contracts";
+import {
+  checkDuplicateName,
+  type IsoDate,
+  type ReportScope,
+} from "@indisoftpro/contracts";
 import { createAndPostVoucher } from "@indisoftpro/kernel";
 
 const pgClient = createSql();
@@ -103,7 +107,9 @@ export type LedgerReclassifyPreview = {
 export const createAccountGroupInputSchema = z.object({
   name: z.string().trim().min(1, "Enter a group name.").max(120),
   parentId: z.string().uuid("Choose a valid parent account group."),
-  nature: z.enum(["asset", "liability", "equity", "income", "expense", "other"]).optional(),
+  nature: z
+    .enum(["asset", "liability", "equity", "income", "expense", "other"])
+    .optional(),
   code: z.string().trim().max(32).optional().nullable(),
   scheduleIiiHead: z.string().trim().max(120).optional().nullable(),
   affectsGrossProfit: z.boolean().optional(),
@@ -124,7 +130,11 @@ export const createLedgerInputSchema = z.object({
   scheduleIiiHead: z.string().trim().max(120).optional().nullable(),
   openingBalance: z.string().trim().optional(),
   openingBalanceType: z.enum(["Dr", "Cr"]).optional(),
-  asOfDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().nullable(),
+  asOfDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional()
+    .nullable(),
 });
 
 type AccountMasterSqlRow = {
@@ -405,7 +415,8 @@ export async function listAccountMasters(
         openingBalance: row.opening_balance ?? "0.00",
         openingBalanceType: row.opening_balance_type ?? "Dr",
         netBalance: row.net_balance ?? row.opening_balance ?? "0.00",
-        netBalanceType: row.net_balance_type ?? row.opening_balance_type ?? "Dr",
+        netBalanceType:
+          row.net_balance_type ?? row.opening_balance_type ?? "Dr",
         lastEntryDate: row.last_entry_date,
         gstType: row.gst_registration_type,
         isParty: row.is_party ?? false,
@@ -719,7 +730,9 @@ export async function createAccountGroup(
     `);
     if (!parent) throw new Error("Choose a valid parent account group.");
     if (parent.archived_at) {
-      throw new Error(`Cannot create a sub-group under archived group "${parent.name}".`);
+      throw new Error(
+        `Cannot create a sub-group under archived group "${parent.name}".`,
+      );
     }
     if (input.nature && input.nature !== parent.nature) {
       throw new Error(
@@ -902,12 +915,17 @@ export async function previewMoveAccountGroup(
         if (cur.reserved_key) targetAncKeys.add(cur.reserved_key);
         cur = cur.parent_id ? byId.get(cur.parent_id) : undefined;
       }
-      if (!targetAncKeys.has("sundry_debtors") && !targetAncKeys.has("sundry_creditors")) {
+      if (
+        !targetAncKeys.has("sundry_debtors") &&
+        !targetAncKeys.has("sundry_creditors")
+      ) {
         blockedReason = `"${grp.name}" contains customer/supplier ledgers and must stay under Sundry Debtors or Sundry Creditors.`;
       }
     }
 
-    const fromParentName = grp.parent_id ? byId.get(grp.parent_id)?.name ?? null : null;
+    const fromParentName = grp.parent_id
+      ? (byId.get(grp.parent_id)?.name ?? null)
+      : null;
     return {
       groupId: grp.id,
       groupName: grp.name,
@@ -1080,10 +1098,18 @@ export async function previewLedgerReclassification(
       blockedReason = `Target group "${toGrp.name}" is archived.`;
     } else if (!sameNature && acc.has_posted) {
       blockedReason = `"${acc.name}" already has posted entries and cannot move from ${fromGrp.nature} (${beforeStatement}) to ${toGrp.nature} (${afterStatement}).`;
-    } else if (acc.party_type === "debtor" && !hasAncKey(toGrp.id, "sundry_debtors")) {
-      blockedReason = "Customer ledgers can only move inside the Sundry Debtors subtree.";
-    } else if (acc.party_type === "creditor" && !hasAncKey(toGrp.id, "sundry_creditors")) {
-      blockedReason = "Supplier ledgers can only move inside the Sundry Creditors subtree.";
+    } else if (
+      acc.party_type === "debtor" &&
+      !hasAncKey(toGrp.id, "sundry_debtors")
+    ) {
+      blockedReason =
+        "Customer ledgers can only move inside the Sundry Debtors subtree.";
+    } else if (
+      acc.party_type === "creditor" &&
+      !hasAncKey(toGrp.id, "sundry_creditors")
+    ) {
+      blockedReason =
+        "Supplier ledgers can only move inside the Sundry Creditors subtree.";
     }
 
     return {
@@ -1160,17 +1186,19 @@ export async function createLedger(
         SELECT reserved_key, nature, normal_balance, is_party_group, archived_at FROM anc
       `);
       const targetGroup = grpAncestors[0];
-      if (!targetGroup) throw new Error("Choose an account group in this company.");
+      if (!targetGroup)
+        throw new Error("Choose an account group in this company.");
       if (targetGroup.archived_at) {
         throw new Error("Cannot add an account inside an archived group.");
       }
 
-      const subtreePartyType: "debtor" | "creditor" | null =
-        grpAncestors.some((g) => g.reserved_key === "sundry_debtors")
-          ? "debtor"
-          : grpAncestors.some((g) => g.reserved_key === "sundry_creditors")
-            ? "creditor"
-            : null;
+      const subtreePartyType: "debtor" | "creditor" | null = grpAncestors.some(
+        (g) => g.reserved_key === "sundry_debtors",
+      )
+        ? "debtor"
+        : grpAncestors.some((g) => g.reserved_key === "sundry_creditors")
+          ? "creditor"
+          : null;
 
       if (hasOpening && subtreePartyType !== null) {
         throw new Error(
@@ -1188,7 +1216,9 @@ export async function createLedger(
       `);
       const dup = checkDuplicateName(name, existing);
       if (dup.exact) {
-        throw new Error(`Ledger "${dup.exact.name}" already exists in your Chart of Accounts.`);
+        throw new Error(
+          `Ledger "${dup.exact.name}" already exists in your Chart of Accounts.`,
+        );
       }
       const rows = await tx.execute<{ id: string }>(sql`
         INSERT INTO account
@@ -1239,13 +1269,22 @@ export async function updateLedger(
   assertUuid(input.id, "account");
   const name = validateName(input.name);
   await assertGroupInCompany(scope, input.groupId);
-  const code = input.code !== undefined ? input.code?.trim().toUpperCase() || null : undefined;
+  const code =
+    input.code !== undefined
+      ? input.code?.trim().toUpperCase() || null
+      : undefined;
   const scheduleIiiHead =
-    input.scheduleIiiHead !== undefined ? input.scheduleIiiHead?.trim() || null : undefined;
+    input.scheduleIiiHead !== undefined
+      ? input.scheduleIiiHead?.trim() || null
+      : undefined;
 
   let reclassifyInfo: LedgerReclassifyPreview | null = null;
-  const preCheck = await withTenantTx(pgClient, scope.companyId, scope.userId, (tx) =>
-    tx.execute<{ account_group_id: string }>(sql`
+  const preCheck = await withTenantTx(
+    pgClient,
+    scope.companyId,
+    scope.userId,
+    (tx) =>
+      tx.execute<{ account_group_id: string }>(sql`
       SELECT account_group_id::text FROM account
       WHERE company_id = ${scope.companyId}::uuid AND id = ${input.id}::uuid LIMIT 1
     `),
@@ -1256,10 +1295,14 @@ export async function updateLedger(
       targetGroupId: input.groupId,
     });
     if (!reclassifyInfo.allowed) {
-      throw new Error(reclassifyInfo.blockedReason ?? "Reclassification is not allowed.");
+      throw new Error(
+        reclassifyInfo.blockedReason ?? "Reclassification is not allowed.",
+      );
     }
     if (reclassifyInfo.requiresConfirmation && !input.confirmReclassify) {
-      throw new Error("Confirm the statement impact before changing this ledger's group.");
+      throw new Error(
+        "Confirm the statement impact before changing this ledger's group.",
+      );
     }
   }
 
@@ -1645,8 +1688,14 @@ export async function previewMergeLedgers(
     `);
     const keep = accounts.find((a) => a.id === input.keepAccountId);
     const merge = accounts.find((a) => a.id === input.mergeAccountId);
-    if (!keep || !merge) throw new Error("Both accounts must exist in this company.");
-    if (keep.is_system || keep.is_predefined || merge.is_system || merge.is_predefined) {
+    if (!keep || !merge)
+      throw new Error("Both accounts must exist in this company.");
+    if (
+      keep.is_system ||
+      keep.is_predefined ||
+      merge.is_system ||
+      merge.is_predefined
+    ) {
       throw new Error("Predefined system accounts cannot be merged.");
     }
     if (keep.account_group_id !== merge.account_group_id) {
@@ -1663,7 +1712,9 @@ export async function previewMergeLedgers(
     `);
 
     const signed = (row: typeof keep) =>
-      new Decimal(row.opening_balance).mul(row.opening_balance_type === "Cr" ? -1 : 1);
+      new Decimal(row.opening_balance).mul(
+        row.opening_balance_type === "Cr" ? -1 : 1,
+      );
     const combined = signed(keep).plus(signed(merge));
     return {
       keepAccountId: keep.id,
@@ -1728,7 +1779,9 @@ export async function archiveLedger(
   });
 }
 
-export async function exportChartOfAccountsCsv(scope: ReportScope): Promise<string> {
+export async function exportChartOfAccountsCsv(
+  scope: ReportScope,
+): Promise<string> {
   const groups = await listAccountMasters(scope);
   const esc = (v: string) => `"${v.replace(/"/g, '""')}"`;
   const lines = [

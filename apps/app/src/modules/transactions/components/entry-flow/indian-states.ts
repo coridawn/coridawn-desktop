@@ -49,7 +49,9 @@ export const INDIAN_STATES: readonly IndianStateInfo[] = [
   { code: "97", name: "Other Territory", alpha: "OT" },
 ] as const;
 
-export function getStateByCode(code: string | null | undefined): IndianStateInfo | null {
+export function getStateByCode(
+  code: string | null | undefined,
+): IndianStateInfo | null {
   if (!code) return null;
   const normalized = code.trim().padStart(2, "0");
   return INDIAN_STATES.find((s) => s.code === normalized) ?? null;
@@ -120,7 +122,8 @@ export function validateGstinChecksum(rawGstin: string): GstinValidationResult {
       stateCode,
       stateName: stateInfo.name,
       pan: null,
-      error: "GSTIN format must be 2 digits + 10-char PAN + entity code + Z + check digit.",
+      error:
+        "GSTIN format must be 2 digits + 10-char PAN + entity code + Z + check digit.",
     };
   }
 
@@ -217,7 +220,8 @@ export function parseNaturalDate(
   // ISO YYYY-MM-DD
   if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
     const dt = new Date(`${trimmed}T00:00:00Z`);
-    return Number.isNaN(dt.getTime()) || dt.toISOString().slice(0, 10) !== trimmed
+    return Number.isNaN(dt.getTime()) ||
+      dt.toISOString().slice(0, 10) !== trimmed
       ? null
       : trimmed;
   }
@@ -233,7 +237,8 @@ export function parseNaturalDate(
     }
     const candidate = `${year}-${month}-${day}`;
     const dt = new Date(`${candidate}T00:00:00Z`);
-    return !Number.isNaN(dt.getTime()) && dt.toISOString().slice(0, 10) === candidate
+    return !Number.isNaN(dt.getTime()) &&
+      dt.toISOString().slice(0, 10) === candidate
       ? candidate
       : null;
   }
@@ -246,7 +251,8 @@ export function parseNaturalDate(
     const year = String(refDate.getUTCFullYear());
     const candidate = `${year}-${month}-${day}`;
     const dt = new Date(`${candidate}T00:00:00Z`);
-    return !Number.isNaN(dt.getTime()) && dt.toISOString().slice(0, 10) === candidate
+    return !Number.isNaN(dt.getTime()) &&
+      dt.toISOString().slice(0, 10) === candidate
       ? candidate
       : null;
   }

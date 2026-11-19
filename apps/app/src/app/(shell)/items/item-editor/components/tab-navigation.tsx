@@ -34,19 +34,39 @@ export function TabNavigation() {
     // Check if any error key belongs to this tab
     let count = 0;
     for (const key of Object.keys(state.errors)) {
-      if (tabId === "overview" && ["name", "unitId", "sellingPrice", "buyingPrice", "hsnSac"].includes(key)) {
+      if (
+        tabId === "overview" &&
+        ["name", "unitId", "sellingPrice", "buyingPrice", "hsnSac"].includes(
+          key,
+        )
+      ) {
         count++;
-      } else if (tabId === "sales" && ["salespersonId", "minSalesQty", "maxSalesQty"].includes(key)) {
+      } else if (
+        tabId === "sales" &&
+        ["salespersonId", "minSalesQty", "maxSalesQty"].includes(key)
+      ) {
         count++;
-      } else if (tabId === "purchasing" && ["preferredSupplierId", "suppliers"].includes(key)) {
+      } else if (
+        tabId === "purchasing" &&
+        ["preferredSupplierId", "suppliers"].includes(key)
+      ) {
         count++;
-      } else if (tabId === "accounting" && ["incomeAccountId", "expenseAccountId", "assetAccountId"].includes(key)) {
+      } else if (
+        tabId === "accounting" &&
+        ["incomeAccountId", "expenseAccountId", "assetAccountId"].includes(key)
+      ) {
         count++;
-      } else if (tabId === "inventory" && ["reorderLevel", "minimumOrderQty"].includes(key)) {
+      } else if (
+        tabId === "inventory" &&
+        ["reorderLevel", "minimumOrderQty"].includes(key)
+      ) {
         count++;
       } else if (tabId === "tax" && ["taxability", "cessRate"].includes(key)) {
         count++;
-      } else if (tabId === "variants" && ["variants", "bomComponents"].includes(key)) {
+      } else if (
+        tabId === "variants" &&
+        ["variants", "bomComponents"].includes(key)
+      ) {
         count++;
       }
     }

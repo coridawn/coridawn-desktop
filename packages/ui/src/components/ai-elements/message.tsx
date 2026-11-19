@@ -61,7 +61,10 @@ export const MessageActions = ({
 }: MessageActionsProps) => (
   <div
     data-slot="ai-message-actions"
-    className={cn("flex items-center gap-1 pt-0.5 text-muted-foreground", className)}
+    className={cn(
+      "flex items-center gap-1 pt-0.5 text-muted-foreground",
+      className,
+    )}
     {...props}
   >
     {children}
@@ -88,7 +91,10 @@ export const MessageAction = ({
       type="button"
       variant={variant}
       aria-label={label || tooltip}
-      className={cn("rounded-full text-muted-foreground hover:text-foreground", className)}
+      className={cn(
+        "rounded-full text-muted-foreground hover:text-foreground",
+        className,
+      )}
       {...props}
     >
       {children}

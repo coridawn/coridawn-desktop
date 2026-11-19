@@ -21,7 +21,11 @@ export async function POST(req: Request) {
     const rawBody = await req.text();
 
     const provider = getBillingProvider();
-    const isValid = provider.verifyWebhookSignature(timestamp, rawBody, signature);
+    const isValid = provider.verifyWebhookSignature(
+      timestamp,
+      rawBody,
+      signature,
+    );
 
     if (!isValid) {
       return NextResponse.json(
@@ -34,10 +38,16 @@ export async function POST(req: Request) {
     try {
       payload = JSON.parse(rawBody) as CashfreeWebhookPayload;
     } catch {
-      return NextResponse.json({ error: "Invalid JSON payload" }, { status: 400 });
+      return NextResponse.json(
+        { error: "Invalid JSON payload" },
+        { status: 400 },
+      );
     }
 
-    const eventId = payload.event_id || payload.data?.subscription?.subscription_id || `${Date.now()}`;
+    const eventId =
+      payload.event_id ||
+      payload.data?.subscription?.subscription_id ||
+      `${Date.now()}`;
     const eventType = payload.type || payload.event || "UNKNOWN";
 
     // Idempotency check via billing_event
@@ -61,7 +71,10 @@ export async function POST(req: Request) {
     if (subDetails?.subscription_id) {
       const cfSubId = subDetails.subscription_id;
 
-      if (eventType === "SUBSCRIPTION_ACTIVATED" || eventType === "PAYMENT_SUCCESS") {
+      if (
+        eventType === "SUBSCRIPTION_ACTIVATED" ||
+        eventType === "PAYMENT_SUCCESS"
+      ) {
         await sql`
           UPDATE subscription
           SET status = 'active',
@@ -73,8 +86,12 @@ export async function POST(req: Request) {
 
         if (paymentDetails?.payment_amount) {
           const amountNum = Number(paymentDetails.payment_amount);
-          const amountStr = Number.isFinite(amountNum) ? amountNum.toFixed(2) : "0.00";
-          const taxAmountStr = Number.isFinite(amountNum) ? (amountNum * 0.18).toFixed(2) : "0.00";
+          const amountStr = Number.isFinite(amountNum)
+            ? amountNum.toFixed(2)
+            : "0.00";
+          const taxAmountStr = Number.isFinite(amountNum)
+            ? (amountNum * 0.18).toFixed(2)
+            : "0.00";
           const invNum = `INV-${Date.now().toString(36).toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}`;
           await sql`
             INSERT INTO billing_invoice (

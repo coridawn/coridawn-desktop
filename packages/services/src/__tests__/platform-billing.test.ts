@@ -1,13 +1,14 @@
 import crypto from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { CashfreeBillingProvider, MockBillingProvider } from "../billing/provider";
+import {
+  CashfreeBillingProvider,
+  MockBillingProvider,
+} from "../billing/provider";
 import {
   evaluateDunningState,
   transitionDunningState,
 } from "../billing/dunning";
-import {
-  generatePlatformSubscriptionGstInvoice,
-} from "../billing/gst-invoice";
+import { generatePlatformSubscriptionGstInvoice } from "../billing/gst-invoice";
 import { calculateProration } from "../billing/proration";
 
 describe("Phase W9: Platform Subscription Billing Suite", () => {
@@ -28,7 +29,9 @@ describe("Phase W9: Platform Subscription Billing Suite", () => {
     });
 
     it("allows full access during active 14-day trial", () => {
-      const futureTrial = new Date(Date.now() + 10 * 24 * 60 * 60 * 1000).toISOString();
+      const futureTrial = new Date(
+        Date.now() + 10 * 24 * 60 * 60 * 1000,
+      ).toISOString();
       const state = evaluateDunningState({
         status: "trialing",
         trialEndsAt: futureTrial,
@@ -41,7 +44,9 @@ describe("Phase W9: Platform Subscription Billing Suite", () => {
     });
 
     it("transitions expired trial to read-only mode with 7-day grace period", () => {
-      const pastTrial = new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString();
+      const pastTrial = new Date(
+        Date.now() - 1 * 24 * 60 * 60 * 1000,
+      ).toISOString();
       const state = evaluateDunningState({
         status: "trialing",
         trialEndsAt: pastTrial,
@@ -52,11 +57,15 @@ describe("Phase W9: Platform Subscription Billing Suite", () => {
       expect(state.isReadOnly).toBe(true);
       expect(state.isLocked).toBe(false);
       expect(state.graceEndsAt).not.toBeNull();
-      expect(state.dunningNotice).toMatch(/read-only mode during 7-day grace period/i);
+      expect(state.dunningNotice).toMatch(
+        /read-only mode during 7-day grace period/i,
+      );
     });
 
     it("locks account when grace period expires", () => {
-      const pastGrace = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString();
+      const pastGrace = new Date(
+        Date.now() - 2 * 24 * 60 * 60 * 1000,
+      ).toISOString();
       const state = evaluateDunningState({
         status: "past_due",
         trialEndsAt: null,
@@ -73,19 +82,31 @@ describe("Phase W9: Platform Subscription Billing Suite", () => {
       const baseNow = new Date("2026-11-13T12:00:00Z");
 
       // Payment failed -> past_due with 7 days grace
-      const failed = transitionDunningState("active", "PAYMENT_FAILED", baseNow);
+      const failed = transitionDunningState(
+        "active",
+        "PAYMENT_FAILED",
+        baseNow,
+      );
       expect(failed.status).toBe("past_due");
       expect(new Date(failed.graceEndsAt!).getTime() - baseNow.getTime()).toBe(
         7 * 24 * 60 * 60 * 1000,
       );
 
       // Payment recovered -> back to active
-      const recovered = transitionDunningState("past_due", "PAYMENT_RECOVERED", baseNow);
+      const recovered = transitionDunningState(
+        "past_due",
+        "PAYMENT_RECOVERED",
+        baseNow,
+      );
       expect(recovered.status).toBe("active");
       expect(recovered.graceEndsAt).toBeNull();
 
       // Grace expired -> expired
-      const expired = transitionDunningState("past_due", "GRACE_EXPIRED", baseNow);
+      const expired = transitionDunningState(
+        "past_due",
+        "GRACE_EXPIRED",
+        baseNow,
+      );
       expect(expired.status).toBe("expired");
     });
   });
@@ -206,7 +227,9 @@ describe("Phase W9: Platform Subscription Billing Suite", () => {
       });
       const sig = provider.generateTestSignature(timestamp, rawBody);
 
-      expect(provider.verifyWebhookSignature(timestamp, rawBody, sig)).toBe(true);
+      expect(provider.verifyWebhookSignature(timestamp, rawBody, sig)).toBe(
+        true,
+      );
     });
 
     it("rejects webhook signature with expired timestamp (> 300s)", () => {
@@ -214,7 +237,9 @@ describe("Phase W9: Platform Subscription Billing Suite", () => {
       const rawBody = JSON.stringify({ event: "SUBSCRIPTION_ACTIVATED" });
       const sig = provider.generateTestSignature(staleTimestamp, rawBody);
 
-      expect(provider.verifyWebhookSignature(staleTimestamp, rawBody, sig)).toBe(false);
+      expect(
+        provider.verifyWebhookSignature(staleTimestamp, rawBody, sig),
+      ).toBe(false);
     });
 
     it("verifies CashfreeBillingProvider HMAC-SHA256 webhook signature only with (timestamp, rawBody, signature) order", () => {
@@ -225,17 +250,26 @@ describe("Phase W9: Platform Subscription Billing Suite", () => {
         const timestamp = `${Math.floor(Date.now() / 1000)}`;
         const rawBody = JSON.stringify({
           type: "PAYMENT_SUCCESS",
-          data: { subscription: { subscription_id: "sub_cf_99" }, payment: { payment_amount: 3999 } },
+          data: {
+            subscription: { subscription_id: "sub_cf_99" },
+            payment: { payment_amount: 3999 },
+          },
         });
         const sig = crypto
           .createHmac("sha256", "test_cf_webhook_secret_v7")
           .update(timestamp + rawBody)
           .digest("base64");
 
-        expect(cfProvider.verifyWebhookSignature(timestamp, rawBody, sig)).toBe(true);
+        expect(cfProvider.verifyWebhookSignature(timestamp, rawBody, sig)).toBe(
+          true,
+        );
         // Old swapped bug order (rawBody, sig, timestamp) must be rejected cleanly
-        expect(cfProvider.verifyWebhookSignature(rawBody, sig, timestamp)).toBe(false);
-        expect(cfProvider.verifyWebhookSignature(timestamp, rawBody + " ", sig)).toBe(false);
+        expect(cfProvider.verifyWebhookSignature(rawBody, sig, timestamp)).toBe(
+          false,
+        );
+        expect(
+          cfProvider.verifyWebhookSignature(timestamp, rawBody + " ", sig),
+        ).toBe(false);
       } finally {
         if (prevSecret === undefined) delete process.env.CASHFREE_SECRET_KEY;
         else process.env.CASHFREE_SECRET_KEY = prevSecret;

@@ -20,6 +20,7 @@ You are the sole engineer and accounting-rules researcher for Indisoftpro, an AI
 - Finish with Verdict, Changes, Gate results, Open items, then STOP.
 
 <!-- BEGIN:reui-agent-rules -->
+
 ## ReUI design rules (every UI edit, follow-ups included)
 
 This project uses an existing design system: ReUI on shadcn/ui. Keep its look. Generic frontend advice (vary fonts or themes, gradients, page-load or staggered reveals, "2-3 intentional motions", Framer Motion) does not apply here, and other design skills lose where they disagree.

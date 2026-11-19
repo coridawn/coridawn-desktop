@@ -236,7 +236,9 @@ export function InvoiceQueue({
         <Alert variant="warning">
           <AlertTitle>Connect GSP for Live NIC IRP</AlertTitle>
           <AlertDescription>
-            Live Sandbox GSP keys are not configured on this server, so production IRN filing uses offline mock mode. Configure SANDBOX_API_KEY and SANDBOX_API_SECRET or{" "}
+            Live Sandbox GSP keys are not configured on this server, so
+            production IRN filing uses offline mock mode. Configure
+            SANDBOX_API_KEY and SANDBOX_API_SECRET or{" "}
             <Link href="/gst/settings" className="font-medium underline">
               review GST settings
             </Link>
@@ -247,11 +249,13 @@ export function InvoiceQueue({
         <Alert variant="warning">
           <AlertTitle>NIC IRP Sub-User Credentials Needed</AlertTitle>
           <AlertDescription>
-            Sandbox.co.in GSP is connected. Enter your NIC IRP API Username and Password in{" "}
+            Sandbox.co.in GSP is connected. Enter your NIC IRP API Username and
+            Password in{" "}
             <Link href="/gst/settings" className="font-medium underline">
               Tax settings
             </Link>{" "}
-            to generate live IRNs (or switch GSP Mode to Offline Mock for test invoices).
+            to generate live IRNs (or switch GSP Mode to Offline Mock for test
+            invoices).
           </AlertDescription>
         </Alert>
       ) : null}
@@ -303,10 +307,7 @@ export function InvoiceQueue({
             No sales invoices were recorded in this period.
           </p>
         ) : (
-          <DataGrid
-            table={table}
-            recordCount={invoices.length}
-          >
+          <DataGrid table={table} recordCount={invoices.length}>
             <DataGridContainer>
               <DataGridScrollArea>
                 <DataGridTable />

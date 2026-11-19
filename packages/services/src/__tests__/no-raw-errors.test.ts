@@ -6,7 +6,8 @@ import {
 } from "../errors/error-mapper";
 
 describe("Gate (no-raw-errors): Human-Friendly Error Mapper & Sanitization", () => {
-  const UUID_REGEX = /[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/;
+  const UUID_REGEX =
+    /[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/;
   const JSON_DUMP_REGEX = /[{}[\]"]{3,}/;
 
   it("1. Maps raw Zod JSON dump on lines.0.accountId to plain human message", () => {
@@ -44,7 +45,9 @@ describe("Gate (no-raw-errors): Human-Friendly Error Mapper & Sanitization", () 
 
     const mapped = mapRawErrorToHuman(rawZodDump);
     expect(mapped.length).toBe(1);
-    expect(mapped[0].plainMessage).toBe("Select a customer or supplier for this document.");
+    expect(mapped[0].plainMessage).toBe(
+      "Select a customer or supplier for this document.",
+    );
     expect(mapped[0].targetId).toBe("party-selector-trigger");
 
     expect(mapped[0].plainMessage).not.toMatch(JSON_DUMP_REGEX);
@@ -52,7 +55,8 @@ describe("Gate (no-raw-errors): Human-Friendly Error Mapper & Sanitization", () 
   });
 
   it("3. Maps 'no sundry debtors group / Seed the masters' error to helpful message", () => {
-    const rawError = "This company has no sundry debtors group. Seed the masters first.";
+    const rawError =
+      "This company has no sundry debtors group. Seed the masters first.";
 
     const mapped = mapRawErrorToHuman(rawError);
     expect(mapped.length).toBe(1);
@@ -74,7 +78,9 @@ describe("Gate (no-raw-errors): Human-Friendly Error Mapper & Sanitization", () 
       "A selected ledger, item or contact could not be found. Please re-select.",
     );
     expect(mapped[0].plainMessage).not.toMatch(UUID_REGEX);
-    expect(mapped[0].plainMessage).not.toContain("violates foreign key constraint");
+    expect(mapped[0].plainMessage).not.toContain(
+      "violates foreign key constraint",
+    );
   });
 
   it("5. Maps PostgreSQL unique constraint duplicate voucher number to actionable guidance", () => {
@@ -102,8 +108,11 @@ describe("Gate (no-raw-errors): Human-Friendly Error Mapper & Sanitization", () 
   });
 
   it("7. Helper: mapErrorMessageToHuman produces single clean string", () => {
-    const rawError = "This company has no sundry debtors group. Seed the masters first.";
+    const rawError =
+      "This company has no sundry debtors group. Seed the masters first.";
     const singleMsg = mapErrorMessageToHuman(rawError);
-    expect(singleMsg).toBe("We couldn't set up your account books. Please retry — we've been notified.");
+    expect(singleMsg).toBe(
+      "We couldn't set up your account books. Please retry — we've been notified.",
+    );
   });
 });

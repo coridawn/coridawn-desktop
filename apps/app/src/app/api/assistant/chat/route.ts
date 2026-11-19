@@ -46,7 +46,10 @@ function extractLastUserText(messages: UIMessage[]): {
     return { text: "", isNewUserTurn: false };
   }
   const textParts = (last.parts ?? [])
-    .filter((p): p is { type: "text"; text: string } => p.type === "text" && typeof p.text === "string")
+    .filter(
+      (p): p is { type: "text"; text: string } =>
+        p.type === "text" && typeof p.text === "string",
+    )
     .map((p) => p.text);
   return { text: textParts.join("\n").trim(), isNewUserTurn: true };
 }
@@ -75,21 +78,34 @@ export async function POST(request: Request) {
   try {
     body = (await request.json()) as typeof body;
   } catch {
-    return NextResponse.json({ ok: false, error: "Invalid request payload." }, { status: 400 });
+    return NextResponse.json(
+      { ok: false, error: "Invalid request payload." },
+      { status: 400 },
+    );
   }
 
   const rawMessages = Array.isArray(body.messages) ? body.messages : [];
   if (rawMessages.length === 0) {
-    return NextResponse.json({ ok: false, error: "Type a message first." }, { status: 400 });
+    return NextResponse.json(
+      { ok: false, error: "Type a message first." },
+      { status: 400 },
+    );
   }
 
   const tenant = resolution.tenant;
   const scope = scopeFor(tenant);
-  const { text: lastUserText, isNewUserTurn } = extractLastUserText(rawMessages);
-  const attachmentIds = Array.isArray(body.attachmentIds) ? body.attachmentIds.slice(0, 5) : [];
-  const mentions = Array.isArray(body.mentions) ? body.mentions.slice(0, 8) : [];
+  const { text: lastUserText, isNewUserTurn } =
+    extractLastUserText(rawMessages);
+  const attachmentIds = Array.isArray(body.attachmentIds)
+    ? body.attachmentIds.slice(0, 5)
+    : [];
+  const mentions = Array.isArray(body.mentions)
+    ? body.mentions.slice(0, 8)
+    : [];
   const includePageContext = body.includePageContext !== false;
-  const pageContext = includePageContext ? sanitizePageContextSnapshot(body.pageContext) : null;
+  const pageContext = includePageContext
+    ? sanitizePageContextSnapshot(body.pageContext)
+    : null;
 
   // Rate-limit & monthly token budget check
   const quota = checkTenantQuota(tenant.companyId);
@@ -123,7 +139,12 @@ export async function POST(request: Request) {
   }
 
   // Zero-LLM fast path (<10ms) for greetings, identity, refusals, pure navigation
-  if (isNewUserTurn && lastUserText && attachmentIds.length === 0 && mentions.length === 0) {
+  if (
+    isNewUserTurn &&
+    lastUserText &&
+    attachmentIds.length === 0 &&
+    mentions.length === 0
+  ) {
     const zeroHit = routeIntentZeroLlm(lastUserText, {
       pathname: pageContext?.pathname ?? "/",
       query: pageContext?.query ?? "",
@@ -165,29 +186,47 @@ export async function POST(request: Request) {
   }
 
   // Parallel pre-fetch: help docs (<20ms BM25), saved notes, attachments, and monthly usage check
-  const [helpSearch, notes, storedAttachments, monthlyUsage] = await Promise.all([
-    lastUserText
-      ? searchHelpDocsHybrid(lastUserText, { limit: 3, useEmbeddings: false })
-      : Promise.resolve({ hits: [], elapsedMs: 0, usedVector: false }),
-    notesStore.list(scope).catch(() => []),
-    attachmentIds.length > 0 ? listAiAttachmentsByIds(scope, attachmentIds) : Promise.resolve([]),
-    getMonthlyAiUsage(scope).catch(() => ({ monthKey: "", tokensUsed: 0, requestCount: 0 })),
-  ]);
+  const [helpSearch, notes, storedAttachments, monthlyUsage] =
+    await Promise.all([
+      lastUserText
+        ? searchHelpDocsHybrid(lastUserText, { limit: 3, useEmbeddings: false })
+        : Promise.resolve({ hits: [], elapsedMs: 0, usedVector: false }),
+      notesStore.list(scope).catch(() => []),
+      attachmentIds.length > 0
+        ? listAiAttachmentsByIds(scope, attachmentIds)
+        : Promise.resolve([]),
+      getMonthlyAiUsage(scope).catch(() => ({
+        monthKey: "",
+        tokensUsed: 0,
+        requestCount: 0,
+      })),
+    ]);
 
   if (monthlyUsage.tokensUsed >= DEFAULT_MONTHLY_TOKEN_BUDGET) {
     return NextResponse.json(
-      { ok: false, error: "This business has reached its monthly Indi AI token budget." },
+      {
+        ok: false,
+        error: "This business has reached its monthly Indi AI token budget.",
+      },
       { status: 429 },
     );
   }
 
   // Attach binary image/PDF file parts onto last user message for multimodal Gemini understanding
   const enrichedMessages: UIMessage[] = rawMessages.map((msg, idx) => {
-    if (idx !== rawMessages.length - 1 || msg.role !== "user" || storedAttachments.length === 0) {
+    if (
+      idx !== rawMessages.length - 1 ||
+      msg.role !== "user" ||
+      storedAttachments.length === 0
+    ) {
       return msg;
     }
     const mediaParts = storedAttachments
-      .filter((a) => a.storageDataBase64 && (a.mimeType.startsWith("image/") || a.mimeType === "application/pdf"))
+      .filter(
+        (a) =>
+          a.storageDataBase64 &&
+          (a.mimeType.startsWith("image/") || a.mimeType === "application/pdf"),
+      )
       .map((a) => ({
         type: "file" as const,
         mediaType: a.mimeType,
@@ -200,12 +239,14 @@ export async function POST(request: Request) {
     };
   });
 
-  const attachmentContexts: IndiAttachmentContext[] = storedAttachments.map((a) => ({
-    id: a.id,
-    fileName: a.fileName,
-    mimeType: a.mimeType,
-    extractedText: a.extractedText ?? undefined,
-  }));
+  const attachmentContexts: IndiAttachmentContext[] = storedAttachments.map(
+    (a) => ({
+      id: a.id,
+      fileName: a.fileName,
+      mimeType: a.mimeType,
+      extractedText: a.extractedText ?? undefined,
+    }),
+  );
 
   const system = buildIndiCompactSystemPrompt({
     companyName: tenant.companyName,
@@ -238,27 +279,26 @@ export async function POST(request: Request) {
     );
 
   const topHelp = helpSearch.hits[0]?.chunk;
-  const matchedNav =
-    topHelp
-      ? {
-          title: topHelp.title,
-          description: `Open ${topHelp.title} in Indisoftpro.`,
-          actionLabel: topHelp.actionLabel,
-          href: topHelp.route,
-        }
-      : isHowToOrHelp
-        ? (() => {
-            const fuzzy = matchRouteCommandFuzzy(lastUserText);
-            return fuzzy
-              ? {
-                  title: fuzzy.title,
-                  description: fuzzy.description,
-                  actionLabel: `Open ${fuzzy.title}`,
-                  href: fuzzy.route,
-                }
-              : undefined;
-          })()
-        : undefined;
+  const matchedNav = topHelp
+    ? {
+        title: topHelp.title,
+        description: `Open ${topHelp.title} in Indisoftpro.`,
+        actionLabel: topHelp.actionLabel,
+        href: topHelp.route,
+      }
+    : isHowToOrHelp
+      ? (() => {
+          const fuzzy = matchRouteCommandFuzzy(lastUserText);
+          return fuzzy
+            ? {
+                title: fuzzy.title,
+                description: fuzzy.description,
+                actionLabel: `Open ${fuzzy.title}`,
+                href: fuzzy.route,
+              }
+            : undefined;
+        })()
+      : undefined;
 
   const sources = helpSearch.hits.map((h) => ({
     id: h.chunk.chunkId,
@@ -267,7 +307,10 @@ export async function POST(request: Request) {
     route: h.chunk.route,
   }));
 
-  const tier = selectTierForQuestion(lastUserText, storedAttachments.length > 0);
+  const tier = selectTierForQuestion(
+    lastUserText,
+    storedAttachments.length > 0,
+  );
   const suggestions = getStarterSuggestionsForRoute(
     pageContext?.pathname ?? topHelp?.route ?? "/",
     pageContext?.query ?? "",
@@ -282,15 +325,17 @@ export async function POST(request: Request) {
     metadataContext: {
       sources: isHowToOrHelp || helpSearch.hits.length > 0 ? sources : [],
       actionCard: isHowToOrHelp ? matchedNav : undefined,
-      helpTaskLabel: helpSearch.hits.length > 0 ? "Checked help docs" : undefined,
+      helpTaskLabel:
+        helpSearch.hits.length > 0 ? "Checked help docs" : undefined,
       suggestions,
     },
     onComplete: async ({ text, telemetry }) => {
       if (telemetry.totalTokens > 0) {
         recordTenantTokenUsage(tenant.companyId, telemetry.totalTokens);
-        await recordMonthlyAiUsage(scope, { tokens: telemetry.totalTokens, requests: 1 }).catch(
-          () => {},
-        );
+        await recordMonthlyAiUsage(scope, {
+          tokens: telemetry.totalTokens,
+          requests: 1,
+        }).catch(() => {});
       }
       if (chatId && lastUserText) {
         await persistAssistantChatTurn(scope, {
@@ -314,7 +359,10 @@ export async function POST(request: Request) {
 export async function GET(request: Request) {
   const resolution = await resolveTenant();
   if (!resolution.ok) {
-    return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json(
+      { ok: false, error: "Unauthorized" },
+      { status: 401 },
+    );
   }
   const scope = scopeFor(resolution.tenant);
   const url = new URL(request.url);
@@ -323,7 +371,10 @@ export async function GET(request: Request) {
   if (chatId && /^[0-9a-f-]{36}$/i.test(chatId)) {
     const detail = await chats.get(scope, chatId);
     if (!detail) {
-      return NextResponse.json({ ok: false, error: "Conversation not found" }, { status: 404 });
+      return NextResponse.json(
+        { ok: false, error: "Conversation not found" },
+        { status: 404 },
+      );
     }
     return NextResponse.json({ ok: true, ...detail });
   }
@@ -335,25 +386,44 @@ export async function GET(request: Request) {
 export async function PATCH(request: Request) {
   const resolution = await resolveTenant();
   if (!resolution.ok) {
-    return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json(
+      { ok: false, error: "Unauthorized" },
+      { status: 401 },
+    );
   }
-  const body = (await request.json().catch(() => ({}))) as { chatId?: string; title?: string };
+  const body = (await request.json().catch(() => ({}))) as {
+    chatId?: string;
+    title?: string;
+  };
   if (!body.chatId || !body.title?.trim()) {
-    return NextResponse.json({ ok: false, error: "chatId and title required" }, { status: 400 });
+    return NextResponse.json(
+      { ok: false, error: "chatId and title required" },
+      { status: 400 },
+    );
   }
-  await chats.rename(scopeFor(resolution.tenant), body.chatId, body.title.trim());
+  await chats.rename(
+    scopeFor(resolution.tenant),
+    body.chatId,
+    body.title.trim(),
+  );
   return NextResponse.json({ ok: true });
 }
 
 export async function DELETE(request: Request) {
   const resolution = await resolveTenant();
   if (!resolution.ok) {
-    return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json(
+      { ok: false, error: "Unauthorized" },
+      { status: 401 },
+    );
   }
   const url = new URL(request.url);
   const chatId = url.searchParams.get("chatId");
   if (!chatId) {
-    return NextResponse.json({ ok: false, error: "chatId required" }, { status: 400 });
+    return NextResponse.json(
+      { ok: false, error: "chatId required" },
+      { status: 400 },
+    );
   }
   await chats.remove(scopeFor(resolution.tenant), chatId);
   return NextResponse.json({ ok: true });

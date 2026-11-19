@@ -238,7 +238,8 @@ function parseModifierValue(
   val: string,
   negated: boolean,
 ): Omit<SearchToken, "raw"> {
-  const normalizedKey = key === "number" ? "no" : key === "quantity" ? "qty" : key;
+  const normalizedKey =
+    key === "number" ? "no" : key === "quantity" ? "qty" : key;
 
   // Handle `is:draft`, `is:posted`, `is:overdue`, `is:unpaid`, `is:paid`
   if (normalizedKey === "is") {
@@ -473,7 +474,11 @@ export function resolveDatePresetRange(
       const dayOfWeek = referenceDate.getDay();
       const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
       const start = new Date(y, m, d + diffToMonday);
-      const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6);
+      const end = new Date(
+        start.getFullYear(),
+        start.getMonth(),
+        start.getDate() + 6,
+      );
       return [fmt(start), fmt(end)];
     }
     case "this_month": {
@@ -536,7 +541,9 @@ export function matchesFilterValue(
   ) {
     try {
       const rowDec = new Decimal(cleanNumericString(strVal || "0") || "0");
-      const targetDec = new Decimal(cleanNumericString(filter.value || "0") || "0");
+      const targetDec = new Decimal(
+        cleanNumericString(filter.value || "0") || "0",
+      );
       switch (filter.operator) {
         case "eq":
         case "is":
@@ -559,7 +566,9 @@ export function matchesFilterValue(
           );
           const min = Decimal.min(targetDec, toDec);
           const max = Decimal.max(targetDec, toDec);
-          return rowDec.greaterThanOrEqualTo(min) && rowDec.lessThanOrEqualTo(max);
+          return (
+            rowDec.greaterThanOrEqualTo(min) && rowDec.lessThanOrEqualTo(max)
+          );
         }
         default:
           break;
@@ -618,7 +627,11 @@ export function matchesFilterValue(
             .filter(Boolean);
     if (list.length === 0) return true;
     const lowerRow = strVal.toLowerCase();
-    const matched = list.some((item) => lowerRow === item.toLowerCase() || lowerRow.includes(item.toLowerCase()));
+    const matched = list.some(
+      (item) =>
+        lowerRow === item.toLowerCase() ||
+        lowerRow.includes(item.toLowerCase()),
+    );
     return filter.negated ? !matched : matched;
   }
 

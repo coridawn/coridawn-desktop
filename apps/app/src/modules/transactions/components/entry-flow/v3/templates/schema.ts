@@ -47,7 +47,13 @@ export const TemplateDefinitionSchema = z.object({
   category: z.enum(["gst", "trade", "service", "pos"]),
   description: z.string(),
   paperSpec: PaperSpecSchema,
-  headerVariant: z.enum(["logoLeft", "logoCenter", "logoRight", "compact", "minimal"]),
+  headerVariant: z.enum([
+    "logoLeft",
+    "logoCenter",
+    "logoRight",
+    "compact",
+    "minimal",
+  ]),
   partyLayout: z.enum(["twoColumn", "stacked", "inline", "minimal"]),
   tableStyle: z.enum(["grid", "lines", "zebra"]),
   density: z.enum(["compact", "comfortable", "spacious"]),
@@ -58,6 +64,8 @@ export const TemplateDefinitionSchema = z.object({
   showSignature: z.boolean().default(true),
   showTerms: z.boolean().default(true),
   showNotes: z.boolean().default(true),
-  accentToken: z.enum(["default", "blue", "emerald", "indigo", "slate"]).default("default"),
+  accentToken: z
+    .enum(["default", "blue", "emerald", "indigo", "slate"])
+    .default("default"),
 });
 export type TemplateDefinition = z.infer<typeof TemplateDefinitionSchema>;

@@ -1,6 +1,7 @@
 # Gemini Integration Notes (`docs/ai/GEMINI-NOTES.md`)
 
 ## 1. Provider & Environment Contract (`D1`)
+
 - **Provider**: Google Gemini API (`v1beta` REST & SSE endpoints). Server-side only; never imported or bundled into client code.
 - **Environment Variable Names** (names only; never log or print values):
   - `GEMINI_API_KEY`: Server-side API key used for `models.list`, `generateContent`, `streamGenerateContent`, and `embedContent`.
@@ -15,6 +16,7 @@
   - `scripts/ui-lint.ts` and the closeout gate verify that `GEMINI_API_KEY` and `AIzaSy` key patterns never appear in `.next/static` client bundles.
 
 ## 2. Official Gemini API Capabilities Used
+
 1. **Function Calling & Structured JSON Output (`generateContent`)**:
    - Endpoint: `POST /v1beta/models/{model}:generateContent`
    - Uses `generationConfig: { responseMimeType: "application/json", temperature: 0 }` and tool schemas (`TOOL_INPUTS` validated with Zod in `packages/ai/src/tools.ts`) so the model selects up to `MAX_TOOL_CALLS` (3) read/draft tools and never invents figures.
@@ -28,6 +30,7 @@
    - Accepts an attached image/PDF (`inlineData: { mimeType, data }`) and extracts vendor name, bill number, date, line items, and tax amounts into a **draft purchase entry** (`create_draft_entry`). Never posts automatically.
 
 ## 3. Safety, Tenancy & Accounting Guardrails (`D1`–`D5`)
+
 - **Owner Consent & Atomic Daily Quota**:
   - Stored in `ai_config` (`hosted_enabled`, `consent_at`, `consent_by`, `hosted_daily_cap`, `hosted_daily_count`, `hosted_daily_date` in `Asia/Kolkata` timezone).
   - `reserveHostedCall` increments atomically in SQL (`UPDATE ai_config ... WHERE hosted_daily_count < hosted_daily_cap`).

@@ -140,13 +140,7 @@ export function IspProvider({
 /* -------------------------------------------------------------------------- */
 
 export type IspBadgeTone =
-  | "neutral"
-  | "info"
-  | "success"
-  | "warning"
-  | "caution"
-  | "critical"
-  | "ai";
+  "neutral" | "info" | "success" | "warning" | "caution" | "critical" | "ai";
 
 const BADGE_TONE_TO_VARIANT: Record<IspBadgeTone, BadgeProps["variant"]> = {
   neutral: "secondary",
@@ -187,12 +181,7 @@ export function IspButton({
   ...props
 }: IspButtonProps): React.ReactElement {
   return (
-    <Button
-      variant={variant}
-      size={size}
-      primaryCta={primaryCta}
-      {...props}
-    />
+    <Button variant={variant} size={size} primaryCta={primaryCta} {...props} />
   );
 }
 
@@ -404,7 +393,9 @@ export function IspCard({
         <CardHeader
           className={cn(
             "flex flex-row items-start justify-between gap-3 border-b border-border/60",
-            padding === "compact" ? "p-[var(--space-card-pad-sm)]" : "p-[var(--space-card-pad)]",
+            padding === "compact"
+              ? "p-[var(--space-card-pad-sm)]"
+              : "p-[var(--space-card-pad)]",
           )}
         >
           <div className="min-w-0 space-y-0.5">
@@ -561,8 +552,12 @@ export function IspBanner({
       className={cn("rounded-card border-0 shadow-banner", className)}
     >
       <Icon className="size-4" />
-      {title && <AlertTitle className="text-sm font-semibold">{title}</AlertTitle>}
-      {children && <AlertDescription className="text-xs">{children}</AlertDescription>}
+      {title && (
+        <AlertTitle className="text-sm font-semibold">{title}</AlertTitle>
+      )}
+      {children && (
+        <AlertDescription className="text-xs">{children}</AlertDescription>
+      )}
       {(action || onDismiss) && (
         <AlertAction className="items-center gap-1.5">
           {action}
@@ -642,7 +637,10 @@ export function IspTextField({
       </FieldLabel>
 
       {hasAddon ? (
-        <InputGroup data-size={size === "sm" ? "sm" : undefined} className="w-full">
+        <InputGroup
+          data-size={size === "sm" ? "sm" : undefined}
+          className="w-full"
+        >
           {prefix && (
             <InputGroupAddon align="inline-start">
               <InputGroupText className="text-xs font-medium">
@@ -876,7 +874,8 @@ export function IspComboboxField({
                   ? "h-[var(--control-h-compact)] px-2.5 text-label"
                   : "h-[var(--control-h-default)] text-label",
                 !selected && "text-text-disabled",
-                error && "shadow-input-critical focus-visible:shadow-input-critical-focus",
+                error &&
+                  "shadow-input-critical focus-visible:shadow-input-critical-focus",
               )}
             >
               <span className="truncate">
@@ -1049,7 +1048,9 @@ export function IspDataTable<T extends Record<string, unknown>>({
                 key={col.key}
                 className={cn(
                   dense ? "h-8 px-2.5 text-th" : "h-9 px-3 text-th",
-                  col.align === "right" || col.numeric ? "text-right" : "text-left",
+                  col.align === "right" || col.numeric
+                    ? "text-right"
+                    : "text-left",
                   col.widthClassName,
                 )}
               >

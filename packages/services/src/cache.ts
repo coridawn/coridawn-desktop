@@ -27,7 +27,9 @@ export function createCacheClient(
   const token = env.UPSTASH_REDIS_REST_TOKEN;
   const enabled = Boolean(url && token);
 
-  async function command<T = unknown>(args: Array<string | number>): Promise<T | null> {
+  async function command<T = unknown>(
+    args: Array<string | number>,
+  ): Promise<T | null> {
     if (!enabled || !url || !token) return null;
     try {
       const controller = new AbortController();
@@ -61,9 +63,19 @@ export function createCacheClient(
         return null;
       }
     },
-    async setJson<T>(key: string, value: T, opts?: CacheOptions): Promise<void> {
+    async setJson<T>(
+      key: string,
+      value: T,
+      opts?: CacheOptions,
+    ): Promise<void> {
       const ttl = opts?.ttlSeconds ?? 60;
-      await command(["SET", key, JSON.stringify(value), "EX", Math.max(1, ttl)]);
+      await command([
+        "SET",
+        key,
+        JSON.stringify(value),
+        "EX",
+        Math.max(1, ttl),
+      ]);
     },
     async del(key: string): Promise<void> {
       await command(["DEL", key]);

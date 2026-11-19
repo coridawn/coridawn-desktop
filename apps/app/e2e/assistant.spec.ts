@@ -26,7 +26,10 @@ async function addCookiesForBothOrigins(page: import("@playwright/test").Page) {
 
 test.describe("Workstream D: Assistant Streaming, Interactive Table, Chart & Learning (Checkpoint C)", () => {
   test.beforeEach(async ({ page }) => {
-    await signInAs(page.context(), { role: "owner", name: "Assistant Auditor" });
+    await signInAs(page.context(), {
+      role: "owner",
+      name: "Assistant Auditor",
+    });
     await createCompany(page.context().request);
     await addCookiesForBothOrigins(page);
   });
@@ -39,7 +42,9 @@ test.describe("Workstream D: Assistant Streaming, Interactive Table, Chart & Lea
     await page.goto(`${app}/assistant`, { waitUntil: "networkidle" });
 
     // Verify Scope Switch pill (AI Elements PromptInput)
-    const scopeBtn = page.getByRole("button", { name: /This business|All businesses/i });
+    const scopeBtn = page.getByRole("button", {
+      name: /This business|All businesses/i,
+    });
     await expect(scopeBtn).toBeVisible();
     await expect(scopeBtn).toHaveText("This business");
     await scopeBtn.click();
@@ -59,7 +64,9 @@ test.describe("Workstream D: Assistant Streaming, Interactive Table, Chart & Lea
     const assistantMsg = page.getByTestId("indi-assistant-message").first();
     await expect(assistantMsg).toBeVisible({ timeout: 45000 });
     await expect(assistantMsg).not.toContainText(/<think>|system\s+prompt/i);
-    await expect(assistantMsg).toContainText(/sales|₹|0\.00/i, { timeout: 45000 });
+    await expect(assistantMsg).toContainText(/sales|₹|0\.00/i, {
+      timeout: 45000,
+    });
 
     await page.screenshot({ path: resolve(outDir, "stream-final.png") });
   });
@@ -90,8 +97,13 @@ test.describe("Workstream D: Assistant Streaming, Interactive Table, Chart & Lea
     await page.goto(`${app}/items/new`, { waitUntil: "networkidle" });
 
     // Open AI assistant panel if not already open
-    const openBtn = page.getByLabel("AI assistant").or(page.getByLabel("Open AI assistant"));
-    if ((await openBtn.count()) > 0 && !(await page.getByTestId("ai-panel").isVisible())) {
+    const openBtn = page
+      .getByLabel("AI assistant")
+      .or(page.getByLabel("Open AI assistant"));
+    if (
+      (await openBtn.count()) > 0 &&
+      !(await page.getByTestId("ai-panel").isVisible())
+    ) {
       await openBtn.first().click();
     }
 
@@ -99,7 +111,9 @@ test.describe("Workstream D: Assistant Streaming, Interactive Table, Chart & Lea
     await expect(panel).toBeVisible();
 
     // Verify ZERO canned text from the old guide
-    await expect(panel.getByText("Your item catalogue powers GST invoices")).toHaveCount(0);
+    await expect(
+      panel.getByText("Your item catalogue powers GST invoices"),
+    ).toHaveCount(0);
     await expect(panel.getByText("Add item:")).toHaveCount(0);
     await expect(panel.getByText("Units & batches:")).toHaveCount(0);
     await expect(panel.getByText("Try asking:")).toHaveCount(0);
@@ -119,8 +133,13 @@ test.describe("Workstream D: Assistant Streaming, Interactive Table, Chart & Lea
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`${app}/vouchers?type=sales`, { waitUntil: "networkidle" });
 
-    const openBtn = page.getByLabel("AI assistant").or(page.getByLabel("Open AI assistant"));
-    if ((await openBtn.count()) > 0 && !(await page.getByTestId("ai-panel").isVisible())) {
+    const openBtn = page
+      .getByLabel("AI assistant")
+      .or(page.getByLabel("Open AI assistant"));
+    if (
+      (await openBtn.count()) > 0 &&
+      !(await page.getByTestId("ai-panel").isVisible())
+    ) {
       await openBtn.first().click();
     }
 
@@ -133,7 +152,9 @@ test.describe("Workstream D: Assistant Streaming, Interactive Table, Chart & Lea
 
     const answer1 = panel.getByTestId("indi-assistant-message").first();
     await expect(answer1).toBeVisible({ timeout: 45000 });
-    await expect(answer1.getByRole("button", { name: "Copy answer" })).toBeVisible({
+    await expect(
+      answer1.getByRole("button", { name: "Copy answer" }),
+    ).toBeVisible({
       timeout: 45000,
     });
     const answerText1 = await answer1.innerText();
@@ -146,7 +167,9 @@ test.describe("Workstream D: Assistant Streaming, Interactive Table, Chart & Lea
 
     const answer2 = panel.getByTestId("indi-assistant-message").nth(1);
     await expect(answer2).toBeVisible({ timeout: 45000 });
-    await expect(answer2.getByTestId("assistant-navigation-card")).toBeVisible({ timeout: 25000 });
+    await expect(answer2.getByTestId("assistant-navigation-card")).toBeVisible({
+      timeout: 25000,
+    });
     await page.screenshot({ path: resolve(v8OutDir, "ai-howto-drawer.png") });
   });
 });

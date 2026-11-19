@@ -18,8 +18,14 @@ async function run() {
   const results: CheckRow[] = [];
 
   try {
-    const [{ db }] = await sql<{ db: string }[]>`SELECT current_database() AS db`;
-    results.push({ check: "Database connection", pass: Boolean(db), detail: db });
+    const [{ db }] = await sql<
+      { db: string }[]
+    >`SELECT current_database() AS db`;
+    results.push({
+      check: "Database connection",
+      pass: Boolean(db),
+      detail: db,
+    });
 
     // 1. Drizzle + Lane migrations
     const journalPath = resolve(ROOT, "packages/db/drizzle/meta/_journal.json");
@@ -30,7 +36,8 @@ async function run() {
       `;
       let applied = 0;
       if (present) {
-        const [{ count }] = await sql`SELECT count(*)::int AS count FROM drizzle.__drizzle_migrations`;
+        const [{ count }] =
+          await sql`SELECT count(*)::int AS count FROM drizzle.__drizzle_migrations`;
         applied = count as number;
       }
       results.push({
@@ -40,15 +47,16 @@ async function run() {
       });
     }
 
-    const laneFiles = readdirSync(resolve(ROOT, "packages/db/migrations")).filter((f) =>
-      f.endsWith(".sql"),
-    );
+    const laneFiles = readdirSync(
+      resolve(ROOT, "packages/db/migrations"),
+    ).filter((f) => f.endsWith(".sql"));
     const [{ lanePresent }] = await sql`
       SELECT to_regclass('public.lane_migration') IS NOT NULL AS "lanePresent"
     `;
     let laneApplied = 0;
     if (lanePresent) {
-      const [{ count }] = await sql`SELECT count(*)::int AS count FROM lane_migration`;
+      const [{ count }] =
+        await sql`SELECT count(*)::int AS count FROM lane_migration`;
       laneApplied = count as number;
     }
     results.push({
@@ -98,7 +106,10 @@ async function run() {
     results.push({
       check: "Constraint validation",
       pass: unvalidated.length === 0,
-      detail: unvalidated.length === 0 ? "all constraints validated" : `${unvalidated.length} invalid`,
+      detail:
+        unvalidated.length === 0
+          ? "all constraints validated"
+          : `${unvalidated.length} invalid`,
     });
 
     // 4. Core FK index coverage
@@ -171,7 +182,9 @@ async function run() {
     const activeTriggers = new Set(
       trgRows.filter((r) => r.tgenabled !== "D").map((r) => r.tgname as string),
     );
-    const missingTriggers = requiredTriggers.filter((t) => !activeTriggers.has(t));
+    const missingTriggers = requiredTriggers.filter(
+      (t) => !activeTriggers.has(t),
+    );
     results.push({
       check: "Accounting invariant triggers",
       pass: missingTriggers.length === 0,

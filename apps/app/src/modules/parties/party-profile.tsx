@@ -253,14 +253,25 @@ export function PartyProfileView({
           },
           activeFields: [
             { label: "Party name", value: party.name },
-            { label: "Type", value: party.side === "debtor" ? "Customer (Debtor)" : "Supplier (Creditor)" },
+            {
+              label: "Type",
+              value:
+                party.side === "debtor"
+                  ? "Customer (Debtor)"
+                  : "Supplier (Creditor)",
+            },
             { label: "Account classification", value: party.groupPath },
             { label: "GSTIN", value: party.gstin || "Unregistered" },
-            { label: "Outstanding balance (₹)", value: `₹${party.outstanding}` },
+            {
+              label: "Outstanding balance (₹)",
+              value: `₹${party.outstanding}`,
+            },
             ...(party.overdue && new Decimal(party.overdue).gt(0)
               ? [{ label: "Overdue balance (₹)", value: `₹${party.overdue}` }]
               : []),
-            ...(party.creditLimit !== null ? [{ label: "Credit limit (₹)", value: `₹${party.creditLimit}` }] : []),
+            ...(party.creditLimit !== null
+              ? [{ label: "Credit limit (₹)", value: `₹${party.creditLimit}` }]
+              : []),
           ],
         }
       : {
@@ -344,7 +355,8 @@ export function PartyProfileView({
             )}
             {party.gstReturnStatus?.itcRiskStatus === "itc_safe" && (
               <Badge variant="success-light">
-                ITC Safe · GSTR-1 {party.gstReturnStatus.latestGstr1Period ?? "Filed"}
+                ITC Safe · GSTR-1{" "}
+                {party.gstReturnStatus.latestGstr1Period ?? "Filed"}
               </Badge>
             )}
             {party.aadhaarSeedingStatus === "N" && (
@@ -353,7 +365,8 @@ export function PartyProfileView({
               </Badge>
             )}
             {party.msmeCategory &&
-              (party.msmeCategory === "micro" || party.msmeCategory === "small") && (
+              (party.msmeCategory === "micro" ||
+                party.msmeCategory === "small") && (
                 <Badge variant="info-light">
                   MSME {party.msmeCategory.toUpperCase()} · Sec. 43B(h)
                 </Badge>
@@ -413,7 +426,9 @@ export function PartyProfileView({
               size="icon-xs"
               aria-label="View statement"
               title="View statement"
-              render={<Link href={`/reports/ledger?account=${party.accountId}`} />}
+              render={
+                <Link href={`/reports/ledger?account=${party.accountId}`} />
+              }
               className="size-7 rounded-full text-foreground hover:bg-card"
             >
               <PrinterIcon className="size-3.5" />
@@ -743,7 +758,9 @@ export function PartyProfileView({
                       : "h-1.5 rounded-full bg-surface-secondary"
                   }
                 />
-                <span className={!overLimit ? "font-semibold text-foreground" : ""}>
+                <span
+                  className={!overLimit ? "font-semibold text-foreground" : ""}
+                >
                   Low
                 </span>
               </div>
@@ -755,7 +772,9 @@ export function PartyProfileView({
                       : "h-1.5 rounded-full bg-surface-secondary"
                   }
                 />
-                <span className={overLimit ? "font-semibold text-foreground" : ""}>
+                <span
+                  className={overLimit ? "font-semibold text-foreground" : ""}
+                >
                   Medium
                 </span>
               </div>
@@ -872,7 +891,8 @@ export function PartyProfileView({
                   <div className="flex items-start gap-2.5">
                     <span className="mt-1.5 size-2 shrink-0 rounded-full bg-text-secondary/50" />
                     <span className="text-foreground">
-                      Entry {entry.voucherNumber} posted to {party.name} account.
+                      Entry {entry.voucherNumber} posted to {party.name}{" "}
+                      account.
                     </span>
                   </div>
                   <span className="text-xs text-text-secondary shrink-0">
@@ -935,8 +955,7 @@ function ReminderDialog({
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
-  const [channel, setChannel] =
-    useState<ReminderDraft["channel"]>("whatsapp");
+  const [channel, setChannel] = useState<ReminderDraft["channel"]>("whatsapp");
   const [subject, setSubject] = useState("Payment reminder");
   const [body, setBody] = useState(
     `Dear ${party.contactPerson ?? party.name}, our records show ${party.outstanding} is still outstanding. Kindly settle it at your convenience.`,

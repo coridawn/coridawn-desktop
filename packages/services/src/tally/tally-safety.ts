@@ -14,8 +14,7 @@ const INVALID_XML_NUMERIC_ENTITY_RE =
 
 const OUTBOUND_WRITE_TAG_RE =
   /<TALLYREQUEST>\s*(Import|Create|Alter|Delete)\s*<\/TALLYREQUEST>/i;
-const ENVELOPE_COMPANY_RE =
-  /<SVCURRENTCOMPANY>([\s\S]*?)<\/SVCURRENTCOMPANY>/i;
+const ENVELOPE_COMPANY_RE = /<SVCURRENTCOMPANY>([\s\S]*?)<\/SVCURRENTCOMPANY>/i;
 
 function stripIllegalXmlControlChars(input: string): string {
   let out = "";

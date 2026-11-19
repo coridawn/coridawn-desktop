@@ -167,7 +167,10 @@ export function AssistantMessageActions({
               className="rounded-full text-muted-foreground hover:text-foreground"
             >
               {copied ? (
-                <CheckIcon className="size-3.5 text-success" aria-hidden="true" />
+                <CheckIcon
+                  className="size-3.5 text-success"
+                  aria-hidden="true"
+                />
               ) : (
                 <CopyIcon className="size-3.5" aria-hidden="true" />
               )}
@@ -303,7 +306,11 @@ export function MessageResponse({
           code: ({ className: codeClassName, children: content }) => {
             const isBlock = Boolean(codeClassName?.includes("language-"));
             if (isBlock) {
-              return <Code className="bg-transparent px-0 py-0 text-xs">{content}</Code>;
+              return (
+                <Code className="bg-transparent px-0 py-0 text-xs">
+                  {content}
+                </Code>
+              );
             }
             return <Code className="text-xs">{content}</Code>;
           },
@@ -312,7 +319,9 @@ export function MessageResponse({
               <Table className="text-xs">{content}</Table>
             </div>
           ),
-          thead: ({ children: content }) => <TableHeader>{content}</TableHeader>,
+          thead: ({ children: content }) => (
+            <TableHeader>{content}</TableHeader>
+          ),
           tbody: ({ children: content }) => <TableBody>{content}</TableBody>,
           tr: ({ children: content }) => <TableRow>{content}</TableRow>,
           th: ({ children: content }) => (

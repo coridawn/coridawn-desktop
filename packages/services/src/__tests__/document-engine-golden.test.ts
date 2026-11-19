@@ -28,7 +28,9 @@ describe("PHASE R2 — Golden Tax Engine & Document Engine (To the Paisa)", () =
     expect(res.totals.totalTax).toBe("8100.00");
     expect(res.totals.roundOff).toBe("0.00");
     expect(res.totals.grandTotal).toBe("53100.00");
-    expect(res.totals.amountInWords).toContain("Fifty Three Thousand One Hundred Rupees Only");
+    expect(res.totals.amountInWords).toContain(
+      "Fifty Three Thousand One Hundred Rupees Only",
+    );
 
     // Line check
     expect(res.lines[0]?.taxableValue).toBe("45000.00");
@@ -94,10 +96,34 @@ describe("PHASE R2 — Golden Tax Engine & Document Engine (To the Paisa)", () =
       placeOfSupplyStateCode: "27",
       documentDiscount: "110.00",
       lines: [
-        { key: "l-5", description: "Food item", qty: "2", rate: "500.00", taxRatePct: "5.00" }, // 1000
-        { key: "l-18", description: "Standard goods", qty: "1", rate: "2000.00", taxRatePct: "18.00" }, // 2000
-        { key: "l-40", description: "Sin goods", qty: "1", rate: "5000.00", taxRatePct: "40.00" }, // 5000
-        { key: "l-nil", description: "Organic seed", qty: "4", rate: "500.00", taxRatePct: "0.00" }, // 2000
+        {
+          key: "l-5",
+          description: "Food item",
+          qty: "2",
+          rate: "500.00",
+          taxRatePct: "5.00",
+        }, // 1000
+        {
+          key: "l-18",
+          description: "Standard goods",
+          qty: "1",
+          rate: "2000.00",
+          taxRatePct: "18.00",
+        }, // 2000
+        {
+          key: "l-40",
+          description: "Sin goods",
+          qty: "1",
+          rate: "5000.00",
+          taxRatePct: "40.00",
+        }, // 5000
+        {
+          key: "l-nil",
+          description: "Organic seed",
+          qty: "4",
+          rate: "500.00",
+          taxRatePct: "0.00",
+        }, // 2000
       ], // total gross = 10,000.00
     });
 
@@ -128,7 +154,13 @@ describe("PHASE R2 — Golden Tax Engine & Document Engine (To the Paisa)", () =
       supplierStateCode: "27",
       placeOfSupplyStateCode: "27",
       lines: [
-        { key: "l-1", description: "Pin", qty: "10", rate: "4.00", taxRatePct: "18.00" },
+        {
+          key: "l-1",
+          description: "Pin",
+          qty: "10",
+          rate: "4.00",
+          taxRatePct: "18.00",
+        },
       ],
     });
     expect(resA.totals.taxableAmount).toBe("40.00");
@@ -142,7 +174,13 @@ describe("PHASE R2 — Golden Tax Engine & Document Engine (To the Paisa)", () =
       supplierStateCode: "27",
       placeOfSupplyStateCode: "27",
       lines: [
-        { key: "l-2", description: "Widget", qty: "1", rate: "40.34", taxRatePct: "18.00" },
+        {
+          key: "l-2",
+          description: "Widget",
+          qty: "1",
+          rate: "40.34",
+          taxRatePct: "18.00",
+        },
       ],
     });
     expect(resB.totals.taxableAmount).toBe("40.34");
@@ -260,8 +298,20 @@ describe("PHASE R2 — Golden Tax Engine & Document Engine (To the Paisa)", () =
       placeOfSupplyStateCode: "27",
       documentDiscount: "110.00",
       lines: [
-        { key: "l-1", description: "Pumps", qty: "10", rate: "4500.00", taxRatePct: "18.00" },
-        { key: "l-2", description: "Bearings", qty: "5", rate: "250.00", taxRatePct: "18.00" },
+        {
+          key: "l-1",
+          description: "Pumps",
+          qty: "10",
+          rate: "4500.00",
+          taxRatePct: "18.00",
+        },
+        {
+          key: "l-2",
+          description: "Bearings",
+          qty: "5",
+          rate: "250.00",
+          taxRatePct: "18.00",
+        },
       ],
       ledgerAccounts: {
         partyAccountId: "cust-1",
@@ -313,9 +363,27 @@ describe("PHASE R2 — Golden Tax Engine & Document Engine (To the Paisa)", () =
       supplierStateCode: "27",
       placeOfSupplyStateCode: "27",
       lines: [
-        { key: "l-5", description: "Grain", qty: "3", rate: "1000.00", taxRatePct: "5.00" },
-        { key: "l-12", description: "Bearing", qty: "2", rate: "2500.00", taxRatePct: "12.00" },
-        { key: "l-18", description: "Motor", qty: "1", rate: "10000.00", taxRatePct: "18.00" },
+        {
+          key: "l-5",
+          description: "Grain",
+          qty: "3",
+          rate: "1000.00",
+          taxRatePct: "5.00",
+        },
+        {
+          key: "l-12",
+          description: "Bearing",
+          qty: "2",
+          rate: "2500.00",
+          taxRatePct: "12.00",
+        },
+        {
+          key: "l-18",
+          description: "Motor",
+          qty: "1",
+          rate: "10000.00",
+          taxRatePct: "18.00",
+        },
       ],
     });
 
@@ -333,8 +401,17 @@ describe("PHASE R2 — Golden Tax Engine & Document Engine (To the Paisa)", () =
         fc.array(
           fc.record({
             qty: fc.integer({ min: 1, max: 100 }),
-            rate: fc.integer({ min: 1, max: 100000 }).map((n) => (n / 100).toFixed(2)),
-            taxRatePct: fc.constantFrom("0.00", "5.00", "12.00", "18.00", "28.00", "40.00"),
+            rate: fc
+              .integer({ min: 1, max: 100000 })
+              .map((n) => (n / 100).toFixed(2)),
+            taxRatePct: fc.constantFrom(
+              "0.00",
+              "5.00",
+              "12.00",
+              "18.00",
+              "28.00",
+              "40.00",
+            ),
             isTaxInclusive: fc.boolean(),
           }),
           { minLength: 1, maxLength: 10 },
@@ -364,7 +441,9 @@ describe("PHASE R2 — Golden Tax Engine & Document Engine (To the Paisa)", () =
           const grand = new Decimal(res.totals.grandTotal);
 
           // Total must equal Taxable + Tax + RoundOff exactly
-          expect(taxable.plus(tax).plus(roundOff).toFixed(2)).toBe(grand.toFixed(2));
+          expect(taxable.plus(tax).plus(roundOff).toFixed(2)).toBe(
+            grand.toFixed(2),
+          );
 
           // Journal must be balanced to the paisa
           let dr = new Decimal(0);

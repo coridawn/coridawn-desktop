@@ -3,7 +3,12 @@
 import React, { useMemo } from "react";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@indisoftpro/ui/components/patterns";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@indisoftpro/ui/components/patterns";
 import {
   CheckIcon,
   ClockIcon,
@@ -16,7 +21,8 @@ import { useItemEditor } from "../context/item-context";
 
 export function AssistantPanel() {
   const { state, dispatch } = useItemEditor();
-  const { data, suggestions, dismissedSuggestions, isLoadingSuggestions } = state;
+  const { data, suggestions, dismissedSuggestions, isLoadingSuggestions } =
+    state;
 
   // Calculate real completion percentage
   const completion = useMemo(() => {
@@ -91,7 +97,9 @@ export function AssistantPanel() {
                 className="h-auto w-full justify-between px-0 py-0.5 text-left text-xs font-normal text-destructive hover:bg-transparent hover:underline"
               >
                 <span>• Item title is required</span>
-                <span className="text-xs text-muted-foreground">Overview →</span>
+                <span className="text-xs text-muted-foreground">
+                  Overview →
+                </span>
               </Button>
             )}
             {!data.unitId && (
@@ -103,7 +111,9 @@ export function AssistantPanel() {
                 className="h-auto w-full justify-between px-0 py-0.5 text-left text-xs font-normal text-destructive hover:bg-transparent hover:underline"
               >
                 <span>• Base unit of measure required</span>
-                <span className="text-xs text-muted-foreground">Overview →</span>
+                <span className="text-xs text-muted-foreground">
+                  Overview →
+                </span>
               </Button>
             )}
             {!data.hsnSac && (
@@ -115,7 +125,9 @@ export function AssistantPanel() {
                 className="h-auto w-full justify-between px-0 py-0.5 text-left text-xs font-normal text-amber-600 dark:text-amber-400 hover:bg-transparent hover:underline"
               >
                 <span>• HSN / SAC code missing</span>
-                <span className="text-xs text-muted-foreground">Overview →</span>
+                <span className="text-xs text-muted-foreground">
+                  Overview →
+                </span>
               </Button>
             )}
             {!data.gstRate && (
@@ -127,7 +139,9 @@ export function AssistantPanel() {
                 className="h-auto w-full justify-between px-0 py-0.5 text-left text-xs font-normal text-amber-600 dark:text-amber-400 hover:bg-transparent hover:underline"
               >
                 <span>• GST tax rate not set</span>
-                <span className="text-xs text-muted-foreground">Overview →</span>
+                <span className="text-xs text-muted-foreground">
+                  Overview →
+                </span>
               </Button>
             )}
             {!data.sellingPrice && (
@@ -139,7 +153,9 @@ export function AssistantPanel() {
                 className="h-auto w-full justify-between px-0 py-0.5 text-left text-xs font-normal text-muted-foreground hover:bg-transparent hover:underline"
               >
                 <span>• Standard selling price empty</span>
-                <span className="text-xs text-muted-foreground">Overview →</span>
+                <span className="text-xs text-muted-foreground">
+                  Overview →
+                </span>
               </Button>
             )}
           </div>
@@ -197,7 +213,9 @@ export function AssistantPanel() {
                     type="button"
                     variant="ghost"
                     size="icon-xs"
-                    onClick={() => dispatch({ type: "DISMISS_SUGGESTION", code: s.code })}
+                    onClick={() =>
+                      dispatch({ type: "DISMISS_SUGGESTION", code: s.code })
+                    }
                     className="text-muted-foreground hover:text-foreground"
                     title="Dismiss"
                   >
@@ -207,7 +225,9 @@ export function AssistantPanel() {
 
                 <div className="flex items-center justify-between pt-1">
                   <span className="text-xs text-muted-foreground italic">
-                    {s.source === "ai" ? "AI Classification" : "Official Schedule"}
+                    {s.source === "ai"
+                      ? "AI Classification"
+                      : "Official Schedule"}
                   </span>
                   <Button
                     type="button"
@@ -247,7 +267,7 @@ export function AssistantPanel() {
           </CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-2 p-3 pt-0">
-          {(!data.media || data.media.length === 0) ? (
+          {!data.media || data.media.length === 0 ? (
             <div className="flex flex-col items-center justify-center rounded-md border border-border bg-surface-subdued py-4 text-center text-xs text-muted-foreground">
               <PackageIcon className="mb-1 size-6 text-muted-foreground/40" />
               <span>No image attached.</span>

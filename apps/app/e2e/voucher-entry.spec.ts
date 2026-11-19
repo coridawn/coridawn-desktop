@@ -24,7 +24,10 @@ async function addCookiesForBothOrigins(page: import("@playwright/test").Page) {
 
 test.describe("Voucher Entry Studio (FreshBooks A4 Sheet & Polaris Rail Overhaul)", () => {
   test.beforeEach(async ({ page }) => {
-    await signInAs(page.context(), { role: "owner", name: "Voucher Lead Engineer" });
+    await signInAs(page.context(), {
+      role: "owner",
+      name: "Voucher Lead Engineer",
+    });
     await createCompany(page.context().request);
     await addCookiesForBothOrigins(page);
   });
@@ -34,7 +37,9 @@ test.describe("Voucher Entry Studio (FreshBooks A4 Sheet & Polaris Rail Overhaul
   }) => {
     // 1. 1440x900 Standard Desktop
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto(`${app}/vouchers/new?type=sale`, { waitUntil: "networkidle" });
+    await page.goto(`${app}/vouchers/new?type=sale`, {
+      waitUntil: "networkidle",
+    });
 
     // Verify FreshBooks-inspired flat A4 paper container
     const sheet = page.getByTestId("voucher-paper");
@@ -46,7 +51,10 @@ test.describe("Voucher Entry Studio (FreshBooks A4 Sheet & Polaris Rail Overhaul
     await expect(page.getByRole("tab", { name: "Books" })).toBeVisible();
     await expect(page.getByRole("tab", { name: "Style" })).toBeVisible();
 
-    const afterDir = path.resolve(process.cwd(), "../../docs/voucher-entry/after");
+    const afterDir = path.resolve(
+      process.cwd(),
+      "../../docs/voucher-entry/after",
+    );
 
     await page.screenshot({
       path: path.join(afterDir, "after-1440x900.jpg"),
@@ -74,15 +82,23 @@ test.describe("Voucher Entry Studio (FreshBooks A4 Sheet & Polaris Rail Overhaul
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto(`${app}/vouchers/new?type=sale`, { waitUntil: "networkidle" });
+    await page.goto(`${app}/vouchers/new?type=sale`, {
+      waitUntil: "networkidle",
+    });
 
     // Click Templates button in topbar
     await page.getByRole("button", { name: "Templates" }).click();
-    await expect(page.getByRole("heading", { name: "Document Template Gallery" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Document Template Gallery" }),
+    ).toBeVisible();
 
     // Verify built-in templates render
-    await expect(page.getByRole("heading", { name: "Modern GST A4" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Classic Tally / Statutory GST Grid" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Modern GST A4" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Classic Tally / Statutory GST Grid" }),
+    ).toBeVisible();
 
     // Close dialog
     await page.getByRole("button", { name: "Close" }).click();
@@ -92,7 +108,9 @@ test.describe("Voucher Entry Studio (FreshBooks A4 Sheet & Polaris Rail Overhaul
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto(`${app}/vouchers/new?type=sale`, { waitUntil: "networkidle" });
+    await page.goto(`${app}/vouchers/new?type=sale`, {
+      waitUntil: "networkidle",
+    });
 
     // Look for "+ Add a line" button
     const addLineBtn = page.getByRole("button", { name: /Add a line/i });
@@ -111,7 +129,9 @@ test.describe("Voucher Entry Studio (FreshBooks A4 Sheet & Polaris Rail Overhaul
     await page.setViewportSize({ width: 1440, height: 900 });
 
     // 1. Customer side ("Billed To" on Sale)
-    await page.goto(`${app}/vouchers/new?type=sale`, { waitUntil: "networkidle" });
+    await page.goto(`${app}/vouchers/new?type=sale`, {
+      waitUntil: "networkidle",
+    });
     const salePartyBlock = page.getByTestId("paper-party-block");
     await expect(salePartyBlock.getByText("Billed To")).toBeVisible();
 
@@ -131,7 +151,9 @@ test.describe("Voucher Entry Studio (FreshBooks A4 Sheet & Polaris Rail Overhaul
     await page.keyboard.press("Escape");
 
     // 2. Supplier side ("Supplier" on Purchase)
-    await page.goto(`${app}/vouchers/new?type=purchase`, { waitUntil: "networkidle" });
+    await page.goto(`${app}/vouchers/new?type=purchase`, {
+      waitUntil: "networkidle",
+    });
     const purchasePartyBlock = page.getByTestId("paper-party-block");
     await expect(purchasePartyBlock.getByText("Supplier")).toBeVisible();
 
@@ -141,6 +163,8 @@ test.describe("Voucher Entry Studio (FreshBooks A4 Sheet & Polaris Rail Overhaul
     });
     await expect(purchaseOwnerOption).toHaveCount(1);
     await purchaseOwnerOption.click();
-    await expect(purchasePartyBlock.getByText("Owner / Proprietor")).toBeVisible();
+    await expect(
+      purchasePartyBlock.getByText("Owner / Proprietor"),
+    ).toBeVisible();
   });
 });

@@ -15,7 +15,8 @@ export interface MappedErrorItem {
   severity?: "error" | "warning";
 }
 
-const UUID_REGEX = /[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/g;
+const UUID_REGEX =
+  /[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/g;
 const JSON_OBJECT_REGEX = /\{[\s\S]*?\}/g;
 const JSON_ARRAY_REGEX = /\[[\s\S]*?\]/g;
 const STACK_TRACE_REGEX = /\s+at\s+.*(?:\r?\n|$)/g;
@@ -35,7 +36,8 @@ export function sanitizeMessage(msg: string): string {
 
   // If sanitization emptied the message, provide a safe fallback
   if (!clean || clean.length < 3) {
-    clean = "Something went wrong while processing your document. Please verify the entries.";
+    clean =
+      "Something went wrong while processing your document. Please verify the entries.";
   }
 
   // Ensure ends with a period
@@ -54,7 +56,11 @@ export function resolveTargetId(fieldPath?: string): string | undefined {
   const linesMatch = fieldPath.match(/^lines\.(\d+)\.(.+)$/);
   if (linesMatch) {
     const [, indexStr, field] = linesMatch;
-    if (field === "accountId" || field === "stockItemId" || field === "description") {
+    if (
+      field === "accountId" ||
+      field === "stockItemId" ||
+      field === "description"
+    ) {
       return `line-${indexStr}-item`;
     }
     if (field === "quantity") {
@@ -149,7 +155,10 @@ export function mapZodIssueToHuman(issue: {
     };
   }
 
-  if (fieldPath === "lines" || (fieldPath.startsWith("lines") && issue.code === "too_small")) {
+  if (
+    fieldPath === "lines" ||
+    (fieldPath.startsWith("lines") && issue.code === "too_small")
+  ) {
     return {
       id: "err-missing-lines",
       fieldPath: "lines",
@@ -200,7 +209,11 @@ export function mapZodIssueToHuman(issue: {
   }
 
   // Generic UUID format error
-  if (issue.format === "uuid" || (issue.code === "invalid_format" && issue.message?.toLowerCase().includes("uuid"))) {
+  if (
+    issue.format === "uuid" ||
+    (issue.code === "invalid_format" &&
+      issue.message?.toLowerCase().includes("uuid"))
+  ) {
     return {
       id: `err-${fieldPath || "uuid"}`,
       fieldPath: fieldPath || undefined,
@@ -256,10 +269,24 @@ export function mapRawErrorToHuman(rawError: unknown): MappedErrorItem[] {
       } else if (parsed && typeof parsed === "object") {
         if (Array.isArray((parsed as { issues?: unknown[] }).issues)) {
           return (parsed as { issues: unknown[] }).issues.map((i) =>
-            mapZodIssueToHuman(i as { code?: string; message?: string; path?: Array<string | number> }),
+            mapZodIssueToHuman(
+              i as {
+                code?: string;
+                message?: string;
+                path?: Array<string | number>;
+              },
+            ),
           );
         }
-        return [mapZodIssueToHuman(parsed as { code?: string; message?: string; path?: Array<string | number> })];
+        return [
+          mapZodIssueToHuman(
+            parsed as {
+              code?: string;
+              message?: string;
+              path?: Array<string | number>;
+            },
+          ),
+        ];
       }
     } catch {
       // Not valid JSON, proceed to string inspection
@@ -302,7 +329,8 @@ export function mapRawErrorToHuman(rawError: unknown): MappedErrorItem[] {
         id: "err-debtors-group",
         fieldPath: "partyAccountId",
         targetId: "party-selector-trigger",
-        plainMessage: "We couldn't set up your account books. Please retry — we've been notified.",
+        plainMessage:
+          "We couldn't set up your account books. Please retry — we've been notified.",
         severity: "error",
       },
     ];
@@ -314,7 +342,8 @@ export function mapRawErrorToHuman(rawError: unknown): MappedErrorItem[] {
         id: "err-creditors-group",
         fieldPath: "partyAccountId",
         targetId: "party-selector-trigger",
-        plainMessage: "We couldn't set up your account books. Please retry — we've been notified.",
+        plainMessage:
+          "We couldn't set up your account books. Please retry — we've been notified.",
         severity: "error",
       },
     ];
@@ -339,53 +368,74 @@ export function mapRawErrorToHuman(rawError: unknown): MappedErrorItem[] {
   }
 
   // Pattern: duplicate key / unique constraint
-  if (lower.includes("duplicate key") || lower.includes("unique constraint") || lower.includes("already in use")) {
+  if (
+    lower.includes("duplicate key") ||
+    lower.includes("unique constraint") ||
+    lower.includes("already in use")
+  ) {
     return [
       {
         id: "err-duplicate-voucher-number",
         fieldPath: "voucherNumber",
         targetId: "voucher-number-input",
-        plainMessage: "A document with this number already exists. Please choose a unique number.",
+        plainMessage:
+          "A document with this number already exists. Please choose a unique number.",
         severity: "error",
       },
     ];
   }
 
   // Pattern: foreign key violation
-  if (lower.includes("violates foreign key constraint") || lower.includes("foreign key")) {
+  if (
+    lower.includes("violates foreign key constraint") ||
+    lower.includes("foreign key")
+  ) {
     return [
       {
         id: "err-foreign-key",
-        plainMessage: "A selected ledger, item or contact could not be found. Please re-select.",
+        plainMessage:
+          "A selected ledger, item or contact could not be found. Please re-select.",
         severity: "error",
       },
     ];
   }
 
   // Pattern: not-null constraint violation
-  if (lower.includes("violates not-null constraint") || lower.includes("not-null")) {
+  if (
+    lower.includes("violates not-null constraint") ||
+    lower.includes("not-null")
+  ) {
     return [
       {
         id: "err-not-null",
-        plainMessage: "A required field is missing. Please review the highlighted fields.",
+        plainMessage:
+          "A required field is missing. Please review the highlighted fields.",
         severity: "error",
       },
     ];
   }
 
   // Pattern: journal balance / debits credits
-  if (lower.includes("do not balance") || lower.includes("debit") && lower.includes("credit")) {
+  if (
+    lower.includes("do not balance") ||
+    (lower.includes("debit") && lower.includes("credit"))
+  ) {
     return [
       {
         id: "err-unbalanced-journal",
-        plainMessage: "Journal entries do not balance. Total debits must equal total credits.",
+        plainMessage:
+          "Journal entries do not balance. Total debits must equal total credits.",
         severity: "error",
       },
     ];
   }
 
   // Pattern: missing party
-  if (lower.includes("party is required") || lower.includes("select a customer") || lower.includes("select a supplier")) {
+  if (
+    lower.includes("party is required") ||
+    lower.includes("select a customer") ||
+    lower.includes("select a supplier")
+  ) {
     return [
       {
         id: "err-party-required",
@@ -398,7 +448,11 @@ export function mapRawErrorToHuman(rawError: unknown): MappedErrorItem[] {
   }
 
   // Pattern: empty lines
-  if (lower.includes("line item") || lower.includes("no items") || lower.includes("empty lines")) {
+  if (
+    lower.includes("line item") ||
+    lower.includes("no items") ||
+    lower.includes("empty lines")
+  ) {
     return [
       {
         id: "err-lines-required",
@@ -426,6 +480,7 @@ export function mapRawErrorToHuman(rawError: unknown): MappedErrorItem[] {
  */
 export function mapErrorMessageToHuman(rawError: unknown): string {
   const items = mapRawErrorToHuman(rawError);
-  if (items.length === 0) return "An unexpected error occurred. Please try again.";
+  if (items.length === 0)
+    return "An unexpected error occurred. Please try again.";
   return items.map((i) => i.plainMessage).join(" ");
 }

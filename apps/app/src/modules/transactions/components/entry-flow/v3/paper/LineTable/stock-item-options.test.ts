@@ -57,7 +57,8 @@ describe("transaction stock item options", () => {
 
   it("shows inactive and sold-out items but prevents selection", () => {
     assert.equal(
-      getStockItemOptionState({ ...stockItem, isActive: false }, "sale").disabled,
+      getStockItemOptionState({ ...stockItem, isActive: false }, "sale")
+        .disabled,
       true,
     );
     assert.deepEqual(

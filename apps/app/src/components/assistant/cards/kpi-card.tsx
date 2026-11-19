@@ -21,7 +21,8 @@ export function KpiCard({
   className = "",
 }: KpiCardProps) {
   const isPositive = change && !change.startsWith("-");
-  const isMoney = !isNaN(Number(value.replace(/[^0-9.-]/g, ""))) && value.includes(".");
+  const isMoney =
+    !isNaN(Number(value.replace(/[^0-9.-]/g, ""))) && value.includes(".");
 
   // Generate SVG path for sparkline
   const min = Math.min(...sparkline);
@@ -47,11 +48,7 @@ export function KpiCard({
         <span className="text-caption font-medium uppercase tracking-wider">
           {label}
         </span>
-        {period && (
-          <span className="text-caption font-normal">
-            {period}
-          </span>
-        )}
+        {period && <span className="text-caption font-normal">{period}</span>}
       </div>
 
       <div className="flex items-baseline justify-between gap-3 mt-1">

@@ -26,7 +26,10 @@ test.describe("Step 3 E2E: Shared Validation Rules, Pre-Post Checklist & Fix wit
     page,
   }) => {
     test.setTimeout(180_000);
-    await signInAs(page.context(), { role: "owner", name: "Validation QA Owner" });
+    await signInAs(page.context(), {
+      role: "owner",
+      name: "Validation QA Owner",
+    });
     await createCompany(page.context().request, {
       legalName: "Vardhman Cables Pvt Ltd",
       state: "27",
@@ -40,7 +43,9 @@ test.describe("Step 3 E2E: Shared Validation Rules, Pre-Post Checklist & Fix wit
     await partyDialog.locator("#party-name").fill("Kaveri Motors");
     await partyDialog.locator("#party-gstin").fill("27AAPFU0939F1ZV");
     await partyDialog.locator("#party-state-code").fill("29");
-    await expect(partyDialog.getByText(/State code mismatch with GSTIN/i)).toBeVisible({
+    await expect(
+      partyDialog.getByText(/State code mismatch with GSTIN/i),
+    ).toBeVisible({
       timeout: 5_000,
     });
     await partyDialog.getByRole("button", { name: /Use state 27/i }).click();
@@ -48,11 +53,15 @@ test.describe("Step 3 E2E: Shared Validation Rules, Pre-Post Checklist & Fix wit
     await partyDialog.getByRole("button", { name: "Cancel" }).click();
 
     // 2. Voucher Pre-Post Checklist + Fix with Indi Draft Review Dialog
-    await page.goto(`${app}/vouchers/new?flow=sale`, { waitUntil: "networkidle" });
+    await page.goto(`${app}/vouchers/new?flow=sale`, {
+      waitUntil: "networkidle",
+    });
     await page.getByTestId("review-issues-trigger").click();
     await expect(page.getByText("Pre-Post Checklist")).toBeVisible();
     // Toggle Hindi message button
     await page.getByRole("button", { name: "हिं", exact: true }).click();
-    await expect(page.getByRole("button", { name: "EN", exact: true })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "EN", exact: true }),
+    ).toBeVisible();
   });
 });

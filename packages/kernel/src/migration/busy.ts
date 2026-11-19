@@ -141,7 +141,7 @@ const BUSY_GROUP_MAP: Record<string, string> = {
   "bank od": "Bank OD A/c",
   "duties & taxes": "Duties & Taxes",
   "duties and taxes": "Duties & Taxes",
-  "taxes": "Duties & Taxes",
+  taxes: "Duties & Taxes",
   "sales accounts": "Sales Accounts",
   sale: "Sales Accounts",
   sales: "Sales Accounts",
@@ -202,18 +202,22 @@ function hashPayload(value: unknown): string {
   return createHash("sha256").update(JSON.stringify(value)).digest("hex");
 }
 
-function makeSourceKey(entity: EntityKind, name: string, guid?: string): string {
+function makeSourceKey(
+  entity: EntityKind,
+  name: string,
+  guid?: string,
+): string {
   return guid
     ? `guid:${guid.toLowerCase()}`
     : `${entity}:${name.trim().toLowerCase()}`;
 }
 
-export function isBusyDocument(content: Buffer | string, filename?: string): boolean {
+export function isBusyDocument(
+  content: Buffer | string,
+  filename?: string,
+): boolean {
   const nameLower = (filename ?? "").toLowerCase();
-  const text =
-    typeof content === "string"
-      ? content
-      : decodeErpBuffer(content);
+  const text = typeof content === "string" ? content : decodeErpBuffer(content);
   const trimmed = text.trim();
   const lower = trimmed.toLowerCase();
 
@@ -302,12 +306,15 @@ function firstTagAcross(node: XmlNode, ...tags: string[]): string | undefined {
 
 export interface ParsedBusyBundle {
   profile: BusyCompanyProfile;
-  records: Map<EntityKind, Array<{
-    sourceKey: string;
-    sourceGuid?: string;
-    sourceName: string;
-    payload: Record<string, unknown>;
-  }>>;
+  records: Map<
+    EntityKind,
+    Array<{
+      sourceKey: string;
+      sourceGuid?: string;
+      sourceName: string;
+      payload: Record<string, unknown>;
+    }>
+  >;
 }
 
 function pushRecord(
@@ -346,7 +353,13 @@ function parseBusyXml(source: string): ParsedBusyBundle {
 
   const legalName =
     (compNode &&
-      firstTagAcross(compNode, "CompName", "CompanyName", "Name", "LegalName")) ||
+      firstTagAcross(
+        compNode,
+        "CompName",
+        "CompanyName",
+        "Name",
+        "LegalName",
+      )) ||
     "Imported BUSY Company";
   const gstin = compNode
     ? firstTagAcross(compNode, "GSTNo", "GSTIN", "TaxNo")
@@ -355,7 +368,13 @@ function parseBusyXml(source: string): ParsedBusyBundle {
     (compNode && firstTagAcross(compNode, "PAN", "ITPan", "PANNo")) ||
     (gstin && gstin.length >= 12 ? gstin.slice(2, 12) : undefined);
   const fyStartRaw = compNode
-    ? firstTagAcross(compNode, "FinYearFrom", "FinYear", "FYStart", "StartingFrom")
+    ? firstTagAcross(
+        compNode,
+        "FinYearFrom",
+        "FinYear",
+        "FYStart",
+        "StartingFrom",
+      )
     : undefined;
   const booksRaw = compNode
     ? firstTagAcross(compNode, "BooksBegin", "BooksFrom")
@@ -399,7 +418,12 @@ function parseBusyXml(source: string): ParsedBusyBundle {
       name: canonical,
       parent: parent ? mapBusyGroupToStatutory(parent) : undefined,
     };
-    pushRecord(records, "account_group", canonical, payload as unknown as Record<string, unknown>);
+    pushRecord(
+      records,
+      "account_group",
+      canonical,
+      payload as unknown as Record<string, unknown>,
+    );
     return canonical;
   };
 
@@ -453,8 +477,14 @@ function parseBusyXml(source: string): ParsedBusyBundle {
       "Current Liabilities";
     const groupName = ensureGroup(rawGroup);
 
-    const opDr = parseNumber(firstTagAcross(node, "OpBalDr", "OpeningDr", "DrBal"), 2);
-    const opCr = parseNumber(firstTagAcross(node, "OpBalCr", "OpeningCr", "CrBal"), 2);
+    const opDr = parseNumber(
+      firstTagAcross(node, "OpBalDr", "OpeningDr", "DrBal"),
+      2,
+    );
+    const opCr = parseNumber(
+      firstTagAcross(node, "OpBalCr", "OpeningCr", "CrBal"),
+      2,
+    );
     let openingBalance: string;
     if (opDr && !new Decimal(opDr).isZero()) {
       openingBalance = new Decimal(opDr).abs().negated().toFixed(2);
@@ -514,7 +544,12 @@ function parseBusyXml(source: string): ParsedBusyBundle {
       isSimple: true,
       decimalPlaces: Number(firstTagAcross(node, "DecimalPlaces") ?? "2") || 2,
     };
-    pushRecord(records, "unit", symbol, payload as unknown as Record<string, unknown>);
+    pushRecord(
+      records,
+      "unit",
+      symbol,
+      payload as unknown as Record<string, unknown>,
+    );
   }
 
   const itemNodes = findNodes(root, "Item", "ItemMaster", "StockItem");
@@ -534,19 +569,23 @@ function parseBusyXml(source: string): ParsedBusyBundle {
         decimalPlaces: 2,
       });
     }
-    const qty = parseNumber(
-      firstTagAcross(node, "OpQty", "OpeningQty", "OpeningBalance"),
-      4,
-    ) ?? "0.0000";
-    const val = parseNumber(
-      firstTagAcross(node, "OpVal", "OpeningVal", "OpeningValue"),
-      2,
-    ) ?? "0.00";
+    const qty =
+      parseNumber(
+        firstTagAcross(node, "OpQty", "OpeningQty", "OpeningBalance"),
+        4,
+      ) ?? "0.0000";
+    const val =
+      parseNumber(
+        firstTagAcross(node, "OpVal", "OpeningVal", "OpeningValue"),
+        2,
+      ) ?? "0.00";
     const qtyDec = new Decimal(qty);
     const valDec = new Decimal(val);
     const rate =
-      parseNumber(firstTagAcross(node, "OpRate", "OpeningRate", "CostPrice"), 2) ??
-      (qtyDec.gt(0) ? valDec.div(qtyDec).toFixed(2) : "0.00");
+      parseNumber(
+        firstTagAcross(node, "OpRate", "OpeningRate", "CostPrice"),
+        2,
+      ) ?? (qtyDec.gt(0) ? valDec.div(qtyDec).toFixed(2) : "0.00");
 
     const gstRateRaw = firstTagAcross(
       node,
@@ -565,7 +604,8 @@ function parseBusyXml(source: string): ParsedBusyBundle {
       baseUnit: unit,
       hsnSac: firstTagAcross(node, "HSNCode", "HSN", "SAC", "HSNSAC"),
       gstRate: gstMatch?.[1],
-      mrp: parseNumber(firstTagAcross(node, "MRP", "SalePrice"), 2) ?? undefined,
+      mrp:
+        parseNumber(firstTagAcross(node, "MRP", "SalePrice"), 2) ?? undefined,
       standardSellingPrice:
         parseNumber(firstTagAcross(node, "SalePrice", "SellingPrice"), 2) ??
         undefined,
@@ -600,7 +640,8 @@ function parseBusyXml(source: string): ParsedBusyBundle {
   );
   for (const node of voucherNodes) {
     const rawType =
-      firstTagAcross(node, "VchType", "VoucherType", "VchTypeName") ?? "Journal";
+      firstTagAcross(node, "VchType", "VoucherType", "VchTypeName") ??
+      "Journal";
     const typeName = normalizeBusyVoucherType(rawType);
     const number =
       firstTagAcross(node, "VchNo", "VoucherNo", "InvoiceNo", "Number") ?? "";
@@ -625,7 +666,13 @@ function parseBusyXml(source: string): ParsedBusyBundle {
     ];
 
     for (const ln of ledgerNodes) {
-      const ledger = firstTagAcross(ln, "AccountName", "AccName", "LedgerName", "Name");
+      const ledger = firstTagAcross(
+        ln,
+        "AccountName",
+        "AccName",
+        "LedgerName",
+        "Name",
+      );
       if (!ledger) continue;
       const dr = parseNumber(firstTagAcross(ln, "DrAmt", "Debit", "Dr"), 2);
       const cr = parseNumber(firstTagAcross(ln, "CrAmt", "Credit", "Cr"), 2);
@@ -634,18 +681,24 @@ function parseBusyXml(source: string): ParsedBusyBundle {
           ledger,
           amount: new Decimal(dr).abs().toFixed(2),
           isDeemedPositive: true,
-          isParty: Boolean(partyName && ledger.toLowerCase() === partyName.toLowerCase()),
+          isParty: Boolean(
+            partyName && ledger.toLowerCase() === partyName.toLowerCase(),
+          ),
         });
       } else if (cr && !new Decimal(cr).isZero()) {
         ledgerEntries.push({
           ledger,
           amount: new Decimal(cr).abs().toFixed(2),
           isDeemedPositive: false,
-          isParty: Boolean(partyName && ledger.toLowerCase() === partyName.toLowerCase()),
+          isParty: Boolean(
+            partyName && ledger.toLowerCase() === partyName.toLowerCase(),
+          ),
         });
       } else {
         const amt = parseNumber(firstTagAcross(ln, "Amt", "Amount"), 2);
-        const typeStr = (firstTagAcross(ln, "AmtType", "DrCr") ?? "").toLowerCase();
+        const typeStr = (
+          firstTagAcross(ln, "AmtType", "DrCr") ?? ""
+        ).toLowerCase();
         if (amt && !new Decimal(amt).isZero()) {
           const dec = new Decimal(amt);
           const isDebit = typeStr === "dr" || (!typeStr && dec.isNegative());
@@ -653,7 +706,9 @@ function parseBusyXml(source: string): ParsedBusyBundle {
             ledger,
             amount: dec.abs().toFixed(2),
             isDeemedPositive: isDebit,
-            isParty: Boolean(partyName && ledger.toLowerCase() === partyName.toLowerCase()),
+            isParty: Boolean(
+              partyName && ledger.toLowerCase() === partyName.toLowerCase(),
+            ),
           });
         }
       }
@@ -662,7 +717,13 @@ function parseBusyXml(source: string): ParsedBusyBundle {
     const stockEntries: StockEntryRecord[] = [];
     const taxDetails: TaxDetailRecord[] = [];
     const itemNodesInVch = [
-      ...listNodes(node, "ItemEntries", "ItemEntry", "StockEntry", "ItemDetail"),
+      ...listNodes(
+        node,
+        "ItemEntries",
+        "ItemEntry",
+        "StockEntry",
+        "ItemDetail",
+      ),
       ...node.children.flatMap((c) =>
         listNodes(c, "ItemEntry", "StockEntry", "ItemDetail"),
       ),
@@ -670,9 +731,12 @@ function parseBusyXml(source: string): ParsedBusyBundle {
     for (const sn of itemNodesInVch) {
       const item = firstTagAcross(sn, "ItemName", "StockItem", "Name");
       if (!item) continue;
-      const qty = parseNumber(firstTagAcross(sn, "Qty", "Quantity"), 4) ?? "1.0000";
-      const rate = parseNumber(firstTagAcross(sn, "Price", "Rate"), 2) ?? "0.00";
-      const amount = parseNumber(firstTagAcross(sn, "Amt", "Amount"), 2) ?? "0.00";
+      const qty =
+        parseNumber(firstTagAcross(sn, "Qty", "Quantity"), 4) ?? "1.0000";
+      const rate =
+        parseNumber(firstTagAcross(sn, "Price", "Rate"), 2) ?? "0.00";
+      const amount =
+        parseNumber(firstTagAcross(sn, "Amt", "Amount"), 2) ?? "0.00";
       const gstRateRaw = firstTagAcross(sn, "TaxRate", "GSTRate", "GSTPercent");
       stockEntries.push({
         item,
@@ -692,7 +756,12 @@ function parseBusyXml(source: string): ParsedBusyBundle {
         firstTagAcross(node, "TotalAmt", "NetAmt", "Amount"),
         2,
       );
-      const acct1 = firstTagAcross(node, "MasterName1", "PartyName", "AccountName");
+      const acct1 = firstTagAcross(
+        node,
+        "MasterName1",
+        "PartyName",
+        "AccountName",
+      );
       const acct2 =
         firstTagAcross(node, "MasterName2", "CounterAccount") ??
         (typeName === "Sales"
@@ -917,7 +986,9 @@ function parseBusyJson(source: string): ParsedBusyBundle {
 function parseBusyCsv(source: string): ParsedBusyBundle {
   const rows = parseCsvLines(source);
   if (rows.length < 2) {
-    throw new Error("BUSY CSV export must include headers and at least one row");
+    throw new Error(
+      "BUSY CSV export must include headers and at least one row",
+    );
   }
   const headers = rows[0]!.map((h) => h.toLowerCase().trim());
   const idx = (candidates: string[]) =>
@@ -970,8 +1041,8 @@ function parseBusyCsv(source: string): ParsedBusyBundle {
       );
       const number = row[vchNoCol] ?? "AUTO";
       const amt = parseNumber(row[vchAmtCol], 2) ?? "0.00";
-      const drAcc = vchDrAccCol >= 0 ? row[vchDrAccCol] ?? "" : "";
-      const crAcc = vchCrAccCol >= 0 ? row[vchCrAccCol] ?? "" : "";
+      const drAcc = vchDrAccCol >= 0 ? (row[vchDrAccCol] ?? "") : "";
+      const crAcc = vchCrAccCol >= 0 ? (row[vchCrAccCol] ?? "") : "";
       if (drAcc && crAcc && !new Decimal(amt).isZero()) {
         const displayName = `${typeName} ${number} ${date}`.trim();
         pushRecord(
@@ -1019,7 +1090,9 @@ function parseBusyCsv(source: string): ParsedBusyBundle {
         hsnSac: hsnCol >= 0 ? row[hsnCol]?.trim() || undefined : undefined,
         gstRate: gstMatch?.[1],
         standardSellingPrice:
-          salePriceCol >= 0 ? parseNumber(row[salePriceCol], 2) ?? undefined : undefined,
+          salePriceCol >= 0
+            ? (parseNumber(row[salePriceCol], 2) ?? undefined)
+            : undefined,
         openingQuantity: "0.0000",
         openingRate: "0.00",
         openingValue: "0.00",
@@ -1051,7 +1124,8 @@ function parseBusyCsv(source: string): ParsedBusyBundle {
         name,
         parent,
         openingBalance: opening,
-        gstin: gstinCol >= 0 ? row[gstinCol]?.toUpperCase() || undefined : undefined,
+        gstin:
+          gstinCol >= 0 ? row[gstinCol]?.toUpperCase() || undefined : undefined,
       });
     }
   }
@@ -1067,7 +1141,10 @@ export function parseBusyPayload(
   if (trimmed.startsWith("<")) return parseBusyXml(source);
   if (trimmed.startsWith("{") || trimmed.startsWith("["))
     return parseBusyJson(source);
-  if ((filename ?? "").toLowerCase().endsWith(".csv") || trimmed.includes(",")) {
+  if (
+    (filename ?? "").toLowerCase().endsWith(".csv") ||
+    trimmed.includes(",")
+  ) {
     return parseBusyCsv(source);
   }
   throw new Error("Unsupported BUSY export payload. Upload XML, JSON, or CSV.");
@@ -1077,7 +1154,8 @@ export async function parseBusyCompanyProfile(
   content: Buffer | string,
   filename?: string,
 ): Promise<BusyCompanyProfile> {
-  const source = typeof content === "string" ? content : content.toString("utf-8");
+  const source =
+    typeof content === "string" ? content : content.toString("utf-8");
   return parseBusyPayload(source, filename).profile;
 }
 

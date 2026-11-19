@@ -314,7 +314,9 @@ export const TDS_TCS_RULES: readonly TdsTcsRule[] = [
   },
 ];
 
-export function findTdsTcsRule(code: string | null | undefined): TdsTcsRule | null {
+export function findTdsTcsRule(
+  code: string | null | undefined,
+): TdsTcsRule | null {
   if (!code) return null;
   return TDS_TCS_RULES.find((r) => r.code === code) ?? null;
 }
@@ -361,7 +363,10 @@ export function computeTdsOrTcs(args: {
   partyGstin?: string | null;
 }): ComputedStatutoryTax {
   const base = new Decimal(args.baseAmount || "0");
-  const partyPan = resolvePartyPan({ pan: args.partyPan, gstin: args.partyGstin });
+  const partyPan = resolvePartyPan({
+    pan: args.partyPan,
+    gstin: args.partyGstin,
+  });
   const panMissing = !partyPan;
   const rule = findTdsTcsRule(args.sectionCode);
 
@@ -385,10 +390,16 @@ export function computeTdsOrTcs(args: {
   if (rule?.isRepealed) {
     effectiveRate = new Decimal(0);
     warning = rule.note ?? "This section was withdrawn w.e.f. 1 April 2025.";
-  } else if (args.overrideRatePercent !== undefined && args.overrideRatePercent !== null && args.overrideRatePercent !== "") {
+  } else if (
+    args.overrideRatePercent !== undefined &&
+    args.overrideRatePercent !== null &&
+    args.overrideRatePercent !== ""
+  ) {
     effectiveRate = new Decimal(args.overrideRatePercent);
   } else if (rule) {
-    effectiveRate = new Decimal(panMissing ? rule.noPanRatePercent : rule.ratePercent);
+    effectiveRate = new Decimal(
+      panMissing ? rule.noPanRatePercent : rule.ratePercent,
+    );
     if (panMissing) {
       warning = `Party PAN missing — higher rate (${effectiveRate.toFixed(2)}%) applied per Sec. 206AA / ITA 2025.`;
     }
@@ -463,7 +474,10 @@ export function computeChargeGst(
 
   if (charge.gstHandling === "sac_rate") {
     effectiveRate = new Decimal(charge.sacRatePercent || "0");
-    totalTax = amt.times(effectiveRate).dividedBy(100).toDecimalPlaces(2, MONEY);
+    totalTax = amt
+      .times(effectiveRate)
+      .dividedBy(100)
+      .toDecimalPlaces(2, MONEY);
   } else {
     const totalPrincipal = principalLines.reduce(
       (s, l) => s.plus(new Decimal(l.taxableValue || "0")),
@@ -477,7 +491,10 @@ export function computeChargeGst(
         return s.plus(share.times(rate).dividedBy(100));
       }, new Decimal(0));
       totalTax = weightedTax.toDecimalPlaces(2, MONEY);
-      effectiveRate = totalTax.times(100).dividedBy(amt).toDecimalPlaces(2, MONEY);
+      effectiveRate = totalTax
+        .times(100)
+        .dividedBy(amt)
+        .toDecimalPlaces(2, MONEY);
     }
   }
 

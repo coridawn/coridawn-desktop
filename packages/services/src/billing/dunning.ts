@@ -25,8 +25,12 @@ export function evaluateDunningState(params: {
   currentTime?: Date;
 }): DunningState {
   const now = params.currentTime ? params.currentTime.getTime() : Date.now();
-  const trialEnd = params.trialEndsAt ? new Date(params.trialEndsAt).getTime() : 0;
-  const graceEnd = params.graceEndsAt ? new Date(params.graceEndsAt).getTime() : 0;
+  const trialEnd = params.trialEndsAt
+    ? new Date(params.trialEndsAt).getTime()
+    : 0;
+  const graceEnd = params.graceEndsAt
+    ? new Date(params.graceEndsAt).getTime()
+    : 0;
 
   // Active subscription in good standing
   if (params.status === "active") {
@@ -48,7 +52,10 @@ export function evaluateDunningState(params: {
         graceEndsAt: null,
         isReadOnly: false,
         isLocked: false,
-        dunningNotice: daysLeft <= 3 ? `Trial expires in ${daysLeft} day(s). Subscribe to keep full access.` : null,
+        dunningNotice:
+          daysLeft <= 3
+            ? `Trial expires in ${daysLeft} day(s). Subscribe to keep full access.`
+            : null,
       };
     }
     // Trial elapsed -> past_due with 7-day grace
@@ -57,7 +64,8 @@ export function evaluateDunningState(params: {
       graceEndsAt: new Date(now + 7 * 24 * 60 * 60 * 1000).toISOString(),
       isReadOnly: true,
       isLocked: false,
-      dunningNotice: "Your 14-day trial has ended. Account is in read-only mode during 7-day grace period.",
+      dunningNotice:
+        "Your 14-day trial has ended. Account is in read-only mode during 7-day grace period.",
     };
   }
 
@@ -79,7 +87,8 @@ export function evaluateDunningState(params: {
       graceEndsAt: params.graceEndsAt,
       isReadOnly: true,
       isLocked: true,
-      dunningNotice: "Grace period expired. Subscription locked. Please renew to continue.",
+      dunningNotice:
+        "Grace period expired. Subscription locked. Please renew to continue.",
     };
   }
 
@@ -106,7 +115,9 @@ export function transitionDunningState(
     case "PAYMENT_FAILED":
       return {
         status: "past_due",
-        graceEndsAt: new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+        graceEndsAt: new Date(
+          now.getTime() + 7 * 24 * 60 * 60 * 1000,
+        ).toISOString(),
       };
 
     case "GRACE_EXPIRED":

@@ -5,7 +5,11 @@ describe("Indi v2 SDK Tool Schemas & Draft Approval Gate", () => {
   const scope = {
     companyId: "00000000-0000-4000-8000-000000000001",
     userId: "user-1",
-    period: { key: "this_fy" as const, from: "2026-04-01" as const, to: "2027-03-31" as const },
+    period: {
+      key: "this_fy" as const,
+      from: "2026-04-01" as const,
+      to: "2027-03-31" as const,
+    },
   };
 
   it("exposes typed read tools and marks every write tool with needsApproval: true", () => {

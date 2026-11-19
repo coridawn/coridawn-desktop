@@ -10,13 +10,14 @@ const alertVariants = cva(
     },
     variants: {
       variant: {
-        default:
-          "bg-card text-card-foreground [&>svg]:text-muted-foreground",
+        default: "bg-card text-card-foreground [&>svg]:text-muted-foreground",
         error:
           "bg-badge-critical/25 text-badge-critical-foreground [&>svg]:text-destructive",
         info: "bg-badge-info/25 text-badge-info-foreground [&>svg]:text-info",
-        success: "bg-badge-success/25 text-badge-success-foreground [&>svg]:text-success",
-        warning: "bg-badge-warning/25 text-badge-warning-foreground [&>svg]:text-warning",
+        success:
+          "bg-badge-success/25 text-badge-success-foreground [&>svg]:text-success",
+        warning:
+          "bg-badge-warning/25 text-badge-warning-foreground [&>svg]:text-warning",
       },
     },
   },

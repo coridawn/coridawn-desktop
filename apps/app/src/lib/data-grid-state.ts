@@ -8,10 +8,7 @@ import type {
 import type { SortSpec } from "@indisoftpro/ui/lib/table-query";
 import type { DataGridFeatures } from "@indisoftpro/ui/components/reui/data-grid/data-grid";
 
-export function resolveTableUpdater<T>(
-  updater: Updater<T>,
-  previous: T,
-): T {
+export function resolveTableUpdater<T>(updater: Updater<T>, previous: T): T {
   return typeof updater === "function"
     ? (updater as (previous: T) => T)(previous)
     : updater;
@@ -40,10 +37,7 @@ export function updateSelectedIds(
   for (const id of selectedIds) previous[id] = true;
   const next = resolveTableUpdater(updater, previous);
   const retainedIds = selectedIds.filter((id) => !visibleIds.has(id));
-  return [
-    ...retainedIds,
-    ...Object.keys(next).filter((id) => next[id]),
-  ];
+  return [...retainedIds, ...Object.keys(next).filter((id) => next[id])];
 }
 
 export function compareDecimalValues<TData extends object>(

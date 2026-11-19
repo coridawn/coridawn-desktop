@@ -1,6 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 import { useRouter } from "next/navigation";
 import type { AccountGroupRow } from "@indisoftpro/services/accounts";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
@@ -56,7 +63,13 @@ export function natureLabel(nature: string): string {
 
 export function natureBadgeVariant(
   nature: string,
-): "info-light" | "warning-light" | "primary-light" | "success-light" | "caution-light" | "neutral" {
+):
+  | "info-light"
+  | "warning-light"
+  | "primary-light"
+  | "success-light"
+  | "caution-light"
+  | "neutral" {
   switch (nature.toLowerCase()) {
     case "asset":
       return "info-light";
@@ -92,7 +105,12 @@ export interface AccountGroupPickerProps {
   placeholder?: string;
   id?: string;
   ariaLabel?: string;
-  onGroupCreated?: (created: { id: string; name: string; nature: string; path: string }) => void;
+  onGroupCreated?: (created: {
+    id: string;
+    name: string;
+    nature: string;
+    path: string;
+  }) => void;
   className?: string;
 }
 
@@ -131,7 +149,9 @@ export function AccountGroupPicker({
   const [newName, setNewName] = useState("");
   const [newParentId, setNewParentId] = useState("");
   const [createError, setCreateError] = useState<string | null>(null);
-  const [optimisticGroups, setOptimisticGroups] = useState<PickerGroupItem[]>([]);
+  const [optimisticGroups, setOptimisticGroups] = useState<PickerGroupItem[]>(
+    [],
+  );
   const [isPending, startTransition] = useTransition();
   const searchRef = useRef<HTMLInputElement | null>(null);
   const newNameRef = useRef<HTMLInputElement | null>(null);
@@ -148,7 +168,9 @@ export function AccountGroupPicker({
 
   // Content-stable key so callers passing fresh array literals never retrigger memos/effects
   const excludedKey =
-    excludedGroupIds.length === 0 ? "" : [...excludedGroupIds].sort().join("\0");
+    excludedGroupIds.length === 0
+      ? ""
+      : [...excludedGroupIds].sort().join("\0");
 
   const excludedSet = useMemo(
     () => (excludedKey ? new Set(excludedKey.split("\0")) : new Set<string>()),
@@ -246,7 +268,9 @@ export function AccountGroupPicker({
       cur = cur.parentId ? currentById.get(cur.parentId) : undefined;
     }
 
-    setExpandedIds((prev) => (setsEqual(prev, nextExpanded) ? prev : nextExpanded));
+    setExpandedIds((prev) =>
+      setsEqual(prev, nextExpanded) ? prev : nextExpanded,
+    );
     setFocusedIndex((prev) => (prev === 0 ? prev : 0));
 
     const timer = window.setTimeout(() => {
@@ -401,9 +425,7 @@ export function AccountGroupPicker({
     setCreateError(null);
     setNewName(search.trim());
     const defaultParent =
-      (value && byId.has(value) ? value : null) ??
-      activeGroups[0]?.id ??
-      "";
+      (value && byId.has(value) ? value : null) ?? activeGroups[0]?.id ?? "";
     setNewParentId(defaultParent);
     setCreatingOpen(true);
   };
@@ -442,7 +464,9 @@ export function AccountGroupPicker({
         archivedAt: null,
       };
       setOptimisticGroups((prev) =>
-        prev.some((g) => g.id === createdItem.id) ? prev : [...prev, createdItem],
+        prev.some((g) => g.id === createdItem.id)
+          ? prev
+          : [...prev, createdItem],
       );
       setExpandedIds((prev) => {
         const next = new Set(prev);
@@ -491,7 +515,9 @@ export function AccountGroupPicker({
                   {selectedGroup.path || selectedGroup.name}
                 </span>
               ) : allowAllOption && value === "" ? (
-                <span className="truncate text-foreground">{allOptionLabel}</span>
+                <span className="truncate text-foreground">
+                  {allOptionLabel}
+                </span>
               ) : (
                 <span className="truncate text-muted-foreground">
                   {placeholder}
@@ -500,7 +526,10 @@ export function AccountGroupPicker({
             </span>
             <span className="flex shrink-0 items-center gap-1.5">
               {selectedGroup && (
-                <Badge variant={natureBadgeVariant(selectedGroup.nature)} size="xs">
+                <Badge
+                  variant={natureBadgeVariant(selectedGroup.nature)}
+                  size="xs"
+                >
                   {natureLabel(selectedGroup.nature)}
                 </Badge>
               )}
@@ -564,7 +593,12 @@ export function AccountGroupPicker({
               )}
             >
               <span>{allOptionLabel}</span>
-              {!value && <CheckIcon aria-hidden="true" className="size-3.5 text-primary" />}
+              {!value && (
+                <CheckIcon
+                  aria-hidden="true"
+                  className="size-3.5 text-primary"
+                />
+              )}
             </Button>
           )}
 
@@ -576,7 +610,8 @@ export function AccountGroupPicker({
             visibleEntries.map((entry, idx) => {
               const { group, depth, hasChildren } = entry;
               const isSelected = value === group.id;
-              const isExpanded = Boolean(search.trim()) || expandedIds.has(group.id);
+              const isExpanded =
+                Boolean(search.trim()) || expandedIds.has(group.id);
               const isFocused = idx === focusedIndex;
 
               return (
@@ -642,7 +677,10 @@ export function AccountGroupPicker({
                       {natureLabel(group.nature)}
                     </Badge>
                     {isSelected && (
-                      <CheckIcon aria-hidden="true" className="size-3.5 text-primary" />
+                      <CheckIcon
+                        aria-hidden="true"
+                        className="size-3.5 text-primary"
+                      />
                     )}
                   </div>
                 </div>
@@ -709,7 +747,12 @@ export function AccountGroupPicker({
                       if (e.key === "Enter") {
                         e.preventDefault();
                         e.stopPropagation();
-                        if (!isPending && newName.trim() && newParentId && !duplicateGroupName) {
+                        if (
+                          !isPending &&
+                          newName.trim() &&
+                          newParentId &&
+                          !duplicateGroupName
+                        ) {
                           handleCreateGroup();
                         }
                       }
@@ -737,7 +780,10 @@ export function AccountGroupPicker({
                         )}
                       >
                         <span className="truncate">{pg.path || pg.name}</span>
-                        <Badge variant={natureBadgeVariant(pg.nature)} size="xs">
+                        <Badge
+                          variant={natureBadgeVariant(pg.nature)}
+                          size="xs"
+                        >
                           {natureLabel(pg.nature)}
                         </Badge>
                       </Button>

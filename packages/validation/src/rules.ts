@@ -11,7 +11,11 @@ import {
   checkUpiVpaFormat,
   GST_VOUCHER_NO_REGEX,
 } from "./indian-formats";
-import { summarizeIssues, type ValidationIssue, type ValidationSummary } from "./types";
+import {
+  summarizeIssues,
+  type ValidationIssue,
+  type ValidationSummary,
+} from "./types";
 
 export interface VoucherValidationInput {
   flowId:
@@ -157,7 +161,8 @@ export function validateVoucherCandidate(
       field: "voucherNumber",
       targetId: "voucher-number-button",
       title: "Duplicate document number",
-      messageEn: "This voucher number is already used. Pick the next serial number.",
+      messageEn:
+        "This voucher number is already used. Pick the next serial number.",
       messageHi: "यह वाउचर नंबर पहले से उपयोग में है। अगला नंबर चुनें।`,",
     });
   }
@@ -176,16 +181,23 @@ export function validateVoucherCandidate(
         fix: {
           label: "Normalize format",
           actionType: "normalize_number",
-          patch: { voucherNumber: clean.replace(/[^A-Z0-9/-]/g, "").slice(0, 16) },
+          patch: {
+            voucherNumber: clean.replace(/[^A-Z0-9/-]/g, "").slice(0, 16),
+          },
         },
       });
     }
   }
 
   // 3. Party Group Check & Duplicate Supplier Bill #
-  const requiresParty = ["sale", "purchase", "sale-return", "purchase-return", "money-in", "money-out"].includes(
-    input.flowId,
-  );
+  const requiresParty = [
+    "sale",
+    "purchase",
+    "sale-return",
+    "purchase-return",
+    "money-in",
+    "money-out",
+  ].includes(input.flowId);
   if (requiresParty && !input.party) {
     issues.push({
       id: "missing-party",
@@ -199,7 +211,9 @@ export function validateVoucherCandidate(
     });
   } else if (input.party?.partyType) {
     const expectSide =
-      input.flowId === "purchase" || input.flowId === "purchase-return" || input.flowId === "money-out"
+      input.flowId === "purchase" ||
+      input.flowId === "purchase-return" ||
+      input.flowId === "money-out"
         ? "creditor"
         : "debtor";
     if (input.party.partyType !== expectSide) {
@@ -276,7 +290,12 @@ export function validateVoucherCandidate(
   // 4b. Statutory status guardrails (Cancelled/Suspended GSTIN, Composition ITC, Sec 16(2)(aa), Sec 206AA)
   if (input.party?.gstinStatus) {
     const st = input.party.gstinStatus.trim().toLowerCase();
-    if (st === "cancelled" || st === "canceled" || st === "suspended" || st === "inactive") {
+    if (
+      st === "cancelled" ||
+      st === "canceled" ||
+      st === "suspended" ||
+      st === "inactive"
+    ) {
       issues.push({
         id: "party-gstin-inactive",
         code: "GSTIN_INACTIVE",
@@ -301,7 +320,8 @@ export function validateVoucherCandidate(
       targetId: "party-picker-button",
       title: "Composition dealer — ITC not eligible",
       messageEn: `${input.party?.name ?? "Supplier"} is registered under Composition Scheme (Sec. 10). Composition dealers cannot charge GST or pass Input Tax Credit — enter purchase lines at 0% GST.`,
-      messageHi: "यह सप्लायर कम्पोजीशन डीलर है — इस खरीद पर इनपुट टैक्स क्रेडिट (ITC) मान्य नहीं है।",
+      messageHi:
+        "यह सप्लायर कम्पोजीशन डीलर है — इस खरीद पर इनपुट टैक्स क्रेडिट (ITC) मान्य नहीं है।",
     });
   }
   if (
@@ -316,7 +336,8 @@ export function validateVoucherCandidate(
       targetId: "party-picker-button",
       title: "Supplier ITC at risk (Sec. 16(2)(aa))",
       messageEn: `Supplier ${input.party?.name ?? ""} has pending GSTR-1 returns on GSTN. ITC will only be claimable after supplier files GSTR-1.`,
-      messageHi: "सप्लायर का GSTR-1 लंबित है — धारा 16(2)(aa) के तहत ITC जोखिम में है।",
+      messageHi:
+        "सप्लायर का GSTR-1 लंबित है — धारा 16(2)(aa) के तहत ITC जोखिम में है।",
     });
   }
   if (
@@ -330,7 +351,8 @@ export function validateVoucherCandidate(
       field: "tdsSectionCode",
       title: "Inoperative PAN — 20% TDS u/s 206AA",
       messageEn: `${input.party?.name ?? "Party"}'s PAN is inoperative (Aadhaar not seeded). Apply 20% TDS rate under Sec. 206AA.`,
-      messageHi: "पार्टी का PAN निष्क्रिय है (आधार से लिंक नहीं)। धारा 206AA के तहत 20% TDS लागू होगा।",
+      messageHi:
+        "पार्टी का PAN निष्क्रिय है (आधार से लिंक नहीं)। धारा 206AA के तहत 20% TDS लागू होगा।",
     });
   }
 
@@ -352,7 +374,11 @@ export function validateVoucherCandidate(
       });
     } else {
       items.forEach((it, idx) => {
-        if (!input.isServiceVoucher && !it.stockItemId && it.description?.trim()) {
+        if (
+          !input.isServiceVoucher &&
+          !it.stockItemId &&
+          it.description?.trim()
+        ) {
           issues.push({
             id: `uncataloged-item-${idx}`,
             code: "ITEM_NOT_IN_CATALOG",
@@ -360,7 +386,8 @@ export function validateVoucherCandidate(
             field: `items.${idx}.stockItemId`,
             targetId: `line-${idx}-item`,
             title: `Line #${idx + 1} not in catalog`,
-            messageEn: "Select an item from your catalog or enable Service entry mode.",
+            messageEn:
+              "Select an item from your catalog or enable Service entry mode.",
             messageHi: `पंक्ति #${idx + 1} कैटलॉग से चुनें या Service मोड चालू करें।`,
           });
         }
@@ -392,7 +419,8 @@ export function validateVoucherCandidate(
             issues.push({
               id: `neg-stock-${idx}`,
               code: "NEGATIVE_STOCK_RISK",
-              severity: it.negativeStockPolicy === "block" ? "blocking" : "warning",
+              severity:
+                it.negativeStockPolicy === "block" ? "blocking" : "warning",
               field: `items.${idx}.quantity`,
               targetId: `line-${idx}-item`,
               title: `Low stock on ${it.description || `line #${idx + 1}`}`,
@@ -412,18 +440,25 @@ export function validateVoucherCandidate(
         severity: "info",
         field: "grandTotal",
         title: "E-Way Bill threshold (₹50,000)",
-        messageEn: "Consignment value >= ₹50,000 may require an E-Way Bill under CGST Rule 138.",
-        messageHi: "₹50,000 या अधिक मूल्य के माल परिवहन के लिए E-Way Bill आवश्यक हो सकता है।",
+        messageEn:
+          "Consignment value >= ₹50,000 may require an E-Way Bill under CGST Rule 138.",
+        messageHi:
+          "₹50,000 या अधिक मूल्य के माल परिवहन के लिए E-Way Bill आवश्यक हो सकता है।",
       });
     }
-    if (input.flowId === "sale" && input.turnoverAbove5Cr && input.party?.gstin) {
+    if (
+      input.flowId === "sale" &&
+      input.turnoverAbove5Cr &&
+      input.party?.gstin
+    ) {
       issues.push({
         id: "einvoice-applicable",
         code: "EINVOICE_ELIGIBLE",
         severity: "info",
         field: "partyGstin",
         title: "E-Invoice (IRN) applicable",
-        messageEn: "B2B invoice with registered GSTIN — generate IRN after posting.",
+        messageEn:
+          "B2B invoice with registered GSTIN — generate IRN after posting.",
         messageHi: "पंजीकृत B2B चालान है — पोस्ट करने के बाद IRN बनाएं।",
       });
     }
@@ -454,7 +489,9 @@ export function validateVoucherCandidate(
     input.party?.creditLimit &&
     new Decimal(input.party.creditLimit).gt(0)
   ) {
-    const newExposure = new Decimal(input.party.outstanding || "0").plus(grandTotalD);
+    const newExposure = new Decimal(input.party.outstanding || "0").plus(
+      grandTotalD,
+    );
     const limit = new Decimal(input.party.creditLimit);
     if (newExposure.gt(limit)) {
       issues.push({
@@ -482,8 +519,10 @@ export function validateVoucherCandidate(
       severity: "warning",
       field: "creditPeriodDays",
       title: "MSME 45-day Sec. 43B(h) risk",
-      messageEn: "Credit terms exceed 45 days for an MSME supplier, risking disallowance u/s 43B(h).",
-      messageHi: "MSME सप्लायर के लिए 45 दिन से अधिक भुगतान अवधि Sec. 43B(h) के अंतर्गत टैक्स कटौती रोक सकती है।",
+      messageEn:
+        "Credit terms exceed 45 days for an MSME supplier, risking disallowance u/s 43B(h).",
+      messageHi:
+        "MSME सप्लायर के लिए 45 दिन से अधिक भुगतान अवधि Sec. 43B(h) के अंतर्गत टैक्स कटौती रोक सकती है।",
       fix: {
         label: "Set credit days to 45",
         actionType: "cap_msme_days",
@@ -506,20 +545,28 @@ export function validateVoucherCandidate(
       severity: "warning",
       field: "tdsSectionCode",
       title: "Check TDS applicability (Sec. 393 / 194C/194J)",
-      messageEn: "Service bill >= ₹30,000 without TDS selected. Verify if 194C/194J applies.",
-      messageHi: "₹30,000+ के सेवा बिल पर TDS नहीं चुना गया है। जांचें कि 194C/194J लागू है या नहीं।",
+      messageEn:
+        "Service bill >= ₹30,000 without TDS selected. Verify if 194C/194J applies.",
+      messageHi:
+        "₹30,000+ के सेवा बिल पर TDS नहीं चुना गया है। जांचें कि 194C/194J लागू है या नहीं।",
       fix: suggested
         ? {
             label: "Apply 194C (2%)",
             actionType: "apply_tds",
-            patch: { tdsSectionCode: suggested.code, tdsRate: suggested.ratePercent },
+            patch: {
+              tdsSectionCode: suggested.code,
+              tdsRate: suggested.ratePercent,
+            },
           }
         : undefined,
     });
   }
 
   if (input.tdsSectionCode || input.tcsSectionCode) {
-    const pan = resolvePartyPan({ pan: input.party?.pan, gstin: input.party?.gstin });
+    const pan = resolvePartyPan({
+      pan: input.party?.pan,
+      gstin: input.party?.gstin,
+    });
     if (!pan && input.party) {
       issues.push({
         id: "tds-no-pan",
@@ -527,7 +574,8 @@ export function validateVoucherCandidate(
         severity: "warning",
         field: "partyAccountId",
         title: "Party PAN missing — higher TDS/TCS rate applied",
-        messageEn: "Without a valid PAN, Sec. 206AA applies 20% (or 5% for 194Q/194O/206C).",
+        messageEn:
+          "Without a valid PAN, Sec. 206AA applies 20% (or 5% for 194Q/194O/206C).",
         messageHi: "PAN न होने के कारण उच्च दर (20% / 5%) लागू होगी।",
       });
     }
@@ -567,7 +615,8 @@ export function validateVoucherCandidate(
           severity: "warning",
           field: "journal",
           title: "Same ledger on Debit and Credit",
-          messageEn: "An account appears on both Debit and Credit sides of this journal.",
+          messageEn:
+            "An account appears on both Debit and Credit sides of this journal.",
           messageHi: "एक ही खाता डेबिट और क्रेडिट दोनों तरफ चुना गया है।",
         });
         break;
@@ -588,7 +637,8 @@ export function validateVoucherCandidate(
       severity: "blocking",
       field: "toAccountId",
       title: "Select two different accounts",
-      messageEn: "From and To accounts cannot be the same for a contra transfer.",
+      messageEn:
+        "From and To accounts cannot be the same for a contra transfer.",
       messageHi: "ट्रांसफर के लिए दोनों खाते अलग होने चाहिए।",
     });
   }
@@ -706,7 +756,8 @@ export function validatePartyCandidate(input: {
       severity: "warning",
       field: "bankIfsc",
       title: "Invalid IFSC code",
-      messageEn: "IFSC must be 11 characters with '0' as the 5th character (e.g. HDFC0001234).",
+      messageEn:
+        "IFSC must be 11 characters with '0' as the 5th character (e.g. HDFC0001234).",
       messageHi: "IFSC कोड 11 अक्षर/अंक का होना चाहिए (5वाँ अक्षर 0)।",
     });
   }
@@ -758,7 +809,11 @@ export function validateItemCandidate(input: {
       messageHi: hsnCheck.messageHi ?? "HSN/SAC कोड जांचें।",
     });
   }
-  if (input.gstRate !== undefined && input.gstRate !== null && input.gstRate !== "") {
+  if (
+    input.gstRate !== undefined &&
+    input.gstRate !== null &&
+    input.gstRate !== ""
+  ) {
     const r = Number(input.gstRate);
     const validSlabs = [0, 0.25, 3, 5, 12, 18, 28];
     if (!Number.isFinite(r) || !validSlabs.includes(r)) {
@@ -853,9 +908,7 @@ export interface DraftFixProposalItem {
 }
 
 /** Builds a draft-only review diff for "Fix with Indi" — requires user confirmation before applying. */
-export function buildIndiDraftFixPlan(
-  issues: ValidationIssue[],
-): {
+export function buildIndiDraftFixPlan(issues: ValidationIssue[]): {
   mode: "draft";
   requiresConfirmation: true;
   fixes: DraftFixProposalItem[];

@@ -990,7 +990,9 @@ export function createAutomationService(deps?: {
     );
   }
 
-  async function verifyActivityChain(scope: ReportScope): Promise<AuditChainCheckResult> {
+  async function verifyActivityChain(
+    scope: ReportScope,
+  ): Promise<AuditChainCheckResult> {
     return withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
       const [stats] = await tx.execute<{
         total: number;

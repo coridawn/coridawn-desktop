@@ -52,7 +52,9 @@ export async function readGate(): Promise<Gate> {
 }
 
 /** Write gate: enforces viewer read-only lock plus optional granular RBAC permission check. */
-export async function writeGate(requiredPermission?: Permission): Promise<Gate> {
+export async function writeGate(
+  requiredPermission?: Permission,
+): Promise<Gate> {
   const gate = await readGate();
   if (!gate.ok) return gate;
   if (gate.tenant.role === "viewer" || gate.tenant.role === "ca_auditor") {

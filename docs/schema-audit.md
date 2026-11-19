@@ -8,15 +8,15 @@ Databases Verified: Development (`indisoftpro_test`) and Isolated QA (`hisab_qa`
 
 ## 1. Live Catalog Summary
 
-| Metric | Measured Count | Status |
-|---|---|---|
-| Public Tables | `107` | Verified (`20/20` Drizzle + `31/31` Lane migrations applied) |
-| Company-Scoped Tables (`company_id`) | `84` | `100%` have `ENABLE ROW LEVEL SECURITY` + `FORCE ROW LEVEL SECURITY` |
-| RLS Tables Missing Policies | `0` | Every tenant-scoped table enforces `app.current_company_id` policy |
-| Foreign Keys | `187` | All `convalidated = true` (`0` invalid constraints) |
-| B-tree / Unique Indexes | `271` | Expanded from `237` via migrations `202611180300` & `202611180310` |
-| Hot-Table Unindexed FKs | `0` | `voucher`, `voucher_line`, `bill_allocation`, `voucher_tax_line`, `voucher_stock_line`, `stock_movement`, `audit_log`, `session`, `auth_account`, `cost_centre_allocation` 100% indexed |
-| Accounting Invariant Triggers | `14` trigger definitions (`6` distinct functions) | Active & enabled on `account`, `voucher`, and `voucher_line` |
+| Metric                               | Measured Count                                    | Status                                                                                                                                                                                  |
+| ------------------------------------ | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Public Tables                        | `107`                                             | Verified (`20/20` Drizzle + `31/31` Lane migrations applied)                                                                                                                            |
+| Company-Scoped Tables (`company_id`) | `84`                                              | `100%` have `ENABLE ROW LEVEL SECURITY` + `FORCE ROW LEVEL SECURITY`                                                                                                                    |
+| RLS Tables Missing Policies          | `0`                                               | Every tenant-scoped table enforces `app.current_company_id` policy                                                                                                                      |
+| Foreign Keys                         | `187`                                             | All `convalidated = true` (`0` invalid constraints)                                                                                                                                     |
+| B-tree / Unique Indexes              | `271`                                             | Expanded from `237` via migrations `202611180300` & `202611180310`                                                                                                                      |
+| Hot-Table Unindexed FKs              | `0`                                               | `voucher`, `voucher_line`, `bill_allocation`, `voucher_tax_line`, `voucher_stock_line`, `stock_movement`, `audit_log`, `session`, `auth_account`, `cost_centre_allocation` 100% indexed |
+| Accounting Invariant Triggers        | `14` trigger definitions (`6` distinct functions) | Active & enabled on `account`, `voucher`, and `voucher_line`                                                                                                                            |
 
 ---
 
@@ -74,4 +74,4 @@ erDiagram
 
 Before Step 7, `88` foreign keys lacked leading B-tree indexes—most critically on high-cardinality transactional tables (`bill_allocation`, `voucher_tax_line`, `voucher_stock_line`, `session`, `auth_account`, `cost_centre_allocation`, `purchase_bill_match`). Adding `34` targeted indexes resolved all hot-table FK gaps and accelerated paginated voucher lists, ledger registers, and receivables ageing queries under a `100,000`-voucher dataset.
 
-*(Run `pnpm db:check` to re-verify live catalog health, migrations, RLS, triggers, and hot FK coverage at any time.)*
+_(Run `pnpm db:check` to re-verify live catalog health, migrations, RLS, triggers, and hot FK coverage at any time.)_

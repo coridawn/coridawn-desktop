@@ -44,7 +44,7 @@
 
 ## 4. Input Sanitization & Security
 
-- **XSS & Injection Resistance:** 
+- **XSS & Injection Resistance:**
   - Injected script tags (`<img src=x onerror="window.__canaryXssTriggered=true"> {{ evil_script }}`) into line item descriptions and party fields.
   - Asserted that payloads render sanitized as string literals into the DOM and paper canvas without script execution (`window.__canaryXssTriggered === false`).
 - **Data Protection:**
@@ -56,6 +56,7 @@
 ## 5. Production Security Headers
 
 Verified HTTP response headers on production voucher endpoints:
+
 - `x-content-type-options: nosniff` (Active)
 - `referrer-policy: strict-origin-when-cross-origin` (Active)
 - `x-frame-options: DENY` (Active)

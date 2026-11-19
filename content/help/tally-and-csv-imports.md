@@ -22,11 +22,13 @@ keywords:
 Migrate from Tally Prime or Busy or onboard opening masters quickly in **Imports** (`/import`).
 
 ## Importing Tally XML / JSON Backups
+
 1. Open **Imports** in the left sidebar under **Books** (`/import`).
 2. Upload your Tally master or day book XML/JSON export file.
 3. Review mapped ledgers, stock items, units, and vouchers in the validation preview before confirming import so double-entry integrity is preserved.
 
 ## Spreadsheet CSV / Excel Templates & Reversible Rollback
+
 - Download ready-made templates directly on **Imports** (`/import`) for **Parties**, **Items**, and **Opening Balances**.
 - Preview normalized rows in the table before committing changes to your books.
 - If any rows quarantine with validation errors, click **Export errors CSV** to download them or **Fix with Indi** to repair records interactively.

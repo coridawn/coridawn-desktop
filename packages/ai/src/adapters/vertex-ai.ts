@@ -55,7 +55,10 @@ export class VertexAiAdapter implements AiProviderAdapter {
   private candidateLocations: string[];
   private fetchImpl: typeof fetch;
   private cachedToken: { token: string; expiresAtMs: number } | null = null;
-  private resolvedEndpointCache = new Map<string, { location: string; model: string }>();
+  private resolvedEndpointCache = new Map<
+    string,
+    { location: string; model: string }
+  >();
 
   constructor(config: VertexAiAdapterConfig) {
     this.projectId = config.projectId.trim();
@@ -118,9 +121,13 @@ export class VertexAiAdapter implements AiProviderAdapter {
     return this.candidateModels;
   }
 
-  private getLocationsAndModels(options?: AiChatOptions): Array<{ location: string; model: string }> {
+  private getLocationsAndModels(
+    options?: AiChatOptions,
+  ): Array<{ location: string; model: string }> {
     const models = this.getModelsToTry(options);
-    const tierKey = options?.model ? `model:${options.model}` : `role:${options?.role ?? "default"}`;
+    const tierKey = options?.model
+      ? `model:${options.model}`
+      : `role:${options?.role ?? "default"}`;
     const cached = this.resolvedEndpointCache.get(tierKey);
     const pairs: Array<{ location: string; model: string }> = [];
     if (cached) {
@@ -135,7 +142,11 @@ export class VertexAiAdapter implements AiProviderAdapter {
     return pairs;
   }
 
-  private endpointFor(model: string, stream: boolean, locOverride?: string): string {
+  private endpointFor(
+    model: string,
+    stream: boolean,
+    locOverride?: string,
+  ): string {
     const cleanModel = model.replace(/^models\//, "");
     const method = stream ? "streamGenerateContent?alt=sse" : "generateContent";
     const loc = (locOverride ?? this.location) || "us-central1";
@@ -176,19 +187,24 @@ export class VertexAiAdapter implements AiProviderAdapter {
     const signature = base64Url(signer.sign(this.privateKey));
     const assertion = `${signingInput}.${signature}`;
 
-    const tokenRes = await this.fetchImpl("https://oauth2.googleapis.com/token", {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({
-        grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
-        assertion,
-      }).toString(),
-      signal: AbortSignal.timeout(10_000),
-    });
+    const tokenRes = await this.fetchImpl(
+      "https://oauth2.googleapis.com/token",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({
+          grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
+          assertion,
+        }).toString(),
+        signal: AbortSignal.timeout(10_000),
+      },
+    );
 
     if (!tokenRes.ok) {
       const errText = await tokenRes.text().catch(() => "");
-      throw new Error(`Vertex OAuth HTTP ${tokenRes.status}: ${errText.slice(0, 160)}`);
+      throw new Error(
+        `Vertex OAuth HTTP ${tokenRes.status}: ${errText.slice(0, 160)}`,
+      );
     }
 
     const tokenJson = (await tokenRes.json()) as {
@@ -209,9 +225,16 @@ export class VertexAiAdapter implements AiProviderAdapter {
     payload: unknown,
     stream: boolean,
     options?: AiChatOptions,
-  ): Promise<{ res: Response | null; model: string; lastStatus: number; lastErrText: string }> {
+  ): Promise<{
+    res: Response | null;
+    model: string;
+    lastStatus: number;
+    lastErrText: string;
+  }> {
     const pairs = this.getLocationsAndModels(options);
-    const tierKey = options?.model ? `model:${options.model}` : `role:${options?.role ?? "default"}`;
+    const tierKey = options?.model
+      ? `model:${options.model}`
+      : `role:${options?.role ?? "default"}`;
     let accessToken = await this.getAccessToken();
     const totalBudgetMs = Math.min(options?.timeoutMs ?? 6_000, 6_000);
     const deadlineMs = Date.now() + totalBudgetMs;
@@ -256,14 +279,23 @@ export class VertexAiAdapter implements AiProviderAdapter {
         }
         if (candidateRes.ok && (!stream || candidateRes.body)) {
           this.resolvedEndpointCache.set(tierKey, pair);
-          return { res: candidateRes, model: pair.model, lastStatus: 200, lastErrText: "" };
+          return {
+            res: candidateRes,
+            model: pair.model,
+            lastStatus: 200,
+            lastErrText: "",
+          };
         }
         lastStatus = candidateRes.status;
         lastErrText = await candidateRes.text().catch(() => "");
         if (lastStatus === 404) {
           // Clear stale cached location/model pair if it started returning 404
           const cached = this.resolvedEndpointCache.get(tierKey);
-          if (cached && cached.location === pair.location && cached.model === pair.model) {
+          if (
+            cached &&
+            cached.location === pair.location &&
+            cached.model === pair.model
+          ) {
             this.resolvedEndpointCache.delete(tierKey);
           }
           continue;
@@ -291,7 +323,9 @@ export class VertexAiAdapter implements AiProviderAdapter {
     options?: AiChatOptions,
   ): AsyncIterable<AiStreamEvent> {
     const payload = buildGeminiPayload(messages, tools, options);
-    let outcome: Awaited<ReturnType<VertexAiAdapter["requestWithLocationFallback"]>>;
+    let outcome: Awaited<
+      ReturnType<VertexAiAdapter["requestWithLocationFallback"]>
+    >;
     try {
       outcome = await this.requestWithLocationFallback(payload, true, options);
     } catch (err) {
@@ -321,7 +355,11 @@ export class VertexAiAdapter implements AiProviderAdapter {
     options?: AiChatOptions,
   ): Promise<AiCompletionResult> {
     const payload = buildGeminiPayload(messages, tools ?? [], options);
-    const outcome = await this.requestWithLocationFallback(payload, false, options);
+    const outcome = await this.requestWithLocationFallback(
+      payload,
+      false,
+      options,
+    );
 
     if (!outcome.res || !outcome.res.ok) {
       throw new Error(
@@ -329,7 +367,9 @@ export class VertexAiAdapter implements AiProviderAdapter {
       );
     }
 
-    const data = (await outcome.res.json()) as Parameters<typeof parseGeminiCompletion>[0];
+    const data = (await outcome.res.json()) as Parameters<
+      typeof parseGeminiCompletion
+    >[0];
     return parseGeminiCompletion(data, outcome.model, "vertex");
   }
 }

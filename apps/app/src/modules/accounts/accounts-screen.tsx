@@ -134,11 +134,15 @@ function defaultIndianFyRange(): { fromDate: string; toDate: string } {
   };
 }
 
-function groupMatchesNatureFilter(groupNature: string, filter: NatureFilter): boolean {
+function groupMatchesNatureFilter(
+  groupNature: string,
+  filter: NatureFilter,
+): boolean {
   if (filter === "all") return true;
   const n = groupNature.toLowerCase();
   if (filter === "assets") return n === "asset" || n === "assets";
-  if (filter === "liabilities") return n === "liability" || n === "liabilities" || n === "equity";
+  if (filter === "liabilities")
+    return n === "liability" || n === "liabilities" || n === "equity";
   if (filter === "income") return n === "income";
   if (filter === "expenses") return n === "expense" || n === "expenses";
   return n === filter;
@@ -166,14 +170,17 @@ export function AccountsScreen({
   const [includeSubgroups, setIncludeSubgroups] = useState(true);
   const [viewMode, setViewMode] = useState<"grouped" | "flat">("grouped");
   const [showArchived, setShowArchived] = useState(false);
-  const [collapsedGroupIds, setCollapsedGroupIds] = useState<Set<string>>(() => new Set());
+  const [collapsedGroupIds, setCollapsedGroupIds] = useState<Set<string>>(
+    () => new Set(),
+  );
 
   // Dialog & action state
   const [error, setError] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<EditingLedger | null>(null);
   const [movingLedger, setMovingLedger] = useState<EditingLedger | null>(null);
-  const [openingBalanceEditing, setOpeningBalanceEditing] = useState<LedgerRow | null>(null);
+  const [openingBalanceEditing, setOpeningBalanceEditing] =
+    useState<LedgerRow | null>(null);
   const [deleting, setDeleting] = useState<LedgerRow | null>(null);
   const [merging, setMerging] = useState<LedgerRow | null>(null);
   const [mergeTargetId, setMergeTargetId] = useState("");
@@ -187,7 +194,9 @@ export function AccountsScreen({
     netResult: string;
     resultType: "Profit" | "Loss";
   } | null>(null);
-  const [drillTarget, setDrillTarget] = useState<LedgerDrillTarget | null>(null);
+  const [drillTarget, setDrillTarget] = useState<LedgerDrillTarget | null>(
+    null,
+  );
 
   // Safe ledger reclassification confirmation state
   const [reclassifyDialog, setReclassifyDialog] = useState<{
@@ -202,11 +211,17 @@ export function AccountsScreen({
   } | null>(null);
 
   // Group CRUD & Move preview state
-  const [addingGroupParentId, setAddingGroupParentId] = useState<string | null>(null);
-  const [editingGroup, setEditingGroup] = useState<AccountGroupRow | null>(null);
-  const [movingGroupSource, setMovingGroupSource] = useState<AccountGroupRow | null>(null);
+  const [addingGroupParentId, setAddingGroupParentId] = useState<string | null>(
+    null,
+  );
+  const [editingGroup, setEditingGroup] = useState<AccountGroupRow | null>(
+    null,
+  );
+  const [movingGroupSource, setMovingGroupSource] =
+    useState<AccountGroupRow | null>(null);
   const [moveTargetParentId, setMoveTargetParentId] = useState<string>("");
-  const [moveGroupPreview, setMoveGroupPreview] = useState<MoveGroupPreview | null>(null);
+  const [moveGroupPreview, setMoveGroupPreview] =
+    useState<MoveGroupPreview | null>(null);
   const [moveGroupPreviewLoading, setMoveGroupPreviewLoading] = useState(false);
   const [draggedGroupId, setDraggedGroupId] = useState<string | null>(null);
 
@@ -243,7 +258,8 @@ export function AccountsScreen({
   const rollupByGroup = useMemo(() => {
     const childrenMap = new Map<string, AccountGroupRow[]>();
     for (const g of activeGroups) {
-      const p = g.parentId && groupById.has(g.parentId) ? g.parentId : "__root__";
+      const p =
+        g.parentId && groupById.has(g.parentId) ? g.parentId : "__root__";
       const arr = childrenMap.get(p) ?? [];
       arr.push(g);
       childrenMap.set(p, arr);
@@ -254,7 +270,9 @@ export function AccountsScreen({
       { ledgerCount: number; signedDr: Decimal; subtreeIds: Set<string> }
     >();
 
-    const compute = (grp: AccountGroupRow): {
+    const compute = (
+      grp: AccountGroupRow,
+    ): {
       ledgerCount: number;
       signedDr: Decimal;
       subtreeIds: Set<string>;
@@ -341,7 +359,14 @@ export function AccountsScreen({
 
     walk("__root__", 0);
     return out;
-  }, [activeGroups, collapsedGroupIds, groupById, natureFilter, rollupByGroup, treeSearch]);
+  }, [
+    activeGroups,
+    collapsedGroupIds,
+    groupById,
+    natureFilter,
+    rollupByGroup,
+    treeSearch,
+  ]);
 
   // Groups/ledgers displayed on the right pane
   const rightPaneGroups = useMemo(() => {
@@ -355,7 +380,9 @@ export function AccountsScreen({
         if (!groupMatchesNatureFilter(g.nature, natureFilter)) return false;
         if (selectedGroupId) {
           if (includeSubgroups) {
-            return selectedStats?.subtreeIds.has(g.id) ?? g.id === selectedGroupId;
+            return (
+              selectedStats?.subtreeIds.has(g.id) ?? g.id === selectedGroupId
+            );
           }
           return g.id === selectedGroupId;
         }
@@ -366,7 +393,8 @@ export function AccountsScreen({
           (l) => showArchived || !l.isArchived,
         );
         if (!q) return { ...g, ledgers: visibleLedgers };
-        const grpMatch = g.name.toLowerCase().includes(q) || g.path.toLowerCase().includes(q);
+        const grpMatch =
+          g.name.toLowerCase().includes(q) || g.path.toLowerCase().includes(q);
         const matched = visibleLedgers.filter(
           (l) =>
             l.name.toLowerCase().includes(q) ||
@@ -385,8 +413,12 @@ export function AccountsScreen({
     showArchived,
   ]);
 
-  const selectedGroup = selectedGroupId ? groupById.get(selectedGroupId) ?? null : null;
-  const selectedRollup = selectedGroupId ? rollupByGroup.stats.get(selectedGroupId) : undefined;
+  const selectedGroup = selectedGroupId
+    ? (groupById.get(selectedGroupId) ?? null)
+    : null;
+  const selectedRollup = selectedGroupId
+    ? rollupByGroup.stats.get(selectedGroupId)
+    : undefined;
 
   useEffect(() => {
     if (!merging || !mergeTargetId) {
@@ -711,8 +743,8 @@ export function AccountsScreen({
               Opening balance check
             </h2>
             <p className="text-xs text-muted-foreground">
-              Compare all ledger opening debits and credits. Customer and supplier
-              opening balances are managed on Parties.
+              Compare all ledger opening debits and credits. Customer and
+              supplier opening balances are managed on Parties.
             </p>
           </div>
           <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm tabular-nums">
@@ -766,8 +798,8 @@ export function AccountsScreen({
           className="text-sm font-medium text-foreground tabular-nums"
           data-testid="account-group-count"
         >
-          {activeGroups.length} {activeGroups.length === 1 ? "group" : "groups"} ·{" "}
-          {totalLedgerCount} {totalLedgerCount === 1 ? "ledger" : "ledgers"}
+          {activeGroups.length} {activeGroups.length === 1 ? "group" : "groups"}{" "}
+          · {totalLedgerCount} {totalLedgerCount === 1 ? "ledger" : "ledgers"}
         </p>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -800,7 +832,9 @@ export function AccountsScreen({
               variant="outline"
               onClick={() => {
                 setError(null);
-                setAddingGroupParentId(selectedGroupId ?? activeGroups[0]?.id ?? "");
+                setAddingGroupParentId(
+                  selectedGroupId ?? activeGroups[0]?.id ?? "",
+                );
               }}
             >
               <PlusIcon aria-hidden="true" className="size-3.5" />
@@ -901,156 +935,181 @@ export function AccountsScreen({
                 </Button>
               </div>
             ) : (
-              visibleTreeNodes.map(({ group, depth, hasChildren, isExpanded }) => {
-                const stats = rollupByGroup.stats.get(group.id);
-                const isSelected = selectedGroupId === group.id;
-                const bal = stats?.signedDr ?? new Decimal(0);
-                const count = stats?.ledgerCount ?? 0;
+              visibleTreeNodes.map(
+                ({ group, depth, hasChildren, isExpanded }) => {
+                  const stats = rollupByGroup.stats.get(group.id);
+                  const isSelected = selectedGroupId === group.id;
+                  const bal = stats?.signedDr ?? new Decimal(0);
+                  const count = stats?.ledgerCount ?? 0;
 
-                return (
-                  <div
-                    key={group.id}
-                    role="treeitem"
-                    aria-selected={isSelected}
-                    aria-expanded={hasChildren ? isExpanded : undefined}
-                    draggable={canWrite && !group.isPredefined}
-                    onDragStart={() => setDraggedGroupId(group.id)}
-                    onDragEnd={() => setDraggedGroupId(null)}
-                    onDragOver={(e) => {
-                      if (draggedGroupId && draggedGroupId !== group.id) {
+                  return (
+                    <div
+                      key={group.id}
+                      role="treeitem"
+                      aria-selected={isSelected}
+                      aria-expanded={hasChildren ? isExpanded : undefined}
+                      draggable={canWrite && !group.isPredefined}
+                      onDragStart={() => setDraggedGroupId(group.id)}
+                      onDragEnd={() => setDraggedGroupId(null)}
+                      onDragOver={(e) => {
+                        if (draggedGroupId && draggedGroupId !== group.id) {
+                          e.preventDefault();
+                        }
+                      }}
+                      onDrop={(e) => {
                         e.preventDefault();
+                        if (!draggedGroupId || draggedGroupId === group.id)
+                          return;
+                        const src = groupById.get(draggedGroupId);
+                        if (src) {
+                          setError(null);
+                          setMovingGroupSource(src);
+                          setMoveTargetParentId(group.id);
+                        }
+                        setDraggedGroupId(null);
+                      }}
+                      style={{ paddingLeft: `${depth * 14 + 6}px` }}
+                      className={`group flex items-center justify-between gap-1.5 rounded-lg pr-1.5 py-1.5 text-xs transition-colors cursor-pointer ${
+                        isSelected
+                          ? "bg-primary/10 text-foreground font-medium"
+                          : "text-foreground hover:bg-muted/70"
+                      }`}
+                      onClick={() =>
+                        setSelectedGroupId((prev) =>
+                          prev === group.id ? null : group.id,
+                        )
                       }
-                    }}
-                    onDrop={(e) => {
-                      e.preventDefault();
-                      if (!draggedGroupId || draggedGroupId === group.id) return;
-                      const src = groupById.get(draggedGroupId);
-                      if (src) {
-                        setError(null);
-                        setMovingGroupSource(src);
-                        setMoveTargetParentId(group.id);
-                      }
-                      setDraggedGroupId(null);
-                    }}
-                    style={{ paddingLeft: `${depth * 14 + 6}px` }}
-                    className={`group flex items-center justify-between gap-1.5 rounded-lg pr-1.5 py-1.5 text-xs transition-colors cursor-pointer ${
-                      isSelected
-                        ? "bg-primary/10 text-foreground font-medium"
-                        : "text-foreground hover:bg-muted/70"
-                    }`}
-                    onClick={() =>
-                      setSelectedGroupId((prev) =>
-                        prev === group.id ? null : group.id,
-                      )
-                    }
-                  >
-                    <div className="flex min-w-0 items-center gap-1.5">
-                      {depth > 0 && (
+                    >
+                      <div className="flex min-w-0 items-center gap-1.5">
+                        {depth > 0 && (
+                          <span
+                            aria-hidden="true"
+                            className="h-4 w-px bg-border/80 shrink-0"
+                          />
+                        )}
+                        {hasChildren ? (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-xs"
+                            aria-label={
+                              isExpanded
+                                ? `Collapse ${group.name}`
+                                : `Expand ${group.name}`
+                            }
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setCollapsedGroupIds((prev) => {
+                                const next = new Set(prev);
+                                if (next.has(group.id)) next.delete(group.id);
+                                else next.add(group.id);
+                                return next;
+                              });
+                            }}
+                            className="size-4 shrink-0 text-muted-foreground hover:bg-background"
+                          >
+                            {isExpanded ? (
+                              <ChevronDownIcon className="size-3.5" />
+                            ) : (
+                              <ChevronRightIcon className="size-3.5" />
+                            )}
+                          </Button>
+                        ) : (
+                          <span className="size-4 shrink-0" />
+                        )}
                         <span
                           aria-hidden="true"
-                          className="h-4 w-px bg-border/80 shrink-0"
+                          className={`size-2 shrink-0 rounded-full ${natureDotClass(group.nature)}`}
                         />
-                      )}
-                      {hasChildren ? (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon-xs"
-                          aria-label={
-                            isExpanded
-                              ? `Collapse ${group.name}`
-                              : `Expand ${group.name}`
-                          }
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setCollapsedGroupIds((prev) => {
-                              const next = new Set(prev);
-                              if (next.has(group.id)) next.delete(group.id);
-                              else next.add(group.id);
-                              return next;
-                            });
-                          }}
-                          className="size-4 shrink-0 text-muted-foreground hover:bg-background"
-                        >
-                          {isExpanded ? (
-                            <ChevronDownIcon className="size-3.5" />
-                          ) : (
-                            <ChevronRightIcon className="size-3.5" />
-                          )}
-                        </Button>
-                      ) : (
-                        <span className="size-4 shrink-0" />
-                      )}
-                      <span
-                        aria-hidden="true"
-                        className={`size-2 shrink-0 rounded-full ${natureDotClass(group.nature)}`}
-                      />
-                      <span className="truncate">{group.name}</span>
-                    </div>
+                        <span className="truncate">{group.name}</span>
+                      </div>
 
-                    <div className="flex shrink-0 items-center gap-1.5">
-                      <span className="text-xs text-muted-foreground tabular-nums">
-                        {count}
-                      </span>
-                      {!bal.isZero() && (
-                        <span className="hidden sm:inline text-xs text-muted-foreground tabular-nums">
-                          <Money value={bal.abs().toFixed(2)} alignRight={false} />
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        <span className="text-xs text-muted-foreground tabular-nums">
+                          {count}
                         </span>
-                      )}
-                      {canWrite && (
-                        <div
-                          className="opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-colors"
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          <Menu>
-                            <MenuTrigger
-                              render={
-                                <Button
-                                  type="button"
-                                  size="icon-xs"
-                                  variant="ghost"
-                                  aria-label={`Actions for ${group.name}`}
-                                >
-                                  <MoreHorizontalIcon className="size-3.5" />
-                                </Button>
-                              }
+                        {!bal.isZero() && (
+                          <span className="hidden sm:inline text-xs text-muted-foreground tabular-nums">
+                            <Money
+                              value={bal.abs().toFixed(2)}
+                              alignRight={false}
                             />
-                            <MenuPopup align="end" className="w-44">
-                              <MenuItem
-                                onClick={() => setAddingGroupParentId(group.id)}
-                              >
-                                <PlusIcon aria-hidden="true" className="size-3.5" />
-                                Add sub-group
-                              </MenuItem>
-                              {!group.isPredefined && (
-                                <>
-                                  <MenuItem onClick={() => setEditingGroup(group)}>
-                                    <EditIcon aria-hidden="true" className="size-3.5" />
-                                    Edit group
-                                  </MenuItem>
-                                  <MenuItem
-                                    onClick={() => {
-                                      setMovingGroupSource(group);
-                                      setMoveTargetParentId(group.parentId ?? "");
-                                    }}
+                          </span>
+                        )}
+                        {canWrite && (
+                          <div
+                            className="opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-colors"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <Menu>
+                              <MenuTrigger
+                                render={
+                                  <Button
+                                    type="button"
+                                    size="icon-xs"
+                                    variant="ghost"
+                                    aria-label={`Actions for ${group.name}`}
                                   >
-                                    <ListTreeIcon aria-hidden="true" className="size-3.5" />
-                                    Move group
-                                  </MenuItem>
-                                  <MenuSeparator />
-                                  <MenuItem onClick={() => handleArchiveGroup(group)}>
-                                    {group.archivedAt ? "Restore group" : "Archive group"}
-                                  </MenuItem>
-                                </>
-                              )}
-                            </MenuPopup>
-                          </Menu>
-                        </div>
-                      )}
+                                    <MoreHorizontalIcon className="size-3.5" />
+                                  </Button>
+                                }
+                              />
+                              <MenuPopup align="end" className="w-44">
+                                <MenuItem
+                                  onClick={() =>
+                                    setAddingGroupParentId(group.id)
+                                  }
+                                >
+                                  <PlusIcon
+                                    aria-hidden="true"
+                                    className="size-3.5"
+                                  />
+                                  Add sub-group
+                                </MenuItem>
+                                {!group.isPredefined && (
+                                  <>
+                                    <MenuItem
+                                      onClick={() => setEditingGroup(group)}
+                                    >
+                                      <EditIcon
+                                        aria-hidden="true"
+                                        className="size-3.5"
+                                      />
+                                      Edit group
+                                    </MenuItem>
+                                    <MenuItem
+                                      onClick={() => {
+                                        setMovingGroupSource(group);
+                                        setMoveTargetParentId(
+                                          group.parentId ?? "",
+                                        );
+                                      }}
+                                    >
+                                      <ListTreeIcon
+                                        aria-hidden="true"
+                                        className="size-3.5"
+                                      />
+                                      Move group
+                                    </MenuItem>
+                                    <MenuSeparator />
+                                    <MenuItem
+                                      onClick={() => handleArchiveGroup(group)}
+                                    >
+                                      {group.archivedAt
+                                        ? "Restore group"
+                                        : "Archive group"}
+                                    </MenuItem>
+                                  </>
+                                )}
+                              </MenuPopup>
+                            </Menu>
+                          </div>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                );
-              })
+                  );
+                },
+              )
             )}
           </div>
         </FramePanel>
@@ -1066,7 +1125,10 @@ export function AccountsScreen({
                     {selectedGroup ? selectedGroup.path : "All account groups"}
                   </h3>
                   {selectedGroup && (
-                    <Badge variant={natureBadgeVariant(selectedGroup.nature)} size="xs">
+                    <Badge
+                      variant={natureBadgeVariant(selectedGroup.nature)}
+                      size="xs"
+                    >
                       {natureLabel(selectedGroup.nature)}
                     </Badge>
                   )}
@@ -1166,7 +1228,9 @@ export function AccountsScreen({
             }}
             onToggleArchive={canWrite ? toggleArchive : undefined}
             onMerge={(ledger, groupId) => {
-              const group = groups.find((candidate) => candidate.id === groupId);
+              const group = groups.find(
+                (candidate) => candidate.id === groupId,
+              );
               const target = group?.ledgers.find(
                 (candidate) =>
                   candidate.id !== ledger.id &&
@@ -1192,7 +1256,11 @@ export function AccountsScreen({
 
       {/* Add / Edit / Move Ledger Dialog */}
       <LedgerDialog
-        key={editing?.id ?? movingLedger?.id ?? (adding ? `new-${selectedGroupId ?? "none"}` : "ledger-dialog-closed")}
+        key={
+          editing?.id ??
+          movingLedger?.id ??
+          (adding ? `new-${selectedGroupId ?? "none"}` : "ledger-dialog-closed")
+        }
         groups={activeGroups}
         isPending={isPending}
         ledger={editing ?? movingLedger}
@@ -1222,12 +1290,12 @@ export function AccountsScreen({
             <AlertDialogDescription>
               {reclassifyDialog && (
                 <>
-                  Moving <strong>{reclassifyDialog.preview.ledgerName}</strong> from{" "}
-                  <strong>{reclassifyDialog.preview.fromGroupPath}</strong> (
-                  {reclassifyDialog.preview.beforeStatement}) to{" "}
+                  Moving <strong>{reclassifyDialog.preview.ledgerName}</strong>{" "}
+                  from <strong>{reclassifyDialog.preview.fromGroupPath}</strong>{" "}
+                  ({reclassifyDialog.preview.beforeStatement}) to{" "}
                   <strong>{reclassifyDialog.preview.toGroupPath}</strong> (
-                  {reclassifyDialog.preview.afterStatement}). Current net balance: ₹
-                  {reclassifyDialog.preview.netBalance}{" "}
+                  {reclassifyDialog.preview.afterStatement}). Current net
+                  balance: ₹{reclassifyDialog.preview.netBalance}{" "}
                   {reclassifyDialog.preview.netBalanceType}.
                 </>
               )}
@@ -1257,7 +1325,12 @@ export function AccountsScreen({
 
       {/* Group Add / Edit Dialog */}
       <GroupDialog
-        key={editingGroup?.id ?? (addingGroupParentId !== null ? `add-${addingGroupParentId}` : "group-dialog-closed")}
+        key={
+          editingGroup?.id ??
+          (addingGroupParentId !== null
+            ? `add-${addingGroupParentId}`
+            : "group-dialog-closed")
+        }
         groups={activeGroups}
         group={editingGroup}
         defaultParentId={addingGroupParentId ?? ""}
@@ -1318,7 +1391,10 @@ export function AccountsScreen({
                 value={moveTargetParentId}
                 excludedGroupIds={
                   movingGroupSource
-                    ? [...(rollupByGroup.stats.get(movingGroupSource.id)?.subtreeIds ?? [movingGroupSource.id])]
+                    ? [
+                        ...(rollupByGroup.stats.get(movingGroupSource.id)
+                          ?.subtreeIds ?? [movingGroupSource.id]),
+                      ]
                     : []
                 }
                 allowCreateGroup={false}
@@ -1336,7 +1412,9 @@ export function AccountsScreen({
             {moveGroupPreview && !moveGroupPreviewLoading && (
               <Alert variant={moveGroupPreview.allowed ? "info" : "error"}>
                 <AlertTitle>
-                  {moveGroupPreview.allowed ? "Move impact preview" : "Move blocked"}
+                  {moveGroupPreview.allowed
+                    ? "Move impact preview"
+                    : "Move blocked"}
                 </AlertTitle>
                 <AlertDescription>
                   {moveGroupPreview.allowed
@@ -1390,7 +1468,8 @@ export function AccountsScreen({
             <DialogTitle>Record opening difference to suspense?</DialogTitle>
             <DialogDescription>
               Creates or updates an <strong>Opening Balance Suspense</strong>{" "}
-              ledger in Suspense A/c for ₹{openingBalanceSummary.differenceAmount}{" "}
+              ledger in Suspense A/c for ₹
+              {openingBalanceSummary.differenceAmount}{" "}
               {openingBalanceSummary.differenceType === "Dr" ? "Cr" : "Dr"} to
               offset the ₹{openingBalanceSummary.differenceAmount}{" "}
               {openingBalanceSummary.differenceType} difference.
@@ -1562,9 +1641,13 @@ function GroupDialog({
   }) => void;
 }) {
   const [name, setName] = useState(group?.name ?? "");
-  const [parentId, setParentId] = useState(group?.parentId ?? defaultParentId ?? "");
+  const [parentId, setParentId] = useState(
+    group?.parentId ?? defaultParentId ?? "",
+  );
   const [code, setCode] = useState(group?.code ?? "");
-  const [scheduleIiiHead, setScheduleIiiHead] = useState(group?.scheduleIiiHead ?? "");
+  const [scheduleIiiHead, setScheduleIiiHead] = useState(
+    group?.scheduleIiiHead ?? "",
+  );
 
   const selectedParent = groups.find((g) => g.id === parentId) ?? null;
 
@@ -1572,7 +1655,9 @@ function GroupDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPopup className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>{group ? "Edit account group" : "Add account group"}</DialogTitle>
+          <DialogTitle>
+            {group ? "Edit account group" : "Add account group"}
+          </DialogTitle>
           <DialogDescription>
             {group
               ? "Update this group's name, code, or Schedule III mapping."
@@ -1623,7 +1708,9 @@ function GroupDialog({
               />
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="group-schedule-iii">Schedule III head (optional)</Label>
+              <Label htmlFor="group-schedule-iii">
+                Schedule III head (optional)
+              </Label>
               <Input
                 id="group-schedule-iii"
                 maxLength={120}
@@ -1723,7 +1810,10 @@ function OpeningBalanceDialog({
                 if (value === "Dr" || value === "Cr") setType(value);
               }}
             >
-              <SelectTrigger aria-label="Opening balance type" className="w-full">
+              <SelectTrigger
+                aria-label="Opening balance type"
+                className="w-full"
+              >
                 <SelectValue />
               </SelectTrigger>
               <SelectPopup>
@@ -1812,7 +1902,8 @@ function LedgerDialog({
     if (!ledger && selectedGroup) {
       setOpeningBalanceType(
         selectedGroup.normalBalance ??
-          (selectedGroup.nature === "asset" || selectedGroup.nature === "expense"
+          (selectedGroup.nature === "asset" ||
+          selectedGroup.nature === "expense"
             ? "Dr"
             : "Cr"),
       );
@@ -1854,9 +1945,7 @@ function LedgerDialog({
                 value={name}
                 onChange={(event) => setName(event.target.value)}
               />
-              {!ledger && (
-                <DuplicateNameWarning entity="account" name={name} />
-              )}
+              {!ledger && <DuplicateNameWarning entity="account" name={name} />}
             </div>
           )}
 
@@ -1897,7 +1986,10 @@ function LedgerDialog({
               </span>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_92px_1fr]">
                 <div className="flex flex-col gap-1">
-                  <Label htmlFor="add-account-opening-balance" className="text-xs">
+                  <Label
+                    htmlFor="add-account-opening-balance"
+                    className="text-xs"
+                  >
                     Amount
                   </Label>
                   <Input
@@ -1923,7 +2015,11 @@ function LedgerDialog({
                       }
                     }}
                   >
-                    <SelectTrigger aria-label="Opening Dr or Cr" size="sm" className="w-full">
+                    <SelectTrigger
+                      aria-label="Opening Dr or Cr"
+                      size="sm"
+                      className="w-full"
+                    >
                       <SelectValue />
                     </SelectTrigger>
                     <SelectPopup>
@@ -2057,11 +2153,7 @@ function CloseFiscalYearDialog({
             </div>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="fy-close-to">FY end date</Label>
-              <DateField
-                id="fy-close-to"
-                value={toDate}
-                onChange={setToDate}
-              />
+              <DateField id="fy-close-to" value={toDate} onChange={setToDate} />
             </div>
           </div>
           <label className="flex items-center gap-2 text-sm text-foreground">

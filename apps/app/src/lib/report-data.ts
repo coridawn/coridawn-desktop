@@ -399,7 +399,9 @@ async function build(
       ? incomeRows.reduce((s, r) => s.plus(r.amount), new Decimal(0)).toFixed(2)
       : pnl.totalIncome;
     const totalExpenses = allowedGroupIds
-      ? expenseRows.reduce((s, r) => s.plus(r.amount), new Decimal(0)).toFixed(2)
+      ? expenseRows
+          .reduce((s, r) => s.plus(r.amount), new Decimal(0))
+          .toFixed(2)
       : pnl.totalExpenses;
     const netDiff = new Decimal(totalIncome).minus(totalExpenses);
     const netProfit = allowedGroupIds
@@ -876,9 +878,15 @@ async function build(
             { text: "" },
             ...BUCKETS.map((bucket) => {
               const bucketSum = filteredOutstanding
-                .reduce((s, r) => s.plus(r.buckets[bucket.key] || "0"), new Decimal(0))
+                .reduce(
+                  (s, r) => s.plus(r.buckets[bucket.key] || "0"),
+                  new Decimal(0),
+                )
                 .toFixed(2);
-              return { text: new Decimal(bucketSum).isZero() ? DASH : money(bucketSum), strong: true };
+              return {
+                text: new Decimal(bucketSum).isZero() ? DASH : money(bucketSum),
+                strong: true,
+              };
             }),
             { text: "" },
             { text: "" },
@@ -985,7 +993,10 @@ async function build(
               { text: formatDate(row.grnDate) },
               { text: row.grnNumber, href: `/purchases/grn/${row.grnId}` },
               { text: row.poNumber ?? DASH, muted: !row.poNumber },
-              { text: row.supplierChallanNo ?? DASH, muted: !row.supplierChallanNo },
+              {
+                text: row.supplierChallanNo ?? DASH,
+                muted: !row.supplierChallanNo,
+              },
               { text: row.supplierName },
               { text: row.acceptedQty, value: row.acceptedQty },
               { text: row.billedQty, value: row.billedQty },
@@ -1131,14 +1142,22 @@ async function build(
             id: r.id,
             cells: [
               { text: formatDate(r.voucherDate) },
-              { text: r.voucherNumber, href: `/vouchers/${r.voucherId}`, strong: true },
+              {
+                text: r.voucherNumber,
+                href: `/vouchers/${r.voucherId}`,
+                strong: true,
+              },
               { text: r.partyName || "—" },
-              { text: r.panMissing ? "MISSING PAN" : (r.partyPan || "—") },
+              { text: r.panMissing ? "MISSING PAN" : r.partyPan || "—" },
               { text: r.sectionCode },
               { text: r.ledgerName },
               { text: formatINR(r.baseAmount), value: r.baseAmount },
               { text: `${r.rate}%`, value: r.rate },
-              { text: formatINR(r.taxAmount), value: r.taxAmount, strong: true },
+              {
+                text: formatINR(r.taxAmount),
+                value: r.taxAmount,
+                strong: true,
+              },
             ],
           })),
         },
@@ -1257,10 +1276,14 @@ export async function loadReport(
   const ledgerGroupById = new Map(
     allLedgers.map((row) => [row.id, row.groupId] as const),
   );
-  const idsByName = new Map(allLedgers.map((row) => [row.name, row.id] as const));
+  const idsByName = new Map(
+    allLedgers.map((row) => [row.name, row.id] as const),
+  );
   const ledgers = needsLedgerPicker
     ? allowedGroupIds
-      ? allLedgers.filter((l) => Boolean(l.groupId && allowedGroupIds.has(l.groupId)))
+      ? allLedgers.filter((l) =>
+          Boolean(l.groupId && allowedGroupIds.has(l.groupId)),
+        )
       : allLedgers
     : [];
   const ids = new Set(ledgers.map((row) => row.id));

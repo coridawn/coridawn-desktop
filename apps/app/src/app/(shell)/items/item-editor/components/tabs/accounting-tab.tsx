@@ -1,7 +1,12 @@
 "use client";
 
 import React from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@indisoftpro/ui/components/patterns";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@indisoftpro/ui/components/patterns";
 import { Label } from "@indisoftpro/ui/components/ui/label";
 import {
   Select,
@@ -46,9 +51,12 @@ export function AccountingTab() {
       <div className="flex items-start gap-2.5 rounded-md border border-border/80 bg-muted/40 p-3 text-xs text-muted-foreground">
         <InfoIcon className="mt-0.5 size-4 shrink-0 text-chart-1" />
         <div>
-          <span className="font-semibold text-foreground">Double-Entry Ledger Routing:</span>{" "}
-          Vouchers automatically route debits and credits to these designated nominal and real
-          accounts according to Indian Accounting Standards (AS-2 / Ind AS 2 & Schedule III).
+          <span className="font-semibold text-foreground">
+            Double-Entry Ledger Routing:
+          </span>{" "}
+          Vouchers automatically route debits and credits to these designated
+          nominal and real accounts according to Indian Accounting Standards
+          (AS-2 / Ind AS 2 & Schedule III).
         </div>
       </div>
 

@@ -14,17 +14,58 @@ export interface QaCompanyFixture {
     walkIn: { id: string; name: string };
   };
   items: {
-    pumps: { id: string; name: string; hsn: string; rate: string; taxRate: string };
-    bearing: { id: string; name: string; hsn: string; rate: string; taxRate: string };
-    maintenance: { id: string; name: string; sac: string; rate: string; taxRate: string };
-    consulting: { id: string; name: string; sac: string; rate: string; taxRate: string };
-    grainSeeds: { id: string; name: string; hsn: string; rate: string; taxRate: string };
-    hindiPumps: { id: string; name: string; hsn: string; rate: string; taxRate: string };
+    pumps: {
+      id: string;
+      name: string;
+      hsn: string;
+      rate: string;
+      taxRate: string;
+    };
+    bearing: {
+      id: string;
+      name: string;
+      hsn: string;
+      rate: string;
+      taxRate: string;
+    };
+    maintenance: {
+      id: string;
+      name: string;
+      sac: string;
+      rate: string;
+      taxRate: string;
+    };
+    consulting: {
+      id: string;
+      name: string;
+      sac: string;
+      rate: string;
+      taxRate: string;
+    };
+    grainSeeds: {
+      id: string;
+      name: string;
+      hsn: string;
+      rate: string;
+      taxRate: string;
+    };
+    hindiPumps: {
+      id: string;
+      name: string;
+      hsn: string;
+      rate: string;
+      taxRate: string;
+    };
   };
 }
 
-export async function setupQaCompany(context: BrowserContext): Promise<QaCompanyFixture> {
-  const session = await signInAs(context, { role: "owner", name: "Auditor QA" });
+export async function setupQaCompany(
+  context: BrowserContext,
+): Promise<QaCompanyFixture> {
+  const session = await signInAs(context, {
+    role: "owner",
+    name: "Auditor QA",
+  });
   const compRes = await createCompany(context.request, {
     legalName: "Hindustan Engineering Works Pvt Ltd",
     gstin: "27AAPFU0939F1ZV",
@@ -77,7 +118,8 @@ export async function setupQaCompany(context: BrowserContext): Promise<QaCompany
       signatoryName: "Rajesh Sharma",
       signatoryImageUrl:
         "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
-      defaultTerms: "1. Goods once sold will not be taken back.\n2. Interest @ 18% p.a. will be charged for delayed payment.",
+      defaultTerms:
+        "1. Goods once sold will not be taken back.\n2. Interest @ 18% p.a. will be charged for delayed payment.",
       defaultNotes: "Thank you for your business.",
       defaultDocumentStyle: {
         template: "classic",
@@ -92,14 +134,15 @@ export async function setupQaCompany(context: BrowserContext): Promise<QaCompany
     where: (ag, { and, eq, or }) =>
       and(
         eq(ag.companyId, companyId),
-        or(eq(ag.reservedKey, "sundry_debtors"), eq(ag.name, "Sundry Debtors"))
+        or(eq(ag.reservedKey, "sundry_debtors"), eq(ag.name, "Sundry Debtors")),
       ),
   });
   if (!debtorsGroup?.id) {
     throw new Error("Failed to find sundry debtors group for QA company");
   }
   const salesAccount = await db.query.account.findFirst({
-    where: (a, { and, eq }) => and(eq(a.companyId, companyId), eq(a.name, "Sales")),
+    where: (a, { and, eq }) =>
+      and(eq(a.companyId, companyId), eq(a.name, "Sales")),
   });
 
   // Create Customers in Account table
@@ -260,17 +303,61 @@ export async function setupQaCompany(context: BrowserContext): Promise<QaCompany
     gstin: "27AAPFU0939F1ZV",
     stateCode: "27",
     customers: {
-      mhB2b: { id: mhAccount.id, name: mhAccount.name, gstin: "27AABCU9603R1ZN" },
-      kaB2b: { id: kaAccount.id, name: kaAccount.name, gstin: "29AABCU9603R1ZJ" },
+      mhB2b: {
+        id: mhAccount.id,
+        name: mhAccount.name,
+        gstin: "27AABCU9603R1ZN",
+      },
+      kaB2b: {
+        id: kaAccount.id,
+        name: kaAccount.name,
+        gstin: "29AABCU9603R1ZJ",
+      },
       walkIn: { id: walkInAccount.id, name: walkInAccount.name },
     },
     items: {
-      pumps: { id: pumps.id, name: pumps.name, hsn: "8413", rate: "4500.00", taxRate: "18.00" },
-      bearing: { id: bearing.id, name: bearing.name, hsn: "8482", rate: "250.00", taxRate: "18.00" },
-      maintenance: { id: maintenance.id, name: maintenance.name, sac: "9987", rate: "3000.00", taxRate: "18.00" },
-      consulting: { id: consulting.id, name: consulting.name, sac: "9983", rate: "15000.00", taxRate: "18.00" },
-      grainSeeds: { id: grainSeeds.id, name: grainSeeds.name, hsn: "1001", rate: "500.00", taxRate: "0.00" },
-      hindiPumps: { id: hindiPumps.id, name: hindiPumps.name, hsn: "8413", rate: "4500.00", taxRate: "18.00" },
+      pumps: {
+        id: pumps.id,
+        name: pumps.name,
+        hsn: "8413",
+        rate: "4500.00",
+        taxRate: "18.00",
+      },
+      bearing: {
+        id: bearing.id,
+        name: bearing.name,
+        hsn: "8482",
+        rate: "250.00",
+        taxRate: "18.00",
+      },
+      maintenance: {
+        id: maintenance.id,
+        name: maintenance.name,
+        sac: "9987",
+        rate: "3000.00",
+        taxRate: "18.00",
+      },
+      consulting: {
+        id: consulting.id,
+        name: consulting.name,
+        sac: "9983",
+        rate: "15000.00",
+        taxRate: "18.00",
+      },
+      grainSeeds: {
+        id: grainSeeds.id,
+        name: grainSeeds.name,
+        hsn: "1001",
+        rate: "500.00",
+        taxRate: "0.00",
+      },
+      hindiPumps: {
+        id: hindiPumps.id,
+        name: hindiPumps.name,
+        hsn: "8413",
+        rate: "4500.00",
+        taxRate: "18.00",
+      },
     },
   };
 }

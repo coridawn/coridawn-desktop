@@ -166,7 +166,9 @@ export function EntryStudio({
         >
           {viewMode === "form" && formViewContent ? (
             <div className="flex h-full w-full flex-col overflow-hidden">
-              <div className="min-h-0 flex-1 overflow-y-auto">{formViewContent}</div>
+              <div className="min-h-0 flex-1 overflow-y-auto">
+                {formViewContent}
+              </div>
               {assistantTrigger && (
                 <div className="relative z-20 flex shrink-0 justify-center border-t border-border/50 bg-card/90 px-4 py-2 voucher-no-print">
                   <div className="flex w-full max-w-2xl justify-center">

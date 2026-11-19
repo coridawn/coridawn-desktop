@@ -20,7 +20,9 @@ export interface CashfreeLinkResponse {
 }
 
 export interface TenantPaymentProvider {
-  testConnection(config: TenantPaymentConfig): Promise<{ ok: boolean; message: string }>;
+  testConnection(
+    config: TenantPaymentConfig,
+  ): Promise<{ ok: boolean; message: string }>;
   createPaymentLink(
     config: TenantPaymentConfig,
     input: {
@@ -43,7 +45,9 @@ export class CashfreePgProvider implements TenantPaymentProvider {
       : "https://sandbox.cashfree.com/pg";
   }
 
-  async testConnection(config: TenantPaymentConfig): Promise<{ ok: boolean; message: string }> {
+  async testConnection(
+    config: TenantPaymentConfig,
+  ): Promise<{ ok: boolean; message: string }> {
     try {
       const baseUrl = this.getBaseUrl(config.environment);
       const res = await fetch(`${baseUrl}/orders?limit=1`, {
@@ -57,19 +61,31 @@ export class CashfreePgProvider implements TenantPaymentProvider {
       });
 
       if (res.ok || res.status === 200) {
-        return { ok: true, message: "Cashfree API credentials verified successfully." };
+        return {
+          ok: true,
+          message: "Cashfree API credentials verified successfully.",
+        };
       }
 
       if (res.status === 401 || res.status === 403) {
-        return { ok: false, message: "Authentication failed. Check your App ID and Secret Key." };
+        return {
+          ok: false,
+          message: "Authentication failed. Check your App ID and Secret Key.",
+        };
       }
 
       const body = await res.text();
-      return { ok: false, message: `Cashfree returned HTTP ${res.status}: ${body.slice(0, 100)}` };
+      return {
+        ok: false,
+        message: `Cashfree returned HTTP ${res.status}: ${body.slice(0, 100)}`,
+      };
     } catch (err) {
       return {
         ok: false,
-        message: err instanceof Error ? err.message : "Connection failed to Cashfree endpoint",
+        message:
+          err instanceof Error
+            ? err.message
+            : "Connection failed to Cashfree endpoint",
       };
     }
   }
@@ -123,23 +139,31 @@ export class CashfreePgProvider implements TenantPaymentProvider {
 
     if (!res.ok) {
       const errText = await res.text();
-      throw new Error(`Failed to create Cashfree link: HTTP ${res.status} - ${errText}`);
+      throw new Error(
+        `Failed to create Cashfree link: HTTP ${res.status} - ${errText}`,
+      );
     }
 
     const data = (await res.json()) as Record<string, unknown>;
     return {
       link_id: String(data["link_id"] || ""),
-      link_status: (data["link_status"] as CashfreeLinkResponse["link_status"]) || "ACTIVE",
+      link_status:
+        (data["link_status"] as CashfreeLinkResponse["link_status"]) ||
+        "ACTIVE",
       link_amount: Number(data["link_amount"] || 0),
       link_currency: String(data["link_currency"] || "INR"),
       link_url: String(data["link_url"] || ""),
-      link_qrcode: data["link_qrcode"] ? String(data["link_qrcode"]) : undefined,
+      link_qrcode: data["link_qrcode"]
+        ? String(data["link_qrcode"])
+        : undefined,
     };
   }
 }
 
 export class MockSandboxPaymentProvider implements TenantPaymentProvider {
-  async testConnection(config: TenantPaymentConfig): Promise<{ ok: boolean; message: string }> {
+  async testConnection(
+    config: TenantPaymentConfig,
+  ): Promise<{ ok: boolean; message: string }> {
     if (!config.appId || !config.secretKey) {
       return { ok: false, message: "Missing credentials" };
     }
@@ -179,6 +203,8 @@ export function getTenantPaymentProvider(): TenantPaymentProvider {
   return activeProvider;
 }
 
-export function setTenantPaymentProvider(provider: TenantPaymentProvider): void {
+export function setTenantPaymentProvider(
+  provider: TenantPaymentProvider,
+): void {
   activeProvider = provider;
 }

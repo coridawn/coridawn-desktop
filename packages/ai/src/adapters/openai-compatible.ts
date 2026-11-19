@@ -60,10 +60,11 @@ export class OpenAiCompatibleAdapter implements AiProviderAdapter {
     this.fastModel = config.fastModel ?? config.defaultModel;
     this.visionModel = config.visionModel ?? config.defaultModel;
     this.candidateModels = Array.from(
-      new Set([
-        config.defaultModel,
-        ...(config.candidateModels ?? []),
-      ].filter(Boolean)),
+      new Set(
+        [config.defaultModel, ...(config.candidateModels ?? [])].filter(
+          Boolean,
+        ),
+      ),
     );
     this.contextWindow = config.contextWindow ?? 128_000;
     this.rateLimitRpm = config.rateLimitRpm ?? 30;
@@ -171,9 +172,17 @@ export class OpenAiCompatibleAdapter implements AiProviderAdapter {
       const ids = (body.data ?? []).map((m) => m.id ?? "").filter(Boolean);
       const preferred =
         ids.find((id) => /nemotron-3-nano-omni-30b-a3b-reasoning/i.test(id)) ??
-        ids.find((id) => /llama-3\.3-70b-instruct|nemotron-super-49b|qwen2\.5-72b-instruct/i.test(id)) ??
+        ids.find((id) =>
+          /llama-3\.3-70b-instruct|nemotron-super-49b|qwen2\.5-72b-instruct/i.test(
+            id,
+          ),
+        ) ??
         ids.find((id) => /deepseek-v4\.1-flash|gemma-4-31b-it/i.test(id)) ??
-        ids.find((id) => /instruct|chat|llama|qwen|nemotron|deepseek|gemma/i.test(id) && !/embed|guard|vl|parse|reward|starcoder/i.test(id));
+        ids.find(
+          (id) =>
+            /instruct|chat|llama|qwen|nemotron|deepseek|gemma/i.test(id) &&
+            !/embed|guard|vl|parse|reward|starcoder/i.test(id),
+        );
       return preferred ?? null;
     } catch {
       return null;
@@ -217,8 +226,16 @@ export class OpenAiCompatibleAdapter implements AiProviderAdapter {
       );
       const timeoutSignal = AbortSignal.timeout(options?.timeoutMs ?? 15_000);
       const signal = options?.signal
-        ? typeof (AbortSignal as unknown as { any?: (signals: AbortSignal[]) => AbortSignal }).any === "function"
-          ? (AbortSignal as unknown as { any: (signals: AbortSignal[]) => AbortSignal }).any([options.signal, timeoutSignal])
+        ? typeof (
+            AbortSignal as unknown as {
+              any?: (signals: AbortSignal[]) => AbortSignal;
+            }
+          ).any === "function"
+          ? (
+              AbortSignal as unknown as {
+                any: (signals: AbortSignal[]) => AbortSignal;
+              }
+            ).any([options.signal, timeoutSignal])
           : options.signal
         : timeoutSignal;
 
@@ -248,11 +265,20 @@ export class OpenAiCompatibleAdapter implements AiProviderAdapter {
       }
     }
 
-    if ((!res || !res.ok) && (lastStatus === 404 || lastStatus === 410) && !options?.model) {
+    if (
+      (!res || !res.ok) &&
+      (lastStatus === 404 || lastStatus === 410) &&
+      !options?.model
+    ) {
       const discovered = await this.discoverFallbackModel();
       if (discovered && !models.includes(discovered)) {
         try {
-          const payload = this.buildPayload(messages, tools, { ...options, model: discovered }, true);
+          const payload = this.buildPayload(
+            messages,
+            tools,
+            { ...options, model: discovered },
+            true,
+          );
           const attempt = await this.fetchImpl(this.chatCompletionsUrl, {
             method: "POST",
             headers: this.getHeaders(),
@@ -371,7 +397,8 @@ export class OpenAiCompatibleAdapter implements AiProviderAdapter {
                   toolCallAccumulators.set(idx, existing);
                 }
                 if (tc.function?.name) existing.name = tc.function.name;
-                if (tc.function?.arguments) existing.argsStr += tc.function.arguments;
+                if (tc.function?.arguments)
+                  existing.argsStr += tc.function.arguments;
               }
             }
 
@@ -442,8 +469,16 @@ export class OpenAiCompatibleAdapter implements AiProviderAdapter {
       );
       const timeoutSignal = AbortSignal.timeout(options?.timeoutMs ?? 15_000);
       const signal = options?.signal
-        ? typeof (AbortSignal as unknown as { any?: (signals: AbortSignal[]) => AbortSignal }).any === "function"
-          ? (AbortSignal as unknown as { any: (signals: AbortSignal[]) => AbortSignal }).any([options.signal, timeoutSignal])
+        ? typeof (
+            AbortSignal as unknown as {
+              any?: (signals: AbortSignal[]) => AbortSignal;
+            }
+          ).any === "function"
+          ? (
+              AbortSignal as unknown as {
+                any: (signals: AbortSignal[]) => AbortSignal;
+              }
+            ).any([options.signal, timeoutSignal])
           : options.signal
         : timeoutSignal;
 
@@ -468,11 +503,20 @@ export class OpenAiCompatibleAdapter implements AiProviderAdapter {
       }
     }
 
-    if ((!res || !res.ok) && (lastStatus === 404 || lastStatus === 410) && !options?.model) {
+    if (
+      (!res || !res.ok) &&
+      (lastStatus === 404 || lastStatus === 410) &&
+      !options?.model
+    ) {
       const discovered = await this.discoverFallbackModel();
       if (discovered && !models.includes(discovered)) {
         resolvedModel = discovered;
-        const payload = this.buildPayload(messages, tools ?? [], { ...options, model: discovered }, false);
+        const payload = this.buildPayload(
+          messages,
+          tools ?? [],
+          { ...options, model: discovered },
+          false,
+        );
         const attempt = await this.fetchImpl(this.chatCompletionsUrl, {
           method: "POST",
           headers: this.getHeaders(),

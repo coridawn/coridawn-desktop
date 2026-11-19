@@ -12,10 +12,7 @@ import {
   type Fact,
   type InsightBlock,
 } from "@indisoftpro/ai";
-import {
-  useTable,
-  type ColumnDef,
-} from "@tanstack/react-table";
+import { useTable, type ColumnDef } from "@tanstack/react-table";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Input } from "@indisoftpro/ui/components/ui/input";
@@ -43,9 +40,7 @@ import {
 import { Code } from "@indisoftpro/ui/components/ui/code";
 import { Money } from "@indisoftpro/ui/components/ui/money";
 import { Quantity } from "@indisoftpro/ui/components/ui/quantity";
-import {
-  confirmAiNoteAction,
-} from "@/app/(shell)/assistant/actions";
+import { confirmAiNoteAction } from "@/app/(shell)/assistant/actions";
 import { StreamingText } from "@/components/assistant/streaming-text";
 import { MessageActions } from "@/components/ai-elements/message";
 import { GradientPlanCard } from "@/components/assistant/cards/gradient-plan-card";
@@ -135,7 +130,11 @@ function factValue(fact: Fact) {
   return mainNode;
 }
 
-function downloadBlob(filename: string, content: string, mimeType = "text/csv;charset=utf-8") {
+function downloadBlob(
+  filename: string,
+  content: string,
+  mimeType = "text/csv;charset=utf-8",
+) {
   if (typeof window === "undefined") return;
   const blob = new Blob([content], { type: mimeType });
   const url = URL.createObjectURL(blob);
@@ -179,21 +178,20 @@ export function InteractiveTableBlock({
     );
   }, [allRows, filterText]);
 
-  const columns = React.useMemo<ColumnDef<DataGridFeatures, RowItem, unknown>[]>(
+  const columns = React.useMemo<
+    ColumnDef<DataGridFeatures, RowItem, unknown>[]
+  >(
     () =>
       block.columns.map((colName, colIdx) => {
         const sampleKind = block.rows[0]?.cells[colIdx]?.kind;
         const isMoney = sampleKind === "money";
-        const isNumeric = isMoney || sampleKind === "quantity" || sampleKind === "count";
+        const isNumeric =
+          isMoney || sampleKind === "quantity" || sampleKind === "count";
         return {
           id: `col-${colIdx}`,
           accessorFn: (row) => row.cells[colIdx]?.value ?? "",
           header: ({ column }) => (
-            <DataGridColumnHeader
-              column={column}
-              title={colName}
-              visibility
-            />
+            <DataGridColumnHeader column={column} title={colName} visibility />
           ),
           enableSorting: true,
           sortFn:
@@ -253,7 +251,10 @@ export function InteractiveTableBlock({
         const index = Number(column.id.replace("col-", ""));
         if (block.rows[0]?.cells[index]?.kind !== "money") {
           return (
-            <DataGridTableFootRowCell key={column.id} className="font-semibold text-foreground">
+            <DataGridTableFootRowCell
+              key={column.id}
+              className="font-semibold text-foreground"
+            >
               {visibleIndex === 0
                 ? `Total (${visibleRows.length} ${unitNoun})`
                 : null}
@@ -261,8 +262,7 @@ export function InteractiveTableBlock({
           );
         }
         const total = visibleRows.reduce(
-          (sum, row) =>
-            sum.plus(row.cells[index]?.value ?? "0"),
+          (sum, row) => sum.plus(row.cells[index]?.value ?? "0"),
           new Decimal(0),
         );
         return (
@@ -282,7 +282,10 @@ export function InteractiveTableBlock({
       block.columns,
       filteredRows.map((r) => r.cells.map((c) => c.value)),
     );
-    downloadBlob(`${block.caption.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "table"}.csv`, csv);
+    downloadBlob(
+      `${block.caption.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "table"}.csv`,
+      csv,
+    );
   };
 
   const copyTable = async () => {
@@ -324,7 +327,11 @@ export function InteractiveTableBlock({
             onClick={copyTable}
             aria-label="Copy table CSV"
           >
-            {copiedTable ? <CheckIcon className="size-3.5" /> : <CopyIcon className="size-3.5" />}
+            {copiedTable ? (
+              <CheckIcon className="size-3.5" />
+            ) : (
+              <CopyIcon className="size-3.5" />
+            )}
             <span>{copiedTable ? "Copied" : "Copy"}</span>
           </Button>
           <Button
@@ -397,7 +404,10 @@ export function InteractiveChartBlock({
       };
     });
     const maxVal = Math.max(1, ...parsed.map((p) => p.num));
-    const totalVal = Math.max(1, parsed.reduce((acc, p) => acc + p.num, 0));
+    const totalVal = Math.max(
+      1,
+      parsed.reduce((acc, p) => acc + p.num, 0),
+    );
     return parsed.map((p) => ({
       ...p,
       pctOfMax: Math.round((p.num / maxVal) * 100),
@@ -410,12 +420,17 @@ export function InteractiveChartBlock({
       ["Label", block.unit === "money" ? "Amount" : "Value"],
       block.points.map((pt) => [pt.label, pt.value]),
     );
-    downloadBlob(`${block.caption.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "chart"}.csv`, csv);
+    downloadBlob(
+      `${block.caption.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "chart"}.csv`,
+      csv,
+    );
   };
 
   const pinToHome = () => {
     try {
-      const existing = JSON.parse(localStorage.getItem("indisoftpro_pinned_charts") ?? "[]");
+      const existing = JSON.parse(
+        localStorage.getItem("indisoftpro_pinned_charts") ?? "[]",
+      );
       const next = [
         {
           id: `${block.caption.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${block.chartType}`,
@@ -441,9 +456,12 @@ export function InteractiveChartBlock({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <p className="text-sm font-semibold text-foreground">{block.caption}</p>
+          <p className="text-sm font-semibold text-foreground">
+            {block.caption}
+          </p>
           <p className="text-xs text-muted-foreground">
-            {block.unit === "money" ? "Amount" : "Value"} ({block.chartType} chart)
+            {block.unit === "money" ? "Amount" : "Value"} ({block.chartType}{" "}
+            chart)
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
@@ -485,7 +503,10 @@ export function InteractiveChartBlock({
         >
           <dl className="grid gap-1.5">
             {numericPoints.map((pt) => (
-              <div key={pt.label} className="flex items-center justify-between text-xs">
+              <div
+                key={pt.label}
+                className="flex items-center justify-between text-xs"
+              >
                 <dt className="font-medium text-foreground">{pt.label}</dt>
                 <dd className="tabular-nums text-foreground">
                   {block.unit === "money" ? (
@@ -503,7 +524,9 @@ export function InteractiveChartBlock({
           {numericPoints.map((pt) => (
             <div key={pt.label} className="space-y-1">
               <div className="flex items-baseline justify-between gap-2 text-xs">
-                <span className="truncate font-medium text-foreground">{pt.label}</span>
+                <span className="truncate font-medium text-foreground">
+                  {pt.label}
+                </span>
                 <span className="shrink-0 font-medium tabular-nums text-foreground">
                   {block.unit === "money" ? (
                     <Money value={pt.value} tabular />
@@ -665,7 +688,9 @@ export function AnswerCard({
 }) {
   const router = useRouter();
   const [draftDiscarded, setDraftDiscarded] = useState(false);
-  const [noteStatus, setNoteStatus] = useState<"idle" | "saved" | "dismissed">("idle");
+  const [noteStatus, setNoteStatus] = useState<"idle" | "saved" | "dismissed">(
+    "idle",
+  );
 
   const handleConfirmNote = async () => {
     if (!envelope.proposedNote) return;
@@ -693,252 +718,252 @@ export function AnswerCard({
       data-testid="assistant-answer-card"
     >
       {envelope.planning && (
-          <div className="rounded-xl border border-border bg-surface-secondary/40 p-3 my-1 text-xs space-y-1.5">
-            <p className="font-semibold text-foreground">
-              Planning ({envelope.planning.completed}/{envelope.planning.total})
-            </p>
-            <ul className="space-y-1">
-              {envelope.planning.steps.map((st, i) => (
-                <li key={i} className="flex items-center gap-2">
-                  {i < envelope.planning!.completed ? (
-                    <CheckIcon className="size-3.5 text-success shrink-0" />
-                  ) : (
-                    <span className="size-1.5 rounded-full bg-muted-foreground shrink-0 ml-1" />
-                  )}
-                  <span
-                    className={
-                      i < envelope.planning!.completed
-                        ? "line-through text-muted-foreground"
-                        : "text-foreground font-medium"
-                    }
-                  >
-                    {st}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-
-        <StreamingText
-          text={displayProse}
-          facts={envelope.facts}
-          thought={envelope.thought}
-          thoughtElapsedSeconds={1}
-          isStreaming={false}
-        />
-
-        {envelope.digitGuardNote && (
-          <p
-            data-testid="digit-guard-note"
-            className="rounded-lg border border-border bg-surface-subdued px-3 py-1.5 text-xs text-muted-foreground"
-          >
-            {envelope.digitGuardNote}
+        <div className="rounded-xl border border-border bg-surface-secondary/40 p-3 my-1 text-xs space-y-1.5">
+          <p className="font-semibold text-foreground">
+            Planning ({envelope.planning.completed}/{envelope.planning.total})
           </p>
-        )}
-
-        {envelope.reason && envelope.outcome === "refused" && (
-          <p className="text-muted-foreground text-xs">{envelope.reason}</p>
-        )}
-
-        {envelope.blocks.map((block, index) => (
-          <Block
-            block={block}
-            key={`${block.kind}-${index}`}
-            onNavigate={(href) => router.push(href)}
-          />
-        ))}
-
-        {envelope.draft && !draftDiscarded && (
-          <div
-            data-testid="assistant-draft-review-card"
-            className="rounded-xl border border-border bg-surface-subdued p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-          >
-            <div className="space-y-1">
-              <div className="flex items-center gap-2">
-                <Badge variant="outline" size="sm" className="bg-card">
-                  Draft entry
-                </Badge>
-                <span className="text-xs font-semibold uppercase tracking-wider text-foreground">
-                  Ready for review
+          <ul className="space-y-1">
+            {envelope.planning.steps.map((st, i) => (
+              <li key={i} className="flex items-center gap-2">
+                {i < envelope.planning!.completed ? (
+                  <CheckIcon className="size-3.5 text-success shrink-0" />
+                ) : (
+                  <span className="size-1.5 rounded-full bg-muted-foreground shrink-0 ml-1" />
+                )}
+                <span
+                  className={
+                    i < envelope.planning!.completed
+                      ? "line-through text-muted-foreground"
+                      : "text-foreground font-medium"
+                  }
+                >
+                  {st}
                 </span>
-              </div>
-              <p className="text-xs text-muted-foreground">
-                A draft voucher has been prepared for your review. Nothing has
-                been posted to your books yet.
-              </p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <StreamingText
+        text={displayProse}
+        facts={envelope.facts}
+        thought={envelope.thought}
+        thoughtElapsedSeconds={1}
+        isStreaming={false}
+      />
+
+      {envelope.digitGuardNote && (
+        <p
+          data-testid="digit-guard-note"
+          className="rounded-lg border border-border bg-surface-subdued px-3 py-1.5 text-xs text-muted-foreground"
+        >
+          {envelope.digitGuardNote}
+        </p>
+      )}
+
+      {envelope.reason && envelope.outcome === "refused" && (
+        <p className="text-muted-foreground text-xs">{envelope.reason}</p>
+      )}
+
+      {envelope.blocks.map((block, index) => (
+        <Block
+          block={block}
+          key={`${block.kind}-${index}`}
+          onNavigate={(href) => router.push(href)}
+        />
+      ))}
+
+      {envelope.draft && !draftDiscarded && (
+        <div
+          data-testid="assistant-draft-review-card"
+          className="rounded-xl border border-border bg-surface-subdued p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+        >
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <Badge variant="outline" size="sm" className="bg-card">
+                Draft entry
+              </Badge>
+              <span className="text-xs font-semibold uppercase tracking-wider text-foreground">
+                Ready for review
+              </span>
             </div>
-            <div className="flex items-center gap-2 shrink-0">
-              <Button
-                type="button"
-                size="sm"
-                variant="secondary"
-                onClick={() => setDraftDiscarded(true)}
-              >
-                Discard
-              </Button>
-              <Button
-                render={<Link href={`/vouchers/${envelope.draft.voucherId}`} />}
-                size="sm"
-                primaryCta
-              >
-                Review and post
-              </Button>
-            </div>
+            <p className="text-xs text-muted-foreground">
+              A draft voucher has been prepared for your review. Nothing has
+              been posted to your books yet.
+            </p>
           </div>
-        )}
-
-        {reminderFact && !envelope.draft && (
-          <div
-            data-testid="assistant-reminder-draft-card"
-            className="rounded-xl border border-border bg-surface-subdued p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-          >
-            <div className="space-y-1">
-              <div className="flex items-center gap-2">
-                <Badge variant="outline" size="sm" className="bg-card">
-                  Reminder draft
-                </Badge>
-                <span className="text-xs font-semibold text-foreground">
-                  Requires approval before sending
-                </span>
-              </div>
-              <p className="text-xs text-foreground">{reminderFact.value}</p>
-            </div>
+          <div className="flex items-center gap-2 shrink-0">
             <Button
-              render={<Link href="/automation" />}
+              type="button"
               size="sm"
               variant="secondary"
+              onClick={() => setDraftDiscarded(true)}
             >
-              Approve in Automations
+              Discard
+            </Button>
+            <Button
+              render={<Link href={`/vouchers/${envelope.draft.voucherId}`} />}
+              size="sm"
+              primaryCta
+            >
+              Review and post
             </Button>
           </div>
-        )}
+        </div>
+      )}
 
-        {envelope.proposedNote && noteStatus !== "dismissed" && (
-          <div
-            data-testid="assistant-remember-chip"
-            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface-subdued px-4 py-3"
-          >
-            <div className="space-y-0.5">
-              <p className="text-xs font-semibold text-foreground">
-                Remember this?
-              </p>
-              <p className="text-xs text-muted-foreground">
-                “{envelope.proposedNote.text}”
-              </p>
-            </div>
-            {noteStatus === "saved" ? (
-              <Badge size="sm" variant="outline">
-                Saved to business notes
+      {reminderFact && !envelope.draft && (
+        <div
+          data-testid="assistant-reminder-draft-card"
+          className="rounded-xl border border-border bg-surface-subdued p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+        >
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <Badge variant="outline" size="sm" className="bg-card">
+                Reminder draft
               </Badge>
-            ) : (
-              <div className="flex items-center gap-2">
-                <Button
-                  type="button"
-                  size="xs"
-                  variant="secondary"
-                  onClick={() => setNoteStatus("dismissed")}
-                >
-                  Dismiss
-                </Button>
-                <Button
-                  type="button"
-                  size="xs"
-                  variant="solid"
-                  onClick={handleConfirmNote}
-                >
-                  Confirm & save
-                </Button>
-              </div>
-            )}
+              <span className="text-xs font-semibold text-foreground">
+                Requires approval before sending
+              </span>
+            </div>
+            <p className="text-xs text-foreground">{reminderFact.value}</p>
           </div>
-        )}
+          <Button
+            render={<Link href="/automation" />}
+            size="sm"
+            variant="secondary"
+          >
+            Approve in Automations
+          </Button>
+        </div>
+      )}
 
-        {envelope.sources.length > 0 && (
-          <p className="text-xs text-muted-foreground">
-            From{" "}
-            {envelope.sources
-              .map(
-                (source) => `${source.report} (${source.from} to ${source.to})`,
-              )
-              .join("; ")}
-          </p>
-        )}
+      {envelope.proposedNote && noteStatus !== "dismissed" && (
+        <div
+          data-testid="assistant-remember-chip"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface-subdued px-4 py-3"
+        >
+          <div className="space-y-0.5">
+            <p className="text-xs font-semibold text-foreground">
+              Remember this?
+            </p>
+            <p className="text-xs text-muted-foreground">
+              “{envelope.proposedNote.text}”
+            </p>
+          </div>
+          {noteStatus === "saved" ? (
+            <Badge size="sm" variant="outline">
+              Saved to business notes
+            </Badge>
+          ) : (
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                size="xs"
+                variant="secondary"
+                onClick={() => setNoteStatus("dismissed")}
+              >
+                Dismiss
+              </Button>
+              <Button
+                type="button"
+                size="xs"
+                variant="solid"
+                onClick={handleConfirmNote}
+              >
+                Confirm & save
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
 
-        {traces.length > 0 && (
-          <TraceCollapsible>
-            <TraceCollapsibleTrigger
-              render={
-                <Button
-                  type="button"
-                  size="xs"
-                  variant="ghost"
-                  className="h-7 text-xs text-muted-foreground hover:text-foreground"
-                />
-              }
-            >
-              <TraceLine>
-                <TraceIcon>
-                  <ChevronDownIcon aria-hidden="true" className="size-3.5" />
-                </TraceIcon>
-                <TraceTitle>
-                  How I worked this out ({traces.length}{" "}
-                  {traces.length === 1 ? "step" : "steps"})
-                </TraceTitle>
-              </TraceLine>
-            </TraceCollapsibleTrigger>
-            <TraceCollapsibleContent>
-              <Trace className="gap-1.5 py-2">
-                {traces.map((trace) => (
-                  <TraceLine
-                    key={trace.id}
-                    status={trace.status === "ok" ? "done" : "failed"}
-                    className="flex-wrap"
-                  >
-                    <TraceIcon>
-                      {trace.status === "ok" ? (
-                        <CheckIcon
-                          className="size-3.5 text-success"
-                          aria-hidden="true"
-                        />
-                      ) : (
-                        <XIcon
-                          className="size-3.5 text-destructive"
-                          aria-hidden="true"
-                        />
-                      )}
-                    </TraceIcon>
-                    <TraceTitle>
-                      {TOOL_LABELS[trace.tool] ?? formatToolLabel(trace.tool)}
-                    </TraceTitle>
-                    {typeof trace.elapsedMs === "number" && (
-                      <span className="shrink-0 tabular-nums text-muted-foreground">
-                        ({trace.elapsedMs} ms)
-                      </span>
+      {envelope.sources.length > 0 && (
+        <p className="text-xs text-muted-foreground">
+          From{" "}
+          {envelope.sources
+            .map(
+              (source) => `${source.report} (${source.from} to ${source.to})`,
+            )
+            .join("; ")}
+        </p>
+      )}
+
+      {traces.length > 0 && (
+        <TraceCollapsible>
+          <TraceCollapsibleTrigger
+            render={
+              <Button
+                type="button"
+                size="xs"
+                variant="ghost"
+                className="h-7 text-xs text-muted-foreground hover:text-foreground"
+              />
+            }
+          >
+            <TraceLine>
+              <TraceIcon>
+                <ChevronDownIcon aria-hidden="true" className="size-3.5" />
+              </TraceIcon>
+              <TraceTitle>
+                How I worked this out ({traces.length}{" "}
+                {traces.length === 1 ? "step" : "steps"})
+              </TraceTitle>
+            </TraceLine>
+          </TraceCollapsibleTrigger>
+          <TraceCollapsibleContent>
+            <Trace className="gap-1.5 py-2">
+              {traces.map((trace) => (
+                <TraceLine
+                  key={trace.id}
+                  status={trace.status === "ok" ? "done" : "failed"}
+                  className="flex-wrap"
+                >
+                  <TraceIcon>
+                    {trace.status === "ok" ? (
+                      <CheckIcon
+                        className="size-3.5 text-success"
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <XIcon
+                        className="size-3.5 text-destructive"
+                        aria-hidden="true"
+                      />
                     )}
-                    {trace.input && Object.keys(trace.input).length > 0 && (
-                      <Code className="text-xs tabular-nums text-muted-foreground">
-                        {JSON.stringify(trace.input)}
-                      </Code>
-                    )}
-                    {trace.status !== "ok" && trace.error && (
-                      <span className="font-medium text-destructive">
-                        ({trace.error})
-                      </span>
-                    )}
-                  </TraceLine>
-                ))}
-              </Trace>
-            </TraceCollapsibleContent>
-          </TraceCollapsible>
-        )}
-        <MessageActions
-          textToCopy={envelope.skeleton}
-          question={question ?? undefined}
-          onRegenerate={
-            question && _onRetry ? () => _onRetry(question) : undefined
-          }
-        />
+                  </TraceIcon>
+                  <TraceTitle>
+                    {TOOL_LABELS[trace.tool] ?? formatToolLabel(trace.tool)}
+                  </TraceTitle>
+                  {typeof trace.elapsedMs === "number" && (
+                    <span className="shrink-0 tabular-nums text-muted-foreground">
+                      ({trace.elapsedMs} ms)
+                    </span>
+                  )}
+                  {trace.input && Object.keys(trace.input).length > 0 && (
+                    <Code className="text-xs tabular-nums text-muted-foreground">
+                      {JSON.stringify(trace.input)}
+                    </Code>
+                  )}
+                  {trace.status !== "ok" && trace.error && (
+                    <span className="font-medium text-destructive">
+                      ({trace.error})
+                    </span>
+                  )}
+                </TraceLine>
+              ))}
+            </Trace>
+          </TraceCollapsibleContent>
+        </TraceCollapsible>
+      )}
+      <MessageActions
+        textToCopy={envelope.skeleton}
+        question={question ?? undefined}
+        onRegenerate={
+          question && _onRetry ? () => _onRetry(question) : undefined
+        }
+      />
     </article>
   );
 }

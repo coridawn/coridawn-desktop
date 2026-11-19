@@ -28,7 +28,13 @@ export const purchaseBlueprint: VoucherBlueprint = {
   ],
   columns: [
     { id: "index", label: "#", width: "4%", align: "center" },
-    { id: "item", label: "Item & Description", width: "38%", align: "left", isPrimary: true },
+    {
+      id: "item",
+      label: "Item & Description",
+      width: "38%",
+      align: "left",
+      isPrimary: true,
+    },
     { id: "hsn", label: "HSN/SAC", width: "12%", align: "left" },
     { id: "quantity", label: "Qty", width: "12%", align: "right" },
     { id: "rate", label: "Rate (₹)", width: "14%", align: "right" },

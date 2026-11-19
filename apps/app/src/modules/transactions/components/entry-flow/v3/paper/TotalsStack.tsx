@@ -79,7 +79,9 @@ export interface TotalsStackProps {
   amountPaid?: string;
   onAmountPaidChange?: (amt: string) => void;
   settlementMode?: "on_credit" | "paid_full" | "partly_paid";
-  onSettlementModeChange?: (mode: "on_credit" | "paid_full" | "partly_paid") => void;
+  onSettlementModeChange?: (
+    mode: "on_credit" | "paid_full" | "partly_paid",
+  ) => void;
   settlementCashAccountId?: string;
   onSettlementCashAccountChange?: (accountId: string) => void;
   cashAccounts?: Array<{ id: string; name: string }>;
@@ -240,8 +242,12 @@ export function TotalsStack({
   const [newChargeSac, setNewChargeSac] = React.useState("996511");
   const [newChargeRate, setNewChargeRate] = React.useState("18.00");
   const [newChargeLanded, setNewChargeLanded] = React.useState(isPurchaseFlow);
-  const [newChargeBasis, setNewChargeBasis] = React.useState<"value" | "qty" | "weight">("value");
-  const [chargeCreateError, setChargeCreateError] = React.useState<string | null>(null);
+  const [newChargeBasis, setNewChargeBasis] = React.useState<
+    "value" | "qty" | "weight"
+  >("value");
+  const [chargeCreateError, setChargeCreateError] = React.useState<
+    string | null
+  >(null);
   const [creatingCharge, setCreatingCharge] = React.useState(false);
 
   const tdsRules = React.useMemo(
@@ -586,7 +592,9 @@ export function TotalsStack({
                           setChargeDialogOpen(true);
                           return;
                         }
-                        const chosen = availableCharges.find((c) => c.id === val);
+                        const chosen = availableCharges.find(
+                          (c) => c.id === val,
+                        );
                         if (!chosen) return;
                         const next = charges.map((item, i) =>
                           i === idx
@@ -606,7 +614,10 @@ export function TotalsStack({
                         onChargesChange(next);
                       }}
                     >
-                      <SelectTrigger size="sm" className="text-xs w-full max-w-44">
+                      <SelectTrigger
+                        size="sm"
+                        className="text-xs w-full max-w-44"
+                      >
                         <SelectValue placeholder="Select charge">
                           {selectedChargeLabel}
                         </SelectValue>
@@ -617,60 +628,64 @@ export function TotalsStack({
                             {c.name}
                           </SelectItem>
                         ))}
-                        <SelectItem value="__new__">+ New ledger-backed charge...</SelectItem>
+                        <SelectItem value="__new__">
+                          + New ledger-backed charge...
+                        </SelectItem>
                       </SelectContent>
                     </Select>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-xs"
-                    onClick={() => {
-                      const next = charges.filter((_, i) => i !== idx);
-                      onChargesChange(next);
-                      if (next.length === 0) setShowCharges(false);
-                    }}
-                    aria-label="Remove charge"
-                    className="text-paper-muted hover:text-destructive voucher-no-print"
-                  >
-                    <XIcon className="size-3" />
-                  </Button>
-                </div>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-xs"
+                      onClick={() => {
+                        const next = charges.filter((_, i) => i !== idx);
+                        onChargesChange(next);
+                        if (next.length === 0) setShowCharges(false);
+                      }}
+                      aria-label="Remove charge"
+                      className="text-paper-muted hover:text-destructive voucher-no-print"
+                    >
+                      <XIcon className="size-3" />
+                    </Button>
+                  </div>
 
-                <InlineCurrencyInput
-                  ariaLabel={`Charge ${idx + 1} amount`}
-                  value={ch.amount}
-                  onChange={(val) => {
-                    const next = charges.map((item, i) =>
-                      i === idx ? { ...item, amount: val } : item,
-                    );
-                    onChargesChange(next);
-                  }}
-                  align="right"
-                  valueClassName="tabular-nums text-table"
-                />
-              </div>
-              <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground voucher-no-print">
-                <Badge variant="outline" className="text-xs">
-                  {ch.gstHandling === "sac_rate"
-                    ? `SAC ${ch.sacCode || "—"} (${ch.gstRate || "0"}%)`
-                    : ch.gstHandling === "none"
-                      ? "No GST"
-                      : "Composite GST"}
-                </Badge>
-                {isPurchaseFlow && ch.affectsLandedCost && (
-                  <Badge variant="info-light" className="text-xs">
-                    Landed ({ch.landedCostBasis || "value"})
+                  <InlineCurrencyInput
+                    ariaLabel={`Charge ${idx + 1} amount`}
+                    value={ch.amount}
+                    onChange={(val) => {
+                      const next = charges.map((item, i) =>
+                        i === idx ? { ...item, amount: val } : item,
+                      );
+                      onChargesChange(next);
+                    }}
+                    align="right"
+                    valueClassName="tabular-nums text-table"
+                  />
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground voucher-no-print">
+                  <Badge variant="outline" className="text-xs">
+                    {ch.gstHandling === "sac_rate"
+                      ? `SAC ${ch.sacCode || "—"} (${ch.gstRate || "0"}%)`
+                      : ch.gstHandling === "none"
+                        ? "No GST"
+                        : "Composite GST"}
                   </Badge>
-                )}
+                  {isPurchaseFlow && ch.affectsLandedCost && (
+                    <Badge variant="info-light" className="text-xs">
+                      Landed ({ch.landedCostBasis || "value"})
+                    </Badge>
+                  )}
+                </div>
               </div>
-            </div>
             );
           })}
 
         {isPurchaseFlow && Number(landedCostTotal || 0) > 0 && (
           <div className="flex items-center justify-between text-xs text-muted-foreground voucher-no-print">
             <span>Capitalized into Stock valuation</span>
-            <span className="tabular-nums font-medium">{formatInr(landedCostTotal || "0.00")}</span>
+            <span className="tabular-nums font-medium">
+              {formatInr(landedCostTotal || "0.00")}
+            </span>
           </div>
         )}
 
@@ -680,7 +695,10 @@ export function TotalsStack({
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-1 min-w-0 flex-1 text-caption text-paper-muted">
                 <Select
-                  items={tdsRules.map((r) => ({ value: r.code, label: r.label }))}
+                  items={tdsRules.map((r) => ({
+                    value: r.code,
+                    label: r.label,
+                  }))}
                   value={tdsSectionCode || ""}
                   onValueChange={(val) => {
                     if (!val) return;
@@ -689,7 +707,11 @@ export function TotalsStack({
                     if (rule) onTdsRateChange(rule.ratePercent);
                   }}
                 >
-                  <SelectTrigger aria-label="TDS section" size="sm" className="text-xs w-full max-w-48">
+                  <SelectTrigger
+                    aria-label="TDS section"
+                    size="sm"
+                    className="text-xs w-full max-w-48"
+                  >
                     <SelectValue placeholder="Choose TDS section (Sec. 393)" />
                   </SelectTrigger>
                   <SelectContent>
@@ -721,7 +743,9 @@ export function TotalsStack({
             </div>
             <div className="flex flex-wrap items-center gap-1.5 text-xs voucher-no-print">
               <Badge variant={tdsPanMissing ? "warning-light" : "outline"}>
-                {isPurchaseFlow ? "TDS Payable (Duties & Taxes)" : "TDS Receivable (Asset)"}
+                {isPurchaseFlow
+                  ? "TDS Payable (Duties & Taxes)"
+                  : "TDS Receivable (Asset)"}
               </Badge>
               {tdsWarning && (
                 <Badge variant="warning-light">{tdsWarning}</Badge>
@@ -735,7 +759,10 @@ export function TotalsStack({
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-1 min-w-0 flex-1 text-caption text-paper-muted">
                 <Select
-                  items={tcsRules.map((r) => ({ value: r.code, label: r.label }))}
+                  items={tcsRules.map((r) => ({
+                    value: r.code,
+                    label: r.label,
+                  }))}
                   value={tcsSectionCode || ""}
                   onValueChange={(val) => {
                     if (!val) return;
@@ -744,12 +771,20 @@ export function TotalsStack({
                     if (rule) onTcsRateChange(rule.ratePercent);
                   }}
                 >
-                  <SelectTrigger aria-label="TCS section" size="sm" className="text-xs w-full max-w-48">
+                  <SelectTrigger
+                    aria-label="TCS section"
+                    size="sm"
+                    className="text-xs w-full max-w-48"
+                  >
                     <SelectValue placeholder="Choose TCS section (Sec. 394)" />
                   </SelectTrigger>
                   <SelectContent>
                     {tcsRules.map((r) => (
-                      <SelectItem key={r.code} value={r.code} disabled={Boolean(r.isRepealed)}>
+                      <SelectItem
+                        key={r.code}
+                        value={r.code}
+                        disabled={Boolean(r.isRepealed)}
+                      >
                         {r.label}
                       </SelectItem>
                     ))}
@@ -776,9 +811,13 @@ export function TotalsStack({
             </div>
             <div className="flex flex-wrap items-center gap-1.5 text-xs voucher-no-print">
               <Badge variant={tcsPanMissing ? "warning-light" : "outline"}>
-                {isPurchaseFlow ? "TCS Receivable (Asset)" : "TCS Payable (Liability)"}
+                {isPurchaseFlow
+                  ? "TCS Receivable (Asset)"
+                  : "TCS Payable (Liability)"}
               </Badge>
-              {tcsWarning && <Badge variant="warning-light">{tcsWarning}</Badge>}
+              {tcsWarning && (
+                <Badge variant="warning-light">{tcsWarning}</Badge>
+              )}
             </div>
           </div>
         )}
@@ -789,7 +828,8 @@ export function TotalsStack({
             <DialogHeader>
               <DialogTitle>New ledger-backed charge</DialogTitle>
               <DialogDescription>
-                Link freight, packing, or handling to a real ledger with composite or SAC GST rules.
+                Link freight, packing, or handling to a real ledger with
+                composite or SAC GST rules.
               </DialogDescription>
             </DialogHeader>
             <div className="flex flex-col gap-3 py-2">
@@ -811,7 +851,10 @@ export function TotalsStack({
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="new-charge-ledger">Linked ledger account</Label>
                 <Select
-                  items={chargeLedgerOptions.map((a) => ({ value: a.id, label: a.name }))}
+                  items={chargeLedgerOptions.map((a) => ({
+                    value: a.id,
+                    label: a.name,
+                  }))}
                   value={newChargeLedgerId || chargeLedgerOptions[0]?.id || ""}
                   onValueChange={(v) => v && setNewChargeLedgerId(v)}
                 >
@@ -832,14 +875,19 @@ export function TotalsStack({
                 <Select
                   value={newChargeGstHandling}
                   onValueChange={(v) =>
-                    v && setNewChargeGstHandling(v as "follow_principal" | "sac_rate" | "none")
+                    v &&
+                    setNewChargeGstHandling(
+                      v as "follow_principal" | "sac_rate" | "none",
+                    )
                   }
                 >
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="follow_principal">Follow principal items (Composite)</SelectItem>
+                    <SelectItem value="follow_principal">
+                      Follow principal items (Composite)
+                    </SelectItem>
                     <SelectItem value="sac_rate">Explicit SAC rate</SelectItem>
                     <SelectItem value="none">No GST / Reimbursement</SelectItem>
                   </SelectContent>
@@ -880,7 +928,9 @@ export function TotalsStack({
                   <Label>Allocate landed cost across items by</Label>
                   <Select
                     value={newChargeBasis}
-                    onValueChange={(v) => v && setNewChargeBasis(v as "value" | "qty" | "weight")}
+                    onValueChange={(v) =>
+                      v && setNewChargeBasis(v as "value" | "qty" | "weight")
+                    }
                   >
                     <SelectTrigger>
                       <SelectValue />
@@ -895,10 +945,18 @@ export function TotalsStack({
               )}
             </div>
             <DialogFooter>
-              <Button size="sm" variant="outline" onClick={() => setChargeDialogOpen(false)}>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setChargeDialogOpen(false)}
+              >
                 Cancel
               </Button>
-              <Button size="sm" disabled={creatingCharge} onClick={handleSaveNewCharge}>
+              <Button
+                size="sm"
+                disabled={creatingCharge}
+                onClick={handleSaveNewCharge}
+              >
                 {creatingCharge ? "Saving..." : "Save charge"}
               </Button>
             </DialogFooter>

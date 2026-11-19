@@ -42,13 +42,12 @@ test.describe("Redirect matrix", () => {
       throw new Error("QA_SESSION_SECRET is required for this cross-app test.");
     }
 
-    const createSessionResponse = await page.context().request.post(
-      `${accounts}/api/_qa/session`,
-      {
+    const createSessionResponse = await page
+      .context()
+      .request.post(`${accounts}/api/_qa/session`, {
         headers: { "x-qa-session-secret": qaSecret },
         data: { name: "Cross-app session test" },
-      },
-    );
+      });
     expect(createSessionResponse.ok()).toBeTruthy();
     const createdSession = (await createSessionResponse.json()) as {
       userId: string;

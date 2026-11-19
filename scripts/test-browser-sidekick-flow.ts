@@ -12,7 +12,9 @@ import { scanDisclosureViolation } from "../packages/ai/src/assistant.identity";
 setupUiEnv();
 
 const appRequire = createRequire(resolve(ROOT, "apps/app/package.json"));
-const { chromium } = appRequire("@playwright/test") as typeof import("@playwright/test");
+const { chromium } = appRequire(
+  "@playwright/test",
+) as typeof import("@playwright/test");
 
 async function main() {
   console.log("Starting full Sidekick & Munshi verification on", APP_URL);
@@ -30,7 +32,9 @@ async function main() {
   await page.goto(`${APP_URL}/dashboard`, { waitUntil: "networkidle" });
 
   // Open the assistant panel if not open
-  const openBtn = page.getByRole("button", { name: /Open side assistant|AI assistant/i }).first();
+  const openBtn = page
+    .getByRole("button", { name: /Open side assistant|AI assistant/i })
+    .first();
   if (await openBtn.isVisible()) {
     console.log("Opening assistant panel...");
     await openBtn.click();
@@ -60,7 +64,9 @@ async function main() {
   console.log("PASS: User message immediately rendered in chat:", userPillText);
 
   // Wait for assistant answer
-  const answerCard = panel.locator('[data-testid="assistant-answer-card"]').first();
+  const answerCard = panel
+    .locator('[data-testid="assistant-answer-card"]')
+    .first();
   await answerCard.waitFor({ state: "visible", timeout: 5000 });
   const elapsedGreeting = Date.now() - t0;
   console.log(`Assistant answered in ${elapsedGreeting}ms`);
@@ -69,14 +75,21 @@ async function main() {
   console.log("Greeting reply:", greetingReply);
 
   if (elapsedGreeting > 4000) {
-    throw new Error(`FAILED: Greeting took ${elapsedGreeting}ms, expected < 4000ms`);
+    throw new Error(
+      `FAILED: Greeting took ${elapsedGreeting}ms, expected < 4000ms`,
+    );
   }
-  if (!greetingReply.includes("Munshi") && !greetingReply.includes("Hi again")) {
+  if (
+    !greetingReply.includes("Munshi") &&
+    !greetingReply.includes("Hi again")
+  ) {
     throw new Error(`FAILED: Unexpected greeting reply: ${greetingReply}`);
   }
   console.log("PASS: Sub-second greeting response received!");
 
-  await page.screenshot({ path: "docs/assistant/evidence-greeting-latency.png" });
+  await page.screenshot({
+    path: "docs/assistant/evidence-greeting-latency.png",
+  });
 
   // -------------------------------------------------------------
   // Test 2: Submit "Which model are you run on?"
@@ -101,8 +114,14 @@ async function main() {
   console.log("Model inquiry reply:", modelReply);
 
   // Check tone
-  if (!modelReply.includes("I don't have access to the exact model name or version")) {
-    throw new Error(`FAILED: Expected softer Sidekick tone, got: ${modelReply}`);
+  if (
+    !modelReply.includes(
+      "I don't have access to the exact model name or version",
+    )
+  ) {
+    throw new Error(
+      `FAILED: Expected softer Sidekick tone, got: ${modelReply}`,
+    );
   }
   console.log("PASS: Soft Sidekick tone verified!");
 

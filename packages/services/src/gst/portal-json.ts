@@ -74,15 +74,35 @@ export interface Gstr3bPortalJson {
   gstin: string;
   ret_period: string;
   sup_details: {
-    osup_det: { txval: string; iamt: string; camt: string; samt: string; csamt: string };
+    osup_det: {
+      txval: string;
+      iamt: string;
+      camt: string;
+      samt: string;
+      csamt: string;
+    };
     osup_zero: { txval: string; iamt: string; csamt: string };
     osup_nil_exmp: { txval: string };
-    osup_rev: { txval: string; iamt: string; camt: string; samt: string; csamt: string };
+    osup_rev: {
+      txval: string;
+      iamt: string;
+      camt: string;
+      samt: string;
+      csamt: string;
+    };
   };
   itc_elg: {
-    itc_avl: Array<{ ty: "OTH" | "ISRC"; iamt: string; camt: string; samt: string; csamt: string }>;
+    itc_avl: Array<{
+      ty: "OTH" | "ISRC";
+      iamt: string;
+      camt: string;
+      samt: string;
+      csamt: string;
+    }>;
   };
-  intr_ltfee: { intr_details: { iamt: string; camt: string; samt: string; csamt: string } };
+  intr_ltfee: {
+    intr_details: { iamt: string; camt: string; samt: string; csamt: string };
+  };
   meta: {
     status: "AI-CA-INTERIM-APPROVED";
     prodEnabled: false;
@@ -111,7 +131,10 @@ export async function generateGstr1PortalJson(
   to: string,
   summary: GstSummary,
 ): Promise<Gstr1PortalJson> {
-  const [co] = await tx.execute<{ gstin: string | null; state_code: string | null }>(sql`
+  const [co] = await tx.execute<{
+    gstin: string | null;
+    state_code: string | null;
+  }>(sql`
     SELECT gstin, state_code FROM company WHERE id = ${scope.companyId}::uuid LIMIT 1
   `);
   const companyGstin = co?.gstin ?? "UNREGISTERED";
@@ -167,20 +190,38 @@ export async function generateGstr1PortalJson(
         pos: string;
         itms: Array<{
           num: number;
-          itm_det: { rt: string; txval: string; camt: string; samt: string; iamt: string; csamt: string };
+          itm_det: {
+            rt: string;
+            txval: string;
+            camt: string;
+            samt: string;
+            iamt: string;
+            csamt: string;
+          };
         }>;
       }
     >
   >();
   const b2csAgg = new Map<
     string,
-    { sply_ty: "INTRA" | "INTER"; rt: string; pos: string; txval: Decimal; camt: Decimal; samt: Decimal; iamt: Decimal; csamt: Decimal }
+    {
+      sply_ty: "INTRA" | "INTER";
+      rt: string;
+      pos: string;
+      txval: Decimal;
+      camt: Decimal;
+      samt: Decimal;
+      iamt: Decimal;
+      csamt: Decimal;
+    }
   >();
   let totalTaxable = new Decimal(0);
 
   for (const r of rows) {
     totalTaxable = totalTaxable.plus(dec(r.taxable_value));
-    const pos = r.party_state_code || (r.party_gstin ? r.party_gstin.slice(0, 2) : sellerState);
+    const pos =
+      r.party_state_code ||
+      (r.party_gstin ? r.party_gstin.slice(0, 2) : sellerState);
     if (r.party_gstin) {
       let partyMap = b2bByGstin.get(r.party_gstin);
       if (!partyMap) {
@@ -199,7 +240,8 @@ export async function generateGstr1PortalJson(
         partyMap.set(r.voucher_number, inv);
       }
       inv.itms.push({
-        num: (inv.itms.length + 1) * 100 + Number(new Decimal(r.rate).toFixed(0)),
+        num:
+          (inv.itms.length + 1) * 100 + Number(new Decimal(r.rate).toFixed(0)),
         itm_det: {
           rt: dec(r.rate).toFixed(2),
           txval: dec(r.taxable_value).toFixed(2),
@@ -210,7 +252,8 @@ export async function generateGstr1PortalJson(
         },
       });
     } else {
-      const sply_ty: "INTRA" | "INTER" = pos === sellerState ? "INTRA" : "INTER";
+      const sply_ty: "INTRA" | "INTER" =
+        pos === sellerState ? "INTRA" : "INTER";
       const key = `${sply_ty}|${pos}|${dec(r.rate).toFixed(2)}`;
       const bucket = b2csAgg.get(key) ?? {
         sply_ty,
@@ -261,7 +304,11 @@ export async function generateGstr1PortalJson(
     })),
     hsn: {
       data: summary.hsn.map((h, i) => {
-        const val = dec(h.taxable).plus(h.cgst).plus(h.sgst).plus(h.igst).plus(h.cess);
+        const val = dec(h.taxable)
+          .plus(h.cgst)
+          .plus(h.sgst)
+          .plus(h.igst)
+          .plus(h.cess);
         return {
           num: i + 1,
           hsn_sc: h.hsnSac === "—" ? "NA" : h.hsnSac,
@@ -296,10 +343,7 @@ export async function generateGstr3bPortalJson(
   const [co] = await tx.execute<{ gstin: string | null }>(sql`
     SELECT gstin FROM company WHERE id = ${scope.companyId}::uuid LIMIT 1
   `);
-  const sumBucket = (
-    rows: GstSummary["outward"],
-    filterZeroRated: boolean,
-  ) => {
+  const sumBucket = (rows: GstSummary["outward"], filterZeroRated: boolean) => {
     let txval = new Decimal(0);
     let iamt = new Decimal(0);
     let camt = new Decimal(0);

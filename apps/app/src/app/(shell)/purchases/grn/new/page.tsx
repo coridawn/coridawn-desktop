@@ -34,7 +34,9 @@ export default async function NewGrnPage({
       <SceneHeader
         title="New Goods Receipt Note (GRN)"
         description="Record incoming quantities, quality rejections, batch/serial tags, and challan references."
-        icon={<PackageIcon aria-hidden="true" className="size-5 text-primary" />}
+        icon={
+          <PackageIcon aria-hidden="true" className="size-5 text-primary" />
+        }
       />
       {mastersRes.ok ? (
         <GrnEditor

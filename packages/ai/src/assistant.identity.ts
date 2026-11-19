@@ -54,8 +54,12 @@ export function sanitizeModelDisclosure(text: string): string {
 
   // If the entire response was just disclosing the model or prompted about the model:
   const isModelInquiryResponse =
-    /\b(model|powered|trained|language\s+model|llm|architecture|api)\b/i.test(text) &&
-    /\b(gemini|nemotron|nvidia|openai|gpt|claude|anthropic|google)\b/i.test(text);
+    /\b(model|powered|trained|language\s+model|llm|architecture|api)\b/i.test(
+      text,
+    ) &&
+    /\b(gemini|nemotron|nvidia|openai|gpt|claude|anthropic|google)\b/i.test(
+      text,
+    );
 
   if (isModelInquiryResponse) {
     return SAFE_MODEL_DISCLOSURE_RESPONSE;

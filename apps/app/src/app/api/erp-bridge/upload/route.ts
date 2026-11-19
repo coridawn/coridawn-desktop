@@ -23,7 +23,10 @@ const MAX_FILE_SIZE = 50 * 1024 * 1024;
 
 export async function POST(req: Request) {
   if (!isTrustedAppOrigin(req)) {
-    return NextResponse.json({ error: "Invalid request origin" }, { status: 403 });
+    return NextResponse.json(
+      { error: "Invalid request origin" },
+      { status: 403 },
+    );
   }
 
   const session = await auth.api.getSession({ headers: await headers() });
@@ -70,7 +73,10 @@ export async function POST(req: Request) {
     buffer[3] === 0x04
   ) {
     return NextResponse.json(
-      { error: "ZIP archives are not supported. Extract and upload the XML/JSON/CSV file directly." },
+      {
+        error:
+          "ZIP archives are not supported. Extract and upload the XML/JSON/CSV file directly.",
+      },
       { status: 422 },
     );
   }
@@ -91,7 +97,9 @@ export async function POST(req: Request) {
     );
   }
 
-  const mode = String(formData.get("mode") ?? "").trim().toLowerCase();
+  const mode = String(formData.get("mode") ?? "")
+    .trim()
+    .toLowerCase();
   let linkedCompanyId: string | null = null;
   if (mode !== "onboarding") {
     const resolved = await resolveTenant();

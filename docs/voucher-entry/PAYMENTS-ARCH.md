@@ -3,7 +3,9 @@
 ## 1. Architectural Model: BYO Merchant Gateway vs Platform Split
 
 ### 1.1 The Regulatory Boundary (RBI Guidelines on Payment Aggregators)
+
 Under Reserve Bank of India (RBI) circular **DPSS.CO.PD.No.1810/02.14.008/2019-20** ("Guidelines on Regulation of Payment Aggregators and Payment Gateways"):
+
 1. **Unlicensed Aggregation is Prohibited:** A technology platform (such as Indisoftpro) cannot accept funds from a customer on behalf of a merchant, pool those funds into an intermediary account, and subsequently disburse them to the merchant unless the platform holds a formal **Certificate of Authorization (CoA) as a Payment Aggregator** issued by the RBI under Section 7 of the Payment and Settlement Systems Act, 2007 (PSS Act).
 2. **Strict Escrow Routing:** Licensed Payment Aggregators (such as Cashfree Payments India Private Limited, RBI CoA No. 19/2023) maintain designated nodal/escrow accounts with scheduled commercial banks to handle customer payments. Settlements must be made directly to the merchant's verified current account within T+1 / T+2 days.
 3. **Architecture Decision for Indisoftpro:**
@@ -25,6 +27,7 @@ Under Reserve Bank of India (RBI) circular **DPSS.CO.PD.No.1810/02.14.008/2019-2
 Indisoftpro integrates with Cashfree Payment Gateway **API Version: 2023-08-01**.
 
 ### 2.1 API Endpoints
+
 - **Sandbox Environment:** `https://sandbox.cashfree.com/pg`
 - **Production Environment:** `https://api.cashfree.com/pg`
 - **Required Request Headers:**
@@ -34,6 +37,7 @@ Indisoftpro integrates with Cashfree Payment Gateway **API Version: 2023-08-01**
   - `Content-Type: application/json`
 
 ### 2.2 Payment Link Creation (`POST /links`)
+
 ```json
 {
   "customer_details": {
@@ -41,7 +45,7 @@ Indisoftpro integrates with Cashfree Payment Gateway **API Version: 2023-08-01**
     "customer_phone": "9876543210",
     "customer_email": "sharma@example.com"
   },
-  "link_amount": 5310.00,
+  "link_amount": 5310.0,
   "link_currency": "INR",
   "link_id": "cf_link_a1b2c3d4e5f67890",
   "link_purpose": "Invoice INV/26-27/0001",
@@ -55,6 +59,7 @@ Indisoftpro integrates with Cashfree Payment Gateway **API Version: 2023-08-01**
 ```
 
 ### 2.3 Webhook Verification & Replay Protection
+
 - Cashfree signs webhooks using HMAC-SHA256:
   - Header: `x-webhook-timestamp` (Unix epoch seconds or milliseconds)
   - Header: `x-webhook-signature` (Base64-encoded HMAC-SHA256 signature)
@@ -71,7 +76,9 @@ Indisoftpro integrates with Cashfree Payment Gateway **API Version: 2023-08-01**
 ## 3. Auto-Reconciliation & Accounting Intelligence
 
 ### 3.1 Voucher Reconciliation Logic
+
 When a webhook reports `PAYMENT_SUCCESS` or `link_status: "PAID"`:
+
 1. **Snapshot Amount Comparison:**
    - The received amount is compared against the snapshot of the voucher balance.
    - **Exact Match:** The payment link is marked `paid`, and an automatic `money-in` / `Payment Receipt` voucher draft is created or settled against the sales invoice.
@@ -81,20 +88,25 @@ When a webhook reports `PAYMENT_SUCCESS` or `link_status: "PAID"`:
      - An audit log entry is written, and an in-app alert is generated for manual accounting review.
 
 ### 3.2 TDS Short-Pay Detection
+
 In Indian B2B commerce, corporate buyers frequently deduct Tax Deducted at Source (TDS) under Income Tax Act, 1961:
+
 - **Section 194C (Contractors / Services):** 1% (Individual/HUF) or 2% (Company/Firm).
 - **Section 194J (Professional / Technical Fees):** 10% (Professional) or 2% (Technical).
 - **Section 194Q (Purchase of Goods):** 0.1% for turnover > ₹50 Lakhs.
 
 When customer pays an amount that exactly equals `(1 - TDS_Rate) * Invoice_Amount` (e.g., exactly 98% or 90% of total):
-- Indisoftpro highlights: *"Customer deducted ₹X (2.0% TDS u/s 194C). Generate TDS Certificate / Form 16A tracking entry?"*
+
+- Indisoftpro highlights: _"Customer deducted ₹X (2.0% TDS u/s 194C). Generate TDS Certificate / Form 16A tracking entry?"_
 - Recommended double-entry split:
   - `Dr Bank Account`: ₹ received
   - `Dr TDS Receivable (Current Assets)`: ₹ deducted
   - `Cr Customer Ledger`: ₹ full gross invoice balance
 
 ### 3.3 Gateway Fee Accounting Suggestion
+
 Cashfree MDR (Merchant Discount Rate) is typically 1.95% + 18% GST for cards or 0% for UPI:
+
 - The net settlement differs from gross customer payment.
 - Indisoftpro suggests:
   - `Dr Bank Account`: Net settlement

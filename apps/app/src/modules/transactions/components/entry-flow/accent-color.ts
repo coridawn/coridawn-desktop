@@ -56,9 +56,7 @@ export function toHexColor({ red, green, blue }: RgbColor): `#${string}` {
 
 function linearize(channel: number): number {
   const srgb = channel / 255;
-  return srgb <= 0.04045
-    ? srgb / 12.92
-    : ((srgb + 0.055) / 1.055) ** 2.4;
+  return srgb <= 0.04045 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4;
 }
 
 function luminance({ red, green, blue }: RgbColor): number {

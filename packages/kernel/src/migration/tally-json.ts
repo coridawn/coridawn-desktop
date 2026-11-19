@@ -100,7 +100,8 @@ export function isTallyXmlContent(text: string): boolean {
   if (!sample.startsWith("<")) return false;
   if (sample.includes("<envelope")) return true;
   if (sample.includes("<tallymessage")) return true;
-  if (sample.includes("<requestdata") || sample.includes("<importdata")) return true;
+  if (sample.includes("<requestdata") || sample.includes("<importdata"))
+    return true;
   if (sample.includes("<tallyrequest")) return true;
   if (
     sample.includes("<response") &&
@@ -266,7 +267,9 @@ function makeNode(
   return { name, attrs, children, text };
 }
 
-function extractLanguageListName(obj: Record<string, unknown>): string | undefined {
+function extractLanguageListName(
+  obj: Record<string, unknown>,
+): string | undefined {
   for (const [key, val] of Object.entries(obj)) {
     if (key.toLowerCase() !== "languagename.list") continue;
     const entries = Array.isArray(val) ? val : [val];
@@ -282,7 +285,9 @@ function extractLanguageListName(obj: Record<string, unknown>): string | undefin
               if (nKey.toLowerCase() === "name") {
                 if (typeof nVal === "string" && nVal.trim()) return nVal.trim();
                 if (Array.isArray(nVal)) {
-                  const first = nVal.find((x) => typeof x === "string" && x.trim());
+                  const first = nVal.find(
+                    (x) => typeof x === "string" && x.trim(),
+                  );
                   if (typeof first === "string") return first.trim();
                 }
               }
@@ -295,7 +300,10 @@ function extractLanguageListName(obj: Record<string, unknown>): string | undefin
   return undefined;
 }
 
-function jsonObjectToXmlNode(tagName: string, obj: Record<string, unknown>): XmlNode {
+function jsonObjectToXmlNode(
+  tagName: string,
+  obj: Record<string, unknown>,
+): XmlNode {
   const attrs: Record<string, string> = {};
   const children: XmlNode[] = [];
   let text = "";
@@ -350,7 +358,11 @@ function jsonObjectToXmlNode(tagName: string, obj: Record<string, unknown>): Xml
         const innerTag = rawKey.slice(0, -5);
         const listNode = makeNode(rawKey);
         for (const scalar of value) {
-          if (scalar === null || scalar === undefined || typeof scalar === "object") {
+          if (
+            scalar === null ||
+            scalar === undefined ||
+            typeof scalar === "object"
+          ) {
             continue;
           }
           listNode.children.push(makeNode(innerTag, {}, [], String(scalar)));
@@ -373,7 +385,12 @@ function jsonObjectToXmlNode(tagName: string, obj: Record<string, unknown>): Xml
       // Single wrapper `{ GROUPS: { GROUP: [...] } }` or `{ LEDGER: {...} }`
       if (
         mappedTag &&
-        !(mappedTag.toLowerCase() in Object.fromEntries(Object.keys(value).map((k) => [k.toLowerCase(), true])))
+        !(
+          mappedTag.toLowerCase() in
+          Object.fromEntries(
+            Object.keys(value).map((k) => [k.toLowerCase(), true]),
+          )
+        )
       ) {
         children.push(jsonObjectToXmlNode(mappedTag, value));
       } else {
@@ -418,7 +435,8 @@ function jsonObjectToXmlNode(tagName: string, obj: Record<string, unknown>): Xml
       for (const child of children) {
         if (TALLY_SINGLETON_KEYS.has(child.name.toLowerCase())) {
           if (metaName && !child.attrs["name"]) child.attrs["name"] = metaName;
-          if (metaAction && !child.attrs["action"]) child.attrs["action"] = metaAction;
+          if (metaAction && !child.attrs["action"])
+            child.attrs["action"] = metaAction;
           if (metaGuid && !child.attrs["guid"]) child.attrs["guid"] = metaGuid;
         }
       }
@@ -428,25 +446,47 @@ function jsonObjectToXmlNode(tagName: string, obj: Record<string, unknown>): Xml
   return makeNode(tagName, attrs, children, text);
 }
 
-function inferEntityTagFromItem(item: Record<string, unknown>, filenameHint?: string): string {
+function inferEntityTagFromItem(
+  item: Record<string, unknown>,
+  filenameHint?: string,
+): string {
   const keys = new Set(Object.keys(item).map((k) => k.toLowerCase()));
-  if (keys.has("vouchertypename") || keys.has("allledgerentries.list") || keys.has("ledgerentries.list")) {
+  if (
+    keys.has("vouchertypename") ||
+    keys.has("allledgerentries.list") ||
+    keys.has("ledgerentries.list")
+  ) {
     return "VOUCHER";
   }
-  if (keys.has("baseunits") || keys.has("hsncode") || keys.has("openingvalue")) {
+  if (
+    keys.has("baseunits") ||
+    keys.has("hsncode") ||
+    keys.has("openingvalue")
+  ) {
     return "STOCKITEM";
   }
-  if (keys.has("symbol") && (keys.has("issimpleunit") || keys.has("decimalplaces"))) {
+  if (
+    keys.has("symbol") &&
+    (keys.has("issimpleunit") || keys.has("decimalplaces"))
+  ) {
     return "UNIT";
   }
-  if (keys.has("partygstin") || keys.has("openingbalance") || keys.has("billallocations.list")) {
+  if (
+    keys.has("partygstin") ||
+    keys.has("openingbalance") ||
+    keys.has("billallocations.list")
+  ) {
     return "LEDGER";
   }
   if (keys.has("isrevenue") || keys.has("isprimary")) {
     return "GROUP";
   }
   const lower = (filenameHint ?? "").toLowerCase();
-  if (lower.includes("voucher") || lower.includes("daybook") || lower.includes("transaction")) {
+  if (
+    lower.includes("voucher") ||
+    lower.includes("daybook") ||
+    lower.includes("transaction")
+  ) {
     return "VOUCHER";
   }
   if (lower.includes("item") || lower.includes("stock")) return "STOCKITEM";
@@ -506,7 +546,10 @@ export function parseTallyJsonToXmlNode(
   // Locate or construct <DATA> container so dataScope(root) always sees every object.
   const rootNode = jsonObjectToXmlNode("ENVELOPE", rawRoot);
 
-  const findDirectDescendant = (node: XmlNode, target: string): XmlNode | undefined => {
+  const findDirectDescendant = (
+    node: XmlNode,
+    target: string,
+  ): XmlNode | undefined => {
     const queue = [...node.children];
     while (queue.length > 0) {
       const next = queue.shift()!;
@@ -598,13 +641,15 @@ function parseProfileDate(raw: string | undefined): string {
   return "2026-04-01";
 }
 
-function resolveStateCode(stateName?: string, gstin?: string): string | undefined {
+function resolveStateCode(
+  stateName?: string,
+  gstin?: string,
+): string | undefined {
   if (stateName) {
     const norm = stateName.trim().toLowerCase();
     const hit = GST_STATES.find(
       (s) =>
-        s.name.toLowerCase() === norm ||
-        norm.includes(s.name.toLowerCase()),
+        s.name.toLowerCase() === norm || norm.includes(s.name.toLowerCase()),
     );
     if (hit) return hit.code;
   }
@@ -614,7 +659,10 @@ function resolveStateCode(stateName?: string, gstin?: string): string | undefine
   return undefined;
 }
 
-function firstTagInNodes(nodes: XmlNode[], ...tags: string[]): string | undefined {
+function firstTagInNodes(
+  nodes: XmlNode[],
+  ...tags: string[]
+): string | undefined {
   for (const node of nodes) {
     for (const tag of tags) {
       const direct = tagText(node, tag);
@@ -653,7 +701,9 @@ export function extractTallyCompanyProfileFromNodes(
         )
       : undefined) ?? companyNodes[0];
 
-  const scopedCompanyNodes = preferredCompany ? [preferredCompany] : companyNodes;
+  const scopedCompanyNodes = preferredCompany
+    ? [preferredCompany]
+    : companyNodes;
 
   // TaxUnit (TallyPrime 3+/4+/5+ GST Registration Alteration) & GST registration sub-lists
   const taxUnitNodes = roots.flatMap((r) =>
@@ -694,9 +744,7 @@ export function extractTallyCompanyProfileFromNodes(
   let gstin: string | undefined;
   for (const node of companyAndTaxNodes) {
     for (const tag of gstinTagPriority) {
-      const candidate = cleanGstinCandidate(
-        firstTagInNodes([node], tag),
-      );
+      const candidate = cleanGstinCandidate(firstTagInNodes([node], tag));
       if (candidate) {
         gstin = candidate;
         break;
@@ -726,8 +774,7 @@ export function extractTallyCompanyProfileFromNodes(
       "PRIORSTATENAME",
       "LEDSTATENAME",
       "STATE",
-    ) ||
-    firstTagInNodes(taxUnitNodes, "STATENAME", "STATE");
+    ) || firstTagInNodes(taxUnitNodes, "STATENAME", "STATE");
   const stateCode = resolveStateCode(rawStateName, gstin);
   const stateName =
     rawStateName ||
@@ -742,8 +789,15 @@ export function extractTallyCompanyProfileFromNodes(
     "PANNUMBER",
   );
   const pan =
-    (rawPan ? rawPan.toUpperCase().replace(/[^0-9A-Z]/g, "").slice(0, 10) : undefined) ||
-    (gstin && gstin.length >= 12 ? gstin.slice(2, 12).toUpperCase() : undefined);
+    (rawPan
+      ? rawPan
+          .toUpperCase()
+          .replace(/[^0-9A-Z]/g, "")
+          .slice(0, 10)
+      : undefined) ||
+    (gstin && gstin.length >= 12
+      ? gstin.slice(2, 12).toUpperCase()
+      : undefined);
 
   const gstRegistrationType = normalizeGstRegType(
     firstTagInNodes(
@@ -826,7 +880,9 @@ export function extractTallyCompanyProfileFromNodes(
 /**
  * Extracts normalized company profile metadata from either Tally XML or Tally JSON.
  */
-export function extractTallyCompanyProfile(content: string): TallyCompanyProfile {
+export function extractTallyCompanyProfile(
+  content: string,
+): TallyCompanyProfile {
   const trimmed = content.trim();
   if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
     try {

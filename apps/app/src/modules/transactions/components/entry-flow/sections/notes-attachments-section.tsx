@@ -179,9 +179,7 @@ export function NotesAttachmentsSection({
                 variant="ghost"
                 size="sm"
                 onClick={() =>
-                  onNarrationChange(
-                    narration ? `${narration}\n• ` : "• ",
-                  )
+                  onNarrationChange(narration ? `${narration}\n• ` : "• ")
                 }
                 title="Insert bullet point"
               >

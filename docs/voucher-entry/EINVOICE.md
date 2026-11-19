@@ -3,6 +3,7 @@
 ## 1. Statutory Framework & Eligibility
 
 ### 1.1 Notification No. 10/2023-Central Tax (10 May 2023)
+
 - Under Section 31 read with Rule 48(4) of the CGST Rules, 2017:
   - Any registered person whose aggregate annual turnover in any preceding financial year from 2017-18 onwards exceeds **₹5 Crore** must issue an e-invoice for B2B supplies, exports, and SEZ transactions.
   - Effective Date: **1st August 2023**.
@@ -21,6 +22,7 @@
   - SEZ Units (Developers are subject to e-invoicing).
 
 ### 1.2 Statutory 24-Hour Cancellation Window
+
 - Under NIC IRP guidelines and Rule 48(4):
   - An active IRN can be cancelled on the portal **only within 24 hours** of initial generation.
   - Cancellation after 24 hours is strictly prohibited by the IRP system.
@@ -31,6 +33,7 @@
 ## 2. Technical Implementation & Schema
 
 ### 2.1 NIC Schema Version 1.03
+
 - Payload conforms to the standard NIC IRP JSON Schema v1.03.
 - Key sections:
   - `TranDtls`: Tax Scheme (`GST`), Supply Type, Reverse Charge (`Y`/`N`), E-Commerce GSTIN.
@@ -41,7 +44,9 @@
   - `ValDtls`: AssVal, CGST, SGST, IGST, Cess, Round-off, Total Invoice Value.
 
 ### 2.2 Pre-Flight Validation Rules
+
 Before any API call is made to the IRP, Indisoftpro validates:
+
 1. **GSTIN Checksum & State Consistency:** Validates 15-character GSTIN checksum and ensures the first 2 digits match the declared State Code.
 2. **PIN Code Verification:** 6-digit valid numeric PIN.
 3. **HSN Code Length:** For turnover > ₹5 Crore, 6-digit HSN is required; minimum 4 digits.
@@ -49,6 +54,7 @@ Before any API call is made to the IRP, Indisoftpro validates:
 5. **No Future Dates:** Invoice date cannot be in the future.
 
 ### 2.3 Voucher Immutability & Locking
+
 - Once an invoice receives a valid IRN (`status: "generated"`):
   - The voucher is **locked** against edits.
   - The UI prevents changing lines, quantities, rates, tax codes, or party.
@@ -66,11 +72,12 @@ Before any API call is made to the IRP, Indisoftpro validates:
 ---
 
 ## 4. Plain-Language NIC Error Mappings
-| NIC Code | IRP Error Message | Indisoftpro In-App Explanation |
-|:---|:---|:---|
-| **2150** | Duplicate IRN | An invoice with this document number has already been registered on the GST portal for this financial year. |
-| **2180** | Invalid HSN Code | HSN code must be at least 6 digits for businesses with turnover > ₹5 Crore. |
-| **2245** | Inactive Recipient GSTIN | The buyer's GSTIN is cancelled or suspended on the GST Portal. Please verify with the customer. |
-| **2174** | Invalid PIN Code | The PIN code provided does not exist in the Postal Index master. |
-| **2281** | Distance Exceeded | The pin-to-pin distance provided exceeds standard route limits by more than 10%. |
-| **2301** | 24-Hour Cancellation Expired | Under GST Rule 48(4), an IRN cannot be canceled on the portal after 24 hours. Issue a Credit Note instead. |
+
+| NIC Code | IRP Error Message            | Indisoftpro In-App Explanation                                                                              |
+| :------- | :--------------------------- | :---------------------------------------------------------------------------------------------------------- |
+| **2150** | Duplicate IRN                | An invoice with this document number has already been registered on the GST portal for this financial year. |
+| **2180** | Invalid HSN Code             | HSN code must be at least 6 digits for businesses with turnover > ₹5 Crore.                                 |
+| **2245** | Inactive Recipient GSTIN     | The buyer's GSTIN is cancelled or suspended on the GST Portal. Please verify with the customer.             |
+| **2174** | Invalid PIN Code             | The PIN code provided does not exist in the Postal Index master.                                            |
+| **2281** | Distance Exceeded            | The pin-to-pin distance provided exceeds standard route limits by more than 10%.                            |
+| **2301** | 24-Hour Cancellation Expired | Under GST Rule 48(4), an IRN cannot be canceled on the portal after 24 hours. Issue a Credit Note instead.  |

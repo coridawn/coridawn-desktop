@@ -50,7 +50,9 @@ export function CurrencyInput({
   autoFocus = false,
 }: CurrencyInputProps) {
   const [isFocused, setIsFocused] = React.useState(false);
-  const [draft, setDraft] = React.useState(() => (value ?? "").replace(/[₹,\s]/g, ""));
+  const [draft, setDraft] = React.useState(() =>
+    (value ?? "").replace(/[₹,\s]/g, ""),
+  );
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const raw = e.target.value.replace(/[₹,\s]/g, "");

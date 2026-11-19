@@ -39,7 +39,8 @@ export default async function OnboardingPage() {
               Sign in to set up your business
             </h1>
             <p className="text-muted-foreground text-sm">
-              Sign in with your Google account or use email OTP to set up your company.
+              Sign in with your Google account or use email OTP to set up your
+              company.
             </p>
           </div>
           <SignInForm callbackURL={callbackURL} />

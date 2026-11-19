@@ -1,302 +1,265 @@
 {
-	"version": "2.0.0",
-	"tasks": [
-		{
-			"label": "Review working tree diff",
-			"type": "shell",
-			"command": "git status --short; git diff --stat; git diff -- 'apps/app/src/app/(shell)/items/components/rich-description-editor.tsx'",
-			"isBackground": false,
-			"problemMatcher": []
-		},
-		{
-			"label": "Verify lockfile after manifest change",
-			"type": "shell",
-			"command": "pnpm",
-			"args": [
-				"install",
-				"--lockfile-only",
-				"--offline"
-			],
-			"isBackground": false,
-			"problemMatcher": []
-		},
-		{
-			"label": "Build app workspace",
-			"type": "shell",
-			"command": "pnpm",
-			"args": [
-				"--filter",
-				"@indisoftpro/app",
-				"build"
-			],
-			"isBackground": false,
-			"problemMatcher": [
-				"$tsc"
-			]
-		},
-		{
-			"label": "Build accounts workspace",
-			"type": "shell",
-			"command": "pnpm",
-			"args": [
-				"--filter",
-				"@indisoftpro/accounts",
-				"build"
-			],
-			"isBackground": false,
-			"problemMatcher": [
-				"$tsc"
-			]
-		},
-		{
-			"label": "Final editor validation",
-			"type": "shell",
-			"command": "pnpm --dir apps/app exec eslint 'src/app/(shell)/items/components/rich-description-editor.tsx' && pnpm --filter @indisoftpro/app typecheck",
-			"isBackground": false,
-			"problemMatcher": [
-				"$eslint - stylish",
-				"$tsc"
-			]
-		},
-		{
-			"label": "Inspect unresolved merge markers",
-			"type": "shell",
-			"command": "node",
-			"args": [
-				"-e",
-				"const fs=require('fs'),path=require('path'); function walk(d){for(const e of fs.readdirSync(d,{withFileTypes:true})){const p=path.join(d,e.name);if(e.isDirectory())walk(p);else if(/^(<<<<<<< |=======\\s*$|>>>>>>> )/m.test(fs.readFileSync(p,'utf8')))console.log(p)}} walk('apps');walk('packages');walk('scripts');"
-			],
-			"isBackground": false
-		},
-		{
-			"label": "List merge conflict blocks",
-			"type": "shell",
-			"command": "node",
-			"args": [
-				"-e",
-				"const fs=require(\"fs\"); const p=require(\"path\"); function walk(d){for(const e of fs.readdirSync(d,{withFileTypes:true})){const f=p.join(d,e.name);if(e.isDirectory())walk(f);else {const s=fs.readFileSync(f,\"utf8\");if(/^<<<<<<< |^=======$|^>>>>>>> /m.test(s)) console.log(f)}}} walk(\"apps\");walk(\"packages\");walk(\"scripts\");"
-			],
-			"isBackground": false
-		},
-		{
-			"label": "Summarize conflict alternatives",
-			"type": "shell",
-			"command": "node",
-			"args": [
-				"-e",
-				"const fs=require(\"fs\");const path=require(\"path\");function walk(d){for(const e of fs.readdirSync(d,{withFileTypes:true})){const f=path.join(d,e.name);if(e.isDirectory())walk(f);else if(e.isFile()&&/\\.(tsx?|css)$/.test(f)){let s=fs.readFileSync(f,\"utf8\"),m;const r=/^<<<<<<<[^\\n]*\\n([\\s\\S]*?)^=======\\s*\\n([\\s\\S]*?)^>>>>>>>[^\\n]*\\n/gm;while(m=r.exec(s)){const a=m[1].trim().split(\"\\n\"),b=m[2].trim().split(\"\\n\");console.log(\"\\n### \"+f+\" (HEAD \"+a.length+\", main \"+b.length+\")\");console.log(\"HEAD: \"+a.slice(0,5).join(\" | \")+(a.length>5?\" ... \"+a.slice(-3).join(\" | \"):\"\"));console.log(\"MAIN: \"+b.slice(0,5).join(\" | \")+(b.length>5?\" ... \"+b.slice(-3).join(\" | \"):\"\"));}}}}walk(\"apps\");walk(\"packages\");walk(\"scripts\");"
-			],
-			"isBackground": false
-		},
-		{
-			"label": "Inspect changed files",
-			"type": "shell",
-			"command": "git",
-			"args": [
-				"status",
-				"--short; git diff --; git diff --cached --"
-			],
-			"isBackground": false
-		},
-		{
-			"label": "Inspect full git diff",
-			"type": "shell",
-			"command": "bash",
-			"args": [
-				"-lc",
-				"git status --short; git diff --; git diff --cached --"
-			],
-			"isBackground": false
-		},
-		{
-			"label": "Review six file diff",
-			"type": "shell",
-			"command": "bash",
-			"args": [
-				"-lc",
-				"git diff -- 'apps/app/src/app/(shell)/items/[itemId]/page.tsx' 'apps/app/src/app/(shell)/items/item-editor/context/item-context.tsx' 'apps/app/src/app/(shell)/items/new/page.tsx' 'apps/app/src/modules/stock/items-screen.tsx' 'packages/services/src/__tests__/item-persistence-roundtrip.test.ts' 'packages/services/src/stock/masters.ts'"
-			],
-			"isBackground": false
-		},
-		{
-			"label": "Review focused file diff",
-			"type": "shell",
-			"command": "git",
-			"args": [
-				"diff",
-				"--",
-				"apps/app/src/app/(shell)/items/[itemId]/page.tsx",
-				"apps/app/src/app/(shell)/items/item-editor/context/item-context.tsx",
-				"apps/app/src/app/(shell)/items/new/page.tsx",
-				"apps/app/src/modules/stock/items-screen.tsx",
-				"packages/services/src/__tests__/item-persistence-roundtrip.test.ts",
-				"packages/services/src/stock/masters.ts"
-			],
-			"isBackground": false
-		},
-		{
-			"label": "Review escaped file diff",
-			"type": "shell",
-			"command": "git",
-			"args": [
-				"diff",
-				"--",
-				"apps/app/src/app/\\(shell\\)/items/\\[itemId\\]/page.tsx",
-				"apps/app/src/app/\\(shell\\)/items/item-editor/context/item-context.tsx",
-				"apps/app/src/app/\\(shell\\)/items/new/page.tsx",
-				"apps/app/src/modules/stock/items-screen.tsx",
-				"packages/services/src/__tests__/item-persistence-roundtrip.test.ts",
-				"packages/services/src/stock/masters.ts"
-			],
-			"isBackground": false
-		},
-		{
-			"label": "Services typecheck verification",
-			"type": "shell",
-			"command": "pnpm",
-			"args": [
-				"--filter",
-				"@indisoftpro/services",
-				"typecheck"
-			],
-			"isBackground": false
-		},
-		{
-			"label": "Services lint verification",
-			"type": "shell",
-			"command": "pnpm",
-			"args": [
-				"--filter",
-				"@indisoftpro/services",
-				"lint"
-			],
-			"isBackground": false
-		},
-		{
-			"label": "App typecheck verification",
-			"type": "shell",
-			"command": "pnpm",
-			"args": [
-				"--filter",
-				"@indisoftpro/app",
-				"typecheck"
-			],
-			"isBackground": false
-		},
-		{
-			"label": "App changed files lint",
-			"type": "shell",
-			"command": "pnpm",
-			"args": [
-				"--filter",
-				"@indisoftpro/app",
-				"exec",
-				"eslint",
-				"src/app/\\(shell\\)/items/\\[itemId\\]/page.tsx",
-				"src/app/\\(shell\\)/items/item-editor/context/item-context.tsx",
-				"src/app/\\(shell\\)/items/new/page.tsx",
-				"src/modules/stock/items-screen.tsx"
-			],
-			"isBackground": false
-		},
-		{
-			"label": "Check database URL presence",
-			"type": "shell",
-			"command": "node",
-			"args": [
-				"-p",
-				"process.env.DATABASE_URL ? 'DATABASE_URL available' : 'DATABASE_URL unavailable'"
-			],
-			"isBackground": false
-		},
-		{
-			"label": "Check DB environment safely",
-			"type": "shell",
-			"command": "node",
-			"args": [
-				"-p",
-				"process.env.DATABASE_URL ? \"DATABASE_URL available\" : \"DATABASE_URL unavailable\""
-			],
-			"isBackground": false
-		},
-		{
-			"label": "Diff item context",
-			"type": "shell",
-			"command": "git",
-			"args": [
-				"diff",
-				"-U0",
-				"--",
-				"apps/app/src/app/\\(shell\\)/items/item-editor/context/item-context.tsx"
-			],
-			"isBackground": false
-		},
-		{
-			"label": "Align local accounts auth secret",
-			"type": "shell",
-			"command": "node",
-			"args": [
-				"-e",
-				"const fs=require('node:fs');const app=fs.readFileSync('apps/app/.env','utf8').split(/\\r?\\n/).find(line=>/^BETTER_AUTH_SECRET=/.test(line));if(!app)throw new Error('apps/app/.env has no BETTER_AUTH_SECRET');const target='apps/accounts/.env';const contents=fs.readFileSync(target,'utf8');if(/^BETTER_AUTH_SECRET=/m.test(contents)){console.log('apps/accounts/.env already has BETTER_AUTH_SECRET; left unchanged');process.exit(0)}fs.appendFileSync(target,`${contents.endsWith('\\n')?'':'\\n'}${app}\\n`);console.log('Added the shared BETTER_AUTH_SECRET to apps/accounts/.env; value redacted')"
-			],
-			"isBackground": false,
-			"problemMatcher": []
-		},
-		{
-			"label": "Align local accounts auth secret safely",
-			"type": "shell",
-			"command": "node",
-			"args": [
-				"-e",
-				"const fs=require(\"node:fs\");const app=fs.readFileSync(\"apps/app/.env\",\"utf8\").split(/\\r?\\n/).find(line=>/^BETTER_AUTH_SECRET=/.test(line));if(!app)throw new Error(\"apps/app/.env has no BETTER_AUTH_SECRET\");const target=\"apps/accounts/.env\";const contents=fs.readFileSync(target,\"utf8\");if(/^BETTER_AUTH_SECRET=/m.test(contents)){console.log(\"apps/accounts/.env already has BETTER_AUTH_SECRET; left unchanged\");process.exit(0)}fs.appendFileSync(target,`${contents.endsWith(\"\\n\")?\"\":\"\\n\"}${app}\\n`);console.log(\"Added shared BETTER_AUTH_SECRET to apps/accounts/.env; value redacted\")"
-			],
-			"isBackground": false,
-			"problemMatcher": []
-		},
-		{
-			"label": "Verify auth configuration and code",
-			"type": "shell",
-			"command": "bash",
-			"args": [
-				"-lc",
-				"pnpm --filter @indisoftpro/auth exec vitest run src/__tests__/config.test.ts && pnpm --filter @indisoftpro/auth typecheck && pnpm --filter @indisoftpro/app exec eslint src/proxy.ts src/lib/tenant-context.ts && pnpm --filter @indisoftpro/accounts exec eslint src/app/page.tsx src/app/onboarding/page.tsx src/__tests__/e2e/redirect-matrix.spec.ts && pnpm --filter @indisoftpro/app typecheck && pnpm --filter @indisoftpro/accounts typecheck"
-			],
-			"isBackground": false,
-			"problemMatcher": []
-		},
-		{
-			"label": "Inspect auth fix diff and QA setup",
-			"type": "shell",
-			"command": "bash",
-			"args": [
-				"-lc",
-				"git diff --check && git status --short --branch && git diff --stat && node -e 'const fs=require(\"fs\");console.log(fs.existsSync(\".qa/qa.env\")?\"QA settings present\":\"QA settings missing\")'"
-			],
-			"isBackground": false,
-			"problemMatcher": []
-		},
-		{
-			"label": "Review auth fix changes",
-			"type": "shell",
-			"command": "bash",
-			"args": [
-				"-lc",
-				"git diff --check && git status --short --branch && git diff --stat"
-			],
-			"isBackground": false,
-			"problemMatcher": []
-		},
-		{
-			"label": "Build apps for cross-service auth test",
-			"type": "shell",
-			"command": "node",
-			"args": [
-				"--input-type=module",
-				"-e",
-				"import { applyQaTestTarget } from \"./scripts/qa-target.mjs\"; import { spawnSync } from \"node:child_process\"; process.env.QA_MODE = \"1\"; const target = applyQaTestTarget(); if (target !== \"qa\") throw new Error(\"This build requires this checkout's isolated QA target.\"); process.env.APP_URL = \"http://localhost:3300\"; process.env.ACCOUNTS_URL = \"http://localhost:3301\"; process.env.NEXT_PUBLIC_APP_URL = process.env.APP_URL; process.env.NEXT_PUBLIC_ACCOUNTS_URL = process.env.ACCOUNTS_URL; const result = spawnSync(\"pnpm\", [\"build\"], { stdio: \"inherit\", shell: true, env: process.env }); process.exit(result.status ?? 1);"
-			],
-			"isBackground": false,
-			"problemMatcher": []
-		}
-	]
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Review working tree diff",
+      "type": "shell",
+      "command": "git status --short; git diff --stat; git diff -- 'apps/app/src/app/(shell)/items/components/rich-description-editor.tsx'",
+      "isBackground": false,
+      "problemMatcher": []
+    },
+    {
+      "label": "Verify lockfile after manifest change",
+      "type": "shell",
+      "command": "pnpm",
+      "args": ["install", "--lockfile-only", "--offline"],
+      "isBackground": false,
+      "problemMatcher": []
+    },
+    {
+      "label": "Build app workspace",
+      "type": "shell",
+      "command": "pnpm",
+      "args": ["--filter", "@indisoftpro/app", "build"],
+      "isBackground": false,
+      "problemMatcher": ["$tsc"]
+    },
+    {
+      "label": "Build accounts workspace",
+      "type": "shell",
+      "command": "pnpm",
+      "args": ["--filter", "@indisoftpro/accounts", "build"],
+      "isBackground": false,
+      "problemMatcher": ["$tsc"]
+    },
+    {
+      "label": "Final editor validation",
+      "type": "shell",
+      "command": "pnpm --dir apps/app exec eslint 'src/app/(shell)/items/components/rich-description-editor.tsx' && pnpm --filter @indisoftpro/app typecheck",
+      "isBackground": false,
+      "problemMatcher": ["$eslint - stylish", "$tsc"]
+    },
+    {
+      "label": "Inspect unresolved merge markers",
+      "type": "shell",
+      "command": "node",
+      "args": [
+        "-e",
+        "const fs=require('fs'),path=require('path'); function walk(d){for(const e of fs.readdirSync(d,{withFileTypes:true})){const p=path.join(d,e.name);if(e.isDirectory())walk(p);else if(/^(<<<<<<< |=======\\s*$|>>>>>>> )/m.test(fs.readFileSync(p,'utf8')))console.log(p)}} walk('apps');walk('packages');walk('scripts');"
+      ],
+      "isBackground": false
+    },
+    {
+      "label": "List merge conflict blocks",
+      "type": "shell",
+      "command": "node",
+      "args": [
+        "-e",
+        "const fs=require(\"fs\"); const p=require(\"path\"); function walk(d){for(const e of fs.readdirSync(d,{withFileTypes:true})){const f=p.join(d,e.name);if(e.isDirectory())walk(f);else {const s=fs.readFileSync(f,\"utf8\");if(/^<<<<<<< |^=======$|^>>>>>>> /m.test(s)) console.log(f)}}} walk(\"apps\");walk(\"packages\");walk(\"scripts\");"
+      ],
+      "isBackground": false
+    },
+    {
+      "label": "Summarize conflict alternatives",
+      "type": "shell",
+      "command": "node",
+      "args": [
+        "-e",
+        "const fs=require(\"fs\");const path=require(\"path\");function walk(d){for(const e of fs.readdirSync(d,{withFileTypes:true})){const f=path.join(d,e.name);if(e.isDirectory())walk(f);else if(e.isFile()&&/\\.(tsx?|css)$/.test(f)){let s=fs.readFileSync(f,\"utf8\"),m;const r=/^<<<<<<<[^\\n]*\\n([\\s\\S]*?)^=======\\s*\\n([\\s\\S]*?)^>>>>>>>[^\\n]*\\n/gm;while(m=r.exec(s)){const a=m[1].trim().split(\"\\n\"),b=m[2].trim().split(\"\\n\");console.log(\"\\n### \"+f+\" (HEAD \"+a.length+\", main \"+b.length+\")\");console.log(\"HEAD: \"+a.slice(0,5).join(\" | \")+(a.length>5?\" ... \"+a.slice(-3).join(\" | \"):\"\"));console.log(\"MAIN: \"+b.slice(0,5).join(\" | \")+(b.length>5?\" ... \"+b.slice(-3).join(\" | \"):\"\"));}}}}walk(\"apps\");walk(\"packages\");walk(\"scripts\");"
+      ],
+      "isBackground": false
+    },
+    {
+      "label": "Inspect changed files",
+      "type": "shell",
+      "command": "git",
+      "args": ["status", "--short; git diff --; git diff --cached --"],
+      "isBackground": false
+    },
+    {
+      "label": "Inspect full git diff",
+      "type": "shell",
+      "command": "bash",
+      "args": ["-lc", "git status --short; git diff --; git diff --cached --"],
+      "isBackground": false
+    },
+    {
+      "label": "Review six file diff",
+      "type": "shell",
+      "command": "bash",
+      "args": [
+        "-lc",
+        "git diff -- 'apps/app/src/app/(shell)/items/[itemId]/page.tsx' 'apps/app/src/app/(shell)/items/item-editor/context/item-context.tsx' 'apps/app/src/app/(shell)/items/new/page.tsx' 'apps/app/src/modules/stock/items-screen.tsx' 'packages/services/src/__tests__/item-persistence-roundtrip.test.ts' 'packages/services/src/stock/masters.ts'"
+      ],
+      "isBackground": false
+    },
+    {
+      "label": "Review focused file diff",
+      "type": "shell",
+      "command": "git",
+      "args": [
+        "diff",
+        "--",
+        "apps/app/src/app/(shell)/items/[itemId]/page.tsx",
+        "apps/app/src/app/(shell)/items/item-editor/context/item-context.tsx",
+        "apps/app/src/app/(shell)/items/new/page.tsx",
+        "apps/app/src/modules/stock/items-screen.tsx",
+        "packages/services/src/__tests__/item-persistence-roundtrip.test.ts",
+        "packages/services/src/stock/masters.ts"
+      ],
+      "isBackground": false
+    },
+    {
+      "label": "Review escaped file diff",
+      "type": "shell",
+      "command": "git",
+      "args": [
+        "diff",
+        "--",
+        "apps/app/src/app/\\(shell\\)/items/\\[itemId\\]/page.tsx",
+        "apps/app/src/app/\\(shell\\)/items/item-editor/context/item-context.tsx",
+        "apps/app/src/app/\\(shell\\)/items/new/page.tsx",
+        "apps/app/src/modules/stock/items-screen.tsx",
+        "packages/services/src/__tests__/item-persistence-roundtrip.test.ts",
+        "packages/services/src/stock/masters.ts"
+      ],
+      "isBackground": false
+    },
+    {
+      "label": "Services typecheck verification",
+      "type": "shell",
+      "command": "pnpm",
+      "args": ["--filter", "@indisoftpro/services", "typecheck"],
+      "isBackground": false
+    },
+    {
+      "label": "Services lint verification",
+      "type": "shell",
+      "command": "pnpm",
+      "args": ["--filter", "@indisoftpro/services", "lint"],
+      "isBackground": false
+    },
+    {
+      "label": "App typecheck verification",
+      "type": "shell",
+      "command": "pnpm",
+      "args": ["--filter", "@indisoftpro/app", "typecheck"],
+      "isBackground": false
+    },
+    {
+      "label": "App changed files lint",
+      "type": "shell",
+      "command": "pnpm",
+      "args": [
+        "--filter",
+        "@indisoftpro/app",
+        "exec",
+        "eslint",
+        "src/app/\\(shell\\)/items/\\[itemId\\]/page.tsx",
+        "src/app/\\(shell\\)/items/item-editor/context/item-context.tsx",
+        "src/app/\\(shell\\)/items/new/page.tsx",
+        "src/modules/stock/items-screen.tsx"
+      ],
+      "isBackground": false
+    },
+    {
+      "label": "Check database URL presence",
+      "type": "shell",
+      "command": "node",
+      "args": [
+        "-p",
+        "process.env.DATABASE_URL ? 'DATABASE_URL available' : 'DATABASE_URL unavailable'"
+      ],
+      "isBackground": false
+    },
+    {
+      "label": "Check DB environment safely",
+      "type": "shell",
+      "command": "node",
+      "args": [
+        "-p",
+        "process.env.DATABASE_URL ? \"DATABASE_URL available\" : \"DATABASE_URL unavailable\""
+      ],
+      "isBackground": false
+    },
+    {
+      "label": "Diff item context",
+      "type": "shell",
+      "command": "git",
+      "args": [
+        "diff",
+        "-U0",
+        "--",
+        "apps/app/src/app/\\(shell\\)/items/item-editor/context/item-context.tsx"
+      ],
+      "isBackground": false
+    },
+    {
+      "label": "Align local accounts auth secret",
+      "type": "shell",
+      "command": "node",
+      "args": [
+        "-e",
+        "const fs=require('node:fs');const app=fs.readFileSync('apps/app/.env','utf8').split(/\\r?\\n/).find(line=>/^BETTER_AUTH_SECRET=/.test(line));if(!app)throw new Error('apps/app/.env has no BETTER_AUTH_SECRET');const target='apps/accounts/.env';const contents=fs.readFileSync(target,'utf8');if(/^BETTER_AUTH_SECRET=/m.test(contents)){console.log('apps/accounts/.env already has BETTER_AUTH_SECRET; left unchanged');process.exit(0)}fs.appendFileSync(target,`${contents.endsWith('\\n')?'':'\\n'}${app}\\n`);console.log('Added the shared BETTER_AUTH_SECRET to apps/accounts/.env; value redacted')"
+      ],
+      "isBackground": false,
+      "problemMatcher": []
+    },
+    {
+      "label": "Align local accounts auth secret safely",
+      "type": "shell",
+      "command": "node",
+      "args": [
+        "-e",
+        "const fs=require(\"node:fs\");const app=fs.readFileSync(\"apps/app/.env\",\"utf8\").split(/\\r?\\n/).find(line=>/^BETTER_AUTH_SECRET=/.test(line));if(!app)throw new Error(\"apps/app/.env has no BETTER_AUTH_SECRET\");const target=\"apps/accounts/.env\";const contents=fs.readFileSync(target,\"utf8\");if(/^BETTER_AUTH_SECRET=/m.test(contents)){console.log(\"apps/accounts/.env already has BETTER_AUTH_SECRET; left unchanged\");process.exit(0)}fs.appendFileSync(target,`${contents.endsWith(\"\\n\")?\"\":\"\\n\"}${app}\\n`);console.log(\"Added shared BETTER_AUTH_SECRET to apps/accounts/.env; value redacted\")"
+      ],
+      "isBackground": false,
+      "problemMatcher": []
+    },
+    {
+      "label": "Verify auth configuration and code",
+      "type": "shell",
+      "command": "bash",
+      "args": [
+        "-lc",
+        "pnpm --filter @indisoftpro/auth exec vitest run src/__tests__/config.test.ts && pnpm --filter @indisoftpro/auth typecheck && pnpm --filter @indisoftpro/app exec eslint src/proxy.ts src/lib/tenant-context.ts && pnpm --filter @indisoftpro/accounts exec eslint src/app/page.tsx src/app/onboarding/page.tsx src/__tests__/e2e/redirect-matrix.spec.ts && pnpm --filter @indisoftpro/app typecheck && pnpm --filter @indisoftpro/accounts typecheck"
+      ],
+      "isBackground": false,
+      "problemMatcher": []
+    },
+    {
+      "label": "Inspect auth fix diff and QA setup",
+      "type": "shell",
+      "command": "bash",
+      "args": [
+        "-lc",
+        "git diff --check && git status --short --branch && git diff --stat && node -e 'const fs=require(\"fs\");console.log(fs.existsSync(\".qa/qa.env\")?\"QA settings present\":\"QA settings missing\")'"
+      ],
+      "isBackground": false,
+      "problemMatcher": []
+    },
+    {
+      "label": "Review auth fix changes",
+      "type": "shell",
+      "command": "bash",
+      "args": [
+        "-lc",
+        "git diff --check && git status --short --branch && git diff --stat"
+      ],
+      "isBackground": false,
+      "problemMatcher": []
+    },
+    {
+      "label": "Build apps for cross-service auth test",
+      "type": "shell",
+      "command": "node",
+      "args": [
+        "--input-type=module",
+        "-e",
+        "import { applyQaTestTarget } from \"./scripts/qa-target.mjs\"; import { spawnSync } from \"node:child_process\"; process.env.QA_MODE = \"1\"; const target = applyQaTestTarget(); if (target !== \"qa\") throw new Error(\"This build requires this checkout's isolated QA target.\"); process.env.APP_URL = \"http://localhost:3300\"; process.env.ACCOUNTS_URL = \"http://localhost:3301\"; process.env.NEXT_PUBLIC_APP_URL = process.env.APP_URL; process.env.NEXT_PUBLIC_ACCOUNTS_URL = process.env.ACCOUNTS_URL; const result = spawnSync(\"pnpm\", [\"build\"], { stdio: \"inherit\", shell: true, env: process.env }); process.exit(result.status ?? 1);"
+      ],
+      "isBackground": false,
+      "problemMatcher": []
+    }
+  ]
 }

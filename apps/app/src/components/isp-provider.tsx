@@ -8,9 +8,9 @@ import {
 } from "@indisoftpro/ui/components/patterns";
 
 export function IspProvider({ children, ...props }: IspProviderProps) {
-  const [hydratedDensity, setHydratedDensity] = React.useState<IspDensity | undefined>(
-    props.defaultDensity,
-  );
+  const [hydratedDensity, setHydratedDensity] = React.useState<
+    IspDensity | undefined
+  >(props.defaultDensity);
 
   React.useEffect(() => {
     try {

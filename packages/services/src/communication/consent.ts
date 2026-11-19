@@ -5,14 +5,19 @@ export interface PartyConsentRecord {
   channel: CommunicationChannel;
   optedIn: boolean;
   optedInAt: string;
-  source: "invoice_entry" | "direct_opt_in" | "payment_portal" | "verbal_consent";
+  source:
+    "invoice_entry" | "direct_opt_in" | "payment_portal" | "verbal_consent";
   notes?: string;
 }
 
 // In-memory consent store with tenant partitioning
 const consentStore = new Map<string, PartyConsentRecord>();
 
-function getConsentKey(companyId: string, partyId: string, channel: CommunicationChannel): string {
+function getConsentKey(
+  companyId: string,
+  partyId: string,
+  channel: CommunicationChannel,
+): string {
   return `${companyId}:${partyId}:${channel}`;
 }
 

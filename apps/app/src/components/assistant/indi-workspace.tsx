@@ -58,7 +58,10 @@ import {
 } from "@indisoftpro/ui/components/ui/icons";
 import { useAiPanel } from "@/components/shell/ai-panel-context";
 import { updateLanguagePreferencesAction } from "@/app/(shell)/gst/actions";
-import { IndiMessageItem, type IndiMessageMetadata } from "./indi-message-parts";
+import {
+  IndiMessageItem,
+  type IndiMessageMetadata,
+} from "./indi-message-parts";
 
 interface HistoryItem {
   id: string;
@@ -91,7 +94,13 @@ export function IndiWorkspace({
   initialAiLanguage = "en",
   onClosePanel,
 }: IndiWorkspaceProps) {
-  const { pageContext, contextEnabled, setContextEnabled, preset, clearPreset } = useAiPanel();
+  const {
+    pageContext,
+    contextEnabled,
+    setContextEnabled,
+    preset,
+    clearPreset,
+  } = useAiPanel();
   const [aiLanguage, setAiLanguage] = React.useState<"en" | "hinglish" | "hi">(
     initialAiLanguage,
   );
@@ -104,26 +113,34 @@ export function IndiWorkspace({
   const [scope, setScope] = React.useState<"company" | "all">("company");
   const [input, setInput] = React.useState("");
   const [mentions, setMentions] = React.useState<MentionCandidate[]>([]);
-  const [pendingFiles, setPendingFiles] = React.useState<PendingAttachment[]>([]);
+  const [pendingFiles, setPendingFiles] = React.useState<PendingAttachment[]>(
+    [],
+  );
   const [uploading, setUploading] = React.useState(false);
   const [uploadError, setUploadError] = React.useState<string | null>(null);
   const [isDragging, setIsDragging] = React.useState(false);
 
   // History view & thread management
   const [showHistory, setShowHistory] = React.useState(false);
-  const [historyList, setHistoryList] = React.useState<HistoryItem[]>(initialHistory);
+  const [historyList, setHistoryList] =
+    React.useState<HistoryItem[]>(initialHistory);
   const [loadingHistory, setLoadingHistory] = React.useState(false);
   const [historySearch, setHistorySearch] = React.useState("");
   const [renamingId, setRenamingId] = React.useState<string | null>(null);
   const [renameDraft, setRenameDraft] = React.useState("");
-  const [deleteTarget, setDeleteTarget] = React.useState<HistoryItem | null>(null);
+  const [deleteTarget, setDeleteTarget] = React.useState<HistoryItem | null>(
+    null,
+  );
   const [deleting, setDeleting] = React.useState(false);
 
   // Voice & Debug telemetry
-  const [speechLang, setSpeechLang] = React.useState<"en-IN" | "hi-IN">("en-IN");
+  const [speechLang, setSpeechLang] = React.useState<"en-IN" | "hi-IN">(
+    "en-IN",
+  );
   const [voiceCallActive, setVoiceCallActive] = React.useState(false);
   const [voiceMuted, setVoiceMuted] = React.useState(false);
-  const [voiceOrbState, setVoiceOrbState] = React.useState<VoiceOrbState>("idle");
+  const [voiceOrbState, setVoiceOrbState] =
+    React.useState<VoiceOrbState>("idle");
   const [showDebug, setShowDebug] = React.useState(false);
   const [lastMetrics, setLastMetrics] = React.useState<{
     clientTtftMs: number | null;
@@ -156,7 +173,9 @@ export function IndiWorkspace({
         api: "/api/assistant/chat",
         body: () => {
           const current = requestBodyRef.current;
-          const basePageContext = (current.pageContext ?? null) as Parameters<typeof collectLiveDomPageContext>[0];
+          const basePageContext = (current.pageContext ?? null) as Parameters<
+            typeof collectLiveDomPageContext
+          >[0];
           const enrichedPageContext = current.includePageContext
             ? collectLiveDomPageContext(basePageContext)
             : basePageContext;
@@ -216,7 +235,11 @@ export function IndiWorkspace({
       }
 
       // Speak reply automatically in Voice Conversation mode
-      if (voiceCallActive && typeof window !== "undefined" && "speechSynthesis" in window) {
+      if (
+        voiceCallActive &&
+        typeof window !== "undefined" &&
+        "speechSynthesis" in window
+      ) {
         const replyText = (message.parts ?? [])
           .filter((p): p is { type: "text"; text: string } => p.type === "text")
           .map((p) => p.text)
@@ -241,17 +264,28 @@ export function IndiWorkspace({
 
   // Capture TTFT on first streamed assistant delta/part
   React.useEffect(() => {
-    if (!isBusy || sendClockRef.current === null || firstTokenClockRef.current !== null) return;
+    if (
+      !isBusy ||
+      sendClockRef.current === null ||
+      firstTokenClockRef.current !== null
+    )
+      return;
     const last = messages[messages.length - 1];
     if (last?.role === "assistant" && (last.parts?.length ?? 0) > 0) {
-      firstTokenClockRef.current = Math.round(performance.now() - sendClockRef.current);
+      firstTokenClockRef.current = Math.round(
+        performance.now() - sendClockRef.current,
+      );
     }
   }, [isBusy, messages]);
 
   // Global keyboard shortcuts: Ctrl+Shift+D debug overlay, Esc stop generation
   React.useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "d") {
+      if (
+        (e.ctrlKey || e.metaKey) &&
+        e.shiftKey &&
+        e.key.toLowerCase() === "d"
+      ) {
         e.preventDefault();
         setShowDebug((prev) => !prev);
       } else if (e.key === "Escape" && isBusy) {
@@ -348,7 +382,10 @@ export function IndiWorkspace({
     setLoadingHistory(true);
     try {
       const res = await fetch("/api/assistant/chat");
-      const json = (await res.json()) as { ok?: boolean; history?: HistoryItem[] };
+      const json = (await res.json()) as {
+        ok?: boolean;
+        history?: HistoryItem[];
+      };
       if (json.ok && json.history) setHistoryList(json.history);
     } finally {
       setLoadingHistory(false);
@@ -358,7 +395,9 @@ export function IndiWorkspace({
   const openThread = async (id: string) => {
     setLoadingHistory(true);
     try {
-      const res = await fetch(`/api/assistant/chat?chatId=${encodeURIComponent(id)}`);
+      const res = await fetch(
+        `/api/assistant/chat?chatId=${encodeURIComponent(id)}`,
+      );
       const json = (await res.json()) as {
         ok?: boolean;
         chat?: { id: string; title: string; scope: "company" | "all" };
@@ -401,7 +440,9 @@ export function IndiWorkspace({
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ chatId: id, title }),
     });
-    setHistoryList((prev) => prev.map((h) => (h.id === id ? { ...h, title } : h)));
+    setHistoryList((prev) =>
+      prev.map((h) => (h.id === id ? { ...h, title } : h)),
+    );
     if (chatId === id) setChatTitle(title);
     setRenamingId(null);
   };
@@ -410,9 +451,12 @@ export function IndiWorkspace({
     if (!deleteTarget) return;
     setDeleting(true);
     try {
-      await fetch(`/api/assistant/chat?chatId=${encodeURIComponent(deleteTarget.id)}`, {
-        method: "DELETE",
-      });
+      await fetch(
+        `/api/assistant/chat?chatId=${encodeURIComponent(deleteTarget.id)}`,
+        {
+          method: "DELETE",
+        },
+      );
       setHistoryList((prev) => prev.filter((h) => h.id !== deleteTarget.id));
       if (chatId === deleteTarget.id) {
         setChatId(null);
@@ -467,13 +511,18 @@ export function IndiWorkspace({
 
   const starterSuggestions = React.useMemo(
     () =>
-      getStarterSuggestionsForRoute(pageContext.pathname, pageContext.query).slice(0, 4),
+      getStarterSuggestionsForRoute(
+        pageContext.pathname,
+        pageContext.query,
+      ).slice(0, 4),
     [pageContext.pathname, pageContext.query],
   );
 
   const lastMessage = messages[messages.length - 1];
   const followUpSuggestions =
-    !isBusy && lastMessage?.role === "assistant" && Array.isArray(lastMessage.metadata?.suggestions)
+    !isBusy &&
+    lastMessage?.role === "assistant" &&
+    Array.isArray(lastMessage.metadata?.suggestions)
       ? lastMessage.metadata.suggestions
       : [];
 
@@ -522,7 +571,9 @@ export function IndiWorkspace({
       {isDragging && (
         <div className="absolute inset-3 z-40 flex flex-col items-center justify-center rounded-frame border border-primary/40 bg-card/95 p-6 text-center shadow-popover">
           <UploadIcon className="mb-2 size-7 text-primary" aria-hidden="true" />
-          <p className="text-sm font-semibold text-foreground">Drop file to attach</p>
+          <p className="text-sm font-semibold text-foreground">
+            Drop file to attach
+          </p>
           <p className="mt-1 text-xs text-muted-foreground">
             PDF, PNG, JPG, CSV, or Excel up to 10 MB
           </p>
@@ -537,7 +588,9 @@ export function IndiWorkspace({
               type="button"
               size="icon-xs"
               variant="ghost"
-              aria-label={showHistory ? "Back to chat" : "View conversation history"}
+              aria-label={
+                showHistory ? "Back to chat" : "View conversation history"
+              }
               onClick={() => {
                 const next = !showHistory;
                 setShowHistory(next);
@@ -551,7 +604,11 @@ export function IndiWorkspace({
               )}
             </Button>
 
-            <SparklesIcon className="size-4 shrink-0 text-ai" weight="fill" aria-hidden="true" />
+            <SparklesIcon
+              className="size-4 shrink-0 text-ai"
+              weight="fill"
+              aria-hidden="true"
+            />
             <span
               data-testid="ai-panel-title"
               className="truncate text-sm font-semibold text-foreground"
@@ -566,7 +623,9 @@ export function IndiWorkspace({
               type="button"
               size="icon-xs"
               variant={voiceCallActive ? "primary" : "ghost"}
-              aria-label={voiceCallActive ? "End voice call" : "Start voice conversation"}
+              aria-label={
+                voiceCallActive ? "End voice call" : "Start voice conversation"
+              }
               onClick={() => {
                 if (voiceCallActive) {
                   setVoiceCallActive(false);
@@ -605,7 +664,9 @@ export function IndiWorkspace({
                 size="icon-xs"
                 variant="ghost"
                 aria-label="Open full assistant page"
-                render={<Link href={chatId ? `/assistant/${chatId}` : "/assistant"} />}
+                render={
+                  <Link href={chatId ? `/assistant/${chatId}` : "/assistant"} />
+                }
               >
                 <ExternalLinkIcon className="size-3.5" aria-hidden="true" />
               </Button>
@@ -637,7 +698,9 @@ export function IndiWorkspace({
                 onClick={() => setContextEnabled(!contextEnabled)}
                 className="rounded-full"
               >
-                {contextEnabled ? `Context: ${pageContext.pageTitle}` : "Context off"}
+                {contextEnabled
+                  ? `Context: ${pageContext.pageTitle}`
+                  : "Context off"}
               </Button>
               <Button
                 type="button"
@@ -646,8 +709,14 @@ export function IndiWorkspace({
                 data-testid="ai-language-toggle"
                 title="Switch Indi response language (English / Hinglish / Hindi)"
                 onClick={() => {
-                  const order: Array<"en" | "hinglish" | "hi"> = ["en", "hinglish", "hi"];
-                  const next = order[(order.indexOf(aiLanguage) + 1) % order.length] ?? "en";
+                  const order: Array<"en" | "hinglish" | "hi"> = [
+                    "en",
+                    "hinglish",
+                    "hi",
+                  ];
+                  const next =
+                    order[(order.indexOf(aiLanguage) + 1) % order.length] ??
+                    "en";
                   setAiLanguage(next);
                   void updateLanguagePreferencesAction({ aiLanguage: next });
                 }}
@@ -691,7 +760,10 @@ export function IndiWorkspace({
           className="flex items-center justify-between gap-3 border-b border-border bg-card px-4 py-3"
         >
           <div className="flex items-center gap-3">
-            <PersonaOrb state={voiceMuted ? "idle" : voiceOrbState} className="size-10" />
+            <PersonaOrb
+              state={voiceMuted ? "idle" : voiceOrbState}
+              className="size-10"
+            />
             <div className="flex flex-col">
               <span className="text-xs font-semibold text-foreground">
                 Voice Conversation ({speechLang})
@@ -840,18 +912,29 @@ export function IndiWorkspace({
             {messages.length === 0 && !isBusy && (
               <ConversationEmptyState
                 data-testid="indi-empty-state"
-                icon={<SparklesIcon className="size-6 text-ai" weight="fill" aria-hidden="true" />}
+                icon={
+                  <SparklesIcon
+                    className="size-6 text-ai"
+                    weight="fill"
+                    aria-hidden="true"
+                  />
+                }
                 title={`How can I help with ${pageContext.pageTitle}?`}
                 description="Ask about sales, GST, overdue bills, stock, or upload a bill or spreadsheet."
               >
                 <div className="flex flex-col items-center gap-3">
-                  <SparklesIcon className="size-6 text-ai" weight="fill" aria-hidden="true" />
+                  <SparklesIcon
+                    className="size-6 text-ai"
+                    weight="fill"
+                    aria-hidden="true"
+                  />
                   <div className="flex flex-col gap-1">
                     <h3 className="text-sm font-semibold text-foreground">
                       How can I help with {pageContext.pageTitle}?
                     </h3>
                     <p className="text-xs text-muted-foreground">
-                      Ask about books, GST, inventory, help steps, or attach a file.
+                      Ask about books, GST, inventory, help steps, or attach a
+                      file.
                     </p>
                   </div>
                   <div className="flex flex-wrap justify-center gap-1.5">
@@ -869,9 +952,14 @@ export function IndiWorkspace({
 
             {messages.map((msg, idx) => {
               const prevUser =
-                msg.role === "assistant" && idx > 0 && messages[idx - 1]?.role === "user"
+                msg.role === "assistant" &&
+                idx > 0 &&
+                messages[idx - 1]?.role === "user"
                   ? messages[idx - 1]?.parts
-                      ?.filter((p): p is { type: "text"; text: string } => p.type === "text")
+                      ?.filter(
+                        (p): p is { type: "text"; text: string } =>
+                          p.type === "text",
+                      )
                       .map((p) => p.text)
                       .join("\n")
                   : undefined;
@@ -881,7 +969,11 @@ export function IndiWorkspace({
                   key={msg.id}
                   message={msg}
                   questionForFeedback={prevUser}
-                  isStreaming={isBusy && idx === messages.length - 1 && msg.role === "assistant"}
+                  isStreaming={
+                    isBusy &&
+                    idx === messages.length - 1 &&
+                    msg.role === "assistant"
+                  }
                   onRegenerate={
                     msg.role === "assistant" && idx === messages.length - 1
                       ? () => void regenerate()
@@ -909,7 +1001,11 @@ export function IndiWorkspace({
             {(error || uploadError) && (
               <Alert variant="error">
                 <AlertDescription className="flex items-center justify-between gap-2 text-xs">
-                  <span>{uploadError ?? error?.message ?? "Request failed. Please retry."}</span>
+                  <span>
+                    {uploadError ??
+                      error?.message ??
+                      "Request failed. Please retry."}
+                  </span>
                   {error && (
                     <Button
                       type="button"
@@ -961,7 +1057,9 @@ export function IndiWorkspace({
             }
             mentions={mentions}
             onAddMention={(m) =>
-              setMentions((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m]))
+              setMentions((prev) =>
+                prev.some((x) => x.id === m.id) ? prev : [...prev, m],
+              )
             }
             onRemoveMention={(id) =>
               setMentions((prev) => prev.filter((m) => m.id !== id))
@@ -980,7 +1078,9 @@ export function IndiWorkspace({
                         url: f.previewUrl ?? "",
                       }}
                       onRemove={() =>
-                        setPendingFiles((prev) => prev.filter((x) => x.id !== f.id))
+                        setPendingFiles((prev) =>
+                          prev.filter((x) => x.id !== f.id),
+                        )
                       }
                     >
                       <AttachmentPreview />
@@ -1010,11 +1110,16 @@ export function IndiWorkspace({
           <AlertDialogHeader>
             <AlertDialogTitle>Delete conversation?</AlertDialogTitle>
             <AlertDialogDescription>
-              This permanently removes “{deleteTarget?.title}” and its message history.
+              This permanently removes “{deleteTarget?.title}” and its message
+              history.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogClose render={<Button type="button" variant="outline" disabled={deleting} />}>
+            <AlertDialogClose
+              render={
+                <Button type="button" variant="outline" disabled={deleting} />
+              }
+            >
               Cancel
             </AlertDialogClose>
             <Button

@@ -70,7 +70,9 @@ export function PartyPicker({
   className,
 }: PartyPickerProps): React.ReactElement {
   const router = useRouter();
-  const [optimisticParties, setOptimisticParties] = React.useState<PartyOption[]>([]);
+  const [optimisticParties, setOptimisticParties] = React.useState<
+    PartyOption[]
+  >([]);
   const [createOpen, setCreateOpen] = React.useState(false);
   const [newName, setNewName] = React.useState("");
   const [newGstin, setNewGstin] = React.useState("");
@@ -116,8 +118,18 @@ export function PartyPicker({
     [mergedParties],
   );
 
-  const noun = kind === "supplier" ? "supplier" : kind === "customer" ? "customer" : "party";
-  const plural = kind === "supplier" ? "suppliers" : kind === "customer" ? "customers" : "parties";
+  const noun =
+    kind === "supplier"
+      ? "supplier"
+      : kind === "customer"
+        ? "customer"
+        : "party";
+  const plural =
+    kind === "supplier"
+      ? "suppliers"
+      : kind === "customer"
+        ? "customers"
+        : "parties";
 
   const openCreateModal = (initialText: string) => {
     setCreateError(null);
@@ -148,7 +160,10 @@ export function PartyPicker({
         partyType: newSide,
         gstin: cleanGstin || null,
         stateCode: derivedState,
-        creditPeriodDays: Number.isFinite(creditDaysNum) && creditDaysNum >= 0 ? creditDaysNum : 30,
+        creditPeriodDays:
+          Number.isFinite(creditDaysNum) && creditDaysNum >= 0
+            ? creditDaysNum
+            : 30,
       });
       if (!res.ok) {
         setCreateError(res.error);
@@ -161,7 +176,9 @@ export function PartyPicker({
         gstin: cleanGstin || null,
         stateCode: derivedState,
         creditPeriodDays:
-          Number.isFinite(creditDaysNum) && creditDaysNum >= 0 ? creditDaysNum : 30,
+          Number.isFinite(creditDaysNum) && creditDaysNum >= 0
+            ? creditDaysNum
+            : 30,
       };
       setOptimisticParties((prev) => [created, ...prev]);
       onPartyCreated?.(created);
@@ -178,7 +195,9 @@ export function PartyPicker({
         ariaLabel={`Select ${noun}`}
         options={options}
         value={value}
-        onValueChange={(nextId, opt) => onValueChange(nextId, opt?.meta ?? null)}
+        onValueChange={(nextId, opt) =>
+          onValueChange(nextId, opt?.meta ?? null)
+        }
         placeholder={placeholder ?? `Select ${noun}…`}
         searchPlaceholder={`Search ${plural} by name or GSTIN…`}
         entityNoun={noun}
@@ -196,9 +215,7 @@ export function PartyPicker({
         <Dialog open={createOpen} onOpenChange={setCreateOpen}>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>
-                Add {noun === "party" ? "party" : noun}
-              </DialogTitle>
+              <DialogTitle>Add {noun === "party" ? "party" : noun}</DialogTitle>
               <DialogDescription>
                 Create a new {noun} ledger and select it immediately.
               </DialogDescription>
@@ -213,13 +230,19 @@ export function PartyPicker({
 
               {kind === "any" && (
                 <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="quick-party-type" className="text-xs font-medium">
+                  <Label
+                    htmlFor="quick-party-type"
+                    className="text-xs font-medium"
+                  >
                     Party type
                   </Label>
                   <Select
                     items={[
                       { value: "debtor", label: "Customer (Sundry Debtors)" },
-                      { value: "creditor", label: "Supplier (Sundry Creditors)" },
+                      {
+                        value: "creditor",
+                        label: "Supplier (Sundry Creditors)",
+                      },
                     ]}
                     value={newSide}
                     onValueChange={(v) =>
@@ -230,15 +253,22 @@ export function PartyPicker({
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="debtor">Customer (Sundry Debtors)</SelectItem>
-                      <SelectItem value="creditor">Supplier (Sundry Creditors)</SelectItem>
+                      <SelectItem value="debtor">
+                        Customer (Sundry Debtors)
+                      </SelectItem>
+                      <SelectItem value="creditor">
+                        Supplier (Sundry Creditors)
+                      </SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
               )}
 
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="quick-party-name" className="text-xs font-medium">
+                <Label
+                  htmlFor="quick-party-name"
+                  className="text-xs font-medium"
+                >
                   Name *
                 </Label>
                 <Input
@@ -262,7 +292,10 @@ export function PartyPicker({
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="quick-party-gstin" className="text-xs font-medium">
+                  <Label
+                    htmlFor="quick-party-gstin"
+                    className="text-xs font-medium"
+                  >
                     GSTIN (optional)
                   </Label>
                   <Input
@@ -282,7 +315,10 @@ export function PartyPicker({
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="quick-party-state" className="text-xs font-medium">
+                  <Label
+                    htmlFor="quick-party-state"
+                    className="text-xs font-medium"
+                  >
                     State / UT
                   </Label>
                   <Select
@@ -308,7 +344,10 @@ export function PartyPicker({
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="quick-party-credit" className="text-xs font-medium">
+                <Label
+                  htmlFor="quick-party-credit"
+                  className="text-xs font-medium"
+                >
                   Credit period (days)
                 </Label>
                 <Input
@@ -317,7 +356,9 @@ export function PartyPicker({
                   inputMode="numeric"
                   className="tabular-nums"
                   value={newCreditDays}
-                  onChange={(e) => setNewCreditDays(e.target.value.replace(/\D/g, ""))}
+                  onChange={(e) =>
+                    setNewCreditDays(e.target.value.replace(/\D/g, ""))
+                  }
                 />
               </div>
             </div>

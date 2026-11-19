@@ -26,7 +26,10 @@ test.describe("Step 6 E2E: Settings Rebuild, Multi-Role RBAC & Company Lifecycle
     page,
   }) => {
     test.setTimeout(180_000);
-    await signInAs(page.context(), { role: "owner", name: "Lifecycle QA Owner" });
+    await signInAs(page.context(), {
+      role: "owner",
+      name: "Lifecycle QA Owner",
+    });
     const created = await createCompany(page.context().request, {
       legalName: "Kaveri Precision Castings Pvt Ltd",
       state: "27",

@@ -17,7 +17,8 @@ import {
 } from "./ui-harness";
 
 setupUiEnv();
-const { createQaSession } = await import("../packages/auth/src/testing/session");
+const { createQaSession } =
+  await import("../packages/auth/src/testing/session");
 
 const LOGIN_PORT = Number(process.env.UI_LOGIN_PORT ?? "3402");
 const isWin = process.platform === "win32";

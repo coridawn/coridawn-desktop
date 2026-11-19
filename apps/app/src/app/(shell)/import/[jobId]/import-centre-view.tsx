@@ -135,7 +135,9 @@ export function ImportCentreView({
 }: ImportCentreViewProps) {
   const router = useRouter();
   const { ask } = useAiPanel();
-  const [busy, setBusy] = useState<null | "run" | "retry" | "rollback" | "csv" | string>(null);
+  const [busy, setBusy] = useState<
+    null | "run" | "retry" | "rollback" | "csv" | string
+  >(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [online, setOnline] = useState(true);
@@ -197,14 +199,18 @@ export function ImportCentreView({
         setError(res.error);
         return;
       }
-      const blob = new Blob([res.data.csv], { type: "text/csv;charset=utf-8;" });
+      const blob = new Blob([res.data.csv], {
+        type: "text/csv;charset=utf-8;",
+      });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
       a.download = res.data.filename;
       a.click();
       URL.revokeObjectURL(url);
-      setNotice(`Exported ${res.data.count} quarantined row(s) to ${res.data.filename}.`);
+      setNotice(
+        `Exported ${res.data.count} quarantined row(s) to ${res.data.filename}.`,
+      );
     } finally {
       setBusy(null);
     }
@@ -232,7 +238,10 @@ export function ImportCentreView({
   const handleFixWithIndi = useCallback(() => {
     const sample = summary.quarantine
       .slice(0, 5)
-      .map((q) => `${q.entity} "${q.sourceName ?? q.id}" (${q.reasonCode ?? "UNKNOWN"}: ${q.reasonDetail ?? ""})`)
+      .map(
+        (q) =>
+          `${q.entity} "${q.sourceName ?? q.id}" (${q.reasonCode ?? "UNKNOWN"}: ${q.reasonDetail ?? ""})`,
+      )
       .join("; ");
     ask(
       `Help me resolve ${totals.quarantined} quarantined import rows in this Tally/BUSY batch: ${sample}`,
@@ -479,9 +488,7 @@ export function ImportCentreView({
           <DataGridColumnHeader column={column} title="Record" />
         ),
         cell: ({ row }) => (
-          <span className="font-medium">
-            {row.original.sourceName ?? "—"}
-          </span>
+          <span className="font-medium">{row.original.sourceName ?? "—"}</span>
         ),
       },
       {
@@ -628,7 +635,10 @@ export function ImportCentreView({
                   variant="outline"
                 >
                   {busy === "retry" && (
-                    <RefreshCwIcon className="animate-spin" aria-hidden="true" />
+                    <RefreshCwIcon
+                      className="animate-spin"
+                      aria-hidden="true"
+                    />
                   )}
                   Retry {totals.quarantined} quarantined
                 </Button>

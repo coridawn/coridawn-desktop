@@ -1,20 +1,62 @@
 import { describe, expect, it } from "vitest";
-import { parseVoucherPrompt, type ParserMasterContext } from "../voucher-parser";
+import {
+  parseVoucherPrompt,
+  type ParserMasterContext,
+} from "../voucher-parser";
 
 const mockContext: ParserMasterContext = {
   knownParties: [
-    { id: "p-1", name: "Apex Logistics Pvt Ltd", gstin: "27AABCA1234A1Z5", partyType: "debtor" },
+    {
+      id: "p-1",
+      name: "Apex Logistics Pvt Ltd",
+      gstin: "27AABCA1234A1Z5",
+      partyType: "debtor",
+    },
     { id: "p-2", name: "Sharma ji", gstin: null, partyType: "debtor" },
-    { id: "p-3", name: "Rohan Sharma", gstin: "27BBBCA5678B1Z6", partyType: "debtor" },
-    { id: "p-4", name: "Zenith Suppliers", gstin: "27CCCDE9012C1Z7", partyType: "creditor" },
+    {
+      id: "p-3",
+      name: "Rohan Sharma",
+      gstin: "27BBBCA5678B1Z6",
+      partyType: "debtor",
+    },
+    {
+      id: "p-4",
+      name: "Zenith Suppliers",
+      gstin: "27CCCDE9012C1Z7",
+      partyType: "creditor",
+    },
     { id: "p-5", name: "Landlord Realty", gstin: null, partyType: "creditor" },
     { id: "p-6", name: "Patel Steels", gstin: null, partyType: "debtor" },
   ],
   knownItems: [
-    { id: "i-1", name: "industrial pumps", baseUnit: "Nos", hsnSac: "8413", standardRate: "4500.00" },
-    { id: "i-2", name: "borehole pumps", baseUnit: "Nos", hsnSac: "8413", standardRate: "12000.00" },
-    { id: "i-3", name: "copper pipes", baseUnit: "Mtr", hsnSac: "7411", standardRate: "650.00" },
-    { id: "i-4", name: "cement bags", baseUnit: "Bags", hsnSac: "2523", standardRate: "380.00" },
+    {
+      id: "i-1",
+      name: "industrial pumps",
+      baseUnit: "Nos",
+      hsnSac: "8413",
+      standardRate: "4500.00",
+    },
+    {
+      id: "i-2",
+      name: "borehole pumps",
+      baseUnit: "Nos",
+      hsnSac: "8413",
+      standardRate: "12000.00",
+    },
+    {
+      id: "i-3",
+      name: "copper pipes",
+      baseUnit: "Mtr",
+      hsnSac: "7411",
+      standardRate: "650.00",
+    },
+    {
+      id: "i-4",
+      name: "cement bags",
+      baseUnit: "Bags",
+      hsnSac: "2523",
+      standardRate: "380.00",
+    },
   ],
   knownBanks: [
     { id: "b-1", name: "HDFC Bank" },
@@ -22,7 +64,12 @@ const mockContext: ParserMasterContext = {
     { id: "b-3", name: "State Bank of India" },
   ],
   existingVouchers: [
-    { voucherNumber: "INV-0091", partyName: "Apex Logistics Pvt Ltd", amount: "53100.00", date: "2026-11-10" },
+    {
+      voucherNumber: "INV-0091",
+      partyName: "Apex Logistics Pvt Ltd",
+      amount: "53100.00",
+      date: "2026-11-10",
+    },
   ],
 };
 
@@ -110,7 +157,8 @@ describe("AI Voucher Parser: 42 Table-Driven English & Hinglish Tests", () => {
     },
     {
       name: "9. Vendor bill phrasing: Vendor bill received from Zenith Suppliers for 20 copper pipes @ 620",
-      prompt: "Vendor bill received from Zenith Suppliers for 20 copper pipes @ 620",
+      prompt:
+        "Vendor bill received from Zenith Suppliers for 20 copper pipes @ 620",
       expectedFlow: "purchase",
       expectedParty: "Zenith Suppliers",
       expectedItemCount: 1,
@@ -242,7 +290,8 @@ describe("AI Voucher Parser: 42 Table-Driven English & Hinglish Tests", () => {
     // 26–30: Returns (Credit & Debit Notes)
     {
       name: "26. Sale return / Credit Note: Customer returned 1 industrial pumps @ 4500 credit note for Apex Logistics",
-      prompt: "Customer returned 1 industrial pumps @ 4500 credit note for Apex Logistics",
+      prompt:
+        "Customer returned 1 industrial pumps @ 4500 credit note for Apex Logistics",
       expectedFlow: "sale-return",
       expectedParty: "Apex Logistics Pvt Ltd",
       expectedItemCount: 1,
@@ -251,7 +300,8 @@ describe("AI Voucher Parser: 42 Table-Driven English & Hinglish Tests", () => {
     },
     {
       name: "27. Sales return Hinglish: Rohan Sharma ka maal wapas aaya 2 copper pipes @ 650",
-      prompt: "Rohan Sharma ka maal wapas aaya 2 copper pipes @ 650 credit note",
+      prompt:
+        "Rohan Sharma ka maal wapas aaya 2 copper pipes @ 650 credit note",
       expectedFlow: "sale-return",
       expectedParty: "Rohan Sharma",
       expectedItemCount: 1,
@@ -269,7 +319,8 @@ describe("AI Voucher Parser: 42 Table-Driven English & Hinglish Tests", () => {
     },
     {
       name: "29. Debit note Hinglish: Zenith Suppliers ko wapas diya 1 borehole pumps @ 12000 debit note",
-      prompt: "Zenith Suppliers ko wapas diya 1 borehole pumps @ 12000 debit note",
+      prompt:
+        "Zenith Suppliers ko wapas diya 1 borehole pumps @ 12000 debit note",
       expectedFlow: "purchase-return",
       expectedParty: "Zenith Suppliers",
       expectedItemCount: 1,
@@ -278,7 +329,8 @@ describe("AI Voucher Parser: 42 Table-Driven English & Hinglish Tests", () => {
     },
     {
       name: "30. Credit note: Issue credit note to Apex Logistics for 2 industrial pumps @ 4500",
-      prompt: "Issue credit note to Apex Logistics for 2 industrial pumps @ 4500",
+      prompt:
+        "Issue credit note to Apex Logistics for 2 industrial pumps @ 4500",
       expectedFlow: "sale-return",
       expectedParty: "Apex Logistics Pvt Ltd",
       expectedItemCount: 1,
@@ -305,7 +357,8 @@ describe("AI Voucher Parser: 42 Table-Driven English & Hinglish Tests", () => {
     },
     {
       name: "33. Discount 5%: Sold 10 industrial pumps @ 4500 with 5% discount to Apex",
-      prompt: "Sold 10 industrial pumps @ 4500 with 5% discount to Apex Logistics",
+      prompt:
+        "Sold 10 industrial pumps @ 4500 with 5% discount to Apex Logistics",
       expectedFlow: "sale",
       expectedParty: "Apex Logistics Pvt Ltd",
       expectedQty: "10",
@@ -313,7 +366,8 @@ describe("AI Voucher Parser: 42 Table-Driven English & Hinglish Tests", () => {
     },
     {
       name: "34. Discount 10% Hinglish: 5 borehole pumps 12000 me becha 10% discount ke sath to Sharma ji",
-      prompt: "Sharma ji ko 5 borehole pumps 12000 me becha 10% discount ke sath",
+      prompt:
+        "Sharma ji ko 5 borehole pumps 12000 me becha 10% discount ke sath",
       expectedFlow: "sale",
       expectedParty: "Sharma ji",
       expectedQty: "5",
@@ -418,27 +472,40 @@ describe("AI Voucher Parser: 42 Table-Driven English & Hinglish Tests", () => {
     it("Detects missing GSTIN on high-value sale (> ₹2,50,000) for party without GSTIN", () => {
       // Sharma ji has gstin: null in mockContext
       // 25 borehole pumps @ 12000 = 300,000 + 18% GST = 354,000
-      const prompt = "Sharma ji ko 25 borehole pumps 12000 me becha 18% gst ke sath";
+      const prompt =
+        "Sharma ji ko 25 borehole pumps 12000 me becha 18% gst ke sath";
       const res = parseVoucherPrompt(prompt, mockContext);
 
       expect(res.partyName).toBe("Sharma ji");
-      const warning = res.anomalies.find((a) => a.id === "anom-high-val-no-gstin");
+      const warning = res.anomalies.find(
+        (a) => a.id === "anom-high-val-no-gstin",
+      );
       expect(warning).toBeDefined();
-      expect(warning?.message).toContain("has no GSTIN on record for high-value B2B sale");
+      expect(warning?.message).toContain(
+        "has no GSTIN on record for high-value B2B sale",
+      );
     });
 
     it("Detects possible duplicate voucher when party and amount match recent voucher", () => {
       // In mockContext, INV-0091 exists for Apex Logistics with amount 53100.00
       // 10 pumps @ 4500 = 45000 + 18% GST = 53100
-      const prompt = "Sold 10 industrial pumps @ 4500 with 18% GST to Apex Logistics";
+      const prompt =
+        "Sold 10 industrial pumps @ 4500 with 18% GST to Apex Logistics";
       const _res = parseVoucherPrompt(prompt, mockContext);
 
       // Total is checked or amount
       // Let's pass explicit amount to check duplicate check
-      const res2 = parseVoucherPrompt("Received 53100 from Apex Logistics in HDFC", mockContext);
-      const dupWarning = res2.anomalies.find((a) => a.id === "anom-duplicate-voucher");
+      const res2 = parseVoucherPrompt(
+        "Received 53100 from Apex Logistics in HDFC",
+        mockContext,
+      );
+      const dupWarning = res2.anomalies.find(
+        (a) => a.id === "anom-duplicate-voucher",
+      );
       expect(dupWarning).toBeDefined();
-      expect(dupWarning?.message).toContain("INV-0091 exists for Apex Logistics Pvt Ltd");
+      expect(dupWarning?.message).toContain(
+        "INV-0091 exists for Apex Logistics Pvt Ltd",
+      );
     });
 
     it("Detects rate outlier when rate deviates > 50% from master standard rate", () => {
@@ -447,7 +514,9 @@ describe("AI Voucher Parser: 42 Table-Driven English & Hinglish Tests", () => {
       const prompt = "Sold 5 industrial pumps @ 9500 to Apex Logistics";
       const res = parseVoucherPrompt(prompt, mockContext);
 
-      const rateAnomaly = res.anomalies.find((a) => a.id.startsWith("anom-rate-outlier"));
+      const rateAnomaly = res.anomalies.find((a) =>
+        a.id.startsWith("anom-rate-outlier"),
+      );
       expect(rateAnomaly).toBeDefined();
       expect(rateAnomaly?.message).toContain("deviates by");
     });

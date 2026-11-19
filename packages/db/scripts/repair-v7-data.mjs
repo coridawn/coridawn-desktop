@@ -8,7 +8,8 @@ const here = dirname(fileURLToPath(import.meta.url));
 const rootDir = resolve(here, "../../..");
 const url = databaseUrl();
 const isQa = process.env.QA_MODE === "1";
-const targetLabel = isQa || url.includes("hisab_qa") ? "QA (hisab_qa)" : "DEV (indisoftpro_test)";
+const targetLabel =
+  isQa || url.includes("hisab_qa") ? "QA (hisab_qa)" : "DEV (indisoftpro_test)";
 const sql = postgres(url, { max: 1, onnotice: () => {} });
 
 const repaired = [];
@@ -222,7 +223,9 @@ async function run() {
     });
   }
 
-  console.log(`[repair-v7-data] ${targetLabel}: ${repaired.length} repair action(s)`);
+  console.log(
+    `[repair-v7-data] ${targetLabel}: ${repaired.length} repair action(s)`,
+  );
   const docPath = resolve(rootDir, "docs/v7/DATA-REPAIR.md");
   const section = [
     `## ${targetLabel} — ${new Date().toISOString()}`,

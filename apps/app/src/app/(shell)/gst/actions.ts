@@ -94,7 +94,8 @@ async function gate(
     if (!check.allowed) {
       return {
         ok: false,
-        error: check.reason ?? "You do not have permission for this tax action.",
+        error:
+          check.reason ?? "You do not have permission for this tax action.",
         code: "ROLE_FORBIDDEN",
       };
     }
@@ -437,7 +438,11 @@ export async function bulkVerifyPartyGstinsAction(): Promise<
     revalidatePath("/parties");
     return { ok: true, data };
   } catch (error) {
-    return failure(error, "Bulk GSTIN verification failed.", "GSTIN_BULK_FAILED");
+    return failure(
+      error,
+      "Bulk GSTIN verification failed.",
+      "GSTIN_BULK_FAILED",
+    );
   }
 }
 
@@ -500,11 +505,7 @@ export async function reconcileGstr2bAction(input: {
     revalidatePath("/gst/compliance");
     return { ok: true, data };
   } catch (error) {
-    return failure(
-      error,
-      "GSTR-2B reconciliation failed.",
-      "GSTR2B_FAILED",
-    );
+    return failure(error, "GSTR-2B reconciliation failed.", "GSTR2B_FAILED");
   }
 }
 
@@ -516,7 +517,11 @@ export async function listGstr2bRunsAction() {
     const data = await listGstr2bRuns(checked.scope);
     return { ok: true as const, data };
   } catch (error) {
-    return failure(error, "Could not load GSTR-2B history.", "GSTR2B_LIST_FAILED");
+    return failure(
+      error,
+      "Could not load GSTR-2B history.",
+      "GSTR2B_LIST_FAILED",
+    );
   }
 }
 
@@ -540,7 +545,12 @@ export async function exportTallyXmlAction(input: {
 export async function updateLanguagePreferencesAction(input: {
   uiLocale?: "en" | "hi";
   aiLanguage?: "en" | "hinglish" | "hi";
-}): Promise<ServerActionResult<{ uiLocale: "en" | "hi"; aiLanguage: "en" | "hinglish" | "hi" }>> {
+}): Promise<
+  ServerActionResult<{
+    uiLocale: "en" | "hi";
+    aiLanguage: "en" | "hinglish" | "hi";
+  }>
+> {
   const today = new Date().toISOString().slice(0, 10);
   const checked = await gate(true, today, today);
   if (!checked.ok) return checked;
@@ -551,7 +561,9 @@ export async function updateLanguagePreferencesAction(input: {
         ? "en"
         : checked.tenant.uiLocale;
   const aiLanguage =
-    input.aiLanguage === "hinglish" || input.aiLanguage === "hi" || input.aiLanguage === "en"
+    input.aiLanguage === "hinglish" ||
+    input.aiLanguage === "hi" ||
+    input.aiLanguage === "en"
       ? input.aiLanguage
       : checked.tenant.aiLanguage;
   try {
@@ -583,7 +595,11 @@ export async function updateLanguagePreferencesAction(input: {
     revalidatePath("/", "layout");
     return { ok: true, data: { uiLocale, aiLanguage } };
   } catch (error) {
-    return failure(error, "Could not save language preferences.", "LANG_SAVE_FAILED");
+    return failure(
+      error,
+      "Could not save language preferences.",
+      "LANG_SAVE_FAILED",
+    );
   }
 }
 

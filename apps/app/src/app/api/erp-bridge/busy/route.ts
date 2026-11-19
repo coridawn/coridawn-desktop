@@ -25,7 +25,10 @@ const bodySchema = z.discriminatedUnion("action", [
 
 export async function POST(req: Request) {
   if (!isTrustedAppOrigin(req)) {
-    return NextResponse.json({ error: "Invalid request origin" }, { status: 403 });
+    return NextResponse.json(
+      { error: "Invalid request origin" },
+      { status: 403 },
+    );
   }
 
   const session = await auth.api.getSession({ headers: await headers() });
@@ -149,8 +152,7 @@ export async function POST(req: Request) {
   } catch (err) {
     return NextResponse.json(
       {
-        error:
-          err instanceof Error ? err.message : "Failed to stage BUSY data",
+        error: err instanceof Error ? err.message : "Failed to stage BUSY data",
       },
       { status: 422 },
     );

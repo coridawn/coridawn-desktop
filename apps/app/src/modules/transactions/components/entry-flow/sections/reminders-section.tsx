@@ -289,8 +289,7 @@ export function RemindersSection({
               aria-hidden="true"
             />
             <span className="text-xs font-semibold text-foreground">
-              Automated Payment Reminders{" "}
-              {partyName ? `for ${partyName}` : ""}
+              Automated Payment Reminders {partyName ? `for ${partyName}` : ""}
             </span>
             <Badge
               variant={
@@ -326,9 +325,7 @@ export function RemindersSection({
                     })
                   }
                 />
-                <span>
-                  Automatically email PDF invoice upon posting entry
-                </span>
+                <span>Automatically email PDF invoice upon posting entry</span>
               </label>
 
               <div className="flex items-center gap-2">
@@ -397,8 +394,7 @@ export function RemindersSection({
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="email">
-                          Email{" "}
-                          {capabilities.emailConfigured ? "" : "(Set up)"}
+                          Email {capabilities.emailConfigured ? "" : "(Set up)"}
                         </SelectItem>
                         <SelectItem value="whatsapp">
                           WhatsApp{" "}

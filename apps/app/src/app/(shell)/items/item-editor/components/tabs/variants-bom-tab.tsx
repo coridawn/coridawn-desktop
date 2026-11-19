@@ -2,7 +2,12 @@
 
 import React, { useState } from "react";
 import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@indisoftpro/ui/components/patterns";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@indisoftpro/ui/components/patterns";
 import { Checkbox } from "@indisoftpro/ui/components/ui/checkbox";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
@@ -60,7 +65,10 @@ export function VariantsBomTab() {
           const title = `${v1} / ${v2}`;
           generated.push({
             title,
-            optionValues: { [option1Name.trim()]: v1, [option2Name.trim()]: v2 },
+            optionValues: {
+              [option1Name.trim()]: v1,
+              [option2Name.trim()]: v2,
+            },
             sku: data.alias ? `${data.alias}-${v1}-${v2}` : null,
             barcode: null,
             sellingPrice: data.sellingPrice || null,
@@ -92,7 +100,9 @@ export function VariantsBomTab() {
   const handleAddBomLine = () => {
     if (!bomComponentId) return;
     if (item && bomComponentId === item.id) {
-      alert("A Bill of Materials cannot reference the item itself as a component.");
+      alert(
+        "A Bill of Materials cannot reference the item itself as a component.",
+      );
       return;
     }
     const comp = bundle.items.find((i) => i.id === bomComponentId);
@@ -254,7 +264,9 @@ export function VariantsBomTab() {
                             dispatch({
                               type: "UPDATE_VARIANT",
                               index: idx,
-                              variant: { openingQuantity: e.target.value || "0.0000" },
+                              variant: {
+                                openingQuantity: e.target.value || "0.0000",
+                              },
                             })
                           }
                           className="h-7 text-xs tabular-nums"
@@ -278,7 +290,9 @@ export function VariantsBomTab() {
                           type="button"
                           variant="ghost"
                           size="sm"
-                          onClick={() => dispatch({ type: "REMOVE_VARIANT", index: idx })}
+                          onClick={() =>
+                            dispatch({ type: "REMOVE_VARIANT", index: idx })
+                          }
                           className="size-7 p-0 text-muted-foreground hover:text-destructive"
                         >
                           <TrashIcon className="size-3.5" />
@@ -330,19 +344,28 @@ export function VariantsBomTab() {
                     <TableRow key={idx} className="h-9 text-xs">
                       <TableCell className="font-medium">
                         {b.componentItemName ||
-                          bundle.items.find((i) => i.id === b.componentItemId)?.name ||
+                          bundle.items.find((i) => i.id === b.componentItemId)
+                            ?.name ||
                           "Component"}
                       </TableCell>
-                      <TableCell className="tabular-nums">{b.quantity}</TableCell>
-                      <TableCell className="tabular-nums">{b.scrapPercent}%</TableCell>
+                      <TableCell className="tabular-nums">
+                        {b.quantity}
+                      </TableCell>
+                      <TableCell className="tabular-nums">
+                        {b.scrapPercent}%
+                      </TableCell>
                       <TableCell>{b.unitName || "Nos"}</TableCell>
-                      <TableCell className="text-muted-foreground">{b.notes || "—"}</TableCell>
+                      <TableCell className="text-muted-foreground">
+                        {b.notes || "—"}
+                      </TableCell>
                       <TableCell>
                         <Button
                           type="button"
                           variant="ghost"
                           size="sm"
-                          onClick={() => dispatch({ type: "REMOVE_BOM_LINE", index: idx })}
+                          onClick={() =>
+                            dispatch({ type: "REMOVE_BOM_LINE", index: idx })
+                          }
                           className="size-7 p-0 text-muted-foreground hover:text-destructive"
                         >
                           <TrashIcon className="size-3.5" />

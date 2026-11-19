@@ -2,7 +2,10 @@
 
 import * as React from "react";
 import Decimal from "decimal.js";
-import type { FlowAccount, FlowPreview } from "@indisoftpro/services/transactions";
+import type {
+  FlowAccount,
+  FlowPreview,
+} from "@indisoftpro/services/transactions";
 import {
   emptyLine,
   lineAmount,
@@ -148,7 +151,7 @@ export function parseSpreadsheetLines(
     );
     const matchedTax = rawGst
       ? taxRates.find((r) => Number(r.rate) === Number(rawGst))
-      : taxRates.find((r) => Number(r.rate) === 18) ?? taxRates[0];
+      : (taxRates.find((r) => Number(r.rate) === 18) ?? taxRates[0]);
 
     const key = `line-${existingCount + lines.length + 1}-${idx}`;
     lines.push({
@@ -231,14 +234,18 @@ export function ItemsSection({
   const [pasteModalOpen, setPasteModalOpen] = React.useState(false);
   const [pasteText, setPasteText] = React.useState("");
   const [draggedIdx, setDraggedIdx] = React.useState<number | null>(null);
-  const [itemPickerIndex, setItemPickerIndex] = React.useState<number | null>(null);
+  const [itemPickerIndex, setItemPickerIndex] = React.useState<number | null>(
+    null,
+  );
 
   // Quick item creation modal state
   const [createItemModalOpen, setCreateItemModalOpen] = React.useState(false);
   const [newItemName, setNewItemName] = React.useState("");
   const [newItemHsn, setNewItemHsn] = React.useState("");
   const [newItemRate, setNewItemRate] = React.useState("0.00");
-  const [newItemTaxRateId, setNewItemTaxRateId] = React.useState<string>(taxRates[0]?.id ?? "");
+  const [newItemTaxRateId, setNewItemTaxRateId] = React.useState<string>(
+    taxRates[0]?.id ?? "",
+  );
 
   const stockItemOptions: StockItemOption[] = React.useMemo(() => {
     return inventoryMasters.stockItems.map((s) => ({
@@ -296,7 +303,9 @@ export function ItemsSection({
 
   const handleDeleteLine = (index: number) => {
     if (effectiveLines.length <= 1) {
-      onItemsChange([emptyLine(defaultAccountId, `line-reset-${crypto.randomUUID()}`)]);
+      onItemsChange([
+        emptyLine(defaultAccountId, `line-reset-${crypto.randomUUID()}`),
+      ]);
     } else {
       const next = effectiveLines.filter((_, i) => i !== index);
       onItemsChange(next);
@@ -310,8 +319,8 @@ export function ItemsSection({
 
     const rate =
       flow.party === "supplier"
-        ? stockItem.purchasePrice ?? line.rate
-        : stockItem.sellingPrice ?? line.rate;
+        ? (stockItem.purchasePrice ?? line.rate)
+        : (stockItem.sellingPrice ?? line.rate);
 
     handleUpdateLine(index, {
       description: stockItem.name,
@@ -336,7 +345,10 @@ export function ItemsSection({
       items.length,
     );
     if (parsed.length > 0) {
-      onItemsChange([...items.filter((l) => l.description.trim().length > 0), ...parsed]);
+      onItemsChange([
+        ...items.filter((l) => l.description.trim().length > 0),
+        ...parsed,
+      ]);
       onLineMetaChange({ ...lineMeta, ...parsedMeta });
       onItemsMarkDirty?.();
     }
@@ -432,7 +444,11 @@ export function ItemsSection({
                   {/* Drag handle */}
                   <TableCell className="w-8 p-0 text-center print:hidden">
                     <span className="opacity-0 group-hover:opacity-60 cursor-grab transition-opacity inline-flex items-center justify-center">
-                      <svg className="size-3.5 text-muted-foreground" viewBox="0 0 24 24" fill="currentColor">
+                      <svg
+                        className="size-3.5 text-muted-foreground"
+                        viewBox="0 0 24 24"
+                        fill="currentColor"
+                      >
                         <circle cx="9" cy="6" r="1.5" />
                         <circle cx="15" cy="6" r="1.5" />
                         <circle cx="9" cy="12" r="1.5" />
@@ -490,7 +506,9 @@ export function ItemsSection({
                           placeholder="Search or type an item…"
                         />
                         <ComboboxPopup align="start" className="w-80">
-                          <ComboboxEmpty>No matching items found.</ComboboxEmpty>
+                          <ComboboxEmpty>
+                            No matching items found.
+                          </ComboboxEmpty>
                           <ComboboxList>
                             {(stockItem) => (
                               <ComboboxItem
@@ -567,7 +585,10 @@ export function ItemsSection({
                   {/* Col 4: Tax Rate Compact Select */}
                   <TableCell className="p-2 text-center">
                     <Select
-                      items={taxRates.map((t) => ({ value: t.id, label: t.label }))}
+                      items={taxRates.map((t) => ({
+                        value: t.id,
+                        label: t.label,
+                      }))}
                       value={line.taxRateId ?? ""}
                       onValueChange={(val: string | null) =>
                         handleUpdateLine(idx, { taxRateId: val })
@@ -612,8 +633,13 @@ export function ItemsSection({
                             </Button>
                           }
                         />
-                        <PopoverPopup align="end" className="w-64 p-3 shadow-md space-y-2 text-xs">
-                          <div className="font-semibold text-foreground">Row details</div>
+                        <PopoverPopup
+                          align="end"
+                          className="w-64 p-3 shadow-md space-y-2 text-xs"
+                        >
+                          <div className="font-semibold text-foreground">
+                            Row details
+                          </div>
                           <div className="space-y-1">
                             <Label htmlFor={`hsn-${line.key}`}>HSN / SAC</Label>
                             <Input
@@ -621,33 +647,43 @@ export function ItemsSection({
                               id={`hsn-${line.key}`}
                               value={meta.hsnSac}
                               onChange={(e) =>
-                                handleUpdateMeta(line.key, { hsnSac: e.target.value })
+                                handleUpdateMeta(line.key, {
+                                  hsnSac: e.target.value,
+                                })
                               }
                               placeholder="e.g. 998311"
                             />
                           </div>
 
                           <div className="space-y-1">
-                            <Label htmlFor={`unit-${line.key}`}>Unit of Measure</Label>
+                            <Label htmlFor={`unit-${line.key}`}>
+                              Unit of Measure
+                            </Label>
                             <Input
                               size="xs"
                               id={`unit-${line.key}`}
                               value={meta.unit}
                               onChange={(e) =>
-                                handleUpdateMeta(line.key, { unit: e.target.value })
+                                handleUpdateMeta(line.key, {
+                                  unit: e.target.value,
+                                })
                               }
                               placeholder="Nos, Kg, Box"
                             />
                           </div>
 
                           <div className="space-y-1">
-                            <Label htmlFor={`disc-${line.key}`}>Line Discount (₹)</Label>
+                            <Label htmlFor={`disc-${line.key}`}>
+                              Line Discount (₹)
+                            </Label>
                             <Input
                               size="xs"
                               id={`disc-${line.key}`}
                               value={line.discount}
                               onChange={(e) =>
-                                handleUpdateLine(idx, { discount: e.target.value })
+                                handleUpdateLine(idx, {
+                                  discount: e.target.value,
+                                })
                               }
                               placeholder="0.00"
                             />
@@ -678,8 +714,13 @@ export function ItemsSection({
                 <TableCell className="w-8 p-0 text-center">
                   <SparklesIcon className="size-3.5 text-primary mx-auto animate-pulse" />
                 </TableCell>
-                <TableCell colSpan={4} className="p-2 text-xs text-muted-foreground">
-                  <span className="font-medium text-foreground mr-2">Suggested:</span>
+                <TableCell
+                  colSpan={4}
+                  className="p-2 text-xs text-muted-foreground"
+                >
+                  <span className="font-medium text-foreground mr-2">
+                    Suggested:
+                  </span>
                   <span>{ghostSuggestion.description}</span>
                   <span className="mx-2">·</span>
                   <span>Qty: {ghostSuggestion.quantity}</span>
@@ -758,7 +799,8 @@ export function ItemsSection({
           <DialogHeader>
             <DialogTitle>Paste rows from spreadsheet</DialogTitle>
             <DialogDescription>
-              Copy rows from Excel or Google Sheets (Description, Qty, Rate, Discount, GST%) and paste below.
+              Copy rows from Excel or Google Sheets (Description, Qty, Rate,
+              Discount, GST%) and paste below.
             </DialogDescription>
           </DialogHeader>
 
@@ -798,7 +840,8 @@ export function ItemsSection({
           <DialogHeader>
             <DialogTitle>Add item to catalogue</DialogTitle>
             <DialogDescription>
-              Quickly create a new item master so it can be reused on future invoices.
+              Quickly create a new item master so it can be reused on future
+              invoices.
             </DialogDescription>
           </DialogHeader>
 
@@ -840,7 +883,9 @@ export function ItemsSection({
               <Select
                 items={taxRates.map((t) => ({ value: t.id, label: t.label }))}
                 value={newItemTaxRateId}
-                onValueChange={(val: string | null) => setNewItemTaxRateId(val ?? "")}
+                onValueChange={(val: string | null) =>
+                  setNewItemTaxRateId(val ?? "")
+                }
               >
                 <SelectTrigger id="quick-item-tax" className="w-full text-xs">
                   <SelectValue placeholder="Select tax rate" />

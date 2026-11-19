@@ -11,16 +11,16 @@ Reproduce anytime via `pnpm exec tsx scripts/perf-100k.ts --benchmark-only --str
 
 ## 1. Before vs. After Benchmark Summary (`100,000` Vouchers)
 
-| Operation | Category | Budget | Before p95 (`docs/QA/perf-100k-before.json`) | After p50 (`docs/QA/perf-100k-after.json`) | After p95 (`docs/QA/perf-100k-after.json`) | Verdict |
-|---|---|---|---|---|---|---|
-| Voucher List (Paginated 50 rows) | List | `< 100 ms` | `15.94 ms` | `8.56 ms` | `9.25 ms` | PASS |
-| Global Party Search (`ILIKE`) | List | `< 100 ms` | `21.03 ms` | `16.94 ms` | `18.79 ms` | PASS |
-| Trial Balance (100k vouchers) | Report | `< 1,000 ms` | `396.59 ms` | `355.75 ms` | `388.61 ms` | PASS |
-| Profit & Loss (100k vouchers) | Report | `< 1,000 ms` | `357.23 ms` | `301.77 ms` | `335.61 ms` | PASS |
-| Balance Sheet (100k vouchers) | Report | `< 1,000 ms` | `394.90 ms` | `309.21 ms` | `385.79 ms` | PASS |
-| Ledger Register (10k+ lines) | Report | `< 1,000 ms` | `1,342.91 ms` (FAIL) | `378.97 ms` | `425.06 ms` | PASS |
-| Stock Valuation (500 items) | Report | `< 1,000 ms` | `186.96 ms` | `140.79 ms` | `190.68 ms` | PASS |
-| Receivables Ageing (100k base) | Report | `< 1,000 ms` | `1,572.89 ms` (FAIL) | `650.31 ms` | `736.63 ms` | PASS |
+| Operation                        | Category | Budget       | Before p95 (`docs/QA/perf-100k-before.json`) | After p50 (`docs/QA/perf-100k-after.json`) | After p95 (`docs/QA/perf-100k-after.json`) | Verdict |
+| -------------------------------- | -------- | ------------ | -------------------------------------------- | ------------------------------------------ | ------------------------------------------ | ------- |
+| Voucher List (Paginated 50 rows) | List     | `< 100 ms`   | `15.94 ms`                                   | `8.56 ms`                                  | `9.25 ms`                                  | PASS    |
+| Global Party Search (`ILIKE`)    | List     | `< 100 ms`   | `21.03 ms`                                   | `16.94 ms`                                 | `18.79 ms`                                 | PASS    |
+| Trial Balance (100k vouchers)    | Report   | `< 1,000 ms` | `396.59 ms`                                  | `355.75 ms`                                | `388.61 ms`                                | PASS    |
+| Profit & Loss (100k vouchers)    | Report   | `< 1,000 ms` | `357.23 ms`                                  | `301.77 ms`                                | `335.61 ms`                                | PASS    |
+| Balance Sheet (100k vouchers)    | Report   | `< 1,000 ms` | `394.90 ms`                                  | `309.21 ms`                                | `385.79 ms`                                | PASS    |
+| Ledger Register (10k+ lines)     | Report   | `< 1,000 ms` | `1,342.91 ms` (FAIL)                         | `378.97 ms`                                | `425.06 ms`                                | PASS    |
+| Stock Valuation (500 items)      | Report   | `< 1,000 ms` | `186.96 ms`                                  | `140.79 ms`                                | `190.68 ms`                                | PASS    |
+| Receivables Ageing (100k base)   | Report   | `< 1,000 ms` | `1,572.89 ms` (FAIL)                         | `650.31 ms`                                | `736.63 ms`                                | PASS    |
 
 All 8 operational and statutory report budgets (`< 100 ms` list, `< 1,000 ms` report) pass strictly after Step 7 remediations.
 
@@ -43,6 +43,7 @@ All 8 operational and statutory report budgets (`< 100 ms` list, `< 1,000 ms` re
 ## 3. Verbatim `EXPLAIN (ANALYZE, BUFFERS)` Plans (After Remediation)
 
 ### 3.1 Voucher List Paginated (`50` rows)
+
 ```text
 Limit  (cost=0.29..4.88 rows=50 width=54) (actual time=0.076..0.187 rows=50 loops=1)
   Buffers: shared hit=52
@@ -54,6 +55,7 @@ Execution Time: 0.267 ms
 ```
 
 ### 3.2 Heavy Account Ledger (`10,042` lines)
+
 ```text
 Sort  (cost=9508.55..9533.16 rows=9844 width=51) (actual time=174.534..175.965 rows=10042 loops=1)
   Sort Key: v.date, v.created_at, vl.id
@@ -70,6 +72,7 @@ Execution Time: 179.377 ms
 ```
 
 ### 3.3 Trial Balance Ledger Aggregation (`100,000` vouchers / `200,000` lines)
+
 ```text
 Finalize HashAggregate  (actual time=218.861..226.748 rows=2003 loops=1)
   Group Key: vl.account_id
@@ -81,6 +84,7 @@ Execution Time: 229.137 ms
 ```
 
 ### 3.4 Stock Valuation Aggregation (`500` items, `20,000` movements)
+
 ```text
 HashAggregate  (cost=988.67..994.92 rows=500 width=66) (actual time=24.927..25.089 rows=500 loops=1)
   Group Key: si.id

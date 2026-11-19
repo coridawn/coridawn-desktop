@@ -80,7 +80,9 @@ export function PurchaseBillMatchPanel({
   const [modalOpen, setModalOpen] = useState(false);
   const [sources, setSources] = useState<BillableProcurementSource[]>([]);
   const [selectedSourceKeys, setSelectedSourceKeys] = useState<string[]>([]);
-  const [evaluation, setEvaluation] = useState<ThreeWayMatchEvaluation | null>(null);
+  const [evaluation, setEvaluation] = useState<ThreeWayMatchEvaluation | null>(
+    null,
+  );
   const [isPending, startTransition] = useTransition();
   const [didAutoLoad, setDidAutoLoad] = useState(false);
 
@@ -100,7 +102,9 @@ export function PurchaseBillMatchPanel({
       const sameSupplier = chosenSources.filter(
         (s) => s.supplierAccountId === firstSupplierId,
       );
-      const allLines: BillableProcurementLine[] = sameSupplier.flatMap((s) => s.lines);
+      const allLines: BillableProcurementLine[] = sameSupplier.flatMap(
+        (s) => s.lines,
+      );
       const grnIds = sameSupplier
         .filter((s) => s.sourceType === "grn")
         .map((s) => s.id);
@@ -214,7 +218,12 @@ export function PurchaseBillMatchPanel({
                   ? `${procurementLink.grnIds.length} GRN(s) linked`
                   : "PO linked"}
               </span>
-              <Button type="button" size="xs" variant="ghost" onClick={onClearLink}>
+              <Button
+                type="button"
+                size="xs"
+                variant="ghost"
+                onClick={onClearLink}
+              >
                 Unlink
               </Button>
             </>
@@ -230,16 +239,25 @@ export function PurchaseBillMatchPanel({
                 <tr className="border-b border-border/50 text-muted-foreground">
                   <th className="py-1 text-left font-medium">Item</th>
                   <th className="py-1 text-right font-medium">Ordered (PO)</th>
-                  <th className="py-1 text-right font-medium">Received (GRN)</th>
+                  <th className="py-1 text-right font-medium">
+                    Received (GRN)
+                  </th>
                   <th className="py-1 text-right font-medium">Billed total</th>
-                  <th className="py-1 text-right font-medium">PO vs Bill rate</th>
+                  <th className="py-1 text-right font-medium">
+                    PO vs Bill rate
+                  </th>
                   <th className="py-1 text-right font-medium">Status</th>
                 </tr>
               </thead>
               <tbody>
                 {evaluation.lines.map((l, i) => (
-                  <tr key={`${l.itemName}-${i}`} className="border-b border-border/30 last:border-0">
-                    <td className="py-1 font-medium text-foreground">{l.itemName}</td>
+                  <tr
+                    key={`${l.itemName}-${i}`}
+                    className="border-b border-border/30 last:border-0"
+                  >
+                    <td className="py-1 font-medium text-foreground">
+                      {l.itemName}
+                    </td>
                     <td className="py-1 text-right tabular-nums">
                       <Quantity decimals={2} value={l.orderedQty} />
                     </td>
@@ -250,7 +268,8 @@ export function PurchaseBillMatchPanel({
                       <Quantity decimals={2} value={l.totalBilledQtyAfter} />
                     </td>
                     <td className="py-1 text-right tabular-nums">
-                      <Money value={l.poRate} tabular /> vs <Money value={l.billedRate} tabular />
+                      <Money value={l.poRate} tabular /> vs{" "}
+                      <Money value={l.billedRate} tabular />
                     </td>
                     <td className="py-1 text-right">
                       <Badge
@@ -270,31 +289,34 @@ export function PurchaseBillMatchPanel({
               </tbody>
             </Table>
 
-          {evaluation.requiresOverride && (
-            <Alert variant="warning">
-              <AlertDescription className="flex flex-col gap-1.5">
-                <span>
-                  {evaluation.lines
-                    .flatMap((l) => l.reasons)
-                    .slice(0, 2)
-                    .join(" ")}
-                </span>
-                <div className="flex flex-wrap items-center gap-2">
-                  <Label htmlFor="match-override-reason" className="text-xs font-medium">
-                    Override reason (required):
-                  </Label>
-                  <Input
-                    id="match-override-reason"
-                    size="sm"
-                    className="max-w-md"
-                    value={overrideReason}
-                    onChange={(e) => onOverrideReasonChange(e.target.value)}
-                    placeholder="e.g. Approved freight/rate revision by supplier email"
-                  />
-                </div>
-              </AlertDescription>
-            </Alert>
-          )}
+            {evaluation.requiresOverride && (
+              <Alert variant="warning">
+                <AlertDescription className="flex flex-col gap-1.5">
+                  <span>
+                    {evaluation.lines
+                      .flatMap((l) => l.reasons)
+                      .slice(0, 2)
+                      .join(" ")}
+                  </span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Label
+                      htmlFor="match-override-reason"
+                      className="text-xs font-medium"
+                    >
+                      Override reason (required):
+                    </Label>
+                    <Input
+                      id="match-override-reason"
+                      size="sm"
+                      className="max-w-md"
+                      value={overrideReason}
+                      onChange={(e) => onOverrideReasonChange(e.target.value)}
+                      placeholder="e.g. Approved freight/rate revision by supplier email"
+                    />
+                  </div>
+                </AlertDescription>
+              </Alert>
+            )}
           </CardContent>
         </Card>
       )}
@@ -304,12 +326,15 @@ export function PurchaseBillMatchPanel({
           <DialogHeader>
             <DialogTitle>Import from Purchase Order or GRN</DialogTitle>
             <DialogDescription>
-              Select one approved PO or one or more unbilled GRNs to pre-fill line items and enable 3-way match checks.
+              Select one approved PO or one or more unbilled GRNs to pre-fill
+              line items and enable 3-way match checks.
             </DialogDescription>
           </DialogHeader>
           <div className="max-h-80 overflow-y-auto flex flex-col gap-2 py-2">
             {isPending && sources.length === 0 ? (
-              <p className="text-xs text-muted-foreground">Loading POs & GRNs...</p>
+              <p className="text-xs text-muted-foreground">
+                Loading POs & GRNs...
+              </p>
             ) : sources.length === 0 ? (
               <p className="text-xs text-muted-foreground">
                 No pending POs or unbilled GRNs found for this supplier.
@@ -328,20 +353,33 @@ export function PurchaseBillMatchPanel({
                         checked={checked}
                         onCheckedChange={(val) =>
                           setSelectedSourceKeys((prev) =>
-                            val ? [...prev, key] : prev.filter((k) => k !== key),
+                            val
+                              ? [...prev, key]
+                              : prev.filter((k) => k !== key),
                           )
                         }
                       />
                       <div className="flex flex-col gap-0.5">
                         <div className="flex items-center gap-1.5">
-                          <Badge variant={src.sourceType === "grn" ? "info-light" : "secondary"}>
+                          <Badge
+                            variant={
+                              src.sourceType === "grn"
+                                ? "info-light"
+                                : "secondary"
+                            }
+                          >
                             {src.sourceType.toUpperCase()}
                           </Badge>
-                          <span className="font-semibold text-foreground">{src.number}</span>
-                          <span className="text-muted-foreground">· {src.supplierName}</span>
+                          <span className="font-semibold text-foreground">
+                            {src.number}
+                          </span>
+                          <span className="text-muted-foreground">
+                            · {src.supplierName}
+                          </span>
                         </div>
                         <span className="text-muted-foreground">
-                          <DateText value={src.date} /> · {src.lines.length} line(s) · Remaining qty{" "}
+                          <DateText value={src.date} /> · {src.lines.length}{" "}
+                          line(s) · Remaining qty{" "}
                           <Quantity decimals={2} value={src.totalBillableQty} />
                         </span>
                       </div>
@@ -352,7 +390,12 @@ export function PurchaseBillMatchPanel({
             )}
           </div>
           <DialogFooter>
-            <Button type="button" size="sm" variant="outline" onClick={() => setModalOpen(false)}>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => setModalOpen(false)}
+            >
               Cancel
             </Button>
             <Button

@@ -60,8 +60,13 @@ test.describe("Workstream G E2E: V10 Final Touches & Screenshots", () => {
     await accDlg.locator("#account-code").fill("EXP-PWR");
     // Open AccountGroupPicker inside dialog and select Indirect Expenses
     await accDlg.locator("#ledger-group-picker").click();
-    await page.getByPlaceholder("Search groups or path…").fill("Indirect Expenses");
-    await page.getByRole("option", { name: /Indirect Expenses/i }).first().click();
+    await page
+      .getByPlaceholder("Search groups or path…")
+      .fill("Indirect Expenses");
+    await page
+      .getByRole("option", { name: /Indirect Expenses/i })
+      .first()
+      .click();
     const obInput = accDlg.locator("#add-account-opening-balance");
     await expect(obInput).toBeVisible();
     await obInput.fill("12500.00");
@@ -104,29 +109,43 @@ test.describe("Workstream G E2E: V10 Final Touches & Screenshots", () => {
     await expect(page.getByText("Saved automatically per table")).toBeVisible({
       timeout: 10_000,
     });
-    await expect(page.getByRole("columnheader", { name: /GSTIN/i })).toBeVisible();
+    await expect(
+      page.getByRole("columnheader", { name: /GSTIN/i }),
+    ).toBeVisible();
     await page.keyboard.press("Escape");
     await page.reload({ waitUntil: "networkidle" });
-    await expect(page.getByRole("columnheader", { name: /GSTIN/i })).toBeVisible();
+    await expect(
+      page.getByRole("columnheader", { name: /GSTIN/i }),
+    ).toBeVisible();
 
     // 5. Redesigned /gst page
     await page.goto(`${app}/gst`, { waitUntil: "networkidle" });
     await expect(page.getByText("Output tax", { exact: true })).toBeVisible();
-    await expect(page.getByText("Input tax credit", { exact: true })).toBeVisible();
-    await expect(page.getByText("Net payable", { exact: true }).first()).toBeVisible();
+    await expect(
+      page.getByText("Input tax credit", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByText("Net payable", { exact: true }).first(),
+    ).toBeVisible();
     await expect(page.getByText(/Return preparation checklist/i)).toBeVisible();
     await page.screenshot({
       path: path.join(SCREENSHOT_DIR, "05-gst-overview.png"),
       fullPage: false,
     });
     await page.getByRole("tab", { name: "HSN summary" }).click();
-    await expect(page.getByText(/Outward supplies grouped by HSN/i)).toBeVisible();
+    await expect(
+      page.getByText(/Outward supplies grouped by HSN/i),
+    ).toBeVisible();
 
     // 6. Contextual Sales nav + Add entry menu
     await page.goto(`${app}/vouchers?type=sales`, { waitUntil: "networkidle" });
     await page.getByRole("button", { name: "Add entry" }).click();
-    await expect(page.getByRole("menuitem", { name: "Add sale" })).toBeVisible();
-    await expect(page.getByRole("menuitem", { name: "Add purchase bill" })).toHaveCount(0);
+    await expect(
+      page.getByRole("menuitem", { name: "Add sale" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("menuitem", { name: "Add purchase bill" }),
+    ).toHaveCount(0);
     await page.screenshot({
       path: path.join(SCREENSHOT_DIR, "06-sales-menu.png"),
       fullPage: false,
@@ -134,11 +153,19 @@ test.describe("Workstream G E2E: V10 Final Touches & Screenshots", () => {
     await page.keyboard.press("Escape");
 
     // 7. Contextual Purchases nav + Add entry menu
-    await page.goto(`${app}/vouchers?type=purchases`, { waitUntil: "networkidle" });
+    await page.goto(`${app}/vouchers?type=purchases`, {
+      waitUntil: "networkidle",
+    });
     await page.getByRole("button", { name: "Add entry" }).click();
-    await expect(page.getByRole("menuitem", { name: "Add purchase bill" })).toBeVisible();
-    await expect(page.getByRole("menuitem", { name: "New purchase order" })).toBeVisible();
-    await expect(page.getByRole("menuitem", { name: "Add sale" })).toHaveCount(0);
+    await expect(
+      page.getByRole("menuitem", { name: "Add purchase bill" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("menuitem", { name: "New purchase order" }),
+    ).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: "Add sale" })).toHaveCount(
+      0,
+    );
     await page.screenshot({
       path: path.join(SCREENSHOT_DIR, "07-purchases-menu.png"),
       fullPage: false,
@@ -147,13 +174,17 @@ test.describe("Workstream G E2E: V10 Final Touches & Screenshots", () => {
 
     // 8. Shopify-style Settings secondary sidebar
     await page.goto(`${app}/settings/profile`, { waitUntil: "networkidle" });
-    await expect(page.getByRole("button", { name: "Back to app" })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Back to app" }),
+    ).toBeVisible();
     await expect(page.getByPlaceholder("Search settings...")).toBeVisible();
     await page.screenshot({
       path: path.join(SCREENSHOT_DIR, "08-settings-sidebar.png"),
       fullPage: false,
     });
     await page.getByPlaceholder("Search settings...").fill("books");
-    await expect(page.getByRole("link", { name: "Books & periods" })).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Books & periods" }),
+    ).toBeVisible();
   });
 });

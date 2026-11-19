@@ -55,9 +55,7 @@ export function GodownStockGrid({ levels }: { levels: StockLevel[] }) {
         header: ({ column }) => (
           <DataGridColumnHeader column={column} title="Average rate" />
         ),
-        cell: ({ row }) => (
-          <Money tabular value={row.original.valuationRate} />
-        ),
+        cell: ({ row }) => <Money tabular value={row.original.valuationRate} />,
         sortFn: compareDecimalValues,
         meta: { headerClassName: "text-right tabular-nums" },
       },
@@ -157,7 +155,9 @@ export function ItemMovementGrid({
                 </Link>
               )}
               {r.referenceNote && (
-                <span className="text-muted-foreground">· {r.referenceNote}</span>
+                <span className="text-muted-foreground">
+                  · {r.referenceNote}
+                </span>
               )}
             </div>
           );
@@ -229,9 +229,7 @@ export function ItemMovementGrid({
         header: ({ column }) => (
           <DataGridColumnHeader column={column} title="Value" />
         ),
-        cell: ({ row }) => (
-          <Money tabular value={row.original.runningValue} />
-        ),
+        cell: ({ row }) => <Money tabular value={row.original.runningValue} />,
         sortFn: compareDecimalValues,
         meta: { headerClassName: "text-right tabular-nums" },
       },

@@ -302,7 +302,7 @@ The following status lifecycle governs all items in this register:
   - **Quarterly TDS Statements (24Q / 26Q / 27Q)**: Jul 31 (Q1), Oct 31 (Q2), Jan 31 (Q3), May 31 (Q4).
   - **Advance Tax Installments (Sec. 211)**: Jun 15 (15%), Sep 15 (45%), Dec 15 (75%), Mar 15 (100%).
   - **MSME-1 Half-Yearly Return**: Apr 30 (Oct–Mar) and Oct 31 (Apr–Sep) where delayed MSME dues > 45 days exist.
-  - *Note*: Government notifications occasionally extend due dates by notification/circular; calendar displays base statutory dates with reminder note to confirm portal notifications.
+  - _Note_: Government notifications occasionally extend due dates by notification/circular; calendar displays base statutory dates with reminder note to confirm portal notifications.
 
 ---
 

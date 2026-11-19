@@ -1,6 +1,11 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { sql } from "drizzle-orm";
-import { createSql, ensureCompanyMasters, schema, withTenantTx } from "@indisoftpro/db";
+import {
+  createSql,
+  ensureCompanyMasters,
+  schema,
+  withTenantTx,
+} from "@indisoftpro/db";
 import { runImport, stageTallyBundle } from "@indisoftpro/kernel";
 import type { ReportScope } from "@indisoftpro/contracts";
 import {
@@ -48,8 +53,12 @@ afterAll(async () => {
 describe("Workstream A/B/G: Hierarchical Account Group & Classification Integrity", () => {
   it("inherits parent nature automatically and rejects mismatched child nature at Zod, service, and Postgres trigger levels", async () => {
     const groups = await listAccountMasters(scope);
-    const sundryDebtors = groups.find((g) => g.reservedKey === "sundry_debtors")!;
-    const indirectExpenses = groups.find((g) => g.reservedKey === "indirect_expenses")!;
+    const sundryDebtors = groups.find(
+      (g) => g.reservedKey === "sundry_debtors",
+    )!;
+    const indirectExpenses = groups.find(
+      (g) => g.reservedKey === "indirect_expenses",
+    )!;
     expect(sundryDebtors.nature).toBe("asset");
     expect(sundryDebtors.isPartyGroup).toBe(true);
 
@@ -88,8 +97,12 @@ describe("Workstream A/B/G: Hierarchical Account Group & Classification Integrit
 
   it("blocks cross-nature group moves, cycles, and system group renames/deletes", async () => {
     const groups = await listAccountMasters(scope);
-    const sundryDebtors = groups.find((g) => g.reservedKey === "sundry_debtors")!;
-    const currentAssets = groups.find((g) => g.reservedKey === "current_assets")!;
+    const sundryDebtors = groups.find(
+      (g) => g.reservedKey === "sundry_debtors",
+    )!;
+    const currentAssets = groups.find(
+      (g) => g.reservedKey === "current_assets",
+    )!;
     const currentLiabilities = groups.find(
       (g) => g.reservedKey === "current_liabilities",
     )!;
@@ -126,7 +139,10 @@ describe("Workstream A/B/G: Hierarchical Account Group & Classification Integrit
 
     // System group cannot be renamed, moved, or archived
     await expect(
-      updateAccountGroup(scope, { id: sundryDebtors.id, name: "Renamed Debtors" }),
+      updateAccountGroup(scope, {
+        id: sundryDebtors.id,
+        name: "Renamed Debtors",
+      }),
     ).rejects.toThrow(/cannot be renamed/i);
 
     await expect(
@@ -158,7 +174,9 @@ describe("Workstream A/B/G: Hierarchical Account Group & Classification Integrit
 
   it("enforces party-subtree DB constraints and keeps Customer ledgers strictly under Sundry Debtors (Assets)", async () => {
     const groups = await listAccountMasters(scope);
-    const sundryCreditors = groups.find((g) => g.reservedKey === "sundry_creditors")!;
+    const sundryCreditors = groups.find(
+      (g) => g.reservedKey === "sundry_creditors",
+    )!;
     const currentLiabilities = groups.find(
       (g) => g.reservedKey === "current_liabilities",
     )!;
@@ -313,33 +331,38 @@ describe("Workstream A/B/G: Hierarchical Account Group & Classification Integrit
         <LEDGER NAME="Mystery Unmapped Ledger"><NAME>Mystery Unmapped Ledger</NAME><PARENT></PARENT></LEDGER>
       </COLLECTION></DATA></BODY></ENVELOPE>`;
 
-      const jobId = await withTenantTx(client, impCompanyId, userId, async (tx) => {
-        await ensureCompanyMasters(impCompanyId, { tx });
-        const [job] = await tx
-          .insert(schema.importJob)
-          .values({
-            companyId: impCompanyId,
-            userId,
-            sourceType: "tally_xml",
-            sourceCompany: "Test Tally Co",
-            status: "staged",
-            expiresAt: new Date(Date.now() + 86_400_000),
-          })
-          .returning({ id: schema.importJob.id });
+      const jobId = await withTenantTx(
+        client,
+        impCompanyId,
+        userId,
+        async (tx) => {
+          await ensureCompanyMasters(impCompanyId, { tx });
+          const [job] = await tx
+            .insert(schema.importJob)
+            .values({
+              companyId: impCompanyId,
+              userId,
+              sourceType: "tally_xml",
+              sourceCompany: "Test Tally Co",
+              status: "staged",
+              expiresAt: new Date(Date.now() + 86_400_000),
+            })
+            .returning({ id: schema.importJob.id });
 
-        await stageTallyBundle(tx, {
-          jobId: job!.id,
-          userId,
-          companyId: impCompanyId,
-          xml: tallyXml,
-        });
-        await runImport(tx, {
-          jobId: job!.id,
-          userId,
-          companyId: impCompanyId,
-        });
-        return job!.id;
-      });
+          await stageTallyBundle(tx, {
+            jobId: job!.id,
+            userId,
+            companyId: impCompanyId,
+            xml: tallyXml,
+          });
+          await runImport(tx, {
+            jobId: job!.id,
+            userId,
+            companyId: impCompanyId,
+          });
+          return job!.id;
+        },
+      );
 
       // Sharma Hardware must be imported under Debtors Rk (nature=asset, partyType=debtor)
       const [sharma] = await withTenantTx(client, impCompanyId, userId, (tx) =>
@@ -372,8 +395,12 @@ describe("Workstream A/B/G: Hierarchical Account Group & Classification Integrit
       expect(finExp?.nature).toBe("expense");
 
       // Unmapped ledger must be quarantined, not silently stuffed into Current Liabilities
-      const quarantinedRows = await withTenantTx(client, impCompanyId, userId, (tx) =>
-        tx.execute<{ reason_code: string; source_name: string }>(sql`
+      const quarantinedRows = await withTenantTx(
+        client,
+        impCompanyId,
+        userId,
+        (tx) =>
+          tx.execute<{ reason_code: string; source_name: string }>(sql`
           SELECT reason_code, source_name FROM import_staging
           WHERE company_id = ${impCompanyId}::uuid
             AND job_id = ${jobId}::uuid

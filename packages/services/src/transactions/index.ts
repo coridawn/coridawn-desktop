@@ -1,6 +1,11 @@
 import { sql } from "drizzle-orm";
 import Decimal from "decimal.js";
-import { createDb, createSql, withTenantTx, ensureCompanyMasters } from "@indisoftpro/db";
+import {
+  createDb,
+  createSql,
+  withTenantTx,
+  ensureCompanyMasters,
+} from "@indisoftpro/db";
 import {
   createAndPostVoucher,
   createDraftVoucher,
@@ -11,7 +16,12 @@ import {
   type CreateVoucherInput,
   type VoucherLineInput,
 } from "@indisoftpro/kernel";
-import { computeChargeGst, computeTdsOrTcs, createTaxEngine, resolvePartyPan } from "@indisoftpro/tax";
+import {
+  computeChargeGst,
+  computeTdsOrTcs,
+  createTaxEngine,
+  resolvePartyPan,
+} from "@indisoftpro/tax";
 import { validateVoucherCandidate } from "@indisoftpro/validation";
 import {
   type IsoDate,
@@ -75,7 +85,10 @@ export interface FlowAccount {
   gstinStatus?: string | null;
   gstTaxpayerType?: string | null;
   gstRegistrationType?: string | null;
-  gstReturnStatus?: { itcRiskStatus?: string | null; latestGstr1Period?: string | null } | null;
+  gstReturnStatus?: {
+    itcRiskStatus?: string | null;
+    latestGstr1Period?: string | null;
+  } | null;
   aadhaarSeedingStatus?: string | null;
   msmeCategory?: string | null;
   pan?: string | null;
@@ -337,7 +350,10 @@ export function createTransactionService(deps?: {
       gstin_status: string | null;
       gst_taxpayer_type: string | null;
       gst_registration_type: string | null;
-      gst_return_status: { itcRiskStatus?: string | null; latestGstr1Period?: string | null } | null;
+      gst_return_status: {
+        itcRiskStatus?: string | null;
+        latestGstr1Period?: string | null;
+      } | null;
       aadhaar_seeding_status: string | null;
       msme_category: string | null;
       pan: string | null;
@@ -430,11 +446,16 @@ export function createTransactionService(deps?: {
       };
     }
     const party = list.find((a) => a.id === submission.partyAccountId);
-    const rows = await tx.execute<{ state_code: string | null; gstin: string | null }>(sql`
+    const rows = await tx.execute<{
+      state_code: string | null;
+      gstin: string | null;
+    }>(sql`
       SELECT state_code, gstin FROM company WHERE id = ${scope.companyId} LIMIT 1
     `);
-    const companyState = rows[0]?.state_code ?? (rows[0]?.gstin?.slice(0, 2)) ?? "27";
-    const partyState = party?.stateCode ?? (party?.gstin?.slice(0, 2)) ?? companyState;
+    const companyState =
+      rows[0]?.state_code ?? rows[0]?.gstin?.slice(0, 2) ?? "27";
+    const partyState =
+      party?.stateCode ?? party?.gstin?.slice(0, 2) ?? companyState;
     const documentType =
       flow.voucherType === "sales" ||
       flow.voucherType === "purchase" ||
@@ -483,7 +504,10 @@ export function createTransactionService(deps?: {
       const netTaxable = l.nominal.minus(lineDocDiscount);
       return {
         lineId: l.item.key,
-        taxableValue: (netTaxable.greaterThan(0) ? netTaxable : new Decimal(0)).toFixed(2),
+        taxableValue: (netTaxable.greaterThan(0)
+          ? netTaxable
+          : new Decimal(0)
+        ).toFixed(2),
         taxRateId: l.item.taxRateId,
       };
     });
@@ -503,10 +527,8 @@ export function createTransactionService(deps?: {
       companyId: scope.companyId,
       documentType,
       date: submission.date,
-      supplierStateCode:
-        flow.party === "supplier" ? partyState : companyState,
-      recipientStateCode:
-        flow.party === "customer" ? partyState : companyState,
+      supplierStateCode: flow.party === "supplier" ? partyState : companyState,
+      recipientStateCode: flow.party === "customer" ? partyState : companyState,
       isTaxInclusive: submission.taxInclusive ?? false,
       lines,
       roundOffTo,
@@ -549,7 +571,9 @@ export function createTransactionService(deps?: {
       extraIgst = extraIgst.plus(chTax.igst);
     }
 
-    const nextTaxable = new Decimal(docTaxResult.taxableValue).plus(extraTaxable);
+    const nextTaxable = new Decimal(docTaxResult.taxableValue).plus(
+      extraTaxable,
+    );
     const nextCgst = new Decimal(docTaxResult.cgst).plus(extraCgst);
     const nextSgst = new Decimal(docTaxResult.sgst).plus(extraSgst);
     const nextIgst = new Decimal(docTaxResult.igst).plus(extraIgst);
@@ -584,7 +608,9 @@ export function createTransactionService(deps?: {
 
   function taxComponents(result: TaxResult, flow: EntryFlow): TaxComponent[] {
     const output = taxIsOutput(flow);
-    const parts: Array<["cgst" | "sgst" | "igst" | "cess" | "roundOff", string]> = [
+    const parts: Array<
+      ["cgst" | "sgst" | "igst" | "cess" | "roundOff", string]
+    > = [
       ["cgst", result.cgst],
       ["sgst", result.sgst],
       ["igst", result.igst],
@@ -622,7 +648,8 @@ export function createTransactionService(deps?: {
     list: FlowAccount[],
     tax: TaxResult,
   ): FlowCharge[] {
-    const isInterState = new Decimal(tax.igst || "0").gt(0) &&
+    const isInterState =
+      new Decimal(tax.igst || "0").gt(0) &&
       new Decimal(tax.cgst || "0").isZero();
     const principalLines = tax.lines.map((l) => ({
       taxableValue: l.taxableValue,
@@ -630,7 +657,11 @@ export function createTransactionService(deps?: {
     }));
     const fallbackLedger =
       findLedgerByNameOrKey(list, "Freight Charges", "direct_expenses") ??
-      findLedgerByNameOrKey(list, "Other Service Charges", "indirect_incomes") ??
+      findLedgerByNameOrKey(
+        list,
+        "Other Service Charges",
+        "indirect_incomes",
+      ) ??
       resolveDefaultFlowLedger(list, submission.flow.id) ??
       list[0]?.id ??
       "";
@@ -649,7 +680,9 @@ export function createTransactionService(deps?: {
         );
         const byName =
           (!c.accountId && c.label
-            ? list.find((a) => a.name.toLowerCase() === c.label.trim().toLowerCase())?.id
+            ? list.find(
+                (a) => a.name.toLowerCase() === c.label.trim().toLowerCase(),
+              )?.id
             : null) ?? null;
         return {
           chargeMasterId: c.chargeMasterId ?? null,
@@ -682,7 +715,11 @@ export function createTransactionService(deps?: {
           )
         : submission.items.reduce(
             (s, i) =>
-              s.plus(new Decimal(i.quantity || "0").times(i.rate || "0").minus(i.discount || "0")),
+              s.plus(
+                new Decimal(i.quantity || "0")
+                  .times(i.rate || "0")
+                  .minus(i.discount || "0"),
+              ),
             new Decimal(0),
           );
 
@@ -692,9 +729,7 @@ export function createTransactionService(deps?: {
     ): FlowStatutoryTax | null => {
       if (!cfg?.sectionCode) return null;
       const defaultBase =
-        kind === "tds"
-          ? netItemsTaxable
-          : new Decimal(tax.grandTotal || "0");
+        kind === "tds" ? netItemsTaxable : new Decimal(tax.grandTotal || "0");
       const baseAmount =
         cfg.baseAmount && new Decimal(cfg.baseAmount).gt(0)
           ? cfg.baseAmount
@@ -792,7 +827,7 @@ export function createTransactionService(deps?: {
         counterLedgerIsParty: party
           ? Boolean(
               party.isParty &&
-                (party.partyType === "debtor" || party.partyType === "creditor"),
+              (party.partyType === "debtor" || party.partyType === "creditor"),
             )
           : true,
         cashAccountId: submission.cashAccountId,
@@ -849,7 +884,8 @@ export function createTransactionService(deps?: {
 
     // Ensure every line carries a valid non-empty accountId from the company's ledger
     const sanitizedLines = lines.map((l) => {
-      const resolvedAccountId = l.accountId || defaultFlowLedgerId || list[0]?.id || "";
+      const resolvedAccountId =
+        l.accountId || defaultFlowLedgerId || list[0]?.id || "";
       return {
         ...l,
         accountId: resolvedAccountId,
@@ -1016,7 +1052,8 @@ export function createTransactionService(deps?: {
     for (const row of rows) {
       if (!row.stock_item_id) continue;
       const matchIdx = submission.stock.findIndex(
-        (s, idx) => !usedIndices.has(idx) && s.stockItemId === row.stock_item_id,
+        (s, idx) =>
+          !usedIndices.has(idx) && s.stockItemId === row.stock_item_id,
       );
       if (matchIdx === -1) continue;
       usedIndices.add(matchIdx);
@@ -1090,7 +1127,11 @@ export function createTransactionService(deps?: {
         throw new Error("Pick two different accounts for a transfer.");
       }
     }
-    if (flow.createsBill && flow.party === "supplier" && !submission.reference.trim()) {
+    if (
+      flow.createsBill &&
+      flow.party === "supplier" &&
+      !submission.reference.trim()
+    ) {
       throw new Error(
         "Enter the supplier's bill number so you can settle it later.",
       );
@@ -1114,14 +1155,20 @@ export function createTransactionService(deps?: {
       }
 
       for (const [idx, item] of submission.items.entries()) {
-        if (hasStockItems && !submission.isServiceVoucher && !item.stockItemId) {
+        if (
+          hasStockItems &&
+          !submission.isServiceVoucher &&
+          !item.stockItemId
+        ) {
           throw new Error(
             `Line #${idx + 1} "${item.description || "Untitled"}" must be selected from your items or services catalog.`,
           );
         }
         const qty = new Decimal(item.quantity || "0");
         if (qty.lte(0)) {
-          throw new Error(`Line #${idx + 1} quantity must be greater than zero.`);
+          throw new Error(
+            `Line #${idx + 1} quantity must be greater than zero.`,
+          );
         }
         const rate = new Decimal(item.rate || "0");
         if (rate.lt(0)) {
@@ -1139,7 +1186,10 @@ export function createTransactionService(deps?: {
     try {
       await ensureCompanyMasters(scope.companyId, { userId: scope.userId });
     } catch (err) {
-      console.error("[ensureCompanyMasters] lazy setup failed in postFlow:", err);
+      console.error(
+        "[ensureCompanyMasters] lazy setup failed in postFlow:",
+        err,
+      );
     }
     const { list, hasStockItems, lockedUptoDate } = await withTenantTx(
       pgClient,
@@ -1201,7 +1251,10 @@ export function createTransactionService(deps?: {
       toAccountId: submission.toAccountId,
     });
     const blockingRule = sharedCheck.issues.find(
-      (i) => i.severity === "blocking" && i.code !== "EMPTY_ITEMS" && i.code !== "ITEM_NOT_IN_CATALOG",
+      (i) =>
+        i.severity === "blocking" &&
+        i.code !== "EMPTY_ITEMS" &&
+        i.code !== "ITEM_NOT_IN_CATALOG",
     );
     if (blockingRule) {
       throw new Error(blockingRule.messageEn);
@@ -1232,7 +1285,10 @@ export function createTransactionService(deps?: {
     const resolvedStock = await Promise.all(
       submission.stock.map(async (s) => {
         if (s.godownId || s.direction !== "out") return s;
-        const best = await tx.execute<{ godown_id: string; godown_name: string }>(sql`
+        const best = await tx.execute<{
+          godown_id: string;
+          godown_name: string;
+        }>(sql`
           SELECT g.id::text AS godown_id, g.name AS godown_name
           FROM stock_movement m
           JOIN godown g ON g.id = m.godown_id
@@ -1254,10 +1310,11 @@ export function createTransactionService(deps?: {
         return s;
       }),
     );
-    const resolvedStockSubmission =
-      resolvedStock.some((s, i) => s !== submission.stock[i])
-        ? { ...submission, stock: resolvedStock }
-        : submission;
+    const resolvedStockSubmission = resolvedStock.some(
+      (s, i) => s !== submission.stock[i],
+    )
+      ? { ...submission, stock: resolvedStock }
+      : submission;
     const autoBillRef =
       resolvedStockSubmission.flow.createsBill &&
       !resolvedStockSubmission.reference.trim();
@@ -1286,7 +1343,13 @@ export function createTransactionService(deps?: {
         await updateDraftVoucher(
           tx,
           options.draftVoucherId,
-          toVoucherInput(scope, effectiveSubmission, posting.lines, list, "post"),
+          toVoucherInput(
+            scope,
+            effectiveSubmission,
+            posting.lines,
+            list,
+            "post",
+          ),
         );
         voucher = await postVoucher(
           tx,
@@ -1297,7 +1360,13 @@ export function createTransactionService(deps?: {
       } else {
         voucher = await createAndPostVoucher(
           tx,
-          toVoucherInput(scope, effectiveSubmission, posting.lines, list, "post"),
+          toVoucherInput(
+            scope,
+            effectiveSubmission,
+            posting.lines,
+            list,
+            "post",
+          ),
         );
       }
     } else {
@@ -1337,14 +1406,21 @@ export function createTransactionService(deps?: {
     }
 
     let grnCoveredByItemIndex:
-      | Map<number, { grnLineId: string; grnCoveredQty: Decimal; grnRate: Decimal }>
+      | Map<
+          number,
+          { grnLineId: string; grnCoveredQty: Decimal; grnRate: Decimal }
+        >
       | undefined;
     if (
       effectiveSubmission.flow.id === "purchase" &&
       effectiveSubmission.procurement &&
       effectiveSubmission.procurement.lines.length > 0
     ) {
-      const contraId = await purchaseContraInTx(tx, scope.companyId, voucher.id);
+      const contraId = await purchaseContraInTx(
+        tx,
+        scope.companyId,
+        voucher.id,
+      );
       if (contraId) {
         const res = await finalizePurchaseBillProcurementInTx(tx, scope, {
           voucherId: voucher.id,
@@ -1357,7 +1433,13 @@ export function createTransactionService(deps?: {
       }
     }
 
-    await recordStock(tx, scope, voucher.id, effectiveSubmission, grnCoveredByItemIndex);
+    await recordStock(
+      tx,
+      scope,
+      voucher.id,
+      effectiveSubmission,
+      grnCoveredByItemIndex,
+    );
 
     // Persist charge master lines + allocate Purchase landed cost into perpetual inventory
     const resolvedCharges = flowArgs.charges ?? [];
@@ -1389,7 +1471,9 @@ export function createTransactionService(deps?: {
     if (
       effectiveSubmission.flow.id === "purchase" &&
       !effectiveSubmission.isServiceVoucher &&
-      resolvedCharges.some((c) => c.affectsLandedCost && new Decimal(c.amount || "0").gt(0))
+      resolvedCharges.some(
+        (c) => c.affectsLandedCost && new Decimal(c.amount || "0").gt(0),
+      )
     ) {
       const candidateStockLines = effectiveSubmission.stock
         .map((s, idx) => ({ s, idx }))
@@ -1408,7 +1492,10 @@ export function createTransactionService(deps?: {
           SELECT id::text, item_type, unit_weight::text
           FROM stock_item
           WHERE company_id = ${scope.companyId}::uuid
-            AND id IN (${sql.join(itemMetaIds.map((id) => sql`${id}::uuid`), sql`, `)})
+            AND id IN (${sql.join(
+              itemMetaIds.map((id) => sql`${id}::uuid`),
+              sql`, `,
+            )})
         `);
         for (const r of metaRows) {
           itemMetaById.set(r.id, {
@@ -1432,7 +1519,8 @@ export function createTransactionService(deps?: {
               const explicitW = effectiveSubmission.items[idx]?.weight;
               const unitW = explicitW
                 ? new Decimal(explicitW)
-                : (itemMetaById.get(s.stockItemId)?.unitWeight ?? new Decimal(1));
+                : (itemMetaById.get(s.stockItemId)?.unitWeight ??
+                  new Decimal(1));
               return new Decimal(s.quantity || "0").times(unitW);
             }
             return new Decimal(s.amount || "0");
@@ -1450,7 +1538,9 @@ export function createTransactionService(deps?: {
             const target = physicalTargets[i]!;
             const isLast = i === physicalTargets.length - 1;
             const share = isLast
-              ? chargeAmt.minus(allocatedSoFar).toDecimalPlaces(2, Decimal.ROUND_HALF_UP)
+              ? chargeAmt
+                  .minus(allocatedSoFar)
+                  .toDecimalPlaces(2, Decimal.ROUND_HALF_UP)
               : denom.gt(0)
                 ? chargeAmt
                     .times(weights[i]!)
@@ -1532,7 +1622,9 @@ export function createTransactionService(deps?: {
     let receiptVoucherId: string | null = null;
     let receiptVoucherNumber: string | null = null;
     let settledAmount = "0.00";
-    const partyAcc = list.find((a) => a.id === effectiveSubmission.partyAccountId);
+    const partyAcc = list.find(
+      (a) => a.id === effectiveSubmission.partyAccountId,
+    );
     const isWalkInParty =
       rawSubmission.partyAccountId === WALK_IN_PARTY_ID ||
       partyAcc?.name === WALK_IN_PARTY_NAME;
@@ -1575,9 +1667,7 @@ export function createTransactionService(deps?: {
           ) ??
           list.find((a) => a.reservedKey === "cash_in_hand") ??
           list.find(
-            (a) =>
-              a.reservedKey !== null &&
-              CASH_KEYS.includes(a.reservedKey),
+            (a) => a.reservedKey !== null && CASH_KEYS.includes(a.reservedKey),
           );
 
         const settleFlow = ENTRY_FLOWS.find(
@@ -1600,7 +1690,8 @@ export function createTransactionService(deps?: {
                 ? `Payment received for ${voucher.voucherNumber}`
                 : `Payment paid for ${voucher.voucherNumber}`,
             reference:
-              effectiveSubmission.settlement?.reference || voucher.voucherNumber,
+              effectiveSubmission.settlement?.reference ||
+              voucher.voucherNumber,
             dueDate: null,
             creditPeriodDays: null,
             items: [],
@@ -1687,7 +1778,10 @@ export function createTransactionService(deps?: {
       try {
         await ensureCompanyMasters(scope.companyId, { userId: scope.userId });
       } catch (err) {
-        console.error("[ensureCompanyMasters] lazy setup failed in createParty:", err);
+        console.error(
+          "[ensureCompanyMasters] lazy setup failed in createParty:",
+          err,
+        );
       }
       return withTenantTx(
         pgClient,
@@ -1736,7 +1830,8 @@ export function createTransactionService(deps?: {
             }
           }
           const derivedPan =
-            party.pan?.trim().toUpperCase() || resolvePartyPan({ gstin: cleanGstin });
+            party.pan?.trim().toUpperCase() ||
+            resolvePartyPan({ gstin: cleanGstin });
           const derivedState =
             party.stateCode ?? (cleanGstin ? cleanGstin.slice(0, 2) : null);
           const regType =
@@ -1777,7 +1872,10 @@ export function createTransactionService(deps?: {
         scope.userId,
         async (tx) => {
           const list = await accounts(tx, scope.companyId);
-          const resolvedSubmission = resolveDefaultParty(preparedSubmission, list);
+          const resolvedSubmission = resolveDefaultParty(
+            preparedSubmission,
+            list,
+          );
           return computeTaxFor(tx, scope, resolvedSubmission, list);
         },
       );
@@ -1788,7 +1886,10 @@ export function createTransactionService(deps?: {
       try {
         await ensureCompanyMasters(scope.companyId, { userId: scope.userId });
       } catch (err) {
-        console.error("[ensureCompanyMasters] lazy setup failed in previewFlow:", err);
+        console.error(
+          "[ensureCompanyMasters] lazy setup failed in previewFlow:",
+          err,
+        );
       }
       return withTenantTx(
         pgClient,
@@ -1800,12 +1901,7 @@ export function createTransactionService(deps?: {
             preparedSubmission,
             list,
           );
-          const tax = await computeTaxFor(
-            tx,
-            scope,
-            resolvedSubmission,
-            list,
-          );
+          const tax = await computeTaxFor(tx, scope, resolvedSubmission, list);
           const posting = buildFlowLines(
             buildArgs(scope, resolvedSubmission, list, tax),
           );
@@ -1824,14 +1920,10 @@ export function createTransactionService(deps?: {
         scope,
         rawSubmission,
       );
-      return withTenantTx(
-        pgClient,
-        scope.companyId,
-        scope.userId,
-        (tx) =>
-          executePostInTx(tx, scope, list, submission, rawSubmission, {
-            draftVoucherId: options?.draftVoucherId,
-          }),
+      return withTenantTx(pgClient, scope.companyId, scope.userId, (tx) =>
+        executePostInTx(tx, scope, list, submission, rawSubmission, {
+          draftVoucherId: options?.draftVoucherId,
+        }),
       );
     },
 
@@ -1952,7 +2044,10 @@ export function createTransactionService(deps?: {
       try {
         await ensureCompanyMasters(scope.companyId, { userId: scope.userId });
       } catch (err) {
-        console.error("[ensureCompanyMasters] lazy setup failed in saveFlowDraft:", err);
+        console.error(
+          "[ensureCompanyMasters] lazy setup failed in saveFlowDraft:",
+          err,
+        );
       }
       const list = await withTenantTx(
         pgClient,
@@ -1970,7 +2065,13 @@ export function createTransactionService(deps?: {
           const posting = buildFlowLines(
             buildArgs(scope, submission, list, tax),
           );
-          const input = toVoucherInput(scope, submission, posting.lines, list, "draft");
+          const input = toVoucherInput(
+            scope,
+            submission,
+            posting.lines,
+            list,
+            "draft",
+          );
           if (voucherId) {
             await updateDraftVoucher(tx, voucherId, input);
             return { voucherId };
@@ -2039,4 +2140,10 @@ const TIMELINE_LABELS: Record<string, string> = {
 };
 
 export * from "./document-engine";
-export { ENTRY_FLOWS, FLOW_IDS, type EntryFlow, type FlowId, type FlowLine } from "./flows";
+export {
+  ENTRY_FLOWS,
+  FLOW_IDS,
+  type EntryFlow,
+  type FlowId,
+  type FlowLine,
+} from "./flows";

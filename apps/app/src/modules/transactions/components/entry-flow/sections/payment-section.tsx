@@ -2,10 +2,7 @@
 
 import { useMemo } from "react";
 import Decimal from "decimal.js";
-import type {
-  FlowAccount,
-  OpenBill,
-} from "@indisoftpro/services/transactions";
+import type { FlowAccount, OpenBill } from "@indisoftpro/services/transactions";
 import type { EntryFlow } from "@indisoftpro/services/transactions/flows";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
@@ -62,7 +59,8 @@ function CashAccountPicker({
   placeholder,
   onValueChange,
 }: CashAccountPickerProps) {
-  const selectedAccount = accounts.find((account) => account.id === value) ?? null;
+  const selectedAccount =
+    accounts.find((account) => account.id === value) ?? null;
 
   return (
     <Combobox
@@ -74,7 +72,12 @@ function CashAccountPicker({
       itemToStringValue={(account) => account.id}
       itemToStringLabel={(account) => account.name}
     >
-      <ComboboxButton id={id} size="default" variant="outline" className="w-full">
+      <ComboboxButton
+        id={id}
+        size="default"
+        variant="outline"
+        className="w-full"
+      >
         {selectedAccount?.name ?? placeholder}
       </ComboboxButton>
       <ComboboxPopup className="w-72">
@@ -316,7 +319,9 @@ export function PaymentSection({
                   Against Open Invoices / Bills
                 </SelectItem>
                 <SelectItem value="on_account">Leave On Account</SelectItem>
-                <SelectItem value="advance">Advance Receipt / Payment</SelectItem>
+                <SelectItem value="advance">
+                  Advance Receipt / Payment
+                </SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -462,7 +467,10 @@ export function PaymentSection({
     <div className="flex flex-col gap-4">
       <div className="voucher-no-print flex flex-wrap items-center justify-between gap-3 rounded-sm border border-border bg-muted/70 px-3.5 py-2.5">
         <div className="flex items-center gap-2.5">
-          <WalletIcon className="size-4 text-muted-foreground" aria-hidden="true" />
+          <WalletIcon
+            className="size-4 text-muted-foreground"
+            aria-hidden="true"
+          />
           <div className="flex flex-col">
             <Label
               htmlFor="paid-now-toggle"
@@ -529,7 +537,9 @@ export function PaymentSection({
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="UPI">UPI (GPay / PhonePe)</SelectItem>
-                <SelectItem value="NEFT/IMPS">Bank Transfer (NEFT / IMPS)</SelectItem>
+                <SelectItem value="NEFT/IMPS">
+                  Bank Transfer (NEFT / IMPS)
+                </SelectItem>
                 <SelectItem value="Cash">Cash</SelectItem>
                 <SelectItem value="Card">Card</SelectItem>
                 <SelectItem value="Cheque">Cheque</SelectItem>
@@ -578,7 +588,8 @@ export function PaymentSection({
                   Beneficiary: {companyProfile.legalName || "Your Business"}
                 </span>
                 <span>
-                  Bank: {companyProfile.bankName || "Primary Business Current A/c"}
+                  Bank:{" "}
+                  {companyProfile.bankName || "Primary Business Current A/c"}
                 </span>
                 {companyProfile.bankAccountNumber && (
                   <span className="tabular-nums">

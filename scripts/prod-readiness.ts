@@ -15,7 +15,9 @@ function runCommandGate(
   args: string[],
 ): GateResult {
   const executable =
-    program === "pnpm" && process.platform === "win32" && process.env.npm_execpath
+    program === "pnpm" &&
+    process.platform === "win32" &&
+    process.env.npm_execpath
       ? process.env.npm_execpath
       : program;
   const started = performance.now();
@@ -78,7 +80,11 @@ function checkGitSecretHygiene(): GateResult {
 function checkEnvContract(): GateResult {
   const examplePath = resolve(ROOT, ".env.example");
   if (!existsSync(examplePath)) {
-    return { gate: ".env.example completeness", pass: false, detail: "missing .env.example" };
+    return {
+      gate: ".env.example completeness",
+      pass: false,
+      detail: "missing .env.example",
+    };
   }
   const body = readFileSync(examplePath, "utf8");
   const requiredNames = [
@@ -97,7 +103,9 @@ function checkEnvContract(): GateResult {
     "RESEND_API_KEY",
     "QSTASH_TOKEN",
   ];
-  const missing = requiredNames.filter((k) => !new RegExp(`^${k}=`, "m").test(body));
+  const missing = requiredNames.filter(
+    (k) => !new RegExp(`^${k}=`, "m").test(body),
+  );
   return {
     gate: ".env.example completeness",
     pass: missing.length === 0,
@@ -110,13 +118,28 @@ function checkEnvContract(): GateResult {
 
 function checkIntegrationReadinessSummary(): GateResult {
   const optionalIntegrations = [
-    { name: "Sandbox.co.in Statutory & GSP", keys: ["SANDBOX_API_KEY", "SANDBOX_API_SECRET"] },
-    { name: "GSP e-Invoice/e-Way", keys: ["GSP_CLIENT_ID", "GSP_CLIENT_SECRET"] },
+    {
+      name: "Sandbox.co.in Statutory & GSP",
+      keys: ["SANDBOX_API_KEY", "SANDBOX_API_SECRET"],
+    },
+    {
+      name: "GSP e-Invoice/e-Way",
+      keys: ["GSP_CLIENT_ID", "GSP_CLIENT_SECRET"],
+    },
     { name: "GSTIN Live Sandbox", keys: ["GSP_BASE_URL"] },
-    { name: "WhatsApp Cloud API", keys: ["META_WHATSAPP_TOKEN", "META_WHATSAPP_PHONE_ID"] },
+    {
+      name: "WhatsApp Cloud API",
+      keys: ["META_WHATSAPP_TOKEN", "META_WHATSAPP_PHONE_ID"],
+    },
     { name: "Resend Email", keys: ["RESEND_API_KEY"] },
-    { name: "QStash Jobs", keys: ["QSTASH_TOKEN", "QSTASH_CURRENT_SIGNING_KEY"] },
-    { name: "Cashfree Billing", keys: ["CASHFREE_APP_ID", "CASHFREE_SECRET_KEY"] },
+    {
+      name: "QStash Jobs",
+      keys: ["QSTASH_TOKEN", "QSTASH_CURRENT_SIGNING_KEY"],
+    },
+    {
+      name: "Cashfree Billing",
+      keys: ["CASHFREE_APP_ID", "CASHFREE_SECRET_KEY"],
+    },
   ];
   const statuses = optionalIntegrations.map((i) => {
     const configured = i.keys.every((k) => Boolean(process.env[k]?.trim()));
@@ -134,10 +157,26 @@ async function run() {
   results.push(checkGitSecretHygiene());
   results.push(checkEnvContract());
   results.push(checkIntegrationReadinessSummary());
-  results.push(runCommandGate("Database schema & RLS (db:check)", "pnpm", ["exec", "tsx", "scripts/db-check.ts"]));
-  results.push(runCommandGate("Help & route atlas (help:verify)", "pnpm", ["exec", "tsx", "scripts/verify-help.ts"]));
-  results.push(runCommandGate("Typecheck (pnpm typecheck)", "pnpm", ["typecheck"]));
-  results.push(runCommandGate("Lint + token rules (pnpm lint)", "pnpm", ["lint"]));
+  results.push(
+    runCommandGate("Database schema & RLS (db:check)", "pnpm", [
+      "exec",
+      "tsx",
+      "scripts/db-check.ts",
+    ]),
+  );
+  results.push(
+    runCommandGate("Help & route atlas (help:verify)", "pnpm", [
+      "exec",
+      "tsx",
+      "scripts/verify-help.ts",
+    ]),
+  );
+  results.push(
+    runCommandGate("Typecheck (pnpm typecheck)", "pnpm", ["typecheck"]),
+  );
+  results.push(
+    runCommandGate("Lint + token rules (pnpm lint)", "pnpm", ["lint"]),
+  );
 
   console.table(results);
   const failed = results.filter((r) => !r.pass);

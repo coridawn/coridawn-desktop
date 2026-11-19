@@ -8,7 +8,12 @@ import {
   type TdsTcsRegisterSummary,
   type UpdateChargeInput,
 } from "@indisoftpro/services/charges";
-import { attempt, readGate, writeGate, type GateResult } from "@/lib/tenant-gate";
+import {
+  attempt,
+  readGate,
+  writeGate,
+  type GateResult,
+} from "@/lib/tenant-gate";
 
 const service = createChargeService();
 

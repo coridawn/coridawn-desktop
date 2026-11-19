@@ -66,7 +66,10 @@ export default async function SettingsPage({
   }
   const resolution = await resolveTenant();
   if (!resolution.ok) {
-    if (resolution.block === "no-company" || resolution.block === "not-a-member") {
+    if (
+      resolution.block === "no-company" ||
+      resolution.block === "not-a-member"
+    ) {
       redirect("/onboarding");
     }
     return <TenantBlocked block={resolution.block} />;
@@ -92,7 +95,9 @@ export default async function SettingsPage({
       : Promise.resolve(null),
     item.id === "books" ? getBooksHealthAction() : Promise.resolve(null),
     item.id === "team" ? getSecuritySettingsAction() : Promise.resolve(null),
-    item.id === "books" ? getProcurementSettings(scopeFor(tenant)) : Promise.resolve(null),
+    item.id === "books"
+      ? getProcurementSettings(scopeFor(tenant))
+      : Promise.resolve(null),
     item.id === "profile" ? getSetupChecklistAction() : Promise.resolve(null),
     item.id === "team" ? listActiveSessionsAction() : Promise.resolve(null),
   ]);
@@ -166,7 +171,9 @@ export default async function SettingsPage({
             {aiSettings && <AiSettings initial={aiSettings} />}
             <AssistantNotesSettings
               canWrite={authorize(tenant.role, "settings:manage").allowed}
-              derivedFacts={await computeDerivedBusinessProfile(scopeFor(tenant))}
+              derivedFacts={await computeDerivedBusinessProfile(
+                scopeFor(tenant),
+              )}
               initialNotes={await createAiNotesStore().list(scopeFor(tenant))}
             />
           </div>
@@ -183,7 +190,11 @@ export default async function SettingsPage({
                 Customer Messaging Strategy (Zero DLT Barrier)
               </p>
               <p className="mt-1 leading-relaxed text-blue-800/90 dark:text-blue-400/90">
-                Indian government regulations require commercial SMS senders to pay one-time DLT registration and template fees. Indisoftpro provides a complete <strong>No-DLT communication stack</strong> on day one using your browser/phone WhatsApp, verified Resend Email, and Cashfree automated payment notifications.
+                Indian government regulations require commercial SMS senders to
+                pay one-time DLT registration and template fees. Indisoftpro
+                provides a complete <strong>No-DLT communication stack</strong>{" "}
+                on day one using your browser/phone WhatsApp, verified Resend
+                Email, and Cashfree automated payment notifications.
               </p>
             </div>
 
@@ -196,15 +207,25 @@ export default async function SettingsPage({
                       <MessageSquareIcon className="size-4.5" />
                     </div>
                     <div>
-                      <h3 className="text-sm font-semibold text-foreground">Click-to-send WhatsApp (wa.me)</h3>
-                      <p className="text-xs text-muted-foreground">Opens WhatsApp on phone/web with pre-filled message, invoice PDF &amp; payment link</p>
+                      <h3 className="text-sm font-semibold text-foreground">
+                        Click-to-send WhatsApp (wa.me)
+                      </h3>
+                      <p className="text-xs text-muted-foreground">
+                        Opens WhatsApp on phone/web with pre-filled message,
+                        invoice PDF &amp; payment link
+                      </p>
                     </div>
                   </div>
                   <Badge variant="success-light">Active (Zero Setup)</Badge>
                 </div>
                 <div className="pt-2 border-t border-border/60 text-xs text-muted-foreground flex items-center justify-between">
-                  <span>Uses your personal/business WhatsApp. Supports mobile Web Share API for 1-tap PDF sharing.</span>
-                  <span className="font-medium text-emerald-700 dark:text-emerald-400">Ready to use</span>
+                  <span>
+                    Uses your personal/business WhatsApp. Supports mobile Web
+                    Share API for 1-tap PDF sharing.
+                  </span>
+                  <span className="font-medium text-emerald-700 dark:text-emerald-400">
+                    Ready to use
+                  </span>
                 </div>
               </div>
 
@@ -216,16 +237,32 @@ export default async function SettingsPage({
                       <MailIcon className="size-4.5" />
                     </div>
                     <div>
-                      <h3 className="text-sm font-semibold text-foreground">Email Delivery (Resend)</h3>
-                      <p className="text-xs text-muted-foreground">Transactional invoices with PDF attached and one-click pay button</p>
+                      <h3 className="text-sm font-semibold text-foreground">
+                        Email Delivery (Resend)
+                      </h3>
+                      <p className="text-xs text-muted-foreground">
+                        Transactional invoices with PDF attached and one-click
+                        pay button
+                      </p>
                     </div>
                   </div>
-                  <Badge variant={process.env["RESEND_API_KEY"] ? "success-light" : "secondary"}>
-                    {process.env["RESEND_API_KEY"] ? "Domain Configured" : "Not connected"}
+                  <Badge
+                    variant={
+                      process.env["RESEND_API_KEY"]
+                        ? "success-light"
+                        : "secondary"
+                    }
+                  >
+                    {process.env["RESEND_API_KEY"]
+                      ? "Domain Configured"
+                      : "Not connected"}
                   </Badge>
                 </div>
                 <div className="pt-2 border-t border-border/60 text-xs text-muted-foreground flex items-center justify-between">
-                  <span>Domain verification status derived from server configuration.</span>
+                  <span>
+                    Domain verification status derived from server
+                    configuration.
+                  </span>
                   <span className="text-xs tabular-nums text-muted-foreground">
                     {process.env["RESEND_API_KEY"]
                       ? "Email provider active"
@@ -238,7 +275,7 @@ export default async function SettingsPage({
               {(() => {
                 const cashfreeConnected = Boolean(
                   process.env["CASHFREE_APP_ID"] &&
-                    process.env["CASHFREE_SECRET_KEY"],
+                  process.env["CASHFREE_SECRET_KEY"],
                 );
                 return (
                   <div className="rounded-xl bg-card p-5 shadow-(--p-shadow-container) flex flex-col gap-3">
@@ -248,18 +285,32 @@ export default async function SettingsPage({
                           <CreditCardIcon className="size-4.5" />
                         </div>
                         <div>
-                          <h3 className="text-sm font-semibold text-foreground">Cashfree Gateway Customer Notifications</h3>
-                          <p className="text-xs text-muted-foreground">Customer SMS &amp; Email payment link alerts via Cashfree</p>
+                          <h3 className="text-sm font-semibold text-foreground">
+                            Cashfree Gateway Customer Notifications
+                          </h3>
+                          <p className="text-xs text-muted-foreground">
+                            Customer SMS &amp; Email payment link alerts via
+                            Cashfree
+                          </p>
                         </div>
                       </div>
-                      <Badge variant={cashfreeConnected ? "success-light" : "secondary"}>
+                      <Badge
+                        variant={
+                          cashfreeConnected ? "success-light" : "secondary"
+                        }
+                      >
                         {cashfreeConnected ? "Configured" : "Not connected"}
                       </Badge>
                     </div>
                     <div className="pt-2 border-t border-border/60 text-xs text-muted-foreground flex items-center justify-between">
-                      <span>Cashfree delivers payment reminder alerts when your merchant gateway is configured.</span>
+                      <span>
+                        Cashfree delivers payment reminder alerts when your
+                        merchant gateway is configured.
+                      </span>
                       <span className="text-xs font-medium text-muted-foreground">
-                        {cashfreeConnected ? "Gateway configured" : "Requires Cashfree credentials"}
+                        {cashfreeConnected
+                          ? "Gateway configured"
+                          : "Requires Cashfree credentials"}
                       </span>
                     </div>
                   </div>
@@ -274,15 +325,25 @@ export default async function SettingsPage({
                       <MessageSquareIcon className="size-4.5" />
                     </div>
                     <div>
-                      <h3 className="text-sm font-semibold text-foreground">WhatsApp Cloud API (Automated)</h3>
-                      <p className="text-xs text-muted-foreground">Automated server-side WhatsApp reminders with utility templates</p>
+                      <h3 className="text-sm font-semibold text-foreground">
+                        WhatsApp Cloud API (Automated)
+                      </h3>
+                      <p className="text-xs text-muted-foreground">
+                        Automated server-side WhatsApp reminders with utility
+                        templates
+                      </p>
                     </div>
                   </div>
                   <Badge variant="outline">Optional Upgrade</Badge>
                 </div>
                 <div className="pt-2 border-t border-border/60 text-xs text-muted-foreground flex items-center justify-between">
-                  <span>Requires Meta Business verification and WHATSAPP_API_TOKEN. Consent logged per recipient.</span>
-                  <span className="text-xs font-medium text-muted-foreground">Unverified</span>
+                  <span>
+                    Requires Meta Business verification and WHATSAPP_API_TOKEN.
+                    Consent logged per recipient.
+                  </span>
+                  <span className="text-xs font-medium text-muted-foreground">
+                    Unverified
+                  </span>
                 </div>
               </div>
 
@@ -294,17 +355,24 @@ export default async function SettingsPage({
                       <MessageSquareIcon className="size-4.5" />
                     </div>
                     <div>
-                      <h3 className="text-sm font-semibold text-foreground">Direct SMS Gateway</h3>
-                      <p className="text-xs text-muted-foreground">Transactional SMS via Indian telecom DLT route</p>
+                      <h3 className="text-sm font-semibold text-foreground">
+                        Direct SMS Gateway
+                      </h3>
+                      <p className="text-xs text-muted-foreground">
+                        Transactional SMS via Indian telecom DLT route
+                      </p>
                     </div>
                   </div>
                   <Badge variant="secondary">Optional · Disabled</Badge>
                 </div>
                 <div className="pt-2 border-t border-border/60 text-xs text-muted-foreground flex items-center justify-between">
                   <span className="text-warning-foreground font-medium">
-                    Optional. Needs DLT registration (one-time government-mandated fee). Not required to use the app.
+                    Optional. Needs DLT registration (one-time
+                    government-mandated fee). Not required to use the app.
                   </span>
-                  <span className="text-xs text-muted-foreground">Disabled</span>
+                  <span className="text-xs text-muted-foreground">
+                    Disabled
+                  </span>
                 </div>
               </div>
             </div>

@@ -69,12 +69,16 @@ export function generateInvoiceEmailHtml(params: InvoiceEmailPayload): string {
           <td style="color: #64748b; padding: 4px 0;">Issue Date:</td>
           <td style="text-align: right; font-weight: 600; padding: 4px 0;">${params.date}</td>
         </tr>
-        ${params.dueDate ? `
+        ${
+          params.dueDate
+            ? `
         <tr>
           <td style="color: #64748b; padding: 4px 0;">Payment Due Date:</td>
           <td style="text-align: right; font-weight: 600; padding: 4px 0; color: #b45309;">${params.dueDate}</td>
         </tr>
-        ` : ""}
+        `
+            : ""
+        }
         <tr style="border-top: 1px solid #cbd5e1;">
           <td style="color: #0f172a; font-weight: 700; padding: 10px 0 4px 0;">Total Amount Due:</td>
           <td style="text-align: right; font-weight: 700; font-size: 16px; padding: 10px 0 4px 0; color: #0f172a;">₹${params.totalAmount}</td>
@@ -102,7 +106,10 @@ export async function sendInvoiceEmail(
   config?: { apiKey?: string; fromDomain?: string },
 ): Promise<SendEmailResult> {
   const apiKey = config?.apiKey ?? process.env.RESEND_API_KEY;
-  const fromDomain = config?.fromDomain ?? process.env.RESEND_FROM_DOMAIN ?? "billing@indisoftpro.com";
+  const fromDomain =
+    config?.fromDomain ??
+    process.env.RESEND_FROM_DOMAIN ??
+    "billing@indisoftpro.com";
 
   if (!apiKey) {
     return {
@@ -155,7 +162,8 @@ export async function sendInvoiceEmail(
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Failed to send email via Resend",
+      error:
+        err instanceof Error ? err.message : "Failed to send email via Resend",
     };
   }
 }

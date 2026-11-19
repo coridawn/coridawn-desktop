@@ -26,7 +26,10 @@ test.describe("Procurement: PO -> GRN -> Purchase Bill 3-Way Match E2E", () => {
     page,
   }) => {
     test.setTimeout(180_000);
-    await signInAs(page.context(), { role: "owner", name: "Procurement QA Owner" });
+    await signInAs(page.context(), {
+      role: "owner",
+      name: "Procurement QA Owner",
+    });
     await createCompany(page.context().request, {
       legalName: "Kisan Valves & Fittings Pvt Ltd",
       state: "27",
@@ -44,8 +47,12 @@ test.describe("Procurement: PO -> GRN -> Purchase Bill 3-Way Match E2E", () => {
     await expect(partyDialog).toBeHidden({ timeout: 10_000 });
 
     // 2. Open PO new page, quick-create an item inline & submit PO
-    await page.goto(`${app}/purchases/orders/new`, { waitUntil: "networkidle" });
-    await expect(page.getByRole("heading", { name: /New purchase order/i })).toBeVisible();
+    await page.goto(`${app}/purchases/orders/new`, {
+      waitUntil: "networkidle",
+    });
+    await expect(
+      page.getByRole("heading", { name: /New purchase order/i }),
+    ).toBeVisible();
 
     await page.locator('button[title="Quick-create item"]').first().click();
     const itemDialog = page.getByRole("dialog");
@@ -55,14 +62,26 @@ test.describe("Procurement: PO -> GRN -> Purchase Bill 3-Way Match E2E", () => {
     await expect(itemDialog).toBeHidden({ timeout: 10_000 });
 
     // Fill qty=10 & rate=500 and submit PO
-    const qtyInput = page.locator("table tbody tr").first().locator("input").nth(1);
-    const rateInput = page.locator("table tbody tr").first().locator("input").nth(2);
+    const qtyInput = page
+      .locator("table tbody tr")
+      .first()
+      .locator("input")
+      .nth(1);
+    const rateInput = page
+      .locator("table tbody tr")
+      .first()
+      .locator("input")
+      .nth(2);
     await qtyInput.fill("10");
     await rateInput.fill("500.00");
     await page.getByRole("button", { name: /Submit purchase order/i }).click();
 
-    await page.waitForURL(/\/purchases\/orders\/[0-9a-f-]+/i, { timeout: 15_000 });
-    await expect(page.getByRole("link", { name: /Receive GRN/i })).toBeVisible();
+    await page.waitForURL(/\/purchases\/orders\/[0-9a-f-]+/i, {
+      timeout: 15_000,
+    });
+    await expect(
+      page.getByRole("link", { name: /Receive GRN/i }),
+    ).toBeVisible();
 
     // 3. Convert PO -> Partial GRN (receive 6 of 10)
     await page.getByRole("link", { name: /Receive GRN/i }).click();
@@ -71,18 +90,28 @@ test.describe("Procurement: PO -> GRN -> Purchase Bill 3-Way Match E2E", () => {
     const grnTableRow = page.locator("table tbody tr").first().locator("input");
     await grnTableRow.nth(0).fill("6");
     await grnTableRow.nth(1).fill("6");
-    await page.getByRole("button", { name: /Post Goods Receipt Note/i }).click();
+    await page
+      .getByRole("button", { name: /Post Goods Receipt Note/i })
+      .click();
 
     await page.waitForURL(/\/purchases\/grn\/[0-9a-f-]+/i, { timeout: 15_000 });
-    await expect(page.getByRole("link", { name: /Create Purchase Bill/i })).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: /Create Purchase Bill/i }),
+    ).toBeVisible();
 
     // 4. Convert GRN -> Purchase Bill & check 3-way match bar
     await page.getByRole("link", { name: /Create Purchase Bill/i }).click();
-    await page.waitForURL(/\/vouchers\/new\?flow=purchase&grnId=/i, { timeout: 15_000 });
-    await expect(page.getByText(/3-Way Match/i)).toBeVisible({ timeout: 15_000 });
+    await page.waitForURL(/\/vouchers\/new\?flow=purchase&grnId=/i, {
+      timeout: 15_000,
+    });
+    await expect(page.getByText(/3-Way Match/i)).toBeVisible({
+      timeout: 15_000,
+    });
 
     // 5. Open Procurement Settings panel in /settings/books
     await page.goto(`${app}/settings/books`, { waitUntil: "networkidle" });
-    await expect(page.getByText(/Procurement, GRN & 3-way match rules/i)).toBeVisible();
+    await expect(
+      page.getByText(/Procurement, GRN & 3-way match rules/i),
+    ).toBeVisible();
   });
 });

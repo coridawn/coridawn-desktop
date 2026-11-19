@@ -71,7 +71,10 @@ export function FileUpload({
         )}
       >
         <div className="flex items-center gap-2">
-          <PaperclipIcon className="size-4 text-muted-foreground" aria-hidden="true" />
+          <PaperclipIcon
+            className="size-4 text-muted-foreground"
+            aria-hidden="true"
+          />
           <div className="flex flex-col">
             <span className="font-medium text-foreground">{label}</span>
             {helperText ? (

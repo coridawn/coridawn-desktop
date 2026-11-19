@@ -19,7 +19,8 @@ export const OFFICIAL_HSN_SAC_SEED: readonly HsnSacSeedItem[] = [
   // --- ELECTRICAL & ELECTRONICS (Chapter 84, 85) ---
   {
     code: "8544",
-    description: "Insulated electric wire, cables and other electric conductors",
+    description:
+      "Insulated electric wire, cables and other electric conductors",
     unit: "MTR",
     isService: false,
     cgstRate: "9.00",
@@ -33,7 +34,8 @@ export const OFFICIAL_HSN_SAC_SEED: readonly HsnSacSeedItem[] = [
   },
   {
     code: "8517",
-    description: "Telephone sets, smartphones and other apparatus for transmission of voice or images",
+    description:
+      "Telephone sets, smartphones and other apparatus for transmission of voice or images",
     unit: "PCS",
     isService: false,
     cgstRate: "9.00",
@@ -47,7 +49,8 @@ export const OFFICIAL_HSN_SAC_SEED: readonly HsnSacSeedItem[] = [
   },
   {
     code: "8471",
-    description: "Automatic data processing machines, laptops, computers, storage units and keyboards",
+    description:
+      "Automatic data processing machines, laptops, computers, storage units and keyboards",
     unit: "PCS",
     isService: false,
     cgstRate: "9.00",
@@ -61,7 +64,8 @@ export const OFFICIAL_HSN_SAC_SEED: readonly HsnSacSeedItem[] = [
   },
   {
     code: "8504",
-    description: "Electrical transformers, static converters (inverters, rectifiers) and inductors",
+    description:
+      "Electrical transformers, static converters (inverters, rectifiers) and inductors",
     unit: "PCS",
     isService: false,
     cgstRate: "9.00",
@@ -75,7 +79,8 @@ export const OFFICIAL_HSN_SAC_SEED: readonly HsnSacSeedItem[] = [
   },
   {
     code: "850760",
-    description: "Lithium-ion accumulators, rechargeable batteries and power banks",
+    description:
+      "Lithium-ion accumulators, rechargeable batteries and power banks",
     unit: "PCS",
     isService: false,
     cgstRate: "9.00",
@@ -89,7 +94,8 @@ export const OFFICIAL_HSN_SAC_SEED: readonly HsnSacSeedItem[] = [
   },
   {
     code: "8536",
-    description: "Electrical apparatus for switching or protecting electrical circuits (switches, relays, fuses, MCBs)",
+    description:
+      "Electrical apparatus for switching or protecting electrical circuits (switches, relays, fuses, MCBs)",
     unit: "PCS",
     isService: false,
     cgstRate: "9.00",
@@ -117,7 +123,8 @@ export const OFFICIAL_HSN_SAC_SEED: readonly HsnSacSeedItem[] = [
   },
   {
     code: "8413",
-    description: "Pumps for liquids, whether or not fitted with a measuring device; liquid elevators",
+    description:
+      "Pumps for liquids, whether or not fitted with a measuring device; liquid elevators",
     unit: "NOS",
     isService: false,
     cgstRate: "9.00",
@@ -131,7 +138,8 @@ export const OFFICIAL_HSN_SAC_SEED: readonly HsnSacSeedItem[] = [
   },
   {
     code: "8415",
-    description: "Air conditioning machines comprising a motor-driven fan and elements for changing temperature",
+    description:
+      "Air conditioning machines comprising a motor-driven fan and elements for changing temperature",
     unit: "PCS",
     isService: false,
     cgstRate: "14.00",
@@ -147,7 +155,8 @@ export const OFFICIAL_HSN_SAC_SEED: readonly HsnSacSeedItem[] = [
   // --- PLASTICS & PACKAGING (Chapter 39, 48) ---
   {
     code: "3926",
-    description: "Other articles of plastics (phone cases, clips, covers, fasteners, washers, office desktop items)",
+    description:
+      "Other articles of plastics (phone cases, clips, covers, fasteners, washers, office desktop items)",
     unit: "PCS",
     isService: false,
     cgstRate: "9.00",
@@ -161,7 +170,8 @@ export const OFFICIAL_HSN_SAC_SEED: readonly HsnSacSeedItem[] = [
   },
   {
     code: "3923",
-    description: "Articles for conveyance or packing of goods of plastics; stoppers, lids, caps and other closures",
+    description:
+      "Articles for conveyance or packing of goods of plastics; stoppers, lids, caps and other closures",
     unit: "PCS",
     isService: false,
     cgstRate: "9.00",
@@ -175,7 +185,8 @@ export const OFFICIAL_HSN_SAC_SEED: readonly HsnSacSeedItem[] = [
   },
   {
     code: "4802",
-    description: "Uncoated paper and paperboard used for writing, printing, copier and A4/A3 sheets",
+    description:
+      "Uncoated paper and paperboard used for writing, printing, copier and A4/A3 sheets",
     unit: "NOS",
     isService: false,
     cgstRate: "9.00",
@@ -189,7 +200,8 @@ export const OFFICIAL_HSN_SAC_SEED: readonly HsnSacSeedItem[] = [
   },
   {
     code: "4817",
-    description: "Envelopes, letter cards, plain postcards and correspondence cards of paper",
+    description:
+      "Envelopes, letter cards, plain postcards and correspondence cards of paper",
     unit: "PKT",
     isService: false,
     cgstRate: "9.00",
@@ -203,7 +215,8 @@ export const OFFICIAL_HSN_SAC_SEED: readonly HsnSacSeedItem[] = [
   },
   {
     code: "3215",
-    description: "Printing ink, writing or drawing ink, inkjet/laser cartridge inks and toners",
+    description:
+      "Printing ink, writing or drawing ink, inkjet/laser cartridge inks and toners",
     unit: "BTL",
     isService: false,
     cgstRate: "9.00",
@@ -217,7 +230,8 @@ export const OFFICIAL_HSN_SAC_SEED: readonly HsnSacSeedItem[] = [
   },
   {
     code: "9608",
-    description: "Ball-point pens, felt-tipped pens, markers, fountain pens and highlighters",
+    description:
+      "Ball-point pens, felt-tipped pens, markers, fountain pens and highlighters",
     unit: "PCS",
     isService: false,
     cgstRate: "9.00",
@@ -231,7 +245,8 @@ export const OFFICIAL_HSN_SAC_SEED: readonly HsnSacSeedItem[] = [
   },
   {
     code: "4819",
-    description: "Cartons, boxes, cases, bags and other packing containers of paper or paperboard",
+    description:
+      "Cartons, boxes, cases, bags and other packing containers of paper or paperboard",
     unit: "PCS",
     isService: false,
     cgstRate: "6.00",
@@ -245,7 +260,8 @@ export const OFFICIAL_HSN_SAC_SEED: readonly HsnSacSeedItem[] = [
   },
   {
     code: "4820",
-    description: "Registers, account books, note books, order books, receipt books, letter pads, diaries",
+    description:
+      "Registers, account books, note books, order books, receipt books, letter pads, diaries",
     unit: "PCS",
     isService: false,
     cgstRate: "9.00",
@@ -261,7 +277,8 @@ export const OFFICIAL_HSN_SAC_SEED: readonly HsnSacSeedItem[] = [
   // --- METALS & HARDWARE (Chapter 72, 73, 76) ---
   {
     code: "7214",
-    description: "Other bars and rods of iron or non-alloy steel, hot-rolled, twisted (TMT steel bars / saria)",
+    description:
+      "Other bars and rods of iron or non-alloy steel, hot-rolled, twisted (TMT steel bars / saria)",
     unit: "KGS",
     isService: false,
     cgstRate: "9.00",
@@ -275,7 +292,8 @@ export const OFFICIAL_HSN_SAC_SEED: readonly HsnSacSeedItem[] = [
   },
   {
     code: "7318",
-    description: "Screws, bolts, nuts, coach screws, screw hooks, rivets, cotters, washers of iron or steel",
+    description:
+      "Screws, bolts, nuts, coach screws, screw hooks, rivets, cotters, washers of iron or steel",
     unit: "KGS",
     isService: false,
     cgstRate: "9.00",
@@ -289,7 +307,8 @@ export const OFFICIAL_HSN_SAC_SEED: readonly HsnSacSeedItem[] = [
   },
   {
     code: "7306",
-    description: "Other tubes, pipes and hollow profiles (for example, open seam or welded, riveted) of iron or steel",
+    description:
+      "Other tubes, pipes and hollow profiles (for example, open seam or welded, riveted) of iron or steel",
     unit: "MTR",
     isService: false,
     cgstRate: "9.00",
@@ -305,7 +324,8 @@ export const OFFICIAL_HSN_SAC_SEED: readonly HsnSacSeedItem[] = [
   // --- APPAREL & TEXTILES (Chapter 52, 61, 62, 64) ---
   {
     code: "5208",
-    description: "Woven fabrics of cotton, containing 85% or more by weight of cotton",
+    description:
+      "Woven fabrics of cotton, containing 85% or more by weight of cotton",
     unit: "MTR",
     isService: false,
     cgstRate: "2.50",
@@ -319,7 +339,8 @@ export const OFFICIAL_HSN_SAC_SEED: readonly HsnSacSeedItem[] = [
   },
   {
     code: "6109",
-    description: "T-shirts, singlets and other vests, knitted or crocheted (Cotton / synthetic)",
+    description:
+      "T-shirts, singlets and other vests, knitted or crocheted (Cotton / synthetic)",
     unit: "PCS",
     isService: false,
     cgstRate: "2.50",
@@ -333,7 +354,8 @@ export const OFFICIAL_HSN_SAC_SEED: readonly HsnSacSeedItem[] = [
   },
   {
     code: "6203",
-    description: "Men's or boys' suits, jackets, blazers, trousers, bib and brace overalls, breeches and shorts",
+    description:
+      "Men's or boys' suits, jackets, blazers, trousers, bib and brace overalls, breeches and shorts",
     unit: "PCS",
     isService: false,
     cgstRate: "6.00",
@@ -347,7 +369,8 @@ export const OFFICIAL_HSN_SAC_SEED: readonly HsnSacSeedItem[] = [
   },
   {
     code: "6403",
-    description: "Footwear with outer soles of rubber, plastics, leather or composition leather and uppers of leather",
+    description:
+      "Footwear with outer soles of rubber, plastics, leather or composition leather and uppers of leather",
     unit: "PRS",
     isService: false,
     cgstRate: "6.00",
@@ -363,7 +386,8 @@ export const OFFICIAL_HSN_SAC_SEED: readonly HsnSacSeedItem[] = [
   // --- PHARMA & HEALTHCARE (Chapter 30) ---
   {
     code: "3004",
-    description: "Medicaments consisting of mixed or unmixed products for therapeutic or prophylactic uses",
+    description:
+      "Medicaments consisting of mixed or unmixed products for therapeutic or prophylactic uses",
     unit: "BOX",
     isService: false,
     cgstRate: "6.00",
@@ -377,7 +401,8 @@ export const OFFICIAL_HSN_SAC_SEED: readonly HsnSacSeedItem[] = [
   },
   {
     code: "3002",
-    description: "Human blood, animal blood, sera, vaccines, toxins, cultures of micro-organisms",
+    description:
+      "Human blood, animal blood, sera, vaccines, toxins, cultures of micro-organisms",
     unit: "VLS",
     isService: false,
     cgstRate: "2.50",
@@ -407,7 +432,8 @@ export const OFFICIAL_HSN_SAC_SEED: readonly HsnSacSeedItem[] = [
   },
   {
     code: "1905",
-    description: "Bread, pastry, cakes, biscuits and other bakers' wares; empty cachets for pharma, communion wafers",
+    description:
+      "Bread, pastry, cakes, biscuits and other bakers' wares; empty cachets for pharma, communion wafers",
     unit: "KGS",
     isService: false,
     cgstRate: "9.00",
@@ -421,7 +447,8 @@ export const OFFICIAL_HSN_SAC_SEED: readonly HsnSacSeedItem[] = [
   },
   {
     code: "3401",
-    description: "Soap; organic surface-active products and preparations for use as soap, bars, cakes or liquid",
+    description:
+      "Soap; organic surface-active products and preparations for use as soap, bars, cakes or liquid",
     unit: "PCS",
     isService: false,
     cgstRate: "9.00",
@@ -437,7 +464,8 @@ export const OFFICIAL_HSN_SAC_SEED: readonly HsnSacSeedItem[] = [
   // --- FURNITURE & DECOR (Chapter 94) ---
   {
     code: "9403",
-    description: "Other furniture and parts thereof (wooden, metal, plastic office and home furniture, chairs, desks)",
+    description:
+      "Other furniture and parts thereof (wooden, metal, plastic office and home furniture, chairs, desks)",
     unit: "PCS",
     isService: false,
     cgstRate: "9.00",
@@ -453,7 +481,8 @@ export const OFFICIAL_HSN_SAC_SEED: readonly HsnSacSeedItem[] = [
   // --- SERVICES (SAC Chapter 99) ---
   {
     code: "998311",
-    description: "Management consulting and management services including strategy, financial and HR advisory",
+    description:
+      "Management consulting and management services including strategy, financial and HR advisory",
     unit: null,
     isService: true,
     cgstRate: "9.00",
@@ -467,7 +496,8 @@ export const OFFICIAL_HSN_SAC_SEED: readonly HsnSacSeedItem[] = [
   },
   {
     code: "998313",
-    description: "Information technology (IT) design and development services, software development and SaaS",
+    description:
+      "Information technology (IT) design and development services, software development and SaaS",
     unit: null,
     isService: true,
     cgstRate: "9.00",
@@ -481,7 +511,8 @@ export const OFFICIAL_HSN_SAC_SEED: readonly HsnSacSeedItem[] = [
   },
   {
     code: "998314",
-    description: "IT design, cloud infrastructure, hosting, implementation and support services",
+    description:
+      "IT design, cloud infrastructure, hosting, implementation and support services",
     unit: null,
     isService: true,
     cgstRate: "9.00",
@@ -495,7 +526,8 @@ export const OFFICIAL_HSN_SAC_SEED: readonly HsnSacSeedItem[] = [
   },
   {
     code: "998222",
-    description: "Accounting, auditing and bookkeeping services, financial statement preparation",
+    description:
+      "Accounting, auditing and bookkeeping services, financial statement preparation",
     unit: null,
     isService: true,
     cgstRate: "9.00",
@@ -509,7 +541,8 @@ export const OFFICIAL_HSN_SAC_SEED: readonly HsnSacSeedItem[] = [
   },
   {
     code: "998211",
-    description: "Legal advisory and representation services concerning criminal, civil and commercial law",
+    description:
+      "Legal advisory and representation services concerning criminal, civil and commercial law",
     unit: null,
     isService: true,
     cgstRate: "9.00",
@@ -518,12 +551,14 @@ export const OFFICIAL_HSN_SAC_SEED: readonly HsnSacSeedItem[] = [
     cessRate: "0.00",
     effectiveFrom: "2017-07-01",
     effectiveTo: null,
-    notificationRef: "CBIC Notif 11/2017-CT(Rate) (Reverse Charge under 13/2017)",
+    notificationRef:
+      "CBIC Notif 11/2017-CT(Rate) (Reverse Charge under 13/2017)",
     category: "Business & Industrial",
   },
   {
     code: "9954",
-    description: "General construction services of civil engineering works, commercial and residential buildings",
+    description:
+      "General construction services of civil engineering works, commercial and residential buildings",
     unit: null,
     isService: true,
     cgstRate: "9.00",
@@ -537,7 +572,8 @@ export const OFFICIAL_HSN_SAC_SEED: readonly HsnSacSeedItem[] = [
   },
   {
     code: "996331",
-    description: "Services provided by restaurants, cafes and similar eating facilities including takeaways (no ITC)",
+    description:
+      "Services provided by restaurants, cafes and similar eating facilities including takeaways (no ITC)",
     unit: null,
     isService: true,
     cgstRate: "2.50",
@@ -551,7 +587,8 @@ export const OFFICIAL_HSN_SAC_SEED: readonly HsnSacSeedItem[] = [
   },
   {
     code: "996511",
-    description: "Road transport services of goods including goods transport agency (GTA)",
+    description:
+      "Road transport services of goods including goods transport agency (GTA)",
     unit: null,
     isService: true,
     cgstRate: "2.50",
@@ -565,7 +602,8 @@ export const OFFICIAL_HSN_SAC_SEED: readonly HsnSacSeedItem[] = [
   },
   {
     code: "9987",
-    description: "Maintenance, repair and installation services of fabricated metal products, machinery and equipment",
+    description:
+      "Maintenance, repair and installation services of fabricated metal products, machinery and equipment",
     unit: null,
     isService: true,
     cgstRate: "9.00",

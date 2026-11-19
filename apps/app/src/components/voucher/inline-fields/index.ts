@@ -1,11 +1,5 @@
-export {
-  InlineTextField,
-  type InlineTextFieldProps,
-} from "./InlineTextField";
-export {
-  InlineTextarea,
-  type InlineTextareaProps,
-} from "./InlineTextarea";
+export { InlineTextField, type InlineTextFieldProps } from "./InlineTextField";
+export { InlineTextarea, type InlineTextareaProps } from "./InlineTextarea";
 export {
   InlineSelect,
   InlineCombobox,

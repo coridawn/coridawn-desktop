@@ -151,7 +151,7 @@ const COHERENT_CATALOG_ITEMS = [
   "Copper Armoured Cable 2.5 sqmm",
   "Galvanized Pipe Coupling 1 Inch",
   "Stainless Steel Flange 50mm",
-  "Industrial Air Line Filter 1/2\"",
+  'Industrial Air Line Filter 1/2"',
   "Hydraulic Oil Filter Element",
   "Polycarbonate Junction Box IP66",
   "Corrugated Shipping Carton 18x12",

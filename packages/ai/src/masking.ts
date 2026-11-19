@@ -114,7 +114,9 @@ export function maskStructuredValue<T>(
     return maskText(value, vault, options) as unknown as T;
   }
   if (Array.isArray(value)) {
-    return value.map((item) => maskStructuredValue(item, vault, options)) as unknown as T;
+    return value.map((item) =>
+      maskStructuredValue(item, vault, options),
+    ) as unknown as T;
   }
   if (value && typeof value === "object") {
     const out: Record<string, unknown> = {};
@@ -150,7 +152,11 @@ export function summarizeAndCapToolOutput(
 
   if (Array.isArray(clone.blocks)) {
     clone.blocks = clone.blocks.map((b: unknown) => {
-      if (b && typeof b === "object" && (b as { kind?: string }).kind === "table") {
+      if (
+        b &&
+        typeof b === "object" &&
+        (b as { kind?: string }).kind === "table"
+      ) {
         const tb = { ...(b as Record<string, unknown>) };
         if (Array.isArray(tb.rows) && tb.rows.length > MAX_PROVIDER_TOOL_ROWS) {
           tb.totalRows = tb.rows.length;

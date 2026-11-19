@@ -11,15 +11,19 @@ function getCrypto() {
   return cryptoModule;
 }
 
-let googleVertexModule: Promise<typeof import("@ai-sdk/google-vertex")> | null = null;
+let googleVertexModule: Promise<typeof import("@ai-sdk/google-vertex")> | null =
+  null;
 function getGoogleVertex() {
   if (!googleVertexModule) googleVertexModule = import("@ai-sdk/google-vertex");
   return googleVertexModule;
 }
 
-let openaiCompatibleModule: Promise<typeof import("@ai-sdk/openai-compatible")> | null = null;
+let openaiCompatibleModule: Promise<
+  typeof import("@ai-sdk/openai-compatible")
+> | null = null;
 function getOpenAICompatible() {
-  if (!openaiCompatibleModule) openaiCompatibleModule = import("@ai-sdk/openai-compatible");
+  if (!openaiCompatibleModule)
+    openaiCompatibleModule = import("@ai-sdk/openai-compatible");
   return openaiCompatibleModule;
 }
 
@@ -51,11 +55,17 @@ interface CachedToken {
 let cachedToken: CachedToken | null = null;
 let inflightTokenPromise: Promise<string> | null = null;
 let cachedExplicitCacheDisabled = false;
-const contextCacheMap = new Map<string, { name: string; expiresAtMs: number }>();
+const contextCacheMap = new Map<
+  string,
+  { name: string; expiresAtMs: number }
+>();
 
 // Per-tenant sliding window RPM & monthly token tracker (also persisted in DB by services layer)
 const tenantRpmTimestamps = new Map<string, number[]>();
-const tenantMonthlyTokens = new Map<string, { monthKey: string; tokens: number }>();
+const tenantMonthlyTokens = new Map<
+  string,
+  { monthKey: string; tokens: number }
+>();
 
 function base64Url(input: string | Buffer): string {
   return Buffer.from(input)
@@ -69,7 +79,9 @@ function getMonthKey(now = new Date()): string {
   return `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, "0")}`;
 }
 
-export function getIndiModelConfig(env: NodeJS.ProcessEnv = process.env): IndiModelConfig {
+export function getIndiModelConfig(
+  env: NodeJS.ProcessEnv = process.env,
+): IndiModelConfig {
   const vertexProject = (env.GOOGLE_VERTEX_PROJECT ?? "").trim();
   const clientEmail = (env.GOOGLE_CLIENT_EMAIL ?? "").trim();
   const privateKey = (env.GOOGLE_PRIVATE_KEY ?? "").trim();
@@ -77,8 +89,12 @@ export function getIndiModelConfig(env: NodeJS.ProcessEnv = process.env): IndiMo
 
   const fastModel = (env.INDI_MODEL_FAST ?? "gemini-3-flash-preview").trim();
   const smartModel = (env.INDI_MODEL_SMART ?? "gemini-3.1-pro-preview").trim();
-  const fallbackModel = (env.INDI_MODEL_FALLBACK ?? "nvidia/nemotron-3.5-bolt-e4b").trim();
-  const embeddingModel = (env.INDI_EMBEDDING_MODEL ?? "text-embedding-005").trim();
+  const fallbackModel = (
+    env.INDI_MODEL_FALLBACK ?? "nvidia/nemotron-3.5-bolt-e4b"
+  ).trim();
+  const embeddingModel = (
+    env.INDI_EMBEDDING_MODEL ?? "text-embedding-005"
+  ).trim();
 
   // Gemini 3 preview endpoints live at location=global on indisoftpro-erp; embeddings use asia-south1 (Mumbai)
   const configuredLoc = (env.GOOGLE_VERTEX_LOCATION ?? "asia-south1").trim();
@@ -98,12 +114,15 @@ export function getIndiModelConfig(env: NodeJS.ProcessEnv = process.env): IndiMo
     embeddingLocation,
     vertexConfigured: Boolean(vertexProject && clientEmail && privateKey),
     nvidiaConfigured: Boolean(nvidiaKey),
-    contextCacheEnabled: env.INDI_VERTEX_CACHE_ENABLED === "true" && !cachedExplicitCacheDisabled,
+    contextCacheEnabled:
+      env.INDI_VERTEX_CACHE_ENABLED === "true" && !cachedExplicitCacheDisabled,
   };
 }
 
 /** Acquires and caches a Google Cloud Vertex RS256 OAuth2 access token (50-minute TTL). */
-export async function getVertexAccessToken(forceRefresh = false): Promise<string> {
+export async function getVertexAccessToken(
+  forceRefresh = false,
+): Promise<string> {
   const now = Date.now();
   if (!forceRefresh && cachedToken && cachedToken.expiresAtMs > now + 300_000) {
     return cachedToken.accessToken;
@@ -113,7 +132,9 @@ export async function getVertexAccessToken(forceRefresh = false): Promise<string
   }
 
   const clientEmail = (process.env.GOOGLE_CLIENT_EMAIL ?? "").trim();
-  const privateKey = (process.env.GOOGLE_PRIVATE_KEY ?? "").replace(/\\n/g, "\n").trim();
+  const privateKey = (process.env.GOOGLE_PRIVATE_KEY ?? "")
+    .replace(/\\n/g, "\n")
+    .trim();
   if (!clientEmail || !privateKey) {
     throw new Error("Vertex service account credentials are not configured.");
   }
@@ -152,10 +173,15 @@ export async function getVertexAccessToken(forceRefresh = false): Promise<string
 
     if (!res.ok) {
       const errText = redactSensitiveForLogs(await res.text().catch(() => ""));
-      throw new Error(`Vertex OAuth HTTP ${res.status}: ${errText.slice(0, 140)}`);
+      throw new Error(
+        `Vertex OAuth HTTP ${res.status}: ${errText.slice(0, 140)}`,
+      );
     }
 
-    const json = (await res.json()) as { access_token?: string; expires_in?: number };
+    const json = (await res.json()) as {
+      access_token?: string;
+      expires_in?: number;
+    };
     if (!json.access_token) {
       throw new Error("Vertex OAuth response omitted access_token.");
     }
@@ -205,7 +231,9 @@ let singletonNvidia: OpenAICompatProvider | null = null;
 
 function getVertexAuthCredentials() {
   const clientEmail = (process.env.GOOGLE_CLIENT_EMAIL ?? "").trim();
-  const privateKey = (process.env.GOOGLE_PRIVATE_KEY ?? "").replace(/\\n/g, "\n").trim();
+  const privateKey = (process.env.GOOGLE_PRIVATE_KEY ?? "")
+    .replace(/\\n/g, "\n")
+    .trim();
   return { client_email: clientEmail, private_key: privateKey };
 }
 
@@ -391,12 +419,17 @@ export async function maybeGetVertexContextCache(
 export function checkTenantQuota(
   companyId: string,
   options?: { rpmLimit?: number; monthlyTokenBudget?: number },
-): { allowed: true } | { allowed: false; reason: "rpm_exceeded" | "budget_exceeded" } {
+):
+  | { allowed: true }
+  | { allowed: false; reason: "rpm_exceeded" | "budget_exceeded" } {
   const now = Date.now();
   const rpmLimit = options?.rpmLimit ?? DEFAULT_TENANT_RPM_LIMIT;
-  const monthlyBudget = options?.monthlyTokenBudget ?? DEFAULT_MONTHLY_TOKEN_BUDGET;
+  const monthlyBudget =
+    options?.monthlyTokenBudget ?? DEFAULT_MONTHLY_TOKEN_BUDGET;
 
-  const recent = (tenantRpmTimestamps.get(companyId) ?? []).filter((ts) => now - ts < 60_000);
+  const recent = (tenantRpmTimestamps.get(companyId) ?? []).filter(
+    (ts) => now - ts < 60_000,
+  );
   if (recent.length >= rpmLimit) {
     return { allowed: false, reason: "rpm_exceeded" };
   }
@@ -412,7 +445,10 @@ export function checkTenantQuota(
 }
 
 /** Records tokens consumed by a tenant in memory (alongside DB persistence). */
-export function recordTenantTokenUsage(companyId: string, tokens: number): void {
+export function recordTenantTokenUsage(
+  companyId: string,
+  tokens: number,
+): void {
   if (!Number.isFinite(tokens) || tokens <= 0) return;
   const monthKey = getMonthKey();
   const prev = tenantMonthlyTokens.get(companyId);
@@ -458,7 +494,12 @@ export function selectTierForQuestion(
 export async function probeIndiModelStream(
   tier: IndiModelTier,
   prompt: string,
-): Promise<{ modelId: string; ttftMs: number; totalMs: number; chars: number }> {
+): Promise<{
+  modelId: string;
+  ttftMs: number;
+  totalMs: number;
+  chars: number;
+}> {
   const target = await resolveIndiModel(tier);
   if (!target) {
     throw new Error(`Model tier "${tier}" is not configured.`);
@@ -488,11 +529,18 @@ export async function streamIndiBenchmarkTurn(
   tier: IndiModelTier,
   system: string,
   prompt: string,
-): Promise<{ modelId: string; ttftMs: number; totalMs: number; text: string; totalTokens: number }> {
+): Promise<{
+  modelId: string;
+  ttftMs: number;
+  totalMs: number;
+  text: string;
+  totalTokens: number;
+}> {
   const primary = await resolveIndiModel(tier);
-  const fallback = tier !== "fallback" ? await resolveIndiModel("fallback") : null;
-  const candidates = [primary, fallback].filter(
-    (c): c is ResolvedModelTarget => Boolean(c),
+  const fallback =
+    tier !== "fallback" ? await resolveIndiModel("fallback") : null;
+  const candidates = [primary, fallback].filter((c): c is ResolvedModelTarget =>
+    Boolean(c),
   );
   if (candidates.length === 0) {
     throw new Error(`Model tier "${tier}" is not configured.`);
@@ -517,7 +565,9 @@ export async function streamIndiBenchmarkTurn(
           if (ttftMs === -1) ttftMs = Math.round(performance.now() - t0);
           text += part.text;
         } else if (part.type === "error") {
-          throw part.error instanceof Error ? part.error : new Error(String(part.error));
+          throw part.error instanceof Error
+            ? part.error
+            : new Error(String(part.error));
         }
       }
       if (!text.trim()) {
@@ -544,11 +594,15 @@ export async function streamIndiBenchmarkTurn(
       continue;
     }
   }
-  throw lastError instanceof Error ? lastError : new Error("All benchmark models failed.");
+  throw lastError instanceof Error
+    ? lastError
+    : new Error("All benchmark models failed.");
 }
 
 /** Diagnostic embedding probe helper for `pnpm indi:doctor`. */
-export async function probeIndiEmbedding(text: string): Promise<{ dims: number; elapsedMs: number }> {
+export async function probeIndiEmbedding(
+  text: string,
+): Promise<{ dims: number; elapsedMs: number }> {
   const model = await resolveIndiEmbeddingModel();
   if (!model) {
     throw new Error("Vertex embedding model is not configured.");

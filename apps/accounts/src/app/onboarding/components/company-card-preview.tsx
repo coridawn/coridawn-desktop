@@ -50,11 +50,7 @@ export function CompanyCardPreview({
         <span className="font-medium text-caption uppercase tracking-wider">
           Company Card Preview
         </span>
-        {sourceBadge && (
-          <Badge variant="secondary">
-            {sourceBadge}
-          </Badge>
-        )}
+        {sourceBadge && <Badge variant="secondary">{sourceBadge}</Badge>}
       </div>
 
       <div className="flex items-start gap-3.5">

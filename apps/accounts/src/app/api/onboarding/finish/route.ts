@@ -2,7 +2,11 @@ import { randomUUID } from "node:crypto";
 import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { auth, assertEntitlement, setActiveCompany } from "@indisoftpro/auth";
-import { ACCOUNTS_URL, appUrl, isAllowedOrigin } from "@indisoftpro/config/urls";
+import {
+  ACCOUNTS_URL,
+  appUrl,
+  isAllowedOrigin,
+} from "@indisoftpro/config/urls";
 import {
   onboardCompanySchema,
   provisionOnboardedCompany,
@@ -72,7 +76,8 @@ export async function POST(req: Request) {
       input: parsed.data,
     });
 
-    const sessionToken = (session.session as { token?: string } | undefined)?.token;
+    const sessionToken = (session.session as { token?: string } | undefined)
+      ?.token;
     if (sessionToken) {
       await setActiveCompany(sessionToken, result.companyId);
     }

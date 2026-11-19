@@ -38,7 +38,9 @@ export function verifyAuditChain(entries: AuditLogEntry[]): {
 
     // 1. Verify previousHash matches previous entry's currentHash
     if (i === 0) {
-      if (entry.previousHash !== "GENESIS_HASH_00000000000000000000000000000000") {
+      if (
+        entry.previousHash !== "GENESIS_HASH_00000000000000000000000000000000"
+      ) {
         return {
           valid: false,
           tamperedIndex: 0,

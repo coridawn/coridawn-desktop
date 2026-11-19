@@ -885,8 +885,7 @@
     0rem 0.1875rem 0.25rem -0.09375rem #0000000a,
     0rem 0rem 0rem 0.0625rem var(--p-color-border);
   --p-shadow-input:
-    0 0 0 0.0625rem #8a8a8a inset,
-    0 0.0625rem 0.125rem 0 rgba(0, 0, 0, 0.04);
+    0 0 0 0.0625rem #8a8a8a inset, 0 0.0625rem 0.125rem 0 rgba(0, 0, 0, 0.04);
   --p-shadow-input-ai:
     0 0 0.5rem 0.0625rem #7e5cff0d inset,
     0 0.125rem 0.1875rem -0.0625rem #0000000a,
@@ -921,8 +920,7 @@
     0rem 0.1875rem 0.25rem -0.09375rem #0000000a,
     0rem 0rem 0rem 0.0625rem var(--p-color-border-hover);
   --p-shadow-input-strong:
-    0 0 0 0.0625rem #616161 inset,
-    0 0.0625rem 0.125rem 0 rgba(0, 0, 0, 0.06);
+    0 0 0 0.0625rem #616161 inset, 0 0.0625rem 0.125rem 0 rgba(0, 0, 0, 0.06);
   --s-token-shadow-item-focus-when-prefers-contrast: var(
       --p-when-prefers-contrast
     )
@@ -1096,8 +1094,12 @@
   --shadow-button-critical-hover: var(--p-shadow-button-primary-critical-hover);
   --shadow-button-critical-inset: var(--p-shadow-button-primary-critical-inset);
   --shadow-button-primary-critical: var(--p-shadow-button-primary-critical);
-  --shadow-button-primary-critical-hover: var(--p-shadow-button-primary-critical-hover);
-  --shadow-button-primary-critical-inset: var(--p-shadow-button-primary-critical-inset);
+  --shadow-button-primary-critical-hover: var(
+    --p-shadow-button-primary-critical-hover
+  );
+  --shadow-button-primary-critical-inset: var(
+    --p-shadow-button-primary-critical-inset
+  );
   --shadow-button-success: var(--p-shadow-button-primary-success);
   --shadow-button-success-hover: var(--p-shadow-button-primary-success-hover);
   --shadow-button-success-inset: var(--p-shadow-button-primary-success-inset);

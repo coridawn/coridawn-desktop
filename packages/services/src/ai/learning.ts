@@ -18,7 +18,12 @@ export type CompanyAiNote = {
 
 export type DerivedBusinessFact = {
   id: string;
-  category: "top_customers" | "payment_delay" | "busiest_months" | "common_units" | "typical_gst_rates";
+  category:
+    | "top_customers"
+    | "payment_delay"
+    | "busiest_months"
+    | "common_units"
+    | "typical_gst_rates";
   label: string;
   value: string;
   derived: true;
@@ -54,7 +59,9 @@ let tablesEnsured = false;
 async function ensureAiLearningTables() {
   if (tablesEnsured) return;
   try {
-    const adminSql = createSql(process.env.DATABASE_URL_ADMIN ?? process.env.DATABASE_URL);
+    const adminSql = createSql(
+      process.env.DATABASE_URL_ADMIN ?? process.env.DATABASE_URL,
+    );
     await adminSql.unsafe(`
       CREATE TABLE IF NOT EXISTS "company_ai_notes" (
         "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -93,7 +100,23 @@ function tokenizeForSearch(input: string): string[] {
     .toLowerCase()
     .replace(/[^a-z0-9\s]/g, " ")
     .split(/\s+/)
-    .filter((word) => word.length >= 3 && !["the", "and", "for", "with", "what", "how", "who", "our", "this", "that", "from"].includes(word));
+    .filter(
+      (word) =>
+        word.length >= 3 &&
+        ![
+          "the",
+          "and",
+          "for",
+          "with",
+          "what",
+          "how",
+          "who",
+          "our",
+          "this",
+          "that",
+          "from",
+        ].includes(word),
+    );
 }
 
 export interface AiNotesStore {
@@ -102,9 +125,17 @@ export interface AiNotesStore {
     scope: ReportScope,
     input: { text: string; sourceMessage?: string | null },
   ): Promise<CompanyAiNote>;
-  updateNote(scope: ReportScope, noteId: string, text: string): Promise<CompanyAiNote | null>;
+  updateNote(
+    scope: ReportScope,
+    noteId: string,
+    text: string,
+  ): Promise<CompanyAiNote | null>;
   deleteNote(scope: ReportScope, noteId: string): Promise<void>;
-  searchRelevantNotes(scope: ReportScope, question: string, limit?: number): Promise<CompanyAiNote[]>;
+  searchRelevantNotes(
+    scope: ReportScope,
+    question: string,
+    limit?: number,
+  ): Promise<CompanyAiNote[]>;
 }
 
 function mapNoteRow(row: NoteRow): CompanyAiNote {
@@ -122,8 +153,12 @@ export function createAiNotesStore(): AiNotesStore {
   return {
     async list(scope) {
       await ensureAiLearningTables();
-      const rows = await withTenantTx(client, scope.companyId, scope.userId, (tx) =>
-        tx.execute<NoteRow>(sql`
+      const rows = await withTenantTx(
+        client,
+        scope.companyId,
+        scope.userId,
+        (tx) =>
+          tx.execute<NoteRow>(sql`
           SELECT id, text, source_message, confirmed_by, created_at::text, updated_at::text
           FROM company_ai_notes
           WHERE company_id = ${scope.companyId}::uuid
@@ -221,7 +256,10 @@ export async function computeDerivedBusinessProfile(
     const facts: DerivedBusinessFact[] = [];
 
     try {
-      const topCustomers = await tx.execute<{ name: string; total: string }>(sql`
+      const topCustomers = await tx.execute<{
+        name: string;
+        total: string;
+      }>(sql`
         SELECT v.party_name AS name, COALESCE(SUM(v.total_amount), 0)::numeric(18,2)::text AS total
         FROM voucher v
         WHERE v.company_id = ${scope.companyId}::uuid
@@ -287,19 +325,25 @@ export async function computeDerivedBusinessProfile(
  * Detects if the user's message expresses a business habit or preference that
  * can be proposed as a "Remember this?" chip (only saved if the user confirms).
  */
-export function detectProposedNote(question: string): {
-  text: string;
-  category: "payment_habit" | "unit_preference" | "naming" | "general";
-} | undefined {
+export function detectProposedNote(question: string):
+  | {
+      text: string;
+      category: "payment_habit" | "unit_preference" | "naming" | "general";
+    }
+  | undefined {
   const trimmed = question.trim();
-  const rememberMatch = /^(?:please\s+)?(?:remember|note)\s+that\s+(.{8,240})$/i.exec(trimmed);
+  const rememberMatch =
+    /^(?:please\s+)?(?:remember|note)\s+that\s+(.{8,240})$/i.exec(trimmed);
   if (rememberMatch?.[1]) {
     return {
       text: rememberMatch[1].trim(),
       category: "general",
     };
   }
-  const habitMatch = /\b(we\s+always\s+[^.?!]{8,180}|our\s+(?:default|usual)\s+[^.?!]{8,180})/i.exec(trimmed);
+  const habitMatch =
+    /\b(we\s+always\s+[^.?!]{8,180}|our\s+(?:default|usual)\s+[^.?!]{8,180})/i.exec(
+      trimmed,
+    );
   if (habitMatch?.[1]) {
     return {
       text: habitMatch[1].trim(),
@@ -335,7 +379,9 @@ export async function recordAiFeedback(
   return { id: rows[0]!.id };
 }
 
-export async function listAiFeedback(scope: ReportScope): Promise<AiFeedbackEntry[]> {
+export async function listAiFeedback(
+  scope: ReportScope,
+): Promise<AiFeedbackEntry[]> {
   await ensureAiLearningTables();
   const rows = await withTenantTx(client, scope.companyId, scope.userId, (tx) =>
     tx.execute<{
@@ -366,15 +412,22 @@ export async function listAiFeedback(scope: ReportScope): Promise<AiFeedbackEntr
  * Retrieves curated accounting knowledge snippets from docs/ai/knowledge/*.md
  * by keyword relevance, respecting docs/ca-signoff.md and docs/ca-interim-review.md.
  */
-export function retrieveKnowledgeSnippets(question: string, limit = 2): KnowledgeSnippet[] {
+export function retrieveKnowledgeSnippets(
+  question: string,
+  limit = 2,
+): KnowledgeSnippet[] {
   try {
     const __dirname = dirname(fileURLToPath(import.meta.url));
     const repoRoot = resolve(__dirname, "../../../../");
     const knowledgeDir = resolve(repoRoot, "docs/ai/knowledge");
     if (!existsSync(knowledgeDir)) return [];
 
-    const hasCaInterim = existsSync(resolve(repoRoot, "docs/ca-interim-review.md"));
-    const files = readdirSync(knowledgeDir).filter((f) => f.endsWith(".md")).sort();
+    const hasCaInterim = existsSync(
+      resolve(repoRoot, "docs/ca-interim-review.md"),
+    );
+    const files = readdirSync(knowledgeDir)
+      .filter((f) => f.endsWith(".md"))
+      .sort();
     const qTokens = tokenizeForSearch(question);
     if (qTokens.length === 0) return [];
 
@@ -395,7 +448,9 @@ export function retrieveKnowledgeSnippets(question: string, limit = 2): Knowledg
             id: file,
             title,
             content: raw.slice(0, 600).trim(),
-            ...(lower.includes("gst") || lower.includes("tax") || lower.includes("e-invoice")
+            ...(lower.includes("gst") ||
+            lower.includes("tax") ||
+            lower.includes("e-invoice")
               ? {
                   caCaution: hasCaInterim
                     ? "Verified against CA interim review."

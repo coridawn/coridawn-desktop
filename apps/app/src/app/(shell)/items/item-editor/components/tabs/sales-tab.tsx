@@ -1,7 +1,12 @@
 "use client";
 
 import React from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@indisoftpro/ui/components/patterns";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@indisoftpro/ui/components/patterns";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
 import {
@@ -13,7 +18,10 @@ import {
 } from "@indisoftpro/ui/components/ui/select";
 import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
 import { Switch } from "@indisoftpro/ui/components/ui/switch";
-import { MultiSelect, type MultiSelectOption } from "@indisoftpro/ui/components/ui/multi-select";
+import {
+  MultiSelect,
+  type MultiSelectOption,
+} from "@indisoftpro/ui/components/ui/multi-select";
 import { NumericInput } from "../numeric-input";
 import { useItemEditor } from "../../context/item-context";
 
@@ -89,7 +97,10 @@ export function SalesTab() {
         <CardContent className="flex flex-col gap-3 p-3.5 pt-0">
           <div className="grid grid-cols-2 gap-2.5">
             <div className="flex flex-col gap-1">
-              <Label htmlFor="item-min-sales-qty" className="text-xs font-medium text-foreground">
+              <Label
+                htmlFor="item-min-sales-qty"
+                className="text-xs font-medium text-foreground"
+              >
                 Min sales quantity
               </Label>
               <NumericInput
@@ -108,7 +119,10 @@ export function SalesTab() {
             </div>
 
             <div className="flex flex-col gap-1">
-              <Label htmlFor="item-max-sales-qty" className="text-xs font-medium text-foreground">
+              <Label
+                htmlFor="item-max-sales-qty"
+                className="text-xs font-medium text-foreground"
+              >
                 Max sales quantity
               </Label>
               <NumericInput
@@ -128,7 +142,10 @@ export function SalesTab() {
           </div>
 
           <div className="flex flex-col gap-1">
-            <Label htmlFor="item-default-sales-unit" className="text-xs font-medium text-foreground">
+            <Label
+              htmlFor="item-default-sales-unit"
+              className="text-xs font-medium text-foreground"
+            >
               Default sales unit
             </Label>
             <Input
@@ -147,7 +164,10 @@ export function SalesTab() {
           </div>
 
           <div className="flex flex-col gap-1">
-            <Label htmlFor="item-salesperson" className="text-xs font-medium text-foreground">
+            <Label
+              htmlFor="item-salesperson"
+              className="text-xs font-medium text-foreground"
+            >
               Assigned salesperson
             </Label>
             <Select
@@ -221,7 +241,10 @@ export function SalesTab() {
               </span>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <div className="flex flex-col gap-1">
-                  <Label htmlFor="pos-header" className="text-xs text-muted-foreground">
+                  <Label
+                    htmlFor="pos-header"
+                    className="text-xs text-muted-foreground"
+                  >
                     Receipt short name
                   </Label>
                   <Input
@@ -239,7 +262,10 @@ export function SalesTab() {
                   />
                 </div>
                 <div className="flex items-center justify-between pt-3">
-                  <Label htmlFor="pos-barcode" className="text-xs text-foreground">
+                  <Label
+                    htmlFor="pos-barcode"
+                    className="text-xs text-foreground"
+                  >
                     Print barcode on roll
                   </Label>
                   <Switch
@@ -247,7 +273,11 @@ export function SalesTab() {
                     checked={Boolean(data.barcode)}
                     onCheckedChange={(checked) => {
                       if (!checked) {
-                        dispatch({ type: "SET_FIELD", field: "barcode", value: null });
+                        dispatch({
+                          type: "SET_FIELD",
+                          field: "barcode",
+                          value: null,
+                        });
                       }
                     }}
                   />
@@ -264,7 +294,10 @@ export function SalesTab() {
               </span>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <div className="flex flex-col gap-1">
-                  <Label htmlFor="export-country" className="text-xs text-muted-foreground">
+                  <Label
+                    htmlFor="export-country"
+                    className="text-xs text-muted-foreground"
+                  >
                     Country of origin
                   </Label>
                   <Input
@@ -282,7 +315,10 @@ export function SalesTab() {
                   />
                 </div>
                 <div className="flex flex-col gap-1">
-                  <Label htmlFor="export-duty" className="text-xs text-muted-foreground">
+                  <Label
+                    htmlFor="export-duty"
+                    className="text-xs text-muted-foreground"
+                  >
                     Customs tariff duty (%)
                   </Label>
                   <NumericInput
@@ -310,14 +346,18 @@ export function SalesTab() {
                 Delivery Challan Notes
               </span>
               <p className="text-xs text-muted-foreground">
-                Item will be available for Goods Movement under Rule 55 of CGST Rules (Job work, Supply on Approval, Exhibition).
+                Item will be available for Goods Movement under Rule 55 of CGST
+                Rules (Job work, Supply on Approval, Exhibition).
               </p>
             </div>
           )}
 
           {/* Sales Description */}
           <div className="flex flex-col gap-1">
-            <Label htmlFor="item-sales-desc" className="text-xs font-medium text-foreground">
+            <Label
+              htmlFor="item-sales-desc"
+              className="text-xs font-medium text-foreground"
+            >
               Sales description
             </Label>
             <Textarea

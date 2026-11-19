@@ -24,7 +24,11 @@ describe("packages/importers", () => {
           partyGstin: "27AABCA1234F1Z5",
           placeOfSupply: "Maharashtra",
           lines: [
-            { accountName: "Apex Distributors", debit: "1180.00", credit: "0.00" },
+            {
+              accountName: "Apex Distributors",
+              debit: "1180.00",
+              credit: "0.00",
+            },
             { accountName: "Sales A/c", debit: "0.00", credit: "1000.00" },
             { accountName: "Output CGST", debit: "0.00", credit: "90.00" },
             { accountName: "Output SGST", debit: "0.00", credit: "90.00" },
@@ -78,8 +82,13 @@ describe("packages/importers", () => {
     });
 
     const importer = new BusyBackupImporter();
-    expect(importer.canHandle({ content: busyJson, filename: "busy-backup.json" })).toBe(true);
-    const result = importer.parse({ content: busyJson, filename: "busy-backup.json" });
+    expect(
+      importer.canHandle({ content: busyJson, filename: "busy-backup.json" }),
+    ).toBe(true);
+    const result = importer.parse({
+      content: busyJson,
+      filename: "busy-backup.json",
+    });
     expect(result.companyName).toBe("Busy Electronics Ltd");
     expect(result.counts.account).toBe(1);
     expect(result.counts.stock_item).toBe(1);
@@ -117,7 +126,10 @@ describe("packages/importers", () => {
 
     const tpl = getImportTemplateCsv("items");
     expect(tpl.filename).toBe("indisoftpro-items-template.csv");
-    const tplParsed = csvImporter.parse({ content: tpl.csv, filename: tpl.filename });
+    const tplParsed = csvImporter.parse({
+      content: tpl.csv,
+      filename: tpl.filename,
+    });
     expect(tplParsed.counts.items).toBe(2);
   });
 });

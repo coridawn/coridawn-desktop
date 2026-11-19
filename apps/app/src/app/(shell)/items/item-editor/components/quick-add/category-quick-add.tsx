@@ -40,7 +40,11 @@ export function CategoryQuickAdd({
     if (res.ok) {
       if (res.data) {
         bundle.categories.push(res.data);
-        dispatch({ type: "SET_FIELD", field: "stockCategoryId", value: res.data.id });
+        dispatch({
+          type: "SET_FIELD",
+          field: "stockCategoryId",
+          value: res.data.id,
+        });
         onCreated?.(res.data.id);
       }
       setName("");

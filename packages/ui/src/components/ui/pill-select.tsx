@@ -213,7 +213,9 @@ export function PillSelect({
               <span className="flex size-4 items-center justify-center rounded-full border border-text-secondary text-text-secondary shrink-0">
                 <PlusIcon className="size-2.5" />
               </span>
-              <span className="truncate">Add &ldquo;{search.trim()}&rdquo;</span>
+              <span className="truncate">
+                Add &ldquo;{search.trim()}&rdquo;
+              </span>
             </button>
           </div>
         )}

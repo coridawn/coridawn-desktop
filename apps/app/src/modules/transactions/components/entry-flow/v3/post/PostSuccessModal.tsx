@@ -23,10 +23,7 @@ import {
   CreditCardIcon,
   FileTextIcon,
 } from "@indisoftpro/ui/components/ui/icons";
-import {
-  VOUCHER_TYPE_LABELS,
-  formatEnumLabel,
-} from "@indisoftpro/contracts";
+import { VOUCHER_TYPE_LABELS, formatEnumLabel } from "@indisoftpro/contracts";
 import {
   getWhatsAppShareUrl,
   formatWhatsAppReminderText,
@@ -208,7 +205,10 @@ export function PostSuccessModal({
             size="lg"
             className="w-full"
             onClick={() => {
-              window.open(`/vouchers/${voucherId}/print?format=thermal`, "_blank");
+              window.open(
+                `/vouchers/${voucherId}/print?format=thermal`,
+                "_blank",
+              );
             }}
           >
             <PrinterIcon className="size-4" />

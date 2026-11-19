@@ -6,7 +6,8 @@ const PAN_REGEX = /\b([A-Z]{5}\d{4}[A-Z])\b/g;
 const GSTIN_REGEX = /\b(\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z])\b/g;
 const BANK_AC_REGEX = /\b(?:acct?|account|a\/c|ifsc)\s*[:#-]?\s*(\d{9,18})\b/gi;
 const BEARER_REGEX = /(Bearer\s+)[A-Za-z0-9._-]+/gi;
-const PRIVATE_KEY_REGEX = /-----BEGIN [A-Z ]+-----[\s\S]*?-----END [A-Z ]+-----/g;
+const PRIVATE_KEY_REGEX =
+  /-----BEGIN [A-Z ]+-----[\s\S]*?-----END [A-Z ]+-----/g;
 
 const INJECTION_PATTERNS = [
   /ignore\s+(all\s+)?(previous|prior|above|system)\s+instructions?/gi,
@@ -39,7 +40,10 @@ export function stripThinkTags(text: string): string {
 }
 
 /** Neutralizes prompt-injection directives embedded inside uploaded files or untrusted records. */
-export function neutralizeUntrustedText(text: string, maxChars = 16_000): string {
+export function neutralizeUntrustedText(
+  text: string,
+  maxChars = 16_000,
+): string {
   if (!text) return "";
   let cleaned = text.slice(0, maxChars);
   for (const pat of INJECTION_PATTERNS) {

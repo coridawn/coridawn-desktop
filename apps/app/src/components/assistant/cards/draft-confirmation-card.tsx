@@ -15,7 +15,11 @@ import {
   TableHeader,
   TableRow,
 } from "@indisoftpro/ui/components/ui/table";
-import { CheckIcon, XIcon, ExternalLinkIcon } from "@indisoftpro/ui/components/ui/icons";
+import {
+  CheckIcon,
+  XIcon,
+  ExternalLinkIcon,
+} from "@indisoftpro/ui/components/ui/icons";
 
 export interface DraftConfirmationLineItem {
   description?: string;
@@ -61,7 +65,9 @@ export function DraftConfirmationCard({
   className = "",
 }: DraftConfirmationCardProps) {
   const router = useRouter();
-  const [status, setStatus] = useState<"pending" | "approved" | "discarded">("pending");
+  const [status, setStatus] = useState<"pending" | "approved" | "discarded">(
+    "pending",
+  );
 
   const handleApprove = () => {
     setStatus("approved");
@@ -107,7 +113,9 @@ export function DraftConfirmationCard({
             DRAFT (NOT POSTED)
           </Badge>
           <span className="text-xs font-semibold text-foreground capitalize">
-            {entity === "voucher" ? `${data.kind || "Sale"} Voucher` : `New ${entity} Master`}
+            {entity === "voucher"
+              ? `${data.kind || "Sale"} Voucher`
+              : `New ${entity} Master`}
           </span>
         </div>
         {data.amount && (
@@ -122,12 +130,16 @@ export function DraftConfirmationCard({
           <div className="grid grid-cols-2 gap-2 text-muted-foreground">
             <div>
               <span className="text-xs block">Customer / Party</span>
-              <span className="font-medium text-foreground">{data.party || "Direct Counter"}</span>
+              <span className="font-medium text-foreground">
+                {data.party || "Direct Counter"}
+              </span>
             </div>
             {data.voucherId && (
               <div>
                 <span className="text-xs block">Voucher Reference</span>
-                <span className="tabular-nums text-foreground">{data.voucherId}</span>
+                <span className="tabular-nums text-foreground">
+                  {data.voucherId}
+                </span>
               </div>
             )}
           </div>
@@ -143,15 +155,21 @@ export function DraftConfirmationCard({
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {data.items.map((it: DraftConfirmationLineItem, idx: number) => (
-                    <TableRow key={idx}>
-                      <TableCell className="px-2.5 py-1.5 text-foreground">{it.description}</TableCell>
-                      <TableCell className="px-2.5 py-1.5 text-right tabular-nums">{it.quantity}</TableCell>
-                      <TableCell className="px-2.5 py-1.5 text-right tabular-nums">
-                        <Money value={String(it.rate ?? "0")} tabular />
-                      </TableCell>
-                    </TableRow>
-                  ))}
+                  {data.items.map(
+                    (it: DraftConfirmationLineItem, idx: number) => (
+                      <TableRow key={idx}>
+                        <TableCell className="px-2.5 py-1.5 text-foreground">
+                          {it.description}
+                        </TableCell>
+                        <TableCell className="px-2.5 py-1.5 text-right tabular-nums">
+                          {it.quantity}
+                        </TableCell>
+                        <TableCell className="px-2.5 py-1.5 text-right tabular-nums">
+                          <Money value={String(it.rate ?? "0")} tabular />
+                        </TableCell>
+                      </TableRow>
+                    ),
+                  )}
                 </TableBody>
               </Table>
             </div>
@@ -162,21 +180,36 @@ export function DraftConfirmationCard({
       {entity === "item" && (
         <div className="grid grid-cols-2 gap-2 text-xs">
           <div>
-            <span className="text-xs text-muted-foreground block">Item Name</span>
+            <span className="text-xs text-muted-foreground block">
+              Item Name
+            </span>
             <span className="font-medium text-foreground">{data.name}</span>
           </div>
           <div>
-            <span className="text-xs text-muted-foreground block">HSN / SAC</span>
-            <span className="tabular-nums text-foreground">{data.hsnSac || "—"}</span>
+            <span className="text-xs text-muted-foreground block">
+              HSN / SAC
+            </span>
+            <span className="tabular-nums text-foreground">
+              {data.hsnSac || "—"}
+            </span>
           </div>
           <div>
-            <span className="text-xs text-muted-foreground block">GST Rate</span>
-            <span className="font-medium text-foreground">{data.igstRate || 18}%</span>
-          </div>
-          <div>
-            <span className="text-xs text-muted-foreground block">Selling Price</span>
+            <span className="text-xs text-muted-foreground block">
+              GST Rate
+            </span>
             <span className="font-medium text-foreground">
-              <Money value={String(data.standardSellingPrice || "0.00")} tabular />
+              {data.igstRate || 18}%
+            </span>
+          </div>
+          <div>
+            <span className="text-xs text-muted-foreground block">
+              Selling Price
+            </span>
+            <span className="font-medium text-foreground">
+              <Money
+                value={String(data.standardSellingPrice || "0.00")}
+                tabular
+              />
             </span>
           </div>
         </div>
@@ -185,20 +218,30 @@ export function DraftConfirmationCard({
       {entity === "party" && (
         <div className="grid grid-cols-2 gap-2 text-xs">
           <div>
-            <span className="text-xs text-muted-foreground block">Party Name</span>
+            <span className="text-xs text-muted-foreground block">
+              Party Name
+            </span>
             <span className="font-medium text-foreground">{data.name}</span>
           </div>
           <div>
             <span className="text-xs text-muted-foreground block">Side</span>
-            <span className="font-medium text-foreground capitalize">{data.side === "debtor" ? "Customer" : "Supplier"}</span>
+            <span className="font-medium text-foreground capitalize">
+              {data.side === "debtor" ? "Customer" : "Supplier"}
+            </span>
           </div>
           <div>
             <span className="text-xs text-muted-foreground block">GSTIN</span>
-            <span className="tabular-nums text-foreground">{data.gstin || "Unregistered"}</span>
+            <span className="tabular-nums text-foreground">
+              {data.gstin || "Unregistered"}
+            </span>
           </div>
           <div>
-            <span className="text-xs text-muted-foreground block">State Code</span>
-            <span className="tabular-nums text-foreground">{data.stateCode || "27"}</span>
+            <span className="text-xs text-muted-foreground block">
+              State Code
+            </span>
+            <span className="tabular-nums text-foreground">
+              {data.stateCode || "27"}
+            </span>
           </div>
         </div>
       )}
@@ -228,12 +271,7 @@ export function DraftConfirmationCard({
           </Button>
         )}
         {actions.includes("approve") && (
-          <Button
-            type="button"
-            size="xs"
-            primaryCta
-            onClick={handleApprove}
-          >
+          <Button type="button" size="xs" primaryCta onClick={handleApprove}>
             <CheckIcon className="size-3.5 mr-1" />
             Approve and Post
           </Button>

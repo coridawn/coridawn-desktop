@@ -10,7 +10,10 @@ export function Field({
 }: FieldPrimitive.Root.Props): React.ReactElement {
   return (
     <FieldPrimitive.Root
-      className={cn("flex flex-col items-start gap-[var(--space-label-gap)] w-full", className)}
+      className={cn(
+        "flex flex-col items-start gap-[var(--space-label-gap)] w-full",
+        className,
+      )}
       data-slot="field"
       {...props}
     />

@@ -44,10 +44,15 @@ describe("S-02 Exact posting-map & default ledger resolution", () => {
     await withTenantTx(client, companyId, userId, async (tx) => {
       await seedCompanyMasters({ tx, companyId });
       // Create an explicit Debtor, Creditor, and HDFC Bank to test all flows
-      const grpRows = await tx.execute<{ id: string; reserved_key: string }>(sql`
+      const grpRows = await tx.execute<{
+        id: string;
+        reserved_key: string;
+      }>(sql`
         SELECT id::text AS id, reserved_key FROM account_group WHERE company_id = ${companyId}::uuid
       `);
-      const grp = Object.fromEntries(grpRows.map((r) => [r.reserved_key, r.id]));
+      const grp = Object.fromEntries(
+        grpRows.map((r) => [r.reserved_key, r.id]),
+      );
       await tx.execute(sql`
         INSERT INTO account (company_id, account_group_id, name, is_party, party_type, state_code)
         VALUES
@@ -81,12 +86,22 @@ describe("S-02 Exact posting-map & default ledger resolution", () => {
     const flowAccounts = await service.listAccounts(scope);
 
     // Note flowAccounts are alphabetically sorted (Bank Charges, Discount Received appear before Sales/Purchase)
-    expect(flowAccounts[0]?.name.localeCompare("Sales Account")).toBeLessThan(0);
+    expect(flowAccounts[0]?.name.localeCompare("Sales Account")).toBeLessThan(
+      0,
+    );
 
-    expect(resolveDefaultFlowLedger(flowAccounts, "sale")).toBe(accountsByName["Sales Account"]);
-    expect(resolveDefaultFlowLedger(flowAccounts, "sale-return")).toBe(accountsByName["Sales Return"]);
-    expect(resolveDefaultFlowLedger(flowAccounts, "purchase")).toBe(accountsByName["Purchase Account"]);
-    expect(resolveDefaultFlowLedger(flowAccounts, "purchase-return")).toBe(accountsByName["Purchase Return"]);
+    expect(resolveDefaultFlowLedger(flowAccounts, "sale")).toBe(
+      accountsByName["Sales Account"],
+    );
+    expect(resolveDefaultFlowLedger(flowAccounts, "sale-return")).toBe(
+      accountsByName["Sales Return"],
+    );
+    expect(resolveDefaultFlowLedger(flowAccounts, "purchase")).toBe(
+      accountsByName["Purchase Account"],
+    );
+    expect(resolveDefaultFlowLedger(flowAccounts, "purchase-return")).toBe(
+      accountsByName["Purchase Return"],
+    );
 
     expect(Object.keys(POSTING_LEDGER_MAP).sort()).toEqual([
       "adjustment",
@@ -131,7 +146,12 @@ describe("S-02 Exact posting-map & default ledger resolution", () => {
 
     const posted = await service.postFlow(scope, baseSub);
     const lines = await withTenantTx(client, companyId, userId, (tx) =>
-      tx.execute<{ name: string; debit: string; credit: string; is_party: boolean }>(sql`
+      tx.execute<{
+        name: string;
+        debit: string;
+        credit: string;
+        is_party: boolean;
+      }>(sql`
         SELECT a.name, vl.debit::text, vl.credit::text, vl.is_party
         FROM voucher_line vl
         JOIN account a ON a.id = vl.account_id
@@ -185,9 +205,15 @@ describe("S-02 Exact posting-map & default ledger resolution", () => {
         WHERE vl.voucher_id = ${salePosted.voucherId}::uuid
       `),
     );
-    expect(saleLines.find((l) => l.name === "Sales Account")?.credit).toBe("1000.00");
-    expect(saleLines.find((l) => l.name === "Discount Allowed")?.debit).toBe("100.00");
-    expect(saleLines.find((l) => l.name === "Sharma Retail")?.debit).toBe("900.00");
+    expect(saleLines.find((l) => l.name === "Sales Account")?.credit).toBe(
+      "1000.00",
+    );
+    expect(saleLines.find((l) => l.name === "Discount Allowed")?.debit).toBe(
+      "100.00",
+    );
+    expect(saleLines.find((l) => l.name === "Sharma Retail")?.debit).toBe(
+      "900.00",
+    );
 
     const purPosted = await service.postFlow(scope, {
       ...saleWithDisc,
@@ -209,8 +235,14 @@ describe("S-02 Exact posting-map & default ledger resolution", () => {
         WHERE vl.voucher_id = ${purPosted.voucherId}::uuid
       `),
     );
-    expect(purLines.find((l) => l.name === "Purchase Account")?.debit).toBe("1000.00");
-    expect(purLines.find((l) => l.name === "Discount Received")?.credit).toBe("100.00");
-    expect(purLines.find((l) => l.name === "Patel Wholesalers")?.credit).toBe("900.00");
+    expect(purLines.find((l) => l.name === "Purchase Account")?.debit).toBe(
+      "1000.00",
+    );
+    expect(purLines.find((l) => l.name === "Discount Received")?.credit).toBe(
+      "100.00",
+    );
+    expect(purLines.find((l) => l.name === "Patel Wholesalers")?.credit).toBe(
+      "900.00",
+    );
   });
 });

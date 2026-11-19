@@ -79,7 +79,11 @@ export function DocumentTab({
   const fileInputRef = React.useRef<HTMLInputElement | null>(null);
 
   const handleCopyNumber = () => {
-    if (voucherNumber && typeof navigator !== "undefined" && navigator.clipboard) {
+    if (
+      voucherNumber &&
+      typeof navigator !== "undefined" &&
+      navigator.clipboard
+    ) {
       navigator.clipboard.writeText(voucherNumber);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
@@ -187,7 +191,8 @@ export function DocumentTab({
           )}
         </div>
         <p className="text-caption text-muted-foreground border-t border-border pt-2">
-          Series: <span className="font-medium text-foreground">{series}</span> · Financial year FY 2026-27 sequence.
+          Series: <span className="font-medium text-foreground">{series}</span>{" "}
+          · Financial year FY 2026-27 sequence.
         </p>
       </section>
 
@@ -207,9 +212,18 @@ export function DocumentTab({
           </label>
           <Select
             items={[
-              { value: "Original for Recipient", label: "Original for Recipient" },
-              { value: "Duplicate for Transporter", label: "Duplicate for Transporter" },
-              { value: "Triplicate for Supplier", label: "Triplicate for Supplier" },
+              {
+                value: "Original for Recipient",
+                label: "Original for Recipient",
+              },
+              {
+                value: "Duplicate for Transporter",
+                label: "Duplicate for Transporter",
+              },
+              {
+                value: "Triplicate for Supplier",
+                label: "Triplicate for Supplier",
+              },
               { value: "Extra Copy", label: "Extra Copy" },
             ]}
             value={copyLabel}
@@ -217,13 +231,22 @@ export function DocumentTab({
               if (val) onCopyLabelChange?.(val);
             }}
           >
-            <SelectTrigger className="w-full h-8 text-xs" aria-label="Document Copy">
+            <SelectTrigger
+              className="w-full h-8 text-xs"
+              aria-label="Document Copy"
+            >
               <SelectValue placeholder="Select copy label" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="Original for Recipient">Original for Recipient</SelectItem>
-              <SelectItem value="Duplicate for Transporter">Duplicate for Transporter</SelectItem>
-              <SelectItem value="Triplicate for Supplier">Triplicate for Supplier</SelectItem>
+              <SelectItem value="Original for Recipient">
+                Original for Recipient
+              </SelectItem>
+              <SelectItem value="Duplicate for Transporter">
+                Duplicate for Transporter
+              </SelectItem>
+              <SelectItem value="Triplicate for Supplier">
+                Triplicate for Supplier
+              </SelectItem>
               <SelectItem value="Extra Copy">Extra Copy</SelectItem>
             </SelectContent>
           </Select>
@@ -240,7 +263,8 @@ export function DocumentTab({
               const upper = supplyCategory.toUpperCase();
               if (upper === "B2C_SMALL") return "B2CS";
               if (upper === "B2C_LARGE") return "B2CL";
-              if (upper === "EXPORT_IGST" || upper === "EXPORT_LUT") return "EXP";
+              if (upper === "EXPORT_IGST" || upper === "EXPORT_LUT")
+                return "EXP";
               if (upper === "SEZ_PAYMENT" || upper === "SEZ_LUT") return "SEZ";
               if (upper === "NIL_RATED" || upper === "EXEMPT") return "NIL";
               return upper;
@@ -262,15 +286,26 @@ export function DocumentTab({
                   if (val) onSupplyCategoryChange?.(val);
                 }}
               >
-                <SelectTrigger className="w-full h-8 text-xs" aria-label="Supply Category">
+                <SelectTrigger
+                  className="w-full h-8 text-xs"
+                  aria-label="Supply Category"
+                >
                   <SelectValue placeholder="Select supply category" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="B2B">Business customer (B2B)</SelectItem>
-                  <SelectItem value="B2CS">Consumer, small (B2C &lt; ₹2.5L)</SelectItem>
-                  <SelectItem value="B2CL">Consumer, large (B2C &gt; ₹2.5L)</SelectItem>
-                  <SelectItem value="EXP">Export (with / without IGST)</SelectItem>
-                  <SelectItem value="SEZ">Special Economic Zone (SEZ)</SelectItem>
+                  <SelectItem value="B2CS">
+                    Consumer, small (B2C &lt; ₹2.5L)
+                  </SelectItem>
+                  <SelectItem value="B2CL">
+                    Consumer, large (B2C &gt; ₹2.5L)
+                  </SelectItem>
+                  <SelectItem value="EXP">
+                    Export (with / without IGST)
+                  </SelectItem>
+                  <SelectItem value="SEZ">
+                    Special Economic Zone (SEZ)
+                  </SelectItem>
                   <SelectItem value="DEEMED">Deemed Export</SelectItem>
                   <SelectItem value="NIL">Nil Rated / Exempt</SelectItem>
                 </SelectContent>
@@ -413,7 +448,9 @@ export function DocumentTab({
           <span className="text-caption font-medium text-foreground">
             Click to upload or drag &amp; drop
           </span>
-          <span className="text-caption text-muted-foreground">PDF, PNG, JPG or WEBP</span>
+          <span className="text-caption text-muted-foreground">
+            PDF, PNG, JPG or WEBP
+          </span>
           <Input
             ref={fileInputRef}
             type="file"
@@ -425,9 +462,7 @@ export function DocumentTab({
         </div>
 
         {uploadError && (
-          <p className="mt-2 text-caption text-destructive">
-            {uploadError}
-          </p>
+          <p className="mt-2 text-caption text-destructive">{uploadError}</p>
         )}
 
         {/* Uploaded attachments list */}

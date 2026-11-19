@@ -66,10 +66,7 @@ export function PageHeader({
 
   const companyName = companyProfile.legalName || "Your Business Name";
   const companyMonogram = React.useMemo(() => {
-    const words = companyName
-      .trim()
-      .split(/\s+/)
-      .filter(Boolean);
+    const words = companyName.trim().split(/\s+/).filter(Boolean);
     if (words.length >= 2) {
       return `${words[0]?.[0] ?? ""}${words[1]?.[0] ?? ""}`.toUpperCase();
     }

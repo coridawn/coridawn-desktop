@@ -53,7 +53,9 @@ export default async function GstPage({ searchParams }: GstPageProps) {
       <main className="flex flex-col gap-6 px-6 py-4">
         <SceneHeader
           description="Output GST, eligible Input Tax Credit, return preparation and e-invoicing."
-          icon={<FileTextIcon aria-hidden="true" className="size-5 text-chart-1" />}
+          icon={
+            <FileTextIcon aria-hidden="true" className="size-5 text-chart-1" />
+          }
           title="GST"
         />
         <TenantBlocked block={resolution.block} />
@@ -87,7 +89,9 @@ export default async function GstPage({ searchParams }: GstPageProps) {
       <main className="flex flex-col gap-6 px-6 py-4">
         <SceneHeader
           description="Output GST, eligible Input Tax Credit, return preparation and e-invoicing."
-          icon={<FileTextIcon aria-hidden="true" className="size-5 text-chart-1" />}
+          icon={
+            <FileTextIcon aria-hidden="true" className="size-5 text-chart-1" />
+          }
           title="GST"
         />
         <EmptyScene
@@ -154,7 +158,7 @@ export default async function GstPage({ searchParams }: GstPageProps) {
       canWrite={canWrite}
       gspConnected={Boolean(
         settings.sandboxPlatformConfigured ||
-          (process.env.NIC_EINV_CLIENT_ID && process.env.NIC_EINV_CLIENT_SECRET),
+        (process.env.NIC_EINV_CLIENT_ID && process.env.NIC_EINV_CLIENT_SECRET),
       )}
       irpConfigured={Boolean(settings.irpUsername && settings.irpPasswordSet)}
     />

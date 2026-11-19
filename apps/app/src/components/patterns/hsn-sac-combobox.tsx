@@ -26,7 +26,10 @@ export interface HsnSacComboboxProps {
   value: string;
   onChange: (code: string) => void;
   onSelectEntry?: (entry: HsnDirectoryEntry) => void;
-  contextHint?: HsnContextHints & { title?: string | null; description?: string | null };
+  contextHint?: HsnContextHints & {
+    title?: string | null;
+    description?: string | null;
+  };
   placeholder?: string;
   size?: "xs" | "sm" | "default";
   className?: string;
@@ -81,11 +84,11 @@ export function HsnSacCombobox({
 
     const hasContext = Boolean(
       contextHint?.title?.trim() ||
-        contextHint?.description?.trim() ||
-        contextHint?.categoryHint ||
-        contextHint?.groupHint ||
-        contextHint?.unitHint ||
-        contextHint?.supplyTypeHint,
+      contextHint?.description?.trim() ||
+      contextHint?.categoryHint ||
+      contextHint?.groupHint ||
+      contextHint?.unitHint ||
+      contextHint?.supplyTypeHint,
     );
 
     if (!q && !hasContext) {

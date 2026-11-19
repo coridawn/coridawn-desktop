@@ -1,6 +1,13 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Decimal from "decimal.js";
@@ -16,8 +23,14 @@ import {
   getPurchaseOrderAction,
   type ProcurementMastersBundle,
 } from "@/app/(shell)/purchases/actions";
-import { PartyPicker, type PartyOption } from "@/components/patterns/party-picker";
-import { ItemPicker, type PickerStockItem } from "@/components/patterns/item-picker";
+import {
+  PartyPicker,
+  type PartyOption,
+} from "@/components/patterns/party-picker";
+import {
+  ItemPicker,
+  type PickerStockItem,
+} from "@/components/patterns/item-picker";
 import { GodownPicker } from "@/components/patterns/godown-picker";
 import {
   autofillItemLine,
@@ -27,7 +40,12 @@ import { toIsoDateLocal } from "@indisoftpro/ui/components/patterns/date-field";
 import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@indisoftpro/ui/components/patterns";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@indisoftpro/ui/components/patterns";
 import {
   Dialog,
   DialogContent,
@@ -143,7 +161,9 @@ export function GrnEditor({
       creditPeriodDays: s.creditPeriodDays,
     })),
   );
-  const [itemsList, setItemsList] = useState<PickerStockItem[]>(masters.stockItems);
+  const [itemsList, setItemsList] = useState<PickerStockItem[]>(
+    masters.stockItems,
+  );
 
   const itemsById = useMemo(
     () => new Map(itemsList.map((i) => [i.id, i])),
@@ -156,7 +176,9 @@ export function GrnEditor({
   const [supplierAccountId, setSupplierAccountId] = useState(
     initialGrn?.supplierAccountId ?? initialPo?.supplierAccountId ?? "",
   );
-  const [grnDate, setGrnDate] = useState<string>(initialGrn?.grnDate ?? todayIso());
+  const [grnDate, setGrnDate] = useState<string>(
+    initialGrn?.grnDate ?? todayIso(),
+  );
   const [godownId, setGodownId] = useState(
     initialGrn?.godownId ??
       initialPo?.deliveryGodownId ??
@@ -178,10 +200,10 @@ export function GrnEditor({
   const [transportOpen, setTransportOpen] = useState(() =>
     Boolean(
       initialGrn?.supplierChallanNo ||
-        initialGrn?.supplierChallanDate ||
-        initialGrn?.ewayBillNo ||
-        initialGrn?.vehicleNo ||
-        initialGrn?.transporterName,
+      initialGrn?.supplierChallanDate ||
+      initialGrn?.ewayBillNo ||
+      initialGrn?.vehicleNo ||
+      initialGrn?.transporterName,
     ),
   );
 
@@ -247,11 +269,14 @@ export function GrnEditor({
         notes: string;
         lines: GrnLineState[];
       }>;
-      if (parsed.supplierAccountId) setSupplierAccountId(parsed.supplierAccountId);
+      if (parsed.supplierAccountId)
+        setSupplierAccountId(parsed.supplierAccountId);
       if (parsed.grnDate) setGrnDate(parsed.grnDate);
       if (parsed.godownId) setGodownId(parsed.godownId);
-      if (parsed.supplierChallanNo) setSupplierChallanNo(parsed.supplierChallanNo);
-      if (parsed.supplierChallanDate) setSupplierChallanDate(parsed.supplierChallanDate);
+      if (parsed.supplierChallanNo)
+        setSupplierChallanNo(parsed.supplierChallanNo);
+      if (parsed.supplierChallanDate)
+        setSupplierChallanDate(parsed.supplierChallanDate);
       if (parsed.ewayBillNo) setEwayBillNo(parsed.ewayBillNo);
       if (parsed.vehicleNo) setVehicleNo(parsed.vehicleNo);
       if (parsed.transporterName) setTransporterName(parsed.transporterName);
@@ -334,7 +359,11 @@ export function GrnEditor({
     });
   };
 
-  const handleSelectItem = (idx: number, _itemId: string, item: PickerStockItem | null) => {
+  const handleSelectItem = (
+    idx: number,
+    _itemId: string,
+    item: PickerStockItem | null,
+  ) => {
     if (!item) return;
     setIsDirty(true);
     const filled = autofillItemLine(item, "grn", lines[idx]?.rate ?? "0.00");
@@ -457,7 +486,14 @@ export function GrnEditor({
       }
     }
     return null;
-  }, [supplierAccountId, grnDate, supplierChallanDate, validLines, lines, rowDiagnostics]);
+  }, [
+    supplierAccountId,
+    grnDate,
+    supplierChallanDate,
+    validLines,
+    lines,
+    rowDiagnostics,
+  ]);
 
   const submitGrn = () => {
     if (submittingRef.current || isPending) return;
@@ -518,7 +554,10 @@ export function GrnEditor({
     if (!initialGrn || isPending) return;
     setError(null);
     startTransition(async () => {
-      const res = await cancelGrnAction(initialGrn.id, cancelReason || "Cancelled");
+      const res = await cancelGrnAction(
+        initialGrn.id,
+        cancelReason || "Cancelled",
+      );
       if (!res.ok) {
         setError(res.error);
         return;
@@ -541,7 +580,11 @@ export function GrnEditor({
       {/* Top action bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <Button size="sm" variant="ghost" render={<Link href="/purchases/grn" />}>
+          <Button
+            size="sm"
+            variant="ghost"
+            render={<Link href="/purchases/grn" />}
+          >
             <ArrowLeftIcon className="size-4" aria-hidden="true" />
             All GRNs
           </Button>
@@ -573,11 +616,16 @@ export function GrnEditor({
             </Button>
           )}
           {initialGrn &&
-            (initialGrn.status === "posted" || initialGrn.status === "partially_billed") && (
+            (initialGrn.status === "posted" ||
+              initialGrn.status === "partially_billed") && (
               <Button
                 size="sm"
                 data-primary-cta=""
-                render={<Link href={`/vouchers/new?flow=purchase&grnId=${initialGrn.id}`} />}
+                render={
+                  <Link
+                    href={`/vouchers/new?flow=purchase&grnId=${initialGrn.id}`}
+                  />
+                }
               >
                 Create Purchase Bill
               </Button>
@@ -603,15 +651,16 @@ export function GrnEditor({
       {masters.settings.grnAccrualEnabled ? (
         <Alert variant="info">
           <AlertDescription>
-            GRN Accrual mode is active: posting this GRN books physical stock and credits GRN
-            Accrual (unbilled liability), cleanly cleared when the supplier bill posts.
+            GRN Accrual mode is active: posting this GRN books physical stock
+            and credits GRN Accrual (unbilled liability), cleanly cleared when
+            the supplier bill posts.
           </AlertDescription>
         </Alert>
       ) : (
         <Alert variant="info">
           <AlertDescription>
-            Stock inward is recorded immediately when this GRN posts without creating premature GST
-            or supplier liability entries.
+            Stock inward is recorded immediately when this GRN posts without
+            creating premature GST or supplier liability entries.
           </AlertDescription>
         </Alert>
       )}
@@ -675,7 +724,9 @@ export function GrnEditor({
                 }}
                 onPartyCreated={(created) =>
                   setSuppliersList((prev) =>
-                    prev.some((p) => p.id === created.id) ? prev : [created, ...prev],
+                    prev.some((p) => p.id === created.id)
+                      ? prev
+                      : [created, ...prev],
                   )
                 }
                 placeholder="Select or add supplier…"
@@ -766,14 +817,19 @@ export function GrnEditor({
                 </div>
 
                 <div className="flex flex-col gap-1.5 md:col-span-3">
-                  <Label htmlFor="grn-challan-date" className="text-xs font-medium">
+                  <Label
+                    htmlFor="grn-challan-date"
+                    className="text-xs font-medium"
+                  >
                     Challan date
                   </Label>
                   <DateField
                     id="grn-challan-date"
                     value={supplierChallanDate}
                     max={grnDate}
-                    invalid={Boolean(supplierChallanDate && supplierChallanDate > grnDate)}
+                    invalid={Boolean(
+                      supplierChallanDate && supplierChallanDate > grnDate,
+                    )}
                     onChange={(val) => {
                       setIsDirty(true);
                       setSupplierChallanDate(val);
@@ -817,7 +873,10 @@ export function GrnEditor({
                 </div>
 
                 <div className="flex flex-col gap-1.5 md:col-span-2">
-                  <Label htmlFor="grn-transporter" className="text-xs font-medium">
+                  <Label
+                    htmlFor="grn-transporter"
+                    className="text-xs font-medium"
+                  >
                     Transporter
                   </Label>
                   <Input
@@ -859,17 +918,32 @@ export function GrnEditor({
             <Table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-border text-xs text-muted-foreground">
-                  <th className="px-2 py-2.5 text-left font-medium min-w-60">Item</th>
-                  <th className="px-2 py-2.5 text-right font-medium w-24">Received</th>
-                  <th className="px-2 py-2.5 text-right font-medium w-24">Accepted</th>
-                  <th className="px-2 py-2.5 text-right font-medium w-24">Rejected</th>
+                  <th className="px-2 py-2.5 text-left font-medium min-w-60">
+                    Item
+                  </th>
+                  <th className="px-2 py-2.5 text-right font-medium w-24">
+                    Received
+                  </th>
+                  <th className="px-2 py-2.5 text-right font-medium w-24">
+                    Accepted
+                  </th>
+                  <th className="px-2 py-2.5 text-right font-medium w-24">
+                    Rejected
+                  </th>
                   <th className="px-2 py-2.5 text-left font-medium min-w-52">
                     Quality &amp; tracking
                   </th>
-                  <th className="px-2 py-2.5 text-right font-medium w-28">Rate (₹)</th>
-                  <th className="px-2 py-2.5 text-right font-medium w-32">Accepted value</th>
+                  <th className="px-2 py-2.5 text-right font-medium w-28">
+                    Rate (₹)
+                  </th>
+                  <th className="px-2 py-2.5 text-right font-medium w-32">
+                    Accepted value
+                  </th>
                   {!isReadOnly && (
-                    <th className="px-2 py-2.5 text-right font-medium w-10" aria-label="Remove" />
+                    <th
+                      className="px-2 py-2.5 text-right font-medium w-10"
+                      aria-label="Remove"
+                    />
                   )}
                 </tr>
               </thead>
@@ -891,10 +965,14 @@ export function GrnEditor({
                             context="grn"
                             items={itemsList}
                             value={line.stockItemId}
-                            onValueChange={(id, item) => handleSelectItem(idx, id, item)}
+                            onValueChange={(id, item) =>
+                              handleSelectItem(idx, id, item)
+                            }
                             onItemCreated={(created) =>
                               setItemsList((prev) =>
-                                prev.some((i) => i.id === created.id) ? prev : [created, ...prev],
+                                prev.some((i) => i.id === created.id)
+                                  ? prev
+                                  : [created, ...prev],
                               )
                             }
                             placeholder={line.itemName || "Select or add item…"}
@@ -905,7 +983,11 @@ export function GrnEditor({
                               <span>Unit: {line.unitSymbol}</span>
                               {line.pendingQty && (
                                 <Badge
-                                  variant={diag.overReceipt ? "warning-light" : "neutral"}
+                                  variant={
+                                    diag.overReceipt
+                                      ? "warning-light"
+                                      : "neutral"
+                                  }
                                   size="xs"
                                 >
                                   PO pending: {line.pendingQty}
@@ -957,8 +1039,12 @@ export function GrnEditor({
                       <td className="px-2 py-2 min-w-52">
                         <div className="flex flex-col gap-1.5">
                           {diag.sumMismatch && (
-                            <p role="alert" className="text-xs text-destructive">
-                              Accepted + Rejected ({diag.acc.plus(diag.rej).toString()}) must equal
+                            <p
+                              role="alert"
+                              className="text-xs text-destructive"
+                            >
+                              Accepted + Rejected (
+                              {diag.acc.plus(diag.rej).toString()}) must equal
                               Received ({diag.rec.toString()}).
                             </p>
                           )}
@@ -971,14 +1057,21 @@ export function GrnEditor({
                             <Input
                               aria-label={`Row ${idx + 1} rejection reason`}
                               size="sm"
-                              aria-invalid={diag.missingRejectionReason || undefined}
+                              aria-invalid={
+                                diag.missingRejectionReason || undefined
+                              }
                               placeholder="Rejection reason (required)"
                               value={line.rejectionReason}
                               onChange={(e) => {
                                 setIsDirty(true);
                                 setLines((p) =>
                                   p.map((x, i) =>
-                                    i === idx ? { ...x, rejectionReason: e.target.value } : x,
+                                    i === idx
+                                      ? {
+                                          ...x,
+                                          rejectionReason: e.target.value,
+                                        }
+                                      : x,
                                   ),
                                 );
                               }}
@@ -996,7 +1089,9 @@ export function GrnEditor({
                                   setIsDirty(true);
                                   setLines((p) =>
                                     p.map((x, i) =>
-                                      i === idx ? { ...x, batchName: e.target.value } : x,
+                                      i === idx
+                                        ? { ...x, batchName: e.target.value }
+                                        : x,
                                     ),
                                   );
                                 }}
@@ -1011,7 +1106,9 @@ export function GrnEditor({
                                   setIsDirty(true);
                                   setLines((p) =>
                                     p.map((x, i) =>
-                                      i === idx ? { ...x, serialNumber: e.target.value } : x,
+                                      i === idx
+                                        ? { ...x, serialNumber: e.target.value }
+                                        : x,
                                     ),
                                   );
                                 }}
@@ -1027,7 +1124,9 @@ export function GrnEditor({
                                 onClick={() =>
                                   setLines((p) =>
                                     p.map((x, i) =>
-                                      i === idx ? { ...x, showTrackingOverride: true } : x,
+                                      i === idx
+                                        ? { ...x, showTrackingOverride: true }
+                                        : x,
                                     ),
                                   )
                                 }
@@ -1076,7 +1175,10 @@ export function GrnEditor({
                                 setLines((p) => p.filter((_, i) => i !== idx));
                               }}
                             >
-                              <TrashIcon className="size-3.5" aria-hidden="true" />
+                              <TrashIcon
+                                className="size-3.5"
+                                aria-hidden="true"
+                              />
                             </Button>
                           )}
                         </td>
@@ -1110,7 +1212,8 @@ export function GrnEditor({
               <div className="flex justify-between text-xs text-muted-foreground">
                 <span>Total received / accepted / rejected</span>
                 <span className="tabular-nums font-medium text-foreground">
-                  {summary.totalReceived} / {summary.totalAccepted} / {summary.totalRejected}
+                  {summary.totalReceived} / {summary.totalAccepted} /{" "}
+                  {summary.totalRejected}
                 </span>
               </div>
               <div className="mt-1 flex justify-between border-t border-border pt-2 text-sm font-semibold text-foreground">
@@ -1159,7 +1262,8 @@ export function GrnEditor({
               <span>Accepted valuation:</span>
               <Money value={summary.acceptedValuation} tabular />
               <span className="text-xs font-normal text-muted-foreground">
-                ({validLines.length} {validLines.length === 1 ? "line" : "lines"})
+                ({validLines.length}{" "}
+                {validLines.length === 1 ? "line" : "lines"})
               </span>
             </div>
             {disabledSubmitReason && (
@@ -1186,8 +1290,8 @@ export function GrnEditor({
           <DialogHeader>
             <DialogTitle>Cancel Goods Receipt Note</DialogTitle>
             <DialogDescription>
-              Reverses stock inward movements and restores pending quantities on any linked Purchase
-              Order.
+              Reverses stock inward movements and restores pending quantities on
+              any linked Purchase Order.
             </DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-1.5">
@@ -1203,7 +1307,11 @@ export function GrnEditor({
             />
           </div>
           <DialogFooter>
-            <Button size="sm" variant="outline" onClick={() => setCancelDialogOpen(false)}>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setCancelDialogOpen(false)}
+            >
               Back
             </Button>
             <Button

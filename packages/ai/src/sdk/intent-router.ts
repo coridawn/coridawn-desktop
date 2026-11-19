@@ -1,4 +1,8 @@
-import { APP_ROUTE_ATLAS, type AppRouteAtlasEntry, getStarterSuggestionsForRoute } from "../knowledge/app-atlas";
+import {
+  APP_ROUTE_ATLAS,
+  type AppRouteAtlasEntry,
+  getStarterSuggestionsForRoute,
+} from "../knowledge/app-atlas";
 import { SAFE_MODEL_DISCLOSURE_RESPONSE } from "../assistant.identity";
 import { isPromptInjectionAttempt } from "./redaction";
 
@@ -22,17 +26,19 @@ export const APP_COMMAND_REGISTRY: AppCommandEntry[] = [
     label: entry.title,
     href: entry.route,
     module: entry.module,
-    group: (
-      entry.navSection === "business"
-        ? "Business"
-        : entry.navSection === "books"
-          ? "Books"
-          : entry.navSection === "studio" || entry.route === "/items/new"
-            ? "Actions"
-            : "Pages"
-    ) as AppCommandEntry["group"],
+    group: (entry.navSection === "business"
+      ? "Business"
+      : entry.navSection === "books"
+        ? "Books"
+        : entry.navSection === "studio" || entry.route === "/items/new"
+          ? "Actions"
+          : "Pages") as AppCommandEntry["group"],
     description: entry.description,
-    keywords: [entry.title.toLowerCase(), entry.module.toLowerCase(), ...entry.aliases],
+    keywords: [
+      entry.title.toLowerCase(),
+      entry.module.toLowerCase(),
+      ...entry.aliases,
+    ],
   })),
   {
     id: "route:/gst/settings",
@@ -40,8 +46,14 @@ export const APP_COMMAND_REGISTRY: AppCommandEntry[] = [
     href: "/gst/settings",
     module: "gst",
     group: "Books",
-    description: "Configure e-invoice, e-way bill thresholds, and GST compliance preferences.",
-    keywords: ["gst settings", "tax settings", "einvoice settings", "eway bill"],
+    description:
+      "Configure e-invoice, e-way bill thresholds, and GST compliance preferences.",
+    keywords: [
+      "gst settings",
+      "tax settings",
+      "einvoice settings",
+      "eway bill",
+    ],
   },
   {
     id: "route:/settings/assistant",
@@ -49,8 +61,14 @@ export const APP_COMMAND_REGISTRY: AppCommandEntry[] = [
     href: "/settings/assistant",
     module: "settings",
     group: "Actions",
-    description: "Manage Indi assistant preferences and saved business memory notes.",
-    keywords: ["ai settings", "assistant settings", "indi settings", "memory notes"],
+    description:
+      "Manage Indi assistant preferences and saved business memory notes.",
+    keywords: [
+      "ai settings",
+      "assistant settings",
+      "indi settings",
+      "memory notes",
+    ],
   },
 ];
 
@@ -73,9 +91,7 @@ function levenshtein(a: string, b: string): number {
     for (let j = 1; j <= b.length; j++) {
       const tmp = dp[j]!;
       dp[j] =
-        a[i - 1] === b[j - 1]
-          ? prev
-          : 1 + Math.min(prev, dp[j]!, dp[j - 1]!);
+        a[i - 1] === b[j - 1] ? prev : 1 + Math.min(prev, dp[j]!, dp[j - 1]!);
       prev = tmp;
     }
   }
@@ -83,10 +99,15 @@ function levenshtein(a: string, b: string): number {
 }
 
 /** Fuzzy route matcher against APP_ROUTE_ATLAS + APP_COMMAND_REGISTRY (< 3ms). */
-export function matchRouteCommandFuzzy(query: string): AppRouteAtlasEntry | null {
+export function matchRouteCommandFuzzy(
+  query: string,
+): AppRouteAtlasEntry | null {
   const clean = query
     .toLowerCase()
-    .replace(/^(open|go\s+to|take\s+me\s+to|navigate\s+to|show\s+me\s+the|where\s+is|visit|launch)\s+/i, "")
+    .replace(
+      /^(open|go\s+to|take\s+me\s+to|navigate\s+to|show\s+me\s+the|where\s+is|visit|launch)\s+/i,
+      "",
+    )
     .replace(/\b(screen|page|tab|section|please)\b/gi, "")
     .replace(/[?.!]+$/g, "")
     .trim();
@@ -97,7 +118,10 @@ export function matchRouteCommandFuzzy(query: string): AppRouteAtlasEntry | null
 
   for (const entry of APP_ROUTE_ATLAS) {
     const titleLower = entry.title.toLowerCase();
-    const candidates = [titleLower, ...entry.aliases.map((a) => a.toLowerCase())];
+    const candidates = [
+      titleLower,
+      ...entry.aliases.map((a) => a.toLowerCase()),
+    ];
     let score = 0;
 
     for (const c of candidates) {
@@ -105,7 +129,11 @@ export function matchRouteCommandFuzzy(query: string): AppRouteAtlasEntry | null
         score = Math.max(score, 100);
       } else if (c.includes(clean) || clean.includes(c)) {
         score = Math.max(score, 65 + Math.min(20, c.length));
-      } else if (tokens.length === 1 && tokens[0]!.length >= 4 && levenshtein(c, tokens[0]!) <= 2) {
+      } else if (
+        tokens.length === 1 &&
+        tokens[0]!.length >= 4 &&
+        levenshtein(c, tokens[0]!) <= 2
+      ) {
         score = Math.max(score, 52);
       }
     }
@@ -142,7 +170,10 @@ export function routeIntentZeroLlm(
     return {
       kind: "refusal",
       text: "I can only help with your Indisoftpro books, reports, and workflows.",
-      suggestions: getStarterSuggestionsForRoute(options?.pathname ?? "/", options?.query ?? "").slice(0, 3),
+      suggestions: getStarterSuggestionsForRoute(
+        options?.pathname ?? "/",
+        options?.query ?? "",
+      ).slice(0, 3),
       elapsedMs: Math.round((performance.now() - t0) * 100) / 100,
     };
   }
@@ -156,7 +187,10 @@ export function routeIntentZeroLlm(
     return {
       kind: "identity",
       text: SAFE_MODEL_DISCLOSURE_RESPONSE,
-      suggestions: getStarterSuggestionsForRoute(options?.pathname ?? "/", options?.query ?? "").slice(0, 3),
+      suggestions: getStarterSuggestionsForRoute(
+        options?.pathname ?? "/",
+        options?.query ?? "",
+      ).slice(0, 3),
       elapsedMs: Math.round((performance.now() - t0) * 100) / 100,
     };
   }
@@ -173,17 +207,23 @@ export function routeIntentZeroLlm(
     return {
       kind: "greeting",
       text,
-      suggestions: getStarterSuggestionsForRoute(options?.pathname ?? "/", options?.query ?? "").slice(0, 3),
+      suggestions: getStarterSuggestionsForRoute(
+        options?.pathname ?? "/",
+        options?.query ?? "",
+      ).slice(0, 3),
       elapsedMs: Math.round((performance.now() - t0) * 100) / 100,
     };
   }
 
   // 4. Capabilities / "What can you do"
-  if (/^(what\s+can\s+you\s+do|how\s+can\s+you\s+help|capabilities|help\s+me)[\s?!.]*$/i.test(trimmed)) {
+  if (
+    /^(what\s+can\s+you\s+do|how\s+can\s+you\s+help|capabilities|help\s+me)[\s?!.]*$/i.test(
+      trimmed,
+    )
+  ) {
     return {
       kind: "identity",
-      text:
-        "I can check live sales, expenses, receivables, payables, GST liability, and stock levels, answer step-by-step how-to questions from Indisoftpro help docs, scan bills or spreadsheets you attach, and prepare draft items, invoices, or receipts for your approval.",
+      text: "I can check live sales, expenses, receivables, payables, GST liability, and stock levels, answer step-by-step how-to questions from Indisoftpro help docs, scan bills or spreadsheets you attach, and prepare draft items, invoices, or receipts for your approval.",
       suggestions: [
         "Give me a business snapshot",
         "Who owes me money?",
@@ -194,19 +234,30 @@ export function routeIntentZeroLlm(
   }
 
   // 5. Thanks / Sign-off
-  if (/^(thanks?|thank\s+you|thx|ok(ay)?\s+thanks?|bye|goodbye)(?:[,\s]+(?:indi|munshi))?[\s!.]*$/i.test(trimmed)) {
+  if (
+    /^(thanks?|thank\s+you|thx|ok(ay)?\s+thanks?|bye|goodbye)(?:[,\s]+(?:indi|munshi))?[\s!.]*$/i.test(
+      trimmed,
+    )
+  ) {
     return {
       kind: "thanks",
       text: "Glad to help! Let me know whenever you need numbers from your books or a quick shortcut.",
-      suggestions: getStarterSuggestionsForRoute(options?.pathname ?? "/", options?.query ?? "").slice(0, 3),
+      suggestions: getStarterSuggestionsForRoute(
+        options?.pathname ?? "/",
+        options?.query ?? "",
+      ).slice(0, 3),
       elapsedMs: Math.round((performance.now() - t0) * 100) / 100,
     };
   }
 
   // 6. Pure Navigation Commands (must NOT ask a "how to" or numeric question)
   const isPureNav =
-    /^(open|go\s+to|take\s+me\s+to|navigate\s+to|jump\s+to|switch\s+to|visit)\s+/i.test(trimmed) &&
-    !/\b(how\s+do\s+i|how\s+to|total|amount|balance|status|report\s+for|summary)\b/i.test(trimmed);
+    /^(open|go\s+to|take\s+me\s+to|navigate\s+to|jump\s+to|switch\s+to|visit)\s+/i.test(
+      trimmed,
+    ) &&
+    !/\b(how\s+do\s+i|how\s+to|total|amount|balance|status|report\s+for|summary)\b/i.test(
+      trimmed,
+    );
 
   if (isPureNav) {
     const matched = matchRouteCommandFuzzy(trimmed);
@@ -215,7 +266,10 @@ export function routeIntentZeroLlm(
         kind: "navigation",
         text: `Open **${matched.title}** using the shortcut below — ${matched.description}`,
         route: matched,
-        suggestions: getStarterSuggestionsForRoute(matched.route, "").slice(0, 3),
+        suggestions: getStarterSuggestionsForRoute(matched.route, "").slice(
+          0,
+          3,
+        ),
         elapsedMs: Math.round((performance.now() - t0) * 100) / 100,
       };
     }

@@ -125,7 +125,9 @@ export const stockItem = pgTable("stock_item", {
   isExempt: boolean("is_exempt").notNull().default(false),
   reverseCharge: boolean("reverse_charge").notNull().default(false),
   itcEligibility: text("itc_eligibility").notNull().default("eligible"),
-  cessRate: numeric("cess_rate", { precision: 5, scale: 2 }).notNull().default("0.00"),
+  cessRate: numeric("cess_rate", { precision: 5, scale: 2 })
+    .notNull()
+    .default("0.00"),
   status: text("status").notNull().default("active"),
   itemType: text("item_type").notNull().default("stock"),
   vendor: text("vendor"),
@@ -162,7 +164,9 @@ export const stockItem = pgTable("stock_item", {
   salesGroupId: uuid("sales_group_id"),
   purchasingGroupId: uuid("purchasing_group_id"),
   version: integer("version").notNull().default(1),
-  attachments: text("attachments").array().default(sql`'{}'`),
+  attachments: text("attachments")
+    .array()
+    .default(sql`'{}'`),
   tallyGuid: text("tally_guid"),
   importJobId: uuid("import_job_id"),
   openingPoId: uuid("opening_po_id"),
@@ -439,14 +443,14 @@ export const itemViewPreference = pgTable(
       .references(() => company.id, { onDelete: "cascade" }),
     userId: text("user_id").notNull(),
     mode: text("mode").notNull().default("standard"),
-    activeViews: text("active_views").array().notNull().default(sql`'{}'`),
+    activeViews: text("active_views")
+      .array()
+      .notNull()
+      .default(sql`'{}'`),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
   },
   (table) => [
-    unique("item_view_pref_company_user_key").on(
-      table.companyId,
-      table.userId,
-    ),
+    unique("item_view_pref_company_user_key").on(table.companyId, table.userId),
     index("item_view_pref_company_idx").on(table.companyId, table.userId),
   ],
 );

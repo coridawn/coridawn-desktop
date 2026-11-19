@@ -10,9 +10,13 @@ import {
 import { createCacheClient } from "../cache";
 
 function signJwt(payloadObj: Record<string, unknown>, secret: string): string {
-  const header = Buffer.from(JSON.stringify({ alg: "HS256", typ: "JWT" })).toString("base64url");
+  const header = Buffer.from(
+    JSON.stringify({ alg: "HS256", typ: "JWT" }),
+  ).toString("base64url");
   const payload = Buffer.from(JSON.stringify(payloadObj)).toString("base64url");
-  const sig = createHmac("sha256", secret).update(`${header}.${payload}`).digest("base64url");
+  const sig = createHmac("sha256", secret)
+    .update(`${header}.${payload}`)
+    .digest("base64url");
   return `${header}.${payload}.${sig}`;
 }
 
@@ -21,11 +25,21 @@ describe("WS-F & WS-G: QStash key rotation, BYO channels, and graceful cache", (
     const body = JSON.stringify({ run: "scheduled" });
     const digest = createHash("sha256").update(body).digest("base64url");
     const now = Math.floor(Date.now() / 1000);
-    const token = signJwt({ iss: "Upstash", exp: now + 60, body: digest }, "next-key-secret");
+    const token = signJwt(
+      { iss: "Upstash", exp: now + 60, body: digest },
+      "next-key-secret",
+    );
 
-    expect(verifyQstashSignature(token, body, ["current-key-secret", "next-key-secret"])).toBe(true);
+    expect(
+      verifyQstashSignature(token, body, [
+        "current-key-secret",
+        "next-key-secret",
+      ]),
+    ).toBe(true);
     expect(verifyQstashSignature(token, body, ["wrong-only"])).toBe(false);
-    expect(verifyQstashSignature(token, "tampered", ["next-key-secret"])).toBe(false);
+    expect(verifyQstashSignature(token, "tampered", ["next-key-secret"])).toBe(
+      false,
+    );
   });
 
   it("builds free BYO Gmail/Mailto and wa.me deep links without secret leaks", () => {
@@ -70,20 +84,30 @@ describe("WS-F & WS-G: QStash key rotation, BYO channels, and graceful cache", (
         return new Response(JSON.stringify({ result: "OK" }), { status: 200 });
       }
       if (args[0] === "GET") {
-        return new Response(JSON.stringify({ result: store.get(String(args[1])) ?? null }), {
-          status: 200,
-        });
+        return new Response(
+          JSON.stringify({ result: store.get(String(args[1])) ?? null }),
+          {
+            status: 200,
+          },
+        );
       }
       return new Response(JSON.stringify({ result: 0 }), { status: 200 });
     }) as typeof fetch;
 
     const enabled = createCacheClient(
-      { UPSTASH_REDIS_REST_URL: "https://redis.example", UPSTASH_REDIS_REST_TOKEN: "tok" },
+      {
+        UPSTASH_REDIS_REST_URL: "https://redis.example",
+        UPSTASH_REDIS_REST_TOKEN: "tok",
+      },
       mockedFetch,
     );
-    const first = await enabled.cached("tb:1", 60, async () => ({ total: "100.00" }));
+    const first = await enabled.cached("tb:1", 60, async () => ({
+      total: "100.00",
+    }));
     expect(first).toEqual({ value: { total: "100.00" }, cacheHit: false });
-    const second = await enabled.cached("tb:1", 60, async () => ({ total: "999.00" }));
+    const second = await enabled.cached("tb:1", 60, async () => ({
+      total: "999.00",
+    }));
     expect(second).toEqual({ value: { total: "100.00" }, cacheHit: true });
   });
 });

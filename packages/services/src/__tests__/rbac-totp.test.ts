@@ -50,8 +50,10 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  if (companyAId) await client`DELETE FROM company WHERE id = ${companyAId}::uuid`;
-  if (companyBId) await client`DELETE FROM company WHERE id = ${companyBId}::uuid`;
+  if (companyAId)
+    await client`DELETE FROM company WHERE id = ${companyAId}::uuid`;
+  if (companyBId)
+    await client`DELETE FROM company WHERE id = ${companyBId}::uuid`;
   await client.end();
   await appClient.end();
 });
@@ -66,7 +68,9 @@ describe("WS-B: RBAC Authorization, Maker-Checker, RFC 6238 TOTP 2FA & Tenancy",
     expect(authorize("staff", "voucher:reverse").allowed).toBe(false);
     expect(authorize("viewer", "report:view").allowed).toBe(true);
     expect(authorize("viewer", "voucher:draft").allowed).toBe(false);
-    expect(() => assertAuthorized("viewer", "master:write")).toThrow(/does not have/i);
+    expect(() => assertAuthorized("viewer", "master:write")).toThrow(
+      /does not have/i,
+    );
   });
 
   it("checks maker-checker approval thresholds cleanly with Decimal", () => {
@@ -80,7 +84,10 @@ describe("WS-B: RBAC Authorization, Maker-Checker, RFC 6238 TOTP 2FA & Tenancy",
     const secret = generateTotpSecret();
     expect(secret.length).toBeGreaterThanOrEqual(32);
 
-    const uri = buildOtpAuthUri({ secret, accountName: "owner@indisoftpro.in" });
+    const uri = buildOtpAuthUri({
+      secret,
+      accountName: "owner@indisoftpro.in",
+    });
     expect(uri.startsWith("otpauth://totp/")).toBe(true);
     expect(uri).toContain(`secret=${secret}`);
 
@@ -92,7 +99,9 @@ describe("WS-B: RBAC Authorization, Maker-Checker, RFC 6238 TOTP 2FA & Tenancy",
 
     expect(verifyTotpToken(secret, validNow, { nowMs: fixedMs })).toBe(true);
     expect(verifyTotpToken(secret, validPrev, { nowMs: fixedMs })).toBe(true);
-    expect(verifyTotpToken(secret, outOfWindow, { nowMs: fixedMs })).toBe(false);
+    expect(verifyTotpToken(secret, outOfWindow, { nowMs: fixedMs })).toBe(
+      false,
+    );
     expect(verifyTotpToken(secret, "000000", { nowMs: fixedMs })).toBe(false);
 
     const { plainCodes, hashedCodes } = generateBackupCodes(4);
@@ -105,8 +114,12 @@ describe("WS-B: RBAC Authorization, Maker-Checker, RFC 6238 TOTP 2FA & Tenancy",
   });
 
   it("enforces RLS isolation on company_security_policy against cross-tenant reads/IDOR", async () => {
-    const rowsB = await withTenantTx(appClient, companyBId, `attacker_${randomUUID()}`, (tx) =>
-      tx.execute(sql`
+    const rowsB = await withTenantTx(
+      appClient,
+      companyBId,
+      `attacker_${randomUUID()}`,
+      (tx) =>
+        tx.execute(sql`
         SELECT company_id::text FROM company_security_policy
         WHERE company_id = ${companyAId}::uuid
       `),

@@ -42,10 +42,7 @@ interface SetupGuideProps {
 
 const STORAGE_COLLAPSED_KEY = "indisoftpro_setup_guide_collapsed";
 
-export function SetupGuide({
-  companyName,
-  initialTasks,
-}: SetupGuideProps) {
+export function SetupGuide({ companyName, initialTasks }: SetupGuideProps) {
   // Track open accordion step (default: 0)
   const [activeStep, setActiveStep] = React.useState<number | null>(0);
   const [isCollapsed, setIsCollapsed] = React.useState(false);
@@ -91,7 +88,8 @@ export function SetupGuide({
       {
         id: "sale",
         title: "Issue a GST sales invoice",
-        subtitle: "Bill customers with automatic CGST, SGST, IGST calculations.",
+        subtitle:
+          "Bill customers with automatic CGST, SGST, IGST calculations.",
         description:
           "Issue a GST-compliant tax invoice. Our engine automatically calculates taxes based on customer location, generates UPI payment QR code, and updates books.",
         primaryAction: {
@@ -164,7 +162,8 @@ export function SetupGuide({
     [],
   );
 
-  const tasks = initialTasks && initialTasks.length > 0 ? initialTasks : defaultTasks;
+  const tasks =
+    initialTasks && initialTasks.length > 0 ? initialTasks : defaultTasks;
 
   const isTaskCompleted = (task: SetupTask): boolean => {
     return Boolean(task.serverDone);
@@ -207,7 +206,8 @@ export function SetupGuide({
             </span>
           </div>
           <p className="text-xs sm:text-sm text-muted-foreground">
-            Use this guide to get {companyName} fully configured and ready for business.
+            Use this guide to get {companyName} fully configured and ready for
+            business.
           </p>
 
           {/* Smooth progress bar */}
@@ -257,7 +257,8 @@ export function SetupGuide({
                     All setup tasks completed!
                   </h3>
                   <p className="text-xs text-muted-foreground">
-                    Your company is completely configured. You can start creating transactions anytime.
+                    Your company is completely configured. You can start
+                    creating transactions anytime.
                   </p>
                 </div>
               </div>
@@ -276,7 +277,9 @@ export function SetupGuide({
                   onClick={() => toggleAccordion(idx)}
                   className={cn(
                     "flex items-center justify-between gap-3 rounded-xl p-2 cursor-pointer transition-colors select-none",
-                    isExpanded ? "bg-surface-secondary/50" : "hover:bg-surface-secondary/30",
+                    isExpanded
+                      ? "bg-surface-secondary/50"
+                      : "hover:bg-surface-secondary/30",
                   )}
                 >
                   <div className="flex items-center gap-3 min-w-0">
@@ -290,14 +293,21 @@ export function SetupGuide({
                           : "border-border bg-card text-muted-foreground",
                       )}
                     >
-                      <CheckIcon className={cn("size-3.5", isCompleted ? "opacity-100" : "opacity-0")} />
+                      <CheckIcon
+                        className={cn(
+                          "size-3.5",
+                          isCompleted ? "opacity-100" : "opacity-0",
+                        )}
+                      />
                     </div>
 
                     <div className="min-w-0">
                       <span
                         className={cn(
                           "text-sm font-medium tracking-tight block truncate",
-                          isCompleted ? "text-muted-foreground line-through" : "text-foreground font-semibold",
+                          isCompleted
+                            ? "text-muted-foreground line-through"
+                            : "text-foreground font-semibold",
                         )}
                       >
                         {task.title}

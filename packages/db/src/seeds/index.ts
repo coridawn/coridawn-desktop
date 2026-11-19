@@ -813,15 +813,69 @@ export interface TaxSlabSeed {
 }
 
 export const DEFAULT_TAX_SLABS_SEED: readonly TaxSlabSeed[] = [
-  { label: "GST 0% (Nil / Exempt)", rate: "0.00", cess: "0.00", effectiveFrom: "2017-07-01", effectiveTo: null },
-  { label: "GST 0.25% (Precious Stones)", rate: "0.25", cess: "0.00", effectiveFrom: "2017-07-01", effectiveTo: null },
-  { label: "GST 3% (Gold & Silver)", rate: "3.00", cess: "0.00", effectiveFrom: "2017-07-01", effectiveTo: null },
-  { label: "GST 5%", rate: "5.00", cess: "0.00", effectiveFrom: "2017-07-01", effectiveTo: null },
-  { label: "GST 12% (Legacy pre-Sep 2025)", rate: "12.00", cess: "0.00", effectiveFrom: "2017-07-01", effectiveTo: "2025-09-21" },
-  { label: "GST 18%", rate: "18.00", cess: "0.00", effectiveFrom: "2017-07-01", effectiveTo: null },
-  { label: "GST 28% (Legacy pre-Sep 2025)", rate: "28.00", cess: "0.00", effectiveFrom: "2017-07-01", effectiveTo: "2025-09-21" },
-  { label: "GST 40% (GST 2.0 demerit)", rate: "40.00", cess: "0.00", effectiveFrom: "2025-09-22", effectiveTo: null },
-  { label: "GST 28% + 12% Cess (Legacy pre-Sep 2025)", rate: "28.00", cess: "12.00", effectiveFrom: "2017-07-01", effectiveTo: "2025-09-21" },
+  {
+    label: "GST 0% (Nil / Exempt)",
+    rate: "0.00",
+    cess: "0.00",
+    effectiveFrom: "2017-07-01",
+    effectiveTo: null,
+  },
+  {
+    label: "GST 0.25% (Precious Stones)",
+    rate: "0.25",
+    cess: "0.00",
+    effectiveFrom: "2017-07-01",
+    effectiveTo: null,
+  },
+  {
+    label: "GST 3% (Gold & Silver)",
+    rate: "3.00",
+    cess: "0.00",
+    effectiveFrom: "2017-07-01",
+    effectiveTo: null,
+  },
+  {
+    label: "GST 5%",
+    rate: "5.00",
+    cess: "0.00",
+    effectiveFrom: "2017-07-01",
+    effectiveTo: null,
+  },
+  {
+    label: "GST 12% (Legacy pre-Sep 2025)",
+    rate: "12.00",
+    cess: "0.00",
+    effectiveFrom: "2017-07-01",
+    effectiveTo: "2025-09-21",
+  },
+  {
+    label: "GST 18%",
+    rate: "18.00",
+    cess: "0.00",
+    effectiveFrom: "2017-07-01",
+    effectiveTo: null,
+  },
+  {
+    label: "GST 28% (Legacy pre-Sep 2025)",
+    rate: "28.00",
+    cess: "0.00",
+    effectiveFrom: "2017-07-01",
+    effectiveTo: "2025-09-21",
+  },
+  {
+    label: "GST 40% (GST 2.0 demerit)",
+    rate: "40.00",
+    cess: "0.00",
+    effectiveFrom: "2025-09-22",
+    effectiveTo: null,
+  },
+  {
+    label: "GST 28% + 12% Cess (Legacy pre-Sep 2025)",
+    rate: "28.00",
+    cess: "12.00",
+    effectiveFrom: "2017-07-01",
+    effectiveTo: "2025-09-21",
+  },
 ] as const;
 
 export interface VoucherTypeSeed {
@@ -971,7 +1025,13 @@ export async function runEnsureMasters(
   // Repair legacy groups missing reservedKey
   for (const seedGroup of ACCOUNT_GROUPS_SEED) {
     if (!groupMap.has(seedGroup.reservedKey)) {
-      const matched = (existingGroups as Array<{ id: string; name: string; reservedKey: string | null }>).find(
+      const matched = (
+        existingGroups as Array<{
+          id: string;
+          name: string;
+          reservedKey: string | null;
+        }>
+      ).find(
         (eg) =>
           !eg.reservedKey &&
           eg.name.toLowerCase() === seedGroup.name.toLowerCase(),
@@ -1002,9 +1062,12 @@ export async function runEnsureMasters(
           isPartyGroup: g.isPartyGroup ?? false,
           affectsGrossProfit:
             g.affectsGrossProfit ??
-            ["sales_accounts", "purchase_accounts", "direct_incomes", "direct_expenses"].includes(
-              g.reservedKey,
-            ),
+            [
+              "sales_accounts",
+              "purchase_accounts",
+              "direct_incomes",
+              "direct_expenses",
+            ].includes(g.reservedKey),
           scheduleIiiHead: g.scheduleIiiHead ?? null,
           reservedKey: g.reservedKey,
           sortOrder: g.sortOrder,
@@ -1034,7 +1097,7 @@ export async function runEnsureMasters(
   for (const g of subGroups) {
     if (!groupMap.has(g.reservedKey)) {
       const parentId = g.parentReservedKey
-        ? groupMap.get(g.parentReservedKey) ?? null
+        ? (groupMap.get(g.parentReservedKey) ?? null)
         : null;
       const [row] = await tx
         .insert(schema.accountGroup)
@@ -1412,7 +1475,6 @@ export async function runEnsureMasters(
   } catch {
     // Skip if isolated schema test omits charge_master
   }
-
 }
 
 export async function seedCompanyMasters({
@@ -1421,6 +1483,5 @@ export async function seedCompanyMasters({
 }: SeedMastersContext): Promise<void> {
   await runEnsureMasters(tx, companyId);
 }
-
 
 export * from "./hsn-sac";

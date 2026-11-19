@@ -9,7 +9,10 @@ export async function assertNoOverflow(page: Page): Promise<void> {
   const isOverflowing = await page.evaluate(() => {
     const docElem = document.documentElement;
     const body = document.body;
-    return docElem.scrollWidth > docElem.clientWidth || body.scrollWidth > window.innerWidth;
+    return (
+      docElem.scrollWidth > docElem.clientWidth ||
+      body.scrollWidth > window.innerWidth
+    );
   });
   expect(isOverflowing, "Page has unexpected horizontal overflow").toBe(false);
 }
@@ -29,7 +32,10 @@ export async function assertNoOverlap(a: Locator, b: Locator): Promise<void> {
     boxB.y + boxB.height <= boxA.y
   );
 
-  expect(overlap, `Elements overlap: A(${JSON.stringify(boxA)}) vs B(${JSON.stringify(boxB)})`).toBe(false);
+  expect(
+    overlap,
+    `Elements overlap: A(${JSON.stringify(boxA)}) vs B(${JSON.stringify(boxB)})`,
+  ).toBe(false);
 }
 
 /**
@@ -39,15 +45,23 @@ export async function assertTapTarget(el: Locator): Promise<void> {
   const box = await el.boundingBox();
   expect(box, "Element has no bounding box").not.toBeNull();
   if (box) {
-    expect(box.width, `Target width ${box.width} is < 44px`).toBeGreaterThanOrEqual(44);
-    expect(box.height, `Target height ${box.height} is < 44px`).toBeGreaterThanOrEqual(44);
+    expect(
+      box.width,
+      `Target width ${box.width} is < 44px`,
+    ).toBeGreaterThanOrEqual(44);
+    expect(
+      box.height,
+      `Target height ${box.height} is < 44px`,
+    ).toBeGreaterThanOrEqual(44);
   }
 }
 
 /**
  * Attaches console error/warn and page error listener, failing on errors.
  */
-export function attachConsoleListener(page: Page): { getErrors: () => string[] } {
+export function attachConsoleListener(page: Page): {
+  getErrors: () => string[];
+} {
   const errors: string[] = [];
   page.on("console", (msg) => {
     if (msg.type() === "error") {
@@ -62,9 +76,14 @@ export function attachConsoleListener(page: Page): { getErrors: () => string[] }
   };
 }
 
-export function assertNoConsoleErrors(listener: { getErrors: () => string[] }): void {
+export function assertNoConsoleErrors(listener: {
+  getErrors: () => string[];
+}): void {
   const errors = listener.getErrors();
-  expect(errors, `Expected zero console errors but found: ${errors.join(", ")}`).toEqual([]);
+  expect(
+    errors,
+    `Expected zero console errors but found: ${errors.join(", ")}`,
+  ).toEqual([]);
 }
 
 /**
@@ -80,7 +99,10 @@ export async function assertNoLeak(pageOrText: Page | string): Promise<void> {
     /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|invalid_|path:|Seed the masters|localhost|\bundefined\b|\bNaN\b|\[object|\bnull\b/i;
 
   const match = text.match(leakRegex);
-  expect(match, `Internal leak or raw error found in content: "${match?.[0]}"`).toBeNull();
+  expect(
+    match,
+    `Internal leak or raw error found in content: "${match?.[0]}"`,
+  ).toBeNull();
 }
 
 /**

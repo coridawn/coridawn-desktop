@@ -62,7 +62,9 @@ export function generatePlatformSubscriptionGstInvoice(
 ): PlatformGstInvoice {
   const isIntraState = input.customerStateCode === PLATFORM_SUPPLIER.stateCode;
   const taxable = new Decimal(input.baseAmount);
-  const isB2b = Boolean(input.customerGstin && input.customerGstin.trim().length === 15);
+  const isB2b = Boolean(
+    input.customerGstin && input.customerGstin.trim().length === 15,
+  );
 
   let cgstRate = 0;
   let sgstRate = 0;

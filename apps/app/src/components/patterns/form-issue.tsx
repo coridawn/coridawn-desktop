@@ -1,7 +1,11 @@
 "use client";
 
 import type { ValidationIssue } from "@indisoftpro/validation";
-import { Alert, AlertDescription, AlertTitle } from "@indisoftpro/ui/components/ui/alert";
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+} from "@indisoftpro/ui/components/ui/alert";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { AlertTriangleIcon } from "@indisoftpro/ui/components/ui/icons";
 

@@ -102,8 +102,8 @@ export async function scheduleVoucherRemindersInTx(
 
     const recipient =
       rule.channel === "whatsapp"
-        ? input.recipientPhone ?? null
-        : input.recipientEmail ?? null;
+        ? (input.recipientPhone ?? null)
+        : (input.recipientEmail ?? null);
 
     await tx.execute(sql`
       INSERT INTO voucher_reminder_job (
@@ -161,20 +161,24 @@ export async function processDueVoucherReminders(deps?: {
   let processedCount = 0;
   let skippedCount = 0;
 
-  await withTenantTx(pgSql, "00000000-0000-0000-0000-000000000000", "system:reminder-worker", async (tx) => {
-    // 2. Concurrency-safe job claiming with SKIP LOCKED
-    const dueJobs = await tx.execute<{
-      id: string;
-      companyId: string;
-      voucherId: string;
-      ruleId: string;
-      channel: string;
-      recipient: string | null;
-      voucherNumber: string;
-      voucherStatus: string;
-      totalAmount: string;
-      companyName: string;
-    }>(sql`
+  await withTenantTx(
+    pgSql,
+    "00000000-0000-0000-0000-000000000000",
+    "system:reminder-worker",
+    async (tx) => {
+      // 2. Concurrency-safe job claiming with SKIP LOCKED
+      const dueJobs = await tx.execute<{
+        id: string;
+        companyId: string;
+        voucherId: string;
+        ruleId: string;
+        channel: string;
+        recipient: string | null;
+        voucherNumber: string;
+        voucherStatus: string;
+        totalAmount: string;
+        companyName: string;
+      }>(sql`
       SELECT
         j.id::text AS "id",
         j.company_id::text AS "companyId",
@@ -196,20 +200,23 @@ export async function processDueVoucherReminders(deps?: {
       LIMIT 50
     `);
 
-    for (const job of dueJobs) {
-      // 3. Safety check: voucher cancelled or reversed
-      if (job.voucherStatus === "cancelled" || job.voucherStatus === "reversed") {
-        await tx.execute(sql`
+      for (const job of dueJobs) {
+        // 3. Safety check: voucher cancelled or reversed
+        if (
+          job.voucherStatus === "cancelled" ||
+          job.voucherStatus === "reversed"
+        ) {
+          await tx.execute(sql`
           UPDATE voucher_reminder_job
           SET status = 'cancelled', error = 'Voucher cancelled or reversed'
           WHERE id = ${job.id}::uuid
         `);
-        skippedCount++;
-        continue;
-      }
+          skippedCount++;
+          continue;
+        }
 
-      // 4. Rate-limit check: max 1 reminder per voucher per 24 hours
-      const recentSent = await tx.execute<{ count: string }>(sql`
+        // 4. Rate-limit check: max 1 reminder per voucher per 24 hours
+        const recentSent = await tx.execute<{ count: string }>(sql`
         SELECT COUNT(*)::text AS count
         FROM voucher_reminder_job
         WHERE voucher_id = ${job.voucherId}::uuid
@@ -217,44 +224,45 @@ export async function processDueVoucherReminders(deps?: {
           AND sent_at > (${now.toISOString()}::timestamp - INTERVAL '24 hours')
       `);
 
-      if (Number(recentSent[0]?.count ?? "0") > 0) {
-        // Reschedule for 24 hours later
-        await tx.execute(sql`
+        if (Number(recentSent[0]?.count ?? "0") > 0) {
+          // Reschedule for 24 hours later
+          await tx.execute(sql`
           UPDATE voucher_reminder_job
           SET scheduled_for = ${now.toISOString()}::timestamp + INTERVAL '24 hours'
           WHERE id = ${job.id}::uuid
         `);
-        skippedCount++;
-        continue;
-      }
-
-      // 5. Dispatch
-      try {
-        if (job.channel === "email" && job.recipient) {
-          await emailSink.sendEmail({
-            to: job.recipient,
-            subject: `Payment Reminder: Invoice ${job.voucherNumber}`,
-            text: `Dear Customer,\n\nThis is a reminder regarding Invoice ${job.voucherNumber} for ₹${job.totalAmount} from ${job.companyName}.\n\nThank you for your business.`,
-          });
+          skippedCount++;
+          continue;
         }
 
-        // Mark as sent
-        await tx.execute(sql`
+        // 5. Dispatch
+        try {
+          if (job.channel === "email" && job.recipient) {
+            await emailSink.sendEmail({
+              to: job.recipient,
+              subject: `Payment Reminder: Invoice ${job.voucherNumber}`,
+              text: `Dear Customer,\n\nThis is a reminder regarding Invoice ${job.voucherNumber} for ₹${job.totalAmount} from ${job.companyName}.\n\nThank you for your business.`,
+            });
+          }
+
+          // Mark as sent
+          await tx.execute(sql`
           UPDATE voucher_reminder_job
           SET status = 'sent', sent_at = ${now.toISOString()}::timestamp, error = NULL
           WHERE id = ${job.id}::uuid
         `);
-        processedCount++;
-      } catch (err) {
-        const errorMsg = err instanceof Error ? err.message : String(err);
-        await tx.execute(sql`
+          processedCount++;
+        } catch (err) {
+          const errorMsg = err instanceof Error ? err.message : String(err);
+          await tx.execute(sql`
           UPDATE voucher_reminder_job
           SET status = 'failed', error = ${errorMsg}
           WHERE id = ${job.id}::uuid
         `);
+        }
       }
-    }
-  });
+    },
+  );
 
   return { processed: processedCount, skipped: skippedCount };
 }

@@ -6,7 +6,10 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@indisoftpro/ui/components/ui/collapsible";
-import { BookOpenIcon, ChevronDownIcon } from "@indisoftpro/ui/components/ui/icons";
+import {
+  BookOpenIcon,
+  ChevronDownIcon,
+} from "@indisoftpro/ui/components/ui/icons";
 import { cn } from "@indisoftpro/ui/lib/utils";
 
 export type SourcesProps = ComponentProps<typeof Collapsible>;
@@ -41,7 +44,10 @@ export const SourcesTrigger = ({
       <>
         <BookOpenIcon className="size-3.5 text-primary" aria-hidden="true" />
         <span>{count === 1 ? "1 help doc" : `${count} help docs`}</span>
-        <ChevronDownIcon className="size-3 text-muted-foreground" aria-hidden="true" />
+        <ChevronDownIcon
+          className="size-3 text-muted-foreground"
+          aria-hidden="true"
+        />
       </>
     )}
   </CollapsibleTrigger>
@@ -61,7 +67,13 @@ export const SourcesContent = ({
 
 export type SourceProps = ComponentProps<"a">;
 
-export const Source = ({ href = "/", title, children, className, ...props }: SourceProps) => {
+export const Source = ({
+  href = "/",
+  title,
+  children,
+  className,
+  ...props
+}: SourceProps) => {
   const isExternal = /^https?:\/\//i.test(href);
   return (
     <a

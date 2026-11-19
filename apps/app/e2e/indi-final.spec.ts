@@ -65,7 +65,9 @@ test.describe("Indi Final Overhaul E2E", () => {
     await expect(reply).toBeVisible({ timeout: 25_000 });
 
     await expect(reply).toContainText(/New item|Items/i, { timeout: 25_000 });
-    await expect(page.getByTestId("assistant-navigation-card").first()).toBeVisible({
+    await expect(
+      page.getByTestId("assistant-navigation-card").first(),
+    ).toBeVisible({
       timeout: 25_000,
     });
     await expect(reply.locator("[data-slot='ai-sources']")).toBeVisible({
@@ -98,12 +100,18 @@ test.describe("Indi Final Overhaul E2E", () => {
     await fileInput.setInputFiles({
       name: "expenses-nov.csv",
       mimeType: "text/csv",
-      buffer: Buffer.from("Vendor,Amount,GST\nSharma Electricals,12000,18%\n", "utf8"),
+      buffer: Buffer.from(
+        "Vendor,Amount,GST\nSharma Electricals,12000,18%\n",
+        "utf8",
+      ),
     });
 
-    await expect(page.locator("[data-slot='ai-attachment']")).toContainText("expenses-nov.csv", {
-      timeout: 10_000,
-    });
+    await expect(page.locator("[data-slot='ai-attachment']")).toContainText(
+      "expenses-nov.csv",
+      {
+        timeout: 10_000,
+      },
+    );
 
     const input = page.getByTestId("ai-panel-input");
     await input.fill("What vendor and amount are in my attached CSV?");
@@ -133,9 +141,12 @@ test.describe("Indi Final Overhaul E2E", () => {
             this.onresult?.({
               resultIndex: 0,
               results: [
-                Object.assign([{ transcript: "Show GST summary", confidence: 0.99 }], {
-                  isFinal: true,
-                }),
+                Object.assign(
+                  [{ transcript: "Show GST summary", confidence: 0.99 }],
+                  {
+                    isFinal: true,
+                  },
+                ),
               ],
             });
           }, 80);
@@ -144,14 +155,18 @@ test.describe("Indi Final Overhaul E2E", () => {
           this.onend?.();
         }
       }
-      (window as unknown as Record<string, unknown>).SpeechRecognition = MockSpeechRecognition;
+      (window as unknown as Record<string, unknown>).SpeechRecognition =
+        MockSpeechRecognition;
     });
 
     await page.goto(`${app}/assistant`, { waitUntil: "networkidle" });
     await page.getByTestId("ai-voice-dictate-btn").click();
-    await expect(page.getByTestId("ai-panel-input")).toHaveValue(/Show GST summary/i, {
-      timeout: 5_000,
-    });
+    await expect(page.getByTestId("ai-panel-input")).toHaveValue(
+      /Show GST summary/i,
+      {
+        timeout: 5_000,
+      },
+    );
   });
 
   test("6. Draft write tool requires Confirmation card approval before creating draft", async ({
@@ -168,9 +183,9 @@ test.describe("Indi Final Overhaul E2E", () => {
     await expect(approveBtn).toBeVisible({ timeout: 30_000 });
     await approveBtn.click();
 
-    await expect(
-      page.getByText(/Draft approved and saved/i),
-    ).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByText(/Draft approved and saved/i)).toBeVisible({
+      timeout: 20_000,
+    });
   });
 
   test("7. Error handling & Retry recovery on transient server failure", async ({
@@ -182,7 +197,10 @@ test.describe("Indi Final Overhaul E2E", () => {
     await page.route("**/api/assistant/chat", async (route) => {
       if (failOnce) {
         failOnce = false;
-        await route.fulfill({ status: 500, body: "Simulated provider failure" });
+        await route.fulfill({
+          status: 500,
+          body: "Simulated provider failure",
+        });
       } else {
         await route.continue();
       }
@@ -196,7 +214,9 @@ test.describe("Indi Final Overhaul E2E", () => {
     await expect(retryBtn).toBeVisible({ timeout: 10_000 });
     await retryBtn.click();
 
-    await expect(page.getByTestId("indi-assistant-message").first()).toContainText(/Indi/i, {
+    await expect(
+      page.getByTestId("indi-assistant-message").first(),
+    ).toContainText(/Indi/i, {
       timeout: 10_000,
     });
   });
@@ -213,7 +233,9 @@ test.describe("Indi Final Overhaul E2E", () => {
     // Instant <1ms HSN suggestion auto-fills #item-hsn with 4802 and shows suggestion chip
     const hsnInput = page.locator("#item-hsn");
     await expect(hsnInput).toHaveValue("4802", { timeout: 5_000 });
-    await expect(page.getByRole("button", { name: /4802/i }).first()).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: /4802/i }).first(),
+    ).toBeVisible();
 
     // Verify keyword search + Enter selects 4802 and custom HSN code + Enter does NOT clear on Enter/blur
     await hsnInput.fill("48021090");
@@ -232,16 +254,22 @@ test.describe("Indi Final Overhaul E2E", () => {
 
     // Verify container-query responsiveness keeps Item Identity card roomy, docks Standard Guide below,
     // and automatically collapses the left sidebar to free horizontal room when the AI panel opens
-    await expect(page.getByRole("button", { name: "Expand sidebar" })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Expand sidebar" }),
+    ).toBeVisible();
     const identityBox = await page.locator("#card-identity").boundingBox();
-    const guideBox = await page.locator("aside").filter({ hasText: /Standard Guide|Advanced Guide/i }).boundingBox();
+    const guideBox = await page
+      .locator("aside")
+      .filter({ hasText: /Standard Guide|Advanced Guide/i })
+      .boundingBox();
     expect(identityBox).not.toBeNull();
     expect(guideBox).not.toBeNull();
     expect(identityBox!.width).toBeGreaterThanOrEqual(330);
     expect(guideBox!.y).toBeGreaterThan(identityBox!.y + 100);
 
     const chatRequestPromise = page.waitForRequest(
-      (req) => req.url().includes("/api/assistant/chat") && req.method() === "POST",
+      (req) =>
+        req.url().includes("/api/assistant/chat") && req.method() === "POST",
     );
 
     const input = panel.getByTestId("ai-panel-input");
@@ -256,10 +284,14 @@ test.describe("Indi Final Overhaul E2E", () => {
       };
     };
 
-    expect(payload.pageContext?.activeEntity?.name).toBe("A4 Copier Paper 75 GSM");
+    expect(payload.pageContext?.activeEntity?.name).toBe(
+      "A4 Copier Paper 75 GSM",
+    );
     expect(
       payload.pageContext?.activeFields?.some(
-        (f) => f.label === "Item title" && f.value.includes("A4 Copier Paper 75 GSM"),
+        (f) =>
+          f.label === "Item title" &&
+          f.value.includes("A4 Copier Paper 75 GSM"),
       ),
     ).toBe(true);
 
@@ -270,6 +302,8 @@ test.describe("Indi Final Overhaul E2E", () => {
     // Closing the AI panel automatically restores the sidebar when space is unconstrained again
     await page.keyboard.press("Control+j");
     await expect(panel).not.toBeVisible();
-    await expect(page.getByRole("button", { name: "Collapse sidebar" })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Collapse sidebar" }),
+    ).toBeVisible();
   });
 });

@@ -92,9 +92,7 @@ import {
   verifyPartyUdyamLiveAction,
   type GstinCheck,
 } from "@/app/(shell)/parties/actions";
-import {
-  bulkVerifyPartyGstinsAction,
-} from "@/app/(shell)/gst/actions";
+import { bulkVerifyPartyGstinsAction } from "@/app/(shell)/gst/actions";
 import {
   Alert,
   AlertDescription,
@@ -137,25 +135,87 @@ function readPartyFile(file: File): Promise<PartyUpload> {
 }
 
 const PARTIES_TABLE_COLUMNS: ManagedColumnMeta[] = [
-  { id: "name", label: "Party", defaultVisible: true, canHide: false, defaultWidth: 230 },
-  { id: "classification", label: "Account classification", defaultVisible: true, defaultWidth: 210 },
+  {
+    id: "name",
+    label: "Party",
+    defaultVisible: true,
+    canHide: false,
+    defaultWidth: 230,
+  },
+  {
+    id: "classification",
+    label: "Account classification",
+    defaultVisible: true,
+    defaultWidth: 210,
+  },
   { id: "side", label: "Type", defaultVisible: false, defaultWidth: 110 },
   { id: "gstin", label: "GSTIN", defaultVisible: false, defaultWidth: 160 },
   { id: "stateCode", label: "State", defaultVisible: false, defaultWidth: 90 },
   { id: "pan", label: "PAN", defaultVisible: false, defaultWidth: 120 },
   { id: "phone", label: "Phone", defaultVisible: true, defaultWidth: 140 },
   { id: "email", label: "Email", defaultVisible: false, defaultWidth: 180 },
-  { id: "creditLimit", label: "Credit limit", defaultVisible: false, defaultWidth: 130 },
-  { id: "creditPeriodDays", label: "Credit days", defaultVisible: false, defaultWidth: 110 },
-  { id: "msmeCategory", label: "MSME category", defaultVisible: false, defaultWidth: 130 },
-  { id: "defaultTaxSection", label: "Default TDS/TCS", defaultVisible: false, defaultWidth: 130 },
-  { id: "openingBalance", label: "Opening balance", defaultVisible: false, defaultWidth: 150 },
-  { id: "outstanding", label: "Balance", defaultVisible: true, defaultWidth: 150 },
+  {
+    id: "creditLimit",
+    label: "Credit limit",
+    defaultVisible: false,
+    defaultWidth: 130,
+  },
+  {
+    id: "creditPeriodDays",
+    label: "Credit days",
+    defaultVisible: false,
+    defaultWidth: 110,
+  },
+  {
+    id: "msmeCategory",
+    label: "MSME category",
+    defaultVisible: false,
+    defaultWidth: 130,
+  },
+  {
+    id: "defaultTaxSection",
+    label: "Default TDS/TCS",
+    defaultVisible: false,
+    defaultWidth: 130,
+  },
+  {
+    id: "openingBalance",
+    label: "Opening balance",
+    defaultVisible: false,
+    defaultWidth: 150,
+  },
+  {
+    id: "outstanding",
+    label: "Balance",
+    defaultVisible: true,
+    defaultWidth: 150,
+  },
   { id: "overdue", label: "Overdue", defaultVisible: true, defaultWidth: 130 },
-  { id: "lastEntryDate", label: "Last entry", defaultVisible: true, defaultWidth: 130 },
-  { id: "gstStatus", label: "Tags / Status", defaultVisible: false, defaultWidth: 140 },
-  { id: "createdAt", label: "Created date", defaultVisible: false, defaultWidth: 130 },
-  { id: "actions", label: "Actions", defaultVisible: true, canHide: false, defaultWidth: 120 },
+  {
+    id: "lastEntryDate",
+    label: "Last entry",
+    defaultVisible: true,
+    defaultWidth: 130,
+  },
+  {
+    id: "gstStatus",
+    label: "Tags / Status",
+    defaultVisible: false,
+    defaultWidth: 140,
+  },
+  {
+    id: "createdAt",
+    label: "Created date",
+    defaultVisible: false,
+    defaultWidth: 130,
+  },
+  {
+    id: "actions",
+    label: "Actions",
+    defaultVisible: true,
+    canHide: false,
+    defaultWidth: 120,
+  },
 ];
 
 export function PartiesScreen({
@@ -310,7 +370,7 @@ export function PartiesScreen({
                     ? "overdue"
                     : "current"
                   : f.fieldId === "gstin"
-                    ? r.gstin ?? ""
+                    ? (r.gstin ?? "")
                     : r.name;
           const def = filterFields.find((d) => d.id === f.fieldId);
           return matchesFilterValue(val, f, def?.type ?? "text");
@@ -362,7 +422,9 @@ export function PartiesScreen({
     URL.revokeObjectURL(url);
   }
 
-  const columns = useMemo<ColumnDef<DataGridFeatures, PartyRow, unknown>[]>(() => {
+  const columns = useMemo<
+    ColumnDef<DataGridFeatures, PartyRow, unknown>[]
+  >(() => {
     const cols: ColumnDef<DataGridFeatures, PartyRow, unknown>[] = [
       {
         id: "__select",
@@ -437,7 +499,12 @@ export function PartiesScreen({
           <DataGridColumnHeader column={column} title="Type" />
         ),
         cell: ({ row }) => (
-          <Badge variant={row.original.side === "debtor" ? "info-light" : "warning-light"} size="xs">
+          <Badge
+            variant={
+              row.original.side === "debtor" ? "info-light" : "warning-light"
+            }
+            size="xs"
+          >
             {row.original.side === "debtor" ? "Customer" : "Supplier"}
           </Badge>
         ),
@@ -565,7 +632,9 @@ export function PartiesScreen({
         ),
         cell: ({ row }) => (
           <span className="text-xs text-muted-foreground">
-            {row.original.defaultTdsSection || row.original.defaultTcsSection || "—"}
+            {row.original.defaultTdsSection ||
+              row.original.defaultTcsSection ||
+              "—"}
           </span>
         ),
         size: colMgr.columnSizing.defaultTaxSection ?? 130,
@@ -672,7 +741,8 @@ export function PartiesScreen({
         ),
         cell: ({ row }) => (
           <span className="text-xs capitalize text-muted-foreground">
-            {row.original.gstinStatus ?? (row.original.gstin ? "Registered" : "Consumer")}
+            {row.original.gstinStatus ??
+              (row.original.gstin ? "Registered" : "Consumer")}
           </span>
         ),
         size: colMgr.columnSizing.gstStatus ?? 140,
@@ -764,7 +834,10 @@ export function PartiesScreen({
         ),
       ),
     onColumnOrderChange: (updater) => {
-      const next = resolveTableUpdater(updater, ["__select", ...colMgr.columnOrder]);
+      const next = resolveTableUpdater(updater, [
+        "__select",
+        ...colMgr.columnOrder,
+      ]);
       colMgr.setState({
         ...colMgr.state,
         columnOrder: next.filter((id) => id !== "__select"),
@@ -1085,7 +1158,11 @@ export function PartiesScreen({
                           <Money value={toPayTotal.toFixed(2)} tabular />
                         ) : (
                           <span className="tabular-nums">
-                            Net <Money value={netBalance.abs().toFixed(2)} tabular />{" "}
+                            Net{" "}
+                            <Money
+                              value={netBalance.abs().toFixed(2)}
+                              tabular
+                            />{" "}
                             {netBalance.isZero()
                               ? ""
                               : netBalance.isNegative()
@@ -1348,7 +1425,8 @@ export function EditPartyDialog({
       setPanVerifyNote({
         isInoperative: res.data.isInoperative,
         text: `${res.data.category} · Aadhaar ${res.data.aadhaarSeedingStatus} · ${
-          res.data.tdsWarning ?? `Recommended TDS: ${res.data.tdsSectionSuggestion}`
+          res.data.tdsWarning ??
+          `Recommended TDS: ${res.data.tdsSectionSuggestion}`
         }`,
       });
     } finally {
@@ -1408,7 +1486,8 @@ export function EditPartyDialog({
   async function verifyBankAccountLive() {
     const ifsc = (form.bankIfsc ?? "").trim().toUpperCase();
     const accountNumber = (form.bankAccountNumber ?? "").trim();
-    if (ifsc.length !== 11 || accountNumber.length < 6 || bankVerifyBusy) return;
+    if (ifsc.length !== 11 || accountNumber.length < 6 || bankVerifyBusy)
+      return;
     setError(null);
     setBankVerifyBusy(true);
     try {
@@ -1512,7 +1591,11 @@ export function EditPartyDialog({
                     const nextSide = val as PartySide;
                     const prevRoot = defaultGroupForSide(formSide);
                     const nextRoot = defaultGroupForSide(nextSide);
-                    if (form.groupId && form.groupId !== prevRoot && form.groupId !== nextRoot) {
+                    if (
+                      form.groupId &&
+                      form.groupId !== prevRoot &&
+                      form.groupId !== nextRoot
+                    ) {
                       setTypeMismatchNote(
                         `Changed to ${nextSide === "creditor" ? "Supplier" : "Customer"}: previous group no longer fits and was reset to ${nextSide === "creditor" ? "Sundry Creditors" : "Sundry Debtors"}.`,
                       );
@@ -1565,7 +1648,9 @@ export function EditPartyDialog({
                 groups={accountGroups}
                 value={form.groupId ?? defaultGroupForSide(formSide)}
                 subtreeRootKey={
-                  formSide === "creditor" ? "sundry_creditors" : "sundry_debtors"
+                  formSide === "creditor"
+                    ? "sundry_creditors"
+                    : "sundry_debtors"
                 }
                 placeholder="Choose group…"
                 onValueChange={(id) => set({ groupId: id })}
@@ -1595,7 +1680,10 @@ export function EditPartyDialog({
                   { value: "Dr", label: "Dr (Receivable)" },
                   { value: "Cr", label: "Cr (Payable)" },
                 ]}
-                value={form.openingBalanceType ?? (formSide === "creditor" ? "Cr" : "Dr")}
+                value={
+                  form.openingBalanceType ??
+                  (formSide === "creditor" ? "Cr" : "Dr")
+                }
                 onValueChange={(val) => {
                   if (val === "Dr" || val === "Cr") {
                     set({ openingBalanceType: val });
@@ -1788,20 +1876,26 @@ export function EditPartyDialog({
                     id="party-ifsc"
                     maxLength={11}
                     value={form.bankIfsc ?? ""}
-                    onChange={(e) => set({ bankIfsc: e.target.value.toUpperCase() })}
+                    onChange={(e) =>
+                      set({ bankIfsc: e.target.value.toUpperCase() })
+                    }
                   />
                   <Button
                     type="button"
                     size="sm"
                     variant="outline"
-                    disabled={ifscBusy || (form.bankIfsc ?? "").trim().length !== 11}
+                    disabled={
+                      ifscBusy || (form.bankIfsc ?? "").trim().length !== 11
+                    }
                     onClick={lookupIfscLive}
                   >
                     {ifscBusy ? "Fetching…" : "Lookup"}
                   </Button>
                 </div>
                 {form.bankBranch && (
-                  <p className="text-xs text-muted-foreground">{form.bankBranch}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {form.bankBranch}
+                  </p>
                 )}
               </div>
             </Row>
@@ -1826,7 +1920,9 @@ export function EditPartyDialog({
                     type="button"
                     size="sm"
                     variant="outline"
-                    disabled={panVerifyBusy || (form.pan ?? "").trim().length !== 10}
+                    disabled={
+                      panVerifyBusy || (form.pan ?? "").trim().length !== 10
+                    }
                     onClick={verifyPanLive}
                   >
                     {panVerifyBusy ? "Checking…" : "Verify PAN"}
@@ -1861,7 +1957,9 @@ export function EditPartyDialog({
                     type="button"
                     size="sm"
                     variant="outline"
-                    disabled={udyamVerifyBusy || !(form.msmeNumber ?? "").trim()}
+                    disabled={
+                      udyamVerifyBusy || !(form.msmeNumber ?? "").trim()
+                    }
                     onClick={verifyUdyamLive}
                   >
                     {udyamVerifyBusy ? "Checking…" : "Verify Udyam"}
@@ -1894,9 +1992,15 @@ export function EditPartyDialog({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectPopup>
-                  <SelectItem value="">Not applicable / Unregistered</SelectItem>
-                  <SelectItem value="micro">Micro (43B(h) 45d tracked)</SelectItem>
-                  <SelectItem value="small">Small (43B(h) 45d tracked)</SelectItem>
+                  <SelectItem value="">
+                    Not applicable / Unregistered
+                  </SelectItem>
+                  <SelectItem value="micro">
+                    Micro (43B(h) 45d tracked)
+                  </SelectItem>
+                  <SelectItem value="small">
+                    Small (43B(h) 45d tracked)
+                  </SelectItem>
                   <SelectItem value="medium">Medium</SelectItem>
                 </SelectPopup>
               </Select>
@@ -1906,7 +2010,10 @@ export function EditPartyDialog({
                 items={[
                   { value: "", label: "Not specified" },
                   { value: "individual_huf", label: "Individual / HUF" },
-                  { value: "company_firm_other", label: "Company / Firm / Others" },
+                  {
+                    value: "company_firm_other",
+                    label: "Company / Firm / Others",
+                  },
                 ]}
                 value={form.entityStatus ?? ""}
                 onValueChange={(val) =>
@@ -1923,8 +2030,12 @@ export function EditPartyDialog({
                 </SelectTrigger>
                 <SelectPopup>
                   <SelectItem value="">Not specified</SelectItem>
-                  <SelectItem value="individual_huf">Individual / HUF</SelectItem>
-                  <SelectItem value="company_firm_other">Company / Firm / Others</SelectItem>
+                  <SelectItem value="individual_huf">
+                    Individual / HUF
+                  </SelectItem>
+                  <SelectItem value="company_firm_other">
+                    Company / Firm / Others
+                  </SelectItem>
                 </SelectPopup>
               </Select>
             </Row>
@@ -1932,27 +2043,25 @@ export function EditPartyDialog({
               <Select
                 items={[
                   { value: "", label: "None" },
-                  ...TDS_TCS_RULES.filter((r) => r.kind === "tds" && !r.isRepealed).map(
-                    (r) => ({ value: r.code, label: r.label }),
-                  ),
+                  ...TDS_TCS_RULES.filter(
+                    (r) => r.kind === "tds" && !r.isRepealed,
+                  ).map((r) => ({ value: r.code, label: r.label })),
                 ]}
                 value={form.defaultTdsSection ?? ""}
-                onValueChange={(val) =>
-                  set({ defaultTdsSection: val || null })
-                }
+                onValueChange={(val) => set({ defaultTdsSection: val || null })}
               >
                 <SelectTrigger className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectPopup>
                   <SelectItem value="">None</SelectItem>
-                  {TDS_TCS_RULES.filter((r) => r.kind === "tds" && !r.isRepealed).map(
-                    (r) => (
-                      <SelectItem key={r.code} value={r.code}>
-                        {r.label}
-                      </SelectItem>
-                    ),
-                  )}
+                  {TDS_TCS_RULES.filter(
+                    (r) => r.kind === "tds" && !r.isRepealed,
+                  ).map((r) => (
+                    <SelectItem key={r.code} value={r.code}>
+                      {r.label}
+                    </SelectItem>
+                  ))}
                 </SelectPopup>
               </Select>
             </Row>
@@ -1960,27 +2069,25 @@ export function EditPartyDialog({
               <Select
                 items={[
                   { value: "", label: "None" },
-                  ...TDS_TCS_RULES.filter((r) => r.kind === "tcs" && !r.isRepealed).map(
-                    (r) => ({ value: r.code, label: r.label }),
-                  ),
+                  ...TDS_TCS_RULES.filter(
+                    (r) => r.kind === "tcs" && !r.isRepealed,
+                  ).map((r) => ({ value: r.code, label: r.label })),
                 ]}
                 value={form.defaultTcsSection ?? ""}
-                onValueChange={(val) =>
-                  set({ defaultTcsSection: val || null })
-                }
+                onValueChange={(val) => set({ defaultTcsSection: val || null })}
               >
                 <SelectTrigger className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectPopup>
                   <SelectItem value="">None</SelectItem>
-                  {TDS_TCS_RULES.filter((r) => r.kind === "tcs" && !r.isRepealed).map(
-                    (r) => (
-                      <SelectItem key={r.code} value={r.code}>
-                        {r.label}
-                      </SelectItem>
-                    ),
-                  )}
+                  {TDS_TCS_RULES.filter(
+                    (r) => r.kind === "tcs" && !r.isRepealed,
+                  ).map((r) => (
+                    <SelectItem key={r.code} value={r.code}>
+                      {r.label}
+                    </SelectItem>
+                  ))}
                 </SelectPopup>
               </Select>
             </Row>

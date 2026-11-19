@@ -184,11 +184,11 @@ export async function verifyGeminiModelsAtBoot(config: {
       ok: false,
       verifiedModels: [],
       missingModels: wanted,
-      error: err instanceof Error ? err.message : "Gemini model verification failed",
+      error:
+        err instanceof Error ? err.message : "Gemini model verification failed",
     };
   }
 }
-
 
 export type ExtractedBillDraft = {
   supplierName: string;
@@ -248,8 +248,12 @@ export async function extractBillDraft(config: {
     if (!parsed.supplierName || !parsed.totalAmount) return null;
     return {
       supplierName: String(parsed.supplierName).slice(0, 120),
-      invoiceNumber: parsed.invoiceNumber ? String(parsed.invoiceNumber).slice(0, 40) : undefined,
-      invoiceDate: parsed.invoiceDate ? String(parsed.invoiceDate).slice(0, 10) : undefined,
+      invoiceNumber: parsed.invoiceNumber
+        ? String(parsed.invoiceNumber).slice(0, 40)
+        : undefined,
+      invoiceDate: parsed.invoiceDate
+        ? String(parsed.invoiceDate).slice(0, 10)
+        : undefined,
       totalAmount: String(parsed.totalAmount).replace(/[^0-9.]/g, "") || "0.00",
     };
   } catch {

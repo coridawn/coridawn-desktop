@@ -66,7 +66,8 @@ export function refusedEnvelope(
   return {
     mode: "rule",
     outcome: "refused",
-    skeleton: "I can only answer questions related to your company's accounting records, tax schedules, and business data.",
+    skeleton:
+      "I can only answer questions related to your company's accounting records, tax schedules, and business data.",
     facts: [],
     blocks: [],
     sources: [],
@@ -115,8 +116,23 @@ export function guardAnswerDigits(input: {
   userQuestion: string;
 }): { text: string; blocked: boolean; note?: string } {
   const allowed = new Set<string>([
-    "1", "2", "3", "4", "5", "6", "7", "8", "9", "10",
-    "2024", "2025", "2026", "2027", "2028", "2029", "2030",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "2024",
+    "2025",
+    "2026",
+    "2027",
+    "2028",
+    "2029",
+    "2030",
   ]);
   for (const f of input.facts) {
     const tokens = f.value.match(/\d+(?:[.,]\d+)*/g) ?? [];

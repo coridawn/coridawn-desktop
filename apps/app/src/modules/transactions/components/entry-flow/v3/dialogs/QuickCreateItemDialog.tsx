@@ -113,7 +113,11 @@ export function QuickCreateItemDialog({
   const handleNameChange = (nextName: string) => {
     setName(nextName);
     if (!hasCustomHsn) {
-      const suggested = getTopHsnSuggestion(nextName, unit, itemType === "service");
+      const suggested = getTopHsnSuggestion(
+        nextName,
+        unit,
+        itemType === "service",
+      );
       if (suggested) {
         setHsnSac(suggested.code);
         setGstRate(String(Number(suggested.gstRate)));
@@ -310,7 +314,10 @@ export function QuickCreateItemDialog({
                   </Label>
                   {name.trim() && (
                     <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                      <SparklesIcon aria-hidden="true" className="size-3 text-ai" />
+                      <SparklesIcon
+                        aria-hidden="true"
+                        className="size-3 text-ai"
+                      />
                       <span>Instant match</span>
                     </span>
                   )}
@@ -322,7 +329,8 @@ export function QuickCreateItemDialog({
                   contextHint={{
                     title: name,
                     unitHint: unit,
-                    supplyTypeHint: itemType === "service" ? "services" : "goods",
+                    supplyTypeHint:
+                      itemType === "service" ? "services" : "goods",
                   }}
                   onChange={(val) => {
                     setHasCustomHsn(Boolean(val));
@@ -332,7 +340,9 @@ export function QuickCreateItemDialog({
                     setHasCustomHsn(true);
                     setGstRate(String(Number(entry.gstRate)));
                   }}
-                  placeholder={itemType === "stock" ? "e.g. 4802 or paper" : "e.g. 998313"}
+                  placeholder={
+                    itemType === "stock" ? "e.g. 4802 or paper" : "e.g. 998313"
+                  }
                 />
               </div>
             </div>

@@ -2,7 +2,12 @@
 
 import React from "react";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@indisoftpro/ui/components/patterns";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@indisoftpro/ui/components/patterns";
 import { Label } from "@indisoftpro/ui/components/ui/label";
 import { Switch } from "@indisoftpro/ui/components/ui/switch";
 import { NumericInput } from "../numeric-input";
@@ -24,7 +29,10 @@ export function InventoryTab() {
         <CardContent className="flex flex-col gap-3 p-3.5 pt-0">
           <div className="grid grid-cols-2 gap-2.5">
             <div className="flex flex-col gap-1">
-              <Label htmlFor="item-reorder-level" className="text-xs font-medium">
+              <Label
+                htmlFor="item-reorder-level"
+                className="text-xs font-medium"
+              >
                 Reorder level
               </Label>
               <NumericInput
@@ -92,7 +100,9 @@ export function InventoryTab() {
         <CardContent className="flex flex-col gap-4 p-3.5 pt-0">
           <div className="flex items-center justify-between">
             <div className="flex flex-col">
-              <Label className="text-xs font-medium">Allow negative stock</Label>
+              <Label className="text-xs font-medium">
+                Allow negative stock
+              </Label>
               <span className="text-xs text-muted-foreground">
                 Allow voucher posting even when godown balance reaches 0
               </span>
@@ -111,7 +121,9 @@ export function InventoryTab() {
 
           <div className="flex items-center justify-between">
             <div className="flex flex-col">
-              <Label className="text-xs font-medium">Sell when out of stock</Label>
+              <Label className="text-xs font-medium">
+                Sell when out of stock
+              </Label>
               <span className="text-xs text-muted-foreground">
                 Permit online checkout / back-orders when inventory is exhausted
               </span>
@@ -132,7 +144,8 @@ export function InventoryTab() {
             <div className="flex flex-col">
               <Label className="text-xs font-medium">Batch-wise tracking</Label>
               <span className="text-xs text-muted-foreground">
-                Track manufacturing batch numbers, manufacturing dates, and shelf-life expiry
+                Track manufacturing batch numbers, manufacturing dates, and
+                shelf-life expiry
               </span>
             </div>
             <Switch
@@ -149,9 +162,12 @@ export function InventoryTab() {
 
           <div className="flex items-center justify-between">
             <div className="flex flex-col">
-              <Label className="text-xs font-medium">Serial / IMEI tracking</Label>
+              <Label className="text-xs font-medium">
+                Serial / IMEI tracking
+              </Label>
               <span className="text-xs text-muted-foreground">
-                Mandate individual unique serial numbers or IMEI tags on stock inward/outward
+                Mandate individual unique serial numbers or IMEI tags on stock
+                inward/outward
               </span>
             </div>
             <Switch

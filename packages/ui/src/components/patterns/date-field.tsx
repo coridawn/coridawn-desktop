@@ -49,7 +49,14 @@ export function parseCalendarDate(
   if (!input) return undefined;
   if (input instanceof Date) {
     if (Number.isNaN(input.getTime())) return undefined;
-    return new Date(input.getFullYear(), input.getMonth(), input.getDate(), 12, 0, 0);
+    return new Date(
+      input.getFullYear(),
+      input.getMonth(),
+      input.getDate(),
+      12,
+      0,
+      0,
+    );
   }
   const trimmed = input.trim();
   if (!trimmed) return undefined;
@@ -60,7 +67,11 @@ export function parseCalendarDate(
     const m = Number(isoMatch[2]);
     const day = Number(isoMatch[3]);
     const d = new Date(y, m - 1, day, 12, 0, 0);
-    if (d.getFullYear() === y && d.getMonth() === m - 1 && d.getDate() === day) {
+    if (
+      d.getFullYear() === y &&
+      d.getMonth() === m - 1 &&
+      d.getDate() === day
+    ) {
       return d;
     }
     return undefined;
@@ -72,7 +83,11 @@ export function parseCalendarDate(
     const m = Number(dmyMatch[2]);
     const y = Number(dmyMatch[3]);
     const d = new Date(y, m - 1, day, 12, 0, 0);
-    if (d.getFullYear() === y && d.getMonth() === m - 1 && d.getDate() === day) {
+    if (
+      d.getFullYear() === y &&
+      d.getMonth() === m - 1 &&
+      d.getDate() === day
+    ) {
       return d;
     }
     return undefined;

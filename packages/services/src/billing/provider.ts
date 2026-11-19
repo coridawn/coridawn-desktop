@@ -1,23 +1,28 @@
 import crypto from "node:crypto";
-import type {
-  CheckoutSessionInput,
-  CheckoutSessionOutput,
-} from "./types";
+import type { CheckoutSessionInput, CheckoutSessionOutput } from "./types";
 
 export interface IBillingProvider {
-  createSubscription(input: CheckoutSessionInput): Promise<CheckoutSessionOutput>;
+  createSubscription(
+    input: CheckoutSessionInput,
+  ): Promise<CheckoutSessionOutput>;
   getSubscription(subscriptionId: string): Promise<{
     status: string;
     currentPeriodEnd?: string;
   } | null>;
   cancelSubscription(subscriptionId: string): Promise<boolean>;
-  verifyWebhookSignature(timestamp: string, rawBody: string, signature: string): boolean;
+  verifyWebhookSignature(
+    timestamp: string,
+    rawBody: string,
+    signature: string,
+  ): boolean;
 }
 
 export class MockBillingProvider implements IBillingProvider {
   private secret = "mock_cashfree_secret_key_dev";
 
-  async createSubscription(input: CheckoutSessionInput): Promise<CheckoutSessionOutput> {
+  async createSubscription(
+    input: CheckoutSessionInput,
+  ): Promise<CheckoutSessionOutput> {
     const mockSubId = `sub_mock_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
     return {
       ok: true,
@@ -32,7 +37,9 @@ export class MockBillingProvider implements IBillingProvider {
   async getSubscription(_subscriptionId: string) {
     return {
       status: "ACTIVE",
-      currentPeriodEnd: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+      currentPeriodEnd: new Date(
+        Date.now() + 30 * 24 * 60 * 60 * 1000,
+      ).toISOString(),
     };
   }
 
@@ -40,7 +47,11 @@ export class MockBillingProvider implements IBillingProvider {
     return true;
   }
 
-  verifyWebhookSignature(timestamp: string, rawBody: string, signature: string): boolean {
+  verifyWebhookSignature(
+    timestamp: string,
+    rawBody: string,
+    signature: string,
+  ): boolean {
     const now = Math.floor(Date.now() / 1000);
     const ts = Number(timestamp);
     if (Number.isNaN(ts) || Math.abs(now - ts) > 300) {
@@ -53,7 +64,10 @@ export class MockBillingProvider implements IBillingProvider {
       .update(signatureData)
       .digest("base64");
     try {
-      return crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expected));
+      return crypto.timingSafeEqual(
+        Buffer.from(signature),
+        Buffer.from(expected),
+      );
     } catch {
       return false;
     }
@@ -83,9 +97,13 @@ export class CashfreeBillingProvider implements IBillingProvider {
         : "https://sandbox.cashfree.com/pg";
   }
 
-  async createSubscription(input: CheckoutSessionInput): Promise<CheckoutSessionOutput> {
+  async createSubscription(
+    input: CheckoutSessionInput,
+  ): Promise<CheckoutSessionOutput> {
     if (!this.appId || !this.secretKey) {
-      throw new Error("Missing CASHFREE_APP_ID or CASHFREE_SECRET_KEY env variables.");
+      throw new Error(
+        "Missing CASHFREE_APP_ID or CASHFREE_SECRET_KEY env variables.",
+      );
     }
 
     const payload = {
@@ -102,7 +120,9 @@ export class CashfreeBillingProvider implements IBillingProvider {
         authorization_amount: 1,
         payment_methods: [input.paymentMethod],
       },
-      subscription_expiry_time: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString(),
+      subscription_expiry_time: new Date(
+        Date.now() + 365 * 24 * 60 * 60 * 1000,
+      ).toISOString(),
       return_url: input.returnUrl,
     };
 
@@ -119,7 +139,9 @@ export class CashfreeBillingProvider implements IBillingProvider {
 
     if (!res.ok) {
       const err = await res.text();
-      throw new Error(`Cashfree createSubscription failed (${res.status}): ${err}`);
+      throw new Error(
+        `Cashfree createSubscription failed (${res.status}): ${err}`,
+      );
     }
 
     const data = (await res.json()) as {
@@ -140,13 +162,16 @@ export class CashfreeBillingProvider implements IBillingProvider {
 
   async getSubscription(subscriptionId: string) {
     if (!this.appId || !this.secretKey) return null;
-    const res = await fetch(`${this.baseUrl}/subscriptions/${encodeURIComponent(subscriptionId)}`, {
-      headers: {
-        "x-client-id": this.appId,
-        "x-client-secret": this.secretKey,
-        "x-api-version": "2023-08-01",
+    const res = await fetch(
+      `${this.baseUrl}/subscriptions/${encodeURIComponent(subscriptionId)}`,
+      {
+        headers: {
+          "x-client-id": this.appId,
+          "x-client-secret": this.secretKey,
+          "x-api-version": "2023-08-01",
+        },
       },
-    });
+    );
     if (!res.ok) return null;
     const data = (await res.json()) as {
       subscription_status: string;
@@ -174,7 +199,11 @@ export class CashfreeBillingProvider implements IBillingProvider {
     return res.ok;
   }
 
-  verifyWebhookSignature(timestamp: string, rawBody: string, signature: string): boolean {
+  verifyWebhookSignature(
+    timestamp: string,
+    rawBody: string,
+    signature: string,
+  ): boolean {
     if (!this.secretKey) return false;
     const now = Math.floor(Date.now() / 1000);
     const ts = Number(timestamp);
@@ -187,7 +216,10 @@ export class CashfreeBillingProvider implements IBillingProvider {
       .update(signatureData)
       .digest("base64");
     try {
-      return crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expected));
+      return crypto.timingSafeEqual(
+        Buffer.from(signature),
+        Buffer.from(expected),
+      );
     } catch {
       return false;
     }
@@ -196,7 +228,11 @@ export class CashfreeBillingProvider implements IBillingProvider {
 
 export function getBillingProvider(): IBillingProvider {
   const provider = process.env.BILLING_PROVIDER || "mock";
-  if (provider === "cashfree" && process.env.CASHFREE_APP_ID && process.env.CASHFREE_SECRET_KEY) {
+  if (
+    provider === "cashfree" &&
+    process.env.CASHFREE_APP_ID &&
+    process.env.CASHFREE_SECRET_KEY
+  ) {
     return new CashfreeBillingProvider();
   }
   return new MockBillingProvider();

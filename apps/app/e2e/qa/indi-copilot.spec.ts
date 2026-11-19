@@ -26,7 +26,9 @@ test.describe("Indi Sidekick Co-Pilot", () => {
         waitUntil: "networkidle",
       });
 
-      const toggleBtn = page.getByRole("button", { name: "AI assistant" }).first();
+      const toggleBtn = page
+        .getByRole("button", { name: "AI assistant" })
+        .first();
       await toggleBtn.click();
 
       const panel = page.getByTestId("ai-panel");
@@ -51,10 +53,14 @@ test.describe("Indi Sidekick Co-Pilot", () => {
       await panel.getByRole("button", { name: "Send message" }).click();
 
       // Wait for answer & generative report card
-      await expect(panel.getByTestId("assistant-answer-card").first()).toBeVisible({
+      await expect(
+        panel.getByTestId("assistant-answer-card").first(),
+      ).toBeVisible({
         timeout: 25_000,
       });
-      await expect(panel.getByTestId("assistant-report-card").first()).toBeVisible({
+      await expect(
+        panel.getByTestId("assistant-report-card").first(),
+      ).toBeVisible({
         timeout: 15_000,
       });
 

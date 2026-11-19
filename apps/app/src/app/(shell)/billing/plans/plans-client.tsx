@@ -22,12 +22,21 @@ import {
 import { BILLING_PLANS, type BillingInterval } from "@/modules/billing/types";
 import { SubscribeModal } from "@/modules/billing/subscribe-modal";
 
-export function PlansClient({ currentPlanId = "starter" }: { currentPlanId?: string }) {
-  const [billingInterval, setBillingInterval] = useState<BillingInterval>("yearly");
+export function PlansClient({
+  currentPlanId = "starter",
+}: {
+  currentPlanId?: string;
+}) {
+  const [billingInterval, setBillingInterval] =
+    useState<BillingInterval>("yearly");
   const [modalOpen, setModalOpen] = useState(false);
-  const [modalPlanId, setModalPlanId] = useState<"starter" | "growth" | "pro" | "enterprise">("growth");
+  const [modalPlanId, setModalPlanId] = useState<
+    "starter" | "growth" | "pro" | "enterprise"
+  >("growth");
 
-  function handleSelectPlan(planId: "starter" | "growth" | "pro" | "enterprise") {
+  function handleSelectPlan(
+    planId: "starter" | "growth" | "pro" | "enterprise",
+  ) {
     setModalPlanId(planId);
     setModalOpen(true);
   }
@@ -37,7 +46,10 @@ export function PlansClient({ currentPlanId = "starter" }: { currentPlanId?: str
       {/* Top Header & Breadcrumb (Twin 07) */}
       <div className="space-y-4 max-w-3xl mx-auto text-center pt-2">
         <div className="flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
-          <Link href="/billing" className="hover:text-foreground transition-colors">
+          <Link
+            href="/billing"
+            className="hover:text-foreground transition-colors"
+          >
             Plan
           </Link>
           <span>/</span>
@@ -48,8 +60,8 @@ export function PlansClient({ currentPlanId = "starter" }: { currentPlanId?: str
           Select a plan for your business
         </h1>
         <p className="text-sm text-text-secondary max-w-xl mx-auto leading-relaxed">
-          Scale your business with transparent accounting, stock, and statutory GST tiers.
-          Try any paid plan free for 14 days with zero risk.
+          Scale your business with transparent accounting, stock, and statutory
+          GST tiers. Try any paid plan free for 14 days with zero risk.
         </p>
 
         {/* Monthly vs Yearly Billing Switcher */}
@@ -92,7 +104,8 @@ export function PlansClient({ currentPlanId = "starter" }: { currentPlanId?: str
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4 items-stretch max-w-7xl mx-auto">
         {BILLING_PLANS.map((plan) => {
           const isCurrent = plan.id === currentPlanId;
-          const price = billingInterval === "yearly" ? plan.yearlyPrice : plan.monthlyPrice;
+          const price =
+            billingInterval === "yearly" ? plan.yearlyPrice : plan.monthlyPrice;
 
           return (
             <div
@@ -139,17 +152,15 @@ export function PlansClient({ currentPlanId = "starter" }: { currentPlanId?: str
                       {price === 0 ? "Free" : formatINR(String(price))}
                     </span>
                     {price > 0 && (
-                      <span className="text-caption font-normal">
-                        / mo
-                      </span>
+                      <span className="text-caption font-normal">/ mo</span>
                     )}
                   </div>
                   <p className="text-caption mt-1">
                     {price === 0
                       ? "Free forever with core accounting"
                       : billingInterval === "yearly"
-                      ? `Billed annually at ${formatINR(String(price * 12))}/yr`
-                      : "Billed monthly, cancel anytime"}
+                        ? `Billed annually at ${formatINR(String(price * 12))}/yr`
+                        : "Billed monthly, cancel anytime"}
                   </p>
                   <p className="text-caption text-primary font-medium mt-0.5">
                     {plan.limitsSummary}
@@ -217,7 +228,9 @@ export function PlansClient({ currentPlanId = "starter" }: { currentPlanId?: str
                     size="default"
                     onClick={() => handleSelectPlan(plan.id)}
                     className={`w-full justify-center gap-1.5 ${
-                      plan.highlighted ? "bg-primary text-primary-foreground shadow-100" : ""
+                      plan.highlighted
+                        ? "bg-primary text-primary-foreground shadow-100"
+                        : ""
                     }`}
                   >
                     <span>{plan.ctaText}</span>
@@ -248,53 +261,101 @@ export function PlansClient({ currentPlanId = "starter" }: { currentPlanId?: str
               <TableRow>
                 <TableHead className="w-[30%]">Feature / Limit</TableHead>
                 <TableHead className="text-center">Starter</TableHead>
-                <TableHead className="text-center font-semibold text-foreground">Growth (Most Popular)</TableHead>
+                <TableHead className="text-center font-semibold text-foreground">
+                  Growth (Most Popular)
+                </TableHead>
                 <TableHead className="text-center">Business</TableHead>
-                <TableHead className="text-center">Practice / Enterprise</TableHead>
+                <TableHead className="text-center">
+                  Practice / Enterprise
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody className="text-xs">
               <TableRow>
-                <TableCell className="font-medium">Companies / GSTINs</TableCell>
+                <TableCell className="font-medium">
+                  Companies / GSTINs
+                </TableCell>
                 <TableCell className="text-center">1 Company</TableCell>
-                <TableCell className="text-center font-medium">Up to 3 Companies</TableCell>
-                <TableCell className="text-center font-medium">Up to 10 Companies</TableCell>
-                <TableCell className="text-center font-semibold text-emerald-600">50 Client Companies</TableCell>
+                <TableCell className="text-center font-medium">
+                  Up to 3 Companies
+                </TableCell>
+                <TableCell className="text-center font-medium">
+                  Up to 10 Companies
+                </TableCell>
+                <TableCell className="text-center font-semibold text-emerald-600">
+                  50 Client Companies
+                </TableCell>
               </TableRow>
               <TableRow>
-                <TableCell className="font-medium">User accounts & roles</TableCell>
+                <TableCell className="font-medium">
+                  User accounts & roles
+                </TableCell>
                 <TableCell className="text-center">1 user</TableCell>
-                <TableCell className="text-center font-medium">5 users</TableCell>
-                <TableCell className="text-center font-medium">15 users</TableCell>
-                <TableCell className="text-center font-semibold text-emerald-600">Unlimited</TableCell>
+                <TableCell className="text-center font-medium">
+                  5 users
+                </TableCell>
+                <TableCell className="text-center font-medium">
+                  15 users
+                </TableCell>
+                <TableCell className="text-center font-semibold text-emerald-600">
+                  Unlimited
+                </TableCell>
               </TableRow>
               <TableRow>
-                <TableCell className="font-medium">Sales, Purchase & Accounting Books</TableCell>
+                <TableCell className="font-medium">
+                  Sales, Purchase & Accounting Books
+                </TableCell>
                 <TableCell className="text-center">Unlimited</TableCell>
                 <TableCell className="text-center">Unlimited</TableCell>
                 <TableCell className="text-center">Unlimited</TableCell>
                 <TableCell className="text-center">Unlimited</TableCell>
               </TableRow>
               <TableRow>
-                <TableCell className="font-medium">Inventory & Multi-Branch Tracking</TableCell>
-                <TableCell className="text-center text-muted-foreground">Basic</TableCell>
-                <TableCell className="text-center font-medium text-foreground">Batches, Warehouses & Alerts</TableCell>
-                <TableCell className="text-center font-medium text-foreground">Multi-Branch & Cost Centers</TableCell>
-                <TableCell className="text-center font-medium text-foreground">Multi-Entity Portal</TableCell>
+                <TableCell className="font-medium">
+                  Inventory & Multi-Branch Tracking
+                </TableCell>
+                <TableCell className="text-center text-muted-foreground">
+                  Basic
+                </TableCell>
+                <TableCell className="text-center font-medium text-foreground">
+                  Batches, Warehouses & Alerts
+                </TableCell>
+                <TableCell className="text-center font-medium text-foreground">
+                  Multi-Branch & Cost Centers
+                </TableCell>
+                <TableCell className="text-center font-medium text-foreground">
+                  Multi-Entity Portal
+                </TableCell>
               </TableRow>
               <TableRow>
-                <TableCell className="font-medium">Assistant AI & Receipt OCR</TableCell>
+                <TableCell className="font-medium">
+                  Assistant AI & Receipt OCR
+                </TableCell>
                 <TableCell className="text-center">50 / mo</TableCell>
-                <TableCell className="text-center font-semibold text-primary">500 / mo</TableCell>
-                <TableCell className="text-center font-semibold text-primary">Unlimited</TableCell>
-                <TableCell className="text-center font-semibold text-primary">Unlimited</TableCell>
+                <TableCell className="text-center font-semibold text-primary">
+                  500 / mo
+                </TableCell>
+                <TableCell className="text-center font-semibold text-primary">
+                  Unlimited
+                </TableCell>
+                <TableCell className="text-center font-semibold text-primary">
+                  Unlimited
+                </TableCell>
               </TableRow>
               <TableRow>
-                <TableCell className="font-medium">GST Exports, E-Invoicing (IRN) & E-Way Bills</TableCell>
+                <TableCell className="font-medium">
+                  GST Exports, E-Invoicing (IRN) & E-Way Bills
+                </TableCell>
                 <TableCell className="text-center">GSTR-1/2B/3B</TableCell>
-                <TableCell className="text-center font-semibold text-emerald-600">1-Click IRN & E-Way Bill</TableCell>
-                <TableCell className="text-center font-semibold text-emerald-600">IRN + Approvals & Audit Trail</TableCell>
-                <TableCell className="text-center font-semibold text-emerald-600">Bulk GST + CA Client Portal</TableCell>
+                <TableCell className="text-center font-semibold text-emerald-600">
+                  1-Click IRN & E-Way Bill
+                </TableCell>
+                <TableCell className="text-center font-semibold text-emerald-600">
+                  IRN + Approvals & Audit Trail
+                </TableCell>
+                <TableCell className="text-center font-semibold text-emerald-600">
+                  Bulk GST + CA Client Portal
+                </TableCell>
               </TableRow>
               <TableRow>
                 <TableCell className="font-medium">
@@ -303,9 +364,15 @@ export function PlansClient({ currentPlanId = "starter" }: { currentPlanId?: str
                 <TableCell className="text-center text-muted-foreground">
                   —
                 </TableCell>
-                <TableCell className="text-center font-medium text-foreground">Statement Import & Auto-Match</TableCell>
-                <TableCell className="text-center font-medium text-foreground">WhatsApp Reminders & Webhooks</TableCell>
-                <TableCell className="text-center font-medium text-foreground">API, IP Locks & Daily Backups</TableCell>
+                <TableCell className="text-center font-medium text-foreground">
+                  Statement Import & Auto-Match
+                </TableCell>
+                <TableCell className="text-center font-medium text-foreground">
+                  WhatsApp Reminders & Webhooks
+                </TableCell>
+                <TableCell className="text-center font-medium text-foreground">
+                  API, IP Locks & Daily Backups
+                </TableCell>
               </TableRow>
             </TableBody>
           </Table>
@@ -317,10 +384,13 @@ export function PlansClient({ currentPlanId = "starter" }: { currentPlanId?: str
         <div className="space-y-1 text-center md:text-left">
           <div className="flex items-center justify-center md:justify-start gap-2 text-foreground font-semibold text-sm">
             <LockIcon className="size-4 text-emerald-600" aria-hidden="true" />
-            <span>100% Statutory Compliant · RBI Recurring Guidelines · GST Credit</span>
+            <span>
+              100% Statutory Compliant · RBI Recurring Guidelines · GST Credit
+            </span>
           </div>
           <p className="text-xs text-text-secondary">
-            All plans include a full tax invoice with 18% GST input credit (ITC) for your business. Cancel anytime with 1 click.
+            All plans include a full tax invoice with 18% GST input credit (ITC)
+            for your business. Cancel anytime with 1 click.
           </p>
         </div>
 

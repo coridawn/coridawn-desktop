@@ -20,7 +20,13 @@ export const journalBlueprint: VoucherBlueprint = {
   copyLabels: ["Auditor Copy", "Office Copy"],
   allowedChips: ["reference"],
   columns: [
-    { id: "account", label: "Ledger Account", width: "50%", align: "left", isPrimary: true },
+    {
+      id: "account",
+      label: "Ledger Account",
+      width: "50%",
+      align: "left",
+      isPrimary: true,
+    },
     { id: "debit", label: "Debit (₹)", width: "25%", align: "right" },
     { id: "credit", label: "Credit (₹)", width: "25%", align: "right" },
   ],

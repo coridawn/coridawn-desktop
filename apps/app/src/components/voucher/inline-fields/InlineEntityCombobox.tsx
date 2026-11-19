@@ -20,7 +20,10 @@ import {
   XIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { cn } from "@indisoftpro/ui/lib/utils";
-import { INDIAN_STATES, formatStateLabel } from "@/modules/transactions/components/entry-flow/indian-states";
+import {
+  INDIAN_STATES,
+  formatStateLabel,
+} from "@/modules/transactions/components/entry-flow/indian-states";
 import { validateGstin } from "@indisoftpro/tax";
 import { InlineTextarea } from "./InlineTextarea";
 
@@ -328,8 +331,7 @@ export function InlineEntityCombobox({
                       data-testid="party-selector-trigger"
                       className={cn(
                         "h-auto min-h-0 max-w-full justify-start whitespace-normal rounded-control border-0 bg-transparent px-1.5 py-0.5 -mx-1.5 text-left text-heading-sm text-paper-foreground shadow-none transition-colors hover:bg-paper-accent/70 hover:ring-1 hover:ring-dashed hover:ring-border-strong",
-                        open &&
-                          "bg-surface shadow-input-focus",
+                        open && "bg-surface shadow-input-focus",
                       )}
                     />
                   }
@@ -401,15 +403,24 @@ export function InlineEntityCombobox({
                         GSTIN {selectedParty.gstin}
                       </span>
                       {selectedParty.gstinStatus &&
-                        ["cancelled", "canceled", "suspended", "inactive"].includes(
-                          selectedParty.gstinStatus.toLowerCase(),
-                        ) && (
-                          <Badge variant="destructive-light" className="text-xs">
+                        [
+                          "cancelled",
+                          "canceled",
+                          "suspended",
+                          "inactive",
+                        ].includes(selectedParty.gstinStatus.toLowerCase()) && (
+                          <Badge
+                            variant="destructive-light"
+                            className="text-xs"
+                          >
                             GSTIN {selectedParty.gstinStatus}
                           </Badge>
                         )}
-                      {(selectedParty.gstRegistrationType?.toLowerCase() === "composition" ||
-                        selectedParty.gstTaxpayerType?.toLowerCase().includes("composition")) && (
+                      {(selectedParty.gstRegistrationType?.toLowerCase() ===
+                        "composition" ||
+                        selectedParty.gstTaxpayerType
+                          ?.toLowerCase()
+                          .includes("composition")) && (
                         <Badge variant="warning-light" className="text-xs">
                           Composition · No ITC
                         </Badge>
@@ -512,8 +523,7 @@ export function InlineEntityCombobox({
                     resolvedInvalid || Boolean(error)
                       ? "bg-badge-critical/35 text-destructive ring-1 ring-destructive"
                       : "text-info-foreground hover:bg-paper-accent",
-                    open &&
-                      "bg-surface text-foreground shadow-input-focus",
+                    open && "bg-surface text-foreground shadow-input-focus",
                   )}
                 />
               }
@@ -705,7 +715,8 @@ function PartyPopoverPopup({
             </Button>
           </div>
           <p className="text-caption text-muted-foreground">
-            Validates the 15-character GSTIN Mod-36 checksum, extracts PAN &amp; state code, and pre-fills party details.
+            Validates the 15-character GSTIN Mod-36 checksum, extracts PAN &amp;
+            state code, and pre-fills party details.
           </p>
           {gstinError && (
             <p className="text-caption font-medium text-destructive">
@@ -769,9 +780,7 @@ function PartyPopoverPopup({
                   </span>
                 </div>
               </div>
-              {isOwnerSelected && (
-                <CheckIcon className="size-4 text-success" />
-              )}
+              {isOwnerSelected && <CheckIcon className="size-4 text-success" />}
             </Button>
           )}
         </div>
@@ -786,11 +795,14 @@ function PartyPopoverPopup({
         ) : (
           filteredParties.map((party, idx) => {
             const isSelected = party.id === selectedPartyId;
-            const prevSection = idx > 0 ? filteredParties[idx - 1]?.section : undefined;
+            const prevSection =
+              idx > 0 ? filteredParties[idx - 1]?.section : undefined;
             const showSectionHeader = Boolean(
               party.section &&
-                party.section !== prevSection &&
-                filteredParties.some((p) => p.section && p.section !== party.section),
+              party.section !== prevSection &&
+              filteredParties.some(
+                (p) => p.section && p.section !== party.section,
+              ),
             );
             return (
               <React.Fragment key={party.id}>

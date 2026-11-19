@@ -7,15 +7,16 @@
 
 ## Measured Query Latencies (PostgreSQL)
 
-| Workload | Min (ms) | p50 (ms) | p95 (ms) | Max (ms) |
-|---|---:|---:|---:|---:|
-| Trial Balance Aggregation (100k lines) | 65.2 | 78.26 | 113.35 | 113.35 |
-| Dashboard Monthly Revenue Trend (100k lines) | 59.52 | 67.16 | 108.68 | 108.68 |
-| Paginated Voucher Register (50 of 50k vouchers) | 5.11 | 7.44 | 9.66 | 9.66 |
+| Workload                                        | Min (ms) | p50 (ms) | p95 (ms) | Max (ms) |
+| ----------------------------------------------- | -------: | -------: | -------: | -------: |
+| Trial Balance Aggregation (100k lines)          |     65.2 |    78.26 |   113.35 |   113.35 |
+| Dashboard Monthly Revenue Trend (100k lines)    |    59.52 |    67.16 |   108.68 |   108.68 |
+| Paginated Voucher Register (50 of 50k vouchers) |     5.11 |     7.44 |     9.66 |     9.66 |
 
 ## EXPLAIN (ANALYZE, BUFFERS) Plans
 
 ### 1. Trial Balance Aggregation
+
 ```
 Finalize GroupAggregate  (cost=7157.99..7206.58 rows=341 width=80) (actual time=61.991..69.331 rows=2 loops=1)
   Group Key: vl.account_id
@@ -55,6 +56,7 @@ Execution Time: 69.529 ms
 ```
 
 ### 2. Dashboard Monthly Revenue Trend
+
 ```
 Finalize GroupAggregate  (cost=7302.91..7353.31 rows=360 width=40) (actual time=121.349..136.488 rows=12 loops=1)
   Group Key: (date_trunc('month'::text, (v.date)::timestamp with time zone))
@@ -94,6 +96,7 @@ Execution Time: 136.861 ms
 ```
 
 ### 3. Paginated Voucher Register
+
 ```
 Limit  (cost=25.69..35.44 rows=50 width=44) (actual time=0.336..0.343 rows=50 loops=1)
   Buffers: shared hit=147
@@ -112,5 +115,6 @@ Execution Time: 0.434 ms
 ```
 
 ## Notes
+
 - All queries executed sequentially against local PostgreSQL 17 with RLS-enabled tables.
 - Cache-aside Redis support (`packages/services/src/cache.ts`) bypasses gracefully when `UPSTASH_REDIS_REST_URL` is absent.

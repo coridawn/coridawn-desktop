@@ -164,10 +164,7 @@ function isSensitiveKey(key: string): boolean {
  * Recursively strips raw UUID fields, internal DB keys, and secret/SQL fragments
  * from any structured payload returned by database tools.
  */
-export function sanitizeForAssistant<T>(
-  payload: T,
-  depth = 0,
-): T {
+export function sanitizeForAssistant<T>(payload: T, depth = 0): T {
   if (depth > 12 || payload === null || payload === undefined) {
     return payload;
   }

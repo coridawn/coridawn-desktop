@@ -195,7 +195,9 @@ export async function verifyPartyGstinLiveAction(input: {
   accountId?: string;
   forceRefresh?: boolean;
 }): Promise<GateResult<GstinLookupResult>> {
-  const gate = input.accountId ? await writeGate("master:write") : await readGate();
+  const gate = input.accountId
+    ? await writeGate("master:write")
+    : await readGate();
   return attempt(gate, "verify GSTIN", (scope) =>
     lookupGstin(scope, input.gstin, {
       accountId: input.accountId,
@@ -210,7 +212,9 @@ export async function trackPartyGstrComplianceAction(input: {
   financialYear?: string;
   forceRefresh?: boolean;
 }): Promise<GateResult<GstrComplianceVerification>> {
-  const gate = input.accountId ? await writeGate("master:write") : await readGate();
+  const gate = input.accountId
+    ? await writeGate("master:write")
+    : await readGate();
   return attempt(gate, "check GSTR filing status", (scope) =>
     trackVendorGstrCompliance(scope, input.gstin, {
       accountId: input.accountId,
@@ -226,10 +230,10 @@ export async function verifyPartyPanLiveAction(input: {
   accountId?: string;
   forceRefresh?: boolean;
 }): Promise<GateResult<PanVerificationResult>> {
-  const gate = input.accountId ? await writeGate("master:write") : await readGate();
-  return attempt(gate, "verify PAN", (scope) =>
-    verifyPartyPan(scope, input),
-  );
+  const gate = input.accountId
+    ? await writeGate("master:write")
+    : await readGate();
+  return attempt(gate, "verify PAN", (scope) => verifyPartyPan(scope, input));
 }
 
 export async function verifyPartyUdyamLiveAction(input: {
@@ -238,7 +242,9 @@ export async function verifyPartyUdyamLiveAction(input: {
   accountId?: string;
   forceRefresh?: boolean;
 }): Promise<GateResult<UdyamVerificationResult>> {
-  const gate = input.accountId ? await writeGate("master:write") : await readGate();
+  const gate = input.accountId
+    ? await writeGate("master:write")
+    : await readGate();
   return attempt(gate, "verify Udyam registration", (scope) =>
     verifyPartyUdyam(scope, input),
   );
@@ -262,7 +268,9 @@ export async function verifyPartyBankAccountAction(input: {
   mode?: "penniless" | "pennydrop";
   forceRefresh?: boolean;
 }): Promise<GateResult<BankAccountVerificationResult>> {
-  const gate = input.accountId ? await writeGate("master:write") : await readGate();
+  const gate = input.accountId
+    ? await writeGate("master:write")
+    : await readGate();
   return attempt(gate, "verify beneficiary bank account", (scope) =>
     verifyBeneficiaryBankAccount(scope, input),
   );

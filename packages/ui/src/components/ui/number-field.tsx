@@ -26,7 +26,10 @@ export function NumberField({
   return (
     <NumberFieldContext.Provider value={{ fieldId }}>
       <NumberFieldPrimitive.Root
-        className={cn("flex w-full flex-col items-start gap-[var(--space-label-gap)]", className)}
+        className={cn(
+          "flex w-full flex-col items-start gap-[var(--space-label-gap)]",
+          className,
+        )}
         data-size={size}
         data-slot="number-field"
         id={fieldId}

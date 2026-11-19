@@ -154,7 +154,9 @@ export function RemindTab({
           <div className="flex items-center justify-between py-1 border-b border-border">
             <div className="flex items-center gap-2">
               <MessageSquareIcon className="size-3.5 text-success-foreground" />
-              <span className="font-medium text-foreground">1-Click WhatsApp (wa.me)</span>
+              <span className="font-medium text-foreground">
+                1-Click WhatsApp (wa.me)
+              </span>
             </div>
             <Badge variant="success-light">Active (Zero Setup)</Badge>
           </div>
@@ -162,7 +164,9 @@ export function RemindTab({
           <div className="flex items-center justify-between py-1 border-b border-border">
             <div className="flex items-center gap-2">
               <MailIcon className="size-3.5 text-info-foreground" />
-              <span className="font-medium text-foreground">Email PDF (Resend)</span>
+              <span className="font-medium text-foreground">
+                Email PDF (Resend)
+              </span>
             </div>
             <Badge variant="secondary">Ready</Badge>
           </div>
@@ -170,20 +174,29 @@ export function RemindTab({
           <div className="flex items-center justify-between py-1 border-b border-border">
             <div className="flex items-center gap-2">
               <span className="size-2 rounded-full bg-info ml-1" />
-              <span className="font-medium text-foreground">Cashfree Customer SMS</span>
+              <span className="font-medium text-foreground">
+                Cashfree Customer SMS
+              </span>
             </div>
-            <span className="text-caption text-info-foreground font-medium">Gateway Managed</span>
+            <span className="text-caption text-info-foreground font-medium">
+              Gateway Managed
+            </span>
           </div>
 
           <div className="flex items-center justify-between py-1">
             <div className="flex items-center gap-2">
               <MessageSquareIcon className="size-3.5 text-muted-foreground" />
-              <span className="font-medium text-muted-foreground">Direct SMS (DLT route)</span>
+              <span className="font-medium text-muted-foreground">
+                Direct SMS (DLT route)
+              </span>
             </div>
-            <span className="text-caption text-warning-foreground font-medium">Optional · Disabled</span>
+            <span className="text-caption text-warning-foreground font-medium">
+              Optional · Disabled
+            </span>
           </div>
           <p className="text-caption text-muted-foreground pt-0.5">
-            SMS requires DLT registration (one-time fee). Not required to use the app.
+            SMS requires DLT registration (one-time fee). Not required to use
+            the app.
           </p>
         </div>
       </section>
@@ -201,7 +214,9 @@ export function RemindTab({
         </div>
 
         <p className="text-caption text-muted-foreground">
-          Assign an internal follow-up task to a team member if {selectedPartyName || "the customer"} does not clear payment within 15 days.
+          Assign an internal follow-up task to a team member if{" "}
+          {selectedPartyName || "the customer"} does not clear payment within 15
+          days.
         </p>
 
         <div className="mt-3 flex items-center justify-between rounded-lg bg-muted p-2.5">
@@ -213,7 +228,9 @@ export function RemindTab({
               <span className="text-xs font-medium text-foreground truncate">
                 Account Owner (Default)
               </span>
-              <span className="text-caption text-muted-foreground">High priority task</span>
+              <span className="text-caption text-muted-foreground">
+                High priority task
+              </span>
             </div>
           </div>
           <Badge variant="outline">Auto-created</Badge>

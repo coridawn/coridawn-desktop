@@ -1,6 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createSql, ensureCompanyMasters, validateDbTarget, withTenantTx } from "@indisoftpro/db";
+import {
+  createSql,
+  ensureCompanyMasters,
+  validateDbTarget,
+  withTenantTx,
+} from "@indisoftpro/db";
 import type { IsoDate, ReportScope } from "@indisoftpro/contracts";
 import { validateVoucherCandidate } from "@indisoftpro/validation";
 import {
@@ -89,7 +94,11 @@ describe("Sandbox.co.in Statutory Verification, Caching, RLS & Guardrails", () =
 
   it("authenticates once, sends raw Authorization token (no Bearer), and retries once on 401", async () => {
     clearSandboxTokenCache();
-    const calls: Array<{ url: string; auth: string | null; key: string | null }> = [];
+    const calls: Array<{
+      url: string;
+      auth: string | null;
+      key: string | null;
+    }> = [];
     let authCount = 0;
     let searchCount = 0;
 
@@ -184,7 +193,9 @@ describe("Sandbox.co.in Statutory Verification, Caching, RLS & Guardrails", () =
             sts: "Active",
             dty: "Regular",
             ctb: "Limited Liability Partnership",
-            pradr: { addr: { dst: "Pune", pncd: "411001", stcd: "Maharashtra" } },
+            pradr: {
+              addr: { dst: "Pune", pncd: "411001", stcd: "Maharashtra" },
+            },
           },
         },
       });
@@ -210,19 +221,29 @@ describe("Sandbox.co.in Statutory Verification, Caching, RLS & Guardrails", () =
       expect(remoteCalls).toBe(1);
 
       // Cross-tenant RLS check under non-BYPASSRLS `app` role: Company B cannot see Company A's statutory cache row
-      const visibleToB = await withTenantTx(appRole, companyB, userB, async (tx) => {
-        return tx.execute<{ id: string }>(
-          `SELECT id FROM statutory_verification_cache WHERE entity_type = 'gstin' AND identifier = '27AAPFU0939F1ZV'`,
-        );
-      });
+      const visibleToB = await withTenantTx(
+        appRole,
+        companyB,
+        userB,
+        async (tx) => {
+          return tx.execute<{ id: string }>(
+            `SELECT id FROM statutory_verification_cache WHERE entity_type = 'gstin' AND identifier = '27AAPFU0939F1ZV'`,
+          );
+        },
+      );
       expect(visibleToB.length).toBe(0);
 
       // Same query under companyA via `appRole` DOES see the cached row
-      const visibleToA = await withTenantTx(appRole, companyA, userA, async (tx) => {
-        return tx.execute<{ id: string }>(
-          `SELECT id FROM statutory_verification_cache WHERE entity_type = 'gstin' AND identifier = '27AAPFU0939F1ZV'`,
-        );
-      });
+      const visibleToA = await withTenantTx(
+        appRole,
+        companyA,
+        userA,
+        async (tx) => {
+          return tx.execute<{ id: string }>(
+            `SELECT id FROM statutory_verification_cache WHERE entity_type = 'gstin' AND identifier = '27AAPFU0939F1ZV'`,
+          );
+        },
+      );
       expect(visibleToA.length).toBe(1);
     } finally {
       process.env.SANDBOX_API_KEY = prevKey;
@@ -247,8 +268,19 @@ describe("Sandbox.co.in Statutory Verification, Caching, RLS & Guardrails", () =
           code: 200,
           data: {
             EFiledlist: [
-              { rtntype: "GSTR1", fy: "FY 2026-27", ret_prd: "062026", dof: "13/07/2026", status: "Filed" },
-              { rtntype: "GSTR1", fy: "FY 2026-27", ret_prd: "092026", status: "Not Filed" },
+              {
+                rtntype: "GSTR1",
+                fy: "FY 2026-27",
+                ret_prd: "062026",
+                dof: "13/07/2026",
+                status: "Filed",
+              },
+              {
+                rtntype: "GSTR1",
+                fy: "FY 2026-27",
+                ret_prd: "092026",
+                status: "Not Filed",
+              },
             ],
           },
         });
@@ -264,7 +296,11 @@ describe("Sandbox.co.in Statutory Verification, Caching, RLS & Guardrails", () =
           },
         });
       }
-      if (path.includes("/bank/HDFC0000001/accounts/123456789012/penniless-verify")) {
+      if (
+        path.includes(
+          "/bank/HDFC0000001/accounts/123456789012/penniless-verify",
+        )
+      ) {
         return jsonResponse({
           code: 200,
           data: {
@@ -291,11 +327,15 @@ describe("Sandbox.co.in Statutory Verification, Caching, RLS & Guardrails", () =
     };
 
     try {
-      const gstr = await trackVendorGstrCompliance(scopeA(), "27AABCA1234F1Z9", {
-        financialYear: "FY 2026-27",
-        forceRefresh: true,
-        fetchFn: mockFetch,
-      });
+      const gstr = await trackVendorGstrCompliance(
+        scopeA(),
+        "27AABCA1234F1Z9",
+        {
+          financialYear: "FY 2026-27",
+          forceRefresh: true,
+          fetchFn: mockFetch,
+        },
+      );
       expect(gstr.itcRiskStatus).toBe("itc_at_risk");
       expect(gstr.filingFrequency).toBe("Quarterly (QRMP)");
 
@@ -361,7 +401,14 @@ describe("Sandbox.co.in Statutory Verification, Caching, RLS & Guardrails", () =
         gstReturnStatus: { itcRiskStatus: "itc_at_risk" },
         stateCode: "27",
       },
-      items: [{ stockItemId: "item-1", description: "Steel", quantity: "1", rate: "1000" }],
+      items: [
+        {
+          stockItemId: "item-1",
+          description: "Steel",
+          quantity: "1",
+          rate: "1000",
+        },
+      ],
       grandTotal: "1000.00",
     });
 
@@ -385,7 +432,10 @@ describe("Sandbox.co.in Statutory Verification, Caching, RLS & Guardrails", () =
         return jsonResponse({ access_token: "platform_jwt" });
       }
       if (path === "/gst/compliance/e-invoice/tax-payer/authenticate") {
-        return jsonResponse({ code: 200, data: { access_token: "taxpayer_jwt" } });
+        return jsonResponse({
+          code: 200,
+          data: { access_token: "taxpayer_jwt" },
+        });
       }
       if (path === "/gst/compliance/e-invoice/tax-payer/invoice") {
         return jsonResponse({
@@ -401,7 +451,10 @@ describe("Sandbox.co.in Statutory Verification, Caching, RLS & Guardrails", () =
           },
         });
       }
-      if (path === `/gst/compliance/e-invoice/tax-payer/invoice/${"a".repeat(64)}/e-way-bill`) {
+      if (
+        path ===
+        `/gst/compliance/e-invoice/tax-payer/invoice/${"a".repeat(64)}/e-way-bill`
+      ) {
         return jsonResponse({
           code: 200,
           data: {
@@ -419,7 +472,11 @@ describe("Sandbox.co.in Statutory Verification, Caching, RLS & Guardrails", () =
 
     try {
       const irpProvider = sandboxEInvoiceProvider(
-        { username: "API_USER", password: "API_PASSWORD", gstin: "27AAPFU0939F1ZV" },
+        {
+          username: "API_USER",
+          password: "API_PASSWORD",
+          gstin: "27AAPFU0939F1ZV",
+        },
         { fetchFn: mockFetch },
       );
       const irnRes = await irpProvider.generate({
@@ -444,14 +501,27 @@ describe("Sandbox.co.in Statutory Verification, Caching, RLS & Guardrails", () =
           city: "Mumbai",
           pincode: "400069",
         },
-        totals: { taxable: "1000.00", cgst: "90.00", sgst: "90.00", igst: "0.00", cess: "0.00", total: "1180.00" },
-        lines: [{ hsnSac: "7318", rate: "18", taxable: "1000.00", quantity: "10" }],
+        totals: {
+          taxable: "1000.00",
+          cgst: "90.00",
+          sgst: "90.00",
+          igst: "0.00",
+          cess: "0.00",
+          total: "1180.00",
+        },
+        lines: [
+          { hsnSac: "7318", rate: "18", taxable: "1000.00", quantity: "10" },
+        ],
       });
       expect(irnRes.irn).toBe("a".repeat(64));
       expect(irnRes.ackNo).toBe("112010012345678");
 
       const ewayProvider = sandboxEwayProvider(
-        { username: "API_USER", password: "API_PASSWORD", gstin: "27AAPFU0939F1ZV" },
+        {
+          username: "API_USER",
+          password: "API_PASSWORD",
+          gstin: "27AAPFU0939F1ZV",
+        },
         { fetchFn: mockFetch },
       );
       const ewbRes = await ewayProvider.generate({

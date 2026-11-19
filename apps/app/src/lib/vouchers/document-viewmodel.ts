@@ -42,106 +42,122 @@ export async function loadVoucherDocumentViewModel(params: {
 
     if (!voucher) return null;
 
-    const [lines, stockLines, accounts, stockItems, [comp], [eInv], allocations, paidLinks] =
-      await Promise.all([
-        tx
-          .select()
-          .from(schema.voucherLine)
-          .where(eq(schema.voucherLine.voucherId, voucherId)),
-        tx
-          .select()
-          .from(schema.voucherStockLine)
-          .where(eq(schema.voucherStockLine.voucherId, voucherId)),
-        tx
-          .select({
-            id: schema.account.id,
-            name: schema.account.name,
-            isParty: schema.account.isParty,
-            partyType: schema.account.partyType,
-            gstin: schema.account.gstin,
-            stateCode: schema.account.stateCode,
-            address: schema.account.address,
-            email: schema.account.email,
-            phone: schema.account.phone,
-          })
-          .from(schema.account)
-          .where(eq(schema.account.companyId, companyId)),
-        tx
-          .select({
-            id: schema.stockItem.id,
-            name: schema.stockItem.name,
-            hsnSac: schema.stockItem.hsnSac,
-            baseUnit: schema.stockItem.baseUnit,
-            gstRate: schema.stockItem.gstRate,
-          })
-          .from(schema.stockItem)
-          .where(eq(schema.stockItem.companyId, companyId)),
-        tx
-          .select({
-            legalName: schema.company.legalName,
-            tradeName: schema.company.tradeName,
-            gstin: schema.company.gstin,
-            stateCode: schema.company.stateCode,
-            address: schema.company.address,
-            city: schema.company.city,
-            pincode: schema.company.pincode,
-            email: schema.company.email,
-            phone: schema.company.phone,
-            upiId: schema.company.upiId,
-            bankName: schema.company.bankName,
-            bankAccountNumber: schema.company.bankAccountNumber,
-            bankIfsc: schema.company.bankIfsc,
-            logoUrl: schema.company.logoUrl,
-            signatoryName: schema.company.signatoryName,
-            signatoryImageUrl: schema.company.signatoryImageUrl,
-            defaultTerms: schema.company.defaultTerms,
-            defaultNotes: schema.company.defaultNotes,
-          })
-          .from(schema.company)
-          .where(eq(schema.company.id, companyId))
-          .limit(1),
-        tx.execute<{
+    const [
+      lines,
+      stockLines,
+      accounts,
+      stockItems,
+      [comp],
+      [eInv],
+      allocations,
+      paidLinks,
+    ] = await Promise.all([
+      tx
+        .select()
+        .from(schema.voucherLine)
+        .where(eq(schema.voucherLine.voucherId, voucherId)),
+      tx
+        .select()
+        .from(schema.voucherStockLine)
+        .where(eq(schema.voucherStockLine.voucherId, voucherId)),
+      tx
+        .select({
+          id: schema.account.id,
+          name: schema.account.name,
+          isParty: schema.account.isParty,
+          partyType: schema.account.partyType,
+          gstin: schema.account.gstin,
+          stateCode: schema.account.stateCode,
+          address: schema.account.address,
+          email: schema.account.email,
+          phone: schema.account.phone,
+        })
+        .from(schema.account)
+        .where(eq(schema.account.companyId, companyId)),
+      tx
+        .select({
+          id: schema.stockItem.id,
+          name: schema.stockItem.name,
+          hsnSac: schema.stockItem.hsnSac,
+          baseUnit: schema.stockItem.baseUnit,
+          gstRate: schema.stockItem.gstRate,
+        })
+        .from(schema.stockItem)
+        .where(eq(schema.stockItem.companyId, companyId)),
+      tx
+        .select({
+          legalName: schema.company.legalName,
+          tradeName: schema.company.tradeName,
+          gstin: schema.company.gstin,
+          stateCode: schema.company.stateCode,
+          address: schema.company.address,
+          city: schema.company.city,
+          pincode: schema.company.pincode,
+          email: schema.company.email,
+          phone: schema.company.phone,
+          upiId: schema.company.upiId,
+          bankName: schema.company.bankName,
+          bankAccountNumber: schema.company.bankAccountNumber,
+          bankIfsc: schema.company.bankIfsc,
+          logoUrl: schema.company.logoUrl,
+          signatoryName: schema.company.signatoryName,
+          signatoryImageUrl: schema.company.signatoryImageUrl,
+          defaultTerms: schema.company.defaultTerms,
+          defaultNotes: schema.company.defaultNotes,
+        })
+        .from(schema.company)
+        .where(eq(schema.company.id, companyId))
+        .limit(1),
+      tx
+        .execute<{
           status: string | null;
           irn: string | null;
           ackNo: string | null;
           ackDate: string | null;
           qrPayload: string | null;
-        }>(sql`
+        }>(
+          sql`
           SELECT status, irn, ack_no AS "ackNo", ack_date::text AS "ackDate", qr_payload AS "qrPayload"
           FROM e_invoice
           WHERE company_id = ${companyId}::uuid AND voucher_id = ${voucherId}::uuid
           LIMIT 1
-        `).then((rows) => rows),
-        tx
-          .select({
-            voucherId: schema.billAllocation.voucherId,
-            billName: schema.billAllocation.billName,
-            billType: schema.billAllocation.billType,
-            amount: schema.billAllocation.amount,
-          })
-          .from(schema.billAllocation)
-          .where(
-            and(
-              eq(schema.billAllocation.companyId, companyId),
-              eq(schema.billAllocation.billName, voucher.voucherNumber),
-            ),
+        `,
+        )
+        .then((rows) => rows),
+      tx
+        .select({
+          voucherId: schema.billAllocation.voucherId,
+          billName: schema.billAllocation.billName,
+          billType: schema.billAllocation.billType,
+          amount: schema.billAllocation.amount,
+        })
+        .from(schema.billAllocation)
+        .where(
+          and(
+            eq(schema.billAllocation.companyId, companyId),
+            eq(schema.billAllocation.billName, voucher.voucherNumber),
           ),
-        tx
-          .select({
-            status: schema.voucherPaymentLink.status,
-            amount: schema.voucherPaymentLink.amount,
-          })
-          .from(schema.voucherPaymentLink)
-          .where(
-            and(
-              eq(schema.voucherPaymentLink.companyId, companyId),
-              eq(schema.voucherPaymentLink.voucherId, voucherId),
-            ),
+        ),
+      tx
+        .select({
+          status: schema.voucherPaymentLink.status,
+          amount: schema.voucherPaymentLink.amount,
+        })
+        .from(schema.voucherPaymentLink)
+        .where(
+          and(
+            eq(schema.voucherPaymentLink.companyId, companyId),
+            eq(schema.voucherPaymentLink.voucherId, voucherId),
           ),
-      ]);
+        ),
+    ]);
 
     const againstPaid = allocations
-      .filter((a) => a.voucherId !== voucherId && (a.billType === "against" || a.billType === "Agst Ref"))
+      .filter(
+        (a) =>
+          a.voucherId !== voucherId &&
+          (a.billType === "against" || a.billType === "Agst Ref"),
+      )
       .reduce((acc, a) => acc.plus(a.amount || "0"), new Decimal(0));
     const linkPaid = paidLinks
       .filter((l) => l.status === "paid")

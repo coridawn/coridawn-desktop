@@ -3,7 +3,10 @@
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { useTable, type ColumnDef } from "@tanstack/react-table";
-import type { PurchaseOrderSummary, PoStatus } from "@indisoftpro/services/procurement";
+import type {
+  PurchaseOrderSummary,
+  PoStatus,
+} from "@indisoftpro/services/procurement";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { DateText } from "@indisoftpro/ui/components/ui/date-text";
@@ -26,15 +29,26 @@ import {
 } from "@indisoftpro/ui/components/patterns/saved-view-tabs";
 import { EmptyState } from "@indisoftpro/ui/components/patterns/states";
 import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
+import { FileTextIcon, PlusIcon } from "@indisoftpro/ui/components/ui/icons";
 import {
-  FileTextIcon,
-  PlusIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { serializeFormulaSafeCsv, type SortSpec } from "@indisoftpro/ui/lib/table-query";
-import { compareDecimalValues, fromSortingState, toSortingState } from "@/lib/data-grid-state";
+  serializeFormulaSafeCsv,
+  type SortSpec,
+} from "@indisoftpro/ui/lib/table-query";
+import {
+  compareDecimalValues,
+  fromSortingState,
+  toSortingState,
+} from "@/lib/data-grid-state";
 import { RECORD_TABLE_LAYOUT } from "@/lib/record-table-layout";
 
-const PO_STATUS_VARIANT: Record<PoStatus, "success-light" | "warning-light" | "info-light" | "destructive-light" | "secondary"> = {
+const PO_STATUS_VARIANT: Record<
+  PoStatus,
+  | "success-light"
+  | "warning-light"
+  | "info-light"
+  | "destructive-light"
+  | "secondary"
+> = {
   draft: "secondary",
   pending_approval: "warning-light",
   approved: "info-light",
@@ -72,7 +86,9 @@ export function PurchaseOrdersGrid({
         id: "open",
         label: "Open & pending",
         count: rows.filter((r) =>
-          ["pending_approval", "approved", "partially_received"].includes(r.status),
+          ["pending_approval", "approved", "partially_received"].includes(
+            r.status,
+          ),
         ).length,
       },
       {
@@ -97,7 +113,12 @@ export function PurchaseOrdersGrid({
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return rows.filter((r) => {
-      if (tab === "open" && !["pending_approval", "approved", "partially_received"].includes(r.status)) {
+      if (
+        tab === "open" &&
+        !["pending_approval", "approved", "partially_received"].includes(
+          r.status,
+        )
+      ) {
         return false;
       }
       if (tab !== "all" && tab !== "open" && r.status !== tab) return false;
@@ -110,16 +131,22 @@ export function PurchaseOrdersGrid({
     });
   }, [rows, tab, search]);
 
-  const columns = useMemo<ColumnDef<DataGridFeatures, PurchaseOrderSummary, unknown>[]>(
+  const columns = useMemo<
+    ColumnDef<DataGridFeatures, PurchaseOrderSummary, unknown>[]
+  >(
     () => [
       {
         accessorKey: "poDate",
-        header: ({ column }) => <DataGridColumnHeader column={column} title="PO Date" />,
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="PO Date" />
+        ),
         cell: ({ row }) => <DateText value={row.original.poDate} />,
       },
       {
         accessorKey: "poNumber",
-        header: ({ column }) => <DataGridColumnHeader column={column} title="PO #" />,
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="PO #" />
+        ),
         cell: ({ row }) => (
           <Link
             href={`/purchases/orders/${row.original.id}`}
@@ -131,14 +158,20 @@ export function PurchaseOrdersGrid({
       },
       {
         accessorKey: "supplierName",
-        header: ({ column }) => <DataGridColumnHeader column={column} title="Supplier" />,
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Supplier" />
+        ),
         cell: ({ row }) => (
-          <span className="truncate font-medium text-foreground">{row.original.supplierName}</span>
+          <span className="truncate font-medium text-foreground">
+            {row.original.supplierName}
+          </span>
         ),
       },
       {
         accessorKey: "expectedDeliveryDate",
-        header: ({ column }) => <DataGridColumnHeader column={column} title="Expected delivery" />,
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Expected delivery" />
+        ),
         cell: ({ row }) =>
           row.original.expectedDeliveryDate ? (
             <DateText value={row.original.expectedDeliveryDate} />
@@ -168,7 +201,9 @@ export function PurchaseOrdersGrid({
       },
       {
         accessorKey: "totalAmount",
-        header: ({ column }) => <DataGridColumnHeader column={column} title="Amount" />,
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Amount" />
+        ),
         cell: ({ row }) => (
           <div className="text-right">
             <Money value={row.original.totalAmount} tabular />
@@ -182,7 +217,8 @@ export function PurchaseOrdersGrid({
         header: "",
         cell: ({ row }) => {
           const r = row.original;
-          const canReceive = r.status === "approved" || r.status === "partially_received";
+          const canReceive =
+            r.status === "approved" || r.status === "partially_received";
           return (
             <div className="flex items-center justify-end gap-1">
               {canReceive && (
@@ -217,14 +253,25 @@ export function PurchaseOrdersGrid({
     initialState: { pagination: { pageIndex: 0, pageSize: 25 } },
     state: { sorting: toSortingState(sorts) },
     onSortingChange: (updater) => {
-      const next = typeof updater === "function" ? updater(toSortingState(sorts)) : updater;
+      const next =
+        typeof updater === "function"
+          ? updater(toSortingState(sorts))
+          : updater;
       setSorts(fromSortingState(next));
     },
   });
 
   const exportCsv = () => {
     const csv = serializeFormulaSafeCsv(
-      ["PO Date", "PO Number", "Supplier", "Status", "Ordered Qty", "Received Qty", "Total Amount"],
+      [
+        "PO Date",
+        "PO Number",
+        "Supplier",
+        "Status",
+        "Ordered Qty",
+        "Received Qty",
+        "Total Amount",
+      ],
       filtered.map((r) => [
         r.poDate,
         r.poNumber,
@@ -248,17 +295,33 @@ export function PurchaseOrdersGrid({
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <Button size="sm" variant="outline" render={<Link href="/vouchers?type=purchases" />}>
+          <Button
+            size="sm"
+            variant="outline"
+            render={<Link href="/vouchers?type=purchases" />}
+          >
             Purchase bills
           </Button>
-          <Button size="sm" variant="secondary" render={<Link href="/purchases/orders" />}>
+          <Button
+            size="sm"
+            variant="secondary"
+            render={<Link href="/purchases/orders" />}
+          >
             Purchase orders
           </Button>
-          <Button size="sm" variant="outline" render={<Link href="/purchases/grn" />}>
+          <Button
+            size="sm"
+            variant="outline"
+            render={<Link href="/purchases/grn" />}
+          >
             Goods receipts (GRN)
           </Button>
         </div>
-        <Button size="sm" data-primary-cta="" render={<Link href="/purchases/orders/new" />}>
+        <Button
+          size="sm"
+          data-primary-cta=""
+          render={<Link href="/purchases/orders/new" />}
+        >
           <PlusIcon className="size-4" aria-hidden="true" />
           New purchase order
         </Button>
@@ -270,7 +333,12 @@ export function PurchaseOrdersGrid({
         </Alert>
       )}
 
-      <SavedViewTabs value={tab} onValueChange={setTab} tabs={tabs} storageKey="po-list" />
+      <SavedViewTabs
+        value={tab}
+        onValueChange={setTab}
+        tabs={tabs}
+        storageKey="po-list"
+      />
 
       <DataToolbar
         search={search}
@@ -304,7 +372,11 @@ export function PurchaseOrdersGrid({
         />
       ) : (
         <DataGridContainer>
-          <DataGrid table={table} recordCount={filtered.length} tableLayout={RECORD_TABLE_LAYOUT}>
+          <DataGrid
+            table={table}
+            recordCount={filtered.length}
+            tableLayout={RECORD_TABLE_LAYOUT}
+          >
             <DataGridScrollArea>
               <DataGridTable />
             </DataGridScrollArea>

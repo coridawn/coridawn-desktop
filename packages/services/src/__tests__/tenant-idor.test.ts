@@ -24,7 +24,8 @@ function appRoleUrl(): string {
   const url = process.env.DATABASE_URL;
   validateDbTarget(url);
   const resolved = new URL(
-    url ?? "postgres://indisoftpro:indisoftpro@localhost:54330/indisoftpro_test",
+    url ??
+      "postgres://indisoftpro:indisoftpro@localhost:54330/indisoftpro_test",
   );
   return `postgres://app:app@${resolved.hostname}:${resolved.port}${resolved.pathname}`;
 }
@@ -87,7 +88,9 @@ describe("WS8: Multi-Tenant IDOR Defense, PostgreSQL RLS & Tamper-Evident Audit 
     partyAId = createdPartyA.id;
 
     const unitsA = await stockMasters.listUnits(scopeA);
-    const unitA = unitsA[0] ?? (await stockMasters.createUnit(scopeA, { name: "Nos", isSimple: true }));
+    const unitA =
+      unitsA[0] ??
+      (await stockMasters.createUnit(scopeA, { name: "Nos", isSimple: true }));
     const createdItemA = await stockMasters.createItem(scopeA, {
       name: "Alpha Proprietary Pump",
       unitId: unitA.id,
@@ -153,19 +156,29 @@ describe("WS8: Multi-Tenant IDOR Defense, PostgreSQL RLS & Tamper-Evident Audit 
     expect(timelineAttempt).toHaveLength(0);
 
     const tbB = await reports.getTrialBalance(scopeB, period.to);
-    expect(tbB.rows.find((r) => r.accountName === "Alpha Secret Buyer Pvt Ltd")).toBeUndefined();
+    expect(
+      tbB.rows.find((r) => r.accountName === "Alpha Secret Buyer Pvt Ltd"),
+    ).toBeUndefined();
   });
 
   it("enforces NOBYPASSRLS isolation and blocks cross-tenant voucher reversal/amendment", async () => {
-    const visibleToB = await withTenantTx(appRole, companyB, scopeB.userId, (tx) =>
-      tx.execute<{ id: string }>(sql`
+    const visibleToB = await withTenantTx(
+      appRole,
+      companyB,
+      scopeB.userId,
+      (tx) =>
+        tx.execute<{ id: string }>(sql`
         SELECT id::text AS id FROM voucher WHERE id = ${voucherAId}::uuid
       `),
     );
     expect(visibleToB).toHaveLength(0);
 
-    const auditVisibleToB = await withTenantTx(appRole, companyB, scopeB.userId, (tx) =>
-      tx.execute<{ id: string }>(sql`
+    const auditVisibleToB = await withTenantTx(
+      appRole,
+      companyB,
+      scopeB.userId,
+      (tx) =>
+        tx.execute<{ id: string }>(sql`
         SELECT id::text AS id FROM audit_log WHERE entity_id = ${voucherAId}
       `),
     );
@@ -173,16 +186,29 @@ describe("WS8: Multi-Tenant IDOR Defense, PostgreSQL RLS & Tamper-Evident Audit 
 
     await expect(
       withTenantTx(appRole, companyB, scopeB.userId, (tx) =>
-        reverseVoucher(tx, companyB, scopeB.userId, voucherAId, "Cross-tenant attack"),
+        reverseVoucher(
+          tx,
+          companyB,
+          scopeB.userId,
+          voucherAId,
+          "Cross-tenant attack",
+        ),
       ),
     ).rejects.toThrow();
 
     await expect(
       withTenantTx(appRole, companyB, scopeB.userId, (tx) =>
-        amendVoucher(tx, companyB, scopeB.userId, voucherAId, "Cross-tenant amend", {
-          narration: "Hijacked",
-          lines: [],
-        }),
+        amendVoucher(
+          tx,
+          companyB,
+          scopeB.userId,
+          voucherAId,
+          "Cross-tenant amend",
+          {
+            narration: "Hijacked",
+            lines: [],
+          },
+        ),
       ),
     ).rejects.toThrow();
   });
@@ -212,9 +238,15 @@ describe("WS8: Multi-Tenant IDOR Defense, PostgreSQL RLS & Tamper-Evident Audit 
       };
     };
 
-    const e1 = build("log_a1", genesis, "CREATE_VOUCHER_DRAFT", { total: "3000.00" });
-    const e2 = build("log_a2", e1.currentHash, "POST_VOUCHER", { voucherNumber: "INV/26-27/0001" });
-    const e3 = build("log_a3", e2.currentHash, "COMMENT_VOUCHER", { comment: "Approved" });
+    const e1 = build("log_a1", genesis, "CREATE_VOUCHER_DRAFT", {
+      total: "3000.00",
+    });
+    const e2 = build("log_a2", e1.currentHash, "POST_VOUCHER", {
+      voucherNumber: "INV/26-27/0001",
+    });
+    const e3 = build("log_a3", e2.currentHash, "COMMENT_VOUCHER", {
+      comment: "Approved",
+    });
 
     expect(verifyAuditChain([e1, e2, e3]).valid).toBe(true);
 

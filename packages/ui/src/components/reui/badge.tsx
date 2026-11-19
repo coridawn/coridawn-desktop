@@ -49,7 +49,8 @@ const badgeVariants = cva(
         "ai-outline":
           "border bg-surface border-badge-ai-border text-badge-ai-foreground",
         "invert-outline": "border bg-surface border-border text-foreground",
-        "focus-outline": "border bg-surface border-border text-focus-foreground",
+        "focus-outline":
+          "border bg-surface border-border text-focus-foreground",
       },
       size: {
         xs: "h-5 min-w-5 px-1.5 text-xs gap-1",

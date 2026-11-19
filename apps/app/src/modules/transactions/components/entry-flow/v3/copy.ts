@@ -26,31 +26,40 @@ export const DEFAULT_FLOW_COPY: Record<string, FlowCopyDefinition> = {
     partyPickerPlaceholder: "Choose or type customer name...",
     partyTooltip: "Who did you sell to? They owe you this total until payment.",
     placeOfSupplyLabel: "Where you're selling to",
-    placeOfSupplyTooltip: "Place of Supply determines whether CGST+SGST (intra-state) or IGST (inter-state) applies.",
+    placeOfSupplyTooltip:
+      "Place of Supply determines whether CGST+SGST (intra-state) or IGST (inter-state) applies.",
     referenceLabel: "Reference / PO",
-    referenceTooltip: "Customer Purchase Order (PO) or internal sales quote reference.",
+    referenceTooltip:
+      "Customer Purchase Order (PO) or internal sales quote reference.",
     notesLabel: "Notes",
-    notesTooltip: "Shown on customer invoice: bank instructions, delivery terms, or thank-you message.",
+    notesTooltip:
+      "Shown on customer invoice: bank instructions, delivery terms, or thank-you message.",
     termsLabel: "Terms & Conditions",
-    termsTooltip: "Payment timeframe, late interest terms, and statutory MSME declarations.",
+    termsTooltip:
+      "Payment timeframe, late interest terms, and statutory MSME declarations.",
     accountingImpactLabel: "How this affects your books",
-    accountingImpactTooltip: "Debits customer balance (receivable) and credits revenue and tax liability ledgers.",
+    accountingImpactTooltip:
+      "Debits customer balance (receivable) and credits revenue and tax liability ledgers.",
     addLineActionLabel: "Add a line",
   },
   purchase: {
     partyLabel: "Supplier",
     partyPickerPlaceholder: "Choose or type supplier name...",
-    partyTooltip: "Who did you buy from? You owe them this total until payment.",
+    partyTooltip:
+      "Who did you buy from? You owe them this total until payment.",
     placeOfSupplyLabel: "Supplier location & dispatch",
-    placeOfSupplyTooltip: "Determines input tax credit (ITC) eligibility and reverse charge rules.",
+    placeOfSupplyTooltip:
+      "Determines input tax credit (ITC) eligibility and reverse charge rules.",
     referenceLabel: "Supplier Bill No.",
     referenceTooltip: "Original invoice number printed on the supplier's bill.",
     notesLabel: "Private Notes",
-    notesTooltip: "Internal procurement notes, goods receipt numbers, or inspection notes.",
+    notesTooltip:
+      "Internal procurement notes, goods receipt numbers, or inspection notes.",
     termsLabel: "Payment Terms",
     termsTooltip: "Supplier credit terms agreed upon purchase.",
     accountingImpactLabel: "How this affects your books",
-    accountingImpactTooltip: "Credits supplier balance (payable) and debits purchase expense and tax credit ledgers.",
+    accountingImpactTooltip:
+      "Credits supplier balance (payable) and debits purchase expense and tax credit ledgers.",
     addLineActionLabel: "Add an item or service",
   },
   "money-in": {
@@ -66,7 +75,8 @@ export const DEFAULT_FLOW_COPY: Record<string, FlowCopyDefinition> = {
     termsLabel: "Receipt acknowledgment",
     termsTooltip: "Official receipt acknowledgment terms.",
     accountingImpactLabel: "How this affects your books",
-    accountingImpactTooltip: "Debits cash/bank and credits customer receivable (settling open bills).",
+    accountingImpactTooltip:
+      "Debits cash/bank and credits customer receivable (settling open bills).",
     addLineActionLabel: "Add bill allocation",
   },
   "money-out": {
@@ -82,7 +92,8 @@ export const DEFAULT_FLOW_COPY: Record<string, FlowCopyDefinition> = {
     termsLabel: "Payment clauses",
     termsTooltip: "TDS deduction and remittance clauses.",
     accountingImpactLabel: "How this affects your books",
-    accountingImpactTooltip: "Debits supplier payable (closing their bill) and credits cash/bank.",
+    accountingImpactTooltip:
+      "Debits supplier payable (closing their bill) and credits cash/bank.",
     addLineActionLabel: "Add bill allocation",
   },
   adjustment: {
@@ -92,13 +103,16 @@ export const DEFAULT_FLOW_COPY: Record<string, FlowCopyDefinition> = {
     placeOfSupplyLabel: "Voucher category",
     placeOfSupplyTooltip: "Classification of journal adjustment.",
     referenceLabel: "Adjustment Ref",
-    referenceTooltip: "Audit voucher, board resolution, or working paper reference.",
+    referenceTooltip:
+      "Audit voucher, board resolution, or working paper reference.",
     notesLabel: "Narration",
-    notesTooltip: "Detailed statutory narration explaining the double-entry adjustment.",
+    notesTooltip:
+      "Detailed statutory narration explaining the double-entry adjustment.",
     termsLabel: "Audit trail",
     termsTooltip: "Prepared by, checked by, and approved by references.",
     accountingImpactLabel: "Balanced journal entry",
-    accountingImpactTooltip: "Direct double-entry ledger impact. Debits must equal credits to post.",
+    accountingImpactTooltip:
+      "Direct double-entry ledger impact. Debits must equal credits to post.",
     addLineActionLabel: "Add debit/credit line",
   },
   transfer: {
@@ -106,7 +120,8 @@ export const DEFAULT_FLOW_COPY: Record<string, FlowCopyDefinition> = {
     partyPickerPlaceholder: "From and To accounts...",
     partyTooltip: "Internal movement between your own bank and cash accounts.",
     placeOfSupplyLabel: "Transfer mode",
-    placeOfSupplyTooltip: "ATM withdrawal, cash deposit, or inter-bank NEFT/RTGS.",
+    placeOfSupplyTooltip:
+      "ATM withdrawal, cash deposit, or inter-bank NEFT/RTGS.",
     referenceLabel: "Bank deposit slip / Ref",
     referenceTooltip: "Deposit slip number or bank transfer reference.",
     notesLabel: "Transfer Purpose",
@@ -114,7 +129,8 @@ export const DEFAULT_FLOW_COPY: Record<string, FlowCopyDefinition> = {
     termsLabel: "Transfer acknowledgment",
     termsTooltip: "Cashier or bank verification signature note.",
     accountingImpactLabel: "How this affects your books",
-    accountingImpactTooltip: "Debits receiving account and credits source account. No income or expense touched.",
+    accountingImpactTooltip:
+      "Debits receiving account and credits source account. No income or expense touched.",
     addLineActionLabel: "Add transfer line",
   },
   "sale-return": {
@@ -126,11 +142,13 @@ export const DEFAULT_FLOW_COPY: Record<string, FlowCopyDefinition> = {
     referenceLabel: "Original Invoice No.",
     referenceTooltip: "Number and date of original tax invoice being credited.",
     notesLabel: "Reason for Return",
-    notesTooltip: "Deficiency in goods/service, damaged shipment, or post-sale discount.",
+    notesTooltip:
+      "Deficiency in goods/service, damaged shipment, or post-sale discount.",
     termsLabel: "Credit note terms",
     termsTooltip: "Adjustment against next invoice or refund policy.",
     accountingImpactLabel: "How this affects your books",
-    accountingImpactTooltip: "Credits customer balance (reducing receivable) and debits sales return / output GST.",
+    accountingImpactTooltip:
+      "Credits customer balance (reducing receivable) and debits sales return / output GST.",
     addLineActionLabel: "Add returned item",
   },
   "purchase-return": {
@@ -138,7 +156,8 @@ export const DEFAULT_FLOW_COPY: Record<string, FlowCopyDefinition> = {
     partyPickerPlaceholder: "Select supplier...",
     partyTooltip: "Supplier receiving returned goods or issuing debit note.",
     placeOfSupplyLabel: "Original supply state",
-    placeOfSupplyTooltip: "State of original purchase to reverse input tax credit.",
+    placeOfSupplyTooltip:
+      "State of original purchase to reverse input tax credit.",
     referenceLabel: "Original Bill No.",
     referenceTooltip: "Supplier's original invoice number being debited.",
     notesLabel: "Reason for Debit Note",
@@ -146,7 +165,8 @@ export const DEFAULT_FLOW_COPY: Record<string, FlowCopyDefinition> = {
     termsLabel: "Debit note terms",
     termsTooltip: "Recovery against pending supplier payables.",
     accountingImpactLabel: "How this affects your books",
-    accountingImpactTooltip: "Debits supplier balance (reducing debt) and credits purchase return / input GST.",
+    accountingImpactTooltip:
+      "Debits supplier balance (reducing debt) and credits purchase return / input GST.",
     addLineActionLabel: "Add returned item",
   },
 };

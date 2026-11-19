@@ -47,7 +47,9 @@ export function trigramSimilarity(a: string, b: string): number {
   if (!normA || !normB) return 0;
   if (normA === normB) return 1;
   if (normB.includes(normA) || normA.includes(normB)) {
-    const lenRatio = Math.min(normA.length, normB.length) / Math.max(normA.length, normB.length);
+    const lenRatio =
+      Math.min(normA.length, normB.length) /
+      Math.max(normA.length, normB.length);
     return 0.8 + 0.2 * lenRatio;
   }
 
@@ -64,7 +66,11 @@ export function trigramSimilarity(a: string, b: string): number {
 
 export function resolveEntity(
   query: string,
-  candidates: Array<{ id: string; name: string; kind: "party" | "item" | "account" }>,
+  candidates: Array<{
+    id: string;
+    name: string;
+    kind: "party" | "item" | "account";
+  }>,
   threshold = 0.45,
 ): EntityResolutionResult {
   const cleanQ = normalize(query);
@@ -97,7 +103,12 @@ export function resolveEntity(
   // Ambiguity check: if top and second are very close (difference < 0.15)
   if (second && top.score - second.score < 0.15 && top.score < 0.95) {
     const ambigCandidates = scored.slice(0, 4);
-    const kindLabel = top.kind === "party" ? "party / contact" : top.kind === "item" ? "item" : "account";
+    const kindLabel =
+      top.kind === "party"
+        ? "party / contact"
+        : top.kind === "item"
+          ? "item"
+          : "account";
     return {
       match: null,
       isAmbiguous: true,
@@ -110,12 +121,19 @@ export function resolveEntity(
   return { match: top, isAmbiguous: false, candidates: scored.slice(0, 5) };
 }
 
-const entityCache = new Map<string, { result: EntityResolutionResult; expiresAt: number }>();
+const entityCache = new Map<
+  string,
+  { result: EntityResolutionResult; expiresAt: number }
+>();
 
 export function resolveEntityCached(
   companyId: string,
   query: string,
-  candidates: Array<{ id: string; name: string; kind: "party" | "item" | "account" }>,
+  candidates: Array<{
+    id: string;
+    name: string;
+    kind: "party" | "item" | "account";
+  }>,
   threshold = 0.45,
   ttlMs = 5 * 60 * 1000,
 ): EntityResolutionResult {

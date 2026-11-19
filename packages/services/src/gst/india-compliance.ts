@@ -252,7 +252,8 @@ export async function getComplianceCalendar(
         dueDate: `${ym}-14`,
         sectionRef: "CGST Rule 36(4) & 60(7)",
         sourceUrl: "https://www.gst.gov.in/",
-        applicabilityNote: "Upload monthly GSTR-2B JSON before claiming GSTR-3B ITC.",
+        applicabilityNote:
+          "Upload monthly GSTR-2B JSON before claiming GSTR-3B ITC.",
         status: statusFor(`${ym}-14`, true),
       },
       {
@@ -262,7 +263,8 @@ export async function getComplianceCalendar(
         dueDate: `${ym}-20`,
         sectionRef: "CGST Act Sec. 39 & Rule 61",
         sourceUrl: "https://www.gst.gov.in/",
-        applicabilityNote: "Monthly filers due 20th (QRMP 22nd/24th per state group).",
+        applicabilityNote:
+          "Monthly filers due 20th (QRMP 22nd/24th per state group).",
         status: statusFor(`${ym}-20`, true),
       },
     ];
@@ -276,7 +278,8 @@ export async function getComplianceCalendar(
         dueDate: `${ym}-15`,
         sectionRef: "Income-tax Act Sec. 211",
         sourceUrl: "https://www.incometax.gov.in/",
-        applicabilityNote: "Mandatory when estimated net tax liability exceeds ₹10,000.",
+        applicabilityNote:
+          "Mandatory when estimated net tax liability exceeds ₹10,000.",
         status: statusFor(`${ym}-15`, true),
       });
     }
@@ -338,15 +341,27 @@ export function extractGstr2bInvoices(raw: unknown): ParsedGstr2bDoc[] {
     for (const row of raw) {
       if (!row || typeof row !== "object") continue;
       const r = row as Record<string, unknown>;
-      const gstin = String(r.gstin ?? r.ctin ?? r.supplierGstin ?? "").trim().toUpperCase();
+      const gstin = String(r.gstin ?? r.ctin ?? r.supplierGstin ?? "")
+        .trim()
+        .toUpperCase();
       const inum = String(r.inum ?? r.invoiceNo ?? r.invNo ?? "").trim();
       if (!gstin || !inum) continue;
       out.push({
         supplierGstin: gstin,
-        supplierName: r.trdnm ? String(r.trdnm) : r.supplierName ? String(r.supplierName) : null,
+        supplierName: r.trdnm
+          ? String(r.trdnm)
+          : r.supplierName
+            ? String(r.supplierName)
+            : null,
         invoiceNo: inum,
-        invoiceDate: r.dt ? String(r.dt) : r.invoiceDate ? String(r.invoiceDate) : null,
-        taxableValue: new Decimal(String(r.txval ?? r.taxableValue ?? 0)).toFixed(2),
+        invoiceDate: r.dt
+          ? String(r.dt)
+          : r.invoiceDate
+            ? String(r.invoiceDate)
+            : null,
+        taxableValue: new Decimal(
+          String(r.txval ?? r.taxableValue ?? 0),
+        ).toFixed(2),
         igst: new Decimal(String(r.igst ?? 0)).toFixed(2),
         cgst: new Decimal(String(r.cgst ?? 0)).toFixed(2),
         sgst: new Decimal(String(r.sgst ?? 0)).toFixed(2),
@@ -357,19 +372,20 @@ export function extractGstr2bInvoices(raw: unknown): ParsedGstr2bDoc[] {
   }
 
   const root = raw as Record<string, unknown>;
-  const data = (root.data && typeof root.data === "object" ? root.data : root) as Record<
-    string,
-    unknown
-  >;
-  const docdata = (data.docdata && typeof data.docdata === "object"
-    ? data.docdata
-    : data) as Record<string, unknown>;
+  const data = (
+    root.data && typeof root.data === "object" ? root.data : root
+  ) as Record<string, unknown>;
+  const docdata = (
+    data.docdata && typeof data.docdata === "object" ? data.docdata : data
+  ) as Record<string, unknown>;
   const b2bList = Array.isArray(docdata.b2b) ? docdata.b2b : [];
 
   for (const supplier of b2bList) {
     if (!supplier || typeof supplier !== "object") continue;
     const s = supplier as Record<string, unknown>;
-    const ctin = String(s.ctin ?? s.gstin ?? "").trim().toUpperCase();
+    const ctin = String(s.ctin ?? s.gstin ?? "")
+      .trim()
+      .toUpperCase();
     const trdnm = typeof s.trdnm === "string" ? s.trdnm : null;
     const invs = Array.isArray(s.inv) ? s.inv : [];
     for (const inv of invs) {
@@ -430,13 +446,17 @@ export interface Gstr2bReconciliationResult {
     booksTaxableValue: string | null;
     booksTaxTotal: string | null;
     differenceAmount: string;
-    matchStatus: "matched" | "value_mismatch" | "missing_in_books" | "missing_in_2b";
+    matchStatus:
+      "matched" | "value_mismatch" | "missing_in_books" | "missing_in_2b";
     matchedVoucherId: string | null;
   }>;
 }
 
 const normInv = (v: string | null | undefined) =>
-  (v ?? "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+  (v ?? "")
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, "");
 
 export async function reconcileGstr2bJson(
   scope: ReportScope,
@@ -490,7 +510,8 @@ export async function reconcileGstr2bJson(
     const bookMap = new Map<string, (typeof booksRows)[number]>();
     for (const b of booksRows) {
       if (!b.supplier_gstin) continue;
-      if (b.reference) bookMap.set(`${b.supplier_gstin}:${normInv(b.reference)}`, b);
+      if (b.reference)
+        bookMap.set(`${b.supplier_gstin}:${normInv(b.reference)}`, b);
       bookMap.set(`${b.supplier_gstin}:${normInv(b.voucher_number)}`, b);
     }
 
@@ -504,10 +525,7 @@ export async function reconcileGstr2bJson(
     let atRiskItc = new Decimal(0);
 
     for (const d of docs2b) {
-      const tax2b = new Decimal(d.igst)
-        .plus(d.cgst)
-        .plus(d.sgst)
-        .plus(d.cess);
+      const tax2b = new Decimal(d.igst).plus(d.cgst).plus(d.sgst).plus(d.cess);
       const total2b = new Decimal(d.taxableValue).plus(tax2b);
       const key = `${d.supplierGstin}:${normInv(d.invoiceNo)}`;
       const book = bookMap.get(key);
@@ -534,7 +552,10 @@ export async function reconcileGstr2bJson(
       matchedBookIds.add(book.voucher_id);
       const bTaxable = new Decimal(book.taxable_value || "0");
       const bTax = new Decimal(book.total_tax || "0");
-      const diff = new Decimal(d.taxableValue).minus(bTaxable).abs().plus(tax2b.minus(bTax).abs());
+      const diff = new Decimal(d.taxableValue)
+        .minus(bTaxable)
+        .abs()
+        .plus(tax2b.minus(bTax).abs());
 
       if (diff.lte(1)) {
         matchedCount += 1;

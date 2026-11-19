@@ -6,6 +6,7 @@
 - **Completed**: `2026-11-16T23:12:00+05:30`
 
 ## Timeline & Checkpoints
+
 - `da2ce96c` — Preflight: tagged `pre-v8-checkpoint`, created `feat/v8-final-completion`, backed up dev/QA PostgreSQL databases, added `react-markdown` + `remark-gfm` in `@indisoftpro/ui`.
 - `045139cc` — Indi AI Co-Pilot Overhaul: Gemini primary wiring, `D-12..D-16` fixes, `shadcn/ui` AI Elements components.
 - `2ec50b37` — Batch A (`D-01..D-11`): Core accounting fixes, app-wide accessibility & `.gitignore` GCP service-account protection.

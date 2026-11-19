@@ -153,7 +153,9 @@ export function TaxDocumentsPanel({
           </h2>
           <Badge variant={chip.variant}>{chip.label}</Badge>
           {(generated || cancelled) && (
-            <Badge variant={record?.provider === "nic" ? "success-light" : "outline"}>
+            <Badge
+              variant={record?.provider === "nic" ? "success-light" : "outline"}
+            >
               {record?.provider === "nic" ? "LIVE NIC IRP" : "MOCK"}
             </Badge>
           )}

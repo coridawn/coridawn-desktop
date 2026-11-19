@@ -2,7 +2,10 @@
 
 import * as React from "react";
 import { Button } from "@indisoftpro/ui/components/ui/button";
-import { ChevronLeftIcon, ChevronRightIcon } from "@indisoftpro/ui/components/ui/icons";
+import {
+  ChevronLeftIcon,
+  ChevronRightIcon,
+} from "@indisoftpro/ui/components/ui/icons";
 import { cn } from "@indisoftpro/ui/lib/utils";
 
 interface PagePagerProps {

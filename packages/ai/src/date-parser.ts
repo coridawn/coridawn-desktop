@@ -162,7 +162,10 @@ export function resolveIndianPeriod(
   }
 
   // 7. Last 7 Days / This Week
-  if (/\b(?:last|past)\s*7\s*days\b/i.test(q) || /\b(this\s*week|is\s+hafte)\b/i.test(q)) {
+  if (
+    /\b(?:last|past)\s*7\s*days\b/i.test(q) ||
+    /\b(this\s*week|is\s+hafte)\b/i.test(q)
+  ) {
     const past = new Date(ref.getTime() - 7 * 24 * 60 * 60 * 1000);
     return {
       from: toIso(past),

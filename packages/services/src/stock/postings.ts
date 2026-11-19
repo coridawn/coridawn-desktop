@@ -85,7 +85,9 @@ async function ensureAccountGroup(
     (group) => group.reservedKey === reservedKey,
   );
   if (!seed) {
-    throw new Error(`The ${reservedKey} account group has no system definition.`);
+    throw new Error(
+      `The ${reservedKey} account group has no system definition.`,
+    );
   }
   if (ancestors.has(reservedKey)) {
     throw new Error(`The ${reservedKey} account group has a circular parent.`);
@@ -154,7 +156,9 @@ async function ensureAccountGroup(
     LIMIT 1
   `);
   if (!winner[0]) {
-    throw new Error(`The ${seed.reservedKey} account group could not be created.`);
+    throw new Error(
+      `The ${seed.reservedKey} account group could not be created.`,
+    );
   }
   return winner[0].id;
 }
@@ -186,11 +190,7 @@ async function provision(tx: Tx, scope: ReportScope): Promise<Provisioned> {
   const ids: Partial<Record<(typeof STOCK_LEDGERS)[number]["key"], string>> =
     {};
   for (const ledger of STOCK_LEDGERS) {
-    const groupId = await ensureAccountGroup(
-      tx,
-      scope.companyId,
-      ledger.group,
-    );
+    const groupId = await ensureAccountGroup(tx, scope.companyId, ledger.group);
     const named = await tx.execute<{ id: string }>(sql`
       SELECT id FROM account
       WHERE company_id = ${scope.companyId}::uuid AND name = ${ledger.name}
@@ -323,7 +323,10 @@ async function resolveBestOutboundGodownId(
   occurredOn: IsoDate,
 ): Promise<string | null> {
   if (requestedGodownId) return requestedGodownId;
-  const candidates = await tx.execute<{ godown_id: string | null; net_qty: string }>(sql`
+  const candidates = await tx.execute<{
+    godown_id: string | null;
+    net_qty: string;
+  }>(sql`
     SELECT m.godown_id::text,
            SUM(CASE WHEN m.direction = 'in' THEN m.quantity ELSE -m.quantity END)::text AS net_qty
     FROM stock_movement m

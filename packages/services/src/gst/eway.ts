@@ -101,16 +101,20 @@ export async function resolveEwayProviderForCompany(
   scope: ReportScope,
   options?: { fetchFn?: typeof fetch },
 ): Promise<EwayProvider> {
-  const rows = await withTenantTx(client, scope.companyId, scope.userId, async (tx) => {
-    return (await tx.execute<{
-      sandbox_mode: string | null;
-      irp_username: string | null;
-      irp_password_enc: string | null;
-      irp_gstin: string | null;
-      eway_username: string | null;
-      eway_password_enc: string | null;
-      company_gstin: string | null;
-    }>(sql`
+  const rows = await withTenantTx(
+    client,
+    scope.companyId,
+    scope.userId,
+    async (tx) => {
+      return (await tx.execute<{
+        sandbox_mode: string | null;
+        irp_username: string | null;
+        irp_password_enc: string | null;
+        irp_gstin: string | null;
+        eway_username: string | null;
+        eway_password_enc: string | null;
+        company_gstin: string | null;
+      }>(sql`
       SELECT gs.sandbox_mode, gs.irp_username, gs.irp_password_enc, gs.irp_gstin,
              gs.eway_username, gs.eway_password_enc, c.gstin AS company_gstin
       FROM company c
@@ -118,29 +122,36 @@ export async function resolveEwayProviderForCompany(
       WHERE c.id = ${scope.companyId}::uuid
       LIMIT 1
     `)) as Array<{
-      sandbox_mode: string | null;
-      irp_username: string | null;
-      irp_password_enc: string | null;
-      irp_gstin: string | null;
-      eway_username: string | null;
-      eway_password_enc: string | null;
-      company_gstin: string | null;
-    }>;
-  });
+        sandbox_mode: string | null;
+        irp_username: string | null;
+        irp_password_enc: string | null;
+        irp_gstin: string | null;
+        eway_username: string | null;
+        eway_password_enc: string | null;
+        company_gstin: string | null;
+      }>;
+    },
+  );
 
   const cfg = rows[0];
   const mode = (cfg?.sandbox_mode ?? "auto").toLowerCase();
   if (mode === "mock") {
     return mockEwayProvider;
   }
-  const useSandbox = shouldUseLiveSandbox({ hasCustomFetch: Boolean(options?.fetchFn) });
+  const useSandbox = shouldUseLiveSandbox({
+    hasCustomFetch: Boolean(options?.fetchFn),
+  });
   if (!useSandbox) {
     return mockEwayProvider;
   }
 
   const username = (cfg?.eway_username || cfg?.irp_username || "").trim();
-  const password = decryptTenantSecret(cfg?.eway_password_enc || cfg?.irp_password_enc);
-  const gstin = (cfg?.irp_gstin || cfg?.company_gstin || "").trim().toUpperCase();
+  const password = decryptTenantSecret(
+    cfg?.eway_password_enc || cfg?.irp_password_enc,
+  );
+  const gstin = (cfg?.irp_gstin || cfg?.company_gstin || "")
+    .trim()
+    .toUpperCase();
 
   if (!username || !password || !gstin) {
     return {

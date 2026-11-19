@@ -26,7 +26,10 @@ export function calculateProration(params: {
   const remainingMs = Math.max(0, end - now);
 
   const totalDays = Math.ceil(totalMs / (1000 * 60 * 60 * 24));
-  const remainingDays = Math.min(totalDays, Math.ceil(remainingMs / (1000 * 60 * 60 * 24)));
+  const remainingDays = Math.min(
+    totalDays,
+    Math.ceil(remainingMs / (1000 * 60 * 60 * 24)),
+  );
 
   const currentPrice = new Decimal(params.currentPlanAmount);
   const newPrice = new Decimal(params.newPlanAmount);
@@ -38,7 +41,9 @@ export function calculateProration(params: {
     .toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
 
   const diff = newPrice.minus(unusedCredit);
-  const netPayable = diff.isNegative() ? new Decimal(0) : diff.toDecimalPlaces(2);
+  const netPayable = diff.isNegative()
+    ? new Decimal(0)
+    : diff.toDecimalPlaces(2);
 
   return {
     currentPlanAmount: currentPrice.toFixed(2),

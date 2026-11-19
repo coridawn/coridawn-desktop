@@ -2,12 +2,12 @@
 
 ## 1. Plan Matrix & Entitlements (INR, ex-GST 18% SAC 998313)
 
-| Plan | Monthly | Yearly | Default Status on Onboarding |
-| --- | --- | --- | --- |
-| **Starter** | ₹999.00 | ₹9,990.00 | Available via upgrade |
-| **Growth** | ₹1,999.00 | ₹19,999.00 | Available via upgrade |
+| Plan             | Monthly   | Yearly     | Default Status on Onboarding               |
+| ---------------- | --------- | ---------- | ------------------------------------------ |
+| **Starter**      | ₹999.00   | ₹9,990.00  | Available via upgrade                      |
+| **Growth**       | ₹1,999.00 | ₹19,999.00 | Available via upgrade                      |
 | **Business Pro** | ₹3,999.00 | ₹38,388.00 | **14-day full-feature Trial (`trialing`)** |
-| **Enterprise** | Custom | Custom | Available via upgrade |
+| **Enterprise**   | Custom    | Custom     | Available via upgrade                      |
 
 Every subscription platform invoice computes GST under **SAC 998313** (intra-state Maharashtra `27` -> CGST 9% + SGST 9%; inter-state -> IGST 18%) using exact `decimal.js` arithmetic (`generatePlatformSubscriptionGstInvoice`).
 

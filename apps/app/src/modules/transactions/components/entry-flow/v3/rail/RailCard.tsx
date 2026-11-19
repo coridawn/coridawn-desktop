@@ -99,11 +99,7 @@ export function RailCard({
       </Button>
 
       {/* Card Content with 56px Setting Rows */}
-      {open && (
-        <div className="border-t border-border p-4">
-          {children}
-        </div>
-      )}
+      {open && <div className="border-t border-border p-4">{children}</div>}
     </section>
   );
 }
@@ -137,13 +133,9 @@ export function SettingRow({
       )}
     >
       <div className="flex flex-col gap-0.5 min-w-0 pr-2">
-        <span className="text-xs font-medium text-foreground">
-          {label}
-        </span>
+        <span className="text-xs font-medium text-foreground">{label}</span>
         {subtext && (
-          <span className="text-caption text-muted-foreground">
-            {subtext}
-          </span>
+          <span className="text-caption text-muted-foreground">{subtext}</span>
         )}
       </div>
 

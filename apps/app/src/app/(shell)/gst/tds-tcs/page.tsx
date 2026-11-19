@@ -6,9 +6,17 @@ import { EmptyScene } from "@/components/patterns/empty-scene";
 import { TenantBlocked } from "@/components/patterns/tenant-blocked";
 import { SceneHeader } from "@/components/shell/scene-header";
 import { resolveTenant, reportScope } from "@/lib/tenant-context";
-import { listChargesAction, listTdsTcsRegisterAction } from "@/app/(shell)/charges/actions";
+import {
+  listChargesAction,
+  listTdsTcsRegisterAction,
+} from "@/app/(shell)/charges/actions";
 import { createTransactionService } from "@indisoftpro/services/transactions";
-import { financialYearOf, systemClock, type IsoDate, type Period } from "@indisoftpro/contracts";
+import {
+  financialYearOf,
+  systemClock,
+  type IsoDate,
+  type Period,
+} from "@indisoftpro/contracts";
 import { TdsTcsScreen } from "@/modules/gst/tds-tcs-screen";
 
 export const metadata: Metadata = {
@@ -24,7 +32,9 @@ export default async function TdsTcsPage() {
         </Button>
       }
       description="Statutory TDS/TCS register (ITA 2025 Sec. 393/394), PAN overrides, and ledger-backed additional charges."
-      icon={<CalculatorIcon aria-hidden="true" className="size-5 text-chart-1" />}
+      icon={
+        <CalculatorIcon aria-hidden="true" className="size-5 text-chart-1" />
+      }
       title="TDS, TCS & Charges"
     />
   );
@@ -61,7 +71,13 @@ export default async function TdsTcsPage() {
       <main className="flex flex-col gap-6 px-6 py-4">
         {header}
         <EmptyScene
-          description={!regRes.ok ? regRes.error : !chgRes.ok ? chgRes.error : "Could not load TDS/TCS data."}
+          description={
+            !regRes.ok
+              ? regRes.error
+              : !chgRes.ok
+                ? chgRes.error
+                : "Could not load TDS/TCS data."
+          }
           icon={CalculatorIcon}
           title="TDS/TCS workspace unavailable"
         />

@@ -108,7 +108,13 @@ export default async function VoucherPrintPage({
           <Button
             size="sm"
             variant="outline"
-            render={<a href={`/api/vouchers/${id}/pdf`} target="_blank" rel="noopener noreferrer" />}
+            render={
+              <a
+                href={`/api/vouchers/${id}/pdf`}
+                target="_blank"
+                rel="noopener noreferrer"
+              />
+            }
           >
             <DownloadIcon aria-hidden className="mr-1.5 size-4" />
             Download PDF
@@ -166,7 +172,9 @@ export default async function VoucherPrintPage({
                 </div>
                 <div className="mt-2 text-xs">
                   <span className="text-neutral-500">Invoice No:</span>{" "}
-                  <span className="font-bold tabular-nums">{vm.voucherNumber}</span>
+                  <span className="font-bold tabular-nums">
+                    {vm.voucherNumber}
+                  </span>
                 </div>
                 <div className="text-xs">
                   <span className="text-neutral-500">Date:</span>{" "}
@@ -186,14 +194,19 @@ export default async function VoucherPrintPage({
               <span className="font-bold uppercase tracking-wider text-neutral-500">
                 Billed To
               </span>
-              <p className="mt-1 font-semibold text-sm text-neutral-900" data-testid="print-billed-to-party">
+              <p
+                className="mt-1 font-semibold text-sm text-neutral-900"
+                data-testid="print-billed-to-party"
+              >
                 {vm.party.name}
               </p>
               {vm.party.address && (
                 <p className="text-neutral-600">{vm.party.address}</p>
               )}
               {vm.party.gstin && (
-                <p className="mt-1 font-medium tabular-nums">GSTIN: {vm.party.gstin}</p>
+                <p className="mt-1 font-medium tabular-nums">
+                  GSTIN: {vm.party.gstin}
+                </p>
               )}
               <p className="text-neutral-600">State: {vm.party.stateLabel}</p>
             </div>
@@ -217,8 +230,12 @@ export default async function VoucherPrintPage({
               <TableHeader className="border-y-2 border-neutral-900 bg-neutral-50 font-bold uppercase tracking-wider">
                 <TableRow>
                   <TableHead className="py-2 pr-2">#</TableHead>
-                  <TableHead className="py-2 pr-4">Item &amp; Description</TableHead>
-                  <TableHead className="py-2 pr-4 text-center">HSN/SAC</TableHead>
+                  <TableHead className="py-2 pr-4">
+                    Item &amp; Description
+                  </TableHead>
+                  <TableHead className="py-2 pr-4 text-center">
+                    HSN/SAC
+                  </TableHead>
                   <TableHead className="py-2 pr-4 text-right">Qty</TableHead>
                   <TableHead className="py-2 pr-4 text-right">Rate</TableHead>
                   <TableHead className="py-2 text-right">Amount</TableHead>
@@ -261,28 +278,41 @@ export default async function VoucherPrintPage({
                 {vm.totals.amountInWords}
               </p>
 
-              {(vm.company.bankName || vm.company.bankAccountNumber || vm.company.defaultTerms) && (
+              {(vm.company.bankName ||
+                vm.company.bankAccountNumber ||
+                vm.company.defaultTerms) && (
                 <div className="mt-4 rounded bg-neutral-50 p-2.5 text-neutral-700 space-y-1">
                   {vm.company.bankName && (
                     <p>
-                      <span className="font-semibold">Bank:</span> {vm.company.bankName}
+                      <span className="font-semibold">Bank:</span>{" "}
+                      {vm.company.bankName}
                       {vm.company.bankAccountNumber
                         ? ` · A/c: ${vm.company.bankAccountNumber}`
                         : ""}
-                      {vm.company.bankIfsc ? ` · IFSC: ${vm.company.bankIfsc}` : ""}
+                      {vm.company.bankIfsc
+                        ? ` · IFSC: ${vm.company.bankIfsc}`
+                        : ""}
                     </p>
                   )}
                   {vm.company.defaultTerms && (
-                    <p className="text-neutral-600">{vm.company.defaultTerms}</p>
+                    <p className="text-neutral-600">
+                      {vm.company.defaultTerms}
+                    </p>
                   )}
                 </div>
               )}
             </div>
 
-            <div className="flex flex-col gap-1.5 text-xs" data-testid="print-tax-totals">
+            <div
+              className="flex flex-col gap-1.5 text-xs"
+              data-testid="print-tax-totals"
+            >
               <div className="flex justify-between py-0.5">
                 <span className="text-neutral-600">Taxable Amount:</span>
-                <span className="font-medium tabular-nums" data-testid="print-taxable-amount">
+                <span
+                  className="font-medium tabular-nums"
+                  data-testid="print-taxable-amount"
+                >
                   {formatINR(vm.totals.taxableAmount, { symbol: true })}
                 </span>
               </div>
@@ -297,7 +327,10 @@ export default async function VoucherPrintPage({
               {hasCgst && (
                 <div className="flex justify-between py-0.5 text-neutral-600">
                   <span>CGST:</span>
-                  <span className="tabular-nums" data-testid="print-cgst-amount">
+                  <span
+                    className="tabular-nums"
+                    data-testid="print-cgst-amount"
+                  >
                     {formatINR(vm.totals.cgstTotal, { symbol: true })}
                   </span>
                 </div>
@@ -305,7 +338,10 @@ export default async function VoucherPrintPage({
               {hasSgst && (
                 <div className="flex justify-between py-0.5 text-neutral-600">
                   <span>SGST / UTGST:</span>
-                  <span className="tabular-nums" data-testid="print-sgst-amount">
+                  <span
+                    className="tabular-nums"
+                    data-testid="print-sgst-amount"
+                  >
                     {formatINR(vm.totals.sgstTotal, { symbol: true })}
                   </span>
                 </div>
@@ -313,7 +349,10 @@ export default async function VoucherPrintPage({
               {hasIgst && (
                 <div className="flex justify-between py-0.5 text-neutral-600">
                   <span>IGST:</span>
-                  <span className="tabular-nums" data-testid="print-igst-amount">
+                  <span
+                    className="tabular-nums"
+                    data-testid="print-igst-amount"
+                  >
                     {formatINR(vm.totals.igstTotal, { symbol: true })}
                   </span>
                 </div>
@@ -348,7 +387,10 @@ export default async function VoucherPrintPage({
           <div className="mt-8 flex items-end justify-between border-t border-neutral-300 pt-4 text-xs">
             <div>
               {vm.showUpiQr && vm.upiQrDataUrl ? (
-                <div className="flex items-center gap-3" data-testid="print-upi-qr-block">
+                <div
+                  className="flex items-center gap-3"
+                  data-testid="print-upi-qr-block"
+                >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={vm.upiQrDataUrl}
@@ -361,7 +403,8 @@ export default async function VoucherPrintPage({
                     </p>
                     {vm.company.upiId && <p>VPA: {vm.company.upiId}</p>}
                     <p className="tabular-nums">
-                      Amount: {formatINR(vm.totals.outstandingAmount, { symbol: true })}
+                      Amount:{" "}
+                      {formatINR(vm.totals.outstandingAmount, { symbol: true })}
                     </p>
                   </div>
                 </div>
@@ -401,7 +444,9 @@ export default async function VoucherPrintPage({
       {format === "thermal-80" && (
         <article className="mx-auto w-[80mm] max-w-[80mm] bg-white text-neutral-900 p-4 tabular-nums text-xs leading-tight shadow-xs print:p-0 print:shadow-none">
           <div className="text-center">
-            <p className="text-sm font-bold uppercase">{vm.company.legalName}</p>
+            <p className="text-sm font-bold uppercase">
+              {vm.company.legalName}
+            </p>
             {vm.company.addressLine && (
               <p className="text-xs">{vm.company.addressLine}</p>
             )}
@@ -435,7 +480,8 @@ export default async function VoucherPrintPage({
                   <div>{line.description}</div>
                   <div className="flex justify-between text-neutral-600">
                     <span>
-                      {line.quantity} {line.unit} x {formatINR(line.rate, { symbol: false })}
+                      {line.quantity} {line.unit} x{" "}
+                      {formatINR(line.rate, { symbol: false })}
                     </span>
                     <span className="font-semibold text-neutral-900">
                       {formatINR(line.taxableAmount, { symbol: false })}
@@ -495,7 +541,9 @@ export default async function VoucherPrintPage({
                 alt="UPI QR"
                 className="size-24 object-contain"
               />
-              <span className="text-xs text-neutral-600">{vm.company.upiId}</span>
+              <span className="text-xs text-neutral-600">
+                {vm.company.upiId}
+              </span>
             </div>
           )}
 
@@ -571,9 +619,15 @@ export default async function VoucherPrintPage({
               <TableHeader className="border-y-2 border-neutral-900 bg-neutral-50 font-bold uppercase tracking-wider">
                 <TableRow>
                   <TableHead className="py-2 pr-2">#</TableHead>
-                  <TableHead className="py-2 pr-4">Description of Goods</TableHead>
-                  <TableHead className="py-2 pr-4 text-center">HSN/SAC</TableHead>
-                  <TableHead className="py-2 text-right">Quantity Dispatched</TableHead>
+                  <TableHead className="py-2 pr-4">
+                    Description of Goods
+                  </TableHead>
+                  <TableHead className="py-2 pr-4 text-center">
+                    HSN/SAC
+                  </TableHead>
+                  <TableHead className="py-2 text-right">
+                    Quantity Dispatched
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody className="divide-y divide-neutral-200">

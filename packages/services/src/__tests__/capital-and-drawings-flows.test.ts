@@ -44,8 +44,12 @@ describe("Money-in / Money-out non-party counter-ledgers (Capital & Drawings)", 
     expect(posting.total).toBe("50000.00");
     expect(posting.lines).toHaveLength(2);
 
-    const cashLine = posting.lines.find((l) => l.accountId === "acct-hdfc-bank");
-    const capLine = posting.lines.find((l) => l.accountId === "acct-owner-capital");
+    const cashLine = posting.lines.find(
+      (l) => l.accountId === "acct-hdfc-bank",
+    );
+    const capLine = posting.lines.find(
+      (l) => l.accountId === "acct-owner-capital",
+    );
 
     expect(cashLine?.debit).toBe("50000.00");
     expect(cashLine?.credit).toBe("0.00");
@@ -89,7 +93,9 @@ describe("Money-in / Money-out non-party counter-ledgers (Capital & Drawings)", 
     expect(posting.lines).toHaveLength(2);
 
     const cashLine = posting.lines.find((l) => l.accountId === "acct-cash");
-    const capLine = posting.lines.find((l) => l.accountId === "acct-owner-capital");
+    const capLine = posting.lines.find(
+      (l) => l.accountId === "acct-owner-capital",
+    );
 
     expect(capLine?.debit).toBe("15000.00");
     expect(capLine?.credit).toBe("0.00");

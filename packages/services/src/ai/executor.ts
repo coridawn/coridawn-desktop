@@ -172,7 +172,8 @@ function outstandingResult(
   const rows = topRows(report.rows, (row) => row.totalDue, limit);
   const top = rows[0];
   const overdueTotal = sum(report.rows.map((r) => r.overdue));
-  const criticalOverdue = report.ageing?.find((a) => a.bucket === "over_90")?.amount ?? "0.00";
+  const criticalOverdue =
+    report.ageing?.find((a) => a.bucket === "over_90")?.amount ?? "0.00";
 
   const facts: Fact[] = [
     moneyFact(
@@ -205,7 +206,10 @@ function outstandingResult(
         ]),
         {
           hrefs: rows.map((row) => `/parties/${row.accountId}`),
-          reportHref: kind === "receivable" ? "/reports/receivables" : "/reports/payables",
+          reportHref:
+            kind === "receivable"
+              ? "/reports/receivables"
+              : "/reports/payables",
         },
       ),
     );
@@ -214,7 +218,9 @@ function outstandingResult(
       blocks.push(
         chartBlock(
           "bar",
-          kind === "receivable" ? "Receivables Ageing Breakdown (INR)" : "Payables Ageing Breakdown (INR)",
+          kind === "receivable"
+            ? "Receivables Ageing Breakdown (INR)"
+            : "Payables Ageing Breakdown (INR)",
           "money",
           report.ageing.map((a) => ({
             label: `${a.bucket} Days`,
@@ -226,7 +232,9 @@ function outstandingResult(
       blocks.push(
         chartBlock(
           "bar",
-          kind === "receivable" ? "Top customer receivables (INR)" : "Top supplier payables (INR)",
+          kind === "receivable"
+            ? "Top customer receivables (INR)"
+            : "Top supplier payables (INR)",
           "money",
           rows.slice(0, 6).map((row) => ({
             label: row.partyName,
@@ -297,7 +305,9 @@ async function gstSummaryResult(
   to: string,
 ): Promise<AiToolResult> {
   const summary = await gstService.getSummary(scope, from, to);
-  const sumTax = (rows: Array<{ cgst: string; sgst: string; igst: string; cess: string }>) =>
+  const sumTax = (
+    rows: Array<{ cgst: string; sgst: string; igst: string; cess: string }>,
+  ) =>
     rows.reduce(
       (acc, r) =>
         acc
@@ -425,11 +435,26 @@ async function runCompanyTool(
             "Financial summary",
             ["Metric", "Amount"],
             [
-              [textFact("metric", "Metric", "Sales"), moneyFact("amount", "Amount", salesVal)],
-              [textFact("metric", "Metric", "Expenses"), moneyFact("amount", "Amount", profit.totalExpenses)],
-              [textFact("metric", "Metric", "Net Profit"), moneyFact("amount", "Amount", profit.netProfit)],
-              [textFact("metric", "Metric", "Receivables"), moneyFact("amount", "Amount", receivable.total)],
-              [textFact("metric", "Metric", "Payables"), moneyFact("amount", "Amount", payable.total)],
+              [
+                textFact("metric", "Metric", "Sales"),
+                moneyFact("amount", "Amount", salesVal),
+              ],
+              [
+                textFact("metric", "Metric", "Expenses"),
+                moneyFact("amount", "Amount", profit.totalExpenses),
+              ],
+              [
+                textFact("metric", "Metric", "Net Profit"),
+                moneyFact("amount", "Amount", profit.netProfit),
+              ],
+              [
+                textFact("metric", "Metric", "Receivables"),
+                moneyFact("amount", "Amount", receivable.total),
+              ],
+              [
+                textFact("metric", "Metric", "Payables"),
+                moneyFact("amount", "Amount", payable.total),
+              ],
             ],
             { reportHref: "/reports/profit-and-loss" },
           ),
@@ -464,14 +489,22 @@ async function runCompanyTool(
     case "get_sales": {
       const profit = await reports.getProfitAndLoss(window);
       const entries = await reports.listRecentEntries(window, 200);
-      const sales = entries.filter((row) => /sale|invoice/i.test(row.voucherType) && row.status === "posted");
+      const sales = entries.filter(
+        (row) =>
+          /sale|invoice/i.test(row.voucherType) && row.status === "posted",
+      );
       const draftCountExcluded = entries.filter(
-        (row) => /sale|invoice/i.test(row.voucherType) && row.status === "draft",
+        (row) =>
+          /sale|invoice/i.test(row.voucherType) && row.status === "draft",
       ).length;
       const taxableSubtotal = salesOf(profit);
       const grossTotal = sum(sales.map((e) => e.amount));
-      const gstDiff = new Decimal(grossTotal || "0").minus(taxableSubtotal || "0");
-      const gstTotal = (gstDiff.isNegative() ? new Decimal(0) : gstDiff).toFixed(2);
+      const gstDiff = new Decimal(grossTotal || "0").minus(
+        taxableSubtotal || "0",
+      );
+      const gstTotal = (
+        gstDiff.isNegative() ? new Decimal(0) : gstDiff
+      ).toFixed(2);
       // Headline sales metric uses Gross Total (incl. GST) when posted invoices exist so figures, monthly chart, and invoice register reconcile cleanly (D-13)
       const headlineSales = sales.length > 0 ? grossTotal : taxableSubtotal;
 
@@ -491,7 +524,9 @@ async function runCompanyTool(
       ];
 
       const monthPoints = fyMonths.map((m) => {
-        const inMonth = sales.filter((e) => e.date && e.date.slice(5, 7) === m.prefix);
+        const inMonth = sales.filter(
+          (e) => e.date && e.date.slice(5, 7) === m.prefix,
+        );
         const sumVal = sum(inMonth.map((e) => e.amount));
         return {
           label: m.label,
@@ -502,7 +537,10 @@ async function runCompanyTool(
       const partyTotals = new Map<string, Decimal>();
       for (const s of sales) {
         const name = s.partyName ?? "Direct Counter Sales";
-        partyTotals.set(name, (partyTotals.get(name) ?? new Decimal(0)).plus(s.amount || 0));
+        partyTotals.set(
+          name,
+          (partyTotals.get(name) ?? new Decimal(0)).plus(s.amount || 0),
+        );
       }
       let topCustomerName = "Direct Sales";
       let topCustomerAmount = "0.00";
@@ -526,12 +564,30 @@ async function runCompanyTool(
           "Sales summary",
           ["Measure", "Value"],
           [
-            [textFact("measure", "Measure", "Total Sales (incl. GST)"), moneyFact("val", "Value", headlineSales)],
-            [textFact("measure", "Measure", "Taxable Subtotal (excl. GST)"), moneyFact("val", "Value", taxableSubtotal)],
-            [textFact("measure", "Measure", "GST Collected"), moneyFact("val", "Value", gstTotal)],
-            [textFact("measure", "Measure", "Posted Invoices"), countFact("val", "Value", sales.length)],
-            [textFact("measure", "Measure", "Drafts Excluded"), countFact("val", "Value", draftCountExcluded)],
-            [textFact("measure", "Measure", "Net Profit"), moneyFact("val", "Value", profit.netProfit)],
+            [
+              textFact("measure", "Measure", "Total Sales (incl. GST)"),
+              moneyFact("val", "Value", headlineSales),
+            ],
+            [
+              textFact("measure", "Measure", "Taxable Subtotal (excl. GST)"),
+              moneyFact("val", "Value", taxableSubtotal),
+            ],
+            [
+              textFact("measure", "Measure", "GST Collected"),
+              moneyFact("val", "Value", gstTotal),
+            ],
+            [
+              textFact("measure", "Measure", "Posted Invoices"),
+              countFact("val", "Value", sales.length),
+            ],
+            [
+              textFact("measure", "Measure", "Drafts Excluded"),
+              countFact("val", "Value", draftCountExcluded),
+            ],
+            [
+              textFact("measure", "Measure", "Net Profit"),
+              moneyFact("val", "Value", profit.netProfit),
+            ],
           ],
           { reportHref: "/reports/profit-and-loss" },
         ),
@@ -541,7 +597,12 @@ async function runCompanyTool(
           { label: "Expenses", value: profit.totalExpenses },
           { label: "Net Profit", value: profit.netProfit },
         ]),
-        chartBlock("bar", "Monthly Sales Trend (INR, incl. GST)", "money", monthPoints),
+        chartBlock(
+          "bar",
+          "Monthly Sales Trend (INR, incl. GST)",
+          "money",
+          monthPoints,
+        ),
         tableBlock(
           "Sales Invoices",
           ["Invoice #", "Date", "Amount"],
@@ -550,7 +611,12 @@ async function runCompanyTool(
               ...textFact("number", "Invoice #", e.voucherNumber),
               subLabel: e.partyName ?? "Walk-in / Cash Customer",
             },
-            { key: "date", label: "Date", value: formatDdMmYyyy(e.date), kind: "date" as const },
+            {
+              key: "date",
+              label: "Date",
+              value: formatDdMmYyyy(e.date),
+              kind: "date" as const,
+            },
             moneyFact("amount", "Amount", e.amount),
           ]),
           {
@@ -563,7 +629,11 @@ async function runCompanyTool(
       return {
         facts: [
           moneyFact("f_sales", "Total Sales (incl. GST)", headlineSales),
-          moneyFact("f_taxable_sales", "Taxable Subtotal (excl. GST)", taxableSubtotal),
+          moneyFact(
+            "f_taxable_sales",
+            "Taxable Subtotal (excl. GST)",
+            taxableSubtotal,
+          ),
           moneyFact("f_gst_total", "GST Collected", gstTotal),
           countFact("f_count", "Posted Invoices", sales.length),
           countFact("f_drafts_excluded", "Drafts Excluded", draftCountExcluded),
@@ -689,14 +759,21 @@ async function runCompanyTool(
     }
     case "get_low_stock": {
       const allValues = await valuation.listStockValues(window, { asOf: to });
-      const configuredRows = allValues.filter((row) => row.reorderLevel !== null);
+      const configuredRows = allValues.filter(
+        (row) => row.reorderLevel !== null,
+      );
       const isReorderConfigured = configuredRows.length > 0;
       const lowStockRows = isReorderConfigured
         ? allValues.filter((row) => row.reorderLevel !== null && row.isLowStock)
         : allValues.filter((row) => new Decimal(row.quantity).lte(0));
 
-      const outOfStockCount = allValues.filter((row) => new Decimal(row.quantity).lte(0)).length;
-      const names = lowStockRows.slice(0, 5).map((row) => row.stockItemName).join(", ");
+      const outOfStockCount = allValues.filter((row) =>
+        new Decimal(row.quantity).lte(0),
+      ).length;
+      const names = lowStockRows
+        .slice(0, 5)
+        .map((row) => row.stockItemName)
+        .join(", ");
       const blocks: InsightBlock[] = [];
 
       if (!isReorderConfigured) {
@@ -706,7 +783,12 @@ async function runCompanyTool(
             ["Item", "In stock", "Reorder level", "Unit"],
             lowStockRows.map((row) => [
               textFact("item", "Item", row.stockItemName),
-              { key: "qty", label: "In stock", value: row.quantity, kind: "quantity" as const },
+              {
+                key: "qty",
+                label: "In stock",
+                value: row.quantity,
+                kind: "quantity" as const,
+              },
               textFact("reorder", "Reorder level", "Not configured"),
               textFact("unit", "Unit", row.unitSymbol ?? "PCS"),
             ]),
@@ -731,8 +813,18 @@ async function runCompanyTool(
             ["Item", "In stock", "Reorder level", "Unit"],
             lowStockRows.map((row) => [
               textFact("item", "Item", row.stockItemName),
-              { key: "qty", label: "In stock", value: row.quantity, kind: "quantity" as const },
-              { key: "reorder", label: "Reorder level", value: row.reorderLevel ?? "0", kind: "quantity" as const },
+              {
+                key: "qty",
+                label: "In stock",
+                value: row.quantity,
+                kind: "quantity" as const,
+              },
+              {
+                key: "reorder",
+                label: "Reorder level",
+                value: row.reorderLevel ?? "0",
+                kind: "quantity" as const,
+              },
               textFact("unit", "Unit", row.unitSymbol ?? "PCS"),
             ]),
             {
@@ -748,7 +840,11 @@ async function runCompanyTool(
           countFact("f_count", "Items", lowStockRows.length),
           textFact("f_names", "Items", names || "nothing"),
           countFact("f_out_of_stock", "Out of stock", outOfStockCount),
-          countFact("f_reorder_configured", "Reorder levels configured", configuredRows.length),
+          countFact(
+            "f_reorder_configured",
+            "Reorder levels configured",
+            configuredRows.length,
+          ),
           countFact("f_total_items", "Total catalogue items", allValues.length),
           textFact(
             "f_reorder_status",
@@ -1102,7 +1198,8 @@ async function runCompanyTool(
       const all = await reports.listRecentEntries(window, 100);
       const filtered = all
         .filter((e) => {
-          if (vType && !e.voucherType.toLowerCase().includes(vType)) return false;
+          if (vType && !e.voucherType.toLowerCase().includes(vType))
+            return false;
           if (
             query &&
             !`${e.voucherNumber} ${e.partyName ?? ""} ${e.voucherType}`
@@ -1126,7 +1223,12 @@ async function runCompanyTool(
                 "Matching entries",
                 ["Date", "Number", "Type", "Party", "Amount"],
                 filtered.map((e) => [
-                  { key: "date", label: "Date", value: e.date, kind: "date" as const },
+                  {
+                    key: "date",
+                    label: "Date",
+                    value: e.date,
+                    kind: "date" as const,
+                  },
                   textFact("number", "Number", e.voucherNumber),
                   textFact("type", "Type", e.voucherType),
                   textFact("party", "Party", e.partyName ?? "—"),
@@ -1152,7 +1254,8 @@ async function runCompanyTool(
             (vId && e.voucherId === vId) ||
             (vNum && e.voucherNumber.toLowerCase() === vNum),
         ) ?? all[0];
-      if (!found) return emptyResult("I could not find that entry in your books.");
+      if (!found)
+        return emptyResult("I could not find that entry in your books.");
       const facts: Fact[] = [
         textFact("f_number", "Number", found.voucherNumber),
         textFact("f_type", "Type", found.voucherType),
@@ -1173,13 +1276,22 @@ async function runCompanyTool(
         return gstSummaryResult(scope, from, to);
       }
       if (rep === "receivables") {
-        return runCompanyTool(scope, { tool: "get_receivables", input: { from, to } });
+        return runCompanyTool(scope, {
+          tool: "get_receivables",
+          input: { from, to },
+        });
       }
       if (rep === "payables") {
-        return runCompanyTool(scope, { tool: "get_payables", input: { from, to } });
+        return runCompanyTool(scope, {
+          tool: "get_payables",
+          input: { from, to },
+        });
       }
       if (rep === "balance_sheet") {
-        return runCompanyTool(scope, { tool: "get_balance_sheet", input: { asOf: to } });
+        return runCompanyTool(scope, {
+          tool: "get_balance_sheet",
+          input: { asOf: to },
+        });
       }
       if (rep === "stock_summary") {
         return runCompanyTool(scope, { tool: "get_stock_levels", input: {} });
@@ -1199,11 +1311,13 @@ async function runCompanyTool(
             tableBlock(
               "Trial balance",
               ["Account", "Debit", "Credit"],
-              tb.rows.slice(0, 20).map((r) => [
-                textFact("account", "Account", r.accountName),
-                moneyFact("debit", "Debit", r.closingDr),
-                moneyFact("credit", "Credit", r.closingCr),
-              ]),
+              tb.rows
+                .slice(0, 20)
+                .map((r) => [
+                  textFact("account", "Account", r.accountName),
+                  moneyFact("debit", "Debit", r.closingDr),
+                  moneyFact("credit", "Credit", r.closingCr),
+                ]),
               { reportHref: "/reports/trial-balance" },
             ),
           ],
@@ -1225,15 +1339,24 @@ async function runCompanyTool(
             tableBlock(
               "Day book",
               ["Date", "Number", "Type", "Party", "Amount"],
-              entries.slice(0, 20).map((e) => [
-                { key: "date", label: "Date", value: e.date, kind: "date" as const },
-                textFact("number", "Number", e.voucherNumber),
-                textFact("type", "Type", e.voucherType),
-                textFact("party", "Party", e.partyName ?? "—"),
-                moneyFact("amount", "Amount", e.amount),
-              ]),
+              entries
+                .slice(0, 20)
+                .map((e) => [
+                  {
+                    key: "date",
+                    label: "Date",
+                    value: e.date,
+                    kind: "date" as const,
+                  },
+                  textFact("number", "Number", e.voucherNumber),
+                  textFact("type", "Type", e.voucherType),
+                  textFact("party", "Party", e.partyName ?? "—"),
+                  moneyFact("amount", "Amount", e.amount),
+                ]),
               {
-                hrefs: entries.slice(0, 20).map((e) => `/vouchers/${e.voucherId}`),
+                hrefs: entries
+                  .slice(0, 20)
+                  .map((e) => `/vouchers/${e.voucherId}`),
                 reportHref: "/reports/day-book",
               },
             ),
@@ -1241,7 +1364,10 @@ async function runCompanyTool(
           sources: [sourceFor("Day book", from, to)],
         };
       }
-      return runCompanyTool(scope, { tool: "get_profit_and_loss", input: { from, to } });
+      return runCompanyTool(scope, {
+        tool: "get_profit_and_loss",
+        input: { from, to },
+      });
     }
     case "top_n": {
       const dim = text(input.dimension) || "customers";
@@ -1372,7 +1498,12 @@ async function runCompanyTool(
             ["Item", "Quantity", "Rate", "Value"],
             rows.map((r) => [
               textFact("item", "Item", r.stockItemName),
-              { key: "qty", label: "Quantity", value: r.quantity, kind: "quantity" as const },
+              {
+                key: "qty",
+                label: "Quantity",
+                value: r.quantity,
+                kind: "quantity" as const,
+              },
               moneyFact("rate", "Rate", r.valuationRate),
               moneyFact("value", "Value", r.value),
             ]),
@@ -1397,7 +1528,12 @@ async function runCompanyTool(
         valuation.listStockValues(window, { asOf: to }),
         reports.listRecentEntries(window, 200),
       ]);
-      const findings: { kind: string; detail: string; amount: string; href?: string }[] = [];
+      const findings: {
+        kind: string;
+        detail: string;
+        amount: string;
+        href?: string;
+      }[] = [];
 
       // 1. Negative stock values
       for (const s of stockVals) {
@@ -1454,11 +1590,13 @@ async function runCompanyTool(
               tableBlock(
                 "Anomalies detected in books",
                 ["Anomaly", "Record", "Amount"],
-                findings.slice(0, 20).map((f) => [
-                  textFact("kind", "Anomaly", f.kind),
-                  textFact("detail", "Record", f.detail),
-                  moneyFact("amount", "Amount", f.amount),
-                ]),
+                findings
+                  .slice(0, 20)
+                  .map((f) => [
+                    textFact("kind", "Anomaly", f.kind),
+                    textFact("detail", "Record", f.detail),
+                    moneyFact("amount", "Amount", f.amount),
+                  ]),
                 { hrefs: findings.slice(0, 20).map((f) => f.href) },
               ),
             ]
@@ -1472,10 +1610,10 @@ async function runCompanyTool(
     case "prepare_reminder_draft": {
       const wantedParty = text(input.party);
       const channel = (text(input.channel) || "whatsapp") as
-        | "whatsapp"
-        | "email"
-        | "sms";
-      const partyRows = await parties.listParties(scope, { search: wantedParty });
+        "whatsapp" | "email" | "sms";
+      const partyRows = await parties.listParties(scope, {
+        search: wantedParty,
+      });
       const party = pickBest(partyRows, wantedParty, (r) => r.name);
       if (!party) {
         return emptyResult(`I could not find a party called ${wantedParty}.`);
@@ -1512,7 +1650,8 @@ async function runCompanyTool(
       const matching = entries.filter((e) => {
         if (e.status !== "posted") return false;
         if (fig === "sales") return /sale|invoice/i.test(e.voucherType);
-        if (fig === "expenses") return /purchase|payment|expense/i.test(e.voucherType);
+        if (fig === "expenses")
+          return /purchase|payment|expense/i.test(e.voucherType);
         return true;
       });
       const sorted = topRows(matching, (e) => e.amount, 15);
@@ -1523,7 +1662,11 @@ async function runCompanyTool(
           textFact("f_figure", "Figure", fig),
           moneyFact("f_total", "Total", total),
           countFact("f_count", "Entries", matching.length),
-          textFact("f_top_number", "Largest entry", top?.voucherNumber ?? "None"),
+          textFact(
+            "f_top_number",
+            "Largest entry",
+            top?.voucherNumber ?? "None",
+          ),
           moneyFact("f_top_amount", "Largest amount", top?.amount ?? "0.00"),
         ],
         blocks: sorted.length
@@ -1532,7 +1675,12 @@ async function runCompanyTool(
                 `Entries behind ${fig}`,
                 ["Date", "Number", "Party", "Amount"],
                 sorted.map((e) => [
-                  { key: "date", label: "Date", value: formatDdMmYyyy(e.date), kind: "date" as const },
+                  {
+                    key: "date",
+                    label: "Date",
+                    value: formatDdMmYyyy(e.date),
+                    kind: "date" as const,
+                  },
                   textFact("number", "Number", e.voucherNumber),
                   textFact("party", "Party", e.partyName ?? "—"),
                   moneyFact("amount", "Amount", e.amount),
@@ -1562,7 +1710,10 @@ async function runCompanyTool(
       }
       if (view === "v_sales_summary") {
         const entries = await reports.listRecentEntries(window, 100);
-        const sales = entries.filter((row) => /sale|invoice/i.test(row.voucherType) && row.status === "posted");
+        const sales = entries.filter(
+          (row) =>
+            /sale|invoice/i.test(row.voucherType) && row.status === "posted",
+        );
         const total = sum(sales.map((s) => s.amount));
         return {
           facts: [
@@ -1574,12 +1725,19 @@ async function runCompanyTool(
             tableBlock(
               "Sales Summary Query",
               ["Date", "Invoice", "Party", "Amount"],
-              sales.slice(0, 25).map((s) => [
-                { key: "date", label: "Date", value: formatDdMmYyyy(s.date), kind: "date" as const },
-                textFact("inv", "Invoice", s.voucherNumber),
-                textFact("party", "Party", s.partyName ?? "—"),
-                moneyFact("amt", "Amount", s.amount),
-              ]),
+              sales
+                .slice(0, 25)
+                .map((s) => [
+                  {
+                    key: "date",
+                    label: "Date",
+                    value: formatDdMmYyyy(s.date),
+                    kind: "date" as const,
+                  },
+                  textFact("inv", "Invoice", s.voucherNumber),
+                  textFact("party", "Party", s.partyName ?? "—"),
+                  moneyFact("amt", "Amount", s.amount),
+                ]),
             ),
           ],
           sources: [sourceFor("Sales register view", from, to)],
@@ -1595,15 +1753,24 @@ async function runCompanyTool(
           blocks: [
             tableBlock(
               "Receivables Ageing Query",
-              ["Customer", "1-30 Days", "31-60 Days", "61-90 Days", "90+ Days", "Total"],
-              rec.rows.slice(0, 25).map((r) => [
-                textFact("party", "Customer", r.partyName),
-                moneyFact("b0", "1-30", r.buckets.days_1_30 ?? "0.00"),
-                moneyFact("b31", "31-60", r.buckets.days_31_60 ?? "0.00"),
-                moneyFact("b61", "61-90", r.buckets.days_61_90 ?? "0.00"),
-                moneyFact("b90", "90+", r.buckets.over_90 ?? "0.00"),
-                moneyFact("tot", "Total", r.totalDue),
-              ]),
+              [
+                "Customer",
+                "1-30 Days",
+                "31-60 Days",
+                "61-90 Days",
+                "90+ Days",
+                "Total",
+              ],
+              rec.rows
+                .slice(0, 25)
+                .map((r) => [
+                  textFact("party", "Customer", r.partyName),
+                  moneyFact("b0", "1-30", r.buckets.days_1_30 ?? "0.00"),
+                  moneyFact("b31", "31-60", r.buckets.days_31_60 ?? "0.00"),
+                  moneyFact("b61", "61-90", r.buckets.days_61_90 ?? "0.00"),
+                  moneyFact("b90", "90+", r.buckets.over_90 ?? "0.00"),
+                  moneyFact("tot", "Total", r.totalDue),
+                ]),
             ),
           ],
           sources: [sourceFor("Receivables ageing view", from, to)],
@@ -1621,12 +1788,19 @@ async function runCompanyTool(
             tableBlock(
               "Stock Valuation Query",
               ["Item", "Quantity", "Rate", "Value"],
-              items.slice(0, 25).map((i) => [
-                textFact("item", "Item", i.stockItemName),
-                { key: "qty", label: "Quantity", value: i.quantity, kind: "quantity" as const },
-                moneyFact("rate", "Rate", i.valuationRate),
-                moneyFact("val", "Value", i.value),
-              ]),
+              items
+                .slice(0, 25)
+                .map((i) => [
+                  textFact("item", "Item", i.stockItemName),
+                  {
+                    key: "qty",
+                    label: "Quantity",
+                    value: i.quantity,
+                    kind: "quantity" as const,
+                  },
+                  moneyFact("rate", "Rate", i.valuationRate),
+                  moneyFact("val", "Value", i.value),
+                ]),
             ),
           ],
           sources: [sourceFor("Stock valuation view", from, to)],
@@ -1644,10 +1818,12 @@ async function runCompanyTool(
             tableBlock(
               "Ledger Balances Query",
               ["Account", "Balance"],
-              combined.slice(0, 25).map((a) => [
-                textFact("acc", "Account", a.accountName),
-                moneyFact("bal", "Balance", a.amount),
-              ]),
+              combined
+                .slice(0, 25)
+                .map((a) => [
+                  textFact("acc", "Account", a.accountName),
+                  moneyFact("bal", "Balance", a.amount),
+                ]),
             ),
           ],
           sources: [sourceFor("Balance sheet view", from, to)],
@@ -1662,20 +1838,29 @@ async function runCompanyTool(
       if (metric === "sales") {
         const profit = await reports.getProfitAndLoss(window);
         const entries = await reports.listRecentEntries(window, 500);
-        const sales = entries.filter((row) => /sale|invoice/i.test(row.voucherType) && row.status === "posted");
+        const sales = entries.filter(
+          (row) =>
+            /sale|invoice/i.test(row.voucherType) && row.status === "posted",
+        );
         const salesTotal = salesOf(profit);
 
         const partyTotals = new Map<string, Decimal>();
         for (const s of sales) {
           const name = s.partyName ?? "Direct Counter Sales";
-          partyTotals.set(name, (partyTotals.get(name) ?? new Decimal(0)).plus(s.amount || 0));
+          partyTotals.set(
+            name,
+            (partyTotals.get(name) ?? new Decimal(0)).plus(s.amount || 0),
+          );
         }
 
         const sortedParties = [...partyTotals.entries()]
           .sort((a, b) => b[1].comparedTo(a[1]))
           .slice(0, limit);
 
-        const topParty = sortedParties[0] ?? ["Direct Counter Sales", new Decimal(0)];
+        const topParty = sortedParties[0] ?? [
+          "Direct Counter Sales",
+          new Decimal(0),
+        ];
 
         const points = sortedParties.map(([name, amt]) => ({
           label: name,
@@ -1694,7 +1879,16 @@ async function runCompanyTool(
           facts,
           blocks: [
             figuresBlock("Sales Metrics", facts),
-            ...(points.length > 0 ? [chartBlock("bar", "Sales Breakdown by Party (INR)", "money", points)] : []),
+            ...(points.length > 0
+              ? [
+                  chartBlock(
+                    "bar",
+                    "Sales Breakdown by Party (INR)",
+                    "money",
+                    points,
+                  ),
+                ]
+              : []),
             tableBlock(
               "Sales by Party",
               ["Party", "Total Amount"],
@@ -1729,8 +1923,16 @@ async function runCompanyTool(
           textFact("f_metric_label", "Metric", "Expenses"),
           moneyFact("f_total", "Total Expenses", profit.totalExpenses),
           countFact("f_count", "Expense Heads", expenses.length),
-          textFact("f_top_label", "Largest Head", topExpense?.accountName ?? "None"),
-          moneyFact("f_top_amount", "Largest Head Amount", topExpense?.amount ?? "0.00"),
+          textFact(
+            "f_top_label",
+            "Largest Head",
+            topExpense?.accountName ?? "None",
+          ),
+          moneyFact(
+            "f_top_amount",
+            "Largest Head Amount",
+            topExpense?.amount ?? "0.00",
+          ),
         ];
         return {
           facts,
@@ -1740,7 +1942,9 @@ async function runCompanyTool(
               "donut",
               "Expenses by Account Head (INR)",
               "money",
-              expenses.slice(0, 8).map((e) => ({ label: e.accountName, value: e.amount })),
+              expenses
+                .slice(0, 8)
+                .map((e) => ({ label: e.accountName, value: e.amount })),
             ),
             tableBlock(
               "Expense Heads",
@@ -1757,11 +1961,17 @@ async function runCompanyTool(
       } else if (metric === "gross_margin") {
         const profit = await reports.getProfitAndLoss(window);
         const sales = salesOf(profit);
-        const margin = new Decimal(sales).minus(profit.totalExpenses).toFixed(2);
+        const margin = new Decimal(sales)
+          .minus(profit.totalExpenses)
+          .toFixed(2);
         const facts: Fact[] = [
           textFact("f_metric_label", "Metric", "Gross Margin"),
           moneyFact("f_total", "Net Operating Profit", margin),
-          countFact("f_count", "Revenue Accounts", (profit.income ?? []).length),
+          countFact(
+            "f_count",
+            "Revenue Accounts",
+            (profit.income ?? []).length,
+          ),
           textFact("f_top_label", "Total Sales", sales),
           moneyFact("f_top_amount", "Total Expenses", profit.totalExpenses),
         ];
@@ -1774,9 +1984,18 @@ async function runCompanyTool(
               "Operating Summary",
               ["Item", "Amount"],
               [
-                [textFact("lbl", "Item", "Total Inflow / Sales"), moneyFact("amt", "Amount", sales)],
-                [textFact("lbl", "Item", "Total Outflow / Expenses"), moneyFact("amt", "Amount", profit.totalExpenses)],
-                [textFact("lbl", "Item", "Net Margin"), moneyFact("amt", "Amount", margin)],
+                [
+                  textFact("lbl", "Item", "Total Inflow / Sales"),
+                  moneyFact("amt", "Amount", sales),
+                ],
+                [
+                  textFact("lbl", "Item", "Total Outflow / Expenses"),
+                  moneyFact("amt", "Amount", profit.totalExpenses),
+                ],
+                [
+                  textFact("lbl", "Item", "Net Margin"),
+                  moneyFact("amt", "Amount", margin),
+                ],
               ],
               { reportHref: "/reports/profit-and-loss" },
             ),
@@ -1812,7 +2031,11 @@ async function runCompanyTool(
       const entityType = text(input.entityType) || "all";
       const limit = number(input.limit, 10);
 
-      const candidates: Array<{ id: string; name: string; kind: "party" | "item" | "account" }> = [];
+      const candidates: Array<{
+        id: string;
+        name: string;
+        kind: "party" | "item" | "account";
+      }> = [];
 
       if (entityType === "all" || entityType === "party") {
         const partyRows = await parties.listParties(scope, { search: q });
@@ -1842,11 +2065,19 @@ async function runCompanyTool(
       const facts: Fact[] = [
         countFact("f_count", "Matches", matchedList.length),
         textFact("f_kind", "Type", entityType),
-        textFact("f_names", "Found", matchedList.map((m) => m.name).join(", ") || "None"),
+        textFact(
+          "f_names",
+          "Found",
+          matchedList.map((m) => m.name).join(", ") || "None",
+        ),
       ];
 
       const hrefs = matchedList.map((m) =>
-        m.kind === "party" ? `/parties/${m.id}` : m.kind === "item" ? "/stock" : `/accounts/${m.id}`,
+        m.kind === "party"
+          ? `/parties/${m.id}`
+          : m.kind === "item"
+            ? "/stock"
+            : `/accounts/${m.id}`,
       );
 
       return {
@@ -1864,7 +2095,13 @@ async function runCompanyTool(
           ),
         ],
         sources: [sourceFor("Entity Directory", from, to)],
-        entity: matchedList[0] ? { kind: matchedList[0].kind, id: matchedList[0].id, name: matchedList[0].name } : undefined,
+        entity: matchedList[0]
+          ? {
+              kind: matchedList[0].kind,
+              id: matchedList[0].id,
+              name: matchedList[0].name,
+            }
+          : undefined,
       };
     }
     case "get_record": {
@@ -1875,7 +2112,9 @@ async function runCompanyTool(
       if (recordType === "voucher") {
         const entries = await reports.listRecentEntries(window, 500);
         const voucher = entries.find(
-          (e) => e.voucherId === id || e.voucherNumber.toLowerCase() === identifier.toLowerCase(),
+          (e) =>
+            e.voucherId === id ||
+            e.voucherNumber.toLowerCase() === identifier.toLowerCase(),
         );
         if (!voucher) {
           return emptyResult(`Could not find voucher ${identifier}.`);
@@ -1883,7 +2122,11 @@ async function runCompanyTool(
         const facts: Fact[] = [
           textFact("f_identifier", "Voucher #", voucher.voucherNumber),
           textFact("f_kind", "Type", voucher.voucherType.toUpperCase()),
-          textFact("f_summary", "Summary", `${voucher.partyName || "Counter"} · ${voucher.amount} · ${voucher.status}`),
+          textFact(
+            "f_summary",
+            "Summary",
+            `${voucher.partyName || "Counter"} · ${voucher.amount} · ${voucher.status}`,
+          ),
         ];
         return {
           facts,
@@ -1906,14 +2149,29 @@ async function runCompanyTool(
           sources: [sourceFor("Voucher register", voucher.date, voucher.date)],
         };
       } else if (recordType === "party") {
-        const partyRows = await parties.listParties(scope, { search: identifier });
-        const party = partyRows.find((p) => p.accountId === id || p.name.toLowerCase() === identifier.toLowerCase()) ?? partyRows[0];
+        const partyRows = await parties.listParties(scope, {
+          search: identifier,
+        });
+        const party =
+          partyRows.find(
+            (p) =>
+              p.accountId === id ||
+              p.name.toLowerCase() === identifier.toLowerCase(),
+          ) ?? partyRows[0];
         if (!party) return emptyResult(`Party ${identifier} not found.`);
 
         const facts: Fact[] = [
           textFact("f_identifier", "Party", party.name),
-          textFact("f_kind", "Type", party.side === "debtor" ? "Customer" : "Supplier"),
-          textFact("f_summary", "Summary", `Outstanding: ${party.outstanding} · GSTIN: ${party.gstin || "Unregistered"}`),
+          textFact(
+            "f_kind",
+            "Type",
+            party.side === "debtor" ? "Customer" : "Supplier",
+          ),
+          textFact(
+            "f_summary",
+            "Summary",
+            `Outstanding: ${party.outstanding} · GSTIN: ${party.gstin || "Unregistered"}`,
+          ),
         ];
 
         return {
@@ -1921,7 +2179,11 @@ async function runCompanyTool(
           blocks: [
             figuresBlock(`Party: ${party.name}`, [
               textFact("name", "Party Name", party.name),
-              textFact("type", "Side", party.side === "debtor" ? "Customer" : "Supplier"),
+              textFact(
+                "type",
+                "Side",
+                party.side === "debtor" ? "Customer" : "Supplier",
+              ),
               moneyFact("due", "Outstanding", party.outstanding),
               textFact("gstin", "GSTIN", party.gstin || "None"),
               textFact("state", "State", party.stateCode || "—"),
@@ -1943,7 +2205,11 @@ async function runCompanyTool(
         const facts: Fact[] = [
           textFact("f_identifier", "Item", item.name),
           textFact("f_kind", "Type", "STOCK ITEM"),
-          textFact("f_summary", "Summary", `HSN: ${item.hsnSac || "—"} · Rate: ${item.sellingPrice || "0.00"}`),
+          textFact(
+            "f_summary",
+            "Summary",
+            `HSN: ${item.hsnSac || "—"} · Rate: ${item.sellingPrice || "0.00"}`,
+          ),
         ];
         return {
           facts,
@@ -1952,7 +2218,11 @@ async function runCompanyTool(
               textFact("name", "Item", item.name),
               textFact("hsn", "HSN/SAC", item.hsnSac || "—"),
               moneyFact("rate", "Selling Price", item.sellingPrice || "0.00"),
-              countFact("stock", "Current Stock", Number(item.openingQuantity || 0)),
+              countFact(
+                "stock",
+                "Current Stock",
+                Number(item.openingQuantity || 0),
+              ),
             ]),
             actionCardBlock(
               `Manage Item ${item.name}`,
@@ -1984,7 +2254,12 @@ async function runCompanyTool(
               "Recent Vouchers",
               ["Date", "Voucher #", "Type", "Party", "Amount"],
               entries.map((e) => [
-                { key: "dt", label: "Date", value: formatDdMmYyyy(e.date), kind: "date" as const },
+                {
+                  key: "dt",
+                  label: "Date",
+                  value: formatDdMmYyyy(e.date),
+                  kind: "date" as const,
+                },
                 textFact("num", "Voucher #", e.voucherNumber),
                 textFact("typ", "Type", e.voucherType),
                 textFact("pty", "Party", e.partyName || "—"),
@@ -2003,7 +2278,11 @@ async function runCompanyTool(
         const facts: Fact[] = [
           countFact("f_count", "Parties", partyRows.length),
           textFact("f_kind", "Record", "Parties"),
-          moneyFact("f_total", "Total Balance", sum(partyRows.map((p) => p.outstanding))),
+          moneyFact(
+            "f_total",
+            "Total Balance",
+            sum(partyRows.map((p) => p.outstanding)),
+          ),
         ];
         return {
           facts,
@@ -2013,7 +2292,11 @@ async function runCompanyTool(
               ["Party Name", "Side", "GSTIN", "Balance"],
               partyRows.map((p) => [
                 textFact("name", "Party", p.name),
-                textFact("side", "Side", p.side === "debtor" ? "Customer" : "Supplier"),
+                textFact(
+                  "side",
+                  "Side",
+                  p.side === "debtor" ? "Customer" : "Supplier",
+                ),
                 textFact("gst", "GSTIN", p.gstin || "—"),
                 moneyFact("bal", "Balance", p.outstanding),
               ]),
@@ -2037,12 +2320,14 @@ async function runCompanyTool(
             tableBlock(
               "Items Catalogue",
               ["Item Name", "HSN", "Rate", "Stock"],
-              items.slice(0, limit).map((it) => [
-                textFact("name", "Item", it.name),
-                textFact("hsn", "HSN", it.hsnSac || "—"),
-                moneyFact("rate", "Rate", it.sellingPrice || "0.00"),
-                countFact("qty", "Stock", Number(it.openingQuantity || 0)),
-              ]),
+              items
+                .slice(0, limit)
+                .map((it) => [
+                  textFact("name", "Item", it.name),
+                  textFact("hsn", "HSN", it.hsnSac || "—"),
+                  moneyFact("rate", "Rate", it.sellingPrice || "0.00"),
+                  countFact("qty", "Stock", Number(it.openingQuantity || 0)),
+                ]),
               { reportHref: "/stock" },
             ),
           ],
@@ -2055,7 +2340,8 @@ async function runCompanyTool(
       const draftId = draftResult.draft?.voucherId ?? "";
       const kind = text(input.kind) || "sale";
       const party = text(input.party) || "Customer";
-      const amtFact = draftResult.facts.find((f) => f.key === "f_amount")?.value ?? "0.00";
+      const amtFact =
+        draftResult.facts.find((f) => f.key === "f_amount")?.value ?? "0.00";
 
       draftResult.blocks.unshift(
         draftCardBlock(
@@ -2077,7 +2363,9 @@ async function runCompanyTool(
     case "draft_item": {
       const name = text(input.name);
       const sku = text(input.sku) || "AUTO";
-      const hsn = text(input.hsnSac) || (name.toLowerCase().includes("pump") ? "8413" : "8413");
+      const hsn =
+        text(input.hsnSac) ||
+        (name.toLowerCase().includes("pump") ? "8413" : "8413");
       const rate = text(input.igstRate) || "18";
       const selling = text(input.standardSellingPrice) || "0.00";
 
@@ -2092,7 +2380,13 @@ async function runCompanyTool(
         blocks: [
           draftCardBlock(
             "item",
-            { name, sku, hsnSac: hsn, igstRate: rate, standardSellingPrice: selling },
+            {
+              name,
+              sku,
+              hsnSac: hsn,
+              igstRate: rate,
+              standardSellingPrice: selling,
+            },
             `/stock?draft=item&name=${encodeURIComponent(name)}`,
             ["approve", "edit", "discard"],
           ),
@@ -2129,7 +2423,11 @@ async function runCompanyTool(
           ),
           figuresBlock("Draft Party Master", [
             textFact("name", "Name", name),
-            textFact("side", "Type", side === "debtor" ? "Customer" : "Supplier"),
+            textFact(
+              "side",
+              "Type",
+              side === "debtor" ? "Customer" : "Supplier",
+            ),
             textFact("gstin", "GSTIN", gstin || "Unregistered"),
             textFact("state", "State Code", stateCode),
           ]),
@@ -2138,13 +2436,14 @@ async function runCompanyTool(
       };
     }
     case "get_business_snapshot": {
-      const [profit, receivable, payable, gstRes, stockRows] = await Promise.all([
-        reports.getProfitAndLoss(window),
-        reports.getReceivables(window, to),
-        reports.getPayables(window, to),
-        gstSummaryResult(scope, from, to).catch(() => null),
-        valuation.listStockValues(window, { asOf: to }).catch(() => []),
-      ]);
+      const [profit, receivable, payable, gstRes, stockRows] =
+        await Promise.all([
+          reports.getProfitAndLoss(window),
+          reports.getReceivables(window, to),
+          reports.getPayables(window, to),
+          gstSummaryResult(scope, from, to).catch(() => null),
+          valuation.listStockValues(window, { asOf: to }).catch(() => []),
+        ]);
       const salesVal = salesOf(profit);
       const gstPayableVal =
         gstRes?.facts.find((f) => f.key === "f_net_payable")?.value ?? "0.00";
@@ -2175,11 +2474,26 @@ async function runCompanyTool(
             columns: ["Metric", "Value"],
             rows: [
               { Metric: "Sales", Value: formatInrString(salesVal) },
-              { Metric: "Expenses", Value: formatInrString(profit.totalExpenses) },
-              { Metric: "Net Profit", Value: formatInrString(profit.netProfit) },
-              { Metric: "Receivables (Owed to you)", Value: formatInrString(receivable.total) },
-              { Metric: "Payables (You owe)", Value: formatInrString(payable.total) },
-              { Metric: "Net GST Payable", Value: formatInrString(gstPayableVal) },
+              {
+                Metric: "Expenses",
+                Value: formatInrString(profit.totalExpenses),
+              },
+              {
+                Metric: "Net Profit",
+                Value: formatInrString(profit.netProfit),
+              },
+              {
+                Metric: "Receivables (Owed to you)",
+                Value: formatInrString(receivable.total),
+              },
+              {
+                Metric: "Payables (You owe)",
+                Value: formatInrString(payable.total),
+              },
+              {
+                Metric: "Net GST Payable",
+                Value: formatInrString(gstPayableVal),
+              },
               { Metric: "Low/Zero Stock SKUs", Value: String(lowStockCount) },
             ],
             chart: {
@@ -2210,8 +2524,16 @@ async function runCompanyTool(
         const totals: Fact[] = [
           textFact("f_report", "Report", "Balance Sheet"),
           moneyFact("f_assets", "Total Assets", sheet.totalAssets),
-          moneyFact("f_liabilities", "Total Liabilities", sheet.totalLiabilities),
-          textFact("f_balanced", "Status", sheet.isBalanced ? "Balanced" : "Check Imbalance"),
+          moneyFact(
+            "f_liabilities",
+            "Total Liabilities",
+            sheet.totalLiabilities,
+          ),
+          textFact(
+            "f_balanced",
+            "Status",
+            sheet.isBalanced ? "Balanced" : "Check Imbalance",
+          ),
         ];
         return sanitizeForAssistant({
           facts: totals,
@@ -2279,7 +2601,10 @@ async function runCompanyTool(
         });
       }
 
-      if (reportType === "receivables_aging" || reportType === "payables_aging") {
+      if (
+        reportType === "receivables_aging" ||
+        reportType === "payables_aging"
+      ) {
         const isAr = reportType === "receivables_aging";
         const outstanding = isAr
           ? await reports.getReceivables(window, to)
@@ -2287,8 +2612,16 @@ async function runCompanyTool(
         const sortedRows = topRows(outstanding.rows, (r) => r.totalDue, limit);
         const overdueTotal = sum(outstanding.rows.map((r) => r.overdue));
         const totals: Fact[] = [
-          textFact("f_report", "Report", isAr ? "Receivables Aging" : "Payables Aging"),
-          moneyFact("f_total", isAr ? "Total Receivable" : "Total Payable", outstanding.total),
+          textFact(
+            "f_report",
+            "Report",
+            isAr ? "Receivables Aging" : "Payables Aging",
+          ),
+          moneyFact(
+            "f_total",
+            isAr ? "Total Receivable" : "Total Payable",
+            outstanding.total,
+          ),
           moneyFact("f_overdue", "Overdue", overdueTotal),
           countFact("f_count", "Open Accounts", outstanding.rows.length),
         ];
@@ -2312,7 +2645,9 @@ async function runCompanyTool(
               chart: outstanding.ageing?.length
                 ? {
                     type: "bar",
-                    title: isAr ? "Receivables Aging (INR)" : "Payables Aging (INR)",
+                    title: isAr
+                      ? "Receivables Aging (INR)"
+                      : "Payables Aging (INR)",
                     points: outstanding.ageing.map((a) => ({
                       label: `${a.bucket}d`,
                       value: a.amount,
@@ -2328,7 +2663,10 @@ async function runCompanyTool(
       if (reportType === "gst_summary") {
         const gstRes = await gstSummaryResult(scope, from, to);
         return sanitizeForAssistant({
-          facts: [textFact("f_report", "Report", "GST Summary"), ...gstRes.facts],
+          facts: [
+            textFact("f_report", "Report", "GST Summary"),
+            ...gstRes.facts,
+          ],
           blocks: [
             {
               kind: "report",
@@ -2360,7 +2698,9 @@ async function runCompanyTool(
           if (e.voucherType.toLowerCase().includes("sale") && e.partyName) {
             customerTotals.set(
               e.partyName,
-              (customerTotals.get(e.partyName) ?? new Decimal(0)).plus(e.amount || 0),
+              (customerTotals.get(e.partyName) ?? new Decimal(0)).plus(
+                e.amount || 0,
+              ),
             );
           }
         }
@@ -2428,9 +2768,18 @@ async function runCompanyTool(
             link: "/reports/profit-and-loss",
             columns: ["Category", "Amount"],
             rows: [
-              { Category: "Total Income / Sales", Amount: formatInrString(salesVal) },
-              { Category: "Total Expenses", Amount: formatInrString(pnl.totalExpenses) },
-              { Category: "Net Profit", Amount: formatInrString(pnl.netProfit) },
+              {
+                Category: "Total Income / Sales",
+                Amount: formatInrString(salesVal),
+              },
+              {
+                Category: "Total Expenses",
+                Amount: formatInrString(pnl.totalExpenses),
+              },
+              {
+                Category: "Net Profit",
+                Amount: formatInrString(pnl.netProfit),
+              },
             ],
             chart: {
               type: "bar",
@@ -2479,18 +2828,30 @@ async function runCompanyTool(
           textFact("name", "Party / Name", v.partyName ?? "—"),
           moneyFact("amount", "Amount", v.amount),
         ]),
-        ...partyRows.slice(0, limit).map((p) => [
-          textFact("kind", "Kind", p.side === "creditor" ? "Supplier" : "Customer"),
-          textFact("ref", "Reference", p.gstin || "Unregistered"),
-          textFact("name", "Party / Name", p.name),
-          textFact("amount", "Amount", p.stateCode ? `State ${p.stateCode}` : "Active"),
-        ]),
-        ...itemRows.slice(0, limit).map((it) => [
-          textFact("kind", "Kind", "Item"),
-          textFact("ref", "Reference", it.hsnSac || "No HSN"),
-          textFact("name", "Party / Name", it.name),
-          moneyFact("amount", "Amount", it.sellingPrice || "0.00"),
-        ]),
+        ...partyRows
+          .slice(0, limit)
+          .map((p) => [
+            textFact(
+              "kind",
+              "Kind",
+              p.side === "creditor" ? "Supplier" : "Customer",
+            ),
+            textFact("ref", "Reference", p.gstin || "Unregistered"),
+            textFact("name", "Party / Name", p.name),
+            textFact(
+              "amount",
+              "Amount",
+              p.stateCode ? `State ${p.stateCode}` : "Active",
+            ),
+          ]),
+        ...itemRows
+          .slice(0, limit)
+          .map((it) => [
+            textFact("kind", "Kind", "Item"),
+            textFact("ref", "Reference", it.hsnSac || "No HSN"),
+            textFact("name", "Party / Name", it.name),
+            moneyFact("amount", "Amount", it.sellingPrice || "0.00"),
+          ]),
       ].slice(0, limit);
 
       return sanitizeForAssistant({
@@ -2515,7 +2876,8 @@ async function runCompanyTool(
       const targetInput = text(input.targetRoute) || "/";
       const matched = findRoutesByIntent(targetInput);
       const entry =
-        matched[0] ?? resolveRouteAtlasEntry(targetInput.startsWith("/") ? targetInput : "/");
+        matched[0] ??
+        resolveRouteAtlasEntry(targetInput.startsWith("/") ? targetInput : "/");
       const label = text(input.label) || `Open ${entry.title}`;
       const reason = text(input.reason) || entry.description;
 
@@ -2546,10 +2908,14 @@ async function runCompanyTool(
       ]);
       const supplierFilter = text(input.supplier).toLowerCase();
       const filteredPos = supplierFilter
-        ? pendingPos.filter((p) => p.supplierName.toLowerCase().includes(supplierFilter))
+        ? pendingPos.filter((p) =>
+            p.supplierName.toLowerCase().includes(supplierFilter),
+          )
         : pendingPos;
       const filteredGrns = supplierFilter
-        ? pendingGrns.filter((g) => g.supplierName.toLowerCase().includes(supplierFilter))
+        ? pendingGrns.filter((g) =>
+            g.supplierName.toLowerCase().includes(supplierFilter),
+          )
         : pendingGrns;
 
       const view = text(input.view) || "all";
@@ -2559,7 +2925,11 @@ async function runCompanyTool(
           rows.push([
             textFact("doc", "Document", `PO ${p.poNumber}`),
             textFact("supplier", "Supplier", p.supplierName),
-            textFact("status", "Status", `${p.status.replace(/_/g, " ")} (${p.pendingQty} pending)`),
+            textFact(
+              "status",
+              "Status",
+              `${p.status.replace(/_/g, " ")} (${p.pendingQty} pending)`,
+            ),
             moneyFact("value", "Pending Value", p.pendingValue),
           ]);
         }

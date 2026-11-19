@@ -46,7 +46,10 @@ test.describe("V10 Root-Cause Fixes E2E (Phases 1-6)", () => {
       consoleErrors.push(`pageerror: ${err.message}`);
     });
 
-    await signInAs(page.context(), { role: "owner", name: "RootCause QA Owner" });
+    await signInAs(page.context(), {
+      role: "owner",
+      name: "RootCause QA Owner",
+    });
     await createCompany(page.context().request, {
       legalName: "Apex Engineering Supplies Pvt Ltd",
       state: "27",
@@ -65,8 +68,13 @@ test.describe("V10 Root-Cause Fixes E2E (Phases 1-6)", () => {
     await expect(accDlg).toBeVisible();
     await accDlg.locator("#account-name").fill("Owner Capital A/c");
     await accDlg.locator("#ledger-group-picker").click();
-    await page.getByPlaceholder("Search groups or path…").fill("Capital Account");
-    await page.getByRole("option", { name: /Capital Account/i }).first().click();
+    await page
+      .getByPlaceholder("Search groups or path…")
+      .fill("Capital Account");
+    await page
+      .getByRole("option", { name: /Capital Account/i })
+      .first()
+      .click();
     await expect(
       accDlg.getByText(/Will appear in: Money-in \(Capital introduced\)/i),
     ).toBeVisible();
@@ -78,12 +86,17 @@ test.describe("V10 Root-Cause Fixes E2E (Phases 1-6)", () => {
     // without Maximum update depth exceeded or focus theft
     // -------------------------------------------------------------------------
     await page.goto(`${app}/parties`, { waitUntil: "networkidle" });
-    await page.getByRole("button", { name: /New party/i }).first().click();
+    await page
+      .getByRole("button", { name: /New party/i })
+      .first()
+      .click();
     const partyDlg = page.getByRole("dialog");
     await expect(partyDlg).toBeVisible();
 
     await partyDlg.locator("#party-classification").click();
-    await expect(page.getByRole("option", { name: /Sundry Debtors/i }).first()).toBeVisible();
+    await expect(
+      page.getByRole("option", { name: /Sundry Debtors/i }).first(),
+    ).toBeVisible();
     await page.getByRole("button", { name: /New group/i }).click();
 
     const newGroupInput = page.locator("#inline-new-group-name");
@@ -100,16 +113,21 @@ test.describe("V10 Root-Cause Fixes E2E (Phases 1-6)", () => {
     await createBtn.click();
 
     // Auto-selected after creation
-    await expect(partyDlg.locator("#party-classification")).toContainText("Export Debtors", {
-      timeout: 15_000,
-    });
+    await expect(partyDlg.locator("#party-classification")).toContainText(
+      "Export Debtors",
+      {
+        timeout: 15_000,
+      },
+    );
     await page.keyboard.press("Escape");
 
     // -------------------------------------------------------------------------
     // Phase 2 + Phase 3 + Phase 4: PO form -> empty Supplier/Item pickers with
     // "+ Add supplier" / "+ Add item", DateField empty -> click Today works!
     // -------------------------------------------------------------------------
-    await page.goto(`${app}/purchases/orders/new`, { waitUntil: "networkidle" });
+    await page.goto(`${app}/purchases/orders/new`, {
+      waitUntil: "networkidle",
+    });
     await expect(page.getByText("Supplier & order terms")).toBeVisible();
 
     // Verify Supplier picker shows empty state with "+ Add supplier"
@@ -121,7 +139,9 @@ test.describe("V10 Root-Cause Fixes E2E (Phases 1-6)", () => {
     await supDlg.locator("#quick-party-name").fill("Bharat Steel Suppliers");
     await supDlg.getByRole("button", { name: /Create supplier/i }).click();
     await expect(supDlg).toBeHidden({ timeout: 15_000 });
-    await expect(page.locator("#po-supplier")).toContainText("Bharat Steel Suppliers");
+    await expect(page.locator("#po-supplier")).toContainText(
+      "Bharat Steel Suppliers",
+    );
 
     // Verify DateField: Expected delivery date is empty -> open calendar -> click Today -> sets today
     const expectedInput = page.locator("#po-expected-date");
@@ -129,7 +149,9 @@ test.describe("V10 Root-Cause Fixes E2E (Phases 1-6)", () => {
     const expectedDateField = page.locator('[data-slot="date-field"]', {
       has: expectedInput,
     });
-    await expectedDateField.getByRole("button", { name: "Open calendar" }).click();
+    await expectedDateField
+      .getByRole("button", { name: "Open calendar" })
+      .click();
     await page.getByRole("button", { name: "Today", exact: true }).click();
     await expect(expectedInput).toHaveValue(/^\d{2}\/\d{2}\/\d{4}$/);
 
@@ -146,9 +168,15 @@ test.describe("V10 Root-Cause Fixes E2E (Phases 1-6)", () => {
     // Phase 4: GRN form -> aligned headers (no collision), live qty validation
     // -------------------------------------------------------------------------
     await page.goto(`${app}/purchases/grn/new`, { waitUntil: "networkidle" });
-    await expect(page.getByText("Received quantities & inspection")).toBeVisible();
-    await expect(page.getByRole("columnheader", { name: "Rejected" })).toBeVisible();
-    await expect(page.getByRole("columnheader", { name: /Quality & tracking/i })).toBeVisible();
+    await expect(
+      page.getByText("Received quantities & inspection"),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("columnheader", { name: "Rejected" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("columnheader", { name: /Quality & tracking/i }),
+    ).toBeVisible();
     await page.screenshot({
       path: path.join(SCREENSHOT_DIR, "03-grn-form-redesigned.png"),
       fullPage: false,
@@ -157,17 +185,26 @@ test.describe("V10 Root-Cause Fixes E2E (Phases 1-6)", () => {
     // -------------------------------------------------------------------------
     // Phase 5: Money-in shows "Owner Capital A/c" & Sales shows Walk-in ONCE
     // -------------------------------------------------------------------------
-    await page.goto(`${app}/vouchers/new?flow=money-in`, { waitUntil: "networkidle" });
+    await page.goto(`${app}/vouchers/new?flow=money-in`, {
+      waitUntil: "networkidle",
+    });
     await page.getByRole("combobox", { name: "Received From" }).click();
-    await expect(page.getByRole("option", { name: /Owner Capital A\/c/i })).toBeVisible();
+    await expect(
+      page.getByRole("option", { name: /Owner Capital A\/c/i }),
+    ).toBeVisible();
     await page.screenshot({
       path: path.join(SCREENSHOT_DIR, "04-money-in-capital-picker.png"),
       fullPage: false,
     });
     await page.keyboard.press("Escape");
 
-    await page.goto(`${app}/vouchers/new?flow=sale`, { waitUntil: "networkidle" });
-    await page.locator('[data-testid="party-selector-trigger"]').first().click();
+    await page.goto(`${app}/vouchers/new?flow=sale`, {
+      waitUntil: "networkidle",
+    });
+    await page
+      .locator('[data-testid="party-selector-trigger"]')
+      .first()
+      .click();
     await expect(page.getByText("Walk-in / Cash Customer")).toHaveCount(1);
 
     // Zero React / console errors across the entire run

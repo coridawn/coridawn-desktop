@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { neutralizeUntrustedText } from "@indisoftpro/ai";
-import { extractSpreadsheetRows, saveAiAttachment } from "@indisoftpro/services/ai";
+import {
+  extractSpreadsheetRows,
+  saveAiAttachment,
+} from "@indisoftpro/services/ai";
 import { scopeFor } from "@/lib/ai-context";
 import { resolveTenant } from "@/lib/tenant-context";
 
@@ -37,7 +40,10 @@ function inferMimeType(fileName: string, rawMime: string): string {
 export async function POST(request: Request) {
   const resolution = await resolveTenant();
   if (!resolution.ok) {
-    return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json(
+      { ok: false, error: "Unauthorized" },
+      { status: 401 },
+    );
   }
 
   let fileName: string;
@@ -50,11 +56,17 @@ export async function POST(request: Request) {
     const form = await request.formData();
     const file = form.get("file");
     if (!(file instanceof File)) {
-      return NextResponse.json({ ok: false, error: "No file uploaded." }, { status: 400 });
+      return NextResponse.json(
+        { ok: false, error: "No file uploaded." },
+        { status: 400 },
+      );
     }
     fileName = file.name || "attachment";
     rawMime = file.type;
-    chatId = typeof form.get("chatId") === "string" ? String(form.get("chatId")) : null;
+    chatId =
+      typeof form.get("chatId") === "string"
+        ? String(form.get("chatId"))
+        : null;
     buffer = Buffer.from(await file.arrayBuffer());
   } else {
     const body = (await request.json().catch(() => ({}))) as {
@@ -64,7 +76,10 @@ export async function POST(request: Request) {
       chatId?: string;
     };
     if (!body.base64Data || !body.fileName) {
-      return NextResponse.json({ ok: false, error: "Invalid attachment payload." }, { status: 400 });
+      return NextResponse.json(
+        { ok: false, error: "Invalid attachment payload." },
+        { status: 400 },
+      );
     }
     fileName = body.fileName;
     rawMime = body.mimeType ?? "";
@@ -84,7 +99,8 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         ok: false,
-        error: "Unsupported file format. Please upload PDF, PNG, JPG, WEBP, CSV, or XLSX.",
+        error:
+          "Unsupported file format. Please upload PDF, PNG, JPG, WEBP, CSV, or XLSX.",
       },
       { status: 415 },
     );
@@ -96,7 +112,8 @@ export async function POST(request: Request) {
   if (mimeType === "text/csv" || mimeType === "text/plain") {
     extractedText = neutralizeUntrustedText(buffer.toString("utf8"), 12_000);
   } else if (
-    mimeType === "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" ||
+    mimeType ===
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" ||
     mimeType === "application/vnd.ms-excel"
   ) {
     const formatted = await extractSpreadsheetRows(buffer);

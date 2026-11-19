@@ -1,7 +1,10 @@
 import Decimal from "decimal.js";
 import type { IsoDate } from "@indisoftpro/contracts";
 import type { PurchaseOrderDetail } from "@indisoftpro/services/procurement";
-import { parseCalendarDate, toIsoDateLocal } from "@indisoftpro/ui/components/patterns/date-field";
+import {
+  parseCalendarDate,
+  toIsoDateLocal,
+} from "@indisoftpro/ui/components/patterns/date-field";
 
 export interface SupplierAutofillCandidate {
   id: string;
@@ -46,7 +49,8 @@ export function autofillSupplierTerms(
   const isInterstate = Boolean(supState && compState && supState !== compState);
 
   const creditDays =
-    typeof supplier?.creditPeriodDays === "number" && supplier.creditPeriodDays > 0
+    typeof supplier?.creditPeriodDays === "number" &&
+    supplier.creditPeriodDays > 0
       ? supplier.creditPeriodDays
       : null;
 
@@ -232,7 +236,10 @@ export interface PrefilledGrnLine {
  */
 export function buildGrnLinesFromPo(
   po: PurchaseOrderDetail,
-  itemsById: ReadonlyMap<string, { isBatchWise?: boolean; isSerialWise?: boolean }>,
+  itemsById: ReadonlyMap<
+    string,
+    { isBatchWise?: boolean; isSerialWise?: boolean }
+  >,
   fallbackGodownId: string,
 ): PrefilledGrnLine[] {
   return po.lines

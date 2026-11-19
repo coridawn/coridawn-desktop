@@ -597,7 +597,8 @@ describe("S-07 cash-sale settlement & negative round-off totals", () => {
 
     const pnlBefore = await reports.getProfitAndLoss(scope);
     const salesBefore = new Decimal(
-      pnlBefore.income.find((r) => r.accountName === "Sales Account")?.amount ?? "0",
+      pnlBefore.income.find((r) => r.accountName === "Sales Account")?.amount ??
+        "0",
     );
 
     const orig = await service.postFlow(
@@ -644,43 +645,51 @@ describe("S-07 cash-sale settlement & negative round-off totals", () => {
     expect(amended.voucherNumber).not.toBe(orig.voucherNumber);
     expect(amended.total).toBe("2360.00");
 
-    const checkRows = await withTenantTx(client, companyId, userId, async (tx) => {
-      const origRow = await tx.execute<{ status: string }>(sql`
+    const checkRows = await withTenantTx(
+      client,
+      companyId,
+      userId,
+      async (tx) => {
+        const origRow = await tx.execute<{ status: string }>(sql`
         SELECT status FROM voucher WHERE id = ${orig.voucherId}::uuid
       `);
-      const amendedRow = await tx.execute<{
-        status: string;
-        reference_id: string | null;
-      }>(sql`
+        const amendedRow = await tx.execute<{
+          status: string;
+          reference_id: string | null;
+        }>(sql`
         SELECT status, reference_id::text FROM voucher WHERE id = ${amended.voucherId}::uuid
       `);
-      const oldGst = await tx.execute<{ id: string }>(sql`
+        const oldGst = await tx.execute<{ id: string }>(sql`
         SELECT id FROM gst_document WHERE voucher_id = ${orig.voucherId}::uuid
       `);
-      const newGst = await tx.execute<{ grand_total: string }>(sql`
+        const newGst = await tx.execute<{ grand_total: string }>(sql`
         SELECT grand_total::text FROM gst_document WHERE voucher_id = ${amended.voucherId}::uuid
       `);
-      return {
-        origStatus: origRow[0]?.status,
-        amendedStatus: amendedRow[0]?.status,
-        amendedRefId: amendedRow[0]?.reference_id,
-        oldGstCount: oldGst.length,
-        newGstTotal: newGst[0]?.grand_total,
-      };
-    });
+        return {
+          origStatus: origRow[0]?.status,
+          amendedStatus: amendedRow[0]?.status,
+          amendedRefId: amendedRow[0]?.reference_id,
+          oldGstCount: oldGst.length,
+          newGstTotal: newGst[0]?.grand_total,
+        };
+      },
+    );
 
     expect(checkRows.origStatus).toBe("amended");
     expect(checkRows.amendedStatus).toBe("posted");
     expect(checkRows.amendedRefId).toBe(orig.voucherId);
     expect(checkRows.oldGstCount).toBe(0);
-    expect(new Decimal(checkRows.newGstTotal ?? "0").toFixed(2)).toBe("2360.00");
+    expect(new Decimal(checkRows.newGstTotal ?? "0").toFixed(2)).toBe(
+      "2360.00",
+    );
 
     const [pnlAfter, tbAfter] = await Promise.all([
       reports.getProfitAndLoss(scope),
       reports.getTrialBalance(scope, period.to),
     ]);
     const salesAfter = new Decimal(
-      pnlAfter.income.find((r) => r.accountName === "Sales Account")?.amount ?? "0",
+      pnlAfter.income.find((r) => r.accountName === "Sales Account")?.amount ??
+        "0",
     );
     expect(salesAfter.minus(salesBefore).toFixed(2)).toBe("2000.00");
     expect(tbAfter.isBalanced).toBe(true);

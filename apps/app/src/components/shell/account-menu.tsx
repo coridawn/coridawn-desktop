@@ -74,8 +74,12 @@ const GST_STATE_ABBR: Record<string, string> = {
   "38": "LA",
 };
 
-function formatStateBadge(stateCode: string | null | undefined, gstin: string | null | undefined): string | null {
-  const code = stateCode || (gstin && gstin.length >= 2 ? gstin.slice(0, 2) : null);
+function formatStateBadge(
+  stateCode: string | null | undefined,
+  gstin: string | null | undefined,
+): string | null {
+  const code =
+    stateCode || (gstin && gstin.length >= 2 ? gstin.slice(0, 2) : null);
   if (!code) return null;
   const abbr = GST_STATE_ABBR[code];
   return abbr ? `${abbr} (${code})` : `State ${code}`;
@@ -278,8 +282,9 @@ export function AccountMenu({
 
   const current = useMemo(
     () =>
-      (activeCompanyId ? companies.find((c) => c.id === activeCompanyId) : null) ??
-      null,
+      (activeCompanyId
+        ? companies.find((c) => c.id === activeCompanyId)
+        : null) ?? null,
     [activeCompanyId, companies],
   );
 

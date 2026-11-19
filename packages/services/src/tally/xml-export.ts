@@ -162,7 +162,9 @@ export async function exportFullTallyXml(
         `            <NAME>${escapeXml(l.name)}</NAME>`,
         `            <PARENT>${escapeXml(l.group_name)}</PARENT>`,
         `            <OPENINGBALANCE>${tallyOb}</OPENINGBALANCE>`,
-        ...(l.gstin ? [`            <PARTYGSTIN>${escapeXml(l.gstin)}</PARTYGSTIN>`] : []),
+        ...(l.gstin
+          ? [`            <PARTYGSTIN>${escapeXml(l.gstin)}</PARTYGSTIN>`]
+          : []),
         `          </LEDGER>`,
         `        </TALLYMESSAGE>`,
       );
@@ -177,8 +179,12 @@ export async function exportFullTallyXml(
         `            <DATE>${toTallyDate(v.date)}</DATE>`,
         `            <VOUCHERTYPENAME>${escapeXml(typeName)}</VOUCHERTYPENAME>`,
         `            <VOUCHERNUMBER>${escapeXml(v.voucher_number)}</VOUCHERNUMBER>`,
-        ...(v.reference ? [`            <REFERENCE>${escapeXml(v.reference)}</REFERENCE>`] : []),
-        ...(v.narration ? [`            <NARRATION>${escapeXml(v.narration)}</NARRATION>`] : []),
+        ...(v.reference
+          ? [`            <REFERENCE>${escapeXml(v.reference)}</REFERENCE>`]
+          : []),
+        ...(v.narration
+          ? [`            <NARRATION>${escapeXml(v.narration)}</NARRATION>`]
+          : []),
       );
 
       for (const ln of vLines) {

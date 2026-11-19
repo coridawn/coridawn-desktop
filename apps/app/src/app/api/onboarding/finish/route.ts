@@ -72,7 +72,8 @@ export async function POST(req: Request) {
       input: parsed.data,
     });
 
-    const sessionToken = (session.session as { token?: string } | undefined)?.token;
+    const sessionToken = (session.session as { token?: string } | undefined)
+      ?.token;
     if (sessionToken) {
       await setActiveCompany(sessionToken, result.companyId);
     }

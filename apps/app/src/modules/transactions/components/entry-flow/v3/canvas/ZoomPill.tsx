@@ -2,7 +2,11 @@
 
 import * as React from "react";
 import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Tooltip, TooltipTrigger, TooltipPopup } from "@indisoftpro/ui/components/ui/tooltip";
+import {
+  Tooltip,
+  TooltipTrigger,
+  TooltipPopup,
+} from "@indisoftpro/ui/components/ui/tooltip";
 import { MinusIcon, PlusIcon } from "@indisoftpro/ui/components/ui/icons";
 import { cn } from "@indisoftpro/ui/lib/utils";
 
@@ -69,7 +73,10 @@ export function ZoomPill({
         <TooltipPopup>Zoom out (Ctrl -)</TooltipPopup>
       </Tooltip>
 
-      <span data-testid="zoom-level" className="w-11 text-center tabular-nums text-caption font-semibold tracking-tight text-foreground">
+      <span
+        data-testid="zoom-level"
+        className="w-11 text-center tabular-nums text-caption font-semibold tracking-tight text-foreground"
+      >
         {percent}%
       </span>
 

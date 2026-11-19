@@ -134,7 +134,6 @@ export const taxRate = pgTable(
   ],
 );
 
-
 /** Tax category for grouping (e.g., "GST 18%", "GST 12%", "Exempt", "Nil Rated"). */
 export const taxCategory = pgTable("tax_category", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -564,7 +563,10 @@ export const gstr2bReconciliationLine = pgTable("gstr2b_reconciliation_line", {
   cgst: numeric("cgst", { precision: 18, scale: 2 }).notNull().default("0.00"),
   sgst: numeric("sgst", { precision: 18, scale: 2 }).notNull().default("0.00"),
   cess: numeric("cess", { precision: 18, scale: 2 }).notNull().default("0.00"),
-  booksTaxableValue: numeric("books_taxable_value", { precision: 18, scale: 2 }),
+  booksTaxableValue: numeric("books_taxable_value", {
+    precision: 18,
+    scale: 2,
+  }),
   booksTaxTotal: numeric("books_tax_total", { precision: 18, scale: 2 }),
   differenceAmount: numeric("difference_amount", { precision: 18, scale: 2 })
     .notNull()

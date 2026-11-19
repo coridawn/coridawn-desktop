@@ -73,8 +73,10 @@ export default async function PortfolioPage() {
         <InfoBanner>
           Note: {limitedCompanies.length}{" "}
           {limitedCompanies.length === 1 ? "business is" : "businesses are"} in
-          view-only or staff scope ({limitedCompanies.map((c) => c.company.name).join(", ")}).
-          Consolidated totals only reflect companies where you hold active membership.
+          view-only or staff scope (
+          {limitedCompanies.map((c) => c.company.name).join(", ")}).
+          Consolidated totals only reflect companies where you hold active
+          membership.
         </InfoBanner>
       )}
 

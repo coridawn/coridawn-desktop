@@ -133,7 +133,10 @@ export function MessageScroller({
   return (
     <div
       data-slot="message-scroller"
-      className={cn("relative flex min-h-0 flex-1 flex-col overflow-hidden", className)}
+      className={cn(
+        "relative flex min-h-0 flex-1 flex-col overflow-hidden",
+        className,
+      )}
       {...props}
     />
   );
@@ -195,11 +198,7 @@ export function MessageScrollerItem({
   );
 }
 
-export function MessageScrollerButton({
-  className,
-}: {
-  className?: string;
-}) {
+export function MessageScrollerButton({ className }: { className?: string }) {
   const { isAtBottom, hasUnread, scrollToBottom } = useMessageScroller();
 
   if (isAtBottom) return null;

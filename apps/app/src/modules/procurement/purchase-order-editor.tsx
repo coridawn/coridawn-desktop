@@ -1,6 +1,13 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Decimal from "decimal.js";
@@ -15,8 +22,14 @@ import {
   savePurchaseOrderAction,
   type ProcurementMastersBundle,
 } from "@/app/(shell)/purchases/actions";
-import { PartyPicker, type PartyOption } from "@/components/patterns/party-picker";
-import { ItemPicker, type PickerStockItem } from "@/components/patterns/item-picker";
+import {
+  PartyPicker,
+  type PartyOption,
+} from "@/components/patterns/party-picker";
+import {
+  ItemPicker,
+  type PickerStockItem,
+} from "@/components/patterns/item-picker";
 import { GodownPicker } from "@/components/patterns/godown-picker";
 import {
   autofillItemLine,
@@ -27,7 +40,12 @@ import { toIsoDateLocal } from "@indisoftpro/ui/components/patterns/date-field";
 import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@indisoftpro/ui/components/patterns";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@indisoftpro/ui/components/patterns";
 import {
   Dialog,
   DialogContent,
@@ -70,7 +88,11 @@ type LineState = {
 
 const PO_BADGE_MAP: Record<
   PoStatus,
-  "success-light" | "warning-light" | "info-light" | "destructive-light" | "secondary"
+  | "success-light"
+  | "warning-light"
+  | "info-light"
+  | "destructive-light"
+  | "secondary"
 > = {
   draft: "secondary",
   pending_approval: "warning-light",
@@ -124,7 +146,9 @@ export function PurchaseOrderEditor({
       creditPeriodDays: s.creditPeriodDays,
     })),
   );
-  const [itemsList, setItemsList] = useState<PickerStockItem[]>(masters.stockItems);
+  const [itemsList, setItemsList] = useState<PickerStockItem[]>(
+    masters.stockItems,
+  );
 
   const [supplierAccountId, setSupplierAccountId] = useState(
     initialPo?.supplierAccountId ?? "",
@@ -137,7 +161,9 @@ export function PurchaseOrderEditor({
     initialPo?.deliveryGodownId ?? masters.godowns[0]?.id ?? "",
   );
   const [referenceNo, setReferenceNo] = useState(initialPo?.referenceNo ?? "");
-  const [paymentTerms, setPaymentTerms] = useState(initialPo?.paymentTerms ?? "Net 30 days");
+  const [paymentTerms, setPaymentTerms] = useState(
+    initialPo?.paymentTerms ?? "Net 30 days",
+  );
   const [notes, setNotes] = useState(initialPo?.notes ?? "");
   const [lines, setLines] = useState<LineState[]>(
     initialPo?.lines.length
@@ -165,7 +191,9 @@ export function PurchaseOrderEditor({
 
   const isLockedForEdit =
     initialPo !== null &&
-    ["partially_received", "fully_received", "closed", "cancelled"].includes(initialPo.status);
+    ["partially_received", "fully_received", "closed", "cancelled"].includes(
+      initialPo.status,
+    );
 
   // Restore draft from sessionStorage for new POs
   useEffect(() => {
@@ -183,9 +211,11 @@ export function PurchaseOrderEditor({
         notes: string;
         lines: LineState[];
       }>;
-      if (parsed.supplierAccountId) setSupplierAccountId(parsed.supplierAccountId);
+      if (parsed.supplierAccountId)
+        setSupplierAccountId(parsed.supplierAccountId);
       if (parsed.poDate) setPoDate(parsed.poDate);
-      if (parsed.expectedDeliveryDate) setExpectedDeliveryDate(parsed.expectedDeliveryDate);
+      if (parsed.expectedDeliveryDate)
+        setExpectedDeliveryDate(parsed.expectedDeliveryDate);
       if (parsed.deliveryGodownId) setDeliveryGodownId(parsed.deliveryGodownId);
       if (parsed.referenceNo) setReferenceNo(parsed.referenceNo);
       if (parsed.paymentTerms) setPaymentTerms(parsed.paymentTerms);
@@ -251,7 +281,8 @@ export function PurchaseOrderEditor({
   );
 
   const supplierTaxInfo = useMemo(
-    () => autofillSupplierTerms(selectedSupplier, masters.companyStateCode, poDate),
+    () =>
+      autofillSupplierTerms(selectedSupplier, masters.companyStateCode, poDate),
     [selectedSupplier, masters.companyStateCode, poDate],
   );
 
@@ -288,10 +319,18 @@ export function PurchaseOrderEditor({
     }
   };
 
-  const handleSelectItem = (idx: number, _itemId: string, item: PickerStockItem | null) => {
+  const handleSelectItem = (
+    idx: number,
+    _itemId: string,
+    item: PickerStockItem | null,
+  ) => {
     if (!item) return;
     setIsDirty(true);
-    const filled = autofillItemLine(item, "purchase", lines[idx]?.rate ?? "0.00");
+    const filled = autofillItemLine(
+      item,
+      "purchase",
+      lines[idx]?.rate ?? "0.00",
+    );
     setLines((prev) =>
       prev.map((l, i) =>
         i === idx
@@ -337,7 +376,8 @@ export function PurchaseOrderEditor({
       } catch {
         return `Enter a valid quantity for ${l.itemName}.`;
       }
-      if (qty.lte(0)) return `Quantity must be greater than zero for ${l.itemName}.`;
+      if (qty.lte(0))
+        return `Quantity must be greater than zero for ${l.itemName}.`;
     }
     return null;
   }, [supplierAccountId, poDate, expectedDeliveryDate, validLines]);
@@ -438,7 +478,11 @@ export function PurchaseOrderEditor({
       {/* Top action bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <Button size="sm" variant="ghost" render={<Link href="/purchases/orders" />}>
+          <Button
+            size="sm"
+            variant="ghost"
+            render={<Link href="/purchases/orders" />}
+          >
             <ArrowLeftIcon className="size-4" aria-hidden="true" />
             All POs
           </Button>
@@ -462,62 +506,74 @@ export function PurchaseOrderEditor({
             </Button>
           )}
           {initialPo &&
-            (initialPo.status === "draft" || initialPo.status === "pending_approval") && (
+            (initialPo.status === "draft" ||
+              initialPo.status === "pending_approval") && (
               <Button size="sm" onClick={handleApprove} disabled={isPending}>
                 <CheckIcon className="size-4" aria-hidden="true" />
                 Approve PO
               </Button>
             )}
           {initialPo &&
-            (initialPo.status === "approved" || initialPo.status === "partially_received") && (
+            (initialPo.status === "approved" ||
+              initialPo.status === "partially_received") && (
               <Button
                 size="sm"
                 data-primary-cta=""
-                render={<Link href={`/purchases/grn/new?poId=${initialPo.id}`} />}
+                render={
+                  <Link href={`/purchases/grn/new?poId=${initialPo.id}`} />
+                }
               >
                 Receive GRN
               </Button>
             )}
           {initialPo &&
-            ["approved", "partially_received", "fully_received"].includes(initialPo.status) && (
+            ["approved", "partially_received", "fully_received"].includes(
+              initialPo.status,
+            ) && (
               <Button
                 size="sm"
                 variant="outline"
-                render={<Link href={`/vouchers/new?flow=purchase&poId=${initialPo.id}`} />}
+                render={
+                  <Link
+                    href={`/vouchers/new?flow=purchase&poId=${initialPo.id}`}
+                  />
+                }
               >
                 Create Purchase Bill
               </Button>
             )}
-          {initialPo && initialPo.status !== "cancelled" && initialPo.status !== "closed" && (
-            <>
-              {initialPo.status === "partially_received" && (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => {
-                    setCancelMode("close");
-                    setCancelDialogOpen(true);
-                  }}
-                >
-                  Close PO
-                </Button>
-              )}
-              {(initialPo.status === "draft" ||
-                initialPo.status === "pending_approval" ||
-                initialPo.status === "approved") && (
-                <Button
-                  size="sm"
-                  variant="destructive"
-                  onClick={() => {
-                    setCancelMode("cancel");
-                    setCancelDialogOpen(true);
-                  }}
-                >
-                  Cancel PO
-                </Button>
-              )}
-            </>
-          )}
+          {initialPo &&
+            initialPo.status !== "cancelled" &&
+            initialPo.status !== "closed" && (
+              <>
+                {initialPo.status === "partially_received" && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      setCancelMode("close");
+                      setCancelDialogOpen(true);
+                    }}
+                  >
+                    Close PO
+                  </Button>
+                )}
+                {(initialPo.status === "draft" ||
+                  initialPo.status === "pending_approval" ||
+                  initialPo.status === "approved") && (
+                  <Button
+                    size="sm"
+                    variant="destructive"
+                    onClick={() => {
+                      setCancelMode("cancel");
+                      setCancelDialogOpen(true);
+                    }}
+                  >
+                    Cancel PO
+                  </Button>
+                )}
+              </>
+            )}
         </div>
       </div>
 
@@ -531,8 +587,8 @@ export function PurchaseOrderEditor({
         <Alert variant="info">
           <AlertDescription>
             Approval rule active: POs of{" "}
-            <Money value={masters.settings.poApprovalThreshold} tabular /> or more require
-            manager/accountant sign-off before GRN receipt.
+            <Money value={masters.settings.poApprovalThreshold} tabular /> or
+            more require manager/accountant sign-off before GRN receipt.
           </AlertDescription>
         </Alert>
       )}
@@ -549,10 +605,14 @@ export function PurchaseOrderEditor({
                 </Badge>
               )}
               <Badge
-                variant={supplierTaxInfo.isInterstate ? "warning-light" : "info-light"}
+                variant={
+                  supplierTaxInfo.isInterstate ? "warning-light" : "info-light"
+                }
                 size="xs"
               >
-                {supplierTaxInfo.isInterstate ? "Interstate · IGST" : "Intrastate · CGST + SGST"}
+                {supplierTaxInfo.isInterstate
+                  ? "Interstate · IGST"
+                  : "Intrastate · CGST + SGST"}
               </Badge>
             </div>
           )}
@@ -570,7 +630,9 @@ export function PurchaseOrderEditor({
               onValueChange={handleSelectSupplier}
               onPartyCreated={(created) =>
                 setSuppliersList((prev) =>
-                  prev.some((p) => p.id === created.id) ? prev : [created, ...prev],
+                  prev.some((p) => p.id === created.id)
+                    ? prev
+                    : [created, ...prev],
                 )
               }
               placeholder="Select or add supplier…"
@@ -606,7 +668,9 @@ export function PurchaseOrderEditor({
                 setIsDirty(true);
                 setExpectedDeliveryDate(val);
               }}
-              invalid={Boolean(expectedDeliveryDate && expectedDeliveryDate < poDate)}
+              invalid={Boolean(
+                expectedDeliveryDate && expectedDeliveryDate < poDate,
+              )}
               disabled={isLockedForEdit}
             />
           </div>
@@ -685,15 +749,32 @@ export function PurchaseOrderEditor({
             <Table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-border text-xs text-muted-foreground">
-                  <th className="px-2 py-2.5 text-left font-medium min-w-64">Item</th>
-                  <th className="px-2 py-2.5 text-left font-medium w-28">HSN / SAC</th>
-                  <th className="px-2 py-2.5 text-right font-medium w-28">Qty</th>
-                  <th className="px-2 py-2.5 text-right font-medium w-32">Rate (₹)</th>
-                  <th className="px-2 py-2.5 text-right font-medium w-28">Disc (₹)</th>
-                  <th className="px-2 py-2.5 text-right font-medium w-24">GST %</th>
-                  <th className="px-2 py-2.5 text-right font-medium w-32">Line total</th>
+                  <th className="px-2 py-2.5 text-left font-medium min-w-64">
+                    Item
+                  </th>
+                  <th className="px-2 py-2.5 text-left font-medium w-28">
+                    HSN / SAC
+                  </th>
+                  <th className="px-2 py-2.5 text-right font-medium w-28">
+                    Qty
+                  </th>
+                  <th className="px-2 py-2.5 text-right font-medium w-32">
+                    Rate (₹)
+                  </th>
+                  <th className="px-2 py-2.5 text-right font-medium w-28">
+                    Disc (₹)
+                  </th>
+                  <th className="px-2 py-2.5 text-right font-medium w-24">
+                    GST %
+                  </th>
+                  <th className="px-2 py-2.5 text-right font-medium w-32">
+                    Line total
+                  </th>
                   {!isLockedForEdit && (
-                    <th className="px-2 py-2.5 text-right font-medium w-16" aria-label="Row actions" />
+                    <th
+                      className="px-2 py-2.5 text-right font-medium w-16"
+                      aria-label="Row actions"
+                    />
                   )}
                 </tr>
               </thead>
@@ -723,10 +804,14 @@ export function PurchaseOrderEditor({
                             context="purchase"
                             items={itemsList}
                             value={line.stockItemId}
-                            onValueChange={(id, item) => handleSelectItem(idx, id, item)}
+                            onValueChange={(id, item) =>
+                              handleSelectItem(idx, id, item)
+                            }
                             onItemCreated={(created) =>
                               setItemsList((prev) =>
-                                prev.some((i) => i.id === created.id) ? prev : [created, ...prev],
+                                prev.some((i) => i.id === created.id)
+                                  ? prev
+                                  : [created, ...prev],
                               )
                             }
                             placeholder={line.itemName || "Select or add item…"}
@@ -747,7 +832,10 @@ export function PurchaseOrderEditor({
                                   onClick={() => handleResetLineToMaster(idx)}
                                   className="text-xs text-muted-foreground"
                                 >
-                                  <RefreshCwIcon className="size-3" aria-hidden="true" />
+                                  <RefreshCwIcon
+                                    className="size-3"
+                                    aria-hidden="true"
+                                  />
                                   Reset
                                 </Button>
                               )}
@@ -766,7 +854,11 @@ export function PurchaseOrderEditor({
                             setLines((p) =>
                               p.map((x, i) =>
                                 i === idx
-                                  ? { ...x, hsnSac: e.target.value, autofilledFromMaster: false }
+                                  ? {
+                                      ...x,
+                                      hsnSac: e.target.value,
+                                      autofilledFromMaster: false,
+                                    }
                                   : x,
                               ),
                             );
@@ -785,7 +877,9 @@ export function PurchaseOrderEditor({
                             setIsDirty(true);
                             setLines((p) =>
                               p.map((x, i) =>
-                                i === idx ? { ...x, orderedQty: e.target.value } : x,
+                                i === idx
+                                  ? { ...x, orderedQty: e.target.value }
+                                  : x,
                               ),
                             );
                           }}
@@ -804,7 +898,11 @@ export function PurchaseOrderEditor({
                             setLines((p) =>
                               p.map((x, i) =>
                                 i === idx
-                                  ? { ...x, rate: e.target.value, autofilledFromMaster: false }
+                                  ? {
+                                      ...x,
+                                      rate: e.target.value,
+                                      autofilledFromMaster: false,
+                                    }
                                   : x,
                               ),
                             );
@@ -823,7 +921,9 @@ export function PurchaseOrderEditor({
                             setIsDirty(true);
                             setLines((p) =>
                               p.map((x, i) =>
-                                i === idx ? { ...x, discount: e.target.value } : x,
+                                i === idx
+                                  ? { ...x, discount: e.target.value }
+                                  : x,
                               ),
                             );
                           }}
@@ -842,7 +942,11 @@ export function PurchaseOrderEditor({
                             setLines((p) =>
                               p.map((x, i) =>
                                 i === idx
-                                  ? { ...x, gstRate: e.target.value, autofilledFromMaster: false }
+                                  ? {
+                                      ...x,
+                                      gstRate: e.target.value,
+                                      autofilledFromMaster: false,
+                                    }
                                   : x,
                               ),
                             );
@@ -863,7 +967,10 @@ export function PurchaseOrderEditor({
                               aria-label={`Duplicate row ${idx + 1}`}
                               onClick={() => duplicateLine(idx)}
                             >
-                              <CopyIcon className="size-3.5" aria-hidden="true" />
+                              <CopyIcon
+                                className="size-3.5"
+                                aria-hidden="true"
+                              />
                             </Button>
                             {lines.length > 1 && (
                               <Button
@@ -873,10 +980,15 @@ export function PurchaseOrderEditor({
                                 aria-label={`Remove row ${idx + 1}`}
                                 onClick={() => {
                                   setIsDirty(true);
-                                  setLines((p) => p.filter((_, i) => i !== idx));
+                                  setLines((p) =>
+                                    p.filter((_, i) => i !== idx),
+                                  );
                                 }}
                               >
-                                <TrashIcon className="size-3.5" aria-hidden="true" />
+                                <TrashIcon
+                                  className="size-3.5"
+                                  aria-hidden="true"
+                                />
                               </Button>
                             )}
                           </div>
@@ -952,63 +1064,67 @@ export function PurchaseOrderEditor({
       </Card>
 
       {/* Linked documents (for existing PO) */}
-      {initialPo && (initialPo.linkedGrns.length > 0 || initialPo.linkedBills.length > 0) && (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <Card>
-            <CardHeader>
-              <CardTitle>
-                Linked Goods Receipt Notes ({initialPo.linkedGrns.length})
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-2">
-              {initialPo.linkedGrns.map((g) => (
-                <div
-                  key={g.id}
-                  className="flex items-center justify-between border-b border-border/50 pb-2 text-xs last:border-0"
-                >
-                  <div className="flex flex-col">
+      {initialPo &&
+        (initialPo.linkedGrns.length > 0 ||
+          initialPo.linkedBills.length > 0) && (
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <Card>
+              <CardHeader>
+                <CardTitle>
+                  Linked Goods Receipt Notes ({initialPo.linkedGrns.length})
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-2">
+                {initialPo.linkedGrns.map((g) => (
+                  <div
+                    key={g.id}
+                    className="flex items-center justify-between border-b border-border/50 pb-2 text-xs last:border-0"
+                  >
+                    <div className="flex flex-col">
+                      <Link
+                        href={`/purchases/grn/${g.id}`}
+                        className="font-medium text-primary hover:underline"
+                      >
+                        {g.grnNumber}
+                      </Link>
+                      <span className="text-muted-foreground">
+                        <DateText value={g.grnDate} /> · Accepted{" "}
+                        <Quantity decimals={2} value={g.acceptedQtyTotal} />
+                      </span>
+                    </div>
+                    <Badge variant="outline">
+                      {g.status.replace(/_/g, " ")}
+                    </Badge>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>
+                  Linked Purchase Bills ({initialPo.linkedBills.length})
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-2">
+                {initialPo.linkedBills.map((b) => (
+                  <div
+                    key={b.voucherId}
+                    className="flex items-center justify-between border-b border-border/50 pb-2 text-xs last:border-0"
+                  >
                     <Link
-                      href={`/purchases/grn/${g.id}`}
+                      href={`/vouchers/${b.voucherId}`}
                       className="font-medium text-primary hover:underline"
                     >
-                      {g.grnNumber}
+                      {b.voucherNumber}
                     </Link>
-                    <span className="text-muted-foreground">
-                      <DateText value={g.grnDate} /> · Accepted{" "}
-                      <Quantity decimals={2} value={g.acceptedQtyTotal} />
-                    </span>
+                    <Money value={b.totalAmount} tabular />
                   </div>
-                  <Badge variant="outline">{g.status.replace(/_/g, " ")}</Badge>
-                </div>
-              ))}
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>
-                Linked Purchase Bills ({initialPo.linkedBills.length})
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-2">
-              {initialPo.linkedBills.map((b) => (
-                <div
-                  key={b.voucherId}
-                  className="flex items-center justify-between border-b border-border/50 pb-2 text-xs last:border-0"
-                >
-                  <Link
-                    href={`/vouchers/${b.voucherId}`}
-                    className="font-medium text-primary hover:underline"
-                  >
-                    {b.voucherNumber}
-                  </Link>
-                  <Money value={b.totalAmount} tabular />
-                </div>
-              ))}
-            </CardContent>
-          </Card>
-        </div>
-      )}
+                ))}
+              </CardContent>
+            </Card>
+          </div>
+        )}
 
       {/* Sticky totals & action bar */}
       {!isLockedForEdit && (
@@ -1018,7 +1134,8 @@ export function PurchaseOrderEditor({
               <span>Total:</span>
               <Money value={totals.grandTotal} tabular />
               <span className="text-xs font-normal text-muted-foreground">
-                ({validLines.length} {validLines.length === 1 ? "line" : "lines"})
+                ({validLines.length}{" "}
+                {validLines.length === 1 ? "line" : "lines"})
               </span>
             </div>
             {disabledSubmitReason && (
@@ -1059,7 +1176,9 @@ export function PurchaseOrderEditor({
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              {cancelMode === "cancel" ? "Cancel purchase order" : "Close purchase order"}
+              {cancelMode === "cancel"
+                ? "Cancel purchase order"
+                : "Close purchase order"}
             </DialogTitle>
             <DialogDescription>
               {cancelMode === "cancel"
@@ -1080,7 +1199,11 @@ export function PurchaseOrderEditor({
             />
           </div>
           <DialogFooter>
-            <Button size="sm" variant="outline" onClick={() => setCancelDialogOpen(false)}>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setCancelDialogOpen(false)}
+            >
               Back
             </Button>
             <Button

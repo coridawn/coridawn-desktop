@@ -102,7 +102,9 @@ export function RatesScreen({
           headerClassName: "text-right",
           cellClassName: "text-right tabular-nums",
         },
-        cell: ({ row }) => <span className="text-xs">{row.original.rate}%</span>,
+        cell: ({ row }) => (
+          <span className="text-xs">{row.original.rate}%</span>
+        ),
       },
       {
         id: "cess",
@@ -112,14 +114,18 @@ export function RatesScreen({
           headerClassName: "text-right",
           cellClassName: "text-right tabular-nums",
         },
-        cell: ({ row }) => <span className="text-xs">{row.original.cess}%</span>,
+        cell: ({ row }) => (
+          <span className="text-xs">{row.original.cess}%</span>
+        ),
       },
       {
         id: "hsn-sac",
         accessorFn: (rate) => rate.hsnSac ?? "",
         header: "HSN/SAC",
         cell: ({ row }) => (
-          <span className="tabular-nums text-xs">{row.original.hsnSac ?? "—"}</span>
+          <span className="tabular-nums text-xs">
+            {row.original.hsnSac ?? "—"}
+          </span>
         ),
       },
       {
@@ -127,7 +133,9 @@ export function RatesScreen({
         accessorFn: (rate) => rate.effectiveFrom,
         header: "From",
         cell: ({ row }) => (
-          <span className="text-xs">{formatDate(row.original.effectiveFrom)}</span>
+          <span className="text-xs">
+            {formatDate(row.original.effectiveFrom)}
+          </span>
         ),
       },
       {
@@ -257,10 +265,7 @@ export function RatesScreen({
             No rates yet. Add the ones that apply to you.
           </p>
         ) : (
-          <DataGrid
-            table={table}
-            recordCount={rates.length}
-          >
+          <DataGrid table={table} recordCount={rates.length}>
             <DataGridContainer>
               <DataGridScrollArea>
                 <DataGridTable />

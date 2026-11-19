@@ -16,7 +16,9 @@ export default async function NewPurchaseOrderPage() {
       <SceneHeader
         title="New purchase order"
         description="Issue a formal purchase order with expected delivery date, GST rates, and approval workflow."
-        icon={<FileTextIcon aria-hidden="true" className="size-5 text-primary" />}
+        icon={
+          <FileTextIcon aria-hidden="true" className="size-5 text-primary" />
+        }
       />
       {res.ok ? (
         <PurchaseOrderEditor masters={res.data} />

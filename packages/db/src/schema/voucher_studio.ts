@@ -23,7 +23,9 @@ export const voucherLayoutTemplate = pgTable(
       .notNull()
       .references(() => company.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
-    baseTemplateId: text("base_template_id").notNull().default("classic-gst-a4"),
+    baseTemplateId: text("base_template_id")
+      .notNull()
+      .default("classic-gst-a4"),
     config: jsonb("config").notNull(),
     isDefault: boolean("is_default").notNull().default(false),
     createdBy: text("created_by").notNull(),
@@ -32,7 +34,10 @@ export const voucherLayoutTemplate = pgTable(
   },
   (table) => [
     unique("voucher_layout_template_name").on(table.companyId, table.name),
-    index("voucher_layout_template_company").on(table.companyId, table.isDefault),
+    index("voucher_layout_template_company").on(
+      table.companyId,
+      table.isDefault,
+    ),
   ],
 );
 
@@ -121,7 +126,9 @@ export const voucherReminderSchedule = pgTable(
       .references(() => company.id, { onDelete: "cascade" }),
     voucherId: uuid("voucher_id").notNull(),
     enabled: boolean("enabled").notNull().default(true),
-    autoEmailPdfOnPost: boolean("auto_email_pdf_on_post").notNull().default(false),
+    autoEmailPdfOnPost: boolean("auto_email_pdf_on_post")
+      .notNull()
+      .default(false),
     repeatEveryDays: integer("repeat_every_days"),
     rules: jsonb("rules").notNull(),
     createdBy: text("created_by").notNull(),

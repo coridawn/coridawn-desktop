@@ -80,7 +80,9 @@ export function JournalPaper({
   };
 
   const handleUpdateLine = (index: number, patch: Partial<JournalLineItem>) => {
-    const updated = journal.map((l, i) => (i === index ? { ...l, ...patch } : l));
+    const updated = journal.map((l, i) =>
+      i === index ? { ...l, ...patch } : l,
+    );
     onJournalChange(updated);
   };
 
@@ -113,7 +115,12 @@ export function JournalPaper({
   };
 
   return (
-    <div className={cn("flex flex-col gap-6 text-xs text-paper-foreground", className)}>
+    <div
+      className={cn(
+        "flex flex-col gap-6 text-xs text-paper-foreground",
+        className,
+      )}
+    >
       {/* 1. Header with Business details + Title + Series Number */}
       <PageHeader
         blueprint={blueprint}
@@ -146,9 +153,7 @@ export function JournalPaper({
         ) : (
           <div className="flex items-center gap-1.5 rounded-full bg-warning/10 border border-warning/20 px-3 py-1 text-xs font-medium text-warning-foreground">
             <AlertTriangleIcon className="size-3.5" />
-            <span>
-              Unbalanced: Difference of {formatInr(diff.toFixed(2))}
-            </span>
+            <span>Unbalanced: Difference of {formatInr(diff.toFixed(2))}</span>
           </div>
         )}
       </div>
@@ -273,7 +278,16 @@ export function JournalPaper({
 
                 {/* Trash */}
                 <div className="col-span-1 flex justify-center">
-                  <Button type="button" variant="ghost" size="icon-xs" onClick={() => handleRemoveLine(idx)} disabled={journal.length <= 2} className="h-6 w-6 p-0 text-paper-muted opacity-0 group-hover:opacity-100 hover:text-destructive disabled:opacity-0 voucher-no-print"><TrashIcon className="size-3.5" /></Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-xs"
+                    onClick={() => handleRemoveLine(idx)}
+                    disabled={journal.length <= 2}
+                    className="h-6 w-6 p-0 text-paper-muted opacity-0 group-hover:opacity-100 hover:text-destructive disabled:opacity-0 voucher-no-print"
+                  >
+                    <TrashIcon className="size-3.5" />
+                  </Button>
                 </div>
               </div>
             );
@@ -320,7 +334,9 @@ export function JournalPaper({
       {/* 4. Narration & Auditor Signatory */}
       <div className="flex flex-col gap-4 border-t border-paper-border pt-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex flex-col gap-1 w-full max-w-sm">
-          <span className="text-caption font-semibold text-paper-muted">Narration / Being...</span>
+          <span className="text-caption font-semibold text-paper-muted">
+            Narration / Being...
+          </span>
           <Textarea
             value={narration}
             onChange={(e) => onNarrationChange(e.target.value)}
@@ -333,7 +349,10 @@ export function JournalPaper({
 
         <div className="flex flex-col items-end gap-6 text-right">
           <span className="text-xs font-semibold text-paper-foreground">
-            For {companyProfile.tradeName || companyProfile.legalName || "Indisoftpro Enterprise"}
+            For{" "}
+            {companyProfile.tradeName ||
+              companyProfile.legalName ||
+              "Indisoftpro Enterprise"}
           </span>
           <div className="h-6" />
           <span className="border-t border-paper-border pt-1 text-caption font-medium text-paper-muted">

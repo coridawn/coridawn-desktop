@@ -2,7 +2,10 @@
 
 import * as React from "react";
 import Decimal from "decimal.js";
-import type { FlowAccount, FlowPreview } from "@indisoftpro/services/transactions";
+import type {
+  FlowAccount,
+  FlowPreview,
+} from "@indisoftpro/services/transactions";
 import {
   lineAmount,
   type EntryFlow,
@@ -48,7 +51,11 @@ import {
 } from "@indisoftpro/ui/components/ui/table";
 import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
 import { formatInr } from "../indian-states";
-import type { CompanyInvoiceProfile, InvoiceStyleConfig, TaxRateOption } from "../types";
+import type {
+  CompanyInvoiceProfile,
+  InvoiceStyleConfig,
+  TaxRateOption,
+} from "../types";
 import type { LineExtraMeta } from "./items-section";
 
 const TERMS_PRESETS = [
@@ -165,7 +172,9 @@ export function TaxTotalsSection({
   const amountDue = serverTotal.minus(paidDec);
 
   const isInterState = Boolean(
-    companyStateCode && placeOfSupplyStateCode && companyStateCode !== placeOfSupplyStateCode,
+    companyStateCode &&
+    placeOfSupplyStateCode &&
+    companyStateCode !== placeOfSupplyStateCode,
   );
 
   // HSN summary table buckets
@@ -259,7 +268,9 @@ export function TaxTotalsSection({
                   if (!val) return;
                   const preset = TERMS_PRESETS.find((p) => p.label === val);
                   if (preset) {
-                    const next = terms ? `${terms}\n${preset.text}` : preset.text;
+                    const next = terms
+                      ? `${terms}\n${preset.text}`
+                      : preset.text;
                     onTermsChange?.(next);
                   }
                 }}
@@ -401,7 +412,10 @@ export function TaxTotalsSection({
             <div className="flex items-center gap-1.5">
               <span>Amount Paid</span>
               {onAmountPaidNowChange && (
-                <Popover open={recordPaymentOpen} onOpenChange={setRecordPaymentOpen}>
+                <Popover
+                  open={recordPaymentOpen}
+                  onOpenChange={setRecordPaymentOpen}
+                >
                   <PopoverTrigger
                     render={
                       <Button
@@ -414,8 +428,13 @@ export function TaxTotalsSection({
                       </Button>
                     }
                   />
-                  <PopoverPopup align="end" className="w-64 p-3 shadow-md space-y-3 text-xs">
-                    <div className="font-semibold text-foreground">Record Payment</div>
+                  <PopoverPopup
+                    align="end"
+                    className="w-64 p-3 shadow-md space-y-3 text-xs"
+                  >
+                    <div className="font-semibold text-foreground">
+                      Record Payment
+                    </div>
                     <div className="space-y-1">
                       <Label htmlFor="pay-amt">Amount (₹)</Label>
                       <Input
@@ -460,7 +479,9 @@ export function TaxTotalsSection({
                               aria-label="Search deposit accounts"
                               placeholder="Search accounts…"
                             />
-                            <ComboboxEmpty>No matching accounts found.</ComboboxEmpty>
+                            <ComboboxEmpty>
+                              No matching accounts found.
+                            </ComboboxEmpty>
                             <ComboboxList>
                               {(account) => (
                                 <ComboboxItem
@@ -499,7 +520,9 @@ export function TaxTotalsSection({
 
           {/* Amount Due (Large right-aligned callout) */}
           <div className="flex items-baseline justify-between py-1">
-            <span className="text-sm font-semibold text-foreground">Amount Due</span>
+            <span className="text-sm font-semibold text-foreground">
+              Amount Due
+            </span>
             <span className="text-xl font-bold tracking-tight text-foreground tabular-nums">
               {formatInr(amountDue.toString())}
             </span>
@@ -507,7 +530,9 @@ export function TaxTotalsSection({
 
           {/* Amount in words below in small muted text */}
           <div className="text-right text-caption text-muted-foreground pt-1">
-            <AmountInWords value={amountDue.isNegative() ? "0.00" : amountDue.toString()} />
+            <AmountInWords
+              value={amountDue.isNegative() ? "0.00" : amountDue.toString()}
+            />
           </div>
         </div>
       </div>
@@ -534,27 +559,39 @@ export function TaxTotalsSection({
         {/* HSN Table — wraps/scrolls with visible scroll hint, always visible in print */}
         <div
           className={
-            showHsnDisclosure
-              ? "mt-3 block"
-              : "hidden print:block print:mt-4"
+            showHsnDisclosure ? "mt-3 block" : "hidden print:block print:mt-4"
           }
         >
           <div className="overflow-x-auto rounded-lg border border-border/60">
             <Table className="w-full text-caption">
               <TableHeader>
                 <TableRow className="bg-muted/20">
-                  <TableHead className="font-medium text-foreground">HSN/SAC</TableHead>
-                  <TableHead className="text-right font-medium text-foreground">Taxable Value</TableHead>
-                  <TableHead className="text-right font-medium text-foreground">Rate</TableHead>
+                  <TableHead className="font-medium text-foreground">
+                    HSN/SAC
+                  </TableHead>
+                  <TableHead className="text-right font-medium text-foreground">
+                    Taxable Value
+                  </TableHead>
+                  <TableHead className="text-right font-medium text-foreground">
+                    Rate
+                  </TableHead>
                   {isInterState ? (
-                    <TableHead className="text-right font-medium text-foreground">IGST</TableHead>
+                    <TableHead className="text-right font-medium text-foreground">
+                      IGST
+                    </TableHead>
                   ) : (
                     <>
-                      <TableHead className="text-right font-medium text-foreground">CGST</TableHead>
-                      <TableHead className="text-right font-medium text-foreground">SGST</TableHead>
+                      <TableHead className="text-right font-medium text-foreground">
+                        CGST
+                      </TableHead>
+                      <TableHead className="text-right font-medium text-foreground">
+                        SGST
+                      </TableHead>
                     </>
                   )}
-                  <TableHead className="text-right font-medium text-foreground">Total Tax</TableHead>
+                  <TableHead className="text-right font-medium text-foreground">
+                    Total Tax
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -564,7 +601,9 @@ export function TaxTotalsSection({
                     <TableCell className="text-right tabular-nums">
                       {formatInr(b.taxable.toString())}
                     </TableCell>
-                    <TableCell className="text-right tabular-nums">{b.ratePercent}%</TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {b.ratePercent}%
+                    </TableCell>
                     {isInterState ? (
                       <TableCell className="text-right tabular-nums">
                         {formatInr(b.igst.toString())}
@@ -599,13 +638,21 @@ export function TaxTotalsSection({
               <span className="font-semibold text-foreground uppercase tracking-wider text-caption">
                 Bank Details
               </span>
-              {companyProfile.bankName && <p>Bank: {companyProfile.bankName}</p>}
-              <p className="tabular-nums">A/C: {companyProfile.bankAccountNumber}</p>
-              {companyProfile.bankIfsc && <p className="tabular-nums">IFSC: {companyProfile.bankIfsc}</p>}
+              {companyProfile.bankName && (
+                <p>Bank: {companyProfile.bankName}</p>
+              )}
+              <p className="tabular-nums">
+                A/C: {companyProfile.bankAccountNumber}
+              </p>
+              {companyProfile.bankIfsc && (
+                <p className="tabular-nums">IFSC: {companyProfile.bankIfsc}</p>
+              )}
             </div>
           )}
           {styleConfig.showUpiQr && companyProfile?.upiId && (
-            <p className="tabular-nums text-foreground mt-1">UPI ID: {companyProfile.upiId}</p>
+            <p className="tabular-nums text-foreground mt-1">
+              UPI ID: {companyProfile.upiId}
+            </p>
           )}
         </div>
 

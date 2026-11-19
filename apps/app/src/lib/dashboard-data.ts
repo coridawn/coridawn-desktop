@@ -122,7 +122,11 @@ function formatWeekLabel(isoBucket: string): string {
 
 function shiftIsoDateDays(isoDate: string, deltaDays: number): string {
   const [yStr, mStr, dStr] = isoDate.split("-");
-  const utc = Date.UTC(Number(yStr), Number(mStr) - 1, Number(dStr) + deltaDays);
+  const utc = Date.UTC(
+    Number(yStr),
+    Number(mStr) - 1,
+    Number(dStr) + deltaDays,
+  );
   return new Date(utc).toISOString().slice(0, 10);
 }
 
@@ -293,7 +297,8 @@ export async function loadDashboard(
         weeklyRows: weeklyRows as CashBucketRow[],
         monthlyRows: monthlyRows as CashBucketRow[],
         gstRows: gstRows as GstBucketRow[],
-        directCostRaw: (directCostRows as DirectCostRow[])[0]?.direct_costs ?? "0",
+        directCostRaw:
+          (directCostRows as DirectCostRow[])[0]?.direct_costs ?? "0",
       };
     }),
   ]);
@@ -330,7 +335,10 @@ export async function loadDashboard(
 
   const totalIncome = new Decimal(pnlReport.totalIncome || "0");
   const totalExpenses = new Decimal(pnlReport.totalExpenses || "0");
-  const directCosts = Decimal.max(0, new Decimal(analytics.directCostRaw || "0"));
+  const directCosts = Decimal.max(
+    0,
+    new Decimal(analytics.directCostRaw || "0"),
+  );
   const indirectExpenses = Decimal.max(0, totalExpenses.minus(directCosts));
   const netProfitSigned = totalIncome.minus(totalExpenses);
 

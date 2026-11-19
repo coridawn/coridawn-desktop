@@ -136,7 +136,8 @@ export function IndiMessageItem({
     (p): p is DataTaskPart => (p as { type: string }).type === "data-indi-task",
   );
   const actionParts = parts.filter(
-    (p): p is DataActionPart => (p as { type: string }).type === "data-indi-action",
+    (p): p is DataActionPart =>
+      (p as { type: string }).type === "data-indi-action",
   );
   const textContent = parts
     .filter((p): p is { type: "text"; text: string } => p.type === "text")
@@ -166,7 +167,9 @@ export function IndiMessageItem({
   return (
     <Message
       from={message.role}
-      data-testid={message.role === "user" ? "indi-user-message" : "indi-assistant-message"}
+      data-testid={
+        message.role === "user" ? "indi-user-message" : "indi-assistant-message"
+      }
     >
       <MessageContent>
         {fileParts.length > 0 && (
@@ -232,7 +235,10 @@ export function IndiMessageItem({
                       : null;
 
                 return (
-                  <div key={`${message.id}-tool-${idx}`} className="flex flex-col gap-2">
+                  <div
+                    key={`${message.id}-tool-${idx}`}
+                    className="flex flex-col gap-2"
+                  >
                     <Confirmation
                       approval={toolPart.approval}
                       state={toolPart.state}
@@ -248,14 +254,18 @@ export function IndiMessageItem({
                         <ConfirmationActions>
                           <ConfirmationAction
                             variant="secondary"
-                            onClick={() => onToolApproval(toolPart.approval!.id, false)}
+                            onClick={() =>
+                              onToolApproval(toolPart.approval!.id, false)
+                            }
                             data-testid="indi-confirm-reject"
                           >
                             Discard
                           </ConfirmationAction>
                           <ConfirmationAction
                             variant="primary"
-                            onClick={() => onToolApproval(toolPart.approval!.id, true)}
+                            onClick={() =>
+                              onToolApproval(toolPart.approval!.id, true)
+                            }
                             data-testid="indi-confirm-approve"
                           >
                             Approve draft
@@ -301,10 +311,15 @@ export function IndiMessageItem({
                       }>;
                     })
                   : null;
-              const navBlock = outObj?.blocks?.find((b) => b.kind === "action" && b.href);
+              const navBlock = outObj?.blocks?.find(
+                (b) => b.kind === "action" && b.href,
+              );
 
               return (
-                <div key={`${message.id}-tool-${idx}`} className="flex flex-col gap-2">
+                <div
+                  key={`${message.id}-tool-${idx}`}
+                  className="flex flex-col gap-2"
+                >
                   <Tool defaultOpen={false}>
                     {toolPart.type === "dynamic-tool" ? (
                       <ToolHeader
@@ -374,49 +389,54 @@ export function IndiMessageItem({
           </Sources>
         )}
 
-        {message.role === "assistant" && !isStreaming && textContent.trim().length > 0 && (
-          <MessageActions>
-            <MessageAction
-              tooltip={copied ? "Copied" : "Copy answer"}
-              label="Copy answer"
-              onClick={() => void handleCopy()}
-            >
-              {copied ? (
-                <CheckIcon className="size-3.5 text-success" aria-hidden="true" />
-              ) : (
-                <CopyIcon className="size-3.5" aria-hidden="true" />
-              )}
-            </MessageAction>
-
-            {onRegenerate && (
+        {message.role === "assistant" &&
+          !isStreaming &&
+          textContent.trim().length > 0 && (
+            <MessageActions>
               <MessageAction
-                tooltip="Regenerate"
-                label="Regenerate answer"
-                onClick={onRegenerate}
+                tooltip={copied ? "Copied" : "Copy answer"}
+                label="Copy answer"
+                onClick={() => void handleCopy()}
               >
-                <RefreshCwIcon className="size-3.5" aria-hidden="true" />
+                {copied ? (
+                  <CheckIcon
+                    className="size-3.5 text-success"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <CopyIcon className="size-3.5" aria-hidden="true" />
+                )}
               </MessageAction>
-            )}
 
-            <MessageAction
-              tooltip="Helpful"
-              label="Mark helpful"
-              onClick={() => void sendFeedback("up")}
-              className={feedback === "up" ? "text-success" : undefined}
-            >
-              <ThumbsUpIcon className="size-3.5" aria-hidden="true" />
-            </MessageAction>
+              {onRegenerate && (
+                <MessageAction
+                  tooltip="Regenerate"
+                  label="Regenerate answer"
+                  onClick={onRegenerate}
+                >
+                  <RefreshCwIcon className="size-3.5" aria-hidden="true" />
+                </MessageAction>
+              )}
 
-            <MessageAction
-              tooltip="Not helpful"
-              label="Mark not helpful"
-              onClick={() => void sendFeedback("down")}
-              className={feedback === "down" ? "text-destructive" : undefined}
-            >
-              <ThumbsDownIcon className="size-3.5" aria-hidden="true" />
-            </MessageAction>
-          </MessageActions>
-        )}
+              <MessageAction
+                tooltip="Helpful"
+                label="Mark helpful"
+                onClick={() => void sendFeedback("up")}
+                className={feedback === "up" ? "text-success" : undefined}
+              >
+                <ThumbsUpIcon className="size-3.5" aria-hidden="true" />
+              </MessageAction>
+
+              <MessageAction
+                tooltip="Not helpful"
+                label="Mark not helpful"
+                onClick={() => void sendFeedback("down")}
+                className={feedback === "down" ? "text-destructive" : undefined}
+              >
+                <ThumbsDownIcon className="size-3.5" aria-hidden="true" />
+              </MessageAction>
+            </MessageActions>
+          )}
       </MessageContent>
     </Message>
   );

@@ -73,9 +73,7 @@ describe("PII & Token Masking (P4)", () => {
 describe("Local Fallback Adapter (P1 / P2)", () => {
   it("answers greetings with friendly model-written prose and does not call tools", async () => {
     const adapter = new LocalFallbackAdapter();
-    const res = await adapter.complete([
-      { role: "user", content: "Hi" },
-    ]);
+    const res = await adapter.complete([{ role: "user", content: "Hi" }]);
     expect(res.text.toLowerCase()).toContain("hello");
     expect(res.text.toLowerCase()).toContain("indisoftpro");
     expect(res.toolCalls).toBeUndefined();
@@ -111,9 +109,12 @@ describe("AI Provider Router & Fallback Ladder (P2)", () => {
   it("falls back to backup model and sets usingBackupModel when primary provider fails", async () => {
     // Mock fetch that fails for NVIDIA but succeeds for Local
     const mockFetch: typeof fetch = async (_url) => {
-      return new Response(JSON.stringify({ error: "NVIDIA service unavailable" }), {
-        status: 503,
-      });
+      return new Response(
+        JSON.stringify({ error: "NVIDIA service unavailable" }),
+        {
+          status: 503,
+        },
+      );
     };
 
     const router = new AiProviderRouter({
@@ -124,9 +125,7 @@ describe("AI Provider Router & Fallback Ladder (P2)", () => {
       fetchImpl: mockFetch,
     });
 
-    const res = await router.complete([
-      { role: "user", content: "Hello" },
-    ]);
+    const res = await router.complete([{ role: "user", content: "Hello" }]);
 
     expect(res.provider).toBe("local");
     expect(res.usingBackupModel).toBe(true);
@@ -171,10 +170,7 @@ describe("AI Provider Router & Fallback Ladder (P2)", () => {
       fetchImpl: failingFetch,
     });
 
-    const turn = await router.streamTurn(
-      [{ role: "user", content: "Hi" }],
-      [],
-    );
+    const turn = await router.streamTurn([{ role: "user", content: "Hi" }], []);
 
     expect(turn.providerId).toBe("local");
     expect(turn.usingBackupModel).toBe(true);
@@ -204,12 +200,17 @@ describe("AI Provider Router & Fallback Ladder (P2)", () => {
       const url = typeof input === "string" ? input : input.toString();
       calledUrls.push(url);
       if (url === "https://oauth2.googleapis.com/token") {
-        return new Response(JSON.stringify({ access_token: "ya29.test", expires_in: 3600 }), {
-          status: 200,
-        });
+        return new Response(
+          JSON.stringify({ access_token: "ya29.test", expires_in: 3600 }),
+          {
+            status: 200,
+          },
+        );
       }
       if (url.startsWith("https://global-aiplatform.googleapis.com")) {
-        throw new Error("Must never construct global-aiplatform.googleapis.com");
+        throw new Error(
+          "Must never construct global-aiplatform.googleapis.com",
+        );
       }
       if (
         url.startsWith(
@@ -223,9 +224,12 @@ describe("AI Provider Router & Fallback Ladder (P2)", () => {
           { status: 200 },
         );
       }
-      return new Response(JSON.stringify({ error: { code: 404, message: "Not found" } }), {
-        status: 404,
-      });
+      return new Response(
+        JSON.stringify({ error: { code: 404, message: "Not found" } }),
+        {
+          status: 404,
+        },
+      );
     };
 
     const vertex = new VertexAiAdapter({
@@ -236,12 +240,24 @@ describe("AI Provider Router & Fallback Ladder (P2)", () => {
       fetchImpl: mockFetch,
     });
 
-    const res1 = await vertex.complete([{ role: "user", content: "hi" }], [], { role: "fast" });
+    const res1 = await vertex.complete([{ role: "user", content: "hi" }], [], {
+      role: "fast",
+    });
     expect(res1.text).toBe("VERTEX_OK");
-    expect(calledUrls.some((u) => u.startsWith("https://aiplatform.googleapis.com/v1/projects/proj/locations/global/"))).toBe(true);
+    expect(
+      calledUrls.some((u) =>
+        u.startsWith(
+          "https://aiplatform.googleapis.com/v1/projects/proj/locations/global/",
+        ),
+      ),
+    ).toBe(true);
 
     const beforeSecond = calledUrls.length;
-    const res2 = await vertex.complete([{ role: "user", content: "hi again" }], [], { role: "fast" });
+    const res2 = await vertex.complete(
+      [{ role: "user", content: "hi again" }],
+      [],
+      { role: "fast" },
+    );
     expect(res2.text).toBe("VERTEX_OK");
     expect(calledUrls.length - beforeSecond).toBe(1);
   });
@@ -286,11 +302,17 @@ describe("AI Provider Router & Fallback Ladder (P2)", () => {
     const gemini = new GeminiAdapter({
       apiKey: "dummy",
       defaultModel: "gemini-flash-latest",
-      candidateModels: ["gemini-flash-latest", "gemini-2.5-pro", "gemini-2.5-flash"],
+      candidateModels: [
+        "gemini-flash-latest",
+        "gemini-2.5-pro",
+        "gemini-2.5-flash",
+      ],
       fetchImpl: async (input) => {
         geminiUrls.push(typeof input === "string" ? input : input.toString());
         return new Response(
-          JSON.stringify({ candidates: [{ content: { parts: [{ text: "FLASH_OK" }] } }] }),
+          JSON.stringify({
+            candidates: [{ content: { parts: [{ text: "FLASH_OK" }] } }],
+          }),
           { status: 200 },
         );
       },

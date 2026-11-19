@@ -14,10 +14,7 @@ import {
   CollapsibleTrigger,
 } from "@indisoftpro/ui/components/ui/collapsible";
 
-export function Trace({
-  className,
-  ...props
-}: React.ComponentProps<"div">) {
+export function Trace({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="trace"
@@ -81,7 +78,10 @@ export function TraceIcon({
   return (
     <span
       data-slot="trace-icon"
-      className={cn("flex size-4 shrink-0 items-center justify-center", className)}
+      className={cn(
+        "flex size-4 shrink-0 items-center justify-center",
+        className,
+      )}
       {...props}
     />
   );
@@ -185,9 +185,7 @@ export function Reasoning({
   return (
     <Trace className={cn("text-xs", className)}>
       <TraceCollapsible open={open} onOpenChange={setOpen}>
-        <TraceCollapsibleTrigger
-          className="inline-flex w-fit items-center gap-1.5 rounded-full px-1.5 py-0.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-surface-secondary hover:text-foreground"
-        >
+        <TraceCollapsibleTrigger className="inline-flex w-fit items-center gap-1.5 rounded-full px-1.5 py-0.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-surface-secondary hover:text-foreground">
           <ChevronDownIcon
             aria-hidden="true"
             className={cn(

@@ -154,10 +154,14 @@ export async function bulkUpdateHsnGstAction(input: {
   gstRate?: string | null;
 }): Promise<GateResult<{ updatedCount: number }>> {
   const gate = await writeGate();
-  return attempt(gate, "update HSN and GST for selected items", async (scope) => {
-    const updatedCount = await masters.bulkUpdateHsnGst(scope, input);
-    return { updatedCount };
-  });
+  return attempt(
+    gate,
+    "update HSN and GST for selected items",
+    async (scope) => {
+      const updatedCount = await masters.bulkUpdateHsnGst(scope, input);
+      return { updatedCount };
+    },
+  );
 }
 
 export async function deleteItemAction(
@@ -290,9 +294,7 @@ export async function validateHsnCodeAction(
   code: string,
 ): Promise<GateResult<boolean>> {
   const gate = await readGate();
-  return attempt(gate, "verify tax code", async () =>
-    validateHsnCode(code),
-  );
+  return attempt(gate, "verify tax code", async () => validateHsnCode(code));
 }
 
 export async function saveDraftAction(
@@ -404,7 +406,10 @@ export async function duplicateItemAction(
       customFields: original.customFields,
       notes: original.notes,
       variants: original.variants?.map((v) => ({ ...v, id: undefined })),
-      bomComponents: original.bomComponents?.map((b) => ({ ...b, id: undefined })),
+      bomComponents: original.bomComponents?.map((b) => ({
+        ...b,
+        id: undefined,
+      })),
       suppliers: original.suppliers?.map((s) => ({ ...s, id: undefined })),
     };
     return masters.createItem(scope, duplicateInput);

@@ -2,7 +2,10 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { useTable, type ColumnDef } from "@tanstack/react-table";
-import type { ActivityRow, AuditChainCheckResult } from "@indisoftpro/services/automation";
+import type {
+  ActivityRow,
+  AuditChainCheckResult,
+} from "@indisoftpro/services/automation";
 import { formatDate } from "@indisoftpro/i18n";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
@@ -24,9 +27,14 @@ function actionVariant(
   action: string,
 ): "success-light" | "info-light" | "warning-light" | "outline" {
   const lower = action.toLowerCase();
-  if (lower.includes("create") || lower.includes("post")) return "success-light";
+  if (lower.includes("create") || lower.includes("post"))
+    return "success-light";
   if (lower.includes("update") || lower.includes("amend")) return "info-light";
-  if (lower.includes("delete") || lower.includes("reverse") || lower.includes("cancel")) {
+  if (
+    lower.includes("delete") ||
+    lower.includes("reverse") ||
+    lower.includes("cancel")
+  ) {
     return "warning-light";
   }
   return "outline";
@@ -52,11 +60,18 @@ function summarizeChanges(row: ActivityRow): string {
   for (const [k, v] of Object.entries(rec)) {
     if (k === "companyId" || k === "userId") continue;
     if (v && typeof v === "object" && !Array.isArray(v)) {
-      const diff = v as { old?: unknown; from?: unknown; new?: unknown; to?: unknown };
+      const diff = v as {
+        old?: unknown;
+        from?: unknown;
+        new?: unknown;
+        to?: unknown;
+      };
       const oldVal = diff.old ?? diff.from;
       const newVal = diff.new ?? diff.to;
       if (oldVal !== undefined || newVal !== undefined) {
-        parts.push(`${humanizeField(k)}: ${String(oldVal ?? "empty")} -> ${String(newVal ?? "empty")}`);
+        parts.push(
+          `${humanizeField(k)}: ${String(oldVal ?? "empty")} -> ${String(newVal ?? "empty")}`,
+        );
         continue;
       }
     }
@@ -65,7 +80,9 @@ function summarizeChanges(row: ActivityRow): string {
     }
     if (parts.length >= 3) break;
   }
-  return parts.length > 0 ? parts.join(" · ") : `${row.action} ${row.entityType}`;
+  return parts.length > 0
+    ? parts.join(" · ")
+    : `${row.action} ${row.entityType}`;
 }
 
 export function ActivityGrid({ rows }: { rows: ActivityRow[] }) {
@@ -149,7 +166,9 @@ export function ActivityGrid({ rows }: { rows: ActivityRow[] }) {
   });
 
   const [isVerifying, startVerify] = useTransition();
-  const [checkResult, setCheckResult] = useState<AuditChainCheckResult | null>(null);
+  const [checkResult, setCheckResult] = useState<AuditChainCheckResult | null>(
+    null,
+  );
   const [verifyError, setVerifyError] = useState<string | null>(null);
 
   const handleVerifySequence = () => {
@@ -202,8 +221,8 @@ export function ActivityGrid({ rows }: { rows: ActivityRow[] }) {
           ) : checkResult ? (
             <span className="text-muted-foreground" role="status">
               Verified {checkResult.verifiedCount} entries (
-              {checkResult.chronological ? "chronological" : "out-of-order"} · DB trigger{" "}
-              {checkResult.dbTriggerActive ? "active" : "checked"} at{" "}
+              {checkResult.chronological ? "chronological" : "out-of-order"} ·
+              DB trigger {checkResult.dbTriggerActive ? "active" : "checked"} at{" "}
               {new Date(checkResult.verifiedAt).toLocaleTimeString("en-IN")})
             </span>
           ) : (

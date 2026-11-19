@@ -131,7 +131,14 @@ export const TOOL_INPUTS: Record<ToolName, z.ZodType<object>> = {
     channel: z.enum(["whatsapp", "email", "sms"]).optional(),
   }),
   explain_figure: z.object({
-    figure: z.enum(["sales", "expenses", "receivables", "payables", "profit", "stock"]),
+    figure: z.enum([
+      "sales",
+      "expenses",
+      "receivables",
+      "payables",
+      "profit",
+      "stock",
+    ]),
     from: date.optional(),
     to: date.optional(),
   }),
@@ -158,7 +165,9 @@ export const TOOL_INPUTS: Record<ToolName, z.ZodType<object>> = {
       "expenses",
       "cash_bank_balance",
     ]),
-    dimension: z.enum(["item", "party", "city", "state", "month", "godown", "none"]).optional(),
+    dimension: z
+      .enum(["item", "party", "city", "state", "month", "godown", "none"])
+      .optional(),
     from: date.optional(),
     to: date.optional(),
     limit: z.number().int().min(1).max(50).optional(),
@@ -184,15 +193,17 @@ export const TOOL_INPUTS: Record<ToolName, z.ZodType<object>> = {
     kind: z.enum(["sale", "purchase", "receipt", "payment"]),
     party: z.string().min(1).max(120),
     date,
-    items: z.array(
-      z.object({
-        description: z.string().min(1).max(200),
-        quantity: z.string().regex(/^\d+(\.\d+)?$/),
-        rate: z.string().regex(/^\d+(\.\d+)?$/),
-        hsn: z.string().optional(),
-        gstRate: z.string().optional(),
-      }),
-    ).min(1),
+    items: z
+      .array(
+        z.object({
+          description: z.string().min(1).max(200),
+          quantity: z.string().regex(/^\d+(\.\d+)?$/),
+          rate: z.string().regex(/^\d+(\.\d+)?$/),
+          hsn: z.string().optional(),
+          gstRate: z.string().optional(),
+        }),
+      )
+      .min(1),
     narration: z.string().max(500).optional(),
   }),
   draft_item: z.object({
@@ -237,21 +248,25 @@ export const TOOL_INPUTS: Record<ToolName, z.ZodType<object>> = {
     reason: z.string().max(200).optional(),
   }),
   list_procurement: z.object({
-    view: z.enum(["pending_pos", "pending_grns", "variance", "all"]).default("all"),
+    view: z
+      .enum(["pending_pos", "pending_grns", "variance", "all"])
+      .default("all"),
     supplier: z.string().max(120).optional(),
   }),
   draft_purchase_order: z.object({
     supplier: z.string().min(1).max(120),
     date,
     expectedDeliveryDate: date.optional(),
-    items: z.array(
-      z.object({
-        itemName: z.string().min(1).max(200),
-        quantity: z.string().regex(/^\d+(\.\d+)?$/),
-        rate: z.string().regex(/^\d+(\.\d+)?$/),
-        gstRate: z.string().optional(),
-      }),
-    ).min(1),
+    items: z
+      .array(
+        z.object({
+          itemName: z.string().min(1).max(200),
+          quantity: z.string().regex(/^\d+(\.\d+)?$/),
+          rate: z.string().regex(/^\d+(\.\d+)?$/),
+          gstRate: z.string().optional(),
+        }),
+      )
+      .min(1),
     notes: z.string().max(400).optional(),
   }),
 };
@@ -325,33 +340,51 @@ export const TOOL_HINTS: Record<ToolName, string> = {
   portfolio_summary: "key numbers for every company this user owns",
   draft_entry: "prepare a draft sale or purchase for the owner to review",
   list_parties: "list customers and suppliers with balances",
-  get_party_statement: "full account statement and running balance for one party",
+  get_party_statement:
+    "full account statement and running balance for one party",
   list_items: "list stock and service items with HSN and rates",
   get_stock_position: "current stock quantities, valuation and reorder status",
   search_entries: "search posted or draft entries by number, party or date",
   get_entry: "inspect a single entry's lines and tax breakdown",
-  get_report: "run trial balance, P&L, balance sheet, receivables, payables, day book, GST or stock summary",
+  get_report:
+    "run trial balance, P&L, balance sheet, receivables, payables, day book, GST or stock summary",
   get_dashboard_kpis: "sales, expenses, profit, receivables and payables KPIs",
   top_n: "top customers, items, suppliers or expense heads ranked with chart",
-  find_anomalies: "scan for duplicate invoice numbers, negative stock, missing GSTINs or unusual amounts",
-  create_draft_entry: "create a draft sale or purchase entry for review (never posted automatically)",
-  prepare_reminder_draft: "prepare a payment reminder draft for a customer (never sent automatically)",
+  find_anomalies:
+    "scan for duplicate invoice numbers, negative stock, missing GSTINs or unusual amounts",
+  create_draft_entry:
+    "create a draft sale or purchase entry for review (never posted automatically)",
+  prepare_reminder_draft:
+    "prepare a payment reminder draft for a customer (never sent automatically)",
   explain_figure: "show the exact posted entries that make up a report total",
-  run_query: "safe parameterized ledger and balance query against accounting views",
-  get_gst_summary: "GST liability, outward tax, input tax credit (ITC), and return deadlines",
-  query_metrics: "aggregate sales, purchases, dues, margin, GST or cash by item, party, month or location",
+  run_query:
+    "safe parameterized ledger and balance query against accounting views",
+  get_gst_summary:
+    "GST liability, outward tax, input tax credit (ITC), and return deadlines",
+  query_metrics:
+    "aggregate sales, purchases, dues, margin, GST or cash by item, party, month or location",
   find_entities: "fuzzy search across parties, stock items and ledger accounts",
-  get_record: "fetch complete detail of a specific voucher, party, item or account",
-  list_records: "list vouchers, parties, items or accounts with filters and sorting",
-  draft_voucher: "prepare a draft invoice, bill, receipt or payment for review (never posted automatically)",
+  get_record:
+    "fetch complete detail of a specific voucher, party, item or account",
+  list_records:
+    "list vouchers, parties, items or accounts with filters and sorting",
+  draft_voucher:
+    "prepare a draft invoice, bill, receipt or payment for review (never posted automatically)",
   draft_item: "prepare a new stock or service item master draft for review",
-  draft_party: "prepare a new customer or supplier contact master draft for review",
-  get_business_snapshot: "live KPI snapshot covering sales, expenses, profit, receivables, payables, GST, and low-stock count",
-  generate_financial_report: "generate structured P&L, balance sheet, trial balance, aging, GST summary, or top items/parties report with KPIs and chart",
-  search_accounting_records: "search vouchers, customers, suppliers, or stock items by name, invoice number, or GSTIN",
-  navigate_to_page: "provide an interactive navigation card to open any verified Indisoftpro screen",
-  list_procurement: "inspect pending purchase orders, unbilled GRNs, and 3-way match variances",
-  draft_purchase_order: "create a draft purchase order for review (never submitted or approved automatically)",
+  draft_party:
+    "prepare a new customer or supplier contact master draft for review",
+  get_business_snapshot:
+    "live KPI snapshot covering sales, expenses, profit, receivables, payables, GST, and low-stock count",
+  generate_financial_report:
+    "generate structured P&L, balance sheet, trial balance, aging, GST summary, or top items/parties report with KPIs and chart",
+  search_accounting_records:
+    "search vouchers, customers, suppliers, or stock items by name, invoice number, or GSTIN",
+  navigate_to_page:
+    "provide an interactive navigation card to open any verified Indisoftpro screen",
+  list_procurement:
+    "inspect pending purchase orders, unbilled GRNs, and 3-way match variances",
+  draft_purchase_order:
+    "create a draft purchase order for review (never submitted or approved automatically)",
 };
 
 /** Tool list for a model prompt: names plus what they answer. */
@@ -398,7 +431,11 @@ const TOOL_JSON_SCHEMAS: Partial<
   },
   search_accounting_records: {
     properties: {
-      query: { type: "string", description: "Search keyword, party name, invoice number, item or GSTIN" },
+      query: {
+        type: "string",
+        description:
+          "Search keyword, party name, invoice number, item or GSTIN",
+      },
       category: {
         type: "string",
         enum: ["all", "vouchers", "parties", "items"],
@@ -412,10 +449,17 @@ const TOOL_JSON_SCHEMAS: Partial<
     properties: {
       targetRoute: {
         type: "string",
-        description: "Target verified app route or screen name (e.g. /reports, /vouchers?type=sales, /vouchers/new, /gst)",
+        description:
+          "Target verified app route or screen name (e.g. /reports, /vouchers?type=sales, /vouchers/new, /gst)",
       },
-      label: { type: "string", description: "Button CTA label shown to the user" },
-      reason: { type: "string", description: "Brief one-line explanation of why to open this page" },
+      label: {
+        type: "string",
+        description: "Button CTA label shown to the user",
+      },
+      reason: {
+        type: "string",
+        description: "Brief one-line explanation of why to open this page",
+      },
     },
     required: ["targetRoute"],
   },
@@ -437,7 +481,10 @@ const TOOL_JSON_SCHEMAS: Partial<
   get_stock_position: {
     properties: {
       item: { type: "string", description: "Optional item filter" },
-      lowOnly: { type: "boolean", description: "Only return low/out-of-stock items" },
+      lowOnly: {
+        type: "boolean",
+        description: "Only return low/out-of-stock items",
+      },
     },
   },
   query_metrics: {
@@ -469,7 +516,10 @@ const TOOL_JSON_SCHEMAS: Partial<
   get_profit_and_loss: { properties: { ...PERIOD_PROPERTIES } },
   get_balance_sheet: {
     properties: {
-      asOf: { type: "string", description: "Balance sheet as-on date YYYY-MM-DD" },
+      asOf: {
+        type: "string",
+        description: "Balance sheet as-on date YYYY-MM-DD",
+      },
     },
     required: ["asOf"],
   },

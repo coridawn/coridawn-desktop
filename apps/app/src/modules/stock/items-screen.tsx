@@ -113,7 +113,13 @@ const ITEMS_TABLE_COLUMNS: ManagedColumnMeta[] = [
     canHide: c.hideable,
     defaultWidth: c.size,
   })),
-  { id: "actions", label: "Actions", defaultVisible: true, canHide: false, defaultWidth: 72 },
+  {
+    id: "actions",
+    label: "Actions",
+    defaultVisible: true,
+    canHide: false,
+    defaultWidth: 72,
+  },
 ];
 
 /** Blank master. Amounts and dates stay strings so nothing becomes a float. */
@@ -578,9 +584,7 @@ export function ItemsScreen({
       const computedValue =
         item.stockValue !== undefined
           ? new Decimal(item.stockValue || "0")
-          : qty.times(
-              new Decimal(item.buyingPrice ?? item.openingRate ?? "0"),
-            );
+          : qty.times(new Decimal(item.buyingPrice ?? item.openingRate ?? "0"));
       return computedValue.isNegative() ? sum : sum.plus(computedValue);
     }, new Decimal(0));
   }, [displayedRows]);
@@ -836,9 +840,7 @@ export function ItemsScreen({
         onOpenChange={setItemOpen}
         title={editing ? "Edit item" : "New item"}
         description="Rates and quantities are kept exact, never rounded."
-        fullPageHref={
-          editing ? `/items/${editing.id}?edit=true` : "/items/new"
-        }
+        fullPageHref={editing ? `/items/${editing.id}?edit=true` : "/items/new"}
         footer={
           <>
             <Button
@@ -891,9 +893,7 @@ export function ItemsScreen({
                 }))}
                 placeholder="No group"
                 value={form.stockGroupId}
-                onChange={(stockGroupId) =>
-                  setForm({ ...form, stockGroupId })
-                }
+                onChange={(stockGroupId) => setForm({ ...form, stockGroupId })}
               />
             </Field>
             <Field id="item-unit" label="Unit">
@@ -917,8 +917,8 @@ export function ItemsScreen({
                   title: form.name,
                   description: form.description,
                   groupHint:
-                    bundle.groups.find((g) => g.id === form.stockGroupId)?.name ??
-                    undefined,
+                    bundle.groups.find((g) => g.id === form.stockGroupId)
+                      ?.name ?? undefined,
                   unitHint:
                     bundle.units.find((u) => u.id === form.unitId)?.symbol ??
                     bundle.units.find((u) => u.id === form.unitId)?.name ??
@@ -1005,8 +1005,8 @@ export function ItemsScreen({
                 />
               </Field>
               <p className="text-xs text-muted-foreground sm:col-span-3">
-                Opening value is worked out as quantity × rate and added to
-                your stock accounts.
+                Opening value is worked out as quantity × rate and added to your
+                stock accounts.
               </p>
             </fieldset>
           )}

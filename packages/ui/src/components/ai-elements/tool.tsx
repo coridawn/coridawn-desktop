@@ -24,7 +24,10 @@ export type ToolProps = ComponentProps<typeof Collapsible>;
 export const Tool = ({ className, ...props }: ToolProps) => (
   <Collapsible
     data-slot="ai-tool"
-    className={cn("group not-prose w-full rounded-card border border-border bg-card", className)}
+    className={cn(
+      "group not-prose w-full rounded-card border border-border bg-card",
+      className,
+    )}
     {...props}
   />
 );
@@ -36,7 +39,11 @@ export type ToolHeaderProps = {
   className?: string;
 } & (
   | { type: ToolUIPart["type"]; state: ToolUIPart["state"]; toolName?: never }
-  | { type: DynamicToolUIPart["type"]; state: DynamicToolUIPart["state"]; toolName: string }
+  | {
+      type: DynamicToolUIPart["type"];
+      state: DynamicToolUIPart["state"];
+      toolName: string;
+    }
 );
 
 const statusLabels: Record<ToolPart["state"], string> = {
@@ -51,7 +58,11 @@ const statusLabels: Record<ToolPart["state"], string> = {
 
 const statusVariants: Record<
   ToolPart["state"],
-  "warning-light" | "info-light" | "success-light" | "destructive-light" | "secondary"
+  | "warning-light"
+  | "info-light"
+  | "success-light"
+  | "destructive-light"
+  | "secondary"
 > = {
   "approval-requested": "warning-light",
   "approval-responded": "info-light",
@@ -106,7 +117,8 @@ export const ToolHeader = ({
   toolName,
   ...props
 }: ToolHeaderProps) => {
-  const rawName = type === "dynamic-tool" ? toolName : type.split("-").slice(1).join("-");
+  const rawName =
+    type === "dynamic-tool" ? toolName : type.split("-").slice(1).join("-");
   const displayTitle = title ?? HUMAN_TOOL_LABELS[rawName] ?? "Checked records";
 
   return (
@@ -119,8 +131,13 @@ export const ToolHeader = ({
       {...props}
     >
       <div className="flex min-w-0 items-center gap-2">
-        <SlidersIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-        <span className="truncate text-xs font-medium text-foreground">{displayTitle}</span>
+        <SlidersIcon
+          className="size-3.5 shrink-0 text-muted-foreground"
+          aria-hidden="true"
+        />
+        <span className="truncate text-xs font-medium text-foreground">
+          {displayTitle}
+        </span>
         {getStatusBadge(state)}
       </div>
       <ChevronDownIcon
@@ -136,7 +153,10 @@ export const ToolContent = ({
   ...props
 }: ComponentProps<typeof CollapsibleContent>) => (
   <CollapsibleContent
-    className={cn("flex flex-col gap-3 border-t border-border p-3 text-xs", className)}
+    className={cn(
+      "flex flex-col gap-3 border-t border-border p-3 text-xs",
+      className,
+    )}
     {...props}
   />
 );
@@ -146,8 +166,13 @@ export const ToolInput = ({
   input,
   ...props
 }: ComponentProps<"div"> & { input: ToolPart["input"] }) => (
-  <div className={cn("flex flex-col gap-1 overflow-hidden", className)} {...props}>
-    <span className="text-xs font-medium text-muted-foreground">Parameters</span>
+  <div
+    className={cn("flex flex-col gap-1 overflow-hidden", className)}
+    {...props}
+  >
+    <span className="text-xs font-medium text-muted-foreground">
+      Parameters
+    </span>
     <pre className="overflow-x-auto rounded-badge border border-border bg-surface-secondary p-2 text-xs text-foreground">
       {JSON.stringify(input ?? {}, null, 2)}
     </pre>
@@ -165,7 +190,10 @@ export const ToolOutput = ({
 }) => {
   if (!(output || errorText)) return null;
   return (
-    <div className={cn("flex flex-col gap-1 overflow-hidden", className)} {...props}>
+    <div
+      className={cn("flex flex-col gap-1 overflow-hidden", className)}
+      {...props}
+    >
       <span className="text-xs font-medium text-muted-foreground">
         {errorText ? "Error" : "Result"}
       </span>
@@ -177,7 +205,10 @@ export const ToolOutput = ({
             : "border-border bg-surface-secondary text-foreground",
         )}
       >
-        {errorText || (typeof output === "string" ? output : JSON.stringify(output, null, 2))}
+        {errorText ||
+          (typeof output === "string"
+            ? output
+            : JSON.stringify(output, null, 2))}
       </div>
     </div>
   );

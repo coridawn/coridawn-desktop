@@ -37,7 +37,10 @@ export function encryptSecret(plaintext: string, masterKey?: string): string {
 /**
  * Decrypts an AES-256-GCM ciphertext created by encryptSecret.
  */
-export function decryptSecret(encryptedPayload: string, masterKey?: string): string {
+export function decryptSecret(
+  encryptedPayload: string,
+  masterKey?: string,
+): string {
   const parts = encryptedPayload.split(".");
   if (parts.length !== 3) {
     throw new Error("Invalid encrypted secret payload format.");

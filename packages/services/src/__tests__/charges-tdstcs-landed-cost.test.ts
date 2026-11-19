@@ -126,7 +126,9 @@ describe("Charges, Duplicate Safety, Statutory TDS/TCS, Service Vouchers & Lande
     expect(res.exact?.id).toBe(supplierWithPanId);
 
     await expect(
-      partyService.createParty(scope(), "creditor", { name: "apex logistics limited" }),
+      partyService.createParty(scope(), "creditor", {
+        name: "apex logistics limited",
+      }),
     ).rejects.toThrow(/already exists/i);
 
     await expect(
@@ -136,9 +138,11 @@ describe("Charges, Duplicate Safety, Statutory TDS/TCS, Service Vouchers & Lande
     await expect(
       createLedger(scope(), {
         name: "freight & charges",
-        groupId: (await sql<{ id: string }>`
+        groupId: (
+          await sql<{ id: string }>`
           SELECT id FROM account_group WHERE company_id = ${companyId}::uuid AND reserved_key = 'direct_expenses' LIMIT 1
-        `)[0]!.id,
+        `
+        )[0]!.id,
       }),
     ).rejects.toThrow(/already exists/i);
 
@@ -178,7 +182,9 @@ describe("Charges, Duplicate Safety, Statutory TDS/TCS, Service Vouchers & Lande
     expect(repealed.warning).toMatch(/omitted|withdrawn/i);
 
     // 1. Purchase Bill with Landed-Cost Freight (value-allocated) across 2 items + Composite 18% GST
-    const charges = await chargeService.listCharges(scope(), { direction: "purchase" });
+    const charges = await chargeService.listCharges(scope(), {
+      direction: "purchase",
+    });
     const freight = charges.find((c) => c.name === "Freight & Forwarding")!;
     expect(freight.affectsLandedCost).toBe(true);
 
@@ -257,13 +263,17 @@ describe("Charges, Duplicate Safety, Statutory TDS/TCS, Service Vouchers & Lande
     expect(purPosted.voucherId).toBeTruthy();
 
     // Base stock = 2000 + 1000 = 3000; Landed freight = 300 -> Total Stock Value MUST be 3300.00 & RECONCILED!
-    const reconcile = await stockValuation.reconcile(scope(), { asOf: "2026-11-17" as IsoDate });
+    const reconcile = await stockValuation.reconcile(scope(), {
+      asOf: "2026-11-17" as IsoDate,
+    });
     expect(reconcile.stockValue).toBe("3300.00");
     expect(reconcile.ledgerBalance).toBe("3300.00");
     expect(reconcile.isBalanced).toBe(true);
 
     // Check individual landed item valuations: 2000 + 200 = 2200 (1100/unit), 1000 + 100 = 1100 (550/unit)
-    const levels = await stockValuation.getLevels(scope(), { asOf: "2026-11-17" as IsoDate });
+    const levels = await stockValuation.getLevels(scope(), {
+      asOf: "2026-11-17" as IsoDate,
+    });
     const pumpLevel = levels.find((l) => l.stockItemId === itemId)!;
     const flangeLevel = levels.find((l) => l.stockItemId === secondItemId)!;
     expect(new Decimal(pumpLevel.value).toFixed(2)).toBe("2200.00");
@@ -355,7 +365,11 @@ describe("Charges, Duplicate Safety, Statutory TDS/TCS, Service Vouchers & Lande
     expect(reg.totals.tcsPayable).toBe("590.00");
     expect(reg.totals.panMissingCount).toBe(1);
 
-    const gstr3b = await gstService.exportGstr3bJson(scope(), "2026-11-01", "2026-11-30");
+    const gstr3b = await gstService.exportGstr3bJson(
+      scope(),
+      "2026-11-01",
+      "2026-11-30",
+    );
     expect(gstr3b.sup_details.osup_rev.txval).toBe("10000.00");
     expect(gstr3b.sup_details.osup_rev.camt).toBe("900.00");
     expect(gstr3b.sup_details.osup_rev.samt).toBe("900.00");

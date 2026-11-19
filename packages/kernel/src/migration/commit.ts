@@ -2055,7 +2055,8 @@ async function reconcile(
       source: "0.00",
       imported: String(mismatchRow?.party_mismatches ?? 0),
       diff: String(mismatchRow?.party_mismatches ?? 0),
-      status: (mismatchRow?.party_mismatches ?? 0) === 0 ? "matched" : "mismatch",
+      status:
+        (mismatchRow?.party_mismatches ?? 0) === 0 ? "matched" : "mismatch",
       detail: { partyMismatches: mismatchRow?.party_mismatches ?? 0 },
     },
     {
@@ -2225,7 +2226,9 @@ async function autoBalanceOpeningDifference(
       LIMIT 1
     `)) as Array<{ id: string }>;
     if (!suspenseGroup) {
-      throw new Error("Suspense group missing; cannot balance opening difference.");
+      throw new Error(
+        "Suspense group missing; cannot balance opening difference.",
+      );
     }
     await tx.execute(sql`
       INSERT INTO account
@@ -2690,9 +2693,24 @@ export interface PreCommitReconciliationReport {
     passed: boolean;
   };
   samples: {
-    ledgers: Array<{ name: string; parent: string; opening: string; gstin?: string }>;
-    items: Array<{ name: string; hsnSac?: string; gstRate?: string; openingQty: string }>;
-    vouchers: Array<{ typeName: string; number: string; date: string; amount: string }>;
+    ledgers: Array<{
+      name: string;
+      parent: string;
+      opening: string;
+      gstin?: string;
+    }>;
+    items: Array<{
+      name: string;
+      hsnSac?: string;
+      gstRate?: string;
+      openingQty: string;
+    }>;
+    vouchers: Array<{
+      typeName: string;
+      number: string;
+      date: string;
+      amount: string;
+    }>;
   };
   sampleLedgers: Array<{ name: string; group: string; openingBalance: string }>;
   sampleItems: Array<{ name: string; hsnCode: string; unit: string }>;
@@ -2720,7 +2738,9 @@ export async function computePreCommitReconciliation(
     LIMIT 1
   `)) as Array<{ source_type?: string | null }>;
   const rawSourceType = (jobRows[0]?.source_type ?? "").toLowerCase();
-  const sourceSystem: "tally" | "busy" | "csv" = rawSourceType.startsWith("busy")
+  const sourceSystem: "tally" | "busy" | "csv" = rawSourceType.startsWith(
+    "busy",
+  )
     ? "busy"
     : rawSourceType === "csv"
       ? "csv"
@@ -2758,7 +2778,8 @@ export async function computePreCommitReconciliation(
 
   const sampleLedgers: PreCommitReconciliationReport["samples"]["ledgers"] = [];
   const sampleItems: PreCommitReconciliationReport["samples"]["items"] = [];
-  const sampleVouchers: PreCommitReconciliationReport["samples"]["vouchers"] = [];
+  const sampleVouchers: PreCommitReconciliationReport["samples"]["vouchers"] =
+    [];
   const uiSampleItems: PreCommitReconciliationReport["sampleItems"] = [];
 
   for (const row of staged) {

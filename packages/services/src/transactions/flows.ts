@@ -256,7 +256,8 @@ export interface FlowLedgerCandidate {
   nature?: string | null;
 }
 
-const EXCLUDED_DEFAULT_VALUE_LEDGER_RE = /\b(discount|round\s*off|bank\s*charges)\b/i;
+const EXCLUDED_DEFAULT_VALUE_LEDGER_RE =
+  /\b(discount|round\s*off|bank\s*charges)\b/i;
 
 /**
  * Resolves the safe default revenue/purchase ledger for a flow using POSTING_LEDGER_MAP.
@@ -278,7 +279,8 @@ export function resolveDefaultFlowLedger(
   }
 
   const inGroup = eligible.filter((a) => a.reservedKey === spec.valueGroupKey);
-  const wantNature = spec.valueGroupKey === "sales_accounts" ? "income" : "expense";
+  const wantNature =
+    spec.valueGroupKey === "sales_accounts" ? "income" : "expense";
 
   for (const preferred of spec.preferredLedgerNames) {
     const matchInGroup = inGroup.find(
@@ -308,7 +310,8 @@ export function resolveDiscountLedgerId(
   const targetName = POSTING_LEDGER_MAP[flowId].discountLedgerName;
   if (!targetName) return null;
   const match = accounts.find(
-    (a) => !a.isParty && a.name.trim().toLowerCase() === targetName.toLowerCase(),
+    (a) =>
+      !a.isParty && a.name.trim().toLowerCase() === targetName.toLowerCase(),
   );
   return match?.id ?? null;
 }
@@ -763,7 +766,12 @@ export function buildFlowLines(args: BuildFlowArgs): FlowPosting {
     }
   }
 
-  if (args.isReverseCharge && flow.id === "purchase" && rcmLiabilityTotal.gt(0) && args.rcmPayableAccountId) {
+  if (
+    args.isReverseCharge &&
+    flow.id === "purchase" &&
+    rcmLiabilityTotal.gt(0) &&
+    args.rcmPayableAccountId
+  ) {
     push(
       args.rcmPayableAccountId,
       new Decimal(0),
@@ -782,7 +790,11 @@ export function buildFlowLines(args: BuildFlowArgs): FlowPosting {
   let netPartyTotal = grossInvoiceTotal;
   const partyDebit = partyIsDebit(flow);
 
-  if (args.tds && new Decimal(args.tds.taxAmount || "0").gt(0) && args.tds.accountId) {
+  if (
+    args.tds &&
+    new Decimal(args.tds.taxAmount || "0").gt(0) &&
+    args.tds.accountId
+  ) {
     const tdsAmt = new Decimal(args.tds.taxAmount);
     netPartyTotal = Decimal.max(new Decimal(0), netPartyTotal.minus(tdsAmt));
     const tdsIsDebit = args.tds.direction === "receivable";
@@ -796,7 +808,11 @@ export function buildFlowLines(args: BuildFlowArgs): FlowPosting {
     );
   }
 
-  if (args.tcs && new Decimal(args.tcs.taxAmount || "0").gt(0) && args.tcs.accountId) {
+  if (
+    args.tcs &&
+    new Decimal(args.tcs.taxAmount || "0").gt(0) &&
+    args.tcs.accountId
+  ) {
     const tcsAmt = new Decimal(args.tcs.taxAmount);
     netPartyTotal = netPartyTotal.plus(tcsAmt);
     const tcsIsDebit = args.tcs.direction === "receivable";
@@ -894,7 +910,9 @@ const VOUCHER_TYPE_OR_ALIAS_TO_FLOW: Record<string, FlowId> = {
 };
 
 /** Maps a kernel `voucherType` or URL `flow`/`type` param into an EntryFlow definition. */
-export function resolveEntryFlow(typeOrFlow: string | null | undefined): EntryFlow | null {
+export function resolveEntryFlow(
+  typeOrFlow: string | null | undefined,
+): EntryFlow | null {
   if (!typeOrFlow) return null;
   const flowId = VOUCHER_TYPE_OR_ALIAS_TO_FLOW[typeOrFlow.trim().toLowerCase()];
   if (!flowId) return null;

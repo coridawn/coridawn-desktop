@@ -60,9 +60,12 @@ export function checkBudget(
 
   // 1. Clean up timestamps older than 60 seconds (RPM check)
   const now = Date.now();
-  bucket.recentTimestamps = bucket.recentTimestamps.filter((t) => now - t < 60_000);
+  bucket.recentTimestamps = bucket.recentTimestamps.filter(
+    (t) => now - t < 60_000,
+  );
 
-  const rpmLimit = planTier === "starter" ? 15 : planTier === "growth" ? 30 : 60;
+  const rpmLimit =
+    planTier === "starter" ? 15 : planTier === "growth" ? 30 : 60;
   if (bucket.recentTimestamps.length >= rpmLimit) {
     return {
       allowed: false,
@@ -73,7 +76,8 @@ export function checkBudget(
   }
 
   // 2. Daily token budget check
-  const geminiLimits = ASSISTANT_MODELS_CONFIG.gemini.rateLimits.dailyBudgetTokens;
+  const geminiLimits =
+    ASSISTANT_MODELS_CONFIG.gemini.rateLimits.dailyBudgetTokens;
   const maxDailyTokens = geminiLimits[planTier] || 2_000_000;
 
   if (bucket.tokensUsed >= maxDailyTokens) {

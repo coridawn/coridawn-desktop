@@ -153,27 +153,43 @@ describe("Billing Service & Entitlements", () => {
     expect(ent.features.ai_assistant).toBe(true);
 
     // Should not throw for entitled features
-    await expect(requireFeature(testCompanyId, "ai_assistant")).resolves.not.toThrow();
+    await expect(
+      requireFeature(testCompanyId, "ai_assistant"),
+    ).resolves.not.toThrow();
 
     // Should not throw within limits
-    await expect(requireWithinLimit(testCompanyId, "max_entries_per_month", 50, 1)).resolves.not.toThrow();
+    await expect(
+      requireWithinLimit(testCompanyId, "max_entries_per_month", 50, 1),
+    ).resolves.not.toThrow();
   });
 
   it("verifies webhook HMAC signatures and rejects tampered signatures", () => {
     const provider = new MockBillingProvider();
     const timestamp = String(Math.floor(Date.now() / 1000));
-    const rawBody = JSON.stringify({ event: "SUBSCRIPTION_CHARGED", amount: 1999 });
+    const rawBody = JSON.stringify({
+      event: "SUBSCRIPTION_CHARGED",
+      amount: 1999,
+    });
 
     const validSig = provider.generateTestSignature(timestamp, rawBody);
-    expect(provider.verifyWebhookSignature(timestamp, rawBody, validSig)).toBe(true);
+    expect(provider.verifyWebhookSignature(timestamp, rawBody, validSig)).toBe(
+      true,
+    );
 
     // Tampered body
-    const tamperedBody = JSON.stringify({ event: "SUBSCRIPTION_CHARGED", amount: 1 });
-    expect(provider.verifyWebhookSignature(timestamp, tamperedBody, validSig)).toBe(false);
+    const tamperedBody = JSON.stringify({
+      event: "SUBSCRIPTION_CHARGED",
+      amount: 1,
+    });
+    expect(
+      provider.verifyWebhookSignature(timestamp, tamperedBody, validSig),
+    ).toBe(false);
 
     // Old timestamp outside 5-minute replay window
     const oldTimestamp = String(Math.floor(Date.now() / 1000) - 400);
     const oldSig = provider.generateTestSignature(oldTimestamp, rawBody);
-    expect(provider.verifyWebhookSignature(oldTimestamp, rawBody, oldSig)).toBe(false);
+    expect(provider.verifyWebhookSignature(oldTimestamp, rawBody, oldSig)).toBe(
+      false,
+    );
   });
 });

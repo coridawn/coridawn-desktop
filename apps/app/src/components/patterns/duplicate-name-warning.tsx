@@ -2,7 +2,11 @@
 
 import { useEffect, useState } from "react";
 import type { DuplicateMatchResult } from "@indisoftpro/contracts";
-import { Alert, AlertDescription, AlertTitle } from "@indisoftpro/ui/components/ui/alert";
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+} from "@indisoftpro/ui/components/ui/alert";
 import { AlertTriangleIcon } from "@indisoftpro/ui/components/ui/icons";
 import { checkDuplicateNameAction } from "@/app/(shell)/charges/actions";
 
@@ -55,7 +59,9 @@ export function DuplicateNameWarning({
         <AlertTriangleIcon aria-hidden="true" className="size-4" />
         <AlertTitle>Duplicate already in your books</AlertTitle>
         <AlertDescription>
-          Matches existing <strong>{match.exact.name}</strong> after normalizing spacing and legal suffixes. Use the existing record instead of creating a duplicate.
+          Matches existing <strong>{match.exact.name}</strong> after normalizing
+          spacing and legal suffixes. Use the existing record instead of
+          creating a duplicate.
         </AlertDescription>
       </Alert>
     );
@@ -67,7 +73,8 @@ export function DuplicateNameWarning({
       <AlertTitle>Did you mean an existing record?</AlertTitle>
       <AlertDescription>
         Similar name{match.similar.length > 1 ? "s" : ""} found:{" "}
-        <strong>{match.similar.map((s) => s.name).join(", ")}</strong>. Check before creating a duplicate.
+        <strong>{match.similar.map((s) => s.name).join(", ")}</strong>. Check
+        before creating a duplicate.
       </AlertDescription>
     </Alert>
   );

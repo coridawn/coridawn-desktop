@@ -40,8 +40,13 @@ test.describe("UI Fidelity & Contrast Spec (C1, C2, C3, C4)", () => {
     ).toHaveCount(0);
 
     // C1: axe-core color-contrast WCAG AA
-    const axe = await new AxeBuilder({ page }).withRules(["color-contrast"]).analyze();
-    expect(axe.violations, "axe-core color-contrast violations on /dashboard").toEqual([]);
+    const axe = await new AxeBuilder({ page })
+      .withRules(["color-contrast"])
+      .analyze();
+    expect(
+      axe.violations,
+      "axe-core color-contrast violations on /dashboard",
+    ).toEqual([]);
 
     // C2.1: Sidebar expanded width 216 +/- 4px
     const sidebarContainer = page.locator('[data-slot="sidebar-container"]');
@@ -86,20 +91,34 @@ test.describe("UI Fidelity & Contrast Spec (C1, C2, C3, C4)", () => {
     // C2.4: Card radius 12 +/- 2px and no nested [data-slot="card"]
     const cardStats = await page.evaluate(() => {
       const cards = Array.from(document.querySelectorAll('[data-slot="card"]'));
-      const radii = cards.map((c) => parseFloat(window.getComputedStyle(c).borderTopLeftRadius) || 0);
-      const nestedCount = cards.filter((c) => c.parentElement?.closest('[data-slot="card"]')).length;
-      const primaryCount = document.querySelectorAll("main [data-primary-cta]").length;
+      const radii = cards.map(
+        (c) => parseFloat(window.getComputedStyle(c).borderTopLeftRadius) || 0,
+      );
+      const nestedCount = cards.filter((c) =>
+        c.parentElement?.closest('[data-slot="card"]'),
+      ).length;
+      const primaryCount = document.querySelectorAll(
+        "main [data-primary-cta]",
+      ).length;
       return { radii, nestedCount, primaryCount };
     });
-    expect(cardStats.nestedCount, "Nested [data-slot=card] inside another").toBe(0);
-    expect(cardStats.primaryCount, "At most one [data-primary-cta] per view").toBeLessThanOrEqual(1);
+    expect(
+      cardStats.nestedCount,
+      "Nested [data-slot=card] inside another",
+    ).toBe(0);
+    expect(
+      cardStats.primaryCount,
+      "At most one [data-primary-cta] per view",
+    ).toBeLessThanOrEqual(1);
     for (const r of cardStats.radii) {
       expect(r).toBeGreaterThanOrEqual(10);
       expect(r).toBeLessThanOrEqual(14);
     }
 
     // C2.5: Open Assistant panel -> verify separate frame with 5 +/- 1px gap and 22-25% width
-    const askAiBtn = page.locator('[data-ai-trigger], button[aria-label*="Assistant" i]').first();
+    const askAiBtn = page
+      .locator('[data-ai-trigger], button[aria-label*="Assistant" i]')
+      .first();
     await askAiBtn.click();
     const aiPanel = page.locator("[data-ai-panel]");
     await expect(aiPanel).toHaveAttribute("data-state", "open");
@@ -149,7 +168,9 @@ test.describe("UI Fidelity & Contrast Spec (C1, C2, C3, C4)", () => {
     await page.goto(`${accounts}/`, { waitUntil: "domcontentloaded" });
     await page.waitForTimeout(400);
 
-    const signInAxe = await new AxeBuilder({ page }).withRules(["color-contrast"]).analyze();
+    const signInAxe = await new AxeBuilder({ page })
+      .withRules(["color-contrast"])
+      .analyze();
     expect(signInAxe.violations, "axe color-contrast on /sign-in").toEqual([]);
 
     const signInPrimary = page.locator("[data-primary-cta]").first();
@@ -167,17 +188,24 @@ test.describe("UI Fidelity & Contrast Spec (C1, C2, C3, C4)", () => {
     expect(btnMetrics.radius).toBeGreaterThanOrEqual(22);
 
     // 2. Authenticate and check /dev/ui
-    await signInAs(page.context(), { role: "owner", name: "Fidelity Gallery Owner" });
+    await signInAs(page.context(), {
+      role: "owner",
+      name: "Fidelity Gallery Owner",
+    });
     await createCompany(page.context().request);
     await addCookiesForBothOrigins(page);
 
     await page.goto(`${app}/dev/ui`, { waitUntil: "domcontentloaded" });
     await page.waitForTimeout(500);
 
-    const devAxe = await new AxeBuilder({ page }).withRules(["color-contrast"]).analyze();
+    const devAxe = await new AxeBuilder({ page })
+      .withRules(["color-contrast"])
+      .analyze();
     expect(devAxe.violations, "axe color-contrast on /dev/ui").toEqual([]);
 
     const devBodyText = await page.locator("body").innerText();
-    expect(devBodyText).not.toMatch(/\b(voucher|vouchers|ledger|ledgers|posthog|shopify|sidekick|tally|vyapar|busy)\b/i);
+    expect(devBodyText).not.toMatch(
+      /\b(voucher|vouchers|ledger|ledgers|posthog|shopify|sidekick|tally|vyapar|busy)\b/i,
+    );
   });
 });

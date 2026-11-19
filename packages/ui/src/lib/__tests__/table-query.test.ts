@@ -51,7 +51,9 @@ describe("parseSearchQuery — 65 table-driven cases (B3)", () => {
       name: "05. item with quoted phrase",
       input: 'item:"brass bearing"',
       expectedFreeText: "",
-      expectedTokens: [{ key: "item", operator: "contains", value: "brass bearing" }],
+      expectedTokens: [
+        { key: "item", operator: "contains", value: "brass bearing" },
+      ],
     },
     {
       name: "06. type:sale",
@@ -131,7 +133,9 @@ describe("parseSearchQuery — 65 table-driven cases (B3)", () => {
       name: "18. date:this-month",
       input: "date:this-month",
       expectedFreeText: "",
-      expectedTokens: [{ key: "date", operator: "this_month", value: "this_month" }],
+      expectedTokens: [
+        { key: "date", operator: "this_month", value: "this_month" },
+      ],
     },
     {
       name: "19. date:today",
@@ -143,19 +147,25 @@ describe("parseSearchQuery — 65 table-driven cases (B3)", () => {
       name: "20. date:yesterday",
       input: "date:yesterday",
       expectedFreeText: "",
-      expectedTokens: [{ key: "date", operator: "yesterday", value: "yesterday" }],
+      expectedTokens: [
+        { key: "date", operator: "yesterday", value: "yesterday" },
+      ],
     },
     {
       name: "21. date:this-week",
       input: "date:this-week",
       expectedFreeText: "",
-      expectedTokens: [{ key: "date", operator: "this_week", value: "this_week" }],
+      expectedTokens: [
+        { key: "date", operator: "this_week", value: "this_week" },
+      ],
     },
     {
       name: "22. date:this-quarter",
       input: "date:this-quarter",
       expectedFreeText: "",
-      expectedTokens: [{ key: "date", operator: "this_quarter", value: "this_quarter" }],
+      expectedTokens: [
+        { key: "date", operator: "this_quarter", value: "this_quarter" },
+      ],
     },
     {
       name: "23. date:this-fy",
@@ -192,7 +202,9 @@ describe("parseSearchQuery — 65 table-driven cases (B3)", () => {
       name: "27. date:<2026-03-31 (before)",
       input: "date:<2026-03-31",
       expectedFreeText: "",
-      expectedTokens: [{ key: "date", operator: "before", value: "2026-03-31" }],
+      expectedTokens: [
+        { key: "date", operator: "before", value: "2026-03-31" },
+      ],
     },
     {
       name: "28. date exact ISO",
@@ -222,7 +234,9 @@ describe("parseSearchQuery — 65 table-driven cases (B3)", () => {
       name: "32. number:INV-2026-001 alias for no",
       input: "number:INV-2026-001",
       expectedFreeText: "",
-      expectedTokens: [{ key: "no", operator: "contains", value: "INV-2026-001" }],
+      expectedTokens: [
+        { key: "no", operator: "contains", value: "INV-2026-001" },
+      ],
     },
     {
       name: "33. has:note",
@@ -324,13 +338,17 @@ describe("parseSearchQuery — 65 table-driven cases (B3)", () => {
       name: "46. unclosed quote in modifier",
       input: 'item:"copper wire',
       expectedFreeText: "",
-      expectedTokens: [{ key: "item", operator: "contains", value: "copper wire" }],
+      expectedTokens: [
+        { key: "item", operator: "contains", value: "copper wire" },
+      ],
     },
     {
       name: "47. escaped quotes inside quoted modifier",
       input: 'item:"2\\" GI Pipe"',
       expectedFreeText: "",
-      expectedTokens: [{ key: "item", operator: "contains", value: '2" GI Pipe' }],
+      expectedTokens: [
+        { key: "item", operator: "contains", value: '2" GI Pipe' },
+      ],
     },
     {
       name: "48. gstin modifier",
@@ -413,7 +431,9 @@ describe("parseSearchQuery — 65 table-driven cases (B3)", () => {
       name: "59. multiple colons in voucher number `no:FY26:INV:01`",
       input: "no:FY26:INV:01",
       expectedFreeText: "",
-      expectedTokens: [{ key: "no", operator: "contains", value: "FY26:INV:01" }],
+      expectedTokens: [
+        { key: "no", operator: "contains", value: "FY26:INV:01" },
+      ],
     },
     {
       name: "60. very long string (>2000 chars) truncated safely without throwing",
@@ -461,7 +481,12 @@ describe("parseSearchQuery — 65 table-driven cases (B3)", () => {
       expectedFreeText: "urgent dispatch",
       expectedTokens: [
         { key: "type", operator: "is", value: "sale" },
-        { key: "status", operator: "is_not", value: "cancelled", negated: true },
+        {
+          key: "status",
+          operator: "is_not",
+          value: "cancelled",
+          negated: true,
+        },
         { key: "amount", operator: "gte", value: "500" },
       ],
     },
@@ -490,7 +515,11 @@ describe("parseSearchQuery — 65 table-driven cases (B3)", () => {
 
 describe("matchesFilterValue & resolveDatePresetRange (B2)", () => {
   it("evaluates money comparisons via Decimal.js accurately", () => {
-    const fGt: ActiveFilter = { fieldId: "amount", operator: "gt", value: "10000" };
+    const fGt: ActiveFilter = {
+      fieldId: "amount",
+      operator: "gt",
+      value: "10000",
+    };
     assert.equal(matchesFilterValue("10000.01", fGt, "money"), true);
     assert.equal(matchesFilterValue("9999.99", fGt, "money"), false);
 
@@ -543,9 +572,7 @@ describe("sortRowsMulti — decimal money sort, nulls last, stable ties (B4)", (
       rows,
       [{ columnId: "amount", direction: "asc" }],
       (col) =>
-        col === "amount"
-          ? { accessor: (r) => r.amount, type: "money" }
-          : null,
+        col === "amount" ? { accessor: (r) => r.amount, type: "money" } : null,
     );
     assert.deepEqual(
       asc.map((r) => r.id),
@@ -556,9 +583,7 @@ describe("sortRowsMulti — decimal money sort, nulls last, stable ties (B4)", (
       rows,
       [{ columnId: "amount", direction: "desc" }],
       (col) =>
-        col === "amount"
-          ? { accessor: (r) => r.amount, type: "money" }
-          : null,
+        col === "amount" ? { accessor: (r) => r.amount, type: "money" } : null,
     );
     assert.deepEqual(
       desc.map((r) => r.id),
@@ -569,7 +594,10 @@ describe("sortRowsMulti — decimal money sort, nulls last, stable ties (B4)", (
 
 describe("sanitizeSpreadsheetCell & serializeFormulaSafeCsv (B6)", () => {
   it("neutralizes spreadsheet formula injection while preserving negative numbers", () => {
-    assert.equal(sanitizeSpreadsheetCell("=CMD|' /C calc'!A0"), "'=CMD|' /C calc'!A0");
+    assert.equal(
+      sanitizeSpreadsheetCell("=CMD|' /C calc'!A0"),
+      "'=CMD|' /C calc'!A0",
+    );
     assert.equal(sanitizeSpreadsheetCell("+SUM(A1:A10)"), "'+SUM(A1:A10)");
     assert.equal(sanitizeSpreadsheetCell("@import"), "'@import");
     assert.equal(
@@ -582,6 +610,9 @@ describe("sanitizeSpreadsheetCell & serializeFormulaSafeCsv (B6)", () => {
 
   it("sums decimal columns accurately", () => {
     const rows = [{ a: "100.25" }, { a: "200.75" }, { a: "-50.00" }];
-    assert.equal(sumDecimalColumn(rows, (r) => r.a), "251.00");
+    assert.equal(
+      sumDecimalColumn(rows, (r) => r.a),
+      "251.00",
+    );
   });
 });

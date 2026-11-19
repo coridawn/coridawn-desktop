@@ -98,7 +98,9 @@ describe("Phase W10: E-Invoice (IRN/QR) & E-Way Bill Pipeline Suite", () => {
       expect(result.eligible).toBe(true);
       expect(result.mandatory).toBe(true);
       expect(result.status).toBe("eligible");
-      expect(result.guidance).toMatch(/IRN and Signed QR Code are legally mandatory/i);
+      expect(result.guidance).toMatch(
+        /IRN and Signed QR Code are legally mandatory/i,
+      );
     });
 
     it("allows voluntary e-invoicing when turnover is below ₹5 Crore", () => {

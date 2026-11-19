@@ -38,7 +38,10 @@ export const BILLING_PLANS: PlanDefinition[] = [
         included: true,
       },
       { name: "GSTR-1, GSTR-2B & GSTR-3B JSON/Excel exports", included: true },
-      { name: "Party Ledger, Trial Balance, P&L & Balance Sheet", included: true },
+      {
+        name: "Party Ledger, Trial Balance, P&L & Balance Sheet",
+        included: true,
+      },
       { name: "50 AI Assistant entries / mo", included: true },
       { name: "Inventory, E-Way Bill & E-Invoicing (IRN)", included: false },
       { name: "Bank statement auto-reconciliation", included: false },
@@ -57,7 +60,10 @@ export const BILLING_PLANS: PlanDefinition[] = [
     ctaText: "Try Growth free",
     limitsSummary: "Up to 3 companies · 5 users · 500 AI entries/mo",
     features: [
-      { name: "Up to 3 Companies / GSTINs, 5 Users (role-based)", included: true },
+      {
+        name: "Up to 3 Companies / GSTINs, 5 Users (role-based)",
+        included: true,
+      },
       {
         name: "Everything in Starter + Inventory & Stock Tracking (batches, warehouses)",
         included: true,
@@ -94,7 +100,10 @@ export const BILLING_PLANS: PlanDefinition[] = [
         name: "Automated Payment Reminders (WhatsApp & Email) + Custom Templates",
         included: true,
       },
-      { name: "Approval Workflows, Audit Trail & Maker-Checker locks", included: true },
+      {
+        name: "Approval Workflows, Audit Trail & Maker-Checker locks",
+        included: true,
+      },
       {
         name: "Unlimited AI Assistant & OCR scans + API / Webhook access",
         included: true,

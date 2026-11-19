@@ -1,5 +1,8 @@
 import Decimal from "decimal.js";
-import type { FlowId, FlowLine } from "@indisoftpro/services/transactions/flows";
+import type {
+  FlowId,
+  FlowLine,
+} from "@indisoftpro/services/transactions/flows";
 import type { StockItemOption } from "@/app/(shell)/vouchers/actions";
 import type { TaxRateOption } from "../../../types";
 
@@ -58,9 +61,7 @@ export function getStockItemSelection(
   meta: { hsnSac: string; unit: string };
 } {
   const isSalesFlow = flowId === "sale" || flowId === "sale-return";
-  const itemRate = isSalesFlow
-    ? item.standardSellingPrice
-    : item.standardCost;
+  const itemRate = isSalesFlow ? item.standardSellingPrice : item.standardCost;
   const itemAccountId = isSalesFlow
     ? item.incomeAccountId
     : item.expenseAccountId;

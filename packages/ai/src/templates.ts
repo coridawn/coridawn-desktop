@@ -62,18 +62,14 @@ export const TOOL_TEMPLATES: Record<ToolName, string> = {
     "I saved a payment reminder draft for {f_party} covering {f_amount} via {f_channel}. Nothing is sent until you approve it.",
   explain_figure:
     "{f_figure} of {f_total} is made up of {f_count} posted entries; the largest is {f_top_number} at {f_top_amount}.",
-  run_query:
-    "Query on {f_view} returned {f_count} records totaling {f_total}.",
+  run_query: "Query on {f_view} returned {f_count} records totaling {f_total}.",
   get_gst_summary:
     "Net GST payable for this period is {f_net_payable} (Output: {f_outward_tax}, ITC: {f_itc}). Net CGST: {f_cgst}, SGST: {f_sgst}, IGST: {f_igst}. Statutory filing deadlines: GSTR-1 by {f_gstr1_deadline}, GSTR-3B by {f_gstr3b_deadline}.",
   query_metrics:
     "{f_metric_label} totals {f_total} across {f_count} records. Top contribution: {f_top_label} at {f_top_amount}.",
-  find_entities:
-    "Found {f_count} matching {f_kind} records: {f_names}.",
-  get_record:
-    "Record {f_identifier} ({f_kind}) details: {f_summary}.",
-  list_records:
-    "Found {f_count} {f_kind} records totaling {f_total}.",
+  find_entities: "Found {f_count} matching {f_kind} records: {f_names}.",
+  get_record: "Record {f_identifier} ({f_kind}) details: {f_summary}.",
+  list_records: "Found {f_count} {f_kind} records totaling {f_total}.",
   draft_voucher:
     "Prepared a draft {f_kind} voucher for {f_party} of {f_amount}. Please review and confirm before posting.",
   draft_item:
@@ -86,8 +82,7 @@ export const TOOL_TEMPLATES: Record<ToolName, string> = {
     "Generated the {f_report} report from your company books.",
   search_accounting_records:
     "Found {f_matches} matching records for {f_query}.",
-  navigate_to_page:
-    "Open {f_route} ({f_path}) using the card below.",
+  navigate_to_page: "Open {f_route} ({f_path}) using the card below.",
   list_procurement:
     "Found {f_po_count} pending purchase order(s) and {f_grn_count} unbilled GRN(s).",
   draft_purchase_order:
@@ -192,7 +187,11 @@ export function draftCardBlock(
   entity: "voucher" | "item" | "party",
   data: Record<string, unknown>,
   reviewUrl: string,
-  actions: Array<"approve" | "edit" | "discard"> = ["approve", "edit", "discard"],
+  actions: Array<"approve" | "edit" | "discard"> = [
+    "approve",
+    "edit",
+    "discard",
+  ],
 ): InsightBlock {
   return {
     kind: "draft_card",

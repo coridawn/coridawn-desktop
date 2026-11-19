@@ -30,6 +30,7 @@ keywords:
 Manage company-wide books behavior, print templates, messaging channels, team permissions, and Indi settings from **Settings** (`/settings`).
 
 ## Key Settings Sections
+
 - **Business profile** (`/settings/profile`): Company legal name, GSTIN, PAN, contact info, and a live **Company setup checklist** computed directly from your books.
 - **Books & periods** (`/settings/books`): Fiscal years, voucher numbering series, negative stock policy, and books health checks.
 - **Print & PDF templates** (`/settings/templates`): Invoice branding, bank details, and terms/footer text.
@@ -39,6 +40,7 @@ Manage company-wide books behavior, print templates, messaging channels, team pe
 - **Developer & lifecycle** (`/settings/developer`): Configure a verified **Custom domain**, inspect audit security checks, and schedule or cancel a **30-day grace soft delete** (requiring exact typed company name confirmation while protecting statutory 8-FY books).
 
 ## Troubleshooting Common Messages & Errors
+
 - **"Viewers have read-only access and cannot create drafts."** / **"Draft not permitted"**: Users with the **Viewer** role can ask read-only questions and view reports, but cannot create draft items, parties, or vouchers. Ask a company **Owner** to update your role in **Users & roles** (`/settings/team`).
 - **"Negative stock is not allowed"** / **Insufficient stock warning**: Check available godown quantity on **Stock** (`/stock`) or adjust the negative stock preference under **Books & periods** (`/settings/books`).
 - **"Period is locked"** / **"Fiscal year closed"**: Transactions cannot be posted into a closed or locked financial period; check active fiscal years in **Books & periods** (`/settings/books`).

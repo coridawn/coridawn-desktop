@@ -91,7 +91,9 @@ export function DateSelector({
             <Button
               type="button"
               variant="outline"
-              size={size === "sm" ? "icon-sm" : size === "lg" ? "icon-lg" : "icon"}
+              size={
+                size === "sm" ? "icon-sm" : size === "lg" ? "icon-lg" : "icon"
+              }
               disabled={disabled}
               aria-label="Choose date from calendar"
             >

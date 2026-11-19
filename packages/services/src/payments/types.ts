@@ -3,10 +3,7 @@ import { z } from "zod";
 export type PaymentEnvironment = "sandbox" | "production";
 
 export type PaymentConnectionStatus =
-  | "not_connected"
-  | "test_mode"
-  | "live"
-  | "error";
+  "not_connected" | "test_mode" | "live" | "error";
 
 export interface TenantPaymentConfig {
   appId: string;

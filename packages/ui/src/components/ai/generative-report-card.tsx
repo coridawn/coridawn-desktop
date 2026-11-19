@@ -203,7 +203,10 @@ export function GenerativeReportCard({
           </p>
           <ChartContainer config={REPORT_CHART_CONFIG} className="h-36 w-full">
             {chart.type === "area" ? (
-              <AreaChart data={chartData} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
+              <AreaChart
+                data={chartData}
+                margin={{ top: 4, right: 8, left: 0, bottom: 0 }}
+              >
                 <CartesianGrid vertical={false} strokeDasharray="3 3" />
                 <XAxis
                   dataKey="label"
@@ -223,7 +226,10 @@ export function GenerativeReportCard({
                 />
               </AreaChart>
             ) : (
-              <BarChart data={chartData} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
+              <BarChart
+                data={chartData}
+                margin={{ top: 4, right: 8, left: 0, bottom: 0 }}
+              >
                 <CartesianGrid vertical={false} strokeDasharray="3 3" />
                 <XAxis
                   dataKey="label"

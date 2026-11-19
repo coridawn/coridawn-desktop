@@ -1,10 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import {
-  createSql,
-  ensureCompanyMasters,
-  withTenantTx,
-} from "@indisoftpro/db";
+import { createSql, ensureCompanyMasters, withTenantTx } from "@indisoftpro/db";
 import { createAndPostVoucher, parseXml } from "@indisoftpro/kernel";
 import type { IsoDate, ReportScope } from "@indisoftpro/contracts";
 import {
@@ -85,8 +81,12 @@ describe("Step 5: GSTIN Lookup, MSME 43B(h), GSTR-2B, Tally XML, CA Role & Hindi
         { legalName: "Old Name", stateCode: "29", pan: null },
         first,
       );
-      expect(diffs.some((d) => d.field === "stateCode" && d.suggested === "27")).toBe(true);
-      expect(diffs.some((d) => d.field === "pan" && d.suggested === "AAPFU0939F")).toBe(true);
+      expect(
+        diffs.some((d) => d.field === "stateCode" && d.suggested === "27"),
+      ).toBe(true);
+      expect(
+        diffs.some((d) => d.field === "pan" && d.suggested === "AAPFU0939F"),
+      ).toBe(true);
     } finally {
       if (prevMode === undefined) delete process.env.INDI_GSTIN_PROVIDER;
       else process.env.INDI_GSTIN_PROVIDER = prevMode;
@@ -123,7 +123,9 @@ describe("Step 5: GSTIN Lookup, MSME 43B(h), GSTR-2B, Tally XML, CA Role & Hindi
       .flatMap((g) => g.ledgers)
       .find((l) => l.name === "Input SGST")!;
 
-    const parties = await partyService.listParties(scope(), { side: "creditor" });
+    const parties = await partyService.listParties(scope(), {
+      side: "creditor",
+    });
     const msmeVendor = parties.find(
       (p) => p.name === "Kalyani Fasteners Micro Enterprises",
     )!;
@@ -143,7 +145,11 @@ describe("Step 5: GSTIN Lookup, MSME 43B(h), GSTR-2B, Tally XML, CA Role & Hindi
           { accountId: purchaseAcc.id, debit: "10000.00", credit: "0.00" },
           { accountId: igstIn.id, debit: "900.00", credit: "0.00" },
           { accountId: sgstIn.id, debit: "900.00", credit: "0.00" },
-          { accountId: msmeVendor.accountId, debit: "0.00", credit: "11800.00" },
+          {
+            accountId: msmeVendor.accountId,
+            debit: "0.00",
+            credit: "11800.00",
+          },
         ],
       });
       return res.id;

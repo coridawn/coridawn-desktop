@@ -52,7 +52,12 @@ Never a raw `<table>` or hand-rolled pagination: the API covers sticky header, v
 **Shape:**
 
 ```tsx
-<Gantt defaultEvents={bars} resources={tasks} defaultScale="month" className="h-[480px]">
+<Gantt
+  defaultEvents={bars}
+  resources={tasks}
+  defaultScale="month"
+  className="h-[480px]"
+>
   <GanttNav />
   <GanttView />
 </Gantt>
@@ -72,7 +77,9 @@ Never a raw `<table>` or hand-rolled pagination: the API covers sticky header, v
       <KanbanColumn key={id} value={id}>
         <div className="flex items-center justify-between">
           <h3>{id}</h3>
-          <KanbanColumnHandle aria-label="Move column"><GripVertical /></KanbanColumnHandle>
+          <KanbanColumnHandle aria-label="Move column">
+            <GripVertical />
+          </KanbanColumnHandle>
         </div>
         <KanbanColumnContent value={id}>
           {items.map((i) => (
@@ -84,7 +91,9 @@ Never a raw `<table>` or hand-rolled pagination: the API covers sticky header, v
       </KanbanColumn>
     ))}
   </KanbanBoard>
-  <KanbanOverlay><div className="bg-muted size-full rounded-md" /></KanbanOverlay>
+  <KanbanOverlay>
+    <div className="bg-muted size-full rounded-md" />
+  </KanbanOverlay>
 </Kanban>
 ```
 
@@ -99,7 +108,9 @@ Never a raw `<table>` or hand-rolled pagination: the API covers sticky header, v
 <Sortable value={items} onValueChange={setItems} getItemValue={(i) => i.id}>
   {items.map((i) => (
     <SortableItem key={i.id} value={i.id}>
-      <SortableItemHandle><GripVertical /></SortableItemHandle>
+      <SortableItemHandle>
+        <GripVertical />
+      </SortableItemHandle>
       {i.label}
     </SortableItem>
   ))}
@@ -204,11 +215,15 @@ const [value, setValue] = useState<DateSelectorValue | undefined>()
 <Stepper defaultValue={1}>
   <StepperNav>
     <StepperItem step={1}>
-      <StepperTrigger><StepperIndicator>1</StepperIndicator></StepperTrigger>
+      <StepperTrigger>
+        <StepperIndicator>1</StepperIndicator>
+      </StepperTrigger>
       <StepperSeparator />
     </StepperItem>
     <StepperItem step={2}>
-      <StepperTrigger><StepperIndicator>2</StepperIndicator></StepperTrigger>
+      <StepperTrigger>
+        <StepperIndicator>2</StepperIndicator>
+      </StepperTrigger>
     </StepperItem>
   </StepperNav>
   <StepperPanel>
@@ -253,7 +268,9 @@ const [value, setValue] = useState<DateSelectorValue | undefined>()
     <AutocompleteEmpty>No results found.</AutocompleteEmpty>
     <AutocompleteList>
       {(item) => (
-        <AutocompleteItem key={item.value} value={item}>{item.label}</AutocompleteItem>
+        <AutocompleteItem key={item.value} value={item}>
+          {item.label}
+        </AutocompleteItem>
       )}
     </AutocompleteList>
   </AutocompleteContent>
@@ -268,7 +285,12 @@ const [value, setValue] = useState<DateSelectorValue | undefined>()
 **Shape:**
 
 ```tsx
-<PhoneInput placeholder="Enter phone number" defaultCountry="US" value={value} onChange={setValue} />
+<PhoneInput
+  placeholder="Enter phone number"
+  defaultCountry="US"
+  value={value}
+  onChange={setValue}
+/>
 ```
 
 **Gotcha:** `value`/`onChange` use an E.164 string (e.g. `"+14155551234"`), not a display-formatted string; `onChange` can fire `undefined`. `defaultCountry` is a 2-letter ISO code. Wraps `react-phone-number-input`.
@@ -394,7 +416,9 @@ const [value, setValue] = useState<DateSelectorValue | undefined>()
   <ShieldCheckIcon />
   <AlertTitle>Security update</AlertTitle>
   <AlertDescription>Enable two-factor authentication.</AlertDescription>
-  <AlertAction><Button size="xs">Update</Button></AlertAction>
+  <AlertAction>
+    <Button size="xs">Update</Button>
+  </AlertAction>
 </Alert>
 ```
 

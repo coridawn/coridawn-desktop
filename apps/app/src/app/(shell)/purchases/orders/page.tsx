@@ -15,7 +15,9 @@ export default async function PurchaseOrdersPage() {
       <SceneHeader
         title="Purchase orders"
         description="Approve supplier orders, track partial receipts, and prevent unapproved billing."
-        icon={<FileTextIcon aria-hidden="true" className="size-5 text-primary" />}
+        icon={
+          <FileTextIcon aria-hidden="true" className="size-5 text-primary" />
+        }
       />
       <PurchaseOrdersGrid
         rows={res.ok ? res.data : []}

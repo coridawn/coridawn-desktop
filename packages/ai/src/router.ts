@@ -92,7 +92,8 @@ export class AiProviderRouter {
     const vertexEmail = this.env.GOOGLE_CLIENT_EMAIL?.trim();
     const vertexKey = this.env.GOOGLE_PRIVATE_KEY?.trim();
     if (vertexProject && vertexEmail && vertexKey) {
-      const vertexLocation = this.env.GOOGLE_VERTEX_LOCATION?.trim() || "us-central1";
+      const vertexLocation =
+        this.env.GOOGLE_VERTEX_LOCATION?.trim() || "us-central1";
       const vertexConfig = AI_PROVIDERS_CONFIG.vertex;
       const vertexAdapter = new VertexAiAdapter({
         projectId: vertexProject,
@@ -140,7 +141,8 @@ export class AiProviderRouter {
         apiKey: geminiKey,
         defaultModel: geminiCandidates[0] ?? "gemini-2.5-flash",
         fastModel:
-          this.env.GEMINI_FAST_MODEL && !/pro|latest/i.test(this.env.GEMINI_FAST_MODEL)
+          this.env.GEMINI_FAST_MODEL &&
+          !/pro|latest/i.test(this.env.GEMINI_FAST_MODEL)
             ? this.env.GEMINI_FAST_MODEL
             : "gemini-2.5-flash",
         visionModel: "gemini-2.5-flash",
@@ -232,7 +234,8 @@ export class AiProviderRouter {
       .map((s) => s.trim().toLowerCase())
       .filter(Boolean) as AiProviderId[];
 
-    const effectiveOrder = envOrder.length > 0 ? envOrder : DEFAULT_PROVIDER_ORDER;
+    const effectiveOrder =
+      envOrder.length > 0 ? envOrder : DEFAULT_PROVIDER_ORDER;
     this.providerOrder = [
       ...effectiveOrder.filter((id: AiProviderId) => this.adapters.has(id)),
       "local",
@@ -263,7 +266,9 @@ export class AiProviderRouter {
    * If the first adapter fails (e.g. rate limit, network failure, 5xx), the
    * caller can immediately try the next adapter until falling back to local.
    */
-  getAdaptersInOrder(requestedId?: AiProviderId | "local"): AiProviderAdapter[] {
+  getAdaptersInOrder(
+    requestedId?: AiProviderId | "local",
+  ): AiProviderAdapter[] {
     const list: AiProviderAdapter[] = [];
     if (requestedId) {
       const requested = this.adapters.get(requestedId);
@@ -273,7 +278,10 @@ export class AiProviderRouter {
       if (requestedId && id === requestedId) continue;
       if (id !== "local") {
         const health = this.health.get(id);
-        if (health?.circuitBreakerUntil && Date.now() < health.circuitBreakerUntil) {
+        if (
+          health?.circuitBreakerUntil &&
+          Date.now() < health.circuitBreakerUntil
+        ) {
           continue;
         }
       }
@@ -290,8 +298,9 @@ export class AiProviderRouter {
   }
 
   getEnabledProviderCount(): number {
-    return Array.from(this.health.values()).filter((h) => h.enabled && h.status === "healthy")
-      .length;
+    return Array.from(this.health.values()).filter(
+      (h) => h.enabled && h.status === "healthy",
+    ).length;
   }
 
   /** Returns sanitized header pill metadata without leaking credentials. */
@@ -382,7 +391,8 @@ export class AiProviderRouter {
         health.status = "healthy";
       } catch (err) {
         // Network timeout or offline - mark notice but keep provider ready for attempt
-        health.lastError = err instanceof Error ? err.message : "Discovery request failed";
+        health.lastError =
+          err instanceof Error ? err.message : "Discovery request failed";
       }
     }
   }
@@ -396,12 +406,21 @@ export class AiProviderRouter {
     if (!health || !health.enabled) return false;
 
     // Production policy check
-    if (this.requirePaidForProduction && health.tier === "free" && providerId !== "local") {
+    if (
+      this.requirePaidForProduction &&
+      health.tier === "free" &&
+      providerId !== "local"
+    ) {
       return false;
     }
 
     // Consent check for third-party free tier
-    if (requireConsent && health.tier === "free" && !hasConsent && providerId !== "local") {
+    if (
+      requireConsent &&
+      health.tier === "free" &&
+      !hasConsent &&
+      providerId !== "local"
+    ) {
       return false;
     }
 
@@ -413,7 +432,11 @@ export class AiProviderRouter {
     return true;
   }
 
-  recordFailure(providerId: AiProviderId | "local", error: string, is429 = false) {
+  recordFailure(
+    providerId: AiProviderId | "local",
+    error: string,
+    is429 = false,
+  ) {
     const health = this.health.get(providerId);
     if (!health || providerId === "local") return;
 
@@ -475,7 +498,8 @@ export class AiProviderRouter {
 
       const usingBackupModel = pid !== primaryId;
       const modelUsed =
-        this.health.get(pid)?.selectedModels[options?.role ?? "strong"] ?? "default";
+        this.health.get(pid)?.selectedModels[options?.role ?? "strong"] ??
+        "default";
 
       try {
         const stream = adapter.streamChat(maskedMessages, tools, options);
@@ -505,7 +529,11 @@ export class AiProviderRouter {
             break;
           }
           buffered.push(ev);
-          if (ev.type === "text-delta" || ev.type === "tool-call" || ev.type === "finish") {
+          if (
+            ev.type === "text-delta" ||
+            ev.type === "tool-call" ||
+            ev.type === "finish"
+          ) {
             break;
           }
         }
@@ -517,14 +545,21 @@ export class AiProviderRouter {
         }
 
         // Wrap stream to unmask text deltas on the fly and monitor for errors
-        const onRecordFailure = (err: string, is429?: boolean) => this.recordFailure(pid, err, is429);
+        const onRecordFailure = (err: string, is429?: boolean) =>
+          this.recordFailure(pid, err, is429);
         const onRecordSuccess = () => this.recordSuccess(pid);
         const transformEvent = (event: AiStreamEvent): AiStreamEvent => {
           if (event.type === "text-delta") {
-            return { type: "text-delta", delta: unmaskText(event.delta, vault) };
+            return {
+              type: "text-delta",
+              delta: unmaskText(event.delta, vault),
+            };
           }
           if (event.type === "thought-delta") {
-            return { type: "thought-delta", delta: unmaskText(event.delta, vault) };
+            return {
+              type: "thought-delta",
+              delta: unmaskText(event.delta, vault),
+            };
           }
           if (event.type === "tool-call") {
             return {
@@ -532,7 +567,11 @@ export class AiProviderRouter {
               toolCall: {
                 id: event.toolCall.id,
                 name: event.toolCall.name,
-                arguments: maskStructuredValue(event.toolCall.arguments, vault, options?.masking),
+                arguments: maskStructuredValue(
+                  event.toolCall.arguments,
+                  vault,
+                  options?.masking,
+                ),
               },
             };
           }
@@ -571,7 +610,8 @@ export class AiProviderRouter {
             );
             yield {
               type: "error",
-              error: streamErr instanceof Error ? streamErr.message : "Stream error",
+              error:
+                streamErr instanceof Error ? streamErr.message : "Stream error",
             };
           }
         }
@@ -583,7 +623,8 @@ export class AiProviderRouter {
           usingBackupModel,
         };
       } catch (err) {
-        const msg = err instanceof Error ? err.message : "Provider start failed";
+        const msg =
+          err instanceof Error ? err.message : "Provider start failed";
         this.recordFailure(pid, msg, msg.includes("429"));
         // Advance to next provider in ladder
       }
@@ -635,7 +676,9 @@ export class AiProviderRouter {
         return {
           ...result,
           text: unmaskText(result.text, vault),
-          thought: result.thought ? unmaskText(result.thought, vault) : undefined,
+          thought: result.thought
+            ? unmaskText(result.thought, vault)
+            : undefined,
           usingBackupModel: pid !== primaryId,
         };
       } catch (err) {

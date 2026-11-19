@@ -9,7 +9,11 @@ import type {
   ChargeMasterRow,
   TdsTcsRegisterSummary,
 } from "@indisoftpro/services/charges";
-import { Alert, AlertDescription, AlertTitle } from "@indisoftpro/ui/components/ui/alert";
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+} from "@indisoftpro/ui/components/ui/alert";
 import { EmptyScene } from "@/components/patterns/empty-scene";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
@@ -71,18 +75,22 @@ export function TdsTcsScreen({
   const [error, setError] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [accountId, setAccountId] = useState(ledgers[0]?.id ?? "");
-  const [direction, setDirection] = useState<"sale" | "purchase" | "both">("both");
-  const [gstHandling, setGstHandling] = useState<"follow_principal" | "sac_rate" | "none">(
-    "follow_principal",
+  const [direction, setDirection] = useState<"sale" | "purchase" | "both">(
+    "both",
   );
+  const [gstHandling, setGstHandling] = useState<
+    "follow_principal" | "sac_rate" | "none"
+  >("follow_principal");
   const [sacCode, setSacCode] = useState("996511");
   const [gstRate, setGstRate] = useState("18.00");
   const [affectsLandedCost, setAffectsLandedCost] = useState(true);
-  const [landedCostBasis, setLandedCostBasis] = useState<"value" | "qty" | "weight">(
-    "value",
-  );
+  const [landedCostBasis, setLandedCostBasis] = useState<
+    "value" | "qty" | "weight"
+  >("value");
   const [panInput, setPanInput] = useState("");
-  const [panResult, setPanResult] = useState<PanVerificationResult | null>(null);
+  const [panResult, setPanResult] = useState<PanVerificationResult | null>(
+    null,
+  );
   const [panError, setPanError] = useState<string | null>(null);
   const [panPending, startPanTransition] = useTransition();
 
@@ -136,9 +144,13 @@ export function TdsTcsScreen({
       {register.totals.panMissingCount > 0 && (
         <Alert variant="warning">
           <AlertTriangleIcon aria-hidden="true" className="size-4" />
-          <AlertTitle>PAN missing on {register.totals.panMissingCount} statutory entries</AlertTitle>
+          <AlertTitle>
+            PAN missing on {register.totals.panMissingCount} statutory entries
+          </AlertTitle>
           <AlertDescription>
-            Higher Sec. 206AA / ITA 2025 rate (20% / 5%) was automatically applied where the party lacked a valid PAN. Add party PAN on Customers &amp; Suppliers before future deductions.
+            Higher Sec. 206AA / ITA 2025 rate (20% / 5%) was automatically
+            applied where the party lacked a valid PAN. Add party PAN on
+            Customers &amp; Suppliers before future deductions.
           </AlertDescription>
         </Alert>
       )}
@@ -146,13 +158,17 @@ export function TdsTcsScreen({
       {/* Summary metrics */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-lg border bg-card p-4">
-          <p className="text-xs text-muted-foreground">TDS Payable (Purchases)</p>
+          <p className="text-xs text-muted-foreground">
+            TDS Payable (Purchases)
+          </p>
           <p className="mt-1 text-lg font-semibold tabular-nums">
             {formatINR(register.totals.tdsPayable)}
           </p>
         </div>
         <div className="rounded-lg border bg-card p-4">
-          <p className="text-xs text-muted-foreground">TDS Receivable (Sales)</p>
+          <p className="text-xs text-muted-foreground">
+            TDS Receivable (Sales)
+          </p>
           <p className="mt-1 text-lg font-semibold tabular-nums">
             {formatINR(register.totals.tdsReceivable)}
           </p>
@@ -164,7 +180,9 @@ export function TdsTcsScreen({
           </p>
         </div>
         <div className="rounded-lg border bg-card p-4">
-          <p className="text-xs text-muted-foreground">TCS Receivable (Purchases)</p>
+          <p className="text-xs text-muted-foreground">
+            TCS Receivable (Purchases)
+          </p>
           <p className="mt-1 text-lg font-semibold tabular-nums">
             {formatINR(register.totals.tcsReceivable)}
           </p>
@@ -175,12 +193,19 @@ export function TdsTcsScreen({
       <section className="rounded-lg border bg-card overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 bg-muted/40 border-b">
           <div>
-            <h2 className="text-sm font-semibold">TDS &amp; TCS Transaction Register</h2>
+            <h2 className="text-sm font-semibold">
+              TDS &amp; TCS Transaction Register
+            </h2>
             <p className="text-xs text-muted-foreground">
-              Every posted voucher with statutory withholding under Income-tax Act, 2025 Sec. 393 &amp; Sec. 394.
+              Every posted voucher with statutory withholding under Income-tax
+              Act, 2025 Sec. 393 &amp; Sec. 394.
             </p>
           </div>
-          <Button size="sm" variant="outline" render={<Link href="/vouchers/new?flow=purchase" />}>
+          <Button
+            size="sm"
+            variant="outline"
+            render={<Link href="/vouchers/new?flow=purchase" />}
+          >
             New purchase entry
           </Button>
         </div>
@@ -215,7 +240,10 @@ export function TdsTcsScreen({
                     {formatDate(r.voucherDate)}
                   </TableCell>
                   <TableCell className="text-xs font-medium">
-                    <Link href={`/vouchers/${r.voucherId}`} className="underline-offset-2 hover:underline">
+                    <Link
+                      href={`/vouchers/${r.voucherId}`}
+                      className="underline-offset-2 hover:underline"
+                    >
                       {r.voucherNumber}
                     </Link>
                   </TableCell>
@@ -223,7 +251,9 @@ export function TdsTcsScreen({
                     <div className="flex items-center gap-1.5">
                       <span>{r.partyName || "—"}</span>
                       {r.panMissing ? (
-                        <Badge variant="warning-light">No PAN (Higher Rate)</Badge>
+                        <Badge variant="warning-light">
+                          No PAN (Higher Rate)
+                        </Badge>
                       ) : r.partyPan ? (
                         <Badge variant="outline">{r.partyPan}</Badge>
                       ) : null}
@@ -232,11 +262,19 @@ export function TdsTcsScreen({
                   <TableCell className="text-xs">
                     <div className="flex flex-col">
                       <span className="font-medium">{r.sectionCode}</span>
-                      <span className="text-muted-foreground">{r.statutoryRef}</span>
+                      <span className="text-muted-foreground">
+                        {r.statutoryRef}
+                      </span>
                     </div>
                   </TableCell>
                   <TableCell className="text-xs">
-                    <Badge variant={r.direction === "payable" ? "info-light" : "success-light"}>
+                    <Badge
+                      variant={
+                        r.direction === "payable"
+                          ? "info-light"
+                          : "success-light"
+                      }
+                    >
                       {r.ledgerName}
                     </Badge>
                   </TableCell>
@@ -264,7 +302,9 @@ export function TdsTcsScreen({
               Deductee PAN Check (Sec. 194C / Sec. 206AA)
             </h2>
             <p className="text-xs text-muted-foreground">
-              Verify deductee PAN status, Aadhaar seeding, and exact TDS rate (1% Individual/HUF, 2% Company/Firm, or 20% Sec. 206AA if inoperative).
+              Verify deductee PAN status, Aadhaar seeding, and exact TDS rate
+              (1% Individual/HUF, 2% Company/Firm, or 20% Sec. 206AA if
+              inoperative).
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -336,9 +376,13 @@ export function TdsTcsScreen({
       <section className="rounded-lg border bg-card overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 bg-muted/40 border-b">
           <div>
-            <h2 className="text-sm font-semibold">Ledger-Backed Additional Charges Master</h2>
+            <h2 className="text-sm font-semibold">
+              Ledger-Backed Additional Charges Master
+            </h2>
             <p className="text-xs text-muted-foreground">
-              Freight, packing, handling, and insurance mapped directly to real ledgers, GST composite/SAC rules, and Purchase Landed Cost allocation.
+              Freight, packing, handling, and insurance mapped directly to real
+              ledgers, GST composite/SAC rules, and Purchase Landed Cost
+              allocation.
             </p>
           </div>
           {canWrite && (
@@ -371,9 +415,13 @@ export function TdsTcsScreen({
             <TableBody>
               {charges.map((ch) => (
                 <TableRow key={ch.id}>
-                  <TableCell className="text-xs font-medium">{ch.name}</TableCell>
+                  <TableCell className="text-xs font-medium">
+                    {ch.name}
+                  </TableCell>
                   <TableCell className="text-xs">{ch.accountName}</TableCell>
-                  <TableCell className="text-xs capitalize">{ch.direction}</TableCell>
+                  <TableCell className="text-xs capitalize">
+                    {ch.direction}
+                  </TableCell>
                   <TableCell className="text-xs">
                     {ch.gstHandling === "follow_principal"
                       ? "Composite (Follow Principal)"
@@ -383,9 +431,13 @@ export function TdsTcsScreen({
                   </TableCell>
                   <TableCell className="text-xs">
                     {ch.affectsLandedCost ? (
-                      <Badge variant="info-light">Capitalized ({ch.landedCostBasis})</Badge>
+                      <Badge variant="info-light">
+                        Capitalized ({ch.landedCostBasis})
+                      </Badge>
                     ) : (
-                      <span className="text-muted-foreground">Expense / Income</span>
+                      <span className="text-muted-foreground">
+                        Expense / Income
+                      </span>
                     )}
                   </TableCell>
                   <TableCell className="text-right">
@@ -407,10 +459,12 @@ export function TdsTcsScreen({
       <section className="rounded-lg border bg-card overflow-hidden">
         <div className="px-4 py-3 bg-muted/40 border-b">
           <h2 className="text-sm font-semibold">
-            FY 2026–27 TDS / TCS Rate Schedule (Income-tax Act, 2025 Sec. 393 &amp; 394)
+            FY 2026–27 TDS / TCS Rate Schedule (Income-tax Act, 2025 Sec. 393
+            &amp; 394)
           </h2>
           <p className="text-xs text-muted-foreground">
-            Check with your accountant. Verified against official incometax.gov.in / tdscpc.gov.in guidance (prod transmission off).
+            Check with your accountant. Verified against official
+            incometax.gov.in / tdscpc.gov.in guidance (prod transmission off).
           </p>
         </div>
         <Table>
@@ -434,14 +488,22 @@ export function TdsTcsScreen({
                     <span className="text-muted-foreground">{r.newActRef}</span>
                   </div>
                 </TableCell>
-                <TableCell className="text-right text-xs tabular-nums">{r.ratePercent}%</TableCell>
-                <TableCell className="text-right text-xs tabular-nums">{r.noPanRatePercent}%</TableCell>
                 <TableCell className="text-right text-xs tabular-nums">
-                  {Number(r.annualThreshold) > 0 ? formatINR(r.annualThreshold) : "—"}
+                  {r.ratePercent}%
+                </TableCell>
+                <TableCell className="text-right text-xs tabular-nums">
+                  {r.noPanRatePercent}%
+                </TableCell>
+                <TableCell className="text-right text-xs tabular-nums">
+                  {Number(r.annualThreshold) > 0
+                    ? formatINR(r.annualThreshold)
+                    : "—"}
                 </TableCell>
                 <TableCell className="text-xs">
                   {r.isRepealed ? (
-                    <Badge variant="warning-light">Withdrawn (01-04-2025)</Badge>
+                    <Badge variant="warning-light">
+                      Withdrawn (01-04-2025)
+                    </Badge>
                   ) : (
                     <Badge variant="success-light">{r.status}</Badge>
                   )}
@@ -457,7 +519,8 @@ export function TdsTcsScreen({
           <DialogHeader>
             <DialogTitle>New ledger-backed charge</DialogTitle>
             <DialogDescription>
-              Create a standardized freight, packing, or handling charge linked to an accounting ledger.
+              Create a standardized freight, packing, or handling charge linked
+              to an accounting ledger.
             </DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-3 p-6 pt-2">
@@ -495,7 +558,9 @@ export function TdsTcsScreen({
                 <Label>Applies to</Label>
                 <Select
                   value={direction}
-                  onValueChange={(v) => v && setDirection(v as "sale" | "purchase" | "both")}
+                  onValueChange={(v) =>
+                    v && setDirection(v as "sale" | "purchase" | "both")
+                  }
                 >
                   <SelectTrigger>
                     <SelectValue />
@@ -512,14 +577,19 @@ export function TdsTcsScreen({
                 <Select
                   value={gstHandling}
                   onValueChange={(v) =>
-                    v && setGstHandling(v as "follow_principal" | "sac_rate" | "none")
+                    v &&
+                    setGstHandling(
+                      v as "follow_principal" | "sac_rate" | "none",
+                    )
                   }
                 >
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="follow_principal">Follow Principal (Composite)</SelectItem>
+                    <SelectItem value="follow_principal">
+                      Follow Principal (Composite)
+                    </SelectItem>
                     <SelectItem value="sac_rate">Explicit SAC Rate</SelectItem>
                     <SelectItem value="none">No GST</SelectItem>
                   </SelectContent>
@@ -578,7 +648,11 @@ export function TdsTcsScreen({
             )}
           </div>
           <DialogFooter>
-            <Button size="sm" variant="outline" onClick={() => setDialogOpen(false)}>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setDialogOpen(false)}
+            >
               Cancel
             </Button>
             <Button size="sm" disabled={pending} onClick={saveCharge}>

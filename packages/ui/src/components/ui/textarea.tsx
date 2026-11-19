@@ -49,8 +49,7 @@ export function Textarea({
               "field-sizing-content min-h-18 w-full rounded-[inherit] bg-transparent px-3 py-2 text-body text-foreground outline-none focus-visible:outline-none placeholder:text-text-disabled max-sm:min-h-20",
               size === "sm" &&
                 "min-h-16 px-2.5 py-1.5 text-label max-sm:min-h-20",
-              size === "lg" &&
-                "min-h-20 px-3.5 py-2 text-body max-sm:min-h-22",
+              size === "lg" && "min-h-20 px-3.5 py-2 text-body max-sm:min-h-22",
             )}
             data-slot="textarea"
             {...mergeProps(defaultProps, props)}

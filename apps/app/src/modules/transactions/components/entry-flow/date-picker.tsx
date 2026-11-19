@@ -36,7 +36,9 @@ function getPresetDate(baseIso: string, preset: DatePreset): string {
     : new Date();
 
   if (preset.endOfMonth) {
-    const end = new Date(Date.UTC(base.getUTCFullYear(), base.getUTCMonth() + 1, 0));
+    const end = new Date(
+      Date.UTC(base.getUTCFullYear(), base.getUTCMonth() + 1, 0),
+    );
     return end.toISOString().split("T")[0]!;
   }
 

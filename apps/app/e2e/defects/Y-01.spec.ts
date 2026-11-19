@@ -1,5 +1,9 @@
 import { expect, test } from "@playwright/test";
-import { setupQaCompany, teardownQaCompany, type QaCompanyFixture } from "../support/qa-company-setup";
+import {
+  setupQaCompany,
+  teardownQaCompany,
+  type QaCompanyFixture,
+} from "../support/qa-company-setup";
 import { createDb, schema } from "@indisoftpro/db";
 import { randomUUID } from "node:crypto";
 import { assertNoLeak } from "../support/helpers";
@@ -59,7 +63,9 @@ test.describe("Defect Y-01: Truthful pay page without unverifiable claims or int
     expect(bodyText).toContain(fixture.gstin);
 
     // 3. Dynamic QR canvas or image must be present
-    const qrImage = page.locator('img[alt*="QR" i], canvas, svg:has-text("QR")');
+    const qrImage = page.locator(
+      'img[alt*="QR" i], canvas, svg:has-text("QR")',
+    );
     expect(await qrImage.count()).toBeGreaterThanOrEqual(1);
 
     await assertNoLeak(page);

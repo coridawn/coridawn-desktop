@@ -93,7 +93,9 @@ const TIER_LIMITS: Record<string, Record<string, number>> = {
   },
 };
 
-export async function getEntitlements(companyId: string): Promise<CompanyEntitlements> {
+export async function getEntitlements(
+  companyId: string,
+): Promise<CompanyEntitlements> {
   const sub = await billing.getSubscription(companyId);
   const planName = (sub.planName || "starter").toLowerCase();
   const isExpired = sub.status === "expired";
@@ -110,13 +112,20 @@ export async function getEntitlements(companyId: string): Promise<CompanyEntitle
   };
 }
 
-export async function requireFeature(companyId: string, featureKey: string): Promise<void> {
+export async function requireFeature(
+  companyId: string,
+  featureKey: string,
+): Promise<void> {
   const ent = await getEntitlements(companyId);
   if (ent.isReadOnly) {
-    throw new Error("Subscription expired. Your account is in read-only mode. Please renew to continue.");
+    throw new Error(
+      "Subscription expired. Your account is in read-only mode. Please renew to continue.",
+    );
   }
   if (!ent.features[featureKey]) {
-    throw new Error(`Feature '${featureKey}' is not included in the ${ent.planName} plan. Upgrade to unlock.`);
+    throw new Error(
+      `Feature '${featureKey}' is not included in the ${ent.planName} plan. Upgrade to unlock.`,
+    );
   }
 }
 
@@ -128,7 +137,9 @@ export async function requireWithinLimit(
 ): Promise<void> {
   const ent = await getEntitlements(companyId);
   if (ent.isReadOnly) {
-    throw new Error("Subscription expired. Your account is in read-only mode. Please renew to continue.");
+    throw new Error(
+      "Subscription expired. Your account is in read-only mode. Please renew to continue.",
+    );
   }
   const max = ent.limits[metric];
   if (max !== undefined && currentUsage + increment > max) {

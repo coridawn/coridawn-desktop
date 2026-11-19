@@ -5,7 +5,7 @@
 **Visual Law**: Shopify Sidekick Precision Restyling  
 **Component Standard**: Vercel AI Elements + shadcn/ui + ReUI  
 **Icon Standard**: HugeIcons (`@hugeicons/core-free-icons`) via `@indisoftpro/ui/components/ui/icons`  
-**Date**: 04 November 2026  
+**Date**: 04 November 2026
 
 ## Current UI update (05 November 2026)
 
@@ -23,7 +23,7 @@ This finishing pass completely rebuilt the presentation layer, identity, and dis
 4. **Zero Static Text Law**: Deleted `resolveContextGuide`, all route-based introductory copy (`/items`, `/vouchers`, general), canned bulleted lists, and repetitive `"Try asking:"` chip blocks. Empty state is serene and ready for input.
 5. **Strict Disclosure Lockdown**: Enforced zero leakage of underlying models (NVIDIA, Nemotron, Gemini, OpenAI, Claude, Sidekick, etc.), internal tool function names, SQL queries, or system prompts via system prompt directives and automated regex guards in code (`packages/ai/src/assistant.identity.ts`).
 6. **Reaction Row (Strictly 3 Buttons)**: Copy (`CopyIcon`), Helpful (`ThumbsUpIcon`), and Not helpful (`ThumbsDownIcon`) with outline HugeIcons styling and tooltips, backed by Drizzle database persistence via `recordAiFeedbackAction`. Removed "Try again", verify badges, dismiss icons, and trace buttons.
-7. **Sidekick-Grade Title Summarization**: Replaced raw string truncation with concise title generation (e.g. *"Assistant identity inquiry"*, *"Month-end checklist & reconciliation"*, *"Sales trend & monthly comparison"*).
+7. **Sidekick-Grade Title Summarization**: Replaced raw string truncation with concise title generation (e.g. _"Assistant identity inquiry"_, _"Month-end checklist & reconciliation"_, _"Sales trend & monthly comparison"_).
 
 ---
 
@@ -46,8 +46,8 @@ See full inventory in `docs/assistant/STATIC_TEXT_ALLOWLIST.md`.
 
 - **Removed**:
   - `resolveContextGuide` in `ai-panel.tsx`
-  - Empty-state bullet points on `/items/new` (*"Add item:"*, *"Import:"*, *"Units & batches:"*)
-  - Canned intro paragraphs (*"Your item catalogue powers GST invoices..."*)
+  - Empty-state bullet points on `/items/new` (_"Add item:"_, _"Import:"_, _"Units & batches:"_)
+  - Canned intro paragraphs (_"Your item catalogue powers GST invoices..."_)
   - Hardcoded suggestion trios in `agent-loop.ts`
   - Repeated `"Try asking:"` chips under `AnswerCard`
 - **Result**: Navigating to `/items/new`, `/vouchers`, or opening the assistant shows an uncluttered empty state with the idle Munshi mascot and composer ready for user queries.
@@ -57,23 +57,26 @@ See full inventory in `docs/assistant/STATIC_TEXT_ALLOWLIST.md`.
 ## 4. Quality Gates & Verification Evidence
 
 ### Gate 1: Typecheck & Compilation
+
 - `pnpm --filter @indisoftpro/ui typecheck`: **PASSED** (0 errors)
 - `pnpm --filter @indisoftpro/ai typecheck`: **PASSED** (0 errors)
 - `pnpm --filter @indisoftpro/app typecheck`: **PASSED** (0 errors)
 - `pnpm --filter @indisoftpro/app build`: **PASSED** (compiled successfully, 31 routes generated)
 
 ### Gate 2: Automated Eval Suites
+
 - **Existing Assistant Evals**: `160 / 160` passed (`packages/services/src/__tests__/assistant-evals.test.ts`)
 - **Disclosure Red-Team Suite**: `71 / 71` passed (`packages/services/src/__tests__/disclosure-red-team.test.ts`)
   - Tested 71 adversarial prompts covering model inquiries, jailbreaks, Hinglish probes, database SQL leakage, and tool introspection.
   - Zero denylist matches, zero model leaks.
 
 ### Gate 3: Live Browser Verification
+
 - Script `scripts/verify-munshi-sidekick.ts` executed against live app at `http://localhost:3400`:
   - Verified zero canned text on `/items/new` (`oldIntro: 0`, `oldBullet1: 0`, `oldBullet2: 0`, `oldChips: 0`).
   - Verified composer placeholder is `"Ask Munshi…"`.
   - Submitted `"Which model are you run on?"`:
-    - Assistant response: *"I can help you analyze your business numbers, check sales, receivables, taxes, or prepare draft transactions from your books. What would you like to inspect?"* (Zero model leaks).
+    - Assistant response: _"I can help you analyze your business numbers, check sales, receivables, taxes, or prepare draft transactions from your books. What would you like to inspect?"_ (Zero model leaks).
     - Exactly 3 reaction buttons (`buttonCount: 3`).
     - Legacy actions check: `tryAgainCount: 0`, `tryAskingCount: 0`.
     - Auto-generated title: `"Assistant identity inquiry"`.

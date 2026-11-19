@@ -75,9 +75,7 @@ export function normalizeNumberInput(value: string): string | null {
   if (!input) return null;
 
   const integer = String.raw`(?:\d+|\d{1,2}(?:,\d{2})*,\d{3}|\d{1,3}(?:,\d{3})+)`;
-  const pattern = new RegExp(
-    `^[+-]?(?:${integer}(?:\\.\\d*)?|\\.\\d+)$`,
-  );
+  const pattern = new RegExp(`^[+-]?(?:${integer}(?:\\.\\d*)?|\\.\\d+)$`);
   if (!pattern.test(input)) return null;
 
   const normalized = input.replace(/,/g, "");

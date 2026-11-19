@@ -309,10 +309,19 @@ export interface ThreeWayMatchEvaluation {
 
 export const procurementSettingsSchema = z.object({
   poApprovalEnabled: z.boolean().optional(),
-  poApprovalThreshold: z.string().regex(/^\d{1,15}(\.\d{1,2})?$/).optional(),
+  poApprovalThreshold: z
+    .string()
+    .regex(/^\d{1,15}(\.\d{1,2})?$/)
+    .optional(),
   grnAccrualEnabled: z.boolean().optional(),
-  threeWayMatchQtyTolerancePct: z.string().regex(/^\d{1,3}(\.\d{1,2})?$/).optional(),
-  threeWayMatchRateTolerancePct: z.string().regex(/^\d{1,3}(\.\d{1,2})?$/).optional(),
+  threeWayMatchQtyTolerancePct: z
+    .string()
+    .regex(/^\d{1,3}(\.\d{1,2})?$/)
+    .optional(),
+  threeWayMatchRateTolerancePct: z
+    .string()
+    .regex(/^\d{1,3}(\.\d{1,2})?$/)
+    .optional(),
 });
 
 export interface PurchaseBillProcurementLink {

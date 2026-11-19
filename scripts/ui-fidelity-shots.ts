@@ -4,7 +4,14 @@
  * builds side-by-side comparison PNGs (<screen>-ref.png next to <screen>-ours-1440.png),
  * and writes docs/ui/fidelity/INDEX.html with the slice summary table & side-by-side thumbnails.
  */
-import { copyFileSync, existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  unlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import {
@@ -19,7 +26,9 @@ import {
 const demoEntities = await resolveDemoEntities();
 
 const appRequire = createRequire(resolve(ROOT, "apps/app/package.json"));
-const { chromium } = appRequire("@playwright/test") as typeof import("@playwright/test");
+const { chromium } = appRequire(
+  "@playwright/test",
+) as typeof import("@playwright/test");
 
 export interface ShotSpec {
   slice: string;
@@ -54,7 +63,9 @@ export const SHOTS: ShotSpec[] = [
     url: `${APP_URL}/dashboard`,
     authenticated: true,
     prepare1440: async (page) => {
-      const aiBtn = page.locator('header button[aria-label="AI assistant"]').first();
+      const aiBtn = page
+        .locator('header button[aria-label="AI assistant"]')
+        .first();
       if (await aiBtn.isVisible()) {
         await aiBtn.click();
         await page.waitForTimeout(450);
@@ -118,14 +129,18 @@ export const SHOTS: ShotSpec[] = [
     url: `${ACCOUNTS_URL}/onboarding`,
     authenticated: true,
     prepare1440: async (page) => {
-      const traderChip = page.getByRole("button", { name: /Wholesale & distribution/i });
+      const traderChip = page.getByRole("button", {
+        name: /Wholesale & distribution/i,
+      });
       if (await traderChip.isVisible()) {
         await traderChip.click();
         await page.waitForTimeout(200);
       }
     },
     prepare390: async (page) => {
-      const traderChip = page.getByRole("button", { name: /Wholesale & distribution/i });
+      const traderChip = page.getByRole("button", {
+        name: /Wholesale & distribution/i,
+      });
       if (await traderChip.isVisible()) {
         await traderChip.click();
         await page.waitForTimeout(200);
@@ -137,7 +152,8 @@ export const SHOTS: ShotSpec[] = [
     slug: "home-suggestions",
     route: "/ (composer focused)",
     defectsClosed: "FD-13",
-    title: "Home — Centered Greeting, Composer Card & Arrow-Prefixed Suggestions",
+    title:
+      "Home — Centered Greeting, Composer Card & Arrow-Prefixed Suggestions",
     subtitle:
       "Twin 05: two-line centered greeting ('Welcome to Indisoftpro / Let's set up …'), 660px composer card with Recents, + and Mic, and arrow-prefixed suggestion list on focus.",
     refFile: "docs/reference/shopify/05-home-suggestions.png",
@@ -194,7 +210,9 @@ export const SHOTS: ShotSpec[] = [
     url: `${APP_URL}/items/new`,
     authenticated: true,
     prepare1440: async (page) => {
-      const aiBtn = page.locator('header button[aria-label="AI assistant"]').first();
+      const aiBtn = page
+        .locator('header button[aria-label="AI assistant"]')
+        .first();
       if (await aiBtn.isVisible()) {
         await aiBtn.click();
         await page.waitForTimeout(450);
@@ -206,14 +224,17 @@ export const SHOTS: ShotSpec[] = [
     slug: "items-new-category-popover",
     route: "/items/new (Category popover + Add product layout)",
     defectsClosed: "FD-14, FD-15",
-    title: "Add Item — Two-Column Layout, + Pills, Dark Toggles & Category Search Popover",
+    title:
+      "Add Item — Two-Column Layout, + Pills, Dark Toggles & Category Search Popover",
     subtitle:
       "Twin 04: media upload tile, title & rich description editor, Price & Inventory cards with '+ Compare-at', '+ Cost per item', '+ SKU' pills and dark pill switches, and right rail with searchable Category popover.",
     refFile: "docs/reference/shopify/04-add-product-category-popover.png",
     url: `${APP_URL}/items/new`,
     authenticated: true,
     prepare1440: async (page) => {
-      const aiBtn = page.locator('header button[aria-label="AI assistant"]').first();
+      const aiBtn = page
+        .locator('header button[aria-label="AI assistant"]')
+        .first();
       if (await aiBtn.isVisible()) {
         await aiBtn.click();
         await page.waitForTimeout(350);
@@ -228,9 +249,10 @@ export const SHOTS: ShotSpec[] = [
   {
     slice: "FS-5",
     slug: "items-new-add-row",
-    route: "/items/new (Inline + Add \"Laptop\" popover)",
+    route: '/items/new (Inline + Add "Laptop" popover)',
     defectsClosed: "FD-14",
-    title: "Searchable Popover — No Results + Inline '+ Add \"Laptop\"' Action Row",
+    title:
+      "Searchable Popover — No Results + Inline '+ Add \"Laptop\"' Action Row",
     subtitle:
       "Twin 08: typing a new value in a right-rail PillSelect shows the search input with clear button, 'No results', and a bottom '+ Add \"Laptop\"' row.",
     refFile: "docs/reference/shopify/08-popover-add-row.png",
@@ -284,10 +306,12 @@ export const SHOTS: ShotSpec[] = [
           slug: "party-detail",
           route: `/parties/${demoEntities.partyAccountId}`,
           defectsClosed: "FD-16",
-          title: "Party Detail (/parties/[accountId]) — Order Detail Twin Layout",
+          title:
+            "Party Detail (/parties/[accountId]) — Order Detail Twin Layout",
           subtitle:
             "Twins 10 & 11: party title with Customer/Supplier & balance status chips, right action cluster + Prev/Next arrows, Entries card + Account summary card with bold Total outstanding, and right rail with Contact, Credit risk bar, Tags, and Timeline with 'Leave a comment' input.",
-          refFile: "docs/reference/shopify/10-order-detail-assistant-collapsed.png",
+          refFile:
+            "docs/reference/shopify/10-order-detail-assistant-collapsed.png",
           url: `${APP_URL}/parties/${demoEntities.partyAccountId}`,
           authenticated: true,
         } satisfies ShotSpec,
@@ -314,7 +338,8 @@ export const SHOTS: ShotSpec[] = [
     slug: "vouchers-list",
     route: "/vouchers",
     defectsClosed: "FD-17",
-    title: "Entries List (/vouchers) — Saved View Tabs, Filter Pills & Data Table",
+    title:
+      "Entries List (/vouchers) — Saved View Tabs, Filter Pills & Data Table",
     subtitle:
       "All list views share the white frame, single h1, hairline row dividers, right-aligned monetary values, and single Add entry CTA.",
     refFile: "docs/reference/shopify/11-order-detail.png",
@@ -437,7 +462,9 @@ async function buildSideBySide(
 ) {
   const refB64 = readFileSync(refPath).toString("base64");
   const oursB64 = readFileSync(oursPath).toString("base64");
-  const ctx = await browser.newContext({ viewport: { width: 1920, height: 640 } });
+  const ctx = await browser.newContext({
+    viewport: { width: 1920, height: 640 },
+  });
   const page = await ctx.newPage();
   const html = `<!doctype html>
 <html>
@@ -534,12 +561,17 @@ await withProductionServers(async () => {
 
       // 1440x900
       {
-        const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+        const ctx = await browser.newContext({
+          viewport: { width: 1440, height: 900 },
+        });
         if (shot.authenticated) {
           await authenticateContextWithDemoCompany(ctx);
         }
         const page = await ctx.newPage();
-        await page.goto(shot.url, { waitUntil: "domcontentloaded", timeout: 60_000 });
+        await page.goto(shot.url, {
+          waitUntil: "domcontentloaded",
+          timeout: 60_000,
+        });
         await page.waitForTimeout(800);
         if (shot.prepare1440) {
           await shot.prepare1440(page);
@@ -550,12 +582,17 @@ await withProductionServers(async () => {
 
       // 390x844
       {
-        const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+        const ctx = await browser.newContext({
+          viewport: { width: 390, height: 844 },
+        });
         if (shot.authenticated) {
           await authenticateContextWithDemoCompany(ctx);
         }
         const page = await ctx.newPage();
-        await page.goto(shot.url, { waitUntil: "domcontentloaded", timeout: 60_000 });
+        await page.goto(shot.url, {
+          waitUntil: "domcontentloaded",
+          timeout: 60_000,
+        });
         await page.waitForTimeout(800);
         if (shot.prepare390) {
           await shot.prepare390(page);
@@ -582,12 +619,22 @@ const beforeReport = readFileSync(
   resolve(ROOT, "docs/ui/evidence/fidelity/before-checks.txt"),
   "utf8",
 );
-const afterReport = existsSync(resolve(ROOT, "docs/ui/evidence/fidelity/latest-lint.txt"))
-  ? readFileSync(resolve(ROOT, "docs/ui/evidence/fidelity/latest-lint.txt"), "utf8")
-  : readFileSync(resolve(ROOT, "docs/ui/evidence/fidelity/after-fs1-fs2-lint.txt"), "utf8");
+const afterReport = existsSync(
+  resolve(ROOT, "docs/ui/evidence/fidelity/latest-lint.txt"),
+)
+  ? readFileSync(
+      resolve(ROOT, "docs/ui/evidence/fidelity/latest-lint.txt"),
+      "utf8",
+    )
+  : readFileSync(
+      resolve(ROOT, "docs/ui/evidence/fidelity/after-fs1-fs2-lint.txt"),
+      "utf8",
+    );
 
 const completedShots = SHOTS.filter((s) =>
-  existsSync(resolve(ROOT, "docs/ui/fidelity", s.slice, `${s.slug}-side-by-side.png`)),
+  existsSync(
+    resolve(ROOT, "docs/ui/fidelity", s.slice, `${s.slug}-side-by-side.png`),
+  ),
 );
 const slices = Array.from(new Set(completedShots.map((s) => s.slice)));
 
@@ -842,4 +889,6 @@ const indexHtml = `<!doctype html>
 </html>`;
 
 writeFileSync(resolve(ROOT, "docs/ui/fidelity/INDEX.html"), indexHtml, "utf8");
-console.log("[ui-fidelity-shots] Wrote D:\\wt-ui\\docs\\ui\\fidelity\\INDEX.html");
+console.log(
+  "[ui-fidelity-shots] Wrote D:\\wt-ui\\docs\\ui\\fidelity\\INDEX.html",
+);

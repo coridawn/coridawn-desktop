@@ -12,7 +12,10 @@ import { GeminiAdapter } from "../packages/ai/src/adapters/gemini";
 import { OpenAiCompatibleAdapter } from "../packages/ai/src/adapters/openai-compatible";
 import type { AiToolDefinition } from "../packages/ai/src/provider-types";
 
-for (const envPath of [resolve(process.cwd(), ".env"), resolve(process.cwd(), "apps/app/.env.local")]) {
+for (const envPath of [
+  resolve(process.cwd(), ".env"),
+  resolve(process.cwd(), "apps/app/.env.local"),
+]) {
   if (existsSync(envPath)) {
     try {
       // @ts-ignore
@@ -60,7 +63,8 @@ async function probeGemini(): Promise<ProbeMetric[]> {
   }
 
   const results: ProbeMetric[] = [];
-  const candidates = ASSISTANT_MODELS_CONFIG.gemini.candidateModels.primary.slice(0, 2);
+  const candidates =
+    ASSISTANT_MODELS_CONFIG.gemini.candidateModels.primary.slice(0, 2);
 
   for (const model of candidates) {
     const adapter = new GeminiAdapter({ apiKey, defaultModel: model });
@@ -74,7 +78,12 @@ async function probeGemini(): Promise<ProbeMetric[]> {
     const t0 = Date.now();
     try {
       const stream = adapter.streamChat(
-        [{ role: "user", content: "Reply with the word 'READY' and nothing else." }],
+        [
+          {
+            role: "user",
+            content: "Reply with the word 'READY' and nothing else.",
+          },
+        ],
         [],
         { model, timeoutMs: 8000 },
       );
@@ -95,7 +104,8 @@ async function probeGemini(): Promise<ProbeMetric[]> {
         [
           {
             role: "user",
-            content: "Check stock for 'Stainless Steel Bolts' using the lookup tool.",
+            content:
+              "Check stock for 'Stainless Steel Bolts' using the lookup tool.",
           },
         ],
         [TEST_TOOL],
@@ -118,13 +128,16 @@ async function probeGemini(): Promise<ProbeMetric[]> {
         [
           {
             role: "user",
-            content: "Return a valid JSON object with key 'status' equal to 'ok'.",
+            content:
+              "Return a valid JSON object with key 'status' equal to 'ok'.",
           },
         ],
         [],
         { model, timeoutMs: 8000 },
       );
-      const parsed = JSON.parse(jsonRes.text.replace(/```json|```/g, "").trim());
+      const parsed = JSON.parse(
+        jsonRes.text.replace(/```json|```/g, "").trim(),
+      );
       if (parsed.status === "ok") structuredJson = true;
     } catch {
       // not strict json
@@ -161,7 +174,8 @@ async function probeNvidia(): Promise<ProbeMetric[]> {
   }
 
   const results: ProbeMetric[] = [];
-  const candidates = ASSISTANT_MODELS_CONFIG.nvidia.candidateModels.primary.slice(0, 2);
+  const candidates =
+    ASSISTANT_MODELS_CONFIG.nvidia.candidateModels.primary.slice(0, 2);
 
   for (const model of candidates) {
     const adapter = new OpenAiCompatibleAdapter({
@@ -202,7 +216,8 @@ async function probeNvidia(): Promise<ProbeMetric[]> {
         [
           {
             role: "user",
-            content: "Check stock for 'Stainless Steel Bolts' using lookup_item_balance.",
+            content:
+              "Check stock for 'Stainless Steel Bolts' using lookup_item_balance.",
           },
         ],
         [TEST_TOOL],
@@ -221,11 +236,13 @@ async function probeNvidia(): Promise<ProbeMetric[]> {
 
     try {
       const jsonRes = await adapter.complete(
-        [{ role: "user", content: "Return JSON: {\"status\": \"ok\"}" }],
+        [{ role: "user", content: 'Return JSON: {"status": "ok"}' }],
         [],
         { model, timeoutMs: 8000 },
       );
-      const parsed = JSON.parse(jsonRes.text.replace(/```json|```/g, "").trim());
+      const parsed = JSON.parse(
+        jsonRes.text.replace(/```json|```/g, "").trim(),
+      );
       if (parsed.status === "ok") structuredJson = true;
     } catch {}
 
@@ -244,12 +261,16 @@ async function probeNvidia(): Promise<ProbeMetric[]> {
 }
 
 async function main() {
-  console.log("=== Probing Assistant LLM Providers (NVIDIA NIM & Google Gemini) ===\n");
+  console.log(
+    "=== Probing Assistant LLM Providers (NVIDIA NIM & Google Gemini) ===\n",
+  );
   const geminiResults = await probeGemini();
   const nvidiaResults = await probeNvidia();
 
   const all = [...geminiResults, ...nvidiaResults];
-  console.log("| Provider | Candidate Model | Streaming | TTFT (ms) | Native Tools | JSON Mode | Notes |");
+  console.log(
+    "| Provider | Candidate Model | Streaming | TTFT (ms) | Native Tools | JSON Mode | Notes |",
+  );
   console.log("|:---|:---|:---:|:---:|:---:|:---:|:---|");
   for (const r of all) {
     console.log(

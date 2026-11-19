@@ -21,7 +21,13 @@ export const saleReturnBlueprint: VoucherBlueprint = {
   allowedChips: ["reference", "shippingAddress", "discount", "roundOff"],
   columns: [
     { id: "index", label: "#", width: "4%", align: "center" },
-    { id: "item", label: "Returned Item & Reason", width: "40%", align: "left", isPrimary: true },
+    {
+      id: "item",
+      label: "Returned Item & Reason",
+      width: "40%",
+      align: "left",
+      isPrimary: true,
+    },
     { id: "hsn", label: "HSN/SAC", width: "12%", align: "left" },
     { id: "quantity", label: "Returned Qty", width: "12%", align: "right" },
     { id: "rate", label: "Rate (₹)", width: "12%", align: "right" },

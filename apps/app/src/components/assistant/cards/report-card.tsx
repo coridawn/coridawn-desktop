@@ -5,7 +5,10 @@ import Link from "next/link";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Money } from "@indisoftpro/ui/components/ui/money";
 import type { Fact } from "@indisoftpro/ai";
-import { ExternalLinkIcon, FileTextIcon } from "@indisoftpro/ui/components/ui/icons";
+import {
+  ExternalLinkIcon,
+  FileTextIcon,
+} from "@indisoftpro/ui/components/ui/icons";
 
 export interface ReportCardProps {
   title: string;
@@ -52,12 +55,17 @@ export function ReportCard({
       {totals.length > 0 && (
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-2 border-t border-border/40">
           {totals.map((t, idx) => (
-            <div key={idx} className="rounded-control bg-surface-secondary/50 p-2">
-              <span className="text-caption block truncate">
-                {t.label}
-              </span>
+            <div
+              key={idx}
+              className="rounded-control bg-surface-secondary/50 p-2"
+            >
+              <span className="text-caption block truncate">{t.label}</span>
               <span className="text-label font-semibold text-foreground tabular-nums">
-                {t.kind === "money" ? <Money value={t.value} tabular /> : t.value}
+                {t.kind === "money" ? (
+                  <Money value={t.value} tabular />
+                ) : (
+                  t.value
+                )}
               </span>
             </div>
           ))}

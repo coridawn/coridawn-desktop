@@ -28,7 +28,13 @@ const TemplateDefinitionSchema = z.object({
   category: z.enum(["gst", "trade", "service", "pos"]),
   description: z.string(),
   paperSpec: PaperSpecSchema,
-  headerVariant: z.enum(["logoLeft", "logoCenter", "logoRight", "compact", "minimal"]),
+  headerVariant: z.enum([
+    "logoLeft",
+    "logoCenter",
+    "logoRight",
+    "compact",
+    "minimal",
+  ]),
   partyLayout: z.enum(["twoColumn", "stacked", "inline", "minimal"]),
   tableStyle: z.enum(["grid", "lines", "zebra"]),
   density: z.enum(["compact", "comfortable", "spacious"]),
@@ -52,9 +58,8 @@ const TemplateDefinitionSchema = z.object({
 
 describe("Templates Engine & Built-ins Gate (W3 / D13)", () => {
   it("verifies that all built-in templates satisfy the TemplateDefinition schema", async () => {
-    const { BUILTIN_TEMPLATES, getTemplateDefinition, normalizeTemplateId } = await import(
-      "../../../../apps/app/src/modules/transactions/components/entry-flow/v3/templates/registry"
-    );
+    const { BUILTIN_TEMPLATES, getTemplateDefinition, normalizeTemplateId } =
+      await import("../../../../apps/app/src/modules/transactions/components/entry-flow/v3/templates/registry");
 
     const templateIds = Object.keys(BUILTIN_TEMPLATES);
     expect(templateIds).toContain("modern-gst-a4");

@@ -36,13 +36,21 @@ test.describe("Step 4 E2E: Chart of Accounts Complete", () => {
     await page.goto(`${app}/books/accounts`, { waitUntil: "networkidle" });
     await expect(page.getByText("Retained Earnings")).toBeVisible();
     await expect(page.getByText("PF Payable")).toBeVisible();
-    await expect(page.getByRole("link", { name: "Balance Sheet" }).first()).toBeVisible();
-    await expect(page.getByRole("link", { name: "Profit & Loss" }).first()).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Balance Sheet" }).first(),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Profit & Loss" }).first(),
+    ).toBeVisible();
 
     // Create two accounts with code & Schedule III head
     for (const acc of [
       { name: "Travel Conveyance", code: "EXP-TRV", head: "Other Expenses" },
-      { name: "Local Taxi Reimbursement", code: "EXP-TAX", head: "Other Expenses" },
+      {
+        name: "Local Taxi Reimbursement",
+        code: "EXP-TAX",
+        head: "Other Expenses",
+      },
     ]) {
       await page.getByRole("button", { name: "Add account" }).click();
       const dlg = page.getByRole("dialog");

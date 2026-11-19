@@ -328,6 +328,10 @@ export async function verifyBankAccountAction(input: {
     const data = await verifyBeneficiaryBankAccount(access.scope, input);
     return { ok: true, data };
   } catch (error) {
-    return failure(error, "Bank account verification failed.", "BANK_VERIFY_FAILED");
+    return failure(
+      error,
+      "Bank account verification failed.",
+      "BANK_VERIFY_FAILED",
+    );
   }
 }

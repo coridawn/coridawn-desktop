@@ -276,7 +276,10 @@ export function createGstService() {
       };
     },
 
-    async saveSettings(scope: ReportScope, input: SaveGstSettingsInput): Promise<void> {
+    async saveSettings(
+      scope: ReportScope,
+      input: SaveGstSettingsInput,
+    ): Promise<void> {
       const irpEnc = input.irpPassword?.trim()
         ? encryptTenantSecret(input.irpPassword.trim())
         : null;
@@ -287,7 +290,9 @@ export function createGstService() {
         input.sandboxMode === "sandbox" || input.sandboxMode === "mock"
           ? input.sandboxMode
           : "auto";
-      const irpGstin = input.irpGstin?.trim() ? input.irpGstin.trim().toUpperCase() : null;
+      const irpGstin = input.irpGstin?.trim()
+        ? input.irpGstin.trim().toUpperCase()
+        : null;
       const irpUsername = input.irpUsername?.trim() || null;
       const ewayUsername = input.ewayUsername?.trim() || null;
 
@@ -577,11 +582,7 @@ export function createGstService() {
       });
     },
 
-    async exportGstr1Json(
-      scope: ReportScope,
-      from: string,
-      to: string,
-    ) {
+    async exportGstr1Json(scope: ReportScope, from: string, to: string) {
       const summary = await this.getSummary(scope, from, to);
       return withTenantTx(client, scope.companyId, scope.userId, (tx) =>
         generateGstr1PortalJson(
@@ -594,11 +595,7 @@ export function createGstService() {
       );
     },
 
-    async exportGstr3bJson(
-      scope: ReportScope,
-      from: string,
-      to: string,
-    ) {
+    async exportGstr3bJson(scope: ReportScope, from: string, to: string) {
       const summary = await this.getSummary(scope, from, to);
       return withTenantTx(client, scope.companyId, scope.userId, (tx) =>
         generateGstr3bPortalJson(

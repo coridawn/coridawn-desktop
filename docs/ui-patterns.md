@@ -160,7 +160,7 @@ const table = useTable({
     </DataGridScrollArea>
   </DataGridContainer>
   <DataGridPagination />
-</DataGrid>
+</DataGrid>;
 ```
 
 In the app, `RECORD_TABLE_LAYOUT` from `apps/app/src/lib/record-table-layout.ts`

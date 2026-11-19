@@ -143,7 +143,10 @@ export function CoaSummaryStrip({
                 <span className="text-xs font-medium text-muted-foreground">
                   {bucket.label}
                 </span>
-                <Icon aria-hidden="true" className="size-4 text-muted-foreground" />
+                <Icon
+                  aria-hidden="true"
+                  className="size-4 text-muted-foreground"
+                />
               </div>
               <div className="flex items-baseline justify-between gap-2">
                 <Money

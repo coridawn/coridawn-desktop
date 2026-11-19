@@ -1,7 +1,10 @@
 "use client";
 
 import * as React from "react";
-import type { FlowAccount, FlowPreview } from "@indisoftpro/services/transactions";
+import type {
+  FlowAccount,
+  FlowPreview,
+} from "@indisoftpro/services/transactions";
 import type {
   FlowId,
   FlowLine,
@@ -106,7 +109,9 @@ export interface FormViewProps {
   onApplyLastVoucher?: () => void;
   onOpenBusinessProfile?: () => void;
   settlementMode?: "on_credit" | "paid_full" | "partly_paid";
-  onSettlementModeChange?: (mode: "on_credit" | "paid_full" | "partly_paid") => void;
+  onSettlementModeChange?: (
+    mode: "on_credit" | "paid_full" | "partly_paid",
+  ) => void;
   settlementCashAccountId?: string;
   onSettlementCashAccountChange?: (accountId: string) => void;
   cashAccounts?: Array<{ id: string; name: string }>;
@@ -166,8 +171,7 @@ export function FormView({
   const selectedParty = parties.find(
     (p) =>
       p.id === selectedPartyId ||
-      (selectedPartyId === "walk-in" &&
-        p.name === "Walk-in / Cash Customer") ||
+      (selectedPartyId === "walk-in" && p.name === "Walk-in / Cash Customer") ||
       (selectedPartyId === "owner" && p.name === "Owner / Proprietor"),
   );
 
@@ -199,7 +203,8 @@ export function FormView({
   };
 
   const handleAddLine = () => {
-    const defaultTaxRate = taxRates.find((t) => t.rate === "18.00") ?? taxRates[0];
+    const defaultTaxRate =
+      taxRates.find((t) => t.rate === "18.00") ?? taxRates[0];
     // Generate keys on user actions so newly inserted draft lines remain distinct.
     const newLine: FlowLine = {
       key: `item-${crypto.randomUUID()}`,
@@ -255,7 +260,8 @@ export function FormView({
                   Suggested by AI — review
                 </span>
                 <span className="text-caption text-info-foreground">
-                  Customer, items, and tax rates were filled from your description.
+                  Customer, items, and tax rates were filled from your
+                  description.
                 </span>
               </div>
             </div>
@@ -291,7 +297,8 @@ export function FormView({
           <div className="flex items-center justify-between rounded-xl bg-info/10 p-3 text-xs text-info-foreground shadow-2xs">
             <div className="flex items-center gap-2">
               <span className="text-caption font-medium">
-                Repeat items from previous invoice ({lastVoucherPrompt.voucherNumber}) for {selectedParty?.name}?
+                Repeat items from previous invoice (
+                {lastVoucherPrompt.voucherNumber}) for {selectedParty?.name}?
               </span>
             </div>
             {onApplyLastVoucher && (
@@ -345,7 +352,10 @@ export function FormView({
 
               {/* Date input */}
               <div className="flex items-center gap-2">
-                <label htmlFor="invoice-date-input" className="text-xs font-medium text-muted-foreground">
+                <label
+                  htmlFor="invoice-date-input"
+                  className="text-xs font-medium text-muted-foreground"
+                >
                   Invoice Date:
                 </label>
                 <DatePicker
@@ -448,8 +458,13 @@ export function FormView({
 
                 {/* Place of Supply selector with inline hint */}
                 <div className="flex flex-col gap-1">
-                  <div data-testid="pos-select" className="flex items-center gap-2">
-                    <label className="text-xs font-medium text-muted-foreground shrink-0">PoS:</label>
+                  <div
+                    data-testid="pos-select"
+                    className="flex items-center gap-2"
+                  >
+                    <label className="text-xs font-medium text-muted-foreground shrink-0">
+                      PoS:
+                    </label>
                     <Select
                       value={placeOfSupplyStateCode || companyStateCode}
                       onValueChange={(val) => {
@@ -463,9 +478,14 @@ export function FormView({
                       >
                         <SelectValue placeholder="Place of Supply">
                           {(() => {
-                            const code = placeOfSupplyStateCode || companyStateCode;
-                            const matched = INDIAN_STATES.find((s) => s.code === code);
-                            return matched ? `${matched.code} — ${matched.name}` : code;
+                            const code =
+                              placeOfSupplyStateCode || companyStateCode;
+                            const matched = INDIAN_STATES.find(
+                              (s) => s.code === code,
+                            );
+                            return matched
+                              ? `${matched.code} — ${matched.name}`
+                              : code;
                           })()}
                         </SelectValue>
                       </SelectTrigger>
@@ -524,7 +544,8 @@ export function FormView({
                     : "Inter-state · IGST"}
                 </Badge>
                 <span className="tabular-nums text-xs font-semibold text-foreground">
-                  Taxable: {formatInr(preview?.tax?.taxableValue ?? totalAmount)}
+                  Taxable:{" "}
+                  {formatInr(preview?.tax?.taxableValue ?? totalAmount)}
                 </span>
               </div>
             </div>
@@ -535,41 +556,49 @@ export function FormView({
                 <TableHeader>
                   <TableRow className="border-b border-border text-caption font-semibold text-muted-foreground">
                     <TableHead className="pb-2 w-8">#</TableHead>
-                    <TableHead className="pb-2 min-w-[200px]">Description</TableHead>
+                    <TableHead className="pb-2 min-w-[200px]">
+                      Description
+                    </TableHead>
                     <TableHead className="pb-2 w-20">Qty</TableHead>
                     <TableHead className="pb-2 w-24">Rate (₹)</TableHead>
                     <TableHead className="pb-2 w-24">Tax %</TableHead>
-                    <TableHead className="pb-2 w-28 text-right">Amount (₹)</TableHead>
+                    <TableHead className="pb-2 w-28 text-right">
+                      Amount (₹)
+                    </TableHead>
                     <TableHead className="pb-2 w-10 text-center"></TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody className="divide-y divide-border">
                   {lines.map((line, idx) => (
-                    <TableRow key={line.key || idx} className="hover:bg-muted/50">
-                      <TableCell className="py-2.5 text-muted-foreground font-medium">{idx + 1}</TableCell>
+                    <TableRow
+                      key={line.key || idx}
+                      className="hover:bg-muted/50"
+                    >
+                      <TableCell className="py-2.5 text-muted-foreground font-medium">
+                        {idx + 1}
+                      </TableCell>
                       <TableCell className="py-2.5 pr-2">
                         <Combobox
                           items={stockItems}
                           value={
-                            stockItems.find((item) => item.id === line.stockItemId) ??
-                            null
+                            stockItems.find(
+                              (item) => item.id === line.stockItemId,
+                            ) ?? null
                           }
                           inputValue={line.description}
                           onInputValueChange={(inputValue) => {
-                            const matched = stockItems.find(
-                              (item) => {
-                                const query = inputValue.toLowerCase();
-                                const matches =
-                                  item.name.toLowerCase() === query ||
-                                  `${item.name} ${item.hsnSac ?? ""}`
-                                    .trim()
-                                    .toLowerCase() === query;
-                                return (
-                                  matches &&
-                                  !getStockItemOptionState(item, flowId).disabled
-                                );
-                              },
-                            );
+                            const matched = stockItems.find((item) => {
+                              const query = inputValue.toLowerCase();
+                              const matches =
+                                item.name.toLowerCase() === query ||
+                                `${item.name} ${item.hsnSac ?? ""}`
+                                  .trim()
+                                  .toLowerCase() === query;
+                              return (
+                                matches &&
+                                !getStockItemOptionState(item, flowId).disabled
+                              );
+                            });
                             if (matched) {
                               handleSelectStockItem(idx, matched);
                             } else {
@@ -621,9 +650,7 @@ export function FormView({
                                     <Button
                                       type="button"
                                       variant="outline"
-                                      onClick={() =>
-                                        onOpenCreateItem("", idx)
-                                      }
+                                      onClick={() => onOpenCreateItem("", idx)}
                                     >
                                       Add item
                                     </Button>
@@ -640,8 +667,7 @@ export function FormView({
                                   flowId,
                                 );
                                 const rate =
-                                  flowId === "sale" ||
-                                  flowId === "sale-return"
+                                  flowId === "sale" || flowId === "sale-return"
                                     ? item.standardSellingPrice
                                     : item.standardCost;
                                 return (
@@ -653,9 +679,7 @@ export function FormView({
                                       item.itemType === "service"
                                         ? "Service"
                                         : "Goods",
-                                      item.hsnSac
-                                        ? `HSN ${item.hsnSac}`
-                                        : null,
+                                      item.hsnSac ? `HSN ${item.hsnSac}` : null,
                                       `Rate: ₹${rate || "0.00"}`,
                                       `${item.gstRate}% GST`,
                                     ]
@@ -674,27 +698,32 @@ export function FormView({
                             </ComboboxList>
                           </ComboboxPopup>
                         </Combobox>
-                        {line.stockItemId && (() => {
-                          const chosen = stockItems.find(
-                            (item) => item.id === line.stockItemId,
-                          );
-                          if (!chosen?.hsnSac && !chosen?.gstRate) return null;
-                          return (
-                            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                              {chosen.hsnSac && (
-                                <Badge variant="outline">
-                                  {chosen.itemType === "service" ? "SAC" : "HSN"}{" "}
-                                  {chosen.hsnSac}
-                                </Badge>
-                              )}
-                              {chosen.gstRate !== null && chosen.gstRate !== undefined && (
-                                <Badge variant="info-light">
-                                  {chosen.gstRate}% GST
-                                </Badge>
-                              )}
-                            </div>
-                          );
-                        })()}
+                        {line.stockItemId &&
+                          (() => {
+                            const chosen = stockItems.find(
+                              (item) => item.id === line.stockItemId,
+                            );
+                            if (!chosen?.hsnSac && !chosen?.gstRate)
+                              return null;
+                            return (
+                              <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                                {chosen.hsnSac && (
+                                  <Badge variant="outline">
+                                    {chosen.itemType === "service"
+                                      ? "SAC"
+                                      : "HSN"}{" "}
+                                    {chosen.hsnSac}
+                                  </Badge>
+                                )}
+                                {chosen.gstRate !== null &&
+                                  chosen.gstRate !== undefined && (
+                                    <Badge variant="info-light">
+                                      {chosen.gstRate}% GST
+                                    </Badge>
+                                  )}
+                              </div>
+                            );
+                          })()}
                       </TableCell>
                       <TableCell className="py-2.5 pr-2">
                         <Input
@@ -704,7 +733,9 @@ export function FormView({
                           placeholder="Qty"
                           aria-label="Quantity"
                           value={line.quantity}
-                          onChange={(e) => handleUpdateLine(idx, { quantity: e.target.value })}
+                          onChange={(e) =>
+                            handleUpdateLine(idx, { quantity: e.target.value })
+                          }
                           className="tabular-nums"
                         />
                       </TableCell>
@@ -716,14 +747,18 @@ export function FormView({
                           placeholder="Rate"
                           aria-label="Rate"
                           value={line.rate}
-                          onChange={(e) => handleUpdateLine(idx, { rate: e.target.value })}
+                          onChange={(e) =>
+                            handleUpdateLine(idx, { rate: e.target.value })
+                          }
                           className="tabular-nums"
                         />
                       </TableCell>
                       <TableCell className="py-2.5 pr-2">
                         <Select
                           value={line.taxRateId ?? ""}
-                          onValueChange={(val) => handleUpdateLine(idx, { taxRateId: val || null })}
+                          onValueChange={(val) =>
+                            handleUpdateLine(idx, { taxRateId: val || null })
+                          }
                         >
                           <SelectTrigger
                             data-testid="tax-rate-select"
@@ -732,8 +767,12 @@ export function FormView({
                             <SelectValue placeholder="0%">
                               {(() => {
                                 if (!line.taxRateId) return "0% (Nil)";
-                                const matched = taxRates.find((t) => t.id === line.taxRateId);
-                                return matched ? `${matched.rate}% GST` : "0% (Nil)";
+                                const matched = taxRates.find(
+                                  (t) => t.id === line.taxRateId,
+                                );
+                                return matched
+                                  ? `${matched.rate}% GST`
+                                  : "0% (Nil)";
                               })()}
                             </SelectValue>
                           </SelectTrigger>
@@ -750,7 +789,8 @@ export function FormView({
                       <TableCell className="py-2.5 pr-2 text-right tabular-nums font-semibold text-foreground">
                         {formatInr(
                           (
-                            (Number(line.quantity || 0) * Number(line.rate || 0)) -
+                            Number(line.quantity || 0) *
+                              Number(line.rate || 0) -
                             Number(line.discount || 0)
                           ).toFixed(2),
                         )}
@@ -815,7 +855,9 @@ export function FormView({
               onClick={() => setShowAccountingView((prev) => !prev)}
               className="text-caption text-muted-foreground hover:text-foreground"
             >
-              {showAccountingView ? "Hide accounting view" : "Show accounting view"}
+              {showAccountingView
+                ? "Hide accounting view"
+                : "Show accounting view"}
             </Button>
           </div>
 
@@ -824,33 +866,47 @@ export function FormView({
             <div className="mt-3 p-3 rounded-lg bg-muted border border-border text-xs space-y-2">
               <div className="flex items-center justify-between font-semibold text-foreground border-b border-border/50 pb-1">
                 <span>Accounting Ledger Postings (Double Entry)</span>
-                <Badge variant="outline" className="text-caption">Auto-balanced</Badge>
+                <Badge variant="outline" className="text-caption">
+                  Auto-balanced
+                </Badge>
               </div>
               <div className="space-y-1 text-caption text-muted-foreground tabular-nums">
                 <div className="flex justify-between">
-                  <span>Debit: {selectedParty?.name || "Cash / Sundry Debtors"}</span>
-                  <span className="font-medium text-foreground">{formatInr(totalAmount)}</span>
+                  <span>
+                    Debit: {selectedParty?.name || "Cash / Sundry Debtors"}
+                  </span>
+                  <span className="font-medium text-foreground">
+                    {formatInr(totalAmount)}
+                  </span>
                 </div>
                 <div className="flex justify-between">
                   <span>Credit: Sales Account</span>
-                  <span className="font-medium text-foreground">{formatInr(preview?.tax?.taxableValue ?? totalAmount)}</span>
+                  <span className="font-medium text-foreground">
+                    {formatInr(preview?.tax?.taxableValue ?? totalAmount)}
+                  </span>
                 </div>
                 {preview?.tax?.cgst && Number(preview.tax.cgst) > 0 && (
                   <div className="flex justify-between">
                     <span>Credit: Output CGST</span>
-                    <span className="font-medium text-foreground">{formatInr(preview.tax.cgst)}</span>
+                    <span className="font-medium text-foreground">
+                      {formatInr(preview.tax.cgst)}
+                    </span>
                   </div>
                 )}
                 {preview?.tax?.sgst && Number(preview.tax.sgst) > 0 && (
                   <div className="flex justify-between">
                     <span>Credit: Output SGST</span>
-                    <span className="font-medium text-foreground">{formatInr(preview.tax.sgst)}</span>
+                    <span className="font-medium text-foreground">
+                      {formatInr(preview.tax.sgst)}
+                    </span>
                   </div>
                 )}
                 {preview?.tax?.igst && Number(preview.tax.igst) > 0 && (
                   <div className="flex justify-between">
                     <span>Credit: Output IGST</span>
-                    <span className="font-medium text-foreground">{formatInr(preview.tax.igst)}</span>
+                    <span className="font-medium text-foreground">
+                      {formatInr(preview.tax.igst)}
+                    </span>
                   </div>
                 )}
               </div>
@@ -861,7 +917,12 @@ export function FormView({
             <div className="flex items-center justify-between text-xs py-1 border-b border-border">
               <span className="text-muted-foreground">Subtotal</span>
               <span className="tabular-nums font-medium text-foreground">
-                {formatInr(computedTotals?.subtotal ?? computedTotals?.taxableAmount ?? preview?.tax?.taxableValue ?? totalAmount)}
+                {formatInr(
+                  computedTotals?.subtotal ??
+                    computedTotals?.taxableAmount ??
+                    preview?.tax?.taxableValue ??
+                    totalAmount,
+                )}
               </span>
             </div>
 
@@ -886,7 +947,9 @@ export function FormView({
             <div className="mt-2 flex items-center justify-between border-t-2 border-foreground pt-2 text-sm font-bold text-foreground">
               <span>Total Amount Due</span>
               <span className="tabular-nums text-base">
-                {formatInr(computedTotals?.grandTotal ?? preview?.total ?? totalAmount)}
+                {formatInr(
+                  computedTotals?.grandTotal ?? preview?.total ?? totalAmount,
+                )}
               </span>
             </div>
 
@@ -929,39 +992,42 @@ export function FormView({
 
                 {settlementMode && settlementMode !== "on_credit" && (
                   <>
-                    {cashAccounts.length > 0 && onSettlementCashAccountChange && (
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs text-muted-foreground">
-                          Account
-                        </span>
-                        <Select
-                          items={cashAccounts.map((ca) => ({
-                            value: ca.id,
-                            label: ca.name,
-                          }))}
-                          value={
-                            settlementCashAccountId || cashAccounts[0]?.id || ""
-                          }
-                          onValueChange={(val) => {
-                            if (val) onSettlementCashAccountChange(val);
-                          }}
-                        >
-                          <SelectTrigger
-                            className="h-8 w-36 text-xs"
-                            aria-label="Settlement account"
+                    {cashAccounts.length > 0 &&
+                      onSettlementCashAccountChange && (
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs text-muted-foreground">
+                            Account
+                          </span>
+                          <Select
+                            items={cashAccounts.map((ca) => ({
+                              value: ca.id,
+                              label: ca.name,
+                            }))}
+                            value={
+                              settlementCashAccountId ||
+                              cashAccounts[0]?.id ||
+                              ""
+                            }
+                            onValueChange={(val) => {
+                              if (val) onSettlementCashAccountChange(val);
+                            }}
                           >
-                            <SelectValue placeholder="Cash / Bank" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {cashAccounts.map((ca) => (
-                              <SelectItem key={ca.id} value={ca.id}>
-                                {ca.name}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                    )}
+                            <SelectTrigger
+                              className="h-8 w-36 text-xs"
+                              aria-label="Settlement account"
+                            >
+                              <SelectValue placeholder="Cash / Bank" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {cashAccounts.map((ca) => (
+                                <SelectItem key={ca.id} value={ca.id}>
+                                  {ca.name}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      )}
                     {settlementMode === "partly_paid" && onAmountPaidChange && (
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-xs text-muted-foreground">
@@ -1029,7 +1095,9 @@ export function FormView({
         <div
           className={cn(
             "hidden 2xl:flex flex-col bg-surface rounded-xl shadow-2xs transition-transform duration-200 overflow-hidden shrink-0",
-            previewCollapsed ? "w-12 items-center py-4" : "w-[440px] xl:w-[480px]",
+            previewCollapsed
+              ? "w-12 items-center py-4"
+              : "w-[440px] xl:w-[480px]",
           )}
         >
           {previewCollapsed ? (

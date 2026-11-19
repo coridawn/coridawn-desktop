@@ -9,7 +9,14 @@
  * - Side-by-side comparison (<slug>-side-by-side.png)
  * - Writes and regenerates docs/ui/final/INDEX.html
  */
-import { copyFileSync, existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  unlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { createRequire } from "node:module";
 import { relative, resolve } from "node:path";
 import { PNG } from "pngjs";
@@ -25,7 +32,9 @@ import {
 const demoEntities = await resolveDemoEntities();
 
 const appRequire = createRequire(resolve(ROOT, "apps/app/package.json"));
-const { chromium } = appRequire("@playwright/test") as typeof import("@playwright/test");
+const { chromium } = appRequire(
+  "@playwright/test",
+) as typeof import("@playwright/test");
 
 export interface FinalShotSpec {
   slice: string;
@@ -132,7 +141,8 @@ export const SHOTS: FinalShotSpec[] = [
     slug: "vouchers-list",
     route: "/vouchers (Universal DataTable + Saved Views + Filters)",
     twin: "Twin 11 (11-order-detail.png)",
-    title: "Entries — Left-Aligned Saved Views, Filter Popover, Sort, Columns & Totals (1920x1080)",
+    title:
+      "Entries — Left-Aligned Saved Views, Filter Popover, Sort, Columns & Totals (1920x1080)",
     subtitle:
       "Workstream B: compact left-aligned saved-view pills (+ Save view), searchable Add filter + popover, search modifier tokens, multi-sort, column chooser & totals footer.",
     refFile: "docs/reference/shopify/11-order-detail.png",
@@ -144,7 +154,8 @@ export const SHOTS: FinalShotSpec[] = [
     slug: "items-list",
     route: "/items (Items DataTable + Negative Stock Chip)",
     twin: "Twin 03 (03-add-product-panel-popover.png)",
-    title: "Items — Universal DataTable, Filters, Sort & Tokenized Negative Stock Chip (1920x1080)",
+    title:
+      "Items — Universal DataTable, Filters, Sort & Tokenized Negative Stock Chip (1920x1080)",
     subtitle:
       "Workstream B & F4: Items register on universal DataTable with tokenized negative opening stock chip, filter pills, multi-sort, and totals footer.",
     refFile: "docs/reference/shopify/03-add-product-panel-popover.png",
@@ -156,7 +167,8 @@ export const SHOTS: FinalShotSpec[] = [
     slug: "parties-list",
     route: "/parties (Customers & Suppliers DataTable)",
     twin: "Twin 11 (11-order-detail.png)",
-    title: "Parties — Customers & Suppliers Register on Universal DataTable (1920x1080)",
+    title:
+      "Parties — Customers & Suppliers Register on Universal DataTable (1920x1080)",
     subtitle:
       "Workstream B: Parties list migrated to DataTable with Balance & Overdue footer totals, saved views, search modifiers, and column chooser.",
     refFile: "docs/reference/shopify/11-order-detail.png",
@@ -168,7 +180,8 @@ export const SHOTS: FinalShotSpec[] = [
     slug: "vouchers-new-sales",
     route: "/vouchers/new?type=sales (Add Sale Flow)",
     twin: "Twin 03 (03-add-product-panel-popover.png)",
-    title: "Add Sale — Contained Line-Item Table, Explainable Disabled Button & Right Rail (1920x1080)",
+    title:
+      "Add Sale — Contained Line-Item Table, Explainable Disabled Button & Right Rail (1920x1080)",
     subtitle:
       "Workstream C1: line-item table stays strictly inside its card, 14px inputs, and explainable disabled reason below Save and post.",
     refFile: "docs/reference/shopify/03-add-product-panel-popover.png",
@@ -180,7 +193,8 @@ export const SHOTS: FinalShotSpec[] = [
     slug: "item-new",
     route: "/items/new (Add Item Form)",
     twin: "Twin 03 (03-add-product-panel-popover.png)",
-    title: "Add Item — Two-Column Form, Expansion Chips, Searchable Popovers & Soft Icon Tiles (1920x1080)",
+    title:
+      "Add Item — Two-Column Form, Expansion Chips, Searchable Popovers & Soft Icon Tiles (1920x1080)",
     subtitle:
       "Workstream C2: Item form with Title, Description, Pricing (+ Compare-at, + Cost per item), Inventory (+ SKU), and Right-Rail Organization.",
     refFile: "docs/reference/shopify/03-add-product-panel-popover.png",
@@ -192,7 +206,8 @@ export const SHOTS: FinalShotSpec[] = [
     slug: "voucher-detail",
     route: `/vouchers/${demoEntities.voucherId} (Entry Detail Twin)`,
     twin: "Twin 11 (11-order-detail.png)",
-    title: "Entry Detail — Two-Column Order Twin, Payment Summary & Audited Timeline (1920x1080)",
+    title:
+      "Entry Detail — Two-Column Order Twin, Payment Summary & Audited Timeline (1920x1080)",
     subtitle:
       "Workstream C3: Header with status chips & prev/next arrows, line-item card, payment summary with bold Total, right rail with audited timeline comments.",
     refFile: "docs/reference/shopify/11-order-detail.png",
@@ -202,18 +217,24 @@ export const SHOTS: FinalShotSpec[] = [
   {
     slice: "workstream-d",
     slug: "assistant-full",
-    route: "/assistant (Full-Page Assistant + Scope Switch + Rendered Table & Chart)",
+    route:
+      "/assistant (Full-Page Assistant + Scope Switch + Rendered Table & Chart)",
     twin: "Twin 02 (02-assistant-fullpage-working.png)",
-    title: "Assistant — Real Gemini SSE Streaming, Scope Switch, Interactive DataTable & Chart (1920x1080)",
+    title:
+      "Assistant — Real Gemini SSE Streaming, Scope Switch, Interactive DataTable & Chart (1920x1080)",
     subtitle:
       "Workstream D: SSE token streaming, 'This business' / 'All my businesses' scope pill, embedded DataTable & Chart cards, digit guard, and feedback.",
     refFile: "docs/reference/shopify/02-assistant-fullpage-working.png",
     url: `${APP_URL}/assistant`,
     authenticated: true,
     prepare1920: async (page) => {
-      const input = page.getByPlaceholder("Ask Assistant about your business...");
+      const input = page.getByPlaceholder(
+        "Ask Assistant about your business...",
+      );
       if (await input.isVisible()) {
-        await input.fill("Give me a business summary with sales and receivables");
+        await input.fill(
+          "Give me a business summary with sales and receivables",
+        );
         await page.getByRole("button", { name: "Send" }).click();
         await page.waitForTimeout(2600);
       }
@@ -224,7 +245,8 @@ export const SHOTS: FinalShotSpec[] = [
     slug: "assistant-panel",
     route: `/vouchers/${demoEntities.voucherId} + Assistant Right Panel (445px Push Layout)`,
     twin: "Twin 10 (10-order-detail-assistant-collapsed.png)",
-    title: "Assistant Right Panel — 445px Separate Frame Pushing Main Frame (1920x1080)",
+    title:
+      "Assistant Right Panel — 445px Separate Frame Pushing Main Frame (1920x1080)",
     subtitle:
       "Workstream D & A3: Separate 445px white rounded frame with 5px gap pushing the main frame, scope switch, streaming steps, and bill attachment.",
     refFile: "docs/reference/shopify/10-order-detail-assistant-collapsed.png",
@@ -240,7 +262,8 @@ export const SHOTS: FinalShotSpec[] = [
     slug: "plans-page",
     route: "/billing/plans",
     twin: "Twin 07 (07-plans-collapsed.png)",
-    title: "Billing Plans — 4-Tier Cards, Monthly/Yearly Toggle & Feature Comparison (1920x1080)",
+    title:
+      "Billing Plans — 4-Tier Cards, Monthly/Yearly Toggle & Feature Comparison (1920x1080)",
     subtitle:
       "Workstream E & Twin 07: Clean standalone /billing/plans route with breadcrumb, Save 20% yearly toggle, Starter/Growth/Pro/Enterprise cards, and full capability matrix.",
     refFile: "docs/reference/shopify/07-plans-collapsed.png",
@@ -252,7 +275,8 @@ export const SHOTS: FinalShotSpec[] = [
     slug: "subscribe-modal",
     route: "/billing/plans (Subscribe Modal)",
     twin: "Twin 09 (09-subscribe-modal.png)",
-    title: "Subscribe Modal — Near-Full-Viewport Two-Pane Modal & Cashfree Checkout (1920x1080)",
+    title:
+      "Subscribe Modal — Near-Full-Viewport Two-Pane Modal & Cashfree Checkout (1920x1080)",
     subtitle:
       "Workstream E & Twin 09: Dark charcoal left canvas with trial status and trust indicators, white right card with UPI AutoPay / Card / Net Banking and statutory GST breakdown.",
     refFile: "docs/reference/shopify/09-subscribe-modal.png",
@@ -278,7 +302,8 @@ export const SHOTS: FinalShotSpec[] = [
     slug: "billing-settings",
     route: "/billing",
     twin: "Twin 07 (07-plans-collapsed.png)",
-    title: "Billing Settings — Active Subscription, Usage Meters & Invoices (1920x1080)",
+    title:
+      "Billing Settings — Active Subscription, Usage Meters & Invoices (1920x1080)",
     subtitle:
       "Workstream E: Active Pro trial card, monthly usage meters, GST invoice history table, and 1-click cancellation dialog.",
     refFile: "docs/reference/shopify/07-plans-collapsed.png",
@@ -308,7 +333,10 @@ async function safeScreenshot(
   }
 }
 
-function createBlendOverlay(refPngBuffer: Buffer, oursPngBuffer: Buffer): Buffer {
+function createBlendOverlay(
+  refPngBuffer: Buffer,
+  oursPngBuffer: Buffer,
+): Buffer {
   const ref = PNG.sync.read(refPngBuffer);
   const ours = PNG.sync.read(oursPngBuffer);
   const width = Math.min(ref.width, ours.width);
@@ -322,8 +350,12 @@ function createBlendOverlay(refPngBuffer: Buffer, oursPngBuffer: Buffer): Buffer
       const oursIdx = (ours.width * y + x) << 2;
 
       out.data[idx] = Math.round((ref.data[refIdx]! + ours.data[oursIdx]!) / 2);
-      out.data[idx + 1] = Math.round((ref.data[refIdx + 1]! + ours.data[oursIdx + 1]!) / 2);
-      out.data[idx + 2] = Math.round((ref.data[refIdx + 2]! + ours.data[oursIdx + 2]!) / 2);
+      out.data[idx + 1] = Math.round(
+        (ref.data[refIdx + 1]! + ours.data[oursIdx + 1]!) / 2,
+      );
+      out.data[idx + 2] = Math.round(
+        (ref.data[refIdx + 2]! + ours.data[oursIdx + 2]!) / 2,
+      );
       out.data[idx + 3] = 255;
     }
   }
@@ -339,7 +371,9 @@ async function buildSideBySide(
 ) {
   const refB64 = readFileSync(refPath).toString("base64");
   const oursB64 = readFileSync(oursPath).toString("base64");
-  const ctx = await browser.newContext({ viewport: { width: 1920, height: 600 } });
+  const ctx = await browser.newContext({
+    viewport: { width: 1920, height: 600 },
+  });
   const page = await ctx.newPage();
   const html = `<!doctype html>
 <html>
@@ -466,7 +500,9 @@ function generateIndexHtml(shots: FinalShotSpec[]) {
     })
     .join("\n");
 
-  const streamSection = existsSync(resolve(finalDir, "assistant/stream-final.png"))
+  const streamSection = existsSync(
+    resolve(finalDir, "assistant/stream-final.png"),
+  )
     ? `<section class="card">
         <div class="card-header">
           <div>
@@ -614,12 +650,17 @@ await withProductionServers(async () => {
 
       // 1. Exact 1920x1080 Desktop Screenshot
       {
-        const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
+        const ctx = await browser.newContext({
+          viewport: { width: 1920, height: 1080 },
+        });
         if (shot.authenticated) {
           await authenticateContextWithDemoCompany(ctx);
         }
         const page = await ctx.newPage();
-        await page.goto(shot.url, { waitUntil: "domcontentloaded", timeout: 60_000 });
+        await page.goto(shot.url, {
+          waitUntil: "domcontentloaded",
+          timeout: 60_000,
+        });
         await page.waitForTimeout(800);
         if (shot.prepare1920) {
           await shot.prepare1920(page);
@@ -630,12 +671,17 @@ await withProductionServers(async () => {
 
       // 2. Exact 390x844 Mobile Screenshot
       {
-        const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+        const ctx = await browser.newContext({
+          viewport: { width: 390, height: 844 },
+        });
         if (shot.authenticated) {
           await authenticateContextWithDemoCompany(ctx);
         }
         const page = await ctx.newPage();
-        await page.goto(shot.url, { waitUntil: "domcontentloaded", timeout: 60_000 });
+        await page.goto(shot.url, {
+          waitUntil: "domcontentloaded",
+          timeout: 60_000,
+        });
         await page.waitForTimeout(800);
         if (shot.prepare390) {
           await shot.prepare390(page);
@@ -651,13 +697,24 @@ await withProductionServers(async () => {
         const blendBuf = createBlendOverlay(refBuf, oursBuf);
         writeFileSync(overlayDest, blendBuf);
       } catch (err) {
-        console.warn(`[ui-final-shots] overlay blend skipped for ${shot.slug}:`, err);
+        console.warn(
+          `[ui-final-shots] overlay blend skipped for ${shot.slug}:`,
+          err,
+        );
       }
 
       // 4. Side-by-Side Canvas
-      await buildSideBySide(browser, refDest, oursDest, sideBySideDest, shot.title);
+      await buildSideBySide(
+        browser,
+        refDest,
+        oursDest,
+        sideBySideDest,
+        shot.title,
+      );
 
-      console.log(`[ui-final-shots] Captured: ${shot.slug} (1920x1080 + 390x844 + overlay + side-by-side)`);
+      console.log(
+        `[ui-final-shots] Captured: ${shot.slug} (1920x1080 + 390x844 + overlay + side-by-side)`,
+      );
     }
 
     generateIndexHtml(SHOTS);

@@ -99,7 +99,9 @@ export function MasterPickerCombobox({
   // Dialog state
   const [dialogOpen, setDialogOpen] = React.useState(false);
   const [createName, setCreateName] = React.useState("");
-  const [extraValues, setExtraValues] = React.useState<Record<string, string | number>>({});
+  const [extraValues, setExtraValues] = React.useState<
+    Record<string, string | number>
+  >({});
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [dialogError, setDialogError] = React.useState<string | null>(null);
 
@@ -175,9 +177,7 @@ export function MasterPickerCombobox({
                 <span className="truncate max-w-45">
                   {selectedOption ? selectedOption.name : placeholder}
                 </span>
-                <ChevronsUpDownIcon
-                  className="size-4 text-muted-foreground shrink-0"
-                />
+                <ChevronsUpDownIcon className="size-4 text-muted-foreground shrink-0" />
               </Button>
             ) : (
               <Button
@@ -207,9 +207,7 @@ export function MasterPickerCombobox({
                     ? `${selectedOption.name}${selectedOption.symbol ? ` (${selectedOption.symbol})` : ""}`
                     : placeholder}
                 </span>
-                <ChevronsUpDownIcon
-                  className="size-4 text-muted-foreground shrink-0"
-                />
+                <ChevronsUpDownIcon className="size-4 text-muted-foreground shrink-0" />
               </Button>
             )
           }
@@ -224,9 +222,7 @@ export function MasterPickerCombobox({
           <div className="border-b border-border p-1.5">
             <InputGroup className="h-8 border-transparent bg-transparent shadow-none focus-within:border-border">
               <InputGroupAddon align="inline-start">
-                <SearchAIIcon
-                  className="size-4 text-muted-foreground shrink-0"
-                />
+                <SearchAIIcon className="size-4 text-muted-foreground shrink-0" />
               </InputGroupAddon>
               <InputGroupInput
                 type="text"
@@ -246,9 +242,7 @@ export function MasterPickerCombobox({
                     onClick={() => setSearch("")}
                     aria-label="Clear search"
                   >
-                    <CancelCircleIcon
-                      className="size-4 text-muted-foreground shrink-0"
-                    />
+                    <CancelCircleIcon className="size-4 text-muted-foreground shrink-0" />
                   </Button>
                 </InputGroupAddon>
               )}
@@ -328,9 +322,7 @@ export function MasterPickerCombobox({
                 onClick={() => openCreateDialog(search.trim())}
                 className="h-8 rounded-md w-full gap-2 px-2 text-label justify-start"
               >
-                <PlusCircleIcon
-                  className="size-4 text-muted-foreground shrink-0"
-                />
+                <PlusCircleIcon className="size-4 text-muted-foreground shrink-0" />
                 <span className="truncate">
                   {search.trim()
                     ? `Add "${search.trim()}"`

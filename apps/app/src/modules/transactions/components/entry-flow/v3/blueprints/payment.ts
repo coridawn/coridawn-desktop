@@ -20,7 +20,13 @@ export const paymentBlueprint: VoucherBlueprint = {
   copyLabels: ["Supplier Voucher", "Office Copy"],
   allowedChips: ["reference", "tds"],
   columns: [
-    { id: "billNo", label: "Supplier Bill No.", width: "25%", align: "left", isPrimary: true },
+    {
+      id: "billNo",
+      label: "Supplier Bill No.",
+      width: "25%",
+      align: "left",
+      isPrimary: true,
+    },
     { id: "billDate", label: "Bill Date", width: "15%", align: "left" },
     { id: "dueAmount", label: "Pending (₹)", width: "20%", align: "right" },
     { id: "allocated", label: "Paid Now (₹)", width: "20%", align: "right" },

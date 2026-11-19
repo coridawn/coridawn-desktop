@@ -1,18 +1,11 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import {
-  isServiceItem,
-  isLowStock,
-  isOutOfStock,
-} from "../item-predicates";
+import { isServiceItem, isLowStock, isOutOfStock } from "../item-predicates";
 
 describe("item-predicates", () => {
   describe("isServiceItem", () => {
     it("returns true when HSN starts with 99", () => {
-      assert.equal(
-        isServiceItem({ hsnSac: "998311", unitId: "unit-1" }),
-        true,
-      );
+      assert.equal(isServiceItem({ hsnSac: "998311", unitId: "unit-1" }), true);
     });
 
     it("returns true when item has no unitId", () => {

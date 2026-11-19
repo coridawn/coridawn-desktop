@@ -157,7 +157,9 @@ export async function GET(request: Request) {
     return new Response("The download link is incomplete.", { status: 400 });
   }
   if (kind === "json" && section !== "gstr1" && section !== "gstr3b") {
-    return new Response("Choose gstr1 or gstr3b for JSON portal export.", { status: 400 });
+    return new Response("Choose gstr1 or gstr3b for JSON portal export.", {
+      status: 400,
+    });
   }
   if (kind !== "json" && !isSection(section)) {
     return new Response("The download link is incomplete.", { status: 400 });
@@ -189,7 +191,9 @@ export async function GET(request: Request) {
       });
     } catch (error) {
       return new Response(
-        error instanceof Error ? error.message : "The JSON export could not be built.",
+        error instanceof Error
+          ? error.message
+          : "The JSON export could not be built.",
         { status: 500 },
       );
     }

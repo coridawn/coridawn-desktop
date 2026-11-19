@@ -95,19 +95,22 @@ export function checkGstinExtended(
   if (!clean) return { valid: true };
   const base = validateGstin(clean);
   if (!base.valid) {
-    return { valid: false, reason: base.reason ?? "Invalid GSTIN format or checksum." };
+    return {
+      valid: false,
+      reason: base.reason ?? "Invalid GSTIN format or checksum.",
+    };
   }
   const extractedState = clean.slice(0, 2);
   const extractedPan = clean.slice(2, 12);
   const stateMismatch = Boolean(
     opts?.expectedStateCode &&
-      opts.expectedStateCode.trim() &&
-      opts.expectedStateCode.trim() !== extractedState,
+    opts.expectedStateCode.trim() &&
+    opts.expectedStateCode.trim() !== extractedState,
   );
   const panMismatch = Boolean(
     opts?.expectedPan &&
-      opts.expectedPan.trim() &&
-      opts.expectedPan.trim().toUpperCase() !== extractedPan,
+    opts.expectedPan.trim() &&
+    opts.expectedPan.trim().toUpperCase() !== extractedPan,
   );
   return {
     valid: true,

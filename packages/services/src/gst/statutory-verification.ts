@@ -1,4 +1,9 @@
-import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
+import {
+  createCipheriv,
+  createDecipheriv,
+  createHash,
+  randomBytes,
+} from "node:crypto";
 import { sql } from "drizzle-orm";
 import { createSql, withTenantTx } from "@indisoftpro/db";
 import type { ReportScope } from "@indisoftpro/contracts";
@@ -18,12 +23,7 @@ import {
 const client = createSql();
 
 export type StatutoryEntityType =
-  | "gstin"
-  | "gstr_track"
-  | "pan"
-  | "udyam"
-  | "ifsc"
-  | "bank_account";
+  "gstin" | "gstr_track" | "pan" | "udyam" | "ifsc" | "bank_account";
 
 const TTL_MS: Record<StatutoryEntityType, number> = {
   gstin: 7 * 24 * 60 * 60 * 1000,
@@ -39,25 +39,123 @@ const IFSC_REGEX = /^[A-Z]{4}0[A-Z0-9]{6}$/;
 const UDYAM_REGEX = /^UDYAM-([A-Z]{2})-(\d{2})-(\d{7})$/;
 
 const UDYAM_STATE_PREFIXES = new Set([
-  "AN", "AP", "AR", "AS", "BR", "CH", "CG", "DD", "DL", "DN", "GA", "GJ",
-  "HP", "HR", "JH", "JK", "KA", "KL", "LA", "LD", "MH", "ML", "MN", "MP",
-  "MZ", "NL", "OD", "OR", "PB", "PY", "RJ", "SK", "TN", "TR", "TS", "TG",
-  "UK", "UP", "WB",
+  "AN",
+  "AP",
+  "AR",
+  "AS",
+  "BR",
+  "CH",
+  "CG",
+  "DD",
+  "DL",
+  "DN",
+  "GA",
+  "GJ",
+  "HP",
+  "HR",
+  "JH",
+  "JK",
+  "KA",
+  "KL",
+  "LA",
+  "LD",
+  "MH",
+  "ML",
+  "MN",
+  "MP",
+  "MZ",
+  "NL",
+  "OD",
+  "OR",
+  "PB",
+  "PY",
+  "RJ",
+  "SK",
+  "TN",
+  "TR",
+  "TS",
+  "TG",
+  "UK",
+  "UP",
+  "WB",
 ]);
 
-const IFSC_BANK_NAMES: Record<string, { bank: string; branch: string; city: string; state: string }> = {
-  HDFC: { bank: "HDFC Bank", branch: "Fort Mumbai Branch", city: "Mumbai", state: "Maharashtra" },
-  ICIC: { bank: "ICICI Bank", branch: "Nariman Point Branch", city: "Mumbai", state: "Maharashtra" },
-  SBIN: { bank: "State Bank of India", branch: "Main Branch", city: "Mumbai", state: "Maharashtra" },
-  AXIS: { bank: "Axis Bank", branch: "Corporate Office Branch", city: "Mumbai", state: "Maharashtra" },
-  KKBK: { bank: "Kotak Mahindra Bank", branch: "BKC Branch", city: "Mumbai", state: "Maharashtra" },
-  UTIB: { bank: "Axis Bank", branch: "Treasury Branch", city: "Mumbai", state: "Maharashtra" },
-  PUNB: { bank: "Punjab National Bank", branch: "Sansad Marg", city: "New Delhi", state: "Delhi" },
-  BARB: { bank: "Bank of Baroda", branch: "Mandvi Main", city: "Vadodara", state: "Gujarat" },
-  CNRB: { bank: "Canara Bank", branch: "Town Hall Branch", city: "Bengaluru", state: "Karnataka" },
-  IDFB: { bank: "IDFC FIRST Bank", branch: "Naman Chambers BKC", city: "Mumbai", state: "Maharashtra" },
-  YESB: { bank: "Yes Bank", branch: "Worli Branch", city: "Mumbai", state: "Maharashtra" },
-  INDB: { bank: "IndusInd Bank", branch: "Opera House", city: "Mumbai", state: "Maharashtra" },
+const IFSC_BANK_NAMES: Record<
+  string,
+  { bank: string; branch: string; city: string; state: string }
+> = {
+  HDFC: {
+    bank: "HDFC Bank",
+    branch: "Fort Mumbai Branch",
+    city: "Mumbai",
+    state: "Maharashtra",
+  },
+  ICIC: {
+    bank: "ICICI Bank",
+    branch: "Nariman Point Branch",
+    city: "Mumbai",
+    state: "Maharashtra",
+  },
+  SBIN: {
+    bank: "State Bank of India",
+    branch: "Main Branch",
+    city: "Mumbai",
+    state: "Maharashtra",
+  },
+  AXIS: {
+    bank: "Axis Bank",
+    branch: "Corporate Office Branch",
+    city: "Mumbai",
+    state: "Maharashtra",
+  },
+  KKBK: {
+    bank: "Kotak Mahindra Bank",
+    branch: "BKC Branch",
+    city: "Mumbai",
+    state: "Maharashtra",
+  },
+  UTIB: {
+    bank: "Axis Bank",
+    branch: "Treasury Branch",
+    city: "Mumbai",
+    state: "Maharashtra",
+  },
+  PUNB: {
+    bank: "Punjab National Bank",
+    branch: "Sansad Marg",
+    city: "New Delhi",
+    state: "Delhi",
+  },
+  BARB: {
+    bank: "Bank of Baroda",
+    branch: "Mandvi Main",
+    city: "Vadodara",
+    state: "Gujarat",
+  },
+  CNRB: {
+    bank: "Canara Bank",
+    branch: "Town Hall Branch",
+    city: "Bengaluru",
+    state: "Karnataka",
+  },
+  IDFB: {
+    bank: "IDFC FIRST Bank",
+    branch: "Naman Chambers BKC",
+    city: "Mumbai",
+    state: "Maharashtra",
+  },
+  YESB: {
+    bank: "Yes Bank",
+    branch: "Worli Branch",
+    city: "Mumbai",
+    state: "Maharashtra",
+  },
+  INDB: {
+    bank: "IndusInd Bank",
+    branch: "Opera House",
+    city: "Mumbai",
+    state: "Maharashtra",
+  },
 };
 
 function deriveSecretKey(): Buffer {
@@ -74,12 +172,17 @@ export function encryptTenantSecret(plain: string): string {
   if (!trimmed) return "";
   const iv = randomBytes(12);
   const cipher = createCipheriv("aes-256-gcm", deriveSecretKey(), iv);
-  const encrypted = Buffer.concat([cipher.update(trimmed, "utf8"), cipher.final()]);
+  const encrypted = Buffer.concat([
+    cipher.update(trimmed, "utf8"),
+    cipher.final(),
+  ]);
   const tag = cipher.getAuthTag();
   return `v1:${iv.toString("hex")}:${tag.toString("hex")}:${encrypted.toString("hex")}`;
 }
 
-export function decryptTenantSecret(encoded: string | null | undefined): string {
+export function decryptTenantSecret(
+  encoded: string | null | undefined,
+): string {
   if (!encoded) return "";
   if (!encoded.startsWith("v1:")) return encoded;
   const parts = encoded.split(":");
@@ -114,9 +217,18 @@ async function readVerificationCache<T extends Record<string, unknown>>(
   scope: ReportScope,
   entityType: StatutoryEntityType,
   identifier: string,
-): Promise<{ payload: T; provider: string; isMock: boolean; verifiedAt: string } | null> {
-  const rows = await withTenantTx(client, scope.companyId, scope.userId, async (tx) => {
-    const res = await tx.execute<CacheRow>(sql`
+): Promise<{
+  payload: T;
+  provider: string;
+  isMock: boolean;
+  verifiedAt: string;
+} | null> {
+  const rows = await withTenantTx(
+    client,
+    scope.companyId,
+    scope.userId,
+    async (tx) => {
+      const res = await tx.execute<CacheRow>(sql`
       SELECT status, provider, is_mock, normalized_payload, verified_at
       FROM statutory_verification_cache
       WHERE company_id = ${scope.companyId}::uuid
@@ -124,12 +236,16 @@ async function readVerificationCache<T extends Record<string, unknown>>(
         AND identifier = ${identifier}
       LIMIT 1
     `);
-    return res as CacheRow[];
-  });
+      return res as CacheRow[];
+    },
+  );
   const row = rows[0];
   if (!row) return null;
   const verifiedAtMs = new Date(row.verified_at).getTime();
-  if (!Number.isFinite(verifiedAtMs) || Date.now() - verifiedAtMs > TTL_MS[entityType]) {
+  if (
+    !Number.isFinite(verifiedAtMs) ||
+    Date.now() - verifiedAtMs > TTL_MS[entityType]
+  ) {
     return null;
   }
   return {
@@ -202,7 +318,10 @@ async function writeVerificationCache(
 function normalizeTokenName(value: string): string {
   return value
     .toUpperCase()
-    .replace(/\b(PVT|PRIVATE|LTD|LIMITED|LLP|M\/S|MS|SHRI|SMT|CO|COMPANY)\b/g, "")
+    .replace(
+      /\b(PVT|PRIVATE|LTD|LIMITED|LLP|M\/S|MS|SHRI|SMT|CO|COMPANY)\b/g,
+      "",
+    )
     .replace(/[^A-Z0-9 ]+/g, " ")
     .replace(/\s+/g, " ")
     .trim();
@@ -211,7 +330,11 @@ function normalizeTokenName(value: string): string {
 export function scoreBeneficiaryNameMatch(
   expectedName: string | null | undefined,
   bankName: string | null | undefined,
-): { matched: boolean; score: number; verdict: "exact" | "close" | "mismatch" | "unknown" } {
+): {
+  matched: boolean;
+  score: number;
+  verdict: "exact" | "close" | "mismatch" | "unknown";
+} {
   if (!expectedName?.trim() || !bankName?.trim()) {
     return { matched: false, score: 0, verdict: "unknown" };
   }
@@ -271,11 +394,9 @@ export async function trackVendorGstrCompliance(
   const cacheId = `${gstin}:${financialYear}`;
 
   if (!options?.forceRefresh) {
-    const cached = await readVerificationCache<Omit<GstrComplianceVerification, "cached">>(
-      scope,
-      "gstr_track",
-      cacheId,
-    );
+    const cached = await readVerificationCache<
+      Omit<GstrComplianceVerification, "cached">
+    >(scope, "gstr_track", cacheId);
     if (cached) {
       return {
         ...cached.payload,
@@ -345,20 +466,21 @@ export async function trackVendorGstrCompliance(
     };
   }
 
-  const normalized: Omit<GstrComplianceVerification, "cached" | "verifiedAt"> = {
-    gstin: live.gstin,
-    financialYear: live.financialYear,
-    filingFrequency: live.filingFrequency,
-    latestGstr1Period: live.latestGstr1Period,
-    latestGstr1FiledAt: live.latestGstr1FiledAt,
-    latestGstr3bPeriod: live.latestGstr3bPeriod,
-    latestGstr3bFiledAt: live.latestGstr3bFiledAt,
-    itcRiskStatus: live.itcRiskStatus,
-    itcRiskReason: live.itcRiskReason,
-    filings: live.filings.slice(0, 12),
-    provider,
-    isMock,
-  };
+  const normalized: Omit<GstrComplianceVerification, "cached" | "verifiedAt"> =
+    {
+      gstin: live.gstin,
+      financialYear: live.financialYear,
+      filingFrequency: live.filingFrequency,
+      latestGstr1Period: live.latestGstr1Period,
+      latestGstr1FiledAt: live.latestGstr1FiledAt,
+      latestGstr3bPeriod: live.latestGstr3bPeriod,
+      latestGstr3bFiledAt: live.latestGstr3bFiledAt,
+      itcRiskStatus: live.itcRiskStatus,
+      itcRiskReason: live.itcRiskReason,
+      filings: live.filings.slice(0, 12),
+      provider,
+      isMock,
+    };
 
   const verifiedAt = await writeVerificationCache(scope, {
     entityType: "gstr_track",
@@ -425,11 +547,9 @@ export async function verifyPartyPan(
   }
 
   if (!input.forceRefresh) {
-    const cached = await readVerificationCache<Omit<PanVerificationResult, "cached">>(
-      scope,
-      "pan",
-      pan,
-    );
+    const cached = await readVerificationCache<
+      Omit<PanVerificationResult, "cached">
+    >(scope, "pan", pan);
     if (cached) {
       return {
         ...cached.payload,
@@ -464,11 +584,12 @@ export async function verifyPartyPan(
         : "Y"
       : "NA";
     const isInoperative = isIndividual && aadhaarSeedingStatus === "N";
-    const tdsSectionSuggestion: "194C_1%" | "194C_2%" | "206AA_20%" = isInoperative
-      ? "206AA_20%"
-      : isIndividual || isHuf
-        ? "194C_1%"
-        : "194C_2%";
+    const tdsSectionSuggestion: "194C_1%" | "194C_2%" | "206AA_20%" =
+      isInoperative
+        ? "206AA_20%"
+        : isIndividual || isHuf
+          ? "194C_1%"
+          : "194C_2%";
 
     live = {
       pan,
@@ -483,11 +604,12 @@ export async function verifyPartyPan(
     };
   }
 
-  const recommendedTdsCode: "194C_IND" | "194C_CO" | "206AA" = live.isInoperative
-    ? "206AA"
-    : live.tdsSectionSuggestion === "194C_1%"
-      ? "194C_IND"
-      : "194C_CO";
+  const recommendedTdsCode: "194C_IND" | "194C_CO" | "206AA" =
+    live.isInoperative
+      ? "206AA"
+      : live.tdsSectionSuggestion === "194C_1%"
+        ? "194C_IND"
+        : "194C_CO";
 
   const tdsWarning = live.isInoperative
     ? "PAN is Inoperative (Aadhaar not linked). Deduct higher TDS @ 20% u/s 206AA of Income Tax Act."
@@ -588,11 +710,9 @@ export async function verifyPartyUdyam(
   }
 
   if (!input.forceRefresh && !input.entityLockerSessionId) {
-    const cached = await readVerificationCache<Omit<UdyamVerificationResult, "cached">>(
-      scope,
-      "udyam",
-      clean,
-    );
+    const cached = await readVerificationCache<
+      Omit<UdyamVerificationResult, "cached">
+    >(scope, "udyam", clean);
     if (cached) {
       return {
         ...cached.payload,
@@ -612,9 +732,12 @@ export async function verifyPartyUdyam(
     shouldUseLiveSandbox({ hasCustomFetch: Boolean(input.fetchFn) })
   ) {
     const sandbox = new SandboxClient({ fetchFn: input.fetchFn });
-    const doc = await sandbox.fetchEntityLockerUdyamDocument(input.entityLockerSessionId);
+    const doc = await sandbox.fetchEntityLockerUdyamDocument(
+      input.entityLockerSessionId,
+    );
     if (doc.enterpriseType) {
-      category = doc.enterpriseType.toLowerCase() as "micro" | "small" | "medium";
+      category = doc.enterpriseType.toLowerCase() as
+        "micro" | "small" | "medium";
     }
     provider = "sandbox";
     isMock = false;
@@ -701,11 +824,9 @@ export async function lookupBankIfsc(
   }
 
   if (!options?.forceRefresh) {
-    const cached = await readVerificationCache<Omit<IfscLookupResult, "cached">>(
-      scope,
-      "ifsc",
-      ifsc,
-    );
+    const cached = await readVerificationCache<
+      Omit<IfscLookupResult, "cached">
+    >(scope, "ifsc", ifsc);
     if (cached) {
       return {
         ...cached.payload,
@@ -731,7 +852,9 @@ export async function lookupBankIfsc(
       ifsc,
       bank: preset?.bank ?? `${prefix} Bank`,
       branch: preset?.branch ?? `Branch ${ifsc.slice(5)}`,
-      address: preset ? `${preset.branch}, ${preset.city}, ${preset.state}` : "India",
+      address: preset
+        ? `${preset.branch}, ${preset.city}, ${preset.state}`
+        : "India",
       city: preset?.city ?? "Mumbai",
       district: preset?.city ?? "Mumbai",
       state: preset?.state ?? "Maharashtra",
@@ -784,7 +907,11 @@ export interface BankAccountVerificationResult {
   accountNumberLast4: string;
   accountExists: boolean;
   nameAtBank: string | null;
-  nameMatch: { matched: boolean; score: number; verdict: "exact" | "close" | "mismatch" | "unknown" };
+  nameMatch: {
+    matched: boolean;
+    score: number;
+    verdict: "exact" | "close" | "mismatch" | "unknown";
+  };
   mode: "penniless" | "pennydrop";
   utr: string | null;
   provider: "sandbox" | "mock" | "manual";
@@ -815,19 +942,23 @@ export async function verifyBeneficiaryBankAccount(
     throw new Error("Bank account number must be 6 to 20 digits.");
   }
 
-  const digest = createHash("sha256").update(`${ifsc}:${accountNumber}`).digest("hex").slice(0, 16);
+  const digest = createHash("sha256")
+    .update(`${ifsc}:${accountNumber}`)
+    .digest("hex")
+    .slice(0, 16);
   const last4 = accountNumber.slice(-4);
   const identifier = `${ifsc}:****${last4}:${digest}`;
 
   if (!input.forceRefresh) {
-    const cached = await readVerificationCache<Omit<BankAccountVerificationResult, "cached">>(
-      scope,
-      "bank_account",
-      identifier,
-    );
+    const cached = await readVerificationCache<
+      Omit<BankAccountVerificationResult, "cached">
+    >(scope, "bank_account", identifier);
     if (cached) {
       const refreshedMatch = input.expectedName
-        ? scoreBeneficiaryNameMatch(input.expectedName, cached.payload.nameAtBank)
+        ? scoreBeneficiaryNameMatch(
+            input.expectedName,
+            cached.payload.nameAtBank,
+          )
         : cached.payload.nameMatch;
       return {
         ...cached.payload,
@@ -859,15 +990,25 @@ export async function verifyBeneficiaryBankAccount(
       ifsc,
       accountNumberLast4: last4,
       accountExists: exists,
-      nameAtBank: exists ? (input.expectedName?.trim() || "VERIFIED ACCOUNT HOLDER").toUpperCase() : null,
+      nameAtBank: exists
+        ? (
+            input.expectedName?.trim() || "VERIFIED ACCOUNT HOLDER"
+          ).toUpperCase()
+        : null,
       utr: null,
       mode: input.mode ?? "penniless",
       raw: {},
     };
   }
 
-  const nameMatch = scoreBeneficiaryNameMatch(input.expectedName, live.nameAtBank);
-  const normalized: Omit<BankAccountVerificationResult, "cached" | "verifiedAt"> = {
+  const nameMatch = scoreBeneficiaryNameMatch(
+    input.expectedName,
+    live.nameAtBank,
+  );
+  const normalized: Omit<
+    BankAccountVerificationResult,
+    "cached" | "verifiedAt"
+  > = {
     ifsc,
     accountNumberLast4: last4,
     accountExists: live.accountExists,
@@ -924,8 +1065,16 @@ export async function refreshVendorComplianceBatch(
   options?: { limit?: number; forceRefresh?: boolean; fetchFn?: typeof fetch },
 ): Promise<VendorComplianceBatchResult> {
   const limit = Math.min(Math.max(options?.limit ?? 20, 1), 50);
-  const vendors = await withTenantTx(client, scope.companyId, scope.userId, async (tx) => {
-    const res = await tx.execute<{ id: string; name: string; gstin: string }>(sql`
+  const vendors = await withTenantTx(
+    client,
+    scope.companyId,
+    scope.userId,
+    async (tx) => {
+      const res = await tx.execute<{
+        id: string;
+        name: string;
+        gstin: string;
+      }>(sql`
       SELECT id, name, gstin
       FROM account
       WHERE company_id = ${scope.companyId}::uuid
@@ -936,8 +1085,9 @@ export async function refreshVendorComplianceBatch(
       ORDER BY updated_at DESC
       LIMIT ${limit}
     `);
-    return res as { id: string; name: string; gstin: string }[];
-  });
+      return res as { id: string; name: string; gstin: string }[];
+    },
+  );
 
   let refreshed = 0;
   let itcSafe = 0;

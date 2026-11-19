@@ -1,6 +1,9 @@
 import crypto from "node:crypto";
 import type { NicEInvoicePayload } from "./einvoice-schema";
-import { validateNicEInvoicePayload, NIC_ERROR_MAPPINGS } from "./einvoice-schema";
+import {
+  validateNicEInvoicePayload,
+  NIC_ERROR_MAPPINGS,
+} from "./einvoice-schema";
 
 export interface IrnGenerationResult {
   irn: string;
@@ -19,7 +22,11 @@ export interface EwayBillGenerationResult {
 
 export interface GspProvider {
   generateIrn(payload: NicEInvoicePayload): Promise<IrnGenerationResult>;
-  cancelIrn(irn: string, generatedAt: Date, reason: string): Promise<{ ok: boolean; message: string }>;
+  cancelIrn(
+    irn: string,
+    generatedAt: Date,
+    reason: string,
+  ): Promise<{ ok: boolean; message: string }>;
   generateEwayBill(
     irn: string,
     transport: {
@@ -37,14 +44,17 @@ export class SandboxGspAdapter implements GspProvider {
 
   constructor(credentials?: { clientId?: string; clientSecret?: string }) {
     this.clientId = credentials?.clientId || "sandbox_gsp_client_default";
-    this.clientSecret = credentials?.clientSecret || "sandbox_gsp_secret_default";
+    this.clientSecret =
+      credentials?.clientSecret || "sandbox_gsp_secret_default";
   }
 
   async generateIrn(payload: NicEInvoicePayload): Promise<IrnGenerationResult> {
     // 1. Local statutory validation check before calling IRP
     const validation = validateNicEInvoicePayload(payload);
     if (!validation.valid) {
-      throw new Error(`NIC Schema Validation Failed: ${validation.errors.join("; ")}`);
+      throw new Error(
+        `NIC Schema Validation Failed: ${validation.errors.join("; ")}`,
+      );
     }
 
     // 2. Deterministic IRN computation (SHA-256 of SellerGSTIN + FY + DocType + DocNo)
@@ -71,7 +81,10 @@ export class SandboxGspAdapter implements GspProvider {
         ItemCnt: payload.ItemList.length,
         MainHsnCd: payload.ItemList[0]?.HsnCd,
       },
-      jwtSignature: crypto.createHmac("sha256", this.clientSecret).update(irn).digest("base64"),
+      jwtSignature: crypto
+        .createHmac("sha256", this.clientSecret)
+        .update(irn)
+        .digest("base64"),
     });
 
     return {
@@ -124,7 +137,9 @@ export class SandboxGspAdapter implements GspProvider {
 
     // E-way bill validity: 1 day per 200 km (minimum 1 day)
     const validityDays = Math.max(1, Math.ceil(transport.distanceKm / 200));
-    const validUntilDate = new Date(Date.now() + validityDays * 24 * 60 * 60 * 1000);
+    const validUntilDate = new Date(
+      Date.now() + validityDays * 24 * 60 * 60 * 1000,
+    );
 
     return {
       ewayBillNo: ewbNo,
@@ -144,7 +159,8 @@ export function isVoucherLockedByEInvoice(record: {
   if (record.irn && record.status !== "cancelled") {
     return {
       locked: true,
-      reason: "This voucher has an active registered IRN on the GST Portal. Lines and totals cannot be modified. Cancel the IRN (within 24 hrs) or issue a Credit/Debit Note to adjust values.",
+      reason:
+        "This voucher has an active registered IRN on the GST Portal. Lines and totals cannot be modified. Cancel the IRN (within 24 hrs) or issue a Credit/Debit Note to adjust values.",
     };
   }
   return { locked: false };

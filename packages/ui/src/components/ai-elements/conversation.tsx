@@ -5,7 +5,10 @@ import { useCallback } from "react";
 import type { UIMessage } from "ai";
 import { StickToBottom, useStickToBottomContext } from "use-stick-to-bottom";
 import { Button } from "@indisoftpro/ui/components/ui/button";
-import { ArrowDownIcon, DownloadIcon } from "@indisoftpro/ui/components/ui/icons";
+import {
+  ArrowDownIcon,
+  DownloadIcon,
+} from "@indisoftpro/ui/components/ui/icons";
 import { cn } from "@indisoftpro/ui/lib/utils";
 
 export type ConversationProps = ComponentProps<typeof StickToBottom>;
@@ -20,7 +23,9 @@ export const Conversation = ({ className, ...props }: ConversationProps) => (
   />
 );
 
-export type ConversationContentProps = ComponentProps<typeof StickToBottom.Content>;
+export type ConversationContentProps = ComponentProps<
+  typeof StickToBottom.Content
+>;
 
 export const ConversationContent = ({
   className,
@@ -101,7 +106,9 @@ export const ConversationScrollButton = ({
 
 const getMessageText = (message: UIMessage): string =>
   message.parts
-    .filter((part): part is { type: "text"; text: string } => part.type === "text")
+    .filter(
+      (part): part is { type: "text"; text: string } => part.type === "text",
+    )
     .map((part) => part.text)
     .join("");
 

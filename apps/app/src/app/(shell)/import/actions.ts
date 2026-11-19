@@ -15,8 +15,7 @@ import { readGate, writeGate } from "@/lib/tenant-gate";
 const dbSql = createSql();
 
 export type ActionResult<T> =
-  | { ok: true; data: T }
-  | { ok: false; error: string };
+  { ok: true; data: T } | { ok: false; error: string };
 
 export interface ImportHubJobSummary {
   id: string;
@@ -64,7 +63,8 @@ export async function listRecentImportJobsAction(): Promise<
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Could not load recent imports.",
+      error:
+        err instanceof Error ? err.message : "Could not load recent imports.",
     };
   }
 }
@@ -104,7 +104,8 @@ export async function previewSpreadsheetImportAction(input: {
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Could not parse spreadsheet CSV.",
+      error:
+        err instanceof Error ? err.message : "Could not parse spreadsheet CSV.",
     };
   }
 }
@@ -130,7 +131,8 @@ export async function exportTallyDayBookAction(): Promise<
           .where(eq(schema.company.id, gate.scope.companyId))
           .limit(1);
 
-        const companyName = co?.tradeName || co?.legalName || "Indisoftpro Company";
+        const companyName =
+          co?.tradeName || co?.legalName || "Indisoftpro Company";
 
         const vouchers = await tx
           .select({
@@ -223,7 +225,10 @@ export async function exportTallyDayBookAction(): Promise<
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Could not export Tally DayBook XML.",
+      error:
+        err instanceof Error
+          ? err.message
+          : "Could not export Tally DayBook XML.",
     };
   }
 }
@@ -235,24 +240,28 @@ export async function exportImportQuarantineCsvAction(
   if (!gate.ok) return { ok: false, error: gate.error };
 
   try {
-    const rows = await withTenantTx(dbSql, gate.scope.companyId, gate.scope.userId, (tx) =>
-      tx
-        .select({
-          entity: schema.importStaging.entity,
-          sourceKey: schema.importStaging.sourceKey,
-          sourceName: schema.importStaging.sourceName,
-          reasonCode: schema.importStaging.reasonCode,
-          reasonDetail: schema.importStaging.reasonDetail,
-        })
-        .from(schema.importStaging)
-        .where(
-          and(
-            eq(schema.importStaging.jobId, jobId),
-            eq(schema.importStaging.companyId, gate.scope.companyId),
-            eq(schema.importStaging.status, "quarantined"),
-          ),
-        )
-        .limit(5000),
+    const rows = await withTenantTx(
+      dbSql,
+      gate.scope.companyId,
+      gate.scope.userId,
+      (tx) =>
+        tx
+          .select({
+            entity: schema.importStaging.entity,
+            sourceKey: schema.importStaging.sourceKey,
+            sourceName: schema.importStaging.sourceName,
+            reasonCode: schema.importStaging.reasonCode,
+            reasonDetail: schema.importStaging.reasonDetail,
+          })
+          .from(schema.importStaging)
+          .where(
+            and(
+              eq(schema.importStaging.jobId, jobId),
+              eq(schema.importStaging.companyId, gate.scope.companyId),
+              eq(schema.importStaging.status, "quarantined"),
+            ),
+          )
+          .limit(5000),
     );
 
     const esc = (v: string | null | undefined) =>
@@ -281,14 +290,13 @@ export async function exportImportQuarantineCsvAction(
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Could not export quarantine CSV.",
+      error:
+        err instanceof Error ? err.message : "Could not export quarantine CSV.",
     };
   }
 }
 
-export async function rollbackImportJobAction(
-  jobId: string,
-): Promise<
+export async function rollbackImportJobAction(jobId: string): Promise<
   ActionResult<{
     reversedVouchers: number;
     deletedDrafts: number;
@@ -430,7 +438,10 @@ export async function rollbackImportJobAction(
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Could not roll back import batch.",
+      error:
+        err instanceof Error
+          ? err.message
+          : "Could not roll back import batch.",
     };
   }
 }
@@ -461,7 +472,9 @@ export async function assignQuarantinedRowGroupAction(input: {
     return {
       ok: false,
       error:
-        err instanceof Error ? err.message : "Could not assign group to quarantined record.",
+        err instanceof Error
+          ? err.message
+          : "Could not assign group to quarantined record.",
     };
   }
 }

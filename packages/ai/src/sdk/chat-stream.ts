@@ -62,7 +62,9 @@ export function createSafeDeltaFilter() {
 
     while (input.length > 0) {
       if (insideThink) {
-        const closeMatch = /<\/\s*(?:think|thinking|reasoning)\s*>/i.exec(input);
+        const closeMatch = /<\/\s*(?:think|thinking|reasoning)\s*>/i.exec(
+          input,
+        );
         if (!closeMatch) {
           // Keep tail in case closing tag spans chunk boundary
           if (input.length > 24) {
@@ -120,14 +122,18 @@ export interface StreamIndiWithFailoverOptions {
  * Executes a streaming AI SDK UIMessage turn with 4s TTFT failover from Vertex AI
  * to NVIDIA NIM, strict suppression of reasoning leakage, and 45s full-answer budget.
  */
-export function createIndiFailoverUiStream(options: StreamIndiWithFailoverOptions) {
+export function createIndiFailoverUiStream(
+  options: StreamIndiWithFailoverOptions,
+) {
   void warmVertexAuth();
   const startedAt = Date.now();
 
   return createUIMessageStream({
     originalMessages: options.uiMessages,
     onError: (err) => {
-      const msg = redactSensitiveForLogs(err instanceof Error ? err.message : String(err ?? ""));
+      const msg = redactSensitiveForLogs(
+        err instanceof Error ? err.message : String(err ?? ""),
+      );
       if (/429|rate\s*limit|quota/i.test(msg)) {
         return "Indi is handling high traffic right now. Please retry in a few seconds.";
       }
@@ -165,7 +171,9 @@ export function createIndiFailoverUiStream(options: StreamIndiWithFailoverOption
           type: "data-indi-task",
           data: {
             label: options.metadataContext.helpTaskLabel,
-            items: options.metadataContext.sources.map((s) => `${s.title} — ${s.heading}`),
+            items: options.metadataContext.sources.map(
+              (s) => `${s.title} — ${s.heading}`,
+            ),
           },
         });
       }
@@ -199,7 +207,10 @@ export function createIndiFailoverUiStream(options: StreamIndiWithFailoverOption
 
         // Enforce 45s max total stream budget
         const attemptStartedAt = Date.now();
-        const totalTimer = setTimeout(() => attemptAbort.abort(), FULL_STREAM_TIMEOUT_MS);
+        const totalTimer = setTimeout(
+          () => attemptAbort.abort(),
+          FULL_STREAM_TIMEOUT_MS,
+        );
 
         try {
           const result = streamText({
@@ -239,7 +250,11 @@ export function createIndiFailoverUiStream(options: StreamIndiWithFailoverOption
             if (chunk.type === "start") {
               return; // Initial `start` frame was already emitted upfront
             }
-            if (chunk.type === "reasoning-start" || chunk.type === "reasoning-delta" || chunk.type === "reasoning-end") {
+            if (
+              chunk.type === "reasoning-start" ||
+              chunk.type === "reasoning-delta" ||
+              chunk.type === "reasoning-end"
+            ) {
               // Goal 6: never leak chain-of-thought to user
               return;
             }
@@ -312,9 +327,18 @@ export function createIndiFailoverUiStream(options: StreamIndiWithFailoverOption
                     );
                     return Promise.race([
                       reader.read(),
-                      new Promise<{ value: undefined; done: true; timedOut: true }>((resolve) =>
+                      new Promise<{
+                        value: undefined;
+                        done: true;
+                        timedOut: true;
+                      }>((resolve) =>
                         setTimeout(
-                          () => resolve({ value: undefined, done: true, timedOut: true }),
+                          () =>
+                            resolve({
+                              value: undefined,
+                              done: true,
+                              timedOut: true,
+                            }),
                           remainingFailoverMs,
                         ),
                       ),
@@ -466,7 +490,10 @@ export function createZeroLlmIndiResponse(input: {
       writer.write({ type: "text-delta", id: partId, delta: input.text });
       writer.write({ type: "text-end", id: partId });
 
-      const totalMs = Math.max(1, Date.now() - t0 + Math.round(input.elapsedMs));
+      const totalMs = Math.max(
+        1,
+        Date.now() - t0 + Math.round(input.elapsedMs),
+      );
       const telemetry: IndiStreamTelemetry = {
         ttftMs: totalMs,
         totalMs,

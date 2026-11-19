@@ -33,7 +33,12 @@ export async function POST(request: Request) {
     request.headers.get("idempotency-key");
   if (deliveryId) {
     if (recentDeliveryIds.has(deliveryId)) {
-      return NextResponse.json({ ok: true, deduplicated: true, ran: 0, failed: 0 });
+      return NextResponse.json({
+        ok: true,
+        deduplicated: true,
+        ran: 0,
+        failed: 0,
+      });
     }
     if (recentDeliveryIds.size >= 500) {
       const oldest = recentDeliveryIds.values().next().value;

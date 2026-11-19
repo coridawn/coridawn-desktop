@@ -39,7 +39,10 @@ import { formatInr } from "../../../indian-states";
 import type { TaxRateOption } from "../../../types";
 import type { LineExtraMeta } from "../../../sections/items-section";
 import { normalizeTemplateId } from "../../templates/registry";
-import { suggestHsnMatches, type HsnDirectoryEntry } from "@indisoftpro/contracts";
+import {
+  suggestHsnMatches,
+  type HsnDirectoryEntry,
+} from "@indisoftpro/contracts";
 import { HsnSacCombobox } from "@/components/patterns/hsn-sac-combobox";
 import {
   getStockItemOptionState,

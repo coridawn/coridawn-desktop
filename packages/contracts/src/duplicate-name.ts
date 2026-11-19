@@ -125,7 +125,11 @@ export function checkDuplicateName(
 
     const bestScore = Math.max(similarity, prefixOrSub ? 0.82 : 0, tokenScore);
     if (dist <= 2 || bestScore >= 0.72) {
-      similar.push({ id: row.id, name: row.name, score: Number(bestScore.toFixed(2)) });
+      similar.push({
+        id: row.id,
+        name: row.name,
+        score: Number(bestScore.toFixed(2)),
+      });
     }
   }
 

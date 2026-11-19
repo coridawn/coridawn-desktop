@@ -75,9 +75,16 @@ export type ItemEditorAction =
   | { type: "SET_LOADING_SUGGESTIONS"; isLoading: boolean }
   | { type: "TOGGLE_ASSISTANT" }
   | { type: "SET_ASSISTANT_OPEN"; open: boolean }
-  | { type: "RESTORE_DRAFT"; data: ItemFormData; provenance?: Record<string, FieldProvenance> }
+  | {
+      type: "RESTORE_DRAFT";
+      data: ItemFormData;
+      provenance?: Record<string, FieldProvenance>;
+    }
   | { type: "DISCARD_DRAFT" }
-  | { type: "SET_DRAFT_AVAILABLE"; draft: { data: ItemFormData; timestamp: number } | null }
+  | {
+      type: "SET_DRAFT_AVAILABLE";
+      draft: { data: ItemFormData; timestamp: number } | null;
+    }
   | { type: "MARK_CLEAN" }
   | {
       type: "ADD_VARIANT";

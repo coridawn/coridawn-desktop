@@ -1,7 +1,12 @@
 "use client";
 
 import React from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@indisoftpro/ui/components/patterns";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@indisoftpro/ui/components/patterns";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
 import {
@@ -108,7 +113,10 @@ export function ComplianceTab() {
           </div>
 
           <div className="flex flex-col gap-1">
-            <Label htmlFor="item-country-origin" className="text-xs font-medium">
+            <Label
+              htmlFor="item-country-origin"
+              className="text-xs font-medium"
+            >
               Country of origin (ISO 3166-1)
             </Label>
             <Select

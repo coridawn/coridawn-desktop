@@ -30,10 +30,7 @@ import { formatINR } from "@indisoftpro/i18n";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { DateText } from "@indisoftpro/ui/components/ui/date-text";
 import { Money } from "@indisoftpro/ui/components/ui/money";
-import {
-  useTable,
-  type ColumnDef,
-} from "@tanstack/react-table";
+import { useTable, type ColumnDef } from "@tanstack/react-table";
 import {
   Dialog,
   DialogFooter,
@@ -211,7 +208,8 @@ export function BankScreen({
     visibleSummary: {
       bankAccountCount: overview.accounts.length,
       statementLines: overview.rows.length,
-      unmatchedLines: overview.rows.filter((r) => r.status === "unmatched").length,
+      unmatchedLines: overview.rows.filter((r) => r.status === "unmatched")
+        .length,
     },
   });
   const [upload, setUpload] = useState<Upload | null>(null);
@@ -404,7 +402,9 @@ export function BankScreen({
     URL.revokeObjectURL(url);
   };
 
-  const bankColumns = useMemo<ColumnDef<DataGridFeatures, BankRow, unknown>[]>(() => {
+  const bankColumns = useMemo<
+    ColumnDef<DataGridFeatures, BankRow, unknown>[]
+  >(() => {
     const cols: ColumnDef<DataGridFeatures, BankRow, unknown>[] = [
       {
         id: "txnDate",
@@ -420,7 +420,11 @@ export function BankScreen({
         id: "description",
         accessorFn: (row) => row.description,
         header: ({ column }) => (
-          <DataGridColumnHeader column={column} title="Description" visibility />
+          <DataGridColumnHeader
+            column={column}
+            title="Description"
+            visibility
+          />
         ),
         cell: ({ row }) => (
           <span className="max-w-xs truncate font-medium block">
@@ -623,9 +627,7 @@ export function BankScreen({
               </div>
 
               <dl className="grid grid-cols-2 gap-x-2 gap-y-1 text-xs border-t border-border pt-2.5">
-                <dt className="text-muted-foreground text-xs">
-                  Book balance
-                </dt>
+                <dt className="text-muted-foreground text-xs">Book balance</dt>
                 <dd className="text-right font-semibold tabular-nums text-foreground">
                   {formatINR(item.bookBalance)}
                 </dd>
@@ -635,9 +637,7 @@ export function BankScreen({
                     ? "—"
                     : formatINR(item.statementBalance)}
                 </dd>
-                <dt className="text-muted-foreground text-xs">
-                  Difference
-                </dt>
+                <dt className="text-muted-foreground text-xs">Difference</dt>
                 <dd className="text-right font-semibold tabular-nums text-foreground">
                   {item.difference === null ? "—" : formatINR(item.difference)}
                 </dd>
@@ -727,27 +727,27 @@ export function BankScreen({
             emptyMessage={
               Boolean(search.trim()) ||
               activeFilters.length > 0 ||
-              activeTab !== "all"
-                ? (
-                    <div className="flex flex-col items-center justify-center gap-2">
-                      <p className="text-sm font-medium text-foreground">
-                        No statement lines match your active filters or search.
-                      </p>
-                      <Button
-                        type="button"
-                        size="xs"
-                        variant="outline"
-                        onClick={() => {
-                          setSearch("");
-                          setActiveFilters([]);
-                          setActiveTab("all");
-                        }}
-                      >
-                        Clear filters
-                      </Button>
-                    </div>
-                  )
-                : "No statement lines in this filter view."
+              activeTab !== "all" ? (
+                <div className="flex flex-col items-center justify-center gap-2">
+                  <p className="text-sm font-medium text-foreground">
+                    No statement lines match your active filters or search.
+                  </p>
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant="outline"
+                    onClick={() => {
+                      setSearch("");
+                      setActiveFilters([]);
+                      setActiveTab("all");
+                    }}
+                  >
+                    Clear filters
+                  </Button>
+                </div>
+              ) : (
+                "No statement lines in this filter view."
+              )
             }
             tableLayout={{
               ...RECORD_TABLE_LAYOUT,

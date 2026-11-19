@@ -129,7 +129,11 @@ describe("WS-E1: GSTR-1 & GSTR-3B Official Portal JSON Export", () => {
   });
 
   it("exports GSTR-3B JSON with exact outward tax and inward ITC totals", async () => {
-    const gstr3b = await gst.exportGstr3bJson(scope, "2026-04-01", "2026-04-30");
+    const gstr3b = await gst.exportGstr3bJson(
+      scope,
+      "2026-04-01",
+      "2026-04-30",
+    );
     expect(gstr3b.ret_period).toBe("042026");
     expect(gstr3b.sup_details.osup_det.txval).toBe("1000.00");
     expect(gstr3b.sup_details.osup_det.camt).toBe("90.00");

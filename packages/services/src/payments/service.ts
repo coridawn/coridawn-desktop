@@ -47,7 +47,9 @@ export function getTenantPaymentConfig(companyId: string): MaskedPaymentConfig {
 
   return {
     maskedAppId: config.appId ? maskSecret(config.appId, "app_") : "",
-    maskedSecretKey: config.secretKey ? maskSecret(config.secretKey, "cf_sec_") : "",
+    maskedSecretKey: config.secretKey
+      ? maskSecret(config.secretKey, "cf_sec_")
+      : "",
     environment: config.environment,
     status,
     enabled: config.enabled,
@@ -65,7 +67,8 @@ export async function saveTenantPaymentConfig(
   if (options?.requireStepUp && !options?.stepUpVerified) {
     return {
       ok: false,
-      message: "Step-up authentication is required to configure payment gateway credentials.",
+      message:
+        "Step-up authentication is required to configure payment gateway credentials.",
     };
   }
 
@@ -78,7 +81,10 @@ export async function testTenantPaymentConnection(
 ): Promise<{ ok: boolean; message: string }> {
   const config = tenantConfigStore.get(companyId);
   if (!config) {
-    return { ok: false, message: "No payment credentials configured for this company." };
+    return {
+      ok: false,
+      message: "No payment credentials configured for this company.",
+    };
   }
 
   const provider = getTenantPaymentProvider();
@@ -204,7 +210,9 @@ export async function reconcileTenantPaymentWebhook(params: {
       const now = Date.now();
       const tsMs = tsNum > 1e11 ? tsNum : tsNum * 1000;
       if (Math.abs(now - tsMs) > maxTimestampDeltaMs) {
-        throw new Error("Webhook timestamp expired (replay attack protection).");
+        throw new Error(
+          "Webhook timestamp expired (replay attack protection).",
+        );
       }
     }
   }
@@ -273,7 +281,9 @@ export async function reconcileTenantPaymentWebhook(params: {
     };
   }
 
-  const amountReceived = new Decimal(payload.data?.link_amount || "0").toFixed(2);
+  const amountReceived = new Decimal(payload.data?.link_amount || "0").toFixed(
+    2,
+  );
   const expectedAmount = new Decimal(linkRecord.amount).toFixed(2);
 
   // 4. Amount mismatch check
@@ -311,7 +321,10 @@ export async function reconcileTenantPaymentWebhook(params: {
   // Compute standard gateway MDR suggestion (~ 1.95% + 18% GST)
   const estMdr = new Decimal(amountReceived).times(0.0195).toFixed(2);
   const estGst = new Decimal(estMdr).times(0.18).toFixed(2);
-  const net = new Decimal(amountReceived).minus(estMdr).minus(estGst).toFixed(2);
+  const net = new Decimal(amountReceived)
+    .minus(estMdr)
+    .minus(estGst)
+    .toFixed(2);
 
   return {
     status: "settled",

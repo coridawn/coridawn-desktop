@@ -257,7 +257,11 @@ function shiftDay(date: IsoDate, days: number): IsoDate {
   return d.toISOString().slice(0, 10);
 }
 
-export function daysLate(dueDate: IsoDate, asOf: IsoDate, asOfMs?: number): number {
+export function daysLate(
+  dueDate: IsoDate,
+  asOf: IsoDate,
+  asOfMs?: number,
+): number {
   const end = asOfMs ?? Date.parse(`${asOf}T00:00:00Z`);
   return Math.round((end - Date.parse(`${dueDate}T00:00:00Z`)) / 86_400_000);
 }
@@ -491,7 +495,10 @@ async function outstandingReport(
 
     const msmeByParty = new Map<
       string,
-      { msmeNumber: string | null; msmeCategory: "micro" | "small" | "medium" | null }
+      {
+        msmeNumber: string | null;
+        msmeCategory: "micro" | "small" | "medium" | null;
+      }
     >();
     if (side === "creditor" && parties.length > 0) {
       const msmeRows = (await tx.execute<{
@@ -838,7 +845,10 @@ export function createReportQueries(): ReportQueries {
             income.push({ accountName: t.account.name, amount: money(absAmt) });
             totalIncome = totalIncome.plus(absAmt);
           } else {
-            expenses.push({ accountName: t.account.name, amount: money(amount) });
+            expenses.push({
+              accountName: t.account.name,
+              amount: money(amount),
+            });
             totalExpenses = totalExpenses.plus(amount);
           }
         }

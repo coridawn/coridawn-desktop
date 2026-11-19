@@ -3,6 +3,7 @@
 Replaces the earlier fidelity-pass prompt. Run it as ONE long program with checkpoints. Dated 2026-11-03.
 
 Before you paste:
+
 1. Put your Gemini key in the UI worktree's `.env.local` as `GEMINI_API_KEY` (you said it is already there). Never paste it into chat or commit it. Because it has been handled outside a secrets manager, plan to rotate it before launch.
 2. Use a **paid-tier** Gemini API project for anything with real business data. Google's terms for unpaid API use allow content to be used to improve their products. Check the current terms before launch.
 3. Cashfree: you add only these names to `.env.local` when the agent tells you to: `CASHFREE_APP_ID`, `CASHFREE_SECRET_KEY`, `CASHFREE_ENV` (sandbox or production), `CASHFREE_WEBHOOK_SECRET`, `BILLING_ENABLED=true`.

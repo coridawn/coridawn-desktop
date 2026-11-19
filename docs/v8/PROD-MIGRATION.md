@@ -12,6 +12,7 @@ pnpm db:migrate:lanes
 ```
 
 This applies `packages/db/migrations/202611161920_v8-integrity_books-triggers-and-rbac-totp.sql` (22nd known lane migration), which creates:
+
 - `fn_protect_posted_voucher()` + `trg_protect_posted_voucher` (`BEFORE UPDATE OR DELETE` on `voucher`) blocking edits or deletion of `posted`, `reversed`, and `amended` vouchers.
 - `fn_protect_posted_voucher_line()` + `trg_protect_posted_voucher_line` (`BEFORE INSERT OR UPDATE OR DELETE` on `voucher_line`) preventing tampering with finalized voucher lines.
 - `user_totp` table (encrypted/hashed RFC 6238 TOTP secrets & SHA-256 backup codes) with `SELECT, INSERT, UPDATE` granted to non-`BYPASSRLS` role `app`.
@@ -43,6 +44,7 @@ pnpm exec tsx scripts/verify-books.ts
 ## 4. Rollback Plan
 
 If rollback is required prior to merge/deploy:
+
 1. Revert traffic / deploy to `pre-v8-checkpoint` build.
 2. Drop v8 triggers only if reverting to pre-v8 reversal semantics:
    ```sql

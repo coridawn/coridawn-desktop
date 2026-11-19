@@ -19,7 +19,9 @@ export interface VoucherFollowUpTask {
 
 const taskStore = new Map<string, VoucherFollowUpTask>();
 
-export function createFollowUpTask(task: Omit<VoucherFollowUpTask, "id" | "createdAt" | "status">): VoucherFollowUpTask {
+export function createFollowUpTask(
+  task: Omit<VoucherFollowUpTask, "id" | "createdAt" | "status">,
+): VoucherFollowUpTask {
   const id = `task_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
   const created: VoucherFollowUpTask = {
     ...task,
@@ -31,8 +33,13 @@ export function createFollowUpTask(task: Omit<VoucherFollowUpTask, "id" | "creat
   return created;
 }
 
-export function listFollowUpTasks(companyId: string, voucherId?: string): VoucherFollowUpTask[] {
-  const all = Array.from(taskStore.values()).filter((t) => t.companyId === companyId);
+export function listFollowUpTasks(
+  companyId: string,
+  voucherId?: string,
+): VoucherFollowUpTask[] {
+  const all = Array.from(taskStore.values()).filter(
+    (t) => t.companyId === companyId,
+  );
   if (voucherId) {
     return all.filter((t) => t.voucherId === voucherId);
   }

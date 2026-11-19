@@ -5,10 +5,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Decimal from "decimal.js";
-import {
-  useTable,
-  type ColumnDef,
-} from "@tanstack/react-table";
+import { useTable, type ColumnDef } from "@tanstack/react-table";
 import { formatDate, formatINR } from "@indisoftpro/i18n";
 import type {
   ComplianceCalendarItem,
@@ -98,10 +95,7 @@ type HsnSummaryRow = GstRateSummaryRow & {
 
 type TabKey = "summary" | "sales" | "itc" | "hsn" | "einvoice" | "settings";
 
-function sumField(
-  rows: Array<Record<string, string>>,
-  key: string,
-): Decimal {
+function sumField(rows: Array<Record<string, string>>, key: string): Decimal {
   return rows.reduce(
     (acc, row) => acc.plus(new Decimal(row[key] ?? "0")),
     new Decimal(0),
@@ -392,7 +386,9 @@ function HsnSummaryDataGrid({
         accessorFn: (r) => r.hsnSac,
         header: "HSN / SAC",
         cell: ({ row }) => (
-          <span className="tabular-nums font-medium">{row.original.hsnSac}</span>
+          <span className="tabular-nums font-medium">
+            {row.original.hsnSac}
+          </span>
         ),
         size: 130,
       },
@@ -631,8 +627,7 @@ export function GstWorkspace({
   const [customTo, setCustomTo] = useState(to);
 
   const outputTax = useMemo(
-    () =>
-      sumAllTaxes(summary.outward).minus(sumAllTaxes(summary.creditNotes)),
+    () => sumAllTaxes(summary.outward).minus(sumAllTaxes(summary.creditNotes)),
     [summary.outward, summary.creditNotes],
   );
   const inputCredit = useMemo(
@@ -648,14 +643,16 @@ export function GstWorkspace({
   const returnPeriodGstr1 = useMemo(
     () =>
       calendar.items.find(
-        (i) => i.id.toLowerCase().includes("gstr1") || i.title.includes("GSTR-1"),
+        (i) =>
+          i.id.toLowerCase().includes("gstr1") || i.title.includes("GSTR-1"),
       ),
     [calendar.items],
   );
   const returnPeriodGstr3b = useMemo(
     () =>
       calendar.items.find(
-        (i) => i.id.toLowerCase().includes("gstr3b") || i.title.includes("GSTR-3B"),
+        (i) =>
+          i.id.toLowerCase().includes("gstr3b") || i.title.includes("GSTR-3B"),
       ),
     [calendar.items],
   );
@@ -730,7 +727,9 @@ export function GstWorkspace({
     <main className="flex flex-col gap-6 px-6 py-4">
       <SceneHeader
         description="Output GST, eligible Input Tax Credit, return preparation and e-invoicing for the selected return period."
-        icon={<FileTextIcon aria-hidden="true" className="size-5 text-chart-1" />}
+        icon={
+          <FileTextIcon aria-hidden="true" className="size-5 text-chart-1" />
+        }
         title="GST"
         actions={
           <div className="flex flex-wrap items-center gap-1.5">
@@ -766,9 +765,15 @@ export function GstWorkspace({
       <FramePanel className="flex flex-wrap items-end justify-between gap-3 p-3">
         <div className="flex flex-wrap items-end gap-3">
           <div className="grid gap-1">
-            <Label className="text-xs text-muted-foreground">Return period</Label>
+            <Label className="text-xs text-muted-foreground">
+              Return period
+            </Label>
             <Select value={preset} onValueChange={handlePresetChange}>
-              <SelectTrigger size="sm" className="w-48" aria-label="Return period preset">
+              <SelectTrigger
+                size="sm"
+                className="w-48"
+                aria-label="Return period preset"
+              >
                 <SelectValue>
                   {preset === "this_month"
                     ? "This month"
@@ -934,7 +939,10 @@ export function GstWorkspace({
       <FramePanel className="flex flex-col gap-3 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <CalendarIcon aria-hidden="true" className="size-4 text-muted-foreground" />
+            <CalendarIcon
+              aria-hidden="true"
+              className="size-4 text-muted-foreground"
+            />
             <h2 className="text-sm font-semibold text-foreground">
               Return preparation checklist (GSTR-1 &amp; GSTR-3B)
             </h2>
@@ -977,11 +985,11 @@ export function GstWorkspace({
       )}
 
       {/* Main tabbed workspace */}
-      <Tabs
-        value={activeTab}
-        onValueChange={(v) => setActiveTab(v as TabKey)}
-      >
-        <TabsList variant="underline" className="border-b border-border w-full justify-start overflow-x-auto">
+      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as TabKey)}>
+        <TabsList
+          variant="underline"
+          className="border-b border-border w-full justify-start overflow-x-auto"
+        >
           <TabsTrigger value="summary">Summary</TabsTrigger>
           <TabsTrigger value="sales">Sales (GSTR-1)</TabsTrigger>
           <TabsTrigger value="itc">Purchases / ITC (2B)</TabsTrigger>
@@ -1023,7 +1031,9 @@ export function GstWorkspace({
                   <Button
                     variant="ghost"
                     size="xs"
-                    render={<a href={exportHref("csv", "sections", from, to)} />}
+                    render={
+                      <a href={exportHref("csv", "sections", from, to)} />
+                    }
                   >
                     <DownloadIcon aria-hidden="true" className="size-3.5" />
                     CSV
@@ -1031,7 +1041,9 @@ export function GstWorkspace({
                   <Button
                     variant="ghost"
                     size="xs"
-                    render={<a href={exportHref("xls", "sections", from, to)} />}
+                    render={
+                      <a href={exportHref("xls", "sections", from, to)} />
+                    }
                   >
                     <DownloadIcon aria-hidden="true" className="size-3.5" />
                     Excel
@@ -1044,7 +1056,9 @@ export function GstWorkspace({
                 <div className="flex flex-col gap-1">
                   <div className="flex items-center gap-2">
                     <Badge variant="outline">B2B</Badge>
-                    <span className="text-sm font-medium">Registered customers</span>
+                    <span className="text-sm font-medium">
+                      Registered customers
+                    </span>
                   </div>
                   <span className="text-xs text-muted-foreground tabular-nums">
                     {summary.b2b.count} invoices
@@ -1063,7 +1077,9 @@ export function GstWorkspace({
                 <div className="flex flex-col gap-1">
                   <div className="flex items-center gap-2">
                     <Badge variant="secondary">B2C</Badge>
-                    <span className="text-sm font-medium">Walk-in / Consumers</span>
+                    <span className="text-sm font-medium">
+                      Walk-in / Consumers
+                    </span>
                   </div>
                   <span className="text-xs text-muted-foreground tabular-nums">
                     {summary.b2c.count} invoices
@@ -1096,8 +1112,9 @@ export function GstWorkspace({
           )}
 
           <p className="text-xs text-muted-foreground">
-            Net payable equals output GST minus eligible input tax credit, head by
-            head. Exports generate GSTN offline tool JSON / CSV files for portal upload.
+            Net payable equals output GST minus eligible input tax credit, head
+            by head. Exports generate GSTN offline tool JSON / CSV files for
+            portal upload.
           </p>
         </TabsContent>
 
@@ -1156,7 +1173,8 @@ export function GstWorkspace({
         <TabsContent value="einvoice" className="flex flex-col gap-4 pt-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs text-muted-foreground">
-              Manage NIC IRP IRN generation and E-way bill eligibility for invoices in{" "}
+              Manage NIC IRP IRN generation and E-way bill eligibility for
+              invoices in{" "}
               <span className="tabular-nums">
                 {formatDate(from)} – {formatDate(to)}
               </span>
@@ -1186,14 +1204,22 @@ export function GstWorkspace({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
-                <SettingsIcon aria-hidden="true" className="size-4 text-muted-foreground" />
+                <SettingsIcon
+                  aria-hidden="true"
+                  className="size-4 text-muted-foreground"
+                />
                 GST Thresholds, IRP Credentials &amp; Rate Registry
               </h3>
               <p className="text-xs text-muted-foreground">
-                Configure e-invoicing / e-way bill thresholds and verify statutory tax rates.
+                Configure e-invoicing / e-way bill thresholds and verify
+                statutory tax rates.
               </p>
             </div>
-            <Button size="xs" variant="outline" render={<Link href="/gst/tds-tcs" />}>
+            <Button
+              size="xs"
+              variant="outline"
+              render={<Link href="/gst/tds-tcs" />}
+            >
               TDS &amp; TCS Register
             </Button>
           </div>

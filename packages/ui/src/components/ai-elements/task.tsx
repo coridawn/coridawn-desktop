@@ -6,7 +6,10 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@indisoftpro/ui/components/ui/collapsible";
-import { ChevronDownIcon, SearchIcon } from "@indisoftpro/ui/components/ui/icons";
+import {
+  ChevronDownIcon,
+  SearchIcon,
+} from "@indisoftpro/ui/components/ui/icons";
 import { cn } from "@indisoftpro/ui/lib/utils";
 
 export const TaskItemFile = ({

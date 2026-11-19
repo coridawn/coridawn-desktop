@@ -4,7 +4,7 @@
 **Worktree:** `D:\wt-ui`  
 **Branch:** `final-overhaul`  
 **Date:** 2026-11-14  
-**Auditor / Engineer:** Principal Full-Stack & Systems Engineer  
+**Auditor / Engineer:** Principal Full-Stack & Systems Engineer
 
 ---
 
@@ -77,25 +77,25 @@
 
 ## 1. Defect & Spec Status Matrix
 
-| Defect ID | Spec File | Category | Defect Summary | Status |
-|---|---|---|---|---|
-| **C-01** | [C-01.spec.ts](file:///D:/wt-ui/apps/app/e2e/defects/C-01.spec.ts) | P0 | Line `10 × 4.00 = ₹40.00` but Subtotal ₹0.00, Total ₹0.00 | `PASS (GREEN - VERIFIED-E2E)` |
-| **C-02** | [C-02.spec.ts](file:///D:/wt-ui/apps/app/e2e/defects/C-02.spec.ts) | P0 | Tax % cell shows UUID `be9c4cc2-…`, rate truncated `4.` | `PASS (GREEN - VERIFIED-E2E)` |
-| **C-03** | [C-03.spec.ts](file:///D:/wt-ui/apps/app/e2e/defects/C-03.spec.ts) | P0 | HSN 9983 on goods pumps, literal placeholder "HSN/SAC" | `PASS (GREEN - VERIFIED-E2E)` |
-| **C-04** | [C-04.spec.ts](file:///D:/wt-ui/apps/app/e2e/defects/C-04.spec.ts) | P0 | Pay page amount disparity (₹47.00 vs ₹53,100.00) | `PASS (GREEN - VERIFIED-E2E)` |
-| **C-05** | [C-05.spec.ts](file:///D:/wt-ui/apps/app/e2e/defects/C-05.spec.ts) | P0 | Internal voucher code `SLS/0001` instead of series number | `PASS (GREEN - VERIFIED-E2E)` |
-| **C-06** | [C-06.spec.ts](file:///D:/wt-ui/apps/app/e2e/defects/C-06.spec.ts) | P0 | Paper at 105% zoom drops line items table | `PASS (GREEN - VERIFIED-E2E)` |
-| **C-07** | [C-07.spec.ts](file:///D:/wt-ui/apps/app/e2e/defects/C-07.spec.ts) | P0 | Statutory Rule 46 omissions (TAX INVOICE, supplier GSTIN, state code, RCM) | `PASS (GREEN - VERIFIED-E2E)` |
-| **C-08** | [C-08.spec.ts](file:///D:/wt-ui/apps/app/e2e/defects/C-08.spec.ts) | P0 | Bank/UPI toggles ON with no bank configured | `PASS (GREEN - VERIFIED-E2E)` |
-| **C-09** | [C-09.spec.ts](file:///D:/wt-ui/apps/app/e2e/defects/C-09.spec.ts) | P0 | Review badge count undefined vs blocking count | `PASS (GREEN - VERIFIED-E2E)` |
-| **S-01** | [S-01.spec.ts](file:///D:/wt-ui/apps/app/e2e/defects/S-01.spec.ts) | P0 | Unsaved changes after post, missing WhatsApp and Copy Link | `PASS (GREEN - VERIFIED-E2E)` |
-| **Y-01** | [Y-01.spec.ts](file:///D:/wt-ui/apps/app/e2e/defects/Y-01.spec.ts) | P0 | Pay page lacks QR, shows "RBI Compliant" & "0% platform fee" | `PASS (GREEN - VERIFIED-E2E)` |
-| **L-01** | [L-01.spec.ts](file:///D:/wt-ui/apps/app/e2e/defects/L-01.spec.ts) | P1 | 1366x768 form column squeezed below 520px | `PASS (GREEN - VERIFIED-E2E)` |
-| **L-02** | [L-02.spec.ts](file:///D:/wt-ui/apps/app/e2e/defects/L-02.spec.ts) | P1 | Mobile 390x844 items read-only summary, no line entry | `PASS (GREEN - VERIFIED-E2E)` |
-| **L-03** | [L-03.spec.ts](file:///D:/wt-ui/apps/app/e2e/defects/L-03.spec.ts) | P1 | Paper opens at 105% cutting off footer | `PASS (GREEN - VERIFIED-E2E)` |
-| **L-04** | [L-04.spec.ts](file:///D:/wt-ui/apps/app/e2e/defects/L-04.spec.ts) | P1 | US date format, raw 27 PoS, "Bal:" jargon | `PASS (GREEN - VERIFIED-E2E)` |
-| **L-05** | [L-05.spec.ts](file:///D:/wt-ui/apps/app/e2e/defects/L-05.spec.ts) | P1 | Profile dialog zero padding, raw 27, "Add Digital Signature" | `PASS (GREEN - VERIFIED-E2E)` |
-| **L-06** | [L-06.spec.ts](file:///D:/wt-ui/apps/app/e2e/defects/L-06.spec.ts) | P1 | Sidekick heavy full-app blur, improper overlap | `PASS (GREEN - VERIFIED-E2E)` |
-| **R-10** | [r10-hardening.spec.ts](file:///D:/wt-ui/apps/app/e2e/qa/r10-hardening.spec.ts) | P2 | WCAG 2.2 AA audit, keyboard traversal, <50ms latency, XSS sanitization, headers | `PASS (GREEN - VERIFIED-E2E)` |
-| **R-11** | [r11-type-matrix.spec.ts](file:///D:/wt-ui/apps/app/e2e/qa/r11-type-matrix.spec.ts) | P2 | 8 voucher flows across 1366x768 and 390x844 viewports (16/16 tests) | `PASS (GREEN - VERIFIED-E2E)` |
-| **R-12** | [capture-evidence.spec.ts](file:///D:/wt-ui/apps/app/e2e/qa/capture-evidence.spec.ts) | P2 | 19 after-evidence screenshots captured, release artifacts generated | `PASS (GREEN - VERIFIED-E2E)` |
+| Defect ID | Spec File                                                                             | Category | Defect Summary                                                                  | Status                        |
+| --------- | ------------------------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------- | ----------------------------- |
+| **C-01**  | [C-01.spec.ts](file:///D:/wt-ui/apps/app/e2e/defects/C-01.spec.ts)                    | P0       | Line `10 × 4.00 = ₹40.00` but Subtotal ₹0.00, Total ₹0.00                       | `PASS (GREEN - VERIFIED-E2E)` |
+| **C-02**  | [C-02.spec.ts](file:///D:/wt-ui/apps/app/e2e/defects/C-02.spec.ts)                    | P0       | Tax % cell shows UUID `be9c4cc2-…`, rate truncated `4.`                         | `PASS (GREEN - VERIFIED-E2E)` |
+| **C-03**  | [C-03.spec.ts](file:///D:/wt-ui/apps/app/e2e/defects/C-03.spec.ts)                    | P0       | HSN 9983 on goods pumps, literal placeholder "HSN/SAC"                          | `PASS (GREEN - VERIFIED-E2E)` |
+| **C-04**  | [C-04.spec.ts](file:///D:/wt-ui/apps/app/e2e/defects/C-04.spec.ts)                    | P0       | Pay page amount disparity (₹47.00 vs ₹53,100.00)                                | `PASS (GREEN - VERIFIED-E2E)` |
+| **C-05**  | [C-05.spec.ts](file:///D:/wt-ui/apps/app/e2e/defects/C-05.spec.ts)                    | P0       | Internal voucher code `SLS/0001` instead of series number                       | `PASS (GREEN - VERIFIED-E2E)` |
+| **C-06**  | [C-06.spec.ts](file:///D:/wt-ui/apps/app/e2e/defects/C-06.spec.ts)                    | P0       | Paper at 105% zoom drops line items table                                       | `PASS (GREEN - VERIFIED-E2E)` |
+| **C-07**  | [C-07.spec.ts](file:///D:/wt-ui/apps/app/e2e/defects/C-07.spec.ts)                    | P0       | Statutory Rule 46 omissions (TAX INVOICE, supplier GSTIN, state code, RCM)      | `PASS (GREEN - VERIFIED-E2E)` |
+| **C-08**  | [C-08.spec.ts](file:///D:/wt-ui/apps/app/e2e/defects/C-08.spec.ts)                    | P0       | Bank/UPI toggles ON with no bank configured                                     | `PASS (GREEN - VERIFIED-E2E)` |
+| **C-09**  | [C-09.spec.ts](file:///D:/wt-ui/apps/app/e2e/defects/C-09.spec.ts)                    | P0       | Review badge count undefined vs blocking count                                  | `PASS (GREEN - VERIFIED-E2E)` |
+| **S-01**  | [S-01.spec.ts](file:///D:/wt-ui/apps/app/e2e/defects/S-01.spec.ts)                    | P0       | Unsaved changes after post, missing WhatsApp and Copy Link                      | `PASS (GREEN - VERIFIED-E2E)` |
+| **Y-01**  | [Y-01.spec.ts](file:///D:/wt-ui/apps/app/e2e/defects/Y-01.spec.ts)                    | P0       | Pay page lacks QR, shows "RBI Compliant" & "0% platform fee"                    | `PASS (GREEN - VERIFIED-E2E)` |
+| **L-01**  | [L-01.spec.ts](file:///D:/wt-ui/apps/app/e2e/defects/L-01.spec.ts)                    | P1       | 1366x768 form column squeezed below 520px                                       | `PASS (GREEN - VERIFIED-E2E)` |
+| **L-02**  | [L-02.spec.ts](file:///D:/wt-ui/apps/app/e2e/defects/L-02.spec.ts)                    | P1       | Mobile 390x844 items read-only summary, no line entry                           | `PASS (GREEN - VERIFIED-E2E)` |
+| **L-03**  | [L-03.spec.ts](file:///D:/wt-ui/apps/app/e2e/defects/L-03.spec.ts)                    | P1       | Paper opens at 105% cutting off footer                                          | `PASS (GREEN - VERIFIED-E2E)` |
+| **L-04**  | [L-04.spec.ts](file:///D:/wt-ui/apps/app/e2e/defects/L-04.spec.ts)                    | P1       | US date format, raw 27 PoS, "Bal:" jargon                                       | `PASS (GREEN - VERIFIED-E2E)` |
+| **L-05**  | [L-05.spec.ts](file:///D:/wt-ui/apps/app/e2e/defects/L-05.spec.ts)                    | P1       | Profile dialog zero padding, raw 27, "Add Digital Signature"                    | `PASS (GREEN - VERIFIED-E2E)` |
+| **L-06**  | [L-06.spec.ts](file:///D:/wt-ui/apps/app/e2e/defects/L-06.spec.ts)                    | P1       | Sidekick heavy full-app blur, improper overlap                                  | `PASS (GREEN - VERIFIED-E2E)` |
+| **R-10**  | [r10-hardening.spec.ts](file:///D:/wt-ui/apps/app/e2e/qa/r10-hardening.spec.ts)       | P2       | WCAG 2.2 AA audit, keyboard traversal, <50ms latency, XSS sanitization, headers | `PASS (GREEN - VERIFIED-E2E)` |
+| **R-11**  | [r11-type-matrix.spec.ts](file:///D:/wt-ui/apps/app/e2e/qa/r11-type-matrix.spec.ts)   | P2       | 8 voucher flows across 1366x768 and 390x844 viewports (16/16 tests)             | `PASS (GREEN - VERIFIED-E2E)` |
+| **R-12**  | [capture-evidence.spec.ts](file:///D:/wt-ui/apps/app/e2e/qa/capture-evidence.spec.ts) | P2       | 19 after-evidence screenshots captured, release artifacts generated             | `PASS (GREEN - VERIFIED-E2E)` |

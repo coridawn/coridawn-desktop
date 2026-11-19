@@ -52,7 +52,10 @@ function getSql(): ReturnType<typeof createSql> {
 }
 
 // In-memory cache for normalized suggestions
-const cache = new Map<string, { timestamp: number; suggestions: HsnSuggestion[] }>();
+const cache = new Map<
+  string,
+  { timestamp: number; suggestions: HsnSuggestion[] }
+>();
 const CACHE_TTL_MS = 10 * 60 * 1000; // 10 minutes
 
 export function normalizeText(text: string): string {
@@ -80,19 +83,26 @@ function categoryFromChapter(code: string, isService: boolean): string {
   if (isService) {
     if (code.startsWith("998313")) return "Electronics & Computers";
     if (code.startsWith("9963")) return "Food, Beverages & FMCG";
-    if (code.startsWith("9954") || code.startsWith("9987")) return "Electricals & Hardware";
+    if (code.startsWith("9954") || code.startsWith("9987"))
+      return "Electricals & Hardware";
     return "Business & Industrial";
   }
   const prefix = code.slice(0, 2);
   if (["84", "85"].includes(prefix)) {
-    if (code.startsWith("8471") || code.startsWith("8517") || code.startsWith("8528")) {
+    if (
+      code.startsWith("8471") ||
+      code.startsWith("8517") ||
+      code.startsWith("8528")
+    ) {
       return "Electronics & Computers";
     }
     return "Electricals & Hardware";
   }
-  if (["72", "73", "74", "76"].includes(prefix)) return "Electricals & Hardware";
+  if (["72", "73", "74", "76"].includes(prefix))
+    return "Electricals & Hardware";
   if (["61", "62", "64", "65"].includes(prefix)) return "Apparel & Accessories";
-  if (["10", "11", "17", "19", "21", "22", "33", "34"].includes(prefix)) return "Food, Beverages & FMCG";
+  if (["10", "11", "17", "19", "21", "22", "33", "34"].includes(prefix))
+    return "Food, Beverages & FMCG";
   if (["30"].includes(prefix)) return "Health & Pharma";
   if (["94"].includes(prefix)) return "Furniture & Decor";
   if (["48", "49"].includes(prefix)) return "Office Supplies";
@@ -128,7 +138,10 @@ export async function getHsnCandidates(
     limit: 12,
   });
 
-  const candidateByCode = new Map<string, HsnCandidate & { historyMatch?: boolean; reasonHint?: string }>();
+  const candidateByCode = new Map<
+    string,
+    HsnCandidate & { historyMatch?: boolean; reasonHint?: string }
+  >();
   for (const m of localMatches) {
     const halfRate = (Number(m.gstRate) / 2).toFixed(2);
     candidateByCode.set(m.code, {
@@ -192,7 +205,8 @@ export async function getHsnCandidates(
   );
 
   try {
-    const tokenPattern = searchTokens.length > 0 ? `%${searchTokens[0]}%` : `%${normalizedTitle}%`;
+    const tokenPattern =
+      searchTokens.length > 0 ? `%${searchTokens[0]}%` : `%${normalizedTitle}%`;
     const rows = await sql`
       SELECT
         code, description, unit, is_service,
@@ -215,7 +229,10 @@ export async function getHsnCandidates(
       const existing = candidateByCode.get(code);
       const isHistory = historyCandidateCode === code;
       const baseScore = existing?.score ?? 0.45;
-      const boostedScore = Math.min(0.99, baseScore + (isHistory ? 0.25 : 0.04));
+      const boostedScore = Math.min(
+        0.99,
+        baseScore + (isHistory ? 0.25 : 0.04),
+      );
 
       candidateByCode.set(code, {
         code,
@@ -227,8 +244,12 @@ export async function getHsnCandidates(
         igstRate: String(r.igst_rate ?? "18.00"),
         cessRate: String(r.cess_rate ?? "0.00"),
         effectiveFrom: String(r.effective_from ?? "2017-07-01"),
-        notificationRef: r.notification_ref ? String(r.notification_ref) : existing?.notificationRef ?? null,
-        category: existing?.category ?? categoryFromChapter(code, Boolean(r.is_service)),
+        notificationRef: r.notification_ref
+          ? String(r.notification_ref)
+          : (existing?.notificationRef ?? null),
+        category:
+          existing?.category ??
+          categoryFromChapter(code, Boolean(r.is_service)),
         score: boostedScore,
         historyMatch: isHistory,
         reasonHint: existing?.reasonHint,
@@ -269,9 +290,14 @@ export async function reRankCandidates(
   const directMap = new Map(directMatches.map((m) => [m.code, m]));
 
   const scored = candidates.map((c) => {
-    const ext = c as HsnCandidate & { historyMatch?: boolean; reasonHint?: string };
+    const ext = c as HsnCandidate & {
+      historyMatch?: boolean;
+      reasonHint?: string;
+    };
     const matched = directMap.get(c.code);
-    const titleWords = normalizeText(`${title} ${description}`).split(" ").filter((w) => w.length >= 3);
+    const titleWords = normalizeText(`${title} ${description}`)
+      .split(" ")
+      .filter((w) => w.length >= 3);
     const haystack = `${c.code} ${c.description} ${c.category}`.toLowerCase();
     const wordHits = titleWords.filter((w) => haystack.includes(w)).length;
 
@@ -280,13 +306,17 @@ export async function reRankCandidates(
       matched?.confidence ?? 0,
       Math.min(0.9, 0.35 + wordHits * 0.18),
     );
-    const confidence = Number(Math.min(0.98, Math.max(0.15, rawScore)).toFixed(2));
-    const source: HsnSuggestion["source"] = ext.historyMatch ? "history" : "retrieval";
+    const confidence = Number(
+      Math.min(0.98, Math.max(0.15, rawScore)).toFixed(2),
+    );
+    const source: HsnSuggestion["source"] = ext.historyMatch
+      ? "history"
+      : "retrieval";
     const reason = ext.historyMatch
       ? `Matched from your item history (${c.code})`
-      : ext.reasonHint ??
+      : (ext.reasonHint ??
         matched?.reason ??
-        `Matches '${title}' under Chapter ${c.code.slice(0, 2)} (${c.isService ? "Services" : "Goods"})`;
+        `Matches '${title}' under Chapter ${c.code.slice(0, 2)} (${c.isService ? "Services" : "Goods"})`);
 
     return {
       candidate: c,
@@ -335,11 +365,10 @@ Return a valid JSON array of objects with fields:
 `;
 
     const response = await Promise.race([
-      router.complete(
-        [{ role: "user", content: prompt }],
-        undefined,
-        { temperature: 0.1, maxTokens: 350 },
-      ),
+      router.complete([{ role: "user", content: prompt }], undefined, {
+        temperature: 0.1,
+        maxTokens: 350,
+      }),
       new Promise<null>((_, reject) => {
         timeoutId = setTimeout(() => reject(new Error("AI timeout")), 1500);
       }),
@@ -373,8 +402,13 @@ Return a valid JSON array of objects with fields:
               igstRate: match.igstRate,
               cessRate: match.cessRate,
               category: match.category,
-              reason: p.reason || `Matches '${title}' under Chapter ${match.code.slice(0, 2)}`,
-              confidence: Math.max(0.1, Math.min(1.0, Number(p.confidence) || 0.85)),
+              reason:
+                p.reason ||
+                `Matches '${title}' under Chapter ${match.code.slice(0, 2)}`,
+              confidence: Math.max(
+                0.1,
+                Math.min(1.0, Number(p.confidence) || 0.85),
+              ),
               source: "ai",
             });
           }
@@ -418,7 +452,12 @@ export async function suggestHsnAndTax(
   }
 
   const candidates = await getHsnCandidates(scope, title, description, hints);
-  const suggestions = await reRankCandidates(title, description || "", candidates, { hints });
+  const suggestions = await reRankCandidates(
+    title,
+    description || "",
+    candidates,
+    { hints },
+  );
 
   cache.set(cacheKey, { timestamp: now, suggestions });
   return { ok: true, suggestions, cached: false };

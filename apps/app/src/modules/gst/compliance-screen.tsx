@@ -94,7 +94,11 @@ export function ComplianceScreen({
   canWrite,
 }: {
   initialMsme: Msme43BhSummary;
-  initialCalendar: { year: number; month: number; items: ComplianceCalendarItem[] };
+  initialCalendar: {
+    year: number;
+    month: number;
+    items: ComplianceCalendarItem[];
+  };
   initialRuns: PreviousRun[];
   canWrite: boolean;
 }) {
@@ -111,8 +115,10 @@ export function ComplianceScreen({
   const [gstr2bText, setGstr2bText] = useState("");
   const [gstr2bFileName, setGstr2bFileName] = useState("gstr2b.json");
   const [vendorGstin, setVendorGstin] = useState("");
-  const [vendorTrack, setVendorTrack] = useState<GstrComplianceVerification | null>(null);
-  const [batchResult, setBatchResult] = useState<VendorComplianceBatchResult | null>(null);
+  const [vendorTrack, setVendorTrack] =
+    useState<GstrComplianceVerification | null>(null);
+  const [batchResult, setBatchResult] =
+    useState<VendorComplianceBatchResult | null>(null);
   const [vendorBusy, startVendorTransition] = useTransition();
   const [vendorErr, setVendorErr] = useState<string | null>(null);
   const [reconResult, setReconResult] =
@@ -194,17 +200,9 @@ export function ComplianceScreen({
             );
           }
           if (r.status === "due_soon") {
-            return (
-              <Badge variant="warning">
-                Due in {r.daysRemaining}d
-              </Badge>
-            );
+            return <Badge variant="warning">Due in {r.daysRemaining}d</Badge>;
           }
-          return (
-            <Badge variant="success-light">
-              {r.daysRemaining}d left
-            </Badge>
-          );
+          return <Badge variant="success-light">{r.daysRemaining}d left</Badge>;
         },
       },
     ],
@@ -344,9 +342,14 @@ export function ComplianceScreen({
           </div>
 
           <Alert variant="info">
-            <AlertTitle>Income-tax Act Section 43B(h) &amp; MSMED Act Sec. 15</AlertTitle>
+            <AlertTitle>
+              Income-tax Act Section 43B(h) &amp; MSMED Act Sec. 15
+            </AlertTitle>
             <AlertDescription>
-              Payments to Micro &amp; Small vendors beyond 45 days (or 15 days without written credit terms) are disallowed in the accrual year until actually paid. Add supplier Udyam registration numbers under Parties to track automatically.
+              Payments to Micro &amp; Small vendors beyond 45 days (or 15 days
+              without written credit terms) are disallowed in the accrual year
+              until actually paid. Add supplier Udyam registration numbers under
+              Parties to track automatically.
             </AlertDescription>
           </Alert>
 
@@ -374,7 +377,9 @@ export function ComplianceScreen({
         <section className="flex flex-col gap-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-muted-foreground">
-              Base statutory due dates for {MONTH_OPTIONS[calendar.month - 1]} {calendar.year}. Always confirm CBIC / CBDT portal extension circulars before filing.
+              Base statutory due dates for {MONTH_OPTIONS[calendar.month - 1]}{" "}
+              {calendar.year}. Always confirm CBIC / CBDT portal extension
+              circulars before filing.
             </p>
             <div className="flex items-center gap-2">
               <Button
@@ -382,8 +387,10 @@ export function ComplianceScreen({
                 size="sm"
                 variant="outline"
                 onClick={() => {
-                  const prevMonth = calendar.month === 1 ? 12 : calendar.month - 1;
-                  const prevYear = calendar.month === 1 ? calendar.year - 1 : calendar.year;
+                  const prevMonth =
+                    calendar.month === 1 ? 12 : calendar.month - 1;
+                  const prevYear =
+                    calendar.month === 1 ? calendar.year - 1 : calendar.year;
                   switchMonth(prevYear, prevMonth);
                 }}
               >
@@ -394,8 +401,10 @@ export function ComplianceScreen({
                 size="sm"
                 variant="outline"
                 onClick={() => {
-                  const nextMonth = calendar.month === 12 ? 1 : calendar.month + 1;
-                  const nextYear = calendar.month === 12 ? calendar.year + 1 : calendar.year;
+                  const nextMonth =
+                    calendar.month === 12 ? 1 : calendar.month + 1;
+                  const nextYear =
+                    calendar.month === 12 ? calendar.year + 1 : calendar.year;
                   switchMonth(nextYear, nextMonth);
                 }}
               >
@@ -413,7 +422,9 @@ export function ComplianceScreen({
                       {item.title}
                     </span>
                     <span className="text-xs text-muted-foreground">
-                      Due: <strong className="tabular-nums">{item.dueDate}</strong> · {item.sectionRef}
+                      Due:{" "}
+                      <strong className="tabular-nums">{item.dueDate}</strong> ·{" "}
+                      {item.sectionRef}
                     </span>
                   </div>
                   <Badge
@@ -463,7 +474,8 @@ export function ComplianceScreen({
                   Supplier Filing Shield (Sec. 16(2)(aa) · Sandbox.co.in)
                 </h2>
                 <p className="text-xs text-muted-foreground">
-                  Check supplier GSTR-1 and GSTR-3B filing status before claiming Input Tax Credit.
+                  Check supplier GSTR-1 and GSTR-3B filing status before
+                  claiming Input Tax Credit.
                 </p>
               </div>
               {canWrite && (
@@ -474,14 +486,18 @@ export function ComplianceScreen({
                   onClick={() => {
                     setVendorErr(null);
                     startVendorTransition(async () => {
-                      const res = await refreshVendorComplianceBatchAction({ limit: 20 });
+                      const res = await refreshVendorComplianceBatchAction({
+                        limit: 20,
+                      });
                       if (!res.ok) setVendorErr(res.error);
                       else setBatchResult(res.data);
                     });
                   }}
                 >
                   <RefreshCwIcon aria-hidden="true" className="size-3.5" />
-                  {vendorBusy ? "Checking suppliers..." : "Batch Verify Vendors"}
+                  {vendorBusy
+                    ? "Checking suppliers..."
+                    : "Batch Verify Vendors"}
                 </Button>
               )}
             </div>
@@ -522,8 +538,12 @@ export function ComplianceScreen({
             )}
             {batchResult && (
               <div className="flex flex-wrap items-center gap-2 text-xs">
-                <Badge variant="outline">Scanned: {batchResult.totalScanned}</Badge>
-                <Badge variant="success-light">ITC Safe: {batchResult.itcSafe}</Badge>
+                <Badge variant="outline">
+                  Scanned: {batchResult.totalScanned}
+                </Badge>
+                <Badge variant="success-light">
+                  ITC Safe: {batchResult.itcSafe}
+                </Badge>
                 <Badge variant="destructive-light">
                   ITC at Risk: {batchResult.itcAtRisk}
                 </Badge>
@@ -553,7 +573,9 @@ export function ComplianceScreen({
                 {vendorTrack.latestGstr3bPeriod && (
                   <span>Latest GSTR-3B: {vendorTrack.latestGstr3bPeriod}</span>
                 )}
-                <span className="text-muted-foreground">{vendorTrack.itcRiskReason}</span>
+                <span className="text-muted-foreground">
+                  {vendorTrack.itcRiskReason}
+                </span>
               </div>
             )}
           </FramePanel>
@@ -564,7 +586,8 @@ export function ComplianceScreen({
                 Upload GSTR-2B JSON from GST Portal
               </h2>
               <p className="text-xs text-muted-foreground">
-                Compares supplier GSTIN, invoice number, taxable value, and GST amounts against your posted Purchase Vouchers.
+                Compares supplier GSTIN, invoice number, taxable value, and GST
+                amounts against your posted Purchase Vouchers.
               </p>
             </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -655,7 +678,9 @@ export function ComplianceScreen({
                   </TableHeader>
                   <TableBody>
                     {reconResult.lines.map((ln, idx) => (
-                      <TableRow key={`${ln.supplierGstin}:${ln.invoiceNo}:${idx}`}>
+                      <TableRow
+                        key={`${ln.supplierGstin}:${ln.invoiceNo}:${idx}`}
+                      >
                         <TableCell className="tabular-nums">
                           {ln.supplierGstin}
                         </TableCell>

@@ -33,4 +33,3 @@ export * from "./sdk/intent-router";
 export type { IndiModelTier, IndiModelConfig } from "./sdk/provider";
 export type { IndiSourceItem, IndiActionCardData } from "./sdk/chat-stream";
 export type { IndiAttachmentContext, IndiMentionContext } from "./sdk/prompt";
-

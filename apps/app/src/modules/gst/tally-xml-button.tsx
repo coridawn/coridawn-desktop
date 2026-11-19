@@ -18,7 +18,9 @@ export function TallyXmlDownloadButton({
     startTransition(async () => {
       const res = await exportTallyXmlAction({ fromDate, toDate });
       if (!res.ok) return;
-      const blob = new Blob([res.data], { type: "application/xml;charset=utf-8" });
+      const blob = new Blob([res.data], {
+        type: "application/xml;charset=utf-8",
+      });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;

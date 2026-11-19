@@ -1,9 +1,6 @@
 import Decimal from "decimal.js";
 import { GST_STATE_MAP } from "@indisoftpro/tax";
-import {
-  computeDocument,
-  type DocumentComputeInput,
-} from "./document-engine";
+import { computeDocument, type DocumentComputeInput } from "./document-engine";
 
 type DocumentType = NonNullable<DocumentComputeInput["documentType"]>;
 
@@ -234,7 +231,9 @@ export interface VoucherDocumentViewModel {
 const NON_PARTY_LEDGER_RE =
   /\b(discount|round\s*off|cgst|sgst|utgst|igst|cess|sales account|purchase account|sales return|purchase return)\b/i;
 
-function isTaxAccountName(name: string): "cgst" | "sgst" | "igst" | "cess" | null {
+function isTaxAccountName(
+  name: string,
+): "cgst" | "sgst" | "igst" | "cess" | null {
   const n = name.toLowerCase();
   if (n.includes("cgst")) return "cgst";
   if (n.includes("sgst") || n.includes("utgst")) return "sgst";
@@ -248,7 +247,10 @@ function isRoundOffName(name: string): boolean {
 }
 
 function isDiscountName(name: string): boolean {
-  return /^discount\s+(allowed|received)$/i.test(name.trim()) || /\bdiscount\s+(allowed|received)\b/i.test(name);
+  return (
+    /^discount\s+(allowed|received)$/i.test(name.trim()) ||
+    /\bdiscount\s+(allowed|received)\b/i.test(name)
+  );
 }
 
 function formatStateLabel(stateCode: string | null | undefined): string {
@@ -316,7 +318,18 @@ function indianWordsBelow1000(n: number): string {
     "Eighteen",
     "Nineteen",
   ];
-  const tens = ["", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"];
+  const tens = [
+    "",
+    "",
+    "Twenty",
+    "Thirty",
+    "Forty",
+    "Fifty",
+    "Sixty",
+    "Seventy",
+    "Eighty",
+    "Ninety",
+  ];
   const parts: string[] = [];
   if (n >= 100) {
     parts.push(`${ones[Math.floor(n / 100)]} Hundred`);
@@ -333,7 +346,9 @@ function indianWordsBelow1000(n: number): string {
 }
 
 export function amountInWordsINR(amountStr: string | number): string {
-  const dec = new Decimal(amountStr || "0").abs().toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
+  const dec = new Decimal(amountStr || "0")
+    .abs()
+    .toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
   const wholeStr = dec.toFixed(2);
   const [rupeesRaw, paiseRaw] = wholeStr.split(".");
   let n = Number(rupeesRaw || "0");
@@ -373,13 +388,19 @@ export function resolveVoucherParty(
   voucher: DocumentVoucherInput,
   lines: DocumentVoucherLineInput[],
   accounts: DocumentAccountOption[],
-): { line: DocumentVoucherLineInput | null; account: DocumentAccountOption | null; name: string } {
+): {
+  line: DocumentVoucherLineInput | null;
+  account: DocumentAccountOption | null;
+  name: string;
+} {
   const accMap = new Map(accounts.map((a) => [a.id, a]));
   const nameOf = (l: DocumentVoucherLineInput) =>
     l.ledgerName?.trim() || accMap.get(l.accountId)?.name?.trim() || "";
 
   const byFlag = lines.find((l) => l.isParty === true);
-  const byAccParty = lines.find((l) => accMap.get(l.accountId)?.isParty === true);
+  const byAccParty = lines.find(
+    (l) => accMap.get(l.accountId)?.isParty === true,
+  );
   const byPartyType = lines.find((l) => {
     const pt = accMap.get(l.accountId)?.partyType;
     return pt === "debtor" || pt === "creditor";
@@ -394,7 +415,8 @@ export function resolveVoucherParty(
 
   // Never let a discount/tax/round-off ledger masquerade as party name
   const voucherParty =
-    voucher.partyName?.trim() && !NON_PARTY_LEDGER_RE.test(voucher.partyName.trim())
+    voucher.partyName?.trim() &&
+    !NON_PARTY_LEDGER_RE.test(voucher.partyName.trim())
       ? voucher.partyName.trim()
       : null;
 
@@ -406,7 +428,10 @@ export function resolveVoucherParty(
 
   const fallbackNonSysName = byNonSystem ? nameOf(byNonSystem) : null;
   const partyName =
-    safeLineName || voucherParty || fallbackNonSysName || "Walk-in / Cash Customer";
+    safeLineName ||
+    voucherParty ||
+    fallbackNonSysName ||
+    "Walk-in / Cash Customer";
 
   return { line: line ?? byNonSystem ?? null, account, name: partyName };
 }
@@ -414,15 +439,25 @@ export function resolveVoucherParty(
 export function buildVoucherDocumentViewModel(
   input: BuildDocumentViewModelInput,
 ): VoucherDocumentViewModel {
-  const { voucher, lines, stockLines, accounts, stockItems, company, partyDetail, eInvoice } =
-    input;
+  const {
+    voucher,
+    lines,
+    stockLines,
+    accounts,
+    stockItems,
+    company,
+    partyDetail,
+    eInvoice,
+  } = input;
 
   const accMap = new Map(accounts.map((a) => [a.id, a]));
   const itemMap = new Map(stockItems.map((i) => [i.id, i]));
   const resolvedParty = resolveVoucherParty(voucher, lines, accounts);
 
   const companyStateCode =
-    company.stateCode || (company.gstin ? company.gstin.slice(0, 2) : null) || null;
+    company.stateCode ||
+    (company.gstin ? company.gstin.slice(0, 2) : null) ||
+    null;
   const partyStateCode =
     partyDetail?.stateCode ||
     (voucher.partyGstin ? voucher.partyGstin.slice(0, 2) : null) ||
@@ -433,7 +468,8 @@ export function buildVoucherDocumentViewModel(
     companyStateCode;
 
   const isCreditFlow =
-    voucher.voucherType === "sales" || voucher.voucherType === "purchase_return";
+    voucher.voucherType === "sales" ||
+    voucher.voucherType === "purchase_return";
 
   // Extract tax, discount, and round-off ledgers directly from actual voucher lines
   let ledgerCgst = new Decimal(0);
@@ -451,8 +487,13 @@ export function buildVoucherDocumentViewModel(
   }> = [];
 
   for (const line of lines) {
-    const ledgerName = line.ledgerName?.trim() || accMap.get(line.accountId)?.name?.trim() || "";
-    if (resolvedParty.line && line.id === resolvedParty.line.id && line.isParty) {
+    const ledgerName =
+      line.ledgerName?.trim() || accMap.get(line.accountId)?.name?.trim() || "";
+    if (
+      resolvedParty.line &&
+      line.id === resolvedParty.line.id &&
+      line.isParty
+    ) {
       continue;
     }
     const taxKind = isTaxAccountName(ledgerName);
@@ -492,7 +533,9 @@ export function buildVoucherDocumentViewModel(
 
   const isInterState =
     ledgerIgst.gt(0) ||
-    Boolean(companyStateCode && partyStateCode && companyStateCode !== partyStateCode);
+    Boolean(
+      companyStateCode && partyStateCode && companyStateCode !== partyStateCode,
+    );
 
   const items: DocumentLineItemVM[] = [];
   let taxSummaryByHsn: DocumentHsnSummaryVM[] = [];
@@ -510,7 +553,9 @@ export function buildVoucherDocumentViewModel(
       documentType: toDocumentType(voucher.voucherType),
       supplierStateCode: companyStateCode || "27",
       placeOfSupplyStateCode: partyStateCode || companyStateCode || "27",
-      documentDiscount: ledgerDocDiscount.gt(0) ? ledgerDocDiscount.toFixed(2) : "0",
+      documentDiscount: ledgerDocDiscount.gt(0)
+        ? ledgerDocDiscount.toFixed(2)
+        : "0",
       roundOffOverride: ledgerRoundOff.isZero()
         ? voucher.roundOff && !new Decimal(voucher.roundOff).isZero()
           ? voucher.roundOff
@@ -536,9 +581,9 @@ export function buildVoucherDocumentViewModel(
 
     subtotal = new Decimal(computed.totals.subtotal);
     // Keep doc discount or line discounts reflected clearly
-    const computedDiscount = new Decimal(computed.totals.lineDiscountTotal).plus(
-      computed.totals.docDiscountTotal,
-    );
+    const computedDiscount = new Decimal(
+      computed.totals.lineDiscountTotal,
+    ).plus(computed.totals.docDiscountTotal);
     discountTotal = computedDiscount;
     taxableAmount = new Decimal(computed.totals.taxableAmount);
 
@@ -549,7 +594,11 @@ export function buildVoucherDocumentViewModel(
       cessTotal = new Decimal(computed.totals.cessTotal);
     }
 
-    if (roundOff.isZero() && voucher.roundOff && !new Decimal(voucher.roundOff).isZero()) {
+    if (
+      roundOff.isZero() &&
+      voucher.roundOff &&
+      !new Decimal(voucher.roundOff).isZero()
+    ) {
       roundOff = new Decimal(voucher.roundOff);
     }
 
@@ -558,19 +607,29 @@ export function buildVoucherDocumentViewModel(
       const cl = computed.lines[i];
       const master = sl.stockItemId ? itemMap.get(sl.stockItemId) : undefined;
       const lineTax = cl
-        ? new Decimal(cl.cgstAmount).plus(cl.sgstAmount).plus(cl.igstAmount).plus(cl.cessAmount)
+        ? new Decimal(cl.cgstAmount)
+            .plus(cl.sgstAmount)
+            .plus(cl.igstAmount)
+            .plus(cl.cessAmount)
         : new Decimal(0);
 
       items.push({
         id: sl.id,
         description: sl.stockItemName || master?.name || "Stock item",
         hsnSac: sl.hsnSac || master?.hsnSac || null,
-        quantity: new Decimal(sl.quantity || "0").abs().toFixed(2).replace(/\.00$/, ""),
+        quantity: new Decimal(sl.quantity || "0")
+          .abs()
+          .toFixed(2)
+          .replace(/\.00$/, ""),
         unit: sl.unitSymbol || master?.baseUnit || "Nos",
         rate: new Decimal(sl.rate || "0").toFixed(2),
         discount: new Decimal(sl.discount || "0").toFixed(2),
-        taxableAmount: cl ? cl.taxableValue : new Decimal(sl.amount || "0").toFixed(2),
-        gstRatePct: new Decimal(sl.gstRate ?? master?.gstRate ?? "0").toFixed(2),
+        taxableAmount: cl
+          ? cl.taxableValue
+          : new Decimal(sl.amount || "0").toFixed(2),
+        gstRatePct: new Decimal(sl.gstRate ?? master?.gstRate ?? "0").toFixed(
+          2,
+        ),
         taxAmount: lineTax.toFixed(2),
         lineTotal: cl ? cl.lineTotal : new Decimal(sl.amount || "0").toFixed(2),
         godownName: sl.godownName ?? null,
@@ -589,9 +648,13 @@ export function buildVoucherDocumentViewModel(
   } else {
     // Non-inventory accounting voucher: never guess 0.82/0.09/0.18 or "9983".
     for (const entry of revenueOrExpenseLines) {
-      const netLineAmt = entry.amount.minus(ledgerDocDiscount.div(Math.max(1, revenueOrExpenseLines.length)));
+      const netLineAmt = entry.amount.minus(
+        ledgerDocDiscount.div(Math.max(1, revenueOrExpenseLines.length)),
+      );
       subtotal = subtotal.plus(entry.amount);
-      taxableAmount = taxableAmount.plus(netLineAmt.gt(0) ? netLineAmt : entry.amount);
+      taxableAmount = taxableAmount.plus(
+        netLineAmt.gt(0) ? netLineAmt : entry.amount,
+      );
       items.push({
         id: entry.line.id,
         description: entry.line.narration?.trim() || entry.name || "Line item",
@@ -601,8 +664,12 @@ export function buildVoucherDocumentViewModel(
         rate: entry.amount.toFixed(2),
         discount: "0.00",
         taxableAmount: entry.amount.toFixed(2),
-        gstRatePct: entry.line.gstRate ? new Decimal(entry.line.gstRate).toFixed(2) : "0.00",
-        taxAmount: entry.line.taxAmount ? new Decimal(entry.line.taxAmount).toFixed(2) : "0.00",
+        gstRatePct: entry.line.gstRate
+          ? new Decimal(entry.line.gstRate).toFixed(2)
+          : "0.00",
+        taxAmount: entry.line.taxAmount
+          ? new Decimal(entry.line.taxAmount).toFixed(2)
+          : "0.00",
         lineTotal: entry.amount.toFixed(2),
         godownName: null,
       });
@@ -610,21 +677,33 @@ export function buildVoucherDocumentViewModel(
     if (revenueOrExpenseLines.length === 0) {
       // Fallback when only a single party/total line is stored
       const fallbackTotal = new Decimal(voucher.totalAmount || "0").minus(
-        cgstTotal.plus(sgstTotal).plus(igstTotal).plus(cessTotal).plus(roundOff),
+        cgstTotal
+          .plus(sgstTotal)
+          .plus(igstTotal)
+          .plus(cessTotal)
+          .plus(roundOff),
       );
-      subtotal = fallbackTotal.gte(0) ? fallbackTotal : new Decimal(voucher.totalAmount || "0");
+      subtotal = fallbackTotal.gte(0)
+        ? fallbackTotal
+        : new Decimal(voucher.totalAmount || "0");
       taxableAmount = subtotal;
     } else if (ledgerDocDiscount.gt(0)) {
       taxableAmount = Decimal.max(0, subtotal.minus(ledgerDocDiscount));
     }
-    if (roundOff.isZero() && voucher.roundOff && !new Decimal(voucher.roundOff).isZero()) {
+    if (
+      roundOff.isZero() &&
+      voucher.roundOff &&
+      !new Decimal(voucher.roundOff).isZero()
+    ) {
       roundOff = new Decimal(voucher.roundOff);
     }
   }
 
   const totalTax = cgstTotal.plus(sgstTotal).plus(igstTotal).plus(cessTotal);
   const computedGrand = taxableAmount.plus(totalTax).plus(roundOff);
-  const storedGrand = voucher.totalAmount ? new Decimal(voucher.totalAmount) : computedGrand;
+  const storedGrand = voucher.totalAmount
+    ? new Decimal(voucher.totalAmount)
+    : computedGrand;
   const grandTotal =
     storedGrand.gt(0) && computedGrand.minus(storedGrand).abs().lte("0.05")
       ? storedGrand
@@ -643,8 +722,11 @@ export function buildVoucherDocumentViewModel(
       })
     : null;
 
-  const hasIrn = Boolean(eInvoice?.irn && (eInvoice.status === "generated" || eInvoice.qrPayload));
-  const showComputerGeneratedNote = hasIrn || Boolean(input.computerGeneratedNoteEnabled);
+  const hasIrn = Boolean(
+    eInvoice?.irn && (eInvoice.status === "generated" || eInvoice.qrPayload),
+  );
+  const showComputerGeneratedNote =
+    hasIrn || Boolean(input.computerGeneratedNoteEnabled);
 
   const companyAddressLine = [company.address, company.city, company.pincode]
     .filter(Boolean)
@@ -692,7 +774,8 @@ export function buildVoucherDocumentViewModel(
       defaultNotes: company.defaultNotes ?? null,
     },
     party: {
-      accountId: resolvedParty.account?.id ?? resolvedParty.line?.accountId ?? null,
+      accountId:
+        resolvedParty.account?.id ?? resolvedParty.line?.accountId ?? null,
       name: resolvedParty.name,
       gstin: partyGstin,
       address: partyDetail?.address ?? null,
@@ -750,10 +833,24 @@ export function renderVoucherPdfBuffer(vm: VoucherDocumentViewModel): Buffer {
   const ops: string[] = [];
   let y = 795;
 
-  const drawText = (x: number, font: "F1" | "F2", size: number, text: string, yy = y) => {
-    ops.push(`BT /${font} ${size} Tf 1 0 0 1 ${x} ${yy} Tm ${pdfText(text)} Tj ET`);
+  const drawText = (
+    x: number,
+    font: "F1" | "F2",
+    size: number,
+    text: string,
+    yy = y,
+  ) => {
+    ops.push(
+      `BT /${font} ${size} Tf 1 0 0 1 ${x} ${yy} Tm ${pdfText(text)} Tj ET`,
+    );
   };
-  const drawLine = (x1: number, y1: number, x2: number, y2: number, width = 0.7) => {
+  const drawLine = (
+    x1: number,
+    y1: number,
+    x2: number,
+    y2: number,
+    width = 0.7,
+  ) => {
     ops.push(`${width} w ${x1} ${y1} m ${x2} ${y2} l S`);
   };
 
@@ -864,7 +961,13 @@ export function renderVoucherPdfBuffer(vm: VoucherDocumentViewModel): Buffer {
   if (!new Decimal(vm.totals.roundOff).isZero()) {
     const r = new Decimal(vm.totals.roundOff);
     drawText(340, "F1", 9, "Round Off:", y);
-    drawText(485, "F1", 9, `${r.isPositive() ? "+" : "-"}Rs. ${r.abs().toFixed(2)}`, y);
+    drawText(
+      485,
+      "F1",
+      9,
+      `${r.isPositive() ? "+" : "-"}Rs. ${r.abs().toFixed(2)}`,
+      y,
+    );
     y -= 13;
   }
 
@@ -874,11 +977,23 @@ export function renderVoucherPdfBuffer(vm: VoucherDocumentViewModel): Buffer {
   drawText(485, "F2", 11, `Rs. ${vm.totals.grandTotal}`, y);
   y -= 18;
 
-  drawText(40, "F2", 9, `Amount Chargeable (in words): ${vm.totals.amountInWords}`, y);
+  drawText(
+    40,
+    "F2",
+    9,
+    `Amount Chargeable (in words): ${vm.totals.amountInWords}`,
+    y,
+  );
   y -= 24;
 
   if (vm.showUpiQr && vm.company.upiId) {
-    drawText(40, "F2", 9, `UPI ID: ${vm.company.upiId} (Outstanding: Rs. ${vm.totals.outstandingAmount})`, y);
+    drawText(
+      40,
+      "F2",
+      9,
+      `UPI ID: ${vm.company.upiId} (Outstanding: Rs. ${vm.totals.outstandingAmount})`,
+      y,
+    );
     y -= 14;
   }
 
@@ -890,10 +1005,22 @@ export function renderVoucherPdfBuffer(vm: VoucherDocumentViewModel): Buffer {
   drawText(400, "F2", 9, `For ${vm.company.legalName}`, y);
   y -= 28;
   drawLine(400, y + 8, 555, y + 8, 0.7);
-  drawText(400, "F1", 8, vm.company.signatoryName || "Authorised Signatory", y - 2);
+  drawText(
+    400,
+    "F1",
+    8,
+    vm.company.signatoryName || "Authorised Signatory",
+    y - 2,
+  );
 
   if (vm.showComputerGeneratedNote) {
-    drawText(40, "F1", 8, "This is an electronically generated tax document and does not require a physical signature.", y - 16);
+    drawText(
+      40,
+      "F1",
+      8,
+      "This is an electronically generated tax document and does not require a physical signature.",
+      y - 16,
+    );
   }
 
   const streamContent = ops.join("\n");

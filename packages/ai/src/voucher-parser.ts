@@ -45,10 +45,26 @@ export interface ParsedVoucherResult {
 }
 
 export interface ParserMasterContext {
-  knownParties?: Array<{ id: string; name: string; gstin?: string | null; partyType?: string | null }>;
-  knownItems?: Array<{ id: string; name: string; baseUnit?: string | null; hsnSac?: string | null; standardRate?: string | null }>;
+  knownParties?: Array<{
+    id: string;
+    name: string;
+    gstin?: string | null;
+    partyType?: string | null;
+  }>;
+  knownItems?: Array<{
+    id: string;
+    name: string;
+    baseUnit?: string | null;
+    hsnSac?: string | null;
+    standardRate?: string | null;
+  }>;
   knownBanks?: Array<{ id: string; name: string }>;
-  existingVouchers?: Array<{ voucherNumber: string; partyName?: string | null; amount: string; date: string }>;
+  existingVouchers?: Array<{
+    voucherNumber: string;
+    partyName?: string | null;
+    amount: string;
+    date: string;
+  }>;
 }
 
 const FLOW_NOUN_MAP: Record<ParsedFlowId, string> = {
@@ -99,9 +115,15 @@ const HINDI_NUMBER_WORDS: Record<string, number> = {
 function replaceHindiNumbers(text: string): string {
   let result = text;
   // Replace combinations like "5 hazar" -> 5000, "2 lakh" -> 200000
-  result = result.replace(/(\d+)\s*(?:hazaar|hazar|k)\b/gi, (_, n) => String(Number(n) * 1000));
-  result = result.replace(/(\d+)\s*(?:lakh|lac)\b/gi, (_, n) => String(Number(n) * 100000));
-  result = result.replace(/(\d+)\s*(?:sau)\b/gi, (_, n) => String(Number(n) * 100));
+  result = result.replace(/(\d+)\s*(?:hazaar|hazar|k)\b/gi, (_, n) =>
+    String(Number(n) * 1000),
+  );
+  result = result.replace(/(\d+)\s*(?:lakh|lac)\b/gi, (_, n) =>
+    String(Number(n) * 100000),
+  );
+  result = result.replace(/(\d+)\s*(?:sau)\b/gi, (_, n) =>
+    String(Number(n) * 100),
+  );
 
   // Replace standalone Hindi words
   for (const [word, val] of Object.entries(HINDI_NUMBER_WORDS)) {
@@ -201,7 +223,12 @@ function detectFlowId(text: string): ParsedFlowId {
   }
 
   // 6. Adjustments (Journal)
-  if (lower.includes("journal") || lower.includes("adjustment") || lower.includes("accrual") || lower.includes("depreciation")) {
+  if (
+    lower.includes("journal") ||
+    lower.includes("adjustment") ||
+    lower.includes("accrual") ||
+    lower.includes("depreciation")
+  ) {
     return "adjustment";
   }
 
@@ -230,7 +257,10 @@ function extractPartyName(
 
     // 2. Clean name match (without legal entity suffixes)
     for (const kp of knownParties) {
-      const cleanKp = kp.name.toLowerCase().replace(/\s+(?:pvt|ltd|limited|llp|inc|co|corp)\b/gi, "").trim();
+      const cleanKp = kp.name
+        .toLowerCase()
+        .replace(/\s+(?:pvt|ltd|limited|llp|inc|co|corp)\b/gi, "")
+        .trim();
       if (cleanKp.length > 2 && textLower.includes(cleanKp)) {
         return kp.name;
       }
@@ -254,13 +284,17 @@ function extractPartyName(
   if (flowId === "sale" || flowId === "money-out") {
     // "Sold ... to Apex Logistics", "Sharma ji ko becha"
     match =
-      text.match(/\b(?:to|for|bill to|invoice for|ko)\s+([A-Za-z0-9\s&.-]+?)(?=\s+(?:@|at|with|ke|on|for|dated|\d|$))/i) ||
+      text.match(
+        /\b(?:to|for|bill to|invoice for|ko)\s+([A-Za-z0-9\s&.-]+?)(?=\s+(?:@|at|with|ke|on|for|dated|\d|$))/i,
+      ) ||
       text.match(/^([A-Za-z0-9\s&.-]+?)\s+(?:ko|ji ko|bhai ko)\b/i) ||
       text.match(/\bto\s+([A-Za-z0-9\s&.-]+)$/i);
   } else if (flowId === "purchase" || flowId === "money-in") {
     // "Bought ... from Apex", "Rohan se mila", "vendor Apex se"
     match =
-      text.match(/\b(?:from|se|vendor|supplier)\s+([A-Za-z0-9\s&.-]+?)(?=\s+(?:@|at|with|ke|on|for|dated|\d|$))/i) ||
+      text.match(
+        /\b(?:from|se|vendor|supplier)\s+([A-Za-z0-9\s&.-]+?)(?=\s+(?:@|at|with|ke|on|for|dated|\d|$))/i,
+      ) ||
       text.match(/^([A-Za-z0-9\s&.-]+?)\s+(?:se|ji se|bhai se)\b/i) ||
       text.match(/\bfrom\s+([A-Za-z0-9\s&.-]+)$/i);
   }
@@ -268,10 +302,15 @@ function extractPartyName(
   if (match && match[1]) {
     let name = match[1].trim();
     // Clean up trailing/leading prepositions or honorifics
-    name = name.replace(/\b(?:ji|bhai|sir|madam|mr|mrs|shri|ko|se)\b/gi, "").trim();
+    name = name
+      .replace(/\b(?:ji|bhai|sir|madam|mr|mrs|shri|ko|se)\b/gi, "")
+      .trim();
     // Strip trailing punctuation
     name = name.replace(/[.,;:]+$/, "").trim();
-    if (name.length > 1 && !/^(cash|bank|rent|sales|purchase|invoice|bill)$/i.test(name)) {
+    if (
+      name.length > 1 &&
+      !/^(cash|bank|rent|sales|purchase|invoice|bill)$/i.test(name)
+    ) {
       return name;
     }
   }
@@ -317,9 +356,14 @@ function extractCashOrBank(
   if (transferMatch && transferMatch[1] && transferMatch[2]) {
     const from = transferMatch[1].trim();
     const to = transferMatch[2].trim();
-    if (/cash|hdfc|sbi|icici|axis|bank/i.test(from) && /cash|hdfc|sbi|icici|axis|bank/i.test(to)) {
-      cashOrBank = from.toLowerCase() === "cash" ? "Cash" : `${from.toUpperCase()} Bank`;
-      toBank = to.toLowerCase() === "cash" ? "Cash" : `${to.toUpperCase()} Bank`;
+    if (
+      /cash|hdfc|sbi|icici|axis|bank/i.test(from) &&
+      /cash|hdfc|sbi|icici|axis|bank/i.test(to)
+    ) {
+      cashOrBank =
+        from.toLowerCase() === "cash" ? "Cash" : `${from.toUpperCase()} Bank`;
+      toBank =
+        to.toLowerCase() === "cash" ? "Cash" : `${to.toUpperCase()} Bank`;
     }
   }
 
@@ -336,7 +380,10 @@ function extractLineItems(
   const items: ParsedVoucherItem[] = [];
 
   // Look for tax-inclusive phrasing
-  const isTaxInclusive = /\b(?:including\s+gst|inclusive|gst\s+included|with\s+gst\s+included)\b/i.test(text);
+  const isTaxInclusive =
+    /\b(?:including\s+gst|inclusive|gst\s+included|with\s+gst\s+included)\b/i.test(
+      text,
+    );
 
   // Flat amount line-level discount phrasing only (percentage invoice discounts are handled separately)
   let discountStr = "0.00";
@@ -371,7 +418,9 @@ function extractLineItems(
     const rateStr = match[4] || "0.00";
 
     // Clean up description from prepositions or flow verbs
-    desc = desc.replace(/\b(?:sold|becha|bought|kharida|with|to|from)\b/gi, "").trim();
+    desc = desc
+      .replace(/\b(?:sold|becha|bought|kharida|with|to|from)\b/gi, "")
+      .trim();
 
     // Check if item matches a known master
     const matchedItem = knownItems?.find(
@@ -405,7 +454,9 @@ function extractLineItems(
       let desc = (match[3] || "Item").trim();
       const rateStr = match[4] || "0.00";
 
-      desc = desc.replace(/\b(?:sold|becha|bought|kharida|with|to|from|ko|se)\b/gi, "").trim();
+      desc = desc
+        .replace(/\b(?:sold|becha|bought|kharida|with|to|from|ko|se)\b/gi, "")
+        .trim();
 
       const matchedItem = knownItems?.find(
         (k) =>
@@ -431,7 +482,9 @@ function extractLineItems(
   // If no items matched by pattern 1, try Pattern 2:
   // "Sold <Description> for <Rate>" or "Paid <Amount> for <Expense>"
   if (items.length === 0) {
-    const simpleMatch = text.match(/(?:sold|bought|purchase|becha|kharida)\s+([A-Za-z0-9\s-]+?)\s+(?:for|at|@|rs\.?|₹)\s*(\d+(?:\.\d+)?)/i);
+    const simpleMatch = text.match(
+      /(?:sold|bought|purchase|becha|kharida)\s+([A-Za-z0-9\s-]+?)\s+(?:for|at|@|rs\.?|₹)\s*(\d+(?:\.\d+)?)/i,
+    );
     if (simpleMatch && simpleMatch[1] && simpleMatch[2]) {
       const desc = simpleMatch[1].trim();
       const rate = simpleMatch[2].trim();
@@ -457,8 +510,12 @@ function extractSingleAmount(text: string): string | null {
   // First check explicit currency indicators or action words
   const explicit =
     text.match(/(?:rs\.?|₹)\s*(\d+(?:\.\d+)?)/i) ||
-    text.match(/\b(?:paid|received|mila|diya|amount|transfer|transferred|collected|deposited)\s*(?:salary|rent|cash)?\s*(\d+(?:\.\d+)?)\b/i) ||
-    text.match(/\b(\d+(?:\.\d+)?)\s*(?:rs|rupees|rupaye|cash|rent|paid|mila|diya)\b/i);
+    text.match(
+      /\b(?:paid|received|mila|diya|amount|transfer|transferred|collected|deposited)\s*(?:salary|rent|cash)?\s*(\d+(?:\.\d+)?)\b/i,
+    ) ||
+    text.match(
+      /\b(\d+(?:\.\d+)?)\s*(?:rs|rupees|rupaye|cash|rent|paid|mila|diya)\b/i,
+    );
 
   if (explicit && explicit[1]) {
     try {
@@ -496,7 +553,9 @@ function validateAnomalies(
   if (result.flowId === "sale") {
     let grandTotal = new Decimal(0);
     for (const itm of result.items) {
-      const lineNet = new Decimal(itm.quantity || "1").times(new Decimal(itm.rate || "0"));
+      const lineNet = new Decimal(itm.quantity || "1").times(
+        new Decimal(itm.rate || "0"),
+      );
       const taxAmt = lineNet.times(itm.gstPercent).dividedBy(100);
       grandTotal = grandTotal.plus(lineNet).plus(taxAmt);
     }
@@ -558,11 +617,15 @@ function validateAnomalies(
   }
 
   // 4. Missing required party on credit sale or purchase
-  if ((result.flowId === "sale" || result.flowId === "purchase") && !result.partyName) {
+  if (
+    (result.flowId === "sale" || result.flowId === "purchase") &&
+    !result.partyName
+  ) {
     anomalies.push({
       id: "anom-missing-party",
       severity: "info",
-      message: "No customer/supplier specified. Will default to Cash / Walk-in party.",
+      message:
+        "No customer/supplier specified. Will default to Cash / Walk-in party.",
     });
   }
 
@@ -637,26 +700,40 @@ export function parseVoucherPrompt(
   const flowNoun = FLOW_NOUN_MAP[flowId];
 
   // Step 3: Date extraction
-  const dateIso = extractDateFromPrompt(withNumbers) || extractDateFromPrompt(normalized);
+  const dateIso =
+    extractDateFromPrompt(withNumbers) || extractDateFromPrompt(normalized);
 
   // Step 4: Party extraction
-  const partyName = extractPartyName(withNumbers, flowId, context?.knownParties);
+  const partyName = extractPartyName(
+    withNumbers,
+    flowId,
+    context?.knownParties,
+  );
 
   // Step 5: Cash / Bank extraction
-  const { cashOrBank, toBank } = extractCashOrBank(withNumbers, context?.knownBanks);
+  const { cashOrBank, toBank } = extractCashOrBank(
+    withNumbers,
+    context?.knownBanks,
+  );
 
   // Step 6: Line items or single amount
   let items: ParsedVoucherItem[] = [];
   let amount: string | null = null;
 
-  if (flowId === "sale" || flowId === "purchase" || flowId === "sale-return" || flowId === "purchase-return") {
+  if (
+    flowId === "sale" ||
+    flowId === "purchase" ||
+    flowId === "sale-return" ||
+    flowId === "purchase-return"
+  ) {
     items = extractLineItems(withNumbers, context?.knownItems);
     // If no line items extracted, check for single lump sum
     if (items.length === 0) {
       amount = extractSingleAmount(withNumbers);
       if (amount) {
         items.push({
-          description: flowId === "sale" ? "General Sales" : "General Purchases",
+          description:
+            flowId === "sale" ? "General Sales" : "General Purchases",
           quantity: "1",
           unit: "Nos",
           rate: amount,

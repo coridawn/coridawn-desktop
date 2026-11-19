@@ -11,7 +11,9 @@ import {
 setupUiEnv();
 
 const appRequire = createRequire(resolve(ROOT, "apps/app/package.json"));
-const { chromium } = appRequire("@playwright/test") as typeof import("@playwright/test");
+const { chromium } = appRequire(
+  "@playwright/test",
+) as typeof import("@playwright/test");
 
 async function main() {
   console.log("Starting verification of Assistant UI...");
@@ -27,19 +29,25 @@ async function main() {
   await page.goto(`${APP_URL}/dashboard`, { waitUntil: "networkidle" });
 
   // Open the assistant panel if not already open
-  const openBtn = page.getByRole("button", { name: /Open side assistant|AI assistant/i }).first();
+  const openBtn = page
+    .getByRole("button", { name: /Open side assistant|AI assistant/i })
+    .first();
   if (await openBtn.isVisible()) {
     console.log("Clicking assistant trigger...");
     await openBtn.click();
     await page.waitForTimeout(1000);
   }
 
-  const composer = page.locator('[data-testid="assistant-composer-textarea"], textarea[placeholder*="Ask"], textarea');
+  const composer = page.locator(
+    '[data-testid="assistant-composer-textarea"], textarea[placeholder*="Ask"], textarea',
+  );
   await composer.waitFor({ state: "visible", timeout: 10000 });
   console.log("Composer found!");
 
   // --- QUERY 1: Sales trend ---
-  console.log("Submitting Query 1: Show my sales trend and top customers for this FY");
+  console.log(
+    "Submitting Query 1: Show my sales trend and top customers for this FY",
+  );
   await composer.fill("Show my sales trend and top customers for this FY");
   await page.keyboard.press("Enter");
 
@@ -47,7 +55,10 @@ async function main() {
   console.log("Waiting for answer 1...");
   await page.waitForTimeout(4000);
   // Wait for working state to disappear
-  await page.locator('[data-testid="assistant-working-state"]').waitFor({ state: "hidden", timeout: 15000 }).catch(() => {});
+  await page
+    .locator('[data-testid="assistant-working-state"]')
+    .waitFor({ state: "hidden", timeout: 15000 })
+    .catch(() => {});
   await page.waitForTimeout(1000);
 
   mkdirSync("docs/assistant", { recursive: true });
@@ -56,13 +67,20 @@ async function main() {
   console.log("Screenshot 1 saved to:", shot1);
 
   // --- QUERY 2: Month-end plan ---
-  console.log("Submitting Query 2: Plan my month-end accounting checklist and reconciliation");
-  await composer.fill("Plan my month-end accounting checklist and reconciliation");
+  console.log(
+    "Submitting Query 2: Plan my month-end accounting checklist and reconciliation",
+  );
+  await composer.fill(
+    "Plan my month-end accounting checklist and reconciliation",
+  );
   await page.keyboard.press("Enter");
 
   console.log("Waiting for answer 2...");
   await page.waitForTimeout(4000);
-  await page.locator('[data-testid="assistant-working-state"]').waitFor({ state: "hidden", timeout: 15000 }).catch(() => {});
+  await page
+    .locator('[data-testid="assistant-working-state"]')
+    .waitFor({ state: "hidden", timeout: 15000 })
+    .catch(() => {});
   await page.waitForTimeout(1000);
 
   const shot2 = "docs/assistant/month-end-plan-live.png";

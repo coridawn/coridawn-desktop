@@ -198,7 +198,9 @@ export function SettingsScreen({
           </h2>
           <Badge
             variant={
-              settings.sandboxPlatformConfigured ? "success-light" : "warning-light"
+              settings.sandboxPlatformConfigured
+                ? "success-light"
+                : "warning-light"
             }
           >
             {settings.sandboxPlatformConfigured
@@ -227,7 +229,9 @@ export function SettingsScreen({
                 <SelectItem value="auto">
                   Auto (Live Sandbox IRP when keys &amp; IRP credentials exist)
                 </SelectItem>
-                <SelectItem value="sandbox">Live NIC IRP (Sandbox.co.in)</SelectItem>
+                <SelectItem value="sandbox">
+                  Live NIC IRP (Sandbox.co.in)
+                </SelectItem>
                 <SelectItem value="mock">Offline Deterministic Mock</SelectItem>
               </SelectPopup>
             </Select>
@@ -283,7 +287,9 @@ export function SettingsScreen({
           </div>
           <div className="grid gap-1.5">
             <div className="flex items-center justify-between gap-2">
-              <Label htmlFor="eway-username">E-Way API Username (optional)</Label>
+              <Label htmlFor="eway-username">
+                E-Way API Username (optional)
+              </Label>
               {settings.ewayPasswordSet && (
                 <Badge variant="success-light">Saved</Badge>
               )}

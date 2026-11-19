@@ -171,7 +171,11 @@ describe("Step 6: Multi-Role RBAC Matrix, Company Lifecycle & Reversible Import 
 
       await tx
         .update(schema.importJob)
-        .set({ status: "rolled_back", rolledBackAt: new Date(), rolledBackBy: ownerId })
+        .set({
+          status: "rolled_back",
+          rolledBackAt: new Date(),
+          rolledBackBy: ownerId,
+        })
         .where(eq(schema.importJob.id, jobId));
 
       const health = await verifyBooksHealth(tx, companyId);

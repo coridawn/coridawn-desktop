@@ -115,13 +115,19 @@ export function evaluateEInvoiceEligibility(
   input: EInvoiceEligibilityInput,
   thresholdCrores = 5.0,
 ): EInvoiceEligibilityResult {
-  if (input.documentType !== "sales" && input.documentType !== "credit_note" && input.documentType !== "debit_note") {
+  if (
+    input.documentType !== "sales" &&
+    input.documentType !== "credit_note" &&
+    input.documentType !== "debit_note"
+  ) {
     return {
       eligible: false,
       status: "not_applicable",
       mandatory: false,
-      reason: "E-invoicing applies only to Tax Invoices, Credit Notes, and Debit Notes.",
-      guidance: "Receipts, payments, and journal vouchers do not require an IRN.",
+      reason:
+        "E-invoicing applies only to Tax Invoices, Credit Notes, and Debit Notes.",
+      guidance:
+        "Receipts, payments, and journal vouchers do not require an IRN.",
     };
   }
 
@@ -141,7 +147,8 @@ export function evaluateEInvoiceEligibility(
       status: "exempt",
       mandatory: false,
       reason: "Supply consists entirely of exempt / non-GST goods or services.",
-      guidance: "Bill of Supply for exempt goods is exempt from e-invoicing under Rule 48(4).",
+      guidance:
+        "Bill of Supply for exempt goods is exempt from e-invoicing under Rule 48(4).",
     };
   }
 
@@ -151,7 +158,8 @@ export function evaluateEInvoiceEligibility(
       status: "not_applicable",
       mandatory: false,
       reason: "B2C (unregistered consumer) transactions do not require an IRN.",
-      guidance: "Print dynamic UPI QR code on paper for B2C consumer payments instead.",
+      guidance:
+        "Print dynamic UPI QR code on paper for B2C consumer payments instead.",
     };
   }
 
@@ -161,7 +169,8 @@ export function evaluateEInvoiceEligibility(
       status: "threshold_not_reached",
       mandatory: false,
       reason: `Annual turnover (₹${input.sellerTurnoverCrores} Cr) is below mandatory threshold of ₹${thresholdCrores} Cr.`,
-      guidance: "E-invoicing is optional. You may voluntarily generate an IRN if requested by your corporate buyer.",
+      guidance:
+        "E-invoicing is optional. You may voluntarily generate an IRN if requested by your corporate buyer.",
     };
   }
 
@@ -170,7 +179,8 @@ export function evaluateEInvoiceEligibility(
     status: "eligible",
     mandatory: true,
     reason: `Annual turnover exceeds ₹${thresholdCrores} Cr and supply is B2B / Export / SEZ.`,
-    guidance: "IRN and Signed QR Code are legally mandatory under Rule 48(4) before goods move or invoice is issued.",
+    guidance:
+      "IRN and Signed QR Code are legally mandatory under Rule 48(4) before goods move or invoice is issued.",
   };
 }
 
@@ -186,19 +196,25 @@ export function validateNicEInvoicePayload(payload: NicEInvoicePayload): {
   // 1. Seller validation
   const sellerGstinCheck = validateGstin(payload.SellerDtls.Gstin);
   if (!sellerGstinCheck.valid) {
-    errors.push(`Invalid Seller GSTIN (${payload.SellerDtls.Gstin}): checksum failed.`);
+    errors.push(
+      `Invalid Seller GSTIN (${payload.SellerDtls.Gstin}): checksum failed.`,
+    );
   }
   if (!/^\d{6}$/.test(String(payload.SellerDtls.Pin))) {
     errors.push(`Invalid Seller PIN code: must be exactly 6 digits.`);
   }
   if (payload.SellerDtls.Gstin.slice(0, 2) !== payload.SellerDtls.Stcd) {
-    errors.push(`Seller State Code (${payload.SellerDtls.Stcd}) does not match first 2 digits of GSTIN.`);
+    errors.push(
+      `Seller State Code (${payload.SellerDtls.Stcd}) does not match first 2 digits of GSTIN.`,
+    );
   }
 
   // 2. Buyer validation
   const buyerGstinCheck = validateGstin(payload.BuyerDtls.Gstin);
   if (!buyerGstinCheck.valid) {
-    errors.push(`Invalid Buyer GSTIN (${payload.BuyerDtls.Gstin}): checksum failed.`);
+    errors.push(
+      `Invalid Buyer GSTIN (${payload.BuyerDtls.Gstin}): checksum failed.`,
+    );
   }
   if (!/^\d{6}$/.test(String(payload.BuyerDtls.Pin))) {
     errors.push(`Invalid Buyer PIN code: must be exactly 6 digits.`);
@@ -217,7 +233,9 @@ export function validateNicEInvoicePayload(payload: NicEInvoicePayload): {
   for (let i = 0; i < payload.ItemList.length; i++) {
     const item = payload.ItemList[i]!;
     if (!/^\d{4,8}$/.test(item.HsnCd)) {
-      errors.push(`Line #${item.SlNo}: HSN code '${item.HsnCd}' must be 4, 6, or 8 digits.`);
+      errors.push(
+        `Line #${item.SlNo}: HSN code '${item.HsnCd}' must be 4, 6, or 8 digits.`,
+      );
     }
     if (item.UnitPrice <= 0) {
       errors.push(`Line #${item.SlNo}: Unit price must be greater than zero.`);
@@ -229,7 +247,9 @@ export function validateNicEInvoicePayload(payload: NicEInvoicePayload): {
     (acc, it) => acc.plus(it.AssAmt),
     new Decimal(0),
   );
-  if (Math.abs(calculatedTaxable.minus(payload.ValDtls.AssVal).toNumber()) > 0.05) {
+  if (
+    Math.abs(calculatedTaxable.minus(payload.ValDtls.AssVal).toNumber()) > 0.05
+  ) {
     errors.push(
       `Sum of line item taxable amounts (₹${calculatedTaxable}) does not match ValDtls.AssVal (₹${payload.ValDtls.AssVal}).`,
     );
@@ -242,7 +262,9 @@ export function validateNicEInvoicePayload(payload: NicEInvoicePayload): {
     .plus(payload.ValDtls.CesVal)
     .plus(payload.ValDtls.RndOffAmt);
 
-  if (Math.abs(calculatedTotal.minus(payload.ValDtls.TotInvVal).toNumber()) > 1.0) {
+  if (
+    Math.abs(calculatedTotal.minus(payload.ValDtls.TotInvVal).toNumber()) > 1.0
+  ) {
     errors.push(
       `Calculated grand total (₹${calculatedTotal.toFixed(2)}) deviates from TotInvVal (₹${payload.ValDtls.TotInvVal}).`,
     );
@@ -258,10 +280,16 @@ export function validateNicEInvoicePayload(payload: NicEInvoicePayload): {
  * Maps known NIC / IRP error codes to actionable plain-language explanations.
  */
 export const NIC_ERROR_MAPPINGS: Record<string, string> = {
-  "2150": "Duplicate IRN: An invoice with this number has already been registered on the IRP for this financial year.",
-  "2180": "Invalid HSN Code: HSN code must be at least 6 digits for businesses with turnover > ₹5 Crore.",
-  "2245": "Inactive Recipient GSTIN: The buyer's GSTIN is cancelled or suspended on the GST Portal.",
-  "2174": "Invalid PIN Code: The PIN code provided does not exist in the Postal Index master.",
-  "2281": "Distance Exceeded: Pin-to-pin distance exceeds standard route limits by more than 10%.",
-  "2301": "24-Hour Cancellation Expired: Under Rule 48(4), an IRN cannot be canceled on the portal after 24 hours. Issue a Credit Note instead.",
+  "2150":
+    "Duplicate IRN: An invoice with this number has already been registered on the IRP for this financial year.",
+  "2180":
+    "Invalid HSN Code: HSN code must be at least 6 digits for businesses with turnover > ₹5 Crore.",
+  "2245":
+    "Inactive Recipient GSTIN: The buyer's GSTIN is cancelled or suspended on the GST Portal.",
+  "2174":
+    "Invalid PIN Code: The PIN code provided does not exist in the Postal Index master.",
+  "2281":
+    "Distance Exceeded: Pin-to-pin distance exceeds standard route limits by more than 10%.",
+  "2301":
+    "24-Hour Cancellation Expired: Under Rule 48(4), an IRN cannot be canceled on the portal after 24 hours. Issue a Credit Note instead.",
 };

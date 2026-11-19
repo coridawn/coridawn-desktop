@@ -32,7 +32,8 @@ interface SpeechRecognition extends EventTarget {
   stop(): void;
   onstart: ((this: SpeechRecognition, ev: Event) => void) | null;
   onend: ((this: SpeechRecognition, ev: Event) => void) | null;
-  onresult: ((this: SpeechRecognition, ev: SpeechRecognitionEvent) => void) | null;
+  onresult:
+    ((this: SpeechRecognition, ev: SpeechRecognitionEvent) => void) | null;
   onerror: ((this: SpeechRecognition, ev: Event) => void) | null;
 }
 
@@ -43,7 +44,10 @@ declare global {
   }
 }
 
-export type SpeechInputProps = Omit<ComponentProps<typeof Button>, "onClick"> & {
+export type SpeechInputProps = Omit<
+  ComponentProps<typeof Button>,
+  "onClick"
+> & {
   onTranscriptionChange?: (text: string) => void;
   onInterimTranscript?: (text: string) => void;
   onFinalTranscript?: (text: string) => void;
@@ -155,7 +159,10 @@ export const SpeechInput = ({
   }, [lang]);
 
   const startMediaRecorder = useCallback(async () => {
-    if (!navigator.mediaDevices?.getUserMedia || !callbacksRef.current.onAudioRecorded) {
+    if (
+      !navigator.mediaDevices?.getUserMedia ||
+      !callbacksRef.current.onAudioRecorded
+    ) {
       return;
     }
     try {
@@ -198,7 +205,10 @@ export const SpeechInput = ({
       } catch {
         // ignore
       }
-      if (mediaRecorderRef.current && mediaRecorderRef.current.state === "recording") {
+      if (
+        mediaRecorderRef.current &&
+        mediaRecorderRef.current.state === "recording"
+      ) {
         mediaRecorderRef.current.stop();
       }
       setIsListening(false);
@@ -218,7 +228,9 @@ export const SpeechInput = ({
       type="button"
       size={size}
       variant={isListening ? "destructive" : variant}
-      aria-label={isListening ? "Stop voice dictation" : "Start voice dictation"}
+      aria-label={
+        isListening ? "Stop voice dictation" : "Start voice dictation"
+      }
       aria-pressed={isListening}
       disabled={isProcessing}
       onClick={toggleListening}

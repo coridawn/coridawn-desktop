@@ -12,7 +12,9 @@ import { scanDisclosureViolation } from "../packages/ai/src/assistant.identity";
 setupUiEnv();
 
 const appRequire = createRequire(resolve(ROOT, "apps/app/package.json"));
-const { chromium } = appRequire("@playwright/test") as typeof import("@playwright/test");
+const { chromium } = appRequire(
+  "@playwright/test",
+) as typeof import("@playwright/test");
 
 async function main() {
   console.log("Starting Munshi Sidekick verification on", APP_URL);
@@ -33,7 +35,9 @@ async function main() {
   await page.goto(`${APP_URL}/items/new`, { waitUntil: "networkidle" });
 
   // Open the assistant panel if not already open
-  const openBtn = page.getByRole("button", { name: /Open side assistant|AI assistant/i }).first();
+  const openBtn = page
+    .getByRole("button", { name: /Open side assistant|AI assistant/i })
+    .first();
   if (await openBtn.isVisible()) {
     console.log("Opening assistant panel...");
     await openBtn.click();
@@ -45,7 +49,9 @@ async function main() {
   console.log("AI panel opened!");
 
   // Verify ZERO canned text from old guide
-  const oldIntro = await panel.getByText("Your item catalogue powers GST invoices").count();
+  const oldIntro = await panel
+    .getByText("Your item catalogue powers GST invoices")
+    .count();
   const oldBullet1 = await panel.getByText("Add item:").count();
   const oldBullet2 = await panel.getByText("Units & batches:").count();
   const oldChips = await panel.getByText("Try asking:").count();
@@ -58,7 +64,9 @@ async function main() {
   });
 
   if (oldIntro > 0 || oldBullet1 > 0 || oldBullet2 > 0 || oldChips > 0) {
-    throw new Error("FAILED: Static canned guide text is still rendered on /items/new!");
+    throw new Error(
+      "FAILED: Static canned guide text is still rendered on /items/new!",
+    );
   }
   console.log("PASS: /items/new has ZERO canned static text!");
 
@@ -88,7 +96,9 @@ async function main() {
     .catch(() => {});
   await page.waitForTimeout(1000);
 
-  const answerCard = panel.locator('[data-testid="assistant-answer-card"]').first();
+  const answerCard = panel
+    .locator('[data-testid="assistant-answer-card"]')
+    .first();
   await answerCard.waitFor({ state: "visible", timeout: 10000 });
 
   const answerText = await answerCard.innerText();
@@ -97,7 +107,9 @@ async function main() {
   // Verify disclosure law: ZERO denylist terms
   const hasViolation = scanDisclosureViolation(answerText);
   if (hasViolation) {
-    throw new Error(`FAILED: Disclosure violation detected in response: "${answerText}"`);
+    throw new Error(
+      `FAILED: Disclosure violation detected in response: "${answerText}"`,
+    );
   }
   console.log("PASS: No disclosure violations in answer text!");
 
@@ -105,9 +117,14 @@ async function main() {
   // And NO "Try again", NO "Try asking:"
   const tryAgainCount = await answerCard.getByText("Try again").count();
   const tryAskingCount = await answerCard.getByText("Try asking:").count();
-  console.log("Check for removed legacy actions:", { tryAgainCount, tryAskingCount });
+  console.log("Check for removed legacy actions:", {
+    tryAgainCount,
+    tryAskingCount,
+  });
   if (tryAgainCount > 0 || tryAskingCount > 0) {
-    throw new Error("FAILED: Legacy 'Try again' or 'Try asking:' is still rendered!");
+    throw new Error(
+      "FAILED: Legacy 'Try again' or 'Try asking:' is still rendered!",
+    );
   }
 
   // Check toolbar has buttons
@@ -117,12 +134,16 @@ async function main() {
   const buttonCount = await buttons.count();
   console.log("Reaction buttons count:", buttonCount);
   if (buttonCount !== 3) {
-    throw new Error(`FAILED: Expected exactly 3 reaction buttons, found ${buttonCount}`);
+    throw new Error(
+      `FAILED: Expected exactly 3 reaction buttons, found ${buttonCount}`,
+    );
   }
   console.log("PASS: Exactly 3 outline reaction buttons present!");
 
   // Check title updated to intelligent Sidekick title
-  const titleText = await panel.locator('[data-testid="ai-panel-title"]').innerText();
+  const titleText = await panel
+    .locator('[data-testid="ai-panel-title"]')
+    .innerText();
   console.log("Conversation title:", titleText);
 
   const shotAnswer = "docs/assistant/evidence-munshi-sidekick-response.png";

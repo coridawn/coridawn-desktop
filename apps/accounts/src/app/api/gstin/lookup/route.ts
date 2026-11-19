@@ -40,8 +40,7 @@ export async function POST(req: Request) {
   } catch (error) {
     return NextResponse.json(
       {
-        error:
-          error instanceof Error ? error.message : "GSTIN lookup failed.",
+        error: error instanceof Error ? error.message : "GSTIN lookup failed.",
       },
       { status: 502 },
     );

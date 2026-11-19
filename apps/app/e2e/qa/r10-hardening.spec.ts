@@ -1,6 +1,10 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { setupQaCompany, teardownQaCompany, type QaCompanyFixture } from "../support/qa-company-setup";
+import {
+  setupQaCompany,
+  teardownQaCompany,
+  type QaCompanyFixture,
+} from "../support/qa-company-setup";
 import { assertNoLeak, assertNoOverflow } from "../support/helpers";
 
 test.describe("Phase R10: Hardening — Accessibility, Performance, Security, and Observability", () => {
@@ -19,7 +23,9 @@ test.describe("Phase R10: Hardening — Accessibility, Performance, Security, an
   }) => {
     const appUrl = process.env.E2E_APP_URL ?? "http://localhost:3300";
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto(`${appUrl}/vouchers/new?type=sale`, { waitUntil: "networkidle" });
+    await page.goto(`${appUrl}/vouchers/new?type=sale`, {
+      waitUntil: "networkidle",
+    });
 
     const accessibilityScanResults = await new AxeBuilder({ page })
       .include("main")
@@ -34,7 +40,11 @@ test.describe("Phase R10: Hardening — Accessibility, Performance, Security, an
     expect(
       criticalAndSerious,
       `Expected zero critical or serious WCAG violations, but found: ${JSON.stringify(
-        criticalAndSerious.map((v) => ({ id: v.id, impact: v.impact, description: v.description })),
+        criticalAndSerious.map((v) => ({
+          id: v.id,
+          impact: v.impact,
+          description: v.description,
+        })),
         null,
         2,
       )}`,
@@ -46,11 +56,15 @@ test.describe("Phase R10: Hardening — Accessibility, Performance, Security, an
   }) => {
     const appUrl = process.env.E2E_APP_URL ?? "http://localhost:3300";
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto(`${appUrl}/vouchers/new?type=sale`, { waitUntil: "networkidle" });
+    await page.goto(`${appUrl}/vouchers/new?type=sale`, {
+      waitUntil: "networkidle",
+    });
 
     // Focus document and test Tab traversal
     await page.keyboard.press("Tab");
-    const activeTagName = await page.evaluate(() => document.activeElement?.tagName);
+    const activeTagName = await page.evaluate(
+      () => document.activeElement?.tagName,
+    );
     expect(activeTagName).toBeTruthy();
 
     // Verify focus ring styling exists
@@ -73,13 +87,21 @@ test.describe("Phase R10: Hardening — Accessibility, Performance, Security, an
   }) => {
     const appUrl = process.env.E2E_APP_URL ?? "http://localhost:3300";
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto(`${appUrl}/vouchers/new?type=sale`, { waitUntil: "networkidle" });
+    await page.goto(`${appUrl}/vouchers/new?type=sale`, {
+      waitUntil: "networkidle",
+    });
 
-    const qtyInput = page.locator('input[placeholder="1"], input[type="number"], input[inputmode="decimal"]').first();
+    const qtyInput = page
+      .locator(
+        'input[placeholder="1"], input[type="number"], input[inputmode="decimal"]',
+      )
+      .first();
     if (await qtyInput.isVisible()) {
       // In-browser recalculation dispatch latency measurement
       const recalculationDuration = await page.evaluate(() => {
-        const input = document.querySelector('input[type="number"], input[inputmode="decimal"]') as HTMLInputElement;
+        const input = document.querySelector(
+          'input[type="number"], input[inputmode="decimal"]',
+        ) as HTMLInputElement;
         if (!input) return 0;
         const start = performance.now();
         input.value = "25";
@@ -100,26 +122,42 @@ test.describe("Phase R10: Hardening — Accessibility, Performance, Security, an
   }) => {
     const appUrl = process.env.E2E_APP_URL ?? "http://localhost:3300";
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto(`${appUrl}/vouchers/new?type=sale`, { waitUntil: "networkidle" });
+    await page.goto(`${appUrl}/vouchers/new?type=sale`, {
+      waitUntil: "networkidle",
+    });
 
     // Set up XSS canary on window
     await page.evaluate(() => {
-      (window as unknown as { __canaryXssTriggered?: boolean }).__canaryXssTriggered = false;
+      (
+        window as unknown as { __canaryXssTriggered?: boolean }
+      ).__canaryXssTriggered = false;
     });
 
-    const itemDescInput = page.locator('input[placeholder*="item" i], input[placeholder*="Description" i], textarea[placeholder*="item" i]').first();
+    const itemDescInput = page
+      .locator(
+        'input[placeholder*="item" i], input[placeholder*="Description" i], textarea[placeholder*="item" i]',
+      )
+      .first();
     if (await itemDescInput.isVisible()) {
-      await itemDescInput.fill('<img src=x onerror="window.__canaryXssTriggered=true"> {{ evil_script }}');
+      await itemDescInput.fill(
+        '<img src=x onerror="window.__canaryXssTriggered=true"> {{ evil_script }}',
+      );
       await page.waitForTimeout(500);
 
       // Verify canary was not executed
       const canaryTriggered = await page.evaluate(
-        () => (window as unknown as { __canaryXssTriggered?: boolean }).__canaryXssTriggered,
+        () =>
+          (window as unknown as { __canaryXssTriggered?: boolean })
+            .__canaryXssTriggered,
       );
-      expect(canaryTriggered, "XSS injection script must not execute").toBe(false);
+      expect(canaryTriggered, "XSS injection script must not execute").toBe(
+        false,
+      );
 
       // Verify no executable img[onerror] tag injected into DOM
-      const evilImgs = await page.locator('img[onerror*="canaryXssTriggered"]').count();
+      const evilImgs = await page
+        .locator('img[onerror*="canaryXssTriggered"]')
+        .count();
       expect(evilImgs).toBe(0);
     }
 
@@ -131,7 +169,9 @@ test.describe("Phase R10: Hardening — Accessibility, Performance, Security, an
     page,
   }) => {
     const appUrl = process.env.E2E_APP_URL ?? "http://localhost:3300";
-    const res = await page.goto(`${appUrl}/vouchers/new?type=sale`, { waitUntil: "networkidle" });
+    const res = await page.goto(`${appUrl}/vouchers/new?type=sale`, {
+      waitUntil: "networkidle",
+    });
     expect(res).not.toBeNull();
 
     const headers = res?.headers() ?? {};

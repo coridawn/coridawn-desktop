@@ -54,11 +54,16 @@ export function TemplateEditorSheet({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="w-[360px] sm:w-[420px] overflow-y-auto p-5 space-y-5">
+      <SheetContent
+        side="right"
+        className="w-[360px] sm:w-[420px] overflow-y-auto p-5 space-y-5"
+      >
         <SheetHeader className="pb-2 border-b border-border/70">
           <div className="flex items-center gap-2">
             <SlidersIcon className="size-4.5 text-primary" />
-            <SheetTitle className="text-base font-semibold">Customize Template Style</SheetTitle>
+            <SheetTitle className="text-base font-semibold">
+              Customize Template Style
+            </SheetTitle>
           </div>
           <p className="text-xs text-muted-foreground">
             Shopify-style live document layout and section settings.
@@ -76,21 +81,33 @@ export function TemplateEditorSheet({
             <Select
               items={[
                 { value: "compact", label: "Compact (Maximum rows per page)" },
-                { value: "comfortable", label: "Comfortable (Balanced standard)" },
+                {
+                  value: "comfortable",
+                  label: "Comfortable (Balanced standard)",
+                },
                 { value: "spacious", label: "Spacious (Generous whitespace)" },
               ]}
               value={current.density}
               onValueChange={(val) => {
-                if (val) handleUpdate({ density: val as "compact" | "comfortable" | "spacious" });
+                if (val)
+                  handleUpdate({
+                    density: val as "compact" | "comfortable" | "spacious",
+                  });
               }}
             >
               <SelectTrigger className="h-8.5 text-xs">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="compact" className="text-xs">Compact (Maximum rows per page)</SelectItem>
-                <SelectItem value="comfortable" className="text-xs">Comfortable (Balanced standard)</SelectItem>
-                <SelectItem value="spacious" className="text-xs">Spacious (Generous whitespace)</SelectItem>
+                <SelectItem value="compact" className="text-xs">
+                  Compact (Maximum rows per page)
+                </SelectItem>
+                <SelectItem value="comfortable" className="text-xs">
+                  Comfortable (Balanced standard)
+                </SelectItem>
+                <SelectItem value="spacious" className="text-xs">
+                  Spacious (Generous whitespace)
+                </SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -105,16 +122,25 @@ export function TemplateEditorSheet({
               ]}
               value={current.tableStyle}
               onValueChange={(val) => {
-                if (val) handleUpdate({ tableStyle: val as "grid" | "lines" | "zebra" });
+                if (val)
+                  handleUpdate({
+                    tableStyle: val as "grid" | "lines" | "zebra",
+                  });
               }}
             >
               <SelectTrigger className="h-8.5 text-xs">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="lines" className="text-xs">Horizontal Lines Only (FreshBooks)</SelectItem>
-                <SelectItem value="grid" className="text-xs">Full Grid Borders (Statutory GST)</SelectItem>
-                <SelectItem value="zebra" className="text-xs">Zebra Striped Rows (High Contrast)</SelectItem>
+                <SelectItem value="lines" className="text-xs">
+                  Horizontal Lines Only (FreshBooks)
+                </SelectItem>
+                <SelectItem value="grid" className="text-xs">
+                  Full Grid Borders (Statutory GST)
+                </SelectItem>
+                <SelectItem value="zebra" className="text-xs">
+                  Zebra Striped Rows (High Contrast)
+                </SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -128,47 +154,67 @@ export function TemplateEditorSheet({
 
           <div className="space-y-2.5">
             <div className="flex items-center justify-between">
-              <Label htmlFor="s-hsn" className="text-xs font-medium">HSN Tax Breakdown Table</Label>
+              <Label htmlFor="s-hsn" className="text-xs font-medium">
+                HSN Tax Breakdown Table
+              </Label>
               <Switch
                 id="s-hsn"
                 checked={current.showHsnSummary}
-                onCheckedChange={(checked) => handleUpdate({ showHsnSummary: checked })}
+                onCheckedChange={(checked) =>
+                  handleUpdate({ showHsnSummary: checked })
+                }
               />
             </div>
 
             <div className="flex items-center justify-between">
-              <Label htmlFor="s-bank" className="text-xs font-medium">Bank & Account Details</Label>
+              <Label htmlFor="s-bank" className="text-xs font-medium">
+                Bank & Account Details
+              </Label>
               <Switch
                 id="s-bank"
                 checked={current.showBankDetails}
-                onCheckedChange={(checked) => handleUpdate({ showBankDetails: checked })}
+                onCheckedChange={(checked) =>
+                  handleUpdate({ showBankDetails: checked })
+                }
               />
             </div>
 
             <div className="flex items-center justify-between">
-              <Label htmlFor="s-upi" className="text-xs font-medium">UPI Payment QR Code</Label>
+              <Label htmlFor="s-upi" className="text-xs font-medium">
+                UPI Payment QR Code
+              </Label>
               <Switch
                 id="s-upi"
                 checked={current.showUpiQr}
-                onCheckedChange={(checked) => handleUpdate({ showUpiQr: checked })}
+                onCheckedChange={(checked) =>
+                  handleUpdate({ showUpiQr: checked })
+                }
               />
             </div>
 
             <div className="flex items-center justify-between">
-              <Label htmlFor="s-sig" className="text-xs font-medium">Authorised Signatory Block</Label>
+              <Label htmlFor="s-sig" className="text-xs font-medium">
+                Authorised Signatory Block
+              </Label>
               <Switch
                 id="s-sig"
                 checked={current.showSignature}
-                onCheckedChange={(checked) => handleUpdate({ showSignature: checked })}
+                onCheckedChange={(checked) =>
+                  handleUpdate({ showSignature: checked })
+                }
               />
             </div>
 
             <div className="flex items-center justify-between">
-              <Label htmlFor="s-terms" className="text-xs font-medium">Terms & Conditions</Label>
+              <Label htmlFor="s-terms" className="text-xs font-medium">
+                Terms & Conditions
+              </Label>
               <Switch
                 id="s-terms"
                 checked={current.showTerms}
-                onCheckedChange={(checked) => handleUpdate({ showTerms: checked })}
+                onCheckedChange={(checked) =>
+                  handleUpdate({ showTerms: checked })
+                }
               />
             </div>
           </div>
@@ -182,7 +228,10 @@ export function TemplateEditorSheet({
 
           <div className="space-y-2">
             {current.columns.map((col) => (
-              <div key={col.id} className="flex items-center justify-between text-xs">
+              <div
+                key={col.id}
+                className="flex items-center justify-between text-xs"
+              >
                 <span className="text-foreground">{col.label}</span>
                 <Switch
                   checked={col.visible}

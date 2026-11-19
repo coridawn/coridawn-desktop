@@ -6,12 +6,12 @@ Indisoftpro supports zero-cost offline validation by default and cleanly plugs i
 
 ## 1. Environment Switch: `INDI_GSTIN_PROVIDER`
 
-| Value | Behavior when lookup is triggered | Cost |
-| :--- | :--- | :--- |
-| `auto` *(default)* | Uses live **Sandbox.co.in** (`SANDBOX_API_KEY` & `SANDBOX_API_SECRET`) when configured (falling back to legacy `GSP_*` if present); otherwise performs offline Mod-36 checksum + PAN entity derivation + cache (`statutory_verification_cache`, 7d/30d TTL). Automated test suites (`VITEST`) stay isolated offline unless `SANDBOX_LIVE_TESTS=1`. | API usage / Free tier |
-| `sandbox` | Forces live Sandbox.co.in or GSP endpoint when credentials are present; throws an honest configuration error if missing. | API usage |
-| `mock` | Validates GSTIN Mod-36 locally and returns deterministic synthetic taxpayer metadata marked `isMock: true` (never claims live GSTN status). | Free |
-| `manual` | Performs strictly offline Mod-36 validation, state code extraction, PAN derivation, and entity type inference (`requiresManualEntry: true`); user enters legal/trade name directly. | Free |
+| Value              | Behavior when lookup is triggered                                                                                                                                                                                                                                                                                                                  | Cost                  |
+| :----------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :-------------------- |
+| `auto` _(default)_ | Uses live **Sandbox.co.in** (`SANDBOX_API_KEY` & `SANDBOX_API_SECRET`) when configured (falling back to legacy `GSP_*` if present); otherwise performs offline Mod-36 checksum + PAN entity derivation + cache (`statutory_verification_cache`, 7d/30d TTL). Automated test suites (`VITEST`) stay isolated offline unless `SANDBOX_LIVE_TESTS=1`. | API usage / Free tier |
+| `sandbox`          | Forces live Sandbox.co.in or GSP endpoint when credentials are present; throws an honest configuration error if missing.                                                                                                                                                                                                                           | API usage             |
+| `mock`             | Validates GSTIN Mod-36 locally and returns deterministic synthetic taxpayer metadata marked `isMock: true` (never claims live GSTN status).                                                                                                                                                                                                        | Free                  |
+| `manual`           | Performs strictly offline Mod-36 validation, state code extraction, PAN derivation, and entity type inference (`requiresManualEntry: true`); user enters legal/trade name directly.                                                                                                                                                                | Free                  |
 
 ## 2. Live Sandbox.co.in Integration & Endpoint Mapping
 

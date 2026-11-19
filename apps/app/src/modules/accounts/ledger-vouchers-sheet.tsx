@@ -156,9 +156,7 @@ export function LedgerVouchersSheet({
           cellClassName: "text-right tabular-nums",
         },
         size: 110,
-        cell: ({ row }) => (
-          <Money value={row.original.debit} zeroAsDash />
-        ),
+        cell: ({ row }) => <Money value={row.original.debit} zeroAsDash />,
       },
       {
         id: "credit",
@@ -169,9 +167,7 @@ export function LedgerVouchersSheet({
           cellClassName: "text-right tabular-nums",
         },
         size: 110,
-        cell: ({ row }) => (
-          <Money value={row.original.credit} zeroAsDash />
-        ),
+        cell: ({ row }) => <Money value={row.original.credit} zeroAsDash />,
       },
     ],
     [],
@@ -270,8 +266,8 @@ export function LedgerVouchersSheet({
                 </EmptyMedia>
                 <EmptyTitle>No posted vouchers yet</EmptyTitle>
                 <EmptyDescription>
-                  Opening balance is carried forward; posted transactions for this
-                  ledger will appear here.
+                  Opening balance is carried forward; posted transactions for
+                  this ledger will appear here.
                 </EmptyDescription>
               </EmptyHeader>
             </Empty>

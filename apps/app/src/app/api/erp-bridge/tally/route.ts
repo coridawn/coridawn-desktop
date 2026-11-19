@@ -43,8 +43,14 @@ const requestSchema = z.object({
   host: z.string().trim().min(1).max(120).default("127.0.0.1"),
   port: z.coerce.number().int().min(1).max(65535).default(9000),
   companyName: z.string().trim().max(200).optional(),
-  fromDate: z.string().regex(/^\d{8}$|^\d{4}-\d{2}-\d{2}$/).optional(),
-  toDate: z.string().regex(/^\d{8}$|^\d{4}-\d{2}-\d{2}$/).optional(),
+  fromDate: z
+    .string()
+    .regex(/^\d{8}$|^\d{4}-\d{2}-\d{2}$/)
+    .optional(),
+  toDate: z
+    .string()
+    .regex(/^\d{8}$|^\d{4}-\d{2}-\d{2}$/)
+    .optional(),
   linkActiveCompany: z.boolean().optional(),
 });
 
@@ -117,7 +123,9 @@ async function postToTallyWithRetry(
       }
     }
   }
-  throw lastError ?? new Error("Unable to reach Tally listener on configured port");
+  throw (
+    lastError ?? new Error("Unable to reach Tally listener on configured port")
+  );
 }
 
 async function tryPostTallyXmlNode(
@@ -142,7 +150,10 @@ async function tryPostTallyXmlNode(
 
 export async function POST(req: Request) {
   if (!isTrustedAppOrigin(req)) {
-    return NextResponse.json({ error: "Invalid request origin" }, { status: 403 });
+    return NextResponse.json(
+      { error: "Invalid request origin" },
+      { status: 403 },
+    );
   }
 
   const session = await auth.api.getSession({ headers: await headers() });
@@ -165,8 +176,15 @@ export async function POST(req: Request) {
     );
   }
 
-  const { action, host, port, companyName, fromDate, toDate, linkActiveCompany } =
-    parsed.data;
+  const {
+    action,
+    host,
+    port,
+    companyName,
+    fromDate,
+    toDate,
+    linkActiveCompany,
+  } = parsed.data;
 
   let baseUrl: string;
   try {
@@ -211,8 +229,7 @@ export async function POST(req: Request) {
         ...listCompanyNodes,
         ...(richCompaniesRoot ? findNodes(richCompaniesRoot, "COMPANY") : []),
       ]) {
-        const nm =
-          tagText(node, "NAME")?.trim() || node.attrs["name"]?.trim();
+        const nm = tagText(node, "NAME")?.trim() || node.attrs["name"]?.trim();
         if (nm && !seenNames.includes(nm)) seenNames.push(nm);
       }
 
@@ -224,8 +241,7 @@ export async function POST(req: Request) {
 
       const companies = seenNames.map((name) => {
         const isCurrentTarget =
-          name === (companyName ?? activeCompanyName) ||
-          seenNames.length === 1;
+          name === (companyName ?? activeCompanyName) || seenNames.length === 1;
         const companyRoots: XmlNode[] = [
           ...(richCompaniesRoot ? [richCompaniesRoot] : []),
           listRoot,
@@ -250,10 +266,7 @@ export async function POST(req: Request) {
           booksFrom: profile.booksBeginDate,
           startingFrom: profile.fyStart,
           guid:
-            findNodes(
-              richCompaniesRoot ?? listRoot,
-              "COMPANY",
-            )
+            findNodes(richCompaniesRoot ?? listRoot, "COMPANY")
               .find(
                 (n) =>
                   (tagText(n, "NAME") ?? n.attrs["name"] ?? "").trim() === name,

@@ -6,7 +6,8 @@ import {
 } from "../errors/error-mapper";
 
 describe("Phase B: Human-Friendly Error Mapper", () => {
-  const UUID_REGEX = /[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/;
+  const UUID_REGEX =
+    /[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/;
   const JSON_DUMP_REGEX = /[{}[\]"]{3,}/;
 
   it("1. Maps raw Zod JSON dump on lines.0.accountId to a ledger-mapping message", () => {
@@ -34,9 +35,7 @@ describe("Phase B: Human-Friendly Error Mapper", () => {
   });
 
   it("maps plain lines.accountId errors to ledger-mapping guidance", () => {
-    const mapped = mapRawErrorToHuman(
-      "lines.0.accountId must be a valid UUID",
-    );
+    const mapped = mapRawErrorToHuman("lines.0.accountId must be a valid UUID");
 
     expect(mapped[0].plainMessage).toBe(
       "A ledger account for this voucher line is invalid. Check the item, party, or default account mapping.",
@@ -55,7 +54,9 @@ describe("Phase B: Human-Friendly Error Mapper", () => {
 
     const mapped = mapRawErrorToHuman(rawZodDump);
     expect(mapped.length).toBe(1);
-    expect(mapped[0].plainMessage).toBe("Select a customer or supplier for this document.");
+    expect(mapped[0].plainMessage).toBe(
+      "Select a customer or supplier for this document.",
+    );
     expect(mapped[0].targetId).toBe("party-selector-trigger");
 
     expect(mapped[0].plainMessage).not.toMatch(JSON_DUMP_REGEX);
@@ -63,7 +64,8 @@ describe("Phase B: Human-Friendly Error Mapper", () => {
   });
 
   it("3. Maps 'no sundry debtors group / Seed the masters' error to helpful message", () => {
-    const rawError = "This company has no sundry debtors group. Seed the masters first.";
+    const rawError =
+      "This company has no sundry debtors group. Seed the masters first.";
 
     const mapped = mapRawErrorToHuman(rawError);
     expect(mapped.length).toBe(1);
@@ -85,7 +87,9 @@ describe("Phase B: Human-Friendly Error Mapper", () => {
       "A selected ledger, item or contact could not be found. Please re-select.",
     );
     expect(mapped[0].plainMessage).not.toMatch(UUID_REGEX);
-    expect(mapped[0].plainMessage).not.toContain("violates foreign key constraint");
+    expect(mapped[0].plainMessage).not.toContain(
+      "violates foreign key constraint",
+    );
   });
 
   it("5. Maps PostgreSQL unique constraint duplicate voucher number to actionable guidance", () => {
@@ -113,8 +117,11 @@ describe("Phase B: Human-Friendly Error Mapper", () => {
   });
 
   it("Helper: mapErrorMessageToHuman produces single clean string", () => {
-    const rawError = "This company has no sundry debtors group. Seed the masters first.";
+    const rawError =
+      "This company has no sundry debtors group. Seed the masters first.";
     const singleMsg = mapErrorMessageToHuman(rawError);
-    expect(singleMsg).toBe("We couldn't set up your account books. Please retry — we've been notified.");
+    expect(singleMsg).toBe(
+      "We couldn't set up your account books. Please retry — we've been notified.",
+    );
   });
 });

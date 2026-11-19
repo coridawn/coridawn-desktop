@@ -10,7 +10,9 @@ export const savedViewColumnStateSchema = z.object({
   label: z.string().min(1).max(80),
   visibleColumns: z.array(z.string()).optional(),
   columnOrder: z.array(z.string()).optional(),
-  columnWidths: z.record(z.string(), z.number().int().min(48).max(960)).optional(),
+  columnWidths: z
+    .record(z.string(), z.number().int().min(48).max(960))
+    .optional(),
   pinFirstColumn: z.boolean().optional(),
   groupId: z.string().uuid().nullable().optional(),
   includeSubgroups: z.boolean().optional(),
@@ -20,7 +22,9 @@ export const savedViewColumnStateSchema = z.object({
 export const tablePreferenceConfigSchema = z.object({
   visibleColumns: z.array(z.string()).optional(),
   columnOrder: z.array(z.string()).optional(),
-  columnWidths: z.record(z.string(), z.number().int().min(48).max(960)).optional(),
+  columnWidths: z
+    .record(z.string(), z.number().int().min(48).max(960))
+    .optional(),
   pinFirstColumn: z.boolean().optional(),
   groupId: z.string().uuid().nullable().optional(),
   includeSubgroups: z.boolean().optional(),

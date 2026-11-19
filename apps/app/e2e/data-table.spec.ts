@@ -137,6 +137,8 @@ test.describe("Universal DataTable System (Workstream B)", () => {
     await expect(reviewTrigger).toContainText(/error/i);
     await reviewTrigger.click();
     await expect(page.getByText("Pre-Post Checklist")).toBeVisible();
-    await expect(page.getByText(/Missing contact|Missing line items/i).first()).toBeVisible();
+    await expect(
+      page.getByText(/Missing contact|Missing line items/i).first(),
+    ).toBeVisible();
   });
 });

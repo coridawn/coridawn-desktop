@@ -412,7 +412,11 @@ export async function getNextVoucherNumber(
         String(r.voucherNumber).toUpperCase(),
       ),
     );
-    while (taken.has(`${prefix}${String(nextVal).padStart(padding, "0")}${suffix || ""}`.toUpperCase())) {
+    while (
+      taken.has(
+        `${prefix}${String(nextVal).padStart(padding, "0")}${suffix || ""}`.toUpperCase(),
+      )
+    ) {
       nextVal += 1;
     }
 
@@ -626,7 +630,9 @@ export async function peekNextVoucherNumber(
     const currentValue = Math.max(
       initialValue - 1,
       maxNumberInSeries(
-        postedInFy.map((v: { voucherNumber: string }) => String(v.voucherNumber)),
+        postedInFy.map((v: { voucherNumber: string }) =>
+          String(v.voucherNumber),
+        ),
         prefix,
         suffix,
       ),
@@ -646,9 +652,15 @@ export async function peekNextVoucherNumber(
       ),
     );
   const taken = new Set(
-    postedAll.map((r: { voucherNumber: string }) => String(r.voucherNumber).toUpperCase()),
+    postedAll.map((r: { voucherNumber: string }) =>
+      String(r.voucherNumber).toUpperCase(),
+    ),
   );
-  while (taken.has(`${prefix}${String(nextVal).padStart(padding, "0")}${suffix || ""}`.toUpperCase())) {
+  while (
+    taken.has(
+      `${prefix}${String(nextVal).padStart(padding, "0")}${suffix || ""}`.toUpperCase(),
+    )
+  ) {
     nextVal += 1;
   }
 
@@ -1620,7 +1632,11 @@ export interface BooksHealthReport {
   openingImbalance: string;
   unbalancedVoucherIds: string[];
   projectionDrifts: BooksProjectionDrift[];
-  duplicateNumbers: Array<{ voucherType: string; voucherNumber: string; count: number }>;
+  duplicateNumbers: Array<{
+    voucherType: string;
+    voucherNumber: string;
+    count: number;
+  }>;
 }
 
 /**
@@ -1720,7 +1736,9 @@ export async function verifyBooksHealth(
 
   const totalDebit = new Decimal(summaryRow?.total_debit ?? "0").toFixed(2);
   const totalCredit = new Decimal(summaryRow?.total_credit ?? "0").toFixed(2);
-  const openingImbalance = new Decimal(openingRow?.net_opening ?? "0").toFixed(2);
+  const openingImbalance = new Decimal(openingRow?.net_opening ?? "0").toFixed(
+    2,
+  );
   const unbalancedVoucherIds = unbalancedRows.map((r) => r.id);
   const projectionDrifts: BooksProjectionDrift[] = driftRows.map((r) => ({
     accountId: r.account_id,
@@ -1818,7 +1836,13 @@ export async function closeFiscalYearWithClosingEntry(
     fiscalYearId: string;
   },
 ): Promise<{
-  closedYear: { id: string; name: string; startDate: string; endDate: string; isClosed: boolean };
+  closedYear: {
+    id: string;
+    name: string;
+    startDate: string;
+    endDate: string;
+    isClosed: boolean;
+  };
   closingVoucherId: string | null;
   closingVoucherNumber: string | null;
   netProfitOrLoss: string;
@@ -1903,7 +1927,9 @@ export async function closeFiscalYearWithClosingEntry(
         LIMIT 1
       `)) as Array<{ id: string }>;
       if (!eqGroups[0]?.id) {
-        throw new Error("No Equity / Capital group found to transfer year-end Profit & Loss.");
+        throw new Error(
+          "No Equity / Capital group found to transfer year-end Profit & Loss.",
+        );
       }
       const created = await tx
         .insert(schema.account)
@@ -1974,7 +2000,12 @@ export async function closeFiscalYearWithClosingEntry(
   const [closedYear] = await tx
     .update(schema.fiscalYear)
     .set({ isClosed: true, updatedAt: new Date() })
-    .where(and(eq(schema.fiscalYear.id, fiscalYearId), eq(schema.fiscalYear.companyId, companyId)))
+    .where(
+      and(
+        eq(schema.fiscalYear.id, fiscalYearId),
+        eq(schema.fiscalYear.companyId, companyId),
+      ),
+    )
     .returning({
       id: schema.fiscalYear.id,
       name: schema.fiscalYear.name,

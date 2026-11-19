@@ -8,7 +8,10 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   const token = searchParams.get("token");
 
   if (!token) {
-    return NextResponse.json({ ok: false, error: "Missing token" }, { status: 400 });
+    return NextResponse.json(
+      { ok: false, error: "Missing token" },
+      { status: 400 },
+    );
   }
 
   try {
@@ -33,7 +36,10 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
 
     const row = rows[0];
     if (!row) {
-      return NextResponse.json({ ok: false, error: "Link not found" }, { status: 404 });
+      return NextResponse.json(
+        { ok: false, error: "Link not found" },
+        { status: 404 },
+      );
     }
 
     return NextResponse.json({
@@ -45,7 +51,10 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     });
   } catch (err) {
     return NextResponse.json(
-      { ok: false, error: err instanceof Error ? err.message : "Database lookup failed" },
+      {
+        ok: false,
+        error: err instanceof Error ? err.message : "Database lookup failed",
+      },
       { status: 500 },
     );
   }

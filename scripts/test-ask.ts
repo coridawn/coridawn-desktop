@@ -23,7 +23,10 @@ async function main() {
   });
   console.log("Res 1 skeleton:", res1.envelope.skeleton);
   console.log("Res 1 thought:", res1.envelope.thought);
-  console.log("Res 1 blocks:", res1.envelope.blocks.map(b => b.kind));
+  console.log(
+    "Res 1 blocks:",
+    res1.envelope.blocks.map((b) => b.kind),
+  );
   console.log("Res 1 facts:", res1.envelope.facts.length);
 
   console.log("\n=== TEST 2: Month-End Plan ===");
@@ -34,7 +37,10 @@ async function main() {
   });
   console.log("Res 2 skeleton:", res2.envelope.skeleton);
   console.log("Res 2 thought:", res2.envelope.thought);
-  console.log("Res 2 blocks:", res2.envelope.blocks.map(b => b.kind));
+  console.log(
+    "Res 2 blocks:",
+    res2.envelope.blocks.map((b) => b.kind),
+  );
 }
 
 main().catch(console.error);

@@ -10,12 +10,20 @@ export function generateConversationTitle(input: string): string {
   const lower = text.toLowerCase();
 
   // Greetings with no accounting topic
-  if (/^(hi|hello|hey|namaste|good\s*(morning|afternoon|evening)|munshi|kaise\s*ho)[\s!.,?]*$/i.test(lower)) {
+  if (
+    /^(hi|hello|hey|namaste|good\s*(morning|afternoon|evening)|munshi|kaise\s*ho)[\s!.,?]*$/i.test(
+      lower,
+    )
+  ) {
     return "Greeting with no topic raised";
   }
 
   // Model / identity questions
-  if (/model|who\s*are\s*you|what\s*are\s*you|who\s*made\s*you|powering\s*this/i.test(lower)) {
+  if (
+    /model|who\s*are\s*you|what\s*are\s*you|who\s*made\s*you|powering\s*this/i.test(
+      lower,
+    )
+  ) {
     return "Assistant identity inquiry";
   }
 
@@ -31,7 +39,11 @@ export function generateConversationTitle(input: string): string {
   }
 
   // Receivables / Payables / Aging
-  if (/who\s*owes|receivable|outstanding|pending\s*payment|debtor|aging|due\s*date/i.test(lower)) {
+  if (
+    /who\s*owes|receivable|outstanding|pending\s*payment|debtor|aging|due\s*date/i.test(
+      lower,
+    )
+  ) {
     return "Outstanding receivables & aging";
   }
   if (/payable|creditor|vendor\s*payment|bill\s*pending/i.test(lower)) {
@@ -39,7 +51,9 @@ export function generateConversationTitle(input: string): string {
   }
 
   // Stock / Inventory
-  if (/stock|inventory|item|reorder|low\s*stock|godown|warehouse/i.test(lower)) {
+  if (
+    /stock|inventory|item|reorder|low\s*stock|godown|warehouse/i.test(lower)
+  ) {
     if (/low\s*stock|reorder/i.test(lower)) {
       return "Low stock & reorder status";
     }
@@ -61,12 +75,20 @@ export function generateConversationTitle(input: string): string {
   }
 
   // Month-end / Checklist / Plan
-  if (/month-?end|reconciliation|checklist|audit|close\s*books|period\s*end/i.test(lower)) {
+  if (
+    /month-?end|reconciliation|checklist|audit|close\s*books|period\s*end/i.test(
+      lower,
+    )
+  ) {
     return "Month-end checklist & reconciliation";
   }
 
   // Voucher / Invoicing / Drafting
-  if (/draft|invoice|bill|receipt|payment\s*voucher|create\s*(a\s*)?sale/i.test(lower)) {
+  if (
+    /draft|invoice|bill|receipt|payment\s*voucher|create\s*(a\s*)?sale/i.test(
+      lower,
+    )
+  ) {
     if (/purchase|bill/i.test(lower)) {
       return "Draft purchase bill entry";
     }
@@ -87,9 +109,7 @@ export function generateConversationTitle(input: string): string {
   }
 
   // General clean title fallback: title case up to 45 chars without trailing punctuation
-  const clean = text
-    .replace(/[?!.,;:]+$/, "")
-    .replace(/\s+/g, " ");
+  const clean = text.replace(/[?!.,;:]+$/, "").replace(/\s+/g, " ");
 
   if (clean.length <= 45) {
     return clean.charAt(0).toUpperCase() + clean.slice(1);

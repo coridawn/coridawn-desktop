@@ -346,7 +346,6 @@ describe("book text is untrusted", () => {
   });
 });
 
-
 import { guardAnswerDigits } from "../index";
 
 describe("D4 adversarial digit guard", () => {

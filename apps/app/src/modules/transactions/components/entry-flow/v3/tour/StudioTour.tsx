@@ -2,7 +2,12 @@
 
 import * as React from "react";
 import { Button } from "@indisoftpro/ui/components/ui/button";
-import { XIcon, ChevronRightIcon, ChevronLeftIcon, SparklesIcon } from "@indisoftpro/ui/components/ui/icons";
+import {
+  XIcon,
+  ChevronRightIcon,
+  ChevronLeftIcon,
+  SparklesIcon,
+} from "@indisoftpro/ui/components/ui/icons";
 import { cn } from "@indisoftpro/ui/lib/utils";
 
 export interface StudioTourProps {
@@ -29,7 +34,11 @@ const TOUR_STEPS = [
   },
 ];
 
-export function StudioTour({ open: controlledOpen, onOpenChange, className }: StudioTourProps) {
+export function StudioTour({
+  open: controlledOpen,
+  onOpenChange,
+  className,
+}: StudioTourProps) {
   const [internalOpen, setInternalOpen] = React.useState(false);
   const [step, setStep] = React.useState(0);
 
@@ -101,9 +110,7 @@ export function StudioTour({ open: controlledOpen, onOpenChange, className }: St
       </div>
 
       <div className="mt-2 flex flex-col gap-1">
-        <h3 className="text-xs font-bold text-foreground">
-          {current.title}
-        </h3>
+        <h3 className="text-xs font-bold text-foreground">{current.title}</h3>
         <p className="text-caption leading-relaxed text-muted-foreground">
           {current.description}
         </p>
@@ -116,9 +123,7 @@ export function StudioTour({ open: controlledOpen, onOpenChange, className }: St
               key={idx}
               className={cn(
                 "size-1.5 rounded-full transition-colors",
-                idx === step
-                  ? "bg-info"
-                  : "bg-muted",
+                idx === step ? "bg-info" : "bg-muted",
               )}
             />
           ))}
@@ -146,7 +151,9 @@ export function StudioTour({ open: controlledOpen, onOpenChange, className }: St
             className="h-7 gap-1 px-2.5 text-caption font-semibold bg-info hover:bg-info/90 text-primary-foreground"
           >
             <span>{step === TOUR_STEPS.length - 1 ? "Finish" : "Next"}</span>
-            {step < TOUR_STEPS.length - 1 && <ChevronRightIcon className="size-3" />}
+            {step < TOUR_STEPS.length - 1 && (
+              <ChevronRightIcon className="size-3" />
+            )}
           </Button>
         </div>
       </div>

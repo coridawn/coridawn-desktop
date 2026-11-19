@@ -19,9 +19,11 @@
 ## Test Scenario 1: Golden Path — Intra-State B2B Tax Invoice (Balanced to the Paisa)
 
 ### Objective
+
 Verify that line item entries, HSN codes, and intra-state GST (CGST + SGST) compute with 100% mathematical precision and post balanced journal vouchers.
 
 ### Steps
+
 1. Navigate to `http://<staging-url>/vouchers/new?type=sales`.
 2. Inspect the document header:
    - Verify the document title is prominently displayed as **"TAX INVOICE"**.
@@ -63,9 +65,11 @@ Verify that line item entries, HSN codes, and intra-state GST (CGST + SGST) comp
 ## Test Scenario 2: Inter-State B2B Tax Invoice (IGST Computation)
 
 ### Objective
+
 Verify that when the recipient's state differs from the supplier's state, tax shifts entirely from CGST+SGST to Integrated Goods & Services Tax (IGST).
 
 ### Steps
+
 1. Navigate to `/vouchers/new?type=sales`.
 2. Select Customer: `Gujarat Polymer Works` (GSTIN: `24AABCG5678H1Z1`, State: `24 — Gujarat`).
 3. Verify that the **Place of Supply** auto-updates to `24 — Gujarat`.
@@ -89,16 +93,18 @@ Verify that when the recipient's state differs from the supplier's state, tax sh
 ## Test Scenario 3: Item Master Quick-Create & Statutory HSN Validation
 
 ### Objective
+
 Verify that users can quickly create stock items directly from the voucher grid with immediate statutory GST rule enforcement.
 
 ### Steps
+
 1. In the line items table, click the item picker on an empty line.
 2. Type a non-existent item name: `Custom High-Tensile Wire`.
 3. Click **"+ Create Custom High-Tensile Wire"** to open `QuickCreateItemDialog`.
 4. Test validation failure on invalid goods HSN:
    - In HSN input, enter `9983` (Services chapter).
    - Attempt to save with Type = `Goods`.
-   - **Expected:** Form rejects submission with warning: *"Goods HSN must be 4 or 6 digits in Chapters 01–97."*
+   - **Expected:** Form rejects submission with warning: _"Goods HSN must be 4 or 6 digits in Chapters 01–97."_
 5. Correct the input:
    - Enter HSN: `8544` (Electrical insulated wire).
    - Unit: `MTR`.
@@ -112,13 +118,15 @@ Verify that users can quickly create stock items directly from the voucher grid 
 ## Test Scenario 4: Truthful Settings Rail & Document Safeguards
 
 ### Objective
+
 Verify that unconfigured payment gateways and bank accounts do not leak fake or fabricated demo data onto official tax invoices.
 
 ### Steps
+
 1. Open the right-hand **Settings Rail** (or switch to **Collect** tab).
 2. If company bank details are not configured:
    - Verify the **Bank Details** switch is disabled (`data-testid="toggle-bank"`).
-   - Verify a clean badge or helper text appears: *"Add bank details in company profile"*.
+   - Verify a clean badge or helper text appears: _"Add bank details in company profile"_.
    - Verify NO fake bank name, dummy account number, or placeholder IFSC appears on the paper sheet.
 3. If UPI keys are not configured:
    - Verify the **NPCI UPI QR** switch is disabled (`data-testid="toggle-upi"`).
@@ -130,9 +138,11 @@ Verify that unconfigured payment gateways and bank accounts do not leak fake or 
 ## Test Scenario 5: Voucher Posting & Post-Success Modal
 
 ### Objective
+
 Verify voucher persistence, gapless numbering, dirty-state transition, and delivery options.
 
 ### Steps
+
 1. Complete a valid tax invoice with total `₹59,000.00`.
 2. Note the invoice number (e.g., `INV/26-27/0001` or `SLS/2026-27/0001`).
 3. Click the primary **Post** button in the action bar.
@@ -151,9 +161,11 @@ Verify voucher persistence, gapless numbering, dirty-state transition, and deliv
 ## Test Scenario 6: Customer Payment Page (`/pay/[token]`)
 
 ### Objective
+
 Verify that the public-facing customer payment page shows the exact verified invoice amount, seller identity, and NPCI dynamic QR.
 
 ### Steps
+
 1. Paste the copied `/pay/[token]` URL into an incognito/private browser tab.
 2. Inspect the customer pay screen:
    - Verify Seller legal name displays: `Indisoftpro Traders Pvt Ltd`.
@@ -170,9 +182,11 @@ Verify that the public-facing customer payment page shows the exact verified inv
 ## Test Scenario 7: Viewport Responsiveness Audit
 
 ### Objective
+
 Verify UX composition across standard desktop (1920×1080), small laptop (1366×768), and mobile (390×844).
 
 ### Steps
+
 1. **1920×1080 (Full Desktop):**
    - Three-column layout: Form / Canvas / Settings Rail all visible without horizontal overflow.
    - A4 sheet fits visible workspace by default.

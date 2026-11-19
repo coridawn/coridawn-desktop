@@ -65,11 +65,7 @@ export function QuickAddMenu({
             trigger ? (
               (trigger as React.ReactElement)
             ) : (
-              <Button
-                size="icon-sm"
-                variant="ghost"
-                aria-label="Quick create"
-              >
+              <Button size="icon-sm" variant="ghost" aria-label="Quick create">
                 <PlusIcon className="size-4" />
               </Button>
             )
@@ -84,9 +80,7 @@ export function QuickAddMenu({
               <SalesIcon className="size-4 text-primary" />
               <span>Add sale</span>
             </div>
-            <kbd className="text-caption uppercase">
-              Alt+S
-            </kbd>
+            <kbd className="text-caption uppercase">Alt+S</kbd>
           </MenuItem>
           <MenuItem
             onClick={onAddPurchase}
@@ -96,9 +90,7 @@ export function QuickAddMenu({
               <PurchasesIcon className="size-4 text-primary" />
               <span>Add purchase</span>
             </div>
-            <kbd className="text-caption uppercase">
-              Alt+P
-            </kbd>
+            <kbd className="text-caption uppercase">Alt+P</kbd>
           </MenuItem>
 
           <MenuSeparator />
@@ -111,9 +103,7 @@ export function QuickAddMenu({
               <MoneyInIcon className="size-4 text-success" />
               <span>Money in</span>
             </div>
-            <kbd className="text-caption uppercase">
-              Alt+I
-            </kbd>
+            <kbd className="text-caption uppercase">Alt+I</kbd>
           </MenuItem>
           <MenuItem
             onClick={onMoneyOut}
@@ -123,9 +113,7 @@ export function QuickAddMenu({
               <MoneyOutIcon className="size-4 text-warning" />
               <span>Money out</span>
             </div>
-            <kbd className="text-caption uppercase">
-              Alt+O
-            </kbd>
+            <kbd className="text-caption uppercase">Alt+O</kbd>
           </MenuItem>
 
           <MenuSeparator />

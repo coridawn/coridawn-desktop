@@ -3,7 +3,11 @@
 import Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
 import { z } from "zod";
-import { AiProviderRouter, parseVoucherPrompt, type ParsedVoucherResult } from "@indisoftpro/ai";
+import {
+  AiProviderRouter,
+  parseVoucherPrompt,
+  type ParsedVoucherResult,
+} from "@indisoftpro/ai";
 import {
   buildIndiDraftFixPlan,
   validateVoucherCandidate,
@@ -29,7 +33,10 @@ function checkCompanyRateLimit(companyId: string): boolean {
   const now = Date.now();
   const bucket = rateBuckets.get(companyId);
   if (!bucket || now >= bucket.resetAt) {
-    rateBuckets.set(companyId, { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS });
+    rateBuckets.set(companyId, {
+      count: 1,
+      resetAt: now + RATE_LIMIT_WINDOW_MS,
+    });
     return true;
   }
   if (bucket.count >= RATE_LIMIT_MAX) {
@@ -63,7 +70,11 @@ export interface ParsedAiVoucherLine {
 }
 
 const describeInputSchema = z.object({
-  prompt: z.string().trim().min(3, "Enter a description of the items.").max(1500),
+  prompt: z
+    .string()
+    .trim()
+    .min(3, "Enter a description of the items.")
+    .max(1500),
   stockItems: z.array(
     z.object({
       id: z.string(),
@@ -98,7 +109,9 @@ function deterministicParseLines(
   const results: ParsedAiVoucherLine[] = [];
 
   for (const seg of segments) {
-    const qtyMatch = seg.match(/^(\d+(?:\.\d+)?)\s*(?:x|nos|pcs|kg|mtr|units)?\s+(.+)/i);
+    const qtyMatch = seg.match(
+      /^(\d+(?:\.\d+)?)\s*(?:x|nos|pcs|kg|mtr|units)?\s+(.+)/i,
+    );
     const qtyStr = qtyMatch?.[1] ?? "1";
     const rest = qtyMatch?.[2] ?? seg;
 
@@ -179,7 +192,8 @@ export async function describeToVoucherLinesAction(
   if (!checkCompanyRateLimit(gate.scope.companyId)) {
     return {
       ok: false,
-      error: "AI rate limit reached (max 25 requests/minute). Please wait a moment.",
+      error:
+        "AI rate limit reached (max 25 requests/minute). Please wait a moment.",
       code: "RATE_LIMITED",
     };
   }
@@ -259,8 +273,19 @@ Return ONLY a JSON array of objects with keys:
 
 export async function parseVoucherWithAiAction(input: {
   prompt: string;
-  parties?: Array<{ id: string; name: string; gstin?: string | null; partyType?: string | null }>;
-  stockItems?: Array<{ id: string; name: string; baseUnit: string | null; hsnSac: string | null; standardRate?: string | null }>;
+  parties?: Array<{
+    id: string;
+    name: string;
+    gstin?: string | null;
+    partyType?: string | null;
+  }>;
+  stockItems?: Array<{
+    id: string;
+    name: string;
+    baseUnit: string | null;
+    hsnSac: string | null;
+    standardRate?: string | null;
+  }>;
   taxRates?: Array<{ id: string; rate: string }>;
 }): Promise<ServerActionResult<ParsedVoucherResult>> {
   const gate = await readGate();
@@ -275,7 +300,10 @@ export async function parseVoucherWithAiAction(input: {
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Could not parse voucher description.",
+      error:
+        err instanceof Error
+          ? err.message
+          : "Could not parse voucher description.",
       code: "PARSE_ERROR",
     };
   }

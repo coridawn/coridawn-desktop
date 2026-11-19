@@ -91,7 +91,9 @@ export function ReceiptPaper({
 }: ReceiptPaperProps) {
   const isReceipt = blueprint.flowId === "money-in";
   const selectedParty = parties.find((p) => p.id === selectedPartyId);
-  const selectedCashAccount = cashAccounts.find((c) => c.id === selectedCashAccountId);
+  const selectedCashAccount = cashAccounts.find(
+    (c) => c.id === selectedCashAccountId,
+  );
 
   // Auto FIFO allocation helper
   const handleAutoAllocate = () => {
@@ -114,7 +116,12 @@ export function ReceiptPaper({
   );
 
   return (
-    <div className={cn("flex flex-col gap-6 text-xs text-paper-foreground", className)}>
+    <div
+      className={cn(
+        "flex flex-col gap-6 text-xs text-paper-foreground",
+        className,
+      )}
+    >
       {/* 1. Header with Business details + Title + Series Number */}
       <PageHeader
         blueprint={blueprint}
@@ -159,7 +166,9 @@ export function ReceiptPaper({
               <div className="flex items-center gap-2 truncate">
                 <BuildingIcon className="size-3.5 text-paper-muted" />
                 <span className="truncate font-medium">
-                  {selectedParty ? selectedParty.name : `Select ${blueprint.partyLabel.toLowerCase()}...`}
+                  {selectedParty
+                    ? selectedParty.name
+                    : `Select ${blueprint.partyLabel.toLowerCase()}...`}
                 </span>
               </div>
             </ComboboxButton>
@@ -189,7 +198,10 @@ export function ReceiptPaper({
           </Combobox>
           {selectedParty && (
             <span className="text-caption text-paper-muted">
-              Current Outstanding Balance: <strong className="tabular-nums text-paper-foreground">{formatInr(selectedParty.balance)}</strong>
+              Current Outstanding Balance:{" "}
+              <strong className="tabular-nums text-paper-foreground">
+                {formatInr(selectedParty.balance)}
+              </strong>
             </span>
           )}
         </div>
@@ -217,7 +229,9 @@ export function ReceiptPaper({
               <div className="flex items-center gap-2 truncate">
                 <LandmarkIcon className="size-3.5 text-paper-muted" />
                 <span className="truncate font-medium">
-                  {selectedCashAccount ? selectedCashAccount.name : "Select account..."}
+                  {selectedCashAccount
+                    ? selectedCashAccount.name
+                    : "Select account..."}
                 </span>
               </div>
             </ComboboxButton>
@@ -242,7 +256,10 @@ export function ReceiptPaper({
           </Combobox>
           {selectedCashAccount && (
             <span className="text-caption text-paper-muted">
-              Account Balance: <strong className="tabular-nums text-paper-foreground">{formatInr(selectedCashAccount.balance)}</strong>
+              Account Balance:{" "}
+              <strong className="tabular-nums text-paper-foreground">
+                {formatInr(selectedCashAccount.balance)}
+              </strong>
             </span>
           )}
         </div>
@@ -269,7 +286,9 @@ export function ReceiptPaper({
 
         <div className="flex flex-wrap items-center gap-4 text-xs">
           <div className="flex flex-col gap-1">
-            <span className="text-caption font-medium text-paper-muted">Payment Date</span>
+            <span className="text-caption font-medium text-paper-muted">
+              Payment Date
+            </span>
             <Input
               type="text"
               value={formatDisplayDate(date)}
@@ -279,7 +298,9 @@ export function ReceiptPaper({
             />
           </div>
           <div className="flex flex-col gap-1">
-            <span className="text-caption font-medium text-paper-muted">Ref / Cheque / UTR #</span>
+            <span className="text-caption font-medium text-paper-muted">
+              Ref / Cheque / UTR #
+            </span>
             <Input
               type="text"
               value={reference}
@@ -301,7 +322,8 @@ export function ReceiptPaper({
                 Pending Bills Settlement
               </span>
               <span className="rounded-full bg-paper-accent px-2 py-0.5 text-caption font-medium text-paper-muted">
-                {openBills.length} open {openBills.length === 1 ? "bill" : "bills"}
+                {openBills.length} open{" "}
+                {openBills.length === 1 ? "bill" : "bills"}
               </span>
             </div>
 
@@ -338,7 +360,10 @@ export function ReceiptPaper({
               {openBills.map((bill) => {
                 const allocVal = allocated[bill.billName] || "0.00";
                 return (
-                  <TableRow key={bill.billName} className="hover:bg-paper-accent/50">
+                  <TableRow
+                    key={bill.billName}
+                    className="hover:bg-paper-accent/50"
+                  >
                     <TableCell className="p-0 py-2 font-medium text-paper-foreground">
                       {bill.billName}
                     </TableCell>
@@ -383,7 +408,9 @@ export function ReceiptPaper({
       {/* 5. Notes & Authorized Signatory */}
       <div className="flex flex-col gap-4 border-t border-paper-border pt-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex flex-col gap-1 w-full max-w-sm">
-          <span className="text-caption font-semibold text-paper-muted">Narration / Notes</span>
+          <span className="text-caption font-semibold text-paper-muted">
+            Narration / Notes
+          </span>
           <Textarea
             value={narration}
             onChange={(e) => onNarrationChange(e.target.value)}
@@ -396,7 +423,10 @@ export function ReceiptPaper({
 
         <div className="flex flex-col items-end gap-6 text-right">
           <span className="text-xs font-semibold text-paper-foreground">
-            For {companyProfile.tradeName || companyProfile.legalName || "Indisoftpro Enterprise"}
+            For{" "}
+            {companyProfile.tradeName ||
+              companyProfile.legalName ||
+              "Indisoftpro Enterprise"}
           </span>
           <div className="h-6" />
           <span className="border-t border-paper-border pt-1 text-caption font-medium text-paper-muted">

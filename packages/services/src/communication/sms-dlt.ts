@@ -29,8 +29,7 @@ export interface SendSmsResult {
 }
 
 // GSM-7 128 standard character set regex
-const GSM_7_REGEX =
-  /^[A-Za-z0-9\s!@#$%^&*()-_+=~`[\]{}|\\:;"'<>,.?/€\n\r]*$/;
+const GSM_7_REGEX = /^[A-Za-z0-9\s!@#$%^&*()-_+=~`[\]{}|\\:;"'<>,.?/€\n\r]*$/;
 
 /**
  * Calculates character length, encoding (GSM-7 vs Unicode), and billable SMS segments
@@ -74,20 +73,26 @@ export function renderDltTemplate(
   let rendered = templateText;
 
   // Replace indexed/named {#var#} placeholders
-  rendered = rendered.replace(/\{#var#\}|\{#[a-zA-Z0-9_]+#\}|\{%[a-zA-Z0-9_]+%\}/g, (match) => {
-    const key = match.replace(/^\{[#%]/, "").replace(/[#%}]$/, "").trim();
-    if (key && key in variables) {
-      return variables[key]!;
-    }
-    // If generic {#var#}, use next unused variable
-    const firstKey = Object.keys(variables)[0];
-    if (firstKey) {
-      const val = variables[firstKey]!;
-      delete variables[firstKey];
-      return val;
-    }
-    return match;
-  });
+  rendered = rendered.replace(
+    /\{#var#\}|\{#[a-zA-Z0-9_]+#\}|\{%[a-zA-Z0-9_]+%\}/g,
+    (match) => {
+      const key = match
+        .replace(/^\{[#%]/, "")
+        .replace(/[#%}]$/, "")
+        .trim();
+      if (key && key in variables) {
+        return variables[key]!;
+      }
+      // If generic {#var#}, use next unused variable
+      const firstKey = Object.keys(variables)[0];
+      if (firstKey) {
+        const val = variables[firstKey]!;
+        delete variables[firstKey];
+        return val;
+      }
+      return match;
+    },
+  );
 
   return rendered;
 }
@@ -95,8 +100,15 @@ export function renderDltTemplate(
 /**
  * Validates TRAI DLT parameters before dispatch to prevent telecom gateway rejection.
  */
-export function validateDltParameters(config: DltTemplateConfig): { valid: boolean; error?: string } {
-  if (!config.header || config.header.length !== 6 || !/^[A-Za-z0-9]{6}$/.test(config.header)) {
+export function validateDltParameters(config: DltTemplateConfig): {
+  valid: boolean;
+  error?: string;
+} {
+  if (
+    !config.header ||
+    config.header.length !== 6 ||
+    !/^[A-Za-z0-9]{6}$/.test(config.header)
+  ) {
     return {
       valid: false,
       error: `Invalid DLT Header "${config.header}": Must be exactly 6 alphanumeric characters registered on DLT portal.`,
@@ -123,7 +135,9 @@ export function validateDltParameters(config: DltTemplateConfig): { valid: boole
 /**
  * Dispatches an SMS via TRAI DLT gateway with fallback mock when credentials are not configured.
  */
-export async function sendDltSms(input: SendDltSmsInput): Promise<SendSmsResult> {
+export async function sendDltSms(
+  input: SendDltSmsInput,
+): Promise<SendSmsResult> {
   const dltCheck = validateDltParameters(input.template);
   if (!dltCheck.valid) {
     return {
@@ -134,7 +148,9 @@ export async function sendDltSms(input: SendDltSmsInput): Promise<SendSmsResult>
   }
 
   const cleanPhone = normalizeIndianPhone(input.toPhone);
-  const messageText = renderDltTemplate(input.template.templateText, { ...input.variables });
+  const messageText = renderDltTemplate(input.template.templateText, {
+    ...input.variables,
+  });
   const encoding = calculateSmsSegments(messageText);
 
   const apiKey = process.env.SMS_DLT_API_KEY;
@@ -185,7 +201,8 @@ export async function sendDltSms(input: SendDltSmsInput): Promise<SendSmsResult>
     return {
       ok: false,
       segments: encoding.segmentCount,
-      error: err instanceof Error ? err.message : "Failed to contact SMS gateway",
+      error:
+        err instanceof Error ? err.message : "Failed to contact SMS gateway",
     };
   }
 }

@@ -71,7 +71,8 @@ async function measureLatency(
   }
   times.sort((a, b) => a - b);
   const p50 = times[Math.floor(times.length * 0.5)]!;
-  const p95 = times[Math.min(times.length - 1, Math.ceil(times.length * 0.95) - 1)]!;
+  const p95 =
+    times[Math.min(times.length - 1, Math.ceil(times.length * 0.95) - 1)]!;
   const budgetMs = category === "list" ? 100 : 1000;
   return {
     name,
@@ -158,7 +159,8 @@ async function run() {
     `;
     const groupMap = new Map<string, string>();
     for (const g of groups) {
-      if (g.reserved_key) groupMap.set(g.reserved_key as string, g.id as string);
+      if (g.reserved_key)
+        groupMap.set(g.reserved_key as string, g.id as string);
     }
 
     const debtorGroupId = groupMap.get("sundry_debtors")!;
@@ -286,7 +288,11 @@ async function run() {
     };
 
     const seedStart = performance.now();
-    for (let batchStart = 0; batchStart < TOTAL_VOUCHERS; batchStart += BATCH_SIZE) {
+    for (
+      let batchStart = 0;
+      batchStart < TOTAL_VOUCHERS;
+      batchStart += BATCH_SIZE
+    ) {
       const vBatch = [];
       const vlBatch = [];
       const taxBatch = [];
@@ -420,9 +426,12 @@ async function run() {
       await client.begin(async (tx) => {
         await tx`INSERT INTO voucher ${tx(vBatch)}`;
         await tx`INSERT INTO voucher_line ${tx(vlBatch)}`;
-        if (billBatch.length) await tx`INSERT INTO bill_allocation ${tx(billBatch)}`;
-        if (taxBatch.length) await tx`INSERT INTO voucher_tax_line ${tx(taxBatch)}`;
-        if (stockBatch.length) await tx`INSERT INTO stock_movement ${tx(stockBatch)}`;
+        if (billBatch.length)
+          await tx`INSERT INTO bill_allocation ${tx(billBatch)}`;
+        if (taxBatch.length)
+          await tx`INSERT INTO voucher_tax_line ${tx(taxBatch)}`;
+        if (stockBatch.length)
+          await tx`INSERT INTO stock_movement ${tx(stockBatch)}`;
         await tx`
           UPDATE voucher SET status = 'posted'
           WHERE id = ANY(${batchIds}::uuid[])
@@ -431,7 +440,9 @@ async function run() {
 
       const done = batchStart + BATCH_SIZE;
       if (done % 10_000 === 0 || done === TOTAL_VOUCHERS) {
-        console.log(`  Seeded ${done.toLocaleString()} / ${TOTAL_VOUCHERS.toLocaleString()} vouchers...`);
+        console.log(
+          `  Seeded ${done.toLocaleString()} / ${TOTAL_VOUCHERS.toLocaleString()} vouchers...`,
+        );
       }
     }
 
@@ -501,15 +512,19 @@ async function run() {
   const timings: TimingResult[] = [];
 
   timings.push(
-    await measureLatency("Voucher List (Paginated 50 rows)", "list", async () => {
-      return client`
+    await measureLatency(
+      "Voucher List (Paginated 50 rows)",
+      "list",
+      async () => {
+        return client`
         SELECT v.id, v.voucher_number, v.date, v.voucher_type, v.total_amount, v.status
         FROM voucher v
         WHERE v.company_id = ${companyId}
         ORDER BY v.date DESC, v.created_at DESC
         LIMIT 50 OFFSET 0
       `;
-    }),
+      },
+    ),
   );
 
   timings.push(
@@ -541,10 +556,8 @@ async function run() {
   );
   if (heavyAccountId) {
     timings.push(
-      await measureLatency(
-        "Ledger Register (10k+ lines)",
-        "report",
-        () => reports.getLedger(scope, heavyAccountId!),
+      await measureLatency("Ledger Register (10k+ lines)", "report", () =>
+        reports.getLedger(scope, heavyAccountId!),
       ),
     );
   }
@@ -614,8 +627,8 @@ async function run() {
     const rows = await client.unsafe(
       `EXPLAIN (ANALYZE, BUFFERS, FORMAT TEXT) ${eq.sqlText}`,
     );
-    const planLines = rows.map(
-      (r) => String((r as Record<string, unknown>)["QUERY PLAN"] ?? ""),
+    const planLines = rows.map((r) =>
+      String((r as Record<string, unknown>)["QUERY PLAN"] ?? ""),
     );
     const times = parseExplainTimes(planLines);
     explains.push({

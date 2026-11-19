@@ -484,7 +484,8 @@ export function HierarchicalCombobox<T = unknown>({
           className={cn(
             selectTriggerVariants({ size, variant }),
             showClearButton && "pe-14",
-            invalid && "shadow-input-critical focus-visible:shadow-input-critical-focus",
+            invalid &&
+              "shadow-input-critical focus-visible:shadow-input-critical-focus",
             className,
           )}
           data-slot="hierarchical-combobox-trigger"

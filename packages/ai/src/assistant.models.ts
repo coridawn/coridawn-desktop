@@ -8,7 +8,14 @@
 export type ModelRole = "primary" | "fast" | "vision";
 
 export interface ProviderModelConfig {
-  id: "nvidia" | "gemini" | "openrouter" | "groq" | "cerebras" | "mistral" | "local";
+  id:
+    | "nvidia"
+    | "gemini"
+    | "openrouter"
+    | "groq"
+    | "cerebras"
+    | "mistral"
+    | "local";
   displayName: string;
   baseUrl: string;
   envKeyName: string;
@@ -24,22 +31,32 @@ export interface ProviderModelConfig {
   };
   rateLimits: {
     rpm: number;
-    dailyBudgetTokens: Record<"starter" | "growth" | "pro" | "enterprise", number>;
+    dailyBudgetTokens: Record<
+      "starter" | "growth" | "pro" | "enterprise",
+      number
+    >;
   };
   supportsNativeTools: boolean;
   supportsJsonMode: boolean;
 }
 
-export const ASSISTANT_MODELS_CONFIG: Record<"nvidia" | "gemini", ProviderModelConfig> = {
+export const ASSISTANT_MODELS_CONFIG: Record<
+  "nvidia" | "gemini",
+  ProviderModelConfig
+> = {
   nvidia: {
     id: "nvidia",
     displayName: "NVIDIA NIM",
     baseUrl: "https://integrate.api.nvidia.com/v1",
     envKeyName: "NVIDIA_API_KEY",
     roles: {
-      primary: process.env.NVIDIA_NIM_PRIMARY_MODEL || "nvidia/nemotron-3-ultra-550b-a55b",
+      primary:
+        process.env.NVIDIA_NIM_PRIMARY_MODEL ||
+        "nvidia/nemotron-3-ultra-550b-a55b",
       fast: process.env.NVIDIA_NIM_FAST_MODEL || "openai/gpt-oss-20b",
-      vision: process.env.NVIDIA_NIM_VISION_MODEL || "meta/llama-3.2-90b-vision-instruct",
+      vision:
+        process.env.NVIDIA_NIM_VISION_MODEL ||
+        "meta/llama-3.2-90b-vision-instruct",
     },
     candidateModels: {
       primary: [
@@ -92,10 +109,7 @@ export const ASSISTANT_MODELS_CONFIG: Record<"nvidia" | "gemini", ProviderModelC
         "gemini-2.5-flash-lite",
         "gemini-1.5-flash",
       ],
-      vision: [
-        "gemini-2.0-flash",
-        "gemini-1.5-flash",
-      ],
+      vision: ["gemini-2.0-flash", "gemini-1.5-flash"],
     },
     rateLimits: {
       rpm: 15,

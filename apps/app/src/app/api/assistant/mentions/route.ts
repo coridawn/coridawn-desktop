@@ -15,7 +15,10 @@ const masters = createStockMasters();
 export async function GET(request: Request) {
   const resolution = await resolveTenant();
   if (!resolution.ok) {
-    return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json(
+      { ok: false, error: "Unauthorized" },
+      { status: 401 },
+    );
   }
 
   const url = new URL(request.url);
@@ -29,7 +32,12 @@ export async function GET(request: Request) {
   ]);
 
   const matchedReports = reportCatalogue
-    .filter((r) => !q || r.name.toLowerCase().includes(q) || r.id.toLowerCase().includes(q))
+    .filter(
+      (r) =>
+        !q ||
+        r.name.toLowerCase().includes(q) ||
+        r.id.toLowerCase().includes(q),
+    )
     .slice(0, 4)
     .map((r) => ({
       kind: "report" as const,
@@ -55,15 +63,13 @@ export async function GET(request: Request) {
     href: `/items/${i.id}`,
   }));
 
-  const matchedVouchers = voucherRows
-    .slice(0, 4)
-    .map((v) => ({
-      kind: "voucher" as const,
-      id: `voucher:${v.id}`,
-      label: `${v.voucherNumber}${v.partyName ? ` · ${v.partyName}` : ""}`,
-      meta: v.date,
-      href: `/vouchers/${v.id}`,
-    }));
+  const matchedVouchers = voucherRows.slice(0, 4).map((v) => ({
+    kind: "voucher" as const,
+    id: `voucher:${v.id}`,
+    label: `${v.voucherNumber}${v.partyName ? ` · ${v.partyName}` : ""}`,
+    meta: v.date,
+    href: `/vouchers/${v.id}`,
+  }));
 
   return NextResponse.json({
     ok: true,

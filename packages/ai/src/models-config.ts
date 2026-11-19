@@ -87,13 +87,8 @@ export const AI_PROVIDERS_CONFIG: Record<
         "gemini-2.0-flash-001",
         "gemini-2.0-flash-lite-001",
       ],
-      vision: [
-        "gemini-2.5-flash",
-        "gemini-2.0-flash-001",
-      ],
-      embedding: [
-        "text-embedding-005",
-      ],
+      vision: ["gemini-2.5-flash", "gemini-2.0-flash-001"],
+      embedding: ["text-embedding-005"],
     },
   },
   gemini: {
@@ -104,30 +99,18 @@ export const AI_PROVIDERS_CONFIG: Record<
     protocol: "gemini",
     baseUrl: "https://generativelanguage.googleapis.com/v1beta",
     listModelsUrl: "https://generativelanguage.googleapis.com/v1beta/models",
-    chatCompletionsUrl: "https://generativelanguage.googleapis.com/v1beta/models",
+    chatCompletionsUrl:
+      "https://generativelanguage.googleapis.com/v1beta/models",
     contextWindow: 1_000_000,
     rateLimitRpm: 15,
     supportsTools: true,
     supportsJson: true,
     supportsVision: true,
     candidates: {
-      strong: [
-        "gemini-2.5-flash",
-        "gemini-2.5-flash-lite",
-        "gemini-2.0-flash",
-      ],
-      fast: [
-        "gemini-2.5-flash",
-        "gemini-2.5-flash-lite",
-        "gemini-2.0-flash",
-      ],
-      vision: [
-        "gemini-2.5-flash",
-        "gemini-2.0-flash",
-      ],
-      embedding: [
-        "text-embedding-004",
-      ],
+      strong: ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"],
+      fast: ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"],
+      vision: ["gemini-2.5-flash", "gemini-2.0-flash"],
+      embedding: ["text-embedding-004"],
     },
   },
   nvidia: {
@@ -150,10 +133,7 @@ export const AI_PROVIDERS_CONFIG: Record<
         "nvidia/llama-3.3-nemotron-super-49b-v1",
         "qwen/qwen2.5-72b-instruct",
       ],
-      fast: [
-        "meta/llama-3.3-70b-instruct",
-        "qwen/qwen2.5-72b-instruct",
-      ],
+      fast: ["meta/llama-3.3-70b-instruct", "qwen/qwen2.5-72b-instruct"],
       vision: [
         "nvidia/nemotron-3.5-super-vl-120b-a12b",
         "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
@@ -189,10 +169,7 @@ export const AI_PROVIDERS_CONFIG: Record<
         "meta-llama/llama-3.3-70b-instruct:free",
         "google/gemma-3-27b-it:free",
       ],
-      vision: [
-        "google/gemma-3-27b-it:free",
-        "openrouter/free",
-      ],
+      vision: ["google/gemma-3-27b-it:free", "openrouter/free"],
       embedding: [],
     },
   },
@@ -216,14 +193,8 @@ export const AI_PROVIDERS_CONFIG: Record<
         "llama-3.1-70b-versatile",
         "qwen-qwq-32b",
       ],
-      fast: [
-        "llama-3.1-8b-instant",
-        "gemma2-9b-it",
-      ],
-      vision: [
-        "llama-3.2-90b-vision-preview",
-        "llama-3.2-11b-vision-preview",
-      ],
+      fast: ["llama-3.1-8b-instant", "gemma2-9b-it"],
+      vision: ["llama-3.2-90b-vision-preview", "llama-3.2-11b-vision-preview"],
       embedding: [],
     },
   },

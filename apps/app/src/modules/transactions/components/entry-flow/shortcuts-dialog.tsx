@@ -26,9 +26,18 @@ const SHORTCUT_GROUPS: ReadonlyArray<{
     title: "General & Actions",
     items: [
       { keys: ["Ctrl", "S"], description: "Save draft voucher" },
-      { keys: ["Ctrl", "Enter"], description: "Post voucher to books (double-entry)" },
-      { keys: ["Ctrl", "T"], description: "Open templates & entry presets picker" },
-      { keys: ["Ctrl", "E"], description: "Expand / collapse all accordion sections" },
+      {
+        keys: ["Ctrl", "Enter"],
+        description: "Post voucher to books (double-entry)",
+      },
+      {
+        keys: ["Ctrl", "T"],
+        description: "Open templates & entry presets picker",
+      },
+      {
+        keys: ["Ctrl", "E"],
+        description: "Expand / collapse all accordion sections",
+      },
       { keys: ["?"], description: "Open keyboard shortcuts cheat sheet" },
       { keys: ["Esc"], description: "Close active popover, modal, or dialog" },
     ],
@@ -37,12 +46,21 @@ const SHORTCUT_GROUPS: ReadonlyArray<{
     title: "Line Items & Grid",
     items: [
       { keys: ["Alt", "N"], description: "Add new blank line at end" },
-      { keys: ["Alt", "Enter"], description: "Insert new line below current row" },
+      {
+        keys: ["Alt", "Enter"],
+        description: "Insert new line below current row",
+      },
       { keys: ["Ctrl", "D"], description: "Duplicate focused line item" },
       { keys: ["Ctrl", "Backspace"], description: "Delete focused line item" },
       { keys: ["Alt", "↑ / ↓"], description: "Move focused line up / down" },
-      { keys: ["↑ / ↓"], description: "Navigate between cells in the same column" },
-      { keys: ["Enter"], description: "Move to next cell or create line at bottom" },
+      {
+        keys: ["↑ / ↓"],
+        description: "Navigate between cells in the same column",
+      },
+      {
+        keys: ["Enter"],
+        description: "Move to next cell or create line at bottom",
+      },
     ],
   },
   {
@@ -73,7 +91,8 @@ export function ShortcutsDialog({ open, onOpenChange }: ShortcutsDialogProps) {
             <Badge variant="outline">Studio Fast Keys</Badge>
           </div>
           <DialogDescription>
-            Speed up voucher and invoice data entry without leaving the keyboard.
+            Speed up voucher and invoice data entry without leaving the
+            keyboard.
           </DialogDescription>
         </DialogHeader>
 

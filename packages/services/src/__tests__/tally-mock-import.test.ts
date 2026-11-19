@@ -134,9 +134,13 @@ describe("WS6: Tally Bridge Safety Guards, XML Sanitiser, Circuit Breaker & Mock
       fromDate: "2026-04-01",
       toDate: "2027-03-31",
     });
-    expect(voucherReq).toContain('<SVFROMDATE TYPE="Date">20260401</SVFROMDATE>');
+    expect(voucherReq).toContain(
+      '<SVFROMDATE TYPE="Date">20260401</SVFROMDATE>',
+    );
     expect(voucherReq).toContain("<TYPE>Voucher</TYPE>");
-    expect(TALLY_SYNC_PHASES.find((p) => p.id === "units")?.required).toBe(false);
+    expect(TALLY_SYNC_PHASES.find((p) => p.id === "units")?.required).toBe(
+      false,
+    );
     expect(buildTallyHandshakeXml()).toContain("<ID>List of Companies</ID>");
 
     const lineErrorXml = `<RESPONSE><LINEERROR>'Collection:Missing' Could not find description!</LINEERROR></RESPONSE>`;
@@ -148,7 +152,9 @@ describe("WS6: Tally Bridge Safety Guards, XML Sanitiser, Circuit Breaker & Mock
       res.writeHead(200, { "Content-Type": "text/xml; charset=utf-8" });
       res.end(lineErrorXml);
     });
-    await new Promise<void>((resolve) => errServer.listen(0, "127.0.0.1", resolve));
+    await new Promise<void>((resolve) =>
+      errServer.listen(0, "127.0.0.1", resolve),
+    );
     const errAddr = errServer.address() as AddressInfo;
     const breaker = new TallyCircuitBreaker();
     try {
@@ -188,7 +194,9 @@ describe("WS6: Tally Bridge Safety Guards, XML Sanitiser, Circuit Breaker & Mock
       });
       expect(res.ok).toBe(true);
       const clean = sanitizeTallyXml(await res.text());
-      expect(detectTallyFlavor(clean, res.headers.get("server"))).toBe("TallyPrime");
+      expect(detectTallyFlavor(clean, res.headers.get("server"))).toBe(
+        "TallyPrime",
+      );
       results[id] = clean;
     }
 
@@ -199,9 +207,15 @@ describe("WS6: Tally Bridge Safety Guards, XML Sanitiser, Circuit Breaker & Mock
     expect(findNodes(compRoot, "SVCURRENTCOMPANY")[0]?.text).toBe(
       "ISP_SANDBOX_TRADERS",
     );
-    expect(findNodes(parseXml(results["List of Ledgers"]!), "LEDGER")).toHaveLength(2);
-    expect(findNodes(parseXml(results["List of Stock Items"]!), "STOCKITEM")).toHaveLength(1);
-    expect(findNodes(parseXml(results["Day Book"]!), "VOUCHER")).toHaveLength(1);
+    expect(
+      findNodes(parseXml(results["List of Ledgers"]!), "LEDGER"),
+    ).toHaveLength(2);
+    expect(
+      findNodes(parseXml(results["List of Stock Items"]!), "STOCKITEM"),
+    ).toHaveLength(1);
+    expect(findNodes(parseXml(results["Day Book"]!), "VOUCHER")).toHaveLength(
+      1,
+    );
   });
 
   it("strips illegal XML 1.0 control characters and numeric control entities from Tally responses", async () => {
@@ -230,16 +244,22 @@ describe("WS6: Tally Bridge Safety Guards, XML Sanitiser, Circuit Breaker & Mock
 
   it("blocks outbound write/import XML targeting any non-ISP_ company while allowing ISP_ sandbox and Export", () => {
     const readOnlyExport = `<ENVELOPE><HEADER><TALLYREQUEST>Export</TALLYREQUEST></HEADER><BODY><DESC><STATICVARIABLES><SVCURRENTCOMPANY>Real Live Business</SVCURRENTCOMPANY></STATICVARIABLES></DESC></BODY></ENVELOPE>`;
-    expect(() => assertTallyOutboundRequestSafe(readOnlyExport, "Real Live Business")).not.toThrow();
+    expect(() =>
+      assertTallyOutboundRequestSafe(readOnlyExport, "Real Live Business"),
+    ).not.toThrow();
 
     const unsafeWrite = `<ENVELOPE><HEADER><TALLYREQUEST>Import</TALLYREQUEST></HEADER><BODY><DESC><STATICVARIABLES><SVCURRENTCOMPANY>Real Live Business</SVCURRENTCOMPANY></STATICVARIABLES></DESC></BODY></ENVELOPE>`;
-    expect(() => assertTallyOutboundRequestSafe(unsafeWrite)).toThrow(/ISP_ sandbox prefix/i);
-    expect(() => assertTallyOutboundRequestSafe(unsafeWrite, "Real Live Business")).toThrow(
+    expect(() => assertTallyOutboundRequestSafe(unsafeWrite)).toThrow(
       /ISP_ sandbox prefix/i,
     );
+    expect(() =>
+      assertTallyOutboundRequestSafe(unsafeWrite, "Real Live Business"),
+    ).toThrow(/ISP_ sandbox prefix/i);
 
     const safeSandboxWrite = `<ENVELOPE><HEADER><TALLYREQUEST>Import</TALLYREQUEST></HEADER><BODY><DESC><STATICVARIABLES><SVCURRENTCOMPANY>ISP_SANDBOX_CO</SVCURRENTCOMPANY></STATICVARIABLES></DESC></BODY></ENVELOPE>`;
-    expect(() => assertTallyOutboundRequestSafe(safeSandboxWrite)).not.toThrow();
+    expect(() =>
+      assertTallyOutboundRequestSafe(safeSandboxWrite),
+    ).not.toThrow();
   });
 
   it("trips circuit breaker after 3 consecutive endpoint failures and resets after 30s cooldown", async () => {
@@ -254,7 +274,10 @@ describe("WS6: Tally Bridge Safety Guards, XML Sanitiser, Circuit Breaker & Mock
     try {
       for (let i = 0; i < 3; i += 1) {
         breaker.assertClosed(baseUrl);
-        const res = await fetch(baseUrl, { method: "POST", body: "<ENVELOPE />" });
+        const res = await fetch(baseUrl, {
+          method: "POST",
+          body: "<ENVELOPE />",
+        });
         if (!res.ok) breaker.recordFailure(baseUrl);
       }
 

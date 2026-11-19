@@ -63,7 +63,10 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       const tsMs = tsNum > 1e11 ? tsNum : tsNum * 1000;
       if (Math.abs(now - tsMs) > 5 * 60 * 1000) {
         return NextResponse.json(
-          { ok: false, error: "Webhook timestamp expired (replay protection)." },
+          {
+            ok: false,
+            error: "Webhook timestamp expired (replay protection).",
+          },
           { status: 401 },
         );
       }
@@ -99,7 +102,12 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   // Extract company prefix or look up companyId from linkId format `cf_<8hex>_<ts>`
   try {
     const rows = await pgSql<
-      Array<{ id: string; company_id: string; status: string; voucher_id: string | null }>
+      Array<{
+        id: string;
+        company_id: string;
+        status: string;
+        voucher_id: string | null;
+      }>
     >`
       SELECT id::text AS id, company_id::text AS company_id, status, voucher_id::text AS voucher_id
       FROM voucher_payment_link
@@ -166,9 +174,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       {
         ok: false,
         error:
-          err instanceof Error
-            ? err.message
-            : "Webhook processing failed.",
+          err instanceof Error ? err.message : "Webhook processing failed.",
       },
       { status: 500 },
     );

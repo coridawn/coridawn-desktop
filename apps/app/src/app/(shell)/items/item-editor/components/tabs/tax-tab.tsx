@@ -1,7 +1,12 @@
 "use client";
 
 import React from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@indisoftpro/ui/components/patterns";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@indisoftpro/ui/components/patterns";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Label } from "@indisoftpro/ui/components/ui/label";
 import {
@@ -20,7 +25,10 @@ const TAXABILITY_OPTIONS = [
   { value: "taxable", label: "Taxable (Standard GST applied)" },
   { value: "exempt", label: "Exempt (Notification under Sec 11)" },
   { value: "nil_rated", label: "Nil Rated (0% rated commodities)" },
-  { value: "non_gst", label: "Non-GST (Alcohol, petroleum crude, electricity)" },
+  {
+    value: "non_gst",
+    label: "Non-GST (Alcohol, petroleum crude, electricity)",
+  },
 ];
 
 const SUPPLY_TYPE_OPTIONS = [
@@ -43,7 +51,8 @@ export function TaxTab() {
   const groupHint =
     bundle.groups.find((g) => g.id === data.stockGroupId)?.name ?? undefined;
   const categoryHint =
-    bundle.categories.find((c) => c.id === data.stockCategoryId)?.name ?? undefined;
+    bundle.categories.find((c) => c.id === data.stockCategoryId)?.name ??
+    undefined;
 
   return (
     <div className="grid grid-cols-1 gap-4 @3xl/main:grid-cols-2">
@@ -74,7 +83,8 @@ export function TaxTab() {
                 groupHint,
                 categoryHint,
                 supplyTypeHint:
-                  data.itemType === "service" || data.gstSupplyType === "services"
+                  data.itemType === "service" ||
+                  data.gstSupplyType === "services"
                     ? "services"
                     : "goods",
               }}
@@ -117,7 +127,8 @@ export function TaxTab() {
                   dispatch({
                     type: "SET_FIELD",
                     field: "taxability",
-                    value: next as "taxable" | "exempt" | "nil_rated" | "non_gst",
+                    value: next as
+                      "taxable" | "exempt" | "nil_rated" | "non_gst",
                   });
                 }
               }}
@@ -221,7 +232,9 @@ export function TaxTab() {
         <CardContent className="flex flex-col gap-4 p-4 pt-0">
           <div className="flex items-center justify-between gap-4">
             <div className="flex flex-col">
-              <Label className="text-sm font-medium">Tax inclusive pricing</Label>
+              <Label className="text-sm font-medium">
+                Tax inclusive pricing
+              </Label>
               <span className="text-xs text-muted-foreground">
                 Item standard selling price already includes GST amount
               </span>
@@ -240,9 +253,12 @@ export function TaxTab() {
 
           <div className="flex items-center justify-between gap-4">
             <div className="flex flex-col">
-              <Label className="text-sm font-medium">Reverse charge applicable</Label>
+              <Label className="text-sm font-medium">
+                Reverse charge applicable
+              </Label>
               <span className="text-xs text-muted-foreground">
-                Purchaser is liable to pay GST under Section 9(3) or 9(4) (e.g. GTA, legal)
+                Purchaser is liable to pay GST under Section 9(3) or 9(4) (e.g.
+                GTA, legal)
               </span>
             </div>
             <Switch
@@ -294,7 +310,8 @@ export function TaxTab() {
               </SelectPopup>
             </Select>
             <span className="text-xs text-muted-foreground">
-              Blocked items (e.g. motor vehicles, food & beverages, personal consumption)
+              Blocked items (e.g. motor vehicles, food & beverages, personal
+              consumption)
             </span>
           </div>
         </CardContent>

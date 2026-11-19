@@ -29,7 +29,9 @@ interface AttachmentContextValue {
   variant: AttachmentVariant;
 }
 
-const AttachmentsContext = createContext<AttachmentsContextValue>({ variant: "inline" });
+const AttachmentsContext = createContext<AttachmentsContextValue>({
+  variant: "inline",
+});
 const AttachmentContext = createContext<AttachmentContextValue | null>(null);
 
 export type AttachmentsProps = HTMLAttributes<HTMLDivElement> & {
@@ -49,7 +51,9 @@ export const Attachments = ({
         data-slot="ai-attachments"
         className={cn(
           "flex items-center",
-          variant === "list" ? "flex-col items-stretch gap-2" : "flex-wrap gap-1.5",
+          variant === "list"
+            ? "flex-col items-stretch gap-2"
+            : "flex-wrap gap-1.5",
           className,
         )}
         {...props}
@@ -73,7 +77,10 @@ export const Attachment = ({
   ...props
 }: AttachmentProps) => {
   const { variant } = useContext(AttachmentsContext);
-  const value = useMemo(() => ({ data, onRemove, variant }), [data, onRemove, variant]);
+  const value = useMemo(
+    () => ({ data, onRemove, variant }),
+    [data, onRemove, variant],
+  );
 
   return (
     <AttachmentContext.Provider value={value}>
@@ -81,9 +88,12 @@ export const Attachment = ({
         data-slot="ai-attachment"
         className={cn(
           "group relative flex items-center border border-border bg-card text-foreground",
-          variant === "inline" && "h-7 gap-1.5 rounded-control px-2 text-xs font-medium",
-          variant === "list" && "w-full justify-between gap-2.5 rounded-card p-2 text-xs",
-          variant === "grid" && "size-20 justify-center overflow-hidden rounded-card",
+          variant === "inline" &&
+            "h-7 gap-1.5 rounded-control px-2 text-xs font-medium",
+          variant === "list" &&
+            "w-full justify-between gap-2.5 rounded-card p-2 text-xs",
+          variant === "grid" &&
+            "size-20 justify-center overflow-hidden rounded-card",
           className,
         )}
         {...props}
@@ -100,7 +110,12 @@ export const AttachmentPreview = ({ className }: { className?: string }) => {
   const { data } = ctx;
 
   if (data.type === "source-document") {
-    return <BookOpenIcon className={cn("size-3.5 text-primary", className)} aria-hidden="true" />;
+    return (
+      <BookOpenIcon
+        className={cn("size-3.5 text-primary", className)}
+        aria-hidden="true"
+      />
+    );
   }
 
   const mediaType = data.mediaType ?? "";
@@ -114,12 +129,31 @@ export const AttachmentPreview = ({ className }: { className?: string }) => {
     );
   }
   if (mediaType.startsWith("image/")) {
-    return <ImageAdd02Icon className={cn("size-3.5 text-muted-foreground", className)} aria-hidden="true" />;
+    return (
+      <ImageAdd02Icon
+        className={cn("size-3.5 text-muted-foreground", className)}
+        aria-hidden="true"
+      />
+    );
   }
-  if (mediaType.includes("pdf") || mediaType.includes("csv") || mediaType.includes("sheet")) {
-    return <FileTextIcon className={cn("size-3.5 text-muted-foreground", className)} aria-hidden="true" />;
+  if (
+    mediaType.includes("pdf") ||
+    mediaType.includes("csv") ||
+    mediaType.includes("sheet")
+  ) {
+    return (
+      <FileTextIcon
+        className={cn("size-3.5 text-muted-foreground", className)}
+        aria-hidden="true"
+      />
+    );
   }
-  return <PaperclipIcon className={cn("size-3.5 text-muted-foreground", className)} aria-hidden="true" />;
+  return (
+    <PaperclipIcon
+      className={cn("size-3.5 text-muted-foreground", className)}
+      aria-hidden="true"
+    />
+  );
 };
 
 export const AttachmentInfo = ({
@@ -132,13 +166,20 @@ export const AttachmentInfo = ({
   const ctx = useContext(AttachmentContext);
   if (!ctx) return null;
   const { data } = ctx;
-  const label = data.type === "source-document" ? data.title : data.filename || "Attachment";
+  const label =
+    data.type === "source-document"
+      ? data.title
+      : data.filename || "Attachment";
 
   return (
     <div className={cn("min-w-0 flex-1", className)}>
-      <span className="block max-w-44 truncate text-xs text-foreground">{label}</span>
+      <span className="block max-w-44 truncate text-xs text-foreground">
+        {label}
+      </span>
       {showMediaType && data.type === "file" && data.mediaType && (
-        <span className="block truncate text-xs text-muted-foreground">{data.mediaType}</span>
+        <span className="block truncate text-xs text-muted-foreground">
+          {data.mediaType}
+        </span>
       )}
     </div>
   );
@@ -167,7 +208,10 @@ export const AttachmentRemove = ({
       variant="ghost"
       size="icon-xs"
       onClick={handleClick}
-      className={cn("size-5 shrink-0 rounded-full text-muted-foreground hover:text-foreground", className)}
+      className={cn(
+        "size-5 shrink-0 rounded-full text-muted-foreground hover:text-foreground",
+        className,
+      )}
       {...props}
     >
       <XIcon className="size-3" aria-hidden="true" />
@@ -182,5 +226,7 @@ export const AttachmentEmpty = ({
   children?: ReactNode;
   className?: string;
 }) => (
-  <span className={cn("text-xs text-muted-foreground", className)}>{children}</span>
+  <span className={cn("text-xs text-muted-foreground", className)}>
+    {children}
+  </span>
 );

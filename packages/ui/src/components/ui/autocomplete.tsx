@@ -68,20 +68,14 @@ export function AutocompleteInput({
         {...props}
       />
       {showTrigger && (
-        <AutocompleteTrigger
-          className={adornmentClassName}
-          {...triggerProps}
-        >
+        <AutocompleteTrigger className={adornmentClassName} {...triggerProps}>
           <AutocompletePrimitive.Icon data-slot="autocomplete-icon">
             <ChevronsUpDownIcon />
           </AutocompletePrimitive.Icon>
         </AutocompleteTrigger>
       )}
       {showClear && (
-        <AutocompleteClear
-          className={adornmentClassName}
-          {...clearProps}
-        >
+        <AutocompleteClear className={adornmentClassName} {...clearProps}>
           <XIcon />
         </AutocompleteClear>
       )}

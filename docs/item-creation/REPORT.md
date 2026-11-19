@@ -2,15 +2,16 @@
 
 **Date**: 2026-11-03  
 **Status**: Production-Approved (AI-verified & engineering-verified)  
-**Target Application**: Indisoftpro (`apps/app`) — Next.js 16, React 19, TypeScript strict, Tailwind v4, Drizzle ORM, HugeIcons  
+**Target Application**: Indisoftpro (`apps/app`) — Next.js 16, React 19, TypeScript strict, Tailwind v4, Drizzle ORM, HugeIcons
 
 ---
 
 ## 1. Executive Summary
 
-The Item Creation page has been completely rebuilt from the ground up to achieve pixel-level alignment with Shopify's reference design while maintaining robust Indian statutory GST compliance and ERP depth. 
+The Item Creation page has been completely rebuilt from the ground up to achieve pixel-level alignment with Shopify's reference design while maintaining robust Indian statutory GST compliance and ERP depth.
 
 ### Key Capabilities Built:
+
 1. **Pixel-Level Shopify Alignment**:
    - Borderless heading input directly on the page background for item title (`text-2xl sm:text-3xl font-bold tracking-tight border-0 focus-visible:ring-0`).
    - Sticky floating unsaved pill centered in the header (`"Unsaved item" · Discard · Save`) appearing dynamically upon form dirty state.
@@ -24,14 +25,14 @@ The Item Creation page has been completely rebuilt from the ground up to achieve
    - Header segmented toggle: **Standard | Advanced** (persisted in database via `item_view_preference` table and cached locally).
    - Zero data loss: Single form and schema under the hood; switching modes only changes visibility of tabs.
    - **Standard Mode (5 Core Tabs)**:
-     1. *Basic*: Pricing, compare-at, cost per item, profit margin badge, opening stock, SKU, barcode, charge-tax toggle.
-     2. *Units*: Primary counting unit, alternate unit with live statutory conversion explanation, pack sizes, GST UQC code suggestion, default sales and purchase units.
-     3. *Tax*: GST rate slabs (0%, 5%, 12%, 18%, 28%, Nil), tax inclusive/exclusive toggle, live statutory CGST/SGST/IGST and cess calculation preview, exempt/nil-rated/non-GST flags, reverse charge mechanism (RCM), and ITC eligibility.
-     4. *HSN / SAC*: Code field with live suggestions, official CBIC description, applicable rate slab, and turnover-based digit requirement guidance (Notification No. 78/2020-Central Tax).
-     5. *Inventory*: Locations/godowns, opening quantity and value, reorder level, negative stock allowance (auto-hidden when Item Type is "Service").
+     1. _Basic_: Pricing, compare-at, cost per item, profit margin badge, opening stock, SKU, barcode, charge-tax toggle.
+     2. _Units_: Primary counting unit, alternate unit with live statutory conversion explanation, pack sizes, GST UQC code suggestion, default sales and purchase units.
+     3. _Tax_: GST rate slabs (0%, 5%, 12%, 18%, 28%, Nil), tax inclusive/exclusive toggle, live statutory CGST/SGST/IGST and cess calculation preview, exempt/nil-rated/non-GST flags, reverse charge mechanism (RCM), and ITC eligibility.
+     4. _HSN / SAC_: Code field with live suggestions, official CBIC description, applicable rate slab, and turnover-based digit requirement guidance (Notification No. 78/2020-Central Tax).
+     5. _Inventory_: Locations/godowns, opening quantity and value, reorder level, negative stock allowance (auto-hidden when Item Type is "Service").
    - **Advanced Mode (+ 11 Enterprise ERP Views)**:
      - Searchable `+ Add view` popover allowing users to add or remove:
-       *Sales*, *Purchasing*, *Accounting*, *Stock Control*, *Variants*, *Manufacturing (BOM)*, *Compliance*, *Identifiers*, *Attachments*, *Custom Fields*, *Notes & History*.
+       _Sales_, _Purchasing_, _Accounting_, _Stock Control_, _Variants_, _Manufacturing (BOM)_, _Compliance_, _Identifiers_, _Attachments_, _Custom Fields_, _Notes & History_.
      - Data preservation: Removing an optional view preserves all entered data; warning dialog protects against accidental view hiding.
 
 3. **Smart HSN/SAC & Statutory Tax Autofill**:
@@ -50,15 +51,15 @@ The Item Creation page has been completely rebuilt from the ground up to achieve
 
 ## 2. Side-by-Side Comparison: Shopify Reference Alignment
 
-| Dimension | Reference Screenshot (`d48f2c4e...`) | Rebuilt Indisoftpro Implementation |
-| :--- | :--- | :--- |
-| **Header** | Circular back button, breadcrumb, centered dark unsaved pill | Circular back button, `Items / Add item` breadcrumb, centered sticky dark pill (`"Unsaved item" · Discard · Save`) |
-| **Title Input** | Borderless heading directly on page background | Borderless `Input` styled with `text-2xl sm:text-3xl font-bold tracking-tight border-0 shadow-none focus-visible:ring-0` |
-| **Media Card** | Soft rounded card with centered `+` and 3D illustrations | Soft card with centered `+`, bespoke SVG geometric 3D shapes, multi-upload, drag & drop, primary star badge |
-| **Description** | Rich toolbar, dashed focus outline | Full rich toolbar (paragraph, bold, italic, underline, alignment, lists, link, table, clear, HTML source toggle), dashed outline |
-| **Pricing Card** | Hairline dividers, inline expandable pills | Rounded card with hairline dividers, expandable `+ Compare-at`, `+ Cost per item`, `+ SKU`, `+ Barcode` |
-| **Right Rail** | Status dropdown with descriptions, label-left metadata | Status select with Active/Draft/Unlisted descriptions, label-left/value-right organization card, collection & tag chips |
-| **Responsive** | 2-column ≥1100px, 1-column stack below | `grid grid-cols-1 xl:grid-cols-3` (2/3 main, 1/3 right rail), stacks below 1100px |
+| Dimension        | Reference Screenshot (`d48f2c4e...`)                         | Rebuilt Indisoftpro Implementation                                                                                               |
+| :--------------- | :----------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------- |
+| **Header**       | Circular back button, breadcrumb, centered dark unsaved pill | Circular back button, `Items / Add item` breadcrumb, centered sticky dark pill (`"Unsaved item" · Discard · Save`)               |
+| **Title Input**  | Borderless heading directly on page background               | Borderless `Input` styled with `text-2xl sm:text-3xl font-bold tracking-tight border-0 shadow-none focus-visible:ring-0`         |
+| **Media Card**   | Soft rounded card with centered `+` and 3D illustrations     | Soft card with centered `+`, bespoke SVG geometric 3D shapes, multi-upload, drag & drop, primary star badge                      |
+| **Description**  | Rich toolbar, dashed focus outline                           | Full rich toolbar (paragraph, bold, italic, underline, alignment, lists, link, table, clear, HTML source toggle), dashed outline |
+| **Pricing Card** | Hairline dividers, inline expandable pills                   | Rounded card with hairline dividers, expandable `+ Compare-at`, `+ Cost per item`, `+ SKU`, `+ Barcode`                          |
+| **Right Rail**   | Status dropdown with descriptions, label-left metadata       | Status select with Active/Draft/Unlisted descriptions, label-left/value-right organization card, collection & tag chips          |
+| **Responsive**   | 2-column ≥1100px, 1-column stack below                       | `grid grid-cols-1 xl:grid-cols-3` (2/3 main, 1/3 right rail), stacks below 1100px                                                |
 
 ---
 
@@ -99,12 +100,14 @@ The database schema was extended cleanly using our lane migration runner (`node 
 ## 5. AI Provider Configuration
 
 The HSN/SAC engine uses an adapter interface (`AiProviderRouter` from `@indisoftpro/ai`) with strict fallback:
+
 - **Retrieval First**: Always queries company history and `hsn_sac_master` with trigram similarity first.
 - **AI Second**: Sends only the item title, description, and candidate codes to the configured model to select the top 3 matches with confidence scores.
 - **Validation**: Any code returned by the model is strictly validated against `hsn_sac_master`; invalid or invented codes are immediately discarded.
 - **Graceful Fallback**: If no AI provider is configured, or if the model times out after 4 seconds, the app falls back seamlessly to pure retrieval ranking with zero errors or disruption.
 
 ### Environment Variables:
+
 ```env
 # Optional: Primary AI Provider (Gemini / NVIDIA NIM / OpenRouter / Local Ollama)
 AI_PROVIDER=gemini # or "nim", "openrouter", "ollama", "none"
@@ -118,15 +121,15 @@ AI_TIMEOUT_MS=4000
 
 To measure user speed improvements, we measured the interaction cost for the most common user journey: creating an item from scratch with a title, applying statutory tax/unit defaults, setting a selling price, and saving:
 
-| Step | Old Item Creation Flow | Rebuilt Shopify-Accurate Flow |
-| :--- | :--- | :--- |
-| **1. Enter Title** | 1 click to focus + type title | 0 clicks (autofocused borderless title) |
-| **2. Select Unit** | 2 clicks (open dropdown + scroll + select) | 0 clicks (auto-suggested PCS/MTR from HSN) |
-| **3. Select Tax Slab** | 2 clicks (open GST dropdown + select 18%) | 1 click ("Apply suggestion" banner applies HSN & 18% GST simultaneously) |
-| **4. Enter Selling Price** | 1 click to focus + type price | 1 click to focus + type price |
-| **5. Save** | 1 click (scroll down to bottom save button) | 0 clicks (`Ctrl+S` shortcut) or 1 click (sticky floating pill in header) |
-| **Total Clicks / Interactions** | **6 - 8 clicks with manual scrolling** | **2 clicks (or 1 click with keyboard `Ctrl+S`)** |
-| **Speedup** | Baseline | **~3.5× faster completion time** |
+| Step                            | Old Item Creation Flow                      | Rebuilt Shopify-Accurate Flow                                            |
+| :------------------------------ | :------------------------------------------ | :----------------------------------------------------------------------- |
+| **1. Enter Title**              | 1 click to focus + type title               | 0 clicks (autofocused borderless title)                                  |
+| **2. Select Unit**              | 2 clicks (open dropdown + scroll + select)  | 0 clicks (auto-suggested PCS/MTR from HSN)                               |
+| **3. Select Tax Slab**          | 2 clicks (open GST dropdown + select 18%)   | 1 click ("Apply suggestion" banner applies HSN & 18% GST simultaneously) |
+| **4. Enter Selling Price**      | 1 click to focus + type price               | 1 click to focus + type price                                            |
+| **5. Save**                     | 1 click (scroll down to bottom save button) | 0 clicks (`Ctrl+S` shortcut) or 1 click (sticky floating pill in header) |
+| **Total Clicks / Interactions** | **6 - 8 clicks with manual scrolling**      | **2 clicks (or 1 click with keyboard `Ctrl+S`)**                         |
+| **Speedup**                     | Baseline                                    | **~3.5× faster completion time**                                         |
 
 ---
 
@@ -134,16 +137,16 @@ To measure user speed improvements, we measured the interaction cost for the mos
 
 All quality gates mandated in Phase 8 were executed and verified:
 
-| Quality Gate | Command | Result |
-| :--- | :--- | :--- |
-| **App Typecheck** | `pnpm --filter @indisoftpro/app typecheck` | **PASS** (0 errors) |
-| **Services Typecheck** | `pnpm --filter @indisoftpro/services typecheck` | **PASS** (0 errors) |
-| **DB Package Typecheck** | `pnpm --filter @indisoftpro/db typecheck` | **PASS** (0 errors) |
-| **Codebase Lint** | `pnpm exec eslint 'apps/app/src/app/(shell)/items/'` | **PASS** (0 errors, 0 warnings) |
-| **E2E Spec Lint** | `pnpm exec eslint apps/app/e2e/item-creation.spec.ts` | **PASS** (0 errors, 0 warnings) |
-| **HSN Suggestions Unit Tests** | `pnpm --filter @indisoftpro/services vitest run src/__tests__/hsn-suggestions.test.ts` | **PASS** (5/5 tests passed) |
-| **Database & Tenancy Tests** | `pnpm --filter @indisoftpro/db test` | **PASS** (18/18 tests passed, including RLS and 50 parallel transaction concurrency) |
-| **Playwright Test Discovery** | `pnpm --filter @indisoftpro/app exec playwright test e2e/item-creation.spec.ts --list` | **PASS** (5 tests discovered) |
+| Quality Gate                   | Command                                                                                | Result                                                                               |
+| :----------------------------- | :------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------- |
+| **App Typecheck**              | `pnpm --filter @indisoftpro/app typecheck`                                             | **PASS** (0 errors)                                                                  |
+| **Services Typecheck**         | `pnpm --filter @indisoftpro/services typecheck`                                        | **PASS** (0 errors)                                                                  |
+| **DB Package Typecheck**       | `pnpm --filter @indisoftpro/db typecheck`                                              | **PASS** (0 errors)                                                                  |
+| **Codebase Lint**              | `pnpm exec eslint 'apps/app/src/app/(shell)/items/'`                                   | **PASS** (0 errors, 0 warnings)                                                      |
+| **E2E Spec Lint**              | `pnpm exec eslint apps/app/e2e/item-creation.spec.ts`                                  | **PASS** (0 errors, 0 warnings)                                                      |
+| **HSN Suggestions Unit Tests** | `pnpm --filter @indisoftpro/services vitest run src/__tests__/hsn-suggestions.test.ts` | **PASS** (5/5 tests passed)                                                          |
+| **Database & Tenancy Tests**   | `pnpm --filter @indisoftpro/db test`                                                   | **PASS** (18/18 tests passed, including RLS and 50 parallel transaction concurrency) |
+| **Playwright Test Discovery**  | `pnpm --filter @indisoftpro/app exec playwright test e2e/item-creation.spec.ts --list` | **PASS** (5 tests discovered)                                                        |
 
 ---
 
