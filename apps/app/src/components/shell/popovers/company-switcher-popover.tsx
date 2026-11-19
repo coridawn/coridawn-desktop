@@ -109,8 +109,8 @@ export function CompanySwitcherPopover({
       {
         id: initialTenant.companyId,
         name: initialTenant.companyName,
-        logoUrl: initialTenant.logoUrl ?? null,
-        logoSeed: initialTenant.logoSeed ?? null,
+        logoUrl: null,
+        logoSeed: initialTenant.companyId,
         gstin: initialTenant.gstin ?? null,
         stateCode: initialTenant.stateCode ?? null,
         activeFyName: initialTenant.activeFyName ?? null,
@@ -249,7 +249,7 @@ export function CompanySwitcherPopover({
       <Button
         type="button"
         variant="ghost"
-        aria-label="Switch company"
+        data-testid="company-switcher-trigger"
         className={cn(
           "h-auto w-full justify-between gap-2 rounded-[var(--nav-radius)] px-2 py-1.5 text-left font-normal transition-colors duration-[var(--motion-fast)] hover:bg-[var(--shell-nav-hover-bg)] focus-visible:ring-2 focus-visible:ring-white/40",
           open && "bg-[var(--shell-hover-bg)]",

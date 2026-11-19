@@ -1,15 +1,11 @@
-"use client";
-
 import type * as React from "react";
 import {
   ActivityIcon,
-  ArrowLeftRightIcon,
+  ArrowRightIcon,
   BarChart3Icon,
   BellIcon,
   BookOpenIcon,
-  BriefcaseIcon,
   BuildingIcon,
-  CodeIcon,
   CreditCardIcon,
   DownloadIcon,
   FileTextIcon,
@@ -18,7 +14,6 @@ import {
   ListTreeIcon,
   MessageSquareIcon,
   MoneyInIcon,
-  MoonIcon,
   PackageIcon,
   PanelLeftIcon,
   PlusIcon,
@@ -69,16 +64,16 @@ const ICON_MAP: Record<NavIconName, NavIconComponent> = {
   download: DownloadIcon,
   sparkles: SparklesIcon,
   sliders: SlidersIcon,
-  code: CodeIcon,
+  code: SlidersIcon,
   plus: PlusIcon,
   bell: BellIcon,
-  briefcase: BriefcaseIcon,
+  briefcase: BuildingIcon,
   "file-text": FileTextIcon,
   package: PackageIcon,
   receipt: ReceiptIcon,
   "credit-card": CreditCardIcon,
-  "arrow-left-right": ArrowLeftRightIcon,
-  moon: MoonIcon,
+  "arrow-left-right": ArrowRightIcon,
+  moon: SlidersIcon,
   "panel-left": PanelLeftIcon,
 };
 

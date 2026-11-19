@@ -25,7 +25,6 @@ import {
 import {
   ChevronDownIcon,
   ChevronRightIcon,
-  IspLogoIcon,
   PanelLeftIcon,
   SearchIcon,
   SettingsIcon,
@@ -438,10 +437,15 @@ export function PrimarySidebar({
         >
           <Link
             href="/"
-            aria-label="Indisoftpro Home"
             className="flex items-center gap-2 rounded-lg p-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
           >
-            <IspLogoIcon className="size-6 shrink-0" aria-hidden="true" />
+            <span
+              aria-hidden="true"
+              className="flex size-6 shrink-0 items-center justify-center rounded-md bg-lime-400 text-[11px] font-bold tracking-tight text-neutral-950"
+            >
+              IS
+            </span>
+            <span className="sr-only">Indisoftpro Home</span>
           </Link>
 
           {!isRail && !isSettingsMode && (
@@ -501,14 +505,16 @@ export function PrimarySidebar({
             type="button"
             variant="ghost"
             onClick={() => setCommandOpen(true)}
-            aria-label="Search pages, reports, settings, and books"
             className="h-[34px] w-full justify-between rounded-[var(--nav-radius)] border border-white/[0.06] bg-[var(--shell-search-bg)] px-2.5 text-[13px] font-normal text-[var(--shell-text-muted)] transition-colors duration-[var(--motion-fast)] hover:bg-white/[0.13] hover:text-white focus-visible:ring-2 focus-visible:ring-white/40"
           >
             <span className="flex items-center gap-2">
               <SearchIcon className="size-3.5 shrink-0" aria-hidden="true" />
               <span>Search</span>
             </span>
-            <span className="text-[11px] font-medium text-[var(--shell-text-muted)]">
+            <span
+              aria-hidden="true"
+              className="text-[11px] font-medium text-[var(--shell-text-muted)]"
+            >
               {isMac ? "⌘K" : "Ctrl K"}
             </span>
           </Button>

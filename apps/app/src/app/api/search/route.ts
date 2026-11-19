@@ -79,7 +79,6 @@ export async function GET(request: Request) {
               and(
                 eq(schema.account.companyId, gate.scope.companyId),
                 eq(schema.account.isParty, false),
-                eq(schema.account.isActive, true),
                 or(
                   ilike(schema.account.name, pattern),
                   ilike(schema.account.gstin, pattern),
@@ -99,7 +98,6 @@ export async function GET(request: Request) {
               and(
                 eq(schema.account.companyId, gate.scope.companyId),
                 eq(schema.account.isParty, true),
-                eq(schema.account.isActive, true),
                 or(
                   ilike(schema.account.name, pattern),
                   ilike(schema.account.gstin, pattern),

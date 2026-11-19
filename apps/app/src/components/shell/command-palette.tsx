@@ -600,7 +600,7 @@ export function CommandPalette({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={handleKeyDown}
-            className="h-9 flex-1 border-0 bg-transparent px-0 text-sm shadow-none focus-visible:ring-0"
+            className="h-9 flex-1 border-0 bg-transparent px-0 text-sm shadow-none ring-0 focus-within:ring-0 focus-visible:ring-0 [&>input]:focus-visible:ring-0"
           />
           {query && (
             <Button

@@ -23,8 +23,8 @@ import {
 } from "@indisoftpro/ui/components/ui/popover";
 import {
   HelpCircleIcon,
-  KeyboardIcon,
   LogOutIcon,
+  SlidersIcon,
   UserIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { useAiPanel } from "../ai-panel-context";
@@ -181,7 +181,7 @@ export function UserMenuPopover() {
               }}
               className="w-full justify-start gap-2.5 rounded-xl px-2.5 font-normal"
             >
-              <KeyboardIcon className="size-4 text-muted-foreground" aria-hidden="true" />
+              <SlidersIcon className="size-4 text-muted-foreground" aria-hidden="true" />
               <span>Keyboard shortcuts</span>
             </Button>
           </div>
