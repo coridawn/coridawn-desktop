@@ -196,6 +196,11 @@ export function PurchaseBillMatchPanel({
             <FileTextIcon className="size-3.5" aria-hidden="true" />
             Import from PO / GRN
           </Button>
+          {!supplierAccountId && !procurementLink && (
+            <span className="text-muted-foreground">
+              Select a supplier first to filter open POs &amp; GRNs
+            </span>
+          )}
           {procurementLink && (
             <>
               <Badge
@@ -326,8 +331,9 @@ export function PurchaseBillMatchPanel({
           <DialogHeader>
             <DialogTitle>Import from Purchase Order or GRN</DialogTitle>
             <DialogDescription>
-              Select one approved PO or one or more unbilled GRNs to pre-fill
-              line items and enable 3-way match checks.
+              {supplierAccountId
+                ? "Showing open Purchase Orders and unbilled GRNs for the selected supplier."
+                : "No supplier selected yet — choose a PO or GRN below to auto-fill the supplier and line items."}
             </DialogDescription>
           </DialogHeader>
           <div className="max-h-80 overflow-y-auto flex flex-col gap-2 py-2">

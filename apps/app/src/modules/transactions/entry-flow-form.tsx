@@ -873,6 +873,11 @@ export function EntryFlowForm({
 
   const handleSelectParty = useCallback(
     (accountId: string) => {
+      if (accountId !== partyAccountId) {
+        setProcurementLink(null);
+        setOverrideReason("");
+        setThreeWayRequiresOverride(false);
+      }
       setPartyAccountId(accountId);
       setAiFilledFields((prev) => ({
         ...prev,
@@ -914,6 +919,7 @@ export function EntryFlowForm({
       allParties,
       companyProfile.stateCode,
       flow.party,
+      partyAccountId,
       settlementUserTouched,
       supportsImmediateSettlement,
     ],

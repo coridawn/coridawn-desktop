@@ -345,6 +345,32 @@ export function GrnEditor({
     setLines((prev) => [...prev, emptyGrnLine(godownId)]);
   }, [godownId]);
 
+  const filteredEligiblePos = useMemo(() => {
+    if (!supplierAccountId) return eligiblePos;
+    return eligiblePos.filter(
+      (po) => po.supplierAccountId === supplierAccountId,
+    );
+  }, [eligiblePos, supplierAccountId]);
+
+  const handleSelectSupplier = (nextId: string) => {
+    setIsDirty(true);
+    setSupplierAccountId(nextId);
+    if (purchaseOrderId) {
+      const linkedPo = eligiblePos.find((po) => po.id === purchaseOrderId);
+      if (!linkedPo || linkedPo.supplierAccountId !== nextId) {
+        setPurchaseOrderId("");
+        setLines((prev) =>
+          prev.map((l) => ({
+            ...l,
+            purchaseOrderLineId: "",
+            orderedQty: "",
+            pendingQty: "",
+          })),
+        );
+      }
+    }
+  };
+
   const handleSelectPo = (poId: string) => {
     setIsDirty(true);
     setPurchaseOrderId(poId);
@@ -672,37 +698,6 @@ export function GrnEditor({
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
-            {!isReadOnly && (
-              <div className="flex flex-col gap-1.5 md:col-span-4">
-                <Label htmlFor="grn-po" className="text-xs font-medium">
-                  Link Purchase Order (optional)
-                </Label>
-                <Select
-                  items={[
-                    { value: "", label: "Standalone GRN" },
-                    ...eligiblePos.map((po) => ({
-                      value: po.id,
-                      label: `${po.poNumber} · ${po.supplierName}`,
-                    })),
-                  ]}
-                  value={purchaseOrderId}
-                  onValueChange={(v) => handleSelectPo(v ?? "")}
-                >
-                  <SelectTrigger id="grn-po" size="sm">
-                    <SelectValue placeholder="Standalone / Select PO" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="">Standalone GRN</SelectItem>
-                    {eligiblePos.map((po) => (
-                      <SelectItem key={po.id} value={po.id}>
-                        {po.poNumber} · {po.supplierName}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
-
             <div
               className={
                 isReadOnly
@@ -718,10 +713,7 @@ export function GrnEditor({
                 kind="supplier"
                 parties={suppliersList}
                 value={supplierAccountId}
-                onValueChange={(nextId) => {
-                  setIsDirty(true);
-                  setSupplierAccountId(nextId);
-                }}
+                onValueChange={(nextId) => handleSelectSupplier(nextId)}
                 onPartyCreated={(created) =>
                   setSuppliersList((prev) =>
                     prev.some((p) => p.id === created.id)
@@ -733,6 +725,47 @@ export function GrnEditor({
                 disabled={isReadOnly}
               />
             </div>
+
+            {!isReadOnly && (
+              <div className="flex flex-col gap-1.5 md:col-span-4">
+                <Label htmlFor="grn-po" className="text-xs font-medium">
+                  Link Purchase Order (optional)
+                </Label>
+                <Select
+                  items={[
+                    { value: "", label: "Standalone GRN" },
+                    ...filteredEligiblePos.map((po) => ({
+                      value: po.id,
+                      label: supplierAccountId
+                        ? po.poNumber
+                        : `${po.poNumber} · ${po.supplierName}`,
+                    })),
+                  ]}
+                  value={purchaseOrderId}
+                  onValueChange={(v) => handleSelectPo(v ?? "")}
+                >
+                  <SelectTrigger id="grn-po" size="sm">
+                    <SelectValue
+                      placeholder={
+                        supplierAccountId && filteredEligiblePos.length === 0
+                          ? "No open POs for this supplier"
+                          : "Standalone / Select PO"
+                      }
+                    />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="">Standalone GRN</SelectItem>
+                    {filteredEligiblePos.map((po) => (
+                      <SelectItem key={po.id} value={po.id}>
+                        {supplierAccountId
+                          ? po.poNumber
+                          : `${po.poNumber} · ${po.supplierName}`}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
 
             <div
               className={
