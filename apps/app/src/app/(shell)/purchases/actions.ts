@@ -2,17 +2,22 @@
 
 import type { IsoDate } from "@indisoftpro/contracts";
 import {
+  actOnPoApproval,
   approvePurchaseOrder,
   closeOrCancelPurchaseOrder,
   createGrn,
   createPurchaseOrder,
   evaluateThreeWayMatch,
   getGrn,
+  getPoApprovalState,
+  getPoReleaseStrategy,
   getProcurementSettings,
   getPurchaseOrder,
   listBillableProcurementSources,
   listGrns,
   listPurchaseOrders,
+  savePoReleaseStrategy,
+  submitPoForApproval,
   updateProcurementSettings,
   updatePurchaseOrder,
   cancelGrn,
@@ -21,9 +26,12 @@ import {
   type CreatePurchaseOrderInput,
   type GrnDetail,
   type GrnSummary,
+  type PoApprovalState,
+  type PoReleaseStrategyConfig,
   type ProcurementSettings,
   type PurchaseOrderDetail,
   type PurchaseOrderSummary,
+  type ReleaseStrategySlab,
   type ThreeWayMatchEvaluation,
   type ThreeWayMatchLineInput,
 } from "@indisoftpro/services/procurement";
@@ -229,6 +237,59 @@ export async function updateProcurementSettingsAction(
   const gate = await writeGate();
   return attempt(gate, "save procurement settings", (scope) =>
     updateProcurementSettings(scope, input),
+  );
+}
+
+export async function getPoReleaseStrategyAction(): Promise<
+  GateResult<PoReleaseStrategyConfig>
+> {
+  const gate = await readGate();
+  return attempt(gate, "load PO release strategy", (scope) =>
+    getPoReleaseStrategy(scope),
+  );
+}
+
+export async function savePoReleaseStrategyAction(input: {
+  name?: string;
+  isActive: boolean;
+  allowSelfApproval: boolean;
+  slabs: ReleaseStrategySlab[];
+}): Promise<GateResult<PoReleaseStrategyConfig>> {
+  const gate = await writeGate();
+  return attempt(gate, "save PO release strategy", (scope) =>
+    savePoReleaseStrategy(scope, input),
+  );
+}
+
+export async function submitPoForApprovalAction(
+  poId: string,
+): Promise<GateResult<PoApprovalState>> {
+  const gate = await writeGate();
+  return attempt(gate, "submit PO for approval", (scope) =>
+    submitPoForApproval(scope, poId),
+  );
+}
+
+export async function actOnPoApprovalAction(
+  poId: string,
+  input: {
+    action: "approve" | "return" | "cancel";
+    comment?: string | null;
+    expectedVersion?: number;
+  },
+): Promise<GateResult<PoApprovalState>> {
+  const gate = await writeGate();
+  return attempt(gate, `${input.action} purchase order`, (scope) =>
+    actOnPoApproval(scope, poId, input),
+  );
+}
+
+export async function getPoApprovalStateAction(
+  poId: string,
+): Promise<GateResult<PoApprovalState>> {
+  const gate = await readGate();
+  return attempt(gate, "load PO approval state", (scope) =>
+    getPoApprovalState(scope, poId),
   );
 }
 
