@@ -1,0 +1,146 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { getCompactManifestForAi } from "@/config/nav-manifest";
+import {
+  validateAiSearchResponse,
+  type AiRouteResponse,
+} from "@/lib/search/ai-validator";
+import { readGate } from "@/lib/tenant-gate";
+
+export const dynamic = "force-dynamic";
+
+const requestSchema = z.object({
+  query: z.string().trim().min(2).max(200),
+  pathname: z.string().max(120).optional(),
+  hideAdvanced: z.boolean().optional(),
+  financialYear: z.string().max(32).optional(),
+  stateCode: z.string().max(8).optional(),
+});
+
+// 60s per-user query cache
+const CACHE_TTL_MS = 60_000;
+const queryCache = new Map<
+  string,
+  { expiresAt: number; data: AiRouteResponse }
+>();
+
+// Per-user rate limit: 20 requests per minute
+const RATE_WINDOW_MS = 60_000;
+const RATE_LIMIT_MAX = 20;
+const rateBuckets = new Map<string, number[]>();
+
+function checkRateLimit(userId: string): boolean {
+  const now = Date.now();
+  const prev = rateBuckets.get(userId) ?? [];
+  const recent = prev.filter((ts) => now - ts < RATE_WINDOW_MS);
+  if (recent.length >= RATE_LIMIT_MAX) {
+    rateBuckets.set(userId, recent);
+    return false;
+  }
+  recent.push(now);
+  rateBuckets.set(userId, recent);
+  return true;
+}
+
+export async function POST(request: Request) {
+  const gate = await readGate();
+  if (!gate.ok) {
+    return NextResponse.json({ error: gate.error }, { status: 401 });
+  }
+
+  if (!checkRateLimit(gate.scope.userId)) {
+    return NextResponse.json(
+      { intent: "none", targetIds: [], rateLimited: true },
+      { status: 429 },
+    );
+  }
+
+  let body: z.infer<typeof requestSchema>;
+  try {
+    body = requestSchema.parse(await request.json());
+  } catch {
+    return NextResponse.json({ error: "Invalid request" }, { status: 400 });
+  }
+
+  const cacheKey = `${gate.scope.userId}:${body.hideAdvanced ? "1" : "0"}:${body.query.toLowerCase()}`;
+  const cached = queryCache.get(cacheKey);
+  if (cached && cached.expiresAt > Date.now()) {
+    return NextResponse.json({ ...cached.data, cached: true });
+  }
+
+  const apiKey = (process.env.NVIDIA_API_KEY ?? "").trim();
+  if (!apiKey) {
+    return NextResponse.json({ intent: "none", targetIds: [], fallback: true });
+  }
+
+  const manifest = getCompactManifestForAi(Boolean(body.hideAdvanced));
+  const allowedIds = new Set(manifest.map((m) => m.id));
+  const model =
+    (process.env.NVIDIA_NIM_FAST_MODEL ?? "").trim() ||
+    (process.env.NVIDIA_CHAT_MODEL ?? "").trim() ||
+    "openai/gpt-oss-20b";
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 1500);
+
+  try {
+    const res = await fetch(
+      "https://integrate.api.nvidia.com/v1/chat/completions",
+      {
+        method: "POST",
+        signal: controller.signal,
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${apiKey}`,
+        },
+        body: JSON.stringify({
+          model,
+          temperature: 0,
+          max_tokens: 180,
+          messages: [
+            {
+              role: "system",
+              content:
+                'You are Indisoftpro command search router. Return STRICT JSON only: {"intent":"navigate"|"action"|"answer"|"none","targetIds":["..."],"answer":"optional short hint"}. Every targetId MUST exist verbatim in the provided manifest. Never invent URLs or IDs. For questions asking for accounting numbers or GST calculations, set intent="answer".',
+            },
+            {
+              role: "user",
+              content: JSON.stringify({
+                query: body.query,
+                currentRoute: body.pathname ?? "/",
+                financialYear: body.financialYear ?? "FY 2026-27",
+                stateCode: body.stateCode ?? null,
+                manifest,
+              }),
+            },
+          ],
+        }),
+      },
+    );
+
+    if (!res.ok) {
+      return NextResponse.json({
+        intent: "none",
+        targetIds: [],
+        fallback: true,
+      });
+    }
+
+    const json = (await res.json()) as {
+      choices?: Array<{ message?: { content?: string } }>;
+    };
+    const content = json.choices?.[0]?.message?.content ?? "";
+    const validated = validateAiSearchResponse(content, allowedIds);
+
+    queryCache.set(cacheKey, {
+      expiresAt: Date.now() + CACHE_TTL_MS,
+      data: validated,
+    });
+
+    return NextResponse.json(validated);
+  } catch {
+    return NextResponse.json({ intent: "none", targetIds: [], fallback: true });
+  } finally {
+    clearTimeout(timer);
+  }
+}

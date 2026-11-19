@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { and, desc, eq, ilike, or } from "drizzle-orm";
+import { and, desc, eq, ilike, or, sql } from "drizzle-orm";
 import { createSql, schema, withTenantTx } from "@indisoftpro/db";
 import { readGate } from "@/lib/tenant-gate";
 
@@ -16,10 +16,17 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const q = (url.searchParams.get("q") ?? "").trim();
   if (q.length < 2) {
-    return NextResponse.json({ vouchers: [], accounts: [], items: [] });
+    return NextResponse.json({
+      vouchers: [],
+      accounts: [],
+      parties: [],
+      items: [],
+    });
   }
 
   const pattern = `%${q.replace(/[%_]/g, "\\$&")}%`;
+  const numericQuery = q.replace(/[₹,\s]/g, "");
+  const isNumericQuery = /^\d+(\.\d{1,2})?$/.test(numericQuery);
 
   try {
     const results = await withTenantTx(
@@ -27,7 +34,21 @@ export async function GET(request: Request) {
       gate.scope.companyId,
       gate.scope.userId,
       async (tx) => {
-        const [vouchers, accounts, items] = await Promise.all([
+        const voucherFilters = [
+          ilike(schema.voucher.voucherNumber, pattern),
+          ilike(schema.voucher.partyName, pattern),
+          ilike(schema.voucher.narration, pattern),
+        ];
+        if (isNumericQuery) {
+          voucherFilters.push(
+            ilike(
+              sql`CAST(${schema.voucher.totalAmount} AS TEXT)`,
+              `%${numericQuery}%`,
+            ),
+          );
+        }
+
+        const [vouchers, accounts, parties, items] = await Promise.all([
           tx
             .select({
               id: schema.voucher.id,
@@ -35,17 +56,14 @@ export async function GET(request: Request) {
               voucherType: schema.voucher.voucherType,
               date: schema.voucher.date,
               partyName: schema.voucher.partyName,
+              totalAmount: schema.voucher.totalAmount,
               status: schema.voucher.status,
             })
             .from(schema.voucher)
             .where(
               and(
                 eq(schema.voucher.companyId, gate.scope.companyId),
-                or(
-                  ilike(schema.voucher.voucherNumber, pattern),
-                  ilike(schema.voucher.partyName, pattern),
-                  ilike(schema.voucher.narration, pattern),
-                ),
+                or(...voucherFilters),
               ),
             )
             .orderBy(desc(schema.voucher.date))
@@ -55,12 +73,33 @@ export async function GET(request: Request) {
               id: schema.account.id,
               name: schema.account.name,
               gstin: schema.account.gstin,
-              isParty: schema.account.isParty,
             })
             .from(schema.account)
             .where(
               and(
                 eq(schema.account.companyId, gate.scope.companyId),
+                eq(schema.account.isParty, false),
+                eq(schema.account.isActive, true),
+                or(
+                  ilike(schema.account.name, pattern),
+                  ilike(schema.account.gstin, pattern),
+                ),
+              ),
+            )
+            .orderBy(schema.account.name)
+            .limit(5),
+          tx
+            .select({
+              id: schema.account.id,
+              name: schema.account.name,
+              gstin: schema.account.gstin,
+            })
+            .from(schema.account)
+            .where(
+              and(
+                eq(schema.account.companyId, gate.scope.companyId),
+                eq(schema.account.isParty, true),
+                eq(schema.account.isActive, true),
                 or(
                   ilike(schema.account.name, pattern),
                   ilike(schema.account.gstin, pattern),
@@ -90,7 +129,7 @@ export async function GET(request: Request) {
             .limit(5),
         ]);
 
-        return { vouchers, accounts, items };
+        return { vouchers, accounts, parties, items };
       },
     );
 
