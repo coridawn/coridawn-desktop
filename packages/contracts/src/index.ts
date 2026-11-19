@@ -5,3 +5,4 @@ export * from "./providers";
 export * from "./item-registry";
 export * from "./hsn-directory";
 export * from "./labels";
+export * from "./constitution";

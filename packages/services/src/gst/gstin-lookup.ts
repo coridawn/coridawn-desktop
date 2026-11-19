@@ -1,6 +1,10 @@
 import { sql } from "drizzle-orm";
 import { createSql, withTenantTx } from "@indisoftpro/db";
-import type { ReportScope } from "@indisoftpro/contracts";
+import {
+  mapGstinConstitutionToCanonical,
+  type BusinessConstitution,
+  type ReportScope,
+} from "@indisoftpro/contracts";
 import { GST_STATE_MAP, validateGstin } from "@indisoftpro/tax";
 import {
   SandboxClient,
@@ -25,6 +29,8 @@ export interface GstinLookupResult {
   status: string;
   taxpayerType: string | null;
   constitution?: string | null;
+  canonicalConstitution?: BusinessConstitution | null;
+  constitutionOther?: string | null;
   registrationDate: string | null;
   address: string | null;
   city?: string | null;
@@ -59,8 +65,41 @@ const PAN_ENTITY_MAP: Record<string, string> = {
   G: "Government",
 };
 
+const MOCK_GSTIN_FIXTURES: Record<
+  string,
+  {
+    legalName: string;
+    tradeName: string;
+    status: string;
+    taxpayerType: string;
+    constitution: string;
+    registrationDate: string;
+    address: string;
+    city: string;
+    pincode: string;
+  }
+> = {
+  "06AAJCT1081G1ZF": {
+    legalName: "DEV ENTERPRISES PRIVATE LIMITED",
+    tradeName: "Dev Enterprises",
+    status: "Active",
+    taxpayerType: "Regular",
+    constitution: "Private Limited Company",
+    registrationDate: "2020-07-01",
+    address: "Plot 42, Sector 10, Industrial Area, Gurugram, Haryana 122001",
+    city: "Gurugram",
+    pincode: "122001",
+  },
+};
+
 export function resolveGstinProviderMode(): GstinProviderMode {
-  const raw = (process.env.INDI_GSTIN_PROVIDER ?? "auto").trim().toLowerCase();
+  const raw = (
+    process.env.GSTIN_PROVIDER ??
+    process.env.INDI_GSTIN_PROVIDER ??
+    "auto"
+  )
+    .trim()
+    .toLowerCase();
   if (
     raw === "mock" ||
     raw === "sandbox" ||
@@ -228,6 +267,10 @@ export async function lookupPublicGstinForOnboarding(
     };
   }
 
+  const fixture = mode === "mock" ? MOCK_GSTIN_FIXTURES[clean] : undefined;
+  const resolvedConstitution = fixture?.constitution ?? entityType;
+  const mappedConst = mapGstinConstitutionToCanonical(resolvedConstitution);
+
   return {
     gstin: clean,
     valid: true,
@@ -236,15 +279,24 @@ export async function lookupPublicGstinForOnboarding(
     pan,
     entityType,
     legalName:
-      mode === "mock" ? `${entityType ?? "Enterprise"} (${pan})` : null,
-    tradeName: mode === "mock" ? `Sandbox GSTIN ${clean.slice(-4)}` : null,
-    status: mode === "mock" ? "Active" : "Checksum Verified (Offline)",
-    taxpayerType: "Regular",
-    constitution: entityType,
-    registrationDate: null,
-    address: stateName ? `${stateName} (${stateCode}), India` : null,
-    city: null,
-    pincode: null,
+      fixture?.legalName ??
+      (mode === "mock" ? `${entityType ?? "Enterprise"} (${pan})` : null),
+    tradeName:
+      fixture?.tradeName ??
+      (mode === "mock" ? `Sandbox GSTIN ${clean.slice(-4)}` : null),
+    status:
+      fixture?.status ??
+      (mode === "mock" ? "Active" : "Checksum Verified (Offline)"),
+    taxpayerType: fixture?.taxpayerType ?? "Regular",
+    constitution: resolvedConstitution,
+    canonicalConstitution: mappedConst?.constitution ?? null,
+    constitutionOther: mappedConst?.constitutionOther ?? null,
+    registrationDate: fixture?.registrationDate ?? null,
+    address:
+      fixture?.address ??
+      (stateName ? `${stateName} (${stateCode}), India` : null),
+    city: fixture?.city ?? null,
+    pincode: fixture?.pincode ?? null,
     natureOfBusiness: [],
     isComposition: false,
     isInactive: false,
@@ -471,12 +523,18 @@ export async function lookupGstin(
       rawPayload = live.raw;
     } else if (mode === "mock" || (isSandboxConfigured() && !useSandbox)) {
       // Deterministic mock fallback when running automated test suites or explicit mock mode
+      const fixture = MOCK_GSTIN_FIXTURES[clean];
       provider = "mock";
       isMock = true;
-      legalName = `${entityType ?? "Enterprise"} (${pan})`;
-      tradeName = `Sandbox GSTIN ${clean.slice(-4)}`;
-      status = "Active (Sandbox Mock)";
-      registrationDate = "2017-07-01";
+      legalName = fixture?.legalName ?? `${entityType ?? "Enterprise"} (${pan})`;
+      tradeName = fixture?.tradeName ?? `Sandbox GSTIN ${clean.slice(-4)}`;
+      status = fixture?.status ?? "Active (Sandbox Mock)";
+      taxpayerType = fixture?.taxpayerType ?? "Regular";
+      constitution = fixture?.constitution ?? entityType;
+      registrationDate = fixture?.registrationDate ?? "2017-07-01";
+      address = fixture?.address ?? address;
+      city = fixture?.city ?? city;
+      pincode = fixture?.pincode ?? pincode;
       rawPayload = {
         isMock: true,
         note: "Synthetic preview generated locally; not live GSTN data.",
@@ -484,6 +542,7 @@ export async function lookupGstin(
     }
 
     const flags = deriveGstinFlags(status, taxpayerType);
+    const mappedConst = mapGstinConstitutionToCanonical(constitution);
     const nowIso = new Date().toISOString();
 
     await tx.execute(sql`
@@ -530,6 +589,8 @@ export async function lookupGstin(
       status,
       taxpayerType,
       constitution,
+      canonicalConstitution: mappedConst?.constitution ?? null,
+      constitutionOther: mappedConst?.constitutionOther ?? null,
       registrationDate,
       address,
       city,

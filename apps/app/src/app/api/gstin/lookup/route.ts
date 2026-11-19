@@ -3,6 +3,7 @@ import { z } from "zod";
 import { APP_URL, isAllowedOrigin } from "@indisoftpro/config/urls";
 import {
   lookupGstin,
+  lookupPublicGstinForOnboarding,
   trackVendorGstrCompliance,
 } from "@indisoftpro/services/gst";
 import { reportScope, resolveTenant } from "@/lib/tenant-context";
@@ -23,7 +24,7 @@ export async function POST(req: Request) {
   }
 
   const resolution = await resolveTenant();
-  if (!resolution.ok) {
+  if (!resolution.ok && resolution.block !== "no-company") {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -34,6 +35,21 @@ export async function POST(req: Request) {
       { error: "Enter a valid 15-character GSTIN." },
       { status: 400 },
     );
+  }
+
+  if (!resolution.ok) {
+    try {
+      const lookup = await lookupPublicGstinForOnboarding(parsed.data.gstin);
+      return NextResponse.json(lookup, { status: lookup.valid ? 200 : 422 });
+    } catch (error) {
+      return NextResponse.json(
+        {
+          error:
+            error instanceof Error ? error.message : "GSTIN lookup failed.",
+        },
+        { status: 502 },
+      );
+    }
   }
 
   const today = new Date().toISOString().slice(0, 10);
