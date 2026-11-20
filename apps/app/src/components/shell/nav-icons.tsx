@@ -6,6 +6,7 @@ import {
   BellIcon,
   BookOpenIcon,
   BuildingIcon,
+  ClipboardIcon,
   CreditCardIcon,
   DownloadIcon,
   FileTextIcon,
@@ -28,8 +29,10 @@ import {
   SlidersIcon,
   SparklesIcon,
   StoreIcon,
+  TableIcon,
   TaxesIcon,
   TerminalIcon,
+  TruckIcon,
   UploadIcon,
   UsersIcon,
   WalletIcon,
@@ -85,6 +88,9 @@ const ICON_MAP: Record<NavIconName, NavIconComponent> = {
   "money-out": MoneyOutIcon,
   bill: ShoppingCartIcon,
   store: StoreIcon,
+  clipboard: ClipboardIcon,
+  truck: TruckIcon,
+  table: TableIcon,
 };
 
 export function getNavIcon(name: NavIconName): NavIconComponent {

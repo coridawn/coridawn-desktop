@@ -14,6 +14,7 @@ import { Button } from "@indisoftpro/ui/components/ui/button";
 import { ChevronLeftIcon } from "@indisoftpro/ui/components/ui/icons";
 import { cn } from "@indisoftpro/ui/lib/utils";
 import { useOptionalFavorites } from "./favorites-context";
+import { getNavIcon } from "./nav-icons";
 import { SidebarRowMenu } from "./popovers/sidebar-row-menu";
 import { SecondarySidebarShell } from "./secondary-sidebar-shell";
 import { useShell } from "./shell-context";
@@ -42,6 +43,7 @@ function SectionSidebarRow({
   const href = resolveEntryHref(item);
   const targetKey = `nav:${item.id}`;
   const starrable = isEntryStarrable(item);
+  const Icon = getNavIcon(item.icon);
 
   const handlePrefetch = () => {
     try {
@@ -91,8 +93,15 @@ function SectionSidebarRow({
           onMouseEnter={handlePrefetch}
           onFocus={handlePrefetch}
           onClick={() => onNavigate(href)}
-          className="flex min-w-0 flex-1 items-center h-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 rounded-nav"
+          className="flex min-w-0 flex-1 items-center gap-2 h-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 rounded-nav"
         >
+          <Icon
+            className={cn(
+              "size-4 shrink-0",
+              isCurrent ? "text-white" : "text-shell-text",
+            )}
+            aria-hidden={true}
+          />
           <span className="truncate">{item.title}</span>
         </Link>
 
