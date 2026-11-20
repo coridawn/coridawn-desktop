@@ -26,6 +26,16 @@ export type FavoriteStatus =
   | "no_access"
   | "missing";
 
+export const MAX_NAV_FAVORITES = 15;
+export type {
+  FavoriteTargetType,
+  NavBadgeCounts,
+  RawNavFavoriteRow,
+  ResolvedRecordMeta,
+  ResolvedViewMeta,
+  UserNavPreferencesData,
+};
+
 export interface ResolvedFavorite {
   id: string;
   targetType: FavoriteTargetType;

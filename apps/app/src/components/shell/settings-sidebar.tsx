@@ -91,7 +91,7 @@ export function SettingsSidebar({
             variant="ghost"
             size="sm"
             onClick={leaveSettings}
-            aria-label="Back to app"
+            aria-label="Settings — Back to app"
             className="h-8 w-fit justify-start gap-1.5 rounded-lg px-2 text-sm font-semibold text-white transition-colors duration-fast hover:bg-shell-nav-hover-bg hover:text-white focus-visible:ring-2 focus-visible:ring-white/40"
           >
             <ChevronLeftIcon className="size-4" aria-hidden="true" />

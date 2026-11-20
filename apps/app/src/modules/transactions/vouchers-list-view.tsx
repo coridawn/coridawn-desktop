@@ -100,7 +100,7 @@ async function VouchersListContent({
 
 export function VouchersListView(props: VouchersListViewProps) {
   return (
-    <Suspense fallback={<VouchersListLoading />}>
+    <Suspense fallback={<VouchersListLoading navId={props.navId} />}>
       <VouchersListContent {...props} />
     </Suspense>
   );

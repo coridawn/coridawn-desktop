@@ -135,6 +135,14 @@ test.describe("Sidebar Fix Pass — B1–B8 Resolution & State Parity Matrix", (
     await primaryAside.getByRole("link", { name: "Sales" }).click();
     await page.waitForURL(/\/sales\/invoices$/);
     await page.waitForLoadState("networkidle");
+    // Wait for primary sidebar width CSS transition (duration-slow = 200ms) to settle at 56px
+    await expect
+      .poll(async () =>
+        Math.round(
+          await primaryAside.evaluate((el) => el.getBoundingClientRect().width),
+        ),
+      )
+      .toBe(56);
 
     await page.screenshot({
       path: "../../docs/nav/screens/fix/after-sales-section.png",
@@ -151,9 +159,9 @@ test.describe("Sidebar Fix Pass — B1–B8 Resolution & State Parity Matrix", (
     const sectionWidth = await sectionAside.evaluate(
       (el) => el.getBoundingClientRect().width,
     );
-    expect(Math.abs(railWidth + sectionWidth - expandedPrimaryWidth)).toBeLessThanOrEqual(
-      1.5,
-    );
+    expect(
+      Math.abs(railWidth + sectionWidth - expandedPrimaryWidth),
+    ).toBeLessThanOrEqual(1);
 
     // B6: Distinct collapse glyph with aria-label "Hide Sales menu"
     await expect(
@@ -318,14 +326,14 @@ test.describe("Sidebar Fix Pass — B1–B8 Resolution & State Parity Matrix", (
         expectedParent: "Inventory",
         expectedChild: "Items",
         expectedSecondary: false,
-        expectedH1: "Items & services",
+        expectedH1: "Items",
       },
       {
         path: "/stock",
         expectedParent: "Inventory",
         expectedChild: "Stock",
         expectedSecondary: false,
-        expectedH1: "Stock & warehouses",
+        expectedH1: "Stock",
       },
       {
         path: "/banking",
@@ -353,14 +361,14 @@ test.describe("Sidebar Fix Pass — B1–B8 Resolution & State Parity Matrix", (
         expectedParent: "Accounting",
         expectedChild: "GST",
         expectedSecondary: true,
-        expectedH1: "GST & compliance",
+        expectedH1: "GST",
       },
       {
         path: "/import",
         expectedParent: "Accounting",
-        expectedChild: "Import & export",
+        expectedChild: "Import data",
         expectedSecondary: true,
-        expectedH1: "Import & export",
+        expectedH1: "Import data",
       },
       {
         path: "/accounts",
@@ -387,7 +395,16 @@ test.describe("Sidebar Fix Pass — B1–B8 Resolution & State Parity Matrix", (
 
     for (const target of matrixTargets) {
       // Mode (i): Hard load via page.goto
-      await page.goto(`${app}${target.path}`, { waitUntil: "networkidle" });
+      await page.goto(`${app}${target.path}`, { waitUntil: "domcontentloaded" });
+      if (target.expectedH1) {
+        await expect(page.locator("main h1").first()).toHaveText(
+          target.expectedH1,
+        );
+      } else {
+        await expect(
+          page.locator('aside[aria-label="Primary navigation"]'),
+        ).toBeVisible();
+      }
       const snapGoto = await captureNavSnapshot(page);
 
       // Invariant: exactly ONE primary item has aria-current="page" (except Inventory inline where parent + child are in primary)
@@ -412,18 +429,25 @@ test.describe("Sidebar Fix Pass — B1–B8 Resolution & State Parity Matrix", (
       }
 
       // Mode (ii): page.reload()
-      await page.reload({ waitUntil: "networkidle" });
+      await page.reload({ waitUntil: "domcontentloaded" });
+      if (target.expectedH1) {
+        await expect(page.locator("main h1").first()).toHaveText(
+          target.expectedH1,
+        );
+      }
       const snapReload = await captureNavSnapshot(page);
       expect(snapReload).toEqual(snapGoto);
     }
 
     // Mode (iii) & (iv): Client-side click + Back/Forward parity on representative section routes
-    await page.goto(`${app}/`, { waitUntil: "networkidle" });
+    await page.goto(`${app}/`, { waitUntil: "domcontentloaded" });
     await primaryAside.getByRole("link", { name: "Sales" }).click();
     await page.waitForURL(/\/sales\/invoices$/);
+    await expect(page.locator("main h1").first()).toHaveText("Invoices");
     const snapClientSales = await captureNavSnapshot(page);
 
-    await page.goto(`${app}/sales/invoices`, { waitUntil: "networkidle" });
+    await page.goto(`${app}/sales/invoices`, { waitUntil: "domcontentloaded" });
+    await expect(page.locator("main h1").first()).toHaveText("Invoices");
     const snapHardSales = await captureNavSnapshot(page);
     expect(snapClientSales).toEqual(snapHardSales);
 
@@ -432,13 +456,20 @@ test.describe("Sidebar Fix Pass — B1–B8 Resolution & State Parity Matrix", (
       .getByRole("link", { name: "Payments received" })
       .click();
     await page.waitForURL(/\/sales\/payments-received$/);
+    await expect(page.locator("main h1").first()).toHaveText(
+      "Payments received",
+    );
     const snapClientReceipts = await captureNavSnapshot(page);
 
-    await page.goBack({ waitUntil: "networkidle" });
+    await page.goBack({ waitUntil: "domcontentloaded" });
+    await expect(page.locator("main h1").first()).toHaveText("Invoices");
     const snapBackSales = await captureNavSnapshot(page);
     expect(snapBackSales).toEqual(snapHardSales);
 
-    await page.goForward({ waitUntil: "networkidle" });
+    await page.goForward({ waitUntil: "domcontentloaded" });
+    await expect(page.locator("main h1").first()).toHaveText(
+      "Payments received",
+    );
     const snapForwardReceipts = await captureNavSnapshot(page);
     expect(snapForwardReceipts).toEqual(snapClientReceipts);
 

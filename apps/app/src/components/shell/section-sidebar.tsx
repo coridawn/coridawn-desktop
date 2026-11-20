@@ -186,7 +186,7 @@ export function SectionSidebar(): React.ReactElement | null {
   return (
     <SecondarySidebarShell
       ariaLabel={`${parent.title} navigation`}
-      widthClassName="w-nav-section"
+      widthClassName="w-nav-secondary"
       entering={mounted && !isCrossFading}
       className={cn(
         isCrossFading && "animate-in fade-in-50 duration-150 ease-standard",

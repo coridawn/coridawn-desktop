@@ -2,11 +2,6 @@
 
 import * as React from "react";
 import { usePathname } from "next/navigation";
-import {
-  MAX_NAV_FAVORITES,
-  type NavBadgeCounts,
-  type UserNavPreferencesData,
-} from "@indisoftpro/services/nav-favorites";
 import { toastManager } from "@indisoftpro/ui/components/ui/toast";
 import {
   NAV_BY_ID,
@@ -27,9 +22,13 @@ import {
 } from "@/lib/nav-favorite-actions";
 import type {
   InitialNavFavoritesBundle,
+  NavBadgeCounts,
   ResolvedFavorite,
+  UserNavPreferencesData,
 } from "@/lib/nav-favorites";
 import { reportCatalogue } from "@/lib/report-catalogue";
+
+const MAX_NAV_FAVORITES = 15;
 
 export interface RecentVisitItem {
   targetKey: string;

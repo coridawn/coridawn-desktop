@@ -17,7 +17,7 @@ import {
 } from "./actions";
 
 export const metadata = {
-  title: "GST & Compliance — Indisoftpro",
+  title: "GST — Indisoftpro",
 } satisfies Metadata;
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -56,7 +56,7 @@ export default async function GstPage({ searchParams }: GstPageProps) {
           icon={
             <FileTextIcon aria-hidden="true" className="size-5 text-chart-1" />
           }
-          title="GST & compliance"
+          title="GST"
         />
         <TenantBlocked block={resolution.block} />
       </main>
@@ -92,7 +92,7 @@ export default async function GstPage({ searchParams }: GstPageProps) {
           icon={
             <FileTextIcon aria-hidden="true" className="size-5 text-chart-1" />
           }
-          title="GST & compliance"
+          title="GST"
         />
         <EmptyScene
           description={summaryRes.error}

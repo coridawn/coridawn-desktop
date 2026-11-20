@@ -287,7 +287,7 @@ export function CompanySwitcherPopover({
         <div className="flex min-w-0 items-center gap-2.5">
           <Avatar className="size-5 shrink-0 rounded-md">
             {current && (
-              <AvatarImage src={companyIconSrc(current)} alt={current.name} />
+              <AvatarImage src={companyIconSrc(current)} alt="" />
             )}
             <AvatarFallback className="rounded-md bg-amber-300 text-2xs font-medium">
               {(current?.name ?? "IN").slice(0, 2).toUpperCase()}
@@ -334,7 +334,7 @@ export function CompanySwitcherPopover({
             >
               <div className="flex min-w-0 items-center gap-2.5">
                 <Avatar className="size-5 shrink-0 rounded-md">
-                  <AvatarImage src={companyIconSrc(c)} alt={c.name} />
+                  <AvatarImage src={companyIconSrc(c)} alt="" />
                   <AvatarFallback className="rounded-md bg-amber-200 text-xs font-semibold text-foreground">
                     {c.name.slice(0, 2).toUpperCase()}
                   </AvatarFallback>

@@ -33,7 +33,7 @@ Every navigation entry owns a **unique canonical pathname** (query strings never
 | `accounting` | Accounting | — | `books` | *(landing: `/vouchers`)* | `accounting` | No | No | `secondary` |
 | `accounting.entries` | All transactions | `accounting` | Everyday | `/vouchers` | `entries` | Yes | No | — |
 | `accounting.gst` | GST | `accounting` | Everyday | `/gst` | `gst` | Yes | No | — |
-| `accounting.imports` | Import & export | `accounting` | Everyday | `/import` | `import` | Yes | No | — |
+| `accounting.imports` | Import data | `accounting` | Everyday | `/import` | `imports` | Yes | No | — |
 | `accounting.accounts` | Chart of accounts | `accounting` | Accountant tools | `/accounts` | `accounts` | Yes | Yes | — |
 | `accounting.activity` | Audit trail | `accounting` | Accountant tools | `/activity` | `activity` | Yes | Yes | — |
 | `reports` | Reports | — | `books` | `/reports` | `reports` | Yes | No | `leaf` |

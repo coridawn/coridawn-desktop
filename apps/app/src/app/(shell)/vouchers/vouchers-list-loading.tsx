@@ -1,12 +1,27 @@
 import { Skeleton } from "@indisoftpro/ui/components/ui/skeleton";
+import { getNavEntryMeta } from "@/config/nav-manifest";
 
-export default function VouchersListLoading() {
+function resolveLoadingTitle(navId: string): string {
+  try {
+    return getNavEntryMeta(navId).title;
+  } catch {
+    return "All transactions";
+  }
+}
+
+export default function VouchersListLoading({
+  navId = "accounting.entries",
+}: {
+  navId?: string;
+}) {
+  const title = resolveLoadingTitle(navId);
+
   return (
     <main aria-busy="true" className="flex flex-col gap-4 p-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-col gap-2">
           <h1 className="text-title font-semibold tracking-tight text-foreground">
-            Entries
+            {title}
           </h1>
           <Skeleton className="h-4 w-72" />
         </div>

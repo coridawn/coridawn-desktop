@@ -7,7 +7,7 @@ import { resolveTenant } from "@/lib/tenant-context";
 import { ItemsScreen } from "@/modules/stock/items-screen";
 import { getMastersAction } from "./actions";
 
-export const metadata: Metadata = { title: "Items & services — Indisoftpro" };
+export const metadata: Metadata = { title: "Items — Indisoftpro" };
 
 export default async function ItemsPage() {
   const resolution = await resolveTenant();
@@ -20,7 +20,7 @@ export default async function ItemsPage() {
           icon={
             <PackageIcon aria-hidden="true" className="size-5 text-chart-1" />
           }
-          title="Items & services"
+          title="Items"
         />
         <TenantBlocked block={resolution.block} />
       </main>
@@ -36,7 +36,7 @@ export default async function ItemsPage() {
           icon={
             <PackageIcon aria-hidden="true" className="size-5 text-chart-1" />
           }
-          title="Items & services"
+          title="Items"
         />
         <EmptyState
           icon={PackageIcon}

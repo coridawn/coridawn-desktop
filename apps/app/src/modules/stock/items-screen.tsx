@@ -669,7 +669,7 @@ export function ItemsScreen({
         icon={
           <PackageIcon aria-hidden="true" className="size-5 text-chart-1" />
         }
-        title="Items & services"
+        title="Items"
         actions={
           canWrite && (
             <div className="flex flex-wrap items-center gap-2">

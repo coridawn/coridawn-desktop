@@ -8,7 +8,7 @@ import { StockScreen } from "@/modules/stock/stock-screen";
 import { getStockViewAction } from "./actions";
 
 export const metadata: Metadata = {
-  title: "Stock & warehouses — Indisoftpro",
+  title: "Stock — Indisoftpro",
 };
 
 export default async function StockPage({
@@ -24,7 +24,7 @@ export default async function StockPage({
       icon={
         <WarehouseIcon aria-hidden="true" className="size-5 text-chart-1" />
       }
-      title="Stock & warehouses"
+      title="Stock"
     />
   );
 

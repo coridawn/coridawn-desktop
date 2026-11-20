@@ -97,14 +97,16 @@ export function UserMenuPopover() {
             <Button
               type="button"
               variant="ghost"
-              aria-label="User menu"
               className="h-auto w-full justify-start gap-2.5 rounded-nav px-2.5 py-2 text-left font-normal transition-colors duration-fast hover:bg-shell-nav-hover-bg focus-visible:ring-2 focus-visible:ring-white/40"
             />
           }
         >
           <Avatar className="size-7 shrink-0 rounded-full">
-            {user?.image && <AvatarImage src={user.image} alt={displayName} />}
-            <AvatarFallback className="bg-fuchsia-500 text-xs font-medium text-white">
+            {user?.image && <AvatarImage src={user.image} alt="" />}
+            <AvatarFallback
+              aria-hidden="true"
+              className="bg-fuchsia-500 text-xs font-medium text-white"
+            >
               {initials}
             </AvatarFallback>
           </Avatar>

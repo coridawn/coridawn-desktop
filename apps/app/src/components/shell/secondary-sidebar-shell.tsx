@@ -30,7 +30,8 @@ export function SecondarySidebarShell({
       className={cn(
         "flex h-dvh shrink-0 flex-col border-l border-shell-border bg-shell-bg text-shell-text select-none print:hidden",
         widthClassName,
-        entering && "transition-[transform,opacity] duration-base ease-enter delay-60 motion-reduce:transition-none",
+        entering &&
+          "transition-[transform,opacity] duration-base ease-enter delay-60 motion-reduce:transition-none",
         className,
       )}
     >

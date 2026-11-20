@@ -76,9 +76,15 @@ test.describe("Section Secondary Sidebar, Starred (Favorites) & Interactive Navi
 
     const sectionAside = page.locator('aside[aria-label="Sales navigation"]');
     await expect(sectionAside).toBeVisible();
-    await expect(sectionAside.getByText("Sales")).toBeVisible();
-    await expect(sectionAside.getByText("Transactions")).toBeVisible();
-    await expect(sectionAside.getByText("Customers & records")).toBeVisible();
+    await expect(
+      sectionAside.getByText("Sales", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      sectionAside.getByText("Transactions", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      sectionAside.getByText("Customers & records", { exact: true }),
+    ).toBeVisible();
 
     const invoicesLink = sectionAside.getByRole("link", { name: "Invoices" });
     await expect(invoicesLink).toBeVisible();
@@ -99,24 +105,43 @@ test.describe("Section Secondary Sidebar, Starred (Favorites) & Interactive Navi
     await headerStarBtn.click();
     await expect(headerStarBtn).toHaveAttribute("aria-pressed", "true");
 
-    // Also star Bills from Purchases
-    await page.goto(`${app}/purchases/bills`, { waitUntil: "networkidle" });
+    // Navigate via client-side sidebar to Purchases -> Bills and star Bills
+    await primaryAside
+      .locator('[data-nav-parent="purchases"]')
+      .first()
+      .click();
+    await page.waitForURL(/\/purchases\/bills$/);
     const billsStarBtn = page
       .locator('nav[aria-label="Breadcrumb"] [data-star-toggle="nav:purchases.bills"]')
       .first();
     await billsStarBtn.click();
     await expect(billsStarBtn).toHaveAttribute("aria-pressed", "true");
 
-    // Go to Home (expanded primary sidebar) and verify Starred section is visible with both items
-    await page.goto(`${app}/`, { waitUntil: "networkidle" });
+    // Also visit Purchases -> Purchase orders (without starring) so "Jump back in" has an unstarred recent visit
+    const purchasesAsideForRecent = page.locator(
+      'aside[aria-label="Purchases navigation"]',
+    );
+    await purchasesAsideForRecent
+      .getByRole("link", { name: "Purchase orders" })
+      .click();
+    await page.waitForURL(/\/purchases\/orders$/);
+
+    // Navigate via client-side sidebar to Home (expanded primary sidebar) and verify Starred section is visible with both items
+    await primaryAside
+      .locator('[data-nav-parent="home"]')
+      .first()
+      .click();
+    await page.waitForURL(/\/$/);
     const starredGroup = primaryAside.locator('[data-nav-group="starred"]');
     await expect(starredGroup).toBeVisible();
     await expect(starredGroup.getByRole("link", { name: "Invoices" })).toBeVisible();
     await expect(starredGroup.getByRole("link", { name: "Bills" })).toBeVisible();
 
-    // (c) Hard reload -> Starred group is present in initial render
+    // (c) Hard reload -> Starred group is present in initial render from DB
     await page.reload({ waitUntil: "networkidle" });
     await expect(starredGroup).toBeVisible();
+    await expect(starredGroup.getByRole("link", { name: "Invoices" })).toBeVisible();
+    await expect(starredGroup.getByRole("link", { name: "Bills" })).toBeVisible();
 
     // Capture after-starred-populated screenshot
     await page.screenshot({
@@ -176,7 +201,9 @@ test.describe("Section Secondary Sidebar, Starred (Favorites) & Interactive Navi
     await expect(newMenuTrigger).toBeVisible();
     await newMenuTrigger.click();
 
-    await expect(page.getByRole("link", { name: "Invoice" })).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Invoice", exact: true }),
+    ).toBeVisible();
     await page.screenshot({
       path: "../../docs/nav/screens/fix/after-create-menu.png",
     });
@@ -241,6 +268,7 @@ test.describe("Section Secondary Sidebar, Starred (Favorites) & Interactive Navi
       path: "../../docs/nav/screens/06-command-search-aliases.png",
     });
     await page.keyboard.press("Escape");
+    await expect(cmdInput).toHaveCount(0);
 
     // =========================================================================
     // 6. Go-to Chords & `?` Keyboard Shortcuts Modal (B9 q)
@@ -255,9 +283,10 @@ test.describe("Section Secondary Sidebar, Starred (Favorites) & Interactive Navi
     const shortcutsDialog = page.getByRole("dialog");
     await expect(shortcutsDialog).toBeVisible();
     await expect(
-      shortcutsDialog.getByText("Keyboard shortcuts"),
+      shortcutsDialog.getByText("Keyboard shortcuts", { exact: true }),
     ).toBeVisible();
     await page.keyboard.press("Escape");
+    await expect(shortcutsDialog).toHaveCount(0);
 
     // =========================================================================
     // 7. Simple Mode hides advanced items in Accounting & Starred (B9 l)
@@ -323,7 +352,7 @@ test.describe("Section Secondary Sidebar, Starred (Favorites) & Interactive Navi
     const settingsSearch = settingsAside.getByPlaceholder("Search settings");
     await settingsSearch.fill("profile");
     await expect(
-      settingsAside.getByRole("link", { name: "Business profile" }),
+      settingsAside.getByRole("link", { name: "Profile" }),
     ).toBeVisible();
 
     await page.screenshot({
@@ -372,7 +401,7 @@ test.describe("Section Secondary Sidebar, Starred (Favorites) & Interactive Navi
 
     await backBtn.click();
     await expect(
-      mobileDrawer.getByRole("link", { name: "Home" }),
+      mobileDrawer.getByRole("link", { name: "Home", exact: true }),
     ).toBeVisible();
 
     expect(consoleErrors).toEqual([]);

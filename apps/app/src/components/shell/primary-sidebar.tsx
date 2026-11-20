@@ -1079,7 +1079,6 @@ export function PrimarySidebar({
               <div className="group/rail-brand relative flex size-7 items-center justify-center">
                 <Link
                   href="/"
-                  aria-label="Indisoftpro Home"
                   className={cn(
                     "flex items-center justify-center rounded-lg p-0.5",
                     "transition-[transform,opacity] duration-fast ease-standard",
@@ -1304,10 +1303,7 @@ export function PrimarySidebar({
 
                       {/* Starred Group (Part B §B3.1 — hidden completely when 0 starred items) */}
                       {showStarredGroup && (
-                        <div
-                          data-nav-group="starred"
-                          className="flex flex-col"
-                        >
+                        <div data-nav-group="starred" className="flex flex-col">
                           {isRail ? (
                             <div className="my-1.5 flex flex-col items-center gap-1.5">
                               <div
@@ -1396,7 +1392,9 @@ export function PrimarySidebar({
                     )}
                     <div
                       role="group"
-                      aria-labelledby={!isRail && group.heading ? headingId : undefined}
+                      aria-labelledby={
+                        !isRail && group.heading ? headingId : undefined
+                      }
                       className="flex flex-col gap-nav-gap"
                     >
                       {group.entries.map((entry) =>
@@ -1475,10 +1473,7 @@ export function PrimarySidebar({
             </Tooltip>
 
             <AlertsPopover side="right" />
-            <CompanySwitcherPopover
-              initialTenant={initialTenant}
-              mode="rail"
-            />
+            <CompanySwitcherPopover initialTenant={initialTenant} mode="rail" />
           </div>
         </div>
       ) : (
