@@ -25,7 +25,6 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@indisoftpro/ui/components/ui/popover";
-import { Switch } from "@indisoftpro/ui/components/ui/switch";
 import {
   Tooltip,
   TooltipPopup,
@@ -38,7 +37,6 @@ import {
   PanelLeftIcon,
   SearchIcon,
   SettingsIcon,
-  SlidersIcon,
   StarFilledIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { cn } from "@indisoftpro/ui/lib/utils";
@@ -753,10 +751,6 @@ export function PrimarySidebar({
               />
               <span className="truncate">{entry.title}</span>
             </div>
-            <ChevronRightIcon
-              className="size-3.5 shrink-0 text-shell-text-muted/60"
-              aria-hidden={true}
-            />
           </Button>
         );
       }
@@ -799,13 +793,6 @@ export function PrimarySidebar({
               className="size-1.5 shrink-0 rounded-full bg-amber-400"
             />
           )}
-          <ChevronRightIcon
-            className={cn(
-              "size-3.5 shrink-0 transition-colors",
-              isActive ? "text-white/80" : "text-shell-text-muted/60",
-            )}
-            aria-hidden={true}
-          />
         </Link>
       );
     }
@@ -883,7 +870,7 @@ export function PrimarySidebar({
               <ChevronRightIcon
                 aria-hidden={true}
                 className={cn(
-                  "size-3.5 transition-transform duration-base ease-standard",
+                  "size-3.5 -mr-0.5 transition-transform duration-base ease-standard",
                   isParentOpen && "rotate-90",
                 )}
               />
@@ -1445,40 +1432,13 @@ export function PrimarySidebar({
               </TooltipPopup>
             </Tooltip>
 
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    aria-label={`Simple mode: ${hideAdvanced ? "on" : "off"}`}
-                    aria-pressed={hideAdvanced}
-                    onClick={toggleHideAdvanced}
-                    className={cn(
-                      "h-7.5 w-8 rounded-nav transition-colors duration-fast focus-visible:outline-none",
-                      hideAdvanced
-                        ? "bg-white/14 text-white"
-                        : "text-shell-text hover:bg-shell-nav-hover-bg hover:text-white",
-                    )}
-                  />
-                }
-              >
-                <SlidersIcon className="size-4" aria-hidden="true" />
-              </TooltipTrigger>
-              <TooltipPopup side="right" sideOffset={16}>
-                Simple mode: {hideAdvanced ? "on" : "off"} — Hides advanced
-                accounting tools such as Chart of accounts and Audit trail
-              </TooltipPopup>
-            </Tooltip>
-
             <AlertsPopover side="right" />
             <CompanySwitcherPopover initialTenant={initialTenant} mode="rail" />
           </div>
         </div>
       ) : (
         <div className="shell-trial-glow flex shrink-0 flex-col gap-0.5 px-5 pt-2 pb-3">
-          <div className="flex flex-col gap-0.5 -mx-2.5">
+          <div className="flex flex-col h-nav-row gap-0.5 -mx-2.5">
             <Link
               href="/settings/profile"
               onClick={() => {
@@ -1486,7 +1446,7 @@ export function PrimarySidebar({
               }}
               aria-current={isSettingsMode ? "page" : undefined}
               className={cn(
-                "flex h-nav-row flex-1 items-center gap-2 rounded-nav px-2.5 text-label font-medium transition-colors duration-fast focus-visible:outline-none",
+                "flex h-full flex-1 items-center gap-2 rounded-nav px-2.5 text-label font-medium transition-colors duration-fast focus-visible:outline-none",
                 isSettingsMode
                   ? "shell-nav-active font-semibold text-white"
                   : "text-shell-text hover:bg-shell-nav-hover-bg hover:text-white",
@@ -1495,36 +1455,6 @@ export function PrimarySidebar({
               <SettingsIcon className="size-4 shrink-0" aria-hidden="true" />
               <span>Settings</span>
             </Link>
-
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <div
-                    onClick={toggleHideAdvanced}
-                    className="flex h-nav-row w-full cursor-pointer items-center justify-between gap-2 rounded-nav px-2.5 text-label font-medium text-shell-text transition-colors duration-fast hover:bg-shell-nav-hover-bg hover:text-white"
-                  />
-                }
-              >
-                <span className="flex items-center gap-2 min-w-0">
-                  <SlidersIcon
-                    className="size-4 shrink-0"
-                    aria-hidden="true"
-                  />
-                  <span className="truncate">Simple mode</span>
-                </span>
-                <Switch
-                  aria-label="Simple mode"
-                  aria-checked={hideAdvanced}
-                  checked={hideAdvanced}
-                  onClick={(e) => e.stopPropagation()}
-                  onCheckedChange={() => toggleHideAdvanced()}
-                />
-              </TooltipTrigger>
-              <TooltipPopup side="right" sideOffset={16}>
-                Hides advanced accounting tools such as Chart of accounts and
-                Audit trail
-              </TooltipPopup>
-            </Tooltip>
           </div>
 
           {/* Company switcher and alerts */}

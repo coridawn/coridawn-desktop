@@ -3,7 +3,6 @@
 import * as React from "react";
 import Link from "next/link";
 import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Kbd } from "@indisoftpro/ui/components/ui/kbd";
 import {
   Popover,
   PopoverContent,
@@ -14,7 +13,7 @@ import {
   TooltipPopup,
   TooltipTrigger,
 } from "@indisoftpro/ui/components/ui/tooltip";
-import { PlusIcon } from "@indisoftpro/ui/components/ui/icons";
+import { PlusCircleIcon } from "@indisoftpro/ui/components/ui/icons";
 import {
   getVisibleCreateActions,
   type CreateActionDef,
@@ -74,12 +73,15 @@ export function CreateMenuPopover({
                   />
                 }
               >
-                <PlusIcon className="size-4" aria-hidden="true" />
+                <PlusCircleIcon
+                  className="size-4 shrink-0"
+                  aria-hidden="true"
+                />
               </PopoverTrigger>
             }
           />
           <TooltipPopup side="right" sideOffset={16}>
-            New
+            Quick Create
           </TooltipPopup>
         </Tooltip>
       ) : (
@@ -89,22 +91,21 @@ export function CreateMenuPopover({
               type="button"
               variant="ghost"
               data-create-menu-trigger="expanded"
-              className="h-7.5 w-full justify-between rounded-nav bg-white/8 pl-2.5 pr-2 text-sm font-medium text-white transition-colors duration-fast hover:bg-shell-nav-hover-bg"
+              className="h-7.5 w-full text-shell-text"
             />
           }
         >
           <span className="flex items-center gap-2">
-            <PlusIcon className="size-3.5 shrink-0" aria-hidden="true" />
-            <span>New</span>
+            <PlusCircleIcon className="size-4 shrink-0" aria-hidden="true" />
+            <span>Quick Create</span>
           </span>
-          <Kbd className="text-shell-text-muted">&gt;</Kbd>
         </PopoverTrigger>
       )}
 
       <PopoverContent
         side="right"
         align="start"
-        sideOffset={14}
+        sideOffset={16}
         className="w-60 rounded-xl border border-shell-border bg-shell-bg p-1.5 text-shell-text shadow-dialog"
       >
         <div className="flex flex-col gap-2">
