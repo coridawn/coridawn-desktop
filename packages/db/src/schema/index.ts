@@ -15,3 +15,4 @@ export * from "./bank";
 export * from "./voucher_studio";
 export * from "./procurement";
 export * from "./charges";
+export * from "./nav-favorites";

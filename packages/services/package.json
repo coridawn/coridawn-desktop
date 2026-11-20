@@ -26,6 +26,7 @@
     "./reminders/format": "./src/reminders/format.ts",
     "./errors": "./src/errors/error-mapper.ts",
     "./security": "./src/security/index.ts",
+    "./nav-favorites": "./src/nav-favorites.ts",
     "./tally-safety": "./src/tally/tally-safety.ts",
     "./tally-bridge": "./src/tally/tally-bridge-client.ts"
   },
