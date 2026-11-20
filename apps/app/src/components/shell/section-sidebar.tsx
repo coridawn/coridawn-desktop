@@ -21,6 +21,7 @@ import { StarToggle } from "./star-toggle";
 
 function SectionSidebarRow({
   item,
+  index,
   parentTitle,
   isCurrent,
   isPending,
@@ -28,6 +29,7 @@ function SectionSidebarRow({
   onNavigate,
 }: {
   item: NavEntry;
+  index: number;
   parentTitle: string;
   isCurrent: boolean;
   isPending: boolean;
@@ -52,6 +54,7 @@ function SectionSidebarRow({
   return (
     <li
       className="group/row relative"
+      style={{ "--nav-item-index": index } as React.CSSProperties}
       onContextMenu={(e) => {
         e.preventDefault();
         setMenuOpen(true);
@@ -222,61 +225,65 @@ export function SectionSidebar(): React.ReactElement | null {
           }
         }}
       >
-        {groups.map((group, groupIdx) => {
-          const headingId = group.heading
-            ? `nav-heading-${parent.id}-${groupIdx}`
-            : undefined;
+        {(() => {
+          let itemIndex = 0;
+          return groups.map((group, groupIdx) => {
+            const headingId = group.heading
+              ? `nav-heading-${parent.id}-${groupIdx}`
+              : undefined;
 
-          return (
-            <div
-              key={group.heading ?? `group-${groupIdx}`}
-              className="flex flex-col"
-            >
-              {group.heading && (
-                <div
-                  id={headingId}
-                  className="px-2.5 pt-1 pb-1 text-xs font-medium text-shell-text-muted select-none"
-                >
-                  {group.heading}
-                </div>
-              )}
-              <ul
-                aria-labelledby={headingId}
-                className="flex flex-col gap-nav-gap"
+            return (
+              <div
+                key={group.heading ?? `group-${groupIdx}`}
+                className="flex flex-col"
               >
-                {group.items.map((item) => {
-                  const isCurrent =
-                    item.id === activeChildId ||
-                    isNavEntryActive(item, pathname);
-                  const href = resolveEntryHref(item);
-                  const isPending =
-                    !isCurrent &&
-                    pendingHref !== null &&
-                    pendingHref.split(/[?#]/)[0] === href.split(/[?#]/)[0];
+                {group.heading && (
+                  <div
+                    id={headingId}
+                    className="px-2.5 pt-1 pb-1 text-xs font-medium text-shell-text-muted select-none"
+                  >
+                    {group.heading}
+                  </div>
+                )}
+                <ul
+                  aria-labelledby={headingId}
+                  className="flex flex-col gap-nav-gap"
+                >
+                  {group.items.map((item) => {
+                    const isCurrent =
+                      item.id === activeChildId ||
+                      isNavEntryActive(item, pathname);
+                    const href = resolveEntryHref(item);
+                    const isPending =
+                      !isCurrent &&
+                      pendingHref !== null &&
+                      pendingHref.split(/[?#]/)[0] === href.split(/[?#]/)[0];
 
-                  const count =
-                    item.badgeKey === "poNeedsMyApproval"
-                      ? badgeCounts.poNeedsMyApproval
-                      : item.badgeKey === "draftCount"
-                        ? badgeCounts.draftCount
-                        : 0;
+                    const count =
+                      item.badgeKey === "poNeedsMyApproval"
+                        ? badgeCounts.poNeedsMyApproval
+                        : item.badgeKey === "draftCount"
+                          ? badgeCounts.draftCount
+                          : 0;
 
-                  return (
-                    <SectionSidebarRow
-                      key={item.id}
-                      item={item}
-                      parentTitle={parent.title}
-                      isCurrent={isCurrent}
-                      isPending={isPending}
-                      badgeCount={count}
-                      onNavigate={notifyNavigationStart}
-                    />
-                  );
-                })}
-              </ul>
-            </div>
-          );
-        })}
+                    return (
+                      <SectionSidebarRow
+                        key={item.id}
+                        item={item}
+                        index={itemIndex++}
+                        parentTitle={parent.title}
+                        isCurrent={isCurrent}
+                        isPending={isPending}
+                        badgeCount={count}
+                        onNavigate={notifyNavigationStart}
+                      />
+                    );
+                  })}
+                </ul>
+              </div>
+            );
+          });
+        })()}
       </div>
     </SecondarySidebarShell>
   );

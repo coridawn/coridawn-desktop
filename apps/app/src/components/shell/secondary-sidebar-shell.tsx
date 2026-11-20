@@ -45,7 +45,9 @@ export function SecondarySidebarShell({
         aria-label={ariaLabel}
         className="shell-nav-scroll flex-1 overflow-y-auto px-2.5 py-1"
       >
-        {children}
+        <div key={ariaLabel} className="secondary-nav-stagger">
+          {children}
+        </div>
       </nav>
 
       {/* Optional Pinned Bottom Region */}

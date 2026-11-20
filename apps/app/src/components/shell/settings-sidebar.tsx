@@ -153,25 +153,33 @@ export function SettingsSidebar({
         </p>
       ) : groupedSettings ? (
         <div className="flex flex-col gap-3">
-          {groupedSettings.map((group, groupIdx) => {
-            const headingId = `settings-heading-${groupIdx}`;
-            return (
-              <div key={group.heading} className="flex flex-col">
-                <div
-                  id={headingId}
-                  className="px-2.5 pt-2 pb-1 text-xs font-medium text-shell-text-muted select-none"
-                >
-                  {group.heading}
-                </div>
-                <ul
-                  aria-labelledby={headingId}
-                  className="flex flex-col gap-nav-gap"
-                >
-                  {group.items.map((item) => {
-                    const Icon = getNavIcon(item.icon);
-                    const isActive = item.id === activeEntry.id;
-                    return (
-                      <li key={item.id}>
+          {(() => {
+            let itemIndex = 0;
+            return groupedSettings.map((group, groupIdx) => {
+              const headingId = `settings-heading-${groupIdx}`;
+              return (
+                <div key={group.heading} className="flex flex-col">
+                  <div
+                    id={headingId}
+                    className="px-2.5 pt-2 pb-1 text-xs font-medium text-shell-text-muted select-none"
+                  >
+                    {group.heading}
+                  </div>
+                  <ul
+                    aria-labelledby={headingId}
+                    className="flex flex-col gap-nav-gap"
+                  >
+                    {group.items.map((item) => {
+                      const Icon = getNavIcon(item.icon);
+                      const isActive = item.id === activeEntry.id;
+                      const currentIdx = itemIndex++;
+                      return (
+                        <li
+                          key={item.id}
+                          style={
+                            { "--nav-item-index": currentIdx } as React.CSSProperties
+                          }
+                        >
                         <Link
                           href={item.href ?? "/settings/profile"}
                           aria-current={isActive ? "page" : undefined}
@@ -192,12 +200,13 @@ export function SettingsSidebar({
                           <span className="truncate">{item.title}</span>
                         </Link>
                       </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            );
-          })}
+                      );
+                    })}
+                  </ul>
+                </div>
+              );
+            });
+          })()}
         </div>
       ) : (
         <div className="flex flex-col gap-nav-gap">
