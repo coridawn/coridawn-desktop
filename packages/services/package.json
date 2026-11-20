@@ -18,6 +18,7 @@
     "./parties": "./src/parties/index.ts",
     "./accounts": "./src/accounts/index.ts",
     "./cpc": "./src/cpc/index.ts",
+    "./cpc/types": "./src/cpc/types.ts",
     "./ai": "./src/ai/index.ts",
     "./gst": "./src/gst/index.ts",
     "./automation": "./src/automation/index.ts",

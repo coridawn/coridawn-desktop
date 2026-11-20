@@ -18,6 +18,7 @@ import {
 import {
   BUDGET_CONTROL_MODES,
   CpcValidationError,
+  FISCAL_MONTH_LABELS,
   type BudgetControlMode,
 } from "./types";
 
@@ -37,20 +38,7 @@ export const BUDGET_PHASING_METHODS = [
 ] as const;
 export type BudgetPhasingMethod = (typeof BUDGET_PHASING_METHODS)[number];
 
-export const FISCAL_MONTH_LABELS = [
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-  "Jan",
-  "Feb",
-  "Mar",
-] as const;
+export { FISCAL_MONTH_LABELS };
 
 export interface FiscalYearWindow {
   fiscalYearName: string;

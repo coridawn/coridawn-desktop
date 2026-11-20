@@ -36,7 +36,14 @@ Every navigation entry owns a **unique canonical pathname** (query strings never
 | `accounting.imports` | Import data | `accounting` | Everyday | `/import` | `imports` | Yes | No | — |
 | `accounting.accounts` | Chart of accounts | `accounting` | Accountant tools | `/accounts` | `accounts` | Yes | Yes | — |
 | `accounting.activity` | Audit trail | `accounting` | Accountant tools | `/activity` | `activity` | Yes | Yes | — |
-| `reports` | Reports | — | `books` | `/reports` | `reports` | Yes | No | `leaf` |
+| `accounting.cost-centres` | Cost centres *(CPC ON)* | `accounting` | Cost & profit | `/accounting/cost-centres` | `building` | Yes | Yes | — |
+| `accounting.profit-centres` | Profit centres *(CPC ON)* | `accounting` | Cost & profit | `/accounting/profit-centres` | `store` | Yes | Yes | — |
+| `accounting.budgets` | Budgets *(CPC ON)* | `accounting` | Cost & profit | `/accounting/budgets` | `wallet` | Yes | Yes | — |
+| `accounting.cost-allocation` | Cost allocation *(CPC ON)* | `accounting` | Cost & profit | `/accounting/cost-allocation` | `arrow-left-right` | Yes | Yes | — |
+| `accounting.needs-allocation` | Needs allocation *(CPC ON)* | `accounting` | Cost & profit | `/reports/needs-allocation` | `clipboard` | Yes | Yes | — |
+| `reports` | Reports | `—` | `books` | `/reports` | `reports` | Yes | No | `leaf` |
+
+> Note: Entries under the `Cost & profit` group (plus `/accounting/cost-centres/wizard` and CPC `/reports/*` slugs) carry `cpcOnly: true` and are completely hidden from sidebars, command palette suggestions, and report catalogues when `company.cost_profit_centres_enabled = false` or `NEXT_PUBLIC_CPC = "off"`.
 
 ---
 

@@ -3,14 +3,14 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  DEFAULT_DERIVATION_ORDER,
-  type AnalysisMode,
-  type BackfillPreviewResult,
-  type BudgetControlMode,
-  type CpcSettings,
-  type DerivationStep,
-  type ProfitCentreRow,
+import { DEFAULT_DERIVATION_ORDER } from "@indisoftpro/services/cpc/types";
+import type {
+  AnalysisMode,
+  BackfillPreviewResult,
+  BudgetControlMode,
+  CpcSettings,
+  DerivationStep,
+  ProfitCentreRow,
 } from "@indisoftpro/services/cpc";
 import type { AccountGroupRow } from "@indisoftpro/services/accounts";
 import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";

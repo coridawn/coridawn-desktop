@@ -15,3 +15,6 @@
 13. Keep `nav-manifest.ts` sidebar item titles <= 24 chars and group Cost & profit entries under Accounting (`advanced: true`, hidden when `cost_profit_centres` feature is OFF).
 14. Protect `is_system` (`"Unassigned"`) profit centres via DB trigger and service guards against deletion, renaming, blocking, or closing.
 15. Serialize concurrent budget-controlled postings (`pg_advisory_xact_lock` on `(company_id, cost_centre_id)`) and allocation-cycle runs (`pg_advisory_xact_lock` on `(company_id, period)`) inside the transaction boundary.
+16. Evaluate budget availability on `FY` annual totals plus open Purchase Order commitments (excluding POs already converted to Purchase Bills to prevent double-counting), while storing 12 monthly cells for seasonal phasing (`even`, `seasonal_pct`, `same_as_last_year`) and variance reporting.
+17. Compute allocation-cycle execution pools incrementally (`direct_period_cost + prior_step_inbound - already_allocated_out_in_period`) so backdated postings or repeat runs only distribute unallocated delta amounts without duplicating prior cycle runs.
+18. Render pre-allocation vs. post-allocation views by overlaying `cost_reclassification` rows in management reports while verifying both dimensions plus `cycleReclassNetPaise === 0` reconstruct exact statutory GL Net Profit in `verifyCpcGlReconciliation`.

@@ -2,17 +2,17 @@
 
 import * as React from "react";
 import Link from "next/link";
-import {
-  FISCAL_MONTH_LABELS,
-  type BudgetDetail,
-  type BudgetDimension,
-  type BudgetPhasingMethod,
-  type BudgetStatus,
-  type BudgetSummaryRow,
-  type BudgetVsActualReport,
-  type CostCentreRow,
-  type CpcSettings,
-  type ProfitCentreRow,
+import { FISCAL_MONTH_LABELS } from "@indisoftpro/services/cpc/types";
+import type {
+  BudgetDetail,
+  BudgetDimension,
+  BudgetPhasingMethod,
+  BudgetStatus,
+  BudgetSummaryRow,
+  BudgetVsActualReport,
+  CostCentreRow,
+  CpcSettings,
+  ProfitCentreRow,
 } from "@indisoftpro/services/cpc";
 import type { AccountGroupRow } from "@indisoftpro/services/accounts";
 import { Alert, AlertDescription, AlertTitle } from "@indisoftpro/ui/components/ui/alert";

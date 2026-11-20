@@ -65,6 +65,21 @@ export const DEFAULT_DERIVATION_ORDER: readonly DerivationStep[] = [
 export const BUDGET_CONTROL_MODES = ["off", "warn", "block"] as const;
 export type BudgetControlMode = (typeof BUDGET_CONTROL_MODES)[number];
 
+export const FISCAL_MONTH_LABELS = [
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+  "Jan",
+  "Feb",
+  "Mar",
+] as const;
+
 export const SETUP_TEMPLATE_IDS = [
   "trading",
   "manufacturing",

@@ -179,14 +179,6 @@ interface MasterProfitCentre {
   depth: number;
 }
 
-function toPaise(decStr: string | number | null | undefined): number {
-  if (decStr === null || decStr === undefined || decStr === "") return 0;
-  return new Decimal(decStr)
-    .times(100)
-    .toDecimalPlaces(0, Decimal.ROUND_HALF_UP)
-    .toNumber();
-}
-
 function formatMoneyCell(paise: number, strong = false) {
   const m = paiseToMoney(paise);
   return { text: m, value: m, paise, strong };
@@ -211,116 +203,127 @@ async function loadCpcReportSnapshotInTx(
       getUserAllowedCentreScope(tx, scope.companyId, scope.userId, "profit_centre", "view"),
     ]);
 
-  const [ccMasterRows, pcMasterRows, categoryRows, postingRows, allocRows] =
-    await Promise.all([
-      tx.execute<{
-        id: string;
-        category_id: string;
-        parent_id: string | null;
-        code: string | null;
-        name: string;
-        type: string;
-        depth: number;
-        default_profit_centre_id: string | null;
-      }>(sql`
-        SELECT id::text, category_id::text, parent_id::text, code, name, type, depth,
-          default_profit_centre_id::text
-        FROM cost_centre
-        WHERE company_id = ${scope.companyId}::uuid
-        ORDER BY depth ASC, sort_order ASC, name ASC
-      `),
-      tx.execute<{
-        id: string;
-        parent_id: string | null;
-        code: string;
-        name: string;
-        is_system: boolean;
-        depth: number;
-      }>(sql`
-        SELECT id::text, parent_id::text, code, name, is_system, depth
-        FROM profit_centre
-        WHERE company_id = ${scope.companyId}::uuid
-        ORDER BY is_system ASC, depth ASC, sort_order ASC, name ASC
-      `),
-      tx.execute<{ id: string; name: string; is_primary: boolean }>(sql`
-        SELECT id::text, name, is_primary FROM cost_category
-        WHERE company_id = ${scope.companyId}::uuid AND active = true
-        ORDER BY is_primary DESC, sort_order ASC, name ASC
-      `),
-      tx.execute<{
-        voucher_id: string;
-        voucher_number: string;
-        voucher_type: string;
-        date: string;
-        party_name: string | null;
-        line_id: string;
-        account_id: string;
-        ledger_name: string;
-        account_group_id: string;
-        account_group_name: string;
-        reserved_key: string | null;
-        nature: string;
-        debit: string;
-        credit: string;
-        profit_centre_id: string | null;
-        is_system_pc: boolean | null;
-      }>(sql`
-        SELECT
-          v.id::text AS voucher_id,
-          v.voucher_number,
-          v.voucher_type,
-          v.date::text,
-          v.party_name,
-          vl.id::text AS line_id,
-          a.id::text AS account_id,
-          COALESCE(vl.ledger_name, a.name) AS ledger_name,
-          g.id::text AS account_group_id,
-          g.name AS account_group_name,
-          g.reserved_key,
-          g.nature,
-          vl.debit::text,
-          vl.credit::text,
-          vl.profit_centre_id::text,
-          pc.is_system AS is_system_pc
-        FROM voucher_line vl
-        JOIN voucher v ON v.id = vl.voucher_id AND v.company_id = vl.company_id
-        JOIN account a ON a.id = vl.account_id
-        JOIN account_group g ON g.id = a.account_group_id
-        LEFT JOIN profit_centre pc ON pc.id = vl.profit_centre_id
-        WHERE vl.company_id = ${scope.companyId}::uuid
-          AND v.status = 'posted'
-          AND v.is_cancelled = false
-          AND g.nature IN ('income', 'expense')
-          AND v.date >= ${fromDate}::date
-          AND v.date <= ${toDate}::date
-          ${opts.accountGroupId ? sql`AND g.id = ${opts.accountGroupId}::uuid` : sql``}
-        ORDER BY v.date DESC, v.voucher_number DESC, vl.created_at ASC
-      `),
-      tx.execute<{
-        voucher_line_id: string;
-        cost_category_id: string | null;
-        cost_centre_id: string | null;
-        amount_paise: number;
-        share_percent: string | null;
-      }>(sql`
-        SELECT
-          cca.voucher_line_id::text,
-          cca.cost_category_id::text,
-          cca.cost_centre_id::text,
-          COALESCE(cca.amount_paise, 0)::int AS amount_paise,
-          COALESCE(cca.share_percent, '100.00')::text AS share_percent
-        FROM cost_centre_allocation cca
-        JOIN voucher_line vl ON vl.id = cca.voucher_line_id AND vl.company_id = cca.company_id
-        JOIN voucher v ON v.id = vl.voucher_id AND v.company_id = vl.company_id
-        WHERE cca.company_id = ${scope.companyId}::uuid
-          AND cca.superseded_by IS NULL
-          AND cca.cost_centre_id IS NOT NULL
-          AND v.status = 'posted'
-          AND v.is_cancelled = false
-          AND v.date >= ${fromDate}::date
-          AND v.date <= ${toDate}::date
-      `),
-    ]);
+  const [
+    ccMasterRows,
+    pcMasterRows,
+    categoryRows,
+    pnlAccountRows,
+    postingRows,
+    allocRows,
+  ] = await Promise.all([
+    tx.execute<{
+      id: string;
+      category_id: string;
+      parent_id: string | null;
+      code: string | null;
+      name: string;
+      type: string;
+      depth: number;
+      default_profit_centre_id: string | null;
+    }>(sql`
+      SELECT id::text, category_id::text, parent_id::text, code, name, type, depth,
+        default_profit_centre_id::text
+      FROM cost_centre
+      WHERE company_id = ${scope.companyId}::uuid
+      ORDER BY depth ASC, sort_order ASC, name ASC
+    `),
+    tx.execute<{
+      id: string;
+      parent_id: string | null;
+      code: string;
+      name: string;
+      is_system: boolean;
+      depth: number;
+    }>(sql`
+      SELECT id::text, parent_id::text, code, name, is_system, depth
+      FROM profit_centre
+      WHERE company_id = ${scope.companyId}::uuid
+      ORDER BY is_system ASC, depth ASC, sort_order ASC, name ASC
+    `),
+    tx.execute<{ id: string; name: string; is_primary: boolean }>(sql`
+      SELECT id::text, name, is_primary FROM cost_category
+      WHERE company_id = ${scope.companyId}::uuid AND active = true
+      ORDER BY is_primary DESC, sort_order ASC, name ASC
+    `),
+    tx.execute<{
+      account_id: string;
+      account_name: string;
+      account_group_id: string;
+      account_group_name: string;
+      reserved_key: string | null;
+      nature: string;
+    }>(sql`
+      SELECT
+        a.id::text AS account_id,
+        a.name AS account_name,
+        g.id::text AS account_group_id,
+        g.name AS account_group_name,
+        g.reserved_key,
+        g.nature
+      FROM account a
+      JOIN account_group g ON g.id = a.account_group_id AND g.company_id = a.company_id
+      WHERE a.company_id = ${scope.companyId}::uuid
+        AND g.nature IN ('income', 'expense')
+        ${opts.accountGroupId ? sql`AND g.id = ${opts.accountGroupId}::uuid` : sql``}
+    `),
+    tx.execute<{
+      voucher_id: string;
+      voucher_number: string;
+      voucher_type: string;
+      date: string;
+      party_name: string | null;
+      line_id: string;
+      account_id: string;
+      ledger_name: string | null;
+      debit_paise: string | number;
+      credit_paise: string | number;
+      profit_centre_id: string | null;
+    }>(sql`
+      SELECT
+        v.id::text AS voucher_id,
+        v.voucher_number,
+        v.voucher_type,
+        v.date::text,
+        v.party_name,
+        vl.id::text AS line_id,
+        vl.account_id::text AS account_id,
+        vl.ledger_name,
+        ROUND(vl.debit * 100)::bigint AS debit_paise,
+        ROUND(vl.credit * 100)::bigint AS credit_paise,
+        vl.profit_centre_id::text
+      FROM voucher_line vl
+      JOIN voucher v ON v.id = vl.voucher_id AND v.company_id = vl.company_id
+      WHERE vl.company_id = ${scope.companyId}::uuid
+        AND v.status = 'posted'
+        AND v.is_cancelled = false
+        AND v.date >= ${fromDate}::date
+        AND v.date <= ${toDate}::date
+      ORDER BY v.date DESC, v.voucher_number DESC, vl.created_at ASC
+    `),
+    tx.execute<{
+      voucher_line_id: string;
+      cost_category_id: string | null;
+      cost_centre_id: string | null;
+      amount_paise: string | number;
+      share_percent: string | null;
+    }>(sql`
+      SELECT
+        cca.voucher_line_id::text,
+        cca.cost_category_id::text,
+        cca.cost_centre_id::text,
+        COALESCE(cca.amount_paise, 0)::bigint AS amount_paise,
+        COALESCE(cca.share_percent, '100.00')::text AS share_percent
+      FROM cost_centre_allocation cca
+      JOIN voucher v ON v.id = cca.voucher_id AND v.company_id = cca.company_id
+      WHERE cca.company_id = ${scope.companyId}::uuid
+        AND cca.superseded_by IS NULL
+        AND cca.cost_centre_id IS NOT NULL
+        AND v.status = 'posted'
+        AND v.is_cancelled = false
+        AND v.date >= ${fromDate}::date
+        AND v.date <= ${toDate}::date
+    `),
+  ]);
 
   let reclassRows: RawReclass[] = [];
   if (allocationMode === "post_allocation") {
@@ -369,11 +372,16 @@ async function loadCpcReportSnapshotInTx(
     isSystem: p.is_system,
     depth: p.depth,
   }));
+  const pcSystemMap = new Map(profitCentres.map((p) => [p.id, p.isSystem]));
+  const pnlAccountMap = new Map(pnlAccountRows.map((a) => [a.account_id, a]));
 
-  const postings: RawPostingLine[] = postingRows.map((r) => {
-    const debitPaise = toPaise(r.debit);
-    const creditPaise = toPaise(r.credit);
-    return {
+  const postings: RawPostingLine[] = [];
+  for (const r of postingRows) {
+    const acct = pnlAccountMap.get(r.account_id);
+    if (!acct) continue;
+    const debitPaise = Number(r.debit_paise);
+    const creditPaise = Number(r.credit_paise);
+    postings.push({
       voucherId: r.voucher_id,
       voucherNumber: r.voucher_number,
       voucherType: r.voucher_type,
@@ -381,18 +389,20 @@ async function loadCpcReportSnapshotInTx(
       partyName: r.party_name,
       lineId: r.line_id,
       accountId: r.account_id,
-      ledgerName: r.ledger_name,
-      accountGroupId: r.account_group_id,
-      accountGroupName: r.account_group_name,
-      reservedKey: r.reserved_key,
-      nature: r.nature,
+      ledgerName: r.ledger_name ?? acct.account_name,
+      accountGroupId: acct.account_group_id,
+      accountGroupName: acct.account_group_name,
+      reservedKey: acct.reserved_key,
+      nature: acct.nature,
       debitPaise,
       creditPaise,
       signedPaise: creditPaise - debitPaise,
       profitCentreId: r.profit_centre_id,
-      isSystemPc: Boolean(r.is_system_pc),
-    };
-  });
+      isSystemPc: r.profit_centre_id
+        ? Boolean(pcSystemMap.get(r.profit_centre_id))
+        : false,
+    });
+  }
 
   const allocs: RawCostAlloc[] = allocRows
     .filter((a) => a.cost_centre_id !== null)
