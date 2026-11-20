@@ -11,13 +11,7 @@ import {
   type NavEntry,
 } from "@/config/nav-manifest";
 import { Button } from "@indisoftpro/ui/components/ui/button";
-import { ChevronsLeftIcon } from "@indisoftpro/ui/components/ui/icons";
-import { Kbd } from "@indisoftpro/ui/components/ui/kbd";
-import {
-  Tooltip,
-  TooltipPopup,
-  TooltipTrigger,
-} from "@indisoftpro/ui/components/ui/tooltip";
+import { ChevronLeftIcon } from "@indisoftpro/ui/components/ui/icons";
 import { cn } from "@indisoftpro/ui/lib/utils";
 import { useOptionalFavorites } from "./favorites-context";
 import { getNavIcon } from "./nav-icons";
@@ -148,7 +142,7 @@ export function SectionSidebar(): React.ReactElement | null {
     activeChildId,
     isSecondaryVisible,
     hideAdvanced,
-    toggleSecondary,
+    leaveSection,
     pendingHref,
     notifyNavigationStart,
   } = useShell();
@@ -192,38 +186,22 @@ export function SectionSidebar(): React.ReactElement | null {
         isCrossFading && "animate-in fade-in-50 duration-150 ease-standard",
       )}
       header={
-        <div className="flex items-center justify-between px-1">
-          <div className="flex items-center gap-2 overflow-hidden">
-            <span
-              aria-hidden="true"
-              className="flex size-6 shrink-0 items-center justify-center rounded-md bg-white/8 text-shell-text"
-            >
-              <ParentIcon className="size-4" aria-hidden={true} />
-            </span>
-            <span className="truncate text-sm font-semibold text-white">
-              {parent.title}
-            </span>
-          </div>
-
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-xs"
-                  aria-label={`Hide ${parent.title} menu`}
-                  onClick={() => toggleSecondary(parent.id)}
-                  className="size-7 rounded-lg text-shell-text-muted transition-colors duration-fast hover:bg-shell-hover-bg hover:text-white focus-visible:ring-2 focus-visible:ring-white/40"
-                />
-              }
-            >
-              <ChevronsLeftIcon className="size-4" aria-hidden="true" />
-            </TooltipTrigger>
-            <TooltipPopup side="right" sideOffset={16}>
-              Hide {parent.title} menu <Kbd className="ml-1.5">]</Kbd>
-            </TooltipPopup>
-          </Tooltip>
+        <div className="flex items-center px-1">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={leaveSection}
+            aria-label={`${parent.title} — Back`}
+            className="h-8 w-full justify-start gap-1.5 rounded-lg px-2 text-sm font-semibold text-white transition-colors duration-fast hover:bg-shell-nav-hover-bg hover:text-white focus-visible:ring-2 focus-visible:ring-white/40"
+          >
+            <ChevronLeftIcon className="size-4 shrink-0" aria-hidden="true" />
+            <ParentIcon
+              className="size-4 shrink-0 text-shell-text-muted"
+              aria-hidden={true}
+            />
+            <span className="truncate">{parent.title}</span>
+          </Button>
         </div>
       }
     >

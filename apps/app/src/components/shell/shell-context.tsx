@@ -63,6 +63,7 @@ export interface ShellContextValue {
   setMobileDrawerOpen: (open: boolean) => void;
   setCommandOpen: React.Dispatch<React.SetStateAction<boolean>>;
   leaveSettings: () => void;
+  leaveSection: () => void;
   /** Optimistic pending navigation href & thin progress bar (>150ms) */
   pendingHref: string | null;
   showNavProgress: boolean;
@@ -125,13 +126,9 @@ export function ShellProvider({
     () => prefs.secondaryCollapsed ?? {},
     [prefs.secondaryCollapsed],
   );
-  const isSecondaryCollapsed = activeSectionId
-    ? Boolean(secondaryCollapsedBySection[activeSectionId])
-    : false;
 
-  // Secondary sidebar is visible if not in settings, parent is secondary, and not collapsed by user
-  const isSecondaryVisible =
-    !isSettingsMode && isSectionSecondary && !isSecondaryCollapsed;
+  // Secondary sidebar automatically opens whenever a secondary section is active (and not in settings)
+  const isSecondaryVisible = !isSettingsMode && isSectionSecondary;
 
   const primaryRailForced = isSettingsMode || isSecondaryVisible;
 
@@ -163,17 +160,20 @@ export function ShellProvider({
     [pathname],
   );
 
-  // Remember the last non-settings route in sessionStorage so "‹ Settings" returns cleanly
+  // Remember the last non-settings route and last non-secondary route in sessionStorage
   React.useEffect(() => {
     if (!isSettingsMode && typeof window !== "undefined") {
       try {
         const full = `${window.location.pathname}${window.location.search}`;
         window.sessionStorage.setItem(SHELL_LAST_ROUTE_KEY, full || "/");
+        if (!isSectionSecondary) {
+          window.sessionStorage.setItem("isp_shell_last_primary_route", full || "/");
+        }
       } catch {
         // Ignore storage errors
       }
     }
-  }, [isSettingsMode, pathname]);
+  }, [isSettingsMode, isSectionSecondary, pathname]);
 
   // Close mobile drawer on route change
   React.useEffect(() => {
@@ -275,6 +275,20 @@ export function ShellProvider({
     }
     router.push(target);
   }, [router]);
+
+  const leaveSection = React.useCallback(() => {
+    let target = "/";
+    if (typeof window !== "undefined") {
+      try {
+        const last = window.sessionStorage.getItem("isp_shell_last_primary_route");
+        if (last && !last.startsWith("/settings")) target = last;
+      } catch {
+        // ignore
+      }
+    }
+    notifyNavigationStart(target);
+    router.push(target);
+  }, [notifyNavigationStart, router]);
 
   // Global keyboard shortcuts (Part B §B7.4):
   // `[`: Toggle primary sidebar rail
@@ -422,6 +436,7 @@ export function ShellProvider({
       setMobileDrawerOpen,
       setCommandOpen,
       leaveSettings,
+      leaveSection,
       pendingHref,
       showNavProgress,
       notifyNavigationStart,
@@ -450,6 +465,7 @@ export function ShellProvider({
       setMobileDrawerOpen,
       setCommandOpen,
       leaveSettings,
+      leaveSection,
       pendingHref,
       showNavProgress,
       notifyNavigationStart,
