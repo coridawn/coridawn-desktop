@@ -92,10 +92,16 @@ export function SettingsSidebar({
             size="sm"
             onClick={leaveSettings}
             aria-label="Settings — Back to app"
-            className="h-8 w-fit justify-start gap-1.5 rounded-lg px-2 text-sm font-semibold text-white transition-colors duration-fast hover:bg-shell-nav-hover-bg hover:text-white focus-visible:ring-2 focus-visible:ring-white/40"
+            className="group h-8 w-fit justify-start gap-2 rounded-lg px-1.5 pr-3 text-sm font-semibold text-white bg-transparent! hover:bg-transparent! hover:text-white focus-visible:ring-2 focus-visible:ring-white/40"
           >
-            <ChevronLeftIcon className="size-4" aria-hidden="true" />
-            <span>Settings</span>
+            <ChevronLeftIcon className="size-4 shrink-0" aria-hidden="true" />
+            <span
+              className="back-label-stage min-w-0 leading-4"
+              aria-hidden="true"
+            >
+              <span className="back-label-context truncate">Settings</span>
+              <span className="back-label-target">Back</span>
+            </span>
           </Button>
 
           {/* Real Controlled Settings Search Input (defect 7.1 fix) */}

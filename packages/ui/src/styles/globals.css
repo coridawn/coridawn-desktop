@@ -2218,6 +2218,63 @@
   .cn-code-block-line-variant-removed {
     @apply bg-destructive/10 text-destructive;
   }
+
+  /* Shopify 3D cylindrical slot-roll back label animation */
+  .back-label-stage {
+    --slot-turn: 90deg;
+    --slot-blur: 0.1875rem; /* 3px */
+    --slot-radius: 0.625rem; /* 10px */
+    --slot-duration: 400ms;
+    --slot-ease: cubic-bezier(0.2, 0.8, 0, 1);
+
+    display: grid;
+    grid-template-areas: "label";
+    perspective: 3.125rem; /* 50px */
+    perspective-origin: 50%;
+  }
+
+  .back-label-context,
+  .back-label-target {
+    grid-area: label;
+    white-space: nowrap;
+    backface-visibility: hidden;
+    transform-origin: center center calc(var(--slot-radius) * -1);
+    transition:
+      visibility var(--slot-duration) var(--slot-ease),
+      opacity var(--slot-duration) var(--slot-ease),
+      filter var(--slot-duration) var(--slot-ease),
+      transform var(--slot-duration) var(--slot-ease);
+  }
+
+  /* Resting state for "Back" */
+  .back-label-target {
+    visibility: hidden;
+    opacity: 0;
+    filter: blur(var(--slot-blur));
+    transform: rotateX(var(--slot-turn));
+  }
+
+  /* Hover / Focus-visible state triggered by parent `.group` */
+  .group:is(:hover, :focus-visible) .back-label-context {
+    visibility: hidden;
+    opacity: 0;
+    filter: blur(var(--slot-blur));
+    transform: rotateX(calc(var(--slot-turn) * -1));
+  }
+
+  .group:is(:hover, :focus-visible) .back-label-target {
+    visibility: visible;
+    opacity: 1;
+    filter: none;
+    transform: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .back-label-context,
+    .back-label-target {
+      transition: none;
+    }
+  }
 }
 
 /* -------------------------------------------------------------------------- */

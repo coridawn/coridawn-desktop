@@ -14,7 +14,6 @@ import { Button } from "@indisoftpro/ui/components/ui/button";
 import { ChevronLeftIcon } from "@indisoftpro/ui/components/ui/icons";
 import { cn } from "@indisoftpro/ui/lib/utils";
 import { useOptionalFavorites } from "./favorites-context";
-import { getNavIcon } from "./nav-icons";
 import { SidebarRowMenu } from "./popovers/sidebar-row-menu";
 import { SecondarySidebarShell } from "./secondary-sidebar-shell";
 import { useShell } from "./shell-context";
@@ -171,7 +170,6 @@ export function SectionSidebar(): React.ReactElement | null {
   }
 
   const { parent, groups } = secondaryNav;
-  const ParentIcon = getNavIcon(parent.icon);
   const badgeCounts = fav?.badgeCounts ?? {
     poNeedsMyApproval: 0,
     draftCount: 0,
@@ -186,21 +184,25 @@ export function SectionSidebar(): React.ReactElement | null {
         isCrossFading && "animate-in fade-in-50 duration-150 ease-standard",
       )}
       header={
-        <div className="flex items-center px-1">
+        <div className="flex items-center -mx-1">
           <Button
             type="button"
             variant="ghost"
             size="sm"
             onClick={leaveSection}
             aria-label={`${parent.title} — Back`}
-            className="h-8 w-full justify-start gap-1.5 rounded-lg px-2 text-sm font-semibold text-white transition-colors duration-fast hover:bg-shell-nav-hover-bg hover:text-white focus-visible:ring-2 focus-visible:ring-white/40"
+            className="group h-8 w-auto justify-start gap-2 px-1.5 pr-3 font-semibold text-shell-text-hover bg-transparent!"
           >
             <ChevronLeftIcon className="size-4 shrink-0" aria-hidden="true" />
-            <ParentIcon
-              className="size-4 shrink-0 text-shell-text-muted"
-              aria-hidden={true}
-            />
-            <span className="truncate">{parent.title}</span>
+            <span
+              className="back-label-stage min-w-0 leading-4"
+              aria-hidden="true"
+            >
+              <span className="back-label-context truncate">
+                {parent.title}
+              </span>
+              <span className="back-label-target">Back</span>
+            </span>
           </Button>
         </div>
       }
@@ -233,7 +235,7 @@ export function SectionSidebar(): React.ReactElement | null {
               {group.heading && (
                 <div
                   id={headingId}
-                  className="px-2.5 pt-2 pb-1 text-xs font-medium text-shell-text-muted select-none"
+                  className="px-2.5 pt-1 pb-1 text-xs font-medium text-shell-text-muted select-none"
                 >
                   {group.heading}
                 </div>
