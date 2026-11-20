@@ -109,6 +109,8 @@ import {
 } from "@/components/shell/ai-panel-context";
 import { useOptionalFavorites } from "@/components/shell/favorites-context";
 import { getNavIcon } from "@/components/shell/nav-icons";
+import { useOptionalShell } from "@/components/shell/shell-context";
+import { getNeedsAllocationQueueAction } from "@/app/(shell)/accounting/cpc-actions";
 import type { DashboardData, GstLiabilityPoint } from "@/lib/dashboard-data";
 
 interface HomeViewProps {
@@ -1179,6 +1181,31 @@ export function HomeView({
 }: HomeViewProps) {
   const router = useRouter();
   const { ask } = useAiPanel();
+  const shell = useOptionalShell();
+  const cpcEnabled = shell?.cpcEnabled ?? false;
+  const [unallocatedSummary, setUnallocatedSummary] = React.useState<{
+    totalCount: number;
+    totalAmount: string;
+  } | null>(null);
+
+  React.useEffect(() => {
+    if (!cpcEnabled) {
+      setUnallocatedSummary(null);
+      return;
+    }
+    let cancelled = false;
+    void getNeedsAllocationQueueAction().then((res) => {
+      if (!cancelled && res.ok) {
+        setUnallocatedSummary({
+          totalCount: res.data.summary.totalCount,
+          totalAmount: res.data.summary.totalAmount,
+        });
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [cpcEnabled]);
   useAssistantPageContext({
     pathname: "/",
     pageTitle: "Home",
@@ -1711,6 +1738,35 @@ export function HomeView({
               Full analytics view
             </Button>
           </div>
+
+          {cpcEnabled &&
+            unallocatedSummary &&
+            unallocatedSummary.totalCount > 0 && (
+              <Alert variant="warning" data-testid="home-unallocated-alert">
+                <TriangleAlertIcon className="size-4" />
+                <AlertTitle>
+                  {unallocatedSummary.totalCount} unallocated{" "}
+                  {unallocatedSummary.totalCount === 1 ? "entry" : "entries"}
+                </AlertTitle>
+                <AlertDescription>
+                  P&amp;L postings totalling{" "}
+                  <span className="font-semibold tabular-nums">
+                    <Money value={unallocatedSummary.totalAmount} alignRight={false} />
+                  </span>{" "}
+                  need a cost centre or profit centre tag.
+                </AlertDescription>
+                <AlertAction>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    render={<Link href="/reports/needs-allocation" />}
+                  >
+                    Assign now
+                    <ArrowRightIcon className="size-3.5" />
+                  </Button>
+                </AlertAction>
+              </Alert>
+            )}
 
           {/* 4-KPI Summary Strip */}
           <Frame>

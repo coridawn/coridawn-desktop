@@ -35,7 +35,7 @@ import {
   type UpdateProfitCentreInput,
 } from "./types";
 
-type Tx = ReturnType<typeof createDb>;
+export type Tx = ReturnType<typeof createDb>;
 const pgClient = createSql();
 
 export function isCpcEnvKillSwitchActive(): boolean {

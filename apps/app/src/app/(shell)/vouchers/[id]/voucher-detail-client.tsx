@@ -67,6 +67,12 @@ import {
 
 import { GST_STATE_MAP } from "@indisoftpro/tax";
 import {
+  AllocationEditorPopover,
+  useCpcEntryContext,
+} from "@/components/patterns/allocation-editor-popover";
+import { reclassifyVoucherLineAction } from "@/app/(shell)/accounting/cpc-actions";
+import { toastManager } from "@indisoftpro/ui/components/ui/toast";
+import {
   describeDueStatus,
   diffDaysIso,
   getVoucherSectionVisibility,
@@ -113,6 +119,8 @@ export function VoucherDetailClient({
   lines,
   stockLines,
   billAllocations,
+  costCentreAllocations = [],
+  profitCentreNamesById = {},
   accounts,
   flowAccounts = [],
   stockItems,
@@ -127,6 +135,16 @@ export function VoucherDetailClient({
 }: VoucherDetailClientProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const cpcContext = useCpcEntryContext(voucher.date);
+  const allocsByLineId = React.useMemo(() => {
+    const map = new Map<string, NonNullable<VoucherDetail["costCentreAllocations"]>>();
+    for (const a of costCentreAllocations) {
+      const list = map.get(a.voucherLineId) ?? [];
+      list.push(a);
+      map.set(a.voucherLineId, list);
+    }
+    return map;
+  }, [costCentreAllocations]);
 
   const [isAmending, setIsAmending] = useState(
     initialMode === "amend" && voucher.status === "posted",
@@ -228,7 +246,14 @@ export function VoucherDetailClient({
           <EntryFlowForm
             flow={matchedFlow}
             mode="edit-draft"
-            initialVoucher={{ voucher, lines, stockLines, billAllocations }}
+            initialVoucher={{
+              voucher,
+              lines,
+              stockLines,
+              billAllocations,
+              costCentreAllocations,
+              profitCentreNamesById,
+            }}
             accounts={flowAccounts}
             stockItems={stockItems}
             godowns={godowns}
@@ -272,7 +297,14 @@ export function VoucherDetailClient({
           <EntryFlowForm
             flow={matchedFlow}
             mode="amend"
-            initialVoucher={{ voucher, lines, stockLines, billAllocations }}
+            initialVoucher={{
+              voucher,
+              lines,
+              stockLines,
+              billAllocations,
+              costCentreAllocations,
+              profitCentreNamesById,
+            }}
             accounts={flowAccounts}
             stockItems={stockItems}
             godowns={godowns}
@@ -645,6 +677,26 @@ export function VoucherDetailClient({
                     (b) => b.voucherLineId === line.id,
                   );
                   const isDebit = new Decimal(line.debit || "0").gt(0);
+                  const lineAllocs = allocsByLineId.get(line.id) ?? [];
+                  const linePcName = line.profitCentreId
+                    ? (profitCentreNamesById[line.profitCentreId] ??
+                      cpcContext?.profitCentres.find(
+                        (p) => p.id === line.profitCentreId,
+                      )?.name ??
+                      null)
+                    : null;
+                  const accObj = accounts.find((a) => a.id === line.accountId);
+                  const isPartyOrTax =
+                    Boolean(accObj?.isParty) ||
+                    /cgst|sgst|igst|cess|tds|tcs|round\s*off|cash|bank/i.test(
+                      line.ledgerName || "",
+                    );
+                  const lineAmountPaise = Math.max(
+                    0,
+                    Math.round(
+                      Number(isDebit ? line.debit || 0 : line.credit || 0) * 100,
+                    ),
+                  );
                   return (
                     <React.Fragment key={line.id}>
                       <TableRow>
@@ -656,12 +708,113 @@ export function VoucherDetailClient({
                           )}
                         </TableCell>
                         <TableCell>
-                          <div className="font-medium text-foreground">
-                            {line.ledgerName || line.accountId}
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="font-medium text-foreground">
+                                {line.ledgerName || line.accountId}
+                              </span>
+                              {cpcContext?.enabled && linePcName && (
+                                <Badge variant="outline">{linePcName}</Badge>
+                              )}
+                              {cpcContext?.enabled &&
+                                !isPartyOrTax &&
+                                lineAllocs.length === 0 &&
+                                !linePcName && (
+                                  <Badge variant="warning-outline">
+                                    Not allocated
+                                  </Badge>
+                                )}
+                            </div>
+                            {cpcContext?.enabled &&
+                              voucher.status === "posted" &&
+                              !voucher.isCancelled &&
+                              !isPartyOrTax &&
+                              lineAmountPaise > 0 && (
+                                <AllocationEditorPopover
+                                  reclassifyMode
+                                  triggerVariant="button"
+                                  lineAmountPaise={lineAmountPaise}
+                                  postingDate={voucher.date}
+                                  costCategories={cpcContext.costCategories}
+                                  costCentres={cpcContext.costCentres}
+                                  profitCentres={cpcContext.profitCentres}
+                                  allowMultiCentreSplits={
+                                    cpcContext.settings?.allowMultiCentreSplits ??
+                                    true
+                                  }
+                                  trackCostCentres={
+                                    cpcContext.settings?.trackCostCentres ?? true
+                                  }
+                                  trackProfitCentres={
+                                    cpcContext.settings?.trackProfitCentres ??
+                                    true
+                                  }
+                                  profitCentreId={line.profitCentreId ?? null}
+                                  allocations={lineAllocs
+                                    .filter((a) => a.costCentreId)
+                                    .map((a) => ({
+                                      costCategoryId: a.costCategoryId,
+                                      costCentreId: a.costCentreId!,
+                                      amountPaise: a.amountPaise,
+                                      amount: a.amount,
+                                      percent: a.sharePercent,
+                                      shareBasis:
+                                        a.shareBasis === "amount" ||
+                                        a.shareBasis === "percent" ||
+                                        a.shareBasis === "equal"
+                                          ? a.shareBasis
+                                          : "derived",
+                                    }))}
+                                  onApply={async ({
+                                    profitCentreId,
+                                    allocations,
+                                    reason,
+                                  }) => {
+                                    const res = await reclassifyVoucherLineAction({
+                                      voucherLineId: line.id,
+                                      reason:
+                                        reason || "Line analysis reclassification",
+                                      profitCentreId,
+                                      allocations: allocations.map((a) => ({
+                                        costCategoryId: a.costCategoryId,
+                                        costCentreId: a.costCentreId,
+                                        amountPaise: a.amountPaise,
+                                        amount: a.amount,
+                                        percent: a.percent,
+                                        shareBasis: a.shareBasis,
+                                      })),
+                                    });
+                                    if (!res.ok) {
+                                      throw new Error(res.error);
+                                    }
+                                    toastManager.add({
+                                      title: "Line analysis reclassified",
+                                      description: `Saved version ${res.data.version}`,
+                                      type: "success",
+                                    });
+                                    router.refresh();
+                                  }}
+                                  onCreateCostCentre={cpcContext.onCreateCostCentre}
+                                  onCreateProfitCentre={cpcContext.onCreateProfitCentre}
+                                />
+                              )}
                           </div>
                           {line.narration && (
                             <div className="text-xs text-muted-foreground mt-0.5">
                               {line.narration}
+                            </div>
+                          )}
+                          {cpcContext?.enabled && lineAllocs.length > 0 && (
+                            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                              {lineAllocs.map((a) => (
+                                <Badge key={a.id} variant="secondary">
+                                  {a.costCentreName || "Cost Centre"}
+                                  {a.sharePercent
+                                    ? ` (${Number(a.sharePercent).toFixed(0)}%)`
+                                    : ""}
+                                  {a.amount ? ` · ${formatINR(a.amount)}` : ""}
+                                </Badge>
+                              ))}
                             </div>
                           )}
                         </TableCell>

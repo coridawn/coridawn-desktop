@@ -256,6 +256,10 @@ export async function postStockJournal(
   creditAccountId: string,
   amount: Money,
   narration: string,
+  options?: {
+    profitCentreId?: string | null;
+    profitCentreSource?: "user" | "rule" | "default" | "suggestion" | null;
+  },
 ): Promise<string> {
   if (new Decimal(amount).isZero()) return "";
   const voucher = await createAndPostVoucher(tx, {
@@ -265,8 +269,16 @@ export async function postStockJournal(
     date,
     narration,
     isInvoice: false,
+    defaultProfitCentreId: options?.profitCentreId ?? null,
     lines: [
-      { accountId: debitAccountId, debit: amount, credit: "0.00", narration },
+      {
+        accountId: debitAccountId,
+        debit: amount,
+        credit: "0.00",
+        narration,
+        profitCentreId: options?.profitCentreId ?? null,
+        profitCentreSource: options?.profitCentreSource ?? null,
+      },
       { accountId: creditAccountId, debit: "0.00", credit: amount, narration },
     ],
   });
@@ -416,6 +428,10 @@ export async function recordStockMovementInTx(
     inflowContraAccountId?: string | null;
     itemLabel?: string;
     confirmNegativeStock?: boolean;
+    cogsAnalysis?: {
+      profitCentreId?: string | null;
+      profitCentreSource?: "user" | "rule" | "default" | "suggestion" | null;
+    };
   },
 ): Promise<void> {
   const config = await provision(tx, scope);
@@ -468,6 +484,7 @@ export async function recordStockMovementInTx(
       config.stockAccountId,
       value,
       `Cost of goods sold — ${label}`,
+      options?.cogsAnalysis,
     );
     return;
   }

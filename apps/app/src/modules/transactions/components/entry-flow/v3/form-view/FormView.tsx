@@ -60,6 +60,10 @@ import {
   getStockItemOptionState,
   getStockItemSelection,
 } from "../paper/LineTable/stock-item-options";
+import {
+  AllocationEditorPopover,
+  type CpcEntryContext,
+} from "@/components/patterns/allocation-editor-popover";
 
 export interface FormViewProps {
   blueprint: VoucherBlueprint;
@@ -118,6 +122,7 @@ export interface FormViewProps {
   amountPaid?: string;
   onAmountPaidChange?: (amt: string) => void;
   settlementLabel?: string;
+  cpcContext?: CpcEntryContext | null;
   className?: string;
 }
 
@@ -164,6 +169,7 @@ export function FormView({
   amountPaid = "0.00",
   onAmountPaidChange,
   settlementLabel = "Payment received now",
+  cpcContext,
   className,
 }: FormViewProps) {
   const [previewCollapsed, setPreviewCollapsed] = React.useState(false);
@@ -565,6 +571,11 @@ export function FormView({
                     <TableHead className="pb-2 w-28 text-right">
                       Amount (₹)
                     </TableHead>
+                    {cpcContext?.enabled && (
+                      <TableHead className="pb-2 w-36 text-left">
+                        Analysis
+                      </TableHead>
+                    )}
                     <TableHead className="pb-2 w-10 text-center"></TableHead>
                   </TableRow>
                 </TableHeader>
@@ -795,6 +806,44 @@ export function FormView({
                           ).toFixed(2),
                         )}
                       </TableCell>
+                      {cpcContext?.enabled && (
+                        <TableCell className="py-2.5 pr-2">
+                          <AllocationEditorPopover
+                            lineAmountPaise={Math.max(
+                              0,
+                              Math.round(
+                                (Number(line.quantity || 0) *
+                                  Number(line.rate || 0) -
+                                  Number(line.discount || 0)) *
+                                  100,
+                              ),
+                            )}
+                            postingDate={cpcContext.postingDate}
+                            costCategories={cpcContext.costCategories}
+                            costCentres={cpcContext.costCentres}
+                            profitCentres={cpcContext.profitCentres}
+                            allowMultiCentreSplits={
+                              cpcContext.settings?.allowMultiCentreSplits ?? true
+                            }
+                            trackCostCentres={
+                              cpcContext.settings?.trackCostCentres ?? true
+                            }
+                            trackProfitCentres={
+                              cpcContext.settings?.trackProfitCentres ?? true
+                            }
+                            profitCentreId={line.profitCentreId ?? null}
+                            allocations={line.costCentreAllocations ?? []}
+                            onApply={({ profitCentreId, allocations }) =>
+                              handleUpdateLine(idx, {
+                                profitCentreId,
+                                costCentreAllocations: allocations,
+                              })
+                            }
+                            onCreateCostCentre={cpcContext.onCreateCostCentre}
+                            onCreateProfitCentre={cpcContext.onCreateProfitCentre}
+                          />
+                        </TableCell>
+                      )}
                       <TableCell className="py-2.5 text-center">
                         <Button
                           type="button"

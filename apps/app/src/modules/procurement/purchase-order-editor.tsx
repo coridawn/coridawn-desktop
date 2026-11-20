@@ -13,6 +13,7 @@ import { useRouter } from "next/navigation";
 import Decimal from "decimal.js";
 import type { IsoDate } from "@indisoftpro/contracts";
 import type {
+  ProcurementAllocationEntry,
   PurchaseOrderDetail,
   PoStatus,
 } from "@indisoftpro/services/procurement";
@@ -31,6 +32,11 @@ import {
   type PickerStockItem,
 } from "@/components/patterns/item-picker";
 import { GodownPicker } from "@/components/patterns/godown-picker";
+import { useCpcEntryContext } from "@/components/patterns/allocation-editor-popover";
+import {
+  CostCentrePicker,
+  ProfitCentrePicker,
+} from "@/components/patterns/centre-picker";
 import {
   autofillItemLine,
   autofillSupplierTerms,
@@ -83,6 +89,9 @@ type LineState = {
   discount: string;
   gstRate: string;
   godownId: string;
+  costCentreId: string | null;
+  profitCentreId: string | null;
+  allocationsJson: ProcurementAllocationEntry[] | null;
   autofilledFromMaster: boolean;
 };
 
@@ -121,6 +130,9 @@ function emptyLine(godownId: string): LineState {
     discount: "0.00",
     gstRate: "18.00",
     godownId,
+    costCentreId: null,
+    profitCentreId: null,
+    allocationsJson: null,
     autofilledFromMaster: false,
   };
 }
@@ -168,6 +180,13 @@ export function PurchaseOrderEditor({
     initialPo?.paymentTerms ?? "Net 30 days",
   );
   const [notes, setNotes] = useState(initialPo?.notes ?? "");
+  const cpcContext = useCpcEntryContext(poDate);
+  const [costCentreId, setCostCentreId] = useState<string | null>(
+    initialPo?.costCentreId ?? null,
+  );
+  const [profitCentreId, setProfitCentreId] = useState<string | null>(
+    initialPo?.profitCentreId ?? null,
+  );
   const [lines, setLines] = useState<LineState[]>(
     initialPo?.lines.length
       ? initialPo.lines.map((l) => ({
@@ -181,6 +200,9 @@ export function PurchaseOrderEditor({
           discount: l.discount,
           gstRate: l.gstRate,
           godownId: l.godownId ?? "",
+          costCentreId: l.costCentreId ?? null,
+          profitCentreId: l.profitCentreId ?? null,
+          allocationsJson: l.allocationsJson ?? null,
           autofilledFromMaster: false,
         }))
       : [emptyLine(singleGodownId)],
@@ -416,6 +438,8 @@ export function PurchaseOrderEditor({
             referenceNo: referenceNo.trim() || null,
             paymentTerms: paymentTerms.trim() || null,
             notes: notes.trim() || null,
+            costCentreId: costCentreId || null,
+            profitCentreId: profitCentreId || null,
             submitForApproval,
             lines: validLines.map((l) => ({
               stockItemId: l.stockItemId || null,
@@ -427,6 +451,9 @@ export function PurchaseOrderEditor({
               discount: l.discount || "0.00",
               gstRate: l.gstRate,
               godownId: l.godownId || deliveryGodownId || null,
+              costCentreId: l.costCentreId || costCentreId || null,
+              profitCentreId: l.profitCentreId || profitCentreId || null,
+              allocationsJson: l.allocationsJson ?? null,
             })),
           },
           initialPo?.id,
@@ -730,6 +757,41 @@ export function PurchaseOrderEditor({
               disabled={isLockedForEdit}
             />
           </div>
+
+          {cpcContext?.enabled && (
+            <>
+              <div className="flex flex-col gap-1.5 md:col-span-4">
+                <Label className="text-xs font-medium">Cost centre</Label>
+                <CostCentrePicker
+                  costCentres={cpcContext.costCentres}
+                  value={costCentreId}
+                  onChange={(id) => {
+                    setIsDirty(true);
+                    setCostCentreId(id);
+                  }}
+                  postingDate={poDate}
+                  allowClear
+                  disabled={isLockedForEdit}
+                  onCreated={cpcContext.onCreateCostCentre}
+                />
+              </div>
+              <div className="flex flex-col gap-1.5 md:col-span-4">
+                <Label className="text-xs font-medium">Profit centre</Label>
+                <ProfitCentrePicker
+                  profitCentres={cpcContext.profitCentres}
+                  value={profitCentreId}
+                  onChange={(id) => {
+                    setIsDirty(true);
+                    setProfitCentreId(id);
+                  }}
+                  postingDate={poDate}
+                  allowClear
+                  disabled={isLockedForEdit}
+                  onCreated={cpcContext.onCreateProfitCentre}
+                />
+              </div>
+            </>
+          )}
 
           <div className="flex flex-col gap-1.5 md:col-span-4">
             <Label htmlFor="po-terms" className="text-xs font-medium">

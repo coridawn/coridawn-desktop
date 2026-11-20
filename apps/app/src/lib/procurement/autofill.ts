@@ -1,6 +1,9 @@
 import Decimal from "decimal.js";
 import type { IsoDate } from "@indisoftpro/contracts";
-import type { PurchaseOrderDetail } from "@indisoftpro/services/procurement";
+import type {
+  ProcurementAllocationEntry,
+  PurchaseOrderDetail,
+} from "@indisoftpro/services/procurement";
 import {
   parseCalendarDate,
   toIsoDateLocal,
@@ -231,6 +234,9 @@ export interface PrefilledGrnLine {
   godownId: string;
   poGodownId: string;
   poGodownName: string;
+  costCentreId: string | null;
+  profitCentreId: string | null;
+  allocationsJson: ProcurementAllocationEntry[] | null;
   isBatchWise: boolean;
   isSerialWise: boolean;
 }
@@ -278,6 +284,9 @@ export function buildGrnLinesFromPo(
         godownId: poGodownId || fallbackGodownId,
         poGodownId,
         poGodownName,
+        costCentreId: l.costCentreId ?? po.costCentreId ?? null,
+        profitCentreId: l.profitCentreId ?? po.profitCentreId ?? null,
+        allocationsJson: l.allocationsJson ?? null,
         isBatchWise: Boolean(master?.isBatchWise),
         isSerialWise: Boolean(master?.isSerialWise),
       };

@@ -32,11 +32,19 @@ export interface HydratedFlowState {
   paymentTermsDays: number;
   placeOfSupplyStateCode: string;
   supplyCategory: SupplyCategory;
+  defaultCostCentreId?: string | null;
+  defaultProfitCentreId?: string | null;
   selectedGodownId: string | null;
   overallDiscount: string;
   items: FlowLine[];
   lineMeta: Record<string, LineExtraMeta>;
-  journal: Array<{ accountId: string; debit: string; credit: string }>;
+  journal: Array<{
+    accountId: string;
+    debit: string;
+    credit: string;
+    profitCentreId?: string | null;
+    costCentreAllocations?: FlowLine["costCentreAllocations"];
+  }>;
   allocated: Record<string, string>;
   settleMode: "invoices" | "on_account" | "advance";
   settlementMode: "on_credit" | "paid_full" | "partly_paid";
@@ -127,7 +135,28 @@ export function hydrateFlowStateFromVoucher(params: {
     defaultLedger,
     companyStateCode,
   } = params;
-  const { voucher, lines, stockLines, billAllocations } = detail;
+  const { voucher, lines, stockLines, billAllocations, costCentreAllocations = [] } = detail;
+
+  const allocsByLineId = new Map<string, NonNullable<FlowLine["costCentreAllocations"]>>();
+  for (const a of costCentreAllocations) {
+    if (!a.costCentreId) continue;
+    const list = allocsByLineId.get(a.voucherLineId) ?? [];
+    list.push({
+      costCategoryId: a.costCategoryId,
+      costCentreId: a.costCentreId,
+      amountPaise: a.amountPaise,
+      amount: a.amount,
+      percent: a.sharePercent,
+      shareBasis:
+        a.shareBasis === "amount" ||
+        a.shareBasis === "percent" ||
+        a.shareBasis === "equal" ||
+        a.shareBasis === "derived"
+          ? a.shareBasis
+          : "derived",
+    });
+    allocsByLineId.set(a.voucherLineId, list);
+  }
 
   const cashAccounts = accounts.filter(
     (a) => a.reservedKey !== null && CASH_GROUP_KEYS.includes(a.reservedKey),
@@ -211,6 +240,17 @@ export function hydrateFlowStateFromVoucher(params: {
         grossTaxable.minus(docDiscountDec),
       );
 
+      const itemLedgerLines = lines.filter((l) => {
+        if (cashAccountIds.has(l.accountId) || isTaxOrAuxiliaryLine(l) || l.isParty) {
+          return false;
+        }
+        const amt =
+          flow.id === "sale" || flow.id === "purchase-return"
+            ? new Decimal(l.credit || "0")
+            : new Decimal(l.debit || "0");
+        return amt.gt(0);
+      });
+
       items = stockLines.map((s, idx) => {
         const key = `init-line-${idx + 1}`;
         const matchedItem =
@@ -249,6 +289,10 @@ export function hydrateFlowStateFromVoucher(params: {
           discountPercent: "0",
         };
 
+        const matchedVl =
+          itemLedgerLines[idx] ??
+          itemLedgerLines.find((vl) => vl.accountId === ledgerAccountId);
+
         return {
           key,
           accountId: ledgerAccountId,
@@ -258,6 +302,10 @@ export function hydrateFlowStateFromVoucher(params: {
           discount: new Decimal(s.discount || "0").toFixed(2),
           stockItemId: matchedItem?.id ?? s.stockItemId ?? null,
           taxRateId: taxOpt?.id ?? null,
+          profitCentreId: matchedVl?.profitCentreId ?? null,
+          costCentreAllocations: matchedVl
+            ? allocsByLineId.get(matchedVl.id)
+            : undefined,
         };
       });
 
@@ -322,6 +370,8 @@ export function hydrateFlowStateFromVoucher(params: {
             discount: "0.00",
             stockItemId: matchedItem?.id ?? null,
             taxRateId: taxOpt?.id ?? null,
+            profitCentreId: l.profitCentreId ?? null,
+            costCentreAllocations: allocsByLineId.get(l.id),
           };
         });
       } else {
@@ -336,6 +386,8 @@ export function hydrateFlowStateFromVoucher(params: {
           accountId: l.accountId,
           debit: new Decimal(l.debit || "0").toFixed(2),
           credit: new Decimal(l.credit || "0").toFixed(2),
+          profitCentreId: l.profitCentreId ?? null,
+          costCentreAllocations: allocsByLineId.get(l.id),
         }))
       : flow.id === "adjustment"
         ? [
@@ -382,6 +434,8 @@ export function hydrateFlowStateFromVoucher(params: {
     paymentTermsDays,
     placeOfSupplyStateCode,
     supplyCategory,
+    defaultCostCentreId: voucher.defaultCostCentreId ?? null,
+    defaultProfitCentreId: voucher.defaultProfitCentreId ?? null,
     selectedGodownId,
     overallDiscount: docDiscountDec.toFixed(2),
     items,

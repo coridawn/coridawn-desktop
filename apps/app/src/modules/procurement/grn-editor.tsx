@@ -14,6 +14,7 @@ import Decimal from "decimal.js";
 import type { IsoDate } from "@indisoftpro/contracts";
 import type {
   GrnDetail,
+  ProcurementAllocationEntry,
   PurchaseOrderDetail,
   PurchaseOrderSummary,
 } from "@indisoftpro/services/procurement";
@@ -32,6 +33,11 @@ import {
   type PickerStockItem,
 } from "@/components/patterns/item-picker";
 import { GodownPicker } from "@/components/patterns/godown-picker";
+import { useCpcEntryContext } from "@/components/patterns/allocation-editor-popover";
+import {
+  CostCentrePicker,
+  ProfitCentrePicker,
+} from "@/components/patterns/centre-picker";
 import {
   autofillItemLine,
   buildGrnLinesFromPo,
@@ -100,6 +106,9 @@ type GrnLineState = {
   poGodownName: string;
   isBatchWise: boolean;
   isSerialWise: boolean;
+  costCentreId: string | null;
+  profitCentreId: string | null;
+  allocationsJson: ProcurementAllocationEntry[] | null;
   showTrackingOverride?: boolean;
 };
 
@@ -139,6 +148,9 @@ function emptyGrnLine(godownId: string): GrnLineState {
     godownId,
     poGodownId: "",
     poGodownName: "",
+    costCentreId: null,
+    profitCentreId: null,
+    allocationsJson: null,
     isBatchWise: false,
     isSerialWise: false,
   };
@@ -215,6 +227,13 @@ export function GrnEditor({
     initialGrn?.transporterName ?? "",
   );
   const [notes, setNotes] = useState(initialGrn?.notes ?? "");
+  const cpcContext = useCpcEntryContext(grnDate);
+  const [costCentreId, setCostCentreId] = useState<string | null>(
+    initialGrn?.costCentreId ?? initialPo?.costCentreId ?? null,
+  );
+  const [profitCentreId, setProfitCentreId] = useState<string | null>(
+    initialGrn?.profitCentreId ?? initialPo?.profitCentreId ?? null,
+  );
   const [transportOpen, setTransportOpen] = useState(() =>
     Boolean(
       initialGrn?.supplierChallanNo ||
@@ -250,6 +269,9 @@ export function GrnEditor({
           godownId: l.godownId ?? initialGrn.godownId ?? "",
           poGodownId: "",
           poGodownName: "",
+          costCentreId: l.costCentreId ?? initialGrn.costCentreId ?? null,
+          profitCentreId: l.profitCentreId ?? initialGrn.profitCentreId ?? null,
+          allocationsJson: l.allocationsJson ?? null,
           isBatchWise: Boolean(master?.isBatchWise || l.batchName),
           isSerialWise: Boolean(master?.isSerialWise || l.serialNumber),
         };
@@ -430,6 +452,12 @@ export function GrnEditor({
       setPurchaseOrderId((prev) => prev || po.id);
       if (!isMultiGodown && po.deliveryGodownId) {
         setGodownId(po.deliveryGodownId);
+      }
+      if (!costCentreId && po.costCentreId) {
+        setCostCentreId(po.costCentreId);
+      }
+      if (!profitCentreId && po.profitCentreId) {
+        setProfitCentreId(po.profitCentreId);
       }
       const poLines = buildGrnLinesFromPo(
         po,
@@ -628,6 +656,8 @@ export function GrnEditor({
           vehicleNo: vehicleNo.trim() || null,
           transporterName: transporterName.trim() || null,
           notes: notes.trim() || null,
+          costCentreId: costCentreId || null,
+          profitCentreId: profitCentreId || null,
           lines: validLines.map((l) => ({
             purchaseOrderId: l.purchaseOrderId || null,
             purchaseOrderLineId: l.purchaseOrderLineId || null,
@@ -644,6 +674,9 @@ export function GrnEditor({
             batchName: l.batchName.trim() || null,
             serialNumber: l.serialNumber.trim() || null,
             expiryDate: l.expiryDate ? (l.expiryDate as IsoDate) : null,
+            costCentreId: l.costCentreId || costCentreId || null,
+            profitCentreId: l.profitCentreId || profitCentreId || null,
+            allocationsJson: l.allocationsJson ?? null,
           })),
         });
         if (!res.ok) {
@@ -945,6 +978,40 @@ export function GrnEditor({
                 </Button>
               )}
             </div>
+            {cpcContext?.enabled && (
+              <>
+                <div className="flex flex-col gap-1.5 md:col-span-3">
+                  <Label className="text-xs font-medium">Cost centre</Label>
+                  <CostCentrePicker
+                    costCentres={cpcContext.costCentres}
+                    value={costCentreId}
+                    onChange={(id) => {
+                      setIsDirty(true);
+                      setCostCentreId(id);
+                    }}
+                    postingDate={grnDate}
+                    allowClear
+                    disabled={isReadOnly}
+                    onCreated={cpcContext.onCreateCostCentre}
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5 md:col-span-3">
+                  <Label className="text-xs font-medium">Profit centre</Label>
+                  <ProfitCentrePicker
+                    profitCentres={cpcContext.profitCentres}
+                    value={profitCentreId}
+                    onChange={(id) => {
+                      setIsDirty(true);
+                      setProfitCentreId(id);
+                    }}
+                    postingDate={grnDate}
+                    allowClear
+                    disabled={isReadOnly}
+                    onCreated={cpcContext.onCreateProfitCentre}
+                  />
+                </div>
+              </>
+            )}
           </div>
 
           {/* Collapsible Transport & Challan Details */}

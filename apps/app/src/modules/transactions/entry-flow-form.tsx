@@ -32,6 +32,14 @@ import {
   PurchaseBillMatchPanel,
   type ImportedProcurementPayload,
 } from "@/modules/procurement/purchase-bill-match-panel";
+import {
+  useCpcEntryContext,
+  type LineAllocationDraft,
+} from "@/components/patterns/allocation-editor-popover";
+import {
+  CostCentrePicker,
+  ProfitCentrePicker,
+} from "@/components/patterns/centre-picker";
 import type { ChargeMasterRow } from "@indisoftpro/services/charges";
 import { TDS_TCS_RULES } from "@indisoftpro/tax";
 import {
@@ -317,6 +325,13 @@ export function EntryFlowForm({
     hydrated?.toAccountId ?? cashAccounts[1]?.id ?? "",
   );
   const [date, setDate] = useState(() => hydrated?.date ?? getTodayIst());
+  const cpcContext = useCpcEntryContext(date);
+  const [defaultCostCentreId, setDefaultCostCentreId] = useState<string | null>(
+    hydrated?.defaultCostCentreId ?? null,
+  );
+  const [defaultProfitCentreId, setDefaultProfitCentreId] = useState<
+    string | null
+  >(hydrated?.defaultProfitCentreId ?? null);
   const [businessProfileOpen, setBusinessProfileOpen] = useState(false);
   const [signatureModalOpen, setSignatureModalOpen] = useState(false);
   const [reference, setReference] = useState(hydrated?.reference ?? "");
@@ -410,7 +425,13 @@ export function EntryFlowForm({
     [activeItemLineIndex, defaultLedger, flow.party, items, taxRates],
   );
   const [journal, setJournal] = useState<
-    Array<{ accountId: string; debit: string; credit: string }>
+    Array<{
+      accountId: string;
+      debit: string;
+      credit: string;
+      profitCentreId?: string | null;
+      costCentreAllocations?: LineAllocationDraft[];
+    }>
   >(() =>
     hydrated
       ? hydrated.journal
@@ -896,6 +917,12 @@ export function EntryFlowForm({
           setDueDateOverride(null);
         }
       }
+      if (payload.costCentreId) {
+        setDefaultCostCentreId((prev) => prev ?? payload.costCentreId ?? null);
+      }
+      if (payload.profitCentreId) {
+        setDefaultProfitCentreId((prev) => prev ?? payload.profitCentreId ?? null);
+      }
       const nextMeta: Record<string, LineExtraMeta> = {};
       const nextItems: FlowLine[] = payload.lines.map((l, idx) => {
         const lineKey = `imp-${idx + 1}`;
@@ -912,6 +939,31 @@ export function EntryFlowForm({
           discountMode: "amount",
           discountPercent: "",
         };
+        const rawAllocs = Array.isArray(l.allocationsJson)
+          ? (l.allocationsJson as Array<{
+              costCategoryId?: string | null;
+              costCentreId?: string | null;
+              amountPaise?: number | null;
+              amount?: string | null;
+              percent?: string | number | null;
+              shareBasis?: "amount" | "percent" | "equal" | "derived";
+            }>)
+              .filter((a) => a && typeof a.costCentreId === "string" && a.costCentreId)
+              .map((a) => ({
+                costCategoryId: a.costCategoryId ?? null,
+                costCentreId: a.costCentreId as string,
+                amountPaise: a.amountPaise ?? null,
+                amount: a.amount ?? null,
+                percent: a.percent ?? null,
+                shareBasis: a.shareBasis ?? "derived",
+              }))
+          : [];
+        const fallbackAllocs =
+          rawAllocs.length > 0
+            ? rawAllocs
+            : l.costCentreId
+              ? [{ costCentreId: l.costCentreId, shareBasis: "derived" as const }]
+              : undefined;
         return {
           ...emptyLine(defaultLedger, lineKey),
           description: l.itemName,
@@ -921,6 +973,8 @@ export function EntryFlowForm({
           rate: l.rate,
           discount: l.discount,
           accountId: defaultLedger,
+          profitCentreId: l.profitCentreId ?? payload.profitCentreId ?? null,
+          costCentreAllocations: fallbackAllocs,
         };
       });
       setItems(nextItems);
@@ -1279,6 +1333,8 @@ export function EntryFlowForm({
       toAccountId,
       date,
       narration: narration || null,
+      defaultCostCentreId,
+      defaultProfitCentreId,
       reference: reference || (isCustomVoucherNumber ? voucherNumber : ""),
       voucherNumber: isCustomVoucherNumber ? voucherNumber : undefined,
       customVoucherNumber: isCustomVoucherNumber,
@@ -1407,6 +1463,8 @@ export function EntryFlowForm({
     settleMode,
     settlementMode,
     allStockItems,
+    defaultCostCentreId,
+    defaultProfitCentreId,
     supportsImmediateSettlement,
     taxInclusive,
     charges,
@@ -2329,6 +2387,7 @@ export function EntryFlowForm({
                 : undefined
             }
             settlementLabel={settlementLabel}
+            cpcContext={cpcContext}
             isAiSuggested={isAiSuggested}
             onAiUndo={handleUndoAiSuggestion}
             onAiAccept={() => {
@@ -2583,6 +2642,7 @@ export function EntryFlowForm({
                     stockItemsError={stockItemsError}
                     onRetryStockItems={() => router.refresh()}
                     templateId={styleConfig.templateId}
+                    cpcContext={cpcContext}
                   />
                 </div>
               </Paper>
@@ -3096,6 +3156,51 @@ export function EntryFlowForm({
           </div>
         )}
 
+        {cpcContext?.enabled && (
+          <div
+            data-testid="voucher-header-analysis-bar"
+            className="voucher-no-print mb-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-surface px-4 py-2.5 text-xs"
+          >
+            <span className="font-medium text-foreground">
+              Document analysis defaults
+            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              {cpcContext.settings?.trackCostCentres && (
+                <div className="w-52">
+                  <CostCentrePicker
+                    costCentres={cpcContext.costCentres}
+                    value={defaultCostCentreId}
+                    onChange={(id) => {
+                      setDefaultCostCentreId(id);
+                      setSaveStatus("dirty");
+                    }}
+                    postingDate={date}
+                    allowClear
+                    placeholder="Default cost centre..."
+                    onCreated={cpcContext.onCreateCostCentre}
+                  />
+                </div>
+              )}
+              {cpcContext.settings?.trackProfitCentres && (
+                <div className="w-52">
+                  <ProfitCentrePicker
+                    profitCentres={cpcContext.profitCentres}
+                    value={defaultProfitCentreId}
+                    onChange={(id) => {
+                      setDefaultProfitCentreId(id);
+                      setSaveStatus("dirty");
+                    }}
+                    postingDate={date}
+                    allowClear
+                    placeholder="Default profit centre..."
+                    onCreated={cpcContext.onCreateProfitCentre}
+                  />
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
         {flow.hasItems ? (
           <div className="flex flex-col pb-16 gap-6">
             {(flow.id === "sale" || flow.id === "purchase") && (
@@ -3469,6 +3574,7 @@ export function EntryFlowForm({
                         stockItemsError={stockItemsError}
                         onRetryStockItems={() => router.refresh()}
                         templateId={styleConfig.templateId}
+                        cpcContext={cpcContext}
                       />
                     </div>
                   </div>
@@ -3616,6 +3722,7 @@ export function EntryFlowForm({
               }}
               selectedCopyLabel={copyLabel}
               onCopyLabelChange={setCopyLabel}
+              cpcContext={cpcContext}
             />
           </Paper>
         )}
@@ -3729,6 +3836,7 @@ export function EntryFlowForm({
         voucherNumber={voucherNumber || "DRAFT"}
         date={date}
         narration={narration}
+        cpcContext={cpcContext}
       />
 
       {/* Mobile Sticky Bottom Action Bar (<= 768px) */}

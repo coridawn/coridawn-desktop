@@ -212,6 +212,7 @@ export interface FlowSubmission {
   serviceMilestoneLabel?: string | null;
   defaultCostCentreId?: string | null;
   defaultProfitCentreId?: string | null;
+  originalVoucherId?: string | null;
   journal: Array<{
     accountId: string;
     debit: string;
@@ -1384,6 +1385,335 @@ export function createTransactionService(deps?: {
     return enrichedLines;
   }
 
+  async function inheritLinkedDocumentAnalysisInTx(
+    tx: Tx,
+    scope: ReportScope,
+    submission: FlowSubmission,
+    options?: { referenceId?: string },
+  ): Promise<FlowSubmission> {
+    let nextHeaderCcId = submission.defaultCostCentreId ?? null;
+    let nextHeaderPcId = submission.defaultProfitCentreId ?? null;
+    let nextItems = submission.items;
+    let itemsChanged = false;
+
+    // 1. Purchase Bill <- GRN / Purchase Order analysis inheritance (mirrors godown propagation)
+    if (
+      submission.flow.id === "purchase" &&
+      submission.procurement &&
+      (submission.procurement.lines.length > 0 ||
+        submission.procurement.purchaseOrderId ||
+        (submission.procurement.grnIds?.length ?? 0) > 0)
+    ) {
+      const proc = submission.procurement;
+      const grnLineIds = proc.lines
+        .map((l) => l.grnLineId)
+        .filter((x): x is string => Boolean(x));
+      const poLineIds = proc.lines
+        .map((l) => l.purchaseOrderLineId)
+        .filter((x): x is string => Boolean(x));
+
+      type InheritedSourceAnalysis = {
+        costCentreId: string | null;
+        profitCentreId: string | null;
+        allocationsJson: Array<{
+          costCategoryId?: string | null;
+          costCentreId: string;
+          costCentreName?: string | null;
+          percent?: string | number | null;
+          amount?: string | null;
+          amountPaise?: number | null;
+          shareBasis?: "amount" | "percent" | "equal" | "derived";
+        }> | null;
+      };
+      const byGrnLine = new Map<string, InheritedSourceAnalysis>();
+      const byPoLine = new Map<string, InheritedSourceAnalysis>();
+
+      if (grnLineIds.length > 0) {
+        const rows = await tx.execute<{
+          id: string;
+          cost_centre_id: string | null;
+          profit_centre_id: string | null;
+          allocations_json: InheritedSourceAnalysis["allocationsJson"];
+        }>(sql`
+          SELECT gl.id::text,
+            COALESCE(gl.cost_centre_id, g.cost_centre_id, pol.cost_centre_id, po.cost_centre_id)::text AS cost_centre_id,
+            COALESCE(gl.profit_centre_id, g.profit_centre_id, pol.profit_centre_id, po.profit_centre_id)::text AS profit_centre_id,
+            COALESCE(gl.allocations_json, pol.allocations_json) AS allocations_json
+          FROM grn_line gl
+          JOIN goods_receipt_note g ON g.id = gl.grn_id
+          LEFT JOIN purchase_order_line pol ON pol.id = gl.purchase_order_line_id
+          LEFT JOIN purchase_order po ON po.id = COALESCE(gl.purchase_order_id, g.purchase_order_id)
+          WHERE gl.company_id = ${scope.companyId}::uuid
+            AND gl.id IN (${sql.join(grnLineIds.map((id) => sql`${id}::uuid`), sql`, `)})
+        `);
+        for (const r of rows) {
+          byGrnLine.set(r.id, {
+            costCentreId: r.cost_centre_id,
+            profitCentreId: r.profit_centre_id,
+            allocationsJson: r.allocations_json,
+          });
+        }
+      }
+
+      if (poLineIds.length > 0) {
+        const rows = await tx.execute<{
+          id: string;
+          cost_centre_id: string | null;
+          profit_centre_id: string | null;
+          allocations_json: InheritedSourceAnalysis["allocationsJson"];
+        }>(sql`
+          SELECT pol.id::text,
+            COALESCE(pol.cost_centre_id, po.cost_centre_id)::text AS cost_centre_id,
+            COALESCE(pol.profit_centre_id, po.profit_centre_id)::text AS profit_centre_id,
+            pol.allocations_json
+          FROM purchase_order_line pol
+          JOIN purchase_order po ON po.id = pol.purchase_order_id
+          WHERE pol.company_id = ${scope.companyId}::uuid
+            AND pol.id IN (${sql.join(poLineIds.map((id) => sql`${id}::uuid`), sql`, `)})
+        `);
+        for (const r of rows) {
+          byPoLine.set(r.id, {
+            costCentreId: r.cost_centre_id,
+            profitCentreId: r.profit_centre_id,
+            allocationsJson: r.allocations_json,
+          });
+        }
+      }
+
+      if (!nextHeaderCcId || !nextHeaderPcId) {
+        if (proc.grnIds && proc.grnIds.length > 0) {
+          const hdrRows = await tx.execute<{
+            cost_centre_id: string | null;
+            profit_centre_id: string | null;
+          }>(sql`
+            SELECT COALESCE(g.cost_centre_id, po.cost_centre_id)::text AS cost_centre_id,
+                   COALESCE(g.profit_centre_id, po.profit_centre_id)::text AS profit_centre_id
+            FROM goods_receipt_note g
+            LEFT JOIN purchase_order po ON po.id = g.purchase_order_id
+            WHERE g.company_id = ${scope.companyId}::uuid
+              AND g.id = ${proc.grnIds[0]!}::uuid
+            LIMIT 1
+          `);
+          if (hdrRows[0]) {
+            nextHeaderCcId = nextHeaderCcId ?? hdrRows[0].cost_centre_id;
+            nextHeaderPcId = nextHeaderPcId ?? hdrRows[0].profit_centre_id;
+          }
+        } else if (proc.purchaseOrderId) {
+          const hdrRows = await tx.execute<{
+            cost_centre_id: string | null;
+            profit_centre_id: string | null;
+          }>(sql`
+            SELECT cost_centre_id::text, profit_centre_id::text
+            FROM purchase_order
+            WHERE company_id = ${scope.companyId}::uuid
+              AND id = ${proc.purchaseOrderId}::uuid
+            LIMIT 1
+          `);
+          if (hdrRows[0]) {
+            nextHeaderCcId = nextHeaderCcId ?? hdrRows[0].cost_centre_id;
+            nextHeaderPcId = nextHeaderPcId ?? hdrRows[0].profit_centre_id;
+          }
+        }
+      }
+
+      nextItems = nextItems.map((item, idx) => {
+        const linked = proc.lines[idx];
+        const inherited =
+          (linked?.grnLineId ? byGrnLine.get(linked.grnLineId) : undefined) ??
+          (linked?.purchaseOrderLineId
+            ? byPoLine.get(linked.purchaseOrderLineId)
+            : undefined);
+        if (!inherited) return item;
+
+        const hasExplicitCc = Boolean(
+          item.costCentreAllocations && item.costCentreAllocations.length > 0,
+        );
+        const hasExplicitPc = Boolean(item.profitCentreId);
+        if (hasExplicitCc && hasExplicitPc) return item;
+
+        let nextAllocs = item.costCentreAllocations;
+        if (!hasExplicitCc) {
+          if (inherited.allocationsJson && inherited.allocationsJson.length > 0) {
+            nextAllocs = inherited.allocationsJson.map((a) => ({
+              costCategoryId: a.costCategoryId ?? null,
+              costCentreId: a.costCentreId,
+              costCentreName: a.costCentreName ?? null,
+              percent: a.percent ?? null,
+              shareBasis: a.percent !== null && a.percent !== undefined ? "percent" : (a.shareBasis ?? "equal"),
+              source: "default",
+            }));
+          } else if (inherited.costCentreId) {
+            nextAllocs = [
+              {
+                costCentreId: inherited.costCentreId,
+                shareBasis: "derived",
+                source: "default",
+              },
+            ];
+          }
+        }
+        const nextPc = hasExplicitPc ? item.profitCentreId : (inherited.profitCentreId ?? null);
+        if (nextAllocs !== item.costCentreAllocations || nextPc !== item.profitCentreId) {
+          itemsChanged = true;
+          return {
+            ...item,
+            costCentreAllocations: nextAllocs,
+            profitCentreId: nextPc,
+            profitCentreSource: nextPc && !hasExplicitPc ? "default" : item.profitCentreSource,
+          };
+        }
+        return item;
+      });
+    }
+
+    // 2. Credit / Debit Notes <- Original invoice inheritance (with proportional % splits preserved)
+    if (
+      submission.flow.voucherType === "credit_note" ||
+      submission.flow.voucherType === "debit_note"
+    ) {
+      let origId = options?.referenceId ?? submission.originalVoucherId ?? null;
+      if (!origId && submission.allocations.length > 0) {
+        const refBill = submission.allocations.find(
+          (a) => a.billType === "against_ref" && a.billName,
+        );
+        if (refBill) {
+          const matchedV = await tx.execute<{ id: string }>(sql`
+            SELECT v.id::text
+            FROM voucher v
+            JOIN bill_allocation ba ON ba.voucher_id = v.id AND ba.company_id = v.company_id
+            WHERE v.company_id = ${scope.companyId}::uuid
+              AND v.status = 'posted'
+              AND v.is_cancelled = false
+              AND ba.bill_name = ${refBill.billName}
+              ${submission.partyAccountId ? sql`AND ba.account_id = ${submission.partyAccountId}::uuid` : sql``}
+            ORDER BY v.date DESC
+            LIMIT 1
+          `);
+          origId = matchedV[0]?.id ?? null;
+        }
+      }
+
+      if (origId) {
+        const hdrRows = await tx.execute<{
+          default_cost_centre_id: string | null;
+          default_profit_centre_id: string | null;
+        }>(sql`
+          SELECT default_cost_centre_id::text, default_profit_centre_id::text
+          FROM voucher
+          WHERE company_id = ${scope.companyId}::uuid AND id = ${origId}::uuid
+          LIMIT 1
+        `);
+        if (hdrRows[0]) {
+          nextHeaderCcId = nextHeaderCcId ?? hdrRows[0].default_cost_centre_id;
+          nextHeaderPcId = nextHeaderPcId ?? hdrRows[0].default_profit_centre_id;
+        }
+
+        const origLineRows = await tx.execute<{
+          line_id: string;
+          account_id: string;
+          profit_centre_id: string | null;
+          line_amount: string;
+        }>(sql`
+          SELECT vl.id::text AS line_id, vl.account_id::text,
+            vl.profit_centre_id::text,
+            GREATEST(vl.debit, vl.credit)::text AS line_amount
+          FROM voucher_line vl
+          JOIN account a ON a.id = vl.account_id
+          JOIN account_group g ON g.id = a.account_group_id
+          WHERE vl.company_id = ${scope.companyId}::uuid
+            AND vl.voucher_id = ${origId}::uuid
+            AND vl.is_party = false
+            AND a.is_system = false
+            AND g.nature IN ('income', 'expense')
+          ORDER BY vl.created_at ASC
+        `);
+
+        const origAllocRows = await tx.execute<{
+          voucher_line_id: string;
+          cost_category_id: string | null;
+          cost_centre_id: string | null;
+          cost_centre_name: string | null;
+          amount_paise: number;
+          share_percent: string | null;
+        }>(sql`
+          SELECT voucher_line_id::text, cost_category_id::text, cost_centre_id::text,
+            cost_centre_name, amount_paise::int AS amount_paise, share_percent::text
+          FROM cost_centre_allocation
+          WHERE company_id = ${scope.companyId}::uuid
+            AND voucher_id = ${origId}::uuid
+            AND superseded_by IS NULL
+            AND cost_centre_id IS NOT NULL
+        `);
+        const allocsByLine = new Map<
+          string,
+          Array<(typeof origAllocRows)[number]>
+        >();
+        for (const a of origAllocRows) {
+          const arr = allocsByLine.get(a.voucher_line_id) ?? [];
+          arr.push(a);
+          allocsByLine.set(a.voucher_line_id, arr);
+        }
+
+        nextItems = nextItems.map((item, idx) => {
+          const origLine =
+            origLineRows.find((r) => r.account_id === item.accountId) ??
+            origLineRows[idx];
+          if (!origLine) return item;
+          const hasExplicitCc = Boolean(
+            item.costCentreAllocations && item.costCentreAllocations.length > 0,
+          );
+          const hasExplicitPc = Boolean(item.profitCentreId);
+          if (hasExplicitCc && hasExplicitPc) return item;
+
+          let nextAllocs = item.costCentreAllocations;
+          if (!hasExplicitCc) {
+            const lineAllocs = allocsByLine.get(origLine.line_id) ?? [];
+            if (lineAllocs.length > 0) {
+              const totalPaise = lineAllocs.reduce((s, a) => s + a.amount_paise, 0);
+              nextAllocs = lineAllocs.map((a) => ({
+                costCategoryId: a.cost_category_id,
+                costCentreId: a.cost_centre_id!,
+                costCentreName: a.cost_centre_name,
+                percent:
+                  a.share_percent ??
+                  (totalPaise > 0
+                    ? ((a.amount_paise / totalPaise) * 100).toFixed(4)
+                    : "100.0000"),
+                shareBasis: "percent",
+                source: "default",
+              }));
+            }
+          }
+          const nextPc = hasExplicitPc ? item.profitCentreId : (origLine.profit_centre_id ?? null);
+          if (nextAllocs !== item.costCentreAllocations || nextPc !== item.profitCentreId) {
+            itemsChanged = true;
+            return {
+              ...item,
+              costCentreAllocations: nextAllocs,
+              profitCentreId: nextPc,
+              profitCentreSource: nextPc && !hasExplicitPc ? "default" : item.profitCentreSource,
+            };
+          }
+          return item;
+        });
+      }
+    }
+
+    if (
+      nextHeaderCcId !== (submission.defaultCostCentreId ?? null) ||
+      nextHeaderPcId !== (submission.defaultProfitCentreId ?? null) ||
+      itemsChanged
+    ) {
+      return {
+        ...submission,
+        defaultCostCentreId: nextHeaderCcId,
+        defaultProfitCentreId: nextHeaderPcId,
+        items: nextItems,
+      };
+    }
+    return submission;
+  }
+
   /**
    * Over-allocation is rejected here because the kernel does not check it: a
    * receipt may not settle more than a bill still owes.
@@ -1489,6 +1819,7 @@ export function createTransactionService(deps?: {
       number,
       { grnLineId: string; grnCoveredQty: Decimal; grnRate: Decimal }
     >,
+    derivedLines?: VoucherLineInput[],
   ): Promise<void> {
     if (submission.isServiceVoucher || submission.stock.length === 0) return;
     const rows = await tx.execute<{ id: string; stock_item_id: string | null }>(
@@ -1499,6 +1830,7 @@ export function createTransactionService(deps?: {
       `,
     );
     const usedIndices = new Set<number>();
+    const usedDerivedIdx = new Set<number>();
     for (const row of rows) {
       if (!row.stock_item_id) continue;
       const matchIdx = submission.stock.findIndex(
@@ -1508,6 +1840,32 @@ export function createTransactionService(deps?: {
       if (matchIdx === -1) continue;
       usedIndices.add(matchIdx);
       const source = submission.stock[matchIdx]!;
+
+      const itemLine = submission.items[matchIdx];
+      let cogsProfitCentreId: string | null =
+        itemLine?.profitCentreId ?? submission.defaultProfitCentreId ?? null;
+      let cogsProfitCentreSource:
+        | "user"
+        | "rule"
+        | "default"
+        | "suggestion"
+        | null = itemLine?.profitCentreSource ?? null;
+      if (derivedLines && itemLine) {
+        const dIdx = derivedLines.findIndex(
+          (dl, di) =>
+            !usedDerivedIdx.has(di) &&
+            !dl.isParty &&
+            dl.accountId === itemLine.accountId,
+        );
+        if (dIdx !== -1) {
+          usedDerivedIdx.add(dIdx);
+          const matchedDl = derivedLines[dIdx]!;
+          cogsProfitCentreId =
+            matchedDl.profitCentreId ?? cogsProfitCentreId;
+          cogsProfitCentreSource =
+            matchedDl.profitCentreSource ?? cogsProfitCentreSource;
+        }
+      }
 
       // Skip services — services do not have physical inventory movements
       const itemRows = await tx.execute<{ item_type: string | null }>(sql`
@@ -1554,6 +1912,13 @@ export function createTransactionService(deps?: {
             : null,
         itemLabel: source.stockItemName,
         confirmNegativeStock: submission.confirmNegativeStock,
+        cogsAnalysis:
+          movement.direction === "out" && cogsProfitCentreId
+            ? {
+                profitCentreId: cogsProfitCentreId,
+                profitCentreSource: cogsProfitCentreSource ?? "default",
+              }
+            : undefined,
       });
     }
   }
@@ -1804,6 +2169,12 @@ export function createTransactionService(deps?: {
 
     const tax = await computeTaxFor(tx, scope, effectiveSubmission, list);
     await assertAllocationsCovered(tx, scope, effectiveSubmission);
+    effectiveSubmission = await inheritLinkedDocumentAnalysisInTx(
+      tx,
+      scope,
+      effectiveSubmission,
+      options,
+    );
     const flowArgs = buildArgs(scope, effectiveSubmission, list, tax);
     const posting = buildFlowLines(flowArgs);
     if (!isBalanced(posting.lines)) {
@@ -1926,6 +2297,7 @@ export function createTransactionService(deps?: {
       voucher.id,
       effectiveSubmission,
       grnCoveredByItemIndex,
+      derivedLines,
     );
 
     // Persist charge master lines + allocate Purchase landed cost into perpetual inventory
@@ -2428,9 +2800,14 @@ export function createTransactionService(deps?: {
         scope.userId,
         async (tx) => {
           const list = await accounts(tx, scope.companyId);
-          const resolvedSubmission = resolveDefaultParty(
+          let resolvedSubmission = resolveDefaultParty(
             preparedSubmission,
             list,
+          );
+          resolvedSubmission = await inheritLinkedDocumentAnalysisInTx(
+            tx,
+            scope,
+            resolvedSubmission,
           );
           const tax = await computeTaxFor(tx, scope, resolvedSubmission, list);
           const posting = buildFlowLines(

@@ -36,6 +36,7 @@ import {
 import { cn } from "@indisoftpro/ui/lib/utils";
 import { formatInr } from "../../indian-states";
 import type { EntryFlow } from "@indisoftpro/services/transactions/flows";
+import type { CpcEntryContext } from "@/components/patterns/allocation-editor-popover";
 import type {
   FlowAccount,
   FlowPreview,
@@ -51,6 +52,7 @@ export interface AccountingImpactSheetProps {
   voucherNumber?: string;
   date?: string;
   narration?: string | null;
+  cpcContext?: CpcEntryContext | null;
 }
 
 type ImpactTab = "story" | "journal" | "reports";
@@ -117,6 +119,7 @@ export function AccountingImpactSheet({
   voucherNumber = "DRAFT",
   date = "Today",
   narration,
+  cpcContext,
 }: AccountingImpactSheetProps) {
   const [activeTab, setActiveTab] = React.useState<ImpactTab>("story");
 
@@ -156,6 +159,46 @@ export function AccountingImpactSheet({
           acc?.nature ??
           (isParty ? (isDebit ? "asset" : "liability") : "nominal");
 
+        const rawPcId =
+          (line as { profitCentreId?: string | null }).profitCentreId ?? null;
+        const rawAllocs =
+          (
+            line as {
+              costCentreAllocations?: Array<{
+                costCentreId: string;
+                costCentreName?: string | null;
+                amount?: string | null;
+                amountPaise?: number | null;
+                sharePercent?: string | null;
+                percent?: string | number | null;
+              }>;
+            }
+          ).costCentreAllocations ?? [];
+
+        const pcName = rawPcId
+          ? (cpcContext?.profitCentres.find((p) => p.id === rawPcId)?.name ??
+            null)
+          : null;
+        const ccAllocItems = rawAllocs.map((a) => ({
+          costCentreId: a.costCentreId,
+          costCentreName:
+            a.costCentreName ||
+            cpcContext?.costCentres.find((c) => c.id === a.costCentreId)?.name ||
+            "Cost Centre",
+          amount:
+            a.amount ??
+            (a.amountPaise !== null && a.amountPaise !== undefined
+              ? new Decimal(a.amountPaise).div(100).toFixed(2)
+              : null),
+          sharePercent: a.sharePercent ?? (a.percent !== undefined && a.percent !== null ? String(a.percent) : null),
+        }));
+        const isPnLAccount =
+          !isParty &&
+          (nature === "income" || nature === "expense") &&
+          !/cgst|sgst|igst|cess|tds|tcs|round\s*off/i.test(
+            line.ledgerName || acc?.name || "",
+          );
+
         return {
           id: line.accountId || `line-${idx}`,
           name:
@@ -169,6 +212,9 @@ export function AccountingImpactSheet({
           dr: dr.toFixed(2),
           cr: cr.toFixed(2),
           narration: line.narration,
+          profitCentreName: pcName,
+          ccAllocItems,
+          isPnLAccount,
         };
       });
 
@@ -184,7 +230,7 @@ export function AccountingImpactSheet({
         isBalanced: balanced,
         linesWithMeta: decorated,
       };
-    }, [preview, accountMeta, selectedPartyName]);
+    }, [preview, accountMeta, selectedPartyName, cpcContext]);
 
   // Financial impact metrics
   const taxableValue = preview?.tax?.taxableValue ?? preview?.total ?? "0.00";
@@ -646,11 +692,11 @@ export function AccountingImpactSheet({
                         <TableCell className="px-3 py-2.5 font-medium text-foreground">
                           <div
                             className={cn(
-                              "flex flex-col",
+                              "flex flex-col gap-1",
                               !line.isDebit && "pl-6",
                             )}
                           >
-                            <span className="flex items-center gap-1.5">
+                            <span className="flex flex-wrap items-center gap-1.5">
                               {!line.isDebit && (
                                 <span className="text-muted-foreground font-normal">
                                   To
@@ -665,11 +711,38 @@ export function AccountingImpactSheet({
                               >
                                 {line.isDebit ? "Dr" : "Cr"}
                               </Badge>
+                              {cpcContext?.enabled && line.profitCentreName && (
+                                <Badge variant="outline">
+                                  {line.profitCentreName}
+                                </Badge>
+                              )}
+                              {cpcContext?.enabled &&
+                                line.isPnLAccount &&
+                                line.ccAllocItems.length === 0 &&
+                                !line.profitCentreName && (
+                                  <Badge variant="warning-outline">
+                                    Not allocated
+                                  </Badge>
+                                )}
                             </span>
                             {line.narration && (
                               <span className="text-caption text-muted-foreground italic pl-2">
                                 ({line.narration})
                               </span>
+                            )}
+                            {cpcContext?.enabled && line.ccAllocItems.length > 0 && (
+                              <div className="flex flex-wrap items-center gap-1.5 pl-2">
+                                {line.ccAllocItems.map((cc, ccIdx) => (
+                                  <Badge
+                                    key={`${cc.costCentreId}-${ccIdx}`}
+                                    variant="secondary"
+                                  >
+                                    {cc.costCentreName}
+                                    {cc.sharePercent ? ` (${Number(cc.sharePercent).toFixed(0)}%)` : ""}
+                                    {cc.amount ? ` · ${formatInr(cc.amount)}` : ""}
+                                  </Badge>
+                                ))}
+                              </div>
                             )}
                           </div>
                         </TableCell>

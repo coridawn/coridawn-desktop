@@ -26,11 +26,18 @@ import { formatInr } from "../../../indian-states";
 import type { CompanyInvoiceProfile } from "../../../types";
 import type { VoucherBlueprint, PrintCopyLabel } from "../../blueprints/types";
 import { PageHeader } from "../PageHeader";
+import {
+  AllocationEditorPopover,
+  type CpcEntryContext,
+  type LineAllocationDraft,
+} from "@/components/patterns/allocation-editor-popover";
 
 export interface JournalLineItem {
   accountId: string;
   debit: string;
   credit: string;
+  profitCentreId?: string | null;
+  costCentreAllocations?: LineAllocationDraft[];
 }
 
 export interface JournalPaperProps {
@@ -47,6 +54,7 @@ export interface JournalPaperProps {
   onNarrationChange: (n: string) => void;
   selectedCopyLabel: PrintCopyLabel;
   onCopyLabelChange: (label: PrintCopyLabel) => void;
+  cpcContext?: CpcEntryContext | null;
   className?: string;
 }
 
@@ -64,6 +72,7 @@ export function JournalPaper({
   onNarrationChange,
   selectedCopyLabel,
   onCopyLabelChange,
+  cpcContext,
   className,
 }: JournalPaperProps) {
   // Add a new row
@@ -195,47 +204,86 @@ export function JournalPaper({
                 </div>
 
                 {/* Account Picker */}
-                <div className="col-span-6">
-                  <Combobox
-                    items={accounts}
-                    value={currentAcc ?? null}
-                    onValueChange={(account) => {
-                      if (account) {
-                        handleUpdateLine(idx, { accountId: account.id });
-                      }
-                    }}
-                    itemToStringValue={(account) => account.id}
-                    itemToStringLabel={(account) => account.name}
-                  >
-                    <ComboboxButton
-                      size="sm"
-                      variant="ghost"
-                      aria-label={`Ledger account for line ${idx + 1}`}
-                      className="w-full font-medium"
+                <div className="col-span-6 flex items-center gap-1.5 min-w-0">
+                  <div className="min-w-0 flex-1">
+                    <Combobox
+                      items={accounts}
+                      value={currentAcc ?? null}
+                      onValueChange={(account) => {
+                        if (account) {
+                          handleUpdateLine(idx, { accountId: account.id });
+                        }
+                      }}
+                      itemToStringValue={(account) => account.id}
+                      itemToStringLabel={(account) => account.name}
                     >
-                      <span className="truncate text-paper-foreground">
-                        {currentAcc ? currentAcc.name : "Select account..."}
-                      </span>
-                    </ComboboxButton>
-                    <ComboboxPopup className="w-72">
-                      <ComboboxSearch
-                        aria-label={`Search ledger accounts for line ${idx + 1}`}
-                        placeholder="Search accounts…"
-                      />
-                      <ComboboxEmpty>No accounts found.</ComboboxEmpty>
-                      <ComboboxList>
-                        {(account) => (
-                          <ComboboxItem
-                            key={account.id}
-                            value={account}
-                            description={`Balance: ${formatInr(account.balance)}`}
-                          >
-                            {account.name}
-                          </ComboboxItem>
+                      <ComboboxButton
+                        size="sm"
+                        variant="ghost"
+                        aria-label={`Ledger account for line ${idx + 1}`}
+                        className="w-full font-medium"
+                      >
+                        <span className="truncate text-paper-foreground">
+                          {currentAcc ? currentAcc.name : "Select account..."}
+                        </span>
+                      </ComboboxButton>
+                      <ComboboxPopup className="w-72">
+                        <ComboboxSearch
+                          aria-label={`Search ledger accounts for line ${idx + 1}`}
+                          placeholder="Search accounts…"
+                        />
+                        <ComboboxEmpty>No accounts found.</ComboboxEmpty>
+                        <ComboboxList>
+                          {(account) => (
+                            <ComboboxItem
+                              key={account.id}
+                              value={account}
+                              description={`Balance: ${formatInr(account.balance)}`}
+                            >
+                              {account.name}
+                            </ComboboxItem>
+                          )}
+                        </ComboboxList>
+                      </ComboboxPopup>
+                    </Combobox>
+                  </div>
+                  {cpcContext?.enabled && (
+                    <div className="shrink-0 voucher-no-print">
+                      <AllocationEditorPopover
+                        lineAmountPaise={Math.max(
+                          0,
+                          Math.round(
+                            (Number(line.debit || 0) > 0
+                              ? Number(line.debit || 0)
+                              : Number(line.credit || 0)) * 100,
+                          ),
                         )}
-                      </ComboboxList>
-                    </ComboboxPopup>
-                  </Combobox>
+                        postingDate={cpcContext.postingDate}
+                        costCategories={cpcContext.costCategories}
+                        costCentres={cpcContext.costCentres}
+                        profitCentres={cpcContext.profitCentres}
+                        allowMultiCentreSplits={
+                          cpcContext.settings?.allowMultiCentreSplits ?? true
+                        }
+                        trackCostCentres={
+                          cpcContext.settings?.trackCostCentres ?? true
+                        }
+                        trackProfitCentres={
+                          cpcContext.settings?.trackProfitCentres ?? true
+                        }
+                        profitCentreId={line.profitCentreId ?? null}
+                        allocations={line.costCentreAllocations ?? []}
+                        onApply={({ profitCentreId, allocations }) =>
+                          handleUpdateLine(idx, {
+                            profitCentreId,
+                            costCentreAllocations: allocations,
+                          })
+                        }
+                        onCreateCostCentre={cpcContext.onCreateCostCentre}
+                        onCreateProfitCentre={cpcContext.onCreateProfitCentre}
+                      />
+                    </div>
+                  )}
                 </div>
 
                 {/* Debit Input */}

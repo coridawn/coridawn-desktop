@@ -21,6 +21,7 @@ import type {
   GrnDetail,
   GrnStatus,
   GrnSummary,
+  ProcurementAllocationEntry,
   ProcurementSettings,
   PurchaseBillProcurementLink,
   PurchaseOrderDetail,
@@ -457,6 +458,8 @@ export async function getPurchaseOrder(
       reference_no: string | null;
       delivery_godown_id: string | null;
       delivery_godown_name: string | null;
+      cost_centre_id: string | null;
+      profit_centre_id: string | null;
       payment_terms: string | null;
       notes: string | null;
       status: PoStatus;
@@ -474,7 +477,9 @@ export async function getPurchaseOrder(
       SELECT po.id::text, po.po_number, po.po_date::text, po.expected_delivery_date::text,
              po.supplier_account_id::text, po.supplier_name, po.supplier_gstin,
              po.place_of_supply, po.reference_no, po.delivery_godown_id::text,
-             g.name AS delivery_godown_name, po.payment_terms, po.notes,
+             g.name AS delivery_godown_name,
+             po.cost_centre_id::text, po.profit_centre_id::text,
+             po.payment_terms, po.notes,
              po.status, po.approval_required, po.approved_by, po.approved_at::text,
              po.cancelled_by, po.cancelled_at::text, po.cancel_reason,
              po.subtotal::text, po.tax_total::text, po.total_amount::text, po.created_at::text
@@ -503,6 +508,9 @@ export async function getPurchaseOrder(
       line_total: string;
       godown_id: string | null;
       godown_name: string | null;
+      cost_centre_id: string | null;
+      profit_centre_id: string | null;
+      allocations_json: ProcurementAllocationEntry[] | null;
       notes: string | null;
     }>(sql`
       SELECT l.id::text, l.line_no, l.stock_item_id::text, l.item_name,
@@ -510,7 +518,9 @@ export async function getPurchaseOrder(
              l.ordered_qty::text, l.received_qty::text, l.billed_qty::text,
              l.rate::text, l.discount::text, l.gst_rate::text,
              l.tax_amount::text, l.line_total::text,
-             l.godown_id::text, g.name AS godown_name, l.notes
+             l.godown_id::text, g.name AS godown_name,
+             l.cost_centre_id::text, l.profit_centre_id::text, l.allocations_json,
+             l.notes
       FROM purchase_order_line l
       LEFT JOIN godown g ON g.id = l.godown_id
       WHERE l.company_id = ${scope.companyId}::uuid AND l.purchase_order_id = ${poId}::uuid
@@ -575,6 +585,8 @@ export async function getPurchaseOrder(
       referenceNo: h.reference_no,
       deliveryGodownId: h.delivery_godown_id,
       deliveryGodownName: h.delivery_godown_name,
+      costCentreId: h.cost_centre_id,
+      profitCentreId: h.profit_centre_id,
       paymentTerms: h.payment_terms,
       notes: h.notes,
       status: h.status,
@@ -615,6 +627,9 @@ export async function getPurchaseOrder(
         lineTotal: moneyStr(dec(l.line_total)),
         godownId: l.godown_id,
         godownName: l.godown_name,
+        costCentreId: l.cost_centre_id,
+        profitCentreId: l.profit_centre_id,
+        allocationsJson: l.allocations_json,
         notes: l.notes,
       })),
       linkedGrns: grnRows.map((g) => ({
@@ -737,6 +752,8 @@ export async function createPurchaseOrder(
           placeOfSupply: input.placeOfSupply ?? supplier.stateCode ?? null,
           referenceNo: input.referenceNo?.trim() || null,
           deliveryGodownId: resolvedDeliveryGodownId,
+          costCentreId: input.costCentreId || null,
+          profitCentreId: input.profitCentreId || null,
           paymentTerms: input.paymentTerms?.trim() || null,
           creditDays: parsePaymentTermsToDays(input.paymentTerms),
           notes: input.notes?.trim() || null,
@@ -773,6 +790,9 @@ export async function createPurchaseOrder(
           taxAmount: item.calc.taxAmount,
           lineTotal: item.calc.lineTotal,
           godownId: lineGodownId,
+          costCentreId: item.raw.costCentreId || input.costCentreId || null,
+          profitCentreId: item.raw.profitCentreId || input.profitCentreId || null,
+          allocationsJson: item.raw.allocationsJson ?? null,
           notes: item.raw.notes?.trim() || null,
         });
       }
@@ -915,6 +935,8 @@ export async function updatePurchaseOrder(
         placeOfSupply: input.placeOfSupply ?? supplier.stateCode ?? null,
         referenceNo: input.referenceNo?.trim() || null,
         deliveryGodownId: resolvedHeaderGodownId,
+        costCentreId: input.costCentreId ?? existing.costCentreId ?? null,
+        profitCentreId: input.profitCentreId ?? existing.profitCentreId ?? null,
         paymentTerms: input.paymentTerms?.trim() || null,
         notes: input.notes?.trim() || null,
         status: nextStatus,
@@ -954,6 +976,9 @@ export async function updatePurchaseOrder(
         taxAmount: item.calc.taxAmount,
         lineTotal: item.calc.lineTotal,
         godownId: item.raw.godownId || resolvedHeaderGodownId || null,
+        costCentreId: item.raw.costCentreId ?? input.costCentreId ?? existing.costCentreId ?? null,
+        profitCentreId: item.raw.profitCentreId ?? input.profitCentreId ?? existing.profitCentreId ?? null,
+        allocationsJson: item.raw.allocationsJson ?? null,
         notes: item.raw.notes?.trim() || null,
       });
     }
@@ -1270,6 +1295,8 @@ export async function getGrn(
       supplier_name: string;
       godown_id: string | null;
       godown_name: string | null;
+      cost_centre_id: string | null;
+      profit_centre_id: string | null;
       supplier_challan_no: string | null;
       supplier_challan_date: string | null;
       eway_bill_no: string | null;
@@ -1288,6 +1315,7 @@ export async function getGrn(
              g.purchase_order_id::text, po.po_number,
              g.supplier_account_id::text, g.supplier_name,
              g.godown_id::text, gd.name AS godown_name,
+             g.cost_centre_id::text, g.profit_centre_id::text,
              g.supplier_challan_no, g.supplier_challan_date::text,
              g.eway_bill_no, g.vehicle_no, g.transporter_name,
              g.notes, g.status, g.voucher_id::text, g.subtotal::text,
@@ -1311,6 +1339,9 @@ export async function getGrn(
       unit_symbol: string | null;
       godown_id: string | null;
       godown_name: string | null;
+      cost_centre_id: string | null;
+      profit_centre_id: string | null;
+      allocations_json: ProcurementAllocationEntry[] | null;
       received_qty: string;
       accepted_qty: string;
       rejected_qty: string;
@@ -1325,6 +1356,7 @@ export async function getGrn(
       SELECT gl.id::text, gl.line_no, gl.purchase_order_line_id::text,
              gl.stock_item_id::text, gl.item_name, gl.unit_symbol,
              gl.godown_id::text, gd.name AS godown_name,
+             gl.cost_centre_id::text, gl.profit_centre_id::text, gl.allocations_json,
              gl.received_qty::text, gl.accepted_qty::text, gl.rejected_qty::text,
              gl.rejection_reason, gl.billed_qty::text, gl.rate::text,
              gl.batch_name, gl.serial_number, gl.expiry_date::text, gl.notes
@@ -1360,6 +1392,8 @@ export async function getGrn(
       supplierName: h.supplier_name,
       godownId: h.godown_id,
       godownName: h.godown_name,
+      costCentreId: h.cost_centre_id,
+      profitCentreId: h.profit_centre_id,
       supplierChallanNo: h.supplier_challan_no,
       supplierChallanDate: h.supplier_challan_date as IsoDate | null,
       ewayBillNo: h.eway_bill_no,
@@ -1394,6 +1428,9 @@ export async function getGrn(
         unitSymbol: l.unit_symbol,
         godownId: l.godown_id,
         godownName: l.godown_name,
+        costCentreId: l.cost_centre_id,
+        profitCentreId: l.profit_centre_id,
+        allocationsJson: l.allocations_json,
         receivedQty: qtyStr(dec(l.received_qty)),
         acceptedQty: qtyStr(dec(l.accepted_qty)),
         rejectedQty: qtyStr(dec(l.rejected_qty)),
@@ -1475,6 +1512,10 @@ export async function createGrn(
       }
 
       const poDeliveryGodownMap = new Map<string, string | null>();
+      const poAnalysisMap = new Map<
+        string,
+        { costCentreId: string | null; profitCentreId: string | null }
+      >();
       for (const poId of linkedPoIdSet) {
         const [po] = await tx
           .select()
@@ -1498,6 +1539,10 @@ export async function createGrn(
           );
         }
         poDeliveryGodownMap.set(po.id, po.deliveryGodownId ?? null);
+        poAnalysisMap.set(po.id, {
+          costCentreId: po.costCentreId ?? null,
+          profitCentreId: po.profitCentreId ?? null,
+        });
       }
 
       const validatedLines = [];
@@ -1533,6 +1578,9 @@ export async function createGrn(
         let effectiveRate = dec(line.rate ?? "0");
         let resolvedLinePoId = line.purchaseOrderId || null;
         let poLineGodownId: string | null = null;
+        let poLineCostCentreId: string | null = null;
+        let poLineProfitCentreId: string | null = null;
+        let poLineAllocationsJson: unknown = null;
 
         if (line.purchaseOrderLineId) {
           const [poLine] = await tx
@@ -1575,14 +1623,31 @@ export async function createGrn(
             }
             linkedPoIdSet.add(po.id);
             poDeliveryGodownMap.set(po.id, po.deliveryGodownId ?? null);
+            poAnalysisMap.set(po.id, {
+              costCentreId: po.costCentreId ?? null,
+              profitCentreId: po.profitCentreId ?? null,
+            });
           }
           poLineGodownId =
             poLine.godownId ?? poDeliveryGodownMap.get(poLine.purchaseOrderId) ?? null;
+          poLineCostCentreId =
+            poLine.costCentreId ??
+            poAnalysisMap.get(poLine.purchaseOrderId)?.costCentreId ??
+            null;
+          poLineProfitCentreId =
+            poLine.profitCentreId ??
+            poAnalysisMap.get(poLine.purchaseOrderId)?.profitCentreId ??
+            null;
+          poLineAllocationsJson = poLine.allocationsJson ?? null;
           if (effectiveRate.isZero() && dec(poLine.rate).gt(0)) {
             effectiveRate = dec(poLine.rate);
           }
         } else if (resolvedLinePoId) {
           poLineGodownId = poDeliveryGodownMap.get(resolvedLinePoId) ?? null;
+          poLineCostCentreId =
+            poAnalysisMap.get(resolvedLinePoId)?.costCentreId ?? null;
+          poLineProfitCentreId =
+            poAnalysisMap.get(resolvedLinePoId)?.profitCentreId ?? null;
         }
 
         // Strict godown resolution: NEVER silently fall back to Main Location in multi-godown mode!
@@ -1604,6 +1669,13 @@ export async function createGrn(
           );
         }
 
+        const targetCostCentreId =
+          line.costCentreId ?? input.costCentreId ?? poLineCostCentreId ?? null;
+        const targetProfitCentreId =
+          line.profitCentreId ?? input.profitCentreId ?? poLineProfitCentreId ?? null;
+        const targetAllocationsJson =
+          line.allocationsJson ?? poLineAllocationsJson ?? null;
+
         const lineAmount = accepted.times(effectiveRate);
         subtotal = subtotal.plus(lineAmount);
         validatedLines.push({
@@ -1611,6 +1683,9 @@ export async function createGrn(
           raw: line,
           resolvedLinePoId,
           targetGodownId,
+          targetCostCentreId,
+          targetProfitCentreId,
+          targetAllocationsJson,
           received,
           accepted,
           rejected,
@@ -1621,6 +1696,12 @@ export async function createGrn(
 
       const linkedPoIds = Array.from(linkedPoIdSet);
       const primaryPoId = input.purchaseOrderId || linkedPoIds[0] || null;
+      const resolvedHeaderCostCentreId =
+        input.costCentreId ??
+        (primaryPoId ? poAnalysisMap.get(primaryPoId)?.costCentreId ?? null : null);
+      const resolvedHeaderProfitCentreId =
+        input.profitCentreId ??
+        (primaryPoId ? poAnalysisMap.get(primaryPoId)?.profitCentreId ?? null : null);
       const status: GrnStatus = input.saveAsDraft ? "draft" : "posted";
       const grnNumber =
         input.grnNumber?.trim() ||
@@ -1642,6 +1723,8 @@ export async function createGrn(
           supplierAccountId: supplier.id,
           supplierName: supplier.name,
           godownId: input.godownId || null,
+          costCentreId: resolvedHeaderCostCentreId,
+          profitCentreId: resolvedHeaderProfitCentreId,
           supplierChallanNo: input.supplierChallanNo?.trim() || null,
           supplierChallanDate: input.supplierChallanDate || null,
           ewayBillNo: input.ewayBillNo?.trim() || null,
@@ -1689,6 +1772,9 @@ export async function createGrn(
             itemName: item.raw.itemName.trim(),
             unitSymbol: item.raw.unitSymbol?.trim() || null,
             godownId: item.targetGodownId,
+            costCentreId: item.targetCostCentreId,
+            profitCentreId: item.targetProfitCentreId,
+            allocationsJson: item.targetAllocationsJson,
             receivedQty: qtyStr(item.received),
             acceptedQty: qtyStr(item.accepted),
             rejectedQty: qtyStr(item.rejected),
@@ -1971,6 +2057,9 @@ export async function listBillableProcurementSources(
       hsn_sac: string | null;
       unit_symbol: string | null;
       godown_id: string | null;
+      cost_centre_id: string | null;
+      profit_centre_id: string | null;
+      allocations_json: ProcurementAllocationEntry[] | null;
       ordered_qty: string;
       received_qty: string;
       billed_qty: string;
@@ -1985,6 +2074,9 @@ export async function listBillableProcurementSources(
              gl.stock_item_id::text, gl.item_name,
              COALESCE(pol.hsn_sac, si.hsn_sac) AS hsn_sac,
              gl.unit_symbol, gl.godown_id::text,
+             COALESCE(gl.cost_centre_id, g.cost_centre_id, pol.cost_centre_id, po.cost_centre_id)::text AS cost_centre_id,
+             COALESCE(gl.profit_centre_id, g.profit_centre_id, pol.profit_centre_id, po.profit_centre_id)::text AS profit_centre_id,
+             COALESCE(gl.allocations_json, pol.allocations_json) AS allocations_json,
              COALESCE(pol.ordered_qty, gl.accepted_qty)::text AS ordered_qty,
              gl.accepted_qty::text AS received_qty,
              gl.billed_qty::text,
@@ -2043,6 +2135,9 @@ export async function listBillableProcurementSources(
         hsnSac: r.hsn_sac,
         unitSymbol: r.unit_symbol,
         godownId: r.godown_id,
+        costCentreId: r.cost_centre_id,
+        profitCentreId: r.profit_centre_id,
+        allocationsJson: r.allocations_json,
         orderedQty: qtyStr(dec(r.ordered_qty)),
         receivedQty: qtyStr(dec(r.received_qty)),
         previouslyBilledQty: qtyStr(dec(r.billed_qty)),
@@ -2068,6 +2163,9 @@ export async function listBillableProcurementSources(
       hsn_sac: string | null;
       unit_symbol: string | null;
       godown_id: string | null;
+      cost_centre_id: string | null;
+      profit_centre_id: string | null;
+      allocations_json: ProcurementAllocationEntry[] | null;
       ordered_qty: string;
       received_qty: string;
       billed_qty: string;
@@ -2080,6 +2178,9 @@ export async function listBillableProcurementSources(
              pol.id::text AS po_line_id,
              pol.stock_item_id::text, pol.item_name, pol.hsn_sac,
              pol.unit_symbol, COALESCE(pol.godown_id, po.delivery_godown_id)::text AS godown_id,
+             COALESCE(pol.cost_centre_id, po.cost_centre_id)::text AS cost_centre_id,
+             COALESCE(pol.profit_centre_id, po.profit_centre_id)::text AS profit_centre_id,
+             pol.allocations_json,
              pol.ordered_qty::text, pol.received_qty::text, pol.billed_qty::text,
              pol.rate::text, pol.gst_rate::text, pol.discount::text
       FROM purchase_order po
@@ -2130,6 +2231,9 @@ export async function listBillableProcurementSources(
         hsnSac: r.hsn_sac,
         unitSymbol: r.unit_symbol,
         godownId: r.godown_id,
+        costCentreId: r.cost_centre_id,
+        profitCentreId: r.profit_centre_id,
+        allocationsJson: r.allocations_json,
         orderedQty: qtyStr(dec(r.ordered_qty)),
         receivedQty: qtyStr(dec(r.received_qty)),
         previouslyBilledQty: qtyStr(dec(r.billed_qty)),

@@ -41,6 +41,16 @@ export interface ProcurementSettings {
   threeWayMatchRateTolerancePct: string;
 }
 
+export interface ProcurementAllocationEntry {
+  costCategoryId?: string | null;
+  costCentreId: string;
+  costCentreName?: string | null;
+  percent?: string | null;
+  amount?: string | null;
+  amountPaise?: number | null;
+  shareBasis?: "amount" | "percent" | "equal" | "derived";
+}
+
 export interface PurchaseOrderLineInput {
   stockItemId?: string | null;
   itemName: string;
@@ -51,6 +61,9 @@ export interface PurchaseOrderLineInput {
   discount?: string;
   gstRate?: string;
   godownId?: string | null;
+  costCentreId?: string | null;
+  profitCentreId?: string | null;
+  allocationsJson?: ProcurementAllocationEntry[] | null;
   notes?: string | null;
 }
 
@@ -62,6 +75,8 @@ export interface CreatePurchaseOrderInput {
   placeOfSupply?: string | null;
   referenceNo?: string | null;
   deliveryGodownId?: string | null;
+  costCentreId?: string | null;
+  profitCentreId?: string | null;
   paymentTerms?: string | null;
   notes?: string | null;
   submitForApproval?: boolean;
@@ -87,6 +102,9 @@ export interface PurchaseOrderLineRow {
   lineTotal: Money;
   godownId: string | null;
   godownName: string | null;
+  costCentreId?: string | null;
+  profitCentreId?: string | null;
+  allocationsJson?: ProcurementAllocationEntry[] | null;
   notes: string | null;
 }
 
@@ -115,6 +133,8 @@ export interface PurchaseOrderDetail extends PurchaseOrderSummary {
   referenceNo: string | null;
   deliveryGodownId: string | null;
   deliveryGodownName: string | null;
+  costCentreId?: string | null;
+  profitCentreId?: string | null;
   paymentTerms: string | null;
   notes: string | null;
   approvedBy: string | null;
@@ -146,6 +166,9 @@ export interface GrnLineInput {
   itemName: string;
   unitSymbol?: string | null;
   godownId?: string | null;
+  costCentreId?: string | null;
+  profitCentreId?: string | null;
+  allocationsJson?: ProcurementAllocationEntry[] | null;
   receivedQty: string;
   acceptedQty: string;
   rejectedQty?: string;
@@ -165,6 +188,8 @@ export interface CreateGrnInput {
   idempotencyKey?: string | null;
   supplierAccountId: string;
   godownId?: string | null;
+  costCentreId?: string | null;
+  profitCentreId?: string | null;
   supplierChallanNo?: string | null;
   supplierChallanDate?: IsoDate | null;
   ewayBillNo?: string | null;
@@ -186,6 +211,9 @@ export interface GrnLineRow {
   unitSymbol: string | null;
   godownId: string | null;
   godownName: string | null;
+  costCentreId?: string | null;
+  profitCentreId?: string | null;
+  allocationsJson?: ProcurementAllocationEntry[] | null;
   receivedQty: Quantity;
   acceptedQty: Quantity;
   rejectedQty: Quantity;
@@ -222,6 +250,8 @@ export interface GrnSummary {
 }
 
 export interface GrnDetail extends GrnSummary {
+  costCentreId?: string | null;
+  profitCentreId?: string | null;
   supplierChallanDate: IsoDate | null;
   ewayBillNo: string | null;
   vehicleNo: string | null;
@@ -256,6 +286,9 @@ export interface BillableProcurementLine {
   hsnSac: string | null;
   unitSymbol: string | null;
   godownId: string | null;
+  costCentreId?: string | null;
+  profitCentreId?: string | null;
+  allocationsJson?: ProcurementAllocationEntry[] | null;
   orderedQty: Quantity;
   receivedQty: Quantity;
   previouslyBilledQty: Quantity;

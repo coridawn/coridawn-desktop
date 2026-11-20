@@ -92,6 +92,7 @@ export interface LedgerAnalysisConfig {
 export interface EffectiveAnalysisMode {
   costCentreMode: AnalysisMode;
   profitCentreMode: AnalysisMode;
+  isControlLedger?: boolean;
   costCentreInheritedFromGroup: string | null;
   profitCentreInheritedFromGroup: string | null;
   inheritedDefaultCostCentreId: string | null;
@@ -183,6 +184,7 @@ export function resolveEffectiveAnalysisMode(
   return {
     costCentreMode,
     profitCentreMode,
+    isControlLedger: isNonOperatingControl,
     costCentreInheritedFromGroup,
     profitCentreInheritedFromGroup,
     inheritedDefaultCostCentreId,
@@ -275,11 +277,14 @@ export function deriveAnalysis(
   const absPaise = Math.abs(Math.round(line.amountPaise));
   const ccEligible =
     ctx.trackCostCentres &&
-    ctx.effectiveMode.costCentreMode !== "none" &&
+    (ctx.effectiveMode.costCentreMode !== "none" ||
+      (!ctx.effectiveMode.isControlLedger &&
+        (line.explicitCostAllocations?.length ?? 0) > 0)) &&
     absPaise > 0;
   const pcEligible =
     ctx.trackProfitCentres &&
-    ctx.effectiveMode.profitCentreMode !== "none" &&
+    (ctx.effectiveMode.profitCentreMode !== "none" ||
+      (!ctx.effectiveMode.isControlLedger && Boolean(line.explicitProfitCentreId))) &&
     absPaise > 0;
 
   let costAllocations: DerivedAllocationItem[] = [];

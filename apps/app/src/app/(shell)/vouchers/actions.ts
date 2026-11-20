@@ -60,11 +60,27 @@ export type StockItemOption = {
 };
 type GodownOption = { id: string; name: string };
 
+export type VoucherLineCostAllocationRow = {
+  id: string;
+  voucherLineId: string;
+  costCategoryId: string | null;
+  costCategoryName: string | null;
+  costCentreId: string | null;
+  costCentreName: string | null;
+  amountPaise: number;
+  amount: string;
+  sharePercent: string;
+  shareBasis: string | null;
+  source: string | null;
+};
+
 export type VoucherDetail = {
   voucher: VoucherRow;
   lines: VoucherLineRow[];
   stockLines: VoucherStockLineRow[];
   billAllocations: BillAllocationRow[];
+  costCentreAllocations?: VoucherLineCostAllocationRow[];
+  profitCentreNamesById?: Record<string, string>;
 };
 
 export type InventoryMasters = {
@@ -342,7 +358,95 @@ export async function getVoucherByIdAction(
         .from(schema.billAllocation)
         .where(eq(schema.billAllocation.voucherId, voucherId));
 
-      return { voucher: v, lines, stockLines, billAllocations };
+      const ccAllocRes = await tx.execute<{
+        id: string;
+        voucher_line_id: string;
+        cost_category_id: string | null;
+        cost_category_name: string | null;
+        cost_centre_id: string | null;
+        cost_centre_name: string | null;
+        amount_paise: number;
+        amount: string;
+        share_percent: string;
+        share_basis: string | null;
+        source: string | null;
+      }>(sql`
+        SELECT
+          cca.id::text,
+          cca.voucher_line_id::text,
+          cca.cost_category_id::text,
+          cat.name AS cost_category_name,
+          cca.cost_centre_id::text,
+          COALESCE(cc.name, cca.cost_centre_name) AS cost_centre_name,
+          COALESCE(cca.amount_paise, 0)::int AS amount_paise,
+          COALESCE(cca.amount, '0.00')::text AS amount,
+          COALESCE(cca.share_percent, '0.00')::text AS share_percent,
+          cca.share_basis,
+          cca.source
+        FROM cost_centre_allocation cca
+        LEFT JOIN cost_centre cc ON cc.id = cca.cost_centre_id
+        LEFT JOIN cost_category cat ON cat.id = cca.cost_category_id
+        WHERE cca.company_id = ${companyId}::uuid
+          AND cca.voucher_line_id IN (
+            SELECT id FROM voucher_line WHERE voucher_id = ${voucherId}::uuid AND company_id = ${companyId}::uuid
+          )
+          AND cca.superseded_by IS NULL
+        ORDER BY cca.created_at ASC
+      `);
+
+      const pcIds = Array.from(
+        new Set(
+          [
+            v.defaultProfitCentreId,
+            ...lines.map((l) => l.profitCentreId),
+          ].filter((id): id is string => Boolean(id)),
+        ),
+      );
+      const profitCentreNamesById: Record<string, string> = {};
+      if (pcIds.length > 0) {
+        const pcRows = await tx
+          .select({
+            id: schema.profitCentre.id,
+            name: schema.profitCentre.name,
+            isSystem: schema.profitCentre.isSystem,
+          })
+          .from(schema.profitCentre)
+          .where(
+            and(
+              eq(schema.profitCentre.companyId, companyId),
+              inArray(schema.profitCentre.id, pcIds),
+            ),
+          );
+        for (const row of pcRows) {
+          if (!row.isSystem) {
+            profitCentreNamesById[row.id] = row.name;
+          }
+        }
+      }
+
+      const costCentreAllocations: VoucherLineCostAllocationRow[] =
+        ccAllocRes.map((r) => ({
+          id: r.id,
+          voucherLineId: r.voucher_line_id,
+          costCategoryId: r.cost_category_id,
+          costCategoryName: r.cost_category_name,
+          costCentreId: r.cost_centre_id,
+          costCentreName: r.cost_centre_name,
+          amountPaise: Number(r.amount_paise ?? 0),
+          amount: r.amount,
+          sharePercent: r.share_percent,
+          shareBasis: r.share_basis,
+          source: r.source,
+        }));
+
+      return {
+        voucher: v,
+        lines,
+        stockLines,
+        billAllocations,
+        costCentreAllocations,
+        profitCentreNamesById,
+      };
     });
 
     return { ok: true, data };

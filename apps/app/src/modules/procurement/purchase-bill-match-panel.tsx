@@ -50,6 +50,8 @@ export interface ImportedProcurementPayload {
   supplierAccountId: string;
   purchaseOrderId: string | null;
   grnIds: string[];
+  costCentreId?: string | null;
+  profitCentreId?: string | null;
   lines: Array<{
     itemName: string;
     stockItemId: string | null;
@@ -62,6 +64,9 @@ export interface ImportedProcurementPayload {
     purchaseOrderLineId: string | null;
     grnLineId: string | null;
     godownId: string | null;
+    costCentreId?: string | null;
+    profitCentreId?: string | null;
+    allocationsJson?: unknown;
   }>;
 }
 
@@ -210,6 +215,10 @@ export function PurchaseBillMatchPanel({
         supplierAccountId: firstSupplierId,
         purchaseOrderId: poId,
         grnIds,
+        costCentreId:
+          allLines.find((l) => l.costCentreId)?.costCentreId ?? null,
+        profitCentreId:
+          allLines.find((l) => l.profitCentreId)?.profitCentreId ?? null,
         lines: allLines.map((l) => ({
           itemName: l.itemName,
           stockItemId: l.stockItemId,
@@ -222,6 +231,9 @@ export function PurchaseBillMatchPanel({
           purchaseOrderLineId: l.purchaseOrderLineId,
           grnLineId: l.grnLineId,
           godownId: l.godownId,
+          costCentreId: l.costCentreId ?? null,
+          profitCentreId: l.profitCentreId ?? null,
+          allocationsJson: l.allocationsJson ?? null,
         })),
       });
       setModalOpen(false);

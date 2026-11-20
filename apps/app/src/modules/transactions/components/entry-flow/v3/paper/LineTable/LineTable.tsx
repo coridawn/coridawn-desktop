@@ -45,6 +45,10 @@ import {
 } from "@indisoftpro/contracts";
 import { HsnSacCombobox } from "@/components/patterns/hsn-sac-combobox";
 import {
+  AllocationEditorPopover,
+  type CpcEntryContext,
+} from "@/components/patterns/allocation-editor-popover";
+import {
   getStockItemOptionState,
   getStockItemSelection,
 } from "./stock-item-options";
@@ -65,6 +69,7 @@ export interface LineTableProps {
   onRetryStockItems?: () => void;
   templateId?: string;
   aiFilledLines?: boolean;
+  cpcContext?: CpcEntryContext | null;
   className?: string;
 }
 
@@ -121,6 +126,7 @@ export function LineTable({
   onRetryStockItems,
   templateId = "modern-gst-a4",
   aiFilledLines = false,
+  cpcContext,
   className,
 }: LineTableProps) {
   const canonicalTemplate = normalizeTemplateId(templateId);
@@ -378,6 +384,37 @@ export function LineTable({
                         ? `${Number(selectedTax.rate).toString()}%`
                         : "0%"}
                     </span>
+                    {cpcContext?.enabled && (
+                      <AllocationEditorPopover
+                        lineAmountPaise={Math.max(
+                          0,
+                          Math.round(Number(lineTotal || "0") * 100),
+                        )}
+                        postingDate={cpcContext.postingDate}
+                        costCategories={cpcContext.costCategories}
+                        costCentres={cpcContext.costCentres}
+                        profitCentres={cpcContext.profitCentres}
+                        allowMultiCentreSplits={
+                          cpcContext.settings?.allowMultiCentreSplits ?? true
+                        }
+                        trackCostCentres={
+                          cpcContext.settings?.trackCostCentres ?? true
+                        }
+                        trackProfitCentres={
+                          cpcContext.settings?.trackProfitCentres ?? true
+                        }
+                        profitCentreId={line.profitCentreId ?? null}
+                        allocations={line.costCentreAllocations ?? []}
+                        onApply={({ profitCentreId, allocations }) =>
+                          handleUpdateLine(idx, {
+                            profitCentreId,
+                            costCentreAllocations: allocations,
+                          })
+                        }
+                        onCreateCostCentre={cpcContext.onCreateCostCentre}
+                        onCreateProfitCentre={cpcContext.onCreateProfitCentre}
+                      />
+                    )}
                   </div>
                 </div>
               </div>
@@ -444,6 +481,11 @@ export function LineTable({
               <TableHead className="w-32 text-right text-th text-paper-label">
                 Amount
               </TableHead>
+              {cpcContext?.enabled && (
+                <TableHead className="w-36 text-left text-th text-paper-label voucher-no-print">
+                  Cost / Profit
+                </TableHead>
+              )}
               <TableHead className="w-16 text-right text-th text-paper-label voucher-no-print" />
             </TableRow>
           </TableHeader>
@@ -691,6 +733,40 @@ export function LineTable({
                     </span>
                   </TableCell>
 
+                  {cpcContext?.enabled && (
+                    <TableCell className="align-top py-2.5 voucher-no-print">
+                      <AllocationEditorPopover
+                        lineAmountPaise={Math.max(
+                          0,
+                          Math.round(Number(lineTotal || "0") * 100),
+                        )}
+                        postingDate={cpcContext.postingDate}
+                        costCategories={cpcContext.costCategories}
+                        costCentres={cpcContext.costCentres}
+                        profitCentres={cpcContext.profitCentres}
+                        allowMultiCentreSplits={
+                          cpcContext.settings?.allowMultiCentreSplits ?? true
+                        }
+                        trackCostCentres={
+                          cpcContext.settings?.trackCostCentres ?? true
+                        }
+                        trackProfitCentres={
+                          cpcContext.settings?.trackProfitCentres ?? true
+                        }
+                        profitCentreId={line.profitCentreId ?? null}
+                        allocations={line.costCentreAllocations ?? []}
+                        onApply={({ profitCentreId, allocations }) =>
+                          handleUpdateLine(idx, {
+                            profitCentreId,
+                            costCentreAllocations: allocations,
+                          })
+                        }
+                        onCreateCostCentre={cpcContext.onCreateCostCentre}
+                        onCreateProfitCentre={cpcContext.onCreateProfitCentre}
+                      />
+                    </TableCell>
+                  )}
+
                   {/* 8. Hover-Revealed Row Actions */}
                   <TableCell className="align-top py-2.5 text-right voucher-no-print">
                     <div className="flex items-center justify-end gap-0.5 opacity-0 transition-opacity duration-150 group-hover:opacity-100 focus-within:opacity-100">
@@ -732,6 +808,9 @@ export function LineTable({
                 <TableCell />
                 <TableCell />
                 <TableCell />
+                {cpcContext?.enabled && (
+                  <TableCell className="voucher-no-print" />
+                )}
                 <TableCell className="voucher-no-print" />
               </TableRow>
             )}

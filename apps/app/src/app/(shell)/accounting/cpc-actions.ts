@@ -6,6 +6,7 @@ import {
   type AccountGroupRow,
 } from "@indisoftpro/services/accounts";
 import {
+  bulkAssignNeedsAllocation,
   bulkUpdateCostCentres,
   commitImportCpcMastersCsv,
   createCostCategory,
@@ -19,11 +20,13 @@ import {
   getCentreImpactPreview,
   getCpcSettings,
   getCpcMastersCsvTemplate,
+  getNeedsAllocationQueue,
   importTallyCostCentresXml,
   listAllocationTemplates,
   listCostCategories,
   listCostCentres,
   listProfitCentres,
+  reclassifyVoucherLineAnalysis,
   runCpcSetupWizard,
   saveAllocationTemplate,
   updateAccountGroupAnalysisModes,
@@ -39,7 +42,10 @@ import {
   type CreateCostCentreInput,
   type CreateProfitCentreInput,
   type MastersDryRunResult,
+  type NeedsAllocationQueueResult,
   type ProfitCentreRow,
+  type ReclassifyVoucherLineInput,
+  type ReclassifyVoucherLineResult,
   type SetupWizardInput,
   type UpdateCostCentreInput,
   type UpdateCpcSettingsInput,
@@ -345,4 +351,40 @@ export async function saveAllocationTemplateAction(input: {
   return attempt(gate, "save allocation template", (scope) =>
     saveAllocationTemplate(scope, input),
   );
+}
+
+export async function reclassifyVoucherLineAction(
+  input: ReclassifyVoucherLineInput,
+): Promise<GateResult<ReclassifyVoucherLineResult>> {
+  const gate = await writeGate("analysis.reclassify");
+  return attempt(gate, "reclassify voucher line analysis", async (scope) => {
+    const res = await reclassifyVoucherLineAnalysis(scope, input);
+    revalidatePath(`/vouchers/${res.voucherId}`);
+    revalidatePath("/vouchers");
+    revalidatePath("/reports/needs-allocation");
+    revalidatePath("/reports");
+    return res;
+  });
+}
+
+export async function getNeedsAllocationQueueAction(
+  filters?: Parameters<typeof getNeedsAllocationQueue>[1],
+): Promise<GateResult<NeedsAllocationQueueResult>> {
+  const gate = await readGate();
+  return attempt(gate, "load needs allocation queue", (scope) =>
+    getNeedsAllocationQueue(scope, filters),
+  );
+}
+
+export async function bulkAssignNeedsAllocationAction(
+  input: Parameters<typeof bulkAssignNeedsAllocation>[1],
+): Promise<GateResult<{ updated: number }>> {
+  const gate = await writeGate("analysis.reclassify");
+  return attempt(gate, "bulk assign needs allocation", async (scope) => {
+    const res = await bulkAssignNeedsAllocation(scope, input);
+    revalidatePath("/vouchers");
+    revalidatePath("/reports/needs-allocation");
+    revalidatePath("/reports");
+    return res;
+  });
 }
