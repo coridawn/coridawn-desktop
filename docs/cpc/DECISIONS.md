@@ -1,0 +1,17 @@
+# Cost Centres, Profit Centres & Management Accounting — Architectural Decisions
+
+1. Extend existing `cost_centre` and `cost_centre_allocation` tables in-place (and expose `posting_cost_allocations` view) rather than duplicating tables so existing Tally XML migration and kernel voucher tests stay compatible.
+2. Add `profit_centre`, `cost_category`, `reporting_segment`, `allocation_template`, `statistical_key_figure`, `statistical_key_value`, `allocation_cycle`, `allocation_cycle_run`, `cost_reclassification`, `budget`, `budget_line`, and `user_analysis_access` with `company_id` NOT NULL and FORCE ROW LEVEL SECURITY matching existing tables.
+3. Store allocation amounts both in integer `amount_paise` (`bigint`) for exact arithmetic and `amount` (`numeric(18,2)`) kept synchronized by trigger so legacy queries never drift.
+4. Keep existing `voucher_line.cost_centre_name` in sync for single-centre postings while persisting multi-centre/multi-category splits in `cost_centre_allocation` with versioning (`version`, `superseded_by`).
+5. Implement tenant feature flag `company.cost_profit_centres_enabled` (default `false`) plus env kill-switch `NEXT_PUBLIC_CPC` (default `"on"`); when OFF, UI, sidebar, voucher forms, and reports behave identically to `main`.
+6. Auto-create one system `"Primary Cost Category"` (`is_primary = true`) and one system `"Unassigned"` profit centre (`is_system = true`) per company during migration backfill and `seedCompanyMasters`.
+7. Enforce cost-category allocation sum (`SUM(amount_paise) = line_amount_paise`) inside Postgres via a `DEFERRABLE INITIALLY DEFERRED` constraint trigger (for rows carrying `cost_category_id`) as well as in the TypeScript service layer.
+8. Enforce depth <= 6 and cycle prevention on both `cost_centre` and `profit_centre` trees using a materialized `path` (`/uuid1/uuid2/...`) and integer `depth`.
+9. Propagate `cost_centre_id`, `profit_centre_id`, and `allocations_json` explicitly per line across `PO → GRN → Purchase Bill` and across `Invoice/Bill → Credit/Debit Note` with `"Differs from PO"` indicator when changed downstream.
+10. Keep allocation-cycle postings strictly as management reclassifications in `cost_reclassification` netting to `0` across the company so statutory Trial Balance, P&L, Balance Sheet, GST, and TDS remain completely untouched.
+11. Note on Stock Consumption / Issue: `postStockJournal` (`packages/services/src/stock/postings.ts`) does not yet have a dedicated manufacturing consumption UI document; `stock_journal` voucher type supports line analysis via the posting engine when `cpc` is enabled, and perpetual-inventory sales COGS contra entries inherit the invoice line's profit centre.
+12. Note on Transfer Pricing & Multi-Currency Analysis: inter-profit-centre transfer pricing, segment balance-sheet assets/liabilities, payroll-driven allocations, and multi-currency analysis are explicitly deferred per specification §8.5.
+13. Keep `nav-manifest.ts` sidebar item titles <= 24 chars and group Cost & profit entries under Accounting (`advanced: true`, hidden when `cost_profit_centres` feature is OFF).
+14. Protect `is_system` (`"Unassigned"`) profit centres via DB trigger and service guards against deletion, renaming, blocking, or closing.
+15. Serialize concurrent budget-controlled postings (`pg_advisory_xact_lock` on `(company_id, cost_centre_id)`) and allocation-cycle runs (`pg_advisory_xact_lock` on `(company_id, period)`) inside the transaction boundary.
