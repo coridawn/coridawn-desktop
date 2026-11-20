@@ -849,6 +849,7 @@
   --spacing-nav: var(--nav-width);
   --spacing-nav-rail: var(--nav-rail-width);
   --spacing-nav-secondary: var(--nav-secondary-width);
+  --spacing-nav-section: var(--nav-section-w);
   --spacing-nav-row: var(--nav-row-h);
   --spacing-nav-sub-row: var(--nav-sub-row-h);
   --spacing-nav-sub-indent: var(--nav-sub-indent);
@@ -1086,6 +1087,9 @@
   --nav-width: 13.75rem; /* 220px */
   --nav-rail-width: 3.5rem; /* 56px */
   --nav-secondary-width: 15rem; /* 240px */
+  --nav-w: var(--nav-width);
+  --nav-rail-w: var(--nav-rail-width);
+  --nav-section-w: calc(var(--nav-w) - var(--nav-rail-w)); /* rail + section === expanded primary */
   --nav-row-h: 1.875rem; /* 30px */
   --nav-sub-row-h: 1.875rem; /* 30px */
   --nav-sub-indent: 2.375rem; /* 38px */

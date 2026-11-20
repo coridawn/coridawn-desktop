@@ -19,6 +19,7 @@ import {
   AlarmClockIcon as AlarmClockData,
   Analytics01Icon as BarChartData,
   ArrowLeft,
+  ArrowLeftDoubleIcon as ArrowLeftDoubleData,
   ArrowRight,
   ArrowUpDownIcon as ArrowUpDownData,
   AttachmentIcon as PaperclipData,
@@ -443,6 +444,9 @@ export const ChevronsUpDownIcon = (props: React.SVGAttributes<SVGElement>) => (
     {...props}
   />
 );
+export const ChevronsLeftIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={ArrowLeftDoubleData} {...props} />
+);
 export const CircleIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={Circle} {...props} />
 );
@@ -573,6 +577,17 @@ export const SparklesIcon = Phosphor.SparkleIcon;
 export const Loader2Icon = Phosphor.SpinnerIcon;
 export const AlertTriangleIcon = Phosphor.WarningIcon;
 export const LightbulbIcon = Phosphor.LightbulbIcon;
+export const StarFilledIcon = (
+  props: React.ComponentProps<typeof Phosphor.StarIcon>,
+) => <Phosphor.StarIcon weight="fill" data-icon-name="StarFilled" {...props} />;
+export const GripVerticalIcon = (
+  props: React.ComponentProps<typeof Phosphor.DotsSixVerticalIcon>,
+) => (
+  <Phosphor.DotsSixVerticalIcon data-icon-name="GripVertical" {...props} />
+);
+export const KeyboardIcon = (
+  props: React.ComponentProps<typeof Phosphor.KeyboardIcon>,
+) => <Phosphor.KeyboardIcon data-icon-name="Keyboard" {...props} />;
 export { PasteIcon as ClipboardIcon };
 
 export const Stroke = {
