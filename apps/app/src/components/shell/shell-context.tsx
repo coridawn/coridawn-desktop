@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   DEFAULT_SHELL_PREFS,
   SHELL_LAST_ROUTE_KEY,
@@ -9,25 +9,51 @@ import {
   writeShellPrefsClient,
   type ShellPrefs,
 } from "@/lib/shell-preferences";
+import {
+  getSectionForPath,
+  resolvePresentation,
+  NAV_BY_ID,
+  type NavEntry,
+} from "@/config/nav-manifest";
+
+export interface NavSectionHint {
+  sectionId: string;
+  childId?: string;
+}
 
 export interface ShellContextValue {
   prefs: ShellPrefs;
   /** True when pathname starts with /settings */
   isSettingsMode: boolean;
-  /** Effective primary sidebar collapsed state (always true in settings mode on desktop) */
+  /** Active primary section ID (e.g. "sales", "purchases", "accounting", "inventory") */
+  activeSectionId: string | null;
+  /** Active child nav item ID if any */
+  activeChildId: string | null;
+  /** Resolved active parent NavEntry */
+  activeParentEntry: NavEntry | null;
+  /** Whether the secondary section sidebar is currently visible (desktop, secondary section active, not collapsed) */
+  isSecondaryVisible: boolean;
+  /** Secondary sidebar collapsed state per section */
+  secondaryCollapsedBySection: Record<string, boolean>;
+  /** Effective primary sidebar collapsed state (always true in settings mode or when secondary sidebar is active) */
   isRail: boolean;
-  /** User's explicit collapsed preference outside settings mode */
+  /** User's explicit collapsed preference */
   collapsed: boolean;
   hideAdvanced: boolean;
   openGroups: ShellPrefs["openGroups"];
   mobileDrawerOpen: boolean;
   commandOpen: boolean;
+  /** Mobile drilldown active parent ID inside drawer */
+  drilldownSectionId: string | null;
+  setDrilldownSectionId: (id: string | null) => void;
   setCollapsed: (next: boolean) => void;
   toggleCollapsed: () => void;
+  toggleSecondary: (sectionId?: string) => void;
   toggleHideAdvanced: () => void;
   toggleGroup: (group: "business" | "books") => void;
   setMobileDrawerOpen: (open: boolean) => void;
   setCommandOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  setSectionHint: (hint: NavSectionHint | null) => void;
   leaveSettings: () => void;
 }
 
@@ -41,12 +67,64 @@ export function ShellProvider({
   children: React.ReactNode;
 }) {
   const pathname = usePathname() || "/";
+  const searchParams = useSearchParams();
   const router = useRouter();
   const isSettingsMode = pathname.startsWith("/settings");
 
   const [prefs, setPrefs] = React.useState<ShellPrefs>(initialPrefs);
   const [mobileDrawerOpen, setMobileDrawerOpen] = React.useState(false);
   const [commandOpen, setCommandOpen] = React.useState(false);
+  const [drilldownSectionId, setDrilldownSectionId] = React.useState<string | null>(null);
+  const [sectionHint, setSectionHint] = React.useState<NavSectionHint | null>(null);
+
+  // Derive section from URL (synchronous for zero SSR layout shift)
+  const urlSection = React.useMemo(() => {
+    return getSectionForPath(pathname, searchParams ?? undefined);
+  }, [pathname, searchParams]);
+
+  // Keep last known section sticky across detail/edit transitions
+  const stickyRef = React.useRef<{ parent: NavEntry; child?: NavEntry } | null>(null);
+  if (urlSection) {
+    stickyRef.current = urlSection;
+  }
+
+  const effectiveParent = React.useMemo(() => {
+    if (isSettingsMode) return null;
+    if (sectionHint?.sectionId) {
+      const parent = NAV_BY_ID.get(sectionHint.sectionId);
+      if (parent) return parent;
+    }
+    if (urlSection?.parent) return urlSection.parent;
+    if (pathname.startsWith("/vouchers/") && stickyRef.current?.parent) {
+      return stickyRef.current.parent;
+    }
+    return null;
+  }, [isSettingsMode, sectionHint, urlSection, pathname]);
+
+  const effectiveChildId = React.useMemo(() => {
+    if (sectionHint?.childId) return sectionHint.childId;
+    if (urlSection?.child) return urlSection.child.id;
+    if (pathname.startsWith("/vouchers/") && stickyRef.current?.child) {
+      return stickyRef.current.child.id;
+    }
+    return null;
+  }, [sectionHint, urlSection, pathname]);
+
+  const activeSectionId = effectiveParent?.id ?? null;
+  const isSectionSecondary = effectiveParent
+    ? resolvePresentation(effectiveParent) === "secondary"
+    : false;
+
+  const secondaryCollapsedBySection = prefs.secondaryCollapsed ?? {};
+  const isSecondaryCollapsed = activeSectionId
+    ? Boolean(secondaryCollapsedBySection[activeSectionId])
+    : false;
+
+  // Secondary sidebar is visible if not in settings, parent is secondary, and not collapsed by user
+  const isSecondaryVisible = !isSettingsMode && isSectionSecondary && !isSecondaryCollapsed;
+
+  // Auto-rail: primary turns into rail if settings mode, secondary is visible, or explicit preference
+  const isRail = isSettingsMode || isSecondaryVisible || prefs.collapsed;
 
   // Remember the last non-settings route in sessionStorage so "‹ Settings" returns cleanly
   React.useEffect(() => {
@@ -63,6 +141,7 @@ export function ShellProvider({
   // Close mobile drawer on route change
   React.useEffect(() => {
     setMobileDrawerOpen(false);
+    setDrilldownSectionId(null);
   }, [pathname]);
 
   // Fallback sync from localStorage only if cookie was not set yet
@@ -81,6 +160,7 @@ export function ShellProvider({
             business: parsed.openGroups?.business ?? prev.openGroups.business,
             books: parsed.openGroups?.books ?? prev.openGroups.books,
           },
+          secondaryCollapsed: parsed.secondaryCollapsed ?? prev.secondaryCollapsed,
         }));
       }
     } catch {
@@ -109,6 +189,24 @@ export function ShellProvider({
   const toggleCollapsed = React.useCallback(() => {
     updatePrefs((prev) => ({ ...prev, collapsed: !prev.collapsed }));
   }, [updatePrefs]);
+
+  const toggleSecondary = React.useCallback(
+    (targetSectionId?: string) => {
+      const section = targetSectionId ?? activeSectionId;
+      if (!section) return;
+      updatePrefs((prev) => {
+        const current = Boolean(prev.secondaryCollapsed?.[section]);
+        return {
+          ...prev,
+          secondaryCollapsed: {
+            ...(prev.secondaryCollapsed ?? {}),
+            [section]: !current,
+          },
+        };
+      });
+    },
+    [activeSectionId, updatePrefs],
+  );
 
   const toggleHideAdvanced = React.useCallback(() => {
     updatePrefs((prev) => ({ ...prev, hideAdvanced: !prev.hideAdvanced }));
@@ -140,7 +238,12 @@ export function ShellProvider({
     router.push(target);
   }, [router]);
 
-  // Global keyboard shortcuts: `[` to toggle sidebar, `/` to open search, `g h/s/p/i` quick jump
+  // Global keyboard shortcuts:
+  // `[`: Toggle primary sidebar rail
+  // `]`: Toggle secondary sidebar collapse (when in a secondary section)
+  // `/`: Open search
+  // `Ctrl K`: Open command palette
+  // `G H/S/P/I`: Quick section jump
   React.useEffect(() => {
     let gPending = false;
     let gTimer: number | null = null;
@@ -170,11 +273,19 @@ export function ShellProvider({
         setCommandOpen(true);
         return;
       }
+
       if (e.key === "[" && !isSettingsMode) {
         e.preventDefault();
         toggleCollapsed();
         return;
       }
+
+      if (e.key === "]" && !isSettingsMode && isSectionSecondary && activeSectionId) {
+        e.preventDefault();
+        toggleSecondary(activeSectionId);
+        return;
+      }
+
       const lower = e.key.toLowerCase();
       if (gPending) {
         gPending = false;
@@ -198,35 +309,62 @@ export function ShellProvider({
       window.removeEventListener("keydown", onKeyDown);
       if (gTimer) window.clearTimeout(gTimer);
     };
-  }, [isSettingsMode, router, toggleCollapsed]);
+  }, [
+    isSettingsMode,
+    isSectionSecondary,
+    activeSectionId,
+    router,
+    toggleCollapsed,
+    toggleSecondary,
+  ]);
 
   const value = React.useMemo<ShellContextValue>(
     () => ({
       prefs,
       isSettingsMode,
-      isRail: isSettingsMode || prefs.collapsed,
+      activeSectionId,
+      activeChildId: effectiveChildId,
+      activeParentEntry: effectiveParent,
+      isSecondaryVisible,
+      secondaryCollapsedBySection,
+      isRail,
       collapsed: prefs.collapsed,
       hideAdvanced: prefs.hideAdvanced,
       openGroups: prefs.openGroups,
       mobileDrawerOpen,
       commandOpen,
+      drilldownSectionId,
+      setDrilldownSectionId,
       setCollapsed,
       toggleCollapsed,
+      toggleSecondary,
       toggleHideAdvanced,
       toggleGroup,
       setMobileDrawerOpen,
       setCommandOpen,
+      setSectionHint,
       leaveSettings,
     }),
     [
       prefs,
       isSettingsMode,
+      activeSectionId,
+      effectiveChildId,
+      effectiveParent,
+      isSecondaryVisible,
+      secondaryCollapsedBySection,
+      isRail,
       mobileDrawerOpen,
       commandOpen,
+      drilldownSectionId,
       setCollapsed,
       toggleCollapsed,
+      toggleSecondary,
       toggleHideAdvanced,
       toggleGroup,
+      setMobileDrawerOpen,
+      setCommandOpen,
+      setSectionHint,
       leaveSettings,
     ],
   );
@@ -242,4 +380,19 @@ export function useShell(): ShellContextValue {
     throw new Error("useShell must be used inside ShellProvider");
   }
   return ctx;
+}
+
+/**
+ * Hook to declare a section/child hint from dynamic or shared pages (e.g. /vouchers/:id).
+ */
+export function useNavSectionHint(hint: NavSectionHint | null) {
+  const { setSectionHint } = useShell();
+  React.useEffect(() => {
+    if (hint) {
+      setSectionHint(hint);
+    }
+    return () => {
+      setSectionHint(null);
+    };
+  }, [hint?.sectionId, hint?.childId, setSectionHint]);
 }

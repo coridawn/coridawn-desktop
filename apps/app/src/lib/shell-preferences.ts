@@ -13,6 +13,7 @@ export const shellPrefsSchema = z.object({
       books: z.boolean().default(true),
     })
     .default({ business: true, books: true }),
+  secondaryCollapsed: z.record(z.string(), z.boolean()).default({}),
 });
 
 export type ShellPrefs = z.infer<typeof shellPrefsSchema>;
@@ -24,6 +25,7 @@ export const DEFAULT_SHELL_PREFS: ShellPrefs = {
     business: true,
     books: true,
   },
+  secondaryCollapsed: {},
 };
 
 export function parseShellPrefs(raw: string | undefined | null): ShellPrefs {
