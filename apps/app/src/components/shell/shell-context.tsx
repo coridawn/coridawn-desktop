@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   DEFAULT_SHELL_PREFS,
   SHELL_LAST_ROUTE_KEY,
@@ -10,23 +10,30 @@ import {
   type ShellPrefs,
 } from "@/lib/shell-preferences";
 import {
-  getSectionForPath,
-  resolvePresentation,
+  GO_TO_SHORTCUTS,
   NAV_BY_ID,
+  isNavShortcutsEnabled,
+  isSectionSidebarEnabled,
+  resolveActiveNav,
+  resolvePresentation,
   type NavEntry,
+  type PrimaryGroupId,
 } from "@/config/nav-manifest";
 
-export type NavSectionHint =
-  | string
-  | {
-      sectionId: string;
-      childId?: string;
-    };
+export interface NavStateValue {
+  activeGroupId: PrimaryGroupId | null;
+  activeParentId: string | null;
+  activeChildId: string | null;
+  secondaryVisible: boolean;
+  primaryRailForced: boolean;
+}
 
 export interface ShellContextValue {
   prefs: ShellPrefs;
   /** True when pathname starts with /settings */
   isSettingsMode: boolean;
+  /** Active primary group ID ("home" | "business" | "books" | null) */
+  activeGroupId: PrimaryGroupId | null;
   /** Active primary section ID (e.g. "sales", "purchases", "accounting", "inventory") */
   activeSectionId: string | null;
   /** Active child nav item ID if any */
@@ -55,74 +62,64 @@ export interface ShellContextValue {
   toggleGroup: (group: "business" | "books") => void;
   setMobileDrawerOpen: (open: boolean) => void;
   setCommandOpen: React.Dispatch<React.SetStateAction<boolean>>;
-  setSectionHint: (hint: NavSectionHint | null) => void;
   leaveSettings: () => void;
+  /** Optimistic pending navigation href & thin progress bar (>150ms) */
+  pendingHref: string | null;
+  showNavProgress: boolean;
+  notifyNavigationStart: (href: string) => void;
+  /** Whether Go-to chord shortcuts are enabled in user preferences */
+  gotoShortcutsEnabled: boolean;
+  setGotoShortcutsEnabled: (enabled: boolean) => void;
+  onOpenShortcutsModal?: () => void;
 }
 
 const ShellContext = React.createContext<ShellContextValue | null>(null);
 
 export function ShellProvider({
   initialPrefs = DEFAULT_SHELL_PREFS,
+  initialGotoShortcutsEnabled = true,
+  onOpenShortcutsModal,
   children,
 }: {
   initialPrefs?: ShellPrefs;
+  initialGotoShortcutsEnabled?: boolean;
+  onOpenShortcutsModal?: () => void;
   children: React.ReactNode;
 }) {
   const pathname = usePathname() || "/";
-  const searchParams = useSearchParams();
   const router = useRouter();
   const isSettingsMode = pathname.startsWith("/settings");
 
   const [prefs, setPrefs] = React.useState<ShellPrefs>(initialPrefs);
   const [mobileDrawerOpen, setMobileDrawerOpen] = React.useState(false);
   const [commandOpen, setCommandOpen] = React.useState(false);
-  const [drilldownSectionId, setDrilldownSectionId] = React.useState<string | null>(null);
-  const [sectionHint, setSectionHint] = React.useState<NavSectionHint | null>(null);
+  const [drilldownSectionId, setDrilldownSectionId] = React.useState<
+    string | null
+  >(null);
+  const [gotoShortcutsEnabled, setGotoShortcutsEnabled] = React.useState(
+    initialGotoShortcutsEnabled,
+  );
+  const [pendingHref, setPendingHref] = React.useState<string | null>(null);
+  const [showNavProgress, setShowNavProgress] = React.useState(false);
+  const progressTimerRef = React.useRef<number | null>(null);
 
-  // Derive section from URL (synchronous for zero SSR layout shift)
-  const urlSection = React.useMemo(() => {
-    return getSectionForPath(pathname, searchParams ?? undefined);
-  }, [pathname, searchParams]);
+  // Synchronously derive active navigation state from pathname during render (zero SSR/CSR drift)
+  const resolved = React.useMemo(
+    () => (isSettingsMode ? null : resolveActiveNav(pathname)),
+    [isSettingsMode, pathname],
+  );
 
-  // Keep last known section sticky across detail/edit transitions
-  const stickyRef = React.useRef<{ parent: NavEntry; child?: NavEntry } | null>(null);
-  if (urlSection) {
-    stickyRef.current = urlSection;
-  }
+  const activeGroupId = resolved?.groupId ?? null;
+  const activeSectionId = resolved?.parentId ?? null;
+  const activeChildId = resolved?.childId ?? null;
+  const activeParentEntry = activeSectionId
+    ? (NAV_BY_ID.get(activeSectionId) ?? null)
+    : null;
 
-  const normalizedHint = React.useMemo(() => {
-    if (!sectionHint) return null;
-    return typeof sectionHint === "string"
-      ? { sectionId: sectionHint }
-      : sectionHint;
-  }, [sectionHint]);
-
-  const effectiveParent = React.useMemo(() => {
-    if (isSettingsMode) return null;
-    if (normalizedHint?.sectionId) {
-      const parent = NAV_BY_ID.get(normalizedHint.sectionId);
-      if (parent) return parent;
-    }
-    if (urlSection?.parent) return urlSection.parent;
-    if (pathname.startsWith("/vouchers/") && stickyRef.current?.parent) {
-      return stickyRef.current.parent;
-    }
-    return null;
-  }, [isSettingsMode, normalizedHint, urlSection, pathname]);
-
-  const effectiveChildId = React.useMemo(() => {
-    if (normalizedHint?.childId) return normalizedHint.childId;
-    if (urlSection?.child) return urlSection.child.id;
-    if (pathname.startsWith("/vouchers/") && stickyRef.current?.child) {
-      return stickyRef.current.child.id;
-    }
-    return null;
-  }, [normalizedHint, urlSection, pathname]);
-
-  const activeSectionId = effectiveParent?.id ?? null;
-  const isSectionSecondary = effectiveParent
-    ? resolvePresentation(effectiveParent) === "secondary"
-    : false;
+  const isSectionSecondary =
+    activeParentEntry !== null &&
+    isSectionSidebarEnabled() &&
+    resolvePresentation(activeParentEntry) === "secondary";
 
   const secondaryCollapsedBySection = React.useMemo(
     () => prefs.secondaryCollapsed ?? {},
@@ -133,10 +130,38 @@ export function ShellProvider({
     : false;
 
   // Secondary sidebar is visible if not in settings, parent is secondary, and not collapsed by user
-  const isSecondaryVisible = !isSettingsMode && isSectionSecondary && !isSecondaryCollapsed;
+  const isSecondaryVisible =
+    !isSettingsMode && isSectionSecondary && !isSecondaryCollapsed;
+
+  const primaryRailForced = isSettingsMode || isSecondaryVisible;
 
   // Auto-rail: primary turns into rail if settings mode, secondary is visible, or explicit preference
-  const isRail = isSettingsMode || isSecondaryVisible || prefs.collapsed;
+  const isRail = primaryRailForced || prefs.collapsed;
+
+  // Clear pendingHref & progress bar whenever pathname updates
+  React.useEffect(() => {
+    setPendingHref(null);
+    setShowNavProgress(false);
+    if (progressTimerRef.current) {
+      window.clearTimeout(progressTimerRef.current);
+      progressTimerRef.current = null;
+    }
+  }, [pathname]);
+
+  const notifyNavigationStart = React.useCallback(
+    (href: string) => {
+      const targetPath = href.split(/[?#]/)[0] || "/";
+      if (targetPath === pathname) return;
+      setPendingHref(href);
+      if (progressTimerRef.current) {
+        window.clearTimeout(progressTimerRef.current);
+      }
+      progressTimerRef.current = window.setTimeout(() => {
+        setShowNavProgress(true);
+      }, 150);
+    },
+    [pathname],
+  );
 
   // Remember the last non-settings route in sessionStorage so "‹ Settings" returns cleanly
   React.useEffect(() => {
@@ -172,7 +197,8 @@ export function ShellProvider({
             business: parsed.openGroups?.business ?? prev.openGroups.business,
             books: parsed.openGroups?.books ?? prev.openGroups.books,
           },
-          secondaryCollapsed: parsed.secondaryCollapsed ?? prev.secondaryCollapsed,
+          secondaryCollapsed:
+            parsed.secondaryCollapsed ?? prev.secondaryCollapsed,
         }));
       }
     } catch {
@@ -250,12 +276,13 @@ export function ShellProvider({
     router.push(target);
   }, [router]);
 
-  // Global keyboard shortcuts:
+  // Global keyboard shortcuts (Part B §B7.4):
   // `[`: Toggle primary sidebar rail
   // `]`: Toggle secondary sidebar collapse (when in a secondary section)
   // `/`: Open search
-  // `Ctrl K`: Open command palette
-  // `G H/S/P/I`: Quick section jump
+  // `Ctrl/Cmd K`: Open command palette
+  // `?`: Open keyboard shortcuts cheat-sheet modal
+  // `g <key>` (within 1000ms): Go-to navigation chords
   React.useEffect(() => {
     let gPending = false;
     let gTimer: number | null = null;
@@ -263,11 +290,26 @@ export function ShellProvider({
     const isEditableTarget = (el: EventTarget | null) => {
       if (!(el instanceof HTMLElement)) return false;
       const tag = el.tagName.toLowerCase();
-      return (
+      if (
         tag === "input" ||
         tag === "textarea" ||
         tag === "select" ||
         el.isContentEditable
+      ) {
+        return true;
+      }
+      if (el.closest("[contenteditable='true'], [role='textbox']")) {
+        return true;
+      }
+      return false;
+    };
+
+    const isDialogOpen = () => {
+      if (typeof document === "undefined") return false;
+      return Boolean(
+        document.querySelector(
+          "[role='dialog'][data-open], [role='alertdialog'][data-open]",
+        ),
       );
     };
 
@@ -281,20 +323,39 @@ export function ShellProvider({
       if (isEditableTarget(e.target)) return;
 
       if (e.key === "/") {
+        if (isDialogOpen()) return;
         e.preventDefault();
         setCommandOpen(true);
         return;
       }
 
+      if (e.key === "?" && isNavShortcutsEnabled()) {
+        if (isDialogOpen()) return;
+        e.preventDefault();
+        onOpenShortcutsModal?.();
+        return;
+      }
+
       if (e.key === "[" && !isSettingsMode) {
+        if (isDialogOpen()) return;
         e.preventDefault();
         toggleCollapsed();
         return;
       }
 
-      if (e.key === "]" && !isSettingsMode && isSectionSecondary && activeSectionId) {
+      if (
+        e.key === "]" &&
+        !isSettingsMode &&
+        isSectionSecondary &&
+        activeSectionId
+      ) {
+        if (isDialogOpen()) return;
         e.preventDefault();
         toggleSecondary(activeSectionId);
+        return;
+      }
+
+      if (!isNavShortcutsEnabled() || !gotoShortcutsEnabled || isDialogOpen()) {
         return;
       }
 
@@ -302,17 +363,19 @@ export function ShellProvider({
       if (gPending) {
         gPending = false;
         if (gTimer) window.clearTimeout(gTimer);
-        if (lower === "h") router.push("/");
-        else if (lower === "s") router.push("/vouchers?type=sales");
-        else if (lower === "p") router.push("/vouchers?type=purchases");
-        else if (lower === "i") router.push("/items");
+        const match = GO_TO_SHORTCUTS.find((s) => s.key === lower);
+        if (match) {
+          e.preventDefault();
+          notifyNavigationStart(match.href);
+          router.push(match.href);
+        }
         return;
       }
-      if (lower === "g") {
+      if (lower === "g" && !e.shiftKey) {
         gPending = true;
         gTimer = window.setTimeout(() => {
           gPending = false;
-        }, 800);
+        }, 1000);
       }
     };
 
@@ -325,6 +388,9 @@ export function ShellProvider({
     isSettingsMode,
     isSectionSecondary,
     activeSectionId,
+    gotoShortcutsEnabled,
+    onOpenShortcutsModal,
+    notifyNavigationStart,
     router,
     toggleCollapsed,
     toggleSecondary,
@@ -334,9 +400,10 @@ export function ShellProvider({
     () => ({
       prefs,
       isSettingsMode,
+      activeGroupId,
       activeSectionId,
-      activeChildId: effectiveChildId,
-      activeParentEntry: effectiveParent,
+      activeChildId,
+      activeParentEntry,
       isSecondaryVisible,
       secondaryCollapsedBySection,
       isRail,
@@ -354,15 +421,21 @@ export function ShellProvider({
       toggleGroup,
       setMobileDrawerOpen,
       setCommandOpen,
-      setSectionHint,
       leaveSettings,
+      pendingHref,
+      showNavProgress,
+      notifyNavigationStart,
+      gotoShortcutsEnabled,
+      setGotoShortcutsEnabled,
+      onOpenShortcutsModal,
     }),
     [
       prefs,
       isSettingsMode,
+      activeGroupId,
       activeSectionId,
-      effectiveChildId,
-      effectiveParent,
+      activeChildId,
+      activeParentEntry,
       isSecondaryVisible,
       secondaryCollapsedBySection,
       isRail,
@@ -376,8 +449,12 @@ export function ShellProvider({
       toggleGroup,
       setMobileDrawerOpen,
       setCommandOpen,
-      setSectionHint,
       leaveSettings,
+      pendingHref,
+      showNavProgress,
+      notifyNavigationStart,
+      gotoShortcutsEnabled,
+      onOpenShortcutsModal,
     ],
   );
 
@@ -395,19 +472,31 @@ export function useShell(): ShellContextValue {
 }
 
 /**
- * Hook to declare a section/child hint from dynamic or shared pages (e.g. /vouchers/:id).
+ * Pure navigation state hook (Part A §2.3) computed synchronously during render
+ * from (pathname, persisted preferences, hideAdvanced).
  */
-export function useNavSectionHint(hint: NavSectionHint | null) {
-  const { setSectionHint } = useShell();
-  const sectionId = typeof hint === "string" ? hint : hint?.sectionId;
-  const childId = typeof hint === "object" ? hint?.childId : undefined;
-
-  React.useEffect(() => {
-    if (sectionId) {
-      setSectionHint(childId ? { sectionId, childId } : sectionId);
-    }
-    return () => {
-      setSectionHint(null);
-    };
-  }, [sectionId, childId, setSectionHint]);
+export function useNavState(): NavStateValue {
+  const {
+    activeGroupId,
+    activeSectionId,
+    activeChildId,
+    isSecondaryVisible,
+    isSettingsMode,
+  } = useShell();
+  return React.useMemo(
+    () => ({
+      activeGroupId,
+      activeParentId: activeSectionId,
+      activeChildId,
+      secondaryVisible: isSecondaryVisible,
+      primaryRailForced: isSettingsMode || isSecondaryVisible,
+    }),
+    [
+      activeGroupId,
+      activeSectionId,
+      activeChildId,
+      isSecondaryVisible,
+      isSettingsMode,
+    ],
+  );
 }

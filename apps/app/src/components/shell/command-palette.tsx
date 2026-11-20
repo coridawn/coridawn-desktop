@@ -4,6 +4,8 @@ import * as React from "react";
 import { usePathname, useRouter } from "next/navigation";
 import {
   NAV_BY_ID,
+  getVisibleCreateActions,
+  resolveEntryHref,
   type NavEntry,
 } from "@/config/nav-manifest";
 import { searchLocalManifest } from "@/lib/search/local-search";
@@ -29,11 +31,14 @@ import {
   SearchIcon,
   SlidersIcon,
   SparklesIcon,
+  StarFilledIcon,
+  StarIcon,
   UsersIcon,
   XIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { cn } from "@indisoftpro/ui/lib/utils";
 import { useAiPanel } from "./ai-panel-context";
+import { useOptionalFavorites } from "./favorites-context";
 import { getNavIcon } from "./nav-icons";
 import { useShell } from "./shell-context";
 
@@ -72,6 +77,8 @@ interface UnifiedSearchItem {
   href?: string;
   actionId?: string;
   manifestId?: string;
+  targetKey?: string;
+  isStarred?: boolean;
   icon: React.ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
   isAiSuggested?: boolean;
 }
@@ -123,10 +130,17 @@ function manifestKindToCategory(
 
 function entryToUnifiedItem(
   entry: NavEntry,
-  isAiSuggested = false,
+  options?: {
+    isAiSuggested?: boolean;
+    isStarred?: boolean;
+  },
 ): UnifiedSearchItem {
   const parent = entry.parentId ? NAV_BY_ID.get(entry.parentId) : undefined;
   const title = parent ? `${parent.title} › ${entry.title}` : entry.title;
+  const targetKey =
+    entry.kind === "report" && entry.id.startsWith("report.")
+      ? `report:${entry.id.slice(7)}`
+      : `nav:${entry.id}`;
   return {
     id: `nav:${entry.id}`,
     category: manifestKindToCategory(entry.kind),
@@ -141,16 +155,18 @@ function entryToUnifiedItem(
             ? "Setting"
             : "Action",
     shortcut: entry.shortcut,
-    href: entry.href,
+    href: resolveEntryHref(entry),
     actionId: entry.actionId,
     manifestId: entry.id,
+    targetKey,
+    isStarred: options?.isStarred,
     icon: getNavIcon(entry.icon),
-    isAiSuggested,
+    isAiSuggested: options?.isAiSuggested,
   };
 }
 
 function HighlightMatch({ text, query }: { text: string; query: string }) {
-  const q = query.trim();
+  const q = query.replace(/^>\s*/, "").trim();
   if (!q) return <>{text}</>;
   const idx = text.toLowerCase().indexOf(q.toLowerCase());
   if (idx === -1) return <>{text}</>;
@@ -197,8 +213,14 @@ export function CommandPalette({
   const router = useRouter();
   const pathname = usePathname() || "/";
   const { ask, setOpen: setAiOpen } = useAiPanel();
-  const { commandOpen, setCommandOpen, hideAdvanced, toggleCollapsed } =
-    useShell();
+  const {
+    commandOpen,
+    setCommandOpen,
+    hideAdvanced,
+    toggleCollapsed,
+    notifyNavigationStart,
+  } = useShell();
+  const fav = useOptionalFavorites();
 
   const [query, setQuery] = React.useState("");
   const [activeCategory, setActiveCategory] =
@@ -221,6 +243,11 @@ export function CommandPalette({
 
   const inputRef = React.useRef<HTMLInputElement | null>(null);
 
+  const isActionPrefix = query.trimStart().startsWith(">");
+  const effectiveQuery = isActionPrefix
+    ? query.trimStart().slice(1).trim()
+    : query.trim();
+
   // Reset state & focus input when opened
   React.useEffect(() => {
     if (commandOpen) {
@@ -237,10 +264,9 @@ export function CommandPalette({
     }
   }, [commandOpen]);
 
-  // Tier 2: Debounced 150ms server search with AbortController
+  // Tier 2: Debounced 150ms server search with AbortController (skipped for > action prefix)
   React.useEffect(() => {
-    const trimmed = query.trim();
-    if (!commandOpen || trimmed.length < 2) {
+    if (!commandOpen || isActionPrefix || effectiveQuery.length < 2) {
       setRemoteData(null);
       setRemoteLoading(false);
       setRemoteError(false);
@@ -254,7 +280,7 @@ export function CommandPalette({
     const timer = window.setTimeout(async () => {
       try {
         const res = await fetch(
-          `/api/search?q=${encodeURIComponent(trimmed)}`,
+          `/api/search?q=${encodeURIComponent(effectiveQuery)}`,
           { signal: controller.signal },
         );
         if (!res.ok) {
@@ -277,13 +303,13 @@ export function CommandPalette({
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [commandOpen, query]);
+  }, [commandOpen, isActionPrefix, effectiveQuery]);
 
   // Tier 3: Automatic AI routing when query has 4+ words or ends with '?'
   React.useEffect(() => {
-    const trimmed = query.trim();
-    const wordCount = trimmed.split(/\s+/).filter(Boolean).length;
-    const looksNaturalLanguage = wordCount >= 4 || trimmed.endsWith("?");
+    const wordCount = effectiveQuery.split(/\s+/).filter(Boolean).length;
+    const looksNaturalLanguage =
+      !isActionPrefix && (wordCount >= 4 || effectiveQuery.endsWith("?"));
     if (!commandOpen || !looksNaturalLanguage) {
       setAiIds([]);
       setAiLoading(false);
@@ -299,7 +325,7 @@ export function CommandPalette({
           signal: controller.signal,
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            query: trimmed,
+            query: effectiveQuery,
             pathname,
             hideAdvanced,
             financialYear: initialTenant?.activeFyName ?? undefined,
@@ -327,14 +353,77 @@ export function CommandPalette({
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [commandOpen, query, pathname, hideAdvanced, initialTenant]);
+  }, [
+    commandOpen,
+    isActionPrefix,
+    effectiveQuery,
+    pathname,
+    hideAdvanced,
+    initialTenant,
+  ]);
 
-  // Build unified items list
+  // Build star action items ("Star this page" / "Unstar this page" / "Manage starred")
+  const starActionItems = React.useMemo<UnifiedSearchItem[]>(() => {
+    if (!fav || !fav.favoritesEnabled) return [];
+    const list: UnifiedSearchItem[] = [];
+    const candidate = fav.currentPageCandidate;
+    if (candidate) {
+      const starred = fav.isStarred(candidate.targetKey);
+      list.push({
+        id: "action:star.toggle-current",
+        category: "actions",
+        title: starred
+          ? `Unstar this page (${candidate.label})`
+          : `Star this page (${candidate.label})`,
+        description: starred
+          ? "Remove the current page from your Starred shortcuts."
+          : "Pin the current page to your Starred shortcuts at the top of the sidebar.",
+        kindTag: "Action",
+        shortcut: "Alt+Shift+S",
+        actionId: "star.toggle-current",
+        icon: starred ? StarFilledIcon : StarIcon,
+      });
+    }
+    list.push({
+      id: "action:star.manage",
+      category: "actions",
+      title: "Manage starred",
+      description: "Reorder, rename, or remove your Starred shortcuts.",
+      kindTag: "Action",
+      actionId: "star.manage",
+      icon: StarFilledIcon,
+    });
+    return list;
+  }, [fav]);
+
+  // Build unified items list when query is non-empty (or `>` action mode)
   const allItems = React.useMemo<UnifiedSearchItem[]>(() => {
-    const trimmed = query.trim();
-    if (!trimmed) return [];
+    if (!query.trim()) return [];
 
-    const localHits = searchLocalManifest(trimmed, {
+    // `>` prefix: filter strictly to actions (createActions + manifest actions + star actions)
+    if (isActionPrefix) {
+      const q = effectiveQuery.toLowerCase();
+      const createActions = getVisibleCreateActions({ hideAdvanced }).map<UnifiedSearchItem>(
+        (act) => ({
+          id: `create:${act.id}`,
+          category: "actions",
+          title: `New ${act.label}`,
+          description: act.description,
+          kindTag: "Action",
+          href: act.href,
+          icon: getNavIcon(act.icon),
+        }),
+      );
+      const combined = [...createActions, ...starActionItems];
+      if (!q) return combined;
+      return combined.filter(
+        (item) =>
+          item.title.toLowerCase().includes(q) ||
+          item.description.toLowerCase().includes(q),
+      );
+    }
+
+    const localHits = searchLocalManifest(effectiveQuery, {
       hideAdvanced,
       recentIds,
       limit: 30,
@@ -348,14 +437,42 @@ export function CommandPalette({
       const entry = NAV_BY_ID.get(id);
       if (!entry || seenManifest.has(id)) continue;
       seenManifest.add(id);
-      items.push(entryToUnifiedItem(entry, true));
+      const tKey =
+        entry.kind === "report" && entry.id.startsWith("report.")
+          ? `report:${entry.id.slice(7)}`
+          : `nav:${entry.id}`;
+      items.push(
+        entryToUnifiedItem(entry, {
+          isAiSuggested: true,
+          isStarred: fav?.isStarred(tKey),
+        }),
+      );
+    }
+
+    // Matching star actions when searching "star" / "manage starred"
+    const qLower = effectiveQuery.toLowerCase();
+    for (const starAct of starActionItems) {
+      if (
+        starAct.title.toLowerCase().includes(qLower) ||
+        starAct.description.toLowerCase().includes(qLower)
+      ) {
+        items.push(starAct);
+      }
     }
 
     // Tier 1 local instant results
     for (const hit of localHits) {
       if (seenManifest.has(hit.entry.id)) continue;
       seenManifest.add(hit.entry.id);
-      items.push(entryToUnifiedItem(hit.entry));
+      const tKey =
+        hit.entry.kind === "report" && hit.entry.id.startsWith("report.")
+          ? `report:${hit.entry.id.slice(7)}`
+          : `nav:${hit.entry.id}`;
+      items.push(
+        entryToUnifiedItem(hit.entry, {
+          isStarred: fav?.isStarred(tKey),
+        }),
+      );
     }
 
     // Tier 2 remote entity results
@@ -365,7 +482,9 @@ export function CommandPalette({
           id: `account:${acc.id}`,
           category: "accounts",
           title: acc.name,
-          description: acc.gstin ? `Ledger · GSTIN ${acc.gstin}` : "Ledger account",
+          description: acc.gstin
+            ? `Ledger · GSTIN ${acc.gstin}`
+            : "Ledger account",
           kindTag: "Account",
           href: `/reports/ledger?account=${acc.id}`,
           icon: BookOpenIcon,
@@ -376,9 +495,11 @@ export function CommandPalette({
           id: `party:${party.id}`,
           category: "parties",
           title: party.name,
-          description: party.gstin ? `Party · GSTIN ${party.gstin}` : "Customer / Supplier",
+          description: party.gstin
+            ? `Party · GSTIN ${party.gstin}`
+            : "Customer / Supplier",
           kindTag: "Party",
-          href: `/parties/${party.id}`,
+          href: `/sales/customers/${party.id}`,
           icon: UsersIcon,
         });
       }
@@ -387,14 +508,15 @@ export function CommandPalette({
           id: `item:${item.id}`,
           category: "items",
           title: item.name,
-          description: [
-            item.hsnSac ? `HSN/SAC ${item.hsnSac}` : null,
-            item.gstRate ? `GST ${item.gstRate}%` : null,
-          ]
-            .filter(Boolean)
-            .join(" · ") || "Catalog item",
+          description:
+            [
+              item.hsnSac ? `HSN/SAC ${item.hsnSac}` : null,
+              item.gstRate ? `GST ${item.gstRate}%` : null,
+            ]
+              .filter(Boolean)
+              .join(" · ") || "Catalog item",
           kindTag: "Item",
-          href: `/items/${item.id}`,
+          href: `/items?q=${encodeURIComponent(item.name)}`,
           icon: PackageIcon,
         });
       }
@@ -412,23 +534,73 @@ export function CommandPalette({
     }
 
     return items.filter((item) => !hiddenCategories.has(item.category));
-  }, [query, hideAdvanced, recentIds, aiIds, remoteData, hiddenCategories]);
+  }, [
+    query,
+    isActionPrefix,
+    effectiveQuery,
+    hideAdvanced,
+    recentIds,
+    aiIds,
+    remoteData,
+    hiddenCategories,
+    starActionItems,
+    fav,
+  ]);
 
-  // Empty-query state: Recents + Suggested actions
+  // Empty-query state: Starred -> Recent -> Suggested actions (Part B §B7.2)
   const emptyStateItems = React.useMemo(() => {
-    const recents: UnifiedSearchItem[] = recentIds
+    const starred: UnifiedSearchItem[] = (fav?.visibleFavorites ?? []).map(
+      (f) => ({
+        id: `starred:${f.targetKey}`,
+        category: f.targetType === "report" ? "reports" : "pages",
+        title: f.parentLabel ? `${f.parentLabel} › ${f.label}` : f.label,
+        description: `Starred shortcut · ${f.href}`,
+        kindTag: "Starred",
+        href: f.href,
+        targetKey: f.targetKey,
+        isStarred: true,
+        icon: getNavIcon(f.icon),
+      }),
+    );
+
+    const starredKeys = new Set(
+      (fav?.visibleFavorites ?? []).map((f) => f.targetKey),
+    );
+
+    const recentFromVisits: UnifiedSearchItem[] = (fav?.recents ?? [])
+      .filter((r) => !starredKeys.has(r.targetKey))
+      .map((r) => ({
+        id: `recent:${r.targetKey}`,
+        category: "pages",
+        title: r.parentTitle ? `${r.parentTitle} › ${r.title}` : r.title,
+        description: `Recently visited · ${r.href}`,
+        kindTag: "Recent",
+        href: r.href,
+        targetKey: r.targetKey,
+        icon: getNavIcon(r.icon),
+      }));
+
+    const recentFromSearch: UnifiedSearchItem[] = recentIds
       .map((id) => NAV_BY_ID.get(id))
       .filter((e): e is NavEntry => Boolean(e))
+      .filter(
+        (e) =>
+          !starredKeys.has(`nav:${e.id}`) &&
+          !recentFromVisits.some((r) => r.targetKey === `nav:${e.id}`),
+      )
       .map((e) => entryToUnifiedItem(e));
 
-    const suggested: UnifiedSearchItem[] = SUGGESTED_ACTION_IDS.map((id) =>
-      NAV_BY_ID.get(id),
-    )
-      .filter((e): e is NavEntry => Boolean(e))
-      .map((e) => entryToUnifiedItem(e));
+    const recents = [...recentFromVisits, ...recentFromSearch].slice(0, 6);
 
-    return { recents, suggested };
-  }, [recentIds]);
+    const suggested: UnifiedSearchItem[] = [
+      ...SUGGESTED_ACTION_IDS.map((id) => NAV_BY_ID.get(id))
+        .filter((e): e is NavEntry => Boolean(e))
+        .map((e) => entryToUnifiedItem(e)),
+      ...starActionItems,
+    ];
+
+    return { starred, recents, suggested };
+  }, [fav?.visibleFavorites, fav?.recents, recentIds, starActionItems]);
 
   // Live category counts for chips
   const categoryCounts = React.useMemo(() => {
@@ -451,24 +623,44 @@ export function CommandPalette({
 
   const filteredItems = React.useMemo(() => {
     if (!query.trim()) {
-      return [...emptyStateItems.recents, ...emptyStateItems.suggested];
+      return [
+        ...emptyStateItems.starred,
+        ...emptyStateItems.recents,
+        ...emptyStateItems.suggested,
+      ];
     }
     if (activeCategory === "all") return allItems;
     return allItems.filter((item) => item.category === activeCategory);
   }, [query, emptyStateItems, activeCategory, allItems]);
 
-  // Keep activeIndex in bounds whenever filteredItems change
   React.useEffect(() => {
     setActiveIndex(0);
   }, [query, activeCategory]);
 
   const executeItem = React.useCallback(
-    (item: UnifiedSearchItem) => {
+    (item: UnifiedSearchItem, openInNewTab = false) => {
       if (item.manifestId) {
         setRecentIds(pushRecent(item.manifestId));
       }
       setCommandOpen(false);
 
+      if (item.actionId === "star.toggle-current") {
+        const candidate = fav?.currentPageCandidate;
+        if (candidate && fav) {
+          void fav.toggleStar({
+            targetKey: candidate.targetKey,
+            label: candidate.label,
+            href: candidate.href,
+            icon: candidate.icon,
+            parentLabel: candidate.parentLabel,
+          });
+        }
+        return;
+      }
+      if (item.actionId === "star.manage") {
+        fav?.setStarredManagerOpen(true);
+        return;
+      }
       if (item.actionId === "ai.ask") {
         setAiOpen(true);
         return;
@@ -486,26 +678,43 @@ export function CommandPalette({
         return;
       }
       if (item.href) {
-        router.push(item.href);
+        if (openInNewTab && typeof window !== "undefined") {
+          window.open(item.href, "_blank", "noopener,noreferrer");
+        } else {
+          notifyNavigationStart(item.href);
+          router.push(item.href);
+        }
       }
     },
-    [router, setAiOpen, setCommandOpen, toggleCollapsed],
+    [
+      fav,
+      notifyNavigationStart,
+      router,
+      setAiOpen,
+      setCommandOpen,
+      toggleCollapsed,
+    ],
   );
 
   const handleAskIndi = React.useCallback(() => {
-    const q = query.trim();
+    const q = effectiveQuery;
     setCommandOpen(false);
     if (q) {
       ask(q);
     } else {
       setAiOpen(true);
     }
-  }, [ask, query, setAiOpen, setCommandOpen]);
+  }, [ask, effectiveQuery, setAiOpen, setCommandOpen]);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
       e.preventDefault();
-      handleAskIndi();
+      const chosen = filteredItems[activeIndex];
+      if (chosen && chosen.href) {
+        executeItem(chosen, true);
+      } else {
+        handleAskIndi();
+      }
       return;
     }
     if (e.key === "ArrowDown") {
@@ -524,7 +733,7 @@ export function CommandPalette({
       e.preventDefault();
       const chosen = filteredItems[activeIndex];
       if (chosen) {
-        executeItem(chosen);
+        executeItem(chosen, false);
       } else if (query.trim()) {
         handleAskIndi();
       }
@@ -535,11 +744,17 @@ export function CommandPalette({
   const groupedSections = React.useMemo(() => {
     if (!query.trim()) {
       const sections: Array<{ label: string; items: UnifiedSearchItem[] }> = [];
+      if (emptyStateItems.starred.length > 0) {
+        sections.push({ label: "Starred", items: emptyStateItems.starred });
+      }
       if (emptyStateItems.recents.length > 0) {
         sections.push({ label: "Recent", items: emptyStateItems.recents });
       }
       if (emptyStateItems.suggested.length > 0) {
-        sections.push({ label: "Suggested", items: emptyStateItems.suggested });
+        sections.push({
+          label: "Suggested actions",
+          items: emptyStateItems.suggested,
+        });
       }
       return sections;
     }
@@ -581,7 +796,7 @@ export function CommandPalette({
     <Dialog open={commandOpen} onOpenChange={setCommandOpen}>
       <DialogPopup
         showCloseButton={false}
-        className="top-[12vh] w-[calc(100vw-16px)] max-w-[640px] translate-y-0 overflow-hidden rounded-2xl border border-border bg-surface p-0 text-foreground shadow-dialog"
+        className="top-[12vh] w-[calc(100vw-16px)] max-w-160 translate-y-0 overflow-hidden rounded-2xl border border-border bg-surface p-0 text-foreground shadow-dialog"
       >
         {/* Header search input */}
         <div className="flex items-center gap-2 border-b border-border px-3.5 py-2.5">
@@ -598,7 +813,7 @@ export function CommandPalette({
               activeItemId ? `cmd-opt-${activeItemId}` : undefined
             }
             aria-label="Search pages, reports, settings, accounts, parties, items"
-            placeholder="Search pages, reports, settings, accounts, parties, items…"
+            placeholder="Search pages, reports, settings, or type > for actions…"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={handleKeyDown}
@@ -677,7 +892,7 @@ export function CommandPalette({
         </div>
 
         {/* Result-type chips with live counts (shown when query is non-empty) */}
-        {query.trim().length > 0 && categoryCounts.all > 0 && (
+        {query.trim().length > 0 && categoryCounts.all > 0 && !isActionPrefix && (
           <div className="flex flex-wrap items-center gap-1.5 border-b border-border/60 px-3.5 py-2">
             {(Object.keys(CATEGORY_LABELS) as ResultCategory[]).map((cat) => {
               const count = categoryCounts[cat];
@@ -704,11 +919,23 @@ export function CommandPalette({
         <div
           id="command-search-listbox"
           role="listbox"
-          className="max-h-[420px] overflow-y-auto px-2 py-2"
+          className="max-h-105 overflow-y-auto px-2 py-2"
         >
+          {/* Tip when user has 0 stars and query is empty (Part B §B7.2) */}
+          {!query.trim() &&
+            fav?.favoritesEnabled &&
+            emptyStateItems.starred.length === 0 && (
+              <div className="mx-2 mb-2 flex items-center gap-2 rounded-lg border border-dashed border-border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
+                <StarIcon className="size-3.5 shrink-0 text-amber-500" aria-hidden="true" />
+                <span>
+                  Tip: Star any page (<Kbd>Alt+Shift+S</Kbd>) to pin it here.
+                </span>
+              </div>
+            )}
+
           {groupedSections.map((section) => (
             <div key={section.label} className="mb-2 last:mb-0">
-              <div className="px-2.5 py-1 text-[11px] font-semibold text-muted-foreground">
+              <div className="px-2.5 py-1 text-xs font-semibold text-muted-foreground">
                 {section.label}
               </div>
               <div className="flex flex-col gap-0.5">
@@ -725,9 +952,11 @@ export function CommandPalette({
                       type="button"
                       variant="ghost"
                       onMouseEnter={() => setActiveIndex(idx)}
-                      onClick={() => executeItem(item)}
+                      onClick={(e) =>
+                        executeItem(item, e.ctrlKey || e.metaKey)
+                      }
                       className={cn(
-                        "flex h-auto w-full items-center justify-between gap-3 rounded-xl px-2.5 py-2 text-left font-normal transition-colors duration-[var(--motion-fast)]",
+                        "flex h-auto w-full items-center justify-between gap-3 rounded-xl px-2.5 py-2 text-left font-normal transition-colors duration-fast",
                         isActive ? "bg-muted" : "hover:bg-muted/60",
                       )}
                     >
@@ -737,8 +966,14 @@ export function CommandPalette({
                           className="mt-0.5 size-4 shrink-0 text-muted-foreground"
                         />
                         <div className="flex min-w-0 flex-1 flex-col">
-                          <span className="truncate text-sm text-foreground">
+                          <span className="flex items-center gap-1.5 truncate text-sm text-foreground">
                             <HighlightMatch text={item.title} query={query} />
+                            {item.isStarred && (
+                              <StarFilledIcon
+                                className="size-3 shrink-0 text-amber-500"
+                                aria-hidden="true"
+                              />
+                            )}
                           </span>
                           <span className="truncate text-xs text-muted-foreground">
                             <HighlightMatch
@@ -754,7 +989,7 @@ export function CommandPalette({
                             Indi
                           </Badge>
                         )}
-                        <span className="text-[11px] text-muted-foreground">
+                        <span className="text-xs text-muted-foreground">
                           {item.kindTag}
                         </span>
                         {item.shortcut && <Kbd>{item.shortcut}</Kbd>}
@@ -766,7 +1001,7 @@ export function CommandPalette({
             </div>
           ))}
 
-          {/* Tier 2 loading row (does not shift local rows above) */}
+          {/* Tier 2 loading row */}
           {remoteLoading && (
             <div className="flex items-center gap-2 px-3 py-2 text-xs text-muted-foreground animate-pulse">
               <SearchIcon className="size-3.5" aria-hidden="true" />
@@ -811,7 +1046,7 @@ export function CommandPalette({
             )}
         </div>
 
-        {/* Footer hints bar (matching Shopify keycap style) */}
+        {/* Footer hints bar */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-muted/30 px-3.5 py-2 text-xs text-muted-foreground">
           <div className="flex flex-wrap items-center gap-3">
             <Button
@@ -828,6 +1063,10 @@ export function CommandPalette({
               <Kbd>↑</Kbd>
               <Kbd>↓</Kbd>
               <span>navigate</span>
+            </span>
+            <span className="hidden items-center gap-1 sm:inline-flex">
+              <Kbd>&gt;</Kbd>
+              <span>actions</span>
             </span>
             <span className="hidden items-center gap-1 sm:inline-flex">
               <Kbd>Esc</Kbd>

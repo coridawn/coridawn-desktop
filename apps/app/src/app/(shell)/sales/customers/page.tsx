@@ -5,18 +5,15 @@ export const metadata: Metadata = {
   title: "Customers — Indisoftpro",
 };
 
-interface PageProps {
-  searchParams: Promise<{
-    new?: string;
-  }>;
-}
-
-export default async function SalesCustomersPage({ searchParams }: PageProps) {
-  const params = await searchParams;
+export default function SalesCustomersPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string; new?: string }>;
+}) {
   return (
     <PartiesListView
-      initialCreateOpen={params.new === "1"}
       navId="sales.customers"
+      searchParams={searchParams}
       side="debtor"
     />
   );

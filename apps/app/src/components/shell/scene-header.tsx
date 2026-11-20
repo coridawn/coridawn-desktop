@@ -6,9 +6,10 @@ import {
   TooltipPopup,
   TooltipTrigger,
 } from "@indisoftpro/ui/components/ui/tooltip";
-import { HeartIcon, SparklesIcon } from "@indisoftpro/ui/components/ui/icons";
+import { SparklesIcon } from "@indisoftpro/ui/components/ui/icons";
 import { SetupChecklist } from "../patterns/setup-checklist";
 import { useAiPanel } from "./ai-panel-context";
+import { StarToggle } from "./star-toggle";
 
 export function SceneHeader({
   icon,
@@ -27,12 +28,7 @@ export function SceneHeader({
       <div className="flex flex-wrap items-center gap-2">
         {icon}
         <h1 className="font-semibold text-xl">{title}</h1>
-        <Button aria-label="Star" size="icon-xs" variant="ghost">
-          <HeartIcon
-            aria-hidden="true"
-            className="size-3.5 text-muted-foreground"
-          />
-        </Button>
+        <StarToggle />
         <div className="ms-auto flex flex-wrap items-center justify-end gap-1.5 max-sm:ms-0 max-sm:w-full max-sm:justify-start">
           <SetupChecklist />
           {actions}

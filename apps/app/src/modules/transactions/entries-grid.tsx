@@ -36,6 +36,7 @@ import {
   getNavEntryMeta,
   getPageCreateAction,
 } from "@/config/nav-manifest";
+import { StarToggle } from "@/components/shell/star-toggle";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import {
   DataGrid,
@@ -773,7 +774,7 @@ export function EntriesGrid({
             <h1 className="text-title font-semibold tracking-tight text-foreground">
               {navMeta.title}
             </h1>
-            {headerSlot}
+            {headerSlot ?? <StarToggle />}
           </div>
           <p className="text-meta text-muted-foreground mt-1">
             {navMeta.description}

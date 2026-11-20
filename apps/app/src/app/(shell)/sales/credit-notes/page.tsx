@@ -1,28 +1,24 @@
 import type { Metadata } from "next";
-import { VouchersListView } from "@/modules/transactions/vouchers-list-view";
+import {
+  VouchersListView,
+  type VouchersListPageSearchParams,
+} from "@/modules/transactions/vouchers-list-view";
 
 export const metadata: Metadata = {
   title: "Credit notes — Indisoftpro",
 };
 
-interface PageProps {
-  searchParams: Promise<{
-    q?: string;
-    groupId?: string;
-    subgroups?: string;
-  }>;
-}
-
-export default async function SalesCreditNotesPage({
+export default function SalesCreditNotesPage({
   searchParams,
-}: PageProps) {
-  const params = await searchParams;
+}: {
+  searchParams: Promise<VouchersListPageSearchParams>;
+}) {
   return (
     <VouchersListView
       detailBasePath="/sales/credit-notes"
       lockedVoucherType="credit_note"
       navId="sales.credit-notes"
-      searchParams={params}
+      searchParams={searchParams}
     />
   );
 }

@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { AppFrame } from "@/components/shell/app-frame";
+import { loadInitialNavFavoritesBundle } from "@/lib/nav-favorites";
 import {
   SHELL_PREFS_COOKIE,
   parseShellPrefs,
@@ -30,10 +31,18 @@ export default async function ShellLayout({
     cookieStore.get(SHELL_PREFS_COOKIE)?.value,
   );
 
+  const initialNavFavorites = await loadInitialNavFavoritesBundle(
+    resolution.tenant,
+    {
+      hideAdvanced: initialShellPrefs.hideAdvanced,
+    },
+  );
+
   return (
     <AppFrame
       initialTenant={resolution.tenant}
       initialShellPrefs={initialShellPrefs}
+      initialNavFavorites={initialNavFavorites}
     >
       {children}
     </AppFrame>

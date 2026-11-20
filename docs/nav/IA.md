@@ -1,85 +1,85 @@
 # Navigation Information Architecture (IA) Specification
 
-This document serves as the single source of truth for the Indisoftpro application navigation hierarchy, presentation rules, search aliases, and developer guidelines for adding or modifying navigation items.
+This document serves as the single source of truth for the Indisoftpro application navigation hierarchy, canonical unique paths, primary grouping (`Home | Starred | Business | Books`), section secondary sidebar width rules, Starred (Favorites) data model, and interactive navigation patterns.
 
 ---
 
-## 1. Information Architecture Table
+## 1. Canonical Information Architecture Table
 
-| ID | Title | Parent ID | Group | Aliases | Advanced | Presentation | Landing Route / Href |
-|---|---|---|---|---|---|---|---|
-| `home` | Home | — | — | `dashboard`, `overview`, `summary` | No | `leaf` | `/` |
-| `sales` | Sales | — | — | — | No | `secondary` | `/vouchers?type=sales` (landing: `sales.invoices`) |
-| `sales.invoices` | Invoices | `sales` | Transactions | `bills`, `tax invoice` | No | — | `/vouchers?type=sales` |
-| `sales.receipts` | Payments received | `sales` | Transactions | `receipts`, `receipt voucher`, `money in` | No | — | `/vouchers?type=receipt` |
-| `sales.credit-notes` | Credit notes | `sales` | Transactions | `sales return`, `refund` | No | — | `/vouchers?type=credit_note` |
-| `sales.customers` | Customers | `sales` | Customers & records | `clients`, `debtors` | No | — | `/parties?side=debtor` |
-| `sales.register` | Sales register | `sales` | Customers & records | `sales book`, `sales report` | No | — | `/reports/sales-register` |
-| `purchases` | Purchases | — | — | — | No | `secondary` | `/vouchers?type=purchases` (landing: `purchases.bills`) |
-| `purchases.orders` | Purchase orders | `purchases` | Transactions | `po`, `order` | No | — | `/purchase-orders` |
-| `purchases.grn` | Goods receipts (GRN) | `purchases` | Transactions | `goods received note`, `inward`, `receive stock` | No | — | `/goods-receipts` |
-| `purchases.bills` | Bills | `purchases` | Transactions | `purchase invoice`, `supplier invoice`, `expense` | No | — | `/vouchers?type=purchases` |
-| `purchases.payments` | Payments made | `purchases` | Transactions | `vendor payment`, `pay supplier`, `money out` | No | — | `/vouchers?type=payment` |
-| `purchases.debit-notes` | Debit notes | `purchases` | Transactions | `purchase return` | No | — | `/vouchers?type=debit_note` |
-| `purchases.suppliers` | Suppliers | `purchases` | Suppliers & records | `vendors` | No | — | `/parties?side=creditor` |
-| `purchases.register` | Purchase register | `purchases` | Suppliers & records | `purchase book` | No | — | `/reports/purchase-register` |
-| `banking` | Banking | — | — | `bank`, `cash`, `upi`, `reconciliation`, `statement` | No | `leaf` | `/banking` |
-| `inventory` | Inventory | — | — | `warehouse`, `godown` | No | `inline` | `/items` (landing: `inventory.items`) |
-| `inventory.items` | Items | `inventory` | Inventory | `products`, `services`, `stock items` | No | — | `/items` |
-| `inventory.stock` | Stock | `inventory` | Inventory | `inventory balance`, `godown stock` | No | — | `/stock` |
-| `accounting` | Accounting | — | — | `daybook`, `books` | No | `secondary` | `/vouchers` (landing: `accounting.entries`) |
-| `accounting.entries` | All transactions | `accounting` | Everyday | `day book`, `vouchers`, `journal`, `entries` | No | — | `/vouchers` |
-| `accounting.gst` | GST | `accounting` | Everyday | `gstr`, `returns`, `tax`, `e-invoice`, `e-way bill` | No | — | `/gst` |
-| `accounting.imports` | Import data | `accounting` | Everyday | `upload`, `excel`, `tally import` | No | — | `/imports` |
-| `accounting.accounts` | Chart of accounts | `accounting` | Accountant tools | `ledgers`, `groups`, `coa` | Yes | — | `/accounts` |
-| `accounting.activity` | Audit trail | `accounting` | Accountant tools | `activity`, `log`, `history`, `changes` | Yes | — | `/activity` |
-| `reports` | Reports | — | — | `financial statements`, `mis`, `balance sheet` | No | `leaf` | `/reports` |
-| `automations` | Automations | — | — | `workflows`, `schedules` | No | `leaf` | `/automation` |
+Every navigation entry owns a **unique canonical pathname** (query strings never decide section ownership):
 
----
-
-## 2. The 5-Item Threshold Rule
-
-1. **Threshold Constant**: `SECONDARY_NAV_MIN_CHILDREN = 5` defined in `@/config/nav-manifest.ts`.
-2. **Behavior**:
-   - Any primary parent entry with **5 or more declared visible sub-items** automatically resolves to `presentation: "secondary"`.
-   - In desktop expanded mode, clicking a secondary parent navigates directly to its landing child (`entry.href`) and opens a dedicated secondary sidebar (240px / `w-nav-secondary`).
-   - The primary sidebar collapses automatically to a compact rail (`w-nav-rail`).
-   - Any primary parent with **fewer than 5 sub-items** (e.g. `Inventory`, with 2 items) resolves to `presentation: "inline"`, rendering as an expandable inline accordion in the primary sidebar.
-3. **Beginner Mode (Hide Advanced)**:
-   - When the user enables Beginner mode ("Hide advanced"), items marked with `advanced: true` (e.g. Chart of accounts, Audit trail) are hidden from the secondary menu.
-   - However, the parent's presentation **remains stable** as `secondary` based on its total declared children, preventing layout jumping or navigation disorientation.
+| ID | Title | Parent ID | Primary / Sub-Group | Canonical Path (`href`) | Icon | Starrable | Advanced | Presentation |
+|---|---|---|---|---|---|---|---|---|
+| `home` | Home | — | `home` | `/` | `home` | No | No | `leaf` |
+| `sales` | Sales | — | `business` | *(landing: `/sales/invoices`)* | `sales` | No | No | `secondary` |
+| `sales.invoices` | Invoices | `sales` | Transactions | `/sales/invoices` | `file-text` | Yes | No | — |
+| `sales.receipts` | Payments received | `sales` | Transactions | `/sales/payments-received` | `money-in` | Yes | No | — |
+| `sales.credit-notes` | Credit notes | `sales` | Transactions | `/sales/credit-notes` | `receipt` | Yes | No | — |
+| `sales.customers` | Customers | `sales` | Customers & records | `/sales/customers` | `parties` | Yes | No | — |
+| `sales.register` | Sales register | `sales` | Customers & records | `/sales/register` | `reports` | Yes | No | — |
+| `purchases` | Purchases | — | `business` | *(landing: `/purchases/bills`)* | `purchases` | No | No | `secondary` |
+| `purchases.orders` | Purchase orders | `purchases` | Transactions | `/purchases/orders` | `file-text` | Yes | No | — |
+| `purchases.grn` | Goods receipts (GRN) | `purchases` | Transactions | `/purchases/grn` | `package` | Yes | No | — |
+| `purchases.bills` | Bills | `purchases` | Transactions | `/purchases/bills` | `bill` | Yes | No | — |
+| `purchases.payments` | Payments made | `purchases` | Transactions | `/purchases/payments-made` | `money-out` | Yes | No | — |
+| `purchases.debit-notes` | Debit notes | `purchases` | Transactions | `/purchases/debit-notes` | `receipt` | Yes | No | — |
+| `purchases.suppliers` | Suppliers | `purchases` | Suppliers & records | `/purchases/suppliers` | `store` | Yes | No | — |
+| `purchases.register` | Purchase register | `purchases` | Suppliers & records | `/purchases/register` | `reports` | Yes | No | — |
+| `inventory` | Inventory | — | `business` | *(landing: `/items`)* | `inventory` | No | No | `inline` |
+| `inventory.items` | Items | `inventory` | Inventory | `/items` | `items` | Yes | No | — |
+| `inventory.stock` | Stock | `inventory` | Inventory | `/stock` | `stock` | Yes | No | — |
+| `banking` | Banking | — | `business` | `/banking` | `banking` | Yes | No | `leaf` |
+| `automation` | Automations | — | `business` | `/automation` | `automations` | Yes | No | `leaf` |
+| `accounting` | Accounting | — | `books` | *(landing: `/vouchers`)* | `accounting` | No | No | `secondary` |
+| `accounting.entries` | All transactions | `accounting` | Everyday | `/vouchers` | `entries` | Yes | No | — |
+| `accounting.gst` | GST | `accounting` | Everyday | `/gst` | `gst` | Yes | No | — |
+| `accounting.imports` | Import & export | `accounting` | Everyday | `/import` | `import` | Yes | No | — |
+| `accounting.accounts` | Chart of accounts | `accounting` | Accountant tools | `/accounts` | `accounts` | Yes | Yes | — |
+| `accounting.activity` | Audit trail | `accounting` | Accountant tools | `/activity` | `activity` | Yes | Yes | — |
+| `reports` | Reports | — | `books` | `/reports` | `reports` | Yes | No | `leaf` |
 
 ---
 
-## 3. Checklist: How to Add a New Navigation Item or Section
+## 2. Deterministic Active State & Zero Content Reflow
 
-When adding a new route, destination, or feature to Indisoftpro, follow this step-by-step checklist:
+1. **Single Pure Resolver (`resolveActiveNav(pathname)`)**:
+   - Located in `apps/app/src/config/nav-manifest.ts`.
+   - Returns `{ groupId, parentId, childId } | null` by matching the exact canonical path or the longest segment-aware prefix (`pathOwns`).
+   - Query strings never participate in section resolution.
+   - Invariant: At most **one** primary entry carries `aria-current="page"` and `.shell-nav-active`; at most **one** secondary child carries `aria-current="page"`.
+2. **Zero Horizontal Reflow (`--nav-section-w`)**:
+   - `--nav-w: 13.75rem` (220px)
+   - `--nav-rail-w: 3.5rem` (56px)
+   - `--nav-section-w: calc(var(--nav-w) - var(--nav-rail-w))` (164px)
+   - Because `rail (56px) + section (164px) = expanded primary (220px)`, entering or leaving a secondary section (`Sales`, `Purchases`, `Accounting`) changes the main content area width by **0px**.
+   - Section sidebar rows are text-only (`h-nav-row`), while the section header displays the parent icon, title, and a distinct double-left chevron (`ChevronsLeftIcon`, `"Hide {Section} menu"`).
 
-1. **Update `apps/app/src/config/nav-manifest.ts`**:
-   - Assign a unique, namespaced `id` (e.g. `sales.estimates` or `payroll`).
-   - Set a user-friendly, task-first `title` (maximum 24 characters, sentence case).
-   - Write a clear, 1-line `description` explaining what the page does.
-   - Specify `href` with canonical route and query parameters.
-   - Provide an icon name matching `NavIconName`.
-   - If the item belongs under an existing parent, specify `parentId` and `group`.
-   - Add search `aliases` (common accountant terms, abbreviations, and informal names).
-   - Add route `matchers` or `matchPathPrefix` if the item matches child or detail screens.
-   - If the item is intended only for professional accountants, set `advanced: true`.
+---
 
-2. **Verify Icon Mapping**:
-   - Check `apps/app/src/components/shell/nav-icons.tsx`.
-   - If introducing a new icon, ensure it adheres to the stroke/lucide rule in `@indisoftpro/ui/components/ui/icons`.
+## 3. Starred (Favorites) & Interactive Navigation
 
-3. **Check Threshold & Presentation**:
-   - If adding a child to a parent that crosses the 5-item threshold (e.g. 4 -> 5), verify that the parent seamlessly transitions to `secondary` presentation.
+1. **Persistence & RLS (`user_nav_favorites`)**:
+   - Scoped to `(company_id, user_id)` with `ENABLE` and `FORCE ROW LEVEL SECURITY` checking both `company_id = current_setting('app.company_id', true)::uuid` and `user_id = current_setting('app.user_id', true)`.
+   - Supports 4 target key formats (max 15 items per user per company):
+     - `nav:<entryId>`
+     - `report:<slug>`
+     - `view:<viewId>`
+     - `record:<customer|supplier|item|account>:<uuid>`
+   - Loaded on the server in `apps/app/src/app/(shell)/layout.tsx` via `loadInitialNavFavoritesBundle` so SSR HTML matches hydrated client state.
+2. **Active Marker Rule in Starred Group**:
+   - Starred rows pointing to the current page use `aria-current="true"` and a subtle leading dot + white semibold text (never `.shell-nav-active`), preserving the single-highlight invariant for canonical `aria-current="page"`.
+3. **Interactive Shortcuts & Quick Create**:
+   - `"New"` button directly below Search (`+` in rail) opens `CreateMenuPopover` (`CREATE_ACTIONS`).
+   - Command Palette (`Ctrl/Cmd+K` or `/`) opens with `Starred` -> `Recent` -> `Suggested actions` when empty, supports `>` prefix for action filtering, and `Ctrl/Cmd+Enter` to open in a new tab.
+   - Go-to chords (`g h`, `g i`, `g p`, `g b`, `g s`, `g c`, `g o`, `g r`, `g t`, `g k`, `g a`, `g e` within 1000ms) and `?` keyboard shortcut guide modal with per-user on/off switch.
+   - Breadcrumb parent segment (`Sales`, `Purchases`, `Accounting`) opens a sibling switcher menu.
 
-4. **Verify Dynamic Page Section Hints**:
-   - If the new route contains dynamic IDs or sub-views (e.g. `/vouchers/:id` or `/estimates/new`), call `useNavSectionHint("sales")` in the client component to ensure the section secondary sidebar stays sticky.
+---
 
-5. **Run Verification Commands**:
-   - `pnpm exec tsx --test apps/app/src/config/__tests__/nav-manifest.test.ts`
-   - `pnpm exec tsx --test apps/app/src/lib/search/__tests__/local-search.test.ts`
-   - `pnpm exec tsx --test apps/app/src/components/shell/__tests__/sidebar-logic.test.ts`
-   - `pnpm --filter @indisoftpro/app typecheck`
-   - `pnpm --filter @indisoftpro/app lint`
+## 4. Verification Commands
+
+- `pnpm --filter @indisoftpro/app exec tsx --test src/config/__tests__/nav-manifest.test.ts src/components/shell/__tests__/sidebar-logic.test.ts src/components/shell/__tests__/favorites-logic.test.ts src/lib/search/__tests__/local-search.test.ts`
+- `pnpm --filter @indisoftpro/services exec vitest run src/__tests__/nav-favorites.test.ts`
+- `pnpm --filter @indisoftpro/app typecheck`
+- `pnpm --filter @indisoftpro/app lint`
+- `pnpm --filter @indisoftpro/app exec playwright test e2e/nav-defects-repro.spec.ts e2e/nav-secondary-sidebar.spec.ts`

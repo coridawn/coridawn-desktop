@@ -10,6 +10,8 @@ export interface SecondarySidebarShellProps {
   footer?: React.ReactNode;
   /** When true, plays enter transition on client navigation. False/omitted on initial render to prevent CLS. */
   entering?: boolean;
+  /** Width token class ("w-nav-section" for 164px section sidebars, "w-nav-secondary" for 240px settings sidebar) */
+  widthClassName?: string;
   className?: string;
 }
 
@@ -19,13 +21,15 @@ export function SecondarySidebarShell({
   children,
   footer,
   entering = false,
+  widthClassName = "w-nav-secondary",
   className,
 }: SecondarySidebarShellProps): React.ReactElement {
   return (
     <aside
       aria-label={ariaLabel}
       className={cn(
-        "flex h-dvh w-nav-secondary shrink-0 flex-col border-l border-shell-border bg-shell-bg text-shell-text select-none print:hidden",
+        "flex h-dvh shrink-0 flex-col border-l border-shell-border bg-shell-bg text-shell-text select-none print:hidden",
+        widthClassName,
         entering && "transition-[transform,opacity] duration-base ease-enter delay-60 motion-reduce:transition-none",
         className,
       )}

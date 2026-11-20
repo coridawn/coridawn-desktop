@@ -107,6 +107,8 @@ import {
   useAiPanel,
   useAssistantPageContext,
 } from "@/components/shell/ai-panel-context";
+import { useOptionalFavorites } from "@/components/shell/favorites-context";
+import { getNavIcon } from "@/components/shell/nav-icons";
 import type { DashboardData, GstLiabilityPoint } from "@/lib/dashboard-data";
 
 interface HomeViewProps {
@@ -191,6 +193,109 @@ function decNum(value: string | null | undefined): number {
   } catch {
     return 0;
   }
+}
+
+function HomeNavigationShortcuts() {
+  const fav = useOptionalFavorites();
+  if (!fav) return null;
+
+  const starred = fav.visibleFavorites;
+  const starredKeys = new Set(starred.map((s) => s.targetKey));
+  const jumpBackIn = fav.recents
+    .filter((r) => !starredKeys.has(r.targetKey) && r.href !== "/")
+    .slice(0, 4);
+
+  if (starred.length === 0 && jumpBackIn.length === 0) return null;
+
+  return (
+    <div className="mt-6 flex w-full flex-col gap-5">
+      {starred.length > 0 && (
+        <section
+          aria-label="Shortcuts"
+          data-home-shortcuts=""
+          className="flex flex-col gap-2.5"
+        >
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-semibold text-foreground">
+              Shortcuts
+            </h2>
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              onClick={() => fav.setStarredManagerOpen(true)}
+            >
+              Manage
+            </Button>
+          </div>
+          <div className="grid grid-cols-2 gap-3 @md/main:grid-cols-4">
+            {starred.map((item) => {
+              const Icon = getNavIcon(item.icon);
+              return (
+                <Link
+                  key={item.targetKey}
+                  href={item.href}
+                  className="flex items-center gap-2.5 rounded-xl border border-border bg-card p-3 transition-colors hover:bg-surface-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-surface-secondary text-foreground">
+                    <Icon className="size-4" aria-hidden={true} />
+                  </span>
+                  <div className="flex min-w-0 flex-1 flex-col">
+                    <span className="truncate text-sm font-medium text-foreground">
+                      {item.label}
+                    </span>
+                    {item.parentLabel && (
+                      <span className="truncate text-xs text-muted-foreground">
+                        {item.parentLabel}
+                      </span>
+                    )}
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {jumpBackIn.length > 0 && (
+        <section
+          aria-label="Jump back in"
+          data-home-jump-back=""
+          className="flex flex-col gap-2.5"
+        >
+          <h2 className="text-sm font-semibold text-foreground">
+            Jump back in
+          </h2>
+          <div className="grid grid-cols-2 gap-3 @md/main:grid-cols-4">
+            {jumpBackIn.map((item) => {
+              const Icon = getNavIcon(item.icon);
+              return (
+                <Link
+                  key={item.targetKey}
+                  href={item.href}
+                  className="flex items-center gap-2.5 rounded-xl border border-border bg-card p-3 transition-colors hover:bg-surface-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-surface-secondary text-muted-foreground">
+                    <Icon className="size-4" aria-hidden={true} />
+                  </span>
+                  <div className="flex min-w-0 flex-1 flex-col">
+                    <span className="truncate text-sm font-medium text-foreground">
+                      {item.title}
+                    </span>
+                    {item.parentTitle && (
+                      <span className="truncate text-xs text-muted-foreground">
+                        {item.parentTitle}
+                      </span>
+                    )}
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+      )}
+    </div>
+  );
 }
 
 function DashboardLoadingState() {
@@ -1500,6 +1605,9 @@ export function HomeView({
       <div className="mt-8 flex w-full justify-center">
         <SetupGuide companyName={companyName} initialTasks={setupTasks} />
       </div>
+
+      {/* Starred Shortcuts & Jump Back In (Part B §B5.3 & §B7.3) */}
+      <HomeNavigationShortcuts />
 
       {/* 3-Column Setup Cards Grid */}
       <div

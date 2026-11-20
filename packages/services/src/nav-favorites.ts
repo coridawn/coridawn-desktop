@@ -3,7 +3,9 @@ import { z } from "zod";
 import { createSql, schema, withTenantTx } from "@indisoftpro/db";
 import type { ReportScope } from "@indisoftpro/contracts";
 
-const pgClient = createSql();
+function getPgClient() {
+  return createSql();
+}
 
 export const MAX_NAV_FAVORITES = 15;
 
@@ -168,7 +170,7 @@ const customLabelSchema = z
 export async function listRawFavorites(
   scope: ReportScope,
 ): Promise<RawNavFavoriteRow[]> {
-  return withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
+  return withTenantTx(getPgClient(), scope.companyId, scope.userId, async (tx) => {
     const rows = await tx
       .select()
       .from(schema.userNavFavorite)
@@ -260,7 +262,7 @@ export async function toggleFavorite(
   const parsedTarget = parseFavoriteTargetKey(input.targetKey);
   const cleanLabel = customLabelSchema.parse(input.customLabel) || null;
 
-  return withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
+  return withTenantTx(getPgClient(), scope.companyId, scope.userId, async (tx) => {
     const existing = await tx
       .select()
       .from(schema.userNavFavorite)
@@ -408,7 +410,7 @@ export async function reorderFavorites(
   scope: ReportScope,
   orderedTargetKeys: readonly string[],
 ): Promise<RawNavFavoriteRow[]> {
-  return withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
+  return withTenantTx(getPgClient(), scope.companyId, scope.userId, async (tx) => {
     const existing = await tx
       .select()
       .from(schema.userNavFavorite)
@@ -496,7 +498,7 @@ export async function renameFavorite(
 ): Promise<RawNavFavoriteRow | null> {
   const cleanLabel = customLabelSchema.parse(customLabel) || null;
 
-  return withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
+  return withTenantTx(getPgClient(), scope.companyId, scope.userId, async (tx) => {
     const isUuid = z.string().uuid().safeParse(targetKeyOrId).success;
     const whereClause = isUuid
       ? and(
@@ -537,7 +539,7 @@ export async function removeFavorite(
   scope: ReportScope,
   targetKeyOrId: string,
 ): Promise<RawNavFavoriteRow[]> {
-  return withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
+  return withTenantTx(getPgClient(), scope.companyId, scope.userId, async (tx) => {
     const isUuid = z.string().uuid().safeParse(targetKeyOrId).success;
     const whereClause = isUuid
       ? and(
@@ -624,7 +626,7 @@ export async function batchResolveFavoriteTargets(
     return { recordsByKey, viewsByKey };
   }
 
-  await withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
+  await withTenantTx(getPgClient(), scope.companyId, scope.userId, async (tx) => {
     if (accountIds.length > 0) {
       const uniqueAccountIds = Array.from(new Set(accountIds));
       const accounts = await tx
@@ -826,7 +828,7 @@ export async function batchResolveFavoriteTargets(
 export async function getUserNavPreferences(
   scope: ReportScope,
 ): Promise<UserNavPreferencesData> {
-  return withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
+  return withTenantTx(getPgClient(), scope.companyId, scope.userId, async (tx) => {
     const rows = await tx
       .select()
       .from(schema.userNavPreference)
@@ -854,7 +856,7 @@ export async function updateUserNavPreferences(
   scope: ReportScope,
   patch: Partial<UserNavPreferencesData>,
 ): Promise<UserNavPreferencesData> {
-  return withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
+  return withTenantTx(getPgClient(), scope.companyId, scope.userId, async (tx) => {
     const current = await getUserNavPreferences(scope);
     const next: UserNavPreferencesData = {
       gotoShortcutsEnabled:
@@ -902,7 +904,7 @@ export async function updateUserNavPreferences(
 export async function getNavBadgeCounts(
   scope: ReportScope,
 ): Promise<NavBadgeCounts> {
-  return withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
+  return withTenantTx(getPgClient(), scope.companyId, scope.userId, async (tx) => {
     const [poRows, draftRows] = await Promise.all([
       tx.execute<{ cnt: number }>(sql`
         SELECT COUNT(*)::int AS cnt

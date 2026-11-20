@@ -62,6 +62,7 @@ import {
   verifyPartyGstinLiveAction,
 } from "@/app/(shell)/parties/actions";
 import { useAssistantPageContext } from "@/components/shell/ai-panel-context";
+import { StarToggle } from "@/components/shell/star-toggle";
 import { EditPartyDialog } from "./parties-screen";
 
 const CHANNELS: { value: ReminderDraft["channel"]; label: string }[] = [
@@ -314,6 +315,17 @@ export function PartyProfileView({
             <h1 className="text-2xl font-bold tracking-tight text-foreground">
               {party.name}
             </h1>
+            <StarToggle
+              targetKey={`record:${party.side === "creditor" ? "supplier" : "customer"}:${party.accountId}`}
+              label={party.name}
+              href={
+                party.side === "creditor"
+                  ? `/purchases/suppliers/${party.accountId}`
+                  : `/sales/customers/${party.accountId}`
+              }
+              icon={party.side === "creditor" ? "store" : "parties"}
+              parentLabel={party.side === "creditor" ? "Suppliers" : "Customers"}
+            />
             <Badge
               variant={profile.balanceCleared ? "success" : "secondary"}
               className="rounded-md px-2 py-0.5 text-xs font-medium"

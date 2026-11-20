@@ -5,366 +5,214 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import {
+  Menu,
+  MenuItem,
+  MenuPopup,
+  MenuTrigger,
+} from "@indisoftpro/ui/components/ui/menu";
+import {
   Tooltip,
   TooltipPopup,
   TooltipTrigger,
 } from "@indisoftpro/ui/components/ui/tooltip";
 import {
-  BarChart3Icon,
   BellIcon,
+  CheckIcon,
+  ChevronDownIcon,
   ChevronLeftIcon,
-  CreditCardIcon,
-  PackageIcon,
+  KeyboardIcon,
   PaletteIcon,
   PanelLeftIcon,
-  ReceiptIcon,
   SettingsIcon,
   SparklesIcon,
-  UsersIcon,
-  WarehouseIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { cn } from "@indisoftpro/ui/lib/utils";
+import {
+  getNavMeta,
+  getSidebarChildren,
+  resolveEntryHref,
+  resolveSettingsEntry,
+  type NavEntry,
+} from "@/config/nav-manifest";
+import { reportCatalogue } from "@/lib/report-catalogue";
 import { useAiPanel } from "./ai-panel-context";
+import { useOptionalFavorites } from "./favorites-context";
+import { getNavIcon } from "./nav-icons";
 import { useShell } from "./shell-context";
-import { resolveSettingsEntry } from "@/config/nav-manifest";
+import { StarToggle } from "./star-toggle";
 
-interface BreadcrumbConfig {
-  parent?: { label: string; href: string };
+interface BreadcrumbDisplay {
+  parent?: {
+    id?: string;
+    label: string;
+    href: string;
+    siblings?: NavEntry[];
+  };
   title: string;
   icon?: React.ReactNode;
-  isChild?: boolean;
+  isNested?: boolean;
 }
 
 function resolveBreadcrumbs(
   pathname: string,
-  typeParam?: string | null,
-): BreadcrumbConfig {
-  if (pathname === "/") return { title: "Home" };
-  if (pathname === "/dashboard") return { title: "Overview" };
-  if (pathname === "/items")
-    return {
-      title: "Items",
-      icon: <PackageIcon className="size-4" />,
-    };
-  if (pathname === "/items/new") {
-    return {
-      parent: { label: "Items", href: "/items" },
-      title: "Add item",
-      icon: <PackageIcon className="size-4" />,
-      isChild: true,
-    };
-  }
-  if (pathname.startsWith("/items/")) {
-    return {
-      parent: { label: "Items", href: "/items" },
-      title: "Item details",
-      icon: <PackageIcon className="size-4" />,
-      isChild: true,
-    };
-  }
-  if (pathname === "/stock")
-    return {
-      title: "Stock",
-      icon: <WarehouseIcon className="size-4" />,
-    };
-  if (pathname === "/vouchers") {
-    const t = (typeParam ?? "").toLowerCase();
-    if (t === "sales") {
-      return {
-        parent: { label: "Sales", href: "/vouchers?type=sales" },
-        title: "Invoices",
-        icon: <ReceiptIcon className="size-4" />,
-      };
-    }
-    if (t === "credit_note") {
-      return {
-        parent: { label: "Sales", href: "/vouchers?type=sales" },
-        title: "Credit notes",
-        icon: <ReceiptIcon className="size-4" />,
-      };
-    }
-    if (t === "receipt") {
-      return {
-        parent: { label: "Sales", href: "/vouchers?type=sales" },
-        title: "Payment receipts",
-        icon: <CreditCardIcon className="size-4" />,
-      };
-    }
-    if (t === "purchases" || t === "purchase") {
-      return {
-        parent: { label: "Purchases", href: "/vouchers?type=purchases" },
-        title: "Bills",
-        icon: <ReceiptIcon className="size-4" />,
-      };
-    }
-    if (t === "debit_note") {
-      return {
-        parent: { label: "Purchases", href: "/vouchers?type=purchases" },
-        title: "Debit notes",
-        icon: <ReceiptIcon className="size-4" />,
-      };
-    }
-    if (t === "payment") {
-      return {
-        parent: { label: "Purchases", href: "/vouchers?type=purchases" },
-        title: "Supplier payments",
-        icon: <CreditCardIcon className="size-4" />,
-      };
-    }
-    return {
-      title: "All entries",
-      icon: <ReceiptIcon className="size-4" />,
-    };
-  }
-  if (pathname === "/purchases/orders") {
-    return {
-      parent: { label: "Purchases", href: "/vouchers?type=purchases" },
-      title: "Purchase orders",
-      icon: <ReceiptIcon className="size-4" />,
-    };
-  }
-  if (pathname === "/purchases/orders/new") {
-    return {
-      parent: { label: "Purchase orders", href: "/purchases/orders" },
-      title: "New purchase order",
-      icon: <ReceiptIcon className="size-4" />,
-      isChild: true,
-    };
-  }
-  if (pathname === "/purchases/grn") {
-    return {
-      parent: { label: "Purchases", href: "/vouchers?type=purchases" },
-      title: "Goods receipts (GRN)",
-      icon: <PackageIcon className="size-4" />,
-    };
-  }
-  if (pathname === "/purchases/grn/new") {
-    return {
-      parent: { label: "Goods receipts", href: "/purchases/grn" },
-      title: "New GRN",
-      icon: <PackageIcon className="size-4" />,
-      isChild: true,
-    };
-  }
-  if (pathname === "/vouchers/new") {
-    const key = (typeParam ?? "sale").toLowerCase();
-    const map: Record<string, BreadcrumbConfig> = {
-      purchase: {
-        parent: { label: "Purchases", href: "/vouchers?type=purchase" },
-        title: "Record purchase",
-        icon: <ReceiptIcon className="size-4" />,
-        isChild: true,
-      },
-      purchases: {
-        parent: { label: "Purchases", href: "/vouchers?type=purchase" },
-        title: "Record purchase",
-        icon: <ReceiptIcon className="size-4" />,
-        isChild: true,
-      },
-      receipt: {
-        parent: { label: "Receipts", href: "/vouchers?type=receipt" },
-        title: "Record receipt",
-        icon: <CreditCardIcon className="size-4" />,
-        isChild: true,
-      },
-      "money-in": {
-        parent: { label: "Receipts", href: "/vouchers?type=receipt" },
-        title: "Record receipt",
-        icon: <CreditCardIcon className="size-4" />,
-        isChild: true,
-      },
-      payment: {
-        parent: { label: "Payments", href: "/vouchers?type=payment" },
-        title: "Record payment",
-        icon: <CreditCardIcon className="size-4" />,
-        isChild: true,
-      },
-      "money-out": {
-        parent: { label: "Payments", href: "/vouchers?type=payment" },
-        title: "Record payment",
-        icon: <CreditCardIcon className="size-4" />,
-        isChild: true,
-      },
-      contra: {
-        parent: { label: "Cash & Bank", href: "/banking" },
-        title: "Transfer between accounts",
-        icon: <CreditCardIcon className="size-4" />,
-        isChild: true,
-      },
-      transfer: {
-        parent: { label: "Cash & Bank", href: "/banking" },
-        title: "Transfer between accounts",
-        icon: <CreditCardIcon className="size-4" />,
-        isChild: true,
-      },
-      journal: {
-        parent: { label: "Journal Entries", href: "/vouchers?type=journal" },
-        title: "New journal entry",
-        icon: <ReceiptIcon className="size-4" />,
-        isChild: true,
-      },
-      adjustment: {
-        parent: { label: "Journal Entries", href: "/vouchers?type=journal" },
-        title: "New journal entry",
-        icon: <ReceiptIcon className="size-4" />,
-        isChild: true,
-      },
-      credit_note: {
-        parent: { label: "Credit Notes", href: "/vouchers?type=credit_note" },
-        title: "Issue credit note",
-        icon: <ReceiptIcon className="size-4" />,
-        isChild: true,
-      },
-      "sale-return": {
-        parent: { label: "Credit Notes", href: "/vouchers?type=credit_note" },
-        title: "Issue credit note",
-        icon: <ReceiptIcon className="size-4" />,
-        isChild: true,
-      },
-      debit_note: {
-        parent: { label: "Debit Notes", href: "/vouchers?type=debit_note" },
-        title: "Issue debit note",
-        icon: <ReceiptIcon className="size-4" />,
-        isChild: true,
-      },
-      "purchase-return": {
-        parent: { label: "Debit Notes", href: "/vouchers?type=debit_note" },
-        title: "Issue debit note",
-        icon: <ReceiptIcon className="size-4" />,
-        isChild: true,
-      },
-    };
-    return (
-      map[key] ?? {
-        parent: { label: "Sales", href: "/vouchers?type=sales" },
-        title: "Add sale",
-        icon: <ReceiptIcon className="size-4" />,
-        isChild: true,
-      }
-    );
-  }
-  if (pathname.startsWith("/vouchers/")) {
-    return {
-      parent: { label: "Sales & Entries", href: "/vouchers" },
-      title: "Entry details",
-      icon: <ReceiptIcon className="size-4" />,
-      isChild: true,
-    };
-  }
-  if (pathname === "/banking")
-    return {
-      title: "Money & Banking",
-      icon: <CreditCardIcon className="size-4" />,
-    };
-  if (pathname === "/parties")
-    return {
-      title: "Customers & Suppliers",
-      icon: <UsersIcon className="size-4" />,
-    };
-  if (pathname === "/parties/new") {
-    return {
-      parent: { label: "Parties", href: "/parties" },
-      title: "Add party",
-      icon: <UsersIcon className="size-4" />,
-      isChild: true,
-    };
-  }
-  if (pathname.startsWith("/parties/")) {
-    return {
-      parent: { label: "Parties", href: "/parties" },
-      title: "Party details",
-      icon: <UsersIcon className="size-4" />,
-      isChild: true,
-    };
-  }
-  if (pathname === "/reports")
-    return {
-      title: "Reports",
-      icon: <BarChart3Icon className="size-4" />,
-    };
-  if (pathname.startsWith("/reports/")) {
-    return {
-      parent: { label: "Reports", href: "/reports" },
-      title: "Report",
-      icon: <BarChart3Icon className="size-4" />,
-      isChild: true,
-    };
-  }
-  if (pathname === "/automation")
-    return {
-      title: "Automations",
-      icon: <SettingsIcon className="size-4" />,
-    };
-  if (pathname === "/settings")
+  hideAdvanced: boolean,
+  flowOrTypeParam?: string | null,
+): BreadcrumbDisplay {
+  const norm = pathname || "/";
+
+  // 1. Settings routes
+  if (norm === "/settings") {
     return {
       title: "Settings",
-      icon: <SettingsIcon className="size-4" />,
-    };
-  if (pathname.startsWith("/settings/")) {
-    const slug = pathname.slice("/settings/".length).split("/")[0];
-    const resolved = resolveSettingsEntry(slug);
-    return {
-      parent: { label: "Settings", href: "/settings" },
-      title: resolved.title,
-      icon: <SettingsIcon className="size-4" />,
-      isChild: true,
+      icon: <SettingsIcon className="size-4" aria-hidden="true" />,
     };
   }
-  if (pathname === "/billing/plans") {
+  if (norm.startsWith("/settings/")) {
+    const slug = norm.slice("/settings/".length).split("/")[0];
+    const resolved = resolveSettingsEntry(slug);
+    return {
+      parent: { label: "Settings", href: "/settings/profile" },
+      title: resolved.title,
+      icon: <SettingsIcon className="size-4" aria-hidden="true" />,
+      isNested: true,
+    };
+  }
+  if (norm === "/billing/plans") {
     return {
       parent: { label: "Settings", href: "/settings/billing" },
       title: "Subscription plans",
-      icon: <SettingsIcon className="size-4" />,
-      isChild: true,
+      icon: <SettingsIcon className="size-4" aria-hidden="true" />,
+      isNested: true,
     };
   }
-  if (pathname === "/dev/ui") {
+  if (norm === "/dev/ui") {
     return {
       parent: { label: "Developers", href: "/dev/ui" },
       title: "Design system",
-      icon: <PaletteIcon className="size-4" />,
-      isChild: true,
+      icon: <PaletteIcon className="size-4" aria-hidden="true" />,
+      isNested: true,
     };
   }
 
-  // Fallback: capitalise path segments
-  const segments = pathname.split("/").filter(Boolean);
-  const last = segments[segments.length - 1] ?? "Overview";
+  // 2. Dynamic /reports/[slug]
+  if (norm.startsWith("/reports/")) {
+    const slug = norm.slice("/reports/".length).split("/")[0];
+    const reportDef = slug
+      ? reportCatalogue.find((r) => r.id === slug)
+      : undefined;
+    const ReportsIcon = getNavIcon("reports");
+    return {
+      parent: { id: "reports", label: "Reports", href: "/reports" },
+      title: reportDef?.name ?? "Report",
+      icon: <ReportsIcon className="size-4" aria-hidden={true} />,
+      isNested: true,
+    };
+  }
+
+  // 3. Canonical nav-manifest resolution via getNavMeta(pathname)
+  const meta = getNavMeta(norm);
+  if (meta) {
+    const IconComp = getNavIcon(meta.parent?.icon ?? meta.entry.icon);
+    const iconEl = <IconComp className="size-4" aria-hidden={true} />;
+
+    // Special case: /vouchers/new?flow=... under Accounting
+    if (norm === "/vouchers/new") {
+      const flowKey = (flowOrTypeParam ?? "").toLowerCase();
+      const flowTitle =
+        flowKey === "journal" || flowKey === "adjustment"
+          ? "New journal entry"
+          : flowKey === "transfer" || flowKey === "contra"
+            ? "Cash & bank transfer"
+            : "Add entry";
+      return {
+        parent: {
+          id: "accounting",
+          label: "Accounting",
+          href: "/vouchers",
+          siblings: getSidebarChildren("accounting").filter(
+            (c) => !hideAdvanced || !c.advanced,
+          ),
+        },
+        title: flowTitle,
+        icon: iconEl,
+        isNested: true,
+      };
+    }
+
+    const siblings = meta.parent
+      ? getSidebarChildren(meta.parent.id).filter(
+          (c) => !hideAdvanced || !c.advanced,
+        )
+      : undefined;
+
+    return {
+      parent: meta.parent
+        ? {
+            id: meta.parent.id,
+            label: meta.parent.title,
+            href: resolveEntryHref(meta.parent),
+            siblings: siblings && siblings.length > 1 ? siblings : undefined,
+          }
+        : undefined,
+      title: meta.title,
+      icon: iconEl,
+      isNested: meta.isNested,
+    };
+  }
+
+  // 4. Fallback
+  const segments = norm.split("/").filter(Boolean);
+  const last = segments[segments.length - 1] ?? "Home";
   const formatted =
     last.charAt(0).toUpperCase() + last.slice(1).replace(/-/g, " ");
-  return { title: formatted, isChild: segments.length > 1 };
+  return { title: formatted, isNested: segments.length > 1 };
 }
 
-/**
- * Standardized Page Frame Header (FS-1 Contract):
- * - Left: Circular back button, breadcrumb "Section / Page"
- * - Right: Assistant button (toggles separate right panel / Ctrl+J), notifications bell, help
- */
 export function FrameHeader() {
-  const pathname = usePathname();
+  const pathname = usePathname() || "/";
   const searchParams = useSearchParams();
   const router = useRouter();
   const { open, setOpen } = useAiPanel();
-  const { setMobileDrawerOpen } = useShell();
-  const { parent, title, icon, isChild } = resolveBreadcrumbs(
+  const {
+    setMobileDrawerOpen,
+    hideAdvanced,
+    activeChildId,
+    showNavProgress,
+    notifyNavigationStart,
+  } = useShell();
+  const fav = useOptionalFavorites();
+
+  const { parent, title, icon, isNested } = resolveBreadcrumbs(
     pathname,
-    searchParams?.get("type") ?? searchParams?.get("flow"),
+    hideAdvanced,
+    searchParams?.get("flow") ?? searchParams?.get("type"),
   );
 
   return (
     <header className="sticky top-0 z-20 flex h-12 w-full shrink-0 items-center justify-between bg-page-bg px-4 text-frame-text">
+      {/* Thin top progress bar on slow transitions (>150ms, Part B §B7.7) */}
+      {showNavProgress && (
+        <div
+          role="progressbar"
+          aria-label="Loading page"
+          className="pointer-events-none absolute top-0 right-0 left-0 h-0.5 overflow-hidden bg-primary/20"
+        >
+          <div className="h-full w-1/2 animate-pulse bg-primary" />
+        </div>
+      )}
+
       <div className="flex items-center gap-2 min-w-0">
         <Button
           aria-label="Open navigation menu"
           size="icon-sm"
           variant="ghost"
           onClick={() => setMobileDrawerOpen(true)}
-          className="size-11 rounded-md text-muted-foreground hover:text-foreground hover:bg-surface-secondary md:hidden"
+          className="size-11 rounded-md text-muted-foreground hover:text-foreground hover:bg-surface-secondary lg:hidden"
         >
           <PanelLeftIcon className="size-4" />
         </Button>
 
-        {isChild && (
+        {isNested && (
           <Tooltip>
             <TooltipTrigger
               render={
@@ -385,31 +233,116 @@ export function FrameHeader() {
 
         <nav
           aria-label="Breadcrumb"
-          className="flex min-w-0 items-center gap-2"
+          className="flex min-w-0 items-center gap-1.5"
         >
-          {parent ? (
-            <>
-              {icon && <div className="size-4 shrink-0">{icon}</div>}
-
-              <Link
-                href={parent.href}
-                className="text-label font-medium text-muted-foreground hover:text-foreground transition-colors truncate"
-              >
-                {parent.label}
-              </Link>
-
-              <span className="text-xs text-muted-foreground/60"> / </span>
-            </>
-          ) : (
-            icon && <div className="size-4 shrink-0">{icon}</div>
+          {icon && (
+            <div className="size-4 shrink-0 text-muted-foreground">{icon}</div>
           )}
-          <span className="font-medium leading-none text-label text-foreground truncate">
+
+          {parent && (
+            <>
+              {parent.siblings && parent.siblings.length > 1 ? (
+                <Menu>
+                  <MenuTrigger
+                    render={
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="xs"
+                        aria-label={`${parent.label} section menu`}
+                        data-breadcrumb-switcher={parent.id}
+                        className="h-6 gap-1 rounded-md px-1.5 text-label font-medium text-muted-foreground hover:bg-surface-secondary hover:text-foreground"
+                      />
+                    }
+                  >
+                    <span className="truncate">{parent.label}</span>
+                    <ChevronDownIcon
+                      className="size-3 shrink-0 opacity-70"
+                      aria-hidden="true"
+                    />
+                  </MenuTrigger>
+                  <MenuPopup align="start" sideOffset={6} className="w-52">
+                    {parent.siblings.map((sibling) => {
+                      const sibHref = resolveEntryHref(sibling);
+                      const isCurrent = sibling.id === activeChildId;
+                      return (
+                        <MenuItem
+                          key={sibling.id}
+                          onClick={() => {
+                            notifyNavigationStart(sibHref);
+                            router.push(sibHref);
+                          }}
+                          className="flex items-center justify-between gap-2"
+                        >
+                          <span
+                            className={cn(
+                              "truncate",
+                              isCurrent && "font-semibold text-foreground",
+                            )}
+                          >
+                            {sibling.title}
+                          </span>
+                          {isCurrent && (
+                            <CheckIcon
+                              className="size-3.5 shrink-0 text-primary"
+                              aria-hidden="true"
+                            />
+                          )}
+                        </MenuItem>
+                      );
+                    })}
+                  </MenuPopup>
+                </Menu>
+              ) : (
+                <Link
+                  href={parent.href}
+                  className="text-label font-medium text-muted-foreground hover:text-foreground transition-colors truncate"
+                >
+                  {parent.label}
+                </Link>
+              )}
+
+              <span
+                aria-hidden="true"
+                className="text-xs text-muted-foreground/60"
+              >
+                /
+              </span>
+            </>
+          )}
+
+          <span
+            data-breadcrumb-current=""
+            className="font-medium leading-none text-label text-foreground truncate"
+          >
             {title}
           </span>
+
+          <StarToggle className="ml-0.5" />
         </nav>
       </div>
 
       <div className="flex items-center gap-1.5 shrink-0">
+        {fav && (
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  type="button"
+                  aria-label="Keyboard shortcuts"
+                  size="icon-sm"
+                  variant="ghost"
+                  onClick={() => fav.setShortcutsModalOpen(true)}
+                  className="size-7 rounded-md text-muted-foreground hover:text-foreground hover:bg-surface-secondary transition-colors"
+                >
+                  <KeyboardIcon aria-hidden="true" className="size-4" />
+                </Button>
+              }
+            />
+            <TooltipPopup>Keyboard shortcuts (?)</TooltipPopup>
+          </Tooltip>
+        )}
+
         <Tooltip>
           <TooltipTrigger
             render={
@@ -426,6 +359,7 @@ export function FrameHeader() {
           />
           <TooltipPopup>Notices &amp; alerts</TooltipPopup>
         </Tooltip>
+
         <Tooltip>
           <TooltipTrigger
             render={

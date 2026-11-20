@@ -14,10 +14,14 @@ import {
 } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import type { PageContextSnapshot } from "@indisoftpro/ai";
+import type { InitialNavFavoritesBundle } from "@/lib/nav-favorites";
 import type { Tenant } from "@/lib/tenant-context";
 import type { ShellPrefs } from "@/lib/shell-preferences";
 import { AiPanel } from "./ai-panel";
 import { CommandPalette } from "./command-palette";
+import { FavoritesProvider, useFavorites } from "./favorites-context";
+import { KeyboardShortcutsModal } from "./modals/keyboard-shortcuts-modal";
+import { StarredManagerModal } from "./modals/starred-manager-modal";
 import { PrimarySidebar } from "./primary-sidebar";
 import { SectionSidebar } from "./section-sidebar";
 import { SettingsSidebar } from "./settings-sidebar";
@@ -37,15 +41,25 @@ export function AppFrame({
   children,
   initialTenant,
   initialShellPrefs,
+  initialNavFavorites,
 }: {
   children: React.ReactNode;
   initialTenant?: Tenant | null;
   initialShellPrefs?: ShellPrefs;
+  initialNavFavorites?: InitialNavFavoritesBundle;
 }) {
   return (
-    <ShellProvider initialPrefs={initialShellPrefs}>
+    <ShellProvider
+      initialPrefs={initialShellPrefs}
+      initialGotoShortcutsEnabled={
+        initialNavFavorites?.preferences.gotoShortcutsEnabled ?? true
+      }
+    >
       <DashboardDrawerProvider>
-        <AppFrameContent initialTenant={initialTenant}>
+        <AppFrameContent
+          initialTenant={initialTenant}
+          initialNavFavorites={initialNavFavorites}
+        >
           {children}
         </AppFrameContent>
       </DashboardDrawerProvider>
@@ -53,16 +67,69 @@ export function AppFrame({
   );
 }
 
+function FavoritesShellBridge() {
+  const { preferences, setShortcutsModalOpen } = useFavorites();
+  const { setGotoShortcutsEnabled } = useShell();
+
+  useEffect(() => {
+    setGotoShortcutsEnabled(preferences.gotoShortcutsEnabled);
+  }, [preferences.gotoShortcutsEnabled, setGotoShortcutsEnabled]);
+
+  useEffect(() => {
+    const isEditable = (el: EventTarget | null) => {
+      if (!(el instanceof HTMLElement)) return false;
+      const tag = el.tagName.toLowerCase();
+      if (
+        tag === "input" ||
+        tag === "textarea" ||
+        tag === "select" ||
+        el.isContentEditable
+      ) {
+        return true;
+      }
+      if (el.closest("[contenteditable='true'], [role='textbox']")) {
+        return true;
+      }
+      return false;
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (isEditable(e.target)) return;
+      if (e.key === "?") {
+        const dialogOpen = Boolean(
+          document.querySelector(
+            "[role='dialog'][data-open], [role='alertdialog'][data-open]",
+          ),
+        );
+        if (dialogOpen) return;
+        e.preventDefault();
+        setShortcutsModalOpen(true);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [setShortcutsModalOpen]);
+
+  return null;
+}
+
 function AppFrameContent({
   children,
   initialTenant,
+  initialNavFavorites,
 }: {
   children: React.ReactNode;
   initialTenant?: Tenant | null;
+  initialNavFavorites?: InitialNavFavoritesBundle;
 }) {
   const { open: dashboardDrawerOpen } = useDashboardDrawerState();
-  const { isSettingsMode, isRail, mobileDrawerOpen, setMobileDrawerOpen } =
-    useShell();
+  const {
+    isSettingsMode,
+    isRail,
+    hideAdvanced,
+    mobileDrawerOpen,
+    setMobileDrawerOpen,
+  } = useShell();
   const [open, setOpen] = useState(() => {
     if (typeof window === "undefined") return false;
     try {
@@ -243,77 +310,87 @@ function AppFrameContent({
   return (
     <TooltipProvider>
       <ToastProvider>
-        <AssistantContextProvider value={ai}>
-          <Suspense fallback={null}>
-            <SearchParamsSync onQueryChange={setQueryString} />
-          </Suspense>
-          <SidebarProvider
-            data-layer="L0"
-            className="flex h-dvh w-full overflow-hidden bg-shell-bg text-shell-text"
-            open={!isRail}
-            onOpenChange={handleSidebarOpenChange}
-          >
-            {/* Desktop primary sidebar + optional secondary (Settings or Section) sidebar */}
-            <div className="hidden h-dvh shrink-0 lg:flex print:hidden">
-              <Suspense fallback={null}>
-                <PrimarySidebar initialTenant={initialTenant} />
-              </Suspense>
-              {isSettingsMode ? (
-                <SettingsSidebar initialTenant={initialTenant} />
-              ) : (
-                <SectionSidebar />
-              )}
-            </div>
-
-            {/* Mobile off-canvas drawer (<1024px / lg) */}
-            <Sheet open={mobileDrawerOpen} onOpenChange={setMobileDrawerOpen}>
-              <SheetPopup
-                side="left"
-                showCloseButton={false}
-                className="w-nav max-w-[85vw] border-r border-shell-border bg-shell-bg p-0 text-shell-text lg:hidden"
-              >
+        <FavoritesProvider
+          initialBundle={initialNavFavorites}
+          companyId={initialTenant?.companyId}
+          userId={initialTenant?.userId}
+          hideAdvanced={hideAdvanced}
+        >
+          <FavoritesShellBridge />
+          <AssistantContextProvider value={ai}>
+            <Suspense fallback={null}>
+              <SearchParamsSync onQueryChange={setQueryString} />
+            </Suspense>
+            <SidebarProvider
+              data-layer="L0"
+              className="flex h-dvh w-full overflow-hidden bg-shell-bg text-shell-text"
+              open={!isRail}
+              onOpenChange={handleSidebarOpenChange}
+            >
+              {/* Desktop primary sidebar + optional secondary (Settings or Section) sidebar */}
+              <div className="hidden h-dvh shrink-0 lg:flex print:hidden">
                 <Suspense fallback={null}>
-                  {isSettingsMode ? (
-                    <SettingsSidebar initialTenant={initialTenant} />
-                  ) : (
-                    <PrimarySidebar
-                      initialTenant={initialTenant}
-                      forceExpanded
-                    />
-                  )}
+                  <PrimarySidebar initialTenant={initialTenant} />
                 </Suspense>
-              </SheetPopup>
-            </Sheet>
+                {isSettingsMode ? (
+                  <SettingsSidebar initialTenant={initialTenant} />
+                ) : (
+                  <SectionSidebar />
+                )}
+              </div>
 
-            {/* White rounded content card + AI side panel */}
-            <div className="flex h-dvh min-w-0 flex-1 flex-row gap-2 overflow-hidden bg-shell-bg py-shell-gutter pr-shellpy-shell-gutter pl-0 max-lg:p-0 print:h-auto print:overflow-visible print:p-0">
-              <div
-                data-layer="L1"
-                data-drawer-open={dashboardDrawerOpen ? "true" : undefined}
-                className="z-10 flex h-full min-w-0 flex-1 flex-col overflow-hidden rounded-shell-card bg-page-bg text-frame-text transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] origin-[50%_100%] max-lg:rounded-none data-[drawer-open=true]:-translate-y-1 data-[drawer-open=true]:scale-[0.98] motion-reduce:transition-opacity motion-reduce:duration-100 motion-reduce:data-[drawer-open=true]:translate-y-0 motion-reduce:data-[drawer-open=true]:scale-100 motion-reduce:data-[drawer-open=true]:opacity-95 print:overflow-visible print:rounded-none"
-              >
-                <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-                  <Suspense fallback={<div className="h-12 shrink-0" />}>
-                    <FrameHeader />
+              {/* Mobile off-canvas drawer (<1024px / lg) */}
+              <Sheet open={mobileDrawerOpen} onOpenChange={setMobileDrawerOpen}>
+                <SheetPopup
+                  side="left"
+                  showCloseButton={false}
+                  className="w-nav max-w-[85vw] border-r border-shell-border bg-shell-bg p-0 text-shell-text lg:hidden"
+                >
+                  <Suspense fallback={null}>
+                    {isSettingsMode ? (
+                      <SettingsSidebar initialTenant={initialTenant} />
+                    ) : (
+                      <PrimarySidebar
+                        initialTenant={initialTenant}
+                        forceExpanded
+                      />
+                    )}
                   </Suspense>
-                  <div
-                    data-ai-panel-open={open ? "true" : undefined}
-                    className="@container/main min-w-0 flex-1 overflow-y-auto bg-page-bg print:overflow-visible"
-                  >
-                    {children}
+                </SheetPopup>
+              </Sheet>
+
+              {/* White rounded content card + AI side panel */}
+              <div className="flex h-dvh min-w-0 flex-1 flex-row gap-2 overflow-hidden bg-shell-bg py-shell-gutter pr-shellpy-shell-gutter pl-0 max-lg:p-0 print:h-auto print:overflow-visible print:p-0">
+                <div
+                  data-layer="L1"
+                  data-drawer-open={dashboardDrawerOpen ? "true" : undefined}
+                  className="z-10 flex h-full min-w-0 flex-1 flex-col overflow-hidden rounded-shell-card bg-page-bg text-frame-text transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] origin-[50%_100%] max-lg:rounded-none data-[drawer-open=true]:-translate-y-1 data-[drawer-open=true]:scale-[0.98] motion-reduce:transition-opacity motion-reduce:duration-100 motion-reduce:data-[drawer-open=true]:translate-y-0 motion-reduce:data-[drawer-open=true]:scale-100 motion-reduce:data-[drawer-open=true]:opacity-95 print:overflow-visible print:rounded-none"
+                >
+                  <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+                    <Suspense fallback={<div className="h-12 shrink-0" />}>
+                      <FrameHeader />
+                    </Suspense>
+                    <div
+                      data-ai-panel-open={open ? "true" : undefined}
+                      className="@container/main min-w-0 flex-1 overflow-y-auto bg-page-bg print:overflow-visible"
+                    >
+                      {children}
+                    </div>
                   </div>
                 </div>
+                <AiPanel
+                  initialAiLanguage={initialTenant?.aiLanguage ?? "en"}
+                  widthPx={aiPanelWidth}
+                  onWidthChange={setAiPanelWidth}
+                />
               </div>
-              <AiPanel
-                initialAiLanguage={initialTenant?.aiLanguage ?? "en"}
-                widthPx={aiPanelWidth}
-                onWidthChange={setAiPanelWidth}
-              />
-            </div>
 
-            <CommandPalette initialTenant={initialTenant} />
-          </SidebarProvider>
-        </AssistantContextProvider>
+              <CommandPalette initialTenant={initialTenant} />
+              <StarredManagerModal />
+              <KeyboardShortcutsModal />
+            </SidebarProvider>
+          </AssistantContextProvider>
+        </FavoritesProvider>
       </ToastProvider>
     </TooltipProvider>
   );

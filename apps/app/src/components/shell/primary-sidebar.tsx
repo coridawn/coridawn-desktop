@@ -2,23 +2,30 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
+  getPrimaryGroups,
   getSecondaryNav,
   getSidebarChildren,
   getSidebarMainEntries,
+  isEntryStarrable,
   isNavEntryActive,
   isSecondaryParent,
+  normalizeNavPath,
+  resolveEntryHref,
   resolveParentRenderMode,
   type NavEntry,
 } from "@/config/nav-manifest";
+import type { ResolvedFavorite } from "@/lib/nav-favorites";
 import type { Tenant } from "@/lib/tenant-context";
 import { Button } from "@indisoftpro/ui/components/ui/button";
+import { Kbd } from "@indisoftpro/ui/components/ui/kbd";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@indisoftpro/ui/components/ui/popover";
+import { Switch } from "@indisoftpro/ui/components/ui/switch";
 import {
   Tooltip,
   TooltipPopup,
@@ -32,31 +39,42 @@ import {
   SearchIcon,
   SettingsIcon,
   SlidersIcon,
+  StarFilledIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { cn } from "@indisoftpro/ui/lib/utils";
+import { useOptionalFavorites } from "./favorites-context";
 import { getNavIcon } from "./nav-icons";
-import { useShell } from "./shell-context";
 import { AlertsPopover } from "./popovers/alerts-popover";
 import { CompanySwitcherPopover } from "./popovers/company-switcher-popover";
-import { Kbd } from "@indisoftpro/ui/components/ui/kbd";
+import { CreateMenuPopover } from "./popovers/create-menu-popover";
+import { SidebarRowMenu } from "./popovers/sidebar-row-menu";
+import { useShell } from "./shell-context";
+import { StarToggle } from "./star-toggle";
 
 function RailFlyoutItem({
   entry,
   childrenEntries,
   isActive,
   pathname,
-  searchParams,
+  isCollapsedSecondary,
+  onPinSecondary,
+  hasBadgeDot,
+  onNavigate,
 }: {
   entry: NavEntry;
   childrenEntries: NavEntry[];
   isActive: boolean;
   pathname: string;
-  searchParams: { type: string | null; side: string | null };
+  isCollapsedSecondary?: boolean;
+  onPinSecondary?: () => void;
+  hasBadgeDot?: boolean;
+  onNavigate: (href: string) => void;
 }) {
   const [open, setOpen] = React.useState(false);
   const openTimerRef = React.useRef<number | null>(null);
   const closeTimerRef = React.useRef<number | null>(null);
   const Icon = getNavIcon(entry.icon);
+  const destHref = resolveEntryHref(entry);
 
   const clearTimers = () => {
     if (openTimerRef.current) window.clearTimeout(openTimerRef.current);
@@ -80,12 +98,18 @@ function RailFlyoutItem({
       <PopoverTrigger
         render={
           <Link
-            href={entry.href ?? "/"}
-            aria-label={entry.title}
+            href={destHref}
+            data-nav-parent={entry.id}
+            aria-label={
+              isCollapsedSecondary
+                ? `${entry.title} (Show ${entry.title} menu)`
+                : entry.title
+            }
             aria-current={isActive ? "page" : undefined}
             aria-expanded={open}
             onMouseEnter={handleEnter}
             onMouseLeave={handleLeave}
+            onClick={() => onNavigate(destHref)}
             onKeyDown={(e) => {
               if (e.key === "ArrowRight") {
                 e.preventDefault();
@@ -95,7 +119,7 @@ function RailFlyoutItem({
               }
             }}
             className={cn(
-              "mx-auto flex h-7.5 w-8 items-center justify-center rounded-nav transition-colors duration-fast focus-visible:outline-none",
+              "relative mx-auto flex h-7.5 w-8 items-center justify-center rounded-nav transition-colors duration-fast focus-visible:outline-none",
               isActive
                 ? "shell-nav-active text-white"
                 : "text-shell-text hover:bg-shell-nav-hover-bg hover:text-white",
@@ -104,6 +128,12 @@ function RailFlyoutItem({
         }
       >
         <Icon className="size-4 shrink-0" aria-hidden={true} />
+        {hasBadgeDot && (
+          <span
+            data-slot="parent-badge-dot"
+            className="absolute top-1 right-1 size-1.5 rounded-full bg-amber-400"
+          />
+        )}
       </PopoverTrigger>
       <PopoverContent
         side="right"
@@ -111,19 +141,40 @@ function RailFlyoutItem({
         sideOffset={16}
         onMouseEnter={handleEnter}
         onMouseLeave={handleLeave}
-        className="w-52 rounded-xl border border-shell-border bg-shell-bg p-1.5 text-shell-text shadow-dialog"
+        className="w-56 rounded-xl border border-shell-border bg-shell-bg p-1.5 text-shell-text shadow-dialog"
       >
-        <div className="px-2.5 py-1.5 text-xs font-semibold text-white">
-          {entry.title}
+        <div className="flex items-center justify-between px-2.5 py-1.5">
+          <span className="text-xs font-semibold text-white">
+            {entry.title}
+          </span>
+          {isCollapsedSecondary && onPinSecondary && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              aria-label={`Show ${entry.title} menu`}
+              onClick={() => {
+                setOpen(false);
+                onPinSecondary();
+              }}
+              className="h-6 rounded-md px-2 text-xs text-shell-text-muted hover:bg-shell-nav-hover-bg hover:text-white"
+            >
+              Pin menu
+            </Button>
+          )}
         </div>
         <div className="flex flex-col gap-0.5">
           {childrenEntries.map((child) => {
-            const childActive = isNavEntryActive(child, pathname, searchParams);
+            const childHref = resolveEntryHref(child);
+            const childActive = isNavEntryActive(child, pathname);
             return (
               <Link
                 key={child.id}
-                href={child.href ?? "/"}
-                onClick={() => setOpen(false)}
+                href={childHref}
+                onClick={() => {
+                  setOpen(false);
+                  onNavigate(childHref);
+                }}
                 aria-current={childActive ? "page" : undefined}
                 className={cn(
                   "flex h-8 items-center rounded-lg px-2.5 text-sm transition-colors duration-fast focus-visible:outline-none",
@@ -145,21 +196,28 @@ function RailFlyoutItem({
 function RailTooltipLink({
   entry,
   isActive,
+  hasBadgeDot,
+  onNavigate,
 }: {
   entry: NavEntry;
   isActive: boolean;
+  hasBadgeDot?: boolean;
+  onNavigate: (href: string) => void;
 }) {
   const Icon = getNavIcon(entry.icon);
+  const destHref = resolveEntryHref(entry);
   return (
     <Tooltip>
       <TooltipTrigger
         render={
           <Link
-            href={entry.href ?? "/"}
+            href={destHref}
+            data-nav-parent={entry.id}
             aria-label={entry.title}
             aria-current={isActive ? "page" : undefined}
+            onClick={() => onNavigate(destHref)}
             className={cn(
-              "mx-auto flex h-7.5 w-8 items-center justify-center rounded-nav transition-colors duration-fast focus-visible:outline-none",
+              "relative mx-auto flex h-7.5 w-8 items-center justify-center rounded-nav transition-colors duration-fast focus-visible:outline-none",
               isActive
                 ? "shell-nav-active text-white"
                 : "text-shell-text hover:bg-shell-nav-hover-bg hover:text-white",
@@ -168,11 +226,339 @@ function RailTooltipLink({
         }
       >
         <Icon className="size-4 shrink-0" aria-hidden={true} />
+        {hasBadgeDot && (
+          <span
+            data-slot="parent-badge-dot"
+            className="absolute top-1 right-1 size-1.5 rounded-full bg-amber-400"
+          />
+        )}
       </TooltipTrigger>
       <TooltipPopup side="right" sideOffset={16}>
         {entry.title}
       </TooltipPopup>
     </Tooltip>
+  );
+}
+
+function RailStarredFlyout({
+  favorites,
+  pathname,
+  onManage,
+  onNavigate,
+}: {
+  favorites: ResolvedFavorite[];
+  pathname: string;
+  onManage: () => void;
+  onNavigate: (href: string) => void;
+}) {
+  const [open, setOpen] = React.useState(false);
+  const openTimerRef = React.useRef<number | null>(null);
+  const closeTimerRef = React.useRef<number | null>(null);
+
+  const clearTimers = () => {
+    if (openTimerRef.current) window.clearTimeout(openTimerRef.current);
+    if (closeTimerRef.current) window.clearTimeout(closeTimerRef.current);
+  };
+
+  const handleEnter = () => {
+    clearTimers();
+    openTimerRef.current = window.setTimeout(() => setOpen(true), 120);
+  };
+
+  const handleLeave = () => {
+    clearTimers();
+    closeTimerRef.current = window.setTimeout(() => setOpen(false), 200);
+  };
+
+  React.useEffect(() => () => clearTimers(), []);
+
+  const normPath = normalizeNavPath(pathname);
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger
+        render={
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label="Starred"
+            aria-expanded={open}
+            onMouseEnter={handleEnter}
+            onMouseLeave={handleLeave}
+            className="mx-auto flex h-7.5 w-8 items-center justify-center rounded-nav text-amber-400 transition-colors duration-fast hover:bg-shell-nav-hover-bg hover:text-amber-300 focus-visible:outline-none"
+          />
+        }
+      >
+        <StarFilledIcon className="size-4 shrink-0" aria-hidden="true" />
+      </PopoverTrigger>
+      <PopoverContent
+        side="right"
+        align="start"
+        sideOffset={16}
+        onMouseEnter={handleEnter}
+        onMouseLeave={handleLeave}
+        className="w-60 rounded-xl border border-shell-border bg-shell-bg p-1.5 text-shell-text shadow-dialog"
+      >
+        <div className="flex items-center justify-between px-2.5 py-1.5">
+          <span className="text-xs font-semibold text-white">Starred</span>
+          <Button
+            type="button"
+            variant="ghost"
+            size="xs"
+            onClick={() => {
+              setOpen(false);
+              onManage();
+            }}
+            className="h-6 rounded-md px-2 text-xs text-shell-text-muted hover:bg-shell-nav-hover-bg hover:text-white"
+          >
+            Edit
+          </Button>
+        </div>
+        <div className="flex flex-col gap-0.5">
+          {favorites.map((item) => {
+            const Icon = getNavIcon(item.icon);
+            const isCurrent = normalizeNavPath(item.href) === normPath;
+            return (
+              <Link
+                key={item.targetKey}
+                href={item.href}
+                onClick={() => {
+                  setOpen(false);
+                  onNavigate(item.href);
+                }}
+                aria-current={isCurrent ? "true" : undefined}
+                className={cn(
+                  "flex h-8 items-center gap-2 rounded-lg px-2.5 text-sm transition-colors duration-fast focus-visible:outline-none",
+                  isCurrent
+                    ? "font-semibold text-white"
+                    : "text-shell-text hover:bg-shell-nav-hover-bg hover:text-white",
+                )}
+              >
+                {isCurrent && (
+                  <span
+                    aria-hidden="true"
+                    className="size-1.5 shrink-0 rounded-full bg-white"
+                  />
+                )}
+                <Icon
+                  className="size-4 shrink-0 text-shell-text-muted"
+                  aria-hidden={true}
+                />
+                <span className="truncate flex-1">{item.label}</span>
+              </Link>
+            );
+          })}
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+function ExpandedStarredRow({
+  item,
+  index,
+  total,
+  isCurrent,
+  onMove,
+  onNavigate,
+}: {
+  item: ResolvedFavorite;
+  index: number;
+  total: number;
+  isCurrent: boolean;
+  onMove: (index: number, delta: -1 | 1) => void;
+  onNavigate: (href: string) => void;
+}) {
+  const router = useRouter();
+  const [menuOpen, setMenuOpen] = React.useState(false);
+  const Icon = getNavIcon(item.icon);
+
+  const handlePrefetch = () => {
+    try {
+      router.prefetch(item.href);
+    } catch {
+      // ignore
+    }
+  };
+
+  return (
+    <div
+      className="group/row relative"
+      onContextMenu={(e) => {
+        e.preventDefault();
+        setMenuOpen(true);
+      }}
+      onKeyDown={(e) => {
+        if (e.altKey && e.key === "ArrowUp") {
+          e.preventDefault();
+          onMove(index, -1);
+        } else if (e.altKey && e.key === "ArrowDown") {
+          e.preventDefault();
+          onMove(index, 1);
+        }
+      }}
+    >
+      <div
+        className={cn(
+          "flex h-nav-row items-center justify-between gap-1 rounded-nav px-2.5 text-label whitespace-nowrap overflow-hidden transition-colors duration-fast",
+          isCurrent
+            ? "font-semibold text-white"
+            : "font-medium text-shell-text hover:bg-shell-nav-hover-bg hover:text-white",
+        )}
+      >
+        <Link
+          href={item.href}
+          aria-current={isCurrent ? "true" : undefined}
+          title={
+            item.parentLabel
+              ? `${item.parentLabel} › ${item.label}`
+              : item.label
+          }
+          onMouseEnter={handlePrefetch}
+          onFocus={handlePrefetch}
+          onClick={() => onNavigate(item.href)}
+          className="flex min-w-0 flex-1 items-center gap-2 h-full focus-visible:outline-none rounded-nav"
+        >
+          {isCurrent && (
+            <span
+              data-slot="starred-current-dot"
+              aria-hidden="true"
+              className="size-1.5 shrink-0 rounded-full bg-white"
+            />
+          )}
+          <Icon
+            className={cn(
+              "size-4 shrink-0",
+              isCurrent ? "text-white" : "text-shell-text",
+            )}
+            aria-hidden={true}
+          />
+          <span className="truncate">{item.label}</span>
+        </Link>
+
+        <div className="flex items-center gap-0.5 shrink-0">
+          <StarToggle
+            targetKey={item.targetKey}
+            label={item.defaultLabel}
+            href={item.href}
+            icon={item.icon}
+            parentLabel={item.parentLabel}
+            surface="dark"
+            className="size-5 opacity-0 group-hover/row:opacity-100 group-focus-within/row:opacity-100"
+          />
+          <SidebarRowMenu
+            targetKey={item.targetKey}
+            label={item.label}
+            href={item.href}
+            icon={item.icon}
+            parentLabel={item.parentLabel}
+            isStarredSection
+            index={index}
+            total={total}
+            onMove={onMove}
+            open={menuOpen}
+            onOpenChange={setMenuOpen}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ExpandedLeafRow({
+  entry,
+  isActive,
+  isPending,
+  forceExpanded,
+  onNavigate,
+  onCloseMobile,
+}: {
+  entry: NavEntry;
+  isActive: boolean;
+  isPending: boolean;
+  forceExpanded: boolean;
+  onNavigate: (href: string) => void;
+  onCloseMobile: () => void;
+}) {
+  const router = useRouter();
+  const [menuOpen, setMenuOpen] = React.useState(false);
+  const Icon = getNavIcon(entry.icon);
+  const href = resolveEntryHref(entry);
+  const targetKey = `nav:${entry.id}`;
+  const starrable = isEntryStarrable(entry);
+
+  const handlePrefetch = () => {
+    try {
+      router.prefetch(href);
+    } catch {
+      // ignore
+    }
+  };
+
+  return (
+    <div
+      className="group/row relative"
+      onContextMenu={(e) => {
+        if (!starrable) return;
+        e.preventDefault();
+        setMenuOpen(true);
+      }}
+    >
+      <div
+        className={cn(
+          "flex h-nav-row items-center justify-between gap-1 rounded-nav px-2.5 text-label whitespace-nowrap overflow-hidden transition-colors duration-fast",
+          isActive
+            ? "shell-nav-active font-semibold text-white"
+            : isPending
+              ? "bg-white/10 font-medium text-white"
+              : "font-medium text-shell-text hover:bg-shell-nav-hover-bg hover:text-white",
+        )}
+      >
+        <Link
+          href={href}
+          data-nav-parent={entry.id}
+          aria-current={isActive ? "page" : undefined}
+          onMouseEnter={handlePrefetch}
+          onFocus={handlePrefetch}
+          onClick={() => {
+            onNavigate(href);
+            if (forceExpanded) onCloseMobile();
+          }}
+          className="flex min-w-0 flex-1 items-center gap-2 h-full focus-visible:outline-none rounded-nav"
+        >
+          <Icon
+            className={cn(
+              "size-4 shrink-0",
+              isActive ? "text-white" : "text-shell-text",
+            )}
+            aria-hidden={true}
+          />
+          <span className="truncate">{entry.title}</span>
+        </Link>
+
+        {starrable && (
+          <div className="flex items-center gap-0.5 shrink-0">
+            <StarToggle
+              targetKey={targetKey}
+              label={entry.title}
+              href={href}
+              icon={entry.icon}
+              surface="dark"
+              className="size-5 opacity-0 group-hover/row:opacity-100 group-focus-within/row:opacity-100 data-[pressed=true]:opacity-100"
+            />
+            <SidebarRowMenu
+              targetKey={targetKey}
+              label={entry.title}
+              href={href}
+              icon={entry.icon}
+              open={menuOpen}
+              onOpenChange={setMenuOpen}
+            />
+          </div>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -184,14 +570,8 @@ export function PrimarySidebar({
   forceExpanded?: boolean;
 }) {
   const pathname = usePathname() || "/";
-  const rawSearchParams = useSearchParams();
-  const searchParams = React.useMemo(
-    () => ({
-      type: rawSearchParams?.get("type") ?? null,
-      side: rawSearchParams?.get("side") ?? null,
-    }),
-    [rawSearchParams],
-  );
+  const router = useRouter();
+  const fav = useOptionalFavorites();
 
   const {
     isRail: shellIsRail,
@@ -199,16 +579,22 @@ export function PrimarySidebar({
     hideAdvanced,
     toggleCollapsed,
     toggleHideAdvanced,
+    toggleSecondary,
     setCommandOpen,
     activeSectionId,
+    activeChildId,
     isSecondaryVisible,
+    secondaryCollapsedBySection,
     drilldownSectionId,
     setDrilldownSectionId,
     setMobileDrawerOpen,
+    pendingHref,
+    notifyNavigationStart,
   } = useShell();
 
   const isRail = forceExpanded ? false : shellIsRail;
 
+  const primaryGroups = React.useMemo(() => getPrimaryGroups(), []);
   const mainEntries = React.useMemo(() => getSidebarMainEntries(), []);
 
   // Track manually toggled expandable inline parents (e.g. Inventory)
@@ -218,14 +604,9 @@ export function PrimarySidebar({
 
   const activeParentIds = React.useMemo(() => {
     const active = new Set<string>();
-    for (const entry of mainEntries) {
-      const children = getSidebarChildren(entry.id);
-      if (children.some((c) => isNavEntryActive(c, pathname, searchParams))) {
-        active.add(entry.id);
-      }
-    }
+    if (activeSectionId) active.add(activeSectionId);
     return active;
-  }, [mainEntries, pathname, searchParams]);
+  }, [activeSectionId]);
 
   const toggleParent = (id: string) => {
     setExpandedParents((prev) => {
@@ -263,6 +644,13 @@ export function PrimarySidebar({
     setFadeBottom(el.scrollTop + el.clientHeight < el.scrollHeight - 4);
   }, []);
 
+  const visibleFavorites = React.useMemo(
+    () => fav?.visibleFavorites ?? [],
+    [fav?.visibleFavorites],
+  );
+  const showStarredGroup =
+    Boolean(fav?.favoritesEnabled) && visibleFavorites.length > 0;
+
   React.useEffect(() => {
     updateScrollFades();
     const el = scrollRef.current;
@@ -270,7 +658,31 @@ export function PrimarySidebar({
     const ro = new ResizeObserver(updateScrollFades);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [updateScrollFades, isRail, hideAdvanced, expandedParents, drilldownSectionId]);
+  }, [
+    updateScrollFades,
+    isRail,
+    hideAdvanced,
+    expandedParents,
+    drilldownSectionId,
+    visibleFavorites.length,
+  ]);
+
+  const handleMoveStar = React.useCallback(
+    (index: number, delta: -1 | 1) => {
+      if (!fav) return;
+      const targetIndex = index + delta;
+      if (targetIndex < 0 || targetIndex >= visibleFavorites.length) return;
+      const next = [...visibleFavorites];
+      const [moved] = next.splice(index, 1);
+      if (!moved) return;
+      next.splice(targetIndex, 0, moved);
+      fav.announce(
+        `Moved ${moved.label} to position ${targetIndex + 1} of ${next.length}`,
+      );
+      void fav.reorderStars(next.map((f) => f.targetKey));
+    },
+    [fav, visibleFavorites],
+  );
 
   // Mobile drawer drilldown mode
   const isMobileDrilldown = forceExpanded && drilldownSectionId !== null;
@@ -290,17 +702,31 @@ export function PrimarySidebar({
   );
   const drilldownGroups = drilldownNav?.groups ?? [];
 
+  const badgeCounts = fav?.badgeCounts ?? {
+    poNeedsMyApproval: 0,
+    draftCount: 0,
+  };
+
+  const parentHasBadgeDot = (parent: NavEntry): boolean => {
+    const children = getSidebarChildren(parent.id);
+    return children.some(
+      (c) =>
+        (c.badgeKey === "poNeedsMyApproval" &&
+          badgeCounts.poNeedsMyApproval > 0) ||
+        (c.badgeKey === "draftCount" && badgeCounts.draftCount > 0),
+    );
+  };
+
   const renderExpandedRow = (entry: NavEntry) => {
     const Icon = getNavIcon(entry.icon);
     const renderMode = resolveParentRenderMode(entry, { hideAdvanced });
     const children = getSidebarChildren(entry.id);
+    const destHref = resolveEntryHref(entry);
+    const hasDot = parentHasBadgeDot(entry);
 
     // 1. Secondary Parent (Sales, Purchases, Accounting)
     if (renderMode.mode === "secondary" || isSecondaryParent(entry)) {
-      const isActive =
-        activeSectionId === entry.id ||
-        isNavEntryActive(entry, pathname, searchParams) ||
-        children.some((c) => isNavEntryActive(c, pathname, searchParams));
+      const isActive = activeSectionId === entry.id;
 
       // In mobile drawer: clicking enters the drill-down view
       if (forceExpanded) {
@@ -339,10 +765,19 @@ export function PrimarySidebar({
       return (
         <Link
           key={entry.id}
-          href={entry.href ?? "/"}
+          href={destHref}
+          data-nav-parent={entry.id}
           aria-current={isActive ? "page" : undefined}
           aria-controls={`section-nav-${entry.id}`}
           aria-expanded={isSecondaryVisible && activeSectionId === entry.id}
+          onMouseEnter={() => {
+            try {
+              router.prefetch(destHref);
+            } catch {
+              // ignore
+            }
+          }}
+          onClick={() => notifyNavigationStart(destHref)}
           className={cn(
             "flex h-nav-row items-center gap-2 rounded-nav px-2.5 text-label whitespace-nowrap overflow-hidden transition-colors duration-fast focus-visible:outline-none",
             isActive
@@ -358,6 +793,12 @@ export function PrimarySidebar({
             aria-hidden={true}
           />
           <span className="truncate flex-1">{entry.title}</span>
+          {hasDot && (
+            <span
+              data-slot="parent-badge-dot"
+              className="size-1.5 shrink-0 rounded-full bg-amber-400"
+            />
+          )}
           <ChevronRightIcon
             className={cn(
               "size-3.5 shrink-0 transition-colors",
@@ -371,45 +812,48 @@ export function PrimarySidebar({
 
     // 2. Inline Accordion Parent (Inventory)
     if (renderMode.mode === "inline") {
-      const childActive = children.some((c) =>
-        isNavEntryActive(c, pathname, searchParams),
-      );
-      const isParentOpen = expandedParents[entry.id] ?? childActive;
+      const parentIsActive = activeSectionId === entry.id;
+      const isParentOpen = expandedParents[entry.id] ?? parentIsActive;
 
       return (
         <div key={entry.id} className="flex flex-col">
           <div
             className={cn(
               "group/parent flex h-nav-row items-center rounded-nav pr-1.5 transition-colors duration-fast",
-              childActive
+              parentIsActive
                 ? "shell-nav-active text-white"
                 : "text-shell-text hover:bg-shell-nav-hover-bg hover:text-white",
             )}
           >
             <Link
-              href={entry.href ?? "/"}
+              href={destHref}
+              data-nav-parent={entry.id}
               onClick={() => {
+                notifyNavigationStart(destHref);
                 if (!isParentOpen) {
-                  setExpandedParents((prev) => ({ ...prev, [entry.id]: true }));
+                  setExpandedParents((prev) => ({
+                    ...prev,
+                    [entry.id]: true,
+                  }));
                 }
                 if (forceExpanded) {
                   setMobileDrawerOpen(false);
                 }
               }}
-              aria-current={childActive ? "page" : undefined}
+              aria-current={parentIsActive ? "page" : undefined}
               className="flex min-w-0 flex-1 items-center gap-2 px-2.5 h-full text-label whitespace-nowrap overflow-hidden focus-visible:outline-none rounded-nav"
             >
               <Icon
                 className={cn(
                   "size-4 shrink-0",
-                  childActive ? "text-white" : "text-shell-text",
+                  parentIsActive ? "text-white" : "text-shell-text",
                 )}
                 aria-hidden={true}
               />
               <span
                 className={cn(
                   "truncate",
-                  childActive ? "font-semibold text-white" : "font-medium",
+                  parentIsActive ? "font-semibold text-white" : "font-medium",
                 )}
               >
                 {entry.title}
@@ -420,7 +864,9 @@ export function PrimarySidebar({
               variant="ghost"
               size="icon-xs"
               aria-label={
-                isParentOpen ? `Collapse ${entry.title}` : `Expand ${entry.title}`
+                isParentOpen
+                  ? `Collapse ${entry.title}`
+                  : `Expand ${entry.title}`
               }
               aria-expanded={isParentOpen}
               aria-controls={`nav-sub-${entry.id}`}
@@ -444,7 +890,6 @@ export function PrimarySidebar({
             </Button>
           </div>
 
-          {/* CSS Grid height transition */}
           <div
             id={`nav-sub-${entry.id}`}
             className={cn(
@@ -455,26 +900,19 @@ export function PrimarySidebar({
             <div className="min-h-0 overflow-hidden">
               <div className="flex flex-col gap-nav-gap py-0.5">
                 {children.map((child, idx) => {
-                  const isChildActive = isNavEntryActive(
-                    child,
-                    pathname,
-                    searchParams,
-                  );
+                  const childHref = resolveEntryHref(child);
+                  const isChildActive = activeChildId === child.id;
+                  const targetKey = `nav:${child.id}`;
                   return (
-                    <Link
+                    <div
                       key={child.id}
-                      href={child.href ?? "/"}
-                      onClick={() => {
-                        if (forceExpanded) setMobileDrawerOpen(false);
-                      }}
-                      aria-current={isChildActive ? "page" : undefined}
                       style={{
                         transitionDelay: isParentOpen
                           ? `${Math.min(idx, 5) * 20}ms`
                           : "0ms",
                       }}
                       className={cn(
-                        "flex h-nav-sub-row items-center rounded-nav pl-4 pr-2.5 text-sm whitespace-nowrap overflow-hidden transition-[color,background-color,opacity,transform] duration-fast focus-visible:outline-none",
+                        "group/row flex h-nav-sub-row items-center justify-between rounded-nav pl-4 pr-1.5 text-sm whitespace-nowrap overflow-hidden transition-[color,background-color,opacity,transform] duration-fast",
                         isParentOpen
                           ? "translate-y-0 opacity-100"
                           : "-translate-y-0.5 opacity-0",
@@ -483,9 +921,28 @@ export function PrimarySidebar({
                           : "font-normal text-shell-text hover:bg-shell-nav-hover-bg hover:text-white",
                       )}
                     >
-                      <CornerDownRightIcon className="size-3.5 mr-1.5 text-shell-text-muted/60" />
-                      <span className="truncate">{child.title}</span>
-                    </Link>
+                      <Link
+                        href={childHref}
+                        onClick={() => {
+                          notifyNavigationStart(childHref);
+                          if (forceExpanded) setMobileDrawerOpen(false);
+                        }}
+                        aria-current={isChildActive ? "page" : undefined}
+                        className="flex min-w-0 flex-1 items-center h-full focus-visible:outline-none"
+                      >
+                        <CornerDownRightIcon className="size-3.5 mr-1.5 shrink-0 text-shell-text-muted/60" />
+                        <span className="truncate">{child.title}</span>
+                      </Link>
+                      <StarToggle
+                        targetKey={targetKey}
+                        label={child.title}
+                        href={childHref}
+                        icon={child.icon}
+                        parentLabel={entry.title}
+                        surface="dark"
+                        className="size-5 opacity-0 group-hover/row:opacity-100 group-focus-within/row:opacity-100"
+                      />
+                    </div>
                   );
                 })}
               </div>
@@ -496,33 +953,91 @@ export function PrimarySidebar({
     }
 
     // 3. Leaf Entry (Home, Banking, Reports, Automations)
-    const selfActive = isNavEntryActive(entry, pathname, searchParams);
+    const selfActive = activeSectionId === entry.id && activeChildId === null;
+    const isPending =
+      !selfActive &&
+      pendingHref !== null &&
+      pendingHref.split(/[?#]/)[0] === destHref.split(/[?#]/)[0];
+
     return (
-      <Link
+      <ExpandedLeafRow
         key={entry.id}
-        href={entry.href ?? "/"}
-        onClick={() => {
-          if (forceExpanded) setMobileDrawerOpen(false);
-        }}
-        aria-current={selfActive ? "page" : undefined}
-        className={cn(
-          "flex h-nav-row items-center gap-2 rounded-nav px-2.5 text-label whitespace-nowrap overflow-hidden transition-colors duration-fast focus-visible:outline-none",
-          selfActive
-            ? "shell-nav-active font-semibold text-white"
-            : "font-medium text-shell-text hover:bg-shell-nav-hover-bg hover:text-white",
-        )}
-      >
-        <Icon
-          className={cn(
-            "size-4 shrink-0",
-            selfActive ? "text-white" : "text-shell-text",
-          )}
-          aria-hidden={true}
-        />
-        <span className="truncate">{entry.title}</span>
-      </Link>
+        entry={entry}
+        isActive={selfActive}
+        isPending={isPending}
+        forceExpanded={forceExpanded}
+        onNavigate={notifyNavigationStart}
+        onCloseMobile={() => setMobileDrawerOpen(false)}
+      />
     );
   };
+
+  const renderRailEntry = (entry: NavEntry) => {
+    const children = getSidebarChildren(entry.id).filter(
+      (c) => !hideAdvanced || !c.advanced,
+    );
+    const isSecondary = isSecondaryParent(entry);
+    const isSectionVisible =
+      isSecondary && isSecondaryVisible && activeSectionId === entry.id;
+    const isCollapsedSecondary =
+      isSecondary && Boolean(secondaryCollapsedBySection[entry.id]);
+
+    const isActive = activeSectionId === entry.id;
+    const hasDot = parentHasBadgeDot(entry);
+
+    if (isSecondary) {
+      if (isSectionVisible) {
+        return (
+          <RailTooltipLink
+            key={entry.id}
+            entry={entry}
+            isActive={isActive}
+            hasBadgeDot={hasDot}
+            onNavigate={notifyNavigationStart}
+          />
+        );
+      }
+      return (
+        <RailFlyoutItem
+          key={entry.id}
+          entry={entry}
+          childrenEntries={children}
+          isActive={isActive}
+          pathname={pathname}
+          isCollapsedSecondary={isCollapsedSecondary}
+          onPinSecondary={() => toggleSecondary(entry.id)}
+          hasBadgeDot={hasDot}
+          onNavigate={notifyNavigationStart}
+        />
+      );
+    }
+
+    if (children.length > 0) {
+      return (
+        <RailFlyoutItem
+          key={entry.id}
+          entry={entry}
+          childrenEntries={children}
+          isActive={isActive}
+          pathname={pathname}
+          hasBadgeDot={hasDot}
+          onNavigate={notifyNavigationStart}
+        />
+      );
+    }
+
+    return (
+      <RailTooltipLink
+        key={entry.id}
+        entry={entry}
+        isActive={isActive}
+        hasBadgeDot={hasDot}
+        onNavigate={notifyNavigationStart}
+      />
+    );
+  };
+
+  const normPath = normalizeNavPath(pathname);
 
   return (
     <aside
@@ -533,7 +1048,7 @@ export function PrimarySidebar({
         isRail ? "w-nav-rail" : "w-nav",
       )}
     >
-      {/* 1. Header: Brand mark + Collapse toggle (or Back button in Mobile drilldown) */}
+      {/* 1. Header: Brand mark + Collapse toggle + Search + New button */}
       {isMobileDrilldown ? (
         <div className="flex shrink-0 items-center justify-between border-b border-shell-border px-3 py-2.5">
           <Button
@@ -550,13 +1065,13 @@ export function PrimarySidebar({
       ) : (
         <div
           className={cn(
-            "flex shrink-0 flex-col gap-3.5 pt-3 pb-2",
+            "flex shrink-0 flex-col gap-2 pt-3 pb-2",
             isRail ? "items-center px-2" : "px-3.5",
           )}
         >
           <div
             className={cn(
-              "flex items-center",
+              "flex items-center mb-1",
               isRail ? "justify-center" : "justify-between px-1 -mr-2.5",
             )}
           >
@@ -698,6 +1213,17 @@ export function PrimarySidebar({
               </span>
             </Button>
           )}
+
+          {/* 2b. Quick Create ("New") button directly under Search (Part B §B7.1) */}
+          {(!initialTenant || initialTenant.role !== "viewer") && (
+            <CreateMenuPopover
+              isRail={isRail}
+              hideAdvanced={hideAdvanced}
+              onSelect={() => {
+                if (forceExpanded) setMobileDrawerOpen(false);
+              }}
+            />
+          )}
         </div>
       )}
 
@@ -713,7 +1239,9 @@ export function PrimarySidebar({
         <nav
           ref={scrollRef}
           onScroll={updateScrollFades}
-          aria-label={isMobileDrilldown ? `${drilldownParent?.title} menu` : "Main menu"}
+          aria-label={
+            isMobileDrilldown ? `${drilldownParent?.title} menu` : "Main menu"
+          }
           className={cn(
             "shell-nav-scroll flex-1 overflow-y-auto overflow-x-hidden py-1",
             isRail ? "px-2" : "px-2.5",
@@ -728,22 +1256,19 @@ export function PrimarySidebar({
                   className="flex flex-col gap-nav-gap"
                 >
                   {group.heading && (
-                    <div className="px-2.5 py-1 text-2xs font-semibold uppercase tracking-wider text-shell-text-muted">
+                    <div className="px-2.5 py-1 text-xs font-medium text-shell-text-muted">
                       {group.heading}
                     </div>
                   )}
                   {group.items.map((child) => {
-                    const ChildIcon = getNavIcon(child.icon);
-                    const childActive = isNavEntryActive(
-                      child,
-                      pathname,
-                      searchParams,
-                    );
+                    const childHref = resolveEntryHref(child);
+                    const childActive = isNavEntryActive(child, pathname);
                     return (
                       <Link
                         key={child.id}
-                        href={child.href ?? "/"}
+                        href={childHref}
                         onClick={() => {
+                          notifyNavigationStart(childHref);
                           setMobileDrawerOpen(false);
                           setDrilldownSectionId(null);
                         }}
@@ -755,13 +1280,6 @@ export function PrimarySidebar({
                             : "font-medium text-shell-text hover:bg-shell-nav-hover-bg hover:text-white",
                         )}
                       >
-                        <ChildIcon
-                          className={cn(
-                            "size-4 shrink-0",
-                            childActive ? "text-white" : "text-shell-text",
-                          )}
-                          aria-hidden={true}
-                        />
                         <span className="truncate">{child.title}</span>
                       </Link>
                     );
@@ -770,71 +1288,124 @@ export function PrimarySidebar({
               ))}
             </div>
           ) : (
-            /* Main items list */
-            <div className="flex flex-col gap-nav-gap">
-              {mainEntries.map((entry) => {
-                if (!isRail) return renderExpandedRow(entry);
-
-                const children = getSidebarChildren(entry.id);
-                const isSecondary = isSecondaryParent(entry);
-                const isSectionVisible =
-                  isSecondary &&
-                  isSecondaryVisible &&
-                  activeSectionId === entry.id;
-
-                const isActive =
-                  activeSectionId === entry.id ||
-                  (children.length > 0
-                    ? children.some((c) =>
-                        isNavEntryActive(c, pathname, searchParams),
-                      )
-                    : isNavEntryActive(entry, pathname, searchParams));
-
-                // Secondary parents: if section is visible in secondary sidebar, tooltip only;
-                // if collapsed, show flyout so items remain reachable
-                if (isSecondary) {
-                  if (isSectionVisible) {
-                    return (
-                      <RailTooltipLink
-                        key={entry.id}
-                        entry={entry}
-                        isActive={isActive}
-                      />
-                    );
-                  }
+            /* Grouped Primary Items: Home | Starred (when >0) | Business | Books */
+            <div className="flex flex-col">
+              {primaryGroups.map((group) => {
+                if (group.id === "home") {
                   return (
-                    <RailFlyoutItem
-                      key={entry.id}
-                      entry={entry}
-                      childrenEntries={children}
-                      isActive={isActive}
-                      pathname={pathname}
-                      searchParams={searchParams}
-                    />
+                    <React.Fragment key="home">
+                      <div className="flex flex-col gap-nav-gap">
+                        {group.entries.map((entry) =>
+                          isRail
+                            ? renderRailEntry(entry)
+                            : renderExpandedRow(entry),
+                        )}
+                      </div>
+
+                      {/* Starred Group (Part B §B3.1 — hidden completely when 0 starred items) */}
+                      {showStarredGroup && (
+                        <div
+                          data-nav-group="starred"
+                          className="flex flex-col"
+                        >
+                          {isRail ? (
+                            <div className="my-1.5 flex flex-col items-center gap-1.5">
+                              <div
+                                role="separator"
+                                className="mx-auto w-6 border-t border-shell-border"
+                              />
+                              <RailStarredFlyout
+                                favorites={visibleFavorites}
+                                pathname={pathname}
+                                onManage={() =>
+                                  fav?.setStarredManagerOpen(true)
+                                }
+                                onNavigate={notifyNavigationStart}
+                              />
+                            </div>
+                          ) : (
+                            <div className="flex flex-col">
+                              <div className="group/starred-hdr flex items-center justify-between px-2.5 pt-3 pb-1">
+                                <span
+                                  id="primary-group-starred"
+                                  className="text-xs font-medium text-shell-text-muted select-none"
+                                >
+                                  Starred
+                                </span>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="xs"
+                                  aria-label="Manage Starred"
+                                  onClick={() =>
+                                    fav?.setStarredManagerOpen(true)
+                                  }
+                                  className="h-5 rounded px-1.5 text-xs text-shell-text-muted opacity-0 transition-opacity group-hover/starred-hdr:opacity-100 focus-visible:opacity-100 hover:bg-white/10 hover:text-white"
+                                >
+                                  Edit
+                                </Button>
+                              </div>
+                              <div
+                                role="group"
+                                aria-labelledby="primary-group-starred"
+                                className="flex flex-col gap-nav-gap"
+                              >
+                                {visibleFavorites.map((item, idx) => (
+                                  <ExpandedStarredRow
+                                    key={item.targetKey}
+                                    item={item}
+                                    index={idx}
+                                    total={visibleFavorites.length}
+                                    isCurrent={
+                                      normalizeNavPath(item.href) === normPath
+                                    }
+                                    onMove={handleMoveStar}
+                                    onNavigate={notifyNavigationStart}
+                                  />
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </React.Fragment>
                   );
                 }
 
-                // Inline parent (Inventory)
-                if (children.length > 0) {
-                  return (
-                    <RailFlyoutItem
-                      key={entry.id}
-                      entry={entry}
-                      childrenEntries={children}
-                      isActive={isActive}
-                      pathname={pathname}
-                      searchParams={searchParams}
-                    />
-                  );
-                }
-
-                // Leaf entry
+                const headingId = `primary-group-${group.id}`;
                 return (
-                  <RailTooltipLink
-                    key={entry.id}
-                    entry={entry}
-                    isActive={isActive}
-                  />
+                  <div
+                    key={group.id}
+                    data-nav-group={group.id}
+                    className="flex flex-col"
+                  >
+                    {isRail ? (
+                      <div
+                        role="separator"
+                        className="mx-auto my-2 w-6 border-t border-shell-border"
+                      />
+                    ) : (
+                      group.heading && (
+                        <div
+                          id={headingId}
+                          className="px-2.5 pt-3 pb-1 text-xs font-medium text-shell-text-muted select-none"
+                        >
+                          {group.heading}
+                        </div>
+                      )
+                    )}
+                    <div
+                      role="group"
+                      aria-labelledby={!isRail && group.heading ? headingId : undefined}
+                      className="flex flex-col gap-nav-gap"
+                    >
+                      {group.entries.map((entry) =>
+                        isRail
+                          ? renderRailEntry(entry)
+                          : renderExpandedRow(entry),
+                      )}
+                    </div>
+                  </div>
                 );
               })}
             </div>
@@ -883,22 +1454,31 @@ export function PrimarySidebar({
                     type="button"
                     variant="ghost"
                     size="icon"
-                    aria-label={hideAdvanced ? "Show advanced" : "Hide advanced"}
+                    aria-label={`Simple mode: ${hideAdvanced ? "on" : "off"}`}
                     aria-pressed={hideAdvanced}
                     onClick={toggleHideAdvanced}
-                    className="h-7.5 w-8 rounded-nav text-shell-text transition-colors duration-fast hover:bg-shell-nav-hover-bg hover:text-white"
+                    className={cn(
+                      "h-7.5 w-8 rounded-nav transition-colors duration-fast focus-visible:outline-none",
+                      hideAdvanced
+                        ? "bg-white/14 text-white"
+                        : "text-shell-text hover:bg-shell-nav-hover-bg hover:text-white",
+                    )}
                   />
                 }
               >
                 <SlidersIcon className="size-4" aria-hidden="true" />
               </TooltipTrigger>
               <TooltipPopup side="right" sideOffset={16}>
-                {hideAdvanced ? "Show advanced" : "Hide advanced"}
+                Simple mode: {hideAdvanced ? "on" : "off"} — Hides advanced
+                accounting tools such as Chart of accounts and Audit trail
               </TooltipPopup>
             </Tooltip>
 
             <AlertsPopover side="right" />
-            <CompanySwitcherPopover initialTenant={initialTenant} mode="rail" />
+            <CompanySwitcherPopover
+              initialTenant={initialTenant}
+              mode="rail"
+            />
           </div>
         </div>
       ) : (
@@ -921,16 +1501,35 @@ export function PrimarySidebar({
               <span>Settings</span>
             </Link>
 
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={toggleHideAdvanced}
-              aria-pressed={hideAdvanced}
-              className="flex h-nav-row w-full items-center justify-start gap-2 rounded-nav px-2.5 text-label font-medium text-shell-text transition-colors duration-fast hover:bg-shell-nav-hover-bg hover:text-white focus-visible:outline-none"
-            >
-              <SlidersIcon className="size-4 shrink-0" aria-hidden="true" />
-              <span>{hideAdvanced ? "Show advanced" : "Hide advanced"}</span>
-            </Button>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <div
+                    onClick={toggleHideAdvanced}
+                    className="flex h-nav-row w-full cursor-pointer items-center justify-between gap-2 rounded-nav px-2.5 text-label font-medium text-shell-text transition-colors duration-fast hover:bg-shell-nav-hover-bg hover:text-white"
+                  />
+                }
+              >
+                <span className="flex items-center gap-2 min-w-0">
+                  <SlidersIcon
+                    className="size-4 shrink-0"
+                    aria-hidden="true"
+                  />
+                  <span className="truncate">Simple mode</span>
+                </span>
+                <Switch
+                  aria-label="Simple mode"
+                  aria-checked={hideAdvanced}
+                  checked={hideAdvanced}
+                  onClick={(e) => e.stopPropagation()}
+                  onCheckedChange={() => toggleHideAdvanced()}
+                />
+              </TooltipTrigger>
+              <TooltipPopup side="right" sideOffset={16}>
+                Hides advanced accounting tools such as Chart of accounts and
+                Audit trail
+              </TooltipPopup>
+            </Tooltip>
           </div>
 
           {/* Company switcher and alerts */}

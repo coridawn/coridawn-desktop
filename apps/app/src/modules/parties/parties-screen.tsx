@@ -461,7 +461,11 @@ export function PartiesScreen({
               <div className="flex flex-col min-w-0">
                 <Link
                   className="font-medium text-foreground hover:underline truncate"
-                  href={`/parties/${party.accountId}`}
+                  href={
+                    party.side === "creditor"
+                      ? `/purchases/suppliers/${party.accountId}`
+                      : `/sales/customers/${party.accountId}`
+                  }
                   onClick={(e) => e.stopPropagation()}
                 >
                   {party.name}
@@ -788,7 +792,15 @@ export function PartiesScreen({
             <Button
               size="xs"
               variant="outline"
-              render={<Link href={`/parties/${row.original.accountId}`} />}
+              render={
+                <Link
+                  href={
+                    row.original.side === "creditor"
+                      ? `/purchases/suppliers/${row.original.accountId}`
+                      : `/sales/customers/${row.original.accountId}`
+                  }
+                />
+              }
             >
               View
             </Button>
@@ -949,7 +961,7 @@ export function PartiesScreen({
       <DataToolbar
         search={search}
         onSearchChange={setSearch}
-        searchPlaceholder="Search by name, phone, GSTIN, or type amount:>10000, due:overdue..."
+        searchPlaceholder="Search by name, phone, or GSTIN..."
         searchAriaLabel="Search parties"
         filterFields={filterFields}
         activeFilters={activeFilters}
@@ -972,7 +984,7 @@ export function PartiesScreen({
         <div className="flex flex-wrap items-center gap-2">
           {accountGroups.length > 0 && (
             <div className="flex flex-wrap items-center gap-2">
-              <div className="w-60">
+              <div className="w-44">
                 <AccountGroupPicker
                   groups={accountGroups}
                   value={groupFilterId}
