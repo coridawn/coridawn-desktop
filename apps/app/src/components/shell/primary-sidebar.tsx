@@ -576,7 +576,6 @@ export function PrimarySidebar({
     isSettingsMode,
     hideAdvanced,
     toggleCollapsed,
-    toggleHideAdvanced,
     toggleSecondary,
     setCommandOpen,
     activeSectionId,
