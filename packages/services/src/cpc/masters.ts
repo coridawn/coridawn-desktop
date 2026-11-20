@@ -205,7 +205,7 @@ function suggestCode(name: string, existingCodes: Set<string>): string {
   return `${base}-${Date.now().toString().slice(-4)}`;
 }
 
-async function ensurePrimaryCategoryInTx(
+export async function ensurePrimaryCategoryInTx(
   tx: Tx,
   companyId: string,
 ): Promise<{ id: string; name: string }> {
@@ -223,7 +223,7 @@ async function ensurePrimaryCategoryInTx(
   return created[0]!;
 }
 
-async function ensureUnassignedPcInTx(
+export async function ensureUnassignedPcInTx(
   tx: Tx,
   companyId: string,
 ): Promise<string> {

@@ -53,11 +53,23 @@ export type BillAllocationInput = z.input<typeof billAllocationSchema>;
 
 export const costCentreAllocationSchema = z.object({
   id: z.string().uuid().optional(),
+  costCategoryId: z.string().uuid().optional().nullable(),
   costCentreId: z.string().uuid().optional().nullable(),
   costCentreName: z.string().min(1, "Cost centre name is required"),
   amount: z.string().refine((val) => !isNaN(Number(val)) && Number(val) > 0, {
     message: "Cost centre amount must be a positive number string",
   }),
+  amountPaise: z.number().int().nonnegative().optional(),
+  sharePercent: z.string().optional().nullable(),
+  shareBasis: z
+    .enum(["amount", "percent", "equal", "derived"])
+    .optional()
+    .default("amount"),
+  source: z
+    .enum(["user", "rule", "default", "suggestion"])
+    .optional()
+    .default("user"),
+  createdBy: z.string().optional().nullable(),
 });
 
 export type CostCentreAllocationInput = z.input<
@@ -105,6 +117,11 @@ export const voucherLineSchema = z.object({
   ledgerName: z.string().optional().nullable(),
   isParty: z.boolean().optional(),
   costCentreName: z.string().optional().nullable(),
+  profitCentreId: z.string().uuid().optional().nullable(),
+  profitCentreSource: z
+    .enum(["user", "rule", "default", "suggestion"])
+    .optional()
+    .nullable(),
   billAllocations: z.array(billAllocationSchema).optional().default([]),
   costCentreAllocations: z
     .array(costCentreAllocationSchema)
@@ -150,6 +167,8 @@ export const createVoucherSchema = z.object({
     .optional()
     .nullable(),
   serviceMilestoneLabel: z.string().max(120).optional().nullable(),
+  defaultCostCentreId: z.string().uuid().optional().nullable(),
+  defaultProfitCentreId: z.string().uuid().optional().nullable(),
   lines: z
     .array(voucherLineSchema)
     .min(1, { message: "Voucher must have at least 1 line" }),
@@ -814,6 +833,8 @@ export async function createDraftVoucher(tx: any, input: CreateVoucherInput) {
       isReverseCharge: parsed.isReverseCharge ?? false,
       serviceBillingMode: parsed.serviceBillingMode ?? null,
       serviceMilestoneLabel: parsed.serviceMilestoneLabel ?? null,
+      defaultCostCentreId: parsed.defaultCostCentreId ?? null,
+      defaultProfitCentreId: parsed.defaultProfitCentreId ?? null,
       totalAmount: voucherDocumentTotal(parsed.lines, preview.totalDebit),
       status: "draft",
       createdBy: parsed.userId,
@@ -834,6 +855,8 @@ export async function createDraftVoucher(tx: any, input: CreateVoucherInput) {
         ledgerName: line.ledgerName,
         isParty: line.isParty ?? false,
         costCentreName: line.costCentreName,
+        profitCentreId: line.profitCentreId ?? null,
+        profitCentreSource: line.profitCentreSource ?? null,
       })
       .returning();
 
@@ -857,13 +880,25 @@ export async function createDraftVoucher(tx: any, input: CreateVoucherInput) {
     // Cost centre allocations
     if (line.costCentreAllocations && line.costCentreAllocations.length > 0) {
       for (const cc of line.costCentreAllocations) {
+        const computedPaise =
+          cc.amountPaise ??
+          new Decimal(cc.amount || "0")
+            .times(100)
+            .toDecimalPlaces(0, Decimal.ROUND_HALF_UP)
+            .toNumber();
         await tx.insert(schema.costCentreAllocation).values({
           companyId: parsed.companyId,
           voucherId: newVoucher.id,
           voucherLineId: insertedLine.id,
+          costCategoryId: cc.costCategoryId ?? null,
           costCentreId: cc.costCentreId,
           costCentreName: cc.costCentreName,
           amount: cc.amount,
+          amountPaise: computedPaise,
+          sharePercent: cc.sharePercent ?? null,
+          shareBasis: cc.shareBasis ?? "amount",
+          source: cc.source ?? "user",
+          createdBy: cc.createdBy ?? parsed.userId,
         });
       }
     }
@@ -982,6 +1017,8 @@ export async function updateDraftVoucher(
       isReverseCharge: parsed.isReverseCharge ?? false,
       serviceBillingMode: parsed.serviceBillingMode ?? null,
       serviceMilestoneLabel: parsed.serviceMilestoneLabel ?? null,
+      defaultCostCentreId: parsed.defaultCostCentreId ?? null,
+      defaultProfitCentreId: parsed.defaultProfitCentreId ?? null,
       totalAmount: voucherDocumentTotal(parsed.lines, preview.totalDebit),
       updatedAt: new Date(),
     })
@@ -1011,6 +1048,8 @@ export async function updateDraftVoucher(
         ledgerName: line.ledgerName,
         isParty: line.isParty ?? false,
         costCentreName: line.costCentreName,
+        profitCentreId: line.profitCentreId ?? null,
+        profitCentreSource: line.profitCentreSource ?? null,
       })
       .returning();
 
@@ -1032,13 +1071,25 @@ export async function updateDraftVoucher(
 
     if (line.costCentreAllocations && line.costCentreAllocations.length > 0) {
       for (const cc of line.costCentreAllocations) {
+        const computedPaise =
+          cc.amountPaise ??
+          new Decimal(cc.amount || "0")
+            .times(100)
+            .toDecimalPlaces(0, Decimal.ROUND_HALF_UP)
+            .toNumber();
         await tx.insert(schema.costCentreAllocation).values({
           companyId: parsed.companyId,
           voucherId: voucherId,
           voucherLineId: insertedLine.id,
+          costCategoryId: cc.costCategoryId ?? null,
           costCentreId: cc.costCentreId,
           costCentreName: cc.costCentreName,
           amount: cc.amount,
+          amountPaise: computedPaise,
+          sharePercent: cc.sharePercent ?? null,
+          shareBasis: cc.shareBasis ?? "amount",
+          source: cc.source ?? "user",
+          createdBy: cc.createdBy ?? parsed.userId,
         });
       }
     }
@@ -1340,6 +1391,8 @@ export async function reverseVoucher(
       referenceId: v.id,
       createdBy: userId,
       totalAmount: v.totalAmount,
+      defaultCostCentreId: v.defaultCostCentreId ?? null,
+      defaultProfitCentreId: v.defaultProfitCentreId ?? null,
     })
     .returning();
 
@@ -1352,12 +1405,56 @@ export async function reverseVoucher(
     credit: line.debit,
     narration: `Reversal line for voucher ${v.voucherNumber}`,
     ledgerName: line.ledgerName,
+    costCentreName: line.costCentreName ?? null,
+    profitCentreId: line.profitCentreId ?? null,
+    profitCentreSource: line.profitCentreSource ?? null,
   }));
 
   const revLines = await tx
     .insert(schema.voucherLine)
     .values(revLinesData)
     .returning();
+
+  // Carry cost centre allocations onto reversal lines so centre totals stay balanced
+  const origAllocs = await tx
+    .select()
+    .from(schema.costCentreAllocation)
+    .where(
+      and(
+        eq(schema.costCentreAllocation.companyId, companyId),
+        eq(schema.costCentreAllocation.voucherId, voucherId),
+        isNull(schema.costCentreAllocation.supersededBy),
+      ),
+    );
+  if (origAllocs.length > 0) {
+    const revLineIdByOrigId = new Map<string, string>();
+    for (let idx = 0; idx < lines.length; idx++) {
+      const origLine = lines[idx];
+      const revLine = revLines[idx];
+      if (origLine?.id && revLine?.id) {
+        revLineIdByOrigId.set(origLine.id, revLine.id);
+      }
+    }
+    for (const alloc of origAllocs) {
+      const revLineId = alloc.voucherLineId
+        ? (revLineIdByOrigId.get(alloc.voucherLineId) ?? null)
+        : null;
+      await tx.insert(schema.costCentreAllocation).values({
+        companyId,
+        voucherId: revDraft.id,
+        voucherLineId: revLineId,
+        costCategoryId: alloc.costCategoryId ?? null,
+        costCentreId: alloc.costCentreId ?? null,
+        costCentreName: alloc.costCentreName ?? null,
+        amount: alloc.amount,
+        amountPaise: alloc.amountPaise ?? 0,
+        sharePercent: alloc.sharePercent ?? null,
+        shareBasis: alloc.shareBasis ?? "amount",
+        source: alloc.source ?? "default",
+        createdBy: userId,
+      });
+    }
+  }
 
   // Finalize reversal voucher to posted now that all balanced lines are attached
   const [revVoucher] = await tx

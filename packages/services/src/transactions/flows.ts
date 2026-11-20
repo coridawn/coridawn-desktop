@@ -316,6 +316,27 @@ export function resolveDiscountLedgerId(
   return match?.id ?? null;
 }
 
+export interface FlowCostCentreAllocationInput {
+  costCategoryId?: string | null;
+  costCentreId: string;
+  costCentreName?: string | null;
+  amountPaise?: number | null;
+  amount?: string | null;
+  percent?: string | number | null;
+  shareBasis?: "amount" | "percent" | "equal" | "derived";
+  source?: "user" | "rule" | "default" | "suggestion";
+}
+
+export interface FlowPostingLineMeta {
+  kind: "item" | "journal" | "charge" | "party" | "cash" | "tax" | "other";
+  index?: number;
+  stockItemId?: string | null;
+  explicitProfitCentreId?: string | null;
+  explicitProfitCentreSource?: "user" | "rule" | "default" | "suggestion" | null;
+  explicitCostAllocations?: FlowCostCentreAllocationInput[];
+  templateId?: string | null;
+}
+
 /** One row of the line-items grid. Money is a decimal string throughout. */
 export interface FlowLine {
   key: string;
@@ -328,6 +349,10 @@ export interface FlowLine {
   discount: string;
   stockItemId: string | null;
   taxRateId: string | null;
+  profitCentreId?: string | null;
+  profitCentreSource?: "user" | "rule" | "default" | "suggestion" | null;
+  costCentreAllocations?: FlowCostCentreAllocationInput[];
+  templateId?: string | null;
 }
 
 export function emptyLine(accountId: string, key: string): FlowLine {
@@ -373,6 +398,7 @@ export interface TaxComponent {
 
 export interface FlowPosting {
   lines: VoucherLineInput[];
+  lineMeta?: FlowPostingLineMeta[];
   total: string;
   /** Plain-language effect, one entry per ledger touched. */
   effect: BookEffect[];
@@ -503,6 +529,9 @@ export interface FlowCharge {
   igst?: string;
   affectsLandedCost?: boolean;
   landedCostBasis?: "value" | "qty" | "weight";
+  costCentreId?: string | null;
+  profitCentreId?: string | null;
+  costCentreAllocations?: FlowCostCentreAllocationInput[];
 }
 
 export interface FlowStatutoryTax {
@@ -541,7 +570,15 @@ export interface BuildFlowArgs {
   isReverseCharge?: boolean;
   rcmPayableAccountId?: string | null;
   /** Free debit/credit lines for Adjustment. */
-  journal: Array<{ accountId: string; debit: string; credit: string }>;
+  journal: Array<{
+    accountId: string;
+    debit: string;
+    credit: string;
+    profitCentreId?: string | null;
+    profitCentreSource?: "user" | "rule" | "default" | "suggestion" | null;
+    costCentreAllocations?: FlowCostCentreAllocationInput[];
+    templateId?: string | null;
+  }>;
   /** Amount for Money in / Money out / Transfer. */
   amount: string;
   /** Bill reference for flows that create one; the voucher number when blank. */
@@ -561,6 +598,7 @@ export interface BuildFlowArgs {
 export function buildFlowLines(args: BuildFlowArgs): FlowPosting {
   const { flow, accounts, items, tax, journal, amount, allocations } = args;
   const lines: VoucherLineInput[] = [];
+  const lineMeta: FlowPostingLineMeta[] = [];
   const effect: BookEffect[] = [];
 
   const push = (
@@ -570,6 +608,7 @@ export function buildFlowLines(args: BuildFlowArgs): FlowPosting {
     role: "party" | "cash" | "value" | "tax" | "other",
     billAllocations: BillAllocationInput[] = [],
     lineNarration: string | null = null,
+    meta?: FlowPostingLineMeta,
   ) => {
     if (debit.isZero() && credit.isZero()) return;
     const side = debit.greaterThan(0) ? "debit" : "credit";
@@ -595,6 +634,20 @@ export function buildFlowLines(args: BuildFlowArgs): FlowPosting {
       narration: lineNarration,
       billAllocations,
     });
+    lineMeta.push(
+      meta ?? {
+        kind:
+          role === "value"
+            ? "item"
+            : role === "party"
+              ? "party"
+              : role === "cash"
+                ? "cash"
+                : role === "tax"
+                  ? "tax"
+                  : "other",
+      },
+    );
     effect.push({
       ledgerName: resolvedName,
       side,
@@ -617,7 +670,8 @@ export function buildFlowLines(args: BuildFlowArgs): FlowPosting {
       : [];
 
   if (flow.id === "adjustment") {
-    for (const row of journal) {
+    for (let jIdx = 0; jIdx < journal.length; jIdx++) {
+      const row = journal[jIdx]!;
       push(
         row.accountId,
         new Decimal(row.debit || "0"),
@@ -625,9 +679,17 @@ export function buildFlowLines(args: BuildFlowArgs): FlowPosting {
         "other",
         [],
         args.narration,
+        {
+          kind: "journal",
+          index: jIdx,
+          explicitProfitCentreId: row.profitCentreId ?? null,
+          explicitProfitCentreSource: row.profitCentreSource ?? null,
+          explicitCostAllocations: row.costCentreAllocations,
+          templateId: row.templateId ?? null,
+        },
       );
     }
-    return finish(lines, effect);
+    return finish(lines, effect, undefined, lineMeta);
   }
 
   if (flow.id === "transfer") {
@@ -639,6 +701,7 @@ export function buildFlowLines(args: BuildFlowArgs): FlowPosting {
       "cash",
       [],
       args.narration,
+      { kind: "cash" },
     );
     push(
       accounts.cashAccountId,
@@ -647,8 +710,9 @@ export function buildFlowLines(args: BuildFlowArgs): FlowPosting {
       "cash",
       [],
       args.narration,
+      { kind: "cash" },
     );
-    return finish(lines, effect);
+    return finish(lines, effect, undefined, lineMeta);
   }
 
   if (flow.settlesBills) {
@@ -662,6 +726,7 @@ export function buildFlowLines(args: BuildFlowArgs): FlowPosting {
       "cash",
       [],
       args.narration,
+      { kind: "cash" },
     );
     push(
       accounts.partyAccountId,
@@ -670,8 +735,9 @@ export function buildFlowLines(args: BuildFlowArgs): FlowPosting {
       isPartyCounter ? "party" : "other",
       isPartyCounter ? allocations : [],
       args.narration,
+      { kind: isPartyCounter ? "party" : "other" },
     );
-    return finish(lines, effect);
+    return finish(lines, effect, undefined, lineMeta);
   }
 
   // Sale, purchase and their returns: value lines, optional doc discount, then tax, then the party.
@@ -683,7 +749,8 @@ export function buildFlowLines(args: BuildFlowArgs): FlowPosting {
   let grossTotal = new Decimal(0);
   let netTotal = new Decimal(0);
   const bill = newBill();
-  for (const item of items) {
+  for (let itemIdx = 0; itemIdx < items.length; itemIdx++) {
+    const item = items[itemIdx]!;
     const preDoc = lineAmount(item);
     const postDoc =
       args.netByLine && item.key in args.netByLine
@@ -700,6 +767,15 @@ export function buildFlowLines(args: BuildFlowArgs): FlowPosting {
       "value",
       [],
       item.description || args.narration,
+      {
+        kind: "item",
+        index: itemIdx,
+        stockItemId: item.stockItemId,
+        explicitProfitCentreId: item.profitCentreId ?? null,
+        explicitProfitCentreSource: item.profitCentreSource ?? null,
+        explicitCostAllocations: item.costCentreAllocations,
+        templateId: item.templateId ?? null,
+      },
     );
   }
 
@@ -714,6 +790,7 @@ export function buildFlowLines(args: BuildFlowArgs): FlowPosting {
         "other",
         [],
         args.narration || "Invoice discount",
+        { kind: "other" },
       );
     } else {
       valueTotal = grossTotal;
@@ -721,10 +798,16 @@ export function buildFlowLines(args: BuildFlowArgs): FlowPosting {
   }
 
   let chargesTotal = new Decimal(0);
-  for (const ch of args.charges ?? []) {
+  for (let chIdx = 0; chIdx < (args.charges ?? []).length; chIdx++) {
+    const ch = args.charges![chIdx]!;
     const chAmt = new Decimal(ch.amount || "0");
     if (chAmt.isZero() || !ch.accountId) continue;
     chargesTotal = chargesTotal.plus(chAmt);
+    const chExplicitAllocs =
+      ch.costCentreAllocations ??
+      (ch.costCentreId
+        ? [{ costCentreId: ch.costCentreId, shareBasis: "derived" as const, source: "user" as const }]
+        : undefined);
     push(
       ch.accountId,
       debitValue ? chAmt : new Decimal(0),
@@ -732,6 +815,12 @@ export function buildFlowLines(args: BuildFlowArgs): FlowPosting {
       "other",
       [],
       ch.label || args.narration,
+      {
+        kind: "charge",
+        index: chIdx,
+        explicitProfitCentreId: ch.profitCentreId ?? null,
+        explicitCostAllocations: chExplicitAllocs,
+      },
     );
   }
 
@@ -836,7 +925,7 @@ export function buildFlowLines(args: BuildFlowArgs): FlowPosting {
     args.narration,
   );
 
-  return finish(lines, effect, grossInvoiceTotal);
+  return finish(lines, effect, grossInvoiceTotal, lineMeta);
 }
 
 function accountIdByName(
@@ -861,10 +950,12 @@ function finish(
   lines: VoucherLineInput[],
   effect: BookEffect[],
   total?: Decimal,
+  lineMeta?: FlowPostingLineMeta[],
 ): FlowPosting {
   const debit = lines.reduce((sum, l) => sum.plus(l.debit), new Decimal(0));
   return {
     lines,
+    lineMeta,
     total: (total ?? debit).toFixed(2),
     effect,
   };

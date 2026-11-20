@@ -97,6 +97,10 @@ export async function createLedgerAction(input: {
   openingBalance?: string;
   openingBalanceType?: "Dr" | "Cr";
   asOfDate?: string | null;
+  costCentreModeOverride?: "none" | "optional" | "mandatory" | null;
+  profitCentreModeOverride?: "none" | "optional" | "mandatory" | null;
+  defaultCostCentreId?: string | null;
+  defaultProfitCentreId?: string | null;
 }): Promise<GateResult<{ id: string }>> {
   const gate = await writeGate("master:write");
   return attempt(gate, "create that account", (scope) =>
@@ -111,6 +115,10 @@ export async function updateLedgerAction(input: {
   code?: string | null;
   scheduleIiiHead?: string | null;
   confirmReclassify?: boolean;
+  costCentreModeOverride?: "none" | "optional" | "mandatory" | null;
+  profitCentreModeOverride?: "none" | "optional" | "mandatory" | null;
+  defaultCostCentreId?: string | null;
+  defaultProfitCentreId?: string | null;
 }): Promise<GateResult<void>> {
   const gate = await writeGate("master:write");
   return attempt(gate, "update that account", (scope) =>
@@ -138,6 +146,10 @@ export async function updateAccountGroupAction(input: {
   code?: string | null;
   scheduleIiiHead?: string | null;
   affectsGrossProfit?: boolean;
+  costCentreMode?: "none" | "optional" | "mandatory";
+  profitCentreMode?: "none" | "optional" | "mandatory";
+  defaultCostCentreId?: string | null;
+  defaultProfitCentreId?: string | null;
 }): Promise<GateResult<void>> {
   const gate = await writeGate("master:write");
   return attempt(gate, "update account group", (scope) =>

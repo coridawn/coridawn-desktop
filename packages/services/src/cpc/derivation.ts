@@ -1,3 +1,4 @@
+import Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
 import { createSql, withTenantTx } from "@indisoftpro/db";
 import type { IsoDate, ReportScope } from "@indisoftpro/contracts";
@@ -193,6 +194,7 @@ export interface ExplicitCostAllocationInput {
   costCategoryId?: string | null;
   costCentreId: string;
   amountPaise?: number | null;
+  amount?: string | null;
   percent?: string | number | null;
   shareBasis?: ShareBasis;
   source?: DerivationSource;
@@ -301,11 +303,24 @@ export function deriveAnalysis(
 
         const built: DerivedAllocationItem[] = [];
         for (const [catId, items] of grouped.entries()) {
-          const hasExplicitPaise = items.every(
-            (i) => typeof i.amountPaise === "number" && i.amountPaise > 0,
+          const itemsWithPaise = items.map((i) => ({
+            ...i,
+            resolvedPaise:
+              typeof i.amountPaise === "number" && i.amountPaise > 0
+                ? Math.round(i.amountPaise)
+                : i.amount && !isNaN(Number(i.amount)) && Number(i.amount) > 0
+                  ? new Decimal(i.amount)
+                      .times(100)
+                      .toDecimalPlaces(0, Decimal.ROUND_HALF_UP)
+                      .toNumber()
+                  : null,
+          }));
+          const hasExplicitPaise = itemsWithPaise.every(
+            (i) => typeof i.resolvedPaise === "number" && i.resolvedPaise > 0,
           );
           if (hasExplicitPaise) {
-            for (const i of items) {
+            const catBuilt: DerivedAllocationItem[] = [];
+            for (const i of itemsWithPaise) {
               const cc = ctx.costCentresById.get(i.costCentreId);
               if (!cc) {
                 errors.push(
@@ -319,8 +334,8 @@ export function deriveAnalysis(
                   `"${cc.name}" on line ${line.lineNo}: ${sel.reason}`,
                 );
               }
-              const paise = Math.round(i.amountPaise!);
-              built.push({
+              const paise = i.resolvedPaise!;
+              catBuilt.push({
                 costCategoryId: catId,
                 costCentreId: cc.id,
                 costCentreName: cc.name,
@@ -333,13 +348,30 @@ export function deriveAnalysis(
                 source: i.source ?? "user",
               });
             }
+            const catSum = catBuilt.reduce((sum, x) => sum + x.amountPaise, 0);
+            if (catBuilt.length === itemsWithPaise.length && catSum !== absPaise) {
+              errors.push(
+                `Cost centre allocation on line ${line.lineNo} sums to ₹${(catSum / 100).toFixed(2)}, expected ₹${(absPaise / 100).toFixed(2)}.`,
+              );
+            }
+            built.push(...catBuilt);
           } else {
-            const pctRows = items.map((i) => {
+            const pctRows: Array<{
+              costCentreId: string;
+              costCentreName: string;
+              sortOrder?: number;
+              code?: string | null;
+              percent: string | number;
+              shareBasis?: ShareBasis;
+              source?: DerivationSource;
+            }> = [];
+            for (const i of itemsWithPaise) {
               const cc = ctx.costCentresById.get(i.costCentreId);
               if (!cc) {
-                throw new Error(
+                errors.push(
                   `Cost centre on line ${line.lineNo} was not found.`,
                 );
+                continue;
               }
               const sel = isCentreSelectableOnDate(cc, ctx.postingDate);
               if (!sel.selectable) {
@@ -347,24 +379,28 @@ export function deriveAnalysis(
                   `"${cc.name}" on line ${line.lineNo}: ${sel.reason}`,
                 );
               }
-              return {
+              pctRows.push({
                 costCentreId: cc.id,
                 costCentreName: cc.name,
                 sortOrder: cc.sortOrder,
                 code: cc.code,
-                percent: i.percent ?? 100 / items.length,
-              };
-            });
-            const split =
-              items.every((i) => i.percent === null || i.percent === undefined)
-                ? splitAmountPaise(
-                    absPaise,
-                    pctRows.map((r) => ({ ...r, weight: 1 })),
-                  )
-                : splitByPercentPaise(absPaise, pctRows);
+                percent: i.percent ?? 100 / itemsWithPaise.length,
+                shareBasis: i.shareBasis,
+                source: i.source,
+              });
+            }
+            if (pctRows.length === 0) continue;
+            const split = itemsWithPaise.every(
+              (i) => i.percent === null || i.percent === undefined,
+            )
+              ? splitAmountPaise(
+                  absPaise,
+                  pctRows.map((r) => ({ ...r, weight: 1 })),
+                )
+              : splitByPercentPaise(absPaise, pctRows);
             for (let idx = 0; idx < split.length; idx++) {
               const s = split[idx]!;
-              const orig = items[idx]!;
+              const orig = pctRows[idx]!;
               built.push({
                 costCategoryId: catId,
                 costCentreId: s.costCentreId,

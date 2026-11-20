@@ -104,6 +104,8 @@ export type PartyRow = {
   bankBeneficiaryName?: string | null;
   creditLimit: Money | null;
   creditPeriodDays: number | null;
+  defaultCostCentreId?: string | null;
+  defaultProfitCentreId?: string | null;
   notes: string | null;
   /** What is still owed (debtor) or owing (creditor) at the query date. */
   outstanding: Money;
@@ -154,6 +156,8 @@ export interface PartyInput {
   bankBranch?: string | null;
   creditLimit?: string | null;
   creditPeriodDays?: number | null;
+  defaultCostCentreId?: string | null;
+  defaultProfitCentreId?: string | null;
   notes?: string | null;
 }
 
@@ -219,6 +223,8 @@ type PartySqlRow = {
   bank_beneficiary_name: string | null;
   credit_limit: string | null;
   credit_period_days: number | null;
+  default_cost_centre_id: string | null;
+  default_profit_centre_id: string | null;
   description: string | null;
 };
 
@@ -424,7 +430,10 @@ export function createPartyService(): PartyService {
                a.bank_account_number, a.bank_ifsc, a.bank_branch,
                a.bank_account_verified_at::text, a.bank_beneficiary_name,
                a.credit_limit::text,
-               a.credit_period_days, a.description
+               a.credit_period_days,
+               a.default_cost_centre_id::text,
+               a.default_profit_centre_id::text,
+               a.description
         FROM account a
         JOIN account_group g ON g.id = a.account_group_id AND g.company_id = a.company_id
         LEFT JOIN account_balance ab ON ab.company_id = a.company_id AND ab.account_id = a.id
@@ -530,6 +539,8 @@ export function createPartyService(): PartyService {
       bankBeneficiaryName: row.bank_beneficiary_name,
       creditLimit: (row.credit_limit as Money | null) ?? null,
       creditPeriodDays: row.credit_period_days,
+      defaultCostCentreId: row.default_cost_centre_id ?? null,
+      defaultProfitCentreId: row.default_profit_centre_id ?? null,
       notes: row.description,
       outstanding: seen?.totalDue ?? ("0.00" as Money),
       overdue: seen?.overdue ?? ("0.00" as Money),
@@ -800,7 +811,9 @@ export function createPartyService(): PartyService {
               default_tds_section, default_tcs_section, entity_status,
               state_code, email, phone, address, contact_person,
               bank_name, bank_account_number, bank_ifsc, bank_branch,
-              credit_limit, credit_period_days, description, bill_wise_enabled
+              credit_limit, credit_period_days,
+              default_cost_centre_id, default_profit_centre_id,
+              description, bill_wise_enabled
             ) VALUES (
               ${scope.companyId}::uuid, ${groupId}::uuid, ${name},
               ${ledgerKind}, true, ${side},
@@ -822,6 +835,8 @@ export function createPartyService(): PartyService {
               ${input.bankBranch?.trim() || null},
               ${creditLimit === null ? sql`NULL` : sql`${creditLimit}::numeric`},
               ${creditPeriodDays === null ? sql`NULL` : sql`${creditPeriodDays}`},
+              ${input.defaultCostCentreId ? sql`${input.defaultCostCentreId}::uuid` : sql`NULL`},
+              ${input.defaultProfitCentreId ? sql`${input.defaultProfitCentreId}::uuid` : sql`NULL`},
               ${input.notes?.trim() || null},
               true
             )
@@ -957,6 +972,24 @@ export function createPartyService(): PartyService {
             },
             credit_period_days = ${
               creditPeriodDays === null ? sql`NULL` : sql`${creditPeriodDays}`
+            },
+            default_cost_centre_id = ${
+              input.defaultCostCentreId === undefined
+                ? row.default_cost_centre_id
+                  ? sql`${row.default_cost_centre_id}::uuid`
+                  : sql`NULL`
+                : input.defaultCostCentreId
+                  ? sql`${input.defaultCostCentreId}::uuid`
+                  : sql`NULL`
+            },
+            default_profit_centre_id = ${
+              input.defaultProfitCentreId === undefined
+                ? row.default_profit_centre_id
+                  ? sql`${row.default_profit_centre_id}::uuid`
+                  : sql`NULL`
+                : input.defaultProfitCentreId
+                  ? sql`${input.defaultProfitCentreId}::uuid`
+                  : sql`NULL`
             },
             description = ${input.notes ?? row.description},
             updated_at = NOW()

@@ -9,6 +9,7 @@ import { TDS_TCS_RULES } from "@indisoftpro/tax";
 import { validatePartyCandidate } from "@indisoftpro/validation";
 import { DuplicateNameWarning } from "@/components/patterns/duplicate-name-warning";
 import { FormIssue } from "@/components/patterns/form-issue";
+import { CpcAnalysisDefaultsSection } from "@/components/patterns/cpc-defaults-fields";
 import {
   useTable,
   type ColumnDef,
@@ -1288,6 +1289,8 @@ export function EditPartyDialog({
     bankBranch: party?.bankBranch ?? "",
     creditLimit: party?.creditLimit ?? "",
     creditPeriodDays: party?.creditPeriodDays ?? null,
+    defaultCostCentreId: party?.defaultCostCentreId ?? null,
+    defaultProfitCentreId: party?.defaultProfitCentreId ?? null,
     notes: party?.notes ?? "",
   }));
   const [error, setError] = useState<string | null>(null);
@@ -1336,6 +1339,8 @@ export function EditPartyDialog({
       bankBranch: party?.bankBranch ?? "",
       creditLimit: party?.creditLimit ?? "",
       creditPeriodDays: party?.creditPeriodDays ?? null,
+      defaultCostCentreId: party?.defaultCostCentreId ?? null,
+      defaultProfitCentreId: party?.defaultProfitCentreId ?? null,
       notes: party?.notes ?? "",
     });
     setFormSide(party?.side ?? "debtor");
@@ -2106,6 +2111,15 @@ export function EditPartyDialog({
               </Select>
             </Row>
           </div>
+          <CpcAnalysisDefaultsSection
+            defaultCostCentreId={form.defaultCostCentreId ?? null}
+            defaultProfitCentreId={form.defaultProfitCentreId ?? null}
+            onDefaultCostCentreChange={(id) => set({ defaultCostCentreId: id })}
+            onDefaultProfitCentreChange={(id) =>
+              set({ defaultProfitCentreId: id })
+            }
+            helperText="Pre-fills bills and payments for this party when item or line selection is not specified."
+          />
         </div>
         <DialogFooter>
           <Button

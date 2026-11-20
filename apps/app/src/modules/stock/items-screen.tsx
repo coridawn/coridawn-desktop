@@ -75,6 +75,7 @@ import {
 } from "@indisoftpro/ui/lib/table-query";
 import { EmptyState } from "@indisoftpro/ui/components/patterns/states";
 import { HsnSacCombobox } from "@/components/patterns/hsn-sac-combobox";
+import { CpcAnalysisDefaultsSection } from "@/components/patterns/cpc-defaults-fields";
 import { ItemChooserDialog } from "./item-chooser-dialog";
 import type { GateResult } from "@/lib/tenant-gate";
 import { RECORD_TABLE_LAYOUT } from "@/lib/record-table-layout";
@@ -138,6 +139,8 @@ const EMPTY_ITEM: ItemForm = {
   openingRate: "",
   openingDate: "",
   godownId: "",
+  defaultCostCentreId: null,
+  defaultProfitCentreId: null,
 };
 
 type ItemForm = {
@@ -155,6 +158,8 @@ type ItemForm = {
   openingRate: string;
   openingDate: string;
   godownId: string;
+  defaultCostCentreId: string | null;
+  defaultProfitCentreId: string | null;
 };
 
 function formOf(item: StockItemRow): ItemForm {
@@ -173,6 +178,8 @@ function formOf(item: StockItemRow): ItemForm {
     openingRate: item.openingRate ?? "",
     openingDate: "",
     godownId: "",
+    defaultCostCentreId: item.defaultCostCentreId ?? null,
+    defaultProfitCentreId: item.defaultProfitCentreId ?? null,
   };
 }
 
@@ -194,6 +201,8 @@ function toInput(form: ItemForm): ItemInput {
     openingRate: blank(form.openingRate) ?? "0",
     openingDate: form.openingDate ? (form.openingDate as IsoDate) : undefined,
     godownId: form.godownId || null,
+    defaultCostCentreId: form.defaultCostCentreId ?? null,
+    defaultProfitCentreId: form.defaultProfitCentreId ?? null,
   };
 }
 
@@ -1010,6 +1019,18 @@ export function ItemsScreen({
               </p>
             </fieldset>
           )}
+
+          <CpcAnalysisDefaultsSection
+            defaultCostCentreId={form.defaultCostCentreId}
+            defaultProfitCentreId={form.defaultProfitCentreId}
+            onDefaultCostCentreChange={(id) =>
+              setForm({ ...form, defaultCostCentreId: id })
+            }
+            onDefaultProfitCentreChange={(id) =>
+              setForm({ ...form, defaultProfitCentreId: id })
+            }
+            helperText="Pre-fills item line analysis in sales and purchase bills when explicit line selection is left blank."
+          />
 
           <Field id="item-description" label="Description">
             <Input

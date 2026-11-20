@@ -98,6 +98,8 @@ export type StockItemRow = {
   notes?: string | null;
   openingPoId?: string | null;
   openingGrnId?: string | null;
+  defaultCostCentreId?: string | null;
+  defaultProfitCentreId?: string | null;
   variants?: ItemVariantRow[];
   bomComponents?: ItemBomLineRow[];
   suppliers?: ItemSupplierRow[];
@@ -130,6 +132,8 @@ export type StockGroupRow = {
   parentId: string | null;
   parentName: string | null;
   isPrimary: boolean;
+  defaultCostCentreId?: string | null;
+  defaultProfitCentreId?: string | null;
   itemCount: number;
 };
 export type StockCategoryRow = {
@@ -204,6 +208,8 @@ export type ItemInput = {
   notes?: string | null;
   openingPoId?: string | null;
   openingGrnId?: string | null;
+  defaultCostCentreId?: string | null;
+  defaultProfitCentreId?: string | null;
   variants?: ItemVariantRow[];
   bomComponents?: ItemBomLineRow[];
   suppliers?: ItemSupplierRow[];
@@ -356,6 +362,8 @@ type ItemSqlRow = {
   income_account_id: string | null;
   expense_account_id: string | null;
   asset_account_id: string | null;
+  default_cost_centre_id: string | null;
+  default_profit_centre_id: string | null;
   usage_count: number;
 };
 
@@ -430,6 +438,7 @@ const ITEM_SELECT = sql`
          i.sales_description, i.purchase_description, i.lead_time_days,
          i.default_sales_unit, i.default_purchase_unit, i.custom_fields, i.notes,
          i.opening_po_id::text, i.opening_grn_id::text,
+         i.default_cost_centre_id::text, i.default_profit_centre_id::text,
          (SELECT COUNT(*) FROM voucher_stock_line vsl
            WHERE vsl.company_id = i.company_id AND vsl.stock_item_id = i.id)::int
          +
@@ -518,6 +527,8 @@ function mapItem(row: ItemSqlRow): StockItemRow {
     notes: row.notes,
     openingPoId: row.opening_po_id,
     openingGrnId: row.opening_grn_id,
+    defaultCostCentreId: row.default_cost_centre_id,
+    defaultProfitCentreId: row.default_profit_centre_id,
     usageCount: Number(row.usage_count ?? 0),
   };
 }
@@ -593,7 +604,20 @@ export interface StockMasters {
   listStockGroups(scope: ReportScope): Promise<StockGroupRow[]>;
   createStockGroup(
     scope: ReportScope,
-    input: { name: string; parentId?: string | null },
+    input: {
+      name: string;
+      parentId?: string | null;
+      defaultCostCentreId?: string | null;
+      defaultProfitCentreId?: string | null;
+    },
+  ): Promise<StockGroupRow>;
+  updateStockGroup(
+    scope: ReportScope,
+    groupId: string,
+    input: {
+      defaultCostCentreId?: string | null;
+      defaultProfitCentreId?: string | null;
+    },
   ): Promise<StockGroupRow>;
   deleteStockGroup(
     scope: ReportScope,
@@ -868,7 +892,8 @@ export function createStockMasters(): StockMasters {
               min_sales_qty, max_sales_qty,
               sales_description, purchase_description,
               lead_time_days, default_sales_unit, default_purchase_unit,
-              custom_fields, notes, opening_po_id, opening_grn_id
+              custom_fields, notes, opening_po_id, opening_grn_id,
+              default_cost_centre_id, default_profit_centre_id
             )
             VALUES (
               ${scope.companyId}::uuid, ${name}, ${alias}, ${input.description ?? null},
@@ -939,7 +964,9 @@ export function createStockMasters(): StockMasters {
               ${input.customFields ?? null},
               ${input.notes ?? null},
               ${input.openingPoId ? sql`${input.openingPoId}::uuid` : sql`NULL`},
-              ${input.openingGrnId ? sql`${input.openingGrnId}::uuid` : sql`NULL`}
+              ${input.openingGrnId ? sql`${input.openingGrnId}::uuid` : sql`NULL`},
+              ${input.defaultCostCentreId ? sql`${input.defaultCostCentreId}::uuid` : sql`NULL`},
+              ${input.defaultProfitCentreId ? sql`${input.defaultProfitCentreId}::uuid` : sql`NULL`}
             )
             RETURNING id
           `);
@@ -1181,6 +1208,8 @@ export function createStockMasters(): StockMasters {
             notes = ${input.notes ?? null},
             opening_po_id = ${input.openingPoId ? sql`${input.openingPoId}::uuid` : sql`NULL`},
             opening_grn_id = ${input.openingGrnId ? sql`${input.openingGrnId}::uuid` : sql`NULL`},
+            default_cost_centre_id = ${input.defaultCostCentreId !== undefined ? (input.defaultCostCentreId ? sql`${input.defaultCostCentreId}::uuid` : sql`NULL`) : sql`default_cost_centre_id`},
+            default_profit_centre_id = ${input.defaultProfitCentreId !== undefined ? (input.defaultProfitCentreId ? sql`${input.defaultProfitCentreId}::uuid` : sql`NULL`) : sql`default_profit_centre_id`},
             updated_at = NOW()
           WHERE company_id = ${scope.companyId}::uuid
             AND id = ${stockItemId}::uuid
@@ -1761,6 +1790,8 @@ export function createStockMasters(): StockMasters {
         tx.execute<StockGroupRow>(sql`
           SELECT gr.id, gr.name, gr.parent_id AS "parentId",
                  gr.parent_name AS "parentName", gr.is_primary AS "isPrimary",
+                 gr.default_cost_centre_id::text AS "defaultCostCentreId",
+                 gr.default_profit_centre_id::text AS "defaultProfitCentreId",
                  (SELECT COUNT(*) FROM stock_item i
                    WHERE i.company_id = gr.company_id
                      AND i.stock_group_id = gr.id)::int AS "itemCount"
@@ -1795,14 +1826,23 @@ export function createStockMasters(): StockMasters {
             parentId: string | null;
             parentName: string | null;
             isPrimary: boolean;
+            defaultCostCentreId: string | null;
+            defaultProfitCentreId: string | null;
             itemCount: number;
           }>(sql`
-            INSERT INTO stock_group (company_id, name, parent_id, parent_name)
+            INSERT INTO stock_group (
+              company_id, name, parent_id, parent_name,
+              default_cost_centre_id, default_profit_centre_id
+            )
             VALUES (${scope.companyId}::uuid, ${name},
                     ${input.parentId ? sql`${input.parentId}::uuid` : sql`NULL`},
-                    ${parent[0]?.name ?? null})
+                    ${parent[0]?.name ?? null},
+                    ${input.defaultCostCentreId ? sql`${input.defaultCostCentreId}::uuid` : sql`NULL`},
+                    ${input.defaultProfitCentreId ? sql`${input.defaultProfitCentreId}::uuid` : sql`NULL`})
             RETURNING id, name, parent_id AS "parentId",
                       parent_name AS "parentName", false AS "isPrimary",
+                      default_cost_centre_id::text AS "defaultCostCentreId",
+                      default_profit_centre_id::text AS "defaultProfitCentreId",
                       0 AS "itemCount"
           `);
           await writeAudit(tx, scope, {
@@ -1815,6 +1855,50 @@ export function createStockMasters(): StockMasters {
         },
       );
       return row;
+    },
+
+    async updateStockGroup(scope, groupId, input) {
+      return withTenantTx(
+        pgClient,
+        scope.companyId,
+        scope.userId,
+        async (tx) => {
+          const updated = await tx.execute<StockGroupRow>(sql`
+            UPDATE stock_group
+            SET
+              default_cost_centre_id = ${
+                input.defaultCostCentreId !== undefined
+                  ? input.defaultCostCentreId
+                    ? sql`${input.defaultCostCentreId}::uuid`
+                    : sql`NULL`
+                  : sql`default_cost_centre_id`
+              },
+              default_profit_centre_id = ${
+                input.defaultProfitCentreId !== undefined
+                  ? input.defaultProfitCentreId
+                    ? sql`${input.defaultProfitCentreId}::uuid`
+                    : sql`NULL`
+                  : sql`default_profit_centre_id`
+              }
+            WHERE company_id = ${scope.companyId}::uuid
+              AND id = ${groupId}::uuid
+            RETURNING id, name, parent_id AS "parentId",
+                      parent_name AS "parentName", is_primary AS "isPrimary",
+                      default_cost_centre_id::text AS "defaultCostCentreId",
+                      default_profit_centre_id::text AS "defaultProfitCentreId",
+                      (SELECT COUNT(*) FROM stock_item i
+                       WHERE i.company_id = stock_group.company_id
+                         AND i.stock_group_id = stock_group.id)::int AS "itemCount"
+          `);
+          await writeAudit(tx, scope, {
+            action: "update",
+            entityType: "stock_group",
+            entityId: groupId,
+            changes: { after: input },
+          });
+          return one(updated, "Stock group");
+        },
+      );
     },
 
     async deleteStockGroup(scope, groupId) {

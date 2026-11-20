@@ -69,7 +69,9 @@ import {
 } from "@indisoftpro/ui/components/ui/select";
 import { Skeleton } from "@indisoftpro/ui/components/ui/skeleton";
 import { Switch } from "@indisoftpro/ui/components/ui/switch";
+import type { AnalysisMode } from "@indisoftpro/services/cpc";
 import { DuplicateNameWarning } from "@/components/patterns/duplicate-name-warning";
+import { CpcAnalysisDefaultsSection } from "@/components/patterns/cpc-defaults-fields";
 import {
   AccountGroupPicker,
   natureBadgeVariant,
@@ -211,6 +213,10 @@ export function AccountsScreen({
       groupId: string;
       code?: string | null;
       scheduleIiiHead?: string | null;
+      costCentreModeOverride?: AnalysisMode | null;
+      profitCentreModeOverride?: AnalysisMode | null;
+      defaultCostCentreId?: string | null;
+      defaultProfitCentreId?: string | null;
     };
   } | null>(null);
 
@@ -498,6 +504,10 @@ export function AccountsScreen({
     openingBalance?: string;
     openingBalanceType?: "Dr" | "Cr";
     asOfDate?: string | null;
+    costCentreModeOverride?: AnalysisMode | null;
+    profitCentreModeOverride?: AnalysisMode | null;
+    defaultCostCentreId?: string | null;
+    defaultProfitCentreId?: string | null;
   }) {
     setError(null);
     const target = editing ?? movingLedger;
@@ -1449,6 +1459,10 @@ export function AccountsScreen({
                   name: payload.name,
                   code: payload.code,
                   scheduleIiiHead: payload.scheduleIiiHead,
+                  costCentreMode: payload.costCentreMode,
+                  profitCentreMode: payload.profitCentreMode,
+                  defaultCostCentreId: payload.defaultCostCentreId,
+                  defaultProfitCentreId: payload.defaultProfitCentreId,
                 })
               : await createAccountGroupAction(payload);
             if (!res.ok) {
@@ -1736,6 +1750,10 @@ function GroupDialog({
     nature?: string;
     code?: string | null;
     scheduleIiiHead?: string | null;
+    costCentreMode?: AnalysisMode;
+    profitCentreMode?: AnalysisMode;
+    defaultCostCentreId?: string | null;
+    defaultProfitCentreId?: string | null;
   }) => void;
 }) {
   const [name, setName] = useState(group?.name ?? "");
@@ -1746,6 +1764,18 @@ function GroupDialog({
   const [scheduleIiiHead, setScheduleIiiHead] = useState(
     group?.scheduleIiiHead ?? "",
   );
+  const [costCentreMode, setCostCentreMode] = useState<AnalysisMode>(
+    group?.costCentreMode ?? "none",
+  );
+  const [profitCentreMode, setProfitCentreMode] = useState<AnalysisMode>(
+    group?.profitCentreMode ?? "none",
+  );
+  const [defaultCostCentreId, setDefaultCostCentreId] = useState<string | null>(
+    group?.defaultCostCentreId ?? null,
+  );
+  const [defaultProfitCentreId, setDefaultProfitCentreId] = useState<
+    string | null
+  >(group?.defaultProfitCentreId ?? null);
 
   const selectedParent = groups.find((g) => g.id === parentId) ?? null;
 
@@ -1817,6 +1847,24 @@ function GroupDialog({
               />
             </div>
           </div>
+
+          {group && (
+            <CpcAnalysisDefaultsSection
+              showModes
+              allowInheritMode={false}
+              costCentreMode={costCentreMode}
+              profitCentreMode={profitCentreMode}
+              onCostCentreModeChange={(m) => setCostCentreMode(m ?? "none")}
+              onProfitCentreModeChange={(m) =>
+                setProfitCentreMode(m ?? "none")
+              }
+              defaultCostCentreId={defaultCostCentreId}
+              defaultProfitCentreId={defaultProfitCentreId}
+              onDefaultCostCentreChange={setDefaultCostCentreId}
+              onDefaultProfitCentreChange={setDefaultProfitCentreId}
+              helperText="Ledgers in this group inherit these rules and defaults unless overridden."
+            />
+          )}
         </div>
         <DialogFooter>
           <Button
@@ -1839,6 +1887,14 @@ function GroupDialog({
                 nature: selectedParent?.nature,
                 code: code.trim() || null,
                 scheduleIiiHead: scheduleIiiHead.trim() || null,
+                ...(group
+                  ? {
+                      costCentreMode,
+                      profitCentreMode,
+                      defaultCostCentreId,
+                      defaultProfitCentreId,
+                    }
+                  : {}),
               })
             }
           >
@@ -1968,6 +2024,10 @@ function LedgerDialog({
     openingBalance?: string;
     openingBalanceType?: "Dr" | "Cr";
     asOfDate?: string | null;
+    costCentreModeOverride?: AnalysisMode | null;
+    profitCentreModeOverride?: AnalysisMode | null;
+    defaultCostCentreId?: string | null;
+    defaultProfitCentreId?: string | null;
   }) => void;
 }) {
   const fyStart = useMemo(() => defaultIndianFyRange().fromDate, []);
@@ -1980,6 +2040,16 @@ function LedgerDialog({
   const [scheduleIiiHead, setScheduleIiiHead] = useState(
     ledger?.scheduleIiiHead ?? "",
   );
+  const [costCentreModeOverride, setCostCentreModeOverride] =
+    useState<AnalysisMode | null>(ledger?.costCentreModeOverride ?? null);
+  const [profitCentreModeOverride, setProfitCentreModeOverride] =
+    useState<AnalysisMode | null>(ledger?.profitCentreModeOverride ?? null);
+  const [defaultCostCentreId, setDefaultCostCentreId] = useState<string | null>(
+    ledger?.defaultCostCentreId ?? null,
+  );
+  const [defaultProfitCentreId, setDefaultProfitCentreId] = useState<
+    string | null
+  >(ledger?.defaultProfitCentreId ?? null);
   const selectedGroup = useMemo(
     () => groups.find((g) => g.id === groupId) ?? null,
     [groups, groupId],
@@ -2169,6 +2239,22 @@ function LedgerDialog({
               </div>
             </div>
           )}
+
+          {!moveOnly && !selectedGroup?.isPartyGroup && (
+            <CpcAnalysisDefaultsSection
+              showModes
+              allowInheritMode
+              costCentreMode={costCentreModeOverride}
+              profitCentreMode={profitCentreModeOverride}
+              onCostCentreModeChange={setCostCentreModeOverride}
+              onProfitCentreModeChange={setProfitCentreModeOverride}
+              defaultCostCentreId={defaultCostCentreId}
+              defaultProfitCentreId={defaultProfitCentreId}
+              onDefaultCostCentreChange={setDefaultCostCentreId}
+              onDefaultProfitCentreChange={setDefaultProfitCentreId}
+              helperText="Overrides this group's cost/profit centre rule and pre-fills lines for this ledger."
+            />
+          )}
         </div>
         <DialogFooter>
           <Button
@@ -2198,6 +2284,14 @@ function LedgerDialog({
                     ? openingBalanceType
                     : undefined,
                 asOfDate: !ledger ? asOfDate : undefined,
+                ...(moveOnly || selectedGroup?.isPartyGroup
+                  ? {}
+                  : {
+                      costCentreModeOverride,
+                      profitCentreModeOverride,
+                      defaultCostCentreId,
+                      defaultProfitCentreId,
+                    }),
               })
             }
           >

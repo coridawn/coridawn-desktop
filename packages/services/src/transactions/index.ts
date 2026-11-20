@@ -55,13 +55,29 @@ import {
   type BuildFlowArgs,
   type EntryFlow,
   type FlowCharge,
+  type FlowCostCentreAllocationInput,
   type FlowLine,
+  type FlowPostingLineMeta,
   type FlowStatutoryTax,
   type TaxComponent,
   isBlankFlowLine,
   resolveDefaultFlowLedger,
   resolveDiscountLedgerId,
 } from "./flows";
+import {
+  ensurePrimaryCategoryInTx,
+  ensureUnassignedPcInTx,
+  getCpcSettingsInTx,
+  getUserAllowedCentreScope,
+} from "../cpc/masters";
+import {
+  deriveAnalysis,
+  resolveEffectiveAnalysisMode,
+  type AccountGroupAnalysisNode,
+  type ExplicitCostAllocationInput,
+  type LedgerAnalysisConfig,
+  type SelectableCentreRef,
+} from "../cpc/derivation";
 
 type Tx = ReturnType<typeof createDb>;
 
@@ -172,6 +188,9 @@ export interface FlowSubmission {
     gstRate?: string;
     affectsLandedCost?: boolean;
     landedCostBasis?: "value" | "qty" | "weight";
+    costCentreId?: string | null;
+    profitCentreId?: string | null;
+    costCentreAllocations?: FlowCostCentreAllocationInput[];
   }>;
   tds?: {
     sectionCode: string;
@@ -191,7 +210,17 @@ export interface FlowSubmission {
   isReverseCharge?: boolean;
   serviceBillingMode?: "one_time" | "recurring" | "milestone" | null;
   serviceMilestoneLabel?: string | null;
-  journal: Array<{ accountId: string; debit: string; credit: string }>;
+  defaultCostCentreId?: string | null;
+  defaultProfitCentreId?: string | null;
+  journal: Array<{
+    accountId: string;
+    debit: string;
+    credit: string;
+    profitCentreId?: string | null;
+    profitCentreSource?: "user" | "rule" | "default" | "suggestion" | null;
+    costCentreAllocations?: FlowCostCentreAllocationInput[];
+    templateId?: string | null;
+  }>;
   amount: string;
   allocations: Array<{
     billType: "against_ref" | "advance" | "on_account";
@@ -713,6 +742,9 @@ export function createTransactionService(deps?: {
           igst: chTax.igst,
           affectsLandedCost: c.affectsLandedCost ?? false,
           landedCostBasis: c.landedCostBasis ?? "value",
+          costCentreId: c.costCentreId ?? null,
+          profitCentreId: c.profitCentreId ?? null,
+          costCentreAllocations: c.costCentreAllocations,
         };
       });
   }
@@ -934,6 +966,8 @@ export function createTransactionService(deps?: {
       isReverseCharge: Boolean(submission.isReverseCharge),
       serviceBillingMode: submission.serviceBillingMode ?? null,
       serviceMilestoneLabel: submission.serviceMilestoneLabel ?? null,
+      defaultCostCentreId: submission.defaultCostCentreId ?? null,
+      defaultProfitCentreId: submission.defaultProfitCentreId ?? null,
       lines: sanitizedLines,
       stockLines: submission.stock.map((s) => ({
         stockItemId: s.stockItemId,
@@ -948,6 +982,406 @@ export function createTransactionService(deps?: {
         discount: "0.00",
       })),
     };
+  }
+
+  async function applyCpcDerivationInTx(
+    tx: Tx,
+    scope: ReportScope,
+    submission: FlowSubmission,
+    posting: { lines: VoucherLineInput[]; lineMeta?: FlowPostingLineMeta[] },
+    mode: "draft" | "post",
+  ): Promise<VoucherLineInput[]> {
+    const settings = await getCpcSettingsInTx(tx, scope.companyId);
+    if (!settings.effectiveEnabled) {
+      return posting.lines;
+    }
+
+    const primaryCat = await ensurePrimaryCategoryInTx(tx, scope.companyId);
+    const unassignedPcId = await ensureUnassignedPcInTx(tx, scope.companyId);
+
+    const [groupRows, accountRows, ccRows, pcRows, ccAccess, pcAccess] =
+      await Promise.all([
+        tx.execute<{
+          id: string;
+          name: string;
+          parent_id: string | null;
+          nature: string;
+          cost_centre_mode: string;
+          profit_centre_mode: string;
+          default_cost_centre_id: string | null;
+          default_profit_centre_id: string | null;
+        }>(sql`
+          SELECT id::text, name, parent_id::text, nature,
+            cost_centre_mode, profit_centre_mode,
+            default_cost_centre_id::text, default_profit_centre_id::text
+          FROM account_group
+          WHERE company_id = ${scope.companyId}::uuid
+        `),
+        tx.execute<{
+          id: string;
+          name: string;
+          account_group_id: string;
+          nature: string;
+          is_party: boolean;
+          is_system: boolean;
+          cost_centre_mode_override: string | null;
+          profit_centre_mode_override: string | null;
+          default_cost_centre_id: string | null;
+          default_profit_centre_id: string | null;
+        }>(sql`
+          SELECT a.id::text, a.name, a.account_group_id::text, g.nature,
+            a.is_party, a.is_system,
+            a.cost_centre_mode_override, a.profit_centre_mode_override,
+            a.default_cost_centre_id::text, a.default_profit_centre_id::text
+          FROM account a
+          JOIN account_group g ON g.id = a.account_group_id
+          WHERE a.company_id = ${scope.companyId}::uuid
+        `),
+        tx.execute<{
+          id: string;
+          name: string;
+          code: string | null;
+          sort_order: number;
+          status: string;
+          valid_from: string | null;
+          valid_to: string | null;
+          default_profit_centre_id: string | null;
+        }>(sql`
+          SELECT id::text, name, code, sort_order, status,
+            valid_from::text, valid_to::text, default_profit_centre_id::text
+          FROM cost_centre
+          WHERE company_id = ${scope.companyId}::uuid
+        `),
+        tx.execute<{
+          id: string;
+          name: string;
+          code: string;
+          sort_order: number;
+          status: string;
+          valid_from: string | null;
+          valid_to: string | null;
+          is_system: boolean;
+        }>(sql`
+          SELECT id::text, name, code, sort_order, status,
+            valid_from::text, valid_to::text, is_system
+          FROM profit_centre
+          WHERE company_id = ${scope.companyId}::uuid
+        `),
+        getUserAllowedCentreScope(
+          tx,
+          scope.companyId,
+          scope.userId,
+          "cost_centre",
+          "post",
+        ),
+        getUserAllowedCentreScope(
+          tx,
+          scope.companyId,
+          scope.userId,
+          "profit_centre",
+          "post",
+        ),
+      ]);
+
+    const groupMap = new Map<string, AccountGroupAnalysisNode>(
+      groupRows.map((g) => [
+        g.id,
+        {
+          id: g.id,
+          name: g.name,
+          parentId: g.parent_id,
+          nature: g.nature,
+          costCentreMode:
+            g.cost_centre_mode as AccountGroupAnalysisNode["costCentreMode"],
+          profitCentreMode:
+            g.profit_centre_mode as AccountGroupAnalysisNode["profitCentreMode"],
+          defaultCostCentreId: g.default_cost_centre_id,
+          defaultProfitCentreId: g.default_profit_centre_id,
+        },
+      ]),
+    );
+
+    const accountMap = new Map<string, LedgerAnalysisConfig>(
+      accountRows.map((a) => [
+        a.id,
+        {
+          accountId: a.id,
+          accountName: a.name,
+          accountGroupId: a.account_group_id,
+          nature: a.nature,
+          isParty: a.is_party,
+          isSystem: a.is_system,
+          costCentreModeOverride:
+            (a.cost_centre_mode_override as LedgerAnalysisConfig["costCentreModeOverride"]) ??
+            null,
+          profitCentreModeOverride:
+            (a.profit_centre_mode_override as LedgerAnalysisConfig["profitCentreModeOverride"]) ??
+            null,
+          defaultCostCentreId: a.default_cost_centre_id,
+          defaultProfitCentreId: a.default_profit_centre_id,
+        },
+      ]),
+    );
+
+    const costCentresById = new Map<string, SelectableCentreRef>(
+      ccRows.map((c) => [
+        c.id,
+        {
+          id: c.id,
+          name: c.name,
+          code: c.code,
+          sortOrder: c.sort_order,
+          status: c.status,
+          validFrom: c.valid_from,
+          validTo: c.valid_to,
+          defaultProfitCentreId: c.default_profit_centre_id,
+        },
+      ]),
+    );
+
+    const profitCentresById = new Map<string, SelectableCentreRef>(
+      pcRows.map((p) => [
+        p.id,
+        {
+          id: p.id,
+          name: p.name,
+          code: p.code,
+          sortOrder: p.sort_order,
+          status: p.status,
+          validFrom: p.valid_from,
+          validTo: p.valid_to,
+          isSystem: p.is_system,
+        },
+      ]),
+    );
+
+    const itemIds = Array.from(
+      new Set(
+        (posting.lineMeta ?? [])
+          .map((m) => m.stockItemId)
+          .filter((x): x is string => Boolean(x)),
+      ),
+    );
+    const itemDefaultsMap = new Map<
+      string,
+      {
+        itemDefaultCostCentreId: string | null;
+        itemDefaultProfitCentreId: string | null;
+        itemGroupDefaultCostCentreId: string | null;
+        itemGroupDefaultProfitCentreId: string | null;
+      }
+    >();
+    if (itemIds.length > 0) {
+      const itemRows = await tx.execute<{
+        id: string;
+        default_cost_centre_id: string | null;
+        default_profit_centre_id: string | null;
+        grp_default_cost_centre_id: string | null;
+        grp_default_profit_centre_id: string | null;
+      }>(sql`
+        SELECT i.id::text,
+          i.default_cost_centre_id::text,
+          i.default_profit_centre_id::text,
+          sg.default_cost_centre_id::text AS grp_default_cost_centre_id,
+          sg.default_profit_centre_id::text AS grp_default_profit_centre_id
+        FROM stock_item i
+        LEFT JOIN stock_group sg ON sg.id = i.stock_group_id AND sg.company_id = i.company_id
+        WHERE i.company_id = ${scope.companyId}::uuid
+          AND i.id IN (${sql.join(
+            itemIds.map((id) => sql`${id}::uuid`),
+            sql`, `,
+          )})
+      `);
+      for (const r of itemRows) {
+        itemDefaultsMap.set(r.id, {
+          itemDefaultCostCentreId: r.default_cost_centre_id,
+          itemDefaultProfitCentreId: r.default_profit_centre_id,
+          itemGroupDefaultCostCentreId: r.grp_default_cost_centre_id,
+          itemGroupDefaultProfitCentreId: r.grp_default_profit_centre_id,
+        });
+      }
+    }
+
+    const templateIds = Array.from(
+      new Set(
+        (posting.lineMeta ?? [])
+          .map((m) => m.templateId)
+          .filter((x): x is string => Boolean(x)),
+      ),
+    );
+    const templateMap = new Map<
+      string,
+      Array<{ costCentreId: string; percent: string; costCategoryId?: string | null }>
+    >();
+    if (templateIds.length > 0) {
+      const tplRows = await tx.execute<{
+        id: string;
+        cost_category_id: string | null;
+        rows: Array<{ costCentreId: string; percent: string }>;
+      }>(sql`
+        SELECT id::text, cost_category_id::text, rows
+        FROM allocation_template
+        WHERE company_id = ${scope.companyId}::uuid
+          AND is_active = true
+          AND id IN (${sql.join(
+            templateIds.map((id) => sql`${id}::uuid`),
+            sql`, `,
+          )})
+      `);
+      for (const r of tplRows) {
+        templateMap.set(
+          r.id,
+          (r.rows ?? []).map((row) => ({
+            costCentreId: row.costCentreId,
+            percent: row.percent,
+            costCategoryId: r.cost_category_id,
+          })),
+        );
+      }
+    }
+
+    const partyAccount = submission.partyAccountId
+      ? accountMap.get(submission.partyAccountId)
+      : undefined;
+
+    const enrichedLines: VoucherLineInput[] = [];
+    for (let idx = 0; idx < posting.lines.length; idx++) {
+      const line = posting.lines[idx]!;
+      const meta = posting.lineMeta?.[idx];
+      const ledgerCfg = accountMap.get(line.accountId);
+      if (!ledgerCfg) {
+        enrichedLines.push(line);
+        continue;
+      }
+
+      const explicitAllocs: ExplicitCostAllocationInput[] | undefined =
+        meta?.explicitCostAllocations && meta.explicitCostAllocations.length > 0
+          ? meta.explicitCostAllocations.map((a) => ({
+              costCategoryId: a.costCategoryId ?? null,
+              costCentreId: a.costCentreId,
+              amountPaise: a.amountPaise ?? null,
+              amount: a.amount ?? null,
+              percent: a.percent ?? null,
+              shareBasis: a.shareBasis,
+              source: a.source ?? "user",
+            }))
+          : line.costCentreAllocations && line.costCentreAllocations.length > 0
+            ? line.costCentreAllocations
+                .filter((a): a is typeof a & { costCentreId: string } => Boolean(a.costCentreId))
+                .map((a) => ({
+                  costCategoryId: a.costCategoryId ?? null,
+                  costCentreId: a.costCentreId,
+                  amountPaise: a.amountPaise ?? null,
+                  amount: a.amount,
+                  shareBasis: a.shareBasis,
+                  source: a.source,
+                }))
+            : undefined;
+
+      const explicitPcId =
+        meta?.explicitProfitCentreId ?? line.profitCentreId ?? null;
+
+      if (mode === "post") {
+        if (
+          ccAccess.restricted &&
+          explicitAllocs?.some((a) => !ccAccess.allowedIds.has(a.costCentreId))
+        ) {
+          throw new Error(
+            `You do not have permission to post to the selected cost centre on line ${idx + 1}.`,
+          );
+        }
+        if (
+          pcAccess.restricted &&
+          explicitPcId &&
+          explicitPcId !== unassignedPcId &&
+          !pcAccess.allowedIds.has(explicitPcId)
+        ) {
+          throw new Error(
+            `You do not have permission to post to the selected profit centre on line ${idx + 1}.`,
+          );
+        }
+      }
+
+      const absPaise = new Decimal(line.debit || "0").gt(0)
+        ? new Decimal(line.debit)
+            .times(100)
+            .toDecimalPlaces(0, Decimal.ROUND_HALF_UP)
+            .toNumber()
+        : new Decimal(line.credit || "0")
+            .times(100)
+            .toDecimalPlaces(0, Decimal.ROUND_HALF_UP)
+            .toNumber();
+
+      const itemDef = meta?.stockItemId
+        ? itemDefaultsMap.get(meta.stockItemId)
+        : undefined;
+      const effectiveMode = resolveEffectiveAnalysisMode(ledgerCfg, groupMap);
+
+      const derived = deriveAnalysis(
+        {
+          lineNo: idx + 1,
+          ledgerName: line.ledgerName || ledgerCfg.accountName,
+          amountPaise: absPaise,
+          explicitProfitCentreId: explicitPcId,
+          explicitCostAllocations: explicitAllocs,
+          templateRows: meta?.templateId
+            ? templateMap.get(meta.templateId)
+            : undefined,
+        },
+        {
+          postingDate: submission.date,
+          applyFromDate: settings.cpcApplyFromDate,
+          trackCostCentres: settings.trackCostCentres,
+          trackProfitCentres: settings.trackProfitCentres,
+          derivationOrder: settings.cpcDerivationOrder,
+          primaryCategoryId: primaryCat.id,
+          effectiveMode,
+          costCentresById,
+          profitCentresById,
+          itemDefaultCostCentreId: itemDef?.itemDefaultCostCentreId ?? null,
+          itemDefaultProfitCentreId: itemDef?.itemDefaultProfitCentreId ?? null,
+          itemGroupDefaultCostCentreId:
+            itemDef?.itemGroupDefaultCostCentreId ?? null,
+          itemGroupDefaultProfitCentreId:
+            itemDef?.itemGroupDefaultProfitCentreId ?? null,
+          partyDefaultCostCentreId: partyAccount?.defaultCostCentreId ?? null,
+          partyDefaultProfitCentreId:
+            partyAccount?.defaultProfitCentreId ?? null,
+          documentDefaultCostCentreId: submission.defaultCostCentreId ?? null,
+          documentDefaultProfitCentreId:
+            submission.defaultProfitCentreId ?? null,
+          companyDefaultProfitCentreId: settings.defaultProfitCentreId ?? null,
+          unassignedProfitCentreId: unassignedPcId,
+        },
+      );
+
+      if (mode === "post" && derived.errors.length > 0) {
+        throw new Error(derived.errors[0]!);
+      }
+
+      enrichedLines.push({
+        ...line,
+        costCentreName:
+          derived.costAllocations.length > 0
+            ? derived.costAllocations.map((a) => a.costCentreName).join(", ")
+            : (line.costCentreName ?? null),
+        costCentreAllocations: derived.costAllocations.map((a) => ({
+          costCategoryId: a.costCategoryId,
+          costCentreId: a.costCentreId,
+          costCentreName: a.costCentreName,
+          amount: new Decimal(a.amountPaise).div(100).toFixed(2),
+          amountPaise: a.amountPaise,
+          sharePercent: a.sharePercent,
+          shareBasis: a.shareBasis,
+          source: a.source,
+          createdBy: scope.userId,
+        })),
+        profitCentreId: derived.profitCentreId,
+        profitCentreSource: derived.profitCentreSource,
+      });
+    }
+
+    return enrichedLines;
   }
 
   /**
@@ -1377,6 +1811,13 @@ export function createTransactionService(deps?: {
         "This entry does not balance. Check the amounts on each line.",
       );
     }
+    const derivedLines = await applyCpcDerivationInTx(
+      tx,
+      scope,
+      effectiveSubmission,
+      posting,
+      "post",
+    );
 
     let voucher: Awaited<ReturnType<typeof createAndPostVoucher>>;
     if (options?.draftVoucherId) {
@@ -1392,7 +1833,7 @@ export function createTransactionService(deps?: {
           toVoucherInput(
             scope,
             effectiveSubmission,
-            posting.lines,
+            derivedLines,
             list,
             "post",
           ),
@@ -1409,7 +1850,7 @@ export function createTransactionService(deps?: {
           toVoucherInput(
             scope,
             effectiveSubmission,
-            posting.lines,
+            derivedLines,
             list,
             "post",
           ),
@@ -1418,7 +1859,7 @@ export function createTransactionService(deps?: {
     } else {
       voucher = await createAndPostVoucher(
         tx,
-        toVoucherInput(scope, effectiveSubmission, posting.lines, list, "post"),
+        toVoucherInput(scope, effectiveSubmission, derivedLines, list, "post"),
       );
     }
 
@@ -1995,9 +2436,16 @@ export function createTransactionService(deps?: {
           const posting = buildFlowLines(
             buildArgs(scope, resolvedSubmission, list, tax),
           );
+          const derivedLines = await applyCpcDerivationInTx(
+            tx,
+            scope,
+            resolvedSubmission,
+            posting,
+            "draft",
+          );
           return {
             effects: posting.effect,
-            lines: posting.lines,
+            lines: derivedLines,
             total: posting.total,
             tax,
           };
@@ -2155,10 +2603,17 @@ export function createTransactionService(deps?: {
           const posting = buildFlowLines(
             buildArgs(scope, submission, list, tax),
           );
+          const derivedLines = await applyCpcDerivationInTx(
+            tx,
+            scope,
+            submission,
+            posting,
+            "draft",
+          );
           const input = toVoucherInput(
             scope,
             submission,
-            posting.lines,
+            derivedLines,
             list,
             "draft",
           );

@@ -35,6 +35,10 @@ export type LedgerRow = {
   hasPostedEntries: boolean;
   isArchived?: boolean;
   scheduleIiiHead?: string | null;
+  costCentreModeOverride?: "none" | "optional" | "mandatory" | null;
+  profitCentreModeOverride?: "none" | "optional" | "mandatory" | null;
+  defaultCostCentreId?: string | null;
+  defaultProfitCentreId?: string | null;
 };
 
 export type LedgerVoucherEntryRow = {
@@ -63,6 +67,10 @@ export type AccountGroupRow = {
   path: string;
   sortOrder: number;
   archivedAt: string | null;
+  costCentreMode?: "none" | "optional" | "mandatory";
+  profitCentreMode?: "none" | "optional" | "mandatory";
+  defaultCostCentreId?: string | null;
+  defaultProfitCentreId?: string | null;
   ledgers: LedgerRow[];
 };
 
@@ -122,6 +130,10 @@ export const updateAccountGroupInputSchema = z.object({
   code: z.string().trim().max(32).optional().nullable(),
   scheduleIiiHead: z.string().trim().max(120).optional().nullable(),
   affectsGrossProfit: z.boolean().optional(),
+  costCentreMode: z.enum(["none", "optional", "mandatory"]).optional(),
+  profitCentreMode: z.enum(["none", "optional", "mandatory"]).optional(),
+  defaultCostCentreId: z.string().uuid().optional().nullable(),
+  defaultProfitCentreId: z.string().uuid().optional().nullable(),
 });
 
 export const createLedgerInputSchema = z.object({
@@ -137,6 +149,16 @@ export const createLedgerInputSchema = z.object({
     .regex(/^\d{4}-\d{2}-\d{2}$/)
     .optional()
     .nullable(),
+  costCentreModeOverride: z
+    .enum(["none", "optional", "mandatory"])
+    .optional()
+    .nullable(),
+  profitCentreModeOverride: z
+    .enum(["none", "optional", "mandatory"])
+    .optional()
+    .nullable(),
+  defaultCostCentreId: z.string().uuid().optional().nullable(),
+  defaultProfitCentreId: z.string().uuid().optional().nullable(),
 });
 
 type AccountMasterSqlRow = {
@@ -154,6 +176,10 @@ type AccountMasterSqlRow = {
   parent_id: string | null;
   sort_order: number;
   archived_at: string | null;
+  cost_centre_mode: "none" | "optional" | "mandatory" | null;
+  profit_centre_mode: "none" | "optional" | "mandatory" | null;
+  group_default_cost_centre_id: string | null;
+  group_default_profit_centre_id: string | null;
   account_id: string | null;
   account_name: string | null;
   code: string | null;
@@ -170,6 +196,10 @@ type AccountMasterSqlRow = {
   is_predefined: boolean | null;
   is_archived: boolean | null;
   schedule_iii_head: string | null;
+  cost_centre_mode_override: "none" | "optional" | "mandatory" | null;
+  profit_centre_mode_override: "none" | "optional" | "mandatory" | null;
+  default_cost_centre_id: string | null;
+  default_profit_centre_id: string | null;
   is_used: boolean | null;
   has_posted_entries: boolean | null;
 };
@@ -324,6 +354,9 @@ export async function listAccountMasters(
                g.schedule_iii_head AS group_schedule_iii_head,
                g.parent_id::text, g.sort_order,
                g.archived_at::text,
+               g.cost_centre_mode, g.profit_centre_mode,
+               g.default_cost_centre_id::text AS group_default_cost_centre_id,
+               g.default_profit_centre_id::text AS group_default_profit_centre_id,
                a.id::text AS account_id, a.name AS account_name, a.code,
                a.opening_balance::text AS opening_balance,
                a.opening_balance_type,
@@ -333,6 +366,8 @@ export async function listAccountMasters(
                a.gst_registration_type,
                a.ledger_kind, a.is_party, a.party_type, a.is_system, a.is_predefined,
                a.is_archived, a.schedule_iii_head,
+               a.cost_centre_mode_override, a.profit_centre_mode_override,
+               a.default_cost_centre_id::text, a.default_profit_centre_id::text,
                CASE WHEN a.id IS NULL THEN NULL ELSE (
                  EXISTS (
                    SELECT 1 FROM voucher_line vl
@@ -401,6 +436,10 @@ export async function listAccountMasters(
         path: row.group_name,
         sortOrder: row.sort_order,
         archivedAt: row.archived_at,
+        costCentreMode: row.cost_centre_mode ?? "none",
+        profitCentreMode: row.profit_centre_mode ?? "none",
+        defaultCostCentreId: row.group_default_cost_centre_id ?? null,
+        defaultProfitCentreId: row.group_default_profit_centre_id ?? null,
         ledgers: [],
       };
       groups.set(row.group_id, group);
@@ -437,6 +476,10 @@ export async function listAccountMasters(
         hasPostedEntries: row.has_posted_entries ?? false,
         isArchived: row.is_archived ?? false,
         scheduleIiiHead: row.schedule_iii_head ?? null,
+        costCentreModeOverride: row.cost_centre_mode_override ?? null,
+        profitCentreModeOverride: row.profit_centre_mode_override ?? null,
+        defaultCostCentreId: row.default_cost_centre_id ?? null,
+        defaultProfitCentreId: row.default_profit_centre_id ?? null,
       });
     }
   }
@@ -812,6 +855,10 @@ export async function updateAccountGroup(
     code?: string | null;
     scheduleIiiHead?: string | null;
     affectsGrossProfit?: boolean;
+    costCentreMode?: "none" | "optional" | "mandatory";
+    profitCentreMode?: "none" | "optional" | "mandatory";
+    defaultCostCentreId?: string | null;
+    defaultProfitCentreId?: string | null;
   },
 ): Promise<void> {
   const input = updateAccountGroupInputSchema.parse(rawInput);
@@ -838,6 +885,22 @@ export async function updateAccountGroup(
           code = ${input.code !== undefined ? input.code?.toUpperCase() || null : sql`code`},
           schedule_iii_head = ${input.scheduleIiiHead !== undefined ? input.scheduleIiiHead || null : sql`schedule_iii_head`},
           affects_gross_profit = ${input.affectsGrossProfit !== undefined ? input.affectsGrossProfit : sql`affects_gross_profit`},
+          cost_centre_mode = ${input.costCentreMode !== undefined ? input.costCentreMode : sql`cost_centre_mode`},
+          profit_centre_mode = ${input.profitCentreMode !== undefined ? input.profitCentreMode : sql`profit_centre_mode`},
+          default_cost_centre_id = ${
+            input.defaultCostCentreId !== undefined
+              ? input.defaultCostCentreId
+                ? sql`${input.defaultCostCentreId}::uuid`
+                : sql`NULL`
+              : sql`default_cost_centre_id`
+          },
+          default_profit_centre_id = ${
+            input.defaultProfitCentreId !== undefined
+              ? input.defaultProfitCentreId
+                ? sql`${input.defaultProfitCentreId}::uuid`
+                : sql`NULL`
+              : sql`default_profit_centre_id`
+          },
           updated_at = NOW()
       WHERE company_id = ${scope.companyId}::uuid AND id = ${input.id}::uuid
     `);
@@ -1257,11 +1320,17 @@ export async function createLedger(
       const rows = await tx.execute<{ id: string }>(sql`
         INSERT INTO account
           (company_id, account_group_id, name, code, schedule_iii_head, opening_balance,
-           opening_balance_type, is_system, is_predefined, ledger_kind, is_party, party_type)
+           opening_balance_type, is_system, is_predefined, ledger_kind, is_party, party_type,
+           cost_centre_mode_override, profit_centre_mode_override,
+           default_cost_centre_id, default_profit_centre_id)
         VALUES
           (${scope.companyId}::uuid, ${input.groupId}::uuid, ${name},
            ${code}, ${scheduleIiiHead}, ${openingAmount}::numeric, ${openingType},
-           false, false, ${derivedKind}, ${subtreePartyType !== null}, ${subtreePartyType})
+           false, false, ${derivedKind}, ${subtreePartyType !== null}, ${subtreePartyType},
+           ${input.costCentreModeOverride ?? null},
+           ${input.profitCentreModeOverride ?? null},
+           ${input.defaultCostCentreId ? sql`${input.defaultCostCentreId}::uuid` : sql`NULL`},
+           ${input.defaultProfitCentreId ? sql`${input.defaultProfitCentreId}::uuid` : sql`NULL`})
         RETURNING id
       `);
       const created = rows[0];
@@ -1298,6 +1367,10 @@ export async function updateLedger(
     code?: string | null;
     scheduleIiiHead?: string | null;
     confirmReclassify?: boolean;
+    costCentreModeOverride?: "none" | "optional" | "mandatory" | null;
+    profitCentreModeOverride?: "none" | "optional" | "mandatory" | null;
+    defaultCostCentreId?: string | null;
+    defaultProfitCentreId?: string | null;
   },
 ): Promise<void> {
   assertUuid(input.id, "account");
@@ -1362,6 +1435,18 @@ export async function updateLedger(
           account_group_id = ${input.groupId}::uuid,
           ${code !== undefined ? sql`code = ${code},` : sql``}
           ${scheduleIiiHead !== undefined ? sql`schedule_iii_head = ${scheduleIiiHead},` : sql``}
+          ${input.costCentreModeOverride !== undefined ? sql`cost_centre_mode_override = ${input.costCentreModeOverride},` : sql``}
+          ${input.profitCentreModeOverride !== undefined ? sql`profit_centre_mode_override = ${input.profitCentreModeOverride},` : sql``}
+          ${
+            input.defaultCostCentreId !== undefined
+              ? sql`default_cost_centre_id = ${input.defaultCostCentreId ? sql`${input.defaultCostCentreId}::uuid` : sql`NULL`},`
+              : sql``
+          }
+          ${
+            input.defaultProfitCentreId !== undefined
+              ? sql`default_profit_centre_id = ${input.defaultProfitCentreId ? sql`${input.defaultProfitCentreId}::uuid` : sql`NULL`},`
+              : sql``
+          }
           updated_at = NOW()
       WHERE company_id = ${scope.companyId}::uuid
         AND id = ${input.id}::uuid
@@ -1386,6 +1471,66 @@ export async function updateLedger(
                   statement: reclassifyInfo?.afterStatement ?? null,
                 },
               })}::jsonb)
+    `);
+  });
+}
+
+export async function updateLedgerAnalysisDefaults(
+  scope: ReportScope,
+  input: {
+    id: string;
+    costCentreModeOverride?: "none" | "optional" | "mandatory" | null;
+    profitCentreModeOverride?: "none" | "optional" | "mandatory" | null;
+    defaultCostCentreId?: string | null;
+    defaultProfitCentreId?: string | null;
+  },
+): Promise<void> {
+  assertUuid(input.id, "account");
+  await withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
+    const rows = await tx.execute<{
+      id: string;
+      cost_centre_mode_override: string | null;
+      profit_centre_mode_override: string | null;
+      default_cost_centre_id: string | null;
+      default_profit_centre_id: string | null;
+    }>(sql`
+      SELECT id::text, cost_centre_mode_override, profit_centre_mode_override,
+        default_cost_centre_id::text, default_profit_centre_id::text
+      FROM account
+      WHERE company_id = ${scope.companyId}::uuid AND id = ${input.id}::uuid
+      LIMIT 1
+    `);
+    const cur = rows[0];
+    if (!cur) throw new Error("This account no longer exists.");
+    await tx.execute(sql`
+      UPDATE account
+      SET
+        cost_centre_mode_override = ${input.costCentreModeOverride !== undefined ? input.costCentreModeOverride : cur.cost_centre_mode_override},
+        profit_centre_mode_override = ${input.profitCentreModeOverride !== undefined ? input.profitCentreModeOverride : cur.profit_centre_mode_override},
+        default_cost_centre_id = ${
+          (input.defaultCostCentreId !== undefined
+            ? input.defaultCostCentreId
+            : cur.default_cost_centre_id)
+            ? sql`${input.defaultCostCentreId !== undefined ? input.defaultCostCentreId : cur.default_cost_centre_id}::uuid`
+            : sql`NULL`
+        },
+        default_profit_centre_id = ${
+          (input.defaultProfitCentreId !== undefined
+            ? input.defaultProfitCentreId
+            : cur.default_profit_centre_id)
+            ? sql`${input.defaultProfitCentreId !== undefined ? input.defaultProfitCentreId : cur.default_profit_centre_id}::uuid`
+            : sql`NULL`
+        },
+        updated_at = NOW()
+      WHERE company_id = ${scope.companyId}::uuid AND id = ${input.id}::uuid
+    `);
+    await tx.execute(sql`
+      INSERT INTO audit_log (company_id, user_id, action, entity_type, entity_id, changes)
+      VALUES (
+        ${scope.companyId}::uuid, ${scope.userId}, 'update_analysis_defaults',
+        'account', ${input.id},
+        ${JSON.stringify({ before: cur, after: input })}::jsonb
+      )
     `);
   });
 }

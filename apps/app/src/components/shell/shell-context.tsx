@@ -485,6 +485,10 @@ export function ShellProvider({
   );
 }
 
+export function useOptionalShell(): ShellContextValue | null {
+  return React.useContext(ShellContext);
+}
+
 export function useShell(): ShellContextValue {
   const ctx = React.useContext(ShellContext);
   if (!ctx) {
