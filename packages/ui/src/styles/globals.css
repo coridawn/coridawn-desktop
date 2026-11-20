@@ -2280,20 +2280,22 @@
     }
   }
 
-  /* Secondary sidebar staggered left-to-right item entrance */
+  /* Secondary sidebar staggered left-to-right blurred item entrance */
   @keyframes secondary-nav-item-in {
     from {
       opacity: 0;
-      transform: translateX(-10px);
+      filter: blur(4px);
+      transform: translateX(-12px);
     }
     to {
       opacity: 1;
+      filter: blur(0);
       transform: translateX(0);
     }
   }
 
   .secondary-nav-stagger li {
-    animation: secondary-nav-item-in 180ms cubic-bezier(0.2, 0.8, 0, 1)
+    animation: secondary-nav-item-in 300ms cubic-bezier(0.2, 0.8, 0, 1)
       calc(var(--nav-item-index, 0) * 50ms) backwards;
   }
 }
