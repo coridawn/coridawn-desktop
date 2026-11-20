@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useMemo, useState, useTransition } from "react";
-import dynamic from "next/dynamic";
 import Decimal from "decimal.js";
 import type {
   ApproverRole,
@@ -28,43 +27,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@indisoftpro/ui/components/ui/select";
-import { Skeleton } from "@indisoftpro/ui/components/ui/skeleton";
 import { Switch } from "@indisoftpro/ui/components/ui/switch";
 import { Table } from "@indisoftpro/ui/components/ui/table";
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@indisoftpro/ui/components/ui/tabs";
 import {
   CheckIcon,
   PlusIcon,
   RefreshCwIcon,
   TrashIcon,
 } from "@indisoftpro/ui/components/ui/icons";
-
-const PoReleaseStrategyFlowCanvas = dynamic(
-  () =>
-    import("./po-release-strategy-flow-canvas").then(
-      (mod) => mod.PoReleaseStrategyFlowCanvas,
-    ),
-  {
-    ssr: false,
-    loading: () => (
-      <div className="flex flex-col gap-3">
-        <div className="flex items-center justify-between">
-          <Skeleton className="h-4 w-72" />
-          <div className="flex items-center gap-2">
-            <Skeleton className="h-7 w-20" />
-            <Skeleton className="h-7 w-24" />
-          </div>
-        </div>
-        <Skeleton className="h-128 w-full rounded-xl" />
-      </div>
-    ),
-  },
-);
 
 const ROLE_OPTIONS: Array<{ value: ApproverRole; label: string }> = [
   { value: "accountant", label: "Assistant Manager (Accountant)" },
@@ -145,28 +115,9 @@ export function PoReleaseStrategyBuilder({
     initial.allowSelfApproval,
   );
   const [slabs, setSlabs] = useState<ReleaseStrategySlab[]>(initial.slabs);
-  const [viewMode, setViewMode] = useState<"table" | "flow">("table");
   const [simAmount, setSimAmount] = useState("35000.00");
   const [error, setError] = useState<string | null>(null);
   const [savedBanner, setSavedBanner] = useState<string | null>(null);
-
-  const updateStep = (
-    slabIdx: number,
-    stepIdx: number,
-    patch: { label?: string; approverRole?: ApproverRole },
-  ) => {
-    setSlabs((prev) =>
-      prev.map((s, i) => {
-        if (i !== slabIdx) return s;
-        return {
-          ...s,
-          steps: s.steps.map((st, si) =>
-            si === stepIdx ? { ...st, ...patch } : st,
-          ),
-        };
-      }),
-    );
-  };
 
   const simulatedSlab = useMemo(
     () => simulateRoute(simAmount, slabs),
@@ -344,32 +295,17 @@ export function PoReleaseStrategyBuilder({
         </CardContent>
       </Card>
 
-      {/* Approval Slabs: Table View & Interactive Flow View */}
-      <Tabs
-        value={viewMode}
-        onValueChange={(v) => {
-          if (v === "table" || v === "flow") setViewMode(v);
-        }}
-      >
-        <Card>
-          <CardHeader className="flex flex-wrap flex-row items-center justify-between gap-2">
-            <div className="flex items-center gap-3">
-              <CardTitle>Approval slabs</CardTitle>
-              <TabsList>
-                <TabsTrigger value="table">Table view</TabsTrigger>
-                <TabsTrigger value="flow">Flow view</TabsTrigger>
-              </TabsList>
-            </div>
-            {viewMode === "table" && (
-              <Button type="button" size="xs" variant="outline" onClick={addSlab}>
-                <PlusIcon className="size-3.5" aria-hidden="true" />
-                Add slab
-              </Button>
-            )}
-          </CardHeader>
-          <CardContent className="p-4 pt-0">
-            <TabsContent value="table" className="mt-0 overflow-x-auto">
-              <Table className="w-full text-sm">
+      {/* Slabs Table */}
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between gap-2">
+          <CardTitle>Approval slabs (Table view)</CardTitle>
+          <Button type="button" size="xs" variant="outline" onClick={addSlab}>
+            <PlusIcon className="size-3.5" aria-hidden="true" />
+            Add slab
+          </Button>
+        </CardHeader>
+        <CardContent className="overflow-x-auto">
+          <Table className="w-full text-sm">
             <thead>
               <tr className="border-b border-border text-xs text-muted-foreground">
                 <th className="px-2 py-2 text-left font-medium">Slab label</th>
@@ -511,25 +447,8 @@ export function PoReleaseStrategyBuilder({
               ))}
             </tbody>
           </Table>
-            </TabsContent>
-
-            <TabsContent value="flow" className="mt-0">
-              <PoReleaseStrategyFlowCanvas
-                slabs={slabs}
-                isActive={isActive}
-                allowSelfApproval={allowSelfApproval}
-                simAmount={simAmount}
-                onAddSlab={addSlab}
-                onRemoveSlab={removeSlab}
-                onUpdateSlab={updateSlab}
-                onAddStepToSlab={addStepToSlab}
-                onRemoveStepFromSlab={removeStepFromSlab}
-                onUpdateStep={updateStep}
-              />
-            </TabsContent>
-          </CardContent>
-        </Card>
-      </Tabs>
+        </CardContent>
+      </Card>
 
       {/* Live Test-Route Simulator */}
       <Card>
