@@ -29,6 +29,7 @@ import { useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { SceneHeader } from "@/components/shell/scene-header";
 import { useAssistantPageContext } from "@/components/shell/ai-panel-context";
+import { useOptionalShell } from "@/components/shell/shell-context";
 import {
   reportCatalogue,
   reportGroups,
@@ -190,23 +191,30 @@ function ReportTable({
 }
 
 export function ReportsIndex() {
+  const shell = useOptionalShell();
+  const cpcEnabled = shell?.cpcEnabled ?? false;
   const [query, setQuery] = useState("");
   const favourites = useStoredIds(FAVOURITES);
   const recent = useStoredIds(RECENT);
 
+  const visibleCatalogue = useMemo(
+    () => reportCatalogue.filter((r) => !r.cpcOnly || cpcEnabled),
+    [cpcEnabled],
+  );
+
   const matches = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    if (!needle) return reportCatalogue;
-    return reportCatalogue.filter(
+    if (!needle) return visibleCatalogue;
+    return visibleCatalogue.filter(
       (r: ReportDefinition) =>
         r.name.toLowerCase().includes(needle) ||
         r.description.toLowerCase().includes(needle),
     );
-  }, [query]);
+  }, [query, visibleCatalogue]);
 
   const byId = useMemo(
-    () => new Map(reportCatalogue.map((r) => [r.id, r] as const)),
-    [],
+    () => new Map(visibleCatalogue.map((r) => [r.id, r] as const)),
+    [visibleCatalogue],
   );
 
   useAssistantPageContext({
@@ -326,6 +334,7 @@ export function ReportsIndex() {
         </Empty>
       ) : (
         reportGroups.map((group) => {
+          if (group === "Cost & Profit Centres" && !cpcEnabled) return null;
           const groupRows = matches.filter((r) => r.group === group);
           if (query.trim() && groupRows.length === 0) return null;
           return (

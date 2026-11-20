@@ -21,6 +21,7 @@ import {
   getThreeWayMatchVarianceReport,
 } from "@indisoftpro/services/procurement";
 import { createChargeService } from "@indisoftpro/services/charges";
+import { runCpcReport, type CpcReportId } from "@indisoftpro/services/cpc";
 import { formatDate, formatINR } from "@indisoftpro/i18n";
 import { identiconDataUri } from "@indisoftpro/identicon";
 import { reportScope, type Tenant } from "./tenant-context";
@@ -71,6 +72,11 @@ export type ReportModel = {
   /** Reports where a Dr/Cr split is meaningful; others hide the toggle. */
   hasAccountingView: boolean;
   accountingView: boolean;
+  /** CPC reports with pre- vs post-allocation toggle. */
+  hasAllocationToggle?: boolean;
+  allocationMode?: "post_allocation" | "pre_allocation";
+  costCentreId?: string | null;
+  profitCentreId?: string | null;
   /** Set while the report depends on a lane that has not landed yet. */
   pending: string | null;
   csvName: string;
@@ -106,7 +112,31 @@ export type ReportParams = {
   account?: string;
   groupId?: string;
   subgroups?: string;
+  alloc?: string;
+  costCentreId?: string;
+  profitCentreId?: string;
 };
+
+const CPC_REPORT_IDS = new Set<string>([
+  "cc-summary",
+  "cc-pnl",
+  "cc-breakup",
+  "cc-voucher-register",
+  "pc-pnl",
+  "pc-comparison",
+  "pc-breakup",
+  "pc-cc-cross",
+  "cpc-unallocated",
+  "cpc-gl-reconciliation",
+]);
+
+const CPC_ALLOCATION_TOGGLE_IDS = new Set<string>([
+  "cc-summary",
+  "cc-pnl",
+  "pc-pnl",
+  "pc-comparison",
+  "pc-cc-cross",
+]);
 
 const DASH = "–";
 const reports = createReportQueries();
@@ -1279,6 +1309,96 @@ export async function loadReport(
   const accountingView = ACCOUNTING_VIEWS.has(params.report)
     ? params.view !== "simple"
     : false;
+
+  if (CPC_REPORT_IDS.has(params.report)) {
+    if (!tenant.costProfitCentresEnabled) {
+      return {
+        ok: false,
+        message:
+          "Cost & profit centres are turned off for this company. Turn them on in Settings to view this report.",
+      };
+    }
+    const allocationMode =
+      params.alloc === "pre" ? "pre_allocation" : "post_allocation";
+    const [cpcRes, letterhead] = await Promise.all([
+      runCpcReport(scope, params.report as CpcReportId, {
+        allocationMode,
+        costCentreId: params.costCentreId ?? null,
+        profitCentreId: params.profitCentreId ?? null,
+      }),
+      loadLetterhead(tenant),
+    ]);
+
+    const grid: ReportGrid = {
+      caption: cpcRes.title,
+      columns: cpcRes.columns.map((c) => ({
+        header: c.label,
+        numeric: c.numeric,
+      })),
+      rows: cpcRes.rows.map((r) => ({
+        id: r.id,
+        group: r.group,
+        cells: cpcRes.columns.map((c) => {
+          const cell = r.cells[c.key] ?? { text: DASH };
+          const formattedText =
+            c.numeric && cell.value !== undefined ? money(cell.value) : cell.text;
+          return {
+            text: formattedText,
+            value: cell.value,
+            strong: cell.strong,
+            href:
+              c.key === cpcRes.columns[0]?.key && r.href ? r.href : undefined,
+          };
+        }),
+      })),
+      footer: cpcRes.footer
+        ? cpcRes.columns.map((c) => {
+            const fc = cpcRes.footer?.[c.key] ?? { text: "" };
+            return {
+              text:
+                c.numeric && fc.value !== undefined ? money(fc.value) : fc.text,
+              value: fc.value,
+              strong: true,
+            };
+          })
+        : undefined,
+    };
+
+    const stats: ReportStat[] = cpcRes.stats.map((s) => ({
+      label: s.label,
+      value: /^-?\d+\.\d{2}$/.test(s.value) ? money(s.value) : s.value,
+    }));
+
+    return {
+      ok: true,
+      page: {
+        ledgers: [],
+        selectedLedgerId: null,
+        accountGroups: [],
+        selectedGroupId: null,
+        includeSubgroups: true,
+        letterhead,
+        model: {
+          id: params.report,
+          name: title,
+          description: summary,
+          period,
+          grids: [grid],
+          stats,
+          notice: cpcRes.notice,
+          hasAccountingView: false,
+          accountingView: false,
+          hasAllocationToggle: CPC_ALLOCATION_TOGGLE_IDS.has(params.report),
+          allocationMode,
+          costCentreId: params.costCentreId ?? null,
+          profitCentreId: params.profitCentreId ?? null,
+          pending: null,
+          csvName: `${params.report}-${period.from}_${period.to}`,
+          empty: cpcRes.rows.length === 0,
+        },
+      },
+    };
+  }
 
   const needsLedgerPicker = params.report === "ledger";
   const [allLedgers, accountGroups] = await Promise.all([

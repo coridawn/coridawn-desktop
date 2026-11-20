@@ -18,6 +18,7 @@ import {
   exportCpcMastersCsv,
   exportTallyCostCentresXml,
   getCentreImpactPreview,
+  getCpcDashboardWidgets,
   getCpcSettings,
   getCpcMastersCsvTemplate,
   getNeedsAllocationQueue,
@@ -38,6 +39,7 @@ import {
   type CentreImpactPreview,
   type CostCategoryRow,
   type CostCentreRow,
+  type CpcDashboardWidgets,
   type CpcSettings,
   type CreateCostCentreInput,
   type CreateProfitCentreInput,
@@ -387,4 +389,13 @@ export async function bulkAssignNeedsAllocationAction(
     revalidatePath("/reports");
     return res;
   });
+}
+
+export async function getCpcDashboardWidgetsAction(): Promise<
+  GateResult<CpcDashboardWidgets>
+> {
+  const gate = await readGate();
+  return attempt(gate, "load cost and profit dashboard widgets", (scope) =>
+    getCpcDashboardWidgets(scope),
+  );
 }

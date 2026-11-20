@@ -656,6 +656,7 @@ export function ReportView({
         account: string;
         groupId: string | null;
         subgroups: boolean;
+        alloc: "pre" | "post";
       }
     >,
   ) => {
@@ -669,6 +670,10 @@ export function ReportView({
       account: selectedLedgerId ?? "",
       groupId: selectedGroupId,
       subgroups: includeSubgroups,
+      alloc:
+        model.allocationMode === "pre_allocation"
+          ? ("pre" as const)
+          : ("post" as const),
       ...next,
     };
     const params = new URLSearchParams({
@@ -686,6 +691,15 @@ export function ReportView({
     if (merged.groupId) {
       params.set("groupId", merged.groupId);
       if (!merged.subgroups) params.set("subgroups", "0");
+    }
+    if (model.hasAllocationToggle) {
+      params.set("alloc", merged.alloc);
+    }
+    if (model.costCentreId) {
+      params.set("costCentreId", model.costCentreId);
+    }
+    if (model.profitCentreId) {
+      params.set("profitCentreId", model.profitCentreId);
     }
     router.replace(`${pathname}?${params.toString()}`);
   };
@@ -738,6 +752,20 @@ export function ReportView({
                   />
                   <Label className="text-muted-foreground text-xs">
                     Accounting view
+                  </Label>
+                </div>
+              )}
+              {model.hasAllocationToggle && (
+                <div className="flex items-center gap-2">
+                  <Switch
+                    aria-label="Include overhead allocations"
+                    checked={model.allocationMode !== "pre_allocation"}
+                    onCheckedChange={(value) =>
+                      push({ alloc: value ? "post" : "pre" })
+                    }
+                  />
+                  <Label className="text-muted-foreground text-xs">
+                    Post-allocation
                   </Label>
                 </div>
               )}

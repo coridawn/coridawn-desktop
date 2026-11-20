@@ -56,6 +56,9 @@ export default async function ReportPage({
     account: first(query.account),
     groupId: first(query.groupId),
     subgroups: first(query.subgroups),
+    alloc: first(query.alloc),
+    costCentreId: first(query.costCentreId),
+    profitCentreId: first(query.profitCentreId),
   });
 
   if (!load.ok) {

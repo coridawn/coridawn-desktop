@@ -110,7 +110,8 @@ import {
 import { useOptionalFavorites } from "@/components/shell/favorites-context";
 import { getNavIcon } from "@/components/shell/nav-icons";
 import { useOptionalShell } from "@/components/shell/shell-context";
-import { getNeedsAllocationQueueAction } from "@/app/(shell)/accounting/cpc-actions";
+import { getCpcDashboardWidgetsAction } from "@/app/(shell)/accounting/cpc-actions";
+import type { CpcDashboardWidgets } from "@indisoftpro/services/cpc";
 import type { DashboardData, GstLiabilityPoint } from "@/lib/dashboard-data";
 
 interface HomeViewProps {
@@ -1183,23 +1184,19 @@ export function HomeView({
   const { ask } = useAiPanel();
   const shell = useOptionalShell();
   const cpcEnabled = shell?.cpcEnabled ?? false;
-  const [unallocatedSummary, setUnallocatedSummary] = React.useState<{
-    totalCount: number;
-    totalAmount: string;
-  } | null>(null);
+  const [cpcWidgets, setCpcWidgets] = React.useState<CpcDashboardWidgets | null>(
+    null,
+  );
 
   React.useEffect(() => {
     if (!cpcEnabled) {
-      setUnallocatedSummary(null);
+      setCpcWidgets(null);
       return;
     }
     let cancelled = false;
-    void getNeedsAllocationQueueAction().then((res) => {
-      if (!cancelled && res.ok) {
-        setUnallocatedSummary({
-          totalCount: res.data.summary.totalCount,
-          totalAmount: res.data.summary.totalAmount,
-        });
+    void getCpcDashboardWidgetsAction().then((res) => {
+      if (!cancelled && res.ok && res.data.enabled) {
+        setCpcWidgets(res.data);
       }
     });
     return () => {
@@ -1740,18 +1737,18 @@ export function HomeView({
           </div>
 
           {cpcEnabled &&
-            unallocatedSummary &&
-            unallocatedSummary.totalCount > 0 && (
+            cpcWidgets &&
+            cpcWidgets.unallocatedCount > 0 && (
               <Alert variant="warning" data-testid="home-unallocated-alert">
                 <TriangleAlertIcon className="size-4" />
                 <AlertTitle>
-                  {unallocatedSummary.totalCount} unallocated{" "}
-                  {unallocatedSummary.totalCount === 1 ? "entry" : "entries"}
+                  {cpcWidgets.unallocatedCount} unallocated{" "}
+                  {cpcWidgets.unallocatedCount === 1 ? "entry" : "entries"}
                 </AlertTitle>
                 <AlertDescription>
                   P&amp;L postings totalling{" "}
                   <span className="font-semibold tabular-nums">
-                    <Money value={unallocatedSummary.totalAmount} alignRight={false} />
+                    <Money value={cpcWidgets.unallocatedAmount} alignRight={false} />
                   </span>{" "}
                   need a cost centre or profit centre tag.
                 </AlertDescription>
@@ -1888,6 +1885,113 @@ export function HomeView({
             <GstLiabilityChartCard gstLiability={dashboardData.gstLiability} />
             <ProfitAndHealthCard dashboardData={dashboardData} />
           </div>
+
+          {/* Row 3b (CPC only): Profit Centres & Top Cost Centres */}
+          {cpcEnabled &&
+            cpcWidgets &&
+            (cpcWidgets.topProfitCentres.length > 0 ||
+              cpcWidgets.topCostCentres.length > 0) && (
+              <div
+                data-testid="home-cpc-widgets"
+                className="grid grid-cols-1 gap-6 @4xl/main:grid-cols-12"
+              >
+                <Frame className="@4xl/main:col-span-6">
+                  <FrameHeader className="flex flex-row items-center justify-between gap-2">
+                    <div>
+                      <FrameTitle>Top profit centres</FrameTitle>
+                      <FrameDescription>
+                        Net profitability ({cpcWidgets.fromDate} to {cpcWidgets.toDate})
+                      </FrameDescription>
+                    </div>
+                    <Button
+                      size="xs"
+                      variant="ghost"
+                      render={<Link href="/reports/pc-comparison" />}
+                    >
+                      Compare branches
+                      <ArrowRightIcon className="size-3" />
+                    </Button>
+                  </FrameHeader>
+                  <FramePanel className="flex flex-col gap-2">
+                    {cpcWidgets.topProfitCentres.length === 0 ? (
+                      <span className="text-xs text-muted-foreground">
+                        No profit centre transactions posted yet.
+                      </span>
+                    ) : (
+                      cpcWidgets.topProfitCentres.map((pc) => (
+                        <div
+                          key={pc.id}
+                          className="flex items-center justify-between gap-2 text-xs"
+                        >
+                          <Link
+                            href={`/reports/pc-breakup?profitCentreId=${pc.id}`}
+                            className="font-medium text-foreground hover:underline truncate"
+                          >
+                            {pc.name}
+                          </Link>
+                          <div className="flex items-center gap-2 shrink-0 tabular-nums">
+                            <span className="text-muted-foreground">
+                              {pc.marginPercent}% margin
+                            </span>
+                            <span className="font-semibold text-foreground">
+                              <Money value={pc.netProfit} alignRight />
+                            </span>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </FramePanel>
+                </Frame>
+
+                <Frame className="@4xl/main:col-span-6">
+                  <FrameHeader className="flex flex-row items-center justify-between gap-2">
+                    <div>
+                      <FrameTitle>Top cost centres by spend</FrameTitle>
+                      <FrameDescription>
+                        Share of tracked operating costs
+                      </FrameDescription>
+                    </div>
+                    <Button
+                      size="xs"
+                      variant="ghost"
+                      render={<Link href="/reports/cc-summary" />}
+                    >
+                      Cost summary
+                      <ArrowRightIcon className="size-3" />
+                    </Button>
+                  </FrameHeader>
+                  <FramePanel className="flex flex-col gap-2">
+                    {cpcWidgets.topCostCentres.length === 0 ? (
+                      <span className="text-xs text-muted-foreground">
+                        No cost centre expenses allocated yet.
+                      </span>
+                    ) : (
+                      cpcWidgets.topCostCentres.map((cc) => (
+                        <div
+                          key={cc.id}
+                          className="flex items-center justify-between gap-2 text-xs"
+                        >
+                          <Link
+                            href={`/reports/cc-voucher-register?costCentreId=${cc.id}`}
+                            className="font-medium text-foreground hover:underline truncate"
+                          >
+                            {cc.name}
+                          </Link>
+                          <div className="flex items-center gap-2 shrink-0 tabular-nums">
+                            <span className="text-muted-foreground">
+                              {cc.sharePercent}%
+                            </span>
+                            <span className="font-semibold text-foreground">
+                              <Money value={cc.expense} alignRight />
+                            </span>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </FramePanel>
+                </Frame>
+              </div>
+            )}
 
           {/* Row 4: Recent & Overdue Vouchers ReUI DataGrid */}
           <VouchersCommandGrid

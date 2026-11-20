@@ -11,6 +11,7 @@ export type ReportGroup =
   | "Money owed"
   | "Registers"
   | "GST & Tax"
+  | "Cost & Profit Centres"
   | "AI & Enterprise";
 
 export type ReportDefinition = {
@@ -20,6 +21,7 @@ export type ReportDefinition = {
   kind: ReportKind;
   group: ReportGroup;
   href?: string;
+  cpcOnly?: boolean;
 };
 
 export const reportGroups: ReportGroup[] = [
@@ -28,6 +30,7 @@ export const reportGroups: ReportGroup[] = [
   "Money owed",
   "Registers",
   "GST & Tax",
+  "Cost & Profit Centres",
   "AI & Enterprise",
 ];
 
@@ -194,5 +197,85 @@ export const reportCatalogue: ReportDefinition[] = [
     kind: "table",
     group: "AI & Enterprise",
     href: "/portfolio",
+  },
+  {
+    id: "cc-summary",
+    name: "Cost centre summary",
+    description: "Hierarchy rollup of direct costs and allocated overheads per cost centre.",
+    kind: "table",
+    group: "Cost & Profit Centres",
+    cpcOnly: true,
+  },
+  {
+    id: "cc-pnl",
+    name: "Cost centre P&L",
+    description: "Income and expenses by ledger for selected cost centres.",
+    kind: "bar",
+    group: "Cost & Profit Centres",
+    cpcOnly: true,
+  },
+  {
+    id: "cc-breakup",
+    name: "Cost centre breakup",
+    description: "Matrix of cost centres across account groups and spend heads.",
+    kind: "table",
+    group: "Cost & Profit Centres",
+    cpcOnly: true,
+  },
+  {
+    id: "cc-voucher-register",
+    name: "Cost centre voucher register",
+    description: "Every posting line and split share tagged to a cost centre.",
+    kind: "table",
+    group: "Cost & Profit Centres",
+    cpcOnly: true,
+  },
+  {
+    id: "pc-pnl",
+    name: "Profit centre P&L",
+    description: "Branch/segment Revenue, COGS, Gross Margin, OpEx, and EBIT.",
+    kind: "bar",
+    group: "Cost & Profit Centres",
+    cpcOnly: true,
+  },
+  {
+    id: "pc-comparison",
+    name: "Branch / profit centre comparison",
+    description: "Side-by-side branch profitability and margin comparison.",
+    kind: "bar",
+    group: "Cost & Profit Centres",
+    cpcOnly: true,
+  },
+  {
+    id: "pc-breakup",
+    name: "Profit centre breakup",
+    description: "Account group revenue and expense breakdown per profit centre.",
+    kind: "table",
+    group: "Cost & Profit Centres",
+    cpcOnly: true,
+  },
+  {
+    id: "pc-cc-cross",
+    name: "Profit x Cost centre matrix",
+    description: "Cross-tabulation of cost centres operating inside each profit centre.",
+    kind: "table",
+    group: "Cost & Profit Centres",
+    cpcOnly: true,
+  },
+  {
+    id: "cpc-unallocated",
+    name: "Unallocated entries",
+    description: "P&L entries missing a cost centre or profit centre tag.",
+    kind: "table",
+    group: "Cost & Profit Centres",
+    cpcOnly: true,
+  },
+  {
+    id: "cpc-gl-reconciliation",
+    name: "CPC vs GL reconciliation",
+    description: "Mathematical proof that centres + unallocated equal GL P&L exactly.",
+    kind: "table",
+    group: "Cost & Profit Centres",
+    cpcOnly: true,
   },
 ];
