@@ -24,6 +24,7 @@ import {
 } from "@indisoftpro/tax";
 import { validateVoucherCandidate } from "@indisoftpro/validation";
 import {
+  resolveCreditPeriodAndDueDate,
   type IsoDate,
   type Money,
   type ReportScope,
@@ -36,6 +37,7 @@ import {
   cogsContraInTx,
   purchaseContraInTx,
   recordStockMovementInTx,
+  resolveCompanyGodownPolicy,
   reverseVoucherStockMovementsInTx,
 } from "../stock/postings";
 import { recordGstDocument } from "../gst/documents";
@@ -72,6 +74,8 @@ const OWNER_PARTY_NAME = "Owner / Proprietor";
 export interface FlowAccount {
   id: string;
   name: string;
+  ledgerKind?: "general" | "customer" | "supplier";
+  isSystem?: boolean;
   isParty: boolean;
   partyType: string | null;
   reservedKey: string | null;
@@ -337,6 +341,8 @@ export function createTransactionService(deps?: {
     const rows = await tx.execute<{
       id: string;
       name: string;
+      ledger_kind: "general" | "customer" | "supplier" | null;
+      is_system: boolean;
       is_party: boolean;
       party_type: string | null;
       reserved_key: string | null;
@@ -363,6 +369,8 @@ export function createTransactionService(deps?: {
     }>(sql`
       SELECT a.id,
              a.name,
+             a.ledger_kind,
+             COALESCE(a.is_system, false) AS is_system,
              a.is_party,
              a.party_type,
              g.reserved_key,
@@ -393,6 +401,14 @@ export function createTransactionService(deps?: {
     return rows.map((r) => ({
       id: r.id,
       name: r.name,
+      ledgerKind:
+        r.ledger_kind ??
+        (r.party_type === "debtor"
+          ? "customer"
+          : r.party_type === "creditor"
+            ? "supplier"
+            : "general"),
+      isSystem: r.is_system,
       isParty: r.is_party,
       partyType: r.party_type,
       reservedKey: r.reserved_key,
@@ -1280,31 +1296,61 @@ export function createTransactionService(deps?: {
     rawSubmission: FlowSubmission,
     options?: { draftVoucherId?: string; referenceId?: string },
   ): Promise<PostedFlow> {
-    // Resolve missing godowns for outbound stock lines before inserting voucher_stock_line so
-    // voucher details and stock_movement point to the actual warehouse holding stock (S-06).
+    // Godown integrity: inherit godown from linked GRN line when present; in multi-godown
+    // companies require explicit godown on every stock line (never silently default to Main Location).
+    const godownPolicy =
+      submission.stock.length > 0
+        ? await resolveCompanyGodownPolicy(tx, scope.companyId)
+        : null;
+    const godownNameById = new Map(
+      (godownPolicy?.godowns ?? []).map((g) => [g.id, g.name]),
+    );
+    const procLines = submission.procurement?.lines ?? [];
+
     const resolvedStock = await Promise.all(
-      submission.stock.map(async (s) => {
-        if (s.godownId || s.direction !== "out") return s;
-        const best = await tx.execute<{
-          godown_id: string;
-          godown_name: string;
-        }>(sql`
-          SELECT g.id::text AS godown_id, g.name AS godown_name
-          FROM stock_movement m
-          JOIN godown g ON g.id = m.godown_id
-          WHERE m.company_id = ${scope.companyId}::uuid
-            AND m.stock_item_id = ${s.stockItemId}::uuid
-            AND m.occurred_on <= ${submission.date}
-          GROUP BY g.id, g.name
-          HAVING SUM(CASE WHEN m.direction = 'in' THEN m.quantity ELSE -m.quantity END) > 0
-          ORDER BY SUM(CASE WHEN m.direction = 'in' THEN m.quantity ELSE -m.quantity END) DESC
-          LIMIT 1
-        `);
-        if (best[0]) {
+      submission.stock.map(async (s, idx) => {
+        let nextGodownId = s.godownId || null;
+        let nextGodownName = s.godownName || null;
+
+        // Inherit godown from linked GRN line if present
+        const matchedProc = procLines[idx];
+        if (matchedProc?.grnLineId) {
+          const grnGd = await tx.execute<{
+            godown_id: string | null;
+            godown_name: string | null;
+          }>(sql`
+            SELECT gl.godown_id::text, g.name AS godown_name
+            FROM grn_line gl
+            LEFT JOIN godown g ON g.id = gl.godown_id
+            WHERE gl.company_id = ${scope.companyId}::uuid
+              AND gl.id = ${matchedProc.grnLineId}::uuid
+            LIMIT 1
+          `);
+          if (grnGd[0]?.godown_id) {
+            nextGodownId = grnGd[0].godown_id;
+            nextGodownName = grnGd[0].godown_name ?? godownNameById.get(nextGodownId) ?? null;
+          }
+        }
+
+        if (!nextGodownId && godownPolicy) {
+          if (godownPolicy.isMultiGodown) {
+            throw new Error(
+              `Select a godown for "${s.stockItemName}" before posting.`,
+            );
+          }
+          if (godownPolicy.godowns.length === 1) {
+            nextGodownId = godownPolicy.godowns[0]!.id;
+            nextGodownName = godownPolicy.godowns[0]!.name;
+          }
+        } else if (nextGodownId && !nextGodownName) {
+          nextGodownName = godownNameById.get(nextGodownId) ?? null;
+        }
+
+        if (nextGodownId !== s.godownId || nextGodownName !== s.godownName) {
           return {
             ...s,
-            godownId: best[0].godown_id,
-            godownName: best[0].godown_name,
+            godownId: nextGodownId,
+            godownName: nextGodownName,
           };
         }
         return s;
@@ -1615,6 +1661,48 @@ export function createTransactionService(deps?: {
         })),
         tax,
       });
+    }
+
+    // v11 Phase 4: Persist resolved credit_days, due_date, due_date_source on voucher & bill_allocation
+    if (
+      effectiveSubmission.flow.voucherType === "sales" ||
+      effectiveSubmission.flow.voucherType === "purchase"
+    ) {
+      let poCreditDays: number | null = null;
+      if (effectiveSubmission.procurement?.purchaseOrderId) {
+        const poRows = await tx.execute<{ credit_days: number | null }>(sql`
+          SELECT credit_days FROM purchase_order
+          WHERE company_id = ${scope.companyId}::uuid
+            AND id = ${effectiveSubmission.procurement.purchaseOrderId}::uuid
+          LIMIT 1
+        `);
+        poCreditDays = poRows[0]?.credit_days ?? null;
+      }
+      const partyForDue = list.find(
+        (a) => a.id === effectiveSubmission.partyAccountId,
+      );
+      const resolvedDue = resolveCreditPeriodAndDueDate({
+        billDate: effectiveSubmission.date,
+        manualDueDate: effectiveSubmission.dueDate ?? null,
+        billCreditDays: effectiveSubmission.creditPeriodDays ?? null,
+        poCreditDays,
+        partyCreditDays: partyForDue?.creditPeriodDays ?? null,
+      });
+      await tx.execute(sql`
+        UPDATE voucher
+        SET credit_days = ${resolvedDue.creditDays},
+            due_date = ${resolvedDue.dueDate}::date,
+            due_date_source = ${resolvedDue.source}
+        WHERE company_id = ${scope.companyId}::uuid
+          AND id = ${voucher.id}::uuid
+      `);
+      await tx.execute(sql`
+        UPDATE bill_allocation
+        SET credit_days = ${resolvedDue.creditDays},
+            due_date = ${resolvedDue.dueDate}::date
+        WHERE company_id = ${scope.companyId}::uuid
+          AND voucher_id = ${voucher.id}::uuid
+      `);
     }
 
     // S-07: Auto-settle paid_full / partly_paid sales & purchases, and default Walk-in cash sales
@@ -2111,7 +2199,7 @@ export function createTransactionService(deps?: {
                  OR al.changes->>'originalVoucherId' = ${voucherId})
           ORDER BY al.created_at, al.id
         `);
-          return rows.map((r) => ({
+          const events: TimelineEvent[] = rows.map((r) => ({
             at: r.created_at,
             label:
               r.action === "COMMENT_VOUCHER" && r.comment_text
@@ -2124,6 +2212,41 @@ export function createTransactionService(deps?: {
                 ? null
                 : new Decimal(r.total_amount).toFixed(2),
           }));
+
+          // v11 Phase 5 (S7): Ensure a Posted event is always visible on posted vouchers
+          const hasPostedEvent = rows.some(
+            (r) =>
+              r.action === "POST_VOUCHER" ||
+              r.action === "CREATE_AND_POST_VOUCHER",
+          );
+          if (!hasPostedEvent) {
+            const vRows = await tx.execute<{
+              status: string;
+              voucher_number: string;
+              total_amount: string;
+              created_at: string;
+              updated_at: string;
+            }>(sql`
+              SELECT status, voucher_number, total_amount::text,
+                     created_at::text, updated_at::text
+              FROM voucher
+              WHERE company_id = ${scope.companyId}::uuid
+                AND id = ${voucherId}::uuid
+              LIMIT 1
+            `);
+            const v = vRows[0];
+            if (v && v.status === "posted") {
+              events.push({
+                at: v.updated_at || v.created_at,
+                label: TIMELINE_LABELS.POST_VOUCHER!,
+                voucherId,
+                voucherNumber: v.voucher_number,
+                amount: new Decimal(v.total_amount).toFixed(2),
+              });
+            }
+          }
+
+          return events;
         },
       );
     },
@@ -2133,6 +2256,7 @@ export function createTransactionService(deps?: {
 const TIMELINE_LABELS: Record<string, string> = {
   CREATE_VOUCHER_DRAFT: "Saved as a draft",
   UPDATE_VOUCHER_DRAFT: "Draft updated",
+  CREATE_AND_POST_VOUCHER: "Posted to your books",
   POST_VOUCHER: "Posted to your books",
   REVERSE_VOUCHER: "Cancelled by reversal",
   AMEND_VOUCHER: "Amended",

@@ -182,6 +182,7 @@ export function SettingsRail({
     <ShopifyInspector
       flow={flow}
       documentProps={{
+        voucherType: flow.voucherType,
         voucherNumber: voucherNumber || "Draft",
         series:
           numberingSeries || companyProfile?.invoicePrefix || "INV/26-27/",

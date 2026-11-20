@@ -517,6 +517,12 @@ export interface QuickCreateItemInput {
   gstRate?: string;
   hsnSac?: string;
   openingQuantity?: string;
+  godownId?: string | null;
+  openingBalances?: Array<{
+    godownId: string | null;
+    quantity: string;
+    rate?: string;
+  }>;
 }
 
 export async function quickCreateItemAction(
@@ -712,6 +718,40 @@ export async function quickCreateItemAction(
         reorderLevel: null,
       };
     });
+
+    // S3->S4 fix: persist godown-wise opening stock movements + balanced Stock-in-hand journal
+    if (input.itemType === "stock") {
+      const openingRows =
+        input.openingBalances && input.openingBalances.length > 0
+          ? input.openingBalances
+          : input.openingQuantity && Number(input.openingQuantity) > 0
+            ? [
+                {
+                  godownId: input.godownId ?? null,
+                  quantity: input.openingQuantity.trim(),
+                  rate: input.standardCost ?? input.sellingPrice ?? "0.00",
+                },
+              ]
+            : [];
+      if (openingRows.length > 0) {
+        const [{ syncOpeningStockByGodown }, { thisFy }] = await Promise.all([
+          import("@indisoftpro/services/stock"),
+          import("@/lib/tenant-gate"),
+        ]);
+        const period = thisFy();
+        const synced = await syncOpeningStockByGodown(
+          { companyId, userId, period },
+          {
+            stockItemId: newItem.id,
+            itemLabel: newItem.name,
+            defaultRate: input.standardCost ?? input.sellingPrice ?? "0.00",
+            date: period.from,
+            rows: openingRows,
+          },
+        );
+        newItem.currentStock = synced.totalQuantity;
+      }
+    }
 
     return { ok: true, data: newItem };
   } catch (err) {

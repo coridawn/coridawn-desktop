@@ -52,7 +52,9 @@ export const purchaseOrder = pgTable(
       .notNull()
       .default("0.00"),
     voucherId: uuid("voucher_id").references(() => voucher.id),
+    creditDays: integer("credit_days"),
     createdBy: text("created_by").notNull(),
+    version: integer("version").notNull().default(1),
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
   },
@@ -152,6 +154,8 @@ export const goodsReceiptNote = pgTable(
     cancelledAt: timestamp("cancelled_at"),
     cancelReason: text("cancel_reason"),
     createdBy: text("created_by").notNull(),
+    version: integer("version").notNull().default(1),
+    idempotencyKey: text("idempotency_key"),
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
   },
@@ -175,6 +179,10 @@ export const grnLine = pgTable(
     grnId: uuid("grn_id")
       .notNull()
       .references(() => goodsReceiptNote.id, { onDelete: "cascade" }),
+    purchaseOrderId: uuid("purchase_order_id").references(
+      () => purchaseOrder.id,
+      { onDelete: "set null" },
+    ),
     purchaseOrderLineId: uuid("purchase_order_line_id").references(
       () => purchaseOrderLine.id,
     ),
@@ -202,6 +210,31 @@ export const grnLine = pgTable(
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
   (t) => [index("grn_line_grn_idx").on(t.companyId, t.grnId, t.lineNo)],
+);
+
+export const grnPurchaseOrder = pgTable(
+  "grn_purchase_order",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => company.id, { onDelete: "cascade" }),
+    grnId: uuid("grn_id")
+      .notNull()
+      .references(() => goodsReceiptNote.id, { onDelete: "cascade" }),
+    purchaseOrderId: uuid("purchase_order_id")
+      .notNull()
+      .references(() => purchaseOrder.id, { onDelete: "restrict" }),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("ux_grn_purchase_order_pair").on(
+      t.companyId,
+      t.grnId,
+      t.purchaseOrderId,
+    ),
+    index("ix_grn_purchase_order_po").on(t.companyId, t.purchaseOrderId),
+  ],
 );
 
 export const purchaseBillMatch = pgTable(

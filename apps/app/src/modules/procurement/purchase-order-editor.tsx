@@ -150,6 +150,9 @@ export function PurchaseOrderEditor({
     masters.stockItems,
   );
 
+  const isMultiGodown = masters.godowns.length > 1;
+  const singleGodownId = isMultiGodown ? "" : (masters.godowns[0]?.id ?? "");
+
   const [supplierAccountId, setSupplierAccountId] = useState(
     initialPo?.supplierAccountId ?? "",
   );
@@ -158,7 +161,7 @@ export function PurchaseOrderEditor({
     initialPo?.expectedDeliveryDate ?? "",
   );
   const [deliveryGodownId, setDeliveryGodownId] = useState<string>(
-    initialPo?.deliveryGodownId ?? masters.godowns[0]?.id ?? "",
+    initialPo?.deliveryGodownId ?? singleGodownId,
   );
   const [referenceNo, setReferenceNo] = useState(initialPo?.referenceNo ?? "");
   const [paymentTerms, setPaymentTerms] = useState(
@@ -180,7 +183,7 @@ export function PurchaseOrderEditor({
           godownId: l.godownId ?? "",
           autofilledFromMaster: false,
         }))
-      : [emptyLine(masters.godowns[0]?.id ?? "")],
+      : [emptyLine(singleGodownId)],
   );
 
   const [isDirty, setIsDirty] = useState(false);
@@ -370,6 +373,9 @@ export function PurchaseOrderEditor({
     }
     if (validLines.length === 0) return "Add at least one item line.";
     for (const l of validLines) {
+      if (isMultiGodown && !(l.godownId || deliveryGodownId)) {
+        return `Select a delivery godown for ${l.itemName} to continue.`;
+      }
       let qty: Decimal;
       try {
         qty = new Decimal(l.orderedQty || "0");
@@ -380,7 +386,14 @@ export function PurchaseOrderEditor({
         return `Quantity must be greater than zero for ${l.itemName}.`;
     }
     return null;
-  }, [supplierAccountId, poDate, expectedDeliveryDate, validLines]);
+  }, [
+    supplierAccountId,
+    poDate,
+    expectedDeliveryDate,
+    validLines,
+    isMultiGodown,
+    deliveryGodownId,
+  ]);
 
   const submitPo = (submitForApproval: boolean) => {
     if (submittingRef.current || isPending) return;
@@ -677,7 +690,7 @@ export function PurchaseOrderEditor({
 
           <div className="flex flex-col gap-1.5 md:col-span-4">
             <Label htmlFor="po-godown" className="text-xs font-medium">
-              Delivery godown
+              Delivery godown {isMultiGodown ? "*" : ""}
             </Label>
             <GodownPicker
               id="po-godown"
@@ -685,9 +698,18 @@ export function PurchaseOrderEditor({
               value={deliveryGodownId}
               onValueChange={(id) => {
                 setIsDirty(true);
+                const prev = deliveryGodownId;
                 setDeliveryGodownId(id);
+                setLines((curr) =>
+                  curr.map((l) =>
+                    !l.godownId || l.godownId === prev
+                      ? { ...l, godownId: id }
+                      : l,
+                  ),
+                );
               }}
-              allowClear
+              placeholder="Select godown"
+              allowClear={!isMultiGodown}
               disabled={isLockedForEdit}
             />
           </div>

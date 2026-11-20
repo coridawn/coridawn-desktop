@@ -30,6 +30,21 @@ import { Progress } from "@indisoftpro/ui/components/ui/progress";
 import { Switch } from "@indisoftpro/ui/components/ui/switch";
 import { cn } from "@indisoftpro/ui/lib/utils";
 
+const BUSINESS_CONSTITUTIONS = [
+  { value: "proprietorship", label: "Proprietorship" },
+  { value: "partnership", label: "Partnership Firm" },
+  { value: "llp", label: "Limited Liability Partnership (LLP)" },
+  { value: "pvt_ltd", label: "Private Limited Company" },
+  { value: "public_ltd", label: "Public Limited Company" },
+  { value: "opc", label: "One Person Company (OPC)" },
+  { value: "huf", label: "Hindu Undivided Family (HUF)" },
+  { value: "others", label: "Others" },
+] as const;
+
+type BusinessConstitution = (typeof BUSINESS_CONSTITUTIONS)[number]["value"];
+const BUSINESS_CONSTITUTION_VALUES: readonly BusinessConstitution[] =
+  BUSINESS_CONSTITUTIONS.map((c) => c.value);
+
 const STATES = [
   { code: "27", name: "Maharashtra" },
   { code: "07", name: "Delhi" },
@@ -194,9 +209,9 @@ export function OnboardingWizard() {
   ]);
   const [legalName, setLegalName] = React.useState("");
   const [tradeName, setTradeName] = React.useState("");
-  const [businessConstitution, setBusinessConstitution] = React.useState<
-    "proprietorship" | "partnership" | "llp" | "pvt_ltd" | "opc"
-  >("proprietorship");
+  const [businessConstitution, setBusinessConstitution] =
+    React.useState<BusinessConstitution>("proprietorship");
+  const [constitutionOther, setConstitutionOther] = React.useState("");
   const [gstRegistrationType, setGstRegistrationType] = React.useState<
     "regular" | "composition" | "unregistered"
   >("regular");
@@ -759,16 +774,19 @@ export function OnboardingWizard() {
                       Constitution
                     </label>
                     <Select
+                      items={BUSINESS_CONSTITUTIONS.map((c) => ({
+                        value: c.value,
+                        label: c.label,
+                      }))}
                       value={businessConstitution}
                       onValueChange={(val) => {
                         if (
-                          val === "proprietorship" ||
-                          val === "partnership" ||
-                          val === "llp" ||
-                          val === "pvt_ltd" ||
-                          val === "opc"
+                          val &&
+                          BUSINESS_CONSTITUTION_VALUES.includes(
+                            val as BusinessConstitution,
+                          )
                         ) {
-                          setBusinessConstitution(val);
+                          setBusinessConstitution(val as BusinessConstitution);
                         }
                       }}
                     >
@@ -776,17 +794,22 @@ export function OnboardingWizard() {
                         <SelectValue placeholder="Business constitution" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="proprietorship">
-                          Proprietorship
-                        </SelectItem>
-                        <SelectItem value="partnership">Partnership</SelectItem>
-                        <SelectItem value="llp">LLP</SelectItem>
-                        <SelectItem value="pvt_ltd">Private Limited</SelectItem>
-                        <SelectItem value="opc">
-                          One Person Company (OPC)
-                        </SelectItem>
+                        {BUSINESS_CONSTITUTIONS.map((c) => (
+                          <SelectItem key={c.value} value={c.value}>
+                            {c.label}
+                          </SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
+                    {businessConstitution === "others" && (
+                      <Input
+                        size="sm"
+                        required
+                        value={constitutionOther}
+                        onChange={(e) => setConstitutionOther(e.target.value)}
+                        placeholder="Specify constitution (e.g. Trust, Society, AOP)"
+                      />
+                    )}
                   </div>
                 </div>
 

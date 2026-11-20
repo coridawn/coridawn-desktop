@@ -6,7 +6,6 @@ import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
 import { MoneyInput } from "@indisoftpro/ui/components/ui/money";
-import { QuantityInput } from "@indisoftpro/ui/components/ui/quantity";
 import { DateField } from "@indisoftpro/ui/components/patterns/date-field";
 import {
   Dialog,
@@ -36,6 +35,11 @@ import type {
   UnitRow,
 } from "@indisoftpro/services/stock";
 import { saveItemAction } from "@/app/(shell)/items/actions";
+import {
+  GodownOpeningStockGrid,
+  createEmptyOpeningRow,
+  type GodownOpeningRow,
+} from "@/components/patterns/godown-opening-stock-grid";
 
 export type ItemType = "stock" | "service" | "non-stock";
 
@@ -69,10 +73,11 @@ export function ItemChooserDialog({
   const [sellingPrice, setSellingPrice] = React.useState("");
   const [buyingPrice, setBuyingPrice] = React.useState("");
   const [hsnSac, setHsnSac] = React.useState("");
-  const [openingQuantity, setOpeningQuantity] = React.useState("");
-  const [openingRate, setOpeningRate] = React.useState("");
+  const isMultiGodown = godowns.length > 1;
   const [openingDate, setOpeningDate] = React.useState("2026-04-01");
-  const [godownId, setGodownId] = React.useState(godowns[0]?.id ?? "");
+  const [openingRows, setOpeningRows] = React.useState<GodownOpeningRow[]>(() => [
+    createEmptyOpeningRow(isMultiGodown ? "" : (godowns[0]?.id ?? ""), ""),
+  ]);
 
   const resetState = () => {
     setStep("choose");
@@ -82,8 +87,9 @@ export function ItemChooserDialog({
     setSellingPrice("");
     setBuyingPrice("");
     setHsnSac("");
-    setOpeningQuantity("");
-    setOpeningRate("");
+    setOpeningRows([
+      createEmptyOpeningRow(isMultiGodown ? "" : (godowns[0]?.id ?? ""), ""),
+    ]);
     setError(null);
   };
 
@@ -110,10 +116,17 @@ export function ItemChooserDialog({
       setError("Please enter an item name.");
       return;
     }
+    const isStock = itemType === "stock";
+    const positiveOpeningRows = isStock
+      ? openingRows.filter((r) => Number(r.quantity.trim() || "0") > 0)
+      : [];
+    if (isMultiGodown && positiveOpeningRows.some((r) => !r.godownId)) {
+      setError("Select a godown for every opening stock row with quantity > 0.");
+      return;
+    }
     setError(null);
 
     startTransition(async () => {
-      const isStock = itemType === "stock";
       const res = await saveItemAction({
         name: name.trim(),
         alias: alias.trim() || null,
@@ -121,12 +134,15 @@ export function ItemChooserDialog({
         hsnSac: hsnSac.trim() || null,
         sellingPrice: sellingPrice.trim() || null,
         buyingPrice: buyingPrice.trim() || null,
-        openingQuantity:
-          isStock && openingQuantity.trim() ? openingQuantity.trim() : "0",
-        openingRate:
-          isStock && openingRate.trim() ? openingRate.trim() : "0.00",
         openingDate: isStock && openingDate ? String(openingDate) : undefined,
-        godownId: isStock && godownId ? godownId : null,
+        openingBalances:
+          positiveOpeningRows.length > 0
+            ? positiveOpeningRows.map((r) => ({
+                godownId: r.godownId || null,
+                quantity: r.quantity.trim(),
+                rate: r.rate.trim() || buyingPrice.trim() || "0.00",
+              }))
+            : undefined,
       });
 
       if (!res.ok) {
@@ -391,64 +407,27 @@ export function ItemChooserDialog({
               {/* Stock item specific fields */}
               {itemType === "stock" && (
                 <div className="rounded-xl border border-border bg-surface-secondary/30 p-3.5 space-y-3">
-                  <span className="text-xs font-semibold text-foreground">
-                    Opening stock
-                  </span>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <div className="space-y-1.5">
-                      <Label className="text-xs font-medium">
-                        Opening quantity
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-foreground">
+                      Opening stock
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <Label className="text-xs text-muted-foreground">
+                        As at
                       </Label>
-                      <QuantityInput
-                        value={openingQuantity}
-                        onChange={setOpeningQuantity}
-                        placeholder="0"
-                      />
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label className="text-xs font-medium">
-                        Cost rate per unit (₹)
-                      </Label>
-                      <MoneyInput
-                        value={openingRate}
-                        onChange={setOpeningRate}
-                        placeholder="0.00"
-                      />
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label className="text-xs font-medium">
-                        Godown location
-                      </Label>
-                      <Select
-                        items={godowns.map((g) => ({
-                          value: g.id,
-                          label: g.name,
-                        }))}
-                        value={godownId}
-                        onValueChange={(val) => {
-                          if (val) setGodownId(val);
-                        }}
-                      >
-                        <SelectTrigger className="w-full">
-                          <SelectValue placeholder="Select godown" />
-                        </SelectTrigger>
-                        <SelectPopup>
-                          {godowns.map((g) => (
-                            <SelectItem key={g.id} value={g.id}>
-                              {g.name}
-                            </SelectItem>
-                          ))}
-                        </SelectPopup>
-                      </Select>
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label className="text-xs font-medium">As at date</Label>
                       <DateField
                         value={openingDate}
                         onChange={setOpeningDate}
                       />
                     </div>
                   </div>
+                  <GodownOpeningStockGrid
+                    godowns={godowns}
+                    rows={openingRows}
+                    onChange={setOpeningRows}
+                    defaultRate={buyingPrice.trim()}
+                    compact
+                  />
                 </div>
               )}
             </div>

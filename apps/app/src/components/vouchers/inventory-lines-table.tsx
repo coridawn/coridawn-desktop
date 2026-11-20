@@ -41,7 +41,7 @@ export function InventoryLinesTable({
   godowns,
 }: InventoryLinesTableProps) {
   const firstItem = stockItems[0];
-  const firstGodown = godowns[0];
+  const firstGodown = godowns.length === 1 ? godowns[0] : undefined;
 
   const total = lines.reduce(
     (sum, line) => sum.plus(new Decimal(line.amount || 0)),

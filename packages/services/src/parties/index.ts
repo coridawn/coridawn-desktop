@@ -429,9 +429,16 @@ export function createPartyService(): PartyService {
         JOIN account_group g ON g.id = a.account_group_id AND g.company_id = a.company_id
         LEFT JOIN account_balance ab ON ab.company_id = a.company_id AND ab.account_id = a.id
         WHERE a.company_id = ${scope.companyId}::uuid
+          AND a.ledger_kind IN ('customer', 'supplier')
           AND a.is_party
           AND a.party_type IS NOT NULL
-          ${options?.side ? sql`AND a.party_type = ${options.side}` : sql``}
+          ${
+            options?.side === "debtor"
+              ? sql`AND a.ledger_kind = 'customer' AND a.party_type = 'debtor'`
+              : options?.side === "creditor"
+                ? sql`AND a.ledger_kind = 'supplier' AND a.party_type = 'creditor'`
+                : sql``
+          }
           ${
             filterGroupId
               ? includeSubgroups
@@ -784,9 +791,10 @@ export function createPartyService(): PartyService {
           const derivedPan = explicitPan ?? resolvePartyPan({ gstin });
           const derivedStateCode =
             input.stateCode?.trim() || (gstin ? gstin.slice(0, 2) : null);
+          const ledgerKind = side === "creditor" ? "supplier" : "customer";
           const created = await tx.execute<{ id: string }>(sql`
             INSERT INTO account (
-              company_id, account_group_id, name, is_party, party_type,
+              company_id, account_group_id, name, ledger_kind, is_party, party_type,
               opening_balance, opening_balance_type,
               gstin, pan, msme_number, msme_category,
               default_tds_section, default_tcs_section, entity_status,
@@ -795,7 +803,7 @@ export function createPartyService(): PartyService {
               credit_limit, credit_period_days, description, bill_wise_enabled
             ) VALUES (
               ${scope.companyId}::uuid, ${groupId}::uuid, ${name},
-              true, ${side},
+              ${ledgerKind}, true, ${side},
               ${openingBalance}::numeric, ${openingBalanceType},
               ${gstin}, ${derivedPan},
               ${input.msmeNumber?.trim().toUpperCase() || null},

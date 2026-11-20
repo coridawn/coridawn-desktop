@@ -82,6 +82,7 @@ export const account = pgTable("account", {
   parentGroupName: text("parent_group_name"),
   alias: text("alias"),
   isPredefined: boolean("is_predefined").notNull().default(false),
+  ledgerKind: text("ledger_kind").notNull().default("general"), // 'general' | 'customer' | 'supplier'
   isParty: boolean("is_party").notNull().default(false),
   partyType: text("party_type"), // 'debtor' | 'creditor' | null
   gstin: text("gstin"),
@@ -203,6 +204,9 @@ export const voucher = pgTable(
     importJobId: uuid("import_job_id"),
     purchaseOrderId: uuid("purchase_order_id"),
     grnId: uuid("grn_id"),
+    creditDays: integer("credit_days"),
+    dueDate: date("due_date"),
+    dueDateSource: text("due_date_source"),
     isServiceVoucher: boolean("is_service_voucher").notNull().default(false),
     isReverseCharge: boolean("is_reverse_charge").notNull().default(false),
     serviceBillingMode: text("service_billing_mode"),

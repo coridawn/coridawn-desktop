@@ -26,6 +26,7 @@ export type LedgerRow = {
   netBalanceType?: "Dr" | "Cr";
   lastEntryDate?: string | null;
   gstType?: string | null;
+  ledgerKind: "general" | "customer" | "supplier";
   isParty: boolean;
   partyType?: "debtor" | "creditor" | null;
   isSystem: boolean;
@@ -126,6 +127,7 @@ export const updateAccountGroupInputSchema = z.object({
 export const createLedgerInputSchema = z.object({
   name: z.string().trim().min(1, "Enter an account name.").max(200),
   groupId: z.string().uuid("Choose an account group."),
+  ledgerKind: z.enum(["general", "customer", "supplier"]).optional(),
   code: z.string().trim().max(32).optional().nullable(),
   scheduleIiiHead: z.string().trim().max(120).optional().nullable(),
   openingBalance: z.string().trim().optional(),
@@ -161,6 +163,7 @@ type AccountMasterSqlRow = {
   net_balance_type: "Dr" | "Cr" | null;
   last_entry_date: string | null;
   gst_registration_type: string | null;
+  ledger_kind: "general" | "customer" | "supplier" | null;
   is_party: boolean | null;
   party_type: "debtor" | "creditor" | null;
   is_system: boolean | null;
@@ -328,7 +331,7 @@ export async function listAccountMasters(
                COALESCE(ab.net_balance_type, a.opening_balance_type) AS net_balance_type,
                le.last_entry_date,
                a.gst_registration_type,
-               a.is_party, a.party_type, a.is_system, a.is_predefined,
+               a.ledger_kind, a.is_party, a.party_type, a.is_system, a.is_predefined,
                a.is_archived, a.schedule_iii_head,
                CASE WHEN a.id IS NULL THEN NULL ELSE (
                  EXISTS (
@@ -419,6 +422,13 @@ export async function listAccountMasters(
           row.net_balance_type ?? row.opening_balance_type ?? "Dr",
         lastEntryDate: row.last_entry_date,
         gstType: row.gst_registration_type,
+        ledgerKind:
+          row.ledger_kind ??
+          (row.party_type === "debtor"
+            ? "customer"
+            : row.party_type === "creditor"
+              ? "supplier"
+              : "general"),
         isParty: row.is_party ?? false,
         partyType: row.party_type ?? null,
         isSystem: row.is_system ?? false,
@@ -1141,6 +1151,7 @@ export async function createLedger(
   rawInput: {
     name: string;
     groupId: string;
+    ledgerKind?: "general" | "customer" | "supplier";
     code?: string | null;
     scheduleIiiHead?: string | null;
     openingBalance?: string;
@@ -1200,6 +1211,29 @@ export async function createLedger(
           ? "creditor"
           : null;
 
+      const derivedKind: "general" | "customer" | "supplier" =
+        subtreePartyType === "debtor"
+          ? "customer"
+          : subtreePartyType === "creditor"
+            ? "supplier"
+            : "general";
+
+      if (input.ledgerKind && input.ledgerKind !== derivedKind) {
+        if (input.ledgerKind === "customer") {
+          throw new Error(
+            "Customers must be created under Sundry Debtors (or a subgroup of Sundry Debtors).",
+          );
+        }
+        if (input.ledgerKind === "supplier") {
+          throw new Error(
+            "Suppliers must be created under Sundry Creditors (or a subgroup of Sundry Creditors).",
+          );
+        }
+        throw new Error(
+          "General ledger accounts cannot be placed under Sundry Debtors or Sundry Creditors. Create a Customer or Supplier instead.",
+        );
+      }
+
       if (hasOpening && subtreePartyType !== null) {
         throw new Error(
           "Opening balances for customers and suppliers are managed on the Parties screen.",
@@ -1223,11 +1257,11 @@ export async function createLedger(
       const rows = await tx.execute<{ id: string }>(sql`
         INSERT INTO account
           (company_id, account_group_id, name, code, schedule_iii_head, opening_balance,
-           opening_balance_type, is_system, is_predefined, is_party, party_type)
+           opening_balance_type, is_system, is_predefined, ledger_kind, is_party, party_type)
         VALUES
           (${scope.companyId}::uuid, ${input.groupId}::uuid, ${name},
            ${code}, ${scheduleIiiHead}, ${openingAmount}::numeric, ${openingType},
-           false, false, ${subtreePartyType !== null}, ${subtreePartyType})
+           false, false, ${derivedKind}, ${subtreePartyType !== null}, ${subtreePartyType})
         RETURNING id
       `);
       const created = rows[0];

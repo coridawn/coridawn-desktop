@@ -125,18 +125,35 @@ export function ItemMovementGrid({
         ),
         cell: ({ row }) => {
           const r = row.original;
+          const primaryLabel =
+            r.displayLabel ||
+            r.grnNumber ||
+            r.voucherNumber ||
+            r.poNumber ||
+            KIND_LABEL[r.kind] ||
+            r.kind;
           return (
             <div className="flex flex-wrap items-center gap-1.5 text-xs">
-              {r.voucherId ? (
+              {r.grnId ? (
+                <Link
+                  className="inline-flex items-center gap-1 font-medium text-foreground hover:underline"
+                  href={`/purchases/grn/${r.grnId}`}
+                >
+                  {primaryLabel}
+                  <ArrowRightIcon aria-hidden="true" className="size-3.5" />
+                </Link>
+              ) : r.voucherId ? (
                 <Link
                   className="inline-flex items-center gap-1 font-medium text-foreground hover:underline"
                   href={`/vouchers/${r.voucherId}`}
                 >
-                  {KIND_LABEL[r.kind] ?? r.kind}
+                  {primaryLabel}
                   <ArrowRightIcon aria-hidden="true" className="size-3.5" />
                 </Link>
               ) : (
-                <span>{KIND_LABEL[r.kind] ?? r.kind}</span>
+                <span className="font-medium text-foreground">
+                  {primaryLabel}
+                </span>
               )}
               {r.purchaseOrderId && r.poNumber && (
                 <Link
@@ -144,14 +161,6 @@ export function ItemMovementGrid({
                   href={`/purchases/orders/${r.purchaseOrderId}`}
                 >
                   [{r.poNumber}]
-                </Link>
-              )}
-              {r.grnId && r.grnNumber && (
-                <Link
-                  className="font-medium text-primary hover:underline"
-                  href={`/purchases/grn/${r.grnId}`}
-                >
-                  [{r.grnNumber}]
                 </Link>
               )}
               {r.referenceNote && (

@@ -140,6 +140,7 @@ export interface PurchaseOrderDetail extends PurchaseOrderSummary {
 }
 
 export interface GrnLineInput {
+  purchaseOrderId?: string | null;
   purchaseOrderLineId?: string | null;
   stockItemId?: string | null;
   itemName: string;
@@ -160,6 +161,8 @@ export interface CreateGrnInput {
   grnNumber?: string | null;
   grnDate: IsoDate;
   purchaseOrderId?: string | null;
+  purchaseOrderIds?: string[];
+  idempotencyKey?: string | null;
   supplierAccountId: string;
   godownId?: string | null;
   supplierChallanNo?: string | null;
@@ -175,6 +178,8 @@ export interface CreateGrnInput {
 export interface GrnLineRow {
   id: string;
   lineNo: number;
+  purchaseOrderId?: string | null;
+  poNumber?: string | null;
   purchaseOrderLineId: string | null;
   stockItemId: string | null;
   itemName: string;
@@ -200,6 +205,8 @@ export interface GrnSummary {
   grnDate: IsoDate;
   purchaseOrderId: string | null;
   poNumber: string | null;
+  linkedPos?: Array<{ id: string; poNumber: string }>;
+  poNumbers?: string[];
   supplierAccountId: string;
   supplierName: string;
   godownId: string | null;
@@ -268,6 +275,8 @@ export interface BillableProcurementSource {
   supplierName: string;
   purchaseOrderId: string | null;
   poNumber: string | null;
+  linkedPos?: Array<{ id: string; poNumber: string }>;
+  poNumbers?: string[];
   totalBillableQty: Quantity;
   lines: BillableProcurementLine[];
 }

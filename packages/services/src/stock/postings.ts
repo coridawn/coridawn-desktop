@@ -643,6 +643,333 @@ export async function postOpeningStock(
   });
 }
 
+export interface GodownOpeningBalanceInput {
+  godownId: string | null;
+  quantity: string;
+  rate?: string;
+}
+
+export interface GodownOpeningBalanceRow {
+  godownId: string | null;
+  godownName: string | null;
+  quantity: Quantity;
+  rate: string;
+  value: Money;
+  occurredOn: IsoDate;
+}
+
+/**
+ * Resolves whether a company is in multi-godown mode (explicit flag OR >1 godown).
+ * Returns the list of company godowns so callers can validate or auto-assign sole godown.
+ */
+export async function resolveCompanyGodownPolicy(
+  tx: Parameters<Parameters<typeof withTenantTx>[3]>[0],
+  companyId: string,
+): Promise<{
+  isMultiGodown: boolean;
+  godowns: Array<{ id: string; name: string }>;
+}> {
+  const [coRows, gdRows] = await Promise.all([
+    tx.execute<{ multi_godown_enabled: boolean }>(sql`
+      SELECT multi_godown_enabled FROM company WHERE id = ${companyId}::uuid LIMIT 1
+    `),
+    tx.execute<{ id: string; name: string }>(sql`
+      SELECT id::text, name FROM godown WHERE company_id = ${companyId}::uuid ORDER BY created_at ASC, name ASC
+    `),
+  ]);
+  const flag = Boolean(coRows[0]?.multi_godown_enabled);
+  return {
+    isMultiGodown: flag || gdRows.length > 1,
+    godowns: gdRows,
+  };
+}
+
+/**
+ * Persists or updates godown-wise opening stock for an item atomically:
+ * - Enforces mandatory godown per row in multi-godown companies (zero silent defaults)
+ * - Auto-assigns sole godown in single-godown companies
+ * - Checks locked/closed FY and negative-stock running balance per godown
+ * - Keeps Stock-in-hand / Opening Balance Equity balanced and writes audit log
+ */
+export async function syncOpeningStockByGodown(
+  scope: ReportScope,
+  input: {
+    stockItemId: string;
+    itemLabel: string;
+    defaultRate: string;
+    date: IsoDate;
+    rows: GodownOpeningBalanceInput[];
+    purchaseOrderId?: string | null;
+    grnId?: string | null;
+  },
+): Promise<{ totalQuantity: Quantity; totalValue: Money }> {
+  return withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
+    const policy = await resolveCompanyGodownPolicy(tx, scope.companyId);
+    const validGodownIds = new Set(policy.godowns.map((g) => g.id));
+    const godownNameMap = new Map(policy.godowns.map((g) => [g.id, g.name]));
+
+    // Check period lock / closed FY on opening date
+    const locks = await tx.execute<{ locked_upto_date: string }>(sql`
+      SELECT locked_upto_date::text FROM period_lock
+      WHERE company_id = ${scope.companyId}::uuid
+    `);
+    for (const l of locks) {
+      if (input.date <= l.locked_upto_date) {
+        throw new Error(
+          `Opening stock cannot be edited because period up to ${l.locked_upto_date} is locked.`,
+        );
+      }
+    }
+
+    // Normalize & validate rows
+    const seenGodowns = new Set<string>();
+    const normalized: Array<{
+      godownId: string | null;
+      quantity: Decimal;
+      rate: Decimal;
+      value: Decimal;
+    }> = [];
+
+    for (const raw of input.rows) {
+      const qty = new Decimal((raw.quantity ?? "").trim() || "0");
+      if (qty.isNegative()) {
+        throw new Error("Opening stock quantity cannot be negative.");
+      }
+      if (qty.isZero()) continue;
+
+      let resolvedGodownId = raw.godownId?.trim() || null;
+      if (policy.isMultiGodown) {
+        if (!resolvedGodownId) {
+          throw new Error(
+            "Select a godown for every opening stock row with quantity > 0.",
+          );
+        }
+        if (!validGodownIds.has(resolvedGodownId)) {
+          throw new Error("Selected godown does not belong to this company.");
+        }
+      } else if (!resolvedGodownId && policy.godowns.length === 1) {
+        resolvedGodownId = policy.godowns[0]!.id;
+      }
+
+      const key = resolvedGodownId ?? "__primary__";
+      if (seenGodowns.has(key)) {
+        throw new Error(
+          `Duplicate godown "${godownNameMap.get(key) ?? "Primary"}" in opening stock rows.`,
+        );
+      }
+      seenGodowns.add(key);
+
+      const rate = new Decimal(
+        (raw.rate ?? "").trim() || input.defaultRate || "0",
+      );
+      if (rate.isNegative()) {
+        throw new Error("Opening stock rate cannot be negative.");
+      }
+      const value = new Decimal(qty.times(rate).toFixed(2));
+      normalized.push({ godownId: resolvedGodownId, quantity: qty, rate, value });
+    }
+
+    // Read existing opening movements for before-snapshot & delta check
+    const existingRows = await tx.execute<{
+      id: string;
+      godown_id: string | null;
+      quantity: string;
+      rate: string;
+      value: string;
+    }>(sql`
+      SELECT id::text, godown_id::text, quantity::text, rate::text, value::text
+      FROM stock_movement
+      WHERE company_id = ${scope.companyId}::uuid
+        AND stock_item_id = ${input.stockItemId}::uuid
+        AND kind = 'opening'
+    `);
+
+    const existingByGodown = new Map<
+      string,
+      { quantity: Decimal; value: Decimal }
+    >();
+    let prevTotalValue = new Decimal(0);
+    for (const ex of existingRows) {
+      const k = ex.godown_id ?? "__primary__";
+      const cur = existingByGodown.get(k) ?? {
+        quantity: new Decimal(0),
+        value: new Decimal(0),
+      };
+      cur.quantity = cur.quantity.plus(ex.quantity);
+      cur.value = cur.value.plus(ex.value);
+      existingByGodown.set(k, cur);
+      prevTotalValue = prevTotalValue.plus(ex.value);
+    }
+
+    const nextByGodown = new Map<string, Decimal>();
+    for (const row of normalized) {
+      nextByGodown.set(row.godownId ?? "__primary__", row.quantity);
+    }
+
+    // Negative stock running-balance guard per godown when reducing/removing opening stock
+    const config = await provision(tx, scope);
+    if (config.negativeStock === "block") {
+      const affectedKeys = new Set([
+        ...existingByGodown.keys(),
+        ...nextByGodown.keys(),
+      ]);
+      for (const k of affectedKeys) {
+        const oldQty = existingByGodown.get(k)?.quantity ?? new Decimal(0);
+        const newQty = nextByGodown.get(k) ?? new Decimal(0);
+        if (newQty.gte(oldQty)) continue;
+
+        const godownClause =
+          k === "__primary__"
+            ? sql`AND m.godown_id IS NULL`
+            : sql`AND m.godown_id = ${k}::uuid`;
+        const nonOpening = await tx.execute<{
+          occurred_on: string;
+          direction: "in" | "out";
+          quantity: string;
+          ref_label: string | null;
+        }>(sql`
+          SELECT m.occurred_on::text, m.direction, m.quantity::text,
+                 COALESCE(v.voucher_number, g.grn_number, m.kind) AS ref_label
+          FROM stock_movement m
+          LEFT JOIN voucher v ON v.id = m.voucher_id
+          LEFT JOIN goods_receipt_note g ON g.id = m.grn_id
+          WHERE m.company_id = ${scope.companyId}::uuid
+            AND m.stock_item_id = ${input.stockItemId}::uuid
+            AND m.kind <> 'opening'
+            ${godownClause}
+          ORDER BY m.occurred_on ASC, m.id ASC
+        `);
+
+        let running = newQty;
+        for (const m of nonOpening) {
+          running =
+            m.direction === "in"
+              ? running.plus(m.quantity)
+              : running.minus(m.quantity);
+          if (running.isNegative()) {
+            const gName = godownNameMap.get(k) ?? "Primary";
+            throw new Error(
+              `Cannot reduce opening stock in ${gName}: balance would go negative on ${m.occurred_on} (document ${m.ref_label ?? "entry"}).`,
+            );
+          }
+        }
+      }
+    }
+
+    // Replace opening stock_movement & stock_opening rows cleanly
+    await tx.execute(sql`
+      DELETE FROM stock_movement
+      WHERE company_id = ${scope.companyId}::uuid
+        AND stock_item_id = ${input.stockItemId}::uuid
+        AND kind = 'opening'
+    `);
+    await tx.execute(sql`
+      DELETE FROM stock_opening
+      WHERE company_id = ${scope.companyId}::uuid
+        AND stock_item_id = ${input.stockItemId}::uuid
+    `);
+
+    let totalQty = new Decimal(0);
+    let totalValue = new Decimal(0);
+    for (const row of normalized) {
+      totalQty = totalQty.plus(row.quantity);
+      totalValue = totalValue.plus(row.value);
+      const gName = row.godownId ? (godownNameMap.get(row.godownId) ?? null) : null;
+      await tx.execute(sql`
+        INSERT INTO stock_opening (
+          company_id, stock_item_id, godown_id, godown_name, quantity, rate, value
+        ) VALUES (
+          ${scope.companyId}::uuid,
+          ${input.stockItemId}::uuid,
+          ${row.godownId ? sql`${row.godownId}::uuid` : sql`NULL`},
+          ${gName},
+          ${row.quantity.toFixed(4)}::numeric,
+          ${row.rate.toFixed(4)}::numeric,
+          ${row.value.toFixed(2)}::numeric
+        )
+      `);
+      await insertMovement(tx, scope.companyId, {
+        stockItemId: input.stockItemId,
+        godownId: row.godownId,
+        direction: "in",
+        kind: "opening",
+        quantity: row.quantity.toFixed(4) as Quantity,
+        rate: row.rate.toFixed(4),
+        value: money(row.value),
+        occurredOn: input.date,
+        voucherId: null,
+        purchaseOrderId: input.purchaseOrderId ?? null,
+        grnId: input.grnId ?? null,
+        referenceNote: "Opening stock",
+        idempotencyKey: `opening:${input.stockItemId}:${row.godownId ?? "primary"}`,
+      });
+    }
+
+    // Sync stock_item.opening_quantity & bump version
+    await tx.execute(sql`
+      UPDATE stock_item
+      SET opening_quantity = ${totalQty.toFixed(4)}::numeric,
+          version = version + 1,
+          updated_at = now()
+      WHERE company_id = ${scope.companyId}::uuid
+        AND id = ${input.stockItemId}::uuid
+    `);
+
+    // Post net Stock-in-hand / Opening Balance Equity delta so Trial Balance stays balanced
+    const valueDelta = totalValue.minus(prevTotalValue);
+    if (valueDelta.gt(0)) {
+      await postStockJournal(
+        tx,
+        scope,
+        input.date,
+        config.stockAccountId,
+        config.openingAccountId,
+        money(valueDelta),
+        `Opening stock — ${input.itemLabel}`,
+      );
+    } else if (valueDelta.lt(0)) {
+      await postStockJournal(
+        tx,
+        scope,
+        input.date,
+        config.openingAccountId,
+        config.stockAccountId,
+        money(valueDelta.abs()),
+        `Opening stock adjustment — ${input.itemLabel}`,
+      );
+    }
+
+    // Audit entry with before/after
+    await tx.execute(sql`
+      INSERT INTO audit_log (company_id, user_id, action, entity_type, entity_id, changes)
+      VALUES (
+        ${scope.companyId}::uuid,
+        ${scope.userId},
+        'update_opening_stock',
+        'stock_item',
+        ${input.stockItemId}::uuid,
+        ${JSON.stringify({
+          before: existingRows.map((r) => ({
+            godownId: r.godown_id,
+            quantity: r.quantity,
+            value: r.value,
+          })),
+          after: normalized.map((r) => ({
+            godownId: r.godownId,
+            quantity: r.quantity.toFixed(4),
+            value: r.value.toFixed(2),
+          })),
+        })}::jsonb
+      )
+    `);
+
+    return {
+      totalQuantity: totalQty.toFixed(4) as Quantity,
+      totalValue: money(totalValue),
+    };
+  });
+}
+
 /** Move stock between godowns. Value is conserved, so no ledger effect. */
 export async function transferStock(
   scope: ReportScope,

@@ -62,10 +62,15 @@ import {
   GST_STATES,
   validateGstin,
 } from "@indisoftpro/tax";
+import {
+  BUSINESS_CONSTITUTIONS,
+  checkPanConstitutionWarning,
+  type BusinessConstitution,
+} from "@indisoftpro/contracts";
+import { GstinField } from "@/components/patterns/gstin-field";
 
 type OnboardingMode = "choose" | "fresh" | "erp";
-type Constitution =
-  "proprietorship" | "partnership" | "llp" | "pvt_ltd" | "opc";
+type Constitution = BusinessConstitution;
 type GstStatus = "regular" | "composition" | "unregistered";
 
 interface ExtractedProfile {
@@ -146,13 +151,8 @@ interface PhaseLog {
   error?: string;
 }
 
-const CONSTITUTION_OPTIONS: Array<{ value: Constitution; label: string }> = [
-  { value: "proprietorship", label: "Proprietorship" },
-  { value: "partnership", label: "Partnership Firm" },
-  { value: "llp", label: "Limited Liability Partnership (LLP)" },
-  { value: "pvt_ltd", label: "Private Limited Company" },
-  { value: "opc", label: "One Person Company (OPC)" },
-];
+const CONSTITUTION_OPTIONS: Array<{ value: Constitution; label: string }> =
+  BUSINESS_CONSTITUTIONS.map((c) => ({ value: c.value, label: c.label }));
 
 const GST_STATUS_OPTIONS: Array<{ value: GstStatus; label: string }> = [
   { value: "regular", label: "Regular Taxpayer" },
@@ -263,6 +263,7 @@ export function DualPathOnboardingWizard({
   const [legalName, setLegalName] = React.useState("");
   const [constitution, setConstitution] =
     React.useState<Constitution>("proprietorship");
+  const [constitutionOther, setConstitutionOther] = React.useState("");
   const [gstStatus, setGstStatus] = React.useState<GstStatus>("regular");
   const [gstin, setGstin] = React.useState("");
   const [stateCode, setStateCode] = React.useState("");
@@ -654,6 +655,8 @@ export function DualPathOnboardingWizard({
         legalName: resolvedLegal,
         tradeName: tradeName.trim() || resolvedLegal,
         businessConstitution: constitution,
+        constitutionOther:
+          constitution === "others" ? constitutionOther.trim() || undefined : undefined,
         businessType,
         gstRegistrationType: gstStatus,
         gstin: gstin.trim() || undefined,
@@ -1012,6 +1015,28 @@ export function DualPathOnboardingWizard({
                       ))}
                     </SelectContent>
                   </Select>
+                  {constitution === "others" && (
+                    <Input
+                      id="onb-constitution-other"
+                      size="sm"
+                      required
+                      value={constitutionOther}
+                      onChange={(e) => setConstitutionOther(e.target.value)}
+                      placeholder="Specify constitution (e.g. Trust, Society, AOP)"
+                    />
+                  )}
+                  {(() => {
+                    const panWarn = checkPanConstitutionWarning(
+                      pan,
+                      constitution,
+                    );
+                    if (!panWarn) return null;
+                    return (
+                      <Alert variant="warning">
+                        <AlertDescription>{panWarn}</AlertDescription>
+                      </Alert>
+                    );
+                  })()}
                 </div>
 
                 <div className="flex flex-col gap-1.5">
@@ -1039,37 +1064,38 @@ export function DualPathOnboardingWizard({
                 </div>
 
                 <div className="flex flex-col gap-1.5 sm:col-span-2">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <Label htmlFor="onb-gstin">GSTIN (15-character)</Label>
-                    {liveGstinCheck ? (
-                      liveGstinCheck.valid ? (
-                        <Badge variant="success-light">
-                          Verified · {liveGstinCheck.stateName} (
-                          {liveGstinCheck.stateCode})
-                        </Badge>
-                      ) : (
-                        <Badge variant="warning-light">
-                          {liveGstinCheck.reason}
-                        </Badge>
-                      )
-                    ) : (
-                      <span className="text-xs text-muted-foreground">
-                        Auto-fills State &amp; PAN
-                      </span>
-                    )}
-                  </div>
-                  <Input
+                  <GstinField
                     id="onb-gstin"
+                    label="GSTIN (15-character)"
                     value={gstin}
-                    onChange={(e) => handleGstinChange(e.target.value)}
                     disabled={gstStatus === "unregistered"}
-                    placeholder={
-                      gstStatus === "unregistered"
-                        ? "Not applicable for unregistered entity"
-                        : "e.g. 22AAAAA0000A1Z5"
-                    }
-                    maxLength={15}
-                    className="uppercase tabular-nums"
+                    onChange={(nextVal) => handleGstinChange(nextVal)}
+                    onLookupSuccess={(res) => {
+                      if (res.legalName && !legalName.trim()) {
+                        setLegalName(res.legalName);
+                      }
+                      if (res.tradeName && !tradeName.trim()) {
+                        setTradeName(res.tradeName);
+                      }
+                      if (res.stateCode && !stateCode) {
+                        setStateCode(res.stateCode);
+                      }
+                      if (res.pan && !panTouched) {
+                        setPan(res.pan);
+                      }
+                      if (res.address && !address.trim()) {
+                        setAddress(res.address);
+                      }
+                      if (res.pincode && !pincode.trim()) {
+                        setPincode(res.pincode);
+                      }
+                      if (res.canonicalConstitution) {
+                        setConstitution(res.canonicalConstitution);
+                        if (res.constitutionOther) {
+                          setConstitutionOther(res.constitutionOther);
+                        }
+                      }
+                    }}
                   />
                 </div>
 
