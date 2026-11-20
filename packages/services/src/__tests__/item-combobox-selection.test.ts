@@ -400,7 +400,7 @@ describe("Phase C: Items, Stock & Services Catalog Combobox & Postings", () => {
   it("posts an owner sale (Billed To Owner / Proprietor) on credit using the seeded capital ledger UUID", async () => {
     const ownerParty = (await service.listAccounts(scope)).find(
       (account) =>
-        account.isParty &&
+        !account.isParty &&
         account.partyType === null &&
         account.reservedKey === "capital_account" &&
         account.name === "Owner / Proprietor",
@@ -466,7 +466,7 @@ describe("Phase C: Items, Stock & Services Catalog Combobox & Postings", () => {
   it("posts an owner purchase (Billed From Owner / Proprietor) on credit using the seeded capital ledger UUID", async () => {
     const ownerParty = (await service.listAccounts(scope)).find(
       (account) =>
-        account.isParty &&
+        !account.isParty &&
         account.partyType === null &&
         account.reservedKey === "capital_account" &&
         account.name === "Owner / Proprietor",

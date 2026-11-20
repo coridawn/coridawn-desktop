@@ -1927,14 +1927,16 @@ export function createTransactionService(deps?: {
             (party.gstTaxpayerType?.toLowerCase().includes("composition")
               ? "composition"
               : null);
+          const ledgerKind =
+            party.partyType === "creditor" ? "supplier" : "customer";
           const inserted = await tx.execute<{ id: string }>(sql`
           INSERT INTO account (
-            company_id, account_group_id, name, is_party, party_type,
+            company_id, account_group_id, name, ledger_kind, is_party, party_type,
             gstin, pan, state_code, address, gstin_status, gstin_verified_at,
             gst_taxpayer_type, gst_constitution, gst_registration_type,
             phone, email, credit_period_days, bill_wise_enabled
           ) VALUES (
-            ${scope.companyId}, ${groupId}, ${name}, true, ${party.partyType},
+            ${scope.companyId}, ${groupId}, ${name}, ${ledgerKind}, true, ${party.partyType},
             ${cleanGstin}, ${derivedPan}, ${derivedState},
             ${party.address?.trim() || null},
             ${party.gstinStatus ?? null},

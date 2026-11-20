@@ -356,6 +356,42 @@ describe("S-06 default godown routing & cross-screen stock valuation consistency
       itemLabel: "Brass Fitting",
     });
 
+    // Multi-godown companies require an explicit godown on outbound stock rows.
+    await expect(
+      service.postFlow(
+        scope,
+        submit("sale", {
+          date: "2026-04-25",
+          reference: "INV-BRASS-13",
+          items: [
+            {
+              key: "b1",
+              accountId: id["Sales Account"]!,
+              description: "Brass Fitting",
+              quantity: "13",
+              rate: "150.00",
+              discount: "0.00",
+              stockItemId: brass.id,
+              taxRateId: null,
+            },
+          ],
+          stock: [
+            {
+              stockItemId: brass.id,
+              stockItemName: "Brass Fitting",
+              godownId: null,
+              godownName: null,
+              quantity: "13.0000",
+              unitSymbol: "Nos",
+              rate: "150.00",
+              amount: "1950.00",
+              direction: "out",
+            },
+          ],
+        }),
+      ),
+    ).rejects.toThrow('Select a godown for "Brass Fitting" before posting.');
+
     await service.postFlow(
       scope,
       submit("sale", {
@@ -377,8 +413,8 @@ describe("S-06 default godown routing & cross-screen stock valuation consistency
           {
             stockItemId: brass.id,
             stockItemName: "Brass Fitting",
-            godownId: null,
-            godownName: null,
+            godownId: mainId,
+            godownName: "Main Godown",
             quantity: "13.0000",
             unitSymbol: "Nos",
             rate: "150.00",

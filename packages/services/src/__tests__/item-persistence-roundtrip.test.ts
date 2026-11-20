@@ -249,7 +249,8 @@ describe("Item Persistence Round-Trip & Invariants", () => {
     expect(retrieved.defaultPurchaseUnit).toBe(input.defaultPurchaseUnit);
     expect(retrieved.customFields).toBe(input.customFields);
     expect(retrieved.notes).toBe(input.notes);
-    expect(retrieved.version).toBe(1);
+    // createItem with openingQuantity > 0 syncs opening stock, which bumps version to 2.
+    expect(retrieved.version).toBe(2);
   });
 
   it("persists and synchronizes child tables: variants, BOM components, and suppliers", async () => {

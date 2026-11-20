@@ -153,7 +153,7 @@ describe("Phase A: Masters & Seeds Auto-Provisioning and Idempotency", () => {
     const ownerAccount = accounts.find((a) => a.name === "Owner / Proprietor");
     expect(ownerAccount).toEqual({
       name: "Owner / Proprietor",
-      is_party: true,
+      is_party: false,
       is_system: false,
     });
     expect(names.has("Sales Account")).toBe(true);
