@@ -1070,6 +1070,11 @@ export async function runEnsureMasters(
             ].includes(g.reservedKey),
           scheduleIiiHead: g.scheduleIiiHead ?? null,
           reservedKey: g.reservedKey,
+          costCentreMode: g.nature === "expense" ? "optional" : "none",
+          profitCentreMode:
+            g.nature === "income" || g.nature === "expense"
+              ? "optional"
+              : "none",
           sortOrder: g.sortOrder,
         })
         .onConflictDoNothing()
@@ -1115,6 +1120,11 @@ export async function runEnsureMasters(
           affectsGrossProfit: g.affectsGrossProfit ?? false,
           scheduleIiiHead: g.scheduleIiiHead ?? null,
           reservedKey: g.reservedKey,
+          costCentreMode: g.nature === "expense" ? "optional" : "none",
+          profitCentreMode:
+            g.nature === "income" || g.nature === "expense"
+              ? "optional"
+              : "none",
           sortOrder: g.sortOrder,
         })
         .onConflictDoNothing()
@@ -1486,6 +1496,84 @@ export async function runEnsureMasters(
     }
   } catch {
     // Skip if isolated schema test omits charge_master
+  }
+
+  // 10. Primary Cost Category & System "Unassigned" Profit Centre
+  try {
+    const existingPrimaryCat = (await tx
+      .select({ id: schema.costCategory.id })
+      .from(schema.costCategory)
+      .where(
+        and(
+          eq(schema.costCategory.companyId, companyId),
+          eq(schema.costCategory.isPrimary, true),
+        ),
+      )
+      .limit(1)) as Array<{ id: string }>;
+    if (!existingPrimaryCat[0]) {
+      await tx
+        .insert(schema.costCategory)
+        .values({
+          companyId,
+          code: "PRIMARY",
+          name: "Primary Cost Category",
+          isPrimary: true,
+          active: true,
+          sortOrder: 1,
+        })
+        .onConflictDoNothing();
+    }
+    const existingUnassignedPc = (await tx
+      .select({ id: schema.profitCentre.id })
+      .from(schema.profitCentre)
+      .where(
+        and(
+          eq(schema.profitCentre.companyId, companyId),
+          eq(schema.profitCentre.isSystem, true),
+        ),
+      )
+      .limit(1)) as Array<{ id: string }>;
+    let unassignedId = existingUnassignedPc[0]?.id;
+    if (!unassignedId) {
+      const inserted = (await tx
+        .insert(schema.profitCentre)
+        .values({
+          companyId,
+          code: "UNASSIGNED",
+          name: "Unassigned",
+          isSystem: true,
+          status: "active",
+          depth: 1,
+          sortOrder: 9999,
+        })
+        .onConflictDoNothing()
+        .returning({ id: schema.profitCentre.id })) as Array<{ id: string }>;
+      unassignedId = inserted[0]?.id;
+      if (unassignedId) {
+        await tx
+          .update(schema.profitCentre)
+          .set({ path: `/${unassignedId}/` })
+          .where(
+            and(
+              eq(schema.profitCentre.id, unassignedId),
+              eq(schema.profitCentre.path, ""),
+            ),
+          );
+      }
+    }
+    if (unassignedId) {
+      await tx
+        .update(schema.company)
+        .set({ defaultProfitCentreId: unassignedId })
+        .where(
+          and(
+            eq(schema.company.id, companyId),
+            isNull(schema.company.defaultProfitCentreId),
+          ),
+        );
+    }
+  } catch {
+    // Graceful fallback if isolated schema test omits CPC tables
   }
 }
 

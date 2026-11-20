@@ -71,6 +71,8 @@ export interface ShellContextValue {
   /** Whether Go-to chord shortcuts are enabled in user preferences */
   gotoShortcutsEnabled: boolean;
   setGotoShortcutsEnabled: (enabled: boolean) => void;
+  /** Tenant feature flag for Cost & profit centres */
+  cpcEnabled: boolean;
   onOpenShortcutsModal?: () => void;
 }
 
@@ -79,11 +81,13 @@ const ShellContext = React.createContext<ShellContextValue | null>(null);
 export function ShellProvider({
   initialPrefs = DEFAULT_SHELL_PREFS,
   initialGotoShortcutsEnabled = true,
+  cpcEnabled = false,
   onOpenShortcutsModal,
   children,
 }: {
   initialPrefs?: ShellPrefs;
   initialGotoShortcutsEnabled?: boolean;
+  cpcEnabled?: boolean;
   onOpenShortcutsModal?: () => void;
   children: React.ReactNode;
 }) {
@@ -442,6 +446,7 @@ export function ShellProvider({
       notifyNavigationStart,
       gotoShortcutsEnabled,
       setGotoShortcutsEnabled,
+      cpcEnabled,
       onOpenShortcutsModal,
     }),
     [
@@ -470,6 +475,7 @@ export function ShellProvider({
       showNavProgress,
       notifyNavigationStart,
       gotoShortcutsEnabled,
+      cpcEnabled,
       onOpenShortcutsModal,
     ],
   );

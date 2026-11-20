@@ -29,6 +29,8 @@ import {
   listActiveSessionsAction,
 } from "./actions";
 import { authorize } from "@indisoftpro/services/security";
+import { getCpcBootstrapAction } from "@/app/(shell)/accounting/cpc-actions";
+import { CpcSettingsPanel } from "@/modules/cpc/cpc-settings-panel";
 import {
   BackupSettingsPanel,
   BooksHealthPanel,
@@ -91,6 +93,7 @@ export default async function SettingsPage({
     procSettings,
     checklistRes,
     sessionsRes,
+    cpcRes,
   ] = await Promise.all([
     item.id === "books" ? getFiscalYearsAction() : Promise.resolve(null),
     item.id === "assistant" ? getAiSettingsAction() : Promise.resolve(null),
@@ -105,6 +108,7 @@ export default async function SettingsPage({
       : Promise.resolve(null),
     item.id === "profile" ? getSetupChecklistAction() : Promise.resolve(null),
     item.id === "team" ? listActiveSessionsAction() : Promise.resolve(null),
+    item.id === "cpc" ? getCpcBootstrapAction() : Promise.resolve(null),
   ]);
   const bundle = bundleRes.ok ? bundleRes.data : null;
   const booksHealth = booksHealthRes?.ok ? booksHealthRes.data : null;
@@ -384,6 +388,15 @@ export default async function SettingsPage({
 
         {item.id === "developer" && bundle && (
           <DeveloperSettingsPanel bundle={bundle} />
+        )}
+
+        {item.id === "cpc" && cpcRes?.ok && (
+          <CpcSettingsPanel
+            initialSettings={cpcRes.data.settings}
+            profitCentres={cpcRes.data.profitCentres}
+            groups={cpcRes.data.groups}
+            canManage={cpcRes.data.canManageCostCentres}
+          />
         )}
       </div>
     </main>

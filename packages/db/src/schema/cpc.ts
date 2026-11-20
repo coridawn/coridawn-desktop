@@ -1,0 +1,412 @@
+import {
+  bigint,
+  boolean,
+  date,
+  index,
+  integer,
+  jsonb,
+  numeric,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
+import { company } from "./company";
+import { account, accountGroup } from "./kernel";
+import { godown, costCentre } from "./inventory";
+
+export const costCategory = pgTable(
+  "cost_category",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => company.id, { onDelete: "cascade" }),
+    code: text("code").notNull(),
+    name: text("name").notNull(),
+    isPrimary: boolean("is_primary").notNull().default(false),
+    active: boolean("active").notNull().default(true),
+    sortOrder: integer("sort_order").notNull().default(0),
+    tallyGuid: text("tally_guid"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("uq_cost_category_company_code").on(t.companyId, t.code),
+    uniqueIndex("uq_cost_category_company_name").on(t.companyId, t.name),
+  ],
+);
+
+export const reportingSegment = pgTable(
+  "reporting_segment",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => company.id, { onDelete: "cascade" }),
+    code: text("code").notNull(),
+    name: text("name").notNull(),
+    description: text("description"),
+    active: boolean("active").notNull().default(true),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("uq_reporting_segment_company_code").on(t.companyId, t.code),
+  ],
+);
+
+export const profitCentre = pgTable(
+  "profit_centre",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => company.id, { onDelete: "cascade" }),
+    parentId: uuid("parent_id"),
+    code: text("code").notNull(),
+    name: text("name").notNull(),
+    segmentId: uuid("segment_id").references(() => reportingSegment.id, {
+      onDelete: "set null",
+    }),
+    ownerUserId: text("owner_user_id"),
+    gstin: text("gstin"),
+    godownId: uuid("godown_id").references(() => godown.id, {
+      onDelete: "set null",
+    }),
+    validFrom: date("valid_from"),
+    validTo: date("valid_to"),
+    status: text("status").notNull().default("active"), // 'active' | 'blocked' | 'closed'
+    isSystem: boolean("is_system").notNull().default(false),
+    path: text("path").notNull().default(""),
+    depth: integer("depth").notNull().default(1),
+    sortOrder: integer("sort_order").notNull().default(0),
+    budgetControlMode: text("budget_control_mode"), // null | 'off' | 'warn' | 'block'
+    notes: text("notes"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("uq_profit_centre_company_code").on(t.companyId, t.code),
+    index("idx_profit_centre_company_parent").on(t.companyId, t.parentId),
+    index("idx_profit_centre_company_path").on(t.companyId, t.path),
+  ],
+);
+
+export type AllocationTemplateRow = {
+  costCentreId: string;
+  costCentreName?: string;
+  percent: string;
+};
+
+export const allocationTemplate = pgTable(
+  "allocation_template",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => company.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    costCategoryId: uuid("cost_category_id").references(() => costCategory.id, {
+      onDelete: "set null",
+    }),
+    rows: jsonb("rows").$type<AllocationTemplateRow[]>().notNull().default([]),
+    isActive: boolean("is_active").notNull().default(true),
+    createdBy: text("created_by"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("uq_allocation_template_company_name").on(t.companyId, t.name),
+  ],
+);
+
+export const statisticalKeyFigure = pgTable(
+  "statistical_key_figure",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => company.id, { onDelete: "cascade" }),
+    code: text("code").notNull(),
+    name: text("name").notNull(),
+    unit: text("unit").notNull(), // sq ft | headcount | machine_hours | units | custom
+    isActive: boolean("is_active").notNull().default(true),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("uq_stat_key_figure_company_code").on(t.companyId, t.code),
+  ],
+);
+
+export const statisticalKeyValue = pgTable(
+  "statistical_key_value",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => company.id, { onDelete: "cascade" }),
+    keyFigureId: uuid("key_figure_id")
+      .notNull()
+      .references(() => statisticalKeyFigure.id, { onDelete: "cascade" }),
+    costCentreId: uuid("cost_centre_id")
+      .notNull()
+      .references(() => costCentre.id, { onDelete: "cascade" }),
+    periodMonth: text("period_month").notNull(), // YYYY-MM
+    value: numeric("value", { precision: 18, scale: 4 }).notNull(),
+    createdBy: text("created_by"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("uq_stat_key_value_period").on(
+      t.companyId,
+      t.keyFigureId,
+      t.costCentreId,
+      t.periodMonth,
+    ),
+    index("idx_stat_key_value_lookup").on(
+      t.companyId,
+      t.keyFigureId,
+      t.periodMonth,
+    ),
+  ],
+);
+
+export type AllocationCycleReceiverConfig = {
+  costCentreId: string;
+  driverType:
+    | "fixed_percent"
+    | "equal"
+    | "key_figure"
+    | "direct_cost"
+    | "revenue";
+  weight?: string | null; // numeric string for fixed_percent
+  keyFigureId?: string | null;
+};
+
+export const allocationCycle = pgTable(
+  "allocation_cycle",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => company.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    version: integer("version").notNull().default(1),
+    senderCostCentreIds: jsonb("sender_cost_centre_ids")
+      .$type<string[]>()
+      .notNull()
+      .default([]),
+    senderAccountGroupIds: jsonb("sender_account_group_ids")
+      .$type<string[]>()
+      .notNull()
+      .default([]),
+    receivers: jsonb("receivers")
+      .$type<AllocationCycleReceiverConfig[]>()
+      .notNull()
+      .default([]),
+    validFrom: date("valid_from"),
+    validTo: date("valid_to"),
+    displayAs: text("display_as").notNull().default("single_allocated_line"), // 'by_original_ledger' | 'single_allocated_line'
+    schedule: text("schedule").notNull().default("monthly"), // 'manual' | 'monthly'
+    isActive: boolean("is_active").notNull().default(true),
+    createdBy: text("created_by"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("uq_allocation_cycle_company_name_ver").on(
+      t.companyId,
+      t.name,
+      t.version,
+    ),
+  ],
+);
+
+export const allocationCycleRun = pgTable(
+  "allocation_cycle_run",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => company.id, { onDelete: "cascade" }),
+    cycleId: uuid("cycle_id")
+      .notNull()
+      .references(() => allocationCycle.id, { onDelete: "cascade" }),
+    periodMonth: text("period_month").notNull(), // YYYY-MM
+    status: text("status").notNull().default("posted"), // 'previewed' | 'posted' | 'reversed'
+    totalAllocatedPaise: bigint("total_allocated_paise", { mode: "number" })
+      .notNull()
+      .default(0),
+    summaryJson: jsonb("summary_json").notNull().default({}),
+    idempotencyKey: text("idempotency_key"),
+    runBy: text("run_by").notNull(),
+    reversedBy: text("reversed_by"),
+    reversedAt: timestamp("reversed_at"),
+    reverseReason: text("reverse_reason"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("idx_alloc_run_company_period").on(
+      t.companyId,
+      t.periodMonth,
+      t.status,
+    ),
+    uniqueIndex("uq_alloc_run_idempotency").on(
+      t.companyId,
+      t.idempotencyKey,
+    ),
+  ],
+);
+
+export const costReclassification = pgTable(
+  "cost_reclassification",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => company.id, { onDelete: "cascade" }),
+    runId: uuid("run_id")
+      .notNull()
+      .references(() => allocationCycleRun.id, { onDelete: "cascade" }),
+    fromCostCentreId: uuid("from_cost_centre_id")
+      .notNull()
+      .references(() => costCentre.id, { onDelete: "restrict" }),
+    toCostCentreId: uuid("to_cost_centre_id")
+      .notNull()
+      .references(() => costCentre.id, { onDelete: "restrict" }),
+    sourceAccountGroupId: uuid("source_account_group_id").references(
+      () => accountGroup.id,
+      { onDelete: "set null" },
+    ),
+    amountPaise: bigint("amount_paise", { mode: "number" }).notNull(),
+    periodMonth: text("period_month").notNull(), // YYYY-MM
+    effectiveDate: date("effective_date").notNull(),
+    isReversal: boolean("is_reversal").notNull().default(false),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("idx_cost_reclass_company_period").on(t.companyId, t.periodMonth),
+    index("idx_cost_reclass_company_from").on(
+      t.companyId,
+      t.fromCostCentreId,
+      t.effectiveDate,
+    ),
+    index("idx_cost_reclass_company_to").on(
+      t.companyId,
+      t.toCostCentreId,
+      t.effectiveDate,
+    ),
+    index("idx_cost_reclass_run").on(t.companyId, t.runId),
+  ],
+);
+
+export const budget = pgTable(
+  "budget",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => company.id, { onDelete: "cascade" }),
+    fiscalYearName: text("fiscal_year_name").notNull(), // e.g. 'FY 2026-27'
+    name: text("name").notNull(),
+    dimension: text("dimension").notNull(), // 'cost_centre' | 'profit_centre'
+    version: integer("version").notNull().default(1),
+    versionLabel: text("version_label").notNull().default("Original"),
+    status: text("status").notNull().default("draft"), // 'draft' | 'approved' | 'locked'
+    approvedBy: text("approved_by"),
+    approvedAt: timestamp("approved_at"),
+    createdBy: text("created_by").notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("uq_budget_company_fy_dim_name_ver").on(
+      t.companyId,
+      t.fiscalYearName,
+      t.dimension,
+      t.name,
+      t.version,
+    ),
+    index("idx_budget_company_fy_dim").on(
+      t.companyId,
+      t.fiscalYearName,
+      t.dimension,
+    ),
+  ],
+);
+
+export const budgetLine = pgTable(
+  "budget_line",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => company.id, { onDelete: "cascade" }),
+    budgetId: uuid("budget_id")
+      .notNull()
+      .references(() => budget.id, { onDelete: "cascade" }),
+    dimensionId: uuid("dimension_id").notNull(), // cost_centre.id or profit_centre.id
+    accountId: uuid("account_id").references(() => account.id, {
+      onDelete: "cascade",
+    }),
+    accountGroupId: uuid("account_group_id").references(() => accountGroup.id, {
+      onDelete: "cascade",
+    }),
+    // 12 fiscal months starting April (m01 = Apr ... m12 = Mar) in integer paise
+    m01Paise: bigint("m01_paise", { mode: "number" }).notNull().default(0),
+    m02Paise: bigint("m02_paise", { mode: "number" }).notNull().default(0),
+    m03Paise: bigint("m03_paise", { mode: "number" }).notNull().default(0),
+    m04Paise: bigint("m04_paise", { mode: "number" }).notNull().default(0),
+    m05Paise: bigint("m05_paise", { mode: "number" }).notNull().default(0),
+    m06Paise: bigint("m06_paise", { mode: "number" }).notNull().default(0),
+    m07Paise: bigint("m07_paise", { mode: "number" }).notNull().default(0),
+    m08Paise: bigint("m08_paise", { mode: "number" }).notNull().default(0),
+    m09Paise: bigint("m09_paise", { mode: "number" }).notNull().default(0),
+    m10Paise: bigint("m10_paise", { mode: "number" }).notNull().default(0),
+    m11Paise: bigint("m11_paise", { mode: "number" }).notNull().default(0),
+    m12Paise: bigint("m12_paise", { mode: "number" }).notNull().default(0),
+    totalPaise: bigint("total_paise", { mode: "number" }).notNull().default(0),
+    notes: text("notes"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("idx_budget_line_lookup").on(
+      t.companyId,
+      t.budgetId,
+      t.dimensionId,
+      t.accountGroupId,
+      t.accountId,
+    ),
+  ],
+);
+
+export const userAnalysisAccess = pgTable(
+  "user_analysis_access",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => company.id, { onDelete: "cascade" }),
+    userId: text("user_id").notNull(),
+    dimension: text("dimension").notNull(), // 'cost_centre' | 'profit_centre'
+    centreId: uuid("centre_id").notNull(),
+    canView: boolean("can_view").notNull().default(true),
+    canPost: boolean("can_post").notNull().default(true),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("uq_user_analysis_access").on(
+      t.companyId,
+      t.userId,
+      t.dimension,
+      t.centreId,
+    ),
+    index("idx_user_analysis_access_user").on(t.companyId, t.userId),
+  ],
+);

@@ -1,14 +1,15 @@
 import {
+  bigint,
+  boolean,
+  date,
+  index,
+  integer,
+  numeric,
   pgTable,
   text,
   timestamp,
-  uuid,
-  date,
-  boolean,
-  integer,
-  numeric,
   unique,
-  index,
+  uuid,
 } from "drizzle-orm/pg-core";
 import { company } from "./company";
 import { account } from "./kernel";
@@ -47,6 +48,8 @@ export const stockGroup = pgTable("stock_group", {
   alias: text("alias"),
   tallyGuid: text("tally_guid"),
   isPrimary: boolean("is_primary").notNull().default(false),
+  defaultCostCentreId: uuid("default_cost_centre_id"),
+  defaultProfitCentreId: uuid("default_profit_centre_id"),
   importJobId: uuid("import_job_id"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
@@ -75,6 +78,8 @@ export const godown = pgTable("godown", {
   parentName: text("parent_name"),
   alias: text("alias"),
   tallyGuid: text("tally_guid"),
+  defaultCostCentreId: uuid("default_cost_centre_id"),
+  defaultProfitCentreId: uuid("default_profit_centre_id"),
   importJobId: uuid("import_job_id"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
@@ -171,6 +176,8 @@ export const stockItem = pgTable("stock_item", {
   importJobId: uuid("import_job_id"),
   openingPoId: uuid("opening_po_id"),
   openingGrnId: uuid("opening_grn_id"),
+  defaultCostCentreId: uuid("default_cost_centre_id"),
+  defaultProfitCentreId: uuid("default_profit_centre_id"),
   unitWeight: numeric("unit_weight", { precision: 12, scale: 4 }),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
@@ -239,9 +246,23 @@ export const costCentre = pgTable("cost_centre", {
   companyId: uuid("company_id")
     .notNull()
     .references(() => company.id, { onDelete: "cascade" }),
+  categoryId: uuid("category_id"),
+  parentId: uuid("parent_id"),
+  code: text("code"),
   name: text("name").notNull(),
   parentName: text("parent_name"),
   alias: text("alias"),
+  type: text("type").notNull().default("other"), // 'production' | 'service' | 'administration' | 'selling' | 'project' | 'other'
+  ownerUserId: text("owner_user_id"),
+  defaultProfitCentreId: uuid("default_profit_centre_id"),
+  validFrom: date("valid_from"),
+  validTo: date("valid_to"),
+  status: text("status").notNull().default("active"), // 'active' | 'blocked' | 'closed'
+  path: text("path").notNull().default(""),
+  depth: integer("depth").notNull().default(1),
+  sortOrder: integer("sort_order").notNull().default(0),
+  budgetControlMode: text("budget_control_mode"), // null | 'off' | 'warn' | 'block'
+  notes: text("notes"),
   tallyGuid: text("tally_guid"),
   importJobId: uuid("import_job_id"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
@@ -343,11 +364,20 @@ export const costCentreAllocation = pgTable("cost_centre_allocation", {
   voucherLineId: uuid("voucher_line_id").references(() => voucherLine.id, {
     onDelete: "cascade",
   }),
+  costCategoryId: uuid("cost_category_id"),
   costCentreId: uuid("cost_centre_id").references(() => costCentre.id),
   costCentreName: text("cost_centre_name"),
   amount: numeric("amount", { precision: 18, scale: 2 })
     .notNull()
     .default("0.00"),
+  amountPaise: bigint("amount_paise", { mode: "number" }).notNull().default(0),
+  sharePercent: numeric("share_percent", { precision: 9, scale: 4 }),
+  shareBasis: text("share_basis").notNull().default("amount"), // 'amount' | 'percent' | 'equal' | 'derived'
+  source: text("source").notNull().default("user"), // 'user' | 'rule' | 'default' | 'suggestion'
+  version: integer("version").notNull().default(1),
+  supersededBy: uuid("superseded_by"),
+  reclassifyReason: text("reclassify_reason"),
+  createdBy: text("created_by"),
   importJobId: uuid("import_job_id"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });

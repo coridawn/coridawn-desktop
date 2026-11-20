@@ -217,6 +217,7 @@ export function CommandPalette({
     commandOpen,
     setCommandOpen,
     hideAdvanced,
+    cpcEnabled,
     toggleCollapsed,
     notifyNavigationStart,
   } = useShell();
@@ -425,6 +426,7 @@ export function CommandPalette({
 
     const localHits = searchLocalManifest(effectiveQuery, {
       hideAdvanced,
+      cpcEnabled,
       recentIds,
       limit: 30,
     });
@@ -539,6 +541,7 @@ export function CommandPalette({
     isActionPrefix,
     effectiveQuery,
     hideAdvanced,
+    cpcEnabled,
     recentIds,
     aiIds,
     remoteData,

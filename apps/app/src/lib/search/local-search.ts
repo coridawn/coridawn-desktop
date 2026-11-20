@@ -57,6 +57,7 @@ export function searchLocalManifest(
   query: string,
   options?: {
     hideAdvanced?: boolean;
+    cpcEnabled?: boolean;
     recentIds?: readonly string[];
     limit?: number;
   },
@@ -65,6 +66,7 @@ export function searchLocalManifest(
   if (!trimmed) return [];
 
   const hideAdvanced = options?.hideAdvanced ?? false;
+  const cpcEnabled = options?.cpcEnabled ?? false;
   const recentIndex = new Map<string, number>();
   (options?.recentIds ?? []).forEach((id, idx) => recentIndex.set(id, idx));
 
@@ -75,6 +77,7 @@ export function searchLocalManifest(
     const entry = NAV_BY_ID.get(String(hit.id));
     if (!entry) continue;
     if (hideAdvanced && entry.advanced) continue;
+    if (entry.cpcOnly && !cpcEnabled) continue;
     const recencyBoost = recentIndex.has(entry.id)
       ? 2 / (1 + (recentIndex.get(entry.id) ?? 0))
       : 0;

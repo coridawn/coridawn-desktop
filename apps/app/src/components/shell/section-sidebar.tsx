@@ -153,6 +153,7 @@ export function SectionSidebar(): React.ReactElement | null {
     activeChildId,
     isSecondaryVisible,
     hideAdvanced,
+    cpcEnabled,
     leaveSection,
     pendingHref,
     notifyNavigationStart,
@@ -169,8 +170,8 @@ export function SectionSidebar(): React.ReactElement | null {
 
   const secondaryNav = React.useMemo(() => {
     if (!activeSectionId) return null;
-    return getSecondaryNav(activeSectionId, { hideAdvanced });
-  }, [activeSectionId, hideAdvanced]);
+    return getSecondaryNav(activeSectionId, { hideAdvanced, cpcEnabled });
+  }, [activeSectionId, hideAdvanced, cpcEnabled]);
 
   const isCrossFading = mounted && prevSectionRef.current !== activeSectionId;
   React.useEffect(() => {

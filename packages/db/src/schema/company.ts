@@ -1,5 +1,6 @@
 import {
   boolean,
+  date,
   jsonb,
   numeric,
   pgTable,
@@ -79,6 +80,24 @@ export const company = pgTable("company", {
   customDomain: text("custom_domain"),
   domainVerifyToken: text("domain_verify_token"),
   domainVerifiedAt: timestamp("domain_verified_at"),
+  costProfitCentresEnabled: boolean("cost_profit_centres_enabled")
+    .notNull()
+    .default(false),
+  trackCostCentres: boolean("track_cost_centres").notNull().default(false),
+  trackProfitCentres: boolean("track_profit_centres").notNull().default(false),
+  trackCostCategories: boolean("track_cost_categories")
+    .notNull()
+    .default(false),
+  cpcApplyFromDate: date("cpc_apply_from_date"),
+  defaultProfitCentreId: uuid("default_profit_centre_id"),
+  allowMultiCentreSplits: boolean("allow_multi_centre_splits")
+    .notNull()
+    .default(true),
+  budgetControlMode: text("budget_control_mode").notNull().default("off"),
+  cpcDerivationOrder: jsonb("cpc_derivation_order").$type<string[]>(),
+  cpcSplitRoundingRule: text("cpc_split_rounding_rule")
+    .notNull()
+    .default("largest_remainder"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });

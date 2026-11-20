@@ -189,6 +189,8 @@ function baseVoucherDetail(
       isReverseCharge: false,
       serviceBillingMode: null,
       serviceMilestoneLabel: null,
+      defaultCostCentreId: null,
+      defaultProfitCentreId: null,
       createdAt: new Date("2026-11-15T00:00:00Z"),
       updatedAt: new Date("2026-11-15T00:00:00Z"),
       ...overrides,
@@ -208,6 +210,8 @@ function baseVoucherDetail(
         gstRate: null,
         taxAmount: null,
         costCentreName: null,
+        profitCentreId: null,
+        profitCentreSource: null,
         createdAt: new Date(),
       },
       {
@@ -224,6 +228,8 @@ function baseVoucherDetail(
         gstRate: null,
         taxAmount: null,
         costCentreName: null,
+        profitCentreId: null,
+        profitCentreSource: null,
         createdAt: new Date(),
       },
       {
@@ -240,6 +246,8 @@ function baseVoucherDetail(
         gstRate: null,
         taxAmount: null,
         costCentreName: null,
+        profitCentreId: null,
+        profitCentreSource: null,
         createdAt: new Date(),
       },
       {
@@ -256,6 +264,8 @@ function baseVoucherDetail(
         gstRate: null,
         taxAmount: null,
         costCentreName: null,
+        profitCentreId: null,
+        profitCentreSource: null,
         createdAt: new Date(),
       },
       {
@@ -272,6 +282,8 @@ function baseVoucherDetail(
         gstRate: null,
         taxAmount: null,
         costCentreName: null,
+        profitCentreId: null,
+        profitCentreSource: null,
         createdAt: new Date(),
       },
     ],

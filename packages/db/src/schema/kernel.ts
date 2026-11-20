@@ -37,6 +37,10 @@ export const accountGroup = pgTable("account_group", {
   normalBalance: text("normal_balance"), // 'Dr' | 'Cr' | null for either-side groups
   sortOrder: integer("sort_order").notNull().default(0),
   reservedKey: text("reserved_key"), // stable immutable key for predefined groups; null for user groups
+  costCentreMode: text("cost_centre_mode").notNull().default("none"), // 'none' | 'optional' | 'mandatory'
+  profitCentreMode: text("profit_centre_mode").notNull().default("none"), // 'none' | 'optional' | 'mandatory'
+  defaultCostCentreId: uuid("default_cost_centre_id"),
+  defaultProfitCentreId: uuid("default_profit_centre_id"),
   importJobId: uuid("import_job_id"),
   archivedAt: timestamp("archived_at"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
@@ -124,6 +128,10 @@ export const account = pgTable("account", {
   description: text("description"),
   isArchived: boolean("is_archived").notNull().default(false),
   scheduleIiiHead: text("schedule_iii_head"),
+  costCentreModeOverride: text("cost_centre_mode_override"), // null = inherit | 'none' | 'optional' | 'mandatory'
+  profitCentreModeOverride: text("profit_centre_mode_override"), // null = inherit | 'none' | 'optional' | 'mandatory'
+  defaultCostCentreId: uuid("default_cost_centre_id"),
+  defaultProfitCentreId: uuid("default_profit_centre_id"),
   importJobId: uuid("import_job_id"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
@@ -211,6 +219,8 @@ export const voucher = pgTable(
     isReverseCharge: boolean("is_reverse_charge").notNull().default(false),
     serviceBillingMode: text("service_billing_mode"),
     serviceMilestoneLabel: text("service_milestone_label"),
+    defaultCostCentreId: uuid("default_cost_centre_id"),
+    defaultProfitCentreId: uuid("default_profit_centre_id"),
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
   },
@@ -245,6 +255,8 @@ export const voucherLine = pgTable("voucher_line", {
   gstRate: numeric("gst_rate", { precision: 5, scale: 2 }),
   taxAmount: numeric("tax_amount", { precision: 18, scale: 2 }),
   costCentreName: text("cost_centre_name"),
+  profitCentreId: uuid("profit_centre_id"),
+  profitCentreSource: text("profit_centre_source"), // 'user' | 'rule' | 'default' | 'suggestion'
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 

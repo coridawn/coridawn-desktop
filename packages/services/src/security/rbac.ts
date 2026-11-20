@@ -20,7 +20,17 @@ export type Permission =
   | "fiscal_year:close"
   | "team:manage"
   | "settings:manage"
-  | "approval:override";
+  | "approval:override"
+  | "cc.view"
+  | "cc.manage"
+  | "pc.view"
+  | "pc.manage"
+  | "analysis.reclassify"
+  | "allocation.run"
+  | "budget.manage"
+  | "budget.approve"
+  | "budget.override"
+  | "analysis.report.view";
 
 export interface RoleDefinition {
   role: "owner" | "admin" | "staff" | "ca_auditor" | "viewer";
@@ -47,6 +57,16 @@ export const ROLE_MATRIX: RoleDefinition[] = [
       "team:manage",
       "settings:manage",
       "approval:override",
+      "cc.view",
+      "cc.manage",
+      "pc.view",
+      "pc.manage",
+      "analysis.reclassify",
+      "allocation.run",
+      "budget.manage",
+      "budget.approve",
+      "budget.override",
+      "analysis.report.view",
     ],
   },
   {
@@ -64,6 +84,16 @@ export const ROLE_MATRIX: RoleDefinition[] = [
       "gst:export",
       "fiscal_year:close",
       "settings:manage",
+      "cc.view",
+      "cc.manage",
+      "pc.view",
+      "pc.manage",
+      "analysis.reclassify",
+      "allocation.run",
+      "budget.manage",
+      "budget.approve",
+      "budget.override",
+      "analysis.report.view",
     ],
   },
   {
@@ -76,6 +106,8 @@ export const ROLE_MATRIX: RoleDefinition[] = [
       "voucher:draft",
       "voucher:post",
       "master:write",
+      "cc.view",
+      "pc.view",
     ],
   },
   {
@@ -83,14 +115,27 @@ export const ROLE_MATRIX: RoleDefinition[] = [
     label: "External CA (Read-Only)",
     description:
       "Read-only Chartered Accountant access to Financial Statements, GST returns/2B, MSME tracker, and audit trail.",
-    permissions: ["report:view", "audit:view", "gst:export"],
+    permissions: [
+      "report:view",
+      "audit:view",
+      "gst:export",
+      "cc.view",
+      "pc.view",
+      "analysis.report.view",
+    ],
   },
   {
     role: "viewer",
     label: "Viewer (Read-Only)",
     description:
       "Inspect statements, statutory reports, and immutable audit trail with zero write access.",
-    permissions: ["report:view", "audit:view"],
+    permissions: [
+      "report:view",
+      "audit:view",
+      "cc.view",
+      "pc.view",
+      "analysis.report.view",
+    ],
   },
 ];
 

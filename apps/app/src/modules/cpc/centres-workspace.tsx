@@ -1,0 +1,1547 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import type {
+  CentreImpactPreview,
+  CentreStatus,
+  CostCategoryRow,
+  CostCentreRow,
+  CostCentreType,
+  CpcSettings,
+  MastersDryRunResult,
+  ProfitCentreRow,
+} from "@indisoftpro/services/cpc";
+import {
+  AlertDialog,
+  AlertDialogClose,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogPopup,
+  AlertDialogTitle,
+} from "@indisoftpro/ui/components/ui/alert-dialog";
+import { Badge } from "@indisoftpro/ui/components/reui/badge";
+import { Button } from "@indisoftpro/ui/components/ui/button";
+import { Checkbox } from "@indisoftpro/ui/components/ui/checkbox";
+import {
+  Dialog,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogPopup,
+  DialogTitle,
+} from "@indisoftpro/ui/components/ui/dialog";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
+} from "@indisoftpro/ui/components/ui/empty";
+import {
+  Frame,
+  FrameHeader,
+  FramePanel,
+} from "@indisoftpro/ui/components/ui/frame";
+import {
+  BuildingIcon,
+  ChevronDownIcon,
+  ChevronRightIcon,
+  DownloadIcon,
+  PlusIcon,
+  SearchIcon,
+  SlidersIcon,
+  StoreIcon,
+  UploadIcon,
+} from "@indisoftpro/ui/components/ui/icons";
+import { Input } from "@indisoftpro/ui/components/ui/input";
+import { Label } from "@indisoftpro/ui/components/ui/label";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@indisoftpro/ui/components/ui/popover";
+import { Progress } from "@indisoftpro/ui/components/ui/progress";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@indisoftpro/ui/components/ui/select";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@indisoftpro/ui/components/ui/sheet";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@indisoftpro/ui/components/ui/table";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@indisoftpro/ui/components/ui/tabs";
+import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
+import { toastManager } from "@indisoftpro/ui/components/ui/toast";
+import { formatInr } from "@/modules/transactions/components/entry-flow/indian-states";
+import { ProfitCentrePicker } from "@/components/patterns/centre-picker";
+import { useShell } from "@/components/shell/shell-context";
+import {
+  bulkUpdateCostCentresAction,
+  commitImportCpcMastersAction,
+  createCostCategoryAction,
+  createCostCentreAction,
+  createProfitCentreAction,
+  deleteOrArchiveCostCentreAction,
+  deleteOrArchiveProfitCentreAction,
+  dryRunImportCpcMastersAction,
+  exportCpcMastersAction,
+  exportTallyCostCentresXmlAction,
+  getCentreImpactPreviewAction,
+  getCpcCsvTemplateAction,
+  importTallyCostCentresXmlAction,
+  updateCostCentreAction,
+  updateProfitCentreAction,
+} from "@/app/(shell)/accounting/cpc-actions";
+
+type Dimension = "cost_centre" | "profit_centre";
+
+interface UnifiedRow {
+  id: string;
+  parentId: string | null;
+  code: string;
+  name: string;
+  categoryId?: string;
+  categoryName?: string;
+  type?: CostCentreType;
+  ownerUserId: string | null;
+  defaultProfitCentreId?: string | null;
+  defaultProfitCentreName?: string | null;
+  gstin?: string | null;
+  validFrom: string | null;
+  validTo: string | null;
+  status: CentreStatus;
+  isSystem?: boolean;
+  depth: number;
+  mtdActual: string;
+  budgetAmount: string;
+  budgetUsedPct: number | null;
+  notes: string | null;
+  fullPathLabel: string;
+}
+
+type ColumnKey =
+  | "code"
+  | "name"
+  | "type"
+  | "owner"
+  | "profitCentre"
+  | "mtd"
+  | "budgetUsed"
+  | "status";
+
+const STATUS_BADGE: Record<
+  CentreStatus,
+  "success-light" | "warning-light" | "secondary"
+> = {
+  active: "success-light",
+  blocked: "warning-light",
+  closed: "secondary",
+};
+
+const DEPTH_PAD: Record<number, string> = {
+  1: "pl-0",
+  2: "pl-5",
+  3: "pl-10",
+  4: "pl-14",
+  5: "pl-18",
+  6: "pl-22",
+};
+
+export function CentresWorkspace({
+  dimension,
+  settings,
+  categories,
+  costCentres,
+  profitCentres,
+  canManage,
+}: {
+  dimension: Dimension;
+  settings: CpcSettings;
+  categories: CostCategoryRow[];
+  costCentres: CostCentreRow[];
+  profitCentres: ProfitCentreRow[];
+  canManage: boolean;
+}) {
+  const router = useRouter();
+  const { hideAdvanced } = useShell();
+  const rows: UnifiedRow[] = React.useMemo(
+    () =>
+      dimension === "cost_centre"
+        ? costCentres.map((c) => ({
+            id: c.id,
+            parentId: c.parentId,
+            code: c.code,
+            name: c.name,
+            categoryId: c.categoryId,
+            categoryName: c.categoryName,
+            type: c.type,
+            ownerUserId: c.ownerUserId,
+            defaultProfitCentreId: c.defaultProfitCentreId,
+            defaultProfitCentreName: c.defaultProfitCentreName,
+            validFrom: c.validFrom,
+            validTo: c.validTo,
+            status: c.status,
+            depth: c.depth,
+            mtdActual: c.mtdActual,
+            budgetAmount: c.budgetAmount,
+            budgetUsedPct: c.budgetUsedPct,
+            notes: c.notes,
+            fullPathLabel: c.fullPathLabel,
+          }))
+        : profitCentres.map((p) => ({
+            id: p.id,
+            parentId: p.parentId,
+            code: p.code,
+            name: p.name,
+            ownerUserId: p.ownerUserId,
+            gstin: p.gstin,
+            validFrom: p.validFrom,
+            validTo: p.validTo,
+            status: p.status,
+            isSystem: p.isSystem,
+            depth: p.depth,
+            mtdActual: p.mtdActual,
+            budgetAmount: p.budgetAmount,
+            budgetUsedPct: p.budgetUsedPct,
+            notes: p.notes,
+            fullPathLabel: p.fullPathLabel,
+          })),
+    [dimension, costCentres, profitCentres],
+  );
+
+  const [search, setSearch] = React.useState("");
+  const [statusFilter, setStatusFilter] = React.useState<string>("all");
+  const [typeFilter, setTypeFilter] = React.useState<string>("all");
+  const [categoryIdFilter, setCategoryIdFilter] = React.useState<string>("all");
+  const [expandedIds, setExpandedIds] = React.useState<Set<string>>(
+    () => new Set(rows.map((r) => r.id)),
+  );
+  const [selectedIds, setSelectedIds] = React.useState<Set<string>>(new Set());
+  const [visibleCols, setVisibleCols] = React.useState<Record<ColumnKey, boolean>>(() => {
+    if (typeof window !== "undefined") {
+      try {
+        const saved = window.localStorage.getItem(`isp_cpc_cols_${dimension}`);
+        if (saved) return JSON.parse(saved);
+      } catch {
+        // ignore
+      }
+    }
+    return {
+      code: true,
+      name: true,
+      type: dimension === "cost_centre",
+      owner: true,
+      profitCentre: dimension === "cost_centre",
+      mtd: true,
+      budgetUsed: true,
+      status: true,
+    };
+  });
+
+  const toggleCol = (col: ColumnKey) => {
+    setVisibleCols((prev) => {
+      const next = { ...prev, [col]: !prev[col] };
+      try {
+        window.localStorage.setItem(
+          `isp_cpc_cols_${dimension}`,
+          JSON.stringify(next),
+        );
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
+
+  // Detail & Create/Edit sheets
+  const [detailRow, setDetailRow] = React.useState<UnifiedRow | null>(null);
+  const [impact, setImpact] = React.useState<CentreImpactPreview | null>(null);
+  const [editOpen, setEditOpen] = React.useState(false);
+  const [editingId, setEditingId] = React.useState<string | null>(null);
+  const [formCode, setFormCode] = React.useState("");
+  const [formName, setFormName] = React.useState("");
+  const [formParentId, setFormParentId] = React.useState<string>("");
+  const [formCategoryId, setFormCategoryId] = React.useState<string>(
+    categories.find((c) => c.isPrimary)?.id ?? "",
+  );
+  const [formType, setFormType] = React.useState<CostCentreType>("other");
+  const [formPcId, setFormPcId] = React.useState<string | null>(null);
+  const [formValidFrom, setFormValidFrom] = React.useState("");
+  const [formValidTo, setFormValidTo] = React.useState("");
+  const [formStatus, setFormStatus] = React.useState<CentreStatus>("active");
+  const [formGstin, setFormGstin] = React.useState("");
+  const [formNotes, setFormNotes] = React.useState("");
+  const [formError, setFormError] = React.useState<string | null>(null);
+  const [saving, setSaving] = React.useState(false);
+
+  // Archive / delete confirm dialog
+  const [archiveTarget, setArchiveTarget] = React.useState<UnifiedRow | null>(null);
+
+  // Bulk move dialog
+  const [moveOpen, setMoveOpen] = React.useState(false);
+  const [moveTargetParentId, setMoveTargetParentId] = React.useState<string>("");
+
+  // Import/Export & New Category dialogs
+  const [importOpen, setImportOpen] = React.useState(false);
+  const [csvText, setCsvText] = React.useState("");
+  const [dryRun, setDryRun] = React.useState<MastersDryRunResult | null>(null);
+  const [xmlText, setXmlText] = React.useState("");
+  const [newCatOpen, setNewCatOpen] = React.useState(false);
+  const [newCatCode, setNewCatCode] = React.useState("");
+  const [newCatName, setNewCatName] = React.useState("");
+
+  // Build ordered tree rows
+  const childMap = React.useMemo(() => {
+    const map = new Map<string | null, UnifiedRow[]>();
+    for (const r of rows) {
+      const list = map.get(r.parentId) ?? [];
+      list.push(r);
+      map.set(r.parentId, list);
+    }
+    return map;
+  }, [rows]);
+
+  const orderedTreeRows = React.useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const isFiltering =
+      Boolean(q) ||
+      statusFilter !== "all" ||
+      typeFilter !== "all" ||
+      categoryIdFilter !== "all";
+
+    if (isFiltering) {
+      return rows.filter((r) => {
+        if (q) {
+          const hit =
+            r.name.toLowerCase().includes(q) ||
+            r.code.toLowerCase().includes(q) ||
+            r.fullPathLabel.toLowerCase().includes(q);
+          if (!hit) return false;
+        }
+        if (statusFilter !== "all" && r.status !== statusFilter) return false;
+        if (
+          dimension === "cost_centre" &&
+          typeFilter !== "all" &&
+          r.type !== typeFilter
+        ) {
+          return false;
+        }
+        if (
+          dimension === "cost_centre" &&
+          categoryIdFilter !== "all" &&
+          r.categoryId !== categoryIdFilter
+        ) {
+          return false;
+        }
+        return true;
+      });
+    }
+
+    const out: UnifiedRow[] = [];
+    const visit = (parentId: string | null) => {
+      const kids = childMap.get(parentId) ?? [];
+      for (const k of kids) {
+        out.push(k);
+        if (expandedIds.has(k.id)) {
+          visit(k.id);
+        }
+      }
+    };
+    visit(null);
+    return out;
+  }, [
+    rows,
+    childMap,
+    expandedIds,
+    search,
+    statusFilter,
+    typeFilter,
+    categoryIdFilter,
+    dimension,
+  ]);
+
+  const openDetail = async (row: UnifiedRow) => {
+    setDetailRow(row);
+    setImpact(null);
+    const res = await getCentreImpactPreviewAction(dimension, row.id);
+    if (res.ok) setImpact(res.data);
+  };
+
+  const openCreate = (parentId = "") => {
+    setEditingId(null);
+    setFormCode("");
+    setFormName("");
+    setFormParentId(parentId);
+    setFormCategoryId(categories.find((c) => c.isPrimary)?.id ?? "");
+    setFormType("other");
+    setFormPcId(null);
+    setFormValidFrom("");
+    setFormValidTo("");
+    setFormStatus("active");
+    setFormGstin("");
+    setFormNotes("");
+    setFormError(null);
+    setEditOpen(true);
+  };
+
+  const openEdit = (row: UnifiedRow) => {
+    setEditingId(row.id);
+    setFormCode(row.code);
+    setFormName(row.name);
+    setFormParentId(row.parentId ?? "");
+    setFormCategoryId(row.categoryId ?? "");
+    setFormType(row.type ?? "other");
+    setFormPcId(row.defaultProfitCentreId ?? null);
+    setFormValidFrom(row.validFrom ?? "");
+    setFormValidTo(row.validTo ?? "");
+    setFormStatus(row.status);
+    setFormGstin(row.gstin ?? "");
+    setFormNotes(row.notes ?? "");
+    setFormError(null);
+    setEditOpen(true);
+  };
+
+  const handleSaveForm = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!formName.trim()) {
+      setFormError("Enter a name.");
+      return;
+    }
+    setSaving(true);
+    setFormError(null);
+    try {
+      if (dimension === "cost_centre") {
+        const res = editingId
+          ? await updateCostCentreAction(editingId, {
+              parentId: formParentId || null,
+              code: formCode.trim() || null,
+              name: formName.trim(),
+              type: formType,
+              defaultProfitCentreId: formPcId,
+              validFrom: formValidFrom || null,
+              validTo: formValidTo || null,
+              status: formStatus,
+              notes: formNotes || null,
+            })
+          : await createCostCentreAction({
+              categoryId: formCategoryId || null,
+              parentId: formParentId || null,
+              code: formCode.trim() || null,
+              name: formName.trim(),
+              type: formType,
+              defaultProfitCentreId: formPcId,
+              validFrom: formValidFrom || null,
+              validTo: formValidTo || null,
+              status: formStatus,
+              notes: formNotes || null,
+            });
+        if (!res.ok) {
+          setFormError(res.error);
+          return;
+        }
+      } else {
+        const res = editingId
+          ? await updateProfitCentreAction(editingId, {
+              parentId: formParentId || null,
+              code: formCode.trim() || null,
+              name: formName.trim(),
+              gstin: formGstin.trim() || null,
+              validFrom: formValidFrom || null,
+              validTo: formValidTo || null,
+              status: formStatus,
+              notes: formNotes || null,
+            })
+          : await createProfitCentreAction({
+              parentId: formParentId || null,
+              code: formCode.trim() || null,
+              name: formName.trim(),
+              gstin: formGstin.trim() || null,
+              validFrom: formValidFrom || null,
+              validTo: formValidTo || null,
+              status: formStatus,
+              notes: formNotes || null,
+            });
+        if (!res.ok) {
+          setFormError(res.error);
+          return;
+        }
+      }
+      toastManager.add({
+        title: editingId ? "Updated successfully." : "Created successfully.",
+        type: "success",
+      });
+      setEditOpen(false);
+      router.refresh();
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const confirmArchiveOrDelete = async () => {
+    if (!archiveTarget) return;
+    setSaving(true);
+    try {
+      const res =
+        dimension === "cost_centre"
+          ? await deleteOrArchiveCostCentreAction(archiveTarget.id)
+          : await deleteOrArchiveProfitCentreAction(archiveTarget.id);
+      if (!res.ok) {
+        toastManager.add({ title: res.error, type: "error" });
+        return;
+      }
+      toastManager.add({
+        title:
+          res.data.mode === "deleted"
+            ? "Removed permanently."
+            : "Marked closed so existing reports stay intact.",
+        type: "success",
+      });
+      setArchiveTarget(null);
+      setDetailRow(null);
+      router.refresh();
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleBulkAction = async (
+    action: "block" | "close" | "activate" | "move",
+    targetParentId?: string | null,
+  ) => {
+    const ids = [...selectedIds];
+    if (ids.length === 0) return;
+    if (dimension !== "cost_centre") return;
+    const res = await bulkUpdateCostCentresAction({
+      ids,
+      action,
+      targetParentId,
+    });
+    if (!res.ok) {
+      toastManager.add({ title: res.error, type: "error" });
+      return;
+    }
+    toastManager.add({
+      title: `Updated ${res.data.updated} cost centre(s).`,
+      type: "success",
+    });
+    setSelectedIds(new Set());
+    setMoveOpen(false);
+    router.refresh();
+  };
+
+  const downloadTextFile = (filename: string, content: string, mime: string) => {
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleDownloadTemplate = async () => {
+    const res = await getCpcCsvTemplateAction(dimension);
+    if (res.ok) {
+      downloadTextFile(`${dimension}-template.csv`, res.data, "text/csv;charset=utf-8");
+    }
+  };
+
+  const handleExportCsv = async () => {
+    const res = await exportCpcMastersAction(dimension);
+    if (res.ok) {
+      downloadTextFile(`${dimension}s.csv`, res.data, "text/csv;charset=utf-8");
+    }
+  };
+
+  const handleDryRunCsv = async () => {
+    const res = await dryRunImportCpcMastersAction(dimension, csvText);
+    if (!res.ok) {
+      toastManager.add({ title: res.error, type: "error" });
+      return;
+    }
+    setDryRun(res.data);
+  };
+
+  const handleCommitCsv = async () => {
+    const res = await commitImportCpcMastersAction(dimension, csvText);
+    if (!res.ok) {
+      toastManager.add({ title: res.error, type: "error" });
+      return;
+    }
+    toastManager.add({
+      title: `Imported ${res.data.created} new and updated ${res.data.updated} existing.`,
+      type: "success",
+    });
+    setImportOpen(false);
+    setDryRun(null);
+    setCsvText("");
+    router.refresh();
+  };
+
+  const Icon = dimension === "cost_centre" ? BuildingIcon : StoreIcon;
+
+  return (
+    <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-6">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex flex-col gap-1">
+          <h1 className="text-title text-foreground">
+            {dimension === "cost_centre" ? "Cost centres" : "Profit centres"}
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            {dimension === "cost_centre"
+              ? "Where did the money go? Track spending across departments, projects, or assets."
+              : "Which part of the business makes money? Compare stores, branches, or product lines."}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            render={<Link href="/accounting/cost-centres/wizard" />}
+          >
+            Setup wizard
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setImportOpen(true)}
+          >
+            <UploadIcon className="size-4" aria-hidden="true" />
+            Import / Export
+          </Button>
+          {canManage && (
+            <Button type="button" size="sm" onClick={() => openCreate("")}>
+              <PlusIcon className="size-4" aria-hidden="true" />
+              {dimension === "cost_centre"
+                ? "New cost centre"
+                : "New profit centre"}
+            </Button>
+          )}
+        </div>
+      </div>
+
+      <Frame>
+        <FramePanel>
+          <FrameHeader className="px-0 pt-0">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="relative w-64">
+                  <SearchIcon
+                    className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
+                    aria-hidden="true"
+                  />
+                  <Input
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Search name or code…"
+                    className="pl-8"
+                  />
+                </div>
+                <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v ?? "all")}>
+                  <SelectTrigger size="sm" className="w-32">
+                    <SelectValue placeholder="Status" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All statuses</SelectItem>
+                    <SelectItem value="active">Active</SelectItem>
+                    <SelectItem value="blocked">Blocked</SelectItem>
+                    <SelectItem value="closed">Closed</SelectItem>
+                  </SelectContent>
+                </Select>
+                {dimension === "cost_centre" && (
+                  <Select value={typeFilter} onValueChange={(v) => setTypeFilter(v ?? "all")}>
+                    <SelectTrigger size="sm" className="w-36">
+                      <SelectValue placeholder="Type" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All types</SelectItem>
+                      <SelectItem value="production">Production</SelectItem>
+                      <SelectItem value="service">Service</SelectItem>
+                      <SelectItem value="administration">Administration</SelectItem>
+                      <SelectItem value="selling">Selling</SelectItem>
+                      <SelectItem value="project">Project</SelectItem>
+                      <SelectItem value="other">Other</SelectItem>
+                    </SelectContent>
+                  </Select>
+                )}
+                {dimension === "cost_centre" &&
+                  settings.trackCostCategories &&
+                  !hideAdvanced && (
+                    <>
+                      <Select
+                        value={categoryIdFilter}
+                        onValueChange={(v) => setCategoryIdFilter(v ?? "all")}
+                      >
+                        <SelectTrigger size="sm" className="w-44">
+                          <SelectValue placeholder="Category" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="all">All categories</SelectItem>
+                          {categories.map((cat) => (
+                            <SelectItem key={cat.id} value={cat.id}>
+                              {cat.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      {canManage && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setNewCatOpen(true)}
+                        >
+                          <PlusIcon className="size-3.5" aria-hidden="true" />
+                          Category
+                        </Button>
+                      )}
+                    </>
+                  )}
+              </div>
+
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setExpandedIds(new Set(rows.map((r) => r.id)))}
+                >
+                  Expand all
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setExpandedIds(new Set())}
+                >
+                  Collapse all
+                </Button>
+                <Popover>
+                  <PopoverTrigger
+                    render={
+                      <Button type="button" variant="outline" size="sm" />
+                    }
+                  >
+                    <SlidersIcon className="size-3.5" aria-hidden="true" />
+                    Columns
+                  </PopoverTrigger>
+                  <PopoverContent align="end" className="w-48 p-2">
+                    <div className="flex flex-col gap-1.5 text-sm">
+                      {(
+                        [
+                          ["code", "Code"],
+                          ...(dimension === "cost_centre"
+                            ? ([
+                                ["type", "Type"],
+                                ["profitCentre", "Profit centre"],
+                              ] as Array<[ColumnKey, string]>)
+                            : []),
+                          ["owner", "Owner"],
+                          ["mtd", "Month-to-date"],
+                          ["budgetUsed", "Budget used"],
+                          ["status", "Status"],
+                        ] as Array<[ColumnKey, string]>
+                      ).map(([key, label]) => (
+                        <label
+                          key={key}
+                          className="flex cursor-pointer items-center gap-2 px-1 py-0.5"
+                        >
+                          <Checkbox
+                            checked={visibleCols[key]}
+                            onCheckedChange={() => toggleCol(key)}
+                          />
+                          <span>{label}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </PopoverContent>
+                </Popover>
+              </div>
+            </div>
+
+            {selectedIds.size > 0 && dimension === "cost_centre" && canManage && (
+              <div className="mt-3 flex flex-wrap items-center gap-2 rounded-control border border-border bg-muted/40 px-3 py-2 text-sm">
+                <span className="font-medium">
+                  {selectedIds.size} selected
+                </span>
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="outline"
+                  onClick={() => handleBulkAction("block")}
+                >
+                  Block
+                </Button>
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="outline"
+                  onClick={() => handleBulkAction("close")}
+                >
+                  Close
+                </Button>
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="outline"
+                  onClick={() => setMoveOpen(true)}
+                >
+                  Move under parent…
+                </Button>
+              </div>
+            )}
+          </FrameHeader>
+
+          {orderedTreeRows.length === 0 ? (
+            <Empty>
+              <EmptyHeader>
+                <EmptyTitle>
+                  No {dimension === "cost_centre" ? "cost centres" : "profit centres"} yet
+                </EmptyTitle>
+                <EmptyDescription>
+                  Create your first centre or run the 3-step setup wizard to
+                  start with an industry template.
+                </EmptyDescription>
+              </EmptyHeader>
+              {canManage && (
+                <Button type="button" size="sm" onClick={() => openCreate("")}>
+                  <PlusIcon className="size-4" aria-hidden="true" />
+                  Create {dimension === "cost_centre" ? "cost centre" : "profit centre"}
+                </Button>
+              )}
+            </Empty>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  {dimension === "cost_centre" && canManage && (
+                    <TableHead className="w-8" />
+                  )}
+                  {visibleCols.code && <TableHead>Code</TableHead>}
+                  <TableHead>Name</TableHead>
+                  {dimension === "cost_centre" && visibleCols.type && (
+                    <TableHead>Type</TableHead>
+                  )}
+                  {visibleCols.owner && <TableHead>Owner</TableHead>}
+                  {dimension === "cost_centre" && visibleCols.profitCentre && (
+                    <TableHead>Profit centre</TableHead>
+                  )}
+                  {visibleCols.mtd && (
+                    <TableHead className="text-right">MTD actual</TableHead>
+                  )}
+                  {visibleCols.budgetUsed && <TableHead>Budget used</TableHead>}
+                  {visibleCols.status && <TableHead>Status</TableHead>}
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {orderedTreeRows.map((row) => {
+                  const hasChildren = (childMap.get(row.id) ?? []).length > 0;
+                  const isExpanded = expandedIds.has(row.id);
+                  return (
+                    <TableRow
+                      key={row.id}
+                      className="cursor-pointer transition-colors hover:bg-muted/40"
+                      onClick={() => openDetail(row)}
+                    >
+                      {dimension === "cost_centre" && canManage && (
+                        <TableCell onClick={(e) => e.stopPropagation()}>
+                          <Checkbox
+                            aria-label={`Select ${row.name}`}
+                            checked={selectedIds.has(row.id)}
+                            onCheckedChange={(checked) =>
+                              setSelectedIds((prev) => {
+                                const next = new Set(prev);
+                                if (checked) next.add(row.id);
+                                else next.delete(row.id);
+                                return next;
+                              })
+                            }
+                          />
+                        </TableCell>
+                      )}
+                      {visibleCols.code && (
+                        <TableCell className="text-xs font-medium text-muted-foreground tabular-nums">
+                          {row.code || "—"}
+                        </TableCell>
+                      )}
+                      <TableCell>
+                        <div
+                          className={`flex items-center gap-1.5 ${
+                            !search.trim() ? (DEPTH_PAD[row.depth] ?? "pl-0") : ""
+                          }`}
+                        >
+                          {hasChildren ? (
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon-xs"
+                              aria-label={isExpanded ? "Collapse" : "Expand"}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setExpandedIds((prev) => {
+                                  const next = new Set(prev);
+                                  if (next.has(row.id)) next.delete(row.id);
+                                  else next.add(row.id);
+                                  return next;
+                                });
+                              }}
+                            >
+                              {isExpanded ? (
+                                <ChevronDownIcon className="size-3.5" aria-hidden="true" />
+                              ) : (
+                                <ChevronRightIcon className="size-3.5" aria-hidden="true" />
+                              )}
+                            </Button>
+                          ) : (
+                            <Icon
+                              className="size-3.5 shrink-0 text-muted-foreground"
+                              aria-hidden="true"
+                            />
+                          )}
+                          <span className="font-medium text-foreground">
+                            {row.name}
+                          </span>
+                          {row.isSystem && (
+                            <Badge variant="secondary">System</Badge>
+                          )}
+                        </div>
+                      </TableCell>
+                      {dimension === "cost_centre" && visibleCols.type && (
+                        <TableCell className="text-xs capitalize text-muted-foreground">
+                          {row.type}
+                        </TableCell>
+                      )}
+                      {visibleCols.owner && (
+                        <TableCell className="text-xs text-muted-foreground">
+                          {row.ownerUserId ?? "Unassigned"}
+                        </TableCell>
+                      )}
+                      {dimension === "cost_centre" && visibleCols.profitCentre && (
+                        <TableCell className="text-xs text-muted-foreground">
+                          {row.defaultProfitCentreName ?? "—"}
+                        </TableCell>
+                      )}
+                      {visibleCols.mtd && (
+                        <TableCell className="text-right font-medium tabular-nums">
+                          {formatInr(row.mtdActual)}
+                        </TableCell>
+                      )}
+                      {visibleCols.budgetUsed && (
+                        <TableCell className="w-40">
+                          {row.budgetUsedPct !== null ? (
+                            <div className="flex items-center gap-2">
+                              <Progress
+                                value={Math.min(100, row.budgetUsedPct)}
+                                className="w-20"
+                              />
+                              <span className="text-xs text-muted-foreground tabular-nums">
+                                {row.budgetUsedPct}%
+                              </span>
+                            </div>
+                          ) : (
+                            <span className="text-xs text-muted-foreground">
+                              No budget
+                            </span>
+                          )}
+                        </TableCell>
+                      )}
+                      {visibleCols.status && (
+                        <TableCell>
+                          <Badge variant={STATUS_BADGE[row.status]}>
+                            {row.status}
+                          </Badge>
+                        </TableCell>
+                      )}
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          )}
+        </FramePanel>
+      </Frame>
+
+      {/* Detail Sheet */}
+      <Sheet
+        open={Boolean(detailRow)}
+        onOpenChange={(open) => !open && setDetailRow(null)}
+      >
+        <SheetContent side="right" className="w-full sm:max-w-md overflow-y-auto">
+          {detailRow && (
+            <div className="flex flex-col gap-5 p-1">
+              <SheetHeader>
+                <div className="flex items-center justify-between gap-2">
+                  <SheetTitle>{detailRow.name}</SheetTitle>
+                  <Badge variant={STATUS_BADGE[detailRow.status]}>
+                    {detailRow.status}
+                  </Badge>
+                </div>
+                <SheetDescription>{detailRow.fullPathLabel}</SheetDescription>
+              </SheetHeader>
+
+              <div className="grid grid-cols-2 gap-3 rounded-card border border-border p-3 text-sm">
+                <div>
+                  <span className="text-xs text-muted-foreground">Code</span>
+                  <div className="font-medium tabular-nums">{detailRow.code}</div>
+                </div>
+                <div>
+                  <span className="text-xs text-muted-foreground">
+                    Month-to-date actual
+                  </span>
+                  <div className="font-medium tabular-nums">
+                    {formatInr(detailRow.mtdActual)}
+                  </div>
+                </div>
+                {dimension === "cost_centre" && (
+                  <>
+                    <div>
+                      <span className="text-xs text-muted-foreground">Type</span>
+                      <div className="capitalize font-medium">{detailRow.type}</div>
+                    </div>
+                    <div>
+                      <span className="text-xs text-muted-foreground">
+                        Default profit centre
+                      </span>
+                      <div className="font-medium">
+                        {detailRow.defaultProfitCentreName ?? "None"}
+                      </div>
+                    </div>
+                  </>
+                )}
+              </div>
+
+              {impact && (
+                <div className="rounded-card border border-border p-3 text-xs text-muted-foreground">
+                  <div className="font-medium text-foreground mb-1">
+                    Posting impact
+                  </div>
+                  <p>{impact.summary}</p>
+                </div>
+              )}
+
+              {detailRow.notes && (
+                <div className="text-sm">
+                  <span className="text-xs text-muted-foreground">Notes</span>
+                  <p className="mt-0.5 text-foreground">{detailRow.notes}</p>
+                </div>
+              )}
+
+              {canManage && !detailRow.isSystem && (
+                <div className="flex flex-wrap gap-2 pt-2 border-t border-border">
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={() => openEdit(detailRow)}
+                  >
+                    Edit
+                  </Button>
+                  {detailRow.depth < 6 && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => openCreate(detailRow.id)}
+                    >
+                      Add child
+                    </Button>
+                  )}
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setArchiveTarget(detailRow)}
+                  >
+                    {impact?.canHardDelete ? "Delete" : "Close / Archive"}
+                  </Button>
+                </div>
+              )}
+            </div>
+          )}
+        </SheetContent>
+      </Sheet>
+
+      {/* Create / Edit Sheet */}
+      <Sheet open={editOpen} onOpenChange={setEditOpen}>
+        <SheetContent side="right" className="w-full sm:max-w-md overflow-y-auto">
+          <SheetHeader>
+            <SheetTitle>
+              {editingId
+                ? `Edit ${dimension === "cost_centre" ? "cost centre" : "profit centre"}`
+                : `New ${dimension === "cost_centre" ? "cost centre" : "profit centre"}`}
+            </SheetTitle>
+          </SheetHeader>
+          <form onSubmit={handleSaveForm} className="mt-4 flex flex-col gap-3">
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="cpc-form-name">Name</Label>
+              <Input
+                id="cpc-form-name"
+                value={formName}
+                onChange={(e) => setFormName(e.target.value)}
+                required
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="cpc-form-code">Code</Label>
+                <Input
+                  id="cpc-form-code"
+                  value={formCode}
+                  onChange={(e) => setFormCode(e.target.value)}
+                  placeholder="Auto-suggested"
+                />
+              </div>
+              {dimension === "cost_centre" ? (
+                <div className="flex flex-col gap-1.5">
+                  <Label>Type</Label>
+                  <Select
+                    value={formType}
+                    onValueChange={(v) => setFormType((v as CostCentreType) ?? "other")}
+                  >
+                    <SelectTrigger size="sm">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="production">Production</SelectItem>
+                      <SelectItem value="service">Service</SelectItem>
+                      <SelectItem value="administration">Administration</SelectItem>
+                      <SelectItem value="selling">Selling</SelectItem>
+                      <SelectItem value="project">Project</SelectItem>
+                      <SelectItem value="other">Other</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              ) : (
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="cpc-form-gstin">Branch GSTIN</Label>
+                  <Input
+                    id="cpc-form-gstin"
+                    value={formGstin}
+                    onChange={(e) => setFormGstin(e.target.value.toUpperCase())}
+                    placeholder="15-char GSTIN"
+                  />
+                </div>
+              )}
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <Label>Parent</Label>
+              <Select
+                value={formParentId || "__none__"}
+                onValueChange={(v) => setFormParentId(v === "__none__" ? "" : (v ?? ""))}
+              >
+                <SelectTrigger size="sm">
+                  <SelectValue placeholder="Top level" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__none__">Top level</SelectItem>
+                  {rows
+                    .filter((r) => !r.isSystem && r.id !== editingId && r.depth < 6)
+                    .map((r) => (
+                      <SelectItem key={r.id} value={r.id}>
+                        {r.fullPathLabel}
+                      </SelectItem>
+                    ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            {dimension === "cost_centre" && (
+              <div className="flex flex-col gap-1.5">
+                <Label>Default profit centre</Label>
+                <ProfitCentrePicker
+                  profitCentres={profitCentres}
+                  value={formPcId}
+                  onChange={(id) => setFormPcId(id)}
+                />
+              </div>
+            )}
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="cpc-valid-from">Valid from</Label>
+                <Input
+                  id="cpc-valid-from"
+                  type="date"
+                  value={formValidFrom}
+                  onChange={(e) => setFormValidFrom(e.target.value)}
+                />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="cpc-valid-to">Valid to</Label>
+                <Input
+                  id="cpc-valid-to"
+                  type="date"
+                  value={formValidTo}
+                  onChange={(e) => setFormValidTo(e.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <Label>Status</Label>
+              <Select
+                value={formStatus}
+                onValueChange={(v) => setFormStatus((v as CentreStatus) ?? "active")}
+              >
+                <SelectTrigger size="sm">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="active">Active</SelectItem>
+                  <SelectItem value="blocked">
+                    Blocked (reporting only, no new postings)
+                  </SelectItem>
+                  <SelectItem value="closed">Closed</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="cpc-notes">Notes</Label>
+              <Textarea
+                id="cpc-notes"
+                value={formNotes}
+                onChange={(e) => setFormNotes(e.target.value)}
+                rows={2}
+              />
+            </div>
+
+            {formError && (
+              <p role="alert" className="text-xs text-destructive">
+                {formError}
+              </p>
+            )}
+
+            <div className="flex justify-end gap-2 pt-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setEditOpen(false)}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" disabled={saving}>
+                {saving ? "Saving…" : "Save"}
+              </Button>
+            </div>
+          </form>
+        </SheetContent>
+      </Sheet>
+
+      {/* Archive / Delete confirmation */}
+      <AlertDialog
+        open={Boolean(archiveTarget)}
+        onOpenChange={(open) => !open && setArchiveTarget(null)}
+      >
+        <AlertDialogPopup>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {impact?.canHardDelete
+                ? `Delete "${archiveTarget?.name}"?`
+                : `Close "${archiveTarget?.name}"?`}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {impact?.summary ?? "Checking usage…"}
+              {impact && !impact.canHardDelete
+                ? " Because entries or budgets reference this centre, it will be marked Closed and excluded from new postings while keeping historical reports intact."
+                : ""}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogClose
+              render={<Button type="button" variant="outline" disabled={saving} />}
+            >
+              Cancel
+            </AlertDialogClose>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={saving}
+              onClick={confirmArchiveOrDelete}
+            >
+              {saving
+                ? "Processing…"
+                : impact?.canHardDelete
+                  ? "Delete"
+                  : "Close centre"}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogPopup>
+      </AlertDialog>
+
+      {/* Bulk move dialog */}
+      <Dialog open={moveOpen} onOpenChange={setMoveOpen}>
+        <DialogPopup className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Move selected cost centres</DialogTitle>
+            <DialogDescription>
+              Choose the new parent node (depth and cycle rules are validated).
+            </DialogDescription>
+          </DialogHeader>
+          <Select
+            value={moveTargetParentId || "__none__"}
+            onValueChange={(v) =>
+              setMoveTargetParentId(v === "__none__" ? "" : (v ?? ""))
+            }
+          >
+            <SelectTrigger size="sm">
+              <SelectValue placeholder="Top level" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="__none__">Top level</SelectItem>
+              {rows
+                .filter((r) => !selectedIds.has(r.id) && r.depth < 6)
+                .map((r) => (
+                  <SelectItem key={r.id} value={r.id}>
+                    {r.fullPathLabel}
+                  </SelectItem>
+                ))}
+            </SelectContent>
+          </Select>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setMoveOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              onClick={() =>
+                handleBulkAction("move", moveTargetParentId || null)
+              }
+            >
+              Move
+            </Button>
+          </DialogFooter>
+        </DialogPopup>
+      </Dialog>
+
+      {/* Import / Export Dialog */}
+      <Dialog open={importOpen} onOpenChange={setImportOpen}>
+        <DialogPopup className="sm:max-w-xl">
+          <DialogHeader>
+            <DialogTitle>Import & export masters</DialogTitle>
+            <DialogDescription>
+              Download a template, dry-run validate CSV/Excel rows, or import
+              Tally XML cost categories &amp; hierarchy.
+            </DialogDescription>
+          </DialogHeader>
+          <Tabs defaultValue="csv">
+            <TabsList>
+              <TabsTrigger value="csv">CSV / Excel</TabsTrigger>
+              {dimension === "cost_centre" && (
+                <TabsTrigger value="tally">Tally XML</TabsTrigger>
+              )}
+            </TabsList>
+            <TabsContent value="csv" className="mt-3 flex flex-col gap-3">
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={handleDownloadTemplate}
+                >
+                  <DownloadIcon className="size-3.5" aria-hidden="true" />
+                  Download template
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={handleExportCsv}
+                >
+                  <DownloadIcon className="size-3.5" aria-hidden="true" />
+                  Export existing CSV
+                </Button>
+              </div>
+              <Textarea
+                value={csvText}
+                onChange={(e) => {
+                  setCsvText(e.target.value);
+                  setDryRun(null);
+                }}
+                placeholder="Paste CSV rows here…"
+                rows={6}
+              />
+              {dryRun && (
+                <div className="rounded-control border border-border p-3 text-xs">
+                  <div>
+                    Checked {dryRun.totalRows} row(s):{" "}
+                    <strong>{dryRun.validCount}</strong> valid,{" "}
+                    <strong>{dryRun.errorCount}</strong> error(s).
+                  </div>
+                  {dryRun.errors.length > 0 && (
+                    <div className="mt-2 flex flex-col gap-1">
+                      {dryRun.errors.slice(0, 5).map((err) => (
+                        <div key={`${err.rowNumber}-${err.code}`} className="text-destructive">
+                          Row {err.rowNumber}: {err.error}
+                        </div>
+                      ))}
+                      <Button
+                        type="button"
+                        size="xs"
+                        variant="outline"
+                        onClick={() =>
+                          downloadTextFile(
+                            "import-errors.csv",
+                            dryRun.errorReportCsv,
+                            "text/csv;charset=utf-8",
+                          )
+                        }
+                      >
+                        Download error report CSV
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              )}
+              <DialogFooter>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={!csvText.trim()}
+                  onClick={handleDryRunCsv}
+                >
+                  Validate (Dry run)
+                </Button>
+                <Button
+                  type="button"
+                  disabled={!dryRun || dryRun.errorCount > 0 || !canManage}
+                  onClick={handleCommitCsv}
+                >
+                  Import rows
+                </Button>
+              </DialogFooter>
+            </TabsContent>
+
+            {dimension === "cost_centre" && (
+              <TabsContent value="tally" className="mt-3 flex flex-col gap-3">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="self-start"
+                  onClick={async () => {
+                    const res = await exportTallyCostCentresXmlAction();
+                    if (res.ok) {
+                      downloadTextFile(
+                        "tally-cost-centres.xml",
+                        res.data,
+                        "application/xml",
+                      );
+                    }
+                  }}
+                >
+                  <DownloadIcon className="size-3.5" aria-hidden="true" />
+                  Export Tally XML
+                </Button>
+                <Textarea
+                  value={xmlText}
+                  onChange={(e) => setXmlText(e.target.value)}
+                  placeholder="Paste Tally XML containing COSTCATEGORY / COSTCENTRE nodes…"
+                  rows={6}
+                />
+                <DialogFooter>
+                  <Button
+                    type="button"
+                    disabled={!xmlText.trim() || !canManage}
+                    onClick={async () => {
+                      const res = await importTallyCostCentresXmlAction(xmlText);
+                      if (!res.ok) {
+                        toastManager.add({ title: res.error, type: "error" });
+                        return;
+                      }
+                      toastManager.add({
+                        title: `Imported ${res.data.categoriesCreated} categories & ${res.data.costCentresCreated} cost centres.`,
+                        type: "success",
+                      });
+                      setImportOpen(false);
+                      setXmlText("");
+                      router.refresh();
+                    }}
+                  >
+                    Import Tally XML
+                  </Button>
+                </DialogFooter>
+              </TabsContent>
+            )}
+          </Tabs>
+        </DialogPopup>
+      </Dialog>
+
+      {/* New Cost Category Dialog */}
+      <Dialog open={newCatOpen} onOpenChange={setNewCatOpen}>
+        <DialogPopup className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle>New cost category</DialogTitle>
+            <DialogDescription>
+              Add a parallel dimension (for example Project or Vehicle).
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="cat-code">Code</Label>
+              <Input
+                id="cat-code"
+                value={newCatCode}
+                onChange={(e) => setNewCatCode(e.target.value)}
+                placeholder="PROJECT"
+              />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="cat-name">Name</Label>
+              <Input
+                id="cat-name"
+                value={newCatName}
+                onChange={(e) => setNewCatName(e.target.value)}
+                placeholder="Project / Job"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setNewCatOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              onClick={async () => {
+                const res = await createCostCategoryAction({
+                  code: newCatCode,
+                  name: newCatName,
+                });
+                if (!res.ok) {
+                  toastManager.add({ title: res.error, type: "error" });
+                  return;
+                }
+                toastManager.add({
+                  title: `Category "${res.data.name}" created.`,
+                  type: "success",
+                });
+                setNewCatOpen(false);
+                setNewCatCode("");
+                setNewCatName("");
+                router.refresh();
+              }}
+            >
+              Create
+            </Button>
+          </DialogFooter>
+        </DialogPopup>
+      </Dialog>
+    </main>
+  );
+}

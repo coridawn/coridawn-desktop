@@ -575,6 +575,7 @@ export function PrimarySidebar({
     isRail: shellIsRail,
     isSettingsMode,
     hideAdvanced,
+    cpcEnabled,
     toggleCollapsed,
     toggleSecondary,
     setCommandOpen,
@@ -693,9 +694,9 @@ export function PrimarySidebar({
   const drilldownNav = React.useMemo(
     () =>
       drilldownSectionId
-        ? getSecondaryNav(drilldownSectionId, { hideAdvanced })
+        ? getSecondaryNav(drilldownSectionId, { hideAdvanced, cpcEnabled })
         : null,
-    [drilldownSectionId, hideAdvanced],
+    [drilldownSectionId, hideAdvanced, cpcEnabled],
   );
   const drilldownGroups = drilldownNav?.groups ?? [];
 
@@ -716,7 +717,10 @@ export function PrimarySidebar({
 
   const renderExpandedRow = (entry: NavEntry) => {
     const Icon = getNavIcon(entry.icon);
-    const renderMode = resolveParentRenderMode(entry, { hideAdvanced });
+    const renderMode = resolveParentRenderMode(entry, {
+      hideAdvanced,
+      cpcEnabled,
+    });
     const children = getSidebarChildren(entry.id);
     const destHref = resolveEntryHref(entry);
     const hasDot = parentHasBadgeDot(entry);

@@ -54,6 +54,7 @@ export function AppFrame({
       initialGotoShortcutsEnabled={
         initialNavFavorites?.preferences.gotoShortcutsEnabled ?? true
       }
+      cpcEnabled={initialTenant?.costProfitCentresEnabled ?? false}
     >
       <DashboardDrawerProvider>
         <AppFrameContent

@@ -18,6 +18,7 @@ type MembershipRow = {
   is_demo: boolean;
   ui_locale?: string | null;
   ai_language?: string | null;
+  cost_profit_centres_enabled?: boolean | null;
 };
 
 export type Tenant = {
@@ -34,6 +35,7 @@ export type Tenant = {
   isDemo: boolean;
   uiLocale: "en" | "hi";
   aiLanguage: "en" | "hinglish" | "hi";
+  costProfitCentresEnabled: boolean;
 };
 
 /**
@@ -64,6 +66,9 @@ function toTenant(userId: string, row: MembershipRow): Tenant {
     isDemo: row.is_demo,
     uiLocale,
     aiLanguage,
+    costProfitCentresEnabled:
+      process.env.NEXT_PUBLIC_CPC !== "off" &&
+      Boolean(row.cost_profit_centres_enabled),
   };
 }
 
@@ -91,6 +96,7 @@ export async function resolveTenant(): Promise<TenantResolution> {
           c.is_demo,
           c.ui_locale,
           c.ai_language,
+          c.cost_profit_centres_enabled,
           c.owner_user_id,
           (
             SELECT fy.name
@@ -135,6 +141,7 @@ export async function resolveTenant(): Promise<TenantResolution> {
         c.is_demo,
         c.ui_locale,
         c.ai_language,
+        c.cost_profit_centres_enabled,
         (
           SELECT fy.name
           FROM fiscal_year fy
@@ -171,6 +178,7 @@ export async function resolveTenant(): Promise<TenantResolution> {
       c.is_demo,
       c.ui_locale,
       c.ai_language,
+      c.cost_profit_centres_enabled,
       (
         SELECT fy.name
         FROM fiscal_year fy

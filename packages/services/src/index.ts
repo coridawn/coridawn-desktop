@@ -12,6 +12,7 @@ export * from "./transactions";
 export * from "./procurement";
 export * from "./charges";
 export * from "./accounts/onboarding";
+export * from "./cpc";
 export * from "./table-preferences";
 export * from "./nav-favorites";
 export * from "./errors/error-mapper";

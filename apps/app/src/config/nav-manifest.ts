@@ -88,6 +88,8 @@ export const navEntrySchema = z.object({
   shortcut: z.string().optional(),
   /** Whether this entry can be starred into Favorites (default: true for leaf pages & section children; false for Home, parents with children, and Settings). */
   starrable: z.boolean().optional(),
+  /** Visible in sidebar navigation only when the tenant has enabled Cost & profit centres. */
+  cpcOnly: z.boolean().optional(),
 });
 
 export type NavEntry = z.infer<typeof navEntrySchema>;
@@ -495,6 +497,78 @@ const RAW_MANIFEST: NavEntry[] = [
     aliases: ["activity", "log", "history", "changes"],
     keywords: ["activity", "audit trail", "logs", "history", "mca"],
   },
+  {
+    id: "accounting.cost-centres",
+    kind: "page",
+    title: "Cost centres",
+    description: "Departments, projects, and overhead cost centre tree.",
+    href: "/accounting/cost-centres",
+    icon: "building",
+    parentId: "accounting",
+    section: "main",
+    group: "Cost & profit",
+    advanced: true,
+    cpcOnly: true,
+    aliases: ["department", "project", "cost centre"],
+    keywords: ["cost centre", "cost center", "department", "project", "overhead"],
+  },
+  {
+    id: "accounting.profit-centres",
+    kind: "page",
+    title: "Profit centres",
+    description: "Branches, stores, channels, and business units judged on profit.",
+    href: "/accounting/profit-centres",
+    icon: "store",
+    parentId: "accounting",
+    section: "main",
+    group: "Cost & profit",
+    advanced: true,
+    cpcOnly: true,
+    aliases: ["branch", "division", "segment", "profit centre"],
+    keywords: ["profit centre", "profit center", "branch", "division", "segment"],
+  },
+  {
+    id: "accounting.budgets",
+    kind: "page",
+    title: "Budgets",
+    description: "Monthly cost-centre & profit-centre budgets with variance control.",
+    href: "/accounting/budgets",
+    icon: "wallet",
+    parentId: "accounting",
+    section: "main",
+    group: "Cost & profit",
+    advanced: true,
+    cpcOnly: true,
+    aliases: ["budget", "plan vs actual"],
+    keywords: ["budget", "plan", "variance", "forecast", "control"],
+  },
+  {
+    id: "accounting.cost-allocation",
+    kind: "page",
+    title: "Cost allocation",
+    description: "Indirect cost allocation cycles and statistical key figures.",
+    href: "/accounting/cost-allocation",
+    icon: "arrow-left-right",
+    parentId: "accounting",
+    section: "main",
+    group: "Cost & profit",
+    advanced: true,
+    cpcOnly: true,
+    aliases: ["allocation", "overhead", "cycles"],
+    keywords: ["allocation", "cycle", "key figure", "reclassification", "overhead"],
+  },
+  {
+    id: "accounting.cost-centres.wizard",
+    kind: "page",
+    title: "Cost & profit wizard",
+    description: "3-step guided setup for cost centres, profit centres, and rules.",
+    href: "/accounting/cost-centres/wizard",
+    icon: "sliders",
+    parentId: "accounting",
+    section: "main",
+    sidebarHidden: true,
+    keywords: ["wizard", "setup", "cost centres", "profit centres"],
+  },
 
   // 7. Reports — leaf
   {
@@ -789,6 +863,18 @@ const RAW_MANIFEST: NavEntry[] = [
     keywords: ["print", "pdf", "templates", "branding", "logo", "signature", "bank details"],
     aliases: ["branding", "print"],
   },
+  {
+    id: "settings.cpc",
+    kind: "setting",
+    title: "Cost & profit centres",
+    description: "Enable cost/profit centres, mandatory group rules, budget control, and wizard.",
+    href: "/settings/cost-profit-centres",
+    icon: "sliders",
+    section: "settings",
+    group: "Business",
+    keywords: ["cost centre", "profit centre", "budget", "allocation", "management accounting"],
+    aliases: ["cost-profit-centres", "cost-centres", "profit-centres"],
+  },
 
   // Group: "People & approvals"
   {
@@ -1055,6 +1141,49 @@ const RAW_MANIFEST: NavEntry[] = [
     keywords: ["indi", "ai", "assistant", "ask", "help"],
     shortcut: "Ctrl J",
   },
+  {
+    id: "action.cpc.enable",
+    kind: "action",
+    title: "Enable cost & profit",
+    description: "Open the setup wizard to turn on cost centres and profit centres.",
+    href: "/settings/cost-profit-centres",
+    actionId: "cpc.enable",
+    icon: "sliders",
+    keywords: ["cost centre", "profit centre", "wizard", "turn on"],
+  },
+  {
+    id: "action.cpc.new-cc",
+    kind: "action",
+    title: "Create cost centre",
+    description: "Add a department, project, or cost centre.",
+    href: "/accounting/cost-centres?new=1",
+    actionId: "cpc.new-cc",
+    icon: "building",
+    keywords: ["create cost centre", "new department", "new project"],
+    cpcOnly: true,
+  },
+  {
+    id: "action.cpc.new-pc",
+    kind: "action",
+    title: "Create profit centre",
+    description: "Add a branch, store, or channel profit centre.",
+    href: "/accounting/profit-centres?new=1",
+    actionId: "cpc.new-pc",
+    icon: "store",
+    keywords: ["create profit centre", "new branch", "new store"],
+    cpcOnly: true,
+  },
+  {
+    id: "action.cpc.allocation",
+    kind: "action",
+    title: "Run cost allocation",
+    description: "Preview and run monthly indirect cost allocation cycles.",
+    href: "/accounting/cost-allocation",
+    actionId: "cpc.run-allocation",
+    icon: "arrow-left-right",
+    keywords: ["run cost allocation", "overhead distribution", "cycles"],
+    cpcOnly: true,
+  },
 ];
 
 // Validate every manifest entry at module load time with zod
@@ -1173,9 +1302,14 @@ export type ParentRenderMode =
  */
 export function resolveParentRenderMode(
   parent: NavEntry,
-  options?: { hideAdvanced?: boolean; permissions?: string[] },
+  options?: {
+    hideAdvanced?: boolean;
+    permissions?: string[];
+    cpcEnabled?: boolean;
+  },
 ): ParentRenderMode {
   const hideAdvanced = options?.hideAdvanced ?? false;
+  const cpcEnabled = options?.cpcEnabled ?? false;
   const userPerms = options?.permissions;
 
   const declared = getSidebarChildren(parent.id);
@@ -1184,6 +1318,7 @@ export function resolveParentRenderMode(
   }
 
   const visibleChildren = declared.filter((e) => {
+    if (e.cpcOnly && !cpcEnabled) return false;
     if (hideAdvanced && e.advanced) return false;
     if (e.requires && userPerms && !userPerms.includes(e.requires)) return false;
     return true;
@@ -1211,6 +1346,7 @@ export function getSecondaryNav(
   options?: {
     hideAdvanced?: boolean;
     permissions?: string[];
+    cpcEnabled?: boolean;
   },
 ): {
   parent: NavEntry;
@@ -1220,10 +1356,12 @@ export function getSecondaryNav(
   if (!parent) return null;
 
   const hideAdvanced = options?.hideAdvanced ?? false;
+  const cpcEnabled = options?.cpcEnabled ?? false;
   const userPerms = options?.permissions;
 
   const children = NAV_MANIFEST.filter((e) => {
     if (e.parentId !== parentId || e.sidebarHidden) return false;
+    if (e.cpcOnly && !cpcEnabled) return false;
     if (hideAdvanced && e.advanced) return false;
     if (e.requires && userPerms && !userPerms.includes(e.requires)) return false;
     return true;
