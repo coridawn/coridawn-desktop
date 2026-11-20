@@ -18,7 +18,6 @@ import {
 } from "@indisoftpro/ui/components/ui/popover";
 import {
   CheckIcon,
-  ChevronsUpDownIcon,
   LogOutIcon,
   PlusIcon,
   SettingsIcon,
@@ -116,11 +115,13 @@ function companyIconSrc(company: CompanyEntry): string {
 }
 
 export function CompanySwitcherPopover({
+  className,
   initialTenant,
   mode = "expanded",
   open: controlledOpen,
   onOpenChange: controlledOnOpenChange,
 }: {
+  className?: string;
   initialTenant?: Tenant | null;
   mode?: "expanded" | "rail" | "settings-card";
   open?: boolean;
@@ -217,15 +218,6 @@ export function CompanySwitcherPopover({
   }, []);
 
   const current = companies.find((c) => c.active) ?? companies[0] ?? null;
-  const subtitle = current
-    ? mode === "settings-card" && current.gstin
-      ? current.gstin
-      : formatCompanySubtitle(
-          current.stateCode,
-          current.gstin,
-          current.activeFyName,
-        )
-    : "Workspace";
 
   const handleSwitch = async (companyId: string) => {
     if (switchingId || companyId === current?.id) {
@@ -272,7 +264,7 @@ export function CompanySwitcherPopover({
         }
         className="size-9 rounded-nav p-0 text-shell-text hover:bg-shell-nav-hover-bg hover:text-shell-text-hover focus-visible:ring-2 focus-visible:ring-white/40"
       >
-        <Avatar className="size-7 rounded-md border border-shell-border">
+        <Avatar className="size-5 rounded-md border border-shell-border">
           {current && (
             <AvatarImage src={companyIconSrc(current)} alt={current.name} />
           )}
@@ -287,12 +279,13 @@ export function CompanySwitcherPopover({
         variant="ghost"
         data-testid="company-switcher-trigger"
         className={cn(
-          "h-auto w-auto justify-between gap-2 rounded-nav px-2 py-1.5 text-left font-normal transition-colors duration-fast hover:bg-shell-nav-hover-bg focus-visible:ring-2 focus-visible:ring-white/40",
+          "h-auto w-auto max-w-40 justify-between gap-2 rounded-nav px-2 py-1.5 text-left font-normal transition-colors duration-fast hover:bg-shell-nav-hover-bg focus-visible:ring-2 focus-visible:ring-white/40",
           open && "bg-shell-hover-bg",
+          className,
         )}
       >
         <div className="flex min-w-0 items-center gap-2.5">
-          <Avatar className="size-7 shrink-0 rounded-md">
+          <Avatar className="size-5 shrink-0 rounded-md">
             {current && (
               <AvatarImage src={companyIconSrc(current)} alt={current.name} />
             )}
@@ -301,11 +294,8 @@ export function CompanySwitcherPopover({
             </AvatarFallback>
           </Avatar>
           <div className="flex min-w-0 flex-col">
-            <span className="truncate text-label font-semibold leading-tight text-white">
+            <span className="truncate text-label font-medium leading-tight text-shell-text">
               {current?.name ?? "Indisoftpro"}
-            </span>
-            <span className="truncate text-2xs leading-tight text-shell-text-muted">
-              {subtitle}
             </span>
           </div>
         </div>

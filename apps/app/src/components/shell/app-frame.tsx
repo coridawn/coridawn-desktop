@@ -1,12 +1,7 @@
 "use client";
 
-import {
-  SidebarProvider,
-} from "@indisoftpro/ui/components/ui/sidebar";
-import {
-  Sheet,
-  SheetPopup,
-} from "@indisoftpro/ui/components/ui/sheet";
+import { SidebarProvider } from "@indisoftpro/ui/components/ui/sidebar";
+import { Sheet, SheetPopup } from "@indisoftpro/ui/components/ui/sheet";
 import { ToastProvider } from "@indisoftpro/ui/components/ui/toast";
 import { TooltipProvider } from "@indisoftpro/ui/components/ui/tooltip";
 import {
@@ -65,12 +60,8 @@ function AppFrameContent({
   initialTenant?: Tenant | null;
 }) {
   const { open: dashboardDrawerOpen } = useDashboardDrawerState();
-  const {
-    isSettingsMode,
-    isRail,
-    mobileDrawerOpen,
-    setMobileDrawerOpen,
-  } = useShell();
+  const { isSettingsMode, isRail, mobileDrawerOpen, setMobileDrawerOpen } =
+    useShell();
   const [open, setOpen] = useState(() => {
     if (typeof window === "undefined") return false;
     try {
@@ -257,7 +248,7 @@ function AppFrameContent({
           </Suspense>
           <SidebarProvider
             data-layer="L0"
-            className="flex h-dvh w-full overflow-hidden bg-[var(--shell-bg)] text-[var(--shell-text)]"
+            className="flex h-dvh w-full overflow-hidden bg-shell-bg text-shell-text"
             open={!isRail}
             onOpenChange={handleSidebarOpenChange}
           >
@@ -276,7 +267,7 @@ function AppFrameContent({
               <SheetPopup
                 side="left"
                 showCloseButton={false}
-                className="w-[var(--nav-width)] max-w-[85vw] border-r border-[var(--shell-border)] bg-[var(--shell-bg)] p-0 text-[var(--shell-text)] md:hidden"
+                className="w-nav max-w-[85vw] border-r border-shell-border bg-shell-bg p-0 text-shell-text md:hidden"
               >
                 <Suspense fallback={null}>
                   {isSettingsMode ? (
@@ -292,11 +283,11 @@ function AppFrameContent({
             </Sheet>
 
             {/* White rounded content card + AI side panel */}
-            <div className="flex h-dvh min-w-0 flex-1 flex-row gap-2 overflow-hidden bg-[var(--shell-bg)] py-[var(--shell-gutter)] pr-[var(--shell-gutter)] pl-0 max-md:p-0 print:h-auto print:overflow-visible print:p-0">
+            <div className="flex h-dvh min-w-0 flex-1 flex-row gap-2 overflow-hidden bg-shell-bg py-shell-gutter pr-shellpy-shell-gutter pl-0 max-md:p-0 print:h-auto print:overflow-visible print:p-0">
               <div
                 data-layer="L1"
                 data-drawer-open={dashboardDrawerOpen ? "true" : undefined}
-                className="z-10 flex h-full min-w-0 flex-1 flex-col overflow-hidden rounded-[var(--shell-card-radius)] bg-page-bg text-frame-text transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] origin-[50%_100%] max-md:rounded-none data-[drawer-open=true]:-translate-y-1 data-[drawer-open=true]:scale-[0.98] motion-reduce:transition-opacity motion-reduce:duration-100 motion-reduce:data-[drawer-open=true]:translate-y-0 motion-reduce:data-[drawer-open=true]:scale-100 motion-reduce:data-[drawer-open=true]:opacity-95 print:overflow-visible print:rounded-none"
+                className="z-10 flex h-full min-w-0 flex-1 flex-col overflow-hidden rounded-shell-card bg-page-bg text-frame-text transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] origin-[50%_100%] max-md:rounded-none data-[drawer-open=true]:-translate-y-1 data-[drawer-open=true]:scale-[0.98] motion-reduce:transition-opacity motion-reduce:duration-100 motion-reduce:data-[drawer-open=true]:translate-y-0 motion-reduce:data-[drawer-open=true]:scale-100 motion-reduce:data-[drawer-open=true]:opacity-95 print:overflow-visible print:rounded-none"
               >
                 <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
                   <Suspense fallback={<div className="h-12 shrink-0" />}>

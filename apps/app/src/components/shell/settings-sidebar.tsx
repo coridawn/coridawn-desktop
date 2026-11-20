@@ -9,7 +9,6 @@ import {
 } from "@/config/nav-manifest";
 import type { Tenant } from "@/lib/tenant-context";
 import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Input } from "@indisoftpro/ui/components/ui/input";
 import {
   ChevronLeftIcon,
   SearchIcon,
@@ -62,7 +61,7 @@ export function SettingsSidebar({
     <aside
       aria-label="Settings navigation"
       className={cn(
-        "flex h-dvh w-[var(--nav-secondary-width)] shrink-0 flex-col border-l border-[var(--shell-border)] bg-[var(--shell-bg)] text-[var(--shell-text)] select-none transition-[transform,opacity] duration-[var(--motion-base)] ease-[var(--ease-enter)] delay-[60ms] print:hidden",
+        "flex h-dvh w-nav-secondary shrink-0 flex-col border-l border-shell-border bg-shell-bg text-shell-text select-none transition-[transform,opacity] duration-base ease-enter delay-60 print:hidden",
         mounted ? "translate-x-0 opacity-100" : "-translate-x-3 opacity-0",
       )}
     >
@@ -74,32 +73,32 @@ export function SettingsSidebar({
           size="sm"
           onClick={leaveSettings}
           aria-label="Back to app"
-          className="h-8 w-fit justify-start gap-1.5 rounded-lg px-2 text-sm font-semibold text-white transition-colors duration-[var(--motion-fast)] hover:bg-[var(--shell-nav-hover-bg)] hover:text-white focus-visible:ring-2 focus-visible:ring-white/40"
+          className="h-8 w-fit justify-start gap-1.5 rounded-lg px-2 text-sm font-semibold text-white transition-colors duration-fast hover:bg-shell-nav-hover-bg hover:text-white focus-visible:ring-2 focus-visible:ring-white/40"
         >
           <ChevronLeftIcon className="size-4" aria-hidden="true" />
           <span>Settings</span>
         </Button>
 
         {/* Settings search */}
-        <div className="relative">
-          <SearchIcon
-            aria-hidden="true"
-            className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-[var(--shell-text-muted)]"
-          />
-          <Input
-            size="sm"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search settings"
-            aria-label="Search settings"
-            className="h-[34px] rounded-[var(--nav-radius)] border-white/[0.06] bg-[var(--shell-search-bg)] pl-8 text-xs text-white placeholder:text-[var(--shell-text-muted)] focus-visible:ring-2 focus-visible:ring-white/40"
-          />
-        </div>
+
+        <Button
+          type="button"
+          variant="ghost"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          className="h-7.5 w-full justify-between rounded-nav bg-shell-search-bg pl-2.5 pr-1.5 text-sm font-normal text-shell-text-muted transition-colors duration-fast hover:bg-shell-search-hover-bg"
+        >
+          <span className="flex items-center gap-2">
+            <SearchIcon className="size-3.5 shrink-0" aria-hidden="true" />
+            <span>Search settings</span>
+          </span>
+        </Button>
 
         {/* Company identity card */}
         <CompanySwitcherPopover
           initialTenant={initialTenant}
           mode="settings-card"
+          className="max-w-full"
         />
       </div>
 
@@ -109,11 +108,11 @@ export function SettingsSidebar({
         className="shell-nav-scroll flex-1 overflow-y-auto px-2.5 py-1"
       >
         {filtered.length === 0 ? (
-          <p className="px-2.5 py-4 text-xs text-[var(--shell-text-muted)]">
+          <p className="px-2.5 py-4 text-xs text-shell-text-muted">
             No settings found
           </p>
         ) : (
-          <div className="flex flex-col gap-[var(--nav-gap)]">
+          <div className="flex flex-col gap-nav-gap">
             {filtered.map((item) => {
               const Icon = getNavIcon(item.icon);
               const isActive = item.id === activeEntry.id;
@@ -123,16 +122,16 @@ export function SettingsSidebar({
                   href={item.href ?? "/settings/profile"}
                   aria-current={isActive ? "page" : undefined}
                   className={cn(
-                    "flex h-[var(--nav-row-h)] items-center gap-2.5 rounded-[var(--nav-radius)] px-2.5 text-[13.5px] whitespace-nowrap overflow-hidden transition-colors duration-[var(--motion-fast)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40",
+                    "flex h-nav-row items-center gap-2 rounded-nav px-2.5 text-label whitespace-nowrap overflow-hidden transition-colors duration-fast focus-visible:outline-none",
                     isActive
                       ? "shell-nav-active font-semibold text-white"
-                      : "font-medium text-[var(--shell-text)] hover:bg-[var(--shell-nav-hover-bg)] hover:text-white",
+                      : "font-medium text-shell-text hover:bg-shell-nav-hover-bg hover:text-white",
                   )}
                 >
                   <Icon
                     className={cn(
-                      "size-[17px] shrink-0",
-                      isActive ? "text-white" : "text-[var(--shell-text)]",
+                      "size-4 shrink-0",
+                      isActive ? "text-white" : "text-shell-text",
                     )}
                     aria-hidden={true}
                   />
@@ -145,7 +144,7 @@ export function SettingsSidebar({
       </nav>
 
       {/* Pinned bottom user card */}
-      <div className="shrink-0 border-t border-[var(--shell-border)] px-2 py-2">
+      <div className="shrink-0 border-t border-shell-border px-2 py-2">
         <UserMenuPopover />
       </div>
     </aside>

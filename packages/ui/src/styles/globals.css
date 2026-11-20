@@ -509,8 +509,8 @@
   --color-brand-accent-hover: #115e59;
   --color-brand-accent-active: #042f2e;
   --color-bg-surface-tertiary: #f1f2f4;
-  --color-bg-surface-tooltip: #202223;
-  --color-bg-surface-tooltip-inverse: #f1f2f4;
+  --color-bg-surface-tooltip: #0a0a0a;
+  --color-bg-surface-tooltip-foreground: #eeeeee;
   --color-bg-surface-popover-inverse: #202223;
   --color-bg-fill-tertiary: #f1f2f4;
   --color-onboarding-from: #071416;
@@ -530,89 +530,89 @@
     "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular,
     Menlo, Consolas, monospace;
 
-  /* Typography scale with native Tailwind v4 line-height, tracking & weight descriptors */
-  --text-kbd: 0.6875rem; /* 11px — keyboard shortcut & micro pills */
+  /* Core progressive type scale (2xs -> 9xl) */
+  --text-2xs: 0.625rem; /* 10px */
+  --text-2xs--line-height: 0.875rem;
+  --text-xs: 0.75rem; /* 12px */
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.8125rem; /* 13px */
+  --text-sm--line-height: 1.125rem;
+  --text-base: 0.875rem; /* 14px */
+  --text-base--line-height: 1.25rem;
+  --text-lg: 1rem; /* 16px */
+  --text-lg--line-height: 1.5rem;
+  --text-xl: 1.125rem; /* 18px */
+  --text-xl--line-height: 1.625rem;
+  --text-2xl: 1.25rem; /* 20px */
+  --text-2xl--line-height: 1.75rem;
+  --text-3xl: 1.5rem; /* 24px */
+  --text-3xl--line-height: 2rem;
+  --text-4xl: 2rem; /* 32px */
+  --text-4xl--line-height: 2.5rem;
+  --text-5xl: 2.5rem; /* 40px */
+  --text-5xl--line-height: 2.875rem;
+  --text-6xl: 3rem; /* 48px */
+  --text-6xl--line-height: 1.1;
+  --text-7xl: 3.75rem; /* 60px */
+  --text-7xl--line-height: 1.05;
+  --text-8xl: 4.5rem; /* 72px */
+  --text-8xl--line-height: 1;
+  --text-9xl: 6rem; /* 96px */
+  --text-9xl--line-height: 1;
+
+  /* Semantic typography roles */
+  --text-kbd: 0.6875rem; /* 11px — keyboard shortcut pills */
   --text-kbd--line-height: 1rem;
   --text-kbd--font-weight: 500;
   --text-micro: 0.71875rem; /* 11.5px — status badges */
   --text-micro--line-height: 1rem;
   --text-micro--font-weight: 600;
-  --text-3xs: 0.625rem; /* 10px */
-  --text-3xs--line-height: 1rem;
-  --text-2xs: 0.6875rem; /* 11px */
-  --text-2xs--line-height: 1rem;
-  --text-xs: 0.75rem; /* 12px */
-  --text-xs--line-height: 1rem;
   --text-caption: 0.75rem; /* 12px */
   --text-caption--line-height: 1rem;
   --text-caption--font-weight: 400;
-  --text-badge: 0.75rem; /* 12px */
+  --text-badge: 0.75rem; /* 12px — badge label */
   --text-badge--line-height: 1rem;
   --text-badge--font-weight: 500;
-  --text-nav: 0.875rem; /* 14px — primary sidebar items */
-  --text-nav--line-height: 1.25rem;
-  --text-nav-sub: 0.84375rem; /* 13.5px — nested sidebar items */
-  --text-nav-sub--line-height: 1.25rem;
   --text-label: 0.8125rem; /* 13px */
   --text-label--line-height: 1.125rem;
   --text-label--font-weight: 500;
-  --text-sm: 0.875rem; /* 14px */
-  --text-sm--line-height: 1.25rem;
-  --text-base: 0.875rem; /* 14px */
-  --text-base--line-height: 1.25rem;
+  --text-nav-sub: 0.84375rem; /* 13.5px — nested sidebar items */
+  --text-nav-sub--line-height: 1.25rem;
   --text-body: 0.875rem; /* 14px */
   --text-body--line-height: 1.25rem;
   --text-body--font-weight: 400;
+  --text-nav: 0.875rem; /* 14px — primary sidebar items */
+  --text-nav--line-height: 1.25rem;
   --text-table: 0.875rem; /* 14px */
   --text-table--line-height: 1.25rem;
   --text-table--font-weight: 400;
   --text-body-lg: 0.9375rem; /* 15px */
   --text-body-lg--line-height: 1.375rem;
   --text-body-lg--font-weight: 400;
-  --text-lg: 1rem; /* 16px */
-  --text-lg--line-height: 1.5rem;
   --text-heading-sm: 1rem; /* 16px */
   --text-heading-sm--line-height: 1.5rem;
   --text-heading-sm--letter-spacing: -0.005em;
   --text-heading-sm--font-weight: 600;
-  --text-section: 1rem; /* 16px */
+  --text-section: 1.0625rem; /* 17px */
   --text-section--line-height: 1.5rem;
-  --text-section--letter-spacing: -0.005em;
+  --text-section--letter-spacing: -0.0075em;
   --text-section--font-weight: 600;
-  --text-xl: 1.25rem; /* 20px */
-  --text-xl--line-height: 1.75rem;
   --text-heading: 1.25rem; /* 20px */
   --text-heading--line-height: 1.75rem;
   --text-heading--letter-spacing: -0.01em;
   --text-heading--font-weight: 600;
-  --text-2xl: 1.5rem; /* 24px */
-  --text-2xl--line-height: 2rem;
   --text-title: 1.5rem; /* 24px */
   --text-title--line-height: 2rem;
   --text-title--letter-spacing: -0.015em;
   --text-title--font-weight: 700;
   --text-kpi: 1.75rem; /* 28px */
-  --text-kpi--line-height: 2rem;
+  --text-kpi--line-height: 2.125rem;
   --text-kpi--letter-spacing: -0.02em;
   --text-kpi--font-weight: 600;
-  --text-3xl: 2.25rem; /* 36px */
-  --text-3xl--line-height: 2.75rem;
   --text-display: 2.25rem; /* 36px */
   --text-display--line-height: 2.75rem;
   --text-display--letter-spacing: -0.025em;
   --text-display--font-weight: 700;
-  --text-4xl: 2.5rem;
-  --text-4xl--line-height: 3rem;
-  --text-5xl: 3rem;
-  --text-5xl--line-height: 1.08;
-  --text-6xl: 3.75rem;
-  --text-6xl--line-height: 1.05;
-  --text-7xl: 4.5rem;
-  --text-7xl--line-height: 1.05;
-  --text-8xl: 6rem;
-  --text-8xl--line-height: 1;
-  --text-9xl: 8rem;
-  --text-9xl--line-height: 1;
 
   /* Font weights, tracking and line-height utilities */
   --font-weight-thin: 100;
@@ -643,24 +643,26 @@
   --container-reading: 72ch;
   --breakpoint-3xl: 120rem;
 
-  /* Static Border Radii */
-  --radius-xs: 0.5rem; /* 8px */
-  --radius-sm: 0.5rem; /* 8px */
-  --radius-md: 0.5rem; /* 8px */
-  --radius-lg: 0.75rem; /* 12px */
+  /* Uniform & Progressive Border Radii Scale (`rounded-xs` -> `rounded-6xl`) */
+  --radius-xs: 0.125rem; /* 2px */
+  --radius-sm: 0.25rem; /* 4px */
+  --radius-md: 0.375rem; /* 6px */
+  --radius-lg: 0.5rem; /* 8px */
   --radius-xl: 0.75rem; /* 12px */
   --radius-2xl: 1rem; /* 16px */
-  --radius-3xl: 1.5rem; /* 24px */
-  --radius-4xl: 2rem; /* 32px */
-  --radius-5xl: 2.5rem; /* 40px */
-  --radius-6xl: 3rem; /* 48px */
-  --radius-option: 0.375rem; /* 6px */
-  --radius-control: 0.5rem; /* 8px */
-  --radius-card: 0.75rem; /* 12px */
-  --radius-frame: 0.75rem; /* 12px */
-  --radius-popover: 0.75rem; /* 12px */
-  --radius-modal: 1rem; /* 16px */
+  --radius-3xl: 1.25rem; /* 20px */
+  --radius-4xl: 1.5rem; /* 24px */
+  --radius-5xl: 2rem; /* 32px */
+  --radius-6xl: 2.5rem; /* 40px */
   --radius-full: 9999px;
+
+  /* Semantic Component Radii mapped onto the uniform radius scale */
+  --radius-option: var(--radius-md); /* 6px */
+  --radius-control: var(--radius-lg); /* 8px */
+  --radius-card: var(--radius-xl); /* 12px */
+  --radius-frame: var(--radius-xl); /* 12px */
+  --radius-popover: var(--radius-xl); /* 12px */
+  --radius-modal: var(--radius-2xl); /* 16px */
 
   /* Timing and motion */
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
@@ -836,11 +838,14 @@
   --color-ai-surface: var(--ai-surface);
   --color-accent-purple: var(--ai);
 
+  --color-tooltip-background: var(--color-bg-surface-tooltip);
+  --color-tooltip-foreground: var(--color-bg-surface-tooltip-foreground);
+
   /* Named Radii mapped to runtime shell/nav variables (`rounded-nav`, `rounded-shell-card`) */
   --radius-nav: var(--nav-radius);
   --radius-shell-card: var(--shell-card-radius);
 
-  /* Named Spacing & Dimension Tokens (eliminates `w-[var(--nav-width)]`, `h-(--nav-row-h)`, etc.) */
+  /* Named Spacing & Dimension Tokens */
   --spacing-nav: var(--nav-width);
   --spacing-nav-rail: var(--nav-rail-width);
   --spacing-nav-secondary: var(--nav-secondary-width);
@@ -866,8 +871,28 @@
   --spacing-control-sm: var(--control-h-sm);
   --spacing-control-md: var(--control-h-md);
   --spacing-control-lg: var(--control-h-lg);
+  --spacing-control-xl: var(--control-h-xl);
 
-  /* Semantic Shadows mapped to Polaris/design-system shadow tokens */
+  /* Semantic Component Shadows (place BEFORE --shadow-100 .. --shadow-600) */
+  --shadow-popover: var(--p-shadow-popover);
+  --shadow-dialog: var(--p-shadow-dialog);
+  --shadow-toast: var(--p-shadow-toast);
+  --shadow-tooltip: var(--p-shadow-tooltip);
+  --shadow-container: var(--p-shadow-container);
+  --shadow-section: var(--p-shadow-section);
+  --shadow-banner: var(--p-shadow-banner);
+
+  /* Numbered elevation scale (placed AFTER semantic shadows so utility overrides win) */
+  --shadow-0: var(--p-shadow-0);
+  --shadow-100: var(--p-shadow-100);
+  --shadow-200: var(--p-shadow-200);
+  --shadow-300: var(--p-shadow-300);
+  --shadow-400: var(--p-shadow-400);
+  --shadow-500: var(--p-shadow-500);
+  --shadow-600: var(--p-shadow-600);
+  --shadow-bevel-100: var(--p-shadow-bevel-100);
+  --shadow-inset-100: var(--p-shadow-inset-100);
+  --shadow-inset-200: var(--p-shadow-inset-200);
   --shadow-button: var(--p-shadow-button);
   --shadow-button-hover: var(--p-shadow-button-hover);
   --shadow-button-inset: var(--p-shadow-button-inset);
@@ -878,44 +903,47 @@
   --shadow-button-critical: var(--p-shadow-button-primary-critical);
   --shadow-button-critical-hover: var(--p-shadow-button-primary-critical-hover);
   --shadow-button-critical-inset: var(--p-shadow-button-primary-critical-inset);
-  --shadow-button-primary-critical: var(--p-shadow-button-primary-critical);
-  --shadow-button-primary-critical-hover: var(
-    --p-shadow-button-primary-critical-hover
-  );
-  --shadow-button-primary-critical-inset: var(
-    --p-shadow-button-primary-critical-inset
-  );
   --shadow-button-success: var(--p-shadow-button-primary-success);
   --shadow-button-success-hover: var(--p-shadow-button-primary-success-hover);
   --shadow-button-success-inset: var(--p-shadow-button-primary-success-inset);
+  --shadow-border-inset: var(--p-shadow-border-inset);
+  --shadow-choice-checked: var(--p-shadow-choice-checked);
+  --shadow-choice-critical-checked: var(--p-shadow-choice-critical-checked);
   --shadow-input: var(--p-shadow-input);
   --shadow-input-strong: var(--p-shadow-input-strong);
   --shadow-input-focus: var(--p-shadow-input-focus);
   --shadow-input-disabled: var(--p-shadow-input-disabled);
   --shadow-input-critical: var(--p-shadow-input-critical);
   --shadow-input-critical-focus: var(--p-shadow-input-critical-focus);
+  --shadow-input-error: var(--p-shadow-input-error);
+  --shadow-input-error-focus: var(--p-shadow-input-error-focus);
   --shadow-input-ai: var(--p-shadow-input-ai);
   --shadow-input-ai-focus: var(--p-shadow-input-ai-focus);
   --shadow-item-focus: var(--p-shadow-item-focus);
   --shadow-toolbar-action: var(--p-shadow-toolbar-action);
-  --shadow-container: var(--p-shadow-container);
-  --shadow-section: var(--p-shadow-section);
-  --shadow-banner: var(--p-shadow-banner);
-  --shadow-popover: var(--p-shadow-popover);
-  --shadow-dialog: var(--p-shadow-dialog);
-  --shadow-toast: var(--p-shadow-toast);
+  --shadow-toolbar-action-active: var(--p-shadow-toolbar-action-active);
+  --shadow-page-button: var(--p-shadow-page-button);
+  --shadow-page-button-active: var(--p-shadow-page-button-active);
+  --shadow-switch-track: var(--p-shadow-switch-track);
+  --shadow-switch-thumb: var(--p-shadow-switch-thumb);
+  --shadow-boolean-picker-empty: var(--p-shadow-boolean-picker-empty);
   --shadow-checkbox-unchecked: var(--p-shadow-checkbox-unchecked);
   --shadow-checkbox-hover: var(--p-shadow-checkbox-hover);
   --shadow-checkbox-disabled: var(--p-shadow-checkbox-disabled);
-  --shadow-100: var(--p-shadow-100);
-  --shadow-200: var(--p-shadow-200);
   --shadow-grid-pinned: var(--p-shadow-grid-pinned);
   --shadow-nav-selected: var(--p-shadow-nav-selected);
   --shadow-nav-active: var(--p-shadow-nav-item-active);
   --shadow-control-knob: var(--p-shadow-control-knob);
   --shadow-control-inset: var(--p-shadow-control-inset);
 
-  /* Dynamic Motion Durations (reacts to `prefers-reduced-motion` on `:root`) */
+  /* Tailwind v4 Transition Duration Namespace (`--transition-duration-*` -> `duration-*`) */
+  --transition-duration-instant: var(--motion-instant);
+  --transition-duration-fast: var(--motion-fast);
+  --transition-duration-normal: var(--motion-base);
+  --transition-duration-base: var(--motion-base);
+  --transition-duration-slow: var(--motion-slow);
+
+  /* Direct motion duration custom property aliases for custom CSS */
   --duration-instant: var(--motion-instant);
   --duration-fast: var(--motion-fast);
   --duration-normal: var(--motion-base);
@@ -1055,7 +1083,7 @@
   --brand-foreground: #ffffff;
 
   /* Layer 0 (Admin Dark Shell Canvas & Navigation Sidebar) */
-  --nav-width: 15rem; /* 240px */
+  --nav-width: 13.75rem; /* 220px */
   --nav-rail-width: 3.5rem; /* 56px */
   --nav-secondary-width: 15rem; /* 240px */
   --nav-row-h: 1.875rem; /* 30px */
@@ -1067,15 +1095,15 @@
   --shell-card-radius: 1rem; /* 16px */
   --shell-gutter: 0.5rem; /* 8px */
 
-  --shell-bg: #111112;
+  --shell-bg: #0a0a0a;
   --shell-text: rgba(255, 255, 255, 0.74);
   --shell-hover-text: #ffffff;
   --shell-text-muted: rgba(255, 255, 255, 0.54);
   --shell-active-bg: rgba(255, 255, 255, 0.12);
   --shell-active-highlight: rgba(255, 255, 255, 0.08);
   --shell-hover-bg: rgba(255, 255, 255, 0.08);
-  --shell-search-bg: rgba(255, 255, 255, 0.09);
-  --shell-search-hover-bg: rgba(255, 255, 255, 0.13);
+  --shell-search-bg: rgba(255, 255, 255, 0.18);
+  --shell-search-hover-bg: rgba(255, 255, 255, 0.23);
   --shell-nav-hover-bg: rgba(255, 255, 255, 0.06);
   --shell-sub-active-bg: rgba(255, 255, 255, 0.1);
   --shell-pill-bg: rgba(255, 255, 255, 0.1);
@@ -1086,7 +1114,7 @@
   --shell-glow-olive: rgba(75, 124, 0, 0.34);
   --shell-glow-lime: rgba(131, 204, 0, 0.56);
 
-  --nav-bg: #111112;
+  --nav-bg: #0a0a0a;
   --nav-fg: rgba(255, 255, 255, 0.74);
   --nav-fg-muted: rgba(255, 255, 255, 0.54);
   --nav-active: rgba(255, 255, 255, 0.12);
@@ -1138,10 +1166,197 @@
   --border-strong: #8a8a8a;
   --p-color-border: #e3e3e3;
   --p-color-border-secondary: #ebebeb;
+  --p-color-border-tertiary: #cccccc;
   --p-color-border-hover: #cccccc;
   --p-color-border-focus: #005bd3;
+  --p-color-border-disabled: rgba(0, 0, 0, 0.12);
+  --p-color-border-highlight: #005bd3;
+  --p-color-border-critical-secondary: #d82c0d;
+  --p-color-border-ai-secondary: #7e5cff;
+  --p-color-border-ai-secondary-hover: #6541f5;
+  --p-color-input-border: #8a8a8a;
+  --p-color-input-border-hover: #616161;
+  --p-color-input-border-active: #005bd3;
+  --p-color-input-bg-surface: #ffffff;
+  --p-color-input-bg-surface-hover: #f7f7f7;
+  --p-color-input-bg-surface-active: #ffffff;
+  --p-color-input-bg-surface-error: #fff8f8;
+  --p-color-input-bg-surface-ai: #f5f2ff;
   --input: #8a8a8a;
   --ring: rgba(0, 91, 211, 0.45);
+
+  /* Dependent Border Width, Radius, Space, Z-Index & Motion Tokens */
+  --p-border-width-0: 0rem;
+  --p-border-width-0165: 0.01031rem;
+  --p-border-width-025: 0.0625rem;
+  --p-border-width-050: 0.125rem;
+  --p-border-width-100: 0.25rem;
+  --p-border-width-outline-input-focus: var(--p-border-width-050) solid
+    var(--p-color-border-focus);
+
+  --p-border-radius-0: 0rem;
+  --p-border-radius-050: 0.125rem;
+  --p-border-radius-100: 0.25rem;
+  --p-border-radius-150: 0.375rem;
+  --p-border-radius-200: 0.5rem;
+  --p-border-radius-300: 0.75rem;
+  --p-border-radius-full: 9999px;
+  --p-border-radius-action: var(--radius-control);
+  --p-border-radius-checkbox: var(--radius-xs);
+  --p-border-radius-checkbox-checked: var(--radius-xs);
+  --p-border-radius-container: var(--radius-card);
+  --p-border-radius-control: var(--radius-control);
+  --p-border-radius-control-inner: var(--radius-md);
+  --p-border-radius-dialog: var(--radius-modal);
+  --p-border-radius-element: var(--radius-lg);
+  --p-border-radius-focus: var(--radius-control);
+  --p-border-radius-media: var(--radius-md);
+  --p-border-radius-option-item: var(--radius-option);
+  --p-border-radius-popover: var(--radius-popover);
+  --p-border-radius-tag: var(--radius-md);
+
+  --p-space-0: 0rem;
+  --p-space-025: 0.0625rem;
+  --p-space-050: 0.125rem;
+  --p-space-100: 0.25rem;
+  --p-space-150: 0.375rem;
+  --p-space-200: 0.5rem;
+  --p-space-250: 0.625rem;
+  --p-space-300: 0.75rem;
+  --p-space-400: 1rem;
+  --p-space-500: 1.25rem;
+  --p-space-600: 1.5rem;
+  --p-space-800: 2rem;
+  --p-space-1200: 3rem;
+  --p-space-1600: 4rem;
+  --p-space-choice-size: 1rem;
+  --p-space-choice-margin: 0.0625rem;
+
+  --p-z-index-0: 0;
+  --p-z-index-1: 1;
+  --p-z-index-2: 2;
+  --p-z-index-3: 3;
+  --p-z-index-4: 4;
+  --p-z-index-5: 5;
+  --p-z-index-6: 6;
+  --p-z-index-7: 7;
+  --p-z-index-8: 8;
+  --p-z-index-9: 9;
+  --p-z-index-10: 10;
+  --p-z-index-11: 11;
+  --p-z-index-12: 12;
+
+  --p-motion-duration-0: 0ms;
+  --p-motion-duration-50: 50ms;
+  --p-motion-duration-100: 100ms;
+  --p-motion-duration-150: 150ms;
+  --p-motion-duration-200: 200ms;
+  --p-motion-duration-250: 250ms;
+  --p-motion-duration-300: 300ms;
+  --p-motion-duration-350: 350ms;
+  --p-motion-duration-400: 400ms;
+  --p-motion-duration-500: 500ms;
+  --p-motion-duration-5000: 5000ms;
+  --p-motion-ease: var(--ease-standard);
+  --p-motion-ease-in: var(--ease-exit);
+  --p-motion-ease-out: var(--ease-enter);
+  --p-motion-ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+  --p-motion-ease-out-emphasized: var(--ease-emphasized);
+  --p-motion-keyframes-fade-in: fade-in;
+  --p-motion-keyframes-appear-above: scale-in;
+  --p-motion-keyframes-appear-below: scale-in;
+  --p-motion-keyframes-bounce: toast-success-odd;
+  --p-motion-keyframes-pulse: fade-in;
+
+  --p-color-bg: #f1f2f4;
+  --p-color-bg-surface: #ffffff;
+  --p-color-bg-surface-secondary: #f7f7f7;
+  --p-color-bg-surface-secondary-hover: #efefef;
+  --p-color-bg-surface-secondary-active: #e6e6e6;
+  --p-color-bg-surface-secondary-selected: #ebebeb;
+  --p-color-bg-surface-tertiary: #f1f2f4;
+  --p-color-bg-surface-hover: #f7f7f7;
+  --p-color-bg-surface-active: #ebebeb;
+  --p-color-bg-surface-selected: #ebebeb;
+  --p-color-bg-surface-disabled: #f4f4f5;
+  --p-color-bg-surface-brand-selected: #eef6ff;
+  --p-color-bg-surface-brand-hover: #e3f0ff;
+  --p-color-bg-surface-info: #f0f9ff;
+  --p-color-bg-surface-success: #f0fdf4;
+  --p-color-bg-surface-success-hover: #dcfce7;
+  --p-color-bg-surface-success-active: #bbf7d0;
+  --p-color-bg-surface-warning: #fffbeb;
+  --p-color-bg-surface-warning-hover: #fef3c7;
+  --p-color-bg-surface-warning-active: #fde68a;
+  --p-color-bg-surface-critical: #fef2f2;
+  --p-color-bg-surface-critical-hover: #fee2e2;
+  --p-color-bg-surface-critical-active: #fecaca;
+  --p-color-bg-surface-ai-hover: #e4dafe;
+  --p-color-bg-fill: #ffffff;
+  --p-color-bg-fill-disabled: rgba(0, 0, 0, 0.05);
+  --p-color-bg-fill-secondary: #ebebeb;
+  --p-color-bg-fill-secondary-active: #d6d6d6;
+  --p-color-bg-fill-tertiary: #f1f2f4;
+  --p-color-bg-fill-tertiary-hover: #e6e8ec;
+  --p-color-bg-fill-tertiary-active: #dce0e6;
+  --p-color-bg-fill-selected: #ebebeb;
+  --p-color-bg-fill-transparent-hover: rgba(0, 0, 0, 0.04);
+  --p-color-bg-fill-transparent-active: rgba(0, 0, 0, 0.08);
+  --p-color-bg-fill-transparent-selected: rgba(0, 0, 0, 0.06);
+  --p-color-bg-fill-transparent-secondary: rgba(0, 0, 0, 0.05);
+  --p-color-bg-fill-info: #dff2fe;
+  --p-color-bg-fill-ai-secondary: #ede6fe;
+  --p-color-bg-fill-ai-secondary-hover: #e1d6fe;
+  --p-color-bg-fill-ai-secondary-active: #d4c5fe;
+  --p-color-bg-brand-accent: #1a1a1a;
+  --p-color-bg-brand-accent-hover: #303030;
+  --p-color-bg-brand-accent-active: #101010;
+  --p-color-bg-brand-accent-disabled: rgba(26, 26, 26, 0.25);
+  --p-color-bg-success-accent-hover: #006e52;
+  --p-color-bg-success-accent-active: #005741;
+  --p-color-bg-accent: #005bd3;
+  --p-color-bg-inverse: #18181b;
+  --p-color-button-bg-fill: #ffffff;
+  --p-color-button-bg-fill-hover: #f7f7f7;
+  --p-color-button-bg-fill-active: #ebebeb;
+  --p-color-button-bg-fill-critical: #fee9e8;
+  --p-color-button-bg-fill-critical-hover: #fedad8;
+  --p-color-button-bg-fill-critical-active: #fcc7c3;
+  --p-color-button-gradient-bg-fill: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.08) 0%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  --p-color-button-gradient-bg-fill-critical: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.12) 0%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  --p-color-button-primary-bg-critical: #d82c0d;
+  --p-color-button-primary-bg-critical-hover: #bf2408;
+  --p-color-button-primary-bg-critical-active: #a31d05;
+  --p-color-button-primary-text-critical: #ffffff;
+  --p-color-page-button-bg-fill: #ffffff;
+  --p-color-page-button-bg-fill-hover: #f7f7f7;
+  --p-color-page-button-bg-fill-active: #ebebeb;
+  --p-color-choice-bg-surface-disabled: rgba(0, 0, 0, 0.04);
+  --p-color-choice-bg-checked-critical-active: #b91c1c;
+  --p-color-choice-icon-disabled: rgba(0, 0, 0, 0.25);
+  --p-color-icon: #303030;
+  --p-color-icon-hover: #1a1a1a;
+  --p-color-icon-active: #101010;
+  --p-color-icon-disabled: #8a8a8a;
+  --p-color-icon-secondary: #616161;
+  --p-color-icon-secondary-hover: #303030;
+  --p-color-icon-secondary-active: #1a1a1a;
+  --p-color-icon-inverse: #ffffff;
+  --p-color-icon-highlight: #005bd3;
+  --p-color-icon-info: #195ae8;
+  --p-color-icon-success: #008060;
+  --p-color-icon-warning: #b98900;
+  --p-color-icon-caution: #916a00;
+  --p-color-icon-critical: #d82c0d;
+  --p-color-scrollbar-thumb-bg-hover: rgba(0, 0, 0, 0.28);
 
   /* Interactive Elements */
   --interactive: #005bd3;
@@ -1218,6 +1433,11 @@
   --p-color-text-caution-on-accent: #312500;
   --p-color-text-critical-on-accent: #ffffff;
   --p-color-text-ai-on-accent: #ede6fe;
+  --p-color-text-brand-on-accent: #ffffff;
+  --p-color-text-brand-on-accent-hover: #ffffff;
+  --p-color-text-brand-on-accent-active: #ffffff;
+  --p-color-text-brand-on-accent-disabled: rgba(255, 255, 255, 0.7);
+  --p-color-text-inverse: #ffffff;
 
   --p-color-bg-fill-info-secondary: #8ce1f8;
   --p-color-bg-fill-success-secondary: #b3f782;
@@ -1288,23 +1508,24 @@
   --highlight: #fffbed;
   --avatar: #1a1a1a;
 
-  /* Control Heights */
-  --control-h-micro: 1.5rem; /* 24px */
-  --control-h-compact: 1.75rem; /* 28px */
-  --control-h-default: 2rem; /* 32px */
-  --control-h-primary: 2rem; /* 32px */
-  --control-h-xs: 1.75rem; /* 28px */
+  /* Progressive Control Heights (`xs` -> `xl`) + Semantic Aliases */
+  --control-h-xs: 1.5rem; /* 24px */
   --control-h-sm: 1.75rem; /* 28px */
-  --control-h: 2rem; /* 32px */
   --control-h-md: 2rem; /* 32px */
   --control-h-lg: 2.25rem; /* 36px */
+  --control-h-xl: 2.5rem; /* 40px */
+  --control-h-micro: var(--control-h-xs);
+  --control-h-compact: var(--control-h-sm);
+  --control-h: var(--control-h-md);
+  --control-h-default: var(--control-h-md);
+  --control-h-primary: var(--control-h-md);
 
   /* 4px Spacing Grid Semantic Tokens */
-  --space-field-gap: 1rem; /* 16px */
   --space-label-gap: 0.375rem; /* 6px */
-  --space-card-pad: 1.25rem; /* 20px */
+  --space-field-gap: 1rem; /* 16px */
   --space-card-pad-sm: 1rem; /* 16px */
-  --space-section-gap: 1rem; /* 16px */
+  --space-card-pad: 1.25rem; /* 20px */
+  --space-section-gap: 1.5rem; /* 24px */
   --space-gutter: 1.5rem; /* 24px */
 
   /* Motion Durations */
@@ -1314,30 +1535,99 @@
   --motion-slow: 300ms;
 
   /* Component & Design System Shadow Tokens */
+  --p-shadow-0: none;
+  --s-token-shadow-100-when-prefers-contrast-p1s0:
+    var(--p-when-prefers-contrast) 0rem 0rem 0rem 0.0625rem
+      var(--p-color-border-secondary),
+    0rem 0.3125rem 0.3125rem -0.15625rem #00000008,
+    0rem 0.1875rem 0.1875rem -0.09375rem #00000005,
+    0rem 0.125rem 0.125rem -0.0625rem #00000005,
+    0rem 0.0625rem 0.0625rem -0.03125rem #00000008,
+    0rem 0.03125rem 0.03125rem 0rem #0000000a,
+    0rem 0rem 0rem 0.0625rem #0000000f;
+  --p-shadow-100: var(
+    --s-token-shadow-100-when-prefers-contrast-p1s0,
+    0rem 0.3125rem 0.3125rem -0.15625rem rgba(0, 0, 0, 0.03),
+    0rem 0.1875rem 0.1875rem -0.09375rem #00000005,
+    0rem 0.125rem 0.125rem -0.0625rem #00000005,
+    0rem 0.0625rem 0.0625rem -0.03125rem #00000008,
+    0rem 0.03125rem 0.03125rem 0rem #0000000a,
+    0rem 0rem 0rem 0.0625rem #0000000f
+  );
+  --s-token-shadow-200-when-prefers-contrast-p1s0:
+    var(--p-when-prefers-contrast) 0rem 0rem 0rem 0.0625rem #d0d0d0,
+    0rem 0.5rem 0.625rem -0.3125rem #00000014,
+    0rem 0.3125rem 0.3125rem -0.15625rem #00000008,
+    0rem 0.1875rem 0.1875rem -0.09375rem #00000005,
+    0rem 0.125rem 0.125rem -0.0625rem #00000005,
+    0rem 0.0625rem 0.0625rem -0.03125rem #00000008,
+    0rem 0.03125rem 0.03125rem 0rem #0000000a,
+    0rem 0rem 0rem 0.0625rem #0000000f;
+  --p-shadow-200: var(
+    --s-token-shadow-200-when-prefers-contrast-p1s0,
+    0rem 0.5rem 0.625rem -0.3125rem rgba(0, 0, 0, 0.08),
+    0rem 0.3125rem 0.3125rem -0.15625rem #00000008,
+    0rem 0.1875rem 0.1875rem -0.09375rem #00000005,
+    0rem 0.125rem 0.125rem -0.0625rem #00000005,
+    0rem 0.0625rem 0.0625rem -0.03125rem #00000008,
+    0rem 0.03125rem 0.03125rem 0rem #0000000a,
+    0rem 0rem 0rem 0.0625rem #0000000f
+  );
+  --p-shadow-300:
+    0rem 0.5rem 1.5rem -0.5rem #00000047, 0rem 0.5rem 1rem -0.25rem #0000000d,
+    0rem 0.1875rem 0.375rem 0rem #0000000d, 0rem 0.125rem 0.25rem 0rem #0000000d,
+    0rem 0.0625rem 0.125rem 0rem #0000000d, 0rem 0rem 0rem 0.0625rem #0000000f;
+  --p-shadow-400:
+    0rem 1.25rem 2rem -0.75rem #00000033,
+    0rem 0.625rem 1rem -0.375rem #00000014,
+    0rem 0.1875rem 0.375rem 0rem #00000014, 0rem 0.125rem 0.25rem 0rem #00000014,
+    0rem 0.0625rem 0.125rem 0rem #0000000d, 0rem 0rem 0rem 0.0625rem #0000000f;
+  --p-shadow-500:
+    0rem 1.5rem 2.25rem -0.75rem #0000001f,
+    0rem 1.5rem 1.5rem -0.75rem #00000014,
+    0rem 0.5rem 1rem -0.375rem #00000014,
+    0rem 0.1875rem 0.375rem 0rem #00000014, 0rem 0.125rem 0.25rem 0rem #00000014,
+    0rem 0.0625rem 0.125rem 0rem #0000000d, 0rem 0rem 0rem 0.0625rem #0000000f;
+  --p-shadow-600:
+    0rem 1.5rem 3.5rem -0.75rem #0000003d,
+    0rem 1.5rem 1.5rem -0.75rem #0000001f,
+    0rem 0.1875rem 0.375rem 0rem #0000000d, 0rem 0.125rem 0.25rem 0rem #0000000d,
+    0rem 0.0625rem 0.125rem 0rem #0000000d, 0rem 0rem 0rem 0.0625rem #00000012;
+  --p-shadow-bevel-100:
+    0.0625rem 0rem 0rem 0rem #00000021 inset,
+    -0.0625rem 0rem 0rem 0rem #00000021 inset,
+    0rem -0.0625rem 0rem 0rem #0000002b inset,
+    0rem 0.0625rem 0rem 0rem #cccccc80 inset;
+  --p-shadow-inset-100:
+    0rem 0.0625rem 0.125rem 0rem #1a1a1a26 inset,
+    0rem 0.0625rem 0.0625rem 0rem #1a1a1a26 inset;
+  --p-shadow-inset-200:
+    0rem 0.125rem 0.0625rem 0rem #1a1a1a33 inset,
+    0.0625rem 0rem 0.0625rem 0rem #1a1a1a1f inset,
+    -0.0625rem 0rem 0rem 0rem #1a1a1a1f inset;
+  --s-token-shadow-button-when-prefers-contrast-p1s0:
+    var(--p-when-prefers-contrast) inset 0rem 0rem 0rem 0.0625rem
+      var(--p-color-border);
   --p-shadow-button: var(
-    --s-token-shadow-button-when-prefers-contrast,
-    0rem -0.0625rem 0rem 0rem #b5b5b5 inset,
-    0rem 0rem 0rem 0.0625rem rgba(0, 0, 0, 0.1) inset,
-    0rem 0.03125rem 0rem 0.09375rem #ffffff inset
+    --s-token-shadow-button-when-prefers-contrast-p1s0,
+    none
   );
   --p-shadow-button-disabled: none;
-  --s-token-shadow-button-hover-when-prefers-contrast: var(
-      --p-when-prefers-contrast
-    )
-    inset 0rem 0rem 0rem 0.0625rem var(--p-color-border-hover);
+  --s-token-shadow-button-hover-when-prefers-contrast-p1s0:
+    var(--p-when-prefers-contrast) inset 0rem 0rem 0rem 0.0625rem
+      var(--p-color-border-hover);
   --p-shadow-button-hover: var(
-    --s-token-shadow-button-hover-when-prefers-contrast,
+    --s-token-shadow-button-hover-when-prefers-contrast-p1s0,
     0rem 0.0625rem 0rem 0rem #ebebeb inset,
     -0.0625rem 0rem 0rem 0rem #ebebeb inset,
     0.0625rem 0rem 0rem 0rem #ebebeb inset,
     0rem -0.0625rem 0rem 0rem #ccc inset
   );
-  --s-token-shadow-button-inset-when-prefers-contrast: var(
-      --p-when-prefers-contrast
-    )
-    inset 0rem 0rem 0rem 0.0625rem var(--p-color-border);
+  --s-token-shadow-button-inset-when-prefers-contrast-p1s0:
+    var(--p-when-prefers-contrast) inset 0rem 0rem 0rem 0.0625rem
+      var(--p-color-border);
   --p-shadow-button-inset: var(
-    --s-token-shadow-button-inset-when-prefers-contrast,
+    --s-token-shadow-button-inset-when-prefers-contrast-p1s0,
     inset 0rem 0.125rem 0.375rem -0.0625rem rgba(0, 0, 0, 0.07),
     inset 0rem 0.1875rem 0.125rem -0.125rem #0000000d,
     inset 0rem 0.125rem 0.1875rem -0.125rem #00000008,
@@ -1365,12 +1655,12 @@
     inset 0rem 0rem 0.75rem -0.375rem #ffffffbf,
     inset 0rem 0rem 0.25rem 0.125rem #ffffff1a,
     inset 0rem 0rem 0.25rem 0.0625rem #101010;
-  --s-token-shadow-button-primary-critical-when-prefers-contrast: var(
+  --s-token-shadow-button-primary-critical-when-prefers-contrast-p1s0: var(
       --p-when-prefers-contrast
     )
     none;
   --p-shadow-button-primary-critical: var(
-    --s-token-shadow-button-primary-critical-when-prefers-contrast,
+    --s-token-shadow-button-primary-critical-when-prefers-contrast-p1s0,
     0rem 0.0625rem 0.03125rem -0.03125rem rgba(229, 0, 0, 0.16),
     0rem 0.0625rem 0.125rem -0.03125rem #e5000029,
     0rem 0.25rem 0.375rem -0.125rem #e5000029,
@@ -1379,12 +1669,12 @@
     inset 0rem 0rem 0.25rem 0.125rem #ffffff1a,
     inset 0rem 0rem 0.75rem -0.375rem #ffffffbf
   );
-  --s-token-shadow-button-primary-critical-hover-when-prefers-contrast: var(
+  --s-token-shadow-button-primary-critical-hover-when-prefers-contrast-p1s0: var(
       --p-when-prefers-contrast
     )
     none;
   --p-shadow-button-primary-critical-hover: var(
-    --s-token-shadow-button-primary-critical-hover-when-prefers-contrast,
+    --s-token-shadow-button-primary-critical-hover-when-prefers-contrast-p1s0,
     0rem 0.0625rem 0.03125rem -0.03125rem rgba(229, 0, 0, 0.12),
     0rem 0.0625rem 0.125rem -0.03125rem #e500001f,
     0rem 0.25rem 0.375rem -0.125rem #e500001f,
@@ -1393,12 +1683,12 @@
     inset 0rem 0rem 0.25rem 0.125rem #ffffff1a,
     inset 0rem 0rem 0.75rem -0.375rem #ffffffbf
   );
-  --s-token-shadow-button-primary-critical-inset-when-prefers-contrast: var(
+  --s-token-shadow-button-primary-critical-inset-when-prefers-contrast-p1s0: var(
       --p-when-prefers-contrast
     )
     none;
   --p-shadow-button-primary-critical-inset: var(
-    --s-token-shadow-button-primary-critical-inset-when-prefers-contrast,
+    --s-token-shadow-button-primary-critical-inset-when-prefers-contrast-p1s0,
     0rem 0.0625rem 0.03125rem -0.03125rem rgba(0, 0, 0, 0.13),
     inset 0rem 0rem 0.75rem -0.375rem #ffffffbf,
     inset 0rem 0rem 0.25rem 0.125rem #ffffff1a,
@@ -1430,92 +1720,139 @@
   --p-shadow-checkbox-hover: inset 0 0 0 1px #303030;
   --p-shadow-checkbox-disabled: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
   --p-shadow-grid-pinned: 0 0 8px 0 rgba(0, 0, 0, 0.06);
-  --s-token-shadow-input-when-prefers-contrast:
+  --s-token-shadow-input-when-prefers-contrast-p1s0:
     var(--p-when-prefers-contrast) 0rem 0.125rem 0.1875rem -0.0625rem #0000000a,
     0rem 0.1875rem 0.25rem -0.09375rem #0000000a,
     0rem 0rem 0rem 0.0625rem var(--p-color-border);
-  --p-shadow-input:
-    0 0 0 0.0625rem #8a8a8a inset, 0 0.0625rem 0.125rem 0 rgba(0, 0, 0, 0.04);
+  --p-shadow-input: var(
+    --s-token-shadow-input-when-prefers-contrast-p1s0,
+    0rem 0.125rem 0.1875rem -0.0625rem rgba(0, 0, 0, 0.04),
+    0rem 0.1875rem 0.25rem -0.09375rem #0000000a,
+    0rem 0rem 0rem 0.0625rem #00000021
+  );
   --p-shadow-input-ai:
     0 0 0.5rem 0.0625rem #7e5cff0d inset,
     0 0.125rem 0.1875rem -0.0625rem #0000000a,
     0 0.1875rem 0.25rem -0.09375rem #0000000a,
     0 0.25rem 0.3125rem -0.125rem #0000000a, 0 0 0 0.0625rem #7e5cff;
-  --s-token-shadow-input-ai-focus-when-prefers-contrast: var(
-      --p-when-prefers-contrast
-    )
-    var(--p-shadow-input-focus);
+  --s-token-shadow-input-ai-focus-when-prefers-contrast-p1s0:
+    var(--p-when-prefers-contrast) var(--p-shadow-input-focus);
   --p-shadow-input-ai-focus: var(
-    --s-token-shadow-input-ai-focus-when-prefers-contrast,
-    var(--p-shadow-input-focus)
+    --s-token-shadow-input-ai-focus-when-prefers-contrast-p1s0,
+    initial
   );
-  --s-token-shadow-input-disabled-when-mobile: var(--p-when-mobile) inset 0rem
-    0rem 0rem 0.125rem #d0d0d0;
-  --p-shadow-input-disabled: 0 0 0 0.0625rem rgba(0, 0, 0, 0.12) inset;
-  --p-shadow-input-critical: 0 0 0 0.0625rem #d82c0d inset;
-  --s-token-shadow-input-critical-focus-when-prefers-contrast: var(
-      --p-when-prefers-contrast
+  --s-token-shadow-input-disabled-when-mobile-p1s0:
+    var(--p-when-mobile) inset 0rem 0rem 0rem 0.125rem #d0d0d0;
+  --p-shadow-input-disabled: var(
+    --s-token-shadow-input-disabled-when-mobile-p1s0,
+    0rem 0rem 0rem 0.0625rem rgba(0, 0, 0, 0.1)
+  );
+  --p-shadow-input-critical:
+    0rem 0rem 0rem 0.0625rem #eb0014,
+    0rem 0.25rem 0.3125rem -0.125rem #0000000a,
+    0rem 0.1875rem 0.25rem -0.09375rem #0000000a,
+    0rem 0.125rem 0.1875rem -0.0625rem #0000000a,
+    inset 0rem 0rem 0.5rem 0.0625rem #e03d500d;
+  --s-token-shadow-input-critical-focus-when-prefers-contrast-p1s0:
+    var(--p-when-prefers-contrast) var(--p-shadow-input-focus);
+  --p-shadow-input-critical-focus: var(
+    --s-token-shadow-input-critical-focus-when-prefers-contrast-p1s0,
+    0 0 0.5rem 0.0625rem rgba(255, 43, 58, 0.05) inset,
+    0 0 0 0.1875rem #ff2b3a24,
+    0 0 0 0.0625rem #ff2b3a,
+    0 0.25rem 0.3125rem -0.125rem #0000000a,
+    0 0.1875rem 0.25rem -0.09375rem #0000000a,
+    0 0.125rem 0.1875rem -0.0625rem #0000000a
+  );
+  --p-shadow-input-error: var(--p-shadow-input-critical);
+  --p-shadow-input-error-focus: var(--p-shadow-input-critical-focus);
+  --s-token-shadow-input-focus-when-mobile-p1s0:
+    var(--p-when-mobile) inset 0rem 0rem 0rem 0.125rem
+      var(--p-color-border-focus);
+  --s-token-shadow-input-focus-when-prefers-contrast-p1s0:
+    var(--p-when-prefers-contrast) 0rem 0rem 0rem 0.1875rem
+      var(--p-color-border-focus);
+  --p-shadow-input-focus: var(
+    --s-token-shadow-input-focus-when-prefers-contrast-p1s0,
+    var(
+      --s-token-shadow-input-focus-when-mobile-p1s0,
+      0rem 0.125rem 0.1875rem -0.0625rem rgba(0, 0, 0, 0.04),
+      0rem 0.1875rem 0.25rem -0.09375rem #0000000a,
+      0rem 0.25rem 0.3125rem -0.125rem #0000000a,
+      0rem 0rem 0rem 0.0625rem var(--p-color-border-focus),
+      0rem 0rem 0rem 0.1875rem #3573f60f,
+      0rem 0.25rem 1.25rem 0.125rem #3573f60f,
+      inset 0rem 0rem 0.5rem 0.0625rem #3573f60d
     )
-    var(--p-shadow-input-focus);
-  --p-shadow-input-critical-focus: 0 0 0 0.125rem #d82c0d inset;
-  --s-token-shadow-input-focus-when-mobile: var(--p-when-mobile) inset 0rem 0rem
-    0rem 0.125rem var(--p-color-border-focus);
-  --s-token-shadow-input-focus-when-prefers-contrast: var(
-      --p-when-prefers-contrast
-    )
-    0rem 0rem 0rem 0.1875rem var(--p-color-border-focus);
-  --p-shadow-input-focus: 0 0 0 0.125rem #005bd3 inset;
-  --s-token-shadow-input-strong-when-prefers-contrast:
+  );
+  --s-token-shadow-input-strong-when-prefers-contrast-p1s0:
     var(--p-when-prefers-contrast) 0rem 0.125rem 0.1875rem -0.0625rem #0000000a,
     0rem 0.1875rem 0.25rem -0.09375rem #0000000a,
     0rem 0rem 0rem 0.0625rem var(--p-color-border-hover);
-  --p-shadow-input-strong:
-    0 0 0 0.0625rem #616161 inset, 0 0.0625rem 0.125rem 0 rgba(0, 0, 0, 0.06);
-  --s-token-shadow-item-focus-when-prefers-contrast: var(
+  --p-shadow-input-strong: var(
+    --s-token-shadow-input-strong-when-prefers-contrast-p1s0,
+    0rem 0.125rem 0.1875rem -0.0625rem rgba(0, 0, 0, 0.04),
+    0rem 0.1875rem 0.25rem -0.09375rem #0000000a,
+    0rem 0rem 0rem 0.0625rem #00000033
+  );
+  --s-token-shadow-item-focus-when-prefers-contrast-p1s0: var(
       --p-when-prefers-contrast
     )
     inset 0rem 0rem 0rem 0.125rem var(--p-color-border-focus);
   --p-shadow-item-focus: var(
-    --s-token-shadow-item-focus-when-prefers-contrast,
+    --s-token-shadow-item-focus-when-prefers-contrast-p1s0,
     inset 0 0 0 0.0625rem var(--p-color-border-focus),
     inset 0 0 0.5rem 0.0625rem #5083f00d,
     inset 0 0.25rem 1.25rem 0.125rem #5083f00f
   );
-  --s-token-shadow-nav-item-active-when-prefers-contrast: var(
+  --s-token-shadow-nav-item-active-when-prefers-contrast-p1s0: var(
       --p-when-prefers-contrast
     )
     var(--p-shadow-button-inset);
   --p-shadow-nav-item-active: var(
-    --s-token-shadow-nav-item-active-when-prefers-contrast,
+    --s-token-shadow-nav-item-active-when-prefers-contrast-p1s0,
     inset 0rem 0rem 0.75rem rgba(255, 255, 255, 0.04),
     inset 0rem 0.0625rem 0.0625rem #ffffff0a,
     inset 0rem 0rem 0rem 0.0625rem #ffffff05
   );
-  --s-token-shadow-nav-selected-when-prefers-contrast:
+  --s-token-shadow-nav-selected-when-prefers-contrast-p1s0:
     var(--p-when-prefers-contrast) 0rem 0rem 0rem 0.0625rem #8c8c8c,
     0rem 0rem 0rem 0.0625rem #ffffff05 inset,
     0rem 0.0625rem 0.0625rem 0rem #ffffff0f inset,
     0rem 0rem 0.75rem 0.0625rem #ffffff0f inset,
     0rem 0.0625rem 0.125rem 0rem #0000001a, 0rem 0rem 0rem 0.0625rem #0000001a;
   --p-shadow-nav-selected: var(
-    --s-token-shadow-nav-selected-when-prefers-contrast,
+    --s-token-shadow-nav-selected-when-prefers-contrast-p1s0,
     0rem 0rem 0rem 0.0625rem rgba(255, 255, 255, 0.02) inset,
     0rem 0.0625rem 0.0625rem 0rem #ffffff0f inset,
     0rem 0rem 0.75rem 0.0625rem #ffffff0f inset,
     0rem 0.0625rem 0.125rem 0rem #0000001a,
     0rem 0rem 0rem 0.0625rem #0000001a
   );
-  --s-token-shadow-toolbar-action-when-prefers-contrast:
+  --s-token-shadow-toolbar-action-when-prefers-contrast-p1s0:
     var(--p-when-prefers-contrast) 0 0 0 0.0625rem var(--p-color-border),
     0 0.125rem 1.25rem 0 #00000008, 0 0.3125rem 1.25rem 0 #00000008,
     0 0.5rem 3.75rem 0 #00000008;
   --p-shadow-toolbar-action: var(
-    --s-token-shadow-toolbar-action-when-prefers-contrast,
+    --s-token-shadow-toolbar-action-when-prefers-contrast-p1s0,
     0 0 0 0.0625rem rgba(0, 0, 0, 0.07),
     0 0.125rem 1.25rem 0 #00000008,
     0 0.3125rem 1.25rem 0 #00000008,
     0 0.5rem 3.75rem 0 #00000008
   );
+  --s-token-shadow-toolbar-action-active-when-prefers-contrast-p1s0:
+    var(--p-when-prefers-contrast) 0 0 0 0.0625rem var(--p-color-border),
+    0 0.125rem 1.25rem 0 #00000008, 0 0.3125rem 1.25rem 0 #00000008,
+    0 0.5rem 3.75rem 0 #00000008;
+  --p-shadow-toolbar-action-active: var(
+    --s-token-shadow-toolbar-action-active-when-prefers-contrast-p1s0,
+    0 0 0 0.0625rem rgba(0, 0, 0, 0.07),
+    0 0.125rem 1.25rem 0 #00000008,
+    0 0.3125rem 1.25rem 0 #00000008,
+    0 0.5rem 3.75rem 0 #00000008
+  );
+  --p-shadow-page-button: var(--p-shadow-toolbar-action);
+  --p-shadow-page-button-active: var(--p-shadow-toolbar-action-active);
   --p-shadow-control-knob:
     0 0.0625rem 0.0625rem -0.03125rem #0000000f,
     0 0.125rem 0.125rem -0.0625rem #0000000f,
@@ -1525,19 +1862,34 @@
     0rem 0rem 0rem 0.0625rem #ffffff8c, 0rem 0.0625rem 0rem 0rem #ffffff,
     0rem 0rem 0.5rem 0rem #00000005,
     inset 0rem 0.0625rem 0.125rem 0rem #00000005;
-  --s-token-shadow-container-when-mobile:
+  --p-shadow-switch-track: var(--p-shadow-control-inset);
+  --p-shadow-switch-thumb: var(--p-shadow-control-knob);
+  --p-shadow-boolean-picker-empty: none;
+  --s-token-shadow-section-when-prefers-contrast-p1s0:
+    var(--p-when-prefers-contrast) 0rem 0rem 0rem 0.0625rem
+      var(--p-color-border-secondary),
+    0rem 0rem 0.125rem 0rem #0000003d, 0rem 0.125rem 0.75rem 0rem #00000005,
+    0rem 0.25rem 1rem 0rem #00000005, 0rem 0.25rem 3rem 0rem #00000005;
+  --p-shadow-section: var(
+    --s-token-shadow-section-when-prefers-contrast-p1s0,
+    0rem 0rem 0.125rem 0rem rgba(0, 0, 0, 0.24),
+    0rem 0.125rem 0.75rem 0rem #00000005,
+    0rem 0.25rem 1rem 0rem #00000005,
+    0rem 0.25rem 3rem 0rem #00000005
+  );
+  --s-token-shadow-container-when-mobile-p1s0:
     var(--p-when-mobile) 0rem 0rem 0.0625rem 0rem #00000059,
     0rem 0.125rem 0.75rem 0rem #00000005, 0rem 0.25rem 1rem 0rem #0000000a,
     0rem 0.25rem 3rem 0rem #0000000a;
-  --s-token-shadow-container-when-prefers-contrast:
+  --s-token-shadow-container-when-prefers-contrast-p1s0:
     var(--p-when-prefers-contrast) 0rem 0rem 0rem 0.0625rem
       var(--p-color-border-secondary),
     0rem 0rem 0.125rem 0rem #0000003d, 0rem 0.125rem 0.75rem 0rem #00000005,
     0rem 0.25rem 1rem 0rem #00000005, 0rem 0.25rem 3rem 0rem #00000005;
   --p-shadow-container: var(
-    --s-token-shadow-container-when-prefers-contrast,
+    --s-token-shadow-container-when-prefers-contrast-p1s0,
     var(
-      --s-token-shadow-container-when-mobile,
+      --s-token-shadow-container-when-mobile-p1s0,
       0rem 0rem 0.125rem 0rem rgba(0, 0, 0, 0.24),
       0rem 0.125rem 0.75rem 0rem #00000005,
       0rem 0.25rem 1rem 0rem #00000005,
@@ -1547,17 +1899,22 @@
   --p-shadow-banner:
     0rem 0rem 0.125rem 0rem #0000003d, 0rem 0.125rem 0.75rem 0rem #00000005,
     0rem 0.25rem 1rem 0rem #00000005, 0rem 0.25rem 3rem 0rem #00000005;
-  --s-token-shadow-popover-when-prefers-contrast: var(--p-when-prefers-contrast)
-    0rem 0rem 0rem 0.125rem var(--p-color-border);
-  --p-shadow-popover:
+  --s-token-shadow-popover-when-prefers-contrast-p1s0:
+    var(--p-when-prefers-contrast) 0rem 0rem 0rem 0.125rem
+      var(--p-color-border);
+  --p-shadow-popover: var(
+    --s-token-shadow-popover-when-prefers-contrast-p1s0,
     0rem 0.125rem 0.125rem -0.0625rem rgba(0, 0, 0, 0.06),
     0rem 0.1875rem 0.25rem -0.125rem #0000000f,
     0rem 0.375rem 0.5rem -0.1875rem #0000000f,
-    0rem 0.75rem 1rem -0.25rem #0000000f, 0rem 0rem 0rem 0.0625rem #00000014;
-  --s-token-shadow-dialog-when-prefers-contrast: var(--p-when-prefers-contrast)
-    0rem 0rem 0rem 0.125rem var(--p-color-border);
+    0rem 0.75rem 1rem -0.25rem #0000000f,
+    0rem 0rem 0rem 0.0625rem #00000014
+  );
+  --s-token-shadow-dialog-when-prefers-contrast-p1s0:
+    var(--p-when-prefers-contrast) 0rem 0rem 0rem 0.125rem
+      var(--p-color-border);
   --p-shadow-dialog: var(
-    --s-token-shadow-dialog-when-prefers-contrast,
+    --s-token-shadow-dialog-when-prefers-contrast-p1s0,
     0rem 0.125rem 0.1875rem -0.0625rem rgba(0, 0, 0, 0.06),
     0rem 0.25rem 0.375rem -0.125rem #0000000f,
     0rem 0.5rem 0.75rem -0.25rem #0000000f,
@@ -1571,55 +1928,14 @@
     0rem 0.5rem 1rem -0.25rem #00000014, 0rem 1rem 2rem -0.5rem #00000014,
     0rem 2rem 4rem -1rem #00000014, 0rem 4rem 8rem -2rem #00000014,
     0rem 0rem 0rem 0.0625rem #00000014;
-  --s-token-shadow-section-when-prefers-contrast:
-    var(--p-when-prefers-contrast) 0rem 0rem 0rem 0.0625rem
-      var(--p-color-border-secondary),
-    0rem 0rem 0.125rem 0rem #0000003d, 0rem 0.125rem 0.75rem 0rem #00000005,
-    0rem 0.25rem 1rem 0rem #00000005, 0rem 0.25rem 3rem 0rem #00000005;
-  --p-shadow-section: var(
-    --s-token-shadow-section-when-prefers-contrast,
-    0rem 0rem 0.125rem 0rem rgba(0, 0, 0, 0.24),
-    0rem 0.125rem 0.75rem 0rem #00000005,
-    0rem 0.25rem 1rem 0rem #00000005,
-    0rem 0.25rem 3rem 0rem #00000005
-  );
-  --s-token-shadow-100-when-prefers-contrast:
-    var(--p-when-prefers-contrast) 0rem 0rem 0rem 0.0625rem
-      var(--p-color-border-secondary),
-    0rem 0.3125rem 0.3125rem -0.15625rem #00000008,
-    0rem 0.1875rem 0.1875rem -0.09375rem #00000005,
-    0rem 0.125rem 0.125rem -0.0625rem #00000005,
-    0rem 0.0625rem 0.0625rem -0.03125rem #00000008,
-    0rem 0.03125rem 0.03125rem 0rem #0000000a,
-    0rem 0rem 0rem 0.0625rem #0000000f;
-  --p-shadow-100: var(
-    --s-token-shadow-100-when-prefers-contrast,
-    0rem 0.3125rem 0.3125rem -0.15625rem rgba(0, 0, 0, 0.03),
-    0rem 0.1875rem 0.1875rem -0.09375rem #00000005,
-    0rem 0.125rem 0.125rem -0.0625rem #00000005,
-    0rem 0.0625rem 0.0625rem -0.03125rem #00000008,
-    0rem 0.03125rem 0.03125rem 0rem #0000000a,
-    0rem 0rem 0rem 0.0625rem #0000000f
-  );
-  --s-token-shadow-200-when-prefers-contrast:
-    var(--p-when-prefers-contrast) 0rem 0rem 0rem 0.0625rem #d0d0d0,
-    0rem 0.5rem 0.625rem -0.3125rem #00000014,
-    0rem 0.3125rem 0.3125rem -0.15625rem #00000008,
-    0rem 0.1875rem 0.1875rem -0.09375rem #00000005,
-    0rem 0.125rem 0.125rem -0.0625rem #00000005,
-    0rem 0.0625rem 0.0625rem -0.03125rem #00000008,
-    0rem 0.03125rem 0.03125rem 0rem #0000000a,
-    0rem 0rem 0rem 0.0625rem #0000000f;
-  --p-shadow-200: var(
-    --s-token-shadow-200-when-prefers-contrast,
-    0rem 0.5rem 0.625rem -0.3125rem rgba(0, 0, 0, 0.08),
-    0rem 0.3125rem 0.3125rem -0.15625rem #00000008,
-    0rem 0.1875rem 0.1875rem -0.09375rem #00000005,
-    0rem 0.125rem 0.125rem -0.0625rem #00000005,
-    0rem 0.0625rem 0.0625rem -0.03125rem #00000008,
-    0rem 0.03125rem 0.03125rem 0rem #0000000a,
-    0rem 0rem 0rem 0.0625rem #0000000f
-  );
+
+  /* Dark floating tooltip shadow (deep drop elevation + crisp dark rim, no grey halo) */
+  --p-shadow-tooltip:
+    0rem 0.625rem 1.5rem -0.25rem rgba(0, 0, 0, 0.34),
+    0rem 0.25rem 0.625rem -0.125rem rgba(0, 0, 0, 0.24),
+    0rem 0.125rem 0.25rem 0rem rgba(0, 0, 0, 0.2),
+    0rem 0rem 0rem 0.0625rem rgba(0, 0, 0, 0.85),
+    inset 0rem 0.0625rem 0rem 0rem rgba(255, 255, 255, 0.14);
 
   /* Indisoftpro semantic aliases (--isp-*) */
   --isp-bg: var(--background);
@@ -1632,8 +1948,15 @@
   --isp-border-focus: var(--focus);
   --isp-shadow-100: var(--p-shadow-100);
   --isp-shadow-200: var(--p-shadow-200);
+  --isp-shadow-300: var(--p-shadow-300);
+  --isp-shadow-400: var(--p-shadow-400);
+  --isp-shadow-500: var(--p-shadow-500);
+  --isp-shadow-600: var(--p-shadow-600);
   --isp-shadow-bevel: var(--p-shadow-section);
+  --isp-shadow-bevel-100: var(--p-shadow-bevel-100);
   --isp-shadow-inset: var(--p-shadow-button-inset);
+  --isp-shadow-inset-100: var(--p-shadow-inset-100);
+  --isp-shadow-inset-200: var(--p-shadow-inset-200);
   --isp-shadow-button: var(--p-shadow-button);
   --isp-shadow-button-primary: var(--p-shadow-button-primary);
   --isp-radius-control: var(--radius-control);
@@ -1646,8 +1969,18 @@
   --surface-selected: #2e2e32;
   --p-color-border: #27272a;
   --p-color-border-secondary: #1f1f23;
+  --p-color-border-tertiary: #3f3f46;
   --p-color-border-hover: #3f3f46;
   --p-color-border-focus: #3b82f6;
+  --p-color-border-disabled: rgba(255, 255, 255, 0.14);
+  --p-color-input-border: #3f3f46;
+  --p-color-input-border-hover: #52525b;
+  --p-color-input-border-active: #3b82f6;
+  --p-color-input-bg-surface: #18181b;
+  --p-color-input-bg-surface-hover: #222226;
+  --p-color-input-bg-surface-active: #18181b;
+  --p-color-input-bg-surface-error: rgba(251, 44, 54, 0.08);
+  --p-color-input-bg-surface-ai: rgba(126, 92, 255, 0.12);
   --isp-border-hover: #3f3f46;
   --destructive: #fb2c36;
   --destructive-foreground: #ffa3a4;
@@ -1668,6 +2001,25 @@
   --grid-row-selected: rgba(255, 255, 255, 0.08);
   --grid-border: #27272a;
   --p-shadow-grid-pinned: 0 0 8px 0 rgba(0, 0, 0, 0.35);
+
+  /* Dark-surface elevation overrides so dark-themed surfaces have true depth */
+  --p-shadow-100:
+    0rem 0.25rem 0.5rem -0.125rem rgba(0, 0, 0, 0.45),
+    0rem 0.0625rem 0.125rem 0rem rgba(0, 0, 0, 0.35),
+    0rem 0rem 0rem 0.0625rem rgba(255, 255, 255, 0.08);
+  --p-shadow-200:
+    0rem 0.5rem 1rem -0.25rem rgba(0, 0, 0, 0.55),
+    0rem 0.125rem 0.25rem 0rem rgba(0, 0, 0, 0.4),
+    0rem 0rem 0rem 0.0625rem rgba(255, 255, 255, 0.09);
+  --p-shadow-300:
+    0rem 0.75rem 1.75rem -0.25rem rgba(0, 0, 0, 0.65),
+    0rem 0.25rem 0.5rem 0rem rgba(0, 0, 0, 0.45),
+    0rem 0rem 0rem 0.0625rem rgba(255, 255, 255, 0.1);
+  --p-shadow-popover: var(--p-shadow-300);
+  --p-shadow-dialog:
+    0rem 1.5rem 3.5rem -0.5rem rgba(0, 0, 0, 0.75),
+    0rem 0.5rem 1rem -0.25rem rgba(0, 0, 0, 0.5),
+    0rem 0rem 0rem 0.0625rem rgba(255, 255, 255, 0.12);
 
   /* Voucher Entry Studio & Paper Canvas Tokens in Dark Mode */
   --paper: #fcfbf9;
@@ -1705,7 +2057,7 @@
       input
     ):not(select):not(textarea) {
     scale: 1;
-    transition: scale var(--duration-fast) var(--ease-standard);
+    transition: scale var(--transition-duration-fast) var(--ease-standard);
   }
 
   :where(button, input, select, textarea) {

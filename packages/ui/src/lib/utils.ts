@@ -5,6 +5,45 @@ const twMerge = extendTailwindMerge({
   extend: {
     classGroups: {
       rounded: [{ rounded: ["control", "card", "frame", "popover", "modal"] }],
+      shadow: [
+        {
+          shadow: [
+            "0",
+            "100",
+            "200",
+            "300",
+            "400",
+            "500",
+            "600",
+            "bevel-100",
+            "inset-100",
+            "inset-200",
+            "button",
+            "button-hover",
+            "button-inset",
+            "button-disabled",
+            "button-primary",
+            "button-critical",
+            "button-success",
+            "input",
+            "input-strong",
+            "input-focus",
+            "input-disabled",
+            "input-critical",
+            "input-error",
+            "input-ai",
+            "toolbar-action",
+            "page-button",
+            "container",
+            "section",
+            "banner",
+            "popover",
+            "dialog",
+            "toast",
+            "tooltip",
+          ],
+        },
+      ],
       "font-size": [
         {
           text: [

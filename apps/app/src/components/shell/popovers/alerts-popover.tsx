@@ -127,7 +127,7 @@ export function AlertsPopover({
               unreadCount > 0 ? `Alerts (${unreadCount} unread)` : "Alerts"
             }
             className={cn(
-              "relative size-7 rounded-nav text-shell-text transition-colors duration-fast hover:bg-shell-nav-hover-bg hover:text-shell-text-hover focus-visible:ring-2 focus-visible:ring-white/40",
+              "relative h-7.5 w-8 rounded-nav text-shell-text transition-colors duration-fast hover:bg-shell-nav-hover-bg hover:text-shell-text-hover focus-visible:ring-2 focus-visible:ring-white/40",
               triggerClassName,
             )}
           />

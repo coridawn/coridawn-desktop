@@ -98,22 +98,22 @@ export function UserMenuPopover() {
               type="button"
               variant="ghost"
               aria-label="User menu"
-              className="h-auto w-full justify-start gap-2.5 rounded-[var(--nav-radius)] px-2.5 py-2 text-left font-normal transition-colors duration-[var(--motion-fast)] hover:bg-[var(--shell-nav-hover-bg)] focus-visible:ring-2 focus-visible:ring-white/40"
+              className="h-auto w-full justify-start gap-2.5 rounded-nav px-2.5 py-2 text-left font-normal transition-colors duration-fast hover:bg-shell-nav-hover-bg focus-visible:ring-2 focus-visible:ring-white/40"
             />
           }
         >
           <Avatar className="size-7 shrink-0 rounded-full">
             {user?.image && <AvatarImage src={user.image} alt={displayName} />}
-            <AvatarFallback className="bg-fuchsia-500 text-[11px] font-bold text-white">
+            <AvatarFallback className="bg-fuchsia-500 text-xs font-medium text-white">
               {initials}
             </AvatarFallback>
           </Avatar>
-          <div className="flex min-w-0 flex-1 flex-col">
-            <span className="truncate text-xs font-semibold leading-tight text-white">
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <span className="truncate capitalize text-xs font-semibold leading-tight text-white">
               {displayName}
             </span>
             {user?.email && (
-              <span className="truncate text-[11px] leading-tight text-[var(--shell-text-muted)]">
+              <span className="truncate text-2xs leading-tight text-shell-text-muted">
                 {user.email}
               </span>
             )}
@@ -128,17 +128,19 @@ export function UserMenuPopover() {
         >
           <div className="flex items-center gap-2.5 px-2.5 py-2">
             <Avatar className="size-8 shrink-0 rounded-full">
-              {user?.image && <AvatarImage src={user.image} alt={displayName} />}
-              <AvatarFallback className="bg-fuchsia-500 text-xs font-bold text-white">
+              {user?.image && (
+                <AvatarImage src={user.image} alt={displayName} />
+              )}
+              <AvatarFallback className="bg-fuchsia-500 text-xs font-medium text-white">
                 {initials}
               </AvatarFallback>
             </Avatar>
-            <div className="flex min-w-0 flex-col">
-              <span className="truncate text-sm font-semibold text-foreground">
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <span className="truncate capitalize text-sm font-semibold text-foreground">
                 {displayName}
               </span>
               {user?.email && (
-                <span className="truncate text-xs text-muted-foreground">
+                <span className="truncate text-2xs text-muted-foreground">
                   {user.email}
                 </span>
               )}
@@ -153,9 +155,14 @@ export function UserMenuPopover() {
               variant="ghost"
               size="sm"
               className="w-full justify-start gap-2.5 rounded-xl px-2.5 font-normal"
-              render={<Link href="/settings/profile" onClick={() => setOpen(false)} />}
+              render={
+                <Link href="/settings/profile" onClick={() => setOpen(false)} />
+              }
             >
-              <UserIcon className="size-4 text-muted-foreground" aria-hidden="true" />
+              <UserIcon
+                className="size-4 text-muted-foreground"
+                aria-hidden="true"
+              />
               <span>Profile</span>
             </Button>
             <Button
@@ -164,11 +171,16 @@ export function UserMenuPopover() {
               size="sm"
               onClick={() => {
                 setOpen(false);
-                ask("Help me get started with Indisoftpro accounting and GST workflows.");
+                ask(
+                  "Help me get started with Indisoftpro accounting and GST workflows.",
+                );
               }}
               className="w-full justify-start gap-2.5 rounded-xl px-2.5 font-normal"
             >
-              <HelpCircleIcon className="size-4 text-muted-foreground" aria-hidden="true" />
+              <HelpCircleIcon
+                className="size-4 text-muted-foreground"
+                aria-hidden="true"
+              />
               <span>Help Center</span>
             </Button>
             <Button
@@ -181,7 +193,10 @@ export function UserMenuPopover() {
               }}
               className="w-full justify-start gap-2.5 rounded-xl px-2.5 font-normal"
             >
-              <SlidersIcon className="size-4 text-muted-foreground" aria-hidden="true" />
+              <SlidersIcon
+                className="size-4 text-muted-foreground"
+                aria-hidden="true"
+              />
               <span>Keyboard shortcuts</span>
             </Button>
           </div>
@@ -195,7 +210,10 @@ export function UserMenuPopover() {
             onClick={handleSignOut}
             className="w-full justify-start gap-2.5 rounded-xl px-2.5 font-normal text-foreground"
           >
-            <LogOutIcon className="size-4 text-muted-foreground" aria-hidden="true" />
+            <LogOutIcon
+              className="size-4 text-muted-foreground"
+              aria-hidden="true"
+            />
             <span>Log out</span>
           </Button>
         </PopoverContent>

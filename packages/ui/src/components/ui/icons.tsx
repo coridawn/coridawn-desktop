@@ -84,7 +84,7 @@ import {
   Notification,
   PaletteIcon as PaletteData,
   Package01Icon as PackageData,
-  PanelLeft,
+  LayoutAlignLeftIcon,
   Pdf01Icon as PdfData,
   Pin,
   PinOffIcon as PinOffData,
@@ -495,7 +495,7 @@ export const Notification03Icon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={Notification} {...props} />
 );
 export const PanelLeftIcon = (props: React.SVGAttributes<SVGElement>) => (
-  <HugeIcon icon={PanelLeft} {...props} />
+  <HugeIcon icon={LayoutAlignLeftIcon} {...props} />
 );
 export const PlusIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={Plus} {...props} />
