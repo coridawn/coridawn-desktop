@@ -9,13 +9,16 @@ import {
   approveBudget,
   bulkAssignNeedsAllocation,
   bulkUpdateCostCentres,
+  carryForwardSkfValues,
   commitImportCpcMastersCsv,
   computeBudgetPhasing,
+  createAllocationCycle,
   createBudget,
   createCostCategory,
   createCostCentre,
   createProfitCentre,
   createRevisedBudgetVersion,
+  createStatisticalKeyFigure,
   deleteOrArchiveCostCentre,
   deleteOrArchiveProfitCentre,
   dryRunImportCpcMastersCsv,
@@ -30,20 +33,33 @@ import {
   getCpcMastersCsvTemplate,
   getNeedsAllocationQueue,
   importTallyCostCentresXml,
+  listAllocationCycles,
+  listAllocationCycleRuns,
   listAllocationTemplates,
   listBudgets,
   listCostCategories,
   listCostCentres,
   listProfitCentres,
+  listStatisticalKeyFigures,
+  listStatisticalKeyValues,
   lockBudget,
+  previewAllocationCycle,
   reclassifyVoucherLineAnalysis,
+  reverseAllocationCycleRun,
+  runAllocationCycle,
   runCpcSetupWizard,
   saveAllocationTemplate,
   saveBudgetLines,
   updateAccountGroupAnalysisModes,
+  updateAllocationCycle,
   updateCostCentre,
   updateCpcSettings,
   updateProfitCentre,
+  upsertStatisticalKeyValues,
+  type AllocationCycleDto,
+  type AllocationCyclePreview,
+  type AllocationCycleReceiverConfig,
+  type AllocationCycleRunDto,
   type AnalysisMode,
   type AllocationTemplateDto,
   type BudgetDetail,
@@ -67,6 +83,8 @@ import {
   type ReclassifyVoucherLineInput,
   type ReclassifyVoucherLineResult,
   type SetupWizardInput,
+  type StatisticalKeyFigureDto,
+  type StatisticalKeyValueDto,
   type UpdateCostCentreInput,
   type UpdateCpcSettingsInput,
   type UpdateProfitCentreInput,
@@ -554,4 +572,191 @@ export async function getBudgetVsActualReportAction(opts?: {
   return attempt(gate, "load budget vs actual report", (scope) =>
     getBudgetVsActualReport(scope, opts),
   );
+}
+
+export interface AllocationsBootstrapData {
+  settings: CpcSettings;
+  costCentres: CostCentreRow[];
+  groups: AccountGroupRow[];
+  keyFigures: StatisticalKeyFigureDto[];
+  cycles: AllocationCycleDto[];
+  runs: AllocationCycleRunDto[];
+  defaultPeriodMonth: string;
+  canRunAllocations: boolean;
+}
+
+export async function getAllocationsBootstrapAction(): Promise<
+  GateResult<AllocationsBootstrapData>
+> {
+  const gate = await readGate();
+  return attempt(gate, "load cost allocation workspace", async (scope, tenant) => {
+    const [settings, costCentres, groups, keyFigures, cycles, runs] =
+      await Promise.all([
+        getCpcSettings(scope),
+        listCostCentres(scope),
+        listAccountMasters(scope),
+        listStatisticalKeyFigures(scope),
+        listAllocationCycles(scope),
+        listAllocationCycleRuns(scope),
+      ]);
+    return {
+      settings,
+      costCentres,
+      groups,
+      keyFigures,
+      cycles,
+      runs,
+      defaultPeriodMonth: scope.period.to.slice(0, 7),
+      canRunAllocations: authorize(tenant.role, "allocation.run").allowed,
+    };
+  });
+}
+
+export async function listStatisticalKeyFiguresAction(): Promise<
+  GateResult<StatisticalKeyFigureDto[]>
+> {
+  const gate = await readGate();
+  return attempt(gate, "list statistical key figures", (scope) =>
+    listStatisticalKeyFigures(scope),
+  );
+}
+
+export async function createStatisticalKeyFigureAction(input: {
+  code: string;
+  name: string;
+  unit: string;
+}): Promise<GateResult<StatisticalKeyFigureDto>> {
+  const gate = await writeGate("allocation.run");
+  return attempt(gate, "create statistical key figure", async (scope) => {
+    const row = await createStatisticalKeyFigure(scope, input);
+    revalidatePath("/accounting/cost-allocation");
+    return row;
+  });
+}
+
+export async function listStatisticalKeyValuesAction(opts?: {
+  periodMonth?: string;
+  keyFigureId?: string;
+}): Promise<GateResult<StatisticalKeyValueDto[]>> {
+  const gate = await readGate();
+  return attempt(gate, "list statistical key values", (scope) =>
+    listStatisticalKeyValues(scope, opts),
+  );
+}
+
+export async function upsertStatisticalKeyValuesAction(
+  entries: Array<{
+    keyFigureId: string;
+    costCentreId: string;
+    periodMonth: string;
+    value: string | number;
+  }>,
+): Promise<GateResult<{ saved: number }>> {
+  const gate = await writeGate("allocation.run");
+  return attempt(gate, "save statistical key values", async (scope) => {
+    const res = await upsertStatisticalKeyValues(scope, entries);
+    revalidatePath("/accounting/cost-allocation");
+    return res;
+  });
+}
+
+export async function carryForwardSkfValuesAction(input: {
+  fromMonth: string;
+  toMonth: string;
+  keyFigureId?: string | null;
+}): Promise<GateResult<{ copied: number }>> {
+  const gate = await writeGate("allocation.run");
+  return attempt(gate, "carry forward statistical key values", async (scope) => {
+    const res = await carryForwardSkfValues(
+      scope,
+      input.fromMonth,
+      input.toMonth,
+      input.keyFigureId,
+    );
+    revalidatePath("/accounting/cost-allocation");
+    return res;
+  });
+}
+
+export async function listAllocationCyclesAction(): Promise<
+  GateResult<AllocationCycleDto[]>
+> {
+  const gate = await readGate();
+  return attempt(gate, "list allocation cycles", (scope) =>
+    listAllocationCycles(scope),
+  );
+}
+
+export async function createAllocationCycleAction(input: {
+  name: string;
+  senderCostCentreIds: string[];
+  senderAccountGroupIds?: string[];
+  receivers: AllocationCycleReceiverConfig[];
+}): Promise<GateResult<AllocationCycleDto>> {
+  const gate = await writeGate("allocation.run");
+  return attempt(gate, "create allocation cycle", async (scope) => {
+    const row = await createAllocationCycle(scope, input);
+    revalidatePath("/accounting/cost-allocation");
+    return row;
+  });
+}
+
+export async function updateAllocationCycleAction(
+  cycleId: string,
+  input: Parameters<typeof updateAllocationCycle>[2],
+): Promise<GateResult<AllocationCycleDto>> {
+  const gate = await writeGate("allocation.run");
+  return attempt(gate, "update allocation cycle", async (scope) => {
+    const row = await updateAllocationCycle(scope, cycleId, input);
+    revalidatePath("/accounting/cost-allocation");
+    return row;
+  });
+}
+
+export async function previewAllocationCycleAction(
+  cycleId: string,
+  periodMonth: string,
+): Promise<GateResult<AllocationCyclePreview>> {
+  const gate = await readGate();
+  return attempt(gate, "preview allocation cycle", (scope) =>
+    previewAllocationCycle(scope, cycleId, periodMonth),
+  );
+}
+
+export async function runAllocationCycleAction(input: {
+  cycleId: string;
+  periodMonth: string;
+  idempotencyKey?: string | null;
+}): Promise<GateResult<AllocationCycleRunDto>> {
+  const gate = await writeGate("allocation.run");
+  return attempt(gate, "run allocation cycle", async (scope) => {
+    const run = await runAllocationCycle(scope, input);
+    revalidatePath("/accounting/cost-allocation");
+    revalidatePath("/reports");
+    revalidatePath("/");
+    return run;
+  });
+}
+
+export async function listAllocationCycleRunsAction(): Promise<
+  GateResult<AllocationCycleRunDto[]>
+> {
+  const gate = await readGate();
+  return attempt(gate, "list allocation runs", (scope) =>
+    listAllocationCycleRuns(scope),
+  );
+}
+
+export async function reverseAllocationCycleRunAction(input: {
+  runId: string;
+  reason: string;
+}): Promise<GateResult<AllocationCycleRunDto>> {
+  const gate = await writeGate("allocation.run");
+  return attempt(gate, "reverse allocation run", async (scope) => {
+    const run = await reverseAllocationCycleRun(scope, input.runId, input.reason);
+    revalidatePath("/accounting/cost-allocation");
+    revalidatePath("/reports");
+    revalidatePath("/");
+    return run;
+  });
 }
