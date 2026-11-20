@@ -10,6 +10,7 @@ interface IndexedNavDoc {
   title: string;
   description: string;
   keywords: string;
+  aliases: string;
   parentTitle: string;
   kind: NavEntry["kind"];
   advanced: boolean;
@@ -21,7 +22,8 @@ const docs: IndexedNavDoc[] = NAV_MANIFEST.map((entry) => {
     id: entry.id,
     title: entry.title,
     description: entry.description,
-    keywords: entry.keywords.join(" "),
+    keywords: (entry.keywords ?? []).join(" "),
+    aliases: (entry.aliases ?? []).join(" "),
     parentTitle: parent?.title ?? "",
     kind: entry.kind,
     advanced: Boolean(entry.advanced),
@@ -29,11 +31,12 @@ const docs: IndexedNavDoc[] = NAV_MANIFEST.map((entry) => {
 });
 
 const miniSearch = new MiniSearch<IndexedNavDoc>({
-  fields: ["title", "keywords", "parentTitle", "description"],
+  fields: ["title", "aliases", "keywords", "parentTitle", "description"],
   storeFields: ["id"],
   searchOptions: {
     boost: {
       title: 3,
+      aliases: 3,
       keywords: 2.5,
       parentTitle: 1.5,
       description: 1,

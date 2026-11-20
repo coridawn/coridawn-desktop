@@ -27,12 +27,32 @@ describe("Tier 1 local fuzzy search (minisearch)", () => {
   });
 
   it("respects hideAdvanced filter", () => {
-    const withAdv = searchLocalManifest("Imports", { hideAdvanced: false });
-    const withoutAdv = searchLocalManifest("Imports", { hideAdvanced: true });
-    assert.ok(withAdv.some((h) => h.entry.id === "books.imports"));
+    const withAdv = searchLocalManifest("Chart of accounts", { hideAdvanced: false });
+    const withoutAdv = searchLocalManifest("Chart of accounts", { hideAdvanced: true });
+    assert.ok(withAdv.some((h) => h.entry.id === "accounting.accounts"));
     assert.equal(
-      withoutAdv.some((h) => h.entry.id === "books.imports"),
+      withoutAdv.some((h) => h.entry.id === "accounting.accounts"),
       false,
+    );
+  });
+
+  it("finds entries via aliases: 'payment receipts', 'day book', 'vendors'", () => {
+    const receiptsHits = searchLocalManifest("payment receipts");
+    assert.ok(
+      receiptsHits.some((h) => h.entry.id === "sales.receipts"),
+      "Expected 'payment receipts' alias to find 'sales.receipts'",
+    );
+
+    const dayBookHits = searchLocalManifest("day book");
+    assert.ok(
+      dayBookHits.some((h) => h.entry.id === "accounting.entries"),
+      "Expected 'day book' alias to find 'accounting.entries'",
+    );
+
+    const vendorHits = searchLocalManifest("vendors");
+    assert.ok(
+      vendorHits.some((h) => h.entry.id === "purchases.suppliers"),
+      "Expected 'vendors' alias to find 'purchases.suppliers'",
     );
   });
 });

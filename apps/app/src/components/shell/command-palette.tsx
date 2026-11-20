@@ -125,10 +125,12 @@ function entryToUnifiedItem(
   entry: NavEntry,
   isAiSuggested = false,
 ): UnifiedSearchItem {
+  const parent = entry.parentId ? NAV_BY_ID.get(entry.parentId) : undefined;
+  const title = parent ? `${parent.title} › ${entry.title}` : entry.title;
   return {
     id: `nav:${entry.id}`,
     category: manifestKindToCategory(entry.kind),
-    title: entry.title,
+    title,
     description: entry.description,
     kindTag:
       entry.kind === "page"
