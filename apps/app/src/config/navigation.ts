@@ -1,9 +1,9 @@
 import type * as React from "react";
 import {
+  getPrimaryGroups,
   getSettingsEntries,
   getSidebarChildren,
-  getSidebarMainEntries,
-  getSidebarSectionEntries,
+  resolveEntryHref,
   type NavEntry,
 } from "./nav-manifest";
 import { getNavIcon } from "@/components/shell/nav-icons";
@@ -12,9 +12,6 @@ export interface NavChildItem {
   id: string;
   href: string;
   label: string;
-  matchType?: string;
-  matchSide?: string;
-  matchPathPrefix?: string;
 }
 
 export interface NavItem {
@@ -56,7 +53,7 @@ function toNavItem(entry: NavEntry): NavItem {
   const children = getSidebarChildren(entry.id);
   return {
     id: entry.id,
-    href: entry.href ?? "/",
+    href: resolveEntryHref(entry),
     label: entry.title,
     icon: getNavIcon(entry.icon),
     description: entry.description,
@@ -65,41 +62,40 @@ function toNavItem(entry: NavEntry): NavItem {
       children.length > 0
         ? children.map((c) => ({
             id: c.id,
-            href: c.href ?? "/",
+            href: resolveEntryHref(c),
             label: c.title,
-            matchType: c.matchType,
-            matchSide: c.matchSide,
-            matchPathPrefix: c.matchPathPrefix,
           }))
         : undefined,
   };
 }
 
-export const primaryNav: NavItem[] = getSidebarMainEntries().map(toNavItem);
+const primaryGroups = getPrimaryGroups();
+const groupEntries = (id: "home" | "business" | "books") =>
+  primaryGroups.find((g) => g.id === id)?.entries ?? [];
 
-export const businessNav: NavItem[] =
-  getSidebarSectionEntries("business", false).map(toNavItem);
+export const primaryNav: NavItem[] = groupEntries("home").map(toNavItem);
 
-export const booksNav: NavItem[] =
-  getSidebarSectionEntries("books", false).map(toNavItem);
+export const businessNav: NavItem[] = groupEntries("business").map(toNavItem);
+
+export const booksNav: NavItem[] = groupEntries("books").map(toNavItem);
 
 export const SALES_ENTRY_MENU: EntryMenuOption[] = [
   {
     id: "sale",
     label: "Add sale",
-    href: "/vouchers/new?flow=sale",
+    href: "/sales/invoices/new",
     group: "sales",
   },
   {
     id: "sale-return",
     label: "Issue credit note",
-    href: "/vouchers/new?flow=sale-return",
+    href: "/sales/credit-notes/new",
     group: "sales",
   },
   {
     id: "money-in",
     label: "Record receipt (Money in)",
-    href: "/vouchers/new?flow=money-in",
+    href: "/sales/payments-received/new",
     group: "sales",
   },
 ];
@@ -108,7 +104,7 @@ export const PURCHASES_ENTRY_MENU: EntryMenuOption[] = [
   {
     id: "purchase",
     label: "Add purchase bill",
-    href: "/vouchers/new?flow=purchase",
+    href: "/purchases/bills/new",
     group: "purchases",
   },
   {
@@ -126,13 +122,13 @@ export const PURCHASES_ENTRY_MENU: EntryMenuOption[] = [
   {
     id: "purchase-return",
     label: "Issue debit note",
-    href: "/vouchers/new?flow=purchase-return",
+    href: "/purchases/debit-notes/new",
     group: "purchases",
   },
   {
     id: "money-out",
     label: "Record payment (Money out)",
-    href: "/vouchers/new?flow=money-out",
+    href: "/purchases/payments-made/new",
     group: "purchases",
   },
 ];
@@ -152,41 +148,22 @@ export const ACCOUNTING_ENTRY_MENU: EntryMenuOption[] = [
   },
 ];
 
-export function resolveRouteContext(
-  pathname: string,
-  typeParam?: string | null,
-  flowParam?: string | null,
-): RouteContext {
-  const t = (typeParam ?? "").toLowerCase();
-  const f = (flowParam ?? "").toLowerCase();
-
+/** The Add menu context follows the page's section, never a query string. */
+export function resolveRouteContext(pathname: string): RouteContext {
   if (
-    pathname.startsWith("/purchases") ||
-    pathname.startsWith("/reports/purchase-register") ||
-    t === "purchases" ||
-    t === "purchase" ||
-    t === "debit_note" ||
-    t === "payment" ||
-    f === "purchase" ||
-    f === "purchase-return" ||
-    f === "money-out"
+    pathname === "/purchases" ||
+    pathname.startsWith("/purchases/") ||
+    pathname.startsWith("/reports/purchase-register")
   ) {
     return "purchases";
   }
-
   if (
-    pathname.startsWith("/reports/sales-register") ||
-    t === "sales" ||
-    t === "sale" ||
-    t === "credit_note" ||
-    t === "receipt" ||
-    f === "sale" ||
-    f === "sale-return" ||
-    f === "money-in"
+    pathname === "/sales" ||
+    pathname.startsWith("/sales/") ||
+    pathname.startsWith("/reports/sales-register")
   ) {
     return "sales";
   }
-
   return "all";
 }
 
@@ -198,29 +175,6 @@ export function getAddEntryMenuItems(context: RouteContext): EntryMenuOption[] {
     ...PURCHASES_ENTRY_MENU,
     ...ACCOUNTING_ENTRY_MENU,
   ];
-}
-
-export function isNavChildActive(
-  child: NavChildItem,
-  pathname: string,
-  currentType: string | null,
-  currentSide: string | null,
-): boolean {
-  if (child.matchType) {
-    const normalizedType =
-      currentType === "purchase" ? "purchases" : currentType;
-    return pathname === "/vouchers" && normalizedType === child.matchType;
-  }
-  if (child.matchSide) {
-    return pathname === "/parties" && currentSide === child.matchSide;
-  }
-  if (child.matchPathPrefix) {
-    return (
-      pathname === child.matchPathPrefix ||
-      pathname.startsWith(`${child.matchPathPrefix}/`)
-    );
-  }
-  return pathname === child.href;
 }
 
 const SETTINGS_GROUP_MAP: Record<string, SettingsNavItemDef["group"]> = {

@@ -62,11 +62,11 @@ describe("Tier 3 AI response validator (adversarial safety)", () => {
     const res = validateAiSearchResponse(
       JSON.stringify({
         intent: "navigate",
-        targetIds: ["sales.invoices", "javascript:alert(1)", "fake.route", "books.gst"],
+        targetIds: ["sales.invoices", "javascript:alert(1)", "fake.route", "accounting.gst"],
       }),
     );
     assert.equal(res.intent, "navigate");
-    assert.deepEqual(res.targetIds, ["sales.invoices", "books.gst"]);
+    assert.deepEqual(res.targetIds, ["sales.invoices", "accounting.gst"]);
   });
 
   it("downgrades to intent='none' when all returned ids are invalid or JSON is malformed", () => {

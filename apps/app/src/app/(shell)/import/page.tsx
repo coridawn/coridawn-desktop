@@ -8,7 +8,7 @@ import { ImportHubScreen } from "@/modules/import/import-hub-screen";
 import { listRecentImportJobsAction } from "./actions";
 
 export const metadata: Metadata = {
-  title: "Import & Export Hub — Indisoftpro",
+  title: "Import & export — Indisoftpro",
 };
 
 export const dynamic = "force-dynamic";
@@ -18,7 +18,7 @@ export default async function ImportHubPage() {
     <SceneHeader
       description="Migrate from Tally Prime, BUSY, or Vyapar/Excel CSV, validate master columns, and export Tally DayBook XML."
       icon={<BoxesIcon aria-hidden="true" className="size-5 text-chart-1" />}
-      title="Import & Export Hub"
+      title="Import & export"
     />
   );
 

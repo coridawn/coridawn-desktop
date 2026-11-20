@@ -50,7 +50,6 @@ import {
   StoreIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { buildVoucherDocumentViewModel } from "@indisoftpro/services/transactions/document-viewmodel";
-import { useNavSectionHint } from "@/components/shell/shell-context";
 import { VoucherEntryForm } from "@/components/vouchers/voucher-entry-form";
 import { VoucherShareDialog } from "@/components/vouchers/voucher-share-dialog";
 import {
@@ -128,16 +127,6 @@ export function VoucherDetailClient({
 }: VoucherDetailClientProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
-
-  const sectionHint = React.useMemo(() => {
-    const t = String(voucher.voucherType);
-    if (t === "sales" || t === "sales_invoice" || t === "receipt" || t === "receipt_voucher" || t === "credit_note") return "sales";
-    if (t === "purchase" || t === "purchase_bill" || t === "payment" || t === "payment_voucher" || t === "debit_note") return "purchases";
-    if (t === "journal" || t === "journal_entry" || t === "contra") return "accounting";
-    return null;
-  }, [voucher.voucherType]);
-
-  useNavSectionHint(sectionHint);
 
   const [isAmending, setIsAmending] = useState(
     initialMode === "amend" && voucher.status === "posted",

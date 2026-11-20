@@ -7,7 +7,9 @@ import { resolveTenant } from "@/lib/tenant-context";
 import { StockScreen } from "@/modules/stock/stock-screen";
 import { getStockViewAction } from "./actions";
 
-export const metadata: Metadata = { title: "Stock — Indisoftpro" };
+export const metadata: Metadata = {
+  title: "Stock & warehouses — Indisoftpro",
+};
 
 export default async function StockPage({
   searchParams,
@@ -22,7 +24,7 @@ export default async function StockPage({
       icon={
         <WarehouseIcon aria-hidden="true" className="size-5 text-chart-1" />
       }
-      title="Stock"
+      title="Stock & warehouses"
     />
   );
 

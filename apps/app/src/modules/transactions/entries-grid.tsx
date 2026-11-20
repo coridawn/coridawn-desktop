@@ -30,9 +30,12 @@ import {
 } from "@indisoftpro/ui/components/ui/icons";
 import {
   getAddEntryMenuItems,
-  resolveRouteContext,
   type RouteContext,
 } from "@/config/navigation";
+import {
+  getNavEntryMeta,
+  getPageCreateAction,
+} from "@/config/nav-manifest";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import {
   DataGrid,
@@ -101,6 +104,20 @@ export interface EntriesGridProps {
   rows: EntryRow[];
   accountGroups?: AccountGroupRow[];
   error?: string | null;
+  /** Manifest entry ID owning this screen (defaults to "accounting.entries"). */
+  navId?: string;
+  /** When set, locks this page to a single voucher type and hides the cross-type tab strip. */
+  lockedVoucherType?:
+    | "sales"
+    | "receipt"
+    | "credit_note"
+    | "purchase"
+    | "payment"
+    | "debit_note";
+  /** Base path for detail links (e.g. "/sales/invoices" or "/vouchers"). */
+  detailBasePath?: string;
+  /** Optional header slot next to H1 (e.g. StarToggle). */
+  headerSlot?: React.ReactNode;
 }
 
 const ENTRIES_TABLE_COLUMNS: ManagedColumnMeta[] = [
@@ -109,31 +126,31 @@ const ENTRIES_TABLE_COLUMNS: ManagedColumnMeta[] = [
     label: "Number",
     defaultVisible: true,
     canHide: false,
-    defaultWidth: 140,
+    defaultWidth: 128,
   },
-  { id: "date", label: "Date", defaultVisible: true, defaultWidth: 120 },
-  { id: "voucherType", label: "Type", defaultVisible: true, defaultWidth: 120 },
-  { id: "partyName", label: "Party", defaultVisible: true, defaultWidth: 200 },
+  { id: "date", label: "Date", defaultVisible: true, defaultWidth: 108 },
+  { id: "voucherType", label: "Type", defaultVisible: true, defaultWidth: 108 },
+  { id: "partyName", label: "Party", defaultVisible: true, defaultWidth: 180 },
   {
     id: "referenceNo",
     label: "Reference",
     defaultVisible: false,
-    defaultWidth: 140,
+    defaultWidth: 130,
   },
-  { id: "narration", label: "Note", defaultVisible: true, defaultWidth: 220 },
+  { id: "narration", label: "Note", defaultVisible: true, defaultWidth: 190 },
   {
     id: "totalAmount",
     label: "Amount",
     defaultVisible: true,
-    defaultWidth: 140,
+    defaultWidth: 130,
   },
-  { id: "status", label: "Status", defaultVisible: true, defaultWidth: 110 },
+  { id: "status", label: "Status", defaultVisible: true, defaultWidth: 100 },
   {
     id: "actions",
     label: "Actions",
     defaultVisible: true,
     canHide: false,
-    defaultWidth: 64,
+    defaultWidth: 52,
   },
 ];
 
@@ -180,12 +197,33 @@ export function EntriesGrid({
   rows,
   accountGroups = [],
   error,
+  navId = "accounting.entries",
+  lockedVoucherType,
+  detailBasePath = "/vouchers",
+  headerSlot,
 }: EntriesGridProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [, startTransition] = useTransition();
   const initialTypeParam = searchParams?.get("type");
+
+  const isSectionScoped = Boolean(lockedVoucherType);
+  const navMeta = useMemo(() => {
+    try {
+      return getNavEntryMeta(navId);
+    } catch {
+      return {
+        title: "All transactions",
+        description:
+          "Complete voucher daybook across sales, purchases, receipts, and journals.",
+      };
+    }
+  }, [navId]);
+
+  const pageCreateAction = useMemo(() => getPageCreateAction(navId), [navId]);
+
   const tabFromType = (raw: string | null): string => {
+    if (isSectionScoped) return "all";
     if (raw === "sales") return "sales";
     if (raw === "purchases" || raw === "purchase") return "purchase";
     if (
@@ -204,41 +242,27 @@ export function EntriesGrid({
     tabFromType(initialTypeParam),
   );
   useEffect(() => {
-    setActiveTab(tabFromType(initialTypeParam));
-  }, [initialTypeParam]);
+    if (!isSectionScoped) {
+      setActiveTab(tabFromType(initialTypeParam));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialTypeParam, isSectionScoped]);
 
-  const routeContext: RouteContext = useMemo(() => {
-    const contextType =
-      initialTypeParam ??
-      (activeTab === "sales"
-        ? "sales"
-        : activeTab === "purchase"
-          ? "purchases"
-          : activeTab !== "all" && activeTab !== "draft"
-            ? activeTab
-            : null);
-    return resolveRouteContext("/vouchers", contextType, null);
-  }, [initialTypeParam, activeTab]);
   const [search, setSearch] = useState(searchParams?.get("q") ?? "");
   const [activeFilters, setActiveFilters] = useState<ActiveFilter[]>([]);
   const [sorts, setSorts] = useState<SortSpec[]>([]);
   const [groupFilterId, setGroupFilterId] = useState("");
   const [includeSubgroups, setIncludeSubgroups] = useState(true);
   const colMgr = usePersistedTableColumns({
-    tableKey: "entries",
+    tableKey: isSectionScoped ? `entries:${navId}` : "entries",
     columns: ENTRIES_TABLE_COLUMNS,
   });
   const [density, setDensity] = useState<"comfortable" | "compact">("compact");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
   useAssistantPageContext({
-    pathname: "/vouchers",
-    pageTitle:
-      activeTab === "sales"
-        ? "Sales"
-        : activeTab === "purchase"
-          ? "Purchases"
-          : "All Entries",
+    pathname: detailBasePath,
+    pageTitle: navMeta.title,
     module: "vouchers",
     visibleSummary: {
       viewTab: activeTab,
@@ -253,18 +277,24 @@ export function EntriesGrid({
     [rows],
   );
 
-  const builtInTabs: SavedViewTabItem[] = useMemo(
-    () => [
-      { id: "all", label: "All entries", count: rows.length },
+  const builtInTabs: SavedViewTabItem[] = useMemo(() => {
+    if (isSectionScoped) {
+      return [
+        { id: "all", label: `All ${navMeta.title.toLowerCase()}`, count: rows.length },
+        { id: "draft", label: "Drafts", count: draftCount },
+      ];
+    }
+    return [
+      { id: "all", label: "All transactions", count: rows.length },
       { id: "sales", label: "Sales" },
       { id: "purchase", label: "Purchases" },
       { id: "receipt", label: "Money in" },
       { id: "payment", label: "Money out" },
       { id: "journal", label: "Adjustments" },
       { id: "draft", label: "Drafts", count: draftCount },
-    ],
-    [rows.length, draftCount],
-  );
+    ];
+  }, [isSectionScoped, navMeta.title, rows.length, draftCount]);
+
   const tabs: SavedViewTabItem[] = useMemo(
     () => [
       ...builtInTabs,
@@ -301,22 +331,7 @@ export function EntriesGrid({
       ),
     ).sort();
 
-    return [
-      {
-        id: "type",
-        label: "Type",
-        type: "enum",
-        options: [
-          { value: "sales", label: "Sale" },
-          { value: "purchase", label: "Purchase" },
-          { value: "receipt", label: "Money in" },
-          { value: "payment", label: "Money out" },
-          { value: "journal", label: "Adjustment" },
-          { value: "contra", label: "Bank transfer" },
-          { value: "credit_note", label: "Sale return" },
-          { value: "debit_note", label: "Purchase return" },
-        ],
-      },
+    const baseFields: FilterFieldDef[] = [
       {
         id: "status",
         label: "Status",
@@ -354,10 +369,39 @@ export function EntriesGrid({
         type: "text",
       },
     ];
-  }, [rows]);
+
+    if (isSectionScoped) return baseFields;
+
+    return [
+      {
+        id: "type",
+        label: "Type",
+        type: "enum",
+        options: [
+          { value: "sales", label: "Sale" },
+          { value: "purchase", label: "Purchase" },
+          { value: "receipt", label: "Money in" },
+          { value: "payment", label: "Money out" },
+          { value: "journal", label: "Adjustment" },
+          { value: "contra", label: "Bank transfer" },
+          { value: "credit_note", label: "Sale return" },
+          { value: "debit_note", label: "Purchase return" },
+        ],
+      },
+      ...baseFields,
+    ];
+  }, [rows, isSectionScoped]);
 
   const filteredRows = useMemo(() => {
     let result = rows;
+    if (lockedVoucherType) {
+      result = result.filter((r) => {
+        if (lockedVoucherType === "purchase") {
+          return r.voucherType === "purchase" || r.voucherType === "purchases";
+        }
+        return r.voucherType === lockedVoucherType;
+      });
+    }
     if (groupFilterIds) {
       result = result.filter((r) =>
         (r.groupIds ?? []).some((gid) => groupFilterIds.has(gid)),
@@ -365,22 +409,24 @@ export function EntriesGrid({
     }
     if (activeTab === "draft") {
       result = result.filter((r) => r.status === "draft");
-    } else if (activeTab === "sales") {
-      result = result.filter((r) => r.voucherType === "sales");
-    } else if (activeTab === "purchase") {
-      result = result.filter(
-        (r) => r.voucherType === "purchase" || r.voucherType === "purchases",
-      );
-    } else if (activeTab === "receipt") {
-      result = result.filter((r) => r.voucherType === "receipt");
-    } else if (activeTab === "payment") {
-      result = result.filter((r) => r.voucherType === "payment");
-    } else if (activeTab === "journal") {
-      result = result.filter((r) => r.voucherType === "journal");
-    } else if (activeTab === "credit_note") {
-      result = result.filter((r) => r.voucherType === "credit_note");
-    } else if (activeTab === "debit_note") {
-      result = result.filter((r) => r.voucherType === "debit_note");
+    } else if (!isSectionScoped) {
+      if (activeTab === "sales") {
+        result = result.filter((r) => r.voucherType === "sales");
+      } else if (activeTab === "purchase") {
+        result = result.filter(
+          (r) => r.voucherType === "purchase" || r.voucherType === "purchases",
+        );
+      } else if (activeTab === "receipt") {
+        result = result.filter((r) => r.voucherType === "receipt");
+      } else if (activeTab === "payment") {
+        result = result.filter((r) => r.voucherType === "payment");
+      } else if (activeTab === "journal") {
+        result = result.filter((r) => r.voucherType === "journal");
+      } else if (activeTab === "credit_note") {
+        result = result.filter((r) => r.voucherType === "credit_note");
+      } else if (activeTab === "debit_note") {
+        result = result.filter((r) => r.voucherType === "debit_note");
+      }
     }
 
     const parsed = parseSearchQuery(search);
@@ -413,7 +459,16 @@ export function EntriesGrid({
       );
     }
     return result;
-  }, [rows, groupFilterIds, activeTab, search, activeFilters, filterFields]);
+  }, [
+    rows,
+    lockedVoucherType,
+    isSectionScoped,
+    groupFilterIds,
+    activeTab,
+    search,
+    activeFilters,
+    filterFields,
+  ]);
 
   const downloadExport = (subset?: EntryRow[], ext: "csv" | "xls" = "csv") => {
     const targetRows = subset ?? filteredRows;
@@ -445,7 +500,7 @@ export function EntriesGrid({
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `entries-${new Date().toISOString().slice(0, 10)}.${ext === "xls" ? "csv" : "csv"}`;
+    link.download = `transactions-${new Date().toISOString().slice(0, 10)}.csv`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -461,7 +516,7 @@ export function EntriesGrid({
         enableSorting: false,
         enableHiding: false,
         enablePinning: false,
-        size: 40,
+        size: 36,
       },
       {
         id: "voucherNumber",
@@ -471,12 +526,13 @@ export function EntriesGrid({
         ),
         cell: ({ row }) => (
           <Link
-            href={`/vouchers/${row.original.id}`}
+            href={`${detailBasePath}/${row.original.id}`}
             className="font-medium text-foreground hover:underline"
           >
             {row.original.voucherNumber}
           </Link>
         ),
+        size: colMgr.columnSizing.voucherNumber ?? 128,
         sortFn: "alphanumeric",
         enablePinning: true,
         meta: { headerTitle: "Number" },
@@ -488,6 +544,7 @@ export function EntriesGrid({
           <DataGridColumnHeader column={column} title="Date" visibility />
         ),
         cell: ({ row }) => <DateText value={row.original.date} />,
+        size: colMgr.columnSizing.date ?? 108,
         sortFn: "datetime",
         meta: { headerTitle: "Date" },
       },
@@ -502,6 +559,7 @@ export function EntriesGrid({
             {TYPE_LABELS[row.original.voucherType] ?? row.original.voucherType}
           </span>
         ),
+        size: colMgr.columnSizing.voucherType ?? 108,
         sortFn: "alphanumeric",
         meta: { headerTitle: "Type" },
       },
@@ -512,10 +570,11 @@ export function EntriesGrid({
           <DataGridColumnHeader column={column} title="Party" visibility />
         ),
         cell: ({ row }) => (
-          <span className="truncate max-w-50 block">
+          <span className="truncate max-w-44 block">
             {row.original.partyName ?? "—"}
           </span>
         ),
+        size: colMgr.columnSizing.partyName ?? 180,
         sortFn: "alphanumeric",
         meta: { headerTitle: "Party" },
       },
@@ -526,11 +585,11 @@ export function EntriesGrid({
           <DataGridColumnHeader column={column} title="Reference" visibility />
         ),
         cell: ({ row }) => (
-          <span className="text-muted-foreground truncate max-w-40 block">
+          <span className="text-muted-foreground truncate max-w-36 block">
             {row.original.referenceNo || "-"}
           </span>
         ),
-        size: colMgr.columnSizing.referenceNo ?? 140,
+        size: colMgr.columnSizing.referenceNo ?? 130,
         sortFn: "alphanumeric",
         meta: { headerTitle: "Reference" },
       },
@@ -541,10 +600,11 @@ export function EntriesGrid({
           <DataGridColumnHeader column={column} title="Note" visibility />
         ),
         cell: ({ row }) => (
-          <span className="text-muted-foreground truncate max-w-60 block">
+          <span className="text-muted-foreground truncate max-w-48 block">
             {row.original.narration ?? row.original.referenceNo ?? "—"}
           </span>
         ),
+        size: colMgr.columnSizing.narration ?? 190,
         sortFn: "alphanumeric",
         meta: { headerTitle: "Note" },
       },
@@ -555,6 +615,7 @@ export function EntriesGrid({
           <DataGridColumnHeader column={column} title="Amount" visibility />
         ),
         cell: ({ row }) => <Money value={row.original.totalAmount} />,
+        size: colMgr.columnSizing.totalAmount ?? 130,
         sortFn: compareDecimalValues,
         meta: {
           headerTitle: "Amount",
@@ -591,6 +652,7 @@ export function EntriesGrid({
             </Badge>
           );
         },
+        size: colMgr.columnSizing.status ?? 100,
         sortFn: "alphanumeric",
         meta: { headerTitle: "Status" },
       },
@@ -600,13 +662,13 @@ export function EntriesGrid({
         enableSorting: false,
         enableHiding: false,
         enablePinning: true,
-        size: 60,
+        size: 52,
         cell: ({ row }) => (
           <Button
             variant="ghost"
             size="icon-xs"
-            render={<Link href={`/vouchers/${row.original.id}`} />}
-            aria-label="View entry"
+            render={<Link href={`${detailBasePath}/${row.original.id}`} />}
+            aria-label="View transaction"
           >
             <EyeIcon
               className="size-3.5 text-muted-foreground"
@@ -617,7 +679,7 @@ export function EntriesGrid({
         meta: { headerTitle: "Actions" },
       },
     ],
-    [colMgr.columnSizing],
+    [colMgr.columnSizing, detailBasePath],
   );
 
   const sorting = toSortingState(sorts);
@@ -674,7 +736,9 @@ export function EntriesGrid({
   // D-02: Only aggregate amount column when viewing a homogeneous single voucher type
   const distinctTypes = new Set(visibleRows.map((r) => r.voucherType));
   const canAggregateAmount =
-    (activeTab !== "all" && activeTab !== "drafts") || distinctTypes.size <= 1;
+    isSectionScoped ||
+    (activeTab !== "all" && activeTab !== "drafts") ||
+    distinctTypes.size <= 1;
   const totalAmount = visibleRows.reduce(
     (total, row) => total.plus(row.totalAmount),
     new Decimal(0),
@@ -698,53 +762,37 @@ export function EntriesGrid({
     activeTab !== "all" ||
     Boolean(groupFilterId);
 
+  const emptyCreateLabel = pageCreateAction?.pageButtonLabel ?? "Add entry";
+  const emptyCreateHref = pageCreateAction?.href ?? "/sales/invoices/new";
+
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-title font-semibold tracking-tight text-foreground">
-            {routeContext === "sales"
-              ? initialTypeParam === "credit_note"
-                ? "Credit notes"
-                : initialTypeParam === "receipt"
-                  ? "Payment receipts"
-                  : "Sales"
-              : routeContext === "purchases"
-                ? initialTypeParam === "debit_note"
-                  ? "Debit notes"
-                  : initialTypeParam === "payment"
-                    ? "Supplier payments"
-                    : "Purchases"
-                : "All entries"}
-          </h1>
+          <div className="flex items-center gap-2">
+            <h1 className="text-title font-semibold tracking-tight text-foreground">
+              {navMeta.title}
+            </h1>
+            {headerSlot}
+          </div>
           <p className="text-meta text-muted-foreground mt-1">
-            {routeContext === "sales"
-              ? "Sales invoices, credit notes and customer payment receipts."
-              : routeContext === "purchases"
-                ? "Supplier bills, debit notes, purchase orders and goods receipts."
-                : "Every sale, purchase, receipt, payment and transfer you have recorded."}
+            {navMeta.description}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {routeContext !== "sales" && (
-            <>
-              <Button
-                size="sm"
-                variant="outline"
-                render={<Link href="/purchases/orders" />}
-              >
-                Purchase orders
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                render={<Link href="/purchases/grn" />}
-              >
-                GRNs
-              </Button>
-            </>
+          {isSectionScoped && pageCreateAction ? (
+            <Button
+              primaryCta
+              size="default"
+              className="gap-1.5"
+              render={<Link href={pageCreateAction.href} />}
+            >
+              <PlusIcon className="size-4" aria-hidden="true" />
+              {pageCreateAction.pageButtonLabel}
+            </Button>
+          ) : (
+            <AddEntryMenu context="all" />
           )}
-          <AddEntryMenu context={routeContext} />
         </div>
       </div>
 
@@ -796,7 +844,7 @@ export function EntriesGrid({
         <DataToolbar
           search={search}
           onSearchChange={setSearch}
-          searchPlaceholder="Search or type party:, amount:>10000, date:this-month, is:draft..."
+          searchPlaceholder="Search by number, party, or note..."
           filterFields={filterFields}
           activeFilters={activeFilters}
           onFiltersChange={setActiveFilters}
@@ -811,14 +859,14 @@ export function EntriesGrid({
           <div className="flex flex-wrap items-center gap-2">
             {accountGroups.length > 0 && (
               <div className="flex flex-wrap items-center gap-2">
-                <div className="w-56">
+                <div className="w-44">
                   <AccountGroupPicker
                     groups={accountGroups}
                     value={groupFilterId}
                     allowAllOption
                     allOptionLabel="All account groups"
                     allowCreateGroup={false}
-                    ariaLabel="Filter entries by account group"
+                    ariaLabel="Filter transactions by account group"
                     onValueChange={(id) => setGroupFilterId(id)}
                   />
                 </div>
@@ -848,14 +896,15 @@ export function EntriesGrid({
 
         <div
           role="region"
-          aria-label="Accounting entries"
+          aria-label={navMeta.title}
           className="space-y-0 overflow-hidden rounded-xl border border-border bg-card"
         >
           {selectedIds.length > 0 && (
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-muted/40 px-4 py-2">
               <span className="text-xs font-medium text-foreground">
                 {selectedIds.length}{" "}
-                {selectedIds.length === 1 ? "entry" : "entries"} selected
+                {selectedIds.length === 1 ? "transaction" : "transactions"}{" "}
+                selected
               </span>
               <div className="flex items-center gap-2">
                 <Button
@@ -888,12 +937,12 @@ export function EntriesGrid({
           <DataGrid
             table={table}
             recordCount={filteredRows.length}
-            onRowClick={(row) => router.push(`/vouchers/${row.id}`)}
+            onRowClick={(row) => router.push(`${detailBasePath}/${row.id}`)}
             emptyMessage={
               hasActiveFilters ? (
                 <div className="flex flex-col items-center justify-center gap-2">
                   <p className="text-sm font-medium text-foreground">
-                    No entries match your active filters or search.
+                    No transactions match your active filters or search.
                   </p>
                   <Button
                     type="button"
@@ -913,14 +962,14 @@ export function EntriesGrid({
                 <EmptyState
                   icon={ReceiptIcon}
                   title="Nothing recorded yet"
-                  description="Add a sale or a payment and it appears here, posted through the accounting kernel."
+                  description={navMeta.description}
                   primaryAction={
                     <Button
-                      render={<Link href="/vouchers/new?type=sales" />}
+                      render={<Link href={emptyCreateHref} />}
                       size="default"
                       variant="secondary"
                     >
-                      Add sale
+                      {emptyCreateLabel}
                     </Button>
                   }
                 />
@@ -929,7 +978,7 @@ export function EntriesGrid({
             tableLayout={{
               ...RECORD_TABLE_LAYOUT,
               dense: density === "compact",
-              width: "fixed",
+              width: "auto",
               columnsResizable: true,
               columnsMovable: false,
               columnsPinnable: false,

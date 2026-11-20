@@ -225,6 +225,7 @@ export function PartiesScreen({
   search: initialSearch,
   asOf: _asOf,
   canWrite,
+  initialCreateOpen = false,
 }: {
   rows: PartyRow[];
   accountGroups?: AccountGroupRow[];
@@ -232,10 +233,11 @@ export function PartiesScreen({
   search: string;
   asOf: string;
   canWrite: boolean;
+  initialCreateOpen?: boolean;
 }) {
   const router = useRouter();
   const [editing, setEditing] = useState<PartyRow | null>(null);
-  const [createOpen, setCreateOpen] = useState(false);
+  const [createOpen, setCreateOpen] = useState(Boolean(initialCreateOpen));
   const [importOpen, setImportOpen] = useState(false);
   const [bulkVerifySummary, setBulkVerifySummary] = useState<{
     checkedCount: number;

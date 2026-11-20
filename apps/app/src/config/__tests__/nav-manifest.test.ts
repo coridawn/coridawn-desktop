@@ -9,6 +9,9 @@ import {
   resolvePresentation,
   isSecondaryParent,
   getSectionForPath,
+  resolveActiveNav,
+  getNavMeta,
+  getPrimaryGroups,
   getSecondaryNav,
   resolveParentRenderMode,
   SECONDARY_NAV_MIN_CHILDREN,
@@ -106,16 +109,73 @@ describe("nav-manifest integrity & 5-item secondary threshold", () => {
 
   it("covers every static route in app/(shell)/**/page.tsx", () => {
     const diskRoutes = collectShellRoutes(APP_SHELL_DIR);
-    const manifestBasePaths = new Set(
-      NAV_MANIFEST.filter((e) => e.href).map((e) => e.href!.split("?")[0]!),
-    );
+    const manifestBasePaths = new Set<string>();
+    for (const e of NAV_MANIFEST) {
+      if (e.href) manifestBasePaths.add(e.href.split("?")[0]!);
+      for (const m of e.matchers ?? []) {
+        manifestBasePaths.add(m.split("?")[0]!);
+      }
+    }
 
-    const missing = diskRoutes.filter((r) => !manifestBasePaths.has(r));
+    const missing = diskRoutes.filter(
+      (r) => !manifestBasePaths.has(r) && resolveActiveNav(r) === null,
+    );
     assert.deepEqual(
       missing,
       [],
       `Routes in app/(shell) missing from NAV_MANIFEST: ${missing.join(", ")}`,
     );
+  });
+
+  it("enforces path uniqueness: no two visible page entries share the same pathname", () => {
+    const seen = new Map<string, string>();
+    for (const entry of NAV_MANIFEST) {
+      if (entry.kind !== "page" || entry.sidebarHidden || !entry.href) continue;
+      const basePath = entry.href.split("?")[0]!;
+      assert.equal(
+        seen.has(basePath),
+        false,
+        `Duplicate base path "${basePath}" shared by ${seen.get(basePath)} and ${entry.id}`,
+      );
+      seen.set(basePath, entry.id);
+    }
+  });
+
+  it("enforces icon uniqueness among siblings and distinctness from parent icon", () => {
+    const topLevelIcons = new Map<string, string>();
+    const childIconsByParent = new Map<string, Map<string, string>>();
+
+    for (const entry of NAV_MANIFEST) {
+      if (entry.kind !== "page" || entry.sidebarHidden) continue;
+      if (!entry.parentId && entry.section === "main") {
+        assert.equal(
+          topLevelIcons.has(entry.icon),
+          false,
+          `Duplicate top-level icon "${entry.icon}" on ${topLevelIcons.get(entry.icon)} and ${entry.id}`,
+        );
+        topLevelIcons.set(entry.icon, entry.id);
+      } else if (entry.parentId) {
+        const parent = NAV_BY_ID.get(entry.parentId);
+        if (parent) {
+          assert.notEqual(
+            entry.icon,
+            parent.icon,
+            `Child ${entry.id} shares icon "${entry.icon}" with parent ${parent.id}`,
+          );
+        }
+        let map = childIconsByParent.get(entry.parentId);
+        if (!map) {
+          map = new Map();
+          childIconsByParent.set(entry.parentId, map);
+        }
+        assert.equal(
+          map.has(entry.icon),
+          false,
+          `Siblings ${map.get(entry.icon)} and ${entry.id} share icon "${entry.icon}" under ${entry.parentId}`,
+        );
+        map.set(entry.icon, entry.id);
+      }
+    }
   });
 
   it("ensures every manifest href resolves to an existing route in app/", () => {
@@ -236,52 +296,165 @@ describe("nav-manifest integrity & 5-item secondary threshold", () => {
     assert.equal(hiddenRes.mode, "direct");
   });
 
-  it("tests getSectionForPath pure matching logic", () => {
-    // 1. Sales query match
-    const salesSection = getSectionForPath("/vouchers", { type: "sales" });
-    assert.ok(salesSection);
-    assert.equal(salesSection.parent.id, "sales");
-    assert.equal(salesSection.child?.id, "sales.invoices");
+  it("tests resolveActiveNav pure pathname resolution across canonical, detail, new, and unknown routes", () => {
+    // 1. Canonical Sales routes
+    assert.deepEqual(resolveActiveNav("/sales/invoices"), {
+      groupId: "business",
+      parentId: "sales",
+      childId: "sales.invoices",
+    });
+    assert.deepEqual(resolveActiveNav("/sales/invoices/new"), {
+      groupId: "business",
+      parentId: "sales",
+      childId: "sales.invoices",
+    });
+    assert.deepEqual(resolveActiveNav("/sales/invoices/00000000-0000-0000-0000-000000000001"), {
+      groupId: "business",
+      parentId: "sales",
+      childId: "sales.invoices",
+    });
+    assert.deepEqual(resolveActiveNav("/sales/payments-received"), {
+      groupId: "business",
+      parentId: "sales",
+      childId: "sales.receipts",
+    });
+    assert.deepEqual(resolveActiveNav("/sales/credit-notes"), {
+      groupId: "business",
+      parentId: "sales",
+      childId: "sales.credit-notes",
+    });
+    assert.deepEqual(resolveActiveNav("/sales/customers"), {
+      groupId: "business",
+      parentId: "sales",
+      childId: "sales.customers",
+    });
+    assert.deepEqual(resolveActiveNav("/sales/register"), {
+      groupId: "business",
+      parentId: "sales",
+      childId: "sales.register",
+    });
 
-    // 2. Receipt query match
-    const receiptSection = getSectionForPath("/vouchers", { type: "receipt" });
-    assert.ok(receiptSection);
-    assert.equal(receiptSection.parent.id, "sales");
-    assert.equal(receiptSection.child?.id, "sales.receipts");
+    // 2. Canonical Purchases routes
+    assert.deepEqual(resolveActiveNav("/purchases/orders"), {
+      groupId: "business",
+      parentId: "purchases",
+      childId: "purchases.orders",
+    });
+    assert.deepEqual(resolveActiveNav("/purchases/grn"), {
+      groupId: "business",
+      parentId: "purchases",
+      childId: "purchases.grn",
+    });
+    assert.deepEqual(resolveActiveNav("/purchases/bills"), {
+      groupId: "business",
+      parentId: "purchases",
+      childId: "purchases.bills",
+    });
+    assert.deepEqual(resolveActiveNav("/purchases/payments-made"), {
+      groupId: "business",
+      parentId: "purchases",
+      childId: "purchases.payments",
+    });
+    assert.deepEqual(resolveActiveNav("/purchases/debit-notes"), {
+      groupId: "business",
+      parentId: "purchases",
+      childId: "purchases.debit-notes",
+    });
+    assert.deepEqual(resolveActiveNav("/purchases/suppliers"), {
+      groupId: "business",
+      parentId: "purchases",
+      childId: "purchases.suppliers",
+    });
+    assert.deepEqual(resolveActiveNav("/purchases/register"), {
+      groupId: "business",
+      parentId: "purchases",
+      childId: "purchases.register",
+    });
 
-    // 3. Matcher route (e.g. /vouchers/new?flow=receipt)
-    const receiptNewSection = getSectionForPath("/vouchers/new", "flow=receipt");
-    assert.ok(receiptNewSection);
-    assert.equal(receiptNewSection.parent.id, "sales");
-    assert.equal(receiptNewSection.child?.id, "sales.receipts");
+    // 3. Accounting routes — /vouchers is exclusively Accounting › All transactions (even with query strings)
+    assert.deepEqual(resolveActiveNav("/vouchers"), {
+      groupId: "books",
+      parentId: "accounting",
+      childId: "accounting.entries",
+    });
+    assert.deepEqual(resolveActiveNav("/vouchers?type=sales"), {
+      groupId: "books",
+      parentId: "accounting",
+      childId: "accounting.entries",
+    });
+    assert.deepEqual(resolveActiveNav("/gst"), {
+      groupId: "books",
+      parentId: "accounting",
+      childId: "accounting.gst",
+    });
+    assert.deepEqual(resolveActiveNav("/accounts"), {
+      groupId: "books",
+      parentId: "accounting",
+      childId: "accounting.accounts",
+    });
+    assert.deepEqual(resolveActiveNav("/activity"), {
+      groupId: "books",
+      parentId: "accounting",
+      childId: "accounting.activity",
+    });
 
-    // 4. Purchases orders prefix match
-    const poSection = getSectionForPath("/purchases/orders");
-    assert.ok(poSection);
-    assert.equal(poSection.parent.id, "purchases");
-    assert.equal(poSection.child?.id, "purchases.orders");
+    // 4. Inventory inline children & leaf routes
+    assert.deepEqual(resolveActiveNav("/items"), {
+      groupId: "business",
+      parentId: "inventory",
+      childId: "inventory.items",
+    });
+    assert.deepEqual(resolveActiveNav("/stock"), {
+      groupId: "business",
+      parentId: "inventory",
+      childId: "inventory.stock",
+    });
+    assert.deepEqual(resolveActiveNav("/banking"), {
+      groupId: "business",
+      parentId: "banking",
+      childId: null,
+    });
+    assert.deepEqual(resolveActiveNav("/reports/profit-loss"), {
+      groupId: "books",
+      parentId: "reports",
+      childId: null,
+    });
 
-    // 5. Purchases bills match
-    const billSection = getSectionForPath("/vouchers", { type: "purchases" });
-    assert.ok(billSection);
-    assert.equal(billSection.parent.id, "purchases");
-    assert.equal(billSection.child?.id, "purchases.bills");
-
-    // 6. Inventory items prefix match
-    const itemSection = getSectionForPath("/items");
-    assert.ok(itemSection);
-    assert.equal(itemSection.parent.id, "inventory");
-    assert.equal(itemSection.child?.id, "inventory.items");
-
-    // 7. Banking leaf match
-    const bankingSection = getSectionForPath("/banking");
-    assert.ok(bankingSection);
-    assert.equal(bankingSection.parent.id, "banking");
-    assert.equal(bankingSection.child, undefined);
-
-    // 8. Unknown route returns null
+    // 5. Unknown route returns null
     const unknownSection = getSectionForPath("/nonexistent-route-xyz");
     assert.equal(unknownSection, null);
+  });
+
+  it("verifies getPrimaryGroups returns Home, Business (5 items), and Books (2 items)", () => {
+    const groups = getPrimaryGroups();
+    const homeGroup = groups.find((g) => g.id === "home")!;
+    const businessGroup = groups.find((g) => g.id === "business")!;
+    const booksGroup = groups.find((g) => g.id === "books")!;
+    assert.equal(homeGroup.entries[0]?.id, "home");
+    assert.deepEqual(
+      businessGroup.entries.map((e) => e.id),
+      ["sales", "purchases", "inventory", "banking", "automation"],
+    );
+    assert.deepEqual(
+      booksGroup.entries.map((e) => e.id),
+      ["accounting", "reports"],
+    );
+  });
+
+  it("verifies getNavMeta returns matching title, parent, and breadcrumb", () => {
+    const invoicesMeta = getNavMeta("/sales/invoices");
+    assert.ok(invoicesMeta);
+    assert.equal(invoicesMeta.title, "Invoices");
+    assert.equal(invoicesMeta.parent?.title, "Sales");
+    assert.deepEqual(invoicesMeta.breadcrumb, [
+      { label: "Sales", href: "/sales/invoices" },
+      { label: "Invoices", href: "/sales/invoices" },
+    ]);
+
+    const entriesMeta = getNavMeta("/vouchers");
+    assert.ok(entriesMeta);
+    assert.equal(entriesMeta.title, "All transactions");
+    assert.equal(entriesMeta.parent?.title, "Accounting");
   });
 
   it("tests getSecondaryNav grouping and order preservation", () => {

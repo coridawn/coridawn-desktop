@@ -56,7 +56,7 @@ export default async function GstPage({ searchParams }: GstPageProps) {
           icon={
             <FileTextIcon aria-hidden="true" className="size-5 text-chart-1" />
           }
-          title="GST"
+          title="GST & compliance"
         />
         <TenantBlocked block={resolution.block} />
       </main>
@@ -92,7 +92,7 @@ export default async function GstPage({ searchParams }: GstPageProps) {
           icon={
             <FileTextIcon aria-hidden="true" className="size-5 text-chart-1" />
           }
-          title="GST"
+          title="GST & compliance"
         />
         <EmptyScene
           description={summaryRes.error}

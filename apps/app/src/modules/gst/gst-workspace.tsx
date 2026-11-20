@@ -730,7 +730,7 @@ export function GstWorkspace({
         icon={
           <FileTextIcon aria-hidden="true" className="size-5 text-chart-1" />
         }
-        title="GST"
+        title="GST & compliance"
         actions={
           <div className="flex flex-wrap items-center gap-1.5">
             <Button

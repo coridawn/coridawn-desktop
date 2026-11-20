@@ -95,24 +95,29 @@ describe("Sidebar Navigation & SectionSidebar Logic", () => {
     assert.equal(resolvePresentation(parent), "secondary");
   });
 
-  it("maps paths and searchParams to active parent sections", () => {
+  it("maps canonical paths to active parent sections", () => {
     // Sales paths
-    const salesInvoices = getSectionForPath("/vouchers", { type: "sales" });
+    const salesInvoices = getSectionForPath("/sales/invoices");
     assert.equal(salesInvoices?.parent.id, "sales");
     assert.equal(salesInvoices?.child?.id, "sales.invoices");
 
-    const salesCustomers = getSectionForPath("/parties", { side: "debtor" });
+    const salesCustomers = getSectionForPath("/sales/customers");
     assert.equal(salesCustomers?.parent.id, "sales");
     assert.equal(salesCustomers?.child?.id, "sales.customers");
 
     // Purchases paths
-    const purchasesBills = getSectionForPath("/vouchers", { type: "purchases" });
+    const purchasesBills = getSectionForPath("/purchases/bills");
     assert.equal(purchasesBills?.parent.id, "purchases");
     assert.equal(purchasesBills?.child?.id, "purchases.bills");
 
-    const purchasesSuppliers = getSectionForPath("/parties", { side: "creditor" });
+    const purchasesSuppliers = getSectionForPath("/purchases/suppliers");
     assert.equal(purchasesSuppliers?.parent.id, "purchases");
     assert.equal(purchasesSuppliers?.child?.id, "purchases.suppliers");
+
+    // Accounting paths
+    const allTransactions = getSectionForPath("/vouchers");
+    assert.equal(allTransactions?.parent.id, "accounting");
+    assert.equal(allTransactions?.child?.id, "accounting.entries");
 
     // Leaf paths
     const banking = getSectionForPath("/banking");

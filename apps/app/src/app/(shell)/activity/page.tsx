@@ -16,7 +16,7 @@ import { getActivityAction } from "../automation/actions";
 import { ActivityGrid } from "./activity-grid";
 
 export const metadata = {
-  title: "Activity — Indisoftpro",
+  title: "Audit trail — Indisoftpro",
 } satisfies Metadata;
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -32,7 +32,7 @@ export default async function ActivityPage({
     <SceneHeader
       description="Every change to your books, newest first. Filter by what changed or when."
       icon={<ActivityIcon aria-hidden="true" className="size-5 text-chart-1" />}
-      title="Activity"
+      title="Audit trail"
       actions={
         <div className="flex items-center gap-1">
           <Button

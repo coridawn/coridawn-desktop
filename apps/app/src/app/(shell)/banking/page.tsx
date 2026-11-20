@@ -11,7 +11,7 @@ import { getAccountsForVoucherAction } from "../vouchers/actions";
 import { getBankOverviewAction } from "./actions";
 
 export const metadata = {
-  title: "Bank — Indisoftpro",
+  title: "Banking — Indisoftpro",
 } satisfies Metadata;
 
 export default async function BankPage() {
@@ -19,7 +19,7 @@ export default async function BankPage() {
     <SceneHeader
       description="Import a statement, match lines to your entries, and see what is still open in each account."
       icon={<LandmarkIcon aria-hidden="true" className="size-5 text-chart-1" />}
-      title="Bank"
+      title="Banking"
       actions={
         <Button
           variant="ghost"

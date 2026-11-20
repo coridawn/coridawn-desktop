@@ -5,7 +5,7 @@ import { listGrnsAction } from "../actions";
 import { GrnsGrid } from "@/modules/procurement/grns-grid";
 
 export const metadata: Metadata = {
-  title: "Goods Receipt Notes (GRN) — Indisoftpro",
+  title: "Goods receipts (GRN) — Indisoftpro",
 };
 
 export default async function GrnsListPage() {
@@ -13,7 +13,7 @@ export default async function GrnsListPage() {
   return (
     <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 p-6">
       <SceneHeader
-        title="Goods Receipt Notes (GRN)"
+        title="Goods receipts (GRN)"
         description="Log inward deliveries, inspect accepted vs rejected quantities, and match supplier bills against receipts."
         icon={
           <PackageIcon aria-hidden="true" className="size-5 text-primary" />

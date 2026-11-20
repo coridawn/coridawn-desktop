@@ -10,14 +10,14 @@ import {
   getOpeningBalanceSummaryAction,
 } from "./actions";
 
-export const metadata: Metadata = { title: "Accounts — Indisoftpro" };
+export const metadata: Metadata = { title: "Chart of accounts — Indisoftpro" };
 
 export default async function AccountsPage() {
   const header = (
     <SceneHeader
       description="Account groups and the accounts used to record your business activity."
       icon={<LandmarkIcon aria-hidden="true" className="size-5 text-chart-1" />}
-      title="Accounts"
+      title="Chart of accounts"
     />
   );
 

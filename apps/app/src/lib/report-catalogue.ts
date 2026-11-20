@@ -94,6 +94,7 @@ export const reportCatalogue: ReportDefinition[] = [
     description: "Sales invoices in date order for the period.",
     kind: "table",
     group: "Registers",
+    href: "/sales/register",
   },
   {
     id: "purchase-register",
@@ -101,6 +102,7 @@ export const reportCatalogue: ReportDefinition[] = [
     description: "Purchase bills in date order for the period.",
     kind: "table",
     group: "Registers",
+    href: "/purchases/register",
   },
   {
     id: "stock-summary",

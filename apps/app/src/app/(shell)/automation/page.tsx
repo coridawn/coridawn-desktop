@@ -11,7 +11,7 @@ import { getAccountsForVoucherAction } from "../vouchers/actions";
 import { getAutomationOverviewAction } from "./actions";
 
 export const metadata = {
-  title: "Automation — Indisoftpro",
+  title: "Automations — Indisoftpro",
 } satisfies Metadata;
 
 export default async function AutomationPage() {
@@ -19,7 +19,7 @@ export default async function AutomationPage() {
     <SceneHeader
       description="Repeat entries, remind customers about dues, and see what ran and when. Every reminder waits for you."
       icon={<ZapIcon aria-hidden="true" className="size-5 text-chart-1" />}
-      title="Automation"
+      title="Automations"
       actions={
         <div className="flex items-center gap-1">
           <Button
