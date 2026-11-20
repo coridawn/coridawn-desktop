@@ -1087,7 +1087,7 @@
   --nav-rail-width: 3.5rem; /* 56px */
   --nav-secondary-width: 15rem; /* 240px */
   --nav-row-h: 1.875rem; /* 30px */
-  --nav-sub-row-h: 2rem; /* 32px */
+  --nav-sub-row-h: 1.875rem; /* 30px */
   --nav-sub-indent: 2.375rem; /* 38px */
   --nav-radius: 0.75rem; /* 12px */
   --nav-gap: 0.125rem; /* 2px */

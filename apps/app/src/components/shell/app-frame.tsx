@@ -19,6 +19,7 @@ import type { ShellPrefs } from "@/lib/shell-preferences";
 import { AiPanel } from "./ai-panel";
 import { CommandPalette } from "./command-palette";
 import { PrimarySidebar } from "./primary-sidebar";
+import { SectionSidebar } from "./section-sidebar";
 import { SettingsSidebar } from "./settings-sidebar";
 import { ShellProvider, useShell } from "./shell-context";
 import {
@@ -252,22 +253,24 @@ function AppFrameContent({
             open={!isRail}
             onOpenChange={handleSidebarOpenChange}
           >
-            {/* Desktop primary sidebar + optional secondary Settings sidebar */}
-            <div className="hidden h-dvh shrink-0 md:flex print:hidden">
+            {/* Desktop primary sidebar + optional secondary (Settings or Section) sidebar */}
+            <div className="hidden h-dvh shrink-0 lg:flex print:hidden">
               <Suspense fallback={null}>
                 <PrimarySidebar initialTenant={initialTenant} />
               </Suspense>
-              {isSettingsMode && (
+              {isSettingsMode ? (
                 <SettingsSidebar initialTenant={initialTenant} />
+              ) : (
+                <SectionSidebar />
               )}
             </div>
 
-            {/* Mobile off-canvas drawer (<768px) */}
+            {/* Mobile off-canvas drawer (<1024px / lg) */}
             <Sheet open={mobileDrawerOpen} onOpenChange={setMobileDrawerOpen}>
               <SheetPopup
                 side="left"
                 showCloseButton={false}
-                className="w-nav max-w-[85vw] border-r border-shell-border bg-shell-bg p-0 text-shell-text md:hidden"
+                className="w-nav max-w-[85vw] border-r border-shell-border bg-shell-bg p-0 text-shell-text lg:hidden"
               >
                 <Suspense fallback={null}>
                   {isSettingsMode ? (
@@ -283,11 +286,11 @@ function AppFrameContent({
             </Sheet>
 
             {/* White rounded content card + AI side panel */}
-            <div className="flex h-dvh min-w-0 flex-1 flex-row gap-2 overflow-hidden bg-shell-bg py-shell-gutter pr-shellpy-shell-gutter pl-0 max-md:p-0 print:h-auto print:overflow-visible print:p-0">
+            <div className="flex h-dvh min-w-0 flex-1 flex-row gap-2 overflow-hidden bg-shell-bg py-shell-gutter pr-shellpy-shell-gutter pl-0 max-lg:p-0 print:h-auto print:overflow-visible print:p-0">
               <div
                 data-layer="L1"
                 data-drawer-open={dashboardDrawerOpen ? "true" : undefined}
-                className="z-10 flex h-full min-w-0 flex-1 flex-col overflow-hidden rounded-shell-card bg-page-bg text-frame-text transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] origin-[50%_100%] max-md:rounded-none data-[drawer-open=true]:-translate-y-1 data-[drawer-open=true]:scale-[0.98] motion-reduce:transition-opacity motion-reduce:duration-100 motion-reduce:data-[drawer-open=true]:translate-y-0 motion-reduce:data-[drawer-open=true]:scale-100 motion-reduce:data-[drawer-open=true]:opacity-95 print:overflow-visible print:rounded-none"
+                className="z-10 flex h-full min-w-0 flex-1 flex-col overflow-hidden rounded-shell-card bg-page-bg text-frame-text transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] origin-[50%_100%] max-lg:rounded-none data-[drawer-open=true]:-translate-y-1 data-[drawer-open=true]:scale-[0.98] motion-reduce:transition-opacity motion-reduce:duration-100 motion-reduce:data-[drawer-open=true]:translate-y-0 motion-reduce:data-[drawer-open=true]:scale-100 motion-reduce:data-[drawer-open=true]:opacity-95 print:overflow-visible print:rounded-none"
               >
                 <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
                   <Suspense fallback={<div className="h-12 shrink-0" />}>

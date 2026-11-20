@@ -1324,7 +1324,6 @@ export function getSectionForPath(
     flowParam = searchParams.flow ?? null;
   }
 
-  const searchParamsObj = { type: typeParam, side: sideParam };
   const fullPath = fullQuery ? `${pathname}?${fullQuery}` : pathname;
 
   type Candidate = { entry: NavEntry; score: number };

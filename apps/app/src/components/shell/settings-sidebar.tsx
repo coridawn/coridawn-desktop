@@ -10,6 +10,7 @@ import {
 } from "@/config/nav-manifest";
 import type { Tenant } from "@/lib/tenant-context";
 import { Button } from "@indisoftpro/ui/components/ui/button";
+import { Input } from "@indisoftpro/ui/components/ui/input";
 import {
   ChevronLeftIcon,
   SearchIcon,
@@ -98,10 +99,15 @@ export function SettingsSidebar({
           </Button>
 
           {/* Real Controlled Settings Search Input (defect 7.1 fix) */}
-          <div className="relative flex h-7.5 w-full items-center rounded-nav bg-shell-search-bg px-2.5 text-sm font-normal text-shell-text-muted transition-colors duration-fast hover:bg-shell-search-hover-bg focus-within:ring-2 focus-within:ring-white/40">
-            <SearchIcon className="size-3.5 shrink-0" aria-hidden="true" />
-            <input
+          <div className="relative flex w-full items-center">
+            <SearchIcon
+              className="pointer-events-none absolute left-2.5 size-3.5 shrink-0 text-shell-text-muted z-10"
+              aria-hidden="true"
+            />
+            <Input
               type="text"
+              size="sm"
+              variant="ghost"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={(e) => {
@@ -109,17 +115,19 @@ export function SettingsSidebar({
               }}
               placeholder="Search settings"
               aria-label="Search settings"
-              className="ml-2 w-full bg-transparent text-sm font-normal text-white placeholder:text-shell-text-muted focus:outline-none"
+              className="h-7.5 w-full rounded-nav bg-shell-search-bg pl-8 pr-7 text-sm font-normal text-white placeholder:text-shell-text-muted hover:bg-shell-search-hover-bg focus-within:ring-2 focus-within:ring-white/40"
             />
             {query && (
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="icon-xs"
                 onClick={() => setQuery("")}
                 aria-label="Clear search"
-                className="flex size-4 items-center justify-center rounded-full text-shell-text-muted hover:text-white"
+                className="absolute right-2 size-4 rounded-full p-0 text-shell-text-muted hover:bg-transparent hover:text-white z-10"
               >
                 <XIcon className="size-3" aria-hidden="true" />
-              </button>
+              </Button>
             )}
           </div>
 
@@ -145,7 +153,7 @@ export function SettingsSidebar({
               <div key={group.heading} className="flex flex-col">
                 <div
                   id={headingId}
-                  className="px-2.5 pt-2 pb-1 text-2xs font-semibold uppercase tracking-wider text-shell-text-muted select-none"
+                  className="px-2.5 pt-2 pb-1 text-xs font-medium text-shell-text-muted select-none"
                 >
                   {group.heading}
                 </div>

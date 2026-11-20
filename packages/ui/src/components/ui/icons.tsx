@@ -74,7 +74,7 @@ import {
   ListTreeIcon as ListTreeData,
   LoaderCircleIcon,
   LockKeyhole as Lock,
-  LogOut,
+  Logout05Icon as LogOut,
   Mail01Icon as MailData,
   MessageSquare,
   Minus,

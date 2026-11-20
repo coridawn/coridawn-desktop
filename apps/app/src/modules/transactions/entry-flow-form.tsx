@@ -42,6 +42,7 @@ import { listChargesAction } from "@/app/(shell)/charges/actions";
 import { getEligibleCounterLedgers } from "@/lib/accounting/ledger-eligibility";
 import { Switch } from "@indisoftpro/ui/components/ui/switch";
 import { useAssistantPageContext } from "@/components/shell/ai-panel-context";
+import { useNavSectionHint } from "@/components/shell/shell-context";
 import {
   type InventoryMasters,
   type VoucherDetail,
@@ -238,6 +239,16 @@ export function EntryFlowForm({
   initialGrnId = null,
 }: EntryFlowFormProps) {
   const router = useRouter();
+
+  const sectionHint = useMemo(() => {
+    const t = String(flow.voucherType);
+    if (t === "sales" || t === "sales_invoice" || t === "receipt" || t === "receipt_voucher" || t === "credit_note") return "sales";
+    if (t === "purchase" || t === "purchase_bill" || t === "payment" || t === "payment_voucher" || t === "debit_note") return "purchases";
+    if (t === "journal" || t === "journal_entry" || t === "contra") return "accounting";
+    return null;
+  }, [flow.voucherType]);
+
+  useNavSectionHint(sectionHint);
 
   const parties = useMemo(
     () => getEligibleCounterLedgers(accounts, { flowId: flow.id }),

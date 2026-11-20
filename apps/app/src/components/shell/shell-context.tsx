@@ -16,10 +16,12 @@ import {
   type NavEntry,
 } from "@/config/nav-manifest";
 
-export interface NavSectionHint {
-  sectionId: string;
-  childId?: string;
-}
+export type NavSectionHint =
+  | string
+  | {
+      sectionId: string;
+      childId?: string;
+    };
 
 export interface ShellContextValue {
   prefs: ShellPrefs;
@@ -88,10 +90,17 @@ export function ShellProvider({
     stickyRef.current = urlSection;
   }
 
+  const normalizedHint = React.useMemo(() => {
+    if (!sectionHint) return null;
+    return typeof sectionHint === "string"
+      ? { sectionId: sectionHint }
+      : sectionHint;
+  }, [sectionHint]);
+
   const effectiveParent = React.useMemo(() => {
     if (isSettingsMode) return null;
-    if (sectionHint?.sectionId) {
-      const parent = NAV_BY_ID.get(sectionHint.sectionId);
+    if (normalizedHint?.sectionId) {
+      const parent = NAV_BY_ID.get(normalizedHint.sectionId);
       if (parent) return parent;
     }
     if (urlSection?.parent) return urlSection.parent;
@@ -99,23 +108,26 @@ export function ShellProvider({
       return stickyRef.current.parent;
     }
     return null;
-  }, [isSettingsMode, sectionHint, urlSection, pathname]);
+  }, [isSettingsMode, normalizedHint, urlSection, pathname]);
 
   const effectiveChildId = React.useMemo(() => {
-    if (sectionHint?.childId) return sectionHint.childId;
+    if (normalizedHint?.childId) return normalizedHint.childId;
     if (urlSection?.child) return urlSection.child.id;
     if (pathname.startsWith("/vouchers/") && stickyRef.current?.child) {
       return stickyRef.current.child.id;
     }
     return null;
-  }, [sectionHint, urlSection, pathname]);
+  }, [normalizedHint, urlSection, pathname]);
 
   const activeSectionId = effectiveParent?.id ?? null;
   const isSectionSecondary = effectiveParent
     ? resolvePresentation(effectiveParent) === "secondary"
     : false;
 
-  const secondaryCollapsedBySection = prefs.secondaryCollapsed ?? {};
+  const secondaryCollapsedBySection = React.useMemo(
+    () => prefs.secondaryCollapsed ?? {},
+    [prefs.secondaryCollapsed],
+  );
   const isSecondaryCollapsed = activeSectionId
     ? Boolean(secondaryCollapsedBySection[activeSectionId])
     : false;
@@ -387,12 +399,15 @@ export function useShell(): ShellContextValue {
  */
 export function useNavSectionHint(hint: NavSectionHint | null) {
   const { setSectionHint } = useShell();
+  const sectionId = typeof hint === "string" ? hint : hint?.sectionId;
+  const childId = typeof hint === "object" ? hint?.childId : undefined;
+
   React.useEffect(() => {
-    if (hint) {
-      setSectionHint(hint);
+    if (sectionId) {
+      setSectionHint(childId ? { sectionId, childId } : sectionId);
     }
     return () => {
       setSectionHint(null);
     };
-  }, [hint?.sectionId, hint?.childId, setSectionHint]);
+  }, [sectionId, childId, setSectionHint]);
 }

@@ -19,7 +19,7 @@ import {
 import {
   CheckIcon,
   LogOutIcon,
-  PlusIcon,
+  PlusCircleIcon,
   SettingsIcon,
   UsersIcon,
 } from "@indisoftpro/ui/components/ui/icons";
@@ -315,28 +315,10 @@ export function CompanySwitcherPopover({
         align="start"
         side={mode === "rail" ? "right" : "bottom"}
         sideOffset={8}
-        className="w-72 max-w-[calc(100vw-16px)] rounded-2xl border border-border bg-surface p-2 text-foreground shadow-dialog"
+        className="w-72 max-w-[calc(100vw-16px)] rounded-2xl border border-border bg-surface p-1 gap-y-0 text-foreground shadow-dialog"
       >
-        {/* Header */}
-        <div className="flex items-center justify-between px-2.5 py-1.5">
-          <span className="text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
-            Switch company
-          </span>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-xs"
-            aria-label="Create new company"
-            render={
-              <Link href="/onboarding?new=1" onClick={() => setOpen(false)} />
-            }
-          >
-            <PlusIcon className="size-3.5" aria-hidden="true" />
-          </Button>
-        </div>
-
         {/* Company rows */}
-        <div className="max-h-48 overflow-y-auto py-0.5">
+        <div className="overflow-y-auto space-y-0.5">
           {companies.map((c) => (
             <Button
               key={c.id}
@@ -346,18 +328,23 @@ export function CompanySwitcherPopover({
               disabled={switchingId !== null}
               onClick={() => handleSwitch(c.id)}
               className={cn(
-                "h-auto w-full justify-between gap-2 rounded-xl px-2 py-2 text-left font-normal",
+                "h-8 w-full justify-between pl-2 text-left rounded-xl",
                 c.active && "bg-muted/70",
               )}
             >
               <div className="flex min-w-0 items-center gap-2.5">
-                <Avatar className="size-7 shrink-0 rounded-md border border-border">
+                <Avatar className="size-5 shrink-0 rounded-md">
                   <AvatarImage src={companyIconSrc(c)} alt={c.name} />
                   <AvatarFallback className="rounded-md bg-amber-200 text-xs font-semibold text-foreground">
                     {c.name.slice(0, 2).toUpperCase()}
                   </AvatarFallback>
                 </Avatar>
-                <span className="truncate text-sm font-medium text-foreground">
+                <span
+                  className={cn(
+                    "truncate text-sm text-foreground",
+                    c.active ? "font-semibold" : "font-medium",
+                  )}
+                >
                   {c.name}
                 </span>
               </div>
@@ -374,27 +361,28 @@ export function CompanySwitcherPopover({
               </div>
             </Button>
           ))}
-        </div>
 
-        <div className="my-1.5 h-px bg-border" />
-
-        {/* Quick company links */}
-        <div className="flex flex-col gap-0.5">
           <Button
             type="button"
             variant="ghost"
             size="sm"
-            className="w-full justify-start gap-2.5 rounded-xl px-2.5 font-normal"
+            className="h-8 w-full justify-start text-left rounded-xl"
             render={
               <Link href="/onboarding?new=1" onClick={() => setOpen(false)} />
             }
           >
-            <PlusIcon
+            <PlusCircleIcon
               className="size-4 text-muted-foreground"
               aria-hidden="true"
             />
             <span>New company</span>
           </Button>
+        </div>
+
+        <div className="my-1 h-px bg-border" />
+
+        {/* Quick company links */}
+        <div className="flex flex-col gap-0.5">
           <Button
             type="button"
             variant="ghost"
@@ -427,12 +415,12 @@ export function CompanySwitcherPopover({
           </Button>
         </div>
 
-        <div className="my-1.5 h-px bg-border" />
+        <div className="my-1 h-px bg-border" />
 
         {/* Signed-in user block */}
         {user && (
           <div className="flex items-center gap-2.5 px-2.5 py-1.5">
-            <Avatar className="size-8 shrink-0 rounded-full">
+            <Avatar className="size-7 shrink-0 rounded-full">
               {user.image && (
                 <AvatarImage src={user.image} alt={user.name ?? user.email} />
               )}
@@ -441,7 +429,7 @@ export function CompanySwitcherPopover({
               </AvatarFallback>
             </Avatar>
             <div className="flex min-w-0 flex-col">
-              <span className="truncate text-sm font-medium text-foreground">
+              <span className="truncate capitalize text-sm font-medium text-foreground">
                 {user.name || user.email.split("@")[0]}
               </span>
               <span className="truncate text-xs text-muted-foreground">

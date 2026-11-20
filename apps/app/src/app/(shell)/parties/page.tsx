@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { UsersIcon } from "@indisoftpro/ui/components/ui/icons";
 import { EmptyScene } from "@/components/patterns/empty-scene";
 import { TenantBlocked } from "@/components/patterns/tenant-blocked";
@@ -19,6 +20,12 @@ export default async function PartiesPage({
   searchParams: Promise<{ side?: string; q?: string }>;
 }) {
   const { side, q } = await searchParams;
+
+  if (!side) {
+    const query = q ? `?side=debtor&q=${encodeURIComponent(q)}` : "?side=debtor";
+    redirect(`/parties${query}`);
+  }
+
   const chosen: PartySide | "all" = SIDES.has(side ?? "")
     ? (side as PartySide)
     : "all";

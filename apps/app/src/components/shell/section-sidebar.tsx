@@ -6,7 +6,6 @@ import { usePathname, useSearchParams } from "next/navigation";
 import {
   getSecondaryNav,
   isNavEntryActive,
-  type NavEntry,
 } from "@/config/nav-manifest";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { PanelLeftIcon } from "@indisoftpro/ui/components/ui/icons";
@@ -45,8 +44,7 @@ export function SectionSidebar(): React.ReactElement | null {
     return getSecondaryNav(activeSectionId, { hideAdvanced });
   }, [activeSectionId, hideAdvanced]);
 
-  const isCrossFading =
-    mounted && prevSectionRef.current !== activeSectionId;
+  const isCrossFading = mounted && prevSectionRef.current !== activeSectionId;
   React.useEffect(() => {
     prevSectionRef.current = activeSectionId;
   }, [activeSectionId]);
@@ -122,11 +120,14 @@ export function SectionSidebar(): React.ReactElement | null {
             : undefined;
 
           return (
-            <div key={group.heading ?? `group-${groupIdx}`} className="flex flex-col">
+            <div
+              key={group.heading ?? `group-${groupIdx}`}
+              className="flex flex-col"
+            >
               {group.heading && (
                 <div
                   id={headingId}
-                  className="px-2.5 pt-2 pb-1 text-2xs font-semibold uppercase tracking-wider text-shell-text-muted select-none"
+                  className="px-2.5 pt-2 pb-1 text-xs font-medium text-shell-text-muted select-none"
                 >
                   {group.heading}
                 </div>
