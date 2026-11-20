@@ -9,6 +9,7 @@ export const NAV_ICON_NAMES = [
   "parties",
   "items",
   "stock",
+  "inventory",
   "reports",
   "automation",
   "dashboard",
@@ -55,15 +56,21 @@ export type NavPermission = z.infer<typeof navPermissionSchema>;
 export const navEntrySchema = z.object({
   id: z.string().min(1),
   kind: z.enum(["page", "report", "setting", "action"]),
-  title: z.string().min(1),
+  title: z.string().min(1).max(24),
   description: z.string().min(1),
   href: z.string().startsWith("/").optional(),
   actionId: z.string().min(1).optional(),
   icon: z.enum(NAV_ICON_NAMES),
   parentId: z.string().optional(),
   section: z.enum(["main", "business", "books", "settings"]).optional(),
-  keywords: z.array(z.string()),
+  group: z.string().optional(),
+  aliases: z.array(z.string()).optional(),
+  keywords: z.array(z.string()).default([]),
   advanced: z.boolean().optional(),
+  presentation: z.enum(["auto", "inline", "secondary"]).default("auto").optional(),
+  landingChildId: z.string().optional(),
+  matchers: z.array(z.string()).optional(),
+  badgeKey: z.string().optional(),
   requires: navPermissionSchema.optional(),
   badge: z.enum(["new", "beta"]).optional(),
   /** Hidden from sidebar tree (still indexed for search, breadcrumbs, AI, and route coverage). */
@@ -72,13 +79,14 @@ export const navEntrySchema = z.object({
   matchType: z.string().optional(),
   matchSide: z.string().optional(),
   matchPathPrefix: z.string().optional(),
-  /** Settings section aliases (e.g. "general" -> "profile"). */
-  aliases: z.array(z.string()).optional(),
   /** Keyboard shortcut display hint (e.g. "G H"). */
   shortcut: z.string().optional(),
 });
 
 export type NavEntry = z.infer<typeof navEntrySchema>;
+
+/** Minimum declared children threshold for automatic secondary sidebar presentation. */
+export const SECONDARY_NAV_MIN_CHILDREN = 5;
 
 const REPORT_KEYWORDS: Record<string, string[]> = {
   "trial-balance": ["trial balance", "tb", "balances", "debit", "credit"],
@@ -102,24 +110,36 @@ const REPORT_KEYWORDS: Record<string, string[]> = {
   "tcs-summary": ["tcs", "27eq", "206c"],
 };
 
-const REPORT_ENTRIES: NavEntry[] = reportCatalogue.map((r) => ({
-  id: `report.${r.id}`,
-  kind: "report",
-  title: r.name,
-  description: r.description,
-  href: r.href ?? `/reports/${r.id}`,
-  icon: "reports",
-  keywords: [
-    r.id,
-    r.group.toLowerCase(),
-    "report",
-    ...(REPORT_KEYWORDS[r.id] ?? []),
-  ],
-  sidebarHidden: true,
-}));
+const REPORT_ENTRIES: NavEntry[] = reportCatalogue.map((r) => {
+  // Ensure report titles conform to the <= 24 characters constraint
+  const title =
+    r.name === "Supplier delivery scorecard"
+      ? "Supplier scorecard"
+      : r.name.length > 24
+        ? r.name.slice(0, 24).trim()
+        : r.name;
+
+  return {
+    id: `report.${r.id}`,
+    kind: "report",
+    title,
+    description: r.description,
+    href: r.href ?? `/reports/${r.id}`,
+    icon: "reports",
+    keywords: [
+      r.id,
+      r.group.toLowerCase(),
+      "report",
+      ...(REPORT_KEYWORDS[r.id] ?? []),
+    ],
+    sidebarHidden: true,
+  };
+});
 
 const RAW_MANIFEST: NavEntry[] = [
-  // ── Main primary navigation ─────────────────────────────────────────────
+  // ── 1. Primary Navigation Items (Top -> Bottom) ─────────────────────────
+
+  // 1. Home — merges Dashboard into Home
   {
     id: "home",
     kind: "page",
@@ -128,9 +148,12 @@ const RAW_MANIFEST: NavEntry[] = [
     href: "/",
     icon: "home",
     section: "main",
-    keywords: ["home", "start", "workspace", "overview", "today"],
+    aliases: ["dashboard", "overview", "summary"],
+    keywords: ["home", "start", "workspace", "overview", "today", "dashboard"],
     shortcut: "G H",
   },
+
+  // 2. Sales — presentation: secondary, landing = Invoices
   {
     id: "sales",
     kind: "page",
@@ -139,6 +162,8 @@ const RAW_MANIFEST: NavEntry[] = [
     href: "/vouchers?type=sales",
     icon: "sales",
     section: "main",
+    presentation: "secondary",
+    landingChildId: "sales.invoices",
     keywords: ["sales", "invoices", "billing", "outward", "revenue", "tax invoice"],
     shortcut: "G S",
   },
@@ -151,8 +176,25 @@ const RAW_MANIFEST: NavEntry[] = [
     icon: "sales",
     parentId: "sales",
     section: "main",
-    keywords: ["invoice", "sales", "bill", "tax invoice", "b2b", "b2c"],
+    group: "Transactions",
     matchType: "sales",
+    matchers: ["/vouchers/new?flow=sales", "/vouchers/new?flow=sale"],
+    keywords: ["invoice", "sales", "bill", "tax invoice", "b2b", "b2c"],
+  },
+  {
+    id: "sales.receipts",
+    kind: "page",
+    title: "Payments received",
+    description: "Money received from customers against invoices or advance.",
+    href: "/vouchers?type=receipt",
+    icon: "credit-card",
+    parentId: "sales",
+    section: "main",
+    group: "Transactions",
+    matchType: "receipt",
+    aliases: ["receipts", "receipt voucher", "money in", "payment receipts"],
+    matchers: ["/vouchers/new?flow=receipt", "/vouchers/new?flow=money-in"],
+    keywords: ["receipt", "money in", "collection", "customer payment", "upi", "payments received"],
   },
   {
     id: "sales.credit-notes",
@@ -163,20 +205,11 @@ const RAW_MANIFEST: NavEntry[] = [
     icon: "receipt",
     parentId: "sales",
     section: "main",
-    keywords: ["credit note", "sales return", "cdnr", "refund"],
+    group: "Transactions",
     matchType: "credit_note",
-  },
-  {
-    id: "sales.receipts",
-    kind: "page",
-    title: "Payment receipts",
-    description: "Money received from customers against invoices or advance.",
-    href: "/vouchers?type=receipt",
-    icon: "credit-card",
-    parentId: "sales",
-    section: "main",
-    keywords: ["receipt", "money in", "collection", "customer payment", "upi"],
-    matchType: "receipt",
+    aliases: ["sales return", "refund"],
+    matchers: ["/vouchers/new?flow=credit-note", "/vouchers/new?flow=sale-return"],
+    keywords: ["credit note", "sales return", "cdnr", "refund"],
   },
   {
     id: "sales.customers",
@@ -187,9 +220,10 @@ const RAW_MANIFEST: NavEntry[] = [
     icon: "parties",
     parentId: "sales",
     section: "main",
-    keywords: ["customers", "clients", "debtors", "sundry debtors", "buyers"],
+    group: "Customers & records",
     matchSide: "debtor",
     matchPathPrefix: "/parties",
+    keywords: ["customers", "clients", "debtors", "sundry debtors", "buyers"],
   },
   {
     id: "sales.register",
@@ -200,10 +234,13 @@ const RAW_MANIFEST: NavEntry[] = [
     icon: "reports",
     parentId: "sales",
     section: "main",
-    keywords: ["sales register", "gstr-1", "outward register"],
+    group: "Customers & records",
+    aliases: ["sales book", "sales report"],
     matchPathPrefix: "/reports/sales-register",
+    keywords: ["sales register", "gstr-1", "outward register", "sales book", "sales report"],
   },
 
+  // 3. Purchases — presentation: secondary, landing = Bills
   {
     id: "purchases",
     kind: "page",
@@ -212,20 +249,10 @@ const RAW_MANIFEST: NavEntry[] = [
     href: "/vouchers?type=purchases",
     icon: "purchases",
     section: "main",
+    presentation: "secondary",
+    landingChildId: "purchases.bills",
     keywords: ["purchases", "bills", "procurement", "vendors", "expenses", "inward"],
     shortcut: "G P",
-  },
-  {
-    id: "purchases.bills",
-    kind: "page",
-    title: "Bills",
-    description: "Record and match supplier purchase bills and input GST.",
-    href: "/vouchers?type=purchases",
-    icon: "purchases",
-    parentId: "purchases",
-    section: "main",
-    keywords: ["purchase bill", "vendor bill", "inward invoice", "itc"],
-    matchType: "purchases",
   },
   {
     id: "purchases.orders",
@@ -236,8 +263,11 @@ const RAW_MANIFEST: NavEntry[] = [
     icon: "file-text",
     parentId: "purchases",
     section: "main",
-    keywords: ["po", "purchase order", "procurement", "order"],
+    group: "Transactions",
+    aliases: ["po", "order"],
+    badgeKey: "po_pending_approval",
     matchPathPrefix: "/purchases/orders",
+    keywords: ["po", "purchase order", "procurement", "order"],
   },
   {
     id: "purchases.grn",
@@ -248,8 +278,44 @@ const RAW_MANIFEST: NavEntry[] = [
     icon: "package",
     parentId: "purchases",
     section: "main",
-    keywords: ["grn", "goods receipt", "challan", "dc", "inward", "delivery"],
+    group: "Transactions",
+    aliases: ["goods received note", "inward", "receive stock"],
     matchPathPrefix: "/purchases/grn",
+    keywords: ["grn", "goods receipt", "challan", "dc", "inward", "delivery"],
+  },
+  {
+    id: "purchases.bills",
+    kind: "page",
+    title: "Bills",
+    description: "Record and match supplier purchase bills and input GST.",
+    href: "/vouchers?type=purchases",
+    icon: "purchases",
+    parentId: "purchases",
+    section: "main",
+    group: "Transactions",
+    aliases: ["purchase invoice", "supplier invoice", "expense"],
+    matchType: "purchases",
+    matchers: [
+      "/vouchers/new?flow=purchase",
+      "/vouchers/new?flow=purchases",
+      "/vouchers/new?flow=bill",
+    ],
+    keywords: ["purchase bill", "vendor bill", "inward invoice", "itc", "bills"],
+  },
+  {
+    id: "purchases.payments",
+    kind: "page",
+    title: "Payments made",
+    description: "Record payouts to suppliers and allocate against open bills.",
+    href: "/vouchers?type=payment",
+    icon: "credit-card",
+    parentId: "purchases",
+    section: "main",
+    group: "Transactions",
+    aliases: ["vendor payment", "pay supplier", "money out", "supplier payments"],
+    matchType: "payment",
+    matchers: ["/vouchers/new?flow=payment", "/vouchers/new?flow=money-out"],
+    keywords: ["supplier payment", "money out", "payout", "neft", "rtgs", "payments made"],
   },
   {
     id: "purchases.debit-notes",
@@ -260,20 +326,11 @@ const RAW_MANIFEST: NavEntry[] = [
     icon: "receipt",
     parentId: "purchases",
     section: "main",
-    keywords: ["debit note", "purchase return", "vendor claim"],
+    group: "Transactions",
+    aliases: ["purchase return"],
     matchType: "debit_note",
-  },
-  {
-    id: "purchases.payments",
-    kind: "page",
-    title: "Supplier payments",
-    description: "Record payouts to suppliers and allocate against open bills.",
-    href: "/vouchers?type=payment",
-    icon: "credit-card",
-    parentId: "purchases",
-    section: "main",
-    keywords: ["supplier payment", "money out", "payout", "neft", "rtgs"],
-    matchType: "payment",
+    matchers: ["/vouchers/new?flow=debit-note"],
+    keywords: ["debit note", "purchase return", "vendor claim"],
   },
   {
     id: "purchases.suppliers",
@@ -284,9 +341,11 @@ const RAW_MANIFEST: NavEntry[] = [
     icon: "parties",
     parentId: "purchases",
     section: "main",
-    keywords: ["suppliers", "vendors", "creditors", "sundry creditors"],
+    group: "Suppliers & records",
+    aliases: ["vendors"],
     matchSide: "creditor",
     matchPathPrefix: "/parties",
+    keywords: ["suppliers", "vendors", "creditors", "sundry creditors"],
   },
   {
     id: "purchases.register",
@@ -297,10 +356,12 @@ const RAW_MANIFEST: NavEntry[] = [
     icon: "reports",
     parentId: "purchases",
     section: "main",
-    keywords: ["purchase register", "gstr-2b", "inward register"],
+    group: "Suppliers & records",
     matchPathPrefix: "/reports/purchase-register",
+    keywords: ["purchase register", "gstr-2b", "inward register"],
   },
 
+  // 4. Banking — leaf
   {
     id: "banking",
     kind: "page",
@@ -309,39 +370,137 @@ const RAW_MANIFEST: NavEntry[] = [
     href: "/banking",
     icon: "banking",
     section: "main",
+    aliases: ["bank", "cash", "upi", "reconciliation", "statement"],
     keywords: ["banking", "money", "bank", "cash", "reconciliation", "brs", "upi", "statement"],
   },
+
+  // 5. Inventory — parent, inline accordion (2 children)
   {
-    id: "parties",
+    id: "inventory",
     kind: "page",
-    title: "Customers & Suppliers",
-    description: "Manage all customers, suppliers, GSTINs, and party ledgers.",
-    href: "/parties",
-    icon: "parties",
+    title: "Inventory",
+    description: "Product catalog, godowns, warehouse stock, and valuation.",
+    href: "/items",
+    icon: "inventory",
     section: "main",
-    keywords: ["parties", "customers", "suppliers", "debtors", "creditors", "contacts", "khata"],
+    presentation: "inline",
+    landingChildId: "inventory.items",
+    keywords: ["inventory", "items", "products", "stock", "warehouse", "godown"],
+    shortcut: "G I",
   },
   {
-    id: "items",
+    id: "inventory.items",
     kind: "page",
     title: "Items",
     description: "Product & service catalog with HSN/SAC codes, GST rates, and pricing.",
     href: "/items",
     icon: "items",
+    parentId: "inventory",
     section: "main",
+    aliases: ["products", "services", "catalogue", "sku"],
+    matchPathPrefix: "/items",
     keywords: ["items", "products", "services", "sku", "hsn", "sac", "catalog"],
-    shortcut: "G I",
   },
   {
-    id: "stock",
+    id: "inventory.stock",
     kind: "page",
     title: "Stock",
     description: "Godown-wise inventory levels, batches, serials, and valuation.",
     href: "/stock",
     icon: "stock",
+    parentId: "inventory",
     section: "main",
+    aliases: ["godown", "warehouse", "stock levels"],
+    matchPathPrefix: "/stock",
     keywords: ["stock", "inventory", "godown", "warehouse", "batch", "valuation"],
   },
+
+  // 6. Accounting — replaces the "Books" group; parent, secondary (5 children)
+  {
+    id: "accounting",
+    kind: "page",
+    title: "Accounting",
+    description: "All transactions, day book, chart of accounts, GST, and audit trail.",
+    href: "/vouchers",
+    icon: "entries",
+    section: "main",
+    presentation: "auto",
+    landingChildId: "accounting.entries",
+    keywords: ["accounting", "books", "vouchers", "journal", "entries", "ledgers", "gst"],
+  },
+  {
+    id: "accounting.entries",
+    kind: "page",
+    title: "All transactions",
+    description: "Complete voucher daybook across sales, purchases, receipts, and journals.",
+    href: "/vouchers",
+    icon: "entries",
+    parentId: "accounting",
+    section: "main",
+    group: "Everyday",
+    aliases: ["day book", "vouchers", "journal", "entries", "all entries"],
+    keywords: ["entries", "vouchers", "daybook", "journal", "transactions", "all transactions"],
+  },
+  {
+    id: "accounting.gst",
+    kind: "page",
+    title: "GST",
+    description: "GSTR-1, GSTR-3B, e-Invoices, TDS/TCS, and tax compliance hub.",
+    href: "/gst",
+    icon: "gst",
+    parentId: "accounting",
+    section: "main",
+    group: "Everyday",
+    aliases: ["gstr", "returns", "tax", "e-invoice", "e-way bill"],
+    matchPathPrefix: "/gst",
+    keywords: ["gst", "gstr-1", "gstr-3b", "tax", "compliance", "e-invoice", "tds", "tcs"],
+  },
+  {
+    id: "accounting.imports",
+    kind: "page",
+    title: "Import data",
+    description: "Import masters and vouchers from Tally XML, Busy, Excel, or CSV.",
+    href: "/imports",
+    icon: "imports",
+    parentId: "accounting",
+    section: "main",
+    group: "Everyday",
+    aliases: ["upload", "excel", "tally import", "imports"],
+    matchPathPrefix: "/imports",
+    keywords: ["imports", "tally", "busy", "excel", "csv", "migration", "import data"],
+  },
+  {
+    id: "accounting.accounts",
+    kind: "page",
+    title: "Chart of accounts",
+    description: "Account groups, ledgers, Schedule III heads, and opening balances.",
+    href: "/accounts",
+    icon: "accounts",
+    parentId: "accounting",
+    section: "main",
+    group: "Accountant tools",
+    advanced: true,
+    aliases: ["ledgers", "accounts", "account groups"],
+    matchPathPrefix: "/accounts",
+    keywords: ["chart of accounts", "coa", "ledgers", "account groups", "schedule iii"],
+  },
+  {
+    id: "accounting.activity",
+    kind: "page",
+    title: "Audit trail",
+    description: "Chronological audit trail of every accounting and settings change.",
+    href: "/activity",
+    icon: "activity",
+    parentId: "accounting",
+    section: "main",
+    group: "Accountant tools",
+    advanced: true,
+    aliases: ["activity", "log", "history", "changes"],
+    matchPathPrefix: "/activity",
+    keywords: ["activity", "audit trail", "logs", "history", "mca"],
+  },
+
+  // 7. Reports — leaf
   {
     id: "reports",
     kind: "page",
@@ -350,8 +509,11 @@ const RAW_MANIFEST: NavEntry[] = [
     href: "/reports",
     icon: "reports",
     section: "main",
+    aliases: ["p&l", "balance sheet", "trial balance", "ageing", "gst report"],
     keywords: ["reports", "statements", "analytics", "trial balance", "p&l", "balance sheet"],
   },
+
+  // 8. Automations — leaf
   {
     id: "automation",
     kind: "page",
@@ -360,77 +522,103 @@ const RAW_MANIFEST: NavEntry[] = [
     href: "/automation",
     icon: "automation",
     section: "main",
+    aliases: ["reminders", "recurring", "workflows", "schedules"],
     keywords: ["automations", "reminders", "recurring", "rules", "whatsapp"],
   },
 
-  // ── Business group ──────────────────────────────────────────────────────
+  // ── Backward compatibility aliases (sidebarHidden) ─────────────────────
+  {
+    id: "parties",
+    kind: "page",
+    title: "Customers & Suppliers",
+    description: "Legacy combined parties route (redirects to Customers).",
+    href: "/parties",
+    icon: "parties",
+    sidebarHidden: true,
+    keywords: ["parties", "customers", "suppliers"],
+  },
+  {
+    id: "items",
+    kind: "page",
+    title: "Items",
+    description: "Product & service catalog alias.",
+    href: "/items",
+    icon: "items",
+    sidebarHidden: true,
+    keywords: ["items"],
+  },
+  {
+    id: "stock",
+    kind: "page",
+    title: "Stock",
+    description: "Warehouse inventory levels alias.",
+    href: "/stock",
+    icon: "stock",
+    sidebarHidden: true,
+    keywords: ["stock"],
+  },
   {
     id: "business.dashboard",
     kind: "page",
     title: "Dashboard",
-    description: "Business performance, cashflow trends, and KPI summary.",
+    description: "Business dashboard alias (redirects to Home).",
     href: "/dashboard",
     icon: "dashboard",
-    section: "business",
-    keywords: ["dashboard", "overview", "kpi", "metrics", "cashflow", "business"],
+    sidebarHidden: true,
+    keywords: ["dashboard"],
   },
-
-  // ── Books group ─────────────────────────────────────────────────────────
   {
     id: "books.entries",
     kind: "page",
     title: "All entries",
-    description: "Complete voucher daybook across sales, purchases, receipts, and journals.",
+    description: "All entries alias.",
     href: "/vouchers",
     icon: "entries",
-    section: "books",
-    keywords: ["entries", "vouchers", "daybook", "journal", "transactions"],
+    sidebarHidden: true,
+    keywords: ["entries"],
   },
   {
     id: "books.accounts",
     kind: "page",
     title: "Chart of accounts",
-    description: "Account groups, ledgers, Schedule III heads, and opening balances.",
+    description: "Chart of accounts alias.",
     href: "/accounts",
     icon: "accounts",
-    section: "books",
-    keywords: ["chart of accounts", "coa", "ledgers", "account groups", "schedule iii"],
+    sidebarHidden: true,
+    keywords: ["accounts"],
   },
   {
     id: "books.gst",
     kind: "page",
     title: "GST",
-    description: "GSTR-1, GSTR-3B, e-Invoices, TDS/TCS, and tax compliance hub.",
+    description: "GST hub alias.",
     href: "/gst",
     icon: "gst",
-    section: "books",
-    advanced: true,
-    keywords: ["gst", "gstr-1", "gstr-3b", "tax", "compliance", "e-invoice", "tds", "tcs"],
+    sidebarHidden: true,
+    keywords: ["gst"],
   },
   {
     id: "books.imports",
     kind: "page",
     title: "Imports",
-    description: "Import masters and vouchers from Tally XML, Busy, Excel, or CSV.",
+    description: "Imports alias.",
     href: "/imports",
     icon: "imports",
-    section: "books",
-    advanced: true,
-    keywords: ["imports", "tally", "busy", "excel", "csv", "migration"],
+    sidebarHidden: true,
+    keywords: ["imports"],
   },
   {
     id: "books.activity",
     kind: "page",
     title: "Activity",
-    description: "Chronological audit trail of every accounting and settings change.",
+    description: "Activity audit trail alias.",
     href: "/activity",
     icon: "activity",
-    section: "books",
-    advanced: true,
-    keywords: ["activity", "audit trail", "logs", "history", "mca"],
+    sidebarHidden: true,
+    keywords: ["activity"],
   },
 
-  // ── Additional routes (searchable & covered, hidden from sidebar tree) ──
+  // ── Additional static routes (searchable & route-coverage verified) ─────
   {
     id: "gst.compliance",
     kind: "page",
@@ -612,18 +800,35 @@ const RAW_MANIFEST: NavEntry[] = [
     sidebarHidden: true,
   },
 
-  // ── Settings sections (flat list in secondary sidebar) ──────────────────
+  // ── Settings sections (reorganized into 5 clear group headings) ──────────
+
+  // Group: "Your account"
   {
     id: "settings.profile",
     kind: "setting",
-    title: "Business profile",
+    title: "Profile",
     description: "Company identity, contact info, and legal registration.",
     href: "/settings/profile",
     icon: "building",
     section: "settings",
+    group: "Your account",
     keywords: ["business profile", "company", "gstin", "pan", "address", "general"],
-    aliases: ["general"],
+    aliases: ["general", "profile"],
   },
+  {
+    id: "settings.appearance",
+    kind: "setting",
+    title: "Appearance",
+    description: "Theme, density, reduced motion, and contrast display preferences.",
+    href: "/settings/appearance",
+    icon: "sliders",
+    section: "settings",
+    group: "Your account",
+    keywords: ["appearance", "accessibility", "theme", "dark mode", "reduced motion"],
+    aliases: ["theme", "accessibility"],
+  },
+
+  // Group: "Business"
   {
     id: "settings.books",
     kind: "setting",
@@ -632,63 +837,87 @@ const RAW_MANIFEST: NavEntry[] = [
     href: "/settings/books",
     icon: "books",
     section: "settings",
-    keywords: ["books", "financial year", "fy", "numbering", "series", "invoicing", "tax"],
-    aliases: ["invoicing", "numbering", "tax"],
+    group: "Business",
+    keywords: ["books", "financial year", "fy", "numbering", "series", "invoicing", "tax", "godowns"],
+    aliases: ["financial-year", "numbering", "tax", "godowns"],
   },
   {
     id: "settings.templates",
     kind: "setting",
-    title: "Print & PDF templates",
+    title: "Templates",
     description: "Document header, branding, bank details, UPI QR, and footer notes.",
     href: "/settings/templates",
     icon: "printer",
     section: "settings",
+    group: "Business",
     keywords: ["print", "pdf", "templates", "branding", "logo", "signature", "bank details"],
-    aliases: ["branding"],
+    aliases: ["branding", "print"],
   },
-  {
-    id: "settings.messaging",
-    kind: "setting",
-    title: "Messaging & Reminders",
-    description: "WhatsApp, Email (Resend), SMS DLT status, and payment notifications.",
-    href: "/settings/messaging",
-    icon: "message",
-    section: "settings",
-    keywords: ["messaging", "reminders", "whatsapp", "email", "sms", "communication"],
-    aliases: ["communication", "reminders", "channels"],
-  },
+
+  // Group: "People & approvals"
   {
     id: "settings.team",
     kind: "setting",
-    title: "Users & roles",
+    title: "Team & roles",
     description: "Team members, role permissions, 2FA, and user invites.",
     href: "/settings/team",
     icon: "users",
     section: "settings",
+    group: "People & approvals",
     keywords: ["users", "roles", "team", "members", "invite", "rbac", "2fa"],
     aliases: ["members", "roles"],
   },
   {
+    id: "settings.procurement.release-strategy",
+    kind: "setting",
+    title: "PO approval rules",
+    description: "Multi-level purchase order release and approval workflow strategy.",
+    href: "/settings/procurement/release-strategy",
+    icon: "file-text",
+    section: "settings",
+    group: "People & approvals",
+    keywords: ["po approvals", "release strategy", "procurement rules", "approvals"],
+    aliases: ["release-strategy", "po-approval-rules", "approvals"],
+  },
+
+  // Group: "Money"
+  {
     id: "settings.billing",
     kind: "setting",
-    title: "Plans & billing",
+    title: "Billing & plan",
     description: "Subscription tier, usage quotas, payment methods, and receipts.",
     href: "/settings/billing",
     icon: "wallet",
     section: "settings",
+    group: "Money",
     keywords: ["plans", "billing", "subscription", "upgrade", "payment method"],
     aliases: ["subscription", "plans"],
   },
+
+  // Group: "Data & connections"
   {
     id: "settings.backup",
     kind: "setting",
-    title: "Connected accounts & backup",
+    title: "Backups & feeds",
     description: "Automated backups, bank feeds, and export files.",
     href: "/settings/backup",
     icon: "download",
     section: "settings",
+    group: "Data & connections",
     keywords: ["backup", "connected accounts", "integrations", "export", "restore"],
-    aliases: ["integrations"],
+    aliases: ["integrations", "export"],
+  },
+  {
+    id: "settings.messaging",
+    kind: "setting",
+    title: "Messaging",
+    description: "WhatsApp, Email (Resend), SMS DLT status, and payment notifications.",
+    href: "/settings/messaging",
+    icon: "message",
+    section: "settings",
+    group: "Data & connections",
+    keywords: ["messaging", "reminders", "whatsapp", "email", "sms", "communication"],
+    aliases: ["communication", "reminders", "channels"],
   },
   {
     id: "settings.assistant",
@@ -698,30 +927,21 @@ const RAW_MANIFEST: NavEntry[] = [
     href: "/settings/assistant",
     icon: "sparkles",
     section: "settings",
+    group: "Data & connections",
     keywords: ["ai assistant", "indi", "consent", "notes", "memory"],
     aliases: ["ai", "what-the-assistant-knows"],
   },
   {
-    id: "settings.appearance",
-    kind: "setting",
-    title: "Appearance & Accessibility",
-    description: "Theme, density, reduced motion, and contrast display preferences.",
-    href: "/settings/appearance",
-    icon: "sliders",
-    section: "settings",
-    keywords: ["appearance", "accessibility", "theme", "dark mode", "reduced motion"],
-    aliases: ["theme", "accessibility"],
-  },
-  {
     id: "settings.developer",
     kind: "setting",
-    title: "Developer & data",
+    title: "Developer & API",
     description: "Company identifiers, API tokens, and danger zone.",
     href: "/settings/developer",
     icon: "code",
     section: "settings",
+    group: "Data & connections",
     keywords: ["developer", "api", "tokens", "danger zone", "data"],
-    aliases: ["danger"],
+    aliases: ["danger", "api"],
   },
 
   // ── Reports (from reportCatalogue) ──────────────────────────────────────
@@ -731,72 +951,55 @@ const RAW_MANIFEST: NavEntry[] = [
   {
     id: "action.new.sale",
     kind: "action",
-    title: "Add sale",
-    description: "Create a new GST sales invoice.",
-    href: "/vouchers/new?flow=sale",
+    title: "New sales invoice",
+    description: "Create a GST-compliant tax invoice for a customer.",
+    href: "/vouchers/new?flow=sales",
     actionId: "entry.new.sale",
     icon: "plus",
-    keywords: ["add sale", "new invoice", "create invoice", "billing", "tax invoice"],
+    keywords: ["new invoice", "create sale", "bill customer"],
+    shortcut: "N S",
   },
   {
     id: "action.new.purchase",
     kind: "action",
-    title: "Add purchase bill",
-    description: "Record a new supplier purchase bill.",
-    href: "/vouchers/new?flow=purchase",
+    title: "New purchase bill",
+    description: "Record a vendor purchase bill or expense.",
+    href: "/vouchers/new?flow=purchases",
     actionId: "entry.new.purchase",
     icon: "plus",
-    keywords: ["add purchase", "new bill", "vendor bill", "expense"],
+    keywords: ["new bill", "record purchase", "vendor invoice"],
+    shortcut: "N P",
   },
   {
     id: "action.new.receipt",
     kind: "action",
-    title: "Add receipt (Money in)",
-    description: "Record payment received from a customer.",
-    href: "/vouchers/new?flow=money-in",
+    title: "Record receipt",
+    description: "Record customer payment received against an open invoice.",
+    href: "/vouchers/new?flow=receipt",
     actionId: "entry.new.receipt",
-    icon: "plus",
-    keywords: ["add receipt", "money in", "customer payment", "collection"],
+    icon: "credit-card",
+    keywords: ["money in", "receive payment", "customer receipt"],
+    shortcut: "N R",
   },
   {
     id: "action.new.payment",
     kind: "action",
-    title: "Add payment (Money out)",
-    description: "Record payment made to a supplier or expense.",
-    href: "/vouchers/new?flow=money-out",
+    title: "Record payment",
+    description: "Record vendor payout against an open bill.",
+    href: "/vouchers/new?flow=payment",
     actionId: "entry.new.payment",
-    icon: "plus",
-    keywords: ["add payment", "money out", "supplier payout"],
-  },
-  {
-    id: "action.new.credit-note",
-    kind: "action",
-    title: "Issue credit note",
-    description: "Create a sales return or GST credit note.",
-    href: "/vouchers/new?flow=sale-return",
-    actionId: "entry.new.credit-note",
-    icon: "plus",
-    keywords: ["credit note", "sales return"],
-  },
-  {
-    id: "action.new.debit-note",
-    kind: "action",
-    title: "Issue debit note",
-    description: "Create a purchase return or supplier debit note.",
-    href: "/vouchers/new?flow=purchase-return",
-    actionId: "entry.new.debit-note",
-    icon: "plus",
-    keywords: ["debit note", "purchase return"],
+    icon: "credit-card",
+    keywords: ["money out", "pay vendor", "supplier payment"],
   },
   {
     id: "action.new.journal",
     kind: "action",
-    title: "Add journal entry",
-    description: "Post a manual debit/credit adjustment voucher.",
-    href: "/vouchers/new?flow=adjustment",
+    title: "New journal entry",
+    description: "Post a manual double-entry journal adjustment.",
+    href: "/vouchers/new?flow=journal",
     actionId: "entry.new.journal",
-    icon: "plus",
-    keywords: ["journal", "adjustment", "jv", "manual entry"],
+    icon: "entries",
+    keywords: ["journal", "adjustment", "double entry"],
   },
   {
     id: "action.new.transfer",
@@ -927,6 +1130,9 @@ export const NAV_BY_ID: ReadonlyMap<string, NavEntry> = new Map(
   NAV_MANIFEST.map((entry) => [entry.id, entry]),
 );
 
+/**
+ * Returns primary navigation entries (Home, Sales, Purchases, Banking, Inventory, Accounting, Reports, Automations).
+ */
 export function getSidebarMainEntries(): NavEntry[] {
   return NAV_MANIFEST.filter(
     (e) =>
@@ -937,12 +1143,18 @@ export function getSidebarMainEntries(): NavEntry[] {
   );
 }
 
+/**
+ * Returns declared children belonging to a parent entry.
+ */
 export function getSidebarChildren(parentId: string): NavEntry[] {
   return NAV_MANIFEST.filter(
     (e) => e.parentId === parentId && !e.sidebarHidden,
   );
 }
 
+/**
+ * Legacy group helper for backward-compatibility.
+ */
 export function getSidebarSectionEntries(
   section: "business" | "books",
   hideAdvanced = false,
@@ -954,6 +1166,255 @@ export function getSidebarSectionEntries(
       !e.sidebarHidden &&
       (!hideAdvanced || !e.advanced),
   );
+}
+
+/**
+ * Resolves presentation style ("inline" accordion vs "secondary" sidebar) for a parent entry.
+ * Stable across Beginner and Advanced modes: calculated against declared children in manifest.
+ */
+export function resolvePresentation(
+  parent: NavEntry,
+  allEntries: readonly NavEntry[] = NAV_MANIFEST,
+): "inline" | "secondary" {
+  if (parent.presentation === "inline" || parent.presentation === "secondary") {
+    return parent.presentation;
+  }
+  const billingEnabled =
+    typeof process !== "undefined" &&
+    (process.env.NEXT_PUBLIC_BILLING_ENABLED === "true" ||
+      process.env.NODE_ENV !== "production");
+
+  const declaredChildren = allEntries.filter((e) => {
+    if (e.parentId !== parent.id || e.sidebarHidden) return false;
+    if (e.id === "settings.billing" && !billingEnabled) return false;
+    return true;
+  });
+
+  return declaredChildren.length >= SECONDARY_NAV_MIN_CHILDREN
+    ? "secondary"
+    : "inline";
+}
+
+/**
+ * Returns true if the parent entry resolves to a dedicated secondary sidebar.
+ */
+export function isSecondaryParent(entry: NavEntry): boolean {
+  return resolvePresentation(entry) === "secondary";
+}
+
+export type ParentRenderMode =
+  | { mode: "hidden" }
+  | { mode: "direct"; child: NavEntry }
+  | { mode: "inline"; children: NavEntry[] }
+  | { mode: "secondary"; children: NavEntry[] };
+
+/**
+ * Resolves per-user rendering for a section taking permissions and Beginner mode into account.
+ */
+export function resolveParentRenderMode(
+  parent: NavEntry,
+  options?: { hideAdvanced?: boolean; permissions?: string[] },
+): ParentRenderMode {
+  const hideAdvanced = options?.hideAdvanced ?? false;
+  const userPerms = options?.permissions;
+
+  const declared = getSidebarChildren(parent.id);
+  if (declared.length === 0) {
+    return { mode: "direct", child: parent };
+  }
+
+  const visibleChildren = declared.filter((e) => {
+    if (hideAdvanced && e.advanced) return false;
+    if (e.requires && userPerms && !userPerms.includes(e.requires)) return false;
+    return true;
+  });
+
+  if (visibleChildren.length === 0) {
+    return { mode: "hidden" };
+  }
+  if (visibleChildren.length === 1) {
+    return { mode: "direct", child: visibleChildren[0]! };
+  }
+
+  const presentation = resolvePresentation(parent);
+  if (presentation === "secondary") {
+    return { mode: "secondary", children: visibleChildren };
+  }
+  return { mode: "inline", children: visibleChildren };
+}
+
+/**
+ * Pure function to retrieve secondary navigation groups for a given parent.
+ */
+export function getSecondaryNav(
+  parentId: string,
+  options?: {
+    hideAdvanced?: boolean;
+    permissions?: string[];
+  },
+): {
+  parent: NavEntry;
+  groups: Array<{ heading?: string; items: NavEntry[] }>;
+} | null {
+  const parent = NAV_BY_ID.get(parentId);
+  if (!parent) return null;
+
+  const hideAdvanced = options?.hideAdvanced ?? false;
+  const userPerms = options?.permissions;
+
+  const children = NAV_MANIFEST.filter((e) => {
+    if (e.parentId !== parentId || e.sidebarHidden) return false;
+    if (hideAdvanced && e.advanced) return false;
+    if (e.requires && userPerms && !userPerms.includes(e.requires)) return false;
+    return true;
+  });
+
+  const groupMap = new Map<string, NavEntry[]>();
+  for (const child of children) {
+    const heading = child.group ?? "";
+    const list = groupMap.get(heading);
+    if (list) {
+      list.push(child);
+    } else {
+      groupMap.set(heading, [child]);
+    }
+  }
+
+  const groups: Array<{ heading?: string; items: NavEntry[] }> = [];
+  for (const [heading, items] of groupMap.entries()) {
+    groups.push({
+      heading: heading || undefined,
+      items,
+    });
+  }
+
+  return { parent, groups };
+}
+
+/**
+ * Returns owning parent and child for a given pathname and optional search params.
+ * Longest matching route and exact matchers take precedence.
+ */
+export function getSectionForPath(
+  pathname: string,
+  searchParams?:
+    | { type?: string | null; side?: string | null; flow?: string | null }
+    | URLSearchParams
+    | string,
+): { parent: NavEntry; child?: NavEntry } | null {
+  let typeParam: string | null = null;
+  let sideParam: string | null = null;
+  let flowParam: string | null = null;
+  let fullQuery = "";
+
+  if (typeof searchParams === "string") {
+    const usp = new URLSearchParams(searchParams);
+    typeParam = usp.get("type");
+    sideParam = usp.get("side");
+    flowParam = usp.get("flow");
+    fullQuery = searchParams;
+  } else if (searchParams instanceof URLSearchParams) {
+    typeParam = searchParams.get("type");
+    sideParam = searchParams.get("side");
+    flowParam = searchParams.get("flow");
+    fullQuery = searchParams.toString();
+  } else if (searchParams) {
+    typeParam = searchParams.type ?? null;
+    sideParam = searchParams.side ?? null;
+    flowParam = searchParams.flow ?? null;
+  }
+
+  const searchParamsObj = { type: typeParam, side: sideParam };
+  const fullPath = fullQuery ? `${pathname}?${fullQuery}` : pathname;
+
+  type Candidate = { entry: NavEntry; score: number };
+  const candidates: Candidate[] = [];
+
+  for (const entry of NAV_MANIFEST) {
+    if (entry.sidebarHidden && !entry.parentId) continue;
+
+    let score = 0;
+
+    // 1. Explicit matchers check
+    if (entry.matchers && entry.matchers.length > 0) {
+      for (const m of entry.matchers) {
+        if (m.includes("?")) {
+          if (fullPath === m || fullPath.startsWith(`${m}&`)) {
+            score = Math.max(score, 1000 + m.length);
+          }
+        } else if (pathname === m || pathname.startsWith(`${m}/`)) {
+          score = Math.max(score, 800 + m.length);
+        }
+      }
+    }
+
+    // 2. Query param matching
+    if (entry.matchType && pathname === "/vouchers") {
+      const normalized = typeParam === "purchase" ? "purchases" : typeParam;
+      if (normalized === entry.matchType) {
+        score = Math.max(score, 900);
+      }
+    }
+
+    if (entry.matchSide && pathname === "/parties") {
+      if (sideParam === entry.matchSide) {
+        score = Math.max(score, 900);
+      }
+    }
+
+    // 3. Path prefix matching
+    if (entry.matchPathPrefix) {
+      if (
+        pathname === entry.matchPathPrefix ||
+        pathname.startsWith(`${entry.matchPathPrefix}/`)
+      ) {
+        score = Math.max(score, 500 + entry.matchPathPrefix.length);
+      }
+    }
+
+    // 4. Standard href matching
+    if (entry.href) {
+      const [basePath, queryPart] = entry.href.split("?");
+      if (basePath) {
+        if (queryPart) {
+          if (basePath === pathname) {
+            const required = new URLSearchParams(queryPart);
+            let match = true;
+            for (const [k, v] of required.entries()) {
+              if (k === "type" && typeParam !== v) match = false;
+              if (k === "side" && sideParam !== v) match = false;
+              if (k === "flow" && flowParam !== v) match = false;
+            }
+            if (match) {
+              score = Math.max(score, 700 + entry.href.length);
+            }
+          }
+        } else if (basePath === "/" && pathname === "/") {
+          score = Math.max(score, 100);
+        } else if (basePath !== "/" && (pathname === basePath || pathname.startsWith(`${basePath}/`))) {
+          score = Math.max(score, 200 + basePath.length);
+        }
+      }
+    }
+
+    if (score > 0) {
+      candidates.push({ entry, score });
+    }
+  }
+
+  if (candidates.length === 0) return null;
+
+  candidates.sort((a, b) => b.score - a.score);
+  const best = candidates[0]!.entry;
+
+  if (best.parentId) {
+    const parent = NAV_BY_ID.get(best.parentId);
+    if (parent) {
+      return { parent, child: best };
+    }
+  }
+
+  return { parent: best, child: undefined };
 }
 
 export function getSettingsEntries(includeBilling = true): NavEntry[] {

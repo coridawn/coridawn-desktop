@@ -46,6 +46,7 @@ const ICON_MAP: Record<NavIconName, NavIconComponent> = {
   parties: UsersIcon,
   items: PackageIcon,
   stock: WarehouseIcon,
+  inventory: WarehouseIcon,
   reports: BarChart3Icon,
   automation: ZapIcon,
   dashboard: GaugeIcon,
