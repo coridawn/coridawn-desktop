@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import {
   DEFAULT_DERIVATION_ORDER,
   type AnalysisMode,
+  type BackfillPreviewResult,
   type BudgetControlMode,
   type CpcSettings,
   type DerivationStep,
@@ -44,6 +45,8 @@ import { toastManager } from "@indisoftpro/ui/components/ui/toast";
 import { ProfitCentrePicker } from "@/components/patterns/centre-picker";
 import { useShell } from "@/components/shell/shell-context";
 import {
+  applyDefaultBackfillAction,
+  previewDefaultBackfillAction,
   updateCpcSettingsAction,
   updateGroupAnalysisModesAction,
 } from "@/app/(shell)/accounting/cpc-actions";
@@ -526,6 +529,127 @@ export function CpcSettingsPanel({
           </FramePanel>
         </Frame>
       )}
+
+      {!hideAdvanced && settings.effectiveEnabled && (
+        <GuidedBackfillCard canManage={canManage} />
+      )}
     </div>
+  );
+}
+
+function GuidedBackfillCard({ canManage }: { canManage: boolean }) {
+  const today = React.useMemo(() => new Date().toISOString().slice(0, 10), []);
+  const [fromDate, setFromDate] = React.useState(`${today.slice(0, 4)}-04-01`);
+  const [toDate, setToDate] = React.useState(today);
+  const [preview, setPreview] = React.useState<BackfillPreviewResult | null>(null);
+  const [busy, setBusy] = React.useState(false);
+
+  const handlePreview = async () => {
+    setBusy(true);
+    const res = await previewDefaultBackfillAction({ fromDate, toDate });
+    setBusy(false);
+    if (!res.ok) {
+      toastManager.add({ title: res.error, type: "error" });
+      return;
+    }
+    setPreview(res.data);
+  };
+
+  const handleApply = async () => {
+    setBusy(true);
+    const res = await applyDefaultBackfillAction({ fromDate, toDate });
+    setBusy(false);
+    if (!res.ok) {
+      toastManager.add({ title: res.error, type: "error" });
+      return;
+    }
+    toastManager.add({
+      title: `Backfilled ${res.data.updatedLines} unallocated voucher lines.`,
+      type: "success",
+    });
+    setPreview(null);
+  };
+
+  return (
+    <Frame>
+      <FramePanel className="space-y-4">
+        <FrameHeader className="px-0 pt-0">
+          <FrameTitle>Guided mid-year default backfill</FrameTitle>
+          <FrameDescription>
+            Safely fill Cost &amp; Profit Centres on prior unallocated P&amp;L entries
+            using ledger, group, party, and company defaults. Existing tags and
+            locked periods are never modified.
+          </FrameDescription>
+        </FrameHeader>
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="flex flex-col gap-1">
+            <Label htmlFor="bf-from" className="text-xs">
+              From date
+            </Label>
+            <Input
+              id="bf-from"
+              type="date"
+              className="h-9 w-40"
+              value={fromDate}
+              onChange={(e) => setFromDate(e.target.value)}
+            />
+          </div>
+          <div className="flex flex-col gap-1">
+            <Label htmlFor="bf-to" className="text-xs">
+              To date
+            </Label>
+            <Input
+              id="bf-to"
+              type="date"
+              className="h-9 w-40"
+              value={toDate}
+              onChange={(e) => setToDate(e.target.value)}
+            />
+          </div>
+          {canManage && (
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => void handlePreview()}
+                disabled={busy}
+              >
+                Preview eligible entries
+              </Button>
+              {preview && preview.eligibleLines > 0 && (
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => void handleApply()}
+                  disabled={busy}
+                >
+                  Apply to {preview.eligibleLines} lines
+                </Button>
+              )}
+            </>
+          )}
+        </div>
+
+        {preview && (
+          <Alert variant="info">
+            <AlertDescription>
+              Found{" "}
+              <span className="font-medium tabular-nums">
+                {preview.totalUnallocatedLines}
+              </span>{" "}
+              unallocated P&amp;L lines:{" "}
+              <span className="font-medium tabular-nums">
+                {preview.eligibleLines}
+              </span>{" "}
+              can be filled from defaults
+              {preview.skippedLockedLines > 0
+                ? `, and ${preview.skippedLockedLines} were skipped due to period lock (${preview.lockedUptoDate ?? ""}).`
+                : "."}
+            </AlertDescription>
+          </Alert>
+        )}
+      </FramePanel>
+    </Frame>
   );
 }

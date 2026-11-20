@@ -5,10 +5,12 @@ import { createSql, withTenantTx } from "@indisoftpro/db";
 import type { IsoDate, Money, ReportScope } from "@indisoftpro/contracts";
 import { splitAmountPaise, splitByPercentPaise } from "./split-rounding";
 import {
+  deriveAnalysis,
   isCentreSelectableOnDate,
   resolveEffectiveAnalysisMode,
   type AccountGroupAnalysisNode,
   type LedgerAnalysisConfig,
+  type SelectableCentreRef,
 } from "./derivation";
 import {
   assertCpcPermission,
@@ -862,5 +864,497 @@ export async function bulkAssignNeedsAllocation(
       updated++;
     }
     return { updated };
+  });
+}
+
+export interface BackfillPreviewItem {
+  voucherLineId: string;
+  voucherId: string;
+  voucherNumber: string;
+  date: IsoDate;
+  ledgerName: string;
+  amount: Money;
+  fillCostCentreName: string | null;
+  fillProfitCentreName: string | null;
+}
+
+export interface BackfillPreviewResult {
+  fromDate: IsoDate;
+  toDate: IsoDate;
+  lockedUptoDate: IsoDate | null;
+  totalUnallocatedLines: number;
+  eligibleLines: number;
+  skippedLockedLines: number;
+  previewItems: BackfillPreviewItem[];
+}
+
+export interface BackfillApplyResult {
+  fromDate: IsoDate;
+  toDate: IsoDate;
+  updatedLines: number;
+  skippedLockedLines: number;
+}
+
+async function computeBackfillPlanInTx(
+  tx: Tx,
+  scope: ReportScope,
+  fromDate: IsoDate,
+  toDate: IsoDate,
+) {
+  if (fromDate > toDate) {
+    throw new CpcValidationError(
+      "From date cannot be after To date.",
+      "INVALID_DATE_RANGE",
+    );
+  }
+  const settings = await getCpcSettingsInTx(tx, scope.companyId);
+  if (!settings.effectiveEnabled) {
+    throw new CpcValidationError(
+      "Enable Cost & Profit Centres before running default backfill.",
+      "CPC_DISABLED",
+    );
+  }
+
+  const [primaryCat, unassignedPcId, lockRows, groupRows, accountRows, ccRows, pcRows] =
+    await Promise.all([
+      ensurePrimaryCategoryInTx(tx, scope.companyId),
+      ensureUnassignedPcInTx(tx, scope.companyId),
+      tx.execute<{ locked_upto_date: string }>(sql`
+        SELECT locked_upto_date::text
+        FROM period_lock
+        WHERE company_id = ${scope.companyId}::uuid
+        ORDER BY locked_upto_date DESC
+        LIMIT 1
+      `),
+      tx.execute<{
+        id: string;
+        name: string;
+        parent_id: string | null;
+        nature: string;
+        cost_centre_mode: string;
+        profit_centre_mode: string;
+        default_cost_centre_id: string | null;
+        default_profit_centre_id: string | null;
+      }>(sql`
+        SELECT id::text, name, parent_id::text, nature,
+          cost_centre_mode, profit_centre_mode,
+          default_cost_centre_id::text, default_profit_centre_id::text
+        FROM account_group
+        WHERE company_id = ${scope.companyId}::uuid
+      `),
+      tx.execute<{
+        id: string;
+        name: string;
+        account_group_id: string;
+        nature: string | null;
+        is_party: boolean;
+        is_system: boolean;
+        cost_centre_mode: string | null;
+        profit_centre_mode: string | null;
+        default_cost_centre_id: string | null;
+        default_profit_centre_id: string | null;
+      }>(sql`
+        SELECT a.id::text, a.name, a.account_group_id::text,
+          ag.nature, a.is_party, a.is_system,
+          a.cost_centre_mode_override AS cost_centre_mode,
+          a.profit_centre_mode_override AS profit_centre_mode,
+          a.default_cost_centre_id::text, a.default_profit_centre_id::text
+        FROM account a
+        LEFT JOIN account_group ag ON ag.id = a.account_group_id AND ag.company_id = a.company_id
+        WHERE a.company_id = ${scope.companyId}::uuid
+      `),
+      tx.execute<{
+        id: string;
+        name: string;
+        code: string;
+        sort_order: number;
+        status: string;
+        valid_from: string | null;
+        valid_to: string | null;
+        default_profit_centre_id: string | null;
+      }>(sql`
+        SELECT id::text, name, code, sort_order, status,
+          valid_from::text, valid_to::text, default_profit_centre_id::text
+        FROM cost_centre
+        WHERE company_id = ${scope.companyId}::uuid
+      `),
+      tx.execute<{
+        id: string;
+        name: string;
+        code: string;
+        sort_order: number;
+        status: string;
+        valid_from: string | null;
+        valid_to: string | null;
+        is_system: boolean;
+      }>(sql`
+        SELECT id::text, name, code, sort_order, status,
+          valid_from::text, valid_to::text, is_system
+        FROM profit_centre
+        WHERE company_id = ${scope.companyId}::uuid
+      `),
+    ]);
+
+  const lockedUpto = (lockRows[0]?.locked_upto_date ?? null) as IsoDate | null;
+  const groupMap = new Map<string, AccountGroupAnalysisNode>(
+    groupRows.map((g) => [
+      g.id,
+      {
+        id: g.id,
+        name: g.name,
+        parentId: g.parent_id,
+        nature: g.nature,
+        costCentreMode: g.cost_centre_mode as AnalysisMode,
+        profitCentreMode: g.profit_centre_mode as AnalysisMode,
+        defaultCostCentreId: g.default_cost_centre_id,
+        defaultProfitCentreId: g.default_profit_centre_id,
+      },
+    ]),
+  );
+  const accountMap = new Map<string, LedgerAnalysisConfig>(
+    accountRows.map((a) => [
+      a.id,
+      {
+        accountId: a.id,
+        accountName: a.name,
+        accountGroupId: a.account_group_id,
+        nature: a.nature ?? "expense",
+        isParty: Boolean(a.is_party),
+        isSystem: Boolean(a.is_system),
+        costCentreModeOverride: a.cost_centre_mode as AnalysisMode | null,
+        profitCentreModeOverride: a.profit_centre_mode as AnalysisMode | null,
+        defaultCostCentreId: a.default_cost_centre_id,
+        defaultProfitCentreId: a.default_profit_centre_id,
+      },
+    ]),
+  );
+  const ccById = new Map<string, SelectableCentreRef>(
+    ccRows.map((c) => [
+      c.id,
+      {
+        id: c.id,
+        name: c.name,
+        code: c.code,
+        sortOrder: c.sort_order,
+        status: c.status,
+        validFrom: c.valid_from as IsoDate | null,
+        validTo: c.valid_to as IsoDate | null,
+        defaultProfitCentreId: c.default_profit_centre_id,
+      },
+    ]),
+  );
+  const pcById = new Map<string, SelectableCentreRef>(
+    pcRows.map((p) => [
+      p.id,
+      {
+        id: p.id,
+        name: p.name,
+        code: p.code,
+        sortOrder: p.sort_order,
+        status: p.status,
+        validFrom: p.valid_from as IsoDate | null,
+        validTo: p.valid_to as IsoDate | null,
+        isSystem: p.is_system,
+      },
+    ]),
+  );
+
+  // Pull candidate posted P&L lines in [fromDate, toDate]
+  const lineRows = await tx.execute<{
+    line_id: string;
+    voucher_id: string;
+    voucher_number: string;
+    voucher_date: string;
+    account_id: string;
+    party_account_id: string | null;
+    ledger_name: string;
+    debit: string;
+    credit: string;
+    profit_centre_id: string | null;
+    has_primary_cc: boolean;
+  }>(sql`
+    SELECT
+      vl.id::text AS line_id,
+      v.id::text AS voucher_id,
+      v.voucher_number,
+      v.date::text AS voucher_date,
+      vl.account_id::text,
+      (
+        SELECT vl_p.account_id::text
+        FROM voucher_line vl_p
+        JOIN account a_p ON a_p.id = vl_p.account_id AND a_p.company_id = vl_p.company_id
+        WHERE vl_p.company_id = vl.company_id
+          AND vl_p.voucher_id = vl.voucher_id
+          AND a_p.is_party = true
+        ORDER BY vl_p.created_at ASC
+        LIMIT 1
+      ) AS party_account_id,
+      a.name AS ledger_name,
+      vl.debit::text,
+      vl.credit::text,
+      vl.profit_centre_id::text,
+      EXISTS (
+        SELECT 1 FROM cost_centre_allocation cca
+        WHERE cca.company_id = vl.company_id
+          AND cca.voucher_line_id = vl.id
+          AND cca.cost_category_id = ${primaryCat.id}::uuid
+          AND cca.superseded_by IS NULL
+      ) AS has_primary_cc
+    FROM voucher_line vl
+    JOIN voucher v ON v.id = vl.voucher_id AND v.company_id = vl.company_id
+    JOIN account a ON a.id = vl.account_id AND a.company_id = vl.company_id
+    JOIN account_group ag ON ag.id = a.account_group_id AND ag.company_id = a.company_id
+    WHERE vl.company_id = ${scope.companyId}::uuid
+      AND v.status = 'posted'
+      AND v.is_cancelled = false
+      AND v.date >= ${fromDate}::date
+      AND v.date <= ${toDate}::date
+      AND (ag.nature IN ('income', 'expense') OR ag.reserved_key = 'purchase_accounts')
+      AND a.is_party = false
+    ORDER BY v.date ASC, v.voucher_number ASC, vl.created_at ASC
+  `);
+
+  let totalUnallocatedLines = 0;
+  let skippedLockedLines = 0;
+  const plan: Array<{
+    voucherLineId: string;
+    voucherId: string;
+    voucherNumber: string;
+    date: IsoDate;
+    ledgerName: string;
+    amount: Money;
+    amountPaise: number;
+    fillCc: {
+      costCategoryId: string;
+      costCentreId: string;
+      costCentreName: string;
+    } | null;
+    fillPc: {
+      profitCentreId: string;
+      profitCentreName: string;
+    } | null;
+  }> = [];
+
+  for (const r of lineRows) {
+    const missingCc = settings.trackCostCentres && !r.has_primary_cc;
+    const missingPc =
+      settings.trackProfitCentres &&
+      (!r.profit_centre_id || r.profit_centre_id === unassignedPcId);
+    if (!missingCc && !missingPc) continue;
+
+    totalUnallocatedLines++;
+    const vDate = r.voucher_date as IsoDate;
+    if (lockedUpto && vDate <= lockedUpto) {
+      skippedLockedLines++;
+      continue;
+    }
+
+    const ledgerCfg = accountMap.get(r.account_id);
+    if (!ledgerCfg) continue;
+    const partyCfg = r.party_account_id
+      ? accountMap.get(r.party_account_id)
+      : undefined;
+    const effectiveMode = resolveEffectiveAnalysisMode(ledgerCfg, groupMap);
+
+    const drDec = new Decimal(r.debit || "0");
+    const absDec = drDec.gt(0) ? drDec : new Decimal(r.credit || "0");
+    const absPaise = absDec
+      .times(100)
+      .toDecimalPlaces(0, Decimal.ROUND_HALF_UP)
+      .toNumber();
+
+    const derived = deriveAnalysis(
+      {
+        lineNo: 1,
+        ledgerName: r.ledger_name,
+        amountPaise: absPaise,
+      },
+      {
+        postingDate: vDate,
+        applyFromDate: null,
+        trackCostCentres: missingCc,
+        trackProfitCentres: missingPc,
+        derivationOrder: settings.cpcDerivationOrder,
+        primaryCategoryId: primaryCat.id,
+        effectiveMode: {
+          ...effectiveMode,
+          costCentreMode: missingCc ? "optional" : "none",
+          profitCentreMode: missingPc ? "optional" : "none",
+        },
+        costCentresById: ccById,
+        profitCentresById: pcById,
+        partyDefaultCostCentreId: partyCfg?.defaultCostCentreId ?? null,
+        partyDefaultProfitCentreId: partyCfg?.defaultProfitCentreId ?? null,
+        companyDefaultProfitCentreId: settings.defaultProfitCentreId ?? null,
+        unassignedProfitCentreId: unassignedPcId,
+      },
+    );
+
+    const candidateCc = missingCc ? derived.costAllocations[0] ?? null : null;
+    const candidatePcId =
+      missingPc &&
+      derived.profitCentreId &&
+      derived.profitCentreId !== unassignedPcId
+        ? derived.profitCentreId
+        : null;
+    if (!candidateCc && !candidatePcId) continue;
+
+    const fillPcName = candidatePcId
+      ? (pcById.get(candidatePcId)?.name ?? null)
+      : null;
+
+    plan.push({
+      voucherLineId: r.line_id,
+      voucherId: r.voucher_id,
+      voucherNumber: r.voucher_number,
+      date: vDate,
+      ledgerName: r.ledger_name,
+      amount: absDec.toFixed(2) as Money,
+      amountPaise: absPaise,
+      fillCc: candidateCc
+        ? {
+            costCategoryId: candidateCc.costCategoryId,
+            costCentreId: candidateCc.costCentreId,
+            costCentreName: candidateCc.costCentreName,
+          }
+        : null,
+      fillPc:
+        candidatePcId && fillPcName
+          ? { profitCentreId: candidatePcId, profitCentreName: fillPcName }
+          : null,
+    });
+  }
+
+  return {
+    lockedUpto,
+    totalUnallocatedLines,
+    skippedLockedLines,
+    plan,
+  };
+}
+
+export async function previewDefaultBackfill(
+  scope: ReportScope,
+  input: { fromDate: IsoDate; toDate: IsoDate },
+  customClient?: Sql,
+): Promise<BackfillPreviewResult> {
+  const client = customClient ?? pgClient;
+  return withTenantTx(client, scope.companyId, scope.userId, async (tx) => {
+    await assertCpcPermission(tx, scope, "analysis.reclassify");
+    const res = await computeBackfillPlanInTx(
+      tx,
+      scope,
+      input.fromDate,
+      input.toDate,
+    );
+    return {
+      fromDate: input.fromDate,
+      toDate: input.toDate,
+      lockedUptoDate: res.lockedUpto,
+      totalUnallocatedLines: res.totalUnallocatedLines,
+      eligibleLines: res.plan.length,
+      skippedLockedLines: res.skippedLockedLines,
+      previewItems: res.plan.slice(0, 50).map((p) => ({
+        voucherLineId: p.voucherLineId,
+        voucherId: p.voucherId,
+        voucherNumber: p.voucherNumber,
+        date: p.date,
+        ledgerName: p.ledgerName,
+        amount: p.amount,
+        fillCostCentreName: p.fillCc?.costCentreName ?? null,
+        fillProfitCentreName: p.fillPc?.profitCentreName ?? null,
+      })),
+    };
+  });
+}
+
+export async function applyDefaultBackfill(
+  scope: ReportScope,
+  input: { fromDate: IsoDate; toDate: IsoDate },
+  customClient?: Sql,
+): Promise<BackfillApplyResult> {
+  const client = customClient ?? pgClient;
+  return withTenantTx(client, scope.companyId, scope.userId, async (tx) => {
+    await assertCpcPermission(tx, scope, "analysis.reclassify");
+    const res = await computeBackfillPlanInTx(
+      tx,
+      scope,
+      input.fromDate,
+      input.toDate,
+    );
+    if (res.plan.length === 0) {
+      return {
+        fromDate: input.fromDate,
+        toDate: input.toDate,
+        updatedLines: 0,
+        skippedLockedLines: res.skippedLockedLines,
+      };
+    }
+
+    await tx.execute(
+      sql`SELECT set_config('cpc.allow_line_meta_update', 'on', true)`,
+    );
+
+    for (const item of res.plan) {
+      if (item.fillCc) {
+        const amtStr = new Decimal(item.amountPaise).div(100).toFixed(2);
+        await tx.execute(sql`
+          INSERT INTO cost_centre_allocation (
+            company_id, voucher_id, voucher_line_id, cost_category_id, cost_centre_id,
+            cost_centre_name, amount, amount_paise, share_percent, share_basis,
+            source, version, created_by
+          ) VALUES (
+            ${scope.companyId}::uuid,
+            ${item.voucherId}::uuid,
+            ${item.voucherLineId}::uuid,
+            ${item.fillCc.costCategoryId}::uuid,
+            ${item.fillCc.costCentreId}::uuid,
+            ${item.fillCc.costCentreName},
+            ${amtStr}::numeric,
+            ${item.amountPaise},
+            100.0000::numeric,
+            'derived',
+            'rule',
+            1,
+            ${scope.userId}
+          )
+        `);
+        await tx.execute(sql`
+          UPDATE voucher_line
+          SET cost_centre_name = ${item.fillCc.costCentreName}
+          WHERE company_id = ${scope.companyId}::uuid
+            AND id = ${item.voucherLineId}::uuid
+        `);
+      }
+
+      if (item.fillPc) {
+        await tx.execute(sql`
+          UPDATE voucher_line
+          SET profit_centre_id = ${item.fillPc.profitCentreId}::uuid,
+              profit_centre_source = 'rule'
+          WHERE company_id = ${scope.companyId}::uuid
+            AND id = ${item.voucherLineId}::uuid
+        `);
+      }
+    }
+
+    await writeCpcAudit(tx, scope, {
+      action: "CPC_GUIDED_BACKFILL",
+      entityType: "voucher_line",
+      entityId: scope.companyId,
+      changes: {
+        fromDate: input.fromDate,
+        toDate: input.toDate,
+        updatedLines: res.plan.length,
+        skippedLockedLines: res.skippedLockedLines,
+      },
+    });
+
+    return {
+      fromDate: input.fromDate,
+      toDate: input.toDate,
+      updatedLines: res.plan.length,
+      skippedLockedLines: res.skippedLockedLines,
+    };
   });
 }

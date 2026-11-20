@@ -269,6 +269,24 @@ export const TOOL_INPUTS: Record<ToolName, z.ZodType<object>> = {
       .min(1),
     notes: z.string().max(400).optional(),
   }),
+  cpc_summary: z.object({
+    dimension: z.enum(["cost_centre", "profit_centre"]).optional(),
+    allocationMode: z.enum(["post_allocation", "pre_allocation"]).optional(),
+    ...period,
+  }),
+  cpc_pnl_comparison: z.object({
+    allocationMode: z.enum(["post_allocation", "pre_allocation"]).optional(),
+    ...period,
+  }),
+  cpc_budget_variance: z.object({
+    dimension: z.enum(["cost_centre", "profit_centre"]).optional(),
+    fiscalYearName: z.string().max(40).optional(),
+  }),
+  cpc_needs_allocation: z.object({
+    fromDate: date.optional(),
+    toDate: date.optional(),
+  }),
+  cpc_suggest_reclass: z.object({}),
 };
 
 const toolName = z.enum(TOOL_NAMES as [ToolName, ...ToolName[]]);
@@ -385,6 +403,16 @@ export const TOOL_HINTS: Record<ToolName, string> = {
     "inspect pending purchase orders, unbilled GRNs, and 3-way match variances",
   draft_purchase_order:
     "create a draft purchase order for review (never submitted or approved automatically)",
+  cpc_summary:
+    "cost centre or profit centre summary spend, revenue, and net profit",
+  cpc_pnl_comparison:
+    "side-by-side profit centre P&L comparison across branches or segments",
+  cpc_budget_variance:
+    "budget vs actual utilization, open PO commitments, and overspend variance",
+  cpc_needs_allocation:
+    "unallocated P&L entries missing a cost centre or profit centre",
+  cpc_suggest_reclass:
+    "draft suggestions for assigning unallocated entries based on past history",
 };
 
 /** Tool list for a model prompt: names plus what they answer. */

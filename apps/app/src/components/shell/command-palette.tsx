@@ -438,6 +438,7 @@ export function CommandPalette({
     for (const id of aiIds) {
       const entry = NAV_BY_ID.get(id);
       if (!entry || seenManifest.has(id)) continue;
+      if (entry.cpcOnly && !cpcEnabled) continue;
       seenManifest.add(id);
       const tKey =
         entry.kind === "report" && entry.id.startsWith("report.")
@@ -586,6 +587,7 @@ export function CommandPalette({
     const recentFromSearch: UnifiedSearchItem[] = recentIds
       .map((id) => NAV_BY_ID.get(id))
       .filter((e): e is NavEntry => Boolean(e))
+      .filter((e) => (e.cpcOnly ? cpcEnabled : true))
       .filter(
         (e) =>
           !starredKeys.has(`nav:${e.id}`) &&
@@ -603,7 +605,13 @@ export function CommandPalette({
     ];
 
     return { starred, recents, suggested };
-  }, [fav?.visibleFavorites, fav?.recents, recentIds, starActionItems]);
+  }, [
+    fav?.visibleFavorites,
+    fav?.recents,
+    recentIds,
+    starActionItems,
+    cpcEnabled,
+  ]);
 
   // Live category counts for chips
   const categoryCounts = React.useMemo(() => {

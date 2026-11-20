@@ -737,5 +737,66 @@ export function createIndiSdkTools(
         return out;
       },
     }),
+
+    cpc_summary: tool({
+      description:
+        "Summarize spend, revenue, and net profit/cost across Cost Centres or Profit Centres for a period (respects user access controls and shows Pre/Post allocation).",
+      inputSchema: z.object({
+        dimension: z.enum(["cost_centre", "profit_centre"]).default("cost_centre"),
+        allocationMode: z
+          .enum(["post_allocation", "pre_allocation"])
+          .default("post_allocation"),
+        period: z.string().optional(),
+        from: z.string().optional(),
+        to: z.string().optional(),
+      }),
+      execute: async (input) =>
+        runCachedReadTool(scope, "cpc_summary", input, options.onTrace),
+    }),
+
+    cpc_pnl_comparison: tool({
+      description:
+        "Compare Profit Centres (branches, stores, segments) side-by-side by Revenue, Direct Costs, Overhead, and Net Profit.",
+      inputSchema: z.object({
+        allocationMode: z
+          .enum(["post_allocation", "pre_allocation"])
+          .default("post_allocation"),
+        period: z.string().optional(),
+        from: z.string().optional(),
+        to: z.string().optional(),
+      }),
+      execute: async (input) =>
+        runCachedReadTool(scope, "cpc_pnl_comparison", input, options.onTrace),
+    }),
+
+    cpc_budget_variance: tool({
+      description:
+        "Inspect Budget vs Actual utilization, open Purchase Order commitments, and remaining variance across Cost Centres or Profit Centres.",
+      inputSchema: z.object({
+        dimension: z.enum(["cost_centre", "profit_centre"]).default("cost_centre"),
+        fiscalYearName: z.string().optional(),
+      }),
+      execute: async (input) =>
+        runCachedReadTool(scope, "cpc_budget_variance", input, options.onTrace),
+    }),
+
+    cpc_needs_allocation: tool({
+      description:
+        "List P&L entries that are still missing a Cost Centre or Profit Centre assignment and compute their total unallocated INR amount.",
+      inputSchema: z.object({
+        fromDate: z.string().optional(),
+        toDate: z.string().optional(),
+      }),
+      execute: async (input) =>
+        runCachedReadTool(scope, "cpc_needs_allocation", input, options.onTrace),
+    }),
+
+    cpc_suggest_reclass: tool({
+      description:
+        "Suggest draft Cost Centre and Profit Centre assignments for unallocated entries based on historical ledger/party patterns. Read-only suggestion; never modifies or posts vouchers.",
+      inputSchema: z.object({}),
+      execute: async (input) =>
+        runCachedReadTool(scope, "cpc_suggest_reclass", input, options.onTrace),
+    }),
   };
 }

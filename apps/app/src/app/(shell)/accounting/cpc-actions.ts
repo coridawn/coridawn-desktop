@@ -7,6 +7,7 @@ import {
 } from "@indisoftpro/services/accounts";
 import {
   approveBudget,
+  applyDefaultBackfill,
   bulkAssignNeedsAllocation,
   bulkUpdateCostCentres,
   carryForwardSkfValues,
@@ -37,19 +38,23 @@ import {
   listAllocationCycleRuns,
   listAllocationTemplates,
   listBudgets,
+  listCompanyMembersForAccess,
   listCostCategories,
   listCostCentres,
   listProfitCentres,
   listStatisticalKeyFigures,
   listStatisticalKeyValues,
+  listUserAnalysisAccess,
   lockBudget,
   previewAllocationCycle,
+  previewDefaultBackfill,
   reclassifyVoucherLineAnalysis,
   reverseAllocationCycleRun,
   runAllocationCycle,
   runCpcSetupWizard,
   saveAllocationTemplate,
   saveBudgetLines,
+  setUserAnalysisAccess,
   updateAccountGroupAnalysisModes,
   updateAllocationCycle,
   updateCostCentre,
@@ -62,12 +67,15 @@ import {
   type AllocationCycleRunDto,
   type AnalysisMode,
   type AllocationTemplateDto,
+  type BackfillApplyResult,
+  type BackfillPreviewResult,
   type BudgetDetail,
   type BudgetDimension,
   type BudgetLineInput,
   type BudgetSummaryRow,
   type BudgetVsActualReport,
   type CentreImpactPreview,
+  type CompanyMemberForAccessDto,
   type ComputePhasingInput,
   type ComputePhasingResult,
   type CostCategoryRow,
@@ -88,6 +96,7 @@ import {
   type UpdateCostCentreInput,
   type UpdateCpcSettingsInput,
   type UpdateProfitCentreInput,
+  type UserAnalysisAccessRow,
 } from "@indisoftpro/services/cpc";
 import { authorize } from "@indisoftpro/services/security";
 import {
@@ -758,5 +767,66 @@ export async function reverseAllocationCycleRunAction(input: {
     revalidatePath("/reports");
     revalidatePath("/");
     return run;
+  });
+}
+
+export async function listCompanyMembersForAccessAction(): Promise<
+  GateResult<CompanyMemberForAccessDto[]>
+> {
+  const gate = await readGate();
+  return attempt(gate, "list company members for access control", (scope) =>
+    listCompanyMembersForAccess(scope),
+  );
+}
+
+export async function listUserAnalysisAccessAction(
+  targetUserId?: string,
+): Promise<GateResult<UserAnalysisAccessRow[]>> {
+  const gate = await readGate();
+  return attempt(gate, "list user analysis access", (scope) =>
+    listUserAnalysisAccess(scope, targetUserId),
+  );
+}
+
+export async function setUserAnalysisAccessAction(
+  input: Parameters<typeof setUserAnalysisAccess>[1],
+): Promise<GateResult<{ ok: true }>> {
+  const gate = await writeGate("cc.manage");
+  return attempt(gate, "update user centre access", async (scope) => {
+    await setUserAnalysisAccess(scope, input);
+    revalidatePath("/accounting/cost-centres");
+    revalidatePath("/accounting/profit-centres");
+    return { ok: true as const };
+  });
+}
+
+export async function previewDefaultBackfillAction(input: {
+  fromDate: string;
+  toDate: string;
+}): Promise<GateResult<BackfillPreviewResult>> {
+  const gate = await writeGate("analysis.reclassify");
+  return attempt(gate, "preview default backfill", (scope) =>
+    previewDefaultBackfill(scope, {
+      fromDate: input.fromDate as Parameters<typeof previewDefaultBackfill>[1]["fromDate"],
+      toDate: input.toDate as Parameters<typeof previewDefaultBackfill>[1]["toDate"],
+    }),
+  );
+}
+
+export async function applyDefaultBackfillAction(input: {
+  fromDate: string;
+  toDate: string;
+}): Promise<GateResult<BackfillApplyResult>> {
+  const gate = await writeGate("analysis.reclassify");
+  return attempt(gate, "apply default backfill", async (scope) => {
+    const res = await applyDefaultBackfill(scope, {
+      fromDate: input.fromDate as Parameters<typeof applyDefaultBackfill>[1]["fromDate"],
+      toDate: input.toDate as Parameters<typeof applyDefaultBackfill>[1]["toDate"],
+    });
+    revalidatePath("/vouchers");
+    revalidatePath("/reports");
+    revalidatePath("/reports/needs-allocation");
+    revalidatePath("/settings/cost-profit-centres");
+    return res;
   });
 }

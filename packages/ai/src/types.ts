@@ -70,7 +70,12 @@ export type ToolName =
   | "search_accounting_records"
   | "navigate_to_page"
   | "list_procurement"
-  | "draft_purchase_order";
+  | "draft_purchase_order"
+  | "cpc_summary"
+  | "cpc_pnl_comparison"
+  | "cpc_budget_variance"
+  | "cpc_needs_allocation"
+  | "cpc_suggest_reclass";
 
 export const TOOL_NAMES: ToolName[] = [
   "get_summary",
@@ -117,6 +122,11 @@ export const TOOL_NAMES: ToolName[] = [
   "navigate_to_page",
   "list_procurement",
   "draft_purchase_order",
+  "cpc_summary",
+  "cpc_pnl_comparison",
+  "cpc_budget_variance",
+  "cpc_needs_allocation",
+  "cpc_suggest_reclass",
 ];
 
 /** A tool call the model (or the rule engine) asked for, arguments included. */

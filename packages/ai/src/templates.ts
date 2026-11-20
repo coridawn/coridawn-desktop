@@ -87,6 +87,16 @@ export const TOOL_TEMPLATES: Record<ToolName, string> = {
     "Found {f_po_count} pending purchase order(s) and {f_grn_count} unbilled GRN(s).",
   draft_purchase_order:
     "Prepared draft Purchase Order {f_po_number} for {f_supplier} totaling {f_amount}. Review and submit before sending to the supplier.",
+  cpc_summary:
+    "Cost & Profit summary across {f_count} centres: total net P&L impact is {f_total}. Top performer: {f_top_name} ({f_top_value}).",
+  cpc_pnl_comparison:
+    "Compared {f_count} profit centres; highest net profit is {f_top_name} at {f_top_value}.",
+  cpc_budget_variance:
+    "Budget variance across {f_count} lines: Annual budget {f_budget}, Actual + Committed {f_actual}, remaining variance {f_variance}.",
+  cpc_needs_allocation:
+    "Found {f_count} P&L entries totaling {f_total} waiting for Cost or Profit Centre assignment.",
+  cpc_suggest_reclass:
+    "Prepared draft allocation suggestions for {f_count} unallocated entries based on ledger and recent history. Review Needs Allocation to apply.",
 };
 
 /** Facts are strings the books produced; `kind` is only for presentation. */

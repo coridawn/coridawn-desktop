@@ -189,6 +189,106 @@ export async function setUserAnalysisAccess(
   });
 }
 
+export interface UserAnalysisAccessRow {
+  id: string;
+  userId: string;
+  dimension: "cost_centre" | "profit_centre";
+  centreId: string;
+  centreName: string;
+  centreCode: string;
+  canView: boolean;
+  canPost: boolean;
+}
+
+export interface CompanyMemberForAccessDto {
+  userId: string;
+  email: string;
+  name: string;
+  role: string;
+}
+
+export async function listCompanyMembersForAccess(
+  scope: ReportScope,
+  customClient?: Sql,
+): Promise<CompanyMemberForAccessDto[]> {
+  const client = customClient ?? pgClient;
+  return withTenantTx(client, scope.companyId, scope.userId, async (tx) => {
+    const rows = await tx.execute<{
+      user_id: string;
+      role: string;
+      email: string | null;
+      name: string | null;
+    }>(sql`
+      SELECT
+        m.user_id,
+        m.role,
+        u.email,
+        u.name
+      FROM membership m
+      LEFT JOIN "user" u ON u.id = m.user_id
+      WHERE m.company_id = ${scope.companyId}::uuid
+        AND m.is_active = true
+      ORDER BY
+        CASE m.role WHEN 'owner' THEN 0 WHEN 'admin' THEN 1 WHEN 'staff' THEN 2 ELSE 3 END,
+        COALESCE(u.name, u.email, m.user_id) ASC
+    `);
+    return rows.map((r) => ({
+      userId: r.user_id,
+      email: r.email ?? r.user_id,
+      name: r.name?.trim() || r.email || r.user_id,
+      role: r.role,
+    }));
+  });
+}
+
+export async function listUserAnalysisAccess(
+  scope: ReportScope,
+  targetUserId?: string,
+  customClient?: Sql,
+): Promise<UserAnalysisAccessRow[]> {
+  const client = customClient ?? pgClient;
+  return withTenantTx(client, scope.companyId, scope.userId, async (tx) => {
+    const rows = await tx.execute<{
+      id: string;
+      user_id: string;
+      dimension: "cost_centre" | "profit_centre";
+      centre_id: string;
+      centre_name: string | null;
+      centre_code: string | null;
+      can_view: boolean;
+      can_post: boolean;
+    }>(sql`
+      SELECT
+        uaa.id::text,
+        uaa.user_id,
+        uaa.dimension,
+        uaa.centre_id::text,
+        COALESCE(cc.name, pc.name, 'Centre') AS centre_name,
+        COALESCE(cc.code, pc.code, '') AS centre_code,
+        uaa.can_view,
+        uaa.can_post
+      FROM user_analysis_access uaa
+      LEFT JOIN cost_centre cc
+        ON cc.id = uaa.centre_id AND cc.company_id = uaa.company_id
+      LEFT JOIN profit_centre pc
+        ON pc.id = uaa.centre_id AND pc.company_id = uaa.company_id
+      WHERE uaa.company_id = ${scope.companyId}::uuid
+        ${targetUserId ? sql`AND uaa.user_id = ${targetUserId}` : sql``}
+      ORDER BY uaa.user_id ASC, uaa.dimension ASC, centre_name ASC
+    `);
+    return rows.map((r) => ({
+      id: r.id,
+      userId: r.user_id,
+      dimension: r.dimension,
+      centreId: r.centre_id,
+      centreName: r.centre_name ?? "Centre",
+      centreCode: r.centre_code ?? "",
+      canView: Boolean(r.can_view),
+      canPost: Boolean(r.can_post),
+    }));
+  });
+}
+
 function suggestCode(name: string, existingCodes: Set<string>): string {
   const base =
     name

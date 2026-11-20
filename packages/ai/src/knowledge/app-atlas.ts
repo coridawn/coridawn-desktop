@@ -584,6 +584,72 @@ export const APP_ROUTE_ATLAS: AppRouteAtlasEntry[] = [
     workflows: ["Switch between businesses", "Compare metrics across entities"],
     aliases: ["portfolio", "all businesses", "multi company", "companies"],
   },
+  {
+    route: "/accounting/cost-centres",
+    title: "Cost Centres",
+    module: "accounts",
+    navSection: "primary",
+    description:
+      "Hierarchical Cost Centres & parallel Cost Categories for departments, projects, and vehicles.",
+    workflows: [
+      "Create and organize cost centre hierarchy",
+      "Assign default profit centres and budget modes",
+      "Manage per-user cost centre view & posting access",
+    ],
+    aliases: ["cost centres", "cost centers", "departments", "projects", "cost categories"],
+  },
+  {
+    route: "/accounting/profit-centres",
+    title: "Profit Centres",
+    module: "accounts",
+    navSection: "primary",
+    description:
+      "Branches, divisions, and channels with independent Revenue minus Cost P&L reporting.",
+    workflows: [
+      "Create branches and divisions",
+      "Link warehouses/godowns and default reporting segments",
+    ],
+    aliases: ["profit centres", "profit centers", "branches", "divisions", "segments"],
+  },
+  {
+    route: "/accounting/budgets",
+    title: "Cost & Profit Centre Budgets",
+    module: "accounts",
+    navSection: "primary",
+    description:
+      "12-month Apr–Mar budgets per centre with even/seasonal phasing, approvals, and warn/block spend control.",
+    workflows: [
+      "Create draft FY budget and apply phasing helpers",
+      "Approve or lock budgets and monitor Budget vs Actual",
+    ],
+    aliases: ["budgets", "budget vs actual", "budget control", "spending limit"],
+  },
+  {
+    route: "/accounting/cost-allocation",
+    title: "Overhead Cost Allocation",
+    module: "accounts",
+    navSection: "primary",
+    description:
+      "Statistical Key Figures (Sq Ft, Headcount) and GL-invariant overhead allocation cycles.",
+    workflows: [
+      "Record Statistical Key Figures per month",
+      "Preview, post, or reverse allocation cycles",
+    ],
+    aliases: ["allocation cycles", "overhead allocation", "skf", "statistical key figures"],
+  },
+  {
+    route: "/reports/needs-allocation",
+    title: "Needs Allocation Queue",
+    module: "reports",
+    navSection: "books",
+    description:
+      "Review and bulk-assign P&L voucher lines missing Cost Centre or Profit Centre tags.",
+    workflows: [
+      "Filter unallocated P&L entries",
+      "Apply smart history suggestions or bulk assign centres",
+    ],
+    aliases: ["needs allocation", "unallocated entries", "reclassify cost centre"],
+  },
 ];
 
 /**

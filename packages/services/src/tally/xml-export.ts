@@ -2,7 +2,9 @@ import { sql } from "drizzle-orm";
 import Decimal from "decimal.js";
 import { createSql, withTenantTx } from "@indisoftpro/db";
 import type { IsoDate, ReportScope } from "@indisoftpro/contracts";
+import { getCpcSettingsInTx } from "../cpc/masters";
 
+type Sql = ReturnType<typeof createSql>;
 const pgClient = createSql();
 
 function escapeXml(value: string): string {
@@ -36,11 +38,15 @@ const TALLY_VOUCHER_TYPE_LABEL: Record<string, string> = {
 export async function exportFullTallyXml(
   scope: ReportScope,
   input?: { fromDate?: IsoDate; toDate?: IsoDate },
+  customClient?: Sql,
 ): Promise<string> {
   const fromDate = input?.fromDate ?? scope.period.from;
   const toDate = input?.toDate ?? scope.period.to;
+  const client = customClient ?? pgClient;
 
-  return withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
+  return withTenantTx(client, scope.companyId, scope.userId, async (tx) => {
+    const cpcSettings = await getCpcSettingsInTx(tx, scope.companyId);
+    const includeCpc = cpcSettings.effectiveEnabled;
     const [co] = await tx.execute<{ legal_name: string }>(sql`
       SELECT legal_name FROM company WHERE id = ${scope.companyId}::uuid LIMIT 1
     `);
@@ -96,12 +102,13 @@ export async function exportFullTallyXml(
     `);
 
     const lines = await tx.execute<{
+      line_id: string;
       voucher_id: string;
       account_name: string;
       debit: string;
       credit: string;
     }>(sql`
-      SELECT vl.voucher_id, a.name AS account_name,
+      SELECT vl.id::text AS line_id, vl.voucher_id, a.name AS account_name,
              vl.debit::text, vl.credit::text
       FROM voucher_line vl
       JOIN voucher v ON v.id = vl.voucher_id AND v.company_id = vl.company_id
@@ -113,6 +120,80 @@ export async function exportFullTallyXml(
         AND v.date <= ${toDate}::date
       ORDER BY vl.created_at ASC
     `);
+
+    const cpcCategories = includeCpc
+      ? await tx.execute<{ id: string; name: string }>(sql`
+          SELECT id::text, name
+          FROM cost_category
+          WHERE company_id = ${scope.companyId}::uuid
+          ORDER BY sort_order ASC, name ASC
+        `)
+      : [];
+
+    const cpcCentres = includeCpc
+      ? await tx.execute<{
+          id: string;
+          name: string;
+          category_name: string | null;
+          parent_name: string | null;
+          depth: number;
+          sort_order: number;
+        }>(sql`
+          SELECT cc.id::text, cc.name, cat.name AS category_name,
+            par.name AS parent_name, cc.depth::int, cc.sort_order::int
+          FROM cost_centre cc
+          LEFT JOIN cost_category cat
+            ON cat.id = cc.category_id AND cat.company_id = cc.company_id
+          LEFT JOIN cost_centre par
+            ON par.id = cc.parent_id AND par.company_id = cc.company_id
+          WHERE cc.company_id = ${scope.companyId}::uuid
+          ORDER BY cc.depth ASC, cc.sort_order ASC, cc.name ASC
+        `)
+      : [];
+
+    const lineAllocs = includeCpc
+      ? await tx.execute<{
+          voucher_line_id: string;
+          category_name: string;
+          cost_centre_name: string;
+          amount_paise: string | number;
+        }>(sql`
+          SELECT
+            cca.voucher_line_id::text,
+            COALESCE(cat.name, 'Primary Cost Category') AS category_name,
+            cc.name AS cost_centre_name,
+            cca.amount_paise::bigint
+          FROM cost_centre_allocation cca
+          JOIN voucher_line vl ON vl.id = cca.voucher_line_id AND vl.company_id = cca.company_id
+          JOIN voucher v ON v.id = vl.voucher_id AND v.company_id = vl.company_id
+          JOIN cost_centre cc ON cc.id = cca.cost_centre_id AND cc.company_id = cca.company_id
+          LEFT JOIN cost_category cat ON cat.id = cca.cost_category_id AND cat.company_id = cca.company_id
+          WHERE cca.company_id = ${scope.companyId}::uuid
+            AND v.status = 'posted'
+            AND v.is_cancelled = false
+            AND v.date >= ${fromDate}::date
+            AND v.date <= ${toDate}::date
+          ORDER BY cat.sort_order ASC, cc.sort_order ASC, cc.name ASC
+        `)
+      : [];
+
+    const allocsByLine = new Map<
+      string,
+      Map<string, Array<{ costCentreName: string; amountPaise: number }>>
+    >();
+    for (const a of lineAllocs) {
+      let byCat = allocsByLine.get(a.voucher_line_id);
+      if (!byCat) {
+        byCat = new Map();
+        allocsByLine.set(a.voucher_line_id, byCat);
+      }
+      const list = byCat.get(a.category_name) ?? [];
+      list.push({
+        costCentreName: a.cost_centre_name,
+        amountPaise: Number(a.amount_paise),
+      });
+      byCat.set(a.category_name, list);
+    }
 
     type LineRow = (typeof lines)[number];
     const linesByVoucher = new Map<string, LineRow[]>();
@@ -148,6 +229,31 @@ export async function exportFullTallyXml(
         `          </GROUP>`,
         `        </TALLYMESSAGE>`,
       );
+    }
+
+    if (includeCpc) {
+      for (const cat of cpcCategories) {
+        parts.push(
+          `        <TALLYMESSAGE xmlns:UDF="TallyUDF">`,
+          `          <COSTCATEGORY NAME="${escapeXml(cat.name)}" ACTION="Create">`,
+          `            <NAME>${escapeXml(cat.name)}</NAME>`,
+          `          </COSTCATEGORY>`,
+          `        </TALLYMESSAGE>`,
+        );
+      }
+      for (const cc of cpcCentres) {
+        parts.push(
+          `        <TALLYMESSAGE xmlns:UDF="TallyUDF">`,
+          `          <COSTCENTRE NAME="${escapeXml(cc.name)}" ACTION="Create">`,
+          `            <NAME>${escapeXml(cc.name)}</NAME>`,
+          `            <CATEGORY>${escapeXml(cc.category_name ?? "Primary Cost Category")}</CATEGORY>`,
+          ...(cc.parent_name
+            ? [`            <PARENT>${escapeXml(cc.parent_name)}</PARENT>`]
+            : []),
+          `          </COSTCENTRE>`,
+          `        </TALLYMESSAGE>`,
+        );
+      }
     }
 
     for (const l of ledgers) {
@@ -198,8 +304,30 @@ export async function exportFullTallyXml(
           `              <LEDGERNAME>${escapeXml(ln.account_name)}</LEDGERNAME>`,
           `              <ISDEEMEDPOSITIVE>${isDr ? "Yes" : "No"}</ISDEEMEDPOSITIVE>`,
           `              <AMOUNT>${amt}</AMOUNT>`,
-          `            </ALLLEDGERENTRIES.LIST>`,
         );
+
+        const byCat = includeCpc ? allocsByLine.get(ln.line_id) : undefined;
+        if (byCat) {
+          for (const [catName, ccItems] of byCat.entries()) {
+            parts.push(
+              `              <CATEGORYALLOCATIONS.LIST>`,
+              `                <CATEGORY>${escapeXml(catName)}</CATEGORY>`,
+            );
+            for (const item of ccItems) {
+              const ccDec = new Decimal(item.amountPaise).div(100);
+              const ccAmt = isDr ? ccDec.neg().toFixed(2) : ccDec.toFixed(2);
+              parts.push(
+                `                <COSTCENTREALLOCATIONS.LIST>`,
+                `                  <NAME>${escapeXml(item.costCentreName)}</NAME>`,
+                `                  <AMOUNT>${ccAmt}</AMOUNT>`,
+                `                </COSTCENTREALLOCATIONS.LIST>`,
+              );
+            }
+            parts.push(`              </CATEGORYALLOCATIONS.LIST>`);
+          }
+        }
+
+        parts.push(`            </ALLLEDGERENTRIES.LIST>`);
       }
 
       parts.push(`          </VOUCHER>`, `        </TALLYMESSAGE>`);

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import type {
   CentreImpactPreview,
   CentreStatus,
+  CompanyMemberForAccessDto,
   CostCategoryRow,
   CostCentreRow,
   CostCentreType,
@@ -105,6 +106,9 @@ import {
   getCentreImpactPreviewAction,
   getCpcCsvTemplateAction,
   importTallyCostCentresXmlAction,
+  listCompanyMembersForAccessAction,
+  listUserAnalysisAccessAction,
+  setUserAnalysisAccessAction,
   updateCostCentreAction,
   updateProfitCentreAction,
 } from "@/app/(shell)/accounting/cpc-actions";
@@ -292,6 +296,48 @@ export function CentresWorkspace({
 
   // Archive / delete confirm dialog
   const [archiveTarget, setArchiveTarget] = React.useState<UnifiedRow | null>(null);
+
+  // Centre Access Control dialog (per-user view/post scoping)
+  const [accessOpen, setAccessOpen] = React.useState(false);
+  const [accessMembers, setAccessMembers] = React.useState<
+    CompanyMemberForAccessDto[]
+  >([]);
+  const [accessUserId, setAccessUserId] = React.useState("");
+  const [accessMap, setAccessMap] = React.useState<
+    Record<string, { canView: boolean; canPost: boolean }>
+  >({});
+  const [accessSaving, setAccessSaving] = React.useState(false);
+
+  const loadAccessForUser = React.useCallback(async (uid: string) => {
+    const res = await listUserAnalysisAccessAction(uid);
+    if (!res.ok) return;
+    const next: Record<string, { canView: boolean; canPost: boolean }> = {};
+    for (const r of res.data) {
+      next[`${r.dimension}:${r.centreId}`] = {
+        canView: r.canView,
+        canPost: r.canPost,
+      };
+    }
+    setAccessMap(next);
+  }, []);
+
+  const openAccessControl = async () => {
+    setAccessOpen(true);
+    const memRes = await listCompanyMembersForAccessAction();
+    if (!memRes.ok) {
+      toastManager.add({ title: memRes.error, type: "error" });
+      return;
+    }
+    setAccessMembers(memRes.data);
+    const firstNonOwner =
+      memRes.data.find((m) => m.role !== "owner")?.userId ??
+      memRes.data[0]?.userId ??
+      "";
+    setAccessUserId(firstNonOwner);
+    if (firstNonOwner) {
+      await loadAccessForUser(firstNonOwner);
+    }
+  };
 
   // Bulk move dialog
   const [moveOpen, setMoveOpen] = React.useState(false);
@@ -626,6 +672,16 @@ export function CentresWorkspace({
             <UploadIcon className="size-4" aria-hidden="true" />
             Import / Export
           </Button>
+          {canManage && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => void openAccessControl()}
+            >
+              Access control
+            </Button>
+          )}
           {canManage && (
             <Button type="button" size="sm" onClick={() => openCreate("")}>
               <PlusIcon className="size-4" aria-hidden="true" />
@@ -1538,6 +1594,149 @@ export function CentresWorkspace({
               }}
             >
               Create
+            </Button>
+          </DialogFooter>
+        </DialogPopup>
+      </Dialog>
+
+      {/* Centre-Owner / User Access Control Dialog */}
+      <Dialog open={accessOpen} onOpenChange={setAccessOpen}>
+        <DialogPopup className="sm:max-w-xl">
+          <DialogHeader>
+            <DialogTitle>Centre access control</DialogTitle>
+            <DialogDescription>
+              Restrict which cost or profit centres a team member can view in
+              reports or select on transactions. Leave unchecked to allow all
+              centres.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col gap-4">
+            <div className="flex flex-col gap-1.5">
+              <Label>Team member</Label>
+              <Select
+                value={accessUserId}
+                onValueChange={(v) => {
+                  const uid = v ?? "";
+                  setAccessUserId(uid);
+                  if (uid) void loadAccessForUser(uid);
+                }}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Choose user" />
+                </SelectTrigger>
+                <SelectContent>
+                  {accessMembers.map((m) => (
+                    <SelectItem key={m.userId} value={m.userId}>
+                      {m.name} ({m.role})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="max-h-72 overflow-y-auto rounded-md border">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Centre</TableHead>
+                    <TableHead>Dimension</TableHead>
+                    <TableHead className="text-center">View</TableHead>
+                    <TableHead className="text-center">Post</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {[
+                    ...costCentres.map((c) => ({
+                      dim: "cost_centre" as const,
+                      id: c.id,
+                      name: c.name,
+                    })),
+                    ...profitCentres
+                      .filter((p) => !p.isSystem)
+                      .map((p) => ({
+                        dim: "profit_centre" as const,
+                        id: p.id,
+                        name: p.name,
+                      })),
+                  ].map((c) => {
+                    const key = `${c.dim}:${c.id}`;
+                    const cur = accessMap[key] ?? {
+                      canView: false,
+                      canPost: false,
+                    };
+                    return (
+                      <TableRow key={key}>
+                        <TableCell className="text-sm">{c.name}</TableCell>
+                        <TableCell className="text-xs text-muted-foreground">
+                          {c.dim === "cost_centre" ? "Cost centre" : "Profit centre"}
+                        </TableCell>
+                        <TableCell className="text-center">
+                          <Checkbox
+                            checked={cur.canView}
+                            onCheckedChange={(chk) =>
+                              setAccessMap((prev) => ({
+                                ...prev,
+                                [key]: { ...cur, canView: Boolean(chk) },
+                              }))
+                            }
+                          />
+                        </TableCell>
+                        <TableCell className="text-center">
+                          <Checkbox
+                            checked={cur.canPost}
+                            onCheckedChange={(chk) =>
+                              setAccessMap((prev) => ({
+                                ...prev,
+                                [key]: {
+                                  canView: cur.canView || Boolean(chk),
+                                  canPost: Boolean(chk),
+                                },
+                              }))
+                            }
+                          />
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setAccessOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              disabled={accessSaving || !accessUserId}
+              onClick={async () => {
+                setAccessSaving(true);
+                const entries = Object.entries(accessMap)
+                  .filter(([, val]) => val.canView || val.canPost)
+                  .map(([key, val]) => {
+                    const [dim, cid] = key.split(":");
+                    return {
+                      dimension: dim as "cost_centre" | "profit_centre",
+                      centreId: cid!,
+                      canView: val.canView,
+                      canPost: val.canPost,
+                    };
+                  });
+                const res = await setUserAnalysisAccessAction({
+                  targetUserId: accessUserId,
+                  entries,
+                });
+                setAccessSaving(false);
+                if (!res.ok) {
+                  toastManager.add({ title: res.error, type: "error" });
+                  return;
+                }
+                toastManager.add({
+                  title: "Centre access permissions saved.",
+                  type: "success",
+                });
+                setAccessOpen(false);
+              }}
+            >
+              Save access
             </Button>
           </DialogFooter>
         </DialogPopup>

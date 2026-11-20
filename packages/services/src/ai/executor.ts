@@ -50,6 +50,13 @@ import {
   getPendingPurchaseOrdersReport,
   getThreeWayMatchVarianceReport,
 } from "../procurement";
+import {
+  getBudgetVsActualReport,
+  getCpcSettings,
+  getNeedsAllocationQueue,
+  runCpcReport,
+  suggestCentreForLine,
+} from "../cpc";
 
 const reports = createReportQueries();
 const parties = createPartyService();
@@ -3039,6 +3046,264 @@ async function runCompanyTool(
         ],
         sources: [sourceFor("Purchase Order Draft", poDateInput, poDateInput)],
       });
+    }
+    case "cpc_summary": {
+      const settings = await getCpcSettings(scope);
+      if (!settings.effectiveEnabled) {
+        return emptyResult(
+          "Cost & Profit Centres are not enabled for this business yet.",
+        );
+      }
+      const dim =
+        text(input.dimension) === "profit_centre"
+          ? "profit_centre"
+          : "cost_centre";
+      const allocMode =
+        text(input.allocationMode) === "pre_allocation"
+          ? "pre_allocation"
+          : "post_allocation";
+      const report = await runCpcReport(
+        scope,
+        dim === "profit_centre" ? "pc-pnl" : "cc-summary",
+        { fromDate: from, toDate: to, allocationMode: allocMode },
+      );
+      const topRow = report.rows[0];
+      const topVal =
+        dim === "profit_centre"
+          ? (topRow?.cells.netProfit?.text ?? "₹0.00")
+          : (topRow?.cells.rolledNetCost?.text ?? "₹0.00");
+      const footerTotal =
+        report.footer?.netProfit?.text ??
+        report.footer?.rolledNetPnl?.text ??
+        "₹0.00";
+      return {
+        facts: [
+          countFact("f_count", "Centres", report.rows.length),
+          textFact("f_total", "Net P&L Effect", footerTotal),
+          textFact("f_top_name", "Top Centre", topRow?.cells.name?.text ?? "None"),
+          textFact("f_top_value", "Top Amount", topVal),
+        ],
+        blocks: [
+          tableBlock(
+            report.title,
+            report.columns.slice(0, 5).map((c) => c.label),
+            report.rows.slice(0, 10).map((row) =>
+              report.columns.slice(0, 5).map((c) => {
+                const cell = row.cells[c.key];
+                return cell?.value
+                  ? moneyFact(c.key, c.label, cell.value as Money)
+                  : textFact(c.key, c.label, cell?.text ?? "—");
+              }),
+            ),
+            {
+              reportHref: `/reports/${dim === "profit_centre" ? "pc-pnl" : "cc-summary"}`,
+            },
+          ),
+        ],
+        sources: [sourceFor(report.title, from, to)],
+      };
+    }
+    case "cpc_pnl_comparison": {
+      const settings = await getCpcSettings(scope);
+      if (!settings.effectiveEnabled) {
+        return emptyResult(
+          "Profit Centres are not enabled for this business yet.",
+        );
+      }
+      const allocMode =
+        text(input.allocationMode) === "pre_allocation"
+          ? "pre_allocation"
+          : "post_allocation";
+      const report = await runCpcReport(scope, "pc-comparison", {
+        fromDate: from,
+        toDate: to,
+        allocationMode: allocMode,
+      });
+      const ranked = [...report.rows].sort(
+        (a, b) =>
+          (b.cells.netProfit?.paise ?? 0) - (a.cells.netProfit?.paise ?? 0),
+      );
+      const topRow = ranked[0];
+      return {
+        facts: [
+          countFact("f_count", "Profit Centres", report.rows.length),
+          textFact(
+            "f_top_name",
+            "Top Profit Centre",
+            topRow?.cells.name?.text ?? "None",
+          ),
+          moneyFact(
+            "f_top_value",
+            "Top Net Profit",
+            (topRow?.cells.netProfit?.value ?? "0.00") as Money,
+          ),
+        ],
+        blocks: [
+          tableBlock(
+            report.title,
+            report.columns.slice(0, 5).map((c) => c.label),
+            ranked.slice(0, 10).map((row) =>
+              report.columns.slice(0, 5).map((c) => {
+                const cell = row.cells[c.key];
+                return cell?.value
+                  ? moneyFact(c.key, c.label, cell.value as Money)
+                  : textFact(c.key, c.label, cell?.text ?? "—");
+              }),
+            ),
+            { reportHref: "/reports/pc-comparison" },
+          ),
+        ],
+        sources: [sourceFor(report.title, from, to)],
+      };
+    }
+    case "cpc_budget_variance": {
+      const settings = await getCpcSettings(scope);
+      if (!settings.effectiveEnabled) {
+        return emptyResult(
+          "Cost & Profit Centre Budgets are not enabled yet.",
+        );
+      }
+      const dim =
+        text(input.dimension) === "profit_centre"
+          ? "profit_centre"
+          : "cost_centre";
+      const fiscalYearName = text(input.fiscalYearName) || undefined;
+      const bva = await getBudgetVsActualReport(scope, {
+        dimension: dim,
+        fiscalYearName,
+      });
+      return {
+        facts: [
+          countFact("f_count", "Budget Lines", bva.rows.length),
+          moneyFact("f_budget", "Annual Budget", bva.totalAnnualBudget),
+          moneyFact(
+            "f_actual",
+            "Actual + Committed",
+            new Decimal(bva.totalActual).plus(bva.totalCommitted).toFixed(2) as Money,
+          ),
+          moneyFact("f_variance", "Variance", bva.totalVariance),
+        ],
+        blocks: [
+          tableBlock(
+            `Budget vs Actual (${bva.fiscalYearName})`,
+            ["Centre", "Annual Budget", "Actual", "Committed", "Variance", "Used %"],
+            bva.rows.slice(0, 12).map((r) => [
+              textFact("centre", "Centre", r.dimensionName),
+              moneyFact("budget", "Budget", r.annualBudget),
+              moneyFact("actual", "Actual", r.actual),
+              moneyFact("committed", "Committed", r.committed),
+              moneyFact("variance", "Variance", r.variance),
+              textFact("used", "Used %", `${r.utilizationPercent}% (${r.status})`),
+            ]),
+            { reportHref: "/accounting/budgets" },
+          ),
+        ],
+        sources: [sourceFor(`Budget vs Actual (${bva.fiscalYearName})`, from, to)],
+      };
+    }
+    case "cpc_needs_allocation": {
+      const settings = await getCpcSettings(scope);
+      if (!settings.effectiveEnabled) {
+        return emptyResult(
+          "Cost & Profit Centres are not enabled for this business yet.",
+        );
+      }
+      const queue = await getNeedsAllocationQueue(scope, {
+        fromDate: text(input.fromDate) ? (text(input.fromDate) as IsoDate) : undefined,
+        toDate: text(input.toDate) ? (text(input.toDate) as IsoDate) : undefined,
+      });
+      return {
+        facts: [
+          countFact("f_count", "Unallocated Lines", queue.summary.totalCount),
+          moneyFact("f_total", "Unallocated Amount", queue.summary.totalAmount),
+        ],
+        blocks: [
+          tableBlock(
+            "Needs Allocation Queue",
+            ["Date", "Voucher #", "Ledger", "Missing", "Amount"],
+            queue.items.slice(0, 10).map((it) => [
+              textFact("date", "Date", it.date),
+              textFact("voucher", "Voucher #", it.voucherNumber),
+              textFact("ledger", "Ledger", it.ledgerName),
+              textFact(
+                "missing",
+                "Missing",
+                [
+                  it.missingCostCentre ? "Cost Centre" : null,
+                  it.missingProfitCentre ? "Profit Centre" : null,
+                ]
+                  .filter(Boolean)
+                  .join(" & "),
+              ),
+              moneyFact("amount", "Amount", it.amount),
+            ]),
+            { reportHref: "/reports/needs-allocation" },
+          ),
+          actionCardBlock(
+            "Assign unallocated entries",
+            `${queue.summary.totalCount} P&L entries (${queue.summary.totalAmount}) need Cost or Profit Centre assignment.`,
+            "Open Needs Allocation",
+            "/reports/needs-allocation",
+          ),
+        ],
+        sources: [sourceFor("Needs Allocation Queue", from, to)],
+      };
+    }
+    case "cpc_suggest_reclass": {
+      const settings = await getCpcSettings(scope);
+      if (!settings.effectiveEnabled) {
+        return emptyResult(
+          "Cost & Profit Centres are not enabled for this business yet.",
+        );
+      }
+      const queue = await getNeedsAllocationQueue(scope);
+      const suggestions: Fact[][] = [];
+      for (const item of queue.items.slice(0, 5)) {
+        const sug = await suggestCentreForLine(scope, {
+          accountId: item.accountId,
+          partyName: item.partyName,
+          asOfDate: item.date,
+        });
+        suggestions.push([
+          textFact("voucher", "Voucher", `${item.voucherNumber} (${item.date})`),
+          textFact("ledger", "Ledger", item.ledgerName),
+          moneyFact("amount", "Amount", item.amount),
+          textFact(
+            "sug_cc",
+            "Suggested Cost Centre",
+            sug?.costCentreName ?? "Review manually",
+          ),
+          textFact(
+            "sug_pc",
+            "Suggested Profit Centre",
+            sug?.profitCentreName ?? "Review manually",
+          ),
+        ]);
+      }
+      return {
+        facts: [countFact("f_count", "Suggested Entries", suggestions.length)],
+        blocks: [
+          tableBlock(
+            "Draft Allocation Suggestions (Review Required)",
+            [
+              "Voucher",
+              "Ledger",
+              "Amount",
+              "Suggested Cost Centre",
+              "Suggested Profit Centre",
+            ],
+            suggestions,
+            { reportHref: "/reports/needs-allocation" },
+          ),
+          actionCardBlock(
+            "Review & apply draft suggestions",
+            "Suggestions are based on historical patterns for the same ledger and party. Nothing has been modified in your books.",
+            "Review in Needs Allocation",
+            "/reports/needs-allocation",
+          ),
+        ],
+        sources: [sourceFor("Smart Allocation Suggestions", from, to)],
+      };
     }
     default:
       return emptyResult("I do not have a tool for that.");
