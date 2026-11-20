@@ -8,8 +8,15 @@ import {
   lastAssistantMessageIsCompleteWithApprovalResponses,
   type UIMessage,
 } from "ai";
-import { getStarterSuggestionsForRoute } from "@indisoftpro/ai";
-import { collectLiveDomPageContext } from "./live-dom-context";
+import {
+  APP_ROUTE_ATLAS,
+  getStarterSuggestionsForRoute,
+  type IndiEffortLevel,
+} from "@indisoftpro/ai";
+import {
+  collectLiveDomPageContext,
+  collectLiveDomTableRecords,
+} from "./live-dom-context";
 import {
   Attachment,
   AttachmentInfo,
@@ -20,12 +27,11 @@ import {
   ConversationContent,
   ConversationEmptyState,
   ConversationScrollButton,
-  PersonaOrb,
   PromptInput,
+  Shimmer,
   Suggestion,
   Suggestions,
   type MentionCandidate,
-  type VoiceOrbState,
 } from "@indisoftpro/ui/components/ai-elements";
 import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
 import {
@@ -49,15 +55,12 @@ import {
   ClockIcon,
   EditIcon,
   ExternalLinkIcon,
-  MicIcon,
-  PhoneIcon,
   SparklesIcon,
   TrashIcon,
   UploadIcon,
   XIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { useAiPanel } from "@/components/shell/ai-panel-context";
-import { updateLanguagePreferencesAction } from "@/app/(shell)/gst/actions";
 import {
   IndiMessageItem,
   type IndiMessageMetadata,
@@ -82,7 +85,6 @@ export interface IndiWorkspaceProps {
   initialChatId?: string | null;
   initialMessages?: UIMessage<IndiMessageMetadata>[];
   initialHistory?: HistoryItem[];
-  initialAiLanguage?: "en" | "hinglish" | "hi";
   onClosePanel?: () => void;
 }
 
@@ -91,26 +93,16 @@ export function IndiWorkspace({
   initialChatId = null,
   initialMessages = [],
   initialHistory = [],
-  initialAiLanguage = "en",
   onClosePanel,
 }: IndiWorkspaceProps) {
-  const {
-    pageContext,
-    contextEnabled,
-    setContextEnabled,
-    preset,
-    clearPreset,
-  } = useAiPanel();
-  const [aiLanguage, setAiLanguage] = React.useState<"en" | "hinglish" | "hi">(
-    initialAiLanguage,
-  );
+  const { pageContext, preset, clearPreset } = useAiPanel();
 
   const [chatSessionId, setChatSessionId] = React.useState<string>(
     () => initialChatId ?? crypto.randomUUID(),
   );
   const [chatId, setChatId] = React.useState<string | null>(initialChatId);
   const [chatTitle, setChatTitle] = React.useState<string | null>(null);
-  const [scope, setScope] = React.useState<"company" | "all">("company");
+  const [effortLevel, setEffortLevel] = React.useState<IndiEffortLevel>("auto");
   const [input, setInput] = React.useState("");
   const [mentions, setMentions] = React.useState<MentionCandidate[]>([]);
   const [pendingFiles, setPendingFiles] = React.useState<PendingAttachment[]>(
@@ -133,14 +125,7 @@ export function IndiWorkspace({
   );
   const [deleting, setDeleting] = React.useState(false);
 
-  // Voice & Debug telemetry
-  const [speechLang, setSpeechLang] = React.useState<"en-IN" | "hi-IN">(
-    "en-IN",
-  );
-  const [voiceCallActive, setVoiceCallActive] = React.useState(false);
-  const [voiceMuted, setVoiceMuted] = React.useState(false);
-  const [voiceOrbState, setVoiceOrbState] =
-    React.useState<VoiceOrbState>("idle");
+  // Debug telemetry
   const [showDebug, setShowDebug] = React.useState(false);
   const [lastMetrics, setLastMetrics] = React.useState<{
     clientTtftMs: number | null;
@@ -161,10 +146,10 @@ export function IndiWorkspace({
   requestBodyRef.current = {
     chatId,
     pageContext,
-    includePageContext: contextEnabled,
+    includePageContext: true,
     mentions,
     attachmentIds: pendingFiles.map((f) => f.id),
-    voiceMode: voiceCallActive,
+    effortLevel,
   };
 
   const transport = React.useMemo(
@@ -176,12 +161,9 @@ export function IndiWorkspace({
           const basePageContext = (current.pageContext ?? null) as Parameters<
             typeof collectLiveDomPageContext
           >[0];
-          const enrichedPageContext = current.includePageContext
-            ? collectLiveDomPageContext(basePageContext)
-            : basePageContext;
           return {
             ...current,
-            pageContext: enrichedPageContext,
+            pageContext: collectLiveDomPageContext(basePageContext),
           };
         },
         fetch: async (url, init) => {
@@ -233,30 +215,6 @@ export function IndiWorkspace({
           modelId: meta?.modelId,
         });
       }
-
-      // Speak reply automatically in Voice Conversation mode
-      if (
-        voiceCallActive &&
-        typeof window !== "undefined" &&
-        "speechSynthesis" in window
-      ) {
-        const replyText = (message.parts ?? [])
-          .filter((p): p is { type: "text"; text: string } => p.type === "text")
-          .map((p) => p.text)
-          .join(" ")
-          .replace(/[*_`#]/g, "")
-          .trim();
-        if (replyText) {
-          window.speechSynthesis.cancel();
-          const utterance = new SpeechSynthesisUtterance(replyText);
-          utterance.lang = speechLang;
-          utterance.onstart = () => setVoiceOrbState("speaking");
-          utterance.onend = () => setVoiceOrbState("idle");
-          window.speechSynthesis.speak(utterance);
-        } else {
-          setVoiceOrbState("idle");
-        }
-      }
     },
   });
 
@@ -302,12 +260,6 @@ export function IndiWorkspace({
       if (!clean || isBusy) return;
       clearError();
       setUploadError(null);
-      if (voiceCallActive) {
-        setVoiceOrbState("thinking");
-        if (typeof window !== "undefined" && "speechSynthesis" in window) {
-          window.speechSynthesis.cancel(); // Barge-in
-        }
-      }
       sendClockRef.current = performance.now();
       firstTokenClockRef.current = null;
       setInput("");
@@ -315,7 +267,7 @@ export function IndiWorkspace({
       setPendingFiles([]);
       setMentions([]);
     },
-    [clearError, isBusy, sendMessage, voiceCallActive],
+    [clearError, isBusy, sendMessage],
   );
 
   // Execute preset queries pushed from "Explain" buttons inside app pages
@@ -369,7 +321,6 @@ export function IndiWorkspace({
   const handleAudioTranscribe = async (blob: Blob): Promise<string> => {
     const form = new FormData();
     form.append("audio", blob, "recording.webm");
-    form.append("language", speechLang);
     const res = await fetch("/api/assistant/transcribe", {
       method: "POST",
       body: form,
@@ -411,7 +362,6 @@ export function IndiWorkspace({
       if (json.ok && json.chat) {
         setChatId(json.chat.id);
         setChatTitle(json.chat.title);
-        setScope(json.chat.scope);
         setMessages(
           (json.messages ?? []).map((m) => ({
             id: m.id,
@@ -469,46 +419,6 @@ export function IndiWorkspace({
     }
   };
 
-  // Voice conversation loop via Web Speech when voiceCallActive & !voiceMuted
-  const voiceRecognitionRef = React.useRef<{ stop: () => void } | null>(null);
-  React.useEffect(() => {
-    if (!voiceCallActive || voiceMuted || isBusy) {
-      voiceRecognitionRef.current?.stop();
-      voiceRecognitionRef.current = null;
-      return;
-    }
-    const Ctor = window.SpeechRecognition ?? window.webkitSpeechRecognition;
-    if (!Ctor) return;
-    const rec = new Ctor();
-    rec.continuous = false;
-    rec.interimResults = false;
-    rec.lang = speechLang;
-    rec.onstart = () => setVoiceOrbState("listening");
-    rec.onresult = (event) => {
-      const transcript = event.results?.[0]?.[0]?.transcript?.trim();
-      if (transcript) {
-        if (typeof window !== "undefined" && "speechSynthesis" in window) {
-          window.speechSynthesis.cancel();
-        }
-        void handleSubmitText(transcript);
-      }
-    };
-    rec.onerror = () => setVoiceOrbState("idle");
-    try {
-      rec.start();
-      voiceRecognitionRef.current = rec;
-    } catch {
-      // ignore simultaneous start errors
-    }
-    return () => {
-      try {
-        rec.stop();
-      } catch {
-        // ignore
-      }
-    };
-  }, [voiceCallActive, voiceMuted, isBusy, speechLang, handleSubmitText]);
-
   const starterSuggestions = React.useMemo(
     () =>
       getStarterSuggestionsForRoute(
@@ -536,13 +446,101 @@ export function IndiWorkspace({
     );
   }, [messages]);
 
+  const availablePages = React.useMemo<MentionCandidate[]>(
+    () =>
+      APP_ROUTE_ATLAS.map((entry) => ({
+        kind: "page" as const,
+        id: `page:${entry.route}`,
+        label: entry.title,
+        meta: entry.module,
+        href: entry.route,
+      })),
+    [],
+  );
+
+  const stageStatus = React.useMemo<{
+    label: string;
+    showBottomShimmer: boolean;
+  }>(() => {
+    if (!isBusy) return { label: "", showBottomShimmer: false };
+
+    if (lastMessage?.role === "assistant") {
+      const parts = lastMessage.parts ?? [];
+      for (let i = parts.length - 1; i >= 0; i--) {
+        const p = parts[i] as {
+          type?: string;
+          toolName?: string;
+          state?: string;
+        };
+        if (
+          (p.type === "dynamic-tool" || p.type?.startsWith("tool-")) &&
+          (p.state === "input-streaming" || p.state === "input-available")
+        ) {
+          const tName =
+            p.type === "dynamic-tool"
+              ? p.toolName ?? ""
+              : (p.type ?? "").replace(/^tool-/, "");
+          const workingCardHandled = new Set([
+            "render_chart",
+            "generate_financial_report",
+            "get_business_snapshot",
+            "get_sales",
+            "get_expenses",
+            "get_receivables",
+            "get_payables",
+            "get_gst_summary",
+            "delegate_subagent",
+          ]).has(tName);
+          if (workingCardHandled) {
+            return { label: "", showBottomShimmer: false };
+          }
+          const labels: Record<string, string> = {
+            get_stock_position: "Checking inventory & stock…",
+            get_party_statement: "Reading party ledger…",
+            search_accounting_records: "Searching accounting records…",
+            suggest_hsn_sac: "Looking up CBIC HSN / SAC rates…",
+            navigate_to_page: "Finding screen…",
+            create_item_draft: "Preparing draft item…",
+            create_invoice_draft: "Preparing draft voucher…",
+            record_receipt_draft: "Preparing draft receipt…",
+          };
+          return {
+            label: labels[tName] ?? "Reading books…",
+            showBottomShimmer: true,
+          };
+        }
+        if (p.type === "reasoning" && i === parts.length - 1) {
+          return { label: "", showBottomShimmer: false };
+        }
+      }
+      if (lastMessage.parts?.some((p) => p.type === "text" && p.text.trim())) {
+        return { label: "", showBottomShimmer: false };
+      }
+    }
+
+    const q = lastUserMessageText.toLowerCase();
+    if (/\b(chart|graph|bar|line|area|plot|visual|trend)\b/i.test(q)) {
+      return { label: "Preparing interactive chart…", showBottomShimmer: true };
+    }
+    if (/\b(report|p&l|profit|loss|balance\s*sheet|trial)\b/i.test(q)) {
+      return { label: "Generating financial report…", showBottomShimmer: true };
+    }
+    if (/\b(gst|gstr|tax|itc|hsn|sac)\b/i.test(q)) {
+      return { label: "Checking GST & tax records…", showBottomShimmer: true };
+    }
+    if (/\b(sales|invoice|revenue|receivable|owe|payable|stock|inventory)\b/i.test(q)) {
+      return { label: "Checking live books…", showBottomShimmer: true };
+    }
+    return { label: "Thinking about it…", showBottomShimmer: true };
+  }, [isBusy, lastMessage, lastUserMessageText]);
+
   const filteredHistory = historyList.filter((h) =>
     h.title.toLowerCase().includes(historySearch.trim().toLowerCase()),
   );
 
   return (
     <div
-      className="relative flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-frame-bg text-frame-text"
+      className="relative flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-white text-frame-text"
       onDragOver={(e) => {
         e.preventDefault();
         setIsDragging(true);
@@ -581,13 +579,13 @@ export function IndiWorkspace({
       )}
 
       {/* Header */}
-      <div className="flex shrink-0 flex-col border-b border-border/50 bg-frame-bg">
+      <div className="flex shrink-0 flex-col">
         <div className="flex h-12 items-center justify-between gap-2 px-3">
           <div className="flex min-w-0 items-center gap-1.5">
             <Button
               type="button"
-              size="icon-xs"
-              variant="ghost"
+              size="icon"
+              variant="ghost-outline"
               aria-label={
                 showHistory ? "Back to chat" : "View conversation history"
               }
@@ -600,7 +598,7 @@ export function IndiWorkspace({
               {showHistory ? (
                 <ChevronLeftIcon className="size-4" aria-hidden="true" />
               ) : (
-                <ClockIcon className="size-3.5" aria-hidden="true" />
+                <ClockIcon className="size-4" aria-hidden="true" />
               )}
             </Button>
 
@@ -618,31 +616,11 @@ export function IndiWorkspace({
             <Badge variant="secondary">Indi</Badge>
           </div>
 
-          <div className="flex shrink-0 items-center gap-1">
+          <div className="flex shrink-0 items-center gap-1.5">
             <Button
               type="button"
-              size="icon-xs"
-              variant={voiceCallActive ? "primary" : "ghost"}
-              aria-label={
-                voiceCallActive ? "End voice call" : "Start voice conversation"
-              }
-              onClick={() => {
-                if (voiceCallActive) {
-                  setVoiceCallActive(false);
-                  setVoiceOrbState("idle");
-                  window.speechSynthesis?.cancel();
-                } else {
-                  setVoiceCallActive(true);
-                }
-              }}
-            >
-              <PhoneIcon className="size-3.5" aria-hidden="true" />
-            </Button>
-
-            <Button
-              type="button"
-              size="icon-xs"
-              variant="ghost"
+              size="icon"
+              variant="ghost-outline"
               aria-label="New chat"
               onClick={() => {
                 setChatId(null);
@@ -656,86 +634,35 @@ export function IndiWorkspace({
                 setShowHistory(false);
               }}
             >
-              <EditIcon className="size-3.5" aria-hidden="true" />
+              <EditIcon className="size-4" aria-hidden="true" />
             </Button>
 
             {variant === "panel" && (
               <Button
-                size="icon-xs"
-                variant="ghost"
+                size="icon"
+                variant="ghost-outline"
                 aria-label="Open full assistant page"
                 render={
                   <Link href={chatId ? `/assistant/${chatId}` : "/assistant"} />
                 }
               >
-                <ExternalLinkIcon className="size-3.5" aria-hidden="true" />
+                <ExternalLinkIcon className="size-4" aria-hidden="true" />
               </Button>
             )}
 
             {variant === "panel" && onClosePanel && (
               <Button
                 type="button"
-                size="icon-xs"
-                variant="ghost"
+                size="icon"
+                variant="ghost-outline"
                 aria-label="Close assistant"
                 onClick={onClosePanel}
               >
-                <XIcon className="size-3.5" aria-hidden="true" />
+                <XIcon className="size-4" aria-hidden="true" />
               </Button>
             )}
           </div>
         </div>
-
-        {!showHistory && (
-          <div className="flex items-center justify-between gap-2 px-3 pb-2">
-            <div className="flex items-center gap-1.5">
-              <Button
-                type="button"
-                size="xs"
-                variant={contextEnabled ? "secondary" : "outline"}
-                data-testid="ai-page-context-toggle"
-                aria-pressed={contextEnabled}
-                onClick={() => setContextEnabled(!contextEnabled)}
-                className="rounded-full"
-              >
-                {contextEnabled
-                  ? `Context: ${pageContext.pageTitle}`
-                  : "Context off"}
-              </Button>
-              <Button
-                type="button"
-                size="xs"
-                variant="outline"
-                data-testid="ai-language-toggle"
-                title="Switch Indi response language (English / Hinglish / Hindi)"
-                onClick={() => {
-                  const order: Array<"en" | "hinglish" | "hi"> = [
-                    "en",
-                    "hinglish",
-                    "hi",
-                  ];
-                  const next =
-                    order[(order.indexOf(aiLanguage) + 1) % order.length] ??
-                    "en";
-                  setAiLanguage(next);
-                  void updateLanguagePreferencesAction({ aiLanguage: next });
-                }}
-                className="rounded-full"
-              >
-                {aiLanguage === "hinglish"
-                  ? "Hinglish"
-                  : aiLanguage === "hi"
-                    ? "हिन्दी"
-                    : "EN"}
-              </Button>
-            </div>
-            {contextEnabled && pageContext.activeEntity && (
-              <span className="truncate text-xs text-muted-foreground">
-                {pageContext.activeEntity.name}
-              </span>
-            )}
-          </div>
-        )}
       </div>
 
       {/* Hidden Ctrl+Shift+D Debug Overlay */}
@@ -750,61 +677,6 @@ export function IndiWorkspace({
           <span>Model: {lastMetrics.modelId ?? "—"}</span>
           <span>Provider: {lastMetrics.provider ?? "—"}</span>
           <span>Tokens: {lastMetrics.totalTokens ?? 0}</span>
-        </div>
-      )}
-
-      {/* Voice Conversation Mode Bar */}
-      {voiceCallActive && (
-        <div
-          data-testid="indi-voice-call-bar"
-          className="flex items-center justify-between gap-3 border-b border-border bg-card px-4 py-3"
-        >
-          <div className="flex items-center gap-3">
-            <PersonaOrb
-              state={voiceMuted ? "idle" : voiceOrbState}
-              className="size-10"
-            />
-            <div className="flex flex-col">
-              <span className="text-xs font-semibold text-foreground">
-                Voice Conversation ({speechLang})
-              </span>
-              <span className="text-xs text-muted-foreground">
-                {voiceMuted
-                  ? "Microphone muted"
-                  : voiceOrbState === "listening"
-                    ? "Listening… speak naturally"
-                    : voiceOrbState === "thinking"
-                      ? "Thinking…"
-                      : voiceOrbState === "speaking"
-                        ? "Speaking… interrupt anytime"
-                        : "Ready for your next question"}
-              </span>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-1.5">
-            <Button
-              type="button"
-              size="xs"
-              variant={voiceMuted ? "secondary" : "outline"}
-              onClick={() => setVoiceMuted((prev) => !prev)}
-            >
-              <MicIcon className="size-3.5" aria-hidden="true" />
-              {voiceMuted ? "Unmute" : "Mute"}
-            </Button>
-            <Button
-              type="button"
-              size="xs"
-              variant="destructive"
-              onClick={() => {
-                setVoiceCallActive(false);
-                setVoiceOrbState("idle");
-                window.speechSynthesis?.cancel();
-              }}
-            >
-              End call
-            </Button>
-          </div>
         </div>
       )}
 
@@ -851,19 +723,19 @@ export function IndiWorkspace({
                       />
                       <Button
                         type="button"
-                        size="icon-xs"
-                        variant="ghost"
+                        size="icon"
+                        variant="ghost-outline"
                         aria-label="Save title"
                         onClick={() => void saveRename(item.id)}
                       >
-                        <CheckIcon className="size-3.5" aria-hidden="true" />
+                        <CheckIcon className="size-4" aria-hidden="true" />
                       </Button>
                     </div>
                   ) : (
                     <div className="flex min-w-0 flex-1 items-center gap-2">
                       <Button
                         type="button"
-                        variant="ghost"
+                        variant="ghost-outline"
                         size="sm"
                         onClick={() => void openThread(item.id)}
                         className="min-w-0 flex-1 justify-start truncate text-left font-medium"
@@ -880,24 +752,24 @@ export function IndiWorkspace({
                     <div className="flex shrink-0 items-center gap-0.5">
                       <Button
                         type="button"
-                        size="icon-xs"
-                        variant="ghost"
+                        size="icon"
+                        variant="ghost-outline"
                         aria-label={`Rename ${item.title}`}
                         onClick={() => {
                           setRenamingId(item.id);
                           setRenameDraft(item.title);
                         }}
                       >
-                        <EditIcon className="size-3.5" aria-hidden="true" />
+                        <EditIcon className="size-4" aria-hidden="true" />
                       </Button>
                       <Button
                         type="button"
-                        size="icon-xs"
-                        variant="ghost"
+                        size="icon"
+                        variant="ghost-outline"
                         aria-label={`Delete ${item.title}`}
                         onClick={() => setDeleteTarget(item)}
                       >
-                        <TrashIcon className="size-3.5" aria-hidden="true" />
+                        <TrashIcon className="size-4" aria-hidden="true" />
                       </Button>
                     </div>
                   )}
@@ -908,7 +780,7 @@ export function IndiWorkspace({
         </div>
       ) : (
         <Conversation>
-          <ConversationContent>
+          <ConversationContent className="h-full  ">
             {messages.length === 0 && !isBusy && (
               <ConversationEmptyState
                 data-testid="indi-empty-state"
@@ -919,25 +791,25 @@ export function IndiWorkspace({
                     aria-hidden="true"
                   />
                 }
-                title={`How can I help with ${pageContext.pageTitle}?`}
-                description="Ask about sales, GST, overdue bills, stock, or upload a bill or spreadsheet."
+                title={`Where should we begin on ${pageContext.pageTitle}?`}
+                description="Ask about sales, GST, overdue bills, stock, paste data to chart, or attach a file."
+                className="h-full"
               >
                 <div className="flex flex-col items-center gap-3">
                   <SparklesIcon
-                    className="size-6 text-ai"
+                    className="size-8 text-ai"
                     weight="fill"
                     aria-hidden="true"
                   />
-                  <div className="flex flex-col gap-1">
-                    <h3 className="text-sm font-semibold text-foreground">
-                      How can I help with {pageContext.pageTitle}?
+                  <div className="flex flex-col items-center gap-1">
+                    <h3 className="text-lg font-medium text-foreground">
+                      Where should we begin?
                     </h3>
                     <p className="text-xs text-muted-foreground">
-                      Ask about books, GST, inventory, help steps, or attach a
-                      file.
+                      Active screen: {pageContext.pageTitle}
                     </p>
                   </div>
-                  <div className="flex flex-wrap justify-center gap-1.5">
+                  <div className="flex flex-wrap justify-center gap-1.5 pt-1">
                     {starterSuggestions.map((s) => (
                       <Suggestion
                         key={s}
@@ -982,19 +854,20 @@ export function IndiWorkspace({
                   onToolApproval={(approvalId, approved) =>
                     void addToolApprovalResponse({ id: approvalId, approved })
                   }
+                  onSelectQuestionOption={(val) => void handleSubmitText(val)}
                 />
               );
             })}
 
-            {isBusy && lastMessage?.role !== "assistant" && (
+            {stageStatus.showBottomShimmer && (
               <div
                 data-testid="assistant-working-state"
                 role="status"
                 aria-live="polite"
-                className="flex items-center gap-2 text-xs text-muted-foreground"
+                className="flex items-center gap-2 py-1 text-xs"
               >
-                <Spinner className="size-3.5" aria-hidden="true" />
-                <span>Checking Indisoftpro books…</span>
+                <Spinner className="size-3.5 text-ai" aria-hidden="true" />
+                <Shimmer>{stageStatus.label}</Shimmer>
               </div>
             )}
 
@@ -1026,7 +899,7 @@ export function IndiWorkspace({
 
       {/* Composer */}
       {!showHistory && (
-        <div className="flex shrink-0 flex-col gap-2 border-t border-border/40 bg-frame-bg p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <div className="flex shrink-0 flex-col gap-2 border-t border-border/40 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           {followUpSuggestions.length > 0 && (
             <Suggestions>
               {followUpSuggestions.map((s) => (
@@ -1045,16 +918,12 @@ export function IndiWorkspace({
             onSubmit={(val) => void handleSubmitText(val)}
             onStop={stop}
             onAttachClick={() => fileInputRef.current?.click()}
-            onVoiceCallClick={() => setVoiceCallActive((prev) => !prev)}
             onAudioRecorded={handleAudioTranscribe}
-            speechLang={speechLang}
-            onToggleSpeechLang={() =>
-              setSpeechLang((prev) => (prev === "en-IN" ? "hi-IN" : "en-IN"))
-            }
-            scope={scope}
-            onToggleScope={() =>
-              setScope((prev) => (prev === "company" ? "all" : "company"))
-            }
+            effortLevel={effortLevel}
+            onEffortLevelChange={setEffortLevel}
+            availablePages={availablePages}
+            onOpenContextPicker={collectLiveDomTableRecords}
+            activePageTitle={pageContext.pageTitle}
             mentions={mentions}
             onAddMention={(m) =>
               setMentions((prev) =>

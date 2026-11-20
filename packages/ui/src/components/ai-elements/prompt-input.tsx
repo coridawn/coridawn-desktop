@@ -4,16 +4,26 @@ import * as React from "react";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Code } from "@indisoftpro/ui/components/ui/code";
+import { Input } from "@indisoftpro/ui/components/ui/input";
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupTextarea,
 } from "@indisoftpro/ui/components/ui/input-group";
 import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@indisoftpro/ui/components/ui/popover";
+import {
   ArrowRightIcon,
-  PhoneIcon,
+  CheckIcon,
+  ChevronDownIcon,
   PlusIcon,
+  SlidersIcon,
+  SparklesIcon,
   XIcon,
+  ZapIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { Spinner } from "@indisoftpro/ui/components/ui/spinner";
 import { cn } from "@indisoftpro/ui/lib/utils";
@@ -27,12 +37,14 @@ export interface PromptSlashCommand {
 }
 
 export interface MentionCandidate {
-  kind: "item" | "party" | "voucher" | "report";
+  kind: "page" | "table_row" | "item" | "party" | "voucher" | "report";
   id: string;
   label: string;
   meta?: string;
   href?: string;
 }
+
+export type PromptEffortLevel = "auto" | "fast" | "smart";
 
 export const DEFAULT_INDI_SLASH_COMMANDS: PromptSlashCommand[] = [
   {
@@ -79,13 +91,13 @@ export interface PromptInputProps {
   onSubmit: (value: string) => void;
   onStop?: () => void;
   onAttachClick?: () => void;
-  onVoiceCallClick?: () => void;
   onAudioRecorded?: (blob: Blob) => Promise<string>;
-  speechLang?: "en-IN" | "hi-IN";
-  onToggleSpeechLang?: () => void;
   autoSendVoice?: boolean;
-  scope?: "company" | "all";
-  onToggleScope?: () => void;
+  effortLevel?: PromptEffortLevel;
+  onEffortLevelChange?: (level: PromptEffortLevel) => void;
+  availablePages?: MentionCandidate[];
+  onOpenContextPicker?: () => MentionCandidate[];
+  activePageTitle?: string;
   mentions?: MentionCandidate[];
   onAddMention?: (m: MentionCandidate) => void;
   onRemoveMention?: (id: string) => void;
@@ -101,19 +113,41 @@ export interface PromptInputProps {
   className?: string;
 }
 
+const EFFORT_OPTIONS: Array<{
+  value: PromptEffortLevel;
+  label: string;
+  description: string;
+}> = [
+  {
+    value: "auto",
+    label: "Auto",
+    description: "Balances speed, accuracy & cost automatically",
+  },
+  {
+    value: "fast",
+    label: "Fast",
+    description: "Quick answers & direct lookups (lowest cost)",
+  },
+  {
+    value: "smart",
+    label: "Deep",
+    description: "Deeper reasoning, audits, charts & sub-agents",
+  },
+];
+
 export function PromptInput({
   value,
   onChange,
   onSubmit,
   onStop,
   onAttachClick,
-  onVoiceCallClick,
   onAudioRecorded,
-  speechLang = "en-IN",
-  onToggleSpeechLang,
   autoSendVoice = false,
-  scope = "company",
-  onToggleScope,
+  effortLevel = "auto",
+  onEffortLevelChange,
+  availablePages = [],
+  onOpenContextPicker,
+  activePageTitle,
   mentions = [],
   onAddMention,
   onRemoveMention,
@@ -121,7 +155,7 @@ export function PromptInput({
   lastUserMessage,
   pending = false,
   disabled = false,
-  placeholder = "Ask Indi… (/ commands, @ mention)",
+  placeholder = "Work with Indi",
   ariaLabel = "Ask Indi",
   maxLength = 1500,
   slashCommands = DEFAULT_INDI_SLASH_COMMANDS,
@@ -137,6 +171,17 @@ export function PromptInput({
     MentionCandidate[]
   >([]);
   const [loadingMentions, setLoadingMentions] = React.useState(false);
+
+  const [effortOpen, setEffortOpen] = React.useState(false);
+  const [contextOpen, setContextOpen] = React.useState(false);
+  const [contextSearch, setContextSearch] = React.useState("");
+  const [tableRecords, setTableRecords] = React.useState<MentionCandidate[]>(
+    [],
+  );
+  const [contextSearchItems, setContextSearchItems] = React.useState<
+    MentionCandidate[]
+  >([]);
+  const [loadingContextSearch, setLoadingContextSearch] = React.useState(false);
 
   const trimmed = value.trimStart();
   const isSlashOpen =
@@ -186,6 +231,59 @@ export function PromptInput({
       clearTimeout(timer);
     };
   }, [value, onAddMention]);
+
+  // Fetch matching books/records when the @ Add context popover is open
+  React.useEffect(() => {
+    if (!contextOpen) return;
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      setLoadingContextSearch(true);
+      try {
+        const res = await fetch(
+          `/api/assistant/mentions?q=${encodeURIComponent(contextSearch.trim())}`,
+        );
+        if (!res.ok) return;
+        const json = (await res.json()) as {
+          ok?: boolean;
+          items?: MentionCandidate[];
+        };
+        if (!cancelled && json.ok && Array.isArray(json.items)) {
+          setContextSearchItems(
+            json.items.filter((i) => i.kind !== "page"),
+          );
+        }
+      } finally {
+        if (!cancelled) setLoadingContextSearch(false);
+      }
+    }, 100);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [contextOpen, contextSearch]);
+
+  const filteredTableRecords = React.useMemo(() => {
+    const q = contextSearch.trim().toLowerCase();
+    if (!q) return tableRecords;
+    return tableRecords.filter(
+      (r) =>
+        r.label.toLowerCase().includes(q) ||
+        (r.meta && r.meta.toLowerCase().includes(q)),
+    );
+  }, [contextSearch, tableRecords]);
+
+  const filteredPages = React.useMemo(() => {
+    const q = contextSearch.trim().toLowerCase();
+    if (!q) return availablePages;
+    return availablePages.filter(
+      (p) =>
+        p.label.toLowerCase().includes(q) ||
+        (p.meta && p.meta.toLowerCase().includes(q)),
+    );
+  }, [availablePages, contextSearch]);
+
+  const currentEffortMeta =
+    EFFORT_OPTIONS.find((e) => e.value === effortLevel) ?? EFFORT_OPTIONS[0]!;
 
   const selectMention = (candidate: MentionCandidate) => {
     onAddMention?.(candidate);
@@ -342,36 +440,263 @@ export function PromptInput({
           placeholder={placeholder}
           rows={1}
           value={value}
-          className="min-h-11 max-h-30 resize-none border-0 bg-transparent px-3 py-2 text-sm shadow-none focus-visible:ring-0"
+          className="min-h-11 max-h-30 resize-none px-3 py-2 text-sm"
         />
 
         <InputGroupAddon
           align="block-end"
-          className="justify-between border-t border-border/40 px-2 py-1.5"
+          className="justify-between px-1.5 py-1.5"
         >
           <div className="flex items-center gap-1">
-            {onToggleScope && (
-              <Button
-                type="button"
-                variant="outline"
-                size="xs"
-                onClick={onToggleScope}
-                className="rounded-full"
-              >
-                {scope === "company" ? "This business" : "All businesses"}
-              </Button>
+            {onEffortLevelChange && (
+              <Popover open={effortOpen} onOpenChange={setEffortOpen}>
+                <PopoverTrigger
+                  render={
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="xs"
+                      data-testid="ai-effort-selector"
+                      aria-label="Select AI effort level"
+                      className="rounded-full"
+                    />
+                  }
+                >
+                  {effortLevel === "smart" ? (
+                    <SparklesIcon className="size-3.5 text-ai" aria-hidden="true" />
+                  ) : effortLevel === "fast" ? (
+                    <ZapIcon className="size-3.5 text-muted-foreground" aria-hidden="true" />
+                  ) : (
+                    <SlidersIcon className="size-3.5 text-muted-foreground" aria-hidden="true" />
+                  )}
+                  <span>{currentEffortMeta.label}</span>
+                  <ChevronDownIcon className="size-3 text-muted-foreground" aria-hidden="true" />
+                </PopoverTrigger>
+                <PopoverContent align="start" side="top" className="w-64 p-1.5">
+                  <div className="px-2 py-1 text-xs font-medium text-muted-foreground">
+                    Model effort &amp; cost
+                  </div>
+                  <div className="flex flex-col gap-0.5">
+                    {EFFORT_OPTIONS.map((opt) => {
+                      const active = effortLevel === opt.value;
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          onClick={() => {
+                            onEffortLevelChange(opt.value);
+                            setEffortOpen(false);
+                          }}
+                          className={cn(
+                            "flex w-full items-start justify-between gap-2 rounded-control px-2 py-1.5 text-left transition-colors hover:bg-surface-secondary",
+                            active && "bg-surface-secondary",
+                          )}
+                        >
+                          <div className="flex flex-col gap-0.5">
+                            <span className="text-xs font-medium text-foreground">
+                              {opt.label}
+                            </span>
+                            <span className="text-xs text-muted-foreground">
+                              {opt.description}
+                            </span>
+                          </div>
+                          {active && (
+                            <CheckIcon
+                              className="mt-0.5 size-3.5 shrink-0 text-primary"
+                              aria-hidden="true"
+                            />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </PopoverContent>
+              </Popover>
             )}
-            {onToggleSpeechLang && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="xs"
-                onClick={onToggleSpeechLang}
-                aria-label="Toggle dictation language"
-                className="rounded-full text-xs text-muted-foreground"
+
+            {onAddMention && (
+              <Popover
+                open={contextOpen}
+                onOpenChange={(next) => {
+                  setContextOpen(next);
+                  if (next) {
+                    setContextSearch("");
+                    setTableRecords(onOpenContextPicker?.() ?? []);
+                  }
+                }}
               >
-                {speechLang === "hi-IN" ? "HI" : "EN-IN"}
-              </Button>
+                <PopoverTrigger
+                  render={
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="xs"
+                      data-testid="ai-context-selector"
+                      aria-label="Add software page or table record context"
+                      className="rounded-full"
+                    />
+                  }
+                >
+                  <span>
+                    {mentions.length > 0
+                      ? `@ Context (${mentions.length})`
+                      : "@ Add context"}
+                  </span>
+                  <ChevronDownIcon className="size-3 text-muted-foreground" aria-hidden="true" />
+                </PopoverTrigger>
+                <PopoverContent
+                  align="start"
+                  side="top"
+                  className="w-72 max-w-[calc(100vw-2rem)] p-2"
+                >
+                  <div className="flex flex-col gap-2">
+                    <div className="flex items-center justify-between gap-2 px-1">
+                      <span className="text-xs font-medium text-foreground">
+                        Add context
+                      </span>
+                      {activePageTitle && (
+                        <Badge variant="success-light">
+                          Active: {activePageTitle}
+                        </Badge>
+                      )}
+                    </div>
+
+                    <Input
+                      value={contextSearch}
+                      onChange={(e) => setContextSearch(e.target.value)}
+                      placeholder="Filter pages or table records…"
+                      size="sm"
+                      aria-label="Filter context items"
+                    />
+
+                    <div className="flex max-h-64 flex-col gap-2 overflow-y-auto">
+                      {filteredTableRecords.length > 0 && (
+                        <div className="flex flex-col gap-0.5">
+                          <span className="px-1 text-xs font-medium text-muted-foreground">
+                            Records on this screen
+                          </span>
+                          {filteredTableRecords.map((rec) => {
+                            const selected = mentions.some((m) => m.id === rec.id);
+                            return (
+                              <button
+                                key={rec.id}
+                                type="button"
+                                onClick={() => {
+                                  if (selected) {
+                                    onRemoveMention?.(rec.id);
+                                  } else {
+                                    onAddMention(rec);
+                                  }
+                                }}
+                                className="flex w-full items-center justify-between gap-2 rounded-control px-2 py-1.5 text-left text-xs transition-colors hover:bg-surface-secondary"
+                              >
+                                <span className="truncate font-medium text-foreground">
+                                  {rec.label}
+                                </span>
+                                <span className="flex shrink-0 items-center gap-1.5">
+                                  {rec.meta && (
+                                    <span className="max-w-24 truncate text-xs text-muted-foreground">
+                                      {rec.meta}
+                                    </span>
+                                  )}
+                                  {selected && (
+                                    <CheckIcon
+                                      className="size-3.5 text-primary"
+                                      aria-hidden="true"
+                                    />
+                                  )}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+
+                      {filteredPages.length > 0 && (
+                        <div className="flex flex-col gap-0.5">
+                          <span className="px-1 text-xs font-medium text-muted-foreground">
+                            Software pages
+                          </span>
+                          {filteredPages.slice(0, 12).map((pg) => {
+                            const selected = mentions.some((m) => m.id === pg.id);
+                            return (
+                              <button
+                                key={pg.id}
+                                type="button"
+                                onClick={() => {
+                                  if (selected) {
+                                    onRemoveMention?.(pg.id);
+                                  } else {
+                                    onAddMention(pg);
+                                  }
+                                }}
+                                className="flex w-full items-center justify-between gap-2 rounded-control px-2 py-1.5 text-left text-xs transition-colors hover:bg-surface-secondary"
+                              >
+                                <span className="truncate font-medium text-foreground">
+                                  {pg.label}
+                                </span>
+                                <span className="flex shrink-0 items-center gap-1.5">
+                                  <Badge variant="secondary">Page</Badge>
+                                  {selected && (
+                                    <CheckIcon
+                                      className="size-3.5 text-primary"
+                                      aria-hidden="true"
+                                    />
+                                  )}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+
+                      {(loadingContextSearch || contextSearchItems.length > 0) && (
+                        <div className="flex flex-col gap-0.5">
+                          <span className="px-1 text-xs font-medium text-muted-foreground">
+                            {loadingContextSearch
+                              ? "Searching books…"
+                              : "Books & records"}
+                          </span>
+                          {contextSearchItems.map((item) => {
+                            const selected = mentions.some(
+                              (m) => m.id === item.id,
+                            );
+                            return (
+                              <button
+                                key={item.id}
+                                type="button"
+                                onClick={() => {
+                                  if (selected) {
+                                    onRemoveMention?.(item.id);
+                                  } else {
+                                    onAddMention(item);
+                                  }
+                                }}
+                                className="flex w-full items-center justify-between gap-2 rounded-control px-2 py-1.5 text-left text-xs transition-colors hover:bg-surface-secondary"
+                              >
+                                <span className="truncate font-medium text-foreground">
+                                  {item.label}
+                                </span>
+                                <span className="flex shrink-0 items-center gap-1.5">
+                                  <Badge variant="outline">
+                                    {item.meta || item.kind}
+                                  </Badge>
+                                  {selected && (
+                                    <CheckIcon
+                                      className="size-3.5 text-primary"
+                                      aria-hidden="true"
+                                    />
+                                  )}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </PopoverContent>
+              </Popover>
             )}
           </div>
 
@@ -380,7 +705,7 @@ export function PromptInput({
               <Button
                 type="button"
                 variant="ghost"
-                size="icon-xs"
+                size="icon-sm"
                 onClick={onAttachClick}
                 disabled={pending}
                 aria-label="Attach PDF, image, CSV, or Excel"
@@ -392,7 +717,6 @@ export function PromptInput({
             )}
 
             <SpeechInput
-              lang={speechLang}
               onInterimTranscript={(text) => setInterimVoice(text)}
               onFinalTranscript={(text) => {
                 setInterimVoice("");
@@ -408,43 +732,29 @@ export function PromptInput({
               data-testid="ai-voice-dictate-btn"
             />
 
-            {onVoiceCallClick && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-xs"
-                onClick={onVoiceCallClick}
-                aria-label="Voice conversation mode"
-                data-testid="ai-voice-call-btn"
-                className="rounded-full text-muted-foreground hover:text-foreground"
-              >
-                <PhoneIcon className="size-3.5" aria-hidden="true" />
-              </Button>
-            )}
-
             {pending ? (
               <Button
                 type="button"
                 variant="outline"
-                size="icon-xs"
+                size="icon-sm"
                 onClick={onStop}
                 aria-label="Stop generating"
                 data-testid="ai-stop-btn"
                 className="rounded-full"
               >
-                <Spinner className="size-3.5" aria-hidden="true" />
+                <Spinner className="size-4" aria-hidden="true" />
               </Button>
             ) : (
               <Button
                 type="submit"
                 variant={hasContent ? "solid" : "secondary"}
-                size="icon-xs"
+                size="icon-sm"
                 disabled={!hasContent || disabled}
                 aria-label="Send message"
                 data-testid="ai-send-btn"
                 className="rounded-full"
               >
-                <ArrowRightIcon className="size-3.5" aria-hidden="true" />
+                <ArrowRightIcon className="size-4" aria-hidden="true" />
               </Button>
             )}
           </div>

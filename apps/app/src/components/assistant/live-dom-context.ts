@@ -1,4 +1,9 @@
-import type { PageContextSnapshot, PageFieldEntry } from "@indisoftpro/ai";
+import type {
+  PageContextSnapshot,
+  PageFieldEntry,
+  PageTableRowEntry,
+} from "@indisoftpro/ai";
+import type { MentionCandidate } from "@indisoftpro/ui/components/ai-elements";
 
 const UUID_REGEX =
   /\b[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\b/gi;
@@ -156,6 +161,8 @@ export function collectLiveDomPageContext(
     }
   }
 
+  const visibleTableRows = collectLiveTableRowEntries(mainRoot);
+
   return {
     pathname,
     ...(query ? { query } : {}),
@@ -164,9 +171,73 @@ export function collectLiveDomPageContext(
     ...(base?.activeEntity ? { activeEntity: base.activeEntity } : {}),
     ...(base?.visibleSummary ? { visibleSummary: base.visibleSummary } : {}),
     ...(mergedFields.length > 0 ? { activeFields: mergedFields } : {}),
+    ...(visibleTableRows.length > 0 ? { visibleTableRows } : {}),
     ...(alerts.length > 0 ? { alerts } : {}),
     ...(screenHighlights.length > 0
       ? { screenHighlights: screenHighlights }
       : {}),
   };
+}
+
+function collectLiveTableRowEntries(
+  root: HTMLElement | null,
+): PageTableRowEntry[] {
+  if (!root) return [];
+  const tableEl = root.querySelector<HTMLTableElement>("table");
+  if (!tableEl) return [];
+
+  const headers = Array.from(
+    tableEl.querySelectorAll<HTMLElement>("thead th"),
+  ).map((th) => scrubText(th.textContent || "", 40));
+
+  const bodyRows = Array.from(
+    tableEl.querySelectorAll<HTMLTableRowElement>("tbody tr"),
+  );
+  const rows: PageTableRowEntry[] = [];
+
+  for (let i = 0; i < bodyRows.length && rows.length < 15; i++) {
+    const tr = bodyRows[i]!;
+    if (tr.getAttribute("aria-hidden") === "true") continue;
+    const cells = Array.from(tr.querySelectorAll<HTMLElement>("td"));
+    if (cells.length === 0) continue;
+
+    const cellValues = cells.map((td) => scrubText(td.textContent || "", 100));
+    const nonEmpty = cellValues.filter(Boolean);
+    if (nonEmpty.length === 0) continue;
+
+    const label = nonEmpty[0]!;
+    const meta = nonEmpty.slice(1, 3).join(" · ") || undefined;
+    const cellMap: Record<string, string> = {};
+    for (let c = 0; c < cellValues.length && c < 8; c++) {
+      const val = cellValues[c];
+      if (!val) continue;
+      const key = headers[c] || `Col ${c + 1}`;
+      cellMap[key] = val;
+    }
+
+    rows.push({
+      id: `table-row:${i + 1}:${label.toLowerCase().slice(0, 24)}`,
+      label,
+      ...(meta ? { meta } : {}),
+      ...(Object.keys(cellMap).length > 0 ? { cells: cellMap } : {}),
+    });
+  }
+
+  return rows;
+}
+
+/**
+ * Extracts visible rows from the active page's table so the user can attach
+ * specific records into the Indi `@ Add context` picker.
+ */
+export function collectLiveDomTableRecords(): MentionCandidate[] {
+  if (typeof document === "undefined") return [];
+  const mainRoot =
+    (document.querySelector("main") as HTMLElement | null) ?? document.body;
+  return collectLiveTableRowEntries(mainRoot).map((r) => ({
+    kind: "table_row" as const,
+    id: r.id,
+    label: r.label,
+    ...(r.meta ? { meta: r.meta } : {}),
+  }));
 }

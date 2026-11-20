@@ -7,6 +7,7 @@ import {
   redactSensitiveForLogs,
   routeIntentZeroLlm,
   searchHelpDocsHybrid,
+  selectTierForQuestion,
 } from "../server";
 
 describe("Indi v2 Intent Router (<10ms zero-LLM path)", () => {
@@ -117,5 +118,27 @@ describe("Chain-of-thought stripping, PII redaction, and quota limits", () => {
     if (!third.allowed) {
       expect(third.reason).toBe("rpm_exceeded");
     }
+  });
+
+  it("selects model tier based on effort level and query complexity", () => {
+    expect(selectTierForQuestion("What are my sales?", false, "fast")).toBe(
+      "fast",
+    );
+    expect(selectTierForQuestion("What are my sales?", false, "smart")).toBe(
+      "smart",
+    );
+    expect(selectTierForQuestion("What are my sales?", false, "auto")).toBe(
+      "fast",
+    );
+    expect(
+      selectTierForQuestion(
+        "Run a GSTR-2B mismatch audit and anomaly check",
+        false,
+        "auto",
+      ),
+    ).toBe("smart");
+    expect(selectTierForQuestion("Summarize this bill", true, "auto")).toBe(
+      "smart",
+    );
   });
 });

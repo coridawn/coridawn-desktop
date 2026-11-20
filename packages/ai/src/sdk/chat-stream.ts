@@ -16,6 +16,7 @@ import {
   resolveIndiModel,
   TTFT_FAILOVER_MS,
   warmVertexAuth,
+  type IndiEffortLevel,
 } from "./provider";
 import { redactSensitiveForLogs } from "./redaction";
 
@@ -39,10 +40,10 @@ export interface IndiStreamTelemetry {
   modelId: string;
   provider: "vertex" | "nvidia" | "zero-llm";
   usedFallback: boolean;
+  effortLevel?: IndiEffortLevel;
   totalTokens: number;
   sources: IndiSourceItem[];
   actionCard?: IndiActionCardData;
-  helpTaskLabel?: string;
   suggestions: string[];
 }
 
@@ -105,11 +106,11 @@ export interface StreamIndiWithFailoverOptions {
   system: string;
   tools: ToolSet;
   tier: "fast" | "smart";
+  effortLevel?: IndiEffortLevel;
   requestSignal?: AbortSignal;
   metadataContext: {
     sources: IndiSourceItem[];
     actionCard?: IndiActionCardData;
-    helpTaskLabel?: string;
     suggestions: string[];
   };
   onComplete?: (summary: {
@@ -144,7 +145,11 @@ export function createIndiFailoverUiStream(
         tools: options.tools,
       });
 
-      const primary = await resolveIndiModel(options.tier);
+      const enableThoughts =
+        options.effortLevel === "smart" || options.tier === "smart";
+      const primary = await resolveIndiModel(options.tier, undefined, {
+        enableThoughts,
+      });
       const fallback = await resolveIndiModel("fallback");
       const candidates = [primary, fallback].filter(
         (c, idx, arr): c is NonNullable<typeof c> =>
@@ -162,21 +167,8 @@ export function createIndiFailoverUiStream(
       let activeProvider: "vertex" | "nvidia" = candidates[0]!.providerLabel;
       let usedFallback = false;
 
-      // Always open the UI message stream with `start` BEFORE emitting task, source, or action parts
+      // Always open the UI message stream with `start` BEFORE emitting source or action parts
       writer.write({ type: "start" });
-
-      // Emit grounded help-doc task & sources upfront if retrieved
-      if (options.metadataContext.helpTaskLabel) {
-        writer.write({
-          type: "data-indi-task",
-          data: {
-            label: options.metadataContext.helpTaskLabel,
-            items: options.metadataContext.sources.map(
-              (s) => `${s.title} — ${s.heading}`,
-            ),
-          },
-        });
-      }
 
       for (const src of options.metadataContext.sources) {
         writer.write({
@@ -226,7 +218,7 @@ export function createIndiFailoverUiStream(
           });
 
           const rawStream = result.toUIMessageStream({
-            sendReasoning: false,
+            sendReasoning: enableThoughts,
             sendSources: false,
           });
           const reader = rawStream.getReader();
@@ -255,7 +247,24 @@ export function createIndiFailoverUiStream(
               chunk.type === "reasoning-delta" ||
               chunk.type === "reasoning-end"
             ) {
-              // Goal 6: never leak chain-of-thought to user
+              if (!enableThoughts) return;
+              if (!hasEmittedModelContent) {
+                hasEmittedModelContent = true;
+                activeModelId = candidate.modelId;
+                activeProvider = candidate.providerLabel;
+                usedFallback = i > 0;
+                flushHeaders();
+              }
+              if (ttftMs === -1) ttftMs = Date.now() - startedAt;
+              if (chunk.type === "reasoning-delta") {
+                const safeThought = stripUuidsFromDelta(
+                  sanitizeModelDisclosure(chunk.delta),
+                );
+                if (!safeThought) return;
+                writer.write({ ...chunk, delta: safeThought });
+              } else {
+                writer.write(chunk);
+              }
               return;
             }
             if (chunk.type === "finish") {
@@ -402,10 +411,10 @@ export function createIndiFailoverUiStream(
         modelId: activeModelId,
         provider: activeProvider,
         usedFallback,
+        effortLevel: options.effortLevel,
         totalTokens,
         sources: options.metadataContext.sources,
         actionCard: options.metadataContext.actionCard,
-        helpTaskLabel: options.metadataContext.helpTaskLabel,
         suggestions: options.metadataContext.suggestions,
       };
 

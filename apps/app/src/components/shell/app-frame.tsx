@@ -139,15 +139,6 @@ function AppFrameContent({
     }
   });
   const [preset, setPreset] = useState<string | null>(null);
-  const [contextEnabled, setContextEnabledState] = useState(() => {
-    if (typeof window === "undefined") return true;
-    try {
-      const saved = localStorage.getItem("indisoftpro_ai_context_enabled");
-      return saved === null ? true : saved === "true";
-    } catch {
-      return true;
-    }
-  });
   const [screenOverrides, setScreenOverrides] = useState<
     Record<string, Partial<PageContextSnapshot>>
   >({});
@@ -158,15 +149,6 @@ function AppFrameContent({
     [pathname],
   );
   const [queryString, setQueryString] = useState("");
-
-  const handleSetContextEnabled = useCallback((enabled: boolean) => {
-    setContextEnabledState(enabled);
-    try {
-      localStorage.setItem("indisoftpro_ai_context_enabled", String(enabled));
-    } catch {
-      // ignore
-    }
-  }, []);
 
   const registerScreenContext = useCallback(
     (id: string, snapshot: Partial<PageContextSnapshot> | null) => {
@@ -233,7 +215,7 @@ function AppFrameContent({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [handleSetOpen]);
 
-  const [aiPanelWidth, setAiPanelWidth] = useState(410);
+  const [aiPanelWidth, setAiPanelWidth] = useState(360);
   const [viewportWidth, setViewportWidth] = useState<number>(() =>
     typeof window === "undefined" ? 1440 : window.innerWidth,
   );
@@ -289,16 +271,12 @@ function AppFrameContent({
       open,
       preset,
       setOpen: handleSetOpen,
-      contextEnabled,
-      setContextEnabled: handleSetContextEnabled,
       pageContext,
       registerScreenContext,
     }),
     [
       ask,
       clearPreset,
-      contextEnabled,
-      handleSetContextEnabled,
       handleSetOpen,
       open,
       pageContext,
@@ -360,7 +338,7 @@ function AppFrameContent({
               </Sheet>
 
               {/* White rounded content card + AI side panel */}
-              <div className="flex h-dvh min-w-0 flex-1 flex-row gap-2 overflow-hidden bg-shell-bg py-shell-gutter pr-shellpy-shell-gutter pl-0 max-lg:p-0 print:h-auto print:overflow-visible print:p-0">
+              <div className="flex h-dvh min-w-0 flex-1 flex-row gap-1 overflow-hidden bg-shell-bg py-shell-gutter pr-shell-gutter pb-shell-gutter pl-0 max-lg:p-0 print:h-auto print:overflow-visible print:p-0">
                 <div
                   data-layer="L1"
                   data-drawer-open={dashboardDrawerOpen ? "true" : undefined}
@@ -379,7 +357,6 @@ function AppFrameContent({
                   </div>
                 </div>
                 <AiPanel
-                  initialAiLanguage={initialTenant?.aiLanguage ?? "en"}
                   widthPx={aiPanelWidth}
                   onWidthChange={setAiPanelWidth}
                 />

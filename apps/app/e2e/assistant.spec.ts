@@ -41,16 +41,11 @@ test.describe("Workstream D: Assistant Streaming, Interactive Table, Chart & Lea
     await page.setViewportSize({ width: 1920, height: 1080 });
     await page.goto(`${app}/assistant`, { waitUntil: "networkidle" });
 
-    // Verify Scope Switch pill (AI Elements PromptInput)
-    const scopeBtn = page.getByRole("button", {
-      name: /This business|All businesses/i,
-    });
-    await expect(scopeBtn).toBeVisible();
-    await expect(scopeBtn).toHaveText("This business");
-    await scopeBtn.click();
-    await expect(scopeBtn).toHaveText("All businesses");
-    await scopeBtn.click();
-    await expect(scopeBtn).toHaveText("This business");
+    // Verify Effort Level & Add Context controls (AI Elements PromptInput)
+    const effortBtn = page.getByTestId("ai-effort-selector");
+    await expect(effortBtn).toBeVisible();
+    await expect(effortBtn).toContainText("Auto");
+    await expect(page.getByTestId("ai-context-selector")).toBeVisible();
 
     // Verify Slash commands menu
     const composer = page.getByTestId("ai-panel-input");

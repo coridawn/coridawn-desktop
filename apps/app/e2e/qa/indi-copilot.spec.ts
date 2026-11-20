@@ -35,17 +35,11 @@ test.describe("Indi Sidekick Co-Pilot", () => {
       await expect(panel).toBeVisible();
       await expect(panel.getByTestId("ai-panel-title")).toContainText("Indi");
 
-      // Verify Live Page Context pill reflects Sales page and toggles cleanly
-      const contextToggle = panel.getByTestId("ai-page-context-toggle");
-      await expect(contextToggle).toBeVisible();
-      await expect(contextToggle).toContainText("Context: Sales");
-      await contextToggle.click();
-      await expect(contextToggle).toContainText("Context off");
-      await contextToggle.click();
-      await expect(contextToggle).toContainText("Context: Sales");
-
-      // Verify route-tailored empty state starter pills
+      // Verify route-tailored empty state reflects Sales page
       await expect(panel.getByTestId("indi-empty-state")).toBeVisible();
+      await expect(panel.getByTestId("indi-empty-state")).toContainText(
+        "Sales",
+      );
 
       // Ask for a Business Snapshot
       const input = panel.getByRole("textbox", { name: "Ask Indi" });
@@ -70,8 +64,8 @@ test.describe("Indi Sidekick Co-Pilot", () => {
 
       // Navigate to Items and verify context updates dynamically
       await page.goto(`${appBaseUrl()}/items`, { waitUntil: "networkidle" });
-      await expect(panel.getByTestId("ai-page-context-toggle")).toContainText(
-        "Context: Items",
+      await expect(panel.getByTestId("indi-empty-state")).toContainText(
+        "Items",
       );
     } finally {
       await resetCompany(company.companyId);

@@ -28,6 +28,7 @@ function getOpenAICompatible() {
 }
 
 export type IndiModelTier = "fast" | "smart" | "fallback";
+export type IndiEffortLevel = "auto" | "fast" | "smart";
 
 export interface IndiModelConfig {
   fastModel: string;
@@ -303,6 +304,7 @@ export interface ResolvedModelTarget {
 export async function resolveIndiModel(
   tier: IndiModelTier = "fast",
   cachedContent?: string,
+  options?: { enableThoughts?: boolean },
 ): Promise<ResolvedModelTarget | null> {
   const cfg = getIndiModelConfig();
 
@@ -310,10 +312,10 @@ export async function resolveIndiModel(
     const vertex = await getVertexChatProvider();
     if (vertex) {
       const modelId = tier === "smart" ? cfg.smartModel : cfg.fastModel;
-      const thinkingConfig =
-        tier === "fast"
-          ? { thinkingBudget: 0, includeThoughts: false }
-          : { includeThoughts: false };
+      const includeThoughts = options?.enableThoughts ?? tier === "smart";
+      const thinkingConfig = includeThoughts
+        ? { includeThoughts: true, thinkingBudget: tier === "smart" ? 2048 : 1024 }
+        : { thinkingBudget: 0, includeThoughts: false };
 
       return {
         tier,
@@ -473,15 +475,22 @@ export function getTenantMonthlyUsage(companyId: string): {
   };
 }
 
-/** Auto-detects whether a question genuinely needs the SMART Pro tier instead of FLASH. */
+/**
+ * Selects the model tier considering user effort choice (`auto` | `fast` | `smart`),
+ * task complexity, and cost efficiency.
+ */
 export function selectTierForQuestion(
   question: string,
   hasAttachments = false,
+  effortLevel: IndiEffortLevel = "auto",
 ): "fast" | "smart" {
+  if (effortLevel === "fast") return "fast";
+  if (effortLevel === "smart") return "smart";
+
   const q = question.toLowerCase();
   if (hasAttachments) return "smart";
   if (
-    /\b(reconcil|anomaly|anomalies|audit|discrepancy|why\s+did\s+profit|deep\s+dive|multi[- ]?month|year[- ]?end\s+closing|tax\s+audit|gstr[- ]?2b\s+mismatch)\b/i.test(
+    /\b(reconcil|anomaly|anomalies|audit|discrepancy|why\s+did\s+profit|deep\s+dive|multi[- ]?month|year[- ]?end\s+closing|tax\s+audit|gstr[- ]?2b\s+mismatch|compare|forecast|breakdown|strategy|sub[- ]?agent)\b/i.test(
       q,
     )
   ) {

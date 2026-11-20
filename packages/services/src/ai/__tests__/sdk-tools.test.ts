@@ -36,4 +36,56 @@ describe("Indi v2 SDK Tool Schemas & Draft Approval Gate", () => {
       ),
     ).rejects.toThrow(/read-only/i);
   });
+
+  it("executes render_chart, ask_clarifying_question, and create_plan tools cleanly", async () => {
+    const tools = createIndiSdkTools(scope, { role: "owner" });
+    const ctx = { toolCallId: "tc-2", messages: [], context: {} };
+
+    const chartOut = (await tools.render_chart.execute!(
+      {
+        title: "Monthly Revenue by Category (USD)",
+        chartType: "bar",
+        unit: "money",
+        currency: "USD",
+        primarySeriesLabel: "Monthly Revenue",
+        secondarySeriesLabel: "Units Sold",
+        points: [
+          { label: "Electronics", value: 48500, secondaryValue: 320 },
+          { label: "Home & Kitchen", value: 31200, secondaryValue: 640 },
+          { label: "Apparel", value: 27800, secondaryValue: 890 },
+        ],
+      },
+      ctx,
+    )) as { kind: string; points: unknown[]; summaryMetrics: unknown[] };
+
+    expect(chartOut.kind).toBe("interactive_chart");
+    expect(chartOut.points).toHaveLength(3);
+    expect(chartOut.summaryMetrics.length).toBeGreaterThan(0);
+
+    const qOut = (await tools.ask_clarifying_question.execute!(
+      {
+        question: "Which metric should be plotted first?",
+        options: [
+          { label: "Revenue (USD)", promptValue: "Plot Monthly Revenue" },
+          { label: "Units Sold", promptValue: "Plot Units Sold" },
+        ],
+      },
+      ctx,
+    )) as { kind: string; options: unknown[] };
+    expect(qOut.kind).toBe("clarifying_question");
+    expect(qOut.options).toHaveLength(2);
+
+    const planOut = (await tools.create_plan.execute!(
+      {
+        title: "Analyze category performance",
+        steps: [
+          { label: "Parse CSV metrics", status: "done" },
+          { label: "Render interactive chart", status: "done" },
+        ],
+      },
+      ctx,
+    )) as { kind: string; steps: unknown[] };
+    expect(planOut.kind).toBe("execution_plan");
+    expect(planOut.steps).toHaveLength(2);
+  });
 });

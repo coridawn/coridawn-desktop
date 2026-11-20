@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { createPartyService } from "@indisoftpro/services/parties";
 import { createStockMasters } from "@indisoftpro/services/stock";
 import { listMentionVouchers } from "@indisoftpro/services/ai";
-import { sanitizeForAssistant } from "@indisoftpro/ai";
+import { APP_ROUTE_ATLAS, sanitizeForAssistant } from "@indisoftpro/ai";
 import { reportCatalogue } from "@/lib/report-catalogue";
 import { scopeFor } from "@/lib/ai-context";
 import { resolveTenant } from "@/lib/tenant-context";
@@ -30,6 +30,22 @@ export async function GET(request: Request) {
     masters.listItems(scope, q || undefined).catch(() => []),
     listMentionVouchers(scope, q || undefined, 12).catch(() => []),
   ]);
+
+  const matchedPages = APP_ROUTE_ATLAS.filter(
+    (entry) =>
+      !q ||
+      entry.title.toLowerCase().includes(q) ||
+      entry.module.toLowerCase().includes(q) ||
+      entry.aliases.some((a) => a.toLowerCase().includes(q)),
+  )
+    .slice(0, 6)
+    .map((entry) => ({
+      kind: "page" as const,
+      id: `page:${entry.route}`,
+      label: entry.title,
+      meta: "Page",
+      href: entry.route,
+    }));
 
   const matchedReports = reportCatalogue
     .filter(
@@ -78,6 +94,7 @@ export async function GET(request: Request) {
       ...matchedItems,
       ...matchedVouchers,
       ...matchedReports,
-    ]).slice(0, 12),
+      ...matchedPages,
+    ]).slice(0, 15),
   });
 }

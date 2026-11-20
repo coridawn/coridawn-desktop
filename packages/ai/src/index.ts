@@ -30,6 +30,10 @@ export * from "./sanitizer";
 export * from "./knowledge/app-atlas";
 export * from "./sdk/redaction";
 export * from "./sdk/intent-router";
-export type { IndiModelTier, IndiModelConfig } from "./sdk/provider";
+export type {
+  IndiEffortLevel,
+  IndiModelConfig,
+  IndiModelTier,
+} from "./sdk/provider";
 export type { IndiSourceItem, IndiActionCardData } from "./sdk/chat-stream";
 export type { IndiAttachmentContext, IndiMentionContext } from "./sdk/prompt";

@@ -12,7 +12,7 @@ import { neutralizeUntrustedText } from "./redaction";
 import type { HelpHit } from "./help-index";
 
 export interface IndiMentionContext {
-  kind: "item" | "party" | "voucher" | "report";
+  kind: "page" | "table_row" | "item" | "party" | "voucher" | "report";
   id: string;
   label: string;
   meta?: string;
@@ -65,7 +65,10 @@ export function buildIndiCompactSystemPrompt(
     "- Gross Total (incl. GST) is the headline sales figure; mention taxable + GST separately when non-zero.",
     "- Write tools create DRAFTS only and require user approval in the confirmation card before saving. Never claim a voucher or return was auto-posted.",
     "- Keep replies crisp and human: lead with the direct takeaway, use exact Indisoftpro button/screen names (never paste raw URLs like /vouchers?type=sales when describing steps).",
-    "- LIVE SCREEN AWARENESS: Read ACTIVE SCREEN, ON-PAGE SUMMARY, LIVE FORM / SCREEN FIELDS, and VISIBLE SCREEN ALERTS carefully. When the user refers to 'this item', 'this record', 'this page', or 'here', answer directly from those visible fields—never ask them to re-type details already shown on screen. For HSN/SAC or GST rate questions on an item, call the suggest_hsn_sac tool immediately using the visible title, category, group, and unit.",
+    "- MULTI-STAGE RESPONSES: Before calling a data, chart, report, or sub-agent tool, output 1 brief status sentence explaining what you are about to inspect or build (e.g. 'I will analyze those numbers and build an interactive bar chart for you.'), then call the tool, then provide a short takeaway after the tool finishes.",
+    "- INTERACTIVE CHARTS (MANDATORY): NEVER paste raw JSON chart objects (like ```json {\"kind\":\"chart\"...} ```) in markdown text. Whenever the user asks for a bar graph, line chart, area chart, visual comparison, or pastes CSV/table data to chart, ALWAYS call the `render_chart` tool with clean numeric points and series labels.",
+    "- CLARIFYING QUESTIONS & SUB-AGENTS: When key details are ambiguous or missing (e.g. period, party, or chart metric), call `ask_clarifying_question` with concise clickable options. For deep GST compliance checks, financial anomaly audits, or overdue collection reviews, call `delegate_subagent` or `create_plan`.",
+    "- LIVE SCREEN AWARENESS: Read ACTIVE SCREEN, ON-PAGE SUMMARY, LIVE FORM / SCREEN FIELDS, VISIBLE TABLE ROWS, and VISIBLE SCREEN ALERTS carefully. When the user refers to 'this item', 'this record', 'this page', or 'here', answer directly from those visible fields—never ask them to re-type details already shown on screen. For HSN/SAC or GST rate questions on an item, call the suggest_hsn_sac tool immediately using the visible title, category, group, and unit.",
   ];
 
   if (input.voiceMode) {
@@ -111,6 +114,20 @@ export function buildIndiCompactSystemPrompt(
         ...safePage.activeFields.map(
           (f) => `- ${f.label}: ${neutralizeUntrustedText(f.value, 140)}`,
         ),
+      );
+    }
+
+    if (safePage.visibleTableRows && safePage.visibleTableRows.length > 0) {
+      lines.push(
+        "VISIBLE TABLE ROWS ON SCREEN:",
+        ...safePage.visibleTableRows.slice(0, 10).map((r) => {
+          const cellSummary = r.cells
+            ? ` [${Object.entries(r.cells)
+                .map(([k, v]) => `${k}: ${v}`)
+                .join(", ")}]`
+            : "";
+          return `- ${neutralizeUntrustedText(r.label, 120)}${r.meta ? ` (${neutralizeUntrustedText(r.meta, 60)})` : ""}${neutralizeUntrustedText(cellSummary, 160)}`;
+        }),
       );
     }
 

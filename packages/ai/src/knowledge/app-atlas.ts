@@ -46,6 +46,13 @@ export interface PageFieldEntry {
   value: string;
 }
 
+export interface PageTableRowEntry {
+  id: string;
+  label: string;
+  meta?: string;
+  cells?: Record<string, string>;
+}
+
 export interface PageContextSnapshot {
   pathname: string;
   query?: string;
@@ -59,6 +66,7 @@ export interface PageContextSnapshot {
   };
   visibleSummary?: Record<string, string | number>;
   activeFields?: PageFieldEntry[];
+  visibleTableRows?: PageTableRowEntry[];
   alerts?: string[];
   screenHighlights?: string[];
 }
@@ -964,6 +972,59 @@ export function sanitizePageContextSnapshot(
     }
   }
 
+  let visibleTableRows: PageTableRowEntry[] | undefined;
+  if (Array.isArray(obj.visibleTableRows)) {
+    const cleanRows: PageTableRowEntry[] = [];
+    for (const rawRow of obj.visibleTableRows) {
+      if (cleanRows.length >= 15) break;
+      if (!rawRow || typeof rawRow !== "object") continue;
+      const r = rawRow as Record<string, unknown>;
+      const id =
+        typeof r.id === "string"
+          ? stripUuidsFromText(r.id).trim().slice(0, 40)
+          : `row-${cleanRows.length + 1}`;
+      const label =
+        typeof r.label === "string"
+          ? stripUuidsFromText(r.label).replace(/\s+/g, " ").trim().slice(0, 120)
+          : "";
+      if (!label) continue;
+      const meta =
+        typeof r.meta === "string" && r.meta.trim()
+          ? stripUuidsFromText(r.meta).replace(/\s+/g, " ").trim().slice(0, 80)
+          : undefined;
+      let cells: Record<string, string> | undefined;
+      if (r.cells && typeof r.cells === "object") {
+        const cleanCells: Record<string, string> = {};
+        let cellCount = 0;
+        for (const [ck, cv] of Object.entries(
+          r.cells as Record<string, unknown>,
+        )) {
+          if (cellCount >= 8) break;
+          if (sensitiveKeyRe.test(ck)) continue;
+          const k = stripUuidsFromText(ck).trim().slice(0, 40);
+          const v =
+            typeof cv === "string"
+              ? stripUuidsFromText(cv).replace(/\s+/g, " ").trim().slice(0, 100)
+              : "";
+          if (k && v) {
+            cleanCells[k] = v;
+            cellCount++;
+          }
+        }
+        if (Object.keys(cleanCells).length > 0) cells = cleanCells;
+      }
+      cleanRows.push({
+        id,
+        label,
+        ...(meta ? { meta } : {}),
+        ...(cells ? { cells } : {}),
+      });
+    }
+    if (cleanRows.length > 0) {
+      visibleTableRows = cleanRows;
+    }
+  }
+
   return {
     pathname: cleanPath,
     ...(safeQuery ? { query: safeQuery } : {}),
@@ -972,6 +1033,7 @@ export function sanitizePageContextSnapshot(
     ...(activeEntity ? { activeEntity } : {}),
     ...(visibleSummary ? { visibleSummary } : {}),
     ...(activeFields ? { activeFields } : {}),
+    ...(visibleTableRows ? { visibleTableRows } : {}),
     ...(alerts ? { alerts } : {}),
     ...(screenHighlights ? { screenHighlights } : {}),
   };

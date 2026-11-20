@@ -16,9 +16,6 @@ export interface AiPanelContextValue {
   preset: string | null;
   /** Opens the panel with `question` ready to send. */
   ask: (question: string) => void;
-  /** Whether live page context is attached to assistant turns. */
-  contextEnabled: boolean;
-  setContextEnabled: (enabled: boolean) => void;
   /** Current live page context (screen-supplied merged with route fallback). */
   pageContext: PageContextSnapshot;
   /** Internal registration helper used by `useAssistantPageContext`. */
@@ -40,8 +37,6 @@ export const AiPanelContext = createContext<AiPanelContextValue>({
   clearPreset: () => {},
   preset: null,
   ask: () => {},
-  contextEnabled: true,
-  setContextEnabled: () => {},
   pageContext: DEFAULT_SNAPSHOT,
   registerScreenContext: () => {},
 });
@@ -61,9 +56,8 @@ export function AssistantContextProvider({
 export const useAiPanel = () => useContext(AiPanelContext);
 
 export const useAssistantContextValue = () => {
-  const { pageContext, contextEnabled, setContextEnabled } =
-    useContext(AiPanelContext);
-  return { pageContext, contextEnabled, setContextEnabled };
+  const { pageContext } = useContext(AiPanelContext);
+  return { pageContext };
 };
 
 /**

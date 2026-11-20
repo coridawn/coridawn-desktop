@@ -68,7 +68,7 @@ export const SpeechInput = ({
   onAudioRecorded,
   onListeningChange,
   lang = "en-IN",
-  size = "icon-xs",
+  size = "icon-sm",
   variant = "ghost",
   ...props
 }: SpeechInputProps) => {
@@ -238,11 +238,11 @@ export const SpeechInput = ({
       {...props}
     >
       {isProcessing ? (
-        <Spinner className="size-3.5" aria-hidden="true" />
+        <Spinner className="size-4" aria-hidden="true" />
       ) : isListening ? (
-        <XIcon className="size-3.5" aria-hidden="true" />
+        <XIcon className="size-4" aria-hidden="true" />
       ) : (
-        <MicIcon className="size-3.5" aria-hidden="true" />
+        <MicIcon className="size-4" aria-hidden="true" />
       )}
     </Button>
   );

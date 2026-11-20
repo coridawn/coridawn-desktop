@@ -17,6 +17,7 @@ import {
   toIndiUiMessageResponse,
   warmVertexAuth,
   type IndiAttachmentContext,
+  type IndiEffortLevel,
   type IndiMentionContext,
 } from "@indisoftpro/ai/server";
 import {
@@ -73,7 +74,7 @@ export async function POST(request: Request) {
     includePageContext?: boolean;
     mentions?: IndiMentionContext[];
     attachmentIds?: string[];
-    voiceMode?: boolean;
+    effortLevel?: IndiEffortLevel;
   };
   try {
     body = (await request.json()) as typeof body;
@@ -185,10 +186,15 @@ export async function POST(request: Request) {
     }
   }
 
-  // Parallel pre-fetch: help docs (<20ms BM25), saved notes, attachments, and monthly usage check
+  const isHowToOrHelp =
+    /\b(how\s*(do\s*i|to|can\s*i)|steps?|where\s*(do\s*i|is)|error|why\s+did\s+i\s+get|limit|permission|unable|help\s*doc|guide|shortcut|setup)\b/i.test(
+      lastUserText,
+    );
+
+  // Parallel pre-fetch: help docs only when relevant (<20ms BM25), saved notes, attachments, and monthly usage check
   const [helpSearch, notes, storedAttachments, monthlyUsage] =
     await Promise.all([
-      lastUserText
+      lastUserText && isHowToOrHelp
         ? searchHelpDocsHybrid(lastUserText, { limit: 3, useEmbeddings: false })
         : Promise.resolve({ hits: [], elapsedMs: 0, usedVector: false }),
       notesStore.list(scope).catch(() => []),
@@ -257,7 +263,6 @@ export async function POST(request: Request) {
     helpHits: helpSearch.hits,
     mentions,
     attachments: attachmentContexts,
-    voiceMode: Boolean(body.voiceMode),
     languageMode: tenant.aiLanguage,
   });
 
@@ -272,11 +277,6 @@ export async function POST(request: Request) {
     role: (tenant.role as AiUserRole) || "viewer",
     onTrace: (t) => toolTraces.push(t),
   });
-
-  const isHowToOrHelp =
-    /\b(how\s*(do\s*i|to|can\s*i)|steps?|where\s*(do\s*i|is)|error|why\s+did\s+i\s+get|limit|permission|unable)\b/i.test(
-      lastUserText,
-    );
 
   const topHelp = helpSearch.hits[0]?.chunk;
   const matchedNav = topHelp
@@ -300,16 +300,25 @@ export async function POST(request: Request) {
         })()
       : undefined;
 
-  const sources = helpSearch.hits.map((h) => ({
-    id: h.chunk.chunkId,
-    title: h.chunk.title,
-    heading: h.chunk.heading,
-    route: h.chunk.route,
-  }));
+  const sources = isHowToOrHelp
+    ? helpSearch.hits
+        .filter((h) => h.score >= 2)
+        .map((h) => ({
+          id: h.chunk.chunkId,
+          title: h.chunk.title,
+          heading: h.chunk.heading,
+          route: h.chunk.route,
+        }))
+    : [];
 
+  const effortLevel: IndiEffortLevel =
+    body.effortLevel === "fast" || body.effortLevel === "smart"
+      ? body.effortLevel
+      : "auto";
   const tier = selectTierForQuestion(
     lastUserText,
     storedAttachments.length > 0,
+    effortLevel,
   );
   const suggestions = getStarterSuggestionsForRoute(
     pageContext?.pathname ?? topHelp?.route ?? "/",
@@ -321,12 +330,11 @@ export async function POST(request: Request) {
     system,
     tools,
     tier,
+    effortLevel,
     requestSignal: request.signal,
     metadataContext: {
-      sources: isHowToOrHelp || helpSearch.hits.length > 0 ? sources : [],
+      sources,
       actionCard: isHowToOrHelp ? matchedNav : undefined,
-      helpTaskLabel:
-        helpSearch.hits.length > 0 ? "Checked help docs" : undefined,
       suggestions,
     },
     onComplete: async ({ text, telemetry }) => {

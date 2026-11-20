@@ -316,6 +316,246 @@ export function createIndiSdkTools(
       },
     }),
 
+    render_chart: tool({
+      description:
+        "Render an interactive chart card (bar, line, area, or data table view with CSV export) in the chat UI. ALWAYS call this instead of outputting raw JSON code blocks whenever the user asks for a bar graph, line chart, area chart, or pastes CSV/tabular data to visualize.",
+      inputSchema: z.object({
+        title: z.string().min(1).max(120).describe("Chart card title"),
+        subtitle: z.string().max(160).optional().describe("Optional chart subtitle"),
+        chartType: z.enum(["bar", "line", "area"]).default("bar"),
+        unit: z.enum(["money", "quantity", "count", "percent"]).default("money"),
+        currency: z.enum(["INR", "USD", "EUR", "NONE"]).default("INR"),
+        primarySeriesLabel: z.string().default("Value"),
+        secondarySeriesLabel: z.string().optional(),
+        points: z
+          .array(
+            z.object({
+              label: z.string().min(1).max(60),
+              value: z.union([z.number(), z.string()]),
+              secondaryValue: z.union([z.number(), z.string()]).optional(),
+            }),
+          )
+          .min(1)
+          .max(50),
+        summaryMetrics: z
+          .array(
+            z.object({
+              label: z.string().max(40),
+              value: z.string().max(40),
+            }),
+          )
+          .max(4)
+          .optional(),
+      }),
+      execute: async (input) => {
+        const parsedPoints = input.points.map((pt) => {
+          const v = new Decimal(String(pt.value || "0").replace(/[^0-9.-]/g, "") || "0");
+          const sec =
+            pt.secondaryValue !== undefined
+              ? new Decimal(String(pt.secondaryValue || "0").replace(/[^0-9.-]/g, "") || "0")
+              : null;
+          return {
+            label: pt.label,
+            value: v.toNumber(),
+            ...(sec !== null ? { secondaryValue: sec.toNumber() } : {}),
+          };
+        });
+
+        let computedMetrics = input.summaryMetrics;
+        if (!computedMetrics || computedMetrics.length === 0) {
+          const total = parsedPoints.reduce(
+            (acc, p) => acc.plus(p.value),
+            new Decimal(0),
+          );
+          const avg =
+            parsedPoints.length > 0
+              ? total.div(parsedPoints.length)
+              : new Decimal(0);
+          const top = [...parsedPoints].sort((a, b) => b.value - a.value)[0];
+          const fmt = (d: Decimal) => {
+            if (input.unit === "money") {
+              const sym =
+                input.currency === "USD"
+                  ? "$"
+                  : input.currency === "EUR"
+                    ? "€"
+                    : input.currency === "NONE"
+                      ? ""
+                      : "₹";
+              return `${sym}${d.toDecimalPlaces(2).toNumber().toLocaleString("en-IN")}`;
+            }
+            if (input.unit === "percent") return `${d.toDecimalPlaces(1).toFixed(1)}%`;
+            return d.toDecimalPlaces(0).toNumber().toLocaleString("en-IN");
+          };
+          computedMetrics = [
+            ...(top
+              ? [
+                  {
+                    label: "Top Performer",
+                    value: `${top.label} (${fmt(new Decimal(top.value))})`,
+                  },
+                ]
+              : []),
+            { label: "Total", value: fmt(total) },
+            { label: "Average", value: fmt(avg) },
+          ];
+        }
+
+        const out = sanitizeForAssistant({
+          kind: "interactive_chart",
+          title: input.title,
+          subtitle: input.subtitle,
+          chartType: input.chartType,
+          unit: input.unit,
+          currency: input.currency,
+          primarySeriesLabel: input.primarySeriesLabel,
+          secondarySeriesLabel: input.secondarySeriesLabel,
+          points: parsedPoints,
+          summaryMetrics: computedMetrics,
+        });
+        options.onTrace?.({
+          tool: "render_chart",
+          input,
+          status: "ok",
+          output: out,
+        });
+        return out;
+      },
+    }),
+
+    ask_clarifying_question: tool({
+      description:
+        "Ask the user a structured clarifying question with 2 to 5 clickable option pills when details are missing or ambiguous.",
+      inputSchema: z.object({
+        question: z.string().min(1).max(240),
+        contextHint: z.string().max(240).optional(),
+        options: z
+          .array(
+            z.object({
+              label: z.string().min(1).max(60),
+              promptValue: z.string().min(1).max(200),
+              description: z.string().max(120).optional(),
+            }),
+          )
+          .min(2)
+          .max(5),
+      }),
+      execute: async (input) => {
+        const out = sanitizeForAssistant({
+          kind: "clarifying_question",
+          question: input.question,
+          contextHint: input.contextHint,
+          options: input.options,
+        });
+        options.onTrace?.({
+          tool: "ask_clarifying_question",
+          input,
+          status: "ok",
+          output: out,
+        });
+        return out;
+      },
+    }),
+
+    create_plan: tool({
+      description:
+        "Create a visible step-by-step chain-of-thought execution plan for multi-step financial, GST, or workflow tasks.",
+      inputSchema: z.object({
+        title: z.string().min(1).max(120),
+        steps: z
+          .array(
+            z.object({
+              label: z.string().min(1).max(160),
+              detail: z.string().max(240).optional(),
+              status: z.enum(["done", "in_progress", "pending"]).default("done"),
+            }),
+          )
+          .min(2)
+          .max(8),
+      }),
+      execute: async (input) => {
+        const out = sanitizeForAssistant({
+          kind: "execution_plan",
+          title: input.title,
+          steps: input.steps,
+        });
+        options.onTrace?.({
+          tool: "create_plan",
+          input,
+          status: "ok",
+          output: out,
+        });
+        return out;
+      },
+    }),
+
+    delegate_subagent: tool({
+      description:
+        "Delegate a specialized domain analysis task to a sub-agent (gst_compliance_specialist, financial_analyst, or receivables_collector) to inspect live books and return structured findings.",
+      inputSchema: z.object({
+        agent: z.enum([
+          "gst_compliance_specialist",
+          "financial_analyst",
+          "receivables_collector",
+        ]),
+        task: z.string().min(1).max(200),
+        period: z.string().optional(),
+      }),
+      execute: async (input) => {
+        const agentMeta = {
+          gst_compliance_specialist: {
+            agentName: "GST Compliance Sub-Agent",
+            roleLabel: "Tax & ITC",
+            toolName: "get_gst_summary" as ToolName,
+          },
+          financial_analyst: {
+            agentName: "Financial Analyst Sub-Agent",
+            roleLabel: "P&L & KPIs",
+            toolName: "get_business_snapshot" as ToolName,
+          },
+          receivables_collector: {
+            agentName: "Receivables Sub-Agent",
+            roleLabel: "Collections",
+            toolName: "get_receivables" as ToolName,
+          },
+        }[input.agent];
+
+        const underlying = (await runCachedReadTool(
+          scope,
+          agentMeta.toolName,
+          input.period ? { period: input.period } : {},
+        )) as Record<string, unknown>;
+
+        const facts = Array.isArray(underlying?.facts)
+          ? (underlying.facts as Array<{ label?: string; value?: string }>)
+          : [];
+        const findings = facts
+          .slice(0, 6)
+          .map((f) => `${f.label ?? "Metric"}: ${f.value ?? "—"}`);
+
+        const out = sanitizeForAssistant({
+          kind: "subagent_result",
+          agent: input.agent,
+          agentName: agentMeta.agentName,
+          roleLabel: agentMeta.roleLabel,
+          task: input.task,
+          findings:
+            findings.length > 0
+              ? findings
+              : ["Inspected tenant books for requested period."],
+          blocks: Array.isArray(underlying?.blocks) ? underlying.blocks : [],
+        });
+
+        options.onTrace?.({
+          tool: "delegate_subagent",
+          input,
+          status: "ok",
+          output: out,
+        });
+        return out;
+      },
+    }),
+
     // WRITE TOOLS — STRICTLY DRAFT ONLY & ALWAYS APPROVAL-GATED VIA AI ELEMENTS <Confirmation>
     create_item_draft: tool({
       description:
