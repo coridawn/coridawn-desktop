@@ -80,6 +80,7 @@ export interface CreatePurchaseOrderInput {
   paymentTerms?: string | null;
   notes?: string | null;
   submitForApproval?: boolean;
+  budgetOverrideReason?: string | null;
   lines: PurchaseOrderLineInput[];
 }
 
@@ -142,6 +143,7 @@ export interface PurchaseOrderDetail extends PurchaseOrderSummary {
   cancelledBy: string | null;
   cancelledAt: string | null;
   cancelReason: string | null;
+  budgetWarnings?: string[];
   lines: PurchaseOrderLineRow[];
   linkedGrns: Array<{
     id: string;

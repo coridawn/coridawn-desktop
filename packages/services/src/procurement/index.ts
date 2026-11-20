@@ -32,12 +32,104 @@ import type {
   ThreeWayMatchLineInput,
   ThreeWayMatchStatus,
 } from "./types";
+import {
+  evaluateBudgetControlInTx,
+  type BudgetControlEntry,
+} from "../cpc/budgets";
+import {
+  moneyToPaise,
+  splitAmountPaise,
+  splitByPercentPaise,
+} from "../cpc/split-rounding";
 
 export * from "./types";
 export * from "./reports";
 
 const pgClient = createSql();
 type Tx = ReturnType<typeof createDb>;
+
+function buildPoBudgetEntries(
+  headerCcId: string | null | undefined,
+  headerPcId: string | null | undefined,
+  lines: Array<{
+    taxablePaise: number;
+    costCentreId?: string | null;
+    profitCentreId?: string | null;
+    allocationsJson?: unknown;
+  }>,
+): BudgetControlEntry[] {
+  const entries: BudgetControlEntry[] = [];
+  for (const line of lines) {
+    if (line.taxablePaise <= 0) continue;
+    const effCcId = line.costCentreId ?? headerCcId ?? null;
+    const effPcId = line.profitCentreId ?? headerPcId ?? null;
+    const costCentreAllocations: Array<{ costCentreId: string; amountPaise: number }> = [];
+
+    if (Array.isArray(line.allocationsJson) && line.allocationsJson.length > 0) {
+      const pctItems: Array<{
+        costCentreId: string;
+        costCentreName: string;
+        percent: number;
+      }> = [];
+      const amtItems: Array<{
+        costCentreId: string;
+        costCentreName: string;
+        weight: number;
+      }> = [];
+      for (const raw of line.allocationsJson) {
+        const obj = raw as {
+          costCentreId?: string;
+          costCentreName?: string;
+          percent?: number | string;
+          amount?: number | string;
+        };
+        if (!obj.costCentreId) continue;
+        if (obj.percent !== undefined && Number(obj.percent) > 0) {
+          pctItems.push({
+            costCentreId: obj.costCentreId,
+            costCentreName: obj.costCentreName ?? "",
+            percent: Number(obj.percent),
+          });
+        } else if (obj.amount !== undefined && moneyToPaise(obj.amount) > 0) {
+          amtItems.push({
+            costCentreId: obj.costCentreId,
+            costCentreName: obj.costCentreName ?? "",
+            weight: moneyToPaise(obj.amount),
+          });
+        }
+      }
+      if (pctItems.length > 0) {
+        for (const s of splitByPercentPaise(line.taxablePaise, pctItems)) {
+          costCentreAllocations.push({
+            costCentreId: s.costCentreId,
+            amountPaise: s.amountPaise,
+          });
+        }
+      } else if (amtItems.length > 0) {
+        for (const s of splitAmountPaise(line.taxablePaise, amtItems)) {
+          costCentreAllocations.push({
+            costCentreId: s.costCentreId,
+            amountPaise: s.amountPaise,
+          });
+        }
+      }
+    }
+    if (costCentreAllocations.length === 0 && effCcId) {
+      costCentreAllocations.push({
+        costCentreId: effCcId,
+        amountPaise: line.taxablePaise,
+      });
+    }
+
+    entries.push({
+      accountId: null,
+      amountPaise: line.taxablePaise,
+      profitCentreId: effPcId,
+      costCentreAllocations,
+    });
+  }
+  return entries;
+}
 
 const ZERO = new Decimal(0);
 const dec = (v: string | number | null | undefined) => new Decimal(v ?? 0);
@@ -659,7 +751,7 @@ export async function createPurchaseOrder(
     throw new Error("Add at least one line item to the purchase order.");
   }
 
-  const poId = await withTenantTx(
+  const { poId, budgetWarnings } = await withTenantTx(
     pgClient,
     scope.companyId,
     scope.userId,
@@ -708,6 +800,27 @@ export async function createPurchaseOrder(
       let status: PoStatus = "draft";
       if (input.submitForApproval !== false) {
         status = needsApproval ? "pending_approval" : "approved";
+      }
+
+      let warnings: string[] = [];
+      if (status !== "draft") {
+        const budgetEval = await evaluateBudgetControlInTx(tx, scope, {
+          postingDate: poDate,
+          sourceType: "purchase_order",
+          sourceRef: input.poNumber ?? undefined,
+          budgetOverrideReason: input.budgetOverrideReason ?? null,
+          entries: buildPoBudgetEntries(
+            input.costCentreId ?? null,
+            input.profitCentreId ?? null,
+            computedLines.map((l) => ({
+              taxablePaise: moneyToPaise(l.calc.taxable.toFixed(2)),
+              costCentreId: l.raw.costCentreId ?? null,
+              profitCentreId: l.raw.profitCentreId ?? null,
+              allocationsJson: l.raw.allocationsJson ?? null,
+            })),
+          ),
+        });
+        warnings = budgetEval.warnings;
       }
 
       const poNumber =
@@ -811,11 +924,12 @@ export async function createPurchaseOrder(
         },
       });
 
-      return createdPo!.id;
+      return { poId: createdPo!.id, budgetWarnings: warnings };
     },
   );
 
-  return (await getPurchaseOrder(scope, poId))!;
+  const detail = (await getPurchaseOrder(scope, poId))!;
+  return budgetWarnings.length > 0 ? { ...detail, budgetWarnings } : detail;
 }
 
 export async function updatePurchaseOrder(
@@ -828,6 +942,7 @@ export async function updatePurchaseOrder(
     throw new Error("Add at least one line item to the purchase order.");
   }
 
+  let budgetWarnings: string[] = [];
   await withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
     const [existing] = await tx
       .select()
@@ -924,6 +1039,27 @@ export async function updatePurchaseOrder(
       }
     }
 
+    if (nextStatus !== "draft") {
+      const budgetEval = await evaluateBudgetControlInTx(tx, scope, {
+        postingDate: poDate,
+        sourceType: "purchase_order",
+        sourceRef: existing.poNumber,
+        budgetOverrideReason: input.budgetOverrideReason ?? null,
+        excludePoId: poId,
+        entries: buildPoBudgetEntries(
+          input.costCentreId ?? existing.costCentreId ?? null,
+          input.profitCentreId ?? existing.profitCentreId ?? null,
+          computedLines.map((l) => ({
+            taxablePaise: moneyToPaise(l.calc.taxable.toFixed(2)),
+            costCentreId: l.raw.costCentreId ?? null,
+            profitCentreId: l.raw.profitCentreId ?? null,
+            allocationsJson: l.raw.allocationsJson ?? null,
+          })),
+        ),
+      });
+      budgetWarnings = budgetEval.warnings;
+    }
+
     await tx
       .update(schema.purchaseOrder)
       .set({
@@ -998,13 +1134,18 @@ export async function updatePurchaseOrder(
     });
   });
 
-  return (await getPurchaseOrder(scope, poId))!;
+  const updatedDetail = (await getPurchaseOrder(scope, poId))!;
+  return budgetWarnings.length > 0
+    ? { ...updatedDetail, budgetWarnings }
+    : updatedDetail;
 }
 
 export async function approvePurchaseOrder(
   scope: ReportScope,
   poId: string,
+  opts?: { budgetOverrideReason?: string | null },
 ): Promise<PurchaseOrderDetail> {
+  let budgetWarnings: string[] = [];
   await withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
     const [po] = await tx
       .select()
@@ -1047,6 +1188,32 @@ export async function approvePurchaseOrder(
       );
     }
 
+    const poLines = await tx
+      .select()
+      .from(schema.purchaseOrderLine)
+      .where(eq(schema.purchaseOrderLine.purchaseOrderId, poId));
+    const budgetEval = await evaluateBudgetControlInTx(tx, scope, {
+      postingDate: String(po.poDate).slice(0, 10) as IsoDate,
+      sourceType: "purchase_order",
+      sourceRef: po.poNumber,
+      budgetOverrideReason: opts?.budgetOverrideReason ?? null,
+      excludePoId: poId,
+      entries: buildPoBudgetEntries(
+        po.costCentreId,
+        po.profitCentreId,
+        poLines.map((l) => ({
+          taxablePaise: Math.max(
+            0,
+            moneyToPaise(l.lineTotal) - moneyToPaise(l.taxAmount),
+          ),
+          costCentreId: l.costCentreId,
+          profitCentreId: l.profitCentreId,
+          allocationsJson: l.allocationsJson,
+        })),
+      ),
+    });
+    budgetWarnings = budgetEval.warnings;
+
     await tx
       .update(schema.purchaseOrder)
       .set({
@@ -1067,7 +1234,10 @@ export async function approvePurchaseOrder(
     });
   });
 
-  return (await getPurchaseOrder(scope, poId))!;
+  const approvedDetail = (await getPurchaseOrder(scope, poId))!;
+  return budgetWarnings.length > 0
+    ? { ...approvedDetail, budgetWarnings }
+    : approvedDetail;
 }
 
 export async function closeOrCancelPurchaseOrder(

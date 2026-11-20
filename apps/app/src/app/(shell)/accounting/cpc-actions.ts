@@ -6,17 +6,24 @@ import {
   type AccountGroupRow,
 } from "@indisoftpro/services/accounts";
 import {
+  approveBudget,
   bulkAssignNeedsAllocation,
   bulkUpdateCostCentres,
   commitImportCpcMastersCsv,
+  computeBudgetPhasing,
+  createBudget,
   createCostCategory,
   createCostCentre,
   createProfitCentre,
+  createRevisedBudgetVersion,
   deleteOrArchiveCostCentre,
   deleteOrArchiveProfitCentre,
   dryRunImportCpcMastersCsv,
   exportCpcMastersCsv,
   exportTallyCostCentresXml,
+  fiscalYearInfoForDate,
+  getBudget,
+  getBudgetVsActualReport,
   getCentreImpactPreview,
   getCpcDashboardWidgets,
   getCpcSettings,
@@ -24,23 +31,34 @@ import {
   getNeedsAllocationQueue,
   importTallyCostCentresXml,
   listAllocationTemplates,
+  listBudgets,
   listCostCategories,
   listCostCentres,
   listProfitCentres,
+  lockBudget,
   reclassifyVoucherLineAnalysis,
   runCpcSetupWizard,
   saveAllocationTemplate,
+  saveBudgetLines,
   updateAccountGroupAnalysisModes,
   updateCostCentre,
   updateCpcSettings,
   updateProfitCentre,
   type AnalysisMode,
   type AllocationTemplateDto,
+  type BudgetDetail,
+  type BudgetDimension,
+  type BudgetLineInput,
+  type BudgetSummaryRow,
+  type BudgetVsActualReport,
   type CentreImpactPreview,
+  type ComputePhasingInput,
+  type ComputePhasingResult,
   type CostCategoryRow,
   type CostCentreRow,
   type CpcDashboardWidgets,
   type CpcSettings,
+  type CreateBudgetInput,
   type CreateCostCentreInput,
   type CreateProfitCentreInput,
   type MastersDryRunResult,
@@ -397,5 +415,143 @@ export async function getCpcDashboardWidgetsAction(): Promise<
   const gate = await readGate();
   return attempt(gate, "load cost and profit dashboard widgets", (scope) =>
     getCpcDashboardWidgets(scope),
+  );
+}
+
+export interface BudgetsBootstrapData {
+  settings: CpcSettings;
+  costCentres: CostCentreRow[];
+  profitCentres: ProfitCentreRow[];
+  groups: AccountGroupRow[];
+  budgets: BudgetSummaryRow[];
+  defaultFiscalYearName: string;
+  canManageBudgets: boolean;
+  canApproveBudgets: boolean;
+}
+
+export async function getBudgetsBootstrapAction(): Promise<
+  GateResult<BudgetsBootstrapData>
+> {
+  const gate = await readGate();
+  return attempt(gate, "load budgets workspace", async (scope, tenant) => {
+    const [settings, costCentres, profitCentres, groups, budgets] =
+      await Promise.all([
+        getCpcSettings(scope),
+        listCostCentres(scope),
+        listProfitCentres(scope),
+        listAccountMasters(scope),
+        listBudgets(scope),
+      ]);
+    const today = scope.period.to;
+    const defaultFy = fiscalYearInfoForDate(today).fiscalYearName;
+    return {
+      settings,
+      costCentres,
+      profitCentres,
+      groups,
+      budgets,
+      defaultFiscalYearName: defaultFy,
+      canManageBudgets: authorize(tenant.role, "budget.manage").allowed,
+      canApproveBudgets: authorize(tenant.role, "budget.approve").allowed,
+    };
+  });
+}
+
+export async function listBudgetsAction(opts?: {
+  fiscalYearName?: string;
+  dimension?: BudgetDimension;
+}): Promise<GateResult<BudgetSummaryRow[]>> {
+  const gate = await readGate();
+  return attempt(gate, "list budgets", (scope) => listBudgets(scope, opts));
+}
+
+export async function getBudgetAction(
+  budgetId: string,
+): Promise<GateResult<BudgetDetail | null>> {
+  const gate = await readGate();
+  return attempt(gate, "load budget detail", (scope) =>
+    getBudget(scope, budgetId),
+  );
+}
+
+export async function createBudgetAction(
+  input: CreateBudgetInput,
+): Promise<GateResult<BudgetDetail>> {
+  const gate = await writeGate("budget.manage");
+  return attempt(gate, "create budget", async (scope) => {
+    const detail = await createBudget(scope, input);
+    revalidatePath("/accounting/budgets");
+    return detail;
+  });
+}
+
+export async function saveBudgetLinesAction(
+  budgetId: string,
+  lines: BudgetLineInput[],
+): Promise<GateResult<BudgetDetail>> {
+  const gate = await writeGate("budget.manage");
+  return attempt(gate, "save budget lines", async (scope) => {
+    const detail = await saveBudgetLines(scope, budgetId, lines);
+    revalidatePath("/accounting/budgets");
+    return detail;
+  });
+}
+
+export async function computeBudgetPhasingAction(
+  input: ComputePhasingInput,
+): Promise<GateResult<ComputePhasingResult>> {
+  const gate = await readGate();
+  return attempt(gate, "compute budget phasing", (scope) =>
+    computeBudgetPhasing(scope, input),
+  );
+}
+
+export async function approveBudgetAction(
+  budgetId: string,
+): Promise<GateResult<BudgetDetail>> {
+  const gate = await writeGate("budget.approve");
+  return attempt(gate, "approve budget", async (scope) => {
+    const detail = await approveBudget(scope, budgetId);
+    revalidatePath("/accounting/budgets");
+    return detail;
+  });
+}
+
+export async function lockBudgetAction(
+  budgetId: string,
+): Promise<GateResult<BudgetDetail>> {
+  const gate = await writeGate("budget.approve");
+  return attempt(gate, "lock budget", async (scope) => {
+    const detail = await lockBudget(scope, budgetId);
+    revalidatePath("/accounting/budgets");
+    return detail;
+  });
+}
+
+export async function createRevisedBudgetVersionAction(
+  budgetId: string,
+  versionLabel?: string,
+): Promise<GateResult<BudgetDetail>> {
+  const gate = await writeGate("budget.manage");
+  return attempt(gate, "create revised budget version", async (scope) => {
+    const detail = await createRevisedBudgetVersion(
+      scope,
+      budgetId,
+      versionLabel,
+    );
+    revalidatePath("/accounting/budgets");
+    return detail;
+  });
+}
+
+export async function getBudgetVsActualReportAction(opts?: {
+  budgetId?: string;
+  fiscalYearName?: string;
+  dimension?: BudgetDimension;
+  includeCommittedPos?: boolean;
+}): Promise<GateResult<BudgetVsActualReport>> {
+  const gate = await readGate();
+  return attempt(gate, "load budget vs actual report", (scope) =>
+    getBudgetVsActualReport(scope, opts),
   );
 }

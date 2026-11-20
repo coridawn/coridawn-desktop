@@ -78,6 +78,8 @@ import {
   type LedgerAnalysisConfig,
   type SelectableCentreRef,
 } from "../cpc/derivation";
+import { evaluateBudgetControlInTx } from "../cpc/budgets";
+import { moneyToPaise } from "../cpc/split-rounding";
 
 type Tx = ReturnType<typeof createDb>;
 
@@ -213,6 +215,7 @@ export interface FlowSubmission {
   defaultCostCentreId?: string | null;
   defaultProfitCentreId?: string | null;
   originalVoucherId?: string | null;
+  budgetOverrideReason?: string | null;
   journal: Array<{
     accountId: string;
     debit: string;
@@ -298,6 +301,7 @@ export interface PostedFlow {
   receiptVoucherId?: string | null;
   receiptVoucherNumber?: string | null;
   settledAmount?: string;
+  budgetWarnings?: string[];
 }
 
 /** What the same entry would do to the books, computed without writing anything. */
@@ -2190,6 +2194,31 @@ export function createTransactionService(deps?: {
       "post",
     );
 
+    const budgetEval = await evaluateBudgetControlInTx(tx, scope, {
+      postingDate: effectiveSubmission.date,
+      sourceType: "voucher",
+      sourceRef: effectiveSubmission.reference || effectiveSubmission.voucherNumber,
+      budgetOverrideReason: effectiveSubmission.budgetOverrideReason ?? null,
+      excludePoId: effectiveSubmission.procurement?.purchaseOrderId ?? null,
+      entries: derivedLines
+        .filter((l) => moneyToPaise(l.debit) > moneyToPaise(l.credit))
+        .map((l) => ({
+          accountId: l.accountId,
+          amountPaise: moneyToPaise(l.debit) - moneyToPaise(l.credit),
+          profitCentreId: l.profitCentreId ?? null,
+          costCentreAllocations: (l.costCentreAllocations ?? [])
+            .filter(
+              (a): a is typeof a & { costCentreId: string } =>
+                Boolean(a.costCentreId),
+            )
+            .map((a) => ({
+              costCategoryId: a.costCategoryId ?? null,
+              costCentreId: a.costCentreId,
+              amountPaise: moneyToPaise(a.amount),
+            })),
+        })),
+    });
+
     let voucher: Awaited<ReturnType<typeof createAndPostVoucher>>;
     if (options?.draftVoucherId) {
       const existingDraft = await tx.execute<{ status: string }>(sql`
@@ -2657,6 +2686,9 @@ export function createTransactionService(deps?: {
       receiptVoucherId,
       receiptVoucherNumber,
       settledAmount,
+      ...(budgetEval.warnings.length > 0
+        ? { budgetWarnings: budgetEval.warnings }
+        : {}),
     };
   }
 
