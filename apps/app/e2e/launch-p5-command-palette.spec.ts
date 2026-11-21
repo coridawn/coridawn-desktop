@@ -1,11 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
+import { readDevAuthEmails } from "@indisoftpro/auth";
 import { expect, test, type Page } from "@playwright/test";
 
 const appUrl = process.env.E2E_APP_URL ?? "http://localhost:3300";
 const accountsUrl = process.env.E2E_ACCOUNTS_URL ?? "http://localhost:3301";
-const qaSecret = process.env.QA_SESSION_SECRET ?? "";
 const screensDir = resolve(process.cwd(), "../../docs/launch/screens");
 
 async function signUpAndCreateSampleWorkspace(params: {
@@ -21,17 +21,13 @@ async function signUpAndCreateSampleWorkspace(params: {
   await page.getByRole("button", { name: "Continue with email" }).click();
   await expect(page.getByText(`sent to ${email}`)).toBeVisible();
 
-  const otpRes = await page.request.get(
-    `${accountsUrl}/api/qa-auth/latest-otp?email=${encodeURIComponent(email)}`,
-    { headers: { "x-qa-secret": qaSecret } },
-  );
-  expect(otpRes.ok()).toBe(true);
-  const otpJson = (await otpRes.json()) as { latestOtp: string | null };
-  expect(otpJson.latestOtp).toMatch(/^\d{6}$/);
+  const otpEntries = await readDevAuthEmails(email);
+  const latestOtp = otpEntries.find((e) => e.kind === "otp")?.code ?? null;
+  expect(latestOtp).toMatch(/^\d{6}$/);
 
   const firstDigit = page.getByRole("textbox", { name: "6-digit code" });
   await firstDigit.click();
-  await firstDigit.pressSequentially(otpJson.latestOtp!, { delay: 20 });
+  await firstDigit.pressSequentially(latestOtp!, { delay: 20 });
 
   await expect(
     page.getByRole("heading", { name: "Create your account" }),

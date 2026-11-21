@@ -307,6 +307,51 @@ export async function verifyDemoShowcase(
     detail: `nonDemoDomainUsers=${badUsers[0]?.cnt ?? 0}`,
   });
 
+  // 14. Scale Plan, Notifications, Home Canvas & Report Studio
+  const [subRow] = await sql<{ plan_name: string }[]>`
+    SELECT p.name AS plan_name
+    FROM subscription s
+    JOIN plan p ON p.id = s.plan_id
+    WHERE s.company_id = ${spec.companyId}::uuid AND s.status = 'active'
+    ORDER BY s.updated_at DESC
+    LIMIT 1
+  `;
+  const [notifStats] = await sql<{ total: string; approvals: string }[]>`
+    SELECT
+      COUNT(*)::text AS total,
+      COUNT(*) FILTER (WHERE category = 'approvals')::text AS approvals
+    FROM notification
+    WHERE company_id = ${spec.companyId}::uuid
+  `;
+  const [studioStats] = await sql<
+    {
+      layouts: string;
+      custom_cards: string;
+      visual_reports: string;
+      sql_reports: string;
+    }[]
+  >`
+    SELECT
+      (SELECT COUNT(*)::text FROM dashboard_layout WHERE company_id = ${spec.companyId}::uuid) AS layouts,
+      (SELECT COUNT(*)::text FROM dashboard_custom_card WHERE company_id = ${spec.companyId}::uuid) AS custom_cards,
+      (SELECT COUNT(*)::text FROM saved_report WHERE company_id = ${spec.companyId}::uuid AND mode = 'visual') AS visual_reports,
+      (SELECT COUNT(*)::text FROM saved_report WHERE company_id = ${spec.companyId}::uuid AND mode = 'sql') AS sql_reports
+  `;
+  const scaleAndLaunchOk =
+    subRow?.plan_name === "scale" &&
+    Number(notifStats?.total ?? 0) >= 3 &&
+    Number(notifStats?.approvals ?? 0) >= 1 &&
+    Number(studioStats?.layouts ?? 0) >= 1 &&
+    Number(studioStats?.custom_cards ?? 0) >= 1 &&
+    Number(studioStats?.visual_reports ?? 0) >= 1 &&
+    Number(studioStats?.sql_reports ?? 0) >= 1;
+  checks.push({
+    id: 14,
+    name: "Scale Plan, Notifications, Home Canvas & Report Studio",
+    passed: scaleAndLaunchOk,
+    detail: `plan=${subRow?.plan_name ?? "none"}, notifs=${notifStats?.total ?? 0} (approvals=${notifStats?.approvals ?? 0}), canvas=${studioStats?.layouts ?? 0}/${studioStats?.custom_cards ?? 0}, studio=${studioStats?.visual_reports ?? 0}+${studioStats?.sql_reports ?? 0}`,
+  });
+
   return {
     slug: spec.slug,
     companyId: spec.companyId,

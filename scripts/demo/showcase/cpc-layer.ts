@@ -26,6 +26,14 @@ import {
 } from "../../../packages/services/src/procurement/release-strategy";
 import { flowById } from "../../../packages/services/src/transactions/flows";
 import { createTransactionService } from "../../../packages/services/src/transactions/index";
+import {
+  createCustomDashboardCard,
+  saveHomeCanvasLayout,
+} from "../../../packages/services/src/dashboard/canvas";
+import { buildPresetLayout } from "../../../packages/services/src/dashboard/types";
+import { emitNotificationEvent } from "../../../packages/services/src/notifications/index";
+import { saveStudioReport } from "../../../packages/services/src/reports/studio";
+import { SQL_STARTER_EXAMPLES } from "../../../packages/services/src/reports/studio-types";
 import { withBusinessDate } from "../framework/clock";
 import type { ShowcaseFoundationState } from "./foundation";
 
@@ -1033,6 +1041,77 @@ export async function seedShowcaseCpcLayer(
       comment: "Approved independently by MD after SoD block",
     }),
   );
+
+  // 6. Seed P7 notifications + P8 Home Canvas custom card/layout + Report Studio saved reports
+  await emitNotificationEvent(ownerScope, {
+    eventType: "gst.return_due",
+    category: "gst_compliance",
+    severity: "warning",
+    title: "GSTR-3B filing due in 4 days",
+    body: "Monthly GSTR-3B return and GSTR-2B reconciliation are ready for final CA review.",
+    link: "/gst/compliance",
+    dedupeKey: `demo-gst-3b-due-${companyId}`,
+    targetMinRole: "accountant",
+  });
+  await emitNotificationEvent(ownerScope, {
+    eventType: "bank.statement_unmatched",
+    category: "banking",
+    severity: "info",
+    title: "6 bank statement lines awaiting match",
+    body: "Demo Bank Current A/c 0041 has 6 unmatched lines ready for reconciliation.",
+    link: "/banking",
+    dedupeKey: `demo-bank-unmatched-${companyId}`,
+    targetMinRole: "accountant",
+  });
+
+  const { cardId: customCardId } = await createCustomDashboardCard(ownerScope, {
+    title: "Monthly Sales by Customer",
+    metricKey: "sales_total",
+    aggregation: "sum",
+    groupBy: "party",
+    chartType: "bar",
+    comparisonMode: "none",
+    colSpan: 6,
+    rowSpan: 2,
+  });
+  await saveHomeCanvasLayout(ownerScope, {
+    presetKey: "owner",
+    cards: [
+      ...buildPresetLayout("owner"),
+      {
+        id: `custom-${customCardId}`,
+        cardKey: customCardId,
+        kind: "custom",
+        col: 1,
+        row: 20,
+        colSpan: 6,
+        rowSpan: 2,
+      },
+    ],
+  });
+
+  await saveStudioReport(ownerScope, {
+    name: "Sales Revenue by Customer",
+    description: "Posted sales invoices grouped by customer across FY.",
+    mode: "visual",
+    datasetKey: "invoices",
+    specJson: {
+      datasetKey: "invoices",
+      dimension: "party_name",
+      measureField: "total_amount",
+      measureFn: "sum",
+      chartType: "bar",
+      limit: 50,
+    },
+    isShared: true,
+  });
+  await saveStudioReport(ownerScope, {
+    name: "Top Customers by Posted Sales (SQL)",
+    description: "Read-only guarded SQL query across reporting.rpt_invoices.",
+    mode: "sql",
+    sqlQuery: SQL_STARTER_EXAMPLES[0]!.sql,
+    isShared: true,
+  });
 
   void new Decimal(0);
 

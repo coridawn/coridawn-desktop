@@ -277,14 +277,14 @@ export async function seedShowcaseFoundation(
         },
       };
 
-      // 2. Provision Company, Memberships, Enterprise Subscription & Fiscal Years
+      // 2. Provision Company, Memberships, Scale Subscription & Fiscal Years
       await sqlClient`
         INSERT INTO plan (name, display_name)
-        VALUES ('enterprise', 'Enterprise Plan')
+        VALUES ('scale', 'Scale')
         ON CONFLICT (name) DO NOTHING
       `;
-      const [entPlan] = await sqlClient<{ id: string }[]>`
-        SELECT id::text AS id FROM plan WHERE name = 'enterprise' LIMIT 1
+      const [scalePlan] = await sqlClient<{ id: string }[]>`
+        SELECT id::text AS id FROM plan WHERE name = 'scale' LIMIT 1
       `;
 
       await db.insert(schema.company).values({
@@ -340,10 +340,10 @@ export async function seedShowcaseFoundation(
         });
       }
 
-      if (entPlan) {
+      if (scalePlan) {
         await db.insert(schema.subscription).values({
           companyId,
-          planId: entPlan.id,
+          planId: scalePlan.id,
           interval: "yearly",
           status: "active",
           currentPeriodStart: nowDate,
