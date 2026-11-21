@@ -43,6 +43,7 @@ import {
   reverseVoucherStockMovementsInTx,
 } from "../stock/postings";
 import { recordGstDocument } from "../gst/documents";
+import { assertCompanyWriteAllowed } from "../billing/entitlements";
 import { loadTaxRates } from "../gst/rates";
 import {
   finalizePurchaseBillProcurementInTx,
@@ -2896,6 +2897,7 @@ export function createTransactionService(deps?: {
     },
 
     async postFlow(scope, rawSubmission, options) {
+      await assertCompanyWriteAllowed(scope.companyId);
       const { submission, list } = await prepareValidatedSubmission(
         scope,
         rawSubmission,
@@ -2908,6 +2910,7 @@ export function createTransactionService(deps?: {
     },
 
     async amendFlow(scope, originalVoucherId, rawSubmission) {
+      await assertCompanyWriteAllowed(scope.companyId);
       const { submission, list } = await prepareValidatedSubmission(
         scope,
         rawSubmission,

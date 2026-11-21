@@ -22,6 +22,10 @@
       "types": "./src/entitlement.ts",
       "default": "./src/entitlement.ts"
     },
+    "./plans": {
+      "types": "./src/plans.ts",
+      "default": "./src/plans.ts"
+    },
     "./testing/session": {
       "types": "./src/testing/session.ts",
       "default": "./src/testing/session.ts"

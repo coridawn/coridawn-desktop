@@ -8,6 +8,7 @@ import {
   type NavEntry,
 } from "@/config/nav-manifest";
 import { useCompanyHref, useCompanyPathname } from "@/lib/company-urls";
+import { isBillingEnabled } from "@/lib/billing-flag";
 import type { Tenant } from "@/lib/tenant-context";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Input } from "@indisoftpro/ui/components/ui/input";
@@ -40,10 +41,7 @@ export function SettingsSidebar({
     return () => window.cancelAnimationFrame(id);
   }, []);
 
-  const billingEnabled =
-    typeof process !== "undefined" &&
-    (process.env.NEXT_PUBLIC_BILLING_ENABLED === "true" ||
-      process.env.NODE_ENV !== "production");
+  const billingEnabled = isBillingEnabled();
 
   const rawSlug = pathname.replace(/^\/settings\/?/, "").split("/")[0];
   const activeEntry = resolveSettingsEntry(rawSlug || undefined);

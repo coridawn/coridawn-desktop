@@ -5,6 +5,7 @@ export * from "./csrf";
 export * from "./demo-session";
 export * from "./email-templates";
 export * from "./guards";
+export * from "./plans";
 export * from "./security-service";
 export * from "./session";
 export * from "./entitlement";

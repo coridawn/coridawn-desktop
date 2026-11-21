@@ -19,6 +19,8 @@ import {
 } from "@/config/nav-manifest";
 import type { ResolvedFavorite } from "@/lib/nav-favorites";
 import type { Tenant } from "@/lib/tenant-context";
+import type { BillingSummary } from "@/modules/billing/types";
+import { isBillingEnabled } from "@/lib/billing-flag";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Kbd } from "@indisoftpro/ui/components/ui/kbd";
 import {
@@ -570,9 +572,11 @@ function ExpandedLeafRow({
 
 export function PrimarySidebar({
   initialTenant,
+  initialBillingSummary = null,
   forceExpanded = false,
 }: {
   initialTenant?: Tenant | null;
+  initialBillingSummary?: BillingSummary | null;
   forceExpanded?: boolean;
 }) {
   const pathname = useCompanyPathname();
@@ -1478,17 +1482,77 @@ export function PrimarySidebar({
             <AlertsPopover side="right" />
           </div>
 
-          <div className="flex items-center justify-center w-full border-t border-white/20 pt-4 mt-2">
-            <Link href={hrefFor("/billing/plans")} className="w-full">
-              <Button
-                variant="secondary"
-                size="lg"
-                className="w-full text-xs truncate"
-              >
-                Subscribe for ₹20
-              </Button>
-            </Link>
-          </div>
+          {isBillingEnabled() && (
+            <div className="flex flex-col gap-1.5 w-full border-t border-white/20 pt-3 mt-2">
+              {initialBillingSummary?.isWriteBlocked ? (
+                <Link
+                  href={hrefFor("/billing/plans")}
+                  data-testid="sidebar-billing-pill"
+                  className="w-full"
+                >
+                  <Button
+                    variant="destructive"
+                    size="lg"
+                    className="w-full text-xs truncate"
+                  >
+                    Locked · Renew plan
+                  </Button>
+                </Link>
+              ) : initialBillingSummary?.status === "past_due" ? (
+                <Link
+                  href={hrefFor("/billing")}
+                  data-testid="sidebar-billing-pill"
+                  className="w-full"
+                >
+                  <Button
+                    variant="secondary"
+                    size="lg"
+                    className="w-full text-xs truncate"
+                  >
+                    Payment past due · Fix
+                  </Button>
+                </Link>
+              ) : initialBillingSummary && !initialBillingSummary.isTrial ? (
+                <Link
+                  href={hrefFor("/billing")}
+                  data-testid="sidebar-billing-pill"
+                  className="flex items-center justify-between rounded-nav px-2.5 py-1.5 text-xs text-shell-text transition-colors hover:bg-shell-nav-hover-bg hover:text-white"
+                >
+                  <span className="truncate font-medium">
+                    {initialBillingSummary.planDisplayName} Plan
+                  </span>
+                  <span className="text-2xs text-shell-text-muted">Manage</span>
+                </Link>
+              ) : (
+                <>
+                  {initialBillingSummary && (
+                    <div
+                      data-testid="sidebar-trial-status"
+                      className="flex items-center justify-between px-1 text-2xs text-shell-text-muted"
+                    >
+                      <span>{initialBillingSummary.planDisplayName} Trial</span>
+                      <span className="tabular-nums font-medium text-shell-text">
+                        {initialBillingSummary.trialDaysLeft}d left
+                      </span>
+                    </div>
+                  )}
+                  <Link
+                    href={hrefFor("/billing/plans")}
+                    data-testid="sidebar-billing-pill"
+                    className="w-full"
+                  >
+                    <Button
+                      variant="secondary"
+                      size="lg"
+                      className="w-full text-xs truncate"
+                    >
+                      Subscribe for ₹20
+                    </Button>
+                  </Link>
+                </>
+              )}
+            </div>
+          )}
         </div>
       )}
     </aside>

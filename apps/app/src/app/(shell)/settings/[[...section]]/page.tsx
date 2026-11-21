@@ -43,6 +43,7 @@ import {
   TemplateSettingsPanel,
 } from "@/modules/settings/company-settings-panels";
 import { resolveSettingsEntry } from "@/config/nav-manifest";
+import { companyHref } from "@indisoftpro/config/handles";
 
 export default async function SettingsPage({
   params,
@@ -59,18 +60,6 @@ export default async function SettingsPage({
     label: resolved.title,
     description: resolved.description,
   };
-  if (
-    rawId === "billing" ||
-    rawId === "subscription" ||
-    rawId === "plans" ||
-    item.id === "billing"
-  ) {
-    if (isBillingEnabled()) {
-      redirect("/billing");
-    } else {
-      notFound();
-    }
-  }
   const resolution = await resolveTenant();
   if (!resolution.ok) {
     if (
@@ -83,6 +72,19 @@ export default async function SettingsPage({
   }
 
   const { tenant } = resolution;
+
+  if (
+    rawId === "billing" ||
+    rawId === "subscription" ||
+    rawId === "plans" ||
+    item.id === "billing"
+  ) {
+    if (isBillingEnabled()) {
+      redirect(companyHref(tenant.handle, "/billing"));
+    } else {
+      notFound();
+    }
+  }
   const [
     fiscalYears,
     aiSettings,

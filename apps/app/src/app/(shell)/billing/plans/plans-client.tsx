@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
+import { useTable, type ColumnDef } from "@tanstack/react-table";
 import { formatINR } from "@indisoftpro/i18n";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
@@ -12,45 +13,207 @@ import {
   LockIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@indisoftpro/ui/components/ui/table";
-import { BILLING_PLANS, type BillingInterval } from "@/modules/billing/types";
+  DataGrid,
+  DataGridContainer,
+  dataGridFeatures,
+  type DataGridFeatures,
+} from "@indisoftpro/ui/components/reui/data-grid/data-grid";
+import { DataGridColumnHeader } from "@indisoftpro/ui/components/reui/data-grid/data-grid-column-header";
+import { DataGridScrollArea } from "@indisoftpro/ui/components/reui/data-grid/data-grid-scroll-area";
+import { DataGridTable } from "@indisoftpro/ui/components/reui/data-grid/data-grid-table";
+import { RECORD_TABLE_LAYOUT } from "@/lib/record-table-layout";
+import { useCompanyHref } from "@/lib/company-urls";
+import {
+  BILLING_PLANS,
+  type BillingInterval,
+  type PlanId,
+} from "@/modules/billing/types";
 import { SubscribeModal } from "@/modules/billing/subscribe-modal";
+
+interface MatrixRow {
+  id: string;
+  capability: string;
+  starter: string;
+  growth: string;
+  pro: string;
+  scale: string;
+}
+
+const PLAN_COMPARISON_ROWS: MatrixRow[] = [
+  {
+    id: "promo",
+    capability: "14-day promo price (incl. 18% GST)",
+    starter: "₹20",
+    growth: "₹99",
+    pro: "₹199",
+    scale: "₹399",
+  },
+  {
+    id: "companies",
+    capability: "Companies / GSTINs",
+    starter: "1 Company",
+    growth: "2 Companies",
+    pro: "5 Companies",
+    scale: "15 Companies",
+  },
+  {
+    id: "users",
+    capability: "Team users + Free CA seats",
+    starter: "2 users + 1 free CA",
+    growth: "5 users + 1 free CA",
+    pro: "15 users + 2 free CA",
+    scale: "50 users + 5 free CA",
+  },
+  {
+    id: "vouchers",
+    capability: "Sales, Purchase & Journal Vouchers",
+    starter: "Unlimited",
+    growth: "Unlimited",
+    pro: "Unlimited",
+    scale: "Unlimited",
+  },
+  {
+    id: "gst_einvoice",
+    capability: "GSTR-1/2B/3B, E-Invoice (IRN) & E-Way Bill",
+    starter: "GSTR Reports",
+    growth: "GSTR + IRN & E-Way",
+    pro: "Full GST Suite",
+    scale: "Full + Group Audit",
+  },
+  {
+    id: "ai_bank",
+    capability: "Indi AI Assistant & Bank Reconciliation",
+    starter: "—",
+    growth: "Included",
+    pro: "Included",
+    scale: "Included",
+  },
+  {
+    id: "cpc_budgets",
+    capability: "Cost & Profit Centres, Budgets & Allocations",
+    starter: "—",
+    growth: "—",
+    pro: "Included",
+    scale: "Included",
+  },
+  {
+    id: "approvals",
+    capability: "PO Approvals, Multi-Godown & Recurring",
+    starter: "—",
+    growth: "—",
+    pro: "Included",
+    scale: "Included",
+  },
+  {
+    id: "report_studio",
+    capability: "Report Studio",
+    starter: "Standard Reports",
+    growth: "Standard Reports",
+    pro: "Visual Studio",
+    scale: "Visual + Guarded SQL",
+  },
+];
 
 export function PlansClient({
   currentPlanId = "starter",
+  subscriptionStatus = "trialing",
+  trialDaysLeft = 14,
+  promoEligible = true,
+  promoIneligibleReason = null,
 }: {
-  currentPlanId?: string;
+  currentPlanId?: PlanId;
+  subscriptionStatus?: string;
+  trialDaysLeft?: number;
+  promoEligible?: boolean;
+  promoIneligibleReason?: string | null;
 }) {
+  const hrefFor = useCompanyHref();
   const [billingInterval, setBillingInterval] =
-    useState<BillingInterval>("yearly");
+    useState<BillingInterval>("monthly");
   const [modalOpen, setModalOpen] = useState(false);
-  const [modalPlanId, setModalPlanId] = useState<
-    "starter" | "growth" | "pro" | "enterprise"
-  >("growth");
+  const [modalPlanId, setModalPlanId] = useState<PlanId>("pro");
 
-  function handleSelectPlan(
-    planId: "starter" | "growth" | "pro" | "enterprise",
-  ) {
+  function handleSelectPlan(planId: PlanId) {
     setModalPlanId(planId);
     setModalOpen(true);
   }
 
+  const columns = useMemo<ColumnDef<DataGridFeatures, MatrixRow, unknown>[]>(
+    () => [
+      {
+        accessorKey: "capability",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Feature / Limit" />
+        ),
+        cell: ({ row }) => (
+          <span className="font-medium text-foreground">
+            {row.original.capability}
+          </span>
+        ),
+        size: 260,
+      },
+      {
+        accessorKey: "starter",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Starter (₹299/mo)" />
+        ),
+        cell: ({ row }) => (
+          <span className="text-foreground">{row.original.starter}</span>
+        ),
+      },
+      {
+        accessorKey: "growth",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Growth (₹799/mo)" />
+        ),
+        cell: ({ row }) => (
+          <span className="text-foreground">{row.original.growth}</span>
+        ),
+      },
+      {
+        accessorKey: "pro",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Pro (₹1,799/mo)" />
+        ),
+        cell: ({ row }) => (
+          <span className="font-medium text-foreground">
+            {row.original.pro}
+          </span>
+        ),
+      },
+      {
+        accessorKey: "scale",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Scale (₹3,999/mo)" />
+        ),
+        cell: ({ row }) => (
+          <span className="font-semibold text-primary">
+            {row.original.scale}
+          </span>
+        ),
+      },
+    ],
+    [],
+  );
+
+  const comparisonTable = useTable({
+    features: dataGridFeatures,
+    data: PLAN_COMPARISON_ROWS,
+    columns,
+    getRowId: (row) => row.id,
+  });
+
+  const isActivePaid = subscriptionStatus === "active";
+
   return (
     <div className="space-y-10 pb-16">
-      {/* Top Header & Breadcrumb (Twin 07) */}
       <div className="space-y-4 max-w-3xl mx-auto text-center pt-2">
         <div className="flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
           <Link
-            href="/billing"
+            href={hrefFor("/billing")}
             className="hover:text-foreground transition-colors"
           >
-            Plan
+            Billing
           </Link>
           <span>/</span>
           <span className="text-foreground font-medium">Select plan</span>
@@ -60,11 +223,11 @@ export function PlansClient({
           Select a plan for your business
         </h1>
         <p className="text-sm text-text-secondary max-w-xl mx-auto leading-relaxed">
-          Scale your business with transparent accounting, stock, and statutory
-          GST tiers. Try any paid plan free for 14 days with zero risk.
+          Transparent pricing in INR (excl. 18% GST) with zero artificial
+          voucher caps on every tier and free external CA access.
         </p>
 
-        {/* Monthly vs Yearly Billing Switcher */}
+        {/* Monthly vs Annual Billing Switcher */}
         <div className="pt-2 flex justify-center">
           <div className="inline-flex items-center p-1 rounded-xl bg-surface-secondary border border-border">
             <Button
@@ -91,25 +254,28 @@ export function PlansClient({
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
-              <span>Yearly billing</span>
+              <span>Annual billing</span>
               <span className="text-badge bg-badge-success text-badge-success-foreground px-1.5 py-0.5 rounded-full font-semibold">
-                Save 20%
+                2 months free
               </span>
             </Button>
           </div>
         </div>
       </div>
 
-      {/* 4-Tier Pricing Cards Grid (Twin 07) */}
+      {/* 4-Tier Pricing Cards Grid */}
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4 items-stretch max-w-7xl mx-auto">
         {BILLING_PLANS.map((plan) => {
-          const isCurrent = plan.id === currentPlanId;
-          const price =
-            billingInterval === "yearly" ? plan.yearlyPrice : plan.monthlyPrice;
+          const isCurrent = isActivePaid && plan.id === currentPlanId;
+          const displayMonthly =
+            billingInterval === "yearly"
+              ? Math.round(plan.yearlyPrice / 12)
+              : plan.monthlyPrice;
 
           return (
             <div
               key={plan.id}
+              data-testid={`plan-card-${plan.id}`}
               className={`rounded-card border-0 p-[var(--space-gutter)] flex flex-col justify-between transition-colors relative bg-card ${
                 plan.highlighted
                   ? "shadow-popover ring-1 ring-primary"
@@ -130,15 +296,19 @@ export function PlansClient({
 
               <div className="space-y-4">
                 <div className="space-y-1">
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-2">
                     <h2 className="text-heading-sm text-foreground">
                       {plan.name}
                     </h2>
-                    {isCurrent && (
-                      <Badge variant="neutral" size="sm">
-                        Active
+                    {isCurrent ? (
+                      <Badge variant="success-light" size="sm">
+                        Current plan
                       </Badge>
-                    )}
+                    ) : promoEligible ? (
+                      <Badge variant="info-light" size="sm">
+                        ₹{plan.promoPriceInclGst} promo
+                      </Badge>
+                    ) : null}
                   </div>
                   <p className="text-caption min-h-[32px] leading-relaxed">
                     {plan.description}
@@ -149,18 +319,14 @@ export function PlansClient({
                 <div className="py-3 border-y border-border">
                   <div className="flex items-baseline gap-1">
                     <span className="text-title tracking-tight text-foreground tabular-nums">
-                      {price === 0 ? "Free" : formatINR(String(price))}
+                      {formatINR(String(displayMonthly))}
                     </span>
-                    {price > 0 && (
-                      <span className="text-caption font-normal">/ mo</span>
-                    )}
+                    <span className="text-caption font-normal">/ mo + GST</span>
                   </div>
                   <p className="text-caption mt-1">
-                    {price === 0
-                      ? "Free forever with core accounting"
-                      : billingInterval === "yearly"
-                        ? `Billed annually at ${formatINR(String(price * 12))}/yr`
-                        : "Billed monthly, cancel anytime"}
+                    {billingInterval === "yearly"
+                      ? `Billed annually at ${formatINR(String(plan.yearlyPrice))}/yr`
+                      : `First 14 days ₹${plan.promoPriceInclGst} incl. GST · Cancel anytime`}
                   </p>
                   <p className="text-caption text-primary font-medium mt-0.5">
                     {plan.limitsSummary}
@@ -226,6 +392,7 @@ export function PlansClient({
                   <Button
                     variant={plan.highlighted ? "default" : "outline"}
                     size="default"
+                    data-testid={`choose-plan-${plan.id}`}
                     onClick={() => handleSelectPlan(plan.id)}
                     className={`w-full justify-center gap-1.5 ${
                       plan.highlighted
@@ -233,7 +400,9 @@ export function PlansClient({
                         : ""
                     }`}
                   >
-                    <span>{plan.ctaText}</span>
+                    <span>
+                      {promoEligible ? plan.ctaText : `Choose ${plan.name}`}
+                    </span>
                     <ArrowRightIcon className="size-3.5" aria-hidden="true" />
                   </Button>
                 )}
@@ -243,172 +412,68 @@ export function PlansClient({
         })}
       </div>
 
-      {/* Feature Comparison Matrix */}
-      <div className="space-y-4 pt-8 max-w-7xl mx-auto">
+      {/* Feature Comparison Matrix on canonical ReUI DataGrid */}
+      <div className="space-y-4 pt-6 max-w-7xl mx-auto">
         <div className="text-center space-y-1">
           <h2 className="text-xl font-semibold text-foreground">
             Compare plan capabilities
           </h2>
           <p className="text-xs text-text-secondary">
-            Detailed breakdown of limits, tax modules, and automation tools
-            across all tiers.
+            Zero artificial voucher caps across Starter, Growth, Pro, and Scale.
           </p>
         </div>
 
-        <div className="overflow-hidden rounded-card border-0 bg-card shadow-container">
-          <Table>
-            <TableHeader className="bg-surface-subdued">
-              <TableRow>
-                <TableHead className="w-[30%]">Feature / Limit</TableHead>
-                <TableHead className="text-center">Starter</TableHead>
-                <TableHead className="text-center font-semibold text-foreground">
-                  Growth (Most Popular)
-                </TableHead>
-                <TableHead className="text-center">Business</TableHead>
-                <TableHead className="text-center">
-                  Practice / Enterprise
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody className="text-xs">
-              <TableRow>
-                <TableCell className="font-medium">
-                  Companies / GSTINs
-                </TableCell>
-                <TableCell className="text-center">1 Company</TableCell>
-                <TableCell className="text-center font-medium">
-                  Up to 3 Companies
-                </TableCell>
-                <TableCell className="text-center font-medium">
-                  Up to 10 Companies
-                </TableCell>
-                <TableCell className="text-center font-semibold text-emerald-600">
-                  50 Client Companies
-                </TableCell>
-              </TableRow>
-              <TableRow>
-                <TableCell className="font-medium">
-                  User accounts & roles
-                </TableCell>
-                <TableCell className="text-center">1 user</TableCell>
-                <TableCell className="text-center font-medium">
-                  5 users
-                </TableCell>
-                <TableCell className="text-center font-medium">
-                  15 users
-                </TableCell>
-                <TableCell className="text-center font-semibold text-emerald-600">
-                  Unlimited
-                </TableCell>
-              </TableRow>
-              <TableRow>
-                <TableCell className="font-medium">
-                  Sales, Purchase & Accounting Books
-                </TableCell>
-                <TableCell className="text-center">Unlimited</TableCell>
-                <TableCell className="text-center">Unlimited</TableCell>
-                <TableCell className="text-center">Unlimited</TableCell>
-                <TableCell className="text-center">Unlimited</TableCell>
-              </TableRow>
-              <TableRow>
-                <TableCell className="font-medium">
-                  Inventory & Multi-Branch Tracking
-                </TableCell>
-                <TableCell className="text-center text-muted-foreground">
-                  Basic
-                </TableCell>
-                <TableCell className="text-center font-medium text-foreground">
-                  Batches, Warehouses & Alerts
-                </TableCell>
-                <TableCell className="text-center font-medium text-foreground">
-                  Multi-Branch & Cost Centers
-                </TableCell>
-                <TableCell className="text-center font-medium text-foreground">
-                  Multi-Entity Portal
-                </TableCell>
-              </TableRow>
-              <TableRow>
-                <TableCell className="font-medium">
-                  Assistant AI & Receipt OCR
-                </TableCell>
-                <TableCell className="text-center">50 / mo</TableCell>
-                <TableCell className="text-center font-semibold text-primary">
-                  500 / mo
-                </TableCell>
-                <TableCell className="text-center font-semibold text-primary">
-                  Unlimited
-                </TableCell>
-                <TableCell className="text-center font-semibold text-primary">
-                  Unlimited
-                </TableCell>
-              </TableRow>
-              <TableRow>
-                <TableCell className="font-medium">
-                  GST Exports, E-Invoicing (IRN) & E-Way Bills
-                </TableCell>
-                <TableCell className="text-center">GSTR-1/2B/3B</TableCell>
-                <TableCell className="text-center font-semibold text-emerald-600">
-                  1-Click IRN & E-Way Bill
-                </TableCell>
-                <TableCell className="text-center font-semibold text-emerald-600">
-                  IRN + Approvals & Audit Trail
-                </TableCell>
-                <TableCell className="text-center font-semibold text-emerald-600">
-                  Bulk GST + CA Client Portal
-                </TableCell>
-              </TableRow>
-              <TableRow>
-                <TableCell className="font-medium">
-                  Bank reconciliation & reminders
-                </TableCell>
-                <TableCell className="text-center text-muted-foreground">
-                  —
-                </TableCell>
-                <TableCell className="text-center font-medium text-foreground">
-                  Statement Import & Auto-Match
-                </TableCell>
-                <TableCell className="text-center font-medium text-foreground">
-                  WhatsApp Reminders & Webhooks
-                </TableCell>
-                <TableCell className="text-center font-medium text-foreground">
-                  API, IP Locks & Daily Backups
-                </TableCell>
-              </TableRow>
-            </TableBody>
-          </Table>
-        </div>
+        <DataGrid
+          table={comparisonTable}
+          recordCount={PLAN_COMPARISON_ROWS.length}
+          tableLayout={{
+            ...RECORD_TABLE_LAYOUT,
+            columnsResizable: false,
+            columnsVisibility: false,
+          }}
+        >
+          <DataGridContainer>
+            <DataGridScrollArea>
+              <DataGridTable />
+            </DataGridScrollArea>
+          </DataGridContainer>
+        </DataGrid>
       </div>
 
       {/* Statutory Trust & Guarantee Banner */}
       <div className="max-w-7xl mx-auto rounded-2xl border border-border bg-surface-subdued p-6 flex flex-col md:flex-row items-center justify-between gap-4">
         <div className="space-y-1 text-center md:text-left">
           <div className="flex items-center justify-center md:justify-start gap-2 text-foreground font-semibold text-sm">
-            <LockIcon className="size-4 text-emerald-600" aria-hidden="true" />
+            <LockIcon className="size-4 text-success" aria-hidden="true" />
             <span>
-              100% Statutory Compliant · RBI Recurring Guidelines · GST Credit
+              100% Statutory Compliant · 18% GST Tax Invoices · Exports Never
+              Locked
             </span>
           </div>
           <p className="text-xs text-text-secondary">
-            All plans include a full tax invoice with 18% GST input credit (ITC)
-            for your business. Cancel anytime with 1 click.
+            All plans include full SAC 998313 tax invoices for Input Tax Credit.
+            Your accounting data and GSTR exports stay accessible even if a
+            subscription expires.
           </p>
         </div>
 
         <Button
           variant="outline"
           size="sm"
-          onClick={() => handleSelectPlan("growth")}
+          onClick={() => handleSelectPlan("starter")}
           className="rounded-full px-5 font-semibold shrink-0"
         >
-          Start 14-day Growth trial
+          {promoEligible ? "Start for ₹20 promo" : "Select a plan"}
         </Button>
       </div>
 
-      {/* Reusable Subscribe Modal */}
       <SubscribeModal
         open={modalOpen}
         onOpenChange={setModalOpen}
         initialPlanId={modalPlanId}
+        trialDaysLeft={trialDaysLeft}
+        promoEligible={promoEligible}
+        promoIneligibleReason={promoIneligibleReason}
       />
     </div>
   );

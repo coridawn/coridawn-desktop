@@ -148,7 +148,9 @@ export async function getCpcBootstrapAction(): Promise<
 export async function updateCpcSettingsAction(
   input: UpdateCpcSettingsInput,
 ): Promise<GateResult<CpcSettings>> {
-  const gate = await writeGate("cc.manage");
+  const gate = await writeGate("cc.manage", {
+    requiredFeature: "cost_centres",
+  });
   return attempt(
     gate,
     "update cost and profit centre settings",
@@ -172,7 +174,9 @@ export async function updateGroupAnalysisModesAction(
     defaultProfitCentreId?: string | null;
   }>,
 ): Promise<GateResult<{ ok: true }>> {
-  const gate = await writeGate("cc.manage");
+  const gate = await writeGate("cc.manage", {
+    requiredFeature: "cost_centres",
+  });
   return attempt(gate, "update account group analysis rules", async (scope) => {
     await updateAccountGroupAnalysisModes(scope, updates);
     revalidatePath("/settings/cost-profit-centres");
@@ -188,7 +192,9 @@ export async function runCpcSetupWizardAction(input: SetupWizardInput): Promise<
     settings: CpcSettings;
   }>
 > {
-  const gate = await writeGate("cc.manage");
+  const gate = await writeGate("cc.manage", {
+    requiredFeature: "cost_centres",
+  });
   return attempt(gate, "run cost and profit centre wizard", async (scope) => {
     const res = await runCpcSetupWizard(scope, input);
     revalidatePath("/", "layout");
@@ -203,7 +209,9 @@ export async function createCostCategoryAction(input: {
   code: string;
   name: string;
 }): Promise<GateResult<CostCategoryRow>> {
-  const gate = await writeGate("cc.manage");
+  const gate = await writeGate("cc.manage", {
+    requiredFeature: "cost_centres",
+  });
   return attempt(gate, "create cost category", async (scope) => {
     const row = await createCostCategory(scope, input);
     revalidatePath("/accounting/cost-centres");
@@ -221,7 +229,9 @@ export async function listCostCentresAction(): Promise<
 export async function createCostCentreAction(
   input: CreateCostCentreInput,
 ): Promise<GateResult<CostCentreRow>> {
-  const gate = await writeGate("cc.manage");
+  const gate = await writeGate("cc.manage", {
+    requiredFeature: "cost_centres",
+  });
   return attempt(gate, "create cost centre", async (scope) => {
     const row = await createCostCentre(scope, input);
     revalidatePath("/accounting/cost-centres");
@@ -233,7 +243,9 @@ export async function updateCostCentreAction(
   id: string,
   input: UpdateCostCentreInput,
 ): Promise<GateResult<CostCentreRow>> {
-  const gate = await writeGate("cc.manage");
+  const gate = await writeGate("cc.manage", {
+    requiredFeature: "cost_centres",
+  });
   return attempt(gate, "update cost centre", async (scope) => {
     const row = await updateCostCentre(scope, id, input);
     revalidatePath("/accounting/cost-centres");
@@ -256,7 +268,9 @@ export async function deleteOrArchiveCostCentreAction(
 ): Promise<
   GateResult<{ mode: "deleted" | "archived"; impact: CentreImpactPreview }>
 > {
-  const gate = await writeGate("cc.manage");
+  const gate = await writeGate("cc.manage", {
+    requiredFeature: "cost_centres",
+  });
   return attempt(gate, "archive or delete cost centre", async (scope) => {
     const res = await deleteOrArchiveCostCentre(scope, id);
     revalidatePath("/accounting/cost-centres");
@@ -269,7 +283,9 @@ export async function bulkUpdateCostCentresAction(input: {
   action: "block" | "close" | "activate" | "move";
   targetParentId?: string | null;
 }): Promise<GateResult<{ updated: number }>> {
-  const gate = await writeGate("cc.manage");
+  const gate = await writeGate("cc.manage", {
+    requiredFeature: "cost_centres",
+  });
   return attempt(gate, "bulk update cost centres", async (scope) => {
     const res = await bulkUpdateCostCentres(scope, input);
     revalidatePath("/accounting/cost-centres");
@@ -289,7 +305,9 @@ export async function listProfitCentresAction(): Promise<
 export async function createProfitCentreAction(
   input: CreateProfitCentreInput,
 ): Promise<GateResult<ProfitCentreRow>> {
-  const gate = await writeGate("pc.manage");
+  const gate = await writeGate("pc.manage", {
+    requiredFeature: "profit_centres",
+  });
   return attempt(gate, "create profit centre", async (scope) => {
     const row = await createProfitCentre(scope, input);
     revalidatePath("/accounting/profit-centres");
@@ -301,7 +319,9 @@ export async function updateProfitCentreAction(
   id: string,
   input: UpdateProfitCentreInput,
 ): Promise<GateResult<ProfitCentreRow>> {
-  const gate = await writeGate("pc.manage");
+  const gate = await writeGate("pc.manage", {
+    requiredFeature: "profit_centres",
+  });
   return attempt(gate, "update profit centre", async (scope) => {
     const row = await updateProfitCentre(scope, id, input);
     revalidatePath("/accounting/profit-centres");
@@ -314,7 +334,9 @@ export async function deleteOrArchiveProfitCentreAction(
 ): Promise<
   GateResult<{ mode: "deleted" | "archived"; impact: CentreImpactPreview }>
 > {
-  const gate = await writeGate("pc.manage");
+  const gate = await writeGate("pc.manage", {
+    requiredFeature: "profit_centres",
+  });
   return attempt(gate, "archive or delete profit centre", async (scope) => {
     const res = await deleteOrArchiveProfitCentre(scope, id);
     revalidatePath("/accounting/profit-centres");
@@ -373,7 +395,9 @@ export async function importTallyCostCentresXmlAction(
 ): Promise<
   GateResult<{ categoriesCreated: number; costCentresCreated: number }>
 > {
-  const gate = await writeGate("cc.manage");
+  const gate = await writeGate("cc.manage", {
+    requiredFeature: "cost_centres",
+  });
   return attempt(gate, "import Tally XML cost centres", async (scope) => {
     const res = await importTallyCostCentresXml(scope, xmlContent);
     revalidatePath("/accounting/cost-centres");
@@ -408,7 +432,9 @@ export async function saveAllocationTemplateAction(input: {
     percent: string;
   }>;
 }): Promise<GateResult<AllocationTemplateDto>> {
-  const gate = await writeGate("cc.manage");
+  const gate = await writeGate("cc.manage", {
+    requiredFeature: "cost_centres",
+  });
   return attempt(gate, "save allocation template", (scope) =>
     saveAllocationTemplate(scope, input),
   );
@@ -518,7 +544,7 @@ export async function getBudgetAction(
 export async function createBudgetAction(
   input: CreateBudgetInput,
 ): Promise<GateResult<BudgetDetail>> {
-  const gate = await writeGate("budget.manage");
+  const gate = await writeGate("budget.manage", { requiredFeature: "budgets" });
   return attempt(gate, "create budget", async (scope) => {
     const detail = await createBudget(scope, input);
     revalidatePath("/accounting/budgets");
@@ -530,7 +556,7 @@ export async function saveBudgetLinesAction(
   budgetId: string,
   lines: BudgetLineInput[],
 ): Promise<GateResult<BudgetDetail>> {
-  const gate = await writeGate("budget.manage");
+  const gate = await writeGate("budget.manage", { requiredFeature: "budgets" });
   return attempt(gate, "save budget lines", async (scope) => {
     const detail = await saveBudgetLines(scope, budgetId, lines);
     revalidatePath("/accounting/budgets");
@@ -573,7 +599,7 @@ export async function createRevisedBudgetVersionAction(
   budgetId: string,
   versionLabel?: string,
 ): Promise<GateResult<BudgetDetail>> {
-  const gate = await writeGate("budget.manage");
+  const gate = await writeGate("budget.manage", { requiredFeature: "budgets" });
   return attempt(gate, "create revised budget version", async (scope) => {
     const detail = await createRevisedBudgetVersion(
       scope,
@@ -653,7 +679,9 @@ export async function createStatisticalKeyFigureAction(input: {
   name: string;
   unit: string;
 }): Promise<GateResult<StatisticalKeyFigureDto>> {
-  const gate = await writeGate("allocation.run");
+  const gate = await writeGate("allocation.run", {
+    requiredFeature: "cost_allocation",
+  });
   return attempt(gate, "create statistical key figure", async (scope) => {
     const row = await createStatisticalKeyFigure(scope, input);
     revalidatePath("/accounting/cost-allocation");
@@ -679,7 +707,9 @@ export async function upsertStatisticalKeyValuesAction(
     value: string | number;
   }>,
 ): Promise<GateResult<{ saved: number }>> {
-  const gate = await writeGate("allocation.run");
+  const gate = await writeGate("allocation.run", {
+    requiredFeature: "cost_allocation",
+  });
   return attempt(gate, "save statistical key values", async (scope) => {
     const res = await upsertStatisticalKeyValues(scope, entries);
     revalidatePath("/accounting/cost-allocation");
@@ -692,7 +722,9 @@ export async function carryForwardSkfValuesAction(input: {
   toMonth: string;
   keyFigureId?: string | null;
 }): Promise<GateResult<{ copied: number }>> {
-  const gate = await writeGate("allocation.run");
+  const gate = await writeGate("allocation.run", {
+    requiredFeature: "cost_allocation",
+  });
   return attempt(
     gate,
     "carry forward statistical key values",
@@ -724,7 +756,9 @@ export async function createAllocationCycleAction(input: {
   senderAccountGroupIds?: string[];
   receivers: AllocationCycleReceiverConfig[];
 }): Promise<GateResult<AllocationCycleDto>> {
-  const gate = await writeGate("allocation.run");
+  const gate = await writeGate("allocation.run", {
+    requiredFeature: "cost_allocation",
+  });
   return attempt(gate, "create allocation cycle", async (scope) => {
     const row = await createAllocationCycle(scope, input);
     revalidatePath("/accounting/cost-allocation");
@@ -736,7 +770,9 @@ export async function updateAllocationCycleAction(
   cycleId: string,
   input: Parameters<typeof updateAllocationCycle>[2],
 ): Promise<GateResult<AllocationCycleDto>> {
-  const gate = await writeGate("allocation.run");
+  const gate = await writeGate("allocation.run", {
+    requiredFeature: "cost_allocation",
+  });
   return attempt(gate, "update allocation cycle", async (scope) => {
     const row = await updateAllocationCycle(scope, cycleId, input);
     revalidatePath("/accounting/cost-allocation");
@@ -759,7 +795,9 @@ export async function runAllocationCycleAction(input: {
   periodMonth: string;
   idempotencyKey?: string | null;
 }): Promise<GateResult<AllocationCycleRunDto>> {
-  const gate = await writeGate("allocation.run");
+  const gate = await writeGate("allocation.run", {
+    requiredFeature: "cost_allocation",
+  });
   return attempt(gate, "run allocation cycle", async (scope) => {
     const run = await runAllocationCycle(scope, input);
     revalidatePath("/accounting/cost-allocation");
@@ -782,7 +820,9 @@ export async function reverseAllocationCycleRunAction(input: {
   runId: string;
   reason: string;
 }): Promise<GateResult<AllocationCycleRunDto>> {
-  const gate = await writeGate("allocation.run");
+  const gate = await writeGate("allocation.run", {
+    requiredFeature: "cost_allocation",
+  });
   return attempt(gate, "reverse allocation run", async (scope) => {
     const run = await reverseAllocationCycleRun(
       scope,
@@ -817,7 +857,9 @@ export async function listUserAnalysisAccessAction(
 export async function setUserAnalysisAccessAction(
   input: Parameters<typeof setUserAnalysisAccess>[1],
 ): Promise<GateResult<{ ok: true }>> {
-  const gate = await writeGate("cc.manage");
+  const gate = await writeGate("cc.manage", {
+    requiredFeature: "cost_centres",
+  });
   return attempt(gate, "update user centre access", async (scope) => {
     await setUserAnalysisAccess(scope, input);
     revalidatePath("/accounting/cost-centres");

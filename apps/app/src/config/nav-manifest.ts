@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isBillingFlagEnabled } from "@indisoftpro/config/plans";
 import { reportCatalogue } from "../lib/report-catalogue";
 
 export const NAV_ICON_NAMES = [
@@ -1527,10 +1528,7 @@ export function resolvePresentation(
   if (parent.presentation === "inline" || parent.presentation === "secondary") {
     return parent.presentation;
   }
-  const billingEnabled =
-    typeof process !== "undefined" &&
-    (process.env.NEXT_PUBLIC_BILLING_ENABLED === "true" ||
-      process.env.NODE_ENV !== "production");
+  const billingEnabled = isBillingFlagEnabled();
 
   const declaredChildren = allEntries.filter((e) => {
     if (e.parentId !== parent.id || e.sidebarHidden) return false;

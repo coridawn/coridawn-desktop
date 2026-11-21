@@ -31,6 +31,7 @@ import {
   DialogTitle,
 } from "@indisoftpro/ui/components/ui/dialog";
 import { SubscribeModal } from "@/modules/billing/subscribe-modal";
+import { normalizePlanId } from "@indisoftpro/config/plans";
 import { cancelSubscriptionAction } from "./actions";
 import type {
   BillingInvoiceRecord,
@@ -50,7 +51,7 @@ export interface BillingClientProps {
 
 export function BillingClient({
   subscription,
-  entitlements: _entitlements,
+  entitlements,
   invoices,
   reason,
 }: BillingClientProps) {
@@ -60,7 +61,14 @@ export function BillingClient({
   const [cancelling, setCancelling] = useState(false);
   const [cancelSuccess, setCancelSuccess] = useState(false);
 
-  const isTrial = subscription.status === "trialing";
+  const isTrial =
+    subscription.status === "trialing" || subscription.status === "setup";
+  const isLocked =
+    subscription.status === "locked" ||
+    subscription.status === "expired" ||
+    subscription.status === "canceled" ||
+    subscription.status === "cancelled";
+  const isPastDue = subscription.status === "past_due";
   const trialDaysLeft = subscription.trialDaysLeft;
 
   useAssistantPageContext({
@@ -173,13 +181,13 @@ export function BillingClient({
   async function handleConfirmCancel() {
     setCancelling(true);
     try {
-      const res = await cancelSubscriptionAction(subscription.id);
+      const res = await cancelSubscriptionAction(false);
       if (res.ok) {
         setCancelSuccess(true);
         setTimeout(() => {
           setCancelDialogOpen(false);
           router.refresh();
-        }, 1200);
+        }, 900);
       }
     } finally {
       setCancelling(false);
@@ -214,10 +222,19 @@ export function BillingClient({
               </h2>
               {isTrial ? (
                 <Badge variant="info-light">
-                  Trial ({trialDaysLeft} days remaining)
+                  {subscription.status === "setup"
+                    ? `Free Setup (${subscription.setupDaysLeft}d left)`
+                    : `Trial (${trialDaysLeft} days remaining)`}
                 </Badge>
+              ) : isLocked ? (
+                <Badge variant="destructive-light">Locked — Read-only</Badge>
+              ) : isPastDue ? (
+                <Badge variant="warning-light">Past due (Grace period)</Badge>
               ) : (
                 <Badge variant="success-light">Active</Badge>
+              )}
+              {subscription.promoApplied && (
+                <Badge variant="outline">14-day promo applied</Badge>
               )}
             </div>
             <p className="text-xs text-text-secondary">
@@ -261,99 +278,105 @@ export function BillingClient({
             Included in your plan
           </h3>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-            <div className="p-3 rounded-xl bg-surface-subdued border border-border/60 flex items-center gap-2">
-              <CheckCircle2Icon className="size-4 text-success-foreground dark:text-success shrink-0" />
-              <span className="font-medium text-foreground">
-                Assistant AI Copilot
-              </span>
-            </div>
-            <div className="p-3 rounded-xl bg-surface-subdued border border-border/60 flex items-center gap-2">
-              <CheckCircle2Icon className="size-4 text-success-foreground dark:text-success shrink-0" />
-              <span className="font-medium text-foreground">
-                GST E-Invoicing (IRN)
-              </span>
-            </div>
-            <div className="p-3 rounded-xl bg-surface-subdued border border-border/60 flex items-center gap-2">
-              <CheckCircle2Icon className="size-4 text-success-foreground dark:text-success shrink-0" />
-              <span className="font-medium text-foreground">
-                Auto Bank Matching
-              </span>
-            </div>
-            <div className="p-3 rounded-xl bg-surface-subdued border border-border/60 flex items-center gap-2">
-              <CheckCircle2Icon className="size-4 text-success-foreground dark:text-success shrink-0" />
-              <span className="font-medium text-foreground">
-                Multi-Godown Stock
-              </span>
-            </div>
+            {(
+              [
+                {
+                  key: "gst_reports",
+                  label: "Unlimited Vouchers & GST",
+                },
+                {
+                  key: "ai_assistant",
+                  label: "Indi AI & E-Invoicing",
+                },
+                {
+                  key: "cost_centres",
+                  label: "Cost & Profit Centres",
+                },
+                {
+                  key: "sql_report_studio",
+                  label: "Guarded SQL Studio",
+                },
+              ] as const
+            ).map((feat) => {
+              const enabled = Boolean(entitlements.features[feat.key]);
+              return (
+                <div
+                  key={feat.key}
+                  className="p-3 rounded-xl bg-surface-subdued border border-border/60 flex items-center gap-2"
+                >
+                  {enabled ? (
+                    <CheckCircle2Icon className="size-4 text-success-foreground dark:text-success shrink-0" />
+                  ) : (
+                    <LockIcon className="size-4 text-muted-foreground shrink-0" />
+                  )}
+                  <span
+                    className={
+                      enabled
+                        ? "font-medium text-foreground"
+                        : "text-muted-foreground"
+                    }
+                  >
+                    {feat.label}
+                  </span>
+                </div>
+              );
+            })}
           </div>
         </div>
       </div>
 
-      {/* Usage Meters Card */}
+      {/* Plan Quotas Card */}
       <div className="rounded-card border-0 bg-card p-[var(--space-card-pad)] shadow-container space-y-4">
         <div className="space-y-1">
           <h3 className="text-base font-semibold text-foreground">
-            Monthly usage meters
+            Included quotas & limits
           </h3>
           <p className="text-xs text-text-secondary">
-            Current billing period resource consumption for this business.
+            Zero artificial voucher caps across all tiers, with complimentary CA
+            seats.
           </p>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
-          <div className="p-4 rounded-card border border-border-subdued bg-surface-subdued space-y-2">
+          <div className="p-4 rounded-card border border-border-subdued bg-surface-subdued space-y-1">
             <div className="flex justify-between items-center text-label">
               <span className="font-medium text-foreground">
-                Transactions / Entries
+                Vouchers & Journals
               </span>
               <span className="font-semibold text-success-foreground dark:text-success">
                 Unlimited
               </span>
             </div>
-            <div className="w-full bg-border/60 h-2 rounded-full overflow-hidden">
-              <div
-                className="bg-primary h-full rounded-full"
-                style={{ width: "12%" }}
-              />
-            </div>
             <span className="text-caption block">
-              12 entries recorded this period
+              Sales, purchases, receipts, payments & journals
             </span>
           </div>
 
-          <div className="p-4 rounded-card border border-border-subdued bg-surface-subdued space-y-2">
-            <div className="flex justify-between items-center text-caption text-foreground">
+          <div className="p-4 rounded-card border border-border-subdued bg-surface-subdued space-y-1">
+            <div className="flex justify-between items-center text-label">
               <span className="font-medium text-foreground">
-                Active Stock Items
+                Companies / GSTINs
               </span>
-              <span className="font-semibold text-success-foreground dark:text-success">
-                Unlimited
+              <span className="font-semibold tabular-nums text-foreground">
+                {entitlements.maxCompanies} max
               </span>
-            </div>
-            <div className="w-full bg-border/60 h-2 rounded-full overflow-hidden">
-              <div
-                className="bg-success h-full rounded-full"
-                style={{ width: "24%" }}
-              />
-            </div>
-            <span className="text-caption block">48 active catalog items</span>
-          </div>
-
-          <div className="p-4 rounded-card border border-border-subdued bg-surface-subdued space-y-2">
-            <div className="flex justify-between items-center text-caption text-foreground">
-              <span className="font-medium text-foreground">
-                Assistant AI Queries
-              </span>
-              <span className="font-semibold text-primary">Unlimited</span>
-            </div>
-            <div className="w-full bg-border/60 h-2 rounded-full overflow-hidden">
-              <div
-                className="bg-badge-ai-solid h-full rounded-full"
-                style={{ width: "18%" }}
-              />
             </div>
             <span className="text-caption block">
-              9 financial assistant interactions
+              Isolated `/c/handle` multi-company workspaces
+            </span>
+          </div>
+
+          <div className="p-4 rounded-card border border-border-subdued bg-surface-subdued space-y-1">
+            <div className="flex justify-between items-center text-label">
+              <span className="font-medium text-foreground">
+                Team & External CA Seats
+              </span>
+              <span className="font-semibold tabular-nums text-primary">
+                {entitlements.maxUsers} + {entitlements.freeCaSeats} CA
+              </span>
+            </div>
+            <span className="text-caption block">
+              External Chartered Accountant seats never count against team limit
             </span>
           </div>
         </div>
@@ -419,7 +442,8 @@ export function BillingClient({
       <SubscribeModal
         open={subscribeModalOpen}
         onOpenChange={setSubscribeModalOpen}
-        initialPlanId="growth"
+        initialPlanId={normalizePlanId(subscription.planName)}
+        trialDaysLeft={subscription.trialDaysLeft}
       />
 
       {/* Cancel Confirmation Dialog */}

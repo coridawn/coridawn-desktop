@@ -5,8 +5,13 @@ import {
   type Period,
   type ReportScope,
 } from "@indisoftpro/contracts";
+import type { PlanFeatureKey } from "@indisoftpro/config/plans";
 import { reportScope, resolveTenant, type Tenant } from "./tenant-context";
 import { authorize, type Permission } from "@indisoftpro/services/security";
+import {
+  assertCompanyWriteAllowed,
+  assertPlanFeature,
+} from "@indisoftpro/services";
 
 /** This financial year up to today — the window masters and stock are read on. */
 export function thisFy(): Period {
@@ -51,9 +56,17 @@ export async function readGate(): Promise<Gate> {
   };
 }
 
-/** Write gate: enforces viewer read-only lock plus optional granular RBAC permission check. */
+export interface WriteGateOptions {
+  /** Allow billing recovery / plan renewal mutations while company subscription is locked. */
+  allowWhenLocked?: boolean;
+  /** Optional feature entitlement key enforced server-side. */
+  requiredFeature?: PlanFeatureKey;
+}
+
+/** Write gate: enforces viewer read-only lock, granular RBAC permission, and subscription entitlements. */
 export async function writeGate(
   requiredPermission?: Permission,
+  options?: WriteGateOptions,
 ): Promise<Gate> {
   const gate = await readGate();
   if (!gate.ok) return gate;
@@ -71,6 +84,34 @@ export async function writeGate(
         ok: false,
         error: authz.reason ?? "You do not have permission for this action.",
         code: "ROLE_FORBIDDEN",
+      };
+    }
+  }
+  if (!options?.allowWhenLocked) {
+    try {
+      await assertCompanyWriteAllowed(gate.tenant.companyId);
+    } catch (err) {
+      return {
+        ok: false,
+        error:
+          err instanceof Error
+            ? err.message
+            : "Subscription locked. Renew your plan to edit records.",
+        code: "SUBSCRIPTION_LOCKED",
+      };
+    }
+  }
+  if (options?.requiredFeature) {
+    try {
+      await assertPlanFeature(gate.tenant.companyId, options.requiredFeature);
+    } catch (err) {
+      return {
+        ok: false,
+        error:
+          err instanceof Error
+            ? err.message
+            : "Upgrade your plan to unlock this feature.",
+        code: "UPGRADE_REQUIRED",
       };
     }
   }

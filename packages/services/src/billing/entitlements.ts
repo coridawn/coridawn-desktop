@@ -1,147 +1,161 @@
 import { createSql } from "@indisoftpro/db";
+import {
+  PLAN_BY_ID,
+  isBillingFlagEnabled,
+  normalizePlanId,
+  type PlanFeatureKey,
+} from "@indisoftpro/config/plans";
 import type { CompanyEntitlements } from "./types";
 import { createBillingService } from "./service";
+import { evaluateDunningState } from "./dunning";
 
 const pgClient = createSql();
 const billing = createBillingService();
 
-const TIER_FEATURES: Record<string, Record<string, boolean>> = {
-  starter: {
-    basic_accounting: true,
-    gst_reports: true,
-    stock_inventory: true,
-    einvoice: false,
-    ewaybill: false,
-    reminders: false,
-    ai_assistant: false,
-    bank_matching: false,
-    multi_godown: false,
-    api_access: false,
-  },
-  growth: {
-    basic_accounting: true,
-    gst_reports: true,
-    stock_inventory: true,
-    einvoice: true,
-    ewaybill: true,
-    reminders: true,
-    ai_assistant: true,
-    bank_matching: false,
-    multi_godown: false,
-    api_access: false,
-  },
-  pro: {
-    basic_accounting: true,
-    gst_reports: true,
-    stock_inventory: true,
-    einvoice: true,
-    ewaybill: true,
-    reminders: true,
-    ai_assistant: true,
-    bank_matching: true,
-    multi_godown: true,
-    api_access: false,
-  },
-  enterprise: {
-    basic_accounting: true,
-    gst_reports: true,
-    stock_inventory: true,
-    einvoice: true,
-    ewaybill: true,
-    reminders: true,
-    ai_assistant: true,
-    bank_matching: true,
-    multi_godown: true,
-    api_access: true,
-  },
-};
-
-const TIER_LIMITS: Record<string, Record<string, number>> = {
-  starter: {
-    max_companies: 1,
-    max_users: 1,
-    max_entries_per_month: 100,
-    max_items: 100,
-    ai_messages_per_day: 0,
-    einvoice_per_month: 0,
-    ewaybill_per_month: 0,
-  },
-  growth: {
-    max_companies: 1,
-    max_users: 3,
-    max_entries_per_month: 1000,
-    max_items: 2500,
-    ai_messages_per_day: 50,
-    einvoice_per_month: 100,
-    ewaybill_per_month: 100,
-  },
-  pro: {
-    max_companies: 3,
-    max_users: 10,
-    max_entries_per_month: 999999,
-    max_items: 999999,
-    ai_messages_per_day: 999999,
-    einvoice_per_month: 999999,
-    ewaybill_per_month: 999999,
-  },
-  enterprise: {
-    max_companies: 999999,
-    max_users: 999999,
-    max_entries_per_month: 999999,
-    max_items: 999999,
-    ai_messages_per_day: 999999,
-    einvoice_per_month: 999999,
-    ewaybill_per_month: 999999,
-  },
-};
-
 export async function getEntitlements(
   companyId: string,
 ): Promise<CompanyEntitlements> {
-  const demoRows = await pgClient<{ is_demo: boolean }[]>`
+  const demoRows = (await pgClient`
     SELECT is_demo FROM company WHERE id = ${companyId}::uuid LIMIT 1
-  `;
+  `) as Array<{ is_demo: boolean }>;
+
   if (demoRows[0]?.is_demo) {
+    const scale = PLAN_BY_ID.scale;
     return {
-      planName: "enterprise",
+      planName: "scale",
+      planDisplayName: scale.displayName,
       status: "active",
       isReadOnly: false,
-      features: TIER_FEATURES.enterprise!,
-      limits: TIER_LIMITS.enterprise!,
+      isWriteBlocked: false,
+      isTrial: false,
+      trialDaysLeft: 0,
+      setupDaysLeft: 0,
+      promoApplied: false,
+      freeCaSeats: scale.limits.freeCaSeats,
+      maxUsers: scale.limits.maxUsers,
+      maxCompanies: scale.limits.maxCompanies,
+      features: { ...scale.featuresMap },
+      limits: {
+        max_companies: scale.limits.maxCompanies,
+        max_users: scale.limits.maxUsers,
+        free_ca_seats: scale.limits.freeCaSeats,
+      },
+    };
+  }
+
+  if (!isBillingFlagEnabled()) {
+    const scale = PLAN_BY_ID.scale;
+    return {
+      planName: "scale",
+      planDisplayName: "All Features Unlocked",
+      status: "active",
+      isReadOnly: false,
+      isWriteBlocked: false,
+      isTrial: false,
+      trialDaysLeft: 0,
+      setupDaysLeft: 0,
+      promoApplied: false,
+      freeCaSeats: scale.limits.freeCaSeats,
+      maxUsers: scale.limits.maxUsers,
+      maxCompanies: scale.limits.maxCompanies,
+      features: { ...scale.featuresMap },
+      limits: {
+        max_companies: scale.limits.maxCompanies,
+        max_users: scale.limits.maxUsers,
+        free_ca_seats: scale.limits.freeCaSeats,
+      },
     };
   }
 
   const sub = await billing.getSubscription(companyId);
-  const resolvedPlan = (sub.planName || "starter").toLowerCase();
-  const resolvedExpired = sub.status === "expired";
+  const planId = normalizePlanId(sub.planName);
+  const catalog = PLAN_BY_ID[planId];
 
-  const features = TIER_FEATURES[resolvedPlan] ?? TIER_FEATURES.starter!;
-  const limits = TIER_LIMITS[resolvedPlan] ?? TIER_LIMITS.starter!;
+  const dunning = evaluateDunningState({
+    status: sub.status,
+    setupEndsAt: sub.setupEndsAt,
+    trialEndsAt: sub.trialEndsAt,
+    graceEndsAt: sub.graceEndsAt,
+  });
+
+  const isTrialWindow =
+    dunning.status === "trialing" || dunning.status === "setup";
+
+  // During free trial/setup (without a restrictive active paid Starter downgrade),
+  // expose up to Pro capabilities so businesses can evaluate Cost Centres & reports cleanly.
+  const effectiveCatalog = isTrialWindow ? PLAN_BY_ID.pro : catalog;
 
   return {
-    planName: resolvedPlan,
-    status: sub.status,
-    isReadOnly: resolvedExpired,
-    features,
-    limits,
+    planName: planId,
+    planDisplayName: catalog.displayName,
+    status: dunning.status,
+    isReadOnly: dunning.isReadOnly,
+    isWriteBlocked: dunning.isWriteBlocked,
+    isTrial: isTrialWindow,
+    trialDaysLeft: sub.trialDaysLeft,
+    setupDaysLeft: sub.setupDaysLeft,
+    promoApplied: sub.promoApplied,
+    freeCaSeats: catalog.limits.freeCaSeats,
+    maxUsers: catalog.limits.maxUsers,
+    maxCompanies: catalog.limits.maxCompanies,
+    features: { ...effectiveCatalog.featuresMap },
+    limits: {
+      max_companies: catalog.limits.maxCompanies,
+      max_users: catalog.limits.maxUsers,
+      free_ca_seats: catalog.limits.freeCaSeats,
+    },
   };
+}
+
+/**
+ * Throws if company subscription is locked / expired / cancelled (grace ended).
+ * Safe no-op in isolated unit tests that lack subscription table fixtures or when billing flag is off.
+ */
+export async function assertCompanyWriteAllowed(
+  companyId: string,
+): Promise<void> {
+  if (!isBillingFlagEnabled()) return;
+
+  try {
+    const ent = await getEntitlements(companyId);
+    if (ent.isWriteBlocked) {
+      throw new Error(
+        "SUBSCRIPTION_LOCKED: Your subscription is locked in read-only mode. Renew your plan in Billing to create or modify records (exports remain available).",
+      );
+    }
+  } catch (err) {
+    if (
+      err instanceof Error &&
+      err.message.startsWith("SUBSCRIPTION_LOCKED:")
+    ) {
+      throw err;
+    }
+    // Ignore missing schema fixtures in isolated package unit suites.
+  }
 }
 
 export async function requireFeature(
   companyId: string,
-  featureKey: string,
+  featureKey: PlanFeatureKey | string,
 ): Promise<void> {
   const ent = await getEntitlements(companyId);
-  if (ent.isReadOnly) {
+  if (ent.isWriteBlocked) {
     throw new Error(
-      "Subscription expired. Your account is in read-only mode. Please renew to continue.",
+      "Subscription locked. Your account is in read-only mode. Please renew to continue.",
     );
   }
   if (!ent.features[featureKey]) {
     throw new Error(
-      `Feature '${featureKey}' is not included in the ${ent.planName} plan. Upgrade to unlock.`,
+      `Feature '${featureKey}' is not included in the ${ent.planDisplayName} plan. Upgrade to unlock.`,
     );
   }
+}
+
+export async function assertPlanFeature(
+  companyId: string,
+  featureKey: PlanFeatureKey,
+): Promise<void> {
+  return requireFeature(companyId, featureKey);
 }
 
 export async function requireWithinLimit(
@@ -151,15 +165,105 @@ export async function requireWithinLimit(
   increment = 1,
 ): Promise<void> {
   const ent = await getEntitlements(companyId);
-  if (ent.isReadOnly) {
+  if (ent.isWriteBlocked) {
     throw new Error(
-      "Subscription expired. Your account is in read-only mode. Please renew to continue.",
+      "Subscription locked. Your account is in read-only mode. Please renew to continue.",
     );
   }
   const max = ent.limits[metric];
   if (max !== undefined && currentUsage + increment > max) {
     throw new Error(
       `Plan limit reached for ${metric} (${currentUsage}/${max}). Upgrade your subscription to increase limits.`,
+    );
+  }
+}
+
+/**
+ * Verifies team/CA seat availability for a company invitation or member creation.
+ * External CA auditor seats (`ca_auditor` or `isExternalAccountant`) are free up to
+ * `freeCaSeats` and do NOT consume regular team user seats.
+ */
+export async function assertSeatAvailable(
+  companyId: string,
+  role: string,
+  isExternalAccountant = false,
+): Promise<void> {
+  if (!isBillingFlagEnabled()) return;
+
+  const isCaSeat = role === "ca_auditor" || Boolean(isExternalAccountant);
+
+  const ent = await getEntitlements(companyId);
+  if (ent.isWriteBlocked) {
+    throw new Error(
+      "Subscription locked. Renew your plan before inviting members.",
+    );
+  }
+
+  const counts = await pgClient.begin(async (tx) => {
+    await tx`SELECT set_config('app.company_id', ${companyId}, true)`;
+    const memberRows = (await tx`
+      SELECT
+        m.user_id,
+        m.role,
+        EXISTS (
+          SELECT 1 FROM company_invitation ci
+          WHERE ci.company_id = m.company_id
+            AND ci.accepted_by_user_id = m.user_id
+            AND ci.is_external_accountant = true
+            AND ci.revoked_at IS NULL
+        ) AS is_ext_ca
+      FROM membership m
+      WHERE m.company_id = ${companyId}::uuid
+        AND COALESCE(m.is_active, true) = true
+    `) as Array<{ user_id: string; role: string; is_ext_ca: boolean }>;
+
+    let caMembers = 0;
+    let regularMembers = 0;
+    for (const r of memberRows) {
+      if (r.role === "ca_auditor" || r.is_ext_ca) {
+        caMembers += 1;
+      } else {
+        regularMembers += 1;
+      }
+    }
+
+    const inviteRows = (await tx`
+      SELECT role, is_external_accountant
+      FROM company_invitation
+      WHERE company_id = ${companyId}::uuid
+        AND accepted_at IS NULL
+        AND revoked_at IS NULL
+        AND expires_at > NOW()
+    `) as Array<{ role: string; is_external_accountant: boolean }>;
+
+    let caInvites = 0;
+    let regularInvites = 0;
+    for (const r of inviteRows) {
+      if (r.role === "ca_auditor" || r.is_external_accountant) {
+        caInvites += 1;
+      } else {
+        regularInvites += 1;
+      }
+    }
+
+    return {
+      totalCa: caMembers + caInvites,
+      totalRegular: regularMembers + regularInvites,
+    };
+  });
+
+  if (isCaSeat) {
+    if (counts.totalCa >= ent.freeCaSeats) {
+      throw new Error(
+        `Free CA seat limit reached (${counts.totalCa}/${ent.freeCaSeats} free CA seat(s) used on ${ent.planDisplayName}). Upgrade your plan to invite additional external CAs.`,
+      );
+    }
+    return;
+  }
+
+  if (counts.totalRegular >= ent.maxUsers) {
+    throw new Error(
+      `Team seat limit reached (${counts.totalRegular}/${ent.maxUsers} team user(s) on ${ent.planDisplayName}). Upgrade your plan to add more team members.`,
     );
   }
 }

@@ -77,7 +77,7 @@ export default async function ChooseCompanyPage() {
       >`
         SELECT DISTINCT ON (s.company_id)
           s.company_id::text,
-          p.code AS plan_code,
+          p.name AS plan_name,
           s.status
         FROM subscription s
         LEFT JOIN plan p ON p.id = s.plan_id
@@ -91,9 +91,13 @@ export default async function ChooseCompanyPage() {
         fyMap.set(fy.companyId, fy.name);
       }
     }
-    for (const sub of subRows) {
+    for (const sub of subRows as Array<{
+      company_id: string;
+      plan_name: string | null;
+      status: string | null;
+    }>) {
       planMap.set(sub.company_id, {
-        planCode: sub.plan_code ?? "starter",
+        planCode: sub.plan_name ?? "pro",
         status: sub.status ?? "trialing",
       });
     }
@@ -101,6 +105,17 @@ export default async function ChooseCompanyPage() {
 
   const companies: ChooserCompanyRow[] = activeRows.map((r) => {
     const plan = planMap.get(r.companyId);
+    const planTitle = plan?.planCode
+      ? `${plan.planCode.charAt(0).toUpperCase()}${plan.planCode.slice(1)}`
+      : "Pro";
+    const statusSuffix =
+      plan?.status === "locked" || plan?.status === "expired"
+        ? " (Locked)"
+        : plan?.status === "past_due"
+          ? " (Past due)"
+          : plan?.status === "active"
+            ? ""
+            : " Trial";
     return {
       id: r.companyId,
       handle: r.handle,
@@ -113,11 +128,7 @@ export default async function ChooseCompanyPage() {
       isDemo: r.isDemo,
       role: r.role,
       activeFyName: fyMap.get(r.companyId) ?? null,
-      planLabel: r.isDemo
-        ? "Scale (Demo)"
-        : plan?.planCode
-          ? `${plan.planCode.charAt(0).toUpperCase()}${plan.planCode.slice(1)}`
-          : "Starter Trial",
+      planLabel: r.isDemo ? "Scale (Demo)" : `${planTitle}${statusSuffix}`,
       isLastActive: r.companyId === session.activeCompanyId,
     };
   });

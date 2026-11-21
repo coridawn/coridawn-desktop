@@ -17,6 +17,7 @@ import {
   type PaymentMethodType,
   type SubscriptionRecord,
 } from "@indisoftpro/services";
+import type { PlanId } from "@indisoftpro/config/plans";
 
 const billingService = createBillingService();
 
@@ -31,9 +32,11 @@ export async function getSubscriptionStatusAction(): Promise<
 > {
   const gate = await readGate();
   return attempt(gate, "retrieve subscription details", async (scope) => {
-    const subscription = await billingService.getSubscription(scope.companyId);
-    const entitlements = await getEntitlements(scope.companyId);
-    const invoices = await billingService.listInvoices(scope.companyId);
+    const [subscription, entitlements, invoices] = await Promise.all([
+      billingService.getSubscription(scope.companyId),
+      getEntitlements(scope.companyId),
+      billingService.listInvoices(scope.companyId),
+    ]);
 
     return {
       subscription,
@@ -44,41 +47,53 @@ export async function getSubscriptionStatusAction(): Promise<
 }
 
 export interface StartCheckoutInput {
-  planName: "starter" | "growth" | "pro" | "enterprise";
+  planName: PlanId | "enterprise";
   interval: BillingInterval;
   paymentMethod?: PaymentMethodType;
   upiId?: string;
+  cardLast4?: string;
+  cardBrand?: string;
+  usePromo?: boolean;
+  strictPromo?: boolean;
   returnUrl?: string;
 }
 
 export async function startCheckoutAction(
   input: StartCheckoutInput,
 ): Promise<GateResult<CheckoutSessionOutput>> {
-  const gate = await writeGate();
-  return attempt(gate, "create checkout session", async (scope) => {
+  const gate = await writeGate(undefined, { allowWhenLocked: true });
+  return attempt(gate, "create checkout session", async (scope, tenant) => {
     const res = await billingService.startCheckout({
       companyId: scope.companyId,
-      userId: gate.ok ? gate.tenant.userId : "user_anon",
+      userId: tenant.userId,
       planName: input.planName,
       interval: input.interval,
       paymentMethod: input.paymentMethod || "upi",
       upiId: input.upiId,
-      returnUrl: input.returnUrl || "/billing",
+      cardLast4: input.cardLast4,
+      cardBrand: input.cardBrand,
+      usePromo: input.usePromo,
+      strictPromo: input.strictPromo,
+      returnUrl: input.returnUrl || `/c/${tenant.handle}/billing`,
     });
 
     revalidatePath("/billing");
     revalidatePath("/billing/plans");
+    revalidatePath(`/c/${tenant.handle}/billing`);
+    revalidatePath(`/c/${tenant.handle}/billing/plans`);
+    revalidatePath(`/c/${tenant.handle}`);
     return res;
   });
 }
 
 export async function cancelSubscriptionAction(
-  subscriptionId: string,
+  immediateLock = false,
 ): Promise<GateResult<{ cancelled: boolean }>> {
-  const gate = await writeGate();
-  return attempt(gate, "cancel subscription", async () => {
-    await billingService.cancelSubscription(subscriptionId);
+  const gate = await writeGate(undefined, { allowWhenLocked: true });
+  return attempt(gate, "cancel subscription", async (scope, tenant) => {
+    await billingService.cancelSubscription(scope.companyId, immediateLock);
     revalidatePath("/billing");
+    revalidatePath(`/c/${tenant.handle}/billing`);
     return { cancelled: true };
   });
 }

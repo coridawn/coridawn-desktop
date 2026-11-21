@@ -5,13 +5,16 @@ export interface DunningState {
   graceEndsAt: string | null;
   isReadOnly: boolean;
   isLocked: boolean;
+  isWriteBlocked: boolean;
   dunningNotice: string | null;
 }
 
 export type DunningTrigger =
+  | "SETUP_EXPIRED"
   | "TRIAL_EXPIRED"
   | "PAYMENT_FAILED"
   | "GRACE_EXPIRED"
+  | "ACCOUNT_LOCKED"
   | "PAYMENT_RECOVERED"
   | "SUBSCRIPTION_CANCELED";
 
@@ -20,17 +23,46 @@ export type DunningTrigger =
  */
 export function evaluateDunningState(params: {
   status: SubscriptionStatus;
+  setupEndsAt?: string | null;
   trialEndsAt: string | null;
   graceEndsAt: string | null;
   currentTime?: Date;
 }): DunningState {
   const now = params.currentTime ? params.currentTime.getTime() : Date.now();
+  const setupEnd = params.setupEndsAt
+    ? new Date(params.setupEndsAt).getTime()
+    : 0;
   const trialEnd = params.trialEndsAt
     ? new Date(params.trialEndsAt).getTime()
     : 0;
   const graceEnd = params.graceEndsAt
     ? new Date(params.graceEndsAt).getTime()
     : 0;
+
+  if (params.status === "setup") {
+    if (setupEnd > now) {
+      const daysLeft = Math.ceil((setupEnd - now) / (1000 * 60 * 60 * 24));
+      return {
+        status: "setup",
+        graceEndsAt: null,
+        isReadOnly: false,
+        isLocked: false,
+        isWriteBlocked: false,
+        dunningNotice:
+          daysLeft <= 1
+            ? "Free setup period ends today. Choose a plan to unlock your 14-day promo trial."
+            : null,
+      };
+    }
+    if (trialEnd > now) {
+      return evaluateDunningState({
+        status: "trialing",
+        trialEndsAt: params.trialEndsAt,
+        graceEndsAt: params.graceEndsAt,
+        currentTime: params.currentTime,
+      });
+    }
+  }
 
   // Active subscription in good standing
   if (params.status === "active") {
@@ -39,6 +71,7 @@ export function evaluateDunningState(params: {
       graceEndsAt: null,
       isReadOnly: false,
       isLocked: false,
+      isWriteBlocked: false,
       dunningNotice: null,
     };
   }
@@ -52,24 +85,26 @@ export function evaluateDunningState(params: {
         graceEndsAt: null,
         isReadOnly: false,
         isLocked: false,
+        isWriteBlocked: false,
         dunningNotice:
           daysLeft <= 3
             ? `Trial expires in ${daysLeft} day(s). Subscribe to keep full access.`
             : null,
       };
     }
-    // Trial elapsed -> past_due with 7-day grace
+    // Trial elapsed -> past_due with 7-day grace (writes allowed during grace; banner warns)
     return {
       status: "past_due",
       graceEndsAt: new Date(now + 7 * 24 * 60 * 60 * 1000).toISOString(),
       isReadOnly: true,
       isLocked: false,
+      isWriteBlocked: false,
       dunningNotice:
         "Your 14-day trial has ended. Account is in read-only mode during 7-day grace period.",
     };
   }
 
-  // Past due state
+  // Past due state (7-day grace)
   if (params.status === "past_due") {
     if (graceEnd > now) {
       const daysLeft = Math.ceil((graceEnd - now) / (1000 * 60 * 60 * 24));
@@ -78,6 +113,7 @@ export function evaluateDunningState(params: {
         graceEndsAt: params.graceEndsAt,
         isReadOnly: true,
         isLocked: false,
+        isWriteBlocked: false,
         dunningNotice: `Payment past due. Read-only grace period ends in ${daysLeft} day(s).`,
       };
     }
@@ -87,8 +123,21 @@ export function evaluateDunningState(params: {
       graceEndsAt: params.graceEndsAt,
       isReadOnly: true,
       isLocked: true,
+      isWriteBlocked: true,
       dunningNotice:
         "Grace period expired. Subscription locked. Please renew to continue.",
+    };
+  }
+
+  if (params.status === "locked") {
+    return {
+      status: "locked",
+      graceEndsAt: params.graceEndsAt,
+      isReadOnly: true,
+      isLocked: true,
+      isWriteBlocked: true,
+      dunningNotice:
+        "Subscription locked. Data exports stay open — renew your plan to add or edit vouchers.",
     };
   }
 
@@ -98,6 +147,7 @@ export function evaluateDunningState(params: {
     graceEndsAt: null,
     isReadOnly: true,
     isLocked: true,
+    isWriteBlocked: true,
     dunningNotice: "Subscription inactive.",
   };
 }
@@ -111,6 +161,12 @@ export function transitionDunningState(
   now: Date = new Date(),
 ): { status: SubscriptionStatus; graceEndsAt: string | null } {
   switch (trigger) {
+    case "SETUP_EXPIRED":
+      return {
+        status: "trialing",
+        graceEndsAt: null,
+      };
+
     case "TRIAL_EXPIRED":
     case "PAYMENT_FAILED":
       return {
@@ -123,6 +179,12 @@ export function transitionDunningState(
     case "GRACE_EXPIRED":
       return {
         status: "expired",
+        graceEndsAt: null,
+      };
+
+    case "ACCOUNT_LOCKED":
+      return {
+        status: "locked",
         graceEndsAt: null,
       };
 

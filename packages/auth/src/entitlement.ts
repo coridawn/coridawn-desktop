@@ -1,98 +1,132 @@
-import { eq, count, and } from "drizzle-orm";
-import { schema } from "@indisoftpro/db";
-import { createDb } from "@indisoftpro/db";
+import { createSql } from "@indisoftpro/db";
+import {
+  getPlanCatalogEntry,
+  isBillingFlagEnabled,
+  normalizePlanId,
+} from "./plans";
 
-const db = createDb();
+const pgClient = createSql();
+
+async function resolveUserMaxCompanies(userId: string): Promise<{
+  ownedCount: number;
+  maxCompanies: number;
+  planLabel: string;
+}> {
+  return pgClient.begin(async (tx) => {
+    await tx`SELECT set_config('app.user_id', ${userId}, true)`;
+    const companies = (await tx`
+      SELECT id::text AS id
+      FROM company
+      WHERE owner_user_id = ${userId}
+        AND COALESCE(is_demo, false) = false
+    `) as Array<{ id: string }>;
+
+    const ownedCount = companies.length;
+    if (ownedCount === 0) {
+      return {
+        ownedCount: 0,
+        maxCompanies: 1,
+        planLabel: "Trial",
+      };
+    }
+
+    let maxCompanies = 0;
+    let hasActiveTrialOrSetup = false;
+    let bestPlanLabel = "Starter";
+
+    for (const c of companies) {
+      await tx`SELECT set_config('app.company_id', ${c.id}, true)`;
+      const subs = (await tx`
+        SELECT s.status, s.promo_applied, p.name AS plan_name, p.display_name
+        FROM subscription s
+        JOIN plan p ON p.id = s.plan_id
+        WHERE s.company_id = ${c.id}::uuid
+        ORDER BY s.created_at DESC
+        LIMIT 1
+      `) as Array<{
+        status: string;
+        promo_applied: boolean;
+        plan_name: string;
+        display_name: string;
+      }>;
+
+      const sub = subs[0];
+      if (!sub) {
+        // Newly created workspace before billing record initialization stays in trial window.
+        hasActiveTrialOrSetup = true;
+        maxCompanies = Math.max(maxCompanies, 2);
+        bestPlanLabel = "Pro Trial";
+        continue;
+      }
+
+      const planEntry = getPlanCatalogEntry(sub.plan_name);
+      if (sub.status === "active" || sub.status === "past_due") {
+        if (planEntry.limits.maxCompanies > maxCompanies) {
+          maxCompanies = planEntry.limits.maxCompanies;
+          bestPlanLabel = planEntry.displayName;
+        }
+      } else if (sub.status === "setup" || sub.status === "trialing") {
+        hasActiveTrialOrSetup = true;
+        if (planEntry.limits.maxCompanies > maxCompanies) {
+          maxCompanies = planEntry.limits.maxCompanies;
+          bestPlanLabel = `${planEntry.displayName} Trial`;
+        }
+      }
+    }
+
+    if (maxCompanies === 0 && hasActiveTrialOrSetup) {
+      maxCompanies = 2;
+    }
+    if (hasActiveTrialOrSetup && maxCompanies < 2) {
+      // Unpaid trial/setup window permits evaluating multi-company isolation up to 2 companies
+      // unless explicitly subscribed to paid Starter (maxCompanies=1).
+      maxCompanies = 2;
+    }
+
+    return {
+      ownedCount,
+      maxCompanies,
+      planLabel: bestPlanLabel,
+    };
+  });
+}
 
 /**
- * Assert that a user is entitled to create a new company based on their plan.
- * @param userId - The user ID
- * @throws Error if the user has reached their plan limit
+ * Assert that a user is entitled to create a new company based on their active/trial plan.
  */
-export async function assertEntitlement(userId: string) {
-  // Bypass legacy free-tier cap in non-production OR until Phase 3 billing is enabled
-  const billingEnforced =
-    process.env.BILLING_ENABLED === "true" ||
-    process.env.NEXT_PUBLIC_BILLING_ENABLED === "true";
-  if (process.env.NODE_ENV !== "production" || !billingEnforced) {
+export async function assertEntitlement(userId: string): Promise<void> {
+  if (!isBillingFlagEnabled()) {
     return;
   }
 
-  // Get the user's plan (for now, default to free plan)
-  // TODO: Implement user.plan_id field and user-plan association
-  const [plan] = await db
-    .select()
-    .from(schema.plan)
-    .where(eq(schema.plan.name, "free"))
-    .limit(1);
-
-  if (!plan) {
-    throw new Error("Plan not found");
+  const { ownedCount, maxCompanies, planLabel } =
+    await resolveUserMaxCompanies(userId);
+  if (ownedCount === 0) {
+    return;
   }
-
-  // Get the max_companies entitlement for the plan
-  const [entitlement] = await db
-    .select()
-    .from(schema.entitlement)
-    .where(
-      and(
-        eq(schema.entitlement.planId, plan.id),
-        eq(schema.entitlement.key, "max_companies"),
-      ),
-    )
-    .limit(1);
-
-  if (!entitlement) {
-    throw new Error("Entitlement not found");
-  }
-
-  const maxCompanies = Number(entitlement.value);
-
-  // Count the user's current companies
-  const [result] = await db
-    .select({ count: count() })
-    .from(schema.company)
-    .where(eq(schema.company.ownerUserId, userId));
-
-  const currentCount = result?.count || 0;
-
-  if (currentCount >= maxCompanies) {
+  if (maxCompanies <= 0) {
     throw new Error(
-      `Company limit reached. Your plan allows ${maxCompanies} company(ies).`,
+      "Your subscription is locked. Renew a plan in Billing to create a company.",
+    );
+  }
+  if (ownedCount >= maxCompanies) {
+    throw new Error(
+      `Company limit reached. Your ${planLabel} plan allows ${maxCompanies} company(ies). Upgrade to Growth or higher to create more companies.`,
     );
   }
 }
 
 /**
- * Get the user's current plan entitlements.
- * @param userId - The user ID
- * @returns Map of entitlement key to value
+ * Get the user's highest active/trialing plan limits and features across owned companies.
  */
 export async function getUserEntitlements(
   userId: string,
-): Promise<Map<string, any>> {
-  // Get the user's plan (for now, default to free plan)
-  // TODO: Implement user.plan_id field and user-plan association
-  const [plan] = await db
-    .select()
-    .from(schema.plan)
-    .where(eq(schema.plan.name, "free"))
-    .limit(1);
-
-  if (!plan) {
-    return new Map();
-  }
-
-  // Get all entitlements for the plan
-  const entitlements = await db
-    .select()
-    .from(schema.entitlement)
-    .where(eq(schema.entitlement.planId, plan.id));
-
-  const entitlementMap = new Map<string, any>();
-  for (const entitlement of entitlements) {
-    entitlementMap.set(entitlement.key, entitlement.value);
-  }
-
-  return entitlementMap;
+): Promise<Map<string, unknown>> {
+  const { maxCompanies } = await resolveUserMaxCompanies(userId);
+  const entry = getPlanCatalogEntry(normalizePlanId("starter"));
+  const out = new Map<string, unknown>();
+  out.set("max_companies", maxCompanies);
+  out.set("free_ca_seats", entry.limits.freeCaSeats);
+  out.set("max_users", entry.limits.maxUsers);
+  return out;
 }

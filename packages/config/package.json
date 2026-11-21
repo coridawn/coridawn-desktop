@@ -11,6 +11,7 @@
     "./tsconfig/library.json": "./tsconfig/library.json",
     "./urls": "./src/urls.ts",
     "./handles": "./src/handles.ts",
+    "./plans": "./src/plans.ts",
     "./env": "./src/env.ts"
   },
   "scripts": {

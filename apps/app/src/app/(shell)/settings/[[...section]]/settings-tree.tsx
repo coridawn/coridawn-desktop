@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { isBillingEnabled } from "@/lib/billing-flag";
 import {
   BuildingIcon,
   DownloadIcon,
@@ -96,10 +97,7 @@ export const settingsSections: SettingsSectionDef[] = [
 ];
 
 export function getSettingsSections(): SettingsSectionDef[] {
-  const billingOn =
-    process.env.NEXT_PUBLIC_BILLING_ENABLED === "true" ||
-    process.env.BILLING_ENABLED === "true" ||
-    process.env.BILLING_ENABLED === "1";
+  const billingOn = isBillingEnabled();
   return settingsSections.filter((s) => s.id !== "billing" || billingOn);
 }
 

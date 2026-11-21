@@ -8,6 +8,8 @@ import {
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { isBillingEnabled } from "@/lib/billing-flag";
 import { TenantBlocked } from "@/components/patterns/tenant-blocked";
+import { resolveTenant } from "@/lib/tenant-context";
+import { companyHref } from "@indisoftpro/config/handles";
 import { getSubscriptionStatusAction } from "./actions";
 import { BillingClient } from "./billing-client";
 
@@ -22,7 +24,10 @@ export default async function BillingPage({
     notFound();
   }
 
-  const statusRes = await getSubscriptionStatusAction();
+  const [statusRes, tenantRes] = await Promise.all([
+    getSubscriptionStatusAction(),
+    resolveTenant(),
+  ]);
   if (!statusRes.ok) {
     if (statusRes.code === "NO_COMPANY") {
       redirect("/onboarding");
@@ -36,6 +41,9 @@ export default async function BillingPage({
 
   const { subscription, entitlements, invoices } = statusRes.data;
   const billingOn = isBillingEnabled();
+  const plansHref = tenantRes.ok
+    ? companyHref(tenantRes.tenant.handle, "/billing/plans")
+    : "/billing/plans";
 
   return (
     <main className="flex flex-col gap-6 p-6 max-w-5xl">
@@ -43,7 +51,7 @@ export default async function BillingPage({
         actions={
           billingOn ? (
             <Button
-              render={<Link href="/billing/plans" />}
+              render={<Link href={plansHref} />}
               size="sm"
               primaryCta
               className="gap-1.5"
@@ -55,7 +63,7 @@ export default async function BillingPage({
         }
         description={
           billingOn
-            ? "Plan tier, usage meters, payment method, and billing invoices."
+            ? "Plan tier, seat & company quotas, payment methods, and billing invoices."
             : "Plan and usage information for your account."
         }
         icon={<WalletIcon aria-hidden="true" className="size-5 text-chart-1" />}

@@ -1,5 +1,14 @@
+import type { PlanFeatureKey, PlanId } from "@indisoftpro/config/plans";
+
 export type SubscriptionStatus =
-  "trialing" | "active" | "past_due" | "canceled" | "expired";
+  | "setup"
+  | "trialing"
+  | "active"
+  | "past_due"
+  | "locked"
+  | "canceled"
+  | "cancelled"
+  | "expired";
 
 export type BillingInterval = "monthly" | "yearly";
 
@@ -11,6 +20,7 @@ export interface PlanInfo {
   displayName: string;
   monthlyAmount: string;
   yearlyAmount: string;
+  promoAmount?: string;
   features: Array<{ key: string; enabled: boolean }>;
   limits: Record<string, string>;
 }
@@ -23,10 +33,16 @@ export interface SubscriptionRecord {
   planDisplayName: string;
   interval: BillingInterval;
   status: SubscriptionStatus;
+  setupEndsAt: string | null;
+  setupDaysLeft: number;
   trialEndsAt: string | null;
   currentPeriodStart: string | null;
   currentPeriodEnd: string | null;
   cancelAtPeriodEnd: boolean;
+  cancelledAt: string | null;
+  lockedAt: string | null;
+  promoApplied: boolean;
+  promoPlanName: string | null;
   cashfreeSubscriptionId: string | null;
   cashfreeCustomerId: string | null;
   graceEndsAt: string | null;
@@ -42,6 +58,12 @@ export interface CheckoutSessionInput {
   interval: BillingInterval;
   paymentMethod: PaymentMethodType;
   upiId?: string;
+  cardLast4?: string;
+  cardBrand?: string;
+  paymentFingerprint?: string;
+  gstin?: string | null;
+  usePromo?: boolean;
+  strictPromo?: boolean;
   returnUrl: string;
 }
 
@@ -51,6 +73,10 @@ export interface CheckoutSessionOutput {
   authSessionId?: string;
   paymentUrl?: string;
   status: SubscriptionStatus;
+  promoApplied?: boolean;
+  promoRejectedReason?: string;
+  chargedAmount?: string;
+  invoiceNumber?: string;
   message: string;
 }
 
@@ -64,13 +90,25 @@ export interface BillingInvoiceRecord {
   paidAt: string | null;
   periodStart: string | null;
   periodEnd: string | null;
+  promoApplied?: boolean;
+  planName?: string | null;
+  paymentMethod?: string | null;
   createdAt: string;
 }
 
 export interface CompanyEntitlements {
-  planName: string;
+  planName: PlanId | string;
+  planDisplayName: string;
   status: SubscriptionStatus;
   isReadOnly: boolean;
-  features: Record<string, boolean>;
+  isWriteBlocked: boolean;
+  isTrial: boolean;
+  trialDaysLeft: number;
+  setupDaysLeft: number;
+  promoApplied: boolean;
+  freeCaSeats: number;
+  maxUsers: number;
+  maxCompanies: number;
+  features: Record<PlanFeatureKey | string, boolean>;
   limits: Record<string, number>;
 }

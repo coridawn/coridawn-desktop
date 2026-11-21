@@ -8,6 +8,7 @@ import {
   schema,
   withTenantTx,
 } from "@indisoftpro/db";
+import { assertSeatAvailable } from "../billing/entitlements";
 
 const pgClient = createSql();
 const db = createDb();
@@ -15,6 +16,7 @@ const db = createDb();
 export const INVITATION_ROLES = [
   "admin",
   "accountant",
+  "ca_auditor",
   "staff",
   "viewer",
 ] as const;
@@ -67,7 +69,12 @@ export async function createCompanyInvitation(params: {
 }): Promise<{ invitation: CompanyInvitationRow; rawToken: string }> {
   const email = params.email.trim().toLowerCase();
   const isExternal =
-    Boolean(params.isExternalAccountant) || params.role === "accountant";
+    Boolean(params.isExternalAccountant) ||
+    params.role === "accountant" ||
+    params.role === "ca_auditor";
+
+  await assertSeatAvailable(params.companyId, params.role, isExternal);
+
   const rawToken = randomBytes(32).toString("base64url");
   const tokenHash = hashInviteToken(rawToken);
 

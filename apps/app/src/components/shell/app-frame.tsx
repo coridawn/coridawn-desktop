@@ -13,10 +13,18 @@ import {
   useState,
 } from "react";
 import { useSearchParams } from "next/navigation";
+import Link from "next/link";
 import type { PageContextSnapshot } from "@indisoftpro/ai";
+import { Button } from "@indisoftpro/ui/components/ui/button";
+import {
+  AlertTriangleIcon,
+  DownloadIcon,
+  LockIcon,
+} from "@indisoftpro/ui/components/ui/icons";
 import type { InitialNavFavoritesBundle } from "@/lib/nav-favorites";
 import type { Tenant } from "@/lib/tenant-context";
 import type { ShellPrefs } from "@/lib/shell-preferences";
+import type { BillingSummary } from "@/modules/billing/types";
 import { AiPanel } from "./ai-panel";
 import { CommandPalette } from "./command-palette";
 import { FavoritesProvider, useFavorites } from "./favorites-context";
@@ -31,7 +39,7 @@ import {
   buildRouteFallbackContext,
   type AiPanelContextValue,
 } from "./ai-panel-context";
-import { useCompanyPathname } from "@/lib/company-urls";
+import { useCompanyHref, useCompanyPathname } from "@/lib/company-urls";
 import { AuthSessionSyncGuard } from "./auth-session-sync-guard";
 import {
   DashboardDrawerProvider,
@@ -47,12 +55,14 @@ export function AppFrame({
   initialTenant,
   initialShellPrefs,
   initialNavFavorites,
+  initialBillingSummary = null,
   accountsUrl = DEFAULT_ACCOUNTS_URL,
 }: {
   children: React.ReactNode;
   initialTenant?: Tenant | null;
   initialShellPrefs?: ShellPrefs;
   initialNavFavorites?: InitialNavFavoritesBundle;
+  initialBillingSummary?: BillingSummary | null;
   accountsUrl?: string;
 }) {
   return (
@@ -69,6 +79,7 @@ export function AppFrame({
         <AppFrameContent
           initialTenant={initialTenant}
           initialNavFavorites={initialNavFavorites}
+          initialBillingSummary={initialBillingSummary}
         >
           {children}
         </AppFrameContent>
@@ -127,11 +138,14 @@ function AppFrameContent({
   children,
   initialTenant,
   initialNavFavorites,
+  initialBillingSummary = null,
 }: {
   children: React.ReactNode;
   initialTenant?: Tenant | null;
   initialNavFavorites?: InitialNavFavoritesBundle;
+  initialBillingSummary?: BillingSummary | null;
 }) {
+  const hrefFor = useCompanyHref(initialTenant?.handle);
   const { open: dashboardDrawerOpen } = useDashboardDrawerState();
   const {
     isSettingsMode,
@@ -318,7 +332,10 @@ function AppFrameContent({
               {/* Desktop primary sidebar + optional secondary (Settings or Section) sidebar */}
               <div className="hidden h-dvh shrink-0 lg:flex print:hidden">
                 <Suspense fallback={null}>
-                  <PrimarySidebar initialTenant={initialTenant} />
+                  <PrimarySidebar
+                    initialTenant={initialTenant}
+                    initialBillingSummary={initialBillingSummary}
+                  />
                 </Suspense>
                 {isSettingsMode ? (
                   <SettingsSidebar initialTenant={initialTenant} />
@@ -340,6 +357,7 @@ function AppFrameContent({
                     ) : (
                       <PrimarySidebar
                         initialTenant={initialTenant}
+                        initialBillingSummary={initialBillingSummary}
                         forceExpanded
                       />
                     )}
@@ -361,6 +379,73 @@ function AppFrameContent({
                         currentUserId={initialTenant?.userId}
                       />
                     </Suspense>
+                    {initialBillingSummary?.isWriteBlocked && (
+                      <div
+                        role="status"
+                        data-testid="billing-lock-banner"
+                        className="flex flex-wrap items-center justify-between gap-2 border-b border-destructive/20 bg-destructive/10 px-4 py-2 text-xs text-foreground print:hidden"
+                      >
+                        <div className="flex items-center gap-2 font-medium">
+                          <LockIcon
+                            className="size-3.5 shrink-0 text-destructive"
+                            aria-hidden="true"
+                          />
+                          <span>
+                            Subscription locked — read-only mode. Creating or
+                            editing vouchers is disabled until renewed, while
+                            all reports and exports remain accessible.
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Button
+                            render={<Link href={hrefFor("/settings/backup")} />}
+                            variant="outline"
+                            size="xs"
+                            className="gap-1"
+                          >
+                            <DownloadIcon
+                              className="size-3"
+                              aria-hidden="true"
+                            />
+                            <span>Export data</span>
+                          </Button>
+                          <Button
+                            render={<Link href={hrefFor("/billing/plans")} />}
+                            size="xs"
+                            variant="destructive"
+                          >
+                            Renew plan
+                          </Button>
+                        </div>
+                      </div>
+                    )}
+                    {!initialBillingSummary?.isWriteBlocked &&
+                      initialBillingSummary?.status === "past_due" && (
+                        <div
+                          role="status"
+                          data-testid="billing-grace-banner"
+                          className="flex flex-wrap items-center justify-between gap-2 border-b border-warning/30 bg-warning/10 px-4 py-2 text-xs text-foreground print:hidden"
+                        >
+                          <div className="flex items-center gap-2 font-medium">
+                            <AlertTriangleIcon
+                              className="size-3.5 shrink-0 text-warning-foreground dark:text-warning"
+                              aria-hidden="true"
+                            />
+                            <span>
+                              Payment past due — 7-day grace window active.
+                              Update your payment method to avoid read-only
+                              lock.
+                            </span>
+                          </div>
+                          <Button
+                            render={<Link href={hrefFor("/billing")} />}
+                            size="xs"
+                            variant="outline"
+                          >
+                            Update payment
+                          </Button>
+                        </div>
+                      )}
                     <div
                       data-ai-panel-open={open ? "true" : undefined}
                       className="@container/main min-w-0 flex-1 overflow-y-auto bg-page-bg print:overflow-visible"
