@@ -99,12 +99,13 @@ export function createBillingService() {
     };
 
     const trialEnd = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000);
+    const trialEndIso = trialEnd.toISOString();
     const created = (await sql`
       INSERT INTO subscription (
         company_id, plan_id, interval, status, trial_ends_at, current_period_start, current_period_end
       )
       VALUES (
-        ${companyId}::uuid, ${planRow.id}::uuid, 'monthly', 'trialing', ${trialEnd}, NOW(), ${trialEnd}
+        ${companyId}::uuid, ${planRow.id}::uuid, 'monthly', 'trialing', ${trialEndIso}::timestamptz, NOW(), ${trialEndIso}::timestamptz
       )
       RETURNING id, created_at
     `) as Array<{ id: string; created_at: string }>;

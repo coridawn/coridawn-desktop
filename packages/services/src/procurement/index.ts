@@ -1,6 +1,13 @@
 import { and, eq, sql } from "drizzle-orm";
 import Decimal from "decimal.js";
-import { createDb, createSql, schema, withTenantTx } from "@indisoftpro/db";
+import {
+  createDb,
+  createSql,
+  getActiveClockNow,
+  recordAuditLogInTx,
+  schema,
+  withTenantTx,
+} from "@indisoftpro/db";
 import { createAndPostVoucher, reverseVoucher } from "@indisoftpro/kernel";
 import {
   parsePaymentTermsToDays,
@@ -349,11 +356,11 @@ export async function updateProcurementSettings(
         grnAccrualEnabled: next.grnAccrualEnabled,
         threeWayMatchQtyTolerancePct: next.threeWayMatchQtyTolerancePct,
         threeWayMatchRateTolerancePct: next.threeWayMatchRateTolerancePct,
-        updatedAt: new Date(),
+        updatedAt: getActiveClockNow(),
       })
       .where(eq(schema.company.id, scope.companyId));
 
-    await tx.insert(schema.auditLog).values({
+    await recordAuditLogInTx(tx, {
       companyId: scope.companyId,
       userId: scope.userId,
       action: "UPDATE_PROCUREMENT_SETTINGS",
@@ -893,11 +900,15 @@ export async function createPurchaseOrder(
           approvedBy:
             status === "approved" && !needsApproval ? scope.userId : null,
           approvedAt:
-            status === "approved" && !needsApproval ? new Date() : null,
+            status === "approved" && !needsApproval
+              ? getActiveClockNow()
+              : null,
           subtotal: moneyStr(subtotal),
           taxTotal: moneyStr(taxTotal),
           totalAmount: moneyStr(totalAmount),
           createdBy: scope.userId,
+          createdAt: getActiveClockNow(),
+          updatedAt: getActiveClockNow(),
         })
         .returning({ id: schema.purchaseOrder.id });
 
@@ -932,7 +943,7 @@ export async function createPurchaseOrder(
         });
       }
 
-      await tx.insert(schema.auditLog).values({
+      await recordAuditLogInTx(tx, {
         companyId: scope.companyId,
         userId: scope.userId,
         action: "CREATE_PURCHASE_ORDER",
@@ -1109,12 +1120,12 @@ export async function updatePurchaseOrder(
             : null,
         approvedAt:
           nextStatus === "approved" && !needsApproval
-            ? (existing.approvedAt ?? new Date())
+            ? (existing.approvedAt ?? getActiveClockNow())
             : null,
         subtotal: moneyStr(subtotal),
         taxTotal: moneyStr(taxTotal),
         totalAmount: moneyStr(totalAmount),
-        updatedAt: new Date(),
+        updatedAt: getActiveClockNow(),
       })
       .where(eq(schema.purchaseOrder.id, poId));
 
@@ -1153,7 +1164,7 @@ export async function updatePurchaseOrder(
       });
     }
 
-    await tx.insert(schema.auditLog).values({
+    await recordAuditLogInTx(tx, {
       companyId: scope.companyId,
       userId: scope.userId,
       action: "UPDATE_PURCHASE_ORDER",
@@ -1253,12 +1264,12 @@ export async function approvePurchaseOrder(
       .set({
         status: "approved",
         approvedBy: scope.userId,
-        approvedAt: new Date(),
-        updatedAt: new Date(),
+        approvedAt: getActiveClockNow(),
+        updatedAt: getActiveClockNow(),
       })
       .where(eq(schema.purchaseOrder.id, poId));
 
-    await tx.insert(schema.auditLog).values({
+    await recordAuditLogInTx(tx, {
       companyId: scope.companyId,
       userId: scope.userId,
       action: "APPROVE_PURCHASE_ORDER",
@@ -1324,14 +1335,15 @@ export async function closeOrCancelPurchaseOrder(
           "Cannot cancel this PO because purchase bills already reference it. Close it instead.",
         );
       }
+      const poNow = getActiveClockNow();
       await tx
         .update(schema.purchaseOrder)
         .set({
           status: "cancelled",
           cancelledBy: scope.userId,
-          cancelledAt: new Date(),
+          cancelledAt: poNow,
           cancelReason: reason?.trim() || "Cancelled by user",
-          updatedAt: new Date(),
+          updatedAt: poNow,
         })
         .where(eq(schema.purchaseOrder.id, poId));
     } else {
@@ -1342,12 +1354,12 @@ export async function closeOrCancelPurchaseOrder(
           notes: reason?.trim()
             ? [po.notes, `Closed: ${reason.trim()}`].filter(Boolean).join("\n")
             : po.notes,
-          updatedAt: new Date(),
+          updatedAt: getActiveClockNow(),
         })
         .where(eq(schema.purchaseOrder.id, poId));
     }
 
-    await tx.insert(schema.auditLog).values({
+    await recordAuditLogInTx(tx, {
       companyId: scope.companyId,
       userId: scope.userId,
       action:
@@ -1400,7 +1412,7 @@ async function refreshPurchaseOrderStatusInTx(
 
   await tx
     .update(schema.purchaseOrder)
-    .set({ status: nextStatus, updatedAt: new Date() })
+    .set({ status: nextStatus, updatedAt: getActiveClockNow() })
     .where(eq(schema.purchaseOrder.id, poId));
 }
 
@@ -1953,6 +1965,8 @@ export async function createGrn(
           status,
           subtotal: moneyStr(subtotal),
           createdBy: scope.userId,
+          createdAt: getActiveClockNow(),
+          updatedAt: getActiveClockNow(),
         })
         .returning({ id: schema.goodsReceiptNote.id });
 
@@ -2110,7 +2124,7 @@ export async function createGrn(
         }
       }
 
-      await tx.insert(schema.auditLog).values({
+      await recordAuditLogInTx(tx, {
         companyId: scope.companyId,
         userId: scope.userId,
         action: status === "posted" ? "POST_GRN" : "CREATE_GRN_DRAFT",
@@ -2231,18 +2245,19 @@ export async function cancelGrn(
       }
     }
 
+    const grnNow = getActiveClockNow();
     await tx
       .update(schema.goodsReceiptNote)
       .set({
         status: "cancelled",
         cancelledBy: scope.userId,
-        cancelledAt: new Date(),
+        cancelledAt: grnNow,
         cancelReason: reason?.trim() || "Cancelled by user",
-        updatedAt: new Date(),
+        updatedAt: grnNow,
       })
       .where(eq(schema.goodsReceiptNote.id, grnId));
 
-    await tx.insert(schema.auditLog).values({
+    await recordAuditLogInTx(tx, {
       companyId: scope.companyId,
       userId: scope.userId,
       action: "CANCEL_GRN",
@@ -2935,7 +2950,7 @@ export async function finalizePurchaseBillProcurementInTx(
           : "posted";
       await tx
         .update(schema.goodsReceiptNote)
-        .set({ status: nextStatus, updatedAt: new Date() })
+        .set({ status: nextStatus, updatedAt: getActiveClockNow() })
         .where(eq(schema.goodsReceiptNote.id, grnId));
     }
   }
@@ -2952,7 +2967,7 @@ export async function finalizePurchaseBillProcurementInTx(
     `);
   }
 
-  await tx.insert(schema.auditLog).values({
+  await recordAuditLogInTx(tx, {
     companyId: scope.companyId,
     userId: scope.userId,
     action: evaluation.requiresOverride

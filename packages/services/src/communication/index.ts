@@ -5,3 +5,4 @@ export * from "./byo-mail";
 export * from "./consent";
 export * from "./tasks";
 export * from "./timeline";
+export * from "./demo-sink";

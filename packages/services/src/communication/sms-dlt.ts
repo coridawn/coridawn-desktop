@@ -1,4 +1,8 @@
 import { normalizeIndianPhone } from "../reminders/format";
+import {
+  isDemoCommunicationSinkTarget,
+  recordDemoCommunication,
+} from "./demo-sink";
 
 export interface DltTemplateConfig {
   entityId: string; // 19-digit PE ID
@@ -156,11 +160,20 @@ export async function sendDltSms(
   const apiKey = process.env.SMS_DLT_API_KEY;
   const gatewayUrl = process.env.SMS_DLT_GATEWAY_URL;
 
-  // In sandbox or unconfigured environment, return verified mock
-  if (!apiKey || !gatewayUrl) {
+  // In demo/sandbox or unconfigured environment, return verified mock
+  if (isDemoCommunicationSinkTarget(null) || !apiKey || !gatewayUrl) {
+    const entry = isDemoCommunicationSinkTarget(null)
+      ? recordDemoCommunication({
+          channel: "sms",
+          recipient: cleanPhone,
+          summary: messageText.slice(0, 140),
+        })
+      : null;
     return {
       ok: true,
-      messageId: `dlt_msg_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+      messageId:
+        entry?.id ??
+        `dlt_msg_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
       segments: encoding.segmentCount,
       isSandboxMock: true,
     };

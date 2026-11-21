@@ -1,5 +1,9 @@
 import crypto from "node:crypto";
 import { normalizeIndianPhone } from "../reminders/format";
+import {
+  isDemoCommunicationSinkTarget,
+  recordDemoCommunication,
+} from "./demo-sink";
 
 export interface WhatsAppTemplateComponent {
   type: "header" | "body" | "button";
@@ -147,11 +151,20 @@ export async function sendWhatsAppMessage(
   const token = config?.accessToken ?? process.env.META_WHATSAPP_TOKEN;
   const phoneId = config?.phoneNumberId ?? process.env.META_WHATSAPP_PHONE_ID;
 
-  // In sandbox / development or when tokens are not set, return graceful verified mock
-  if (!token || !phoneId) {
+  // In demo/sandbox/development or when tokens are not set, return graceful verified mock
+  if (isDemoCommunicationSinkTarget(null) || !token || !phoneId) {
+    const entry = isDemoCommunicationSinkTarget(null)
+      ? recordDemoCommunication({
+          channel: "whatsapp",
+          recipient: payload.to,
+          summary: `WhatsApp ${payload.template?.name ?? payload.type} to ${payload.to} recorded in demo sink`,
+        })
+      : null;
     return {
       ok: true,
-      messageId: `wamid.mock_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+      messageId:
+        entry?.id ??
+        `wamid.mock_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
       isSandboxMock: true,
     };
   }

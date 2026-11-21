@@ -1,6 +1,11 @@
 import Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
-import { createSql, withTenantTx, ensureCompanyMasters } from "@indisoftpro/db";
+import {
+  createSql,
+  recordAuditLogInTx,
+  withTenantTx,
+  ensureCompanyMasters,
+} from "@indisoftpro/db";
 import type { ReportScope } from "@indisoftpro/contracts";
 import type { TaxRateRow } from "@indisoftpro/tax";
 import { loadTaxRates } from "./rates";
@@ -333,21 +338,21 @@ export function createGstService() {
             END,
             updated_at = NOW()`);
 
-        await tx.execute(sql`
-          INSERT INTO audit_log (company_id, user_id, action, entity_type, entity_id, changes)
-          VALUES (
-            ${scope.companyId}::uuid, ${scope.userId}, 'gst_settings.update',
-            'gst_settings', ${scope.companyId},
-            ${JSON.stringify({
-              einvoiceApplicable: input.einvoiceApplicable,
-              ewayApplicable: input.ewayApplicable,
-              sandboxMode,
-              irpUsernameUpdated: Boolean(irpUsername),
-              irpPasswordUpdated: Boolean(irpEnc || input.clearIrpPassword),
-              ewayPasswordUpdated: Boolean(ewayEnc || input.clearEwayPassword),
-            })}::jsonb
-          )
-        `);
+        await recordAuditLogInTx(tx, {
+          companyId: scope.companyId,
+          userId: scope.userId,
+          action: "gst_settings.update",
+          entityType: "gst_settings",
+          entityId: scope.companyId,
+          changes: {
+            einvoiceApplicable: input.einvoiceApplicable,
+            ewayApplicable: input.ewayApplicable,
+            sandboxMode,
+            irpUsernameUpdated: Boolean(irpUsername),
+            irpPasswordUpdated: Boolean(irpEnc || input.clearIrpPassword),
+            ewayPasswordUpdated: Boolean(ewayEnc || input.clearEwayPassword),
+          },
+        });
       });
     },
 

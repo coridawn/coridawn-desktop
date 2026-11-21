@@ -1,6 +1,6 @@
 import Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
-import { createSql, withTenantTx } from "@indisoftpro/db";
+import { createSql, recordAuditLogInTx, withTenantTx } from "@indisoftpro/db";
 import type { ReportScope } from "@indisoftpro/contracts";
 import { normaliseHeader, parseDelimitedText, type ParsedTable } from "../csv";
 
@@ -271,19 +271,14 @@ export async function importOpeningBalances(
       }
 
       if (updateCount > 0) {
-        await tx.execute(sql`
-          INSERT INTO audit_log (
-            company_id, user_id, action, entity_type, entity_id, changes
-          )
-          VALUES (
-            ${scope.companyId}::uuid,
-            ${scope.userId},
-            'update',
-            'opening_balances_import',
-            ${scope.companyId},
-            ${JSON.stringify({ count: updateCount })}::jsonb
-          )
-        `);
+        await recordAuditLogInTx(tx, {
+          companyId: scope.companyId,
+          userId: scope.userId,
+          action: "update",
+          entityType: "opening_balances_import",
+          entityId: scope.companyId,
+          changes: { count: updateCount },
+        });
       }
 
       return updateCount;

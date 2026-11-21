@@ -7,7 +7,13 @@ import {
   type Money,
   type ReportScope,
 } from "@indisoftpro/contracts";
-import { createSql, withTenantTx, ensureCompanyMasters } from "@indisoftpro/db";
+import {
+  createSql,
+  getActiveClockNow,
+  recordAuditLogInTx,
+  withTenantTx,
+  ensureCompanyMasters,
+} from "@indisoftpro/db";
 
 const pgClient = createSql();
 
@@ -270,17 +276,20 @@ export function createChargeService() {
           const row = inserted[0];
           if (!row) throw new Error("Charge could not be saved.");
 
-          await tx.execute(sql`
-            INSERT INTO audit_log (company_id, user_id, action, entity_type, entity_id, changes)
-            VALUES (
-              ${scope.companyId}::uuid,
-              ${scope.userId},
-              'create',
-              'charge_master',
-              ${row.id},
-              ${JSON.stringify({ after: { name, accountName: acct.name, gstHandling: row.gst_handling } })}::jsonb
-            )
-          `);
+          await recordAuditLogInTx(tx, {
+            companyId: scope.companyId,
+            userId: scope.userId,
+            action: "create",
+            entityType: "charge_master",
+            entityId: row.id,
+            changes: {
+              after: {
+                name,
+                accountName: acct.name,
+                gstHandling: row.gst_handling,
+              },
+            },
+          });
           return mapChargeRow({ ...row, account_name: acct.name });
         },
       );
@@ -353,7 +362,7 @@ export function createChargeService() {
               affects_landed_cost = ${input.affectsLandedCost ?? current.affects_landed_cost},
               landed_cost_basis = ${input.landedCostBasis ?? current.landed_cost_basis},
               is_active = ${input.isActive ?? current.is_active},
-              updated_at = NOW()
+              updated_at = ${getActiveClockNow().toISOString()}::timestamptz
             WHERE company_id = ${scope.companyId}::uuid AND id = ${chargeId}::uuid
             RETURNING id, name, normalized_name, direction, account_id,
                       gst_handling, sac_code, gst_rate::text,
@@ -362,17 +371,17 @@ export function createChargeService() {
           const row = updated[0];
           if (!row) throw new Error("Charge could not be updated.");
 
-          await tx.execute(sql`
-            INSERT INTO audit_log (company_id, user_id, action, entity_type, entity_id, changes)
-            VALUES (
-              ${scope.companyId}::uuid,
-              ${scope.userId},
-              'update',
-              'charge_master',
-              ${chargeId},
-              ${JSON.stringify({ before: { name: current.name }, after: { name: nextName, isActive: row.is_active } })}::jsonb
-            )
-          `);
+          await recordAuditLogInTx(tx, {
+            companyId: scope.companyId,
+            userId: scope.userId,
+            action: "update",
+            entityType: "charge_master",
+            entityId: chargeId,
+            changes: {
+              before: { name: current.name },
+              after: { name: nextName, isActive: row.is_active },
+            },
+          });
           return mapChargeRow({ ...row, account_name: acct.name });
         },
       );

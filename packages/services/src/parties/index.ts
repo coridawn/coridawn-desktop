@@ -3,6 +3,7 @@ import Decimal from "decimal.js";
 import {
   createDb,
   createSql,
+  recordAuditLogInTx,
   withTenantTx,
   ensureCompanyMasters,
 } from "@indisoftpro/db";
@@ -245,12 +246,14 @@ async function audit(
     entityType?: string;
   },
 ): Promise<void> {
-  await tx.execute(sql`
-    INSERT INTO audit_log (company_id, user_id, action, entity_type, entity_id, changes)
-    VALUES (${scope.companyId}::uuid, ${scope.userId}, ${entry.action},
-            ${entry.entityType ?? "party"}, ${entry.entityId},
-            ${JSON.stringify(entry.changes)}::jsonb)
-  `);
+  await recordAuditLogInTx(tx, {
+    companyId: scope.companyId,
+    userId: scope.userId,
+    action: entry.action,
+    entityType: entry.entityType ?? "party",
+    entityId: entry.entityId,
+    changes: entry.changes,
+  });
 }
 
 /**

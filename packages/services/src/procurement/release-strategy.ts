@@ -1,6 +1,6 @@
 import Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
-import { createSql, withTenantTx } from "@indisoftpro/db";
+import { createSql, getActiveClockNow, withTenantTx } from "@indisoftpro/db";
 import type { ReportScope } from "@indisoftpro/contracts";
 
 const pgClient = createSql();
@@ -377,6 +377,7 @@ export async function submitPoForApproval(
     const nextStatus = route.autoApproved ? "approved" : "pending_approval";
     const firstStep = route.steps[0]?.stepOrder ?? 0;
 
+    const nowIso = getActiveClockNow().toISOString();
     await tx.execute(sql`
       UPDATE purchase_order
       SET status = ${nextStatus},
@@ -384,9 +385,9 @@ export async function submitPoForApproval(
           release_strategy_version_id = ${activeStrategy ? sql`${activeStrategy.version_id}::uuid` : sql`NULL`},
           current_approval_step = ${route.autoApproved ? 0 : firstStep},
           approved_by = ${route.autoApproved ? scope.userId : null},
-          approved_at = ${route.autoApproved ? sql`NOW()` : sql`NULL`},
+          approved_at = ${route.autoApproved ? sql`${nowIso}::timestamptz` : sql`NULL`},
           version = version + 1,
-          updated_at = NOW()
+          updated_at = ${nowIso}::timestamptz
       WHERE id = ${poId}::uuid
     `);
 
@@ -394,7 +395,7 @@ export async function submitPoForApproval(
       await tx.execute(sql`
         INSERT INTO purchase_order_approval (
           company_id, purchase_order_id, strategy_version_id,
-          step_order, step_label, approver_role, status
+          step_order, step_label, approver_role, status, created_at
         )
         VALUES (
           ${scope.companyId}::uuid,
@@ -403,14 +404,15 @@ export async function submitPoForApproval(
           ${step.stepOrder},
           ${step.label},
           ${step.approverRole},
-          'pending'
+          'pending',
+          ${nowIso}::timestamptz
         )
       `);
     }
 
     await tx.execute(sql`
       INSERT INTO purchase_order_approval_event (
-        company_id, purchase_order_id, event_type, step_order, actor_user_id, comment
+        company_id, purchase_order_id, event_type, step_order, actor_user_id, comment, created_at
       )
       VALUES (
         ${scope.companyId}::uuid,
@@ -418,7 +420,8 @@ export async function submitPoForApproval(
         ${route.autoApproved ? "auto_approved" : "submitted"},
         ${route.autoApproved ? null : firstStep},
         ${scope.userId},
-        ${route.autoApproved ? "Auto-approved under release strategy threshold." : `Submitted for ${route.steps.length}-step approval.`}
+        ${route.autoApproved ? "Auto-approved under release strategy threshold." : `Submitted for ${route.steps.length}-step approval.`},
+        ${nowIso}::timestamptz
       )
     `);
 
@@ -524,6 +527,8 @@ export async function actOnPoApproval(
       );
     }
 
+    const nowIso = getActiveClockNow().toISOString();
+
     if (input.action === "return") {
       if (!input.comment?.trim()) {
         throw new Error("Enter a reason before returning this purchase order.");
@@ -531,7 +536,7 @@ export async function actOnPoApproval(
       if (currentStep) {
         await tx.execute(sql`
           UPDATE purchase_order_approval
-          SET status = 'returned', acted_by = ${scope.userId}, acted_at = NOW(), comment = ${input.comment.trim()}
+          SET status = 'returned', acted_by = ${scope.userId}, acted_at = ${nowIso}::timestamptz, comment = ${input.comment.trim()}
           WHERE id = ${currentStep.id}::uuid
         `);
       }
@@ -540,16 +545,17 @@ export async function actOnPoApproval(
         SET status = 'returned',
             current_approval_step = 0,
             version = version + 1,
-            updated_at = NOW()
+            updated_at = ${nowIso}::timestamptz
         WHERE id = ${poId}::uuid
       `);
       await tx.execute(sql`
         INSERT INTO purchase_order_approval_event (
-          company_id, purchase_order_id, event_type, step_order, actor_user_id, comment
+          company_id, purchase_order_id, event_type, step_order, actor_user_id, comment, created_at
         )
         VALUES (
           ${scope.companyId}::uuid, ${poId}::uuid, 'returned',
-          ${currentStep?.step_order ?? null}, ${scope.userId}, ${input.comment.trim()}
+          ${currentStep?.step_order ?? null}, ${scope.userId}, ${input.comment.trim()},
+          ${nowIso}::timestamptz
         )
       `);
       return loadApprovalStateInTx(tx, scope.companyId, poId);
@@ -558,7 +564,7 @@ export async function actOnPoApproval(
     if (input.action === "cancel") {
       await tx.execute(sql`
         UPDATE purchase_order_approval
-        SET status = 'cancelled', acted_by = ${scope.userId}, acted_at = NOW(), comment = ${input.comment?.trim() || null}
+        SET status = 'cancelled', acted_by = ${scope.userId}, acted_at = ${nowIso}::timestamptz, comment = ${input.comment?.trim() || null}
         WHERE company_id = ${scope.companyId}::uuid
           AND purchase_order_id = ${poId}::uuid
           AND status = 'pending'
@@ -567,20 +573,21 @@ export async function actOnPoApproval(
         UPDATE purchase_order
         SET status = 'cancelled',
             cancelled_by = ${scope.userId},
-            cancelled_at = NOW(),
+            cancelled_at = ${nowIso}::timestamptz,
             cancel_reason = ${input.comment?.trim() || "Cancelled during approval"},
             current_approval_step = 0,
             version = version + 1,
-            updated_at = NOW()
+            updated_at = ${nowIso}::timestamptz
         WHERE id = ${poId}::uuid
       `);
       await tx.execute(sql`
         INSERT INTO purchase_order_approval_event (
-          company_id, purchase_order_id, event_type, step_order, actor_user_id, comment
+          company_id, purchase_order_id, event_type, step_order, actor_user_id, comment, created_at
         )
         VALUES (
           ${scope.companyId}::uuid, ${poId}::uuid, 'cancelled',
-          ${currentStep?.step_order ?? null}, ${scope.userId}, ${input.comment?.trim() || "Cancelled"}
+          ${currentStep?.step_order ?? null}, ${scope.userId}, ${input.comment?.trim() || "Cancelled"},
+          ${nowIso}::timestamptz
         )
       `);
       return loadApprovalStateInTx(tx, scope.companyId, poId);
@@ -590,7 +597,7 @@ export async function actOnPoApproval(
     if (currentStep) {
       await tx.execute(sql`
         UPDATE purchase_order_approval
-        SET status = 'approved', acted_by = ${scope.userId}, acted_at = NOW(), comment = ${input.comment?.trim() || null}
+        SET status = 'approved', acted_by = ${scope.userId}, acted_at = ${nowIso}::timestamptz, comment = ${input.comment?.trim() || null}
         WHERE id = ${currentStep.id}::uuid
       `);
     }
@@ -601,7 +608,7 @@ export async function actOnPoApproval(
         UPDATE purchase_order
         SET current_approval_step = ${nextPending.step_order},
             version = version + 1,
-            updated_at = NOW()
+            updated_at = ${nowIso}::timestamptz
         WHERE id = ${poId}::uuid
       `);
     } else {
@@ -609,21 +616,22 @@ export async function actOnPoApproval(
         UPDATE purchase_order
         SET status = 'approved',
             approved_by = ${scope.userId},
-            approved_at = NOW(),
+            approved_at = ${nowIso}::timestamptz,
             current_approval_step = 0,
             version = version + 1,
-            updated_at = NOW()
+            updated_at = ${nowIso}::timestamptz
         WHERE id = ${poId}::uuid
       `);
     }
 
     await tx.execute(sql`
       INSERT INTO purchase_order_approval_event (
-        company_id, purchase_order_id, event_type, step_order, actor_user_id, comment
+        company_id, purchase_order_id, event_type, step_order, actor_user_id, comment, created_at
       )
       VALUES (
         ${scope.companyId}::uuid, ${poId}::uuid, 'approved',
-        ${currentStep?.step_order ?? null}, ${scope.userId}, ${input.comment?.trim() || null}
+        ${currentStep?.step_order ?? null}, ${scope.userId}, ${input.comment?.trim() || null},
+        ${nowIso}::timestamptz
       )
     `);
 

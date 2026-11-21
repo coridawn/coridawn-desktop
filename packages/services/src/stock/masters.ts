@@ -1,6 +1,11 @@
 import { sql } from "drizzle-orm";
 import Decimal from "decimal.js";
-import { createDb, createSql, withTenantTx } from "@indisoftpro/db";
+import {
+  createDb,
+  createSql,
+  recordAuditLogInTx,
+  withTenantTx,
+} from "@indisoftpro/db";
 import { reverseVoucher } from "@indisoftpro/kernel";
 import {
   checkDuplicateName,
@@ -248,12 +253,14 @@ async function writeAudit(
     changes: Record<string, unknown>;
   },
 ): Promise<void> {
-  await tx.execute(sql`
-    INSERT INTO audit_log (company_id, user_id, action, entity_type, entity_id, changes)
-    VALUES (${scope.companyId}::uuid, ${scope.userId}, ${entry.action},
-            ${entry.entityType}, ${entry.entityId},
-            ${JSON.stringify(entry.changes)}::jsonb)
-  `);
+  await recordAuditLogInTx(tx, {
+    companyId: scope.companyId,
+    userId: scope.userId,
+    action: entry.action,
+    entityType: entry.entityType,
+    entityId: entry.entityId,
+    changes: entry.changes,
+  });
 }
 
 async function reserveItemAlias(

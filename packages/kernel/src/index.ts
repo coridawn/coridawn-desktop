@@ -1,7 +1,7 @@
 import { and, desc, eq, gte, isNull, lte, ne, sql } from "drizzle-orm";
 import Decimal from "decimal.js";
 import { z } from "zod";
-import { schema } from "@indisoftpro/db";
+import { getActiveClockNow, recordAuditLogInTx, schema } from "@indisoftpro/db";
 
 export const VOUCHER_TYPES = [
   "sales",
@@ -810,6 +810,7 @@ export async function createDraftVoucher(tx: any, input: CreateVoucherInput) {
 
   await assertNotPeriodLocked(tx, parsed.companyId, parsed.date);
 
+  const now = getActiveClockNow();
   const [newVoucher] = await tx
     .insert(schema.voucher)
     .values({
@@ -838,6 +839,8 @@ export async function createDraftVoucher(tx: any, input: CreateVoucherInput) {
       totalAmount: voucherDocumentTotal(parsed.lines, preview.totalDebit),
       status: "draft",
       createdBy: parsed.userId,
+      createdAt: now,
+      updatedAt: now,
     })
     .returning();
 
@@ -938,7 +941,7 @@ export async function createDraftVoucher(tx: any, input: CreateVoucherInput) {
   }
 
   // Audit log
-  await tx.insert(schema.auditLog).values({
+  await recordAuditLogInTx(tx, {
     companyId: parsed.companyId,
     userId: parsed.userId,
     action: "CREATE_VOUCHER_DRAFT",
@@ -1020,7 +1023,7 @@ export async function updateDraftVoucher(
       defaultCostCentreId: parsed.defaultCostCentreId ?? null,
       defaultProfitCentreId: parsed.defaultProfitCentreId ?? null,
       totalAmount: voucherDocumentTotal(parsed.lines, preview.totalDebit),
-      updatedAt: new Date(),
+      updatedAt: getActiveClockNow(),
     })
     .where(eq(schema.voucher.id, voucherId))
     .returning();
@@ -1129,7 +1132,7 @@ export async function updateDraftVoucher(
   }
 
   // Audit log
-  await tx.insert(schema.auditLog).values({
+  await recordAuditLogInTx(tx, {
     companyId: parsed.companyId,
     userId: parsed.userId,
     action: "UPDATE_VOUCHER_DRAFT",
@@ -1149,7 +1152,7 @@ export async function updateDraftVoucher(
 }
 
 /** Returns current calendar date (YYYY-MM-DD) in India Standard Time (UTC+5:30). */
-export function currentIstIsoDate(now = new Date()): string {
+export function currentIstIsoDate(now = getActiveClockNow()): string {
   const istMs = now.getTime() + 330 * 60 * 1000;
   return new Date(istMs).toISOString().slice(0, 10);
 }
@@ -1254,7 +1257,7 @@ export async function postVoucher(
       status: "posted",
       voucherNumber,
       totalAmount: postedTotal,
-      updatedAt: new Date(),
+      updatedAt: getActiveClockNow(),
     })
     .where(eq(schema.voucher.id, voucherId))
     .returning();
@@ -1309,7 +1312,7 @@ export async function postVoucher(
   }
 
   // Audit log
-  await tx.insert(schema.auditLog).values({
+  await recordAuditLogInTx(tx, {
     companyId,
     userId,
     action: "POST_VOUCHER",
@@ -1379,6 +1382,7 @@ export async function reverseVoucher(
     revDate,
   );
 
+  const revNow = getActiveClockNow();
   const [revDraft] = await tx
     .insert(schema.voucher)
     .values({
@@ -1393,6 +1397,8 @@ export async function reverseVoucher(
       totalAmount: v.totalAmount,
       defaultCostCentreId: v.defaultCostCentreId ?? null,
       defaultProfitCentreId: v.defaultProfitCentreId ?? null,
+      createdAt: revNow,
+      updatedAt: revNow,
     })
     .returning();
 
@@ -1457,16 +1463,17 @@ export async function reverseVoucher(
   }
 
   // Finalize reversal voucher to posted now that all balanced lines are attached
+  const revDoneAt = getActiveClockNow();
   const [revVoucher] = await tx
     .update(schema.voucher)
-    .set({ status: "posted", updatedAt: new Date() })
+    .set({ status: "posted", updatedAt: revDoneAt })
     .where(eq(schema.voucher.id, revDraft.id))
     .returning();
 
   // Update original voucher status to reversed
   await tx
     .update(schema.voucher)
-    .set({ status: "reversed", updatedAt: new Date() })
+    .set({ status: "reversed", updatedAt: revDoneAt })
     .where(eq(schema.voucher.id, voucherId));
 
   // Update account balance projections for reversal if original affected balances
@@ -1519,7 +1526,7 @@ export async function reverseVoucher(
   }
 
   // Audit log
-  await tx.insert(schema.auditLog).values({
+  await recordAuditLogInTx(tx, {
     companyId,
     userId,
     action: "REVERSE_VOUCHER",
@@ -1578,7 +1585,7 @@ export async function amendVoucher(
   // 2. Mark original status as amended
   await tx
     .update(schema.voucher)
-    .set({ status: "amended", updatedAt: new Date() })
+    .set({ status: "amended", updatedAt: getActiveClockNow() })
     .where(eq(schema.voucher.id, voucherId));
 
   // 3. Create and post the new amended voucher with referenceId linking to original
@@ -1597,7 +1604,7 @@ export async function amendVoucher(
   const postedAmended = await postVoucher(tx, companyId, userId, newDraft.id);
 
   // Audit log
-  await tx.insert(schema.auditLog).values({
+  await recordAuditLogInTx(tx, {
     companyId,
     userId,
     action: "AMEND_VOUCHER",
@@ -1907,7 +1914,7 @@ export async function reconcileAccountBalances(
     RETURNING account_id::text AS account_id
   `)) as Array<{ account_id: string }>;
 
-  await tx.insert(schema.auditLog).values({
+  await recordAuditLogInTx(tx, {
     companyId,
     userId,
     action: "RECONCILE_BALANCES",
@@ -2096,7 +2103,7 @@ export async function closeFiscalYearWithClosingEntry(
 
   const [closedYear] = await tx
     .update(schema.fiscalYear)
-    .set({ isClosed: true, updatedAt: new Date() })
+    .set({ isClosed: true, updatedAt: getActiveClockNow() })
     .where(
       and(
         eq(schema.fiscalYear.id, fiscalYearId),
@@ -2148,7 +2155,7 @@ export async function closeFiscalYearWithClosingEntry(
     nextYearId = createdNext?.id ?? null;
   }
 
-  await tx.insert(schema.auditLog).values({
+  await recordAuditLogInTx(tx, {
     companyId,
     userId,
     action: "CLOSE_FISCAL_YEAR",

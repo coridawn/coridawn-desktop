@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { createSql, withTenantTx } from "@indisoftpro/db";
+import { createSql, recordAuditLogInTx, withTenantTx } from "@indisoftpro/db";
 import type { ReportScope } from "@indisoftpro/contracts";
 
 const client = createSql();
@@ -161,21 +161,20 @@ export function createAiConfigStore(): AiConfigStore {
                     hosted_daily_date::text, local_model,
                     consent_at::text, consent_by`);
         const row = rows[0]!;
-        await tx.execute(sql`
-          INSERT INTO audit_log (
-            company_id, user_id, action, entity_type, entity_id, changes
-          )
-          VALUES (
-            ${scope.companyId}::uuid, ${scope.userId}, 'update', 'ai_config',
-            ${scope.companyId},
-            ${JSON.stringify({
-              after: {
-                hostedEnabled: row.hosted_enabled,
-                consentAt: row.consent_at,
-                consentBy: row.consent_by,
-              },
-            })}::jsonb
-          )`);
+        await recordAuditLogInTx(tx, {
+          companyId: scope.companyId,
+          userId: scope.userId,
+          action: "update",
+          entityType: "ai_config",
+          entityId: scope.companyId,
+          changes: {
+            after: {
+              hostedEnabled: row.hosted_enabled,
+              consentAt: row.consent_at,
+              consentBy: row.consent_by,
+            },
+          },
+        });
         return {
           hostedEnabled: row.hosted_enabled,
           hostedDailyCap: Number(row.hosted_daily_cap),

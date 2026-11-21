@@ -4,6 +4,7 @@ import { z } from "zod";
 import {
   createSql,
   ensureCompanyMasters,
+  recordAuditLogInTx,
   schema,
   withUserTx,
 } from "@indisoftpro/db";
@@ -562,7 +563,7 @@ export async function provisionOnboardedCompany(params: {
 
     await rebuildAccountBalances(tx, companyId);
 
-    await tx.insert(schema.auditLog).values({
+    await recordAuditLogInTx(tx, {
       companyId,
       userId,
       action: "ONBOARD_COMPANY",

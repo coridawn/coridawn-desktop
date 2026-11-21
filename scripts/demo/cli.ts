@@ -1,0 +1,208 @@
+import { createSql } from "../../packages/db/src/index";
+import { setDemoCommunicationForceMock } from "../../packages/services/src/index";
+import { computeDemoFyWindows, resolveAsOfDate } from "./framework/clock";
+import { DemoLogger } from "./framework/logger";
+import {
+  assertSafeDemoEnvironment,
+  removeDemoCompany,
+  resolveDemoSpecs,
+} from "./framework/safety";
+import type {
+  DemoCliOptions,
+  DemoCommand,
+  DemoCompanyTarget,
+  DemoSeedSummary,
+} from "./framework/types";
+
+const VALID_COMMANDS = new Set<DemoCommand>([
+  "seed",
+  "rebuild",
+  "remove",
+  "verify",
+  "credentials",
+  "guide-check",
+]);
+
+function parseTarget(raw?: string): DemoCompanyTarget {
+  const val = (raw ?? "all").trim().toLowerCase();
+  if (val === "showcase" || val === "aranya" || val === "aranya-crafts") {
+    return "showcase";
+  }
+  if (val === "starter" || val === "sharma" || val === "sharma-tiffin") {
+    return "starter";
+  }
+  if (val === "all") return "all";
+  throw new Error(
+    `Unknown --company target "${raw}". Expected showcase|starter|all.`,
+  );
+}
+
+export function parseDemoCliArgs(argv: string[]): DemoCliOptions {
+  const positional = argv.find((a) => !a.startsWith("-")) as
+    DemoCommand | undefined;
+  const command: DemoCommand = positional ?? "seed";
+  if (!VALID_COMMANDS.has(command)) {
+    throw new Error(
+      `Unknown command "${command}". Expected one of: ${[...VALID_COMMANDS].join(", ")}`,
+    );
+  }
+
+  let company: DemoCompanyTarget = "all";
+  let rawAsOf: string | undefined;
+  let seed = 20250401;
+  let verifyOnly = false;
+  let allowRemote = false;
+  let confirm: string | null = null;
+  let json = false;
+
+  for (const arg of argv) {
+    if (arg.startsWith("--company=")) {
+      company = parseTarget(arg.slice("--company=".length));
+    } else if (arg.startsWith("--as-of=")) {
+      rawAsOf = arg.slice("--as-of=".length);
+    } else if (arg.startsWith("--seed=")) {
+      const parsedSeed = Number(arg.slice("--seed=".length));
+      if (!Number.isInteger(parsedSeed) || parsedSeed < 0) {
+        throw new Error(
+          `Invalid --seed value "${arg}". Expected non-negative integer.`,
+        );
+      }
+      seed = parsedSeed;
+    } else if (arg === "--verify-only") {
+      verifyOnly = true;
+    } else if (arg === "--allow-remote") {
+      allowRemote = true;
+    } else if (arg.startsWith("--confirm=")) {
+      confirm = arg.slice("--confirm=".length);
+    } else if (arg === "--json") {
+      json = true;
+    }
+  }
+
+  return {
+    command: verifyOnly ? "verify" : command,
+    company,
+    asOf: resolveAsOfDate(rawAsOf),
+    seed,
+    verifyOnly,
+    allowRemote,
+    confirm,
+    json,
+  };
+}
+
+async function runCli(argv: string[]): Promise<void> {
+  const options = parseDemoCliArgs(argv);
+  const specs = resolveDemoSpecs(options.company);
+
+  assertSafeDemoEnvironment({
+    allowRemote: options.allowRemote,
+    confirm: options.confirm,
+    expectedSlugs: specs.map((s) => s.slug),
+  });
+
+  // Never allow demo seed/verify commands to touch live email/WhatsApp/SMS gateways
+  setDemoCommunicationForceMock(true);
+
+  const sql = createSql();
+  const logger = new DemoLogger(options.json);
+
+  try {
+    if (options.command === "remove") {
+      const removed: Array<{
+        slug: string;
+        removedCompanyIds: string[];
+        removedUserCount: number;
+      }> = [];
+      for (const spec of specs) {
+        const res = await logger.phase(
+          `Remove ${spec.slug}`,
+          () => removeDemoCompany(sql, spec),
+          (r) =>
+            `${r.removedCompanyIds.length} company, ${r.removedUserCount} user(s)`,
+        );
+        removed.push({ slug: spec.slug, ...res });
+      }
+      if (options.json)
+        console.log(JSON.stringify({ ok: true, removed }, null, 2));
+      return;
+    }
+
+    if (options.command === "credentials") {
+      const { readFileSync, existsSync } = await import("node:fs");
+      const { resolve } = await import("node:path");
+      const credPath = resolve(process.cwd(), "demo/.credentials.local.json");
+      if (!existsSync(credPath)) {
+        throw new Error(
+          `Credentials file not found at ${credPath}. Run pnpm demo:seed first.`,
+        );
+      }
+      console.log(readFileSync(credPath, "utf8"));
+      return;
+    }
+
+    if (options.command === "guide-check") {
+      logger.info(
+        "guide-check: Phase 8 will validate docs/demo/DEMO-GUIDE.md routes & golden numbers.",
+      );
+      if (options.json)
+        console.log(JSON.stringify({ ok: true, status: "pending_p8" }));
+      return;
+    }
+
+    if (options.command === "verify") {
+      logger.info(
+        "verify: Phase 8 will execute the 13 mathematical/accounting/audit checks.",
+      );
+      if (options.json)
+        console.log(JSON.stringify({ ok: true, status: "pending_p8" }));
+      return;
+    }
+
+    // `seed` or `rebuild`
+    const fyWindow = computeDemoFyWindows(options.asOf);
+    const summaries: DemoSeedSummary[] = [];
+
+    for (const spec of specs) {
+      if (options.command === "rebuild") {
+        await logger.phase(`Clean ${spec.slug}`, () =>
+          removeDemoCompany(sql, spec),
+        );
+      }
+      logger.info(
+        `${spec.slug}: anchor asOf=${fyWindow.asOf}, priorFy=${fyWindow.priorFy.name}, currentFy=${fyWindow.currentFy.name}, seed=${options.seed}`,
+      );
+      summaries.push({
+        slug: spec.slug,
+        companyId: spec.companyId,
+        companyName: spec.companyName,
+        asOf: fyWindow.asOf,
+        seed: options.seed,
+        priorFy: fyWindow.priorFy.name,
+        currentFy: fyWindow.currentFy.name,
+        phases: logger.getTimings(),
+        totalDurationMs: logger.totalDurationMs(),
+        counts: {},
+      });
+    }
+
+    if (options.json) {
+      console.log(JSON.stringify({ ok: true, summaries }, null, 2));
+    }
+  } finally {
+    await sql.end({ timeout: 5 });
+  }
+}
+
+const isEntrypoint =
+  process.argv[1] &&
+  import.meta.url.endsWith(
+    process.argv[1].replace(/\\/g, "/").split("/").pop() ?? "",
+  );
+
+if (isEntrypoint) {
+  runCli(process.argv.slice(2)).catch((err) => {
+    console.error("[demo] FAILED:", err instanceof Error ? err.message : err);
+    process.exit(1);
+  });
+}

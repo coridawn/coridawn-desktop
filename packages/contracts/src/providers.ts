@@ -39,6 +39,80 @@ export function fixedClock(iso: string): Clock {
   };
 }
 
+export interface ClockStore {
+  getStore(): Clock | undefined;
+  run<T>(clock: Clock, fn: () => T): T;
+}
+
+const GLOBAL_CLOCK_STORE_KEY = Symbol.for("indisoftpro.clockStore");
+const GLOBAL_CLOCK_FALLBACK_KEY = Symbol.for("indisoftpro.clockFallbackStack");
+
+function getGlobalSymbols(): Record<symbol, unknown> {
+  return globalThis as Record<symbol, unknown>;
+}
+
+function getClockFallbackStack(): Clock[] {
+  const g = getGlobalSymbols();
+  if (!Array.isArray(g[GLOBAL_CLOCK_FALLBACK_KEY])) {
+    g[GLOBAL_CLOCK_FALLBACK_KEY] = [];
+  }
+  return g[GLOBAL_CLOCK_FALLBACK_KEY] as Clock[];
+}
+
+/**
+ * Registers an async-context-aware store (e.g., Node AsyncLocalStorage in `@indisoftpro/db`)
+ * without importing Node-only builtins in browser bundles.
+ */
+export function registerClockStore(store: ClockStore): void {
+  getGlobalSymbols()[GLOBAL_CLOCK_STORE_KEY] = store;
+}
+
+export function getActiveClock(): Clock {
+  const store = getGlobalSymbols()[GLOBAL_CLOCK_STORE_KEY] as
+    ClockStore | undefined;
+  const fromStore = store?.getStore();
+  if (fromStore) return fromStore;
+  const stack = getClockFallbackStack();
+  return stack[stack.length - 1] ?? systemClock;
+}
+
+/**
+ * Runs `fn` with `clock` active for all calls to `getActiveClock()` / `getActiveClockNow()`.
+ * Defaults to `systemClock` outside any `withClock(...)` scope.
+ */
+export function withClock<T>(clock: Clock, fn: () => T): T {
+  const store = getGlobalSymbols()[GLOBAL_CLOCK_STORE_KEY] as
+    ClockStore | undefined;
+  if (store) {
+    return store.run(clock, fn);
+  }
+  const stack = getClockFallbackStack();
+  stack.push(clock);
+  let popped = false;
+  const pop = () => {
+    if (!popped) {
+      popped = true;
+      stack.pop();
+    }
+  };
+  try {
+    const result = fn();
+    if (
+      result !== null &&
+      typeof result === "object" &&
+      "finally" in result &&
+      typeof (result as { finally?: unknown }).finally === "function"
+    ) {
+      return (result as unknown as Promise<unknown>).finally(pop) as T;
+    }
+    pop();
+    return result;
+  } catch (err) {
+    pop();
+    throw err;
+  }
+}
+
 // ---------------------------------------------------------------------------
 // NotificationSink — reminders are DRAFTS. Nothing leaves the device without
 // the owner approving it, so the sink never sends, it only records.

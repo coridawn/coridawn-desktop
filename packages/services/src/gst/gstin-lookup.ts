@@ -1,5 +1,10 @@
 import { sql } from "drizzle-orm";
-import { createSql, withTenantTx } from "@indisoftpro/db";
+import {
+  createSql,
+  getActiveClockNow,
+  recordAuditLogInTx,
+  withTenantTx,
+} from "@indisoftpro/db";
 import {
   mapGstinConstitutionToCanonical,
   type BusinessConstitution,
@@ -65,20 +70,20 @@ const PAN_ENTITY_MAP: Record<string, string> = {
   G: "Government",
 };
 
-const MOCK_GSTIN_FIXTURES: Record<
-  string,
-  {
-    legalName: string;
-    tradeName: string;
-    status: string;
-    taxpayerType: string;
-    constitution: string;
-    registrationDate: string;
-    address: string;
-    city: string;
-    pincode: string;
-  }
-> = {
+export interface MockGstinFixture {
+  legalName: string | null;
+  tradeName: string | null;
+  status: string;
+  taxpayerType: string | null;
+  constitution: string | null;
+  registrationDate: string | null;
+  address: string | null;
+  city?: string | null;
+  pincode?: string | null;
+  notFound?: boolean;
+}
+
+const MOCK_GSTIN_FIXTURES: Record<string, MockGstinFixture> = {
   "06AAJCT1081G1ZF": {
     legalName: "DEV ENTERPRISES PRIVATE LIMITED",
     tradeName: "Dev Enterprises",
@@ -91,6 +96,14 @@ const MOCK_GSTIN_FIXTURES: Record<
     pincode: "122001",
   },
 };
+
+export function registerMockGstinFixtures(
+  fixtures: Record<string, MockGstinFixture>,
+): void {
+  for (const [gstin, entry] of Object.entries(fixtures)) {
+    MOCK_GSTIN_FIXTURES[gstin.trim().toUpperCase()] = entry;
+  }
+}
 
 export function resolveGstinProviderMode(): GstinProviderMode {
   const raw = (
@@ -268,6 +281,36 @@ export async function lookupPublicGstinForOnboarding(
   }
 
   const fixture = mode === "mock" ? MOCK_GSTIN_FIXTURES[clean] : undefined;
+  if (fixture?.notFound) {
+    return {
+      gstin: clean,
+      valid: false,
+      error: "GSTIN record not found on GSTN registry (mock).",
+      stateCode,
+      stateName,
+      pan,
+      entityType,
+      legalName: null,
+      tradeName: null,
+      status: fixture.status || "Not Found",
+      taxpayerType: null,
+      constitution: null,
+      canonicalConstitution: null,
+      constitutionOther: null,
+      registrationDate: null,
+      address: null,
+      city: null,
+      pincode: null,
+      natureOfBusiness: [],
+      isComposition: false,
+      isInactive: true,
+      provider: "mock",
+      isMock: true,
+      cached: false,
+      fetchedAt: getActiveClockNow().toISOString(),
+      requiresManualEntry: true,
+    };
+  }
   const resolvedConstitution = fixture?.constitution ?? entityType;
   const mappedConst = mapGstinConstitutionToCanonical(resolvedConstitution);
 
@@ -303,7 +346,7 @@ export async function lookupPublicGstinForOnboarding(
     provider: mode === "mock" ? "mock" : "manual",
     isMock: mode === "mock",
     cached: false,
-    fetchedAt: new Date().toISOString(),
+    fetchedAt: getActiveClockNow().toISOString(),
     requiresManualEntry: mode !== "mock",
   };
 }
@@ -357,6 +400,14 @@ export async function lookupGstin(
   const mode = resolveGstinProviderMode();
 
   return withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
+    const companyRows = await tx.execute<{ is_demo: boolean }>(sql`
+      SELECT is_demo FROM company WHERE id = ${scope.companyId}::uuid LIMIT 1
+    `);
+    const isDemoCompany = Boolean(companyRows[0]?.is_demo);
+    const effectiveMode: GstinProviderMode = isDemoCompany ? "mock" : mode;
+    const nowInstant = getActiveClockNow();
+    const nowIso = nowInstant.toISOString();
+
     if (!options.forceRefresh) {
       // Check 7-day statutory_verification_cache first
       const statutoryRows = await tx.execute<{
@@ -370,7 +421,7 @@ export async function lookupGstin(
         WHERE company_id = ${scope.companyId}::uuid
           AND entity_type = 'gstin'
           AND identifier = ${clean}
-          AND verified_at > NOW() - INTERVAL '7 days'
+          AND verified_at > ${nowIso}::timestamptz - INTERVAL '7 days'
         LIMIT 1
       `);
       const sc = statutoryRows[0];
@@ -431,7 +482,7 @@ export async function lookupGstin(
         FROM gstin_lookup_cache
         WHERE company_id = ${scope.companyId}::uuid
           AND gstin = ${clean}
-          AND fetched_at > NOW() - INTERVAL '7 days'
+          AND fetched_at > ${nowIso}::timestamptz - INTERVAL '7 days'
         LIMIT 1
       `);
       const c = cachedRows[0];
@@ -493,7 +544,7 @@ export async function lookupGstin(
       stateCode,
     };
 
-    if (mode !== "mock" && mode !== "manual" && useSandbox) {
+    if (effectiveMode !== "mock" && effectiveMode !== "manual" && useSandbox) {
       const sandbox = new SandboxClient({ fetchFn: options.fetchFn });
       const live = await sandbox.searchGstin(clean);
       provider = "sandbox_gsp";
@@ -509,7 +560,8 @@ export async function lookupGstin(
       natureOfBusiness = live.natureOfBusiness;
       rawPayload = live.raw;
     } else if (
-      (mode === "sandbox" || (mode === "auto" && hasLegacyGspCreds)) &&
+      (effectiveMode === "sandbox" ||
+        (effectiveMode === "auto" && hasLegacyGspCreds)) &&
       hasLegacyGspCreds
     ) {
       const live = await fetchLiveOrSandboxGsp(clean);
@@ -521,9 +573,55 @@ export async function lookupGstin(
       registrationDate = live.registrationDate;
       address = live.address;
       rawPayload = live.raw;
-    } else if (mode === "mock" || (isSandboxConfigured() && !useSandbox)) {
-      // Deterministic mock fallback when running automated test suites or explicit mock mode
+    } else if (
+      effectiveMode === "mock" ||
+      (isSandboxConfigured() && !useSandbox)
+    ) {
+      // Deterministic mock fallback when running automated test suites, demo companies, or explicit mock mode
       const fixture = MOCK_GSTIN_FIXTURES[clean];
+      if (fixture?.notFound) {
+        await recordAuditLogInTx(tx, {
+          companyId: scope.companyId,
+          userId: scope.userId,
+          action: "gstin_lookup",
+          entityType: "gstin_lookup_cache",
+          entityId: clean,
+          changes: {
+            gstin: clean,
+            provider: "mock",
+            isMock: true,
+            status: fixture.status || "Not Found",
+          },
+        });
+        return {
+          gstin: clean,
+          valid: false,
+          error: "GSTIN record not found on GSTN registry (mock).",
+          stateCode,
+          stateName,
+          pan,
+          entityType,
+          legalName: null,
+          tradeName: null,
+          status: fixture.status || "Not Found",
+          taxpayerType: null,
+          constitution: null,
+          canonicalConstitution: null,
+          constitutionOther: null,
+          registrationDate: null,
+          address: null,
+          city: null,
+          pincode: null,
+          natureOfBusiness: [],
+          isComposition: false,
+          isInactive: true,
+          provider: "mock",
+          isMock: true,
+          cached: false,
+          fetchedAt: nowIso,
+          requiresManualEntry: true,
+        };
+      }
       provider = "mock";
       isMock = true;
       legalName =
@@ -544,7 +642,6 @@ export async function lookupGstin(
 
     const flags = deriveGstinFlags(status, taxpayerType);
     const mappedConst = mapGstinConstitutionToCanonical(constitution);
-    const nowIso = new Date().toISOString();
 
     await tx.execute(sql`
       INSERT INTO gstin_lookup_cache (
@@ -557,7 +654,7 @@ export async function lookupGstin(
         ${taxpayerType}, ${stateCode}, ${stateName}, ${pan}, ${entityType},
         ${registrationDate},
         ${JSON.stringify({ formatted: address, constitution, city, pincode, natureOfBusiness })}::jsonb,
-        ${provider}, ${isMock}, ${JSON.stringify(rawPayload)}::jsonb, NOW(), NOW()
+        ${provider}, ${isMock}, ${JSON.stringify(rawPayload)}::jsonb, ${nowIso}::timestamptz, ${nowIso}::timestamptz
       )
       ON CONFLICT (company_id, gstin)
       DO UPDATE SET
@@ -574,8 +671,8 @@ export async function lookupGstin(
         provider = EXCLUDED.provider,
         is_mock = EXCLUDED.is_mock,
         raw_payload = EXCLUDED.raw_payload,
-        fetched_at = NOW(),
-        updated_at = NOW()
+        fetched_at = ${nowIso}::timestamptz,
+        updated_at = ${nowIso}::timestamptz
     `);
 
     const normalizedForStatutory: GstinLookupResult = {
@@ -615,7 +712,7 @@ export async function lookupGstin(
         ${scope.companyId}::uuid, 'gstin', ${clean}, ${status}, ${statutoryProvider}, ${isMock},
         ${JSON.stringify(normalizedForStatutory)}::jsonb,
         ${isMock ? null : JSON.stringify(rawPayload)}::jsonb,
-        NOW(), NOW()
+        ${nowIso}::timestamptz, ${nowIso}::timestamptz
       )
       ON CONFLICT ("company_id", "entity_type", "identifier") DO UPDATE SET
         status = EXCLUDED.status,
@@ -623,8 +720,8 @@ export async function lookupGstin(
         is_mock = EXCLUDED.is_mock,
         normalized_payload = EXCLUDED.normalized_payload,
         raw_response = COALESCE(EXCLUDED.raw_response, statutory_verification_cache.raw_response),
-        verified_at = NOW(),
-        updated_at = NOW()
+        verified_at = ${nowIso}::timestamptz,
+        updated_at = ${nowIso}::timestamptz
     `);
 
     if (options.accountId) {
@@ -633,27 +730,34 @@ export async function lookupGstin(
         UPDATE account
         SET gstin = ${clean},
             gstin_status = ${status},
-            gstin_verified_at = NOW(),
+            gstin_verified_at = ${nowIso}::timestamptz,
             gst_taxpayer_type = ${taxpayerType},
             gst_constitution = ${constitution},
             gst_registration_type = COALESCE(${regType ?? null}, gst_registration_type),
             state_code = COALESCE(NULLIF(state_code, ''), ${stateCode}),
             pan = COALESCE(NULLIF(pan, ''), ${pan}),
             address = COALESCE(NULLIF(address, ''), ${address}),
-            updated_at = NOW()
+            updated_at = ${nowIso}::timestamptz
         WHERE id = ${options.accountId}::uuid
           AND company_id = ${scope.companyId}::uuid
       `);
     }
 
-    await tx.execute(sql`
-      INSERT INTO audit_log (company_id, user_id, action, entity_type, entity_id, changes)
-      VALUES (
-        ${scope.companyId}::uuid, ${scope.userId}, 'gstin_lookup',
-        'gstin_lookup_cache', ${clean},
-        ${JSON.stringify({ gstin: clean, provider, isMock, status, taxpayerType, isComposition: flags.isComposition })}::jsonb
-      )
-    `);
+    await recordAuditLogInTx(tx, {
+      companyId: scope.companyId,
+      userId: scope.userId,
+      action: "gstin_lookup",
+      entityType: "gstin_lookup_cache",
+      entityId: clean,
+      changes: {
+        gstin: clean,
+        provider,
+        isMock,
+        status,
+        taxpayerType,
+        isComposition: flags.isComposition,
+      },
+    });
 
     return normalizedForStatutory;
   });
@@ -746,11 +850,12 @@ export async function bulkVerifyPartyGstins(
         validCount += 1;
       }
 
+      const verifyNowIso = getActiveClockNow().toISOString();
       await tx.execute(sql`
         UPDATE account
         SET gstin_status = ${status},
-            gstin_verified_at = NOW(),
-            updated_at = NOW()
+            gstin_verified_at = ${verifyNowIso}::timestamptz,
+            updated_at = ${verifyNowIso}::timestamptz
         WHERE company_id = ${scope.companyId}::uuid AND id = ${p.id}::uuid
       `);
 
@@ -763,14 +868,18 @@ export async function bulkVerifyPartyGstins(
       });
     }
 
-    await tx.execute(sql`
-      INSERT INTO audit_log (company_id, user_id, action, entity_type, entity_id, changes)
-      VALUES (
-        ${scope.companyId}::uuid, ${scope.userId}, 'bulk_gstin_verify',
-        'account', ${scope.companyId},
-        ${JSON.stringify({ checkedCount: parties.length, validCount, issueCount: parties.length - validCount })}::jsonb
-      )
-    `);
+    await recordAuditLogInTx(tx, {
+      companyId: scope.companyId,
+      userId: scope.userId,
+      action: "bulk_gstin_verify",
+      entityType: "account",
+      entityId: scope.companyId,
+      changes: {
+        checkedCount: parties.length,
+        validCount,
+        issueCount: parties.length - validCount,
+      },
+    });
 
     return {
       checkedCount: parties.length,

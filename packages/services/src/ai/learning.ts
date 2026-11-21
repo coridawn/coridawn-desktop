@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { sql } from "drizzle-orm";
-import { createSql, withTenantTx } from "@indisoftpro/db";
+import { createSql, recordAuditLogInTx, withTenantTx } from "@indisoftpro/db";
 import type { ReportScope } from "@indisoftpro/contracts";
 
 const client = createSql();
@@ -185,16 +185,14 @@ export function createAiNotesStore(): AiNotesStore {
           )
           RETURNING id, text, source_message, confirmed_by, created_at::text, updated_at::text`);
         const note = mapNoteRow(rows[0]!);
-        await tx.execute(sql`
-          INSERT INTO audit_log (company_id, user_id, action, entity_type, entity_id, changes)
-          VALUES (
-            ${scope.companyId}::uuid,
-            ${scope.userId},
-            'create',
-            'company_ai_note',
-            ${note.id},
-            ${JSON.stringify({ text: note.text, confirmedBy: note.confirmedBy })}::jsonb
-          )`);
+        await recordAuditLogInTx(tx, {
+          companyId: scope.companyId,
+          userId: scope.userId,
+          action: "create",
+          entityType: "company_ai_note",
+          entityId: note.id,
+          changes: { text: note.text, confirmedBy: note.confirmedBy },
+        });
         return note;
       });
     },

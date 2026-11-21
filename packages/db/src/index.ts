@@ -1,5 +1,6 @@
 import postgres, { type Sql } from "postgres";
 import { drizzle, type PostgresJsDatabase } from "drizzle-orm/postgres-js";
+import { AsyncLocalStorage } from "node:async_hooks";
 import { existsSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -80,6 +81,63 @@ export function createDb(
 }
 
 export { schema };
+
+interface ActiveClockLike {
+  now(): Date;
+}
+
+interface ClockStoreLike {
+  getStore(): ActiveClockLike | undefined;
+  run<T>(clock: ActiveClockLike, fn: () => T): T;
+}
+
+const GLOBAL_CLOCK_STORE_KEY = Symbol.for("indisoftpro.clockStore");
+const GLOBAL_CLOCK_FALLBACK_KEY = Symbol.for("indisoftpro.clockFallbackStack");
+
+if (!(globalThis as Record<symbol, unknown>)[GLOBAL_CLOCK_STORE_KEY]) {
+  (globalThis as Record<symbol, unknown>)[GLOBAL_CLOCK_STORE_KEY] =
+    new AsyncLocalStorage<ActiveClockLike>();
+}
+
+/**
+ * Returns the active timestamp from the ambient `withClock(...)` store (or `new Date()` in production).
+ */
+export function getActiveClockNow(): Date {
+  const g = globalThis as Record<symbol, unknown>;
+  const store = g[GLOBAL_CLOCK_STORE_KEY] as ClockStoreLike | undefined;
+  const fromStore = store?.getStore();
+  if (fromStore) return fromStore.now();
+  const stack = g[GLOBAL_CLOCK_FALLBACK_KEY] as ActiveClockLike[] | undefined;
+  return stack && stack.length > 0
+    ? stack[stack.length - 1]!.now()
+    : new Date();
+}
+
+/**
+ * Centralized audit log insert that stamps `created_at` from `getActiveClockNow()` (or explicit override).
+ */
+export async function recordAuditLogInTx(
+  tx: any,
+  entry: {
+    companyId: string;
+    userId: string;
+    action: string;
+    entityType: string;
+    entityId: string;
+    changes: unknown;
+    createdAt?: Date;
+  },
+): Promise<void> {
+  await tx.insert(schema.auditLog).values({
+    companyId: entry.companyId,
+    userId: entry.userId,
+    action: entry.action,
+    entityType: entry.entityType,
+    entityId: entry.entityId,
+    changes: entry.changes,
+    createdAt: entry.createdAt ?? getActiveClockNow(),
+  });
+}
 
 /** Validates that DATABASE_URL points to Docker or an allowlisted dev project. */
 export function validateDbTarget(

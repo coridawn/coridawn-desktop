@@ -1,6 +1,8 @@
+import { createSql } from "@indisoftpro/db";
 import type { CompanyEntitlements } from "./types";
 import { createBillingService } from "./service";
 
+const pgClient = createSql();
 const billing = createBillingService();
 
 const TIER_FEATURES: Record<string, Record<string, boolean>> = {
@@ -96,17 +98,30 @@ const TIER_LIMITS: Record<string, Record<string, number>> = {
 export async function getEntitlements(
   companyId: string,
 ): Promise<CompanyEntitlements> {
-  const sub = await billing.getSubscription(companyId);
-  const planName = (sub.planName || "starter").toLowerCase();
-  const isExpired = sub.status === "expired";
+  const demoRows = await pgClient<{ is_demo: boolean }[]>`
+    SELECT is_demo FROM company WHERE id = ${companyId}::uuid LIMIT 1
+  `;
+  if (demoRows[0]?.is_demo) {
+    return {
+      planName: "enterprise",
+      status: "active",
+      isReadOnly: false,
+      features: TIER_FEATURES.enterprise!,
+      limits: TIER_LIMITS.enterprise!,
+    };
+  }
 
-  const features = TIER_FEATURES[planName] ?? TIER_FEATURES.starter!;
-  const limits = TIER_LIMITS[planName] ?? TIER_LIMITS.starter!;
+  const sub = await billing.getSubscription(companyId);
+  const resolvedPlan = (sub.planName || "starter").toLowerCase();
+  const resolvedExpired = sub.status === "expired";
+
+  const features = TIER_FEATURES[resolvedPlan] ?? TIER_FEATURES.starter!;
+  const limits = TIER_LIMITS[resolvedPlan] ?? TIER_LIMITS.starter!;
 
   return {
-    planName,
+    planName: resolvedPlan,
     status: sub.status,
-    isReadOnly: isExpired,
+    isReadOnly: resolvedExpired,
     features,
     limits,
   };

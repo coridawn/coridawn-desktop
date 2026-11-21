@@ -1,7 +1,12 @@
 import Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
 import { z } from "zod";
-import { createSql, withTenantTx } from "@indisoftpro/db";
+import {
+  createSql,
+  getActiveClockNow,
+  recordAuditLogInTx,
+  withTenantTx,
+} from "@indisoftpro/db";
 import {
   checkDuplicateName,
   type IsoDate,
@@ -581,28 +586,27 @@ export async function setLedgerOpeningBalance(
       UPDATE account
       SET opening_balance = ${amount}::numeric,
           opening_balance_type = ${input.type},
-          updated_at = NOW()
+          updated_at = ${getActiveClockNow().toISOString()}::timestamptz
       WHERE company_id = ${scope.companyId}::uuid
         AND id = ${input.accountId}::uuid
     `);
     await rebuildLedgerBalance(tx, scope.companyId, input.accountId);
-    await tx.execute(sql`
-      INSERT INTO audit_log
-        (company_id, user_id, action, entity_type, entity_id, changes)
-      VALUES (
-        ${scope.companyId}::uuid, ${scope.userId}, 'update',
-        'account', ${account.id},
-        ${JSON.stringify({
-          openingBalance: {
-            before: {
-              amount: account.opening_balance,
-              type: account.opening_balance_type,
-            },
-            after: { amount, type: input.type },
+    await recordAuditLogInTx(tx, {
+      companyId: scope.companyId,
+      userId: scope.userId,
+      action: "update",
+      entityType: "account",
+      entityId: account.id,
+      changes: {
+        openingBalance: {
+          before: {
+            amount: account.opening_balance,
+            type: account.opening_balance_type,
           },
-        })}::jsonb
-      )
-    `);
+          after: { amount, type: input.type },
+        },
+      },
+    });
   });
 }
 
@@ -724,27 +728,26 @@ export async function balanceOpeningDifferenceToSuspense(
         AND id = ${accountId}::uuid
     `);
     await rebuildLedgerBalance(tx, scope.companyId, accountId);
-    await tx.execute(sql`
-      INSERT INTO audit_log
-        (company_id, user_id, action, entity_type, entity_id, changes)
-      VALUES (
-        ${scope.companyId}::uuid, ${scope.userId}, 'adjust_opening_balance',
-        'account', ${accountId},
-        ${JSON.stringify({
-          suspenseAdjustment: {
-            differenceBefore: {
-              amount: difference.abs().toFixed(2),
-              type: difference.isNegative() ? "Cr" : "Dr",
-            },
-            accountOpeningBefore: {
-              amount: opening.abs().toFixed(2),
-              type: opening.isNegative() ? "Cr" : "Dr",
-            },
-            accountOpeningAfter: { amount, type },
+    await recordAuditLogInTx(tx, {
+      companyId: scope.companyId,
+      userId: scope.userId,
+      action: "adjust_opening_balance",
+      entityType: "account",
+      entityId: accountId,
+      changes: {
+        suspenseAdjustment: {
+          differenceBefore: {
+            amount: difference.abs().toFixed(2),
+            type: difference.isNegative() ? "Cr" : "Dr",
           },
-        })}::jsonb
-      )
-    `);
+          accountOpeningBefore: {
+            amount: opening.abs().toFixed(2),
+            type: opening.isNegative() ? "Cr" : "Dr",
+          },
+          accountOpeningAfter: { amount, type },
+        },
+      },
+    });
     return { accountId, amount, type };
   });
 }
@@ -822,22 +825,21 @@ export async function createAccountGroup(
     `);
     if (!created) throw new Error("Account group could not be created.");
 
-    await tx.execute(sql`
-      INSERT INTO audit_log
-        (company_id, user_id, action, entity_type, entity_id, changes)
-      VALUES (
-        ${scope.companyId}::uuid, ${scope.userId}, 'create',
-        'account_group', ${created.id},
-        ${JSON.stringify({
-          after: {
-            name: input.name,
-            parentId: parent.id,
-            parentName: parent.name,
-            nature: parent.nature,
-          },
-        })}::jsonb
-      )
-    `);
+    await recordAuditLogInTx(tx, {
+      companyId: scope.companyId,
+      userId: scope.userId,
+      action: "create",
+      entityType: "account_group",
+      entityId: created.id,
+      changes: {
+        after: {
+          name: input.name,
+          parentId: parent.id,
+          parentName: parent.name,
+          nature: parent.nature,
+        },
+      },
+    });
 
     return {
       id: created.id,
@@ -1036,24 +1038,23 @@ export async function moveAccountGroup(
       WHERE company_id = ${scope.companyId}::uuid
         AND id = ${input.groupId}::uuid
     `);
-    await tx.execute(sql`
-      INSERT INTO audit_log
-        (company_id, user_id, action, entity_type, entity_id, changes)
-      VALUES (
-        ${scope.companyId}::uuid, ${scope.userId}, 'move',
-        'account_group', ${input.groupId},
-        ${JSON.stringify({
-          before: { parentName: preview.fromParentName },
-          after: {
-            parentId: preview.toParentId,
-            parentName: preview.toParentName,
-            ledgerCount: preview.ledgerCount,
-            balanceAmount: preview.balanceAmount,
-            balanceType: preview.balanceType,
-          },
-        })}::jsonb
-      )
-    `);
+    await recordAuditLogInTx(tx, {
+      companyId: scope.companyId,
+      userId: scope.userId,
+      action: "move",
+      entityType: "account_group",
+      entityId: input.groupId,
+      changes: {
+        before: { parentName: preview.fromParentName },
+        after: {
+          parentId: preview.toParentId,
+          parentName: preview.toParentName,
+          ledgerCount: preview.ledgerCount,
+          balanceAmount: preview.balanceAmount,
+          balanceType: preview.balanceType,
+        },
+      },
+    });
   });
 
   return preview;
@@ -1072,16 +1073,14 @@ export async function archiveAccountGroup(
       WHERE company_id = ${scope.companyId}::uuid
         AND id = ${input.groupId}::uuid
     `);
-    await tx.execute(sql`
-      INSERT INTO audit_log
-        (company_id, user_id, action, entity_type, entity_id, changes)
-      VALUES (
-        ${scope.companyId}::uuid, ${scope.userId},
-        ${input.archive ? "archive" : "unarchive"},
-        'account_group', ${input.groupId},
-        ${JSON.stringify({ archived: input.archive })}::jsonb
-      )
-    `);
+    await recordAuditLogInTx(tx, {
+      companyId: scope.companyId,
+      userId: scope.userId,
+      action: input.archive ? "archive" : "unarchive",
+      entityType: "account_group",
+      entityId: input.groupId,
+      changes: { archived: input.archive },
+    });
   });
 }
 
@@ -1336,22 +1335,24 @@ export async function createLedger(
       const created = rows[0];
       if (!created) throw new Error("The account could not be created.");
       await rebuildLedgerBalance(tx, scope.companyId, created.id);
-      await tx.execute(sql`
-        INSERT INTO audit_log
-          (company_id, user_id, action, entity_type, entity_id, changes)
-        VALUES (${scope.companyId}::uuid, ${scope.userId}, 'create',
-                'account', ${created.id}, ${JSON.stringify({
-                  after: {
-                    name,
-                    groupId: input.groupId,
-                    code,
-                    scheduleIiiHead,
-                    openingBalance: openingAmount,
-                    openingBalanceType: openingType,
-                    asOfDate: input.asOfDate ?? null,
-                  },
-                })}::jsonb)
-      `);
+      await recordAuditLogInTx(tx, {
+        companyId: scope.companyId,
+        userId: scope.userId,
+        action: "create",
+        entityType: "account",
+        entityId: created.id,
+        changes: {
+          after: {
+            name,
+            groupId: input.groupId,
+            code,
+            scheduleIiiHead,
+            openingBalance: openingAmount,
+            openingBalanceType: openingType,
+            asOfDate: input.asOfDate ?? null,
+          },
+        },
+      });
       return created;
     },
   );
@@ -1451,27 +1452,27 @@ export async function updateLedger(
       WHERE company_id = ${scope.companyId}::uuid
         AND id = ${input.id}::uuid
     `);
-    await tx.execute(sql`
-      INSERT INTO audit_log
-        (company_id, user_id, action, entity_type, entity_id, changes)
-      VALUES (${scope.companyId}::uuid, ${scope.userId},
-              ${reclassifyInfo ? "reclassify" : "update"},
-              'account', ${input.id},
-              ${JSON.stringify({
-                before: {
-                  name: account.name,
-                  groupId: account.account_group_id,
-                  groupName: account.account_group_name,
-                  statement: reclassifyInfo?.beforeStatement ?? null,
-                },
-                after: {
-                  name,
-                  groupId: input.groupId,
-                  groupName: reclassifyInfo?.toGroupName ?? null,
-                  statement: reclassifyInfo?.afterStatement ?? null,
-                },
-              })}::jsonb)
-    `);
+    await recordAuditLogInTx(tx, {
+      companyId: scope.companyId,
+      userId: scope.userId,
+      action: reclassifyInfo ? "reclassify" : "update",
+      entityType: "account",
+      entityId: input.id,
+      changes: {
+        before: {
+          name: account.name,
+          groupId: account.account_group_id,
+          groupName: account.account_group_name,
+          statement: reclassifyInfo?.beforeStatement ?? null,
+        },
+        after: {
+          name,
+          groupId: input.groupId,
+          groupName: reclassifyInfo?.toGroupName ?? null,
+          statement: reclassifyInfo?.afterStatement ?? null,
+        },
+      },
+    });
   });
 }
 
@@ -1528,14 +1529,14 @@ export async function updateLedgerAnalysisDefaults(
         updated_at = NOW()
       WHERE company_id = ${scope.companyId}::uuid AND id = ${input.id}::uuid
     `);
-    await tx.execute(sql`
-      INSERT INTO audit_log (company_id, user_id, action, entity_type, entity_id, changes)
-      VALUES (
-        ${scope.companyId}::uuid, ${scope.userId}, 'update_analysis_defaults',
-        'account', ${input.id},
-        ${JSON.stringify({ before: cur, after: input })}::jsonb
-      )
-    `);
+    await recordAuditLogInTx(tx, {
+      companyId: scope.companyId,
+      userId: scope.userId,
+      action: "update_analysis_defaults",
+      entityType: "account",
+      entityId: input.id,
+      changes: { before: cur, after: input },
+    });
   });
 }
 
@@ -1619,12 +1620,14 @@ export async function deleteLedger(
       WHERE company_id = ${scope.companyId}::uuid
         AND id = ${accountId}::uuid
     `);
-    await tx.execute(sql`
-      INSERT INTO audit_log
-        (company_id, user_id, action, entity_type, entity_id, changes)
-      VALUES (${scope.companyId}::uuid, ${scope.userId}, 'delete',
-              'account', ${accountId}, ${JSON.stringify({ before: { name: account.name } })}::jsonb)
-    `);
+    await recordAuditLogInTx(tx, {
+      companyId: scope.companyId,
+      userId: scope.userId,
+      action: "delete",
+      entityType: "account",
+      entityId: accountId,
+      changes: { before: { name: account.name } },
+    });
   });
 }
 
@@ -1766,22 +1769,21 @@ export async function mergeLedgers(
       WHERE company_id = ${scope.companyId}::uuid
         AND id = ${mergeAccountId}::uuid
     `);
-    await tx.execute(sql`
-      INSERT INTO audit_log
-        (company_id, user_id, action, entity_type, entity_id, changes)
-      VALUES (
-        ${scope.companyId}::uuid, ${scope.userId}, 'merge',
-        'account', ${keepAccountId},
-        ${JSON.stringify({
-          mergedAccount: { id: merge.id, name: merge.name },
-          movedVoucherLines: movedLines.length,
-          openingBalance: {
-            amount: mergedOpeningBalance.abs().toFixed(2),
-            type: mergedOpeningBalanceType,
-          },
-        })}::jsonb
-      )
-    `);
+    await recordAuditLogInTx(tx, {
+      companyId: scope.companyId,
+      userId: scope.userId,
+      action: "merge",
+      entityType: "account",
+      entityId: keepAccountId,
+      changes: {
+        mergedAccount: { id: merge.id, name: merge.name },
+        movedVoucherLines: movedLines.length,
+        openingBalance: {
+          amount: mergedOpeningBalance.abs().toFixed(2),
+          type: mergedOpeningBalanceType,
+        },
+      },
+    });
     return { movedVoucherLines: movedLines.length };
   });
 }
@@ -1948,17 +1950,14 @@ export async function archiveLedger(
       UPDATE account SET is_archived = ${archived}, updated_at = NOW()
       WHERE company_id = ${scope.companyId}::uuid AND id = ${accountId}::uuid
     `);
-    await tx.execute(sql`
-      INSERT INTO audit_log (company_id, user_id, action, entity_type, entity_id, changes)
-      VALUES (
-        ${scope.companyId}::uuid,
-        ${scope.userId},
-        ${archived ? "archive" : "restore"},
-        'account',
-        ${accountId},
-        ${JSON.stringify({ name: acc.name, isArchived: archived })}::jsonb
-      )
-    `);
+    await recordAuditLogInTx(tx, {
+      companyId: scope.companyId,
+      userId: scope.userId,
+      action: archived ? "archive" : "restore",
+      entityType: "account",
+      entityId: accountId,
+      changes: { name: acc.name, isArchived: archived },
+    });
   });
 }
 
@@ -2102,23 +2101,20 @@ export async function closeFiscalYearAndCarryForward(
       `);
     }
 
-    await tx.execute(sql`
-      INSERT INTO audit_log (company_id, user_id, action, entity_type, entity_id, changes)
-      VALUES (
-        ${scope.companyId}::uuid,
-        ${scope.userId},
-        'fy_close',
-        'fiscal_year',
-        ${posted.id},
-        ${JSON.stringify({
-          fromDate: input.fromDate,
-          toDate: input.toDate,
-          netResult: netProfit.abs().toFixed(2),
-          resultType: netProfit.gte(0) ? "Profit" : "Loss",
-          locked: Boolean(input.lockPeriod),
-        })}::jsonb
-      )
-    `);
+    await recordAuditLogInTx(tx, {
+      companyId: scope.companyId,
+      userId: scope.userId,
+      action: "fy_close",
+      entityType: "fiscal_year",
+      entityId: posted.id,
+      changes: {
+        fromDate: input.fromDate,
+        toDate: input.toDate,
+        netResult: netProfit.abs().toFixed(2),
+        resultType: netProfit.gte(0) ? "Profit" : "Loss",
+        locked: Boolean(input.lockPeriod),
+      },
+    });
 
     return {
       voucherId: posted.id,

@@ -3,6 +3,8 @@ import Decimal from "decimal.js";
 import {
   createDb,
   createSql,
+  getActiveClockNow,
+  recordAuditLogInTx,
   withTenantTx,
   ensureCompanyMasters,
 } from "@indisoftpro/db";
@@ -2816,7 +2818,7 @@ export function createTransactionService(deps?: {
             ${cleanGstin}, ${derivedPan}, ${derivedState},
             ${party.address?.trim() || null},
             ${party.gstinStatus ?? null},
-            ${party.gstinStatus ? sql`NOW()` : sql`NULL`},
+            ${party.gstinStatus ? sql`${getActiveClockNow().toISOString()}::timestamptz` : sql`NULL`},
             ${party.gstTaxpayerType ?? null},
             ${party.gstConstitution ?? null},
             ${regType},
@@ -2944,7 +2946,7 @@ export function createTransactionService(deps?: {
 
           await tx.execute(sql`
             UPDATE voucher
-            SET status = 'amended', updated_at = NOW()
+            SET status = 'amended', updated_at = ${getActiveClockNow().toISOString()}::timestamptz
             WHERE id = ${originalVoucherId}::uuid
               AND company_id = ${scope.companyId}::uuid
           `);
@@ -2997,20 +2999,17 @@ export function createTransactionService(deps?: {
             { referenceId: originalVoucherId },
           );
 
-          await tx.execute(sql`
-            INSERT INTO audit_log (company_id, user_id, action, entity_type, entity_id, changes)
-            VALUES (
-              ${scope.companyId}::uuid,
-              ${scope.userId},
-              'AMEND_VOUCHER',
-              'voucher',
-              ${originalVoucherId}::text,
-              ${JSON.stringify({
-                originalVoucherId,
-                amendedVoucherId: amended.voucherId,
-              })}::jsonb
-            )
-          `);
+          await recordAuditLogInTx(tx, {
+            companyId: scope.companyId,
+            userId: scope.userId,
+            action: "AMEND_VOUCHER",
+            entityType: "voucher",
+            entityId: originalVoucherId,
+            changes: {
+              originalVoucherId,
+              amendedVoucherId: amended.voucherId,
+            },
+          });
 
           return amended;
         },

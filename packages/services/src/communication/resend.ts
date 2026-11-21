@@ -1,4 +1,9 @@
 /* eslint-disable indisoftpro/no-raw-design-tokens */
+import {
+  isDemoCommunicationSinkTarget,
+  recordDemoCommunication,
+} from "./demo-sink";
+
 export interface InvoiceEmailPayload {
   toEmail: string;
   customerName: string;
@@ -110,6 +115,22 @@ export async function sendInvoiceEmail(
     config?.fromDomain ??
     process.env.RESEND_FROM_DOMAIN ??
     "billing@indisoftpro.com";
+
+  if (isDemoCommunicationSinkTarget(payload.toEmail)) {
+    const entry = recordDemoCommunication({
+      channel: "email",
+      recipient: payload.toEmail,
+      subject: `Invoice ${payload.voucherNumber} from ${payload.companyName}`,
+      voucherNumber: payload.voucherNumber,
+      companyName: payload.companyName,
+      summary: `Invoice ${payload.voucherNumber} (₹${payload.totalAmount}) recorded in demo sink`,
+    });
+    return {
+      ok: true,
+      emailId: entry.id,
+      isSandboxMock: true,
+    };
+  }
 
   if (!apiKey) {
     return {

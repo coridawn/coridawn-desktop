@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import Decimal from "decimal.js";
-import { createSql, withTenantTx } from "@indisoftpro/db";
+import { createSql, recordAuditLogInTx, withTenantTx } from "@indisoftpro/db";
 import type { IsoDate, ReportScope } from "@indisoftpro/contracts";
 
 const pgClient = createSql();
@@ -646,14 +646,20 @@ export async function reconcileGstr2bJson(
       `);
     }
 
-    await tx.execute(sql`
-      INSERT INTO audit_log (company_id, user_id, action, entity_type, entity_id, changes)
-      VALUES (
-        ${scope.companyId}::uuid, ${scope.userId}, 'gstr2b_reconcile',
-        'gstr2b_reconciliation_run', ${run!.id},
-        ${JSON.stringify({ returnPeriod: input.returnPeriod, matchedCount, mismatchCount, missingInBooksCount, missingIn2bCount })}::jsonb
-      )
-    `);
+    await recordAuditLogInTx(tx, {
+      companyId: scope.companyId,
+      userId: scope.userId,
+      action: "gstr2b_reconcile",
+      entityType: "gstr2b_reconciliation_run",
+      entityId: run!.id,
+      changes: {
+        returnPeriod: input.returnPeriod,
+        matchedCount,
+        mismatchCount,
+        missingInBooksCount,
+        missingIn2bCount,
+      },
+    });
 
     return {
       runId: run!.id,

@@ -5,6 +5,7 @@ import {
   ACCOUNT_GROUPS_SEED,
   createDb,
   createSql,
+  recordAuditLogInTx,
   withTenantTx,
 } from "@indisoftpro/db";
 import { createAndPostVoucher } from "@indisoftpro/kernel";
@@ -964,28 +965,25 @@ export async function syncOpeningStockByGodown(
     }
 
     // Audit entry with before/after
-    await tx.execute(sql`
-      INSERT INTO audit_log (company_id, user_id, action, entity_type, entity_id, changes)
-      VALUES (
-        ${scope.companyId}::uuid,
-        ${scope.userId},
-        'update_opening_stock',
-        'stock_item',
-        ${input.stockItemId}::uuid,
-        ${JSON.stringify({
-          before: existingRows.map((r) => ({
-            godownId: r.godown_id,
-            quantity: r.quantity,
-            value: r.value,
-          })),
-          after: normalized.map((r) => ({
-            godownId: r.godownId,
-            quantity: r.quantity.toFixed(4),
-            value: r.value.toFixed(2),
-          })),
-        })}::jsonb
-      )
-    `);
+    await recordAuditLogInTx(tx, {
+      companyId: scope.companyId,
+      userId: scope.userId,
+      action: "update_opening_stock",
+      entityType: "stock_item",
+      entityId: input.stockItemId,
+      changes: {
+        before: existingRows.map((r) => ({
+          godownId: r.godown_id,
+          quantity: r.quantity,
+          value: r.value,
+        })),
+        after: normalized.map((r) => ({
+          godownId: r.godownId,
+          quantity: r.quantity.toFixed(4),
+          value: r.value.toFixed(2),
+        })),
+      },
+    });
 
     return {
       totalQuantity: totalQty.toFixed(4) as Quantity,

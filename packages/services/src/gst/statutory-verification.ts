@@ -5,7 +5,12 @@ import {
   randomBytes,
 } from "node:crypto";
 import { sql } from "drizzle-orm";
-import { createSql, withTenantTx } from "@indisoftpro/db";
+import {
+  createSql,
+  getActiveClockNow,
+  recordAuditLogInTx,
+  withTenantTx,
+} from "@indisoftpro/db";
 import type { ReportScope } from "@indisoftpro/contracts";
 import { GST_STATE_MAP, validateGstin } from "@indisoftpro/tax";
 import {
@@ -272,6 +277,7 @@ async function writeVerificationCache(
 ): Promise<string> {
   const nowIso = new Date().toISOString();
   await withTenantTx(client, scope.companyId, scope.userId, async (tx) => {
+    const verifiedNowIso = getActiveClockNow().toISOString();
     await tx.execute(sql`
       INSERT INTO statutory_verification_cache (
         company_id, entity_type, identifier, status, provider, is_mock,
@@ -282,7 +288,7 @@ async function writeVerificationCache(
         ${input.status}, ${input.provider}, ${input.isMock},
         ${JSON.stringify(input.normalizedPayload)}::jsonb,
         ${input.rawResponse ? JSON.stringify(input.rawResponse) : null}::jsonb,
-        NOW(), NOW()
+        ${verifiedNowIso}::timestamptz, ${verifiedNowIso}::timestamptz
       )
       ON CONFLICT ("company_id", "entity_type", "identifier") DO UPDATE SET
         status = EXCLUDED.status,
@@ -290,27 +296,24 @@ async function writeVerificationCache(
         is_mock = EXCLUDED.is_mock,
         normalized_payload = EXCLUDED.normalized_payload,
         raw_response = COALESCE(EXCLUDED.raw_response, statutory_verification_cache.raw_response),
-        verified_at = NOW(),
-        updated_at = NOW()
+        verified_at = ${verifiedNowIso}::timestamptz,
+        updated_at = ${verifiedNowIso}::timestamptz
     `);
 
-    await tx.execute(sql`
-      INSERT INTO audit_log (company_id, user_id, action, entity_type, entity_id, changes)
-      VALUES (
-        ${scope.companyId}::uuid,
-        ${scope.userId},
-        'statutory.verify',
-        ${`statutory:${input.entityType}`},
-        ${input.auditTargetId ?? input.identifier},
-        ${JSON.stringify({
-          identifier: input.identifier,
-          status: input.status,
-          provider: input.provider,
-          isMock: input.isMock,
-          ...(input.auditMeta ?? {}),
-        })}::jsonb
-      )
-    `);
+    await recordAuditLogInTx(tx, {
+      companyId: scope.companyId,
+      userId: scope.userId,
+      action: "statutory.verify",
+      entityType: `statutory:${input.entityType}`,
+      entityId: input.auditTargetId ?? input.identifier,
+      changes: {
+        identifier: input.identifier,
+        status: input.status,
+        provider: input.provider,
+        isMock: input.isMock,
+        ...(input.auditMeta ?? {}),
+      },
+    });
   });
   return nowIso;
 }
