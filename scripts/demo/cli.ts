@@ -10,6 +10,7 @@ import {
   resolveDemoSpecs,
 } from "./framework/safety";
 import { seedShowcaseFoundation } from "./showcase/foundation";
+import { seedShowcaseTransactions } from "./showcase/simulator";
 import type {
   DemoCliOptions,
   DemoCommand,
@@ -199,6 +200,12 @@ async function runCli(argv: string[]): Promise<void> {
           (s) =>
             `${Object.keys(s.itemsBySku).length} items, ${Object.keys(s.partiesByKey).length} parties`,
         );
+        const sim = await logger.phase(
+          `Simulate ${spec.slug} 20-month transactions`,
+          () => seedShowcaseTransactions(sql, state, options.seed),
+          (r) =>
+            `${r.totalVouchersPosted} vouchers (${r.priorFyVoucherCount} prior, ${r.currentFyVoucherCount} current)`,
+        );
         await markDemoSeedCompleted(
           sql,
           spec.companyId,
@@ -225,6 +232,14 @@ async function runCli(argv: string[]): Promise<void> {
           cycles: Object.keys(state.cyclesByName).length,
           budgets: Object.keys(state.budgetsByKey).length,
           charges: Object.keys(state.chargesByName).length,
+          vouchersPosted: sim.totalVouchersPosted,
+          priorFyVouchers: sim.priorFyVoucherCount,
+          currentFyVouchers: sim.currentFyVoucherCount,
+          eInvoicesGenerated: sim.eInvoiceGeneratedCount,
+          eWayBillsGenerated: sim.eWayGeneratedCount,
+          bankMatched: sim.bankMatchedCount,
+          bankUnmatched: sim.bankUnmatchedCount,
+          communicationsLogged: sim.communicationCount,
         };
       } else {
         logger.info(`${spec.slug}: starter seeder pending Phase 7`);
@@ -260,7 +275,10 @@ const isEntrypoint =
 
 if (isEntrypoint) {
   runCli(process.argv.slice(2)).catch((err) => {
-    console.error("[demo] FAILED:", err instanceof Error ? err.message : err);
+    console.error(
+      "[demo] FAILED:",
+      err instanceof Error ? (err.stack ?? err.message) : err,
+    );
     process.exit(1);
   });
 }
