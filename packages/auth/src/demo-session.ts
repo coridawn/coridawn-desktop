@@ -158,6 +158,11 @@ export async function enterDemoCompanySession(companySlug: string): Promise<{
     throw new Error("Demo company entry is disabled.");
   }
 
+  const targetLegalName =
+    companySlug === "sharma-tiffin"
+      ? "Sharma Tiffin & Catering (Demo)"
+      : "Aranya Crafts & Gifting Private Limited";
+
   const rows = await sql<
     {
       company_id: string;
@@ -166,11 +171,11 @@ export async function enterDemoCompanySession(companySlug: string): Promise<{
       email: string;
     }[]
   >`
-    SELECT c.id AS company_id, c.name AS company_name, m.user_id, u.email
+    SELECT c.id AS company_id, c.legal_name AS company_name, m.user_id, u.email
     FROM company c
     JOIN membership m ON m.company_id = c.id AND m.is_active = true AND m.role = 'owner'
     JOIN "user" u ON u.id = m.user_id
-    WHERE c.slug = ${companySlug}
+    WHERE c.legal_name = ${targetLegalName}
       AND c.is_demo = true
     LIMIT 1
   `;
