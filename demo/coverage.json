@@ -1,0 +1,564 @@
+{
+  "version": "1.0.0",
+  "companySlug": "aranya-crafts",
+  "companyName": "Aranya Crafts & Gifting Private Limited",
+  "starterCompanySlug": "sharma-tiffin",
+  "starterCompanyName": "Sharma Tiffin & Catering (Demo)",
+  "surfaces": {
+    "navPages": [
+      {
+        "id": "home",
+        "href": "/",
+        "evidence": "Home command center renders KPIs, cash flow trend, AR/AP, GST 6-month chart, CPC widgets, and Starred shortcuts"
+      },
+      {
+        "id": "sales.invoices",
+        "href": "/sales/invoices",
+        "evidence": "B2B, Retail showroom, Online D2C, and Distributor invoices across prior and current FY plus draft & overdue items"
+      },
+      {
+        "id": "sales.receipts",
+        "href": "/sales/payments-received",
+        "evidence": "NEFT/UPI/cheque/cash customer receipts settled against invoices + PG gateway settlements + advance receipts"
+      },
+      {
+        "id": "sales.credit-notes",
+        "href": "/sales/credit-notes",
+        "evidence": "Sales return credit notes with proportional CGST/SGST/IGST & CPC split inheritance"
+      },
+      {
+        "id": "sales.customers",
+        "href": "/sales/customers",
+        "evidence": "Corporate B2B (~16), Distributors (~8), Marketplace (~2), Walk-in Cash, plus overdue / credit-limit-exceeded / cancelled-GSTIN customers"
+      },
+      {
+        "id": "sales.register",
+        "href": "/sales/register",
+        "evidence": "Sales register chronological invoice rows across channels & tax slabs"
+      },
+      {
+        "id": "purchases.orders",
+        "href": "/purchases/orders",
+        "evidence": "Purchase orders in draft, auto-approved, pending L1/L2/L3 (incl. 2 awaiting Senior Manager & 1 awaiting MD), returned, revised, cancelled, partial, billed, closed"
+      },
+      {
+        "id": "purchases.grn",
+        "href": "/purchases/grn",
+        "evidence": "Multi-PO GRNs, partial GRNs, rejected-qty GRNs, per-line multi-godown receipts"
+      },
+      {
+        "id": "purchases.bills",
+        "href": "/purchases/bills",
+        "evidence": "3-way matched bills, direct service/expense bills, RCM GTA transport bill, freight charges"
+      },
+      {
+        "id": "purchases.payments",
+        "href": "/purchases/payments-made",
+        "evidence": "Vendor bill-by-bill settlements, advance payments, statutory EMI & salary/tax payments"
+      },
+      {
+        "id": "purchases.debit-notes",
+        "href": "/purchases/debit-notes",
+        "evidence": "Purchase return debit notes reversing input tax & vendor balance"
+      },
+      {
+        "id": "purchases.suppliers",
+        "href": "/purchases/suppliers",
+        "evidence": "20 synthetic suppliers covering MSME, composition, unregistered RCM, GTA RCM, cancelled GSTIN"
+      },
+      {
+        "id": "purchases.register",
+        "href": "/purchases/register",
+        "evidence": "Purchase register with input CGST/SGST/IGST and RCM totals"
+      },
+      {
+        "id": "inventory.items",
+        "href": "/items",
+        "evidence": "~123 items (FG wood/brass/ceramic/hampers/corporate/wedding, serial & batch trading, raw materials, packaging, services) with HSN/SAC, alt units, low/zero stock"
+      },
+      {
+        "id": "inventory.stock",
+        "href": "/stock",
+        "evidence": "Multi-godown balances across 5 godowns matching FIFO/weighted-average valuation & Stock-in-hand ledger"
+      },
+      {
+        "id": "banking",
+        "href": "/banking",
+        "evidence": "Demo Bank Current A/c + Demo Bank CC/OD A/c + PG Clearing + ~120 imported bank CSV lines (~85% matched, prior month reconciled, current month partial)"
+      },
+      {
+        "id": "automation",
+        "href": "/automation",
+        "evidence": "Recurring monthly EMI/rent jobs (dry-run/execution history) & overdue customer payment reminder schedules routed to local sink"
+      },
+      {
+        "id": "accounting.entries",
+        "href": "/vouchers",
+        "evidence": "~2,500–3,500 vouchers across Sales, Purchase, Receipt, Payment, Contra, Journal, Credit Note, Debit Note, Stock Journal, PO, GRN + drafts + amended reversal"
+      },
+      {
+        "id": "accounting.gst",
+        "href": "/gst",
+        "evidence": "GSTR-1 outward summary & GSTR-3B ITC/RCM totals reconciled with duties & taxes ledgers"
+      },
+      {
+        "id": "accounting.imports",
+        "href": "/import",
+        "evidence": "Whitelist: live workspace upload queue stays empty on fresh seed; ready-to-upload import pack sits in demo/import-pack/",
+        "whitelistReason": "Import queue is user-upload driven; sample pack provided in demo/import-pack/"
+      },
+      {
+        "id": "accounting.accounts",
+        "href": "/accounts",
+        "evidence": "Full Schedule III CoA across all 5 natures with prior-FY audited opening & current-FY movement"
+      },
+      {
+        "id": "accounting.activity",
+        "href": "/activity",
+        "evidence": "Chained audit log entries chronologically timestamped via Clock seam across masters, vouchers, overrides, reclassifications, FY close"
+      },
+      {
+        "id": "accounting.cost-centres",
+        "href": "/accounting/cost-centres",
+        "evidence": "15+ Cost Centres under Department (primary) & 3 Campaign/Project CCs, tree depth<=6, centre owners & default PCs"
+      },
+      {
+        "id": "accounting.profit-centres",
+        "href": "/accounting/profit-centres",
+        "evidence": "4 user Profit Centres (Retail Showroom, Online D2C, Corporate B2B Gifting, Distributors & Wholesale) + system Unassigned across 2 segments"
+      },
+      {
+        "id": "accounting.budgets",
+        "href": "/accounting/budgets",
+        "evidence": "Original & Revised FY budgets by CC & PC with Warn control, Digital Marketing overrun breach, audited override & open PO commitment"
+      },
+      {
+        "id": "accounting.cost-allocation",
+        "href": "/accounting/cost-allocation",
+        "evidence": "3 SKFs (SQFT, HEADCOUNT, MACHINE_HRS), monthly closed allocation runs incl. ₹60k Rent 3000/1000/500 worked example, current month preview"
+      },
+      {
+        "id": "accounting.needs-allocation",
+        "href": "/reports/needs-allocation",
+        "evidence": "At least 3 deliberate unallocated P&L postings after Apply-From queued for interactive classification"
+      },
+      {
+        "id": "reports",
+        "href": "/reports",
+        "evidence": "All 25 standard + CPC reports active with non-trivial data"
+      },
+      {
+        "id": "gst.e-invoices",
+        "href": "/gst/e-invoices",
+        "evidence": "B2B invoices carrying mock IRN/Ack/QR & e-Way Bill numbers"
+      },
+      {
+        "id": "gst.tds-tcs",
+        "href": "/gst/tds-tcs",
+        "evidence": "Contractor/Professional vendor bills with 194C/194J/194I TDS deductions & TDS Payable ledger"
+      },
+      {
+        "id": "notifications",
+        "href": "/notifications",
+        "evidence": "Approval pending alerts, low-stock alerts, overdue reminder drafts & budget warnings in local sink"
+      },
+      {
+        "id": "assistant",
+        "href": "/assistant",
+        "evidence": "Indi AI panel works with local/configured provider and grounded demo books; graceful message if hosted key absent"
+      },
+      {
+        "id": "portfolio",
+        "href": "/portfolio",
+        "evidence": "Shows Aranya Crafts & Sharma Tiffin Starter (when both seeded) side by side for Demo Owner"
+      }
+    ],
+    "settingsSections": [
+      {
+        "id": "settings.profile",
+        "href": "/settings/profile",
+        "evidence": "Aranya Crafts & Gifting Private Limited profile, Haryana GSTIN, PAN, logo SVG, invoice terms, bank & UPI"
+      },
+      {
+        "id": "settings.appearance",
+        "href": "/settings/appearance",
+        "evidence": "Indian number format (1,00,000.00), tabular numerals, Advanced mode ON for Aranya (Simple ON for Starter)"
+      },
+      {
+        "id": "settings.books",
+        "href": "/settings/books",
+        "evidence": "Prior FY marked closed + carried forward; current FY active; period lock set to end of month-before-last"
+      },
+      {
+        "id": "settings.templates",
+        "href": "/settings/templates",
+        "evidence": "Company logo + bank + terms configured for A4 invoice/PO/GRN prints"
+      },
+      {
+        "id": "settings.cpc",
+        "href": "/settings/cost-profit-centres",
+        "evidence": "CPC ON, wizard complete, Apply-From = start of current FY, Warn budget mode, Salaries/Rent mandatory CC, Sales mandatory PC"
+      },
+      {
+        "id": "settings.team",
+        "href": "/settings/team",
+        "evidence": "8 demo personas with mapped RBAC roles & Production Head subtree restriction"
+      },
+      {
+        "id": "settings.procurement.release-strategy",
+        "href": "/settings/procurement/release-strategy",
+        "evidence": "Active 4-tier slab release strategy (0-5k auto, 5k-25k L1, 25k-1L L1->L2, >1L L1->L2->L3)"
+      },
+      {
+        "id": "settings.billing",
+        "href": "/settings/billing",
+        "evidence": "Active Enterprise plan with 0 trial days remaining banner suppressed and all features enabled"
+      },
+      {
+        "id": "settings.backup",
+        "href": "/settings/backup",
+        "evidence": "Tally XML & CSV exports verified non-empty"
+      },
+      {
+        "id": "settings.messaging",
+        "href": "/settings/messaging",
+        "evidence": "Demo local sink active; no real external SMS/Email/WhatsApp credentials"
+      },
+      {
+        "id": "settings.assistant",
+        "href": "/settings/assistant",
+        "evidence": "Business profile & memory notes seeded cleanly"
+      },
+      {
+        "id": "settings.developer",
+        "href": "/settings/developer",
+        "evidence": "Demo read-safe status; mock GSTIN provider active"
+      }
+    ],
+    "reports": [
+      "trial-balance",
+      "profit-loss",
+      "balance-sheet",
+      "day-book",
+      "ledger",
+      "cash-bank",
+      "receivables",
+      "payables",
+      "sales-register",
+      "purchase-register",
+      "stock-summary",
+      "pending-pos",
+      "pending-grns",
+      "po-grn-bill-variance",
+      "supplier-delivery-performance",
+      "gstr-1-return",
+      "gstr-3b-summary",
+      "e-invoice-register",
+      "tds-tcs-register",
+      "ai-saved-reports",
+      "consolidated-portfolio",
+      "cc-summary",
+      "cc-pnl",
+      "cc-breakup",
+      "cc-voucher-register",
+      "pc-pnl",
+      "pc-comparison",
+      "pc-breakup",
+      "pc-cc-cross",
+      "cpc-unallocated",
+      "cpc-gl-reconciliation"
+    ],
+    "voucherTypes": [
+      {
+        "type": "sales",
+        "statuses": ["posted", "draft", "cancelled", "amended"],
+        "evidence": "B2B, Retail Showroom, D2C, Distributor invoices across prior & current FY"
+      },
+      {
+        "type": "purchase",
+        "statuses": ["posted", "draft"],
+        "evidence": "3-way matched, direct, RCM GTA, freight, capital & utility bills"
+      },
+      {
+        "type": "receipt",
+        "statuses": ["posted"],
+        "evidence": "Against-ref, advance & PG clearing settlements"
+      },
+      {
+        "type": "payment",
+        "statuses": ["posted"],
+        "evidence": "Supplier payments, salaries, rent, EMI, GST challans, advance payments"
+      },
+      {
+        "type": "contra",
+        "statuses": ["posted"],
+        "evidence": "Bank-to-cash, cash-to-bank & OD transfers"
+      },
+      {
+        "type": "journal",
+        "statuses": ["posted", "reversed", "cancelled"],
+        "evidence": "Depreciation, statutory accruals, FY closing entry, cancelled+amended reversal"
+      },
+      {
+        "type": "credit_note",
+        "statuses": ["posted"],
+        "evidence": "Sales return credit notes with proportional CPC & GST"
+      },
+      {
+        "type": "debit_note",
+        "statuses": ["posted"],
+        "evidence": "Purchase return debit notes"
+      },
+      {
+        "type": "purchase_order",
+        "statuses": [
+          "draft",
+          "pending_approval",
+          "approved",
+          "returned",
+          "cancelled",
+          "partial",
+          "billed",
+          "closed"
+        ],
+        "evidence": "All PO lifecycle & 4-tier release states"
+      },
+      {
+        "type": "receipt_note",
+        "statuses": ["posted"],
+        "evidence": "Multi-PO & partial GRNs with rejected qty and multi-godown lines"
+      },
+      {
+        "type": "stock_journal",
+        "statuses": ["posted"],
+        "evidence": "Monthly raw->FG production conversion, inter-godown transfers, quarantine adjustments"
+      }
+    ],
+    "masters": [
+      {
+        "kind": "account_group",
+        "evidence": "Schedule III groups across Asset, Liability, Equity, Income, Expense"
+      },
+      {
+        "kind": "ledger",
+        "evidence": "Capital, reserves, term loan, CC/OD, fixed assets + dep, bank, cash, GST, TDS, income, COGS, expenses; zero party-flagged system/capital ledgers"
+      },
+      {
+        "kind": "customer",
+        "evidence": "~45 corporate/distributor/marketplace/walk-in + ~60 D2C buyers"
+      },
+      {
+        "kind": "supplier",
+        "evidence": "~20 vendors incl. MSME, composition, unregistered RCM, GTA RCM, cancelled GSTIN"
+      },
+      {
+        "kind": "godown",
+        "evidence": "5 godowns (Factory RM, FG Gurugram, Showroom, Delhi Dist, Quarantine)"
+      },
+      {
+        "kind": "stock_item",
+        "evidence": "~123 items (FG, trading incl. serial/batch, RM, packaging, services) with valid HSN/SAC & tax slabs"
+      },
+      {
+        "kind": "cost_category",
+        "evidence": "Department (primary) + Campaign / Project"
+      },
+      {
+        "kind": "cost_centre",
+        "evidence": "15+ CCs in hierarchy depth <= 6 + owners + default PCs"
+      },
+      {
+        "kind": "profit_centre",
+        "evidence": "4 channel PCs + Unassigned across D2C & B2B segments"
+      },
+      {
+        "kind": "budget",
+        "evidence": "Original & Revised FY budgets + PO commitment + overrun breach & override"
+      },
+      {
+        "kind": "statistical_key_figure",
+        "evidence": "SQFT, HEADCOUNT, MACHINE_HRS"
+      },
+      {
+        "kind": "allocation_cycle",
+        "evidence": "Rent & Utilities, IT & Accounts, Electricity (closed months posted, current month previewed)"
+      }
+    ],
+    "featureFlags": [
+      { "flag": "multi_godown", "value": true },
+      { "flag": "po_approval", "value": true },
+      { "flag": "grn_accrual", "value": true },
+      { "flag": "cost_profit_centres", "value": true },
+      { "flag": "track_cost_centres", "value": true },
+      { "flag": "track_profit_centres", "value": true },
+      { "flag": "track_cost_categories", "value": true },
+      { "flag": "allow_multi_centre_splits", "value": true },
+      { "flag": "enterprise_entitlement", "value": true }
+    ],
+    "importExports": [
+      {
+        "kind": "tally_xml",
+        "evidence": "Export & round-trip verified; sample XML in demo/import-pack/"
+      },
+      {
+        "kind": "bank_csv",
+        "evidence": "3-month Bank Statement CSV (~120 lines) imported + 85% matched; clean import sample in demo/import-pack/"
+      },
+      {
+        "kind": "excel_pack",
+        "evidence": "9-file demo/import-pack/ (.xlsx/.csv/.xml) each with 1 intentional error row"
+      }
+    ],
+    "automationsNotifications": [
+      {
+        "kind": "recurring_job",
+        "evidence": "Monthly Loan EMI & Rent jobs seeded and executed in history"
+      },
+      {
+        "kind": "payment_reminder",
+        "evidence": "Overdue receivable reminder rules generating local-sink draft/activity notices"
+      },
+      {
+        "kind": "alerts_notifications",
+        "evidence": "Pending approvals, low-stock alerts & budget breach logged locally"
+      }
+    ],
+    "aiTools": [
+      "get_summary",
+      "get_receivables",
+      "get_payables",
+      "get_sales",
+      "get_expenses",
+      "get_profit_and_loss",
+      "get_balance_sheet",
+      "get_ledger",
+      "get_stock_levels",
+      "get_low_stock",
+      "find_party",
+      "find_item",
+      "list_overdue",
+      "compare_periods",
+      "portfolio_summary",
+      "draft_entry",
+      "list_parties",
+      "get_party_statement",
+      "list_items",
+      "get_stock_position",
+      "search_entries",
+      "get_entry",
+      "get_report",
+      "get_dashboard_kpis",
+      "top_n",
+      "find_anomalies",
+      "create_draft_entry",
+      "prepare_reminder_draft",
+      "explain_figure",
+      "run_query",
+      "get_gst_summary",
+      "query_metrics",
+      "find_entities",
+      "get_record",
+      "list_records",
+      "draft_voucher",
+      "draft_item",
+      "draft_party",
+      "get_business_snapshot",
+      "generate_financial_report",
+      "search_accounting_records",
+      "navigate_to_page",
+      "list_procurement",
+      "draft_purchase_order",
+      "cpc_summary",
+      "cpc_pnl_comparison",
+      "cpc_budget_variance",
+      "cpc_needs_allocation",
+      "cpc_suggest_reclass"
+    ],
+    "dashboardWidgets": [
+      {
+        "id": "home.shortcuts",
+        "evidence": "Persona-specific Starred shortcuts per role"
+      },
+      {
+        "id": "home.cashFlowTrend",
+        "evidence": "Monthly cash inflow vs outflow over seeded period"
+      },
+      {
+        "id": "home.receivablesPayables",
+        "evidence": "Open AR/AP buckets populated across current, 1-30, 31-60, 61-90, 90+"
+      },
+      {
+        "id": "home.gst6Month",
+        "evidence": "6-month Output vs ITC net GST liability bars"
+      },
+      {
+        "id": "home.profitHealth",
+        "evidence": "Revenue, COGS, Gross & Net margin aligned with target scale"
+      },
+      {
+        "id": "home.recentOverdueVouchers",
+        "evidence": "Recent sales/purchases + overdue invoices"
+      },
+      {
+        "id": "home.cpcUnallocated",
+        "evidence": "Unallocated alert banner with >= 3 P&L entries needing allocation"
+      },
+      {
+        "id": "home.cpcCards",
+        "evidence": "Top Profit Centres, Top Cost Centres & Latest Allocation Cycle card"
+      }
+    ],
+    "roles": [
+      {
+        "persona": "Managing Director / Owner",
+        "role": "owner",
+        "scoping": "Full access + demo persona switcher"
+      },
+      {
+        "persona": "Senior Manager - Operations",
+        "role": "admin",
+        "scoping": "L2 PO approvals & operations"
+      },
+      {
+        "persona": "Assistant Manager - Purchase",
+        "role": "accountant",
+        "scoping": "L1 PO approvals & procurement"
+      },
+      {
+        "persona": "Senior Accountant",
+        "role": "accountant",
+        "scoping": "GL, GST, Bank Reco, CPC"
+      },
+      {
+        "persona": "Sales Executive",
+        "role": "staff",
+        "scoping": "Sales invoices & customer receipts (no budget override)"
+      },
+      {
+        "persona": "Store Keeper",
+        "role": "staff",
+        "scoping": "GRN, stock transfers, counts"
+      },
+      {
+        "persona": "Production Head",
+        "role": "staff",
+        "scoping": "user_analysis_access restricted to Production CC subtree"
+      },
+      {
+        "persona": "External CA / Auditor",
+        "role": "ca_auditor",
+        "scoping": "Read-only reports & audit trail"
+      }
+    ],
+    "whitelist": [
+      {
+        "surface": "accounting.imports",
+        "reason": "Empty import job table on fresh seed by design; runnable import-pack files provided in demo/import-pack/."
+      },
+      {
+        "surface": "home.jumpBackIn",
+        "reason": "Recent history intentionally starts empty on fresh demo rebuild per spec §6.4."
+      }
+    ]
+  }
+}
