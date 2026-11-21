@@ -13,6 +13,7 @@ import { seedShowcaseCpcLayer } from "./showcase/cpc-layer";
 import { seedShowcaseFoundation } from "./showcase/foundation";
 import { seedShowcaseTransactions } from "./showcase/simulator";
 import { seedStarterCompany } from "./starter/seed-starter";
+import { runDemoGuideCheck, verifyDemoShowcase } from "./verify";
 import type {
   DemoCliOptions,
   DemoCommand,
@@ -163,20 +164,39 @@ async function runCli(argv: string[]): Promise<void> {
     }
 
     if (options.command === "guide-check") {
-      logger.info(
-        "guide-check: Phase 8 will validate docs/demo/DEMO-GUIDE.md routes & golden numbers.",
-      );
-      if (options.json)
-        console.log(JSON.stringify({ ok: true, status: "pending_p8" }));
+      const check = runDemoGuideCheck();
+      if (options.json) {
+        console.log(JSON.stringify(check, null, 2));
+      } else {
+        logger.info(
+          `guide-check: ${check.checkedFiles.length} file(s) present, ${check.missingFiles.length} missing`,
+        );
+        if (check.missingFiles.length > 0) {
+          console.error("Missing files:", check.missingFiles);
+        }
+      }
+      if (!check.ok) process.exitCode = 1;
       return;
     }
 
     if (options.command === "verify") {
-      logger.info(
-        "verify: Phase 8 will execute the 13 mathematical/accounting/audit checks.",
-      );
-      if (options.json)
-        console.log(JSON.stringify({ ok: true, status: "pending_p8" }));
+      const showcaseSpec = specs.find((s) => s.target === "showcase");
+      if (!showcaseSpec) {
+        throw new Error(
+          "verify currently checks showcase target (--company=showcase or all).",
+        );
+      }
+      const report = await verifyDemoShowcase(sql, showcaseSpec, options.asOf);
+      if (options.json) {
+        console.log(JSON.stringify({ ok: report.passed, report }, null, 2));
+      } else {
+        for (const c of report.checks) {
+          logger.info(
+            `[${c.passed ? "PASS" : "FAIL"}] #${c.id} ${c.name} — ${c.detail}`,
+          );
+        }
+      }
+      if (!report.passed) process.exitCode = 1;
       return;
     }
 

@@ -137,3 +137,38 @@ export async function createQaSession(
     setCookie: cookie,
   };
 }
+
+export async function createQaSessionForExistingUser(
+  input: { userId: string; companyId: string },
+  providedSecret: string,
+): Promise<{ cookieName: string; cookieValue: string; setCookie: string }> {
+  assertQaSessionAccess(providedSecret);
+  const context = await auth.$context;
+  const session = await context.internalAdapter.createSession(
+    input.userId,
+    false,
+    { activeCompanyId: input.companyId },
+  );
+  if (!session) {
+    throw new Error("Better Auth did not create a QA session.");
+  }
+  const cookie = await serializeSignedCookie(
+    context.authCookies.sessionToken.name,
+    session.token,
+    context.secret,
+    context.authCookies.sessionToken.attributes,
+  );
+  const pair = cookie.split(";", 1)[0];
+  if (!pair) {
+    throw new Error("Better Auth returned an empty session cookie.");
+  }
+  const separator = pair.indexOf("=");
+  if (separator <= 0) {
+    throw new Error("Better Auth returned an invalid session cookie.");
+  }
+  return {
+    cookieName: pair.slice(0, separator),
+    cookieValue: pair.slice(separator + 1),
+    setCookie: cookie,
+  };
+}

@@ -1145,7 +1145,9 @@ function buildItems(): CatalogItemDef[] {
   }
 
   // 9. Packaging (10 PKG — stocked in MANESAR_RM)
-  const pkgDefs: Array<[string, string, string, string, number, number]> = [
+  const pkgDefs: Array<
+    [string, string, string, string, string, number, number]
+  > = [
     [
       "PK-01",
       "Magnetic Rigid Kraft-Gold Gift Box",

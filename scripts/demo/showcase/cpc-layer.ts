@@ -231,14 +231,12 @@ export async function seedShowcaseCpcLayer(
     });
   }
 
-  const rentRuns = await listAllocationCycleRuns(
-    accScope,
-    foundation.cyclesByName["Rent & Utilities (Area)"]!,
-  );
-  const itRuns = await listAllocationCycleRuns(
-    accScope,
-    foundation.cyclesByName["IT & Accounts Support (Headcount)"]!,
-  );
+  const rentRuns = await listAllocationCycleRuns(accScope, {
+    cycleId: foundation.cyclesByName["Rent & Utilities (Area)"]!,
+  });
+  const itRuns = await listAllocationCycleRuns(accScope, {
+    cycleId: foundation.cyclesByName["IT & Accounts Support (Headcount)"]!,
+  });
 
   // 2. Post 5 unallocated Sample Courier vouchers, reclassify 1 -> leaving 4 in Needs Allocation
   const curYm = asOf.slice(0, 7);
@@ -460,7 +458,7 @@ export async function seedShowcaseCpcLayer(
       ...input,
       submitForApproval: false,
     });
-    await submitPoForApproval(scope, po.id, input.notes ?? undefined);
+    await submitPoForApproval(scope, po.id);
     return po;
   };
 

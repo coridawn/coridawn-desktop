@@ -38,11 +38,11 @@ import {
   recordStockMovementInTx,
   transferStock,
 } from "../../../packages/services/src/stock/postings";
+import { flowById } from "../../../packages/services/src/transactions/flows";
 import {
-  flowById,
+  createTransactionService,
   type FlowSubmission,
-} from "../../../packages/services/src/transactions/flows";
-import { createTransactionService } from "../../../packages/services/src/transactions/index";
+} from "../../../packages/services/src/transactions/index";
 import { withBusinessDate } from "../framework/clock";
 import { createPrng } from "../framework/prng";
 import { SHOWCASE_ITEMS, type GodownKey } from "./catalog-data";
@@ -1552,11 +1552,7 @@ export async function seedShowcaseTransactions(
       ],
     });
     if (po.status === "draft") {
-      await submitPoForApproval(
-        poScope,
-        po.id,
-        "Festive trading stock procurement",
-      );
+      await submitPoForApproval(poScope, po.id);
     }
     const step1 = await actOnPoApproval(accScope, po.id, {
       action: "approve",
