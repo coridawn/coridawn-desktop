@@ -9,6 +9,7 @@ import {
   resolveDemoOutputDir,
   resolveDemoSpecs,
 } from "./framework/safety";
+import { seedShowcaseCpcLayer } from "./showcase/cpc-layer";
 import { seedShowcaseFoundation } from "./showcase/foundation";
 import { seedShowcaseTransactions } from "./showcase/simulator";
 import type {
@@ -206,6 +207,12 @@ async function runCli(argv: string[]): Promise<void> {
           (r) =>
             `${r.totalVouchersPosted} vouchers (${r.priorFyVoucherCount} prior, ${r.currentFyVoucherCount} current)`,
         );
+        const cpc = await logger.phase(
+          `Seed ${spec.slug} CPC allocations, budgets & POs`,
+          () => seedShowcaseCpcLayer(sql, state),
+          (r) =>
+            `${r.rentCycleRunCount + r.itCycleRunCount} cycle runs, 4 PO slabs`,
+        );
         await markDemoSeedCompleted(
           sql,
           spec.companyId,
@@ -240,6 +247,8 @@ async function runCli(argv: string[]): Promise<void> {
           bankMatched: sim.bankMatchedCount,
           bankUnmatched: sim.bankUnmatchedCount,
           communicationsLogged: sim.communicationCount,
+          allocationCycleRuns: cpc.rentCycleRunCount + cpc.itCycleRunCount,
+          needsAllocationItems: cpc.needsAllocationVoucherIds.length,
         };
       } else {
         logger.info(`${spec.slug}: starter seeder pending Phase 7`);
