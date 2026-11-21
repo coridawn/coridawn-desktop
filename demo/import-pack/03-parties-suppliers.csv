@@ -1,0 +1,4 @@
+Name,GSTIN,PAN,State Code,Email,Phone,TDS Section
+Jaipur Lacquer Crafts,08AABCJ4128M1ZK,AABCJ4128M,08,sales@jaipurlacquer.demo.example,+919800022001,
+Ambala Brass Traders,06AABCA5128M1Z0,AABCA5128M,06,dispatch@ambalabrass.demo.example,+919800022002,
+Invalid PAN Supplier,06AABCI4128M1Z2,BADPAN123,06,badpan@supplier.demo.example,+919800022003,194C

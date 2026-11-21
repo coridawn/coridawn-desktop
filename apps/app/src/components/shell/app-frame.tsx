@@ -347,7 +347,10 @@ function AppFrameContent({
                 >
                   <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
                     <Suspense fallback={<div className="h-12 shrink-0" />}>
-                      <FrameHeader />
+                      <FrameHeader
+                        isDemo={Boolean(initialTenant?.isDemo)}
+                        currentUserId={initialTenant?.userId}
+                      />
                     </Suspense>
                     <div
                       data-ai-panel-open={open ? "true" : undefined}

@@ -1,0 +1,51 @@
+{
+  "docdata": {
+    "b2b": [
+      {
+        "ctin": "06AABCR1001M1Z5",
+        "trdnm": "Royal Timber & Veneers",
+        "inv": [
+          {
+            "inum": "IMP-SUP-001",
+            "dt": "2026-11-08",
+            "txval": 8400,
+            "cgst": 756,
+            "sgst": 756,
+            "igst": 0,
+            "val": 9912
+          }
+        ]
+      },
+      {
+        "ctin": "06AABCS1002M1Z3",
+        "trdnm": "Shree Brass Alloys",
+        "inv": [
+          {
+            "inum": "IMP-SUP-002",
+            "dt": "2026-11-11",
+            "txval": 8700,
+            "cgst": 783,
+            "sgst": 783,
+            "igst": 0,
+            "val": 10266
+          }
+        ]
+      },
+      {
+        "ctin": "INVALIDGSTIN00",
+        "trdnm": "Corrupt Portal Entry",
+        "inv": [
+          {
+            "inum": "ERR-2B-999",
+            "dt": "2026-11-14",
+            "txval": 1000,
+            "cgst": 90,
+            "sgst": 90,
+            "igst": 0,
+            "val": 1180
+          }
+        ]
+      }
+    ]
+  }
+}

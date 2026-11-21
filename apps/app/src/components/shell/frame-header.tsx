@@ -38,6 +38,7 @@ import { reportCatalogue } from "@/lib/report-catalogue";
 import { useAiPanel } from "./ai-panel-context";
 import { useOptionalFavorites } from "./favorites-context";
 import { getNavIcon } from "./nav-icons";
+import { DemoHeaderControls } from "./demo-persona-switcher";
 import { useShell } from "./shell-context";
 import { StarToggle } from "./star-toggle";
 
@@ -168,7 +169,13 @@ function resolveBreadcrumbs(
   return { title: formatted, isNested: segments.length > 1 };
 }
 
-export function FrameHeader() {
+export function FrameHeader({
+  isDemo = false,
+  currentUserId,
+}: {
+  isDemo?: boolean;
+  currentUserId?: string;
+}) {
   const pathname = usePathname() || "/";
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -323,6 +330,7 @@ export function FrameHeader() {
       </div>
 
       <div className="flex items-center gap-1.5 shrink-0">
+        <DemoHeaderControls isDemo={isDemo} currentUserId={currentUserId} />
         {fav && (
           <Tooltip>
             <TooltipTrigger

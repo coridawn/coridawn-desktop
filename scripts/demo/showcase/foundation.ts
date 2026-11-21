@@ -52,6 +52,7 @@ import {
   updateProcurementSettings,
 } from "../../../packages/services/src/procurement/index";
 import { createStockMasters } from "../../../packages/services/src/stock/index";
+import { toggleFavorite } from "../../../packages/services/src/nav-favorites";
 import { withBusinessDate } from "../framework/clock";
 import { createPrng, deterministicUuid } from "../framework/prng";
 import {
@@ -2018,6 +2019,67 @@ export async function seedShowcaseFoundation(
       });
       await approveBudget(scope, pcBudget.id);
       budgetsByKey.PC_ORIGINAL = pcBudget.id;
+
+      // 12. Per-Persona Starred Favorites
+      const personaStars: Record<string, string[]> = {
+        owner: [
+          "nav:sales.invoices",
+          "nav:purchases.orders",
+          "nav:accounting.cost-centres",
+          "nav:accounting.budgets",
+          "report:profit-loss",
+        ],
+        ops_admin: [
+          "nav:purchases.orders",
+          "nav:purchases.grn",
+          "nav:inventory.stock",
+          "nav:accounting.cost-centres",
+        ],
+        purchase_l1: [
+          "nav:purchases.orders",
+          "nav:purchases.bills",
+          "nav:purchases.suppliers",
+          "nav:inventory.items",
+        ],
+        senior_acc: [
+          "nav:accounting.entries",
+          "nav:accounting.needs-allocation",
+          "nav:accounting.cost-allocation",
+          "nav:accounting.gst",
+          "report:trial-balance",
+        ],
+        sales_exec: [
+          "nav:sales.invoices",
+          "nav:sales.receipts",
+          "nav:sales.customers",
+          "report:receivables",
+        ],
+        store_keeper: [
+          "nav:inventory.items",
+          "nav:inventory.stock",
+          "nav:purchases.grn",
+        ],
+        prod_head: [
+          "nav:accounting.cost-centres",
+          "nav:inventory.items",
+          "nav:inventory.stock",
+        ],
+        ca_auditor: [
+          "report:trial-balance",
+          "report:balance-sheet",
+          "report:profit-loss",
+          "nav:accounting.gst",
+          "nav:accounting.activity",
+        ],
+      };
+      for (const [pKey, targets] of Object.entries(personaStars)) {
+        const persona = personasByKey[pKey];
+        if (!persona) continue;
+        const pScope: ReportScope = { ...scope, userId: persona.userId };
+        for (const targetKey of targets) {
+          await toggleFavorite(pScope, { targetKey });
+        }
+      }
 
       return {
         companyId,

@@ -1,0 +1,4 @@
+Name,Parent Group,Code,Opening Balance,Opening Balance Type,Schedule III Head
+Corporate Gift Packaging Supplies,Direct Expenses,EXP_CGPKG,0.00,Dr,Cost of Materials Consumed
+Showroom Housekeeping Expense,Indirect Expenses,EXP_HSK,0.00,Dr,Other Expenses
+Ghost Orphan Ledger,Non-Existent Group,EXP_BAD,0.00,Dr,Other Expenses

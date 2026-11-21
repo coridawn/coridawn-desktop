@@ -1,0 +1,4 @@
+Invoice Date,Reference,Customer Name,Item SKU,Quantity,Rate,GST Rate,Godown
+2026-11-10,IMP-INV-001,Apex Finserv Ltd,CG-01,5,1490.00,18.00,Finished Goods Warehouse (Gurugram)
+2026-11-12,IMP-INV-002,Lotus Corporate Gifting,WD-01,4,2250.00,18.00,Finished Goods Warehouse (Gurugram)
+2026-02-30,IMP-INV-ERR,Apex Finserv Ltd,CG-01,2,1490.00,18.00,Finished Goods Warehouse (Gurugram)

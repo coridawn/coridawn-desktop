@@ -1,0 +1,4 @@
+Name,GSTIN,State Code,Email,Phone,Credit Limit,Credit Period Days
+Zenith Hospitality Demo Pvt Ltd,06AABCZ4128M1ZO,06,accounts@zenith-hosp.demo.example,+919800021001,300000.00,30
+Noida Festive Studio LLP,09AABCN4128M1ZI,09,billing@noidafestive.demo.example,+919800021002,150000.00,15
+Broken Checksum Mart,06AABCA9999M1Z1,06,bad@checksum.demo.example,+919800021003,50000.00,30
