@@ -50,6 +50,28 @@ export const base = tseslint.config(
       "indisoftpro/no-mock-imports": "error",
       "indisoftpro/no-native-dialogs": "error",
       "indisoftpro/no-console-in-product": "error",
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "sonner",
+              message:
+                "Use @indisoftpro/ui/components/ui/toast instead of external toast libraries.",
+            },
+            {
+              name: "react-hot-toast",
+              message:
+                "Use @indisoftpro/ui/components/ui/toast instead of external toast libraries.",
+            },
+            {
+              name: "react-toastify",
+              message:
+                "Use @indisoftpro/ui/components/ui/toast instead of external toast libraries.",
+            },
+          ],
+        },
+      ],
       "@typescript-eslint/no-unused-vars": [
         "error",
         { argsIgnorePattern: "^_", varsIgnorePattern: "^_" },

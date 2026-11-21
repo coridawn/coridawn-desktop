@@ -236,6 +236,9 @@ import {
   UnderlineIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { useState } from "react";
+import { AlertsToastsStudio } from "./alerts-toasts-studio";
+import { ChartPaletteStudio } from "./chart-palette-studio";
+import { EmailPreviewStudio } from "./email-preview-studio";
 
 const ledgers = [
   { label: "Cash in hand", value: "cash" },
@@ -540,6 +543,17 @@ export function Gallery() {
           </Button>
         </AlertAction>
       </Alert>
+
+      <Section
+        id="studio"
+        title="Design Studio: Alerts, Toasts, Charts & Emails"
+      >
+        <div className="flex flex-col gap-6">
+          <AlertsToastsStudio />
+          <ChartPaletteStudio />
+          <EmailPreviewStudio />
+        </div>
+      </Section>
 
       <Section id="buttons" title="Buttons">
         <div className="flex flex-wrap items-center gap-2">

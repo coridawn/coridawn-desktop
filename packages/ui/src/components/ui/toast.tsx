@@ -6,10 +6,15 @@ import {
   LoaderIcon,
   TriangleAlertIcon,
   CheckCircle2Icon,
+  XIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import type React from "react";
 import { cn } from "@indisoftpro/ui/lib/utils";
 import { buttonVariants } from "@indisoftpro/ui/components/ui/button";
+import {
+  DEFAULT_ALERT_TOAST_CONFIG,
+  type ToastMotionPreset,
+} from "@indisoftpro/ui/lib/alerts-toasts-tokens";
 
 const TOAST_ICONS = {
   error: TriangleAlertIcon,
@@ -64,9 +69,13 @@ function upsertReplayClassName(toast: {
 
 function Toasts({
   position,
+  motionPreset = DEFAULT_ALERT_TOAST_CONFIG.motionPreset,
+  viewportStyle,
   portalProps,
 }: {
   position: ToastPosition;
+  motionPreset?: ToastMotionPreset;
+  viewportStyle?: React.CSSProperties;
   portalProps?: React.ComponentProps<typeof Toast.Portal>;
 }): React.ReactElement {
   const { toasts } = Toast.useToastManager();
@@ -76,7 +85,7 @@ function Toasts({
     <Toast.Portal data-slot="toast-portal" {...portalProps}>
       <Toast.Viewport
         className={cn(
-          "fixed z-60 mx-auto flex w-[calc(100%-var(--toast-inset)*2)] max-w-90 [--toast-inset:--spacing(4)] sm:[--toast-inset:--spacing(8)]",
+          "fixed z-60 mx-auto flex w-[calc(100%-var(--toast-inset)*2)] max-w-(--toast-max-width,22.5rem) [--toast-inset:--spacing(4)] sm:[--toast-inset:--spacing(8)]",
           // Vertical positioning
           "data-[position*=top]:top-(--toast-inset)",
           "data-[position*=bottom]:bottom-(--toast-inset)",
@@ -85,8 +94,10 @@ function Toasts({
           "data-[position*=right]:right-(--toast-inset)",
           "data-[position*=center]:left-1/2 data-[position*=center]:-translate-x-1/2",
         )}
+        data-motion-preset={motionPreset}
         data-position={position}
         data-slot="toast-viewport"
+        style={viewportStyle}
       >
         {toasts.map((toast) => {
           const Icon = toast.type
@@ -97,8 +108,14 @@ function Toasts({
           return (
             <Toast.Root
               key={toast.id}
+              data-motion-preset={motionPreset}
               className={cn(
-                "absolute z-[calc(9999-var(--toast-index))] h-(--toast-calc-height) w-full select-none rounded-card border-0 bg-surface text-foreground shadow-toast [transition:transform_.5s_cubic-bezier(.22,1,.36,1),opacity_.5s,height_.15s,background-color_.5s]",
+                "group/toast absolute z-[calc(9999-var(--toast-index))] h-(--toast-calc-height) w-full select-none overflow-hidden rounded-card border border-border/60 bg-surface text-foreground shadow-toast [transition:transform_var(--toast-motion-duration,300ms)_var(--toast-motion-ease,cubic-bezier(0.22,1,0.36,1)),opacity_var(--toast-motion-duration,300ms),height_.15s,background-color_.3s]",
+                // Semantic severity left stripe
+                "data-[type=success]:border-s-[length:var(--alert-accent-width,3px)] data-[type=success]:border-s-success",
+                "data-[type=error]:border-s-[length:var(--alert-accent-width,3px)] data-[type=error]:border-s-destructive",
+                "data-[type=warning]:border-s-[length:var(--alert-accent-width,3px)] data-[type=warning]:border-s-warning",
+                "data-[type=info]:border-s-[length:var(--alert-accent-width,3px)] data-[type=info]:border-s-info",
                 // Base positioning using data-position
                 "data-[position*=right]:right-0 data-[position*=right]:left-auto",
                 "data-[position*=left]:right-auto data-[position*=left]:left-0",
@@ -122,15 +139,16 @@ function Toasts({
                 // Expanded state
                 "data-expanded:h-(--toast-height)",
                 "data-position:data-expanded:transform-[translateX(var(--toast-swipe-movement-x))_translateY(var(--toast-calc-offset-y))]",
-                // Starting and ending animations
-                "motion-safe:data-[position*=top]:data-starting-style:transform-[translateY(calc(-100%-var(--toast-inset)))]",
-                "motion-safe:data-[position*=bottom]:data-starting-style:transform-[translateY(calc(100%+var(--toast-inset)))]",
+                // Starting and ending animations driven by motion-preset tokens
+                "motion-safe:data-starting-style:opacity-0",
+                "motion-safe:data-[position*=top]:data-starting-style:transform-[translateY(calc(-1*var(--toast-enter-offset,100%)-var(--toast-inset)))_scale(var(--toast-enter-scale,1))]",
+                "motion-safe:data-[position*=bottom]:data-starting-style:transform-[translateY(calc(var(--toast-enter-offset,100%)+var(--toast-inset)))_scale(var(--toast-enter-scale,1))]",
                 "data-ending-style:opacity-0",
                 // Reduced motion: no travel, fade in and out in place
-                "motion-reduce:data-starting-style:opacity-0 motion-reduce:[transition:opacity_.5s,height_.15s,background-color_.5s]",
+                "motion-reduce:data-starting-style:opacity-0 motion-reduce:[transition:opacity_200ms,height_.15s,background-color_.3s]",
                 // Ending animations (direction-aware)
-                "motion-safe:data-[position*=top]:data-ending-style:not-data-limited:not-data-swipe-direction:transform-[translateY(calc(-100%-var(--toast-inset)))]",
-                "motion-safe:data-[position*=bottom]:data-ending-style:not-data-limited:not-data-swipe-direction:transform-[translateY(calc(100%+var(--toast-inset)))]",
+                "motion-safe:data-[position*=top]:data-ending-style:not-data-limited:not-data-swipe-direction:transform-[translateY(calc(-1*var(--toast-enter-offset,100%)-var(--toast-inset)))]",
+                "motion-safe:data-[position*=bottom]:data-ending-style:not-data-limited:not-data-swipe-direction:transform-[translateY(calc(var(--toast-enter-offset,100%)+var(--toast-inset)))]",
                 "data-ending-style:data-[swipe-direction=left]:transform-[translateX(calc(var(--toast-swipe-movement-x)-100%-var(--toast-inset)))_translateY(var(--toast-calc-offset-y))]",
                 "data-ending-style:data-[swipe-direction=right]:transform-[translateX(calc(var(--toast-swipe-movement-x)+100%+var(--toast-inset)))_translateY(var(--toast-calc-offset-y))]",
                 "data-ending-style:data-[swipe-direction=up]:transform-[translateY(calc(var(--toast-swipe-movement-y)-100%-var(--toast-inset)))]",
@@ -147,8 +165,8 @@ function Toasts({
               swipeDirection={swipeDirection}
               toast={toast}
             >
-              <Toast.Content className="pointer-events-auto flex items-center justify-between gap-1.5 overflow-hidden px-3.5 py-3 text-sm transition-opacity duration-250 data-behind:not-data-expanded:pointer-events-none data-behind:opacity-0 data-expanded:opacity-100">
-                <div className="flex gap-2">
+              <Toast.Content className="pointer-events-auto flex items-start justify-between gap-2 overflow-hidden px-3.5 py-3 text-sm transition-opacity duration-200 data-behind:not-data-expanded:pointer-events-none data-behind:opacity-0 data-expanded:opacity-100">
+                <div className="flex min-w-0 flex-1 gap-2">
                   {Icon && (
                     <div
                       className="[&>svg]:h-lh [&>svg]:w-4 [&_svg]:pointer-events-none [&_svg]:shrink-0"
@@ -158,25 +176,40 @@ function Toasts({
                     </div>
                   )}
 
-                  <div className="flex flex-col gap-0.5">
+                  <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <Toast.Title
-                      className="font-medium"
+                      className="font-medium text-foreground"
                       data-slot="toast-title"
                     />
                     <Toast.Description
-                      className="text-muted-foreground"
+                      className="text-xs text-muted-foreground"
                       data-slot="toast-description"
                     />
                   </div>
                 </div>
-                {toast.actionProps && (
-                  <Toast.Action
-                    className={buttonVariants({ size: "xs" })}
-                    data-slot="toast-action"
+                <div className="flex shrink-0 items-center gap-1">
+                  {toast.actionProps && (
+                    <Toast.Action
+                      className={buttonVariants({ size: "xs" })}
+                      data-slot="toast-action"
+                    >
+                      {toast.actionProps.children}
+                    </Toast.Action>
+                  )}
+                  <Toast.Close
+                    aria-label="Dismiss notification"
+                    className={buttonVariants({
+                      size: "icon-xs",
+                      variant: "ghost",
+                    })}
+                    data-slot="toast-close"
                   >
-                    {toast.actionProps.children}
-                  </Toast.Action>
-                )}
+                    <XIcon
+                      className="size-3.5 text-muted-foreground"
+                      aria-hidden="true"
+                    />
+                  </Toast.Close>
+                </div>
               </Toast.Content>
             </Toast.Root>
           );
@@ -289,21 +322,45 @@ export type ToastPosition =
   | "bottom-center"
   | "bottom-right";
 
+export type ToastManagerInstance = ReturnType<typeof Toast.createToastManager>;
+
+export function createToastManager(): ToastManagerInstance {
+  return Toast.createToastManager();
+}
+
 export interface ToastProviderProps extends Toast.Provider.Props {
   position?: ToastPosition;
+  motionPreset?: ToastMotionPreset;
+  manager?: ToastManagerInstance;
+  viewportStyle?: React.CSSProperties;
   portalProps?: React.ComponentProps<typeof Toast.Portal>;
 }
 
 export function ToastProvider({
   children,
-  position = "bottom-right",
+  position = DEFAULT_ALERT_TOAST_CONFIG.toastPosition,
+  motionPreset = DEFAULT_ALERT_TOAST_CONFIG.motionPreset,
+  manager = toastManager,
+  limit = DEFAULT_ALERT_TOAST_CONFIG.toastMaxStack,
+  timeout = DEFAULT_ALERT_TOAST_CONFIG.toastDurationMs,
+  viewportStyle,
   portalProps,
   ...props
 }: ToastProviderProps): React.ReactElement {
   return (
-    <Toast.Provider toastManager={toastManager} {...props}>
+    <Toast.Provider
+      limit={limit}
+      timeout={timeout}
+      toastManager={manager}
+      {...props}
+    >
       {children}
-      <Toasts portalProps={portalProps} position={position} />
+      <Toasts
+        motionPreset={motionPreset}
+        portalProps={portalProps}
+        position={position}
+        viewportStyle={viewportStyle}
+      />
     </Toast.Provider>
   );
 }

@@ -22,7 +22,6 @@ async function addCookiesForBothOrigins(page: import("@playwright/test").Page) {
 }
 
 const APP_ROUTES = [
-  "/dev/ui",
   "/",
   "/dashboard",
   "/vouchers",

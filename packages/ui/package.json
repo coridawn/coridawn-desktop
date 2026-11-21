@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     "./globals.css": "./src/styles/globals.css",
+    "./styles/alerts-toasts.json": "./src/styles/alerts-toasts.json",
     "./postcss.config": "./postcss.config.mjs",
     "./components/ai": "./src/components/ai/index.ts",
     "./components/ai-elements": "./src/components/ai-elements/index.ts",

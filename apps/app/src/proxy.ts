@@ -33,9 +33,13 @@ export async function proxy(request: NextRequest) {
   }
 
   if (
-    pathname.startsWith("/dev/") &&
-    (process.env.NODE_ENV !== "production" || process.env.ENABLE_DEV_UI === "1")
+    pathname === "/dev" ||
+    pathname.startsWith("/dev/") ||
+    pathname.startsWith("/api/dev/")
   ) {
+    if (process.env.NODE_ENV === "production") {
+      return new NextResponse(null, { status: 404 });
+    }
     return NextResponse.next();
   }
 

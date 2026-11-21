@@ -1,14 +1,53 @@
 import { cva, type VariantProps } from "class-variance-authority";
 import type * as React from "react";
 import { cn } from "@indisoftpro/ui/lib/utils";
+import { buttonVariants } from "@indisoftpro/ui/components/ui/button";
+import { XIcon } from "@indisoftpro/ui/components/ui/icons";
 
 const alertVariants = cva(
   "relative grid w-full items-start gap-x-2.5 gap-y-1 rounded-card border-0 bg-card p-[var(--space-card-pad-sm)] text-card-foreground text-label shadow-banner has-[>svg]:grid-cols-[calc(var(--spacing)*4)_1fr] sm:has-data-[slot=alert-action]:grid-cols-[1fr_auto] sm:has-[>svg]:has-data-[slot=alert-action]:grid-cols-[calc(var(--spacing)*4)_1fr_auto] [&>svg]:mt-0.5 [&>svg]:size-4",
   {
+    compoundVariants: [
+      {
+        emphasis: "left-accent",
+        variant: "default",
+        className:
+          "border-s-[length:var(--alert-accent-width,3px)] border-s-border",
+      },
+      {
+        emphasis: "left-accent",
+        variant: "error",
+        className:
+          "border-s-[length:var(--alert-accent-width,3px)] border-s-destructive",
+      },
+      {
+        emphasis: "left-accent",
+        variant: "info",
+        className:
+          "border-s-[length:var(--alert-accent-width,3px)] border-s-info",
+      },
+      {
+        emphasis: "left-accent",
+        variant: "success",
+        className:
+          "border-s-[length:var(--alert-accent-width,3px)] border-s-success",
+      },
+      {
+        emphasis: "left-accent",
+        variant: "warning",
+        className:
+          "border-s-[length:var(--alert-accent-width,3px)] border-s-warning",
+      },
+    ],
     defaultVariants: {
+      emphasis: "soft",
       variant: "default",
     },
     variants: {
+      emphasis: {
+        soft: "",
+        "left-accent": "",
+      },
       variant: {
         default: "bg-card text-card-foreground [&>svg]:text-muted-foreground",
         error:
@@ -24,18 +63,41 @@ const alertVariants = cva(
 );
 
 export function Alert({
+  children,
   className,
+  dismissible = false,
+  emphasis,
+  onDismiss,
   variant,
   ...props
 }: React.ComponentProps<"div"> &
-  VariantProps<typeof alertVariants>): React.ReactElement {
+  VariantProps<typeof alertVariants> & {
+    dismissible?: boolean;
+    onDismiss?: () => void;
+  }): React.ReactElement {
   return (
     <div
-      className={cn(alertVariants({ variant }), className)}
+      className={cn(alertVariants({ emphasis, variant }), className)}
       data-slot="alert"
       role="alert"
       {...props}
-    />
+    >
+      {children}
+      {dismissible && (
+        <button
+          aria-label="Dismiss alert"
+          className={cn(
+            buttonVariants({ size: "icon-xs", variant: "ghost" }),
+            "justify-self-end sm:col-start-3 sm:row-start-1",
+          )}
+          data-slot="alert-dismiss"
+          onClick={onDismiss}
+          type="button"
+        >
+          <XIcon aria-hidden="true" className="size-3.5" />
+        </button>
+      )}
+    </div>
   );
 }
 

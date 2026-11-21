@@ -1,0 +1,43 @@
+{
+  "motionPreset": "slide",
+  "toastPosition": "bottom-right",
+  "toastDurationMs": 4500,
+  "toastMaxStack": 3,
+  "toastWidthPx": 360,
+  "alertEmphasis": "soft",
+  "alertBorderLeftWidthPx": 3,
+  "presets": {
+    "subtle": {
+      "label": "Subtle",
+      "description": "Fast, low-displacement lift tuned for dense workflows.",
+      "durationMs": 180,
+      "ease": "cubic-bezier(0.22, 1, 0.36, 1)",
+      "enterScale": 0.98,
+      "enterOffset": "8px"
+    },
+    "slide": {
+      "label": "Slide",
+      "description": "Crisp edge-entry glide anchored to the selected corner.",
+      "durationMs": 300,
+      "ease": "cubic-bezier(0.22, 1, 0.36, 1)",
+      "enterScale": 1,
+      "enterOffset": "100%"
+    },
+    "spring": {
+      "label": "Spring",
+      "description": "Responsive damped scale-and-slide emphasis without bounce.",
+      "durationMs": 300,
+      "ease": "cubic-bezier(0.22, 1, 0.36, 1)",
+      "enterScale": 0.95,
+      "enterOffset": "20px"
+    },
+    "fade": {
+      "label": "Fade",
+      "description": "Zero-travel opacity dissolve, ideal for calm or reduced motion.",
+      "durationMs": 200,
+      "ease": "cubic-bezier(0.2, 0, 0, 1)",
+      "enterScale": 1,
+      "enterOffset": "0px"
+    }
+  }
+}

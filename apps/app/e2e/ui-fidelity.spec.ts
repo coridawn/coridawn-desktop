@@ -195,17 +195,9 @@ test.describe("UI Fidelity & Contrast Spec (C1, C2, C3, C4)", () => {
     await createCompany(page.context().request);
     await addCookiesForBothOrigins(page);
 
-    await page.goto(`${app}/dev/ui`, { waitUntil: "domcontentloaded" });
-    await page.waitForTimeout(500);
-
-    const devAxe = await new AxeBuilder({ page })
-      .withRules(["color-contrast"])
-      .analyze();
-    expect(devAxe.violations, "axe color-contrast on /dev/ui").toEqual([]);
-
-    const devBodyText = await page.locator("body").innerText();
-    expect(devBodyText).not.toMatch(
-      /\b(voucher|vouchers|ledger|ledgers|posthog|shopify|sidekick|tally|vyapar|busy)\b/i,
-    );
+    const devRes = await page.goto(`${app}/dev/ui`, {
+      waitUntil: "domcontentloaded",
+    });
+    expect(devRes?.status()).toBe(404);
   });
 });

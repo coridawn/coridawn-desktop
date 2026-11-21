@@ -20,7 +20,6 @@ const roots = [
   `${app}/notifications`,
   `${accounts}/`,
   `${accounts}/onboarding`,
-  `${app}/dev/ui`,
 ];
 
 test("route crawl: every same-origin link responds without errors", async ({

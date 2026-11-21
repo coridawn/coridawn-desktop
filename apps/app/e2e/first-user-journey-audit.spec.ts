@@ -53,10 +53,9 @@ test.describe("Phase 0: Baseline First-User Journey Defect Audit", () => {
     });
     expect(co.companyId).toBeTruthy();
 
-    // Baseline check: /api/demo/* must be 403/404 in production (`next start`);
-    // `/dev/ui` is currently 200 when `ENABLE_DEV_UI=1` (recorded as LB-14 to lock down in Phase 6/9).
+    // LB-14: /dev/ui and /api/demo/* must be 403/404 in production (`next start`).
     const devUiRes = await page.request.get(`${appUrl}/dev/ui`);
-    expect([200, 404]).toContain(devUiRes.status());
+    expect(devUiRes.status()).toBe(404);
     const demoEnterRes = await page.request.post(
       `${accountsUrl}/api/demo/enter`,
       {

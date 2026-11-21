@@ -74,11 +74,11 @@ test("accounts onboarding gates behind sign-in", async ({ page }) => {
   ).toBeVisible();
 });
 
-test("dev gallery renders and toast works", async ({ page }) => {
+test("dev gallery returns 404 in production builds (LB-14)", async ({
+  page,
+}) => {
   await signInAs(page.context(), { role: "owner", name: "QA Gallery Owner" });
   await createCompany(page.context().request);
-  await page.goto(`${app}/dev/ui`);
-  await expect(page.getByRole("heading", { name: "UI gallery" })).toBeVisible();
-  await page.getByRole("button", { name: "Toast" }).click();
-  await expect(page.getByText(/^(?:Entry|Voucher) saved$/)).toBeVisible();
+  const res = await page.goto(`${app}/dev/ui`);
+  expect(res?.status()).toBe(404);
 });

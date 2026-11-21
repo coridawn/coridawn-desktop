@@ -26,6 +26,10 @@
       "types": "./src/plans.ts",
       "default": "./src/plans.ts"
     },
+    "./email-templates": {
+      "types": "./src/email-templates.ts",
+      "default": "./src/email-templates.ts"
+    },
     "./testing/session": {
       "types": "./src/testing/session.ts",
       "default": "./src/testing/session.ts"

@@ -46,7 +46,6 @@ export default defineConfig({
         APP_URL: process.env.E2E_APP_URL ?? "http://localhost:3300",
         BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET ?? "",
         DATABASE_URL: process.env.DATABASE_URL ?? "",
-        ENABLE_DEV_UI: "1",
         JOB_RUNNER_SECRET: jobRunnerSecret,
         QA_MODE: "1",
         QA_PORT: process.env.QA_PORT ?? "54340",
