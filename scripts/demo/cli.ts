@@ -12,6 +12,7 @@ import {
 import { seedShowcaseCpcLayer } from "./showcase/cpc-layer";
 import { seedShowcaseFoundation } from "./showcase/foundation";
 import { seedShowcaseTransactions } from "./showcase/simulator";
+import { seedStarterCompany } from "./starter/seed-starter";
 import type {
   DemoCliOptions,
   DemoCommand,
@@ -251,7 +252,23 @@ async function runCli(argv: string[]): Promise<void> {
           needsAllocationItems: cpc.needsAllocationVoucherIds.length,
         };
       } else {
-        logger.info(`${spec.slug}: starter seeder pending Phase 7`);
+        const starter = await logger.phase(
+          `Seed ${spec.slug} starter company`,
+          () => seedStarterCompany(sql, spec, fyWindow, options.seed),
+          (r) =>
+            `${r.itemCount} items, ${r.partyCount} parties, ${r.voucherCount} vouchers`,
+        );
+        await markDemoSeedCompleted(sql, spec.companyId, starter.ownerUserId, {
+          slug: spec.slug,
+          asOf: fyWindow.asOf,
+          seed: options.seed,
+          scale: options.scale,
+        });
+        counts = {
+          items: starter.itemCount,
+          parties: starter.partyCount,
+          vouchersPosted: starter.voucherCount,
+        };
       }
 
       summaries.push({
