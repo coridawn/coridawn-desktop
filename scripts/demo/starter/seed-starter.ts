@@ -320,6 +320,9 @@ export async function seedStarterCompany(
       ["Packaged Mineral Water 500ml (Case 24)", "BEV-01", 190, 260, 18],
     ] as const;
 
+    const godowns = await stockMasters.listGodowns(scope);
+    const mainGodownId = godowns[0]?.id ?? null;
+
     const items: Array<{
       id: string;
       name: string;
@@ -338,8 +341,13 @@ export async function seedStarterCompany(
         sellingPrice: sell.toFixed(2),
         itemType: "stock",
         openingDate: startDate,
-        openingQuantity: String(qty),
-        openingRate: buy.toFixed(2),
+        openingBalances: [
+          {
+            godownId: mainGodownId,
+            quantity: String(qty),
+            rate: buy.toFixed(2),
+          },
+        ],
       });
       items.push({
         id: saved.id,
@@ -366,6 +374,11 @@ export async function seedStarterCompany(
         accountId: stockOpenId,
         amount: totalOpenStock.toFixed(2),
         type: "Dr",
+      });
+      await setLedgerOpeningBalance(scope, {
+        accountId: ledgersByName["Owner / Proprietor"]!,
+        amount: totalOpenStock.plus("450000.00").toFixed(2),
+        type: "Cr",
       });
     }
 
