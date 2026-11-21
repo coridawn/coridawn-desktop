@@ -181,6 +181,15 @@ export const reportCatalogue: ReportDefinition[] = [
     href: "/gst/tds-tcs",
   },
   {
+    id: "report-studio",
+    name: "Report Studio (Visual & Guarded SQL)",
+    description:
+      "Drag-free visual query builder and read-only PostgreSQL SQL studio across curated reporting views.",
+    kind: "bar",
+    group: "AI & Enterprise",
+    href: "/reports/studio",
+  },
+  {
     id: "ai-saved-reports",
     name: "AI Saved Reports",
     description:

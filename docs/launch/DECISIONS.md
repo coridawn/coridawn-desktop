@@ -21,3 +21,4 @@
 19. Notifications upgrade to an event-driven pipeline (`notification_event`, `notification`, `notification_preference`, `notification_delivery`) with SSE live stream + polling fallback and inline PO approval actions.
 20. Home canvas implements a native zero-extra-dependency 12-column responsive drag/resize grid with keyboard arrow move/resize and undo/redo, powered strictly by `@indisoftpro/services` reporting helpers.
 21. Report Studio SQL mode strictly enforces an allowlisted `reporting.rpt_*` view schema, AST read-only single-SELECT parser guard, `BEGIN READ ONLY` + `statement_timeout = 5000ms` + `EXPLAIN` cost guard + `SET LOCAL` RLS tenant/centre variables.
+22. Home Canvas stores per-user layout and company custom card definitions in Postgres (`dashboard_layout`, `dashboard_custom_card`) with full-grid fallback presets (`Owner`, `Accountant`, `Sales Ops`, `Minimal`) and company-prefixed links via `useCompanyHref()`.

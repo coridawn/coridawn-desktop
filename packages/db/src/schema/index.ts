@@ -17,3 +17,4 @@ export * from "./procurement";
 export * from "./charges";
 export * from "./nav-favorites";
 export * from "./cpc";
+export * from "./studio";

@@ -110,7 +110,14 @@ import {
 import { useOptionalFavorites } from "@/components/shell/favorites-context";
 import { getNavIcon } from "@/components/shell/nav-icons";
 import { useOptionalShell } from "@/components/shell/shell-context";
+import { useCompanyHref } from "@/lib/company-urls";
 import { getCpcDashboardWidgetsAction } from "@/app/(shell)/accounting/cpc-actions";
+import { HomeCanvasWorkspace } from "@/components/home-canvas/home-canvas-workspace";
+import {
+  buildPresetLayout,
+  type BuiltinCardKey,
+  type HomeCanvasState,
+} from "@indisoftpro/services/dashboard/types";
 import type { CpcDashboardWidgets } from "@indisoftpro/services/cpc";
 import type { DashboardData, GstLiabilityPoint } from "@/lib/dashboard-data";
 
@@ -118,8 +125,10 @@ interface HomeViewProps {
   companyName: string;
   userName: string;
   isDemo?: boolean;
+  userRole?: string;
   dashboardData: DashboardData;
   checklist?: ChecklistItem[];
+  initialCanvasState?: HomeCanvasState;
   isLoading?: boolean;
   loadError?: string | null;
   onRetry?: () => void;
@@ -338,6 +347,7 @@ function CashFlowAnalyticsCard({
   weekly: CashFlowPoint[];
   monthly: CashFlowPoint[];
 }) {
+  const hrefFor = useCompanyHref();
   const [granularity, setGranularity] = React.useState<"monthly" | "weekly">(
     "monthly",
   );
@@ -369,7 +379,7 @@ function CashFlowAnalyticsCard({
   }, [series]);
 
   return (
-    <Frame className="@4xl/main:col-span-7">
+    <Frame className="h-full">
       <FrameHeader className="flex-row items-start justify-between gap-3">
         <div className="space-y-1">
           <FrameTitle>Cash flow trend</FrameTitle>
@@ -406,7 +416,7 @@ function CashFlowAnalyticsCard({
               <Button
                 size="sm"
                 variant="outline"
-                render={<Link href="/vouchers/new?type=receipt" />}
+                render={<Link href={hrefFor("/vouchers/new?type=receipt")} />}
               >
                 <PlusIcon className="size-3.5" />
                 Record receipt
@@ -496,6 +506,7 @@ function ReceivablesPayablesDonutCard({
 }: {
   dashboardData: DashboardData;
 }) {
+  const hrefFor = useCompanyHref();
   const pieData = React.useMemo(() => {
     const arTotal = new Decimal(dashboardData.receivablesSummary.total || "0");
     const apTotal = new Decimal(dashboardData.payablesSummary.total || "0");
@@ -521,13 +532,17 @@ function ReceivablesPayablesDonutCard({
   ]);
 
   return (
-    <Frame className="@4xl/main:col-span-5">
+    <Frame className="h-full">
       <FrameHeader className="flex-row items-start justify-between gap-3">
         <div className="space-y-1">
           <FrameTitle>Receivables &amp; Payables</FrameTitle>
           <FrameDescription>Open AR vs AP and aging buckets</FrameDescription>
         </div>
-        <Button variant="outline" size="sm" render={<Link href="/reminders" />}>
+        <Button
+          variant="outline"
+          size="sm"
+          render={<Link href={hrefFor("/reminders")} />}
+        >
           <SendIcon className="size-3.5" />
           Send reminders
         </Button>
@@ -549,7 +564,7 @@ function ReceivablesPayablesDonutCard({
               <Button
                 size="sm"
                 variant="outline"
-                render={<Link href="/vouchers/new?type=sales" />}
+                render={<Link href={hrefFor("/vouchers/new?type=sales")} />}
               >
                 <PlusIcon className="size-3.5" />
                 Create invoice
@@ -650,6 +665,7 @@ function GstLiabilityChartCard({
 }: {
   gstLiability: GstLiabilityPoint[];
 }) {
+  const hrefFor = useCompanyHref();
   const chartData = React.useMemo(
     () =>
       gstLiability.map((row) => ({
@@ -662,7 +678,7 @@ function GstLiabilityChartCard({
   );
 
   return (
-    <Frame className="@4xl/main:col-span-6">
+    <Frame className="h-full">
       <FrameHeader className="flex-row items-start justify-between gap-3">
         <div className="space-y-1">
           <FrameTitle>6-Month GST liability</FrameTitle>
@@ -670,7 +686,11 @@ function GstLiabilityChartCard({
             Output GST vs eligible Input Tax Credit &amp; net payable
           </FrameDescription>
         </div>
-        <Button variant="ghost" size="sm" render={<Link href="/gst" />}>
+        <Button
+          variant="ghost"
+          size="sm"
+          render={<Link href={hrefFor("/gst")} />}
+        >
           GSTR summary
           <ArrowRightIcon className="size-3.5" />
         </Button>
@@ -689,7 +709,11 @@ function GstLiabilityChartCard({
               </EmptyDescription>
             </EmptyHeader>
             <EmptyContent>
-              <Button size="sm" variant="outline" render={<Link href="/gst" />}>
+              <Button
+                size="sm"
+                variant="outline"
+                render={<Link href={hrefFor("/gst")} />}
+              >
                 Open GST center
               </Button>
             </EmptyContent>
@@ -781,7 +805,7 @@ function ProfitAndHealthCard({
   ).toNumber();
 
   return (
-    <Frame className="@4xl/main:col-span-6">
+    <Frame className="h-full">
       <FrameHeader className="flex-row items-start justify-between gap-3">
         <div className="space-y-1">
           <FrameTitle>Profit flow &amp; business health</FrameTitle>
@@ -956,12 +980,16 @@ function statusVariant(
 function VouchersCommandGrid({
   recent,
   overdue,
+  initialTab,
 }: {
   recent: RecentEntryRow[];
   overdue: OverdueInvoiceRow[];
+  initialTab?: "recent" | "overdue";
 }) {
+  const hrefFor = useCompanyHref();
   const [tab, setTab] = React.useState<"recent" | "overdue">(
-    overdue.length > 0 && recent.length === 0 ? "overdue" : "recent",
+    initialTab ??
+      (overdue.length > 0 && recent.length === 0 ? "overdue" : "recent"),
   );
 
   const rows: VoucherGridRow[] = React.useMemo(() => {
@@ -975,7 +1003,7 @@ function VouchersCommandGrid({
         date: item.dueDate ?? item.date,
         amount: item.outstanding || item.amount,
         status: "overdue",
-        href: `/vouchers/${item.voucherId}`,
+        href: hrefFor(`/vouchers/${item.voucherId}`),
       }));
     }
     return recent.map((item) => ({
@@ -987,9 +1015,9 @@ function VouchersCommandGrid({
       date: item.date,
       amount: item.amount,
       status: item.status,
-      href: `/vouchers/${item.voucherId}`,
+      href: hrefFor(`/vouchers/${item.voucherId}`),
     }));
-  }, [tab, recent, overdue]);
+  }, [tab, recent, overdue, hrefFor]);
 
   const columns = React.useMemo<
     ColumnDef<DataGridFeatures, VoucherGridRow, unknown>[]
@@ -1092,7 +1120,7 @@ function VouchersCommandGrid({
   });
 
   return (
-    <Frame>
+    <Frame className="h-full">
       <FrameHeader className="flex-row flex-wrap items-center justify-between gap-3">
         <div className="space-y-1">
           <FrameTitle>Recent &amp; overdue vouchers</FrameTitle>
@@ -1114,7 +1142,11 @@ function VouchersCommandGrid({
               </TabsTrigger>
             </TabsList>
           </Tabs>
-          <Button variant="ghost" size="sm" render={<Link href="/vouchers" />}>
+          <Button
+            variant="ghost"
+            size="sm"
+            render={<Link href={hrefFor("/vouchers")} />}
+          >
             View all
             <ArrowRightIcon className="size-3.5" />
           </Button>
@@ -1142,7 +1174,7 @@ function VouchersCommandGrid({
               <Button
                 size="sm"
                 variant="outline"
-                render={<Link href="/vouchers/new?type=sales" />}
+                render={<Link href={hrefFor("/vouchers/new?type=sales")} />}
               >
                 <PlusIcon className="size-3.5" />
                 Create invoice
@@ -1172,16 +1204,30 @@ function VouchersCommandGrid({
 
 export function HomeView({
   companyName,
+  userRole,
   dashboardData,
   checklist = [],
+  initialCanvasState,
   isLoading = false,
   loadError = null,
   onRetry,
 }: HomeViewProps) {
   const router = useRouter();
+  const hrefFor = useCompanyHref();
   const { ask } = useAiPanel();
   const shell = useOptionalShell();
   const cpcEnabled = shell?.cpcEnabled ?? false;
+  const canEdit = (userRole ?? "owner") !== "viewer";
+  const fallbackCanvasState = React.useMemo<HomeCanvasState>(
+    () => ({
+      presetKey: "owner",
+      cards: buildPresetLayout("owner"),
+      customCards: [],
+      pendingApprovals: [],
+      inventoryAlerts: [],
+    }),
+    [],
+  );
   const [cpcWidgets, setCpcWidgets] =
     React.useState<CpcDashboardWidgets | null>(null);
 
@@ -1490,9 +1536,7 @@ export function HomeView({
   ];
 
   const salesKpi = dashboardData.kpis.find((k) => k.key === "sales");
-  const cashKpi = dashboardData.kpis.find(
-    (k) => k.key === "cash_and_bank" || k.key === "cash" || k.key === "bank",
-  );
+  const expensesKpi = dashboardData.kpis.find((k) => k.key === "expenses");
   const overdueTotal = dashboardData.overdue.reduce((acc, row) => {
     try {
       return acc.plus(new Decimal(row.outstanding || row.amount || "0"));
@@ -1500,6 +1544,419 @@ export function HomeView({
       return acc;
     }
   }, new Decimal(0));
+
+  const renderBuiltinSlot = React.useCallback(
+    (key: BuiltinCardKey): React.ReactNode => {
+      switch (key) {
+        case "kpi_sales":
+          return (
+            <Frame className="h-full">
+              <FramePanel className="flex h-full flex-col justify-between gap-2">
+                <span className="text-xs font-medium text-muted-foreground">
+                  Sales recorded
+                </span>
+                <div className="text-lg font-semibold text-foreground tabular-nums">
+                  <Money value={salesKpi?.value ?? "0.00"} alignRight={false} />
+                </div>
+                <Link
+                  href={hrefFor("/reports/sales-register")}
+                  className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+                >
+                  Sales register
+                  <ArrowRightIcon className="size-3" />
+                </Link>
+              </FramePanel>
+            </Frame>
+          );
+
+        case "kpi_purchases":
+          return (
+            <Frame className="h-full">
+              <FramePanel className="flex h-full flex-col justify-between gap-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-medium text-muted-foreground">
+                    Purchases &amp; expenses
+                  </span>
+                  <Badge variant="outline">Period</Badge>
+                </div>
+                <div className="text-lg font-semibold text-foreground tabular-nums">
+                  <Money
+                    value={
+                      expensesKpi?.value ??
+                      dashboardData.profitFlow.directCosts ??
+                      "0.00"
+                    }
+                    alignRight={false}
+                  />
+                </div>
+                <Link
+                  href={hrefFor("/reports/purchase-register")}
+                  className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+                >
+                  Purchase register
+                  <ArrowRightIcon className="size-3" />
+                </Link>
+              </FramePanel>
+            </Frame>
+          );
+
+        case "kpi_receivables":
+          return (
+            <Frame className="h-full">
+              <FramePanel className="flex h-full flex-col justify-between gap-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-medium text-muted-foreground">
+                    Receivables &amp; overdue
+                  </span>
+                  <Badge
+                    variant={
+                      overdueTotal.gt(0) ? "warning-light" : "success-light"
+                    }
+                  >
+                    {overdueTotal.gt(0)
+                      ? `${dashboardData.overdue.length} overdue`
+                      : "On time"}
+                  </Badge>
+                </div>
+                <div className="text-lg font-semibold text-foreground tabular-nums">
+                  <Money
+                    value={dashboardData.receivablesSummary.total}
+                    alignRight={false}
+                  />
+                </div>
+                <Link
+                  href={hrefFor("/reports/receivables")}
+                  className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+                >
+                  Overdue:{" "}
+                  <Money value={overdueTotal.toFixed(2)} alignRight={false} />
+                </Link>
+              </FramePanel>
+            </Frame>
+          );
+
+        case "kpi_net_profit":
+          return (
+            <Frame className="h-full">
+              <FramePanel className="flex h-full flex-col justify-between gap-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-medium text-muted-foreground">
+                    Net profit / loss
+                  </span>
+                  <Badge
+                    variant={
+                      dashboardData.profitFlow.isProfit
+                        ? "success-light"
+                        : "destructive-light"
+                    }
+                  >
+                    {dashboardData.profitFlow.isProfit ? "Profit" : "Loss"}
+                  </Badge>
+                </div>
+                <div className="text-lg font-semibold text-foreground tabular-nums">
+                  <Money
+                    value={dashboardData.profitFlow.netProfit}
+                    alignRight={false}
+                    negativeDanger
+                  />
+                </div>
+                <Link
+                  href={hrefFor("/reports/profit-loss")}
+                  className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+                >
+                  Profit &amp; Loss
+                  <ArrowRightIcon className="size-3" />
+                </Link>
+              </FramePanel>
+            </Frame>
+          );
+
+        case "cash_flow_trend":
+          return (
+            <CashFlowAnalyticsCard
+              weekly={dashboardData.cashFlowWeekly}
+              monthly={dashboardData.cashFlowMonthly}
+            />
+          );
+
+        case "receivables_payables_mix":
+          return <ReceivablesPayablesDonutCard dashboardData={dashboardData} />;
+
+        case "gst_liability_6m":
+          return (
+            <GstLiabilityChartCard gstLiability={dashboardData.gstLiability} />
+          );
+
+        case "profit_and_health":
+          return <ProfitAndHealthCard dashboardData={dashboardData} />;
+
+        case "top_customers":
+          return (
+            <Frame className="h-full">
+              <FrameHeader className="flex flex-row items-center justify-between gap-2">
+                <div>
+                  <FrameTitle>Top 5 customers</FrameTitle>
+                  <FrameDescription>
+                    Revenue and open dues in current period
+                  </FrameDescription>
+                </div>
+                <Button
+                  size="xs"
+                  variant="ghost"
+                  render={<Link href={hrefFor("/reports/receivables")} />}
+                >
+                  Receivables
+                  <ArrowRightIcon className="size-3" />
+                </Button>
+              </FrameHeader>
+              <FramePanel className="flex flex-col gap-2">
+                {dashboardData.topCustomers.length === 0 ? (
+                  <span className="text-xs text-muted-foreground">
+                    No customer sales recorded in this period.
+                  </span>
+                ) : (
+                  dashboardData.topCustomers.slice(0, 5).map((cust) => (
+                    <div
+                      key={cust.accountId}
+                      className="flex items-center justify-between gap-2 text-xs"
+                    >
+                      <span className="truncate font-medium text-foreground">
+                        {cust.name}
+                      </span>
+                      <div className="flex shrink-0 items-center gap-2 tabular-nums">
+                        <span className="font-semibold text-foreground">
+                          <Money value={cust.revenue} alignRight />
+                        </span>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </FramePanel>
+            </Frame>
+          );
+
+        case "expense_breakdown":
+          return (
+            <Frame className="h-full">
+              <FrameHeader className="flex flex-row items-center justify-between gap-2">
+                <div>
+                  <FrameTitle>Expense breakdown</FrameTitle>
+                  <FrameDescription>
+                    Highest operating spend categories
+                  </FrameDescription>
+                </div>
+                <Button
+                  size="xs"
+                  variant="ghost"
+                  render={<Link href={hrefFor("/reports/profit-loss")} />}
+                >
+                  P&amp;L
+                  <ArrowRightIcon className="size-3" />
+                </Button>
+              </FrameHeader>
+              <FramePanel className="flex flex-col gap-2">
+                {dashboardData.expenses.length === 0 ? (
+                  <span className="text-xs text-muted-foreground">
+                    No expenses recorded in this period.
+                  </span>
+                ) : (
+                  dashboardData.expenses.slice(0, 6).map((item) => (
+                    <div
+                      key={item.accountName}
+                      className="flex items-center justify-between gap-2 text-xs"
+                    >
+                      <span className="truncate font-medium text-foreground">
+                        {item.accountName}
+                      </span>
+                      <span className="shrink-0 font-semibold text-foreground tabular-nums">
+                        <Money value={item.amount} alignRight />
+                      </span>
+                    </div>
+                  ))
+                )}
+              </FramePanel>
+            </Frame>
+          );
+
+        case "recent_vouchers":
+          return (
+            <VouchersCommandGrid
+              recent={dashboardData.recent}
+              overdue={dashboardData.overdue}
+              initialTab="recent"
+            />
+          );
+
+        case "overdue_invoices":
+          return (
+            <Frame className="h-full">
+              <FrameHeader className="flex flex-row items-center justify-between gap-2">
+                <div>
+                  <FrameTitle>Overdue invoices</FrameTitle>
+                  <FrameDescription>
+                    Receivables past due date requiring follow-up
+                  </FrameDescription>
+                </div>
+                <Button
+                  size="xs"
+                  variant="ghost"
+                  render={<Link href={hrefFor("/reports/receivables")} />}
+                >
+                  Ageing
+                  <ArrowRightIcon className="size-3" />
+                </Button>
+              </FrameHeader>
+              <FramePanel className="flex flex-col gap-2">
+                {dashboardData.overdue.length === 0 ? (
+                  <span className="text-xs text-muted-foreground">
+                    All customer bills are settled or within due terms.
+                  </span>
+                ) : (
+                  dashboardData.overdue.slice(0, 6).map((row) => (
+                    <div
+                      key={row.voucherId}
+                      className="flex items-center justify-between gap-2 text-xs"
+                    >
+                      <Link
+                        href={hrefFor(`/vouchers/${row.voucherId}`)}
+                        className="truncate font-medium text-foreground hover:underline"
+                      >
+                        {row.voucherNumber} · {row.partyName}
+                      </Link>
+                      <div className="flex shrink-0 items-center gap-2 tabular-nums">
+                        <Badge variant="destructive-light">
+                          {row.daysLate > 0 ? `${row.daysLate}d` : "Due"}
+                        </Badge>
+                        <span className="font-semibold text-foreground">
+                          <Money
+                            value={row.outstanding || row.amount}
+                            alignRight={false}
+                          />
+                        </span>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </FramePanel>
+            </Frame>
+          );
+
+        case "top_profit_centres":
+          return (
+            <Frame className="h-full">
+              <FrameHeader className="flex flex-row items-center justify-between gap-2">
+                <div>
+                  <FrameTitle>Top profit centres</FrameTitle>
+                  <FrameDescription>
+                    Net profitability (
+                    {cpcWidgets?.fromDate ?? dashboardData.period.from} to{" "}
+                    {cpcWidgets?.toDate ?? dashboardData.period.to})
+                  </FrameDescription>
+                </div>
+                <Button
+                  size="xs"
+                  variant="ghost"
+                  render={<Link href={hrefFor("/reports/pc-comparison")} />}
+                >
+                  Compare branches
+                  <ArrowRightIcon className="size-3" />
+                </Button>
+              </FrameHeader>
+              <FramePanel className="flex flex-col gap-2">
+                {!cpcWidgets || cpcWidgets.topProfitCentres.length === 0 ? (
+                  <span className="text-xs text-muted-foreground">
+                    No profit centre transactions posted yet.
+                  </span>
+                ) : (
+                  cpcWidgets.topProfitCentres.map((pc) => (
+                    <div
+                      key={pc.id}
+                      className="flex items-center justify-between gap-2 text-xs"
+                    >
+                      <Link
+                        href={hrefFor(
+                          `/reports/pc-breakup?profitCentreId=${pc.id}`,
+                        )}
+                        className="truncate font-medium text-foreground hover:underline"
+                      >
+                        {pc.name}
+                      </Link>
+                      <div className="flex shrink-0 items-center gap-2 tabular-nums">
+                        <span className="text-muted-foreground">
+                          {pc.marginPercent}% margin
+                        </span>
+                        <span className="font-semibold text-foreground">
+                          <Money value={pc.netProfit} alignRight />
+                        </span>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </FramePanel>
+            </Frame>
+          );
+
+        case "top_cost_centres":
+          return (
+            <Frame className="h-full">
+              <FrameHeader className="flex flex-row items-center justify-between gap-2">
+                <div>
+                  <FrameTitle>Top cost centres by spend</FrameTitle>
+                  <FrameDescription>
+                    Share of tracked operating costs
+                  </FrameDescription>
+                </div>
+                <Button
+                  size="xs"
+                  variant="ghost"
+                  render={<Link href={hrefFor("/reports/cc-summary")} />}
+                >
+                  Cost summary
+                  <ArrowRightIcon className="size-3" />
+                </Button>
+              </FrameHeader>
+              <FramePanel className="flex flex-col gap-2">
+                {!cpcWidgets || cpcWidgets.topCostCentres.length === 0 ? (
+                  <span className="text-xs text-muted-foreground">
+                    No cost centre expenses allocated yet.
+                  </span>
+                ) : (
+                  cpcWidgets.topCostCentres.map((cc) => (
+                    <div
+                      key={cc.id}
+                      className="flex items-center justify-between gap-2 text-xs"
+                    >
+                      <Link
+                        href={hrefFor(
+                          `/reports/cc-voucher-register?costCentreId=${cc.id}`,
+                        )}
+                        className="truncate font-medium text-foreground hover:underline"
+                      >
+                        {cc.name}
+                      </Link>
+                      <div className="flex shrink-0 items-center gap-2 tabular-nums">
+                        <span className="text-muted-foreground">
+                          {cc.sharePercent}%
+                        </span>
+                        <span className="font-semibold text-foreground">
+                          <Money value={cc.expense} alignRight />
+                        </span>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </FramePanel>
+            </Frame>
+          );
+
+        case "pending_approvals":
+        case "inventory_alerts":
+        default:
+          return null;
+      }
+    },
+    [salesKpi, expensesKpi, overdueTotal, dashboardData, cpcWidgets, hrefFor],
+  );
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col items-center px-4 py-8 sm:px-8 sm:py-10">
@@ -1673,7 +2130,7 @@ export function HomeView({
                 <Button
                   variant="secondary"
                   size="sm"
-                  render={<Link href={card.href} />}
+                  render={<Link href={hrefFor(card.href)} />}
                   className="rounded-md px-3.5 text-xs font-semibold"
                 >
                   {card.actionText}
@@ -1726,7 +2183,7 @@ export function HomeView({
             <Button
               size="sm"
               variant="outline"
-              render={<Link href="/dashboard" />}
+              render={<Link href={hrefFor("/dashboard")} />}
             >
               <BarChart3Icon className="size-3.5" />
               Full analytics view
@@ -1754,7 +2211,7 @@ export function HomeView({
                 <Button
                   size="sm"
                   variant="outline"
-                  render={<Link href="/reports/needs-allocation" />}
+                  render={<Link href={hrefFor("/reports/needs-allocation")} />}
                 >
                   Assign now
                   <ArrowRightIcon className="size-3.5" />
@@ -1763,239 +2220,14 @@ export function HomeView({
             </Alert>
           )}
 
-          {/* 4-KPI Summary Strip */}
-          <Frame>
-            <FramePanel>
-              <div className="grid grid-cols-1 gap-4 @md/main:grid-cols-2 @4xl/main:grid-cols-4">
-                <div className="space-y-1">
-                  <span className="text-xs font-medium text-muted-foreground">
-                    Sales recorded
-                  </span>
-                  <div className="text-lg font-semibold text-foreground tabular-nums">
-                    <Money
-                      value={salesKpi?.value ?? "0.00"}
-                      alignRight={false}
-                    />
-                  </div>
-                  <Link
-                    href="/reports/sales-register"
-                    className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
-                  >
-                    Sales register
-                    <ArrowRightIcon className="size-3" />
-                  </Link>
-                </div>
-
-                <div className="space-y-1">
-                  <span className="text-xs font-medium text-muted-foreground">
-                    Cash &amp; bank balance
-                  </span>
-                  <div className="text-lg font-semibold text-foreground tabular-nums">
-                    <Money
-                      value={cashKpi?.value ?? "0.00"}
-                      alignRight={false}
-                    />
-                  </div>
-                  <Link
-                    href="/reports/cash-bank"
-                    className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
-                  >
-                    Cash &amp; bank book
-                    <ArrowRightIcon className="size-3" />
-                  </Link>
-                </div>
-
-                <div className="space-y-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-medium text-muted-foreground">
-                      Receivables &amp; overdue
-                    </span>
-                    <Badge
-                      variant={
-                        overdueTotal.gt(0) ? "warning-light" : "success-light"
-                      }
-                    >
-                      {overdueTotal.gt(0)
-                        ? `${dashboardData.overdue.length} overdue`
-                        : "On time"}
-                    </Badge>
-                  </div>
-                  <div className="text-lg font-semibold text-foreground tabular-nums">
-                    <Money
-                      value={dashboardData.receivablesSummary.total}
-                      alignRight={false}
-                    />
-                  </div>
-                  <Link
-                    href="/reports/receivables"
-                    className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
-                  >
-                    Overdue:{" "}
-                    <Money value={overdueTotal.toFixed(2)} alignRight={false} />
-                  </Link>
-                </div>
-
-                <div className="space-y-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-medium text-muted-foreground">
-                      Net profit / loss
-                    </span>
-                    <Badge
-                      variant={
-                        dashboardData.profitFlow.isProfit
-                          ? "success-light"
-                          : "destructive-light"
-                      }
-                    >
-                      {dashboardData.profitFlow.isProfit ? "Profit" : "Loss"}
-                    </Badge>
-                  </div>
-                  <div className="text-lg font-semibold text-foreground tabular-nums">
-                    <Money
-                      value={dashboardData.profitFlow.netProfit}
-                      alignRight={false}
-                      negativeDanger
-                    />
-                  </div>
-                  <Link
-                    href="/reports/profit-loss"
-                    className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
-                  >
-                    Profit &amp; Loss
-                    <ArrowRightIcon className="size-3" />
-                  </Link>
-                </div>
-              </div>
-            </FramePanel>
-          </Frame>
-
-          {/* Row 2: Cash Flow Area Chart + AR vs AP Donut */}
-          <div className="grid grid-cols-1 gap-6 @4xl/main:grid-cols-12">
-            <CashFlowAnalyticsCard
-              weekly={dashboardData.cashFlowWeekly}
-              monthly={dashboardData.cashFlowMonthly}
-            />
-            <ReceivablesPayablesDonutCard dashboardData={dashboardData} />
-          </div>
-
-          {/* Row 3: 6-Month GST Liability + Profit Flow & Health Gauges */}
-          <div className="grid grid-cols-1 gap-6 @4xl/main:grid-cols-12">
-            <GstLiabilityChartCard gstLiability={dashboardData.gstLiability} />
-            <ProfitAndHealthCard dashboardData={dashboardData} />
-          </div>
-
-          {/* Row 3b (CPC only): Profit Centres & Top Cost Centres */}
-          {cpcEnabled &&
-            cpcWidgets &&
-            (cpcWidgets.topProfitCentres.length > 0 ||
-              cpcWidgets.topCostCentres.length > 0) && (
-              <div
-                data-testid="home-cpc-widgets"
-                className="grid grid-cols-1 gap-6 @4xl/main:grid-cols-12"
-              >
-                <Frame className="@4xl/main:col-span-6">
-                  <FrameHeader className="flex flex-row items-center justify-between gap-2">
-                    <div>
-                      <FrameTitle>Top profit centres</FrameTitle>
-                      <FrameDescription>
-                        Net profitability ({cpcWidgets.fromDate} to{" "}
-                        {cpcWidgets.toDate})
-                      </FrameDescription>
-                    </div>
-                    <Button
-                      size="xs"
-                      variant="ghost"
-                      render={<Link href="/reports/pc-comparison" />}
-                    >
-                      Compare branches
-                      <ArrowRightIcon className="size-3" />
-                    </Button>
-                  </FrameHeader>
-                  <FramePanel className="flex flex-col gap-2">
-                    {cpcWidgets.topProfitCentres.length === 0 ? (
-                      <span className="text-xs text-muted-foreground">
-                        No profit centre transactions posted yet.
-                      </span>
-                    ) : (
-                      cpcWidgets.topProfitCentres.map((pc) => (
-                        <div
-                          key={pc.id}
-                          className="flex items-center justify-between gap-2 text-xs"
-                        >
-                          <Link
-                            href={`/reports/pc-breakup?profitCentreId=${pc.id}`}
-                            className="font-medium text-foreground hover:underline truncate"
-                          >
-                            {pc.name}
-                          </Link>
-                          <div className="flex items-center gap-2 shrink-0 tabular-nums">
-                            <span className="text-muted-foreground">
-                              {pc.marginPercent}% margin
-                            </span>
-                            <span className="font-semibold text-foreground">
-                              <Money value={pc.netProfit} alignRight />
-                            </span>
-                          </div>
-                        </div>
-                      ))
-                    )}
-                  </FramePanel>
-                </Frame>
-
-                <Frame className="@4xl/main:col-span-6">
-                  <FrameHeader className="flex flex-row items-center justify-between gap-2">
-                    <div>
-                      <FrameTitle>Top cost centres by spend</FrameTitle>
-                      <FrameDescription>
-                        Share of tracked operating costs
-                      </FrameDescription>
-                    </div>
-                    <Button
-                      size="xs"
-                      variant="ghost"
-                      render={<Link href="/reports/cc-summary" />}
-                    >
-                      Cost summary
-                      <ArrowRightIcon className="size-3" />
-                    </Button>
-                  </FrameHeader>
-                  <FramePanel className="flex flex-col gap-2">
-                    {cpcWidgets.topCostCentres.length === 0 ? (
-                      <span className="text-xs text-muted-foreground">
-                        No cost centre expenses allocated yet.
-                      </span>
-                    ) : (
-                      cpcWidgets.topCostCentres.map((cc) => (
-                        <div
-                          key={cc.id}
-                          className="flex items-center justify-between gap-2 text-xs"
-                        >
-                          <Link
-                            href={`/reports/cc-voucher-register?costCentreId=${cc.id}`}
-                            className="font-medium text-foreground hover:underline truncate"
-                          >
-                            {cc.name}
-                          </Link>
-                          <div className="flex items-center gap-2 shrink-0 tabular-nums">
-                            <span className="text-muted-foreground">
-                              {cc.sharePercent}%
-                            </span>
-                            <span className="font-semibold text-foreground">
-                              <Money value={cc.expense} alignRight />
-                            </span>
-                          </div>
-                        </div>
-                      ))
-                    )}
-                  </FramePanel>
-                </Frame>
-              </div>
-            )}
-
-          {/* Row 4: Recent & Overdue Vouchers ReUI DataGrid */}
-          <VouchersCommandGrid
-            recent={dashboardData.recent}
-            overdue={dashboardData.overdue}
+          <HomeCanvasWorkspace
+            companyName={companyName}
+            initialState={initialCanvasState ?? fallbackCanvasState}
+            dashboardData={dashboardData}
+            cpcWidgets={cpcWidgets}
+            cpcEnabled={cpcEnabled}
+            canEdit={canEdit}
+            renderBuiltinSlot={renderBuiltinSlot}
           />
         </section>
       )}

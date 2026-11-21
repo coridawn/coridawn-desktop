@@ -23,6 +23,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import type { DataGridFeatures } from "@indisoftpro/ui/components/reui/data-grid/data-grid";
 import { DataGridColumnHeader } from "@indisoftpro/ui/components/reui/data-grid/data-grid-column-header";
 import { RecordDataGrid } from "@/components/patterns/record-data-grid";
+import { useCompanyHref } from "@/lib/company-urls";
 import { SceneHeader } from "@/components/shell/scene-header";
 import { useAssistantPageContext } from "@/components/shell/ai-panel-context";
 import { useOptionalShell } from "@/components/shell/shell-context";
@@ -107,6 +108,7 @@ function ReportTable({
   onOpen: (id: string) => void;
   emptyLabel?: string;
 }) {
+  const hrefFor = useCompanyHref();
   const columns = useMemo<
     ColumnDef<DataGridFeatures, ReportDefinition, unknown>[]
   >(
@@ -156,7 +158,7 @@ function ReportTable({
               <div>
                 <Link
                   className="font-semibold hover:underline"
-                  href={r.href ?? `/reports/${r.id}`}
+                  href={hrefFor(r.href ?? `/reports/${r.id}`)}
                   onClick={() => onOpen(r.id)}
                 >
                   {r.name}
@@ -176,7 +178,7 @@ function ReportTable({
         },
       },
     ],
-    [favourites, recent, onToggleFavourite, onOpen],
+    [favourites, recent, onToggleFavourite, onOpen, hrefFor],
   );
 
   return (
@@ -190,6 +192,7 @@ function ReportTable({
 }
 
 export function ReportsIndex() {
+  const hrefFor = useCompanyHref();
   const shell = useOptionalShell();
   const cpcEnabled = shell?.cpcEnabled ?? false;
   const [query, setQuery] = useState("");
@@ -264,13 +267,22 @@ export function ReportsIndex() {
     <main className="flex flex-col gap-4 px-5 py-4">
       <SceneHeader
         actions={
-          <Button
-            size="lg"
-            data-primary-cta=""
-            render={<Link href="/reports/profit-loss" />}
-          >
-            View profit & loss
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              size="lg"
+              variant="outline"
+              render={<Link href={hrefFor("/reports/studio")} />}
+            >
+              Report Studio
+            </Button>
+            <Button
+              size="lg"
+              data-primary-cta=""
+              render={<Link href={hrefFor("/reports/profit-loss")} />}
+            >
+              View profit & loss
+            </Button>
+          </div>
         }
         description="Statements, registers and books computed from your posted entries."
         icon={
