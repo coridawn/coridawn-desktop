@@ -4,9 +4,12 @@ import { computeDemoFyWindows, resolveAsOfDate } from "./framework/clock";
 import { DemoLogger } from "./framework/logger";
 import {
   assertSafeDemoEnvironment,
+  markDemoSeedCompleted,
   removeDemoCompany,
+  resolveDemoOutputDir,
   resolveDemoSpecs,
 } from "./framework/safety";
+import { seedShowcaseFoundation } from "./showcase/foundation";
 import type {
   DemoCliOptions,
   DemoCommand,
@@ -50,6 +53,7 @@ export function parseDemoCliArgs(argv: string[]): DemoCliOptions {
   let company: DemoCompanyTarget = "all";
   let rawAsOf: string | undefined;
   let seed = 20250401;
+  let scale = 1;
   let verifyOnly = false;
   let allowRemote = false;
   let confirm: string | null = null;
@@ -68,6 +72,16 @@ export function parseDemoCliArgs(argv: string[]): DemoCliOptions {
         );
       }
       seed = parsedSeed;
+    } else if (arg.startsWith("--scale=")) {
+      const parsedScale = Number(arg.slice("--scale=".length));
+      if (
+        !Number.isFinite(parsedScale) ||
+        parsedScale <= 0 ||
+        parsedScale > 2
+      ) {
+        throw new Error(`Invalid --scale value "${arg}". Expected 0.1..2.0.`);
+      }
+      scale = parsedScale;
     } else if (arg === "--verify-only") {
       verifyOnly = true;
     } else if (arg === "--allow-remote") {
@@ -84,6 +98,7 @@ export function parseDemoCliArgs(argv: string[]): DemoCliOptions {
     company,
     asOf: resolveAsOfDate(rawAsOf),
     seed,
+    scale,
     verifyOnly,
     allowRemote,
     confirm,
@@ -131,7 +146,10 @@ async function runCli(argv: string[]): Promise<void> {
     if (options.command === "credentials") {
       const { readFileSync, existsSync } = await import("node:fs");
       const { resolve } = await import("node:path");
-      const credPath = resolve(process.cwd(), "demo/.credentials.local.json");
+      const credPath = resolve(
+        resolveDemoOutputDir(),
+        ".credentials.local.json",
+      );
       if (!existsSync(credPath)) {
         throw new Error(
           `Credentials file not found at ${credPath}. Run pnpm demo:seed first.`,
@@ -172,6 +190,46 @@ async function runCli(argv: string[]): Promise<void> {
       logger.info(
         `${spec.slug}: anchor asOf=${fyWindow.asOf}, priorFy=${fyWindow.priorFy.name}, currentFy=${fyWindow.currentFy.name}, seed=${options.seed}`,
       );
+
+      let counts: Record<string, number> = {};
+      if (spec.target === "showcase") {
+        const state = await logger.phase(
+          `Seed ${spec.slug} foundation`,
+          () => seedShowcaseFoundation(sql, spec, fyWindow, options.seed),
+          (s) =>
+            `${Object.keys(s.itemsBySku).length} items, ${Object.keys(s.partiesByKey).length} parties`,
+        );
+        await markDemoSeedCompleted(
+          sql,
+          spec.companyId,
+          state.personasByKey.owner!.userId,
+          {
+            slug: spec.slug,
+            asOf: fyWindow.asOf,
+            seed: options.seed,
+            scale: options.scale,
+          },
+        );
+        counts = {
+          personas: Object.keys(state.personasByKey).length,
+          godowns: Object.keys(state.godownsByKey).length,
+          stockGroups: Object.keys(state.stockGroupsByKey).length,
+          items: Object.keys(state.itemsBySku).length,
+          ledgers: Object.keys(state.ledgersByName).length,
+          parties: Object.keys(state.partiesByKey).length,
+          bankAccounts: Object.keys(state.bankAccountsByKey).length,
+          segments: Object.keys(state.segmentsByCode).length,
+          profitCentres: Object.keys(state.profitCentresByCode).length,
+          costCentres: Object.keys(state.costCentresByCode).length,
+          skfs: Object.keys(state.skfsByCode).length,
+          cycles: Object.keys(state.cyclesByName).length,
+          budgets: Object.keys(state.budgetsByKey).length,
+          charges: Object.keys(state.chargesByName).length,
+        };
+      } else {
+        logger.info(`${spec.slug}: starter seeder pending Phase 7`);
+      }
+
       summaries.push({
         slug: spec.slug,
         companyId: spec.companyId,
@@ -182,7 +240,7 @@ async function runCli(argv: string[]): Promise<void> {
         currentFy: fyWindow.currentFy.name,
         phases: logger.getTimings(),
         totalDurationMs: logger.totalDurationMs(),
-        counts: {},
+        counts,
       });
     }
 

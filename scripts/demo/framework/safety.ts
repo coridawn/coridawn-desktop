@@ -1,18 +1,30 @@
-import type { createSql } from "../../../packages/db/src/index";
+import { existsSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import {
+  recordAuditLogInTx,
+  withTenantTx,
+  type createSql,
+} from "../../../packages/db/src/index";
+import { calculateGstinChecksum } from "../../../packages/tax/src/index";
 import { deterministicUuid } from "./prng";
 import type { DemoCompanySpec, DemoCompanyTarget, DemoSlug } from "./types";
 
 type Sql = ReturnType<typeof createSql>;
+
+export function makeValidGstin(prefix14: string): string {
+  const clean = prefix14.trim().toUpperCase().slice(0, 14);
+  return `${clean}${calculateGstinChecksum(clean)}`;
+}
 
 export const DEMO_SHOWCASE_SPEC: DemoCompanySpec = {
   target: "showcase",
   slug: "aranya-crafts",
   companyId: deterministicUuid("company", "aranya-crafts"),
   companyName: "Aranya Crafts & Gifting Private Limited",
-  gstin: "08AABCA7421K1Z8",
+  gstin: makeValidGstin("06AABCA4128M1Z"),
   emailDomain: "aranya.demo.example",
-  ownerEmail: "arjun@aranya.demo.example",
-  ownerUserId: deterministicUuid("user", "arjun@aranya.demo.example"),
+  ownerEmail: "arjun.mehta@aranya.demo.example",
+  ownerUserId: deterministicUuid("user", "arjun.mehta@aranya.demo.example"),
 };
 
 export const DEMO_STARTER_SPEC: DemoCompanySpec = {
@@ -21,9 +33,12 @@ export const DEMO_STARTER_SPEC: DemoCompanySpec = {
   companyId: deterministicUuid("company", "sharma-tiffin"),
   companyName: "Sharma Tiffin & Catering (Demo)",
   gstin: null,
-  emailDomain: "sharma.demo.example",
-  ownerEmail: "rajesh@sharma.demo.example",
-  ownerUserId: deterministicUuid("user", "rajesh@sharma.demo.example"),
+  emailDomain: "sharma-tiffin.demo.example",
+  ownerEmail: "mohan.sharma@sharma-tiffin.demo.example",
+  ownerUserId: deterministicUuid(
+    "user",
+    "mohan.sharma@sharma-tiffin.demo.example",
+  ),
 };
 
 export function resolveDemoSpecs(target: DemoCompanyTarget): DemoCompanySpec[] {
@@ -121,10 +136,9 @@ export async function removeDemoCompany(
 
     const removedCompanyIds: string[] = [];
     for (const row of companies) {
-      // Clear RESTRICT / SET NULL FKs before company deletion triggers ON DELETE CASCADE.
+      // Clear RESTRICT / un-FK'd tables before company deletion triggers ON DELETE CASCADE.
       await tx`DELETE FROM grn_purchase_order WHERE company_id = ${row.id}::uuid`;
       await tx`DELETE FROM import_job WHERE company_id = ${row.id}::uuid`;
-      await tx`DELETE FROM onboarding_draft WHERE created_company_id = ${row.id}::uuid`;
       await tx`
         DELETE FROM company
         WHERE id = ${row.id}::uuid AND is_demo = true
@@ -179,4 +193,38 @@ export async function hasIncompleteDemoSeed(
   const r = rows[0];
   if (!r) return false;
   return Number(r.started) > Number(r.completed);
+}
+
+export function resolveDemoOutputDir(): string {
+  let cur = process.cwd();
+  for (let i = 0; i < 6; i += 1) {
+    if (existsSync(resolve(cur, "pnpm-workspace.yaml"))) {
+      return resolve(cur, "demo");
+    }
+    const parent = dirname(cur);
+    if (parent === cur) break;
+    cur = parent;
+  }
+  return resolve(process.cwd(), "demo");
+}
+
+/**
+ * Records DEMO_SEED_COMPLETED via the audit hash chain once all seed phases finish.
+ */
+export async function markDemoSeedCompleted(
+  sql: Sql,
+  companyId: string,
+  userId: string,
+  changes: Record<string, unknown>,
+): Promise<void> {
+  await withTenantTx(sql, companyId, userId, async (tx) => {
+    await recordAuditLogInTx(tx, {
+      companyId,
+      userId,
+      action: "DEMO_SEED_COMPLETED",
+      entityType: "demo_seed",
+      entityId: companyId,
+      changes,
+    });
+  });
 }

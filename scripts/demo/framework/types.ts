@@ -10,6 +10,7 @@ export interface DemoCliOptions {
   company: DemoCompanyTarget;
   asOf: IsoDate;
   seed: number;
+  scale: number;
   verifyOnly: boolean;
   allowRemote: boolean;
   confirm: string | null;
