@@ -21,6 +21,7 @@ import {
   FISCAL_MONTH_LABELS,
   type BudgetControlMode,
 } from "./types";
+import { emitNotificationEventInTx } from "../notifications/events";
 
 type Sql = ReturnType<typeof createSql>;
 const pgClient = createSql();
@@ -2063,6 +2064,21 @@ export async function evaluateBudgetControlInTx(
           projectedPaise,
           overagePaise,
         },
+      });
+      await emitNotificationEventInTx(tx, {
+        companyId: scope.companyId,
+        actorUserId: scope.userId,
+        eventType: "budget_threshold_breached",
+        category: "budgets_cpc",
+        severity: "warning",
+        title: `Budget exceeded — ${meta.name}`,
+        body: baseMsg,
+        link: "/accounting/budgets",
+        entityType: chk.dimension,
+        entityId: chk.centreId,
+        dedupeKey: `budget-breach:${chk.dimension}:${chk.centreId}:${opts.sourceType}:${opts.sourceRef ?? opts.postingDate}:${projectedPaise}`,
+        targetMinRole: "accountant",
+        broadcastIfNoTargetMatch: true,
       });
       warnings.push(baseMsg);
       details.push({

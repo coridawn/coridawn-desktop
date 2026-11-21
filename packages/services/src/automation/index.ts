@@ -938,7 +938,10 @@ export function createAutomationService(deps?: {
       tx.execute<NotificationRow>(sql`
         SELECT id, kind, title, body, link, read_at::text AS "readAt",
                created_at::text AS "createdAt"
-        FROM notification WHERE company_id = ${scope.companyId}::uuid
+        FROM notification
+        WHERE company_id = ${scope.companyId}::uuid
+          AND archived_at IS NULL
+          AND (recipient_user_id IS NULL OR recipient_user_id = ${scope.userId})
         ORDER BY created_at DESC LIMIT 100
       `),
     );
@@ -948,7 +951,10 @@ export function createAutomationService(deps?: {
     return withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
       const rows = await tx.execute<{ n: string }>(sql`
         SELECT COUNT(*)::text AS n FROM notification
-        WHERE company_id = ${scope.companyId}::uuid AND read_at IS NULL
+        WHERE company_id = ${scope.companyId}::uuid
+          AND archived_at IS NULL
+          AND (recipient_user_id IS NULL OR recipient_user_id = ${scope.userId})
+          AND read_at IS NULL
       `);
       return Number(rows[0]?.n ?? 0);
     });
@@ -958,7 +964,9 @@ export function createAutomationService(deps?: {
     await withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
       await tx.execute(sql`
         UPDATE notification SET read_at = NOW()
-        WHERE id = ${id}::uuid AND company_id = ${scope.companyId}::uuid
+        WHERE id = ${id}::uuid
+          AND company_id = ${scope.companyId}::uuid
+          AND (recipient_user_id IS NULL OR recipient_user_id = ${scope.userId})
       `);
     });
   }
@@ -967,7 +975,10 @@ export function createAutomationService(deps?: {
     await withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
       await tx.execute(sql`
         UPDATE notification SET read_at = NOW()
-        WHERE company_id = ${scope.companyId}::uuid AND read_at IS NULL
+        WHERE company_id = ${scope.companyId}::uuid
+          AND archived_at IS NULL
+          AND (recipient_user_id IS NULL OR recipient_user_id = ${scope.userId})
+          AND read_at IS NULL
       `);
     });
   }

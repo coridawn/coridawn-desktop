@@ -101,6 +101,31 @@ export const reminderRule = pgTable(
 );
 
 /** A real event for the bell and the notifications page. */
+export const notificationEvent = pgTable(
+  "notification_event",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => company.id, { onDelete: "cascade" }),
+    eventType: text("event_type").notNull(),
+    actorUserId: text("actor_user_id"),
+    entityType: text("entity_type"),
+    entityId: text("entity_id"),
+    payload: jsonb("payload").notNull().default({}),
+    dedupeKey: text("dedupe_key"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    index("idx_notification_event_company_created").on(
+      table.companyId,
+      table.createdAt,
+    ),
+  ],
+);
+
 export const notification = pgTable(
   "notification",
   {
@@ -108,10 +133,23 @@ export const notification = pgTable(
     companyId: uuid("company_id")
       .notNull()
       .references(() => company.id, { onDelete: "cascade" }),
+    recipientUserId: text("recipient_user_id"),
     kind: text("kind").notNull(),
+    category: text("category").notNull().default("system"),
+    severity: text("severity").notNull().default("info"),
     title: text("title").notNull(),
     body: text("body"),
     link: text("link"),
+    entityType: text("entity_type"),
+    entityId: text("entity_id"),
+    actionType: text("action_type"),
+    actionPayload: jsonb("action_payload"),
+    actionResolvedAt: timestamp("action_resolved_at", { withTimezone: true }),
+    actionResolution: text("action_resolution"),
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
+    eventId: uuid("event_id").references(() => notificationEvent.id, {
+      onDelete: "set null",
+    }),
     dedupeKey: text("dedupe_key").notNull(),
     readAt: timestamp("read_at"),
     createdAt: timestamp("created_at").notNull().defaultNow(),
@@ -119,6 +157,66 @@ export const notification = pgTable(
   (table) => [
     unique("notification_dedupe").on(table.companyId, table.dedupeKey),
     index("notification_feed").on(table.companyId, table.createdAt),
+    index("idx_notification_company_recipient_created").on(
+      table.companyId,
+      table.recipientUserId,
+      table.createdAt,
+    ),
+    index("idx_notification_company_category_archived").on(
+      table.companyId,
+      table.category,
+      table.archivedAt,
+    ),
+  ],
+);
+
+export const notificationPreference = pgTable(
+  "notification_preference",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => company.id, { onDelete: "cascade" }),
+    userId: text("user_id").notNull(),
+    category: text("category").notNull(),
+    inAppEnabled: boolean("in_app_enabled").notNull().default(true),
+    emailMode: text("email_mode").notNull().default("instant"),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    unique("uq_notification_preference").on(
+      table.companyId,
+      table.userId,
+      table.category,
+    ),
+  ],
+);
+
+export const notificationDelivery = pgTable(
+  "notification_delivery",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => company.id, { onDelete: "cascade" }),
+    notificationId: uuid("notification_id")
+      .notNull()
+      .references(() => notification.id, { onDelete: "cascade" }),
+    channel: text("channel").notNull(),
+    status: text("status").notNull().default("delivered"),
+    error: text("error"),
+    deliveredAt: timestamp("delivered_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    index("idx_notification_delivery_notification").on(
+      table.companyId,
+      table.notificationId,
+    ),
   ],
 );
 

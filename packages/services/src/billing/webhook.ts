@@ -1,5 +1,6 @@
 import { createSql } from "@indisoftpro/db";
 import { getBillingProvider } from "./provider";
+import { emitNotificationEvent } from "../notifications/events";
 
 const sql = createSql();
 
@@ -175,6 +176,49 @@ export async function handleCashfreeWebhookEvent(params: {
           `;
         }
       });
+
+      const billingNotice =
+        eventType === "PAYMENT_FAILED"
+          ? {
+              severity: "error" as const,
+              title: "Subscription payment failed",
+              body: "A 7-day grace window is active. Update payment method in Billing to avoid read-only lock.",
+            }
+          : eventType === "GRACE_EXPIRED" ||
+              eventType === "SUBSCRIPTION_LOCKED" ||
+              eventType === "SUBSCRIPTION_EXPIRED"
+            ? {
+                severity: "error" as const,
+                title: "Workspace locked after grace period",
+                body: "Subscription expired. Renew a plan in Billing to unlock voucher writes.",
+              }
+            : eventType === "SUBSCRIPTION_ACTIVATED" ||
+                eventType === "PAYMENT_SUCCESS"
+              ? {
+                  severity: "success" as const,
+                  title: "Subscription payment confirmed",
+                  body: "Your plan is active and Billing invoice is ready.",
+                }
+              : null;
+
+      if (billingNotice) {
+        await emitNotificationEvent(
+          { companyId, userId: "system" },
+          {
+            eventType: `billing_${eventType.toLowerCase()}`,
+            category: "billing",
+            severity: billingNotice.severity,
+            title: billingNotice.title,
+            body: billingNotice.body,
+            link: "/billing",
+            entityType: "subscription",
+            entityId: companyId,
+            dedupeKey: `billing-webhook:${eventId}`,
+            targetMinRole: "admin",
+            broadcastIfNoTargetMatch: true,
+          },
+        );
+      }
     }
   }
 

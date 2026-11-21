@@ -23,6 +23,8 @@
     "./gst": "./src/gst/index.ts",
     "./automation": "./src/automation/index.ts",
     "./automation/qstash": "./src/automation/qstash.ts",
+    "./notifications": "./src/notifications/index.ts",
+    "./notifications/types": "./src/notifications/types.ts",
     "./bank": "./src/bank/index.ts",
     "./reminders": "./src/reminders/index.ts",
     "./reminders/format": "./src/reminders/format.ts",

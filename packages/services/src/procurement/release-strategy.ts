@@ -2,6 +2,7 @@ import Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
 import { createSql, getActiveClockNow, withTenantTx } from "@indisoftpro/db";
 import type { ReportScope } from "@indisoftpro/contracts";
+import { emitNotificationEventInTx } from "../notifications/events";
 
 const pgClient = createSql();
 
@@ -350,9 +351,10 @@ export async function submitPoForApproval(
     const stratRows = await tx.execute<{
       version_id: string;
       is_active: boolean;
+      allow_self_approval: boolean;
       slabs_json: ReleaseStrategySlab[];
     }>(sql`
-      SELECT v.id::text AS version_id, s.is_active, v.slabs_json
+      SELECT v.id::text AS version_id, s.is_active, v.allow_self_approval, v.slabs_json
       FROM po_release_strategy s
       JOIN po_release_strategy_version v
         ON v.strategy_id = s.id AND v.version = s.active_version
@@ -424,6 +426,54 @@ export async function submitPoForApproval(
         ${nowIso}::timestamptz
       )
     `);
+
+    const firstRouteStep = route.steps[0];
+    if (!route.autoApproved && firstRouteStep) {
+      await emitNotificationEventInTx(tx, {
+        companyId: scope.companyId,
+        actorUserId: scope.userId,
+        eventType: "po_approval_requested",
+        category: "approvals",
+        severity: "warning",
+        title: `Approve PO ${po.po_number} (₹${po.total_amount})`,
+        body: `Step ${firstRouteStep.stepOrder} (${firstRouteStep.label}) awaits ${firstRouteStep.approverRole} sign-off.`,
+        link: `/purchases/orders/${poId}`,
+        entityType: "purchase_order",
+        entityId: poId,
+        actionType: "po_approval",
+        actionPayload: {
+          poId,
+          poNumber: po.po_number,
+          totalAmount: po.total_amount,
+          stepOrder: firstRouteStep.stepOrder,
+          stepLabel: firstRouteStep.label,
+          approverRole: firstRouteStep.approverRole,
+          version: po.version + 1,
+        },
+        dedupeKey: `po-approval:${poId}:v${po.version + 1}:step:${firstRouteStep.stepOrder}`,
+        targetMinRole: firstRouteStep.approverRole,
+        excludeUserId: activeStrategy?.allow_self_approval
+          ? null
+          : scope.userId,
+        broadcastIfNoTargetMatch: true,
+      });
+    } else if (route.autoApproved) {
+      await emitNotificationEventInTx(tx, {
+        companyId: scope.companyId,
+        actorUserId: scope.userId,
+        eventType: "po_auto_approved",
+        category: "approvals",
+        severity: "success",
+        title: `PO ${po.po_number} auto-approved`,
+        body: `Within auto-approval slab (₹${po.total_amount}).`,
+        link: `/purchases/orders/${poId}`,
+        entityType: "purchase_order",
+        entityId: poId,
+        dedupeKey: `po-auto-approved:${poId}:v${po.version + 1}`,
+        targetUserIds: [scope.userId],
+        broadcastIfNoTargetMatch: true,
+      });
+    }
 
     return loadApprovalStateInTx(tx, scope.companyId, poId);
   });
@@ -558,6 +608,32 @@ export async function actOnPoApproval(
           ${nowIso}::timestamptz
         )
       `);
+      await tx.execute(sql`
+        UPDATE notification
+        SET action_resolved_at = NOW(),
+            action_resolution = 'returned',
+            read_at = COALESCE(read_at, NOW())
+        WHERE company_id = ${scope.companyId}::uuid
+          AND entity_type = 'purchase_order'
+          AND entity_id = ${poId}
+          AND action_type = 'po_approval'
+          AND action_resolved_at IS NULL
+      `);
+      await emitNotificationEventInTx(tx, {
+        companyId: scope.companyId,
+        actorUserId: scope.userId,
+        eventType: "po_returned",
+        category: "approvals",
+        severity: "warning",
+        title: `PO ${po.po_number} returned for revision`,
+        body: input.comment.trim(),
+        link: `/purchases/orders/${poId}`,
+        entityType: "purchase_order",
+        entityId: poId,
+        dedupeKey: `po-returned:${poId}:v${po.version + 1}`,
+        targetUserIds: po.created_by ? [po.created_by] : undefined,
+        broadcastIfNoTargetMatch: true,
+      });
       return loadApprovalStateInTx(tx, scope.companyId, poId);
     }
 
@@ -634,6 +710,62 @@ export async function actOnPoApproval(
         ${nowIso}::timestamptz
       )
     `);
+
+    await tx.execute(sql`
+      UPDATE notification
+      SET action_resolved_at = NOW(),
+          action_resolution = 'approved',
+          read_at = COALESCE(read_at, NOW())
+      WHERE company_id = ${scope.companyId}::uuid
+        AND entity_type = 'purchase_order'
+        AND entity_id = ${poId}
+        AND action_type = 'po_approval'
+        AND action_resolved_at IS NULL
+    `);
+
+    if (nextPending) {
+      await emitNotificationEventInTx(tx, {
+        companyId: scope.companyId,
+        actorUserId: scope.userId,
+        eventType: "po_approval_requested",
+        category: "approvals",
+        severity: "warning",
+        title: `Approve PO ${po.po_number} (Step ${nextPending.step_order})`,
+        body: `${nextPending.step_label} (${nextPending.approver_role}) sign-off needed.`,
+        link: `/purchases/orders/${poId}`,
+        entityType: "purchase_order",
+        entityId: poId,
+        actionType: "po_approval",
+        actionPayload: {
+          poId,
+          poNumber: po.po_number,
+          stepOrder: nextPending.step_order,
+          stepLabel: nextPending.step_label,
+          approverRole: nextPending.approver_role,
+          version: po.version + 1,
+        },
+        dedupeKey: `po-approval:${poId}:v${po.version + 1}:step:${nextPending.step_order}`,
+        targetMinRole: nextPending.approver_role,
+        excludeUserId: allowSelfApproval ? null : po.created_by,
+        broadcastIfNoTargetMatch: true,
+      });
+    } else {
+      await emitNotificationEventInTx(tx, {
+        companyId: scope.companyId,
+        actorUserId: scope.userId,
+        eventType: "po_approved",
+        category: "approvals",
+        severity: "success",
+        title: `PO ${po.po_number} approved`,
+        body: "All release strategy steps are approved and ready for GRN.",
+        link: `/purchases/orders/${poId}`,
+        entityType: "purchase_order",
+        entityId: poId,
+        dedupeKey: `po-approved:${poId}:v${po.version + 1}`,
+        targetUserIds: po.created_by ? [po.created_by] : undefined,
+        broadcastIfNoTargetMatch: true,
+      });
+    }
 
     return loadApprovalStateInTx(tx, scope.companyId, poId);
   });

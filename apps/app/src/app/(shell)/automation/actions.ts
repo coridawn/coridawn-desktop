@@ -15,6 +15,22 @@ import {
   type ReminderRuleRow,
   type ScheduledJobRow,
 } from "@indisoftpro/services/automation";
+import {
+  archiveNotification,
+  getNotificationCounts,
+  getNotificationPreferences,
+  listNotifications,
+  markAllNotificationsRead,
+  markNotificationRead,
+  resolveInlineNotificationApproval,
+  updateNotificationPreference,
+  type EmailDeliveryMode,
+  type NotificationCategory,
+  type NotificationCounts,
+  type NotificationFeedItem,
+  type NotificationFilter,
+  type NotificationPreferenceItem,
+} from "@indisoftpro/services/notifications";
 import type { Tenant } from "@/lib/tenant-context";
 import { reportScope, resolveTenant } from "@/lib/tenant-context";
 import type { ServerActionResult } from "../vouchers/actions";
@@ -272,10 +288,10 @@ export async function discardReminderAction(
 export async function markNotificationReadAction(
   id: string,
 ): Promise<ServerActionResult<null>> {
-  const access = await gate(true);
+  const access = await gate(false);
   if (!access.ok) return access;
   try {
-    await automation.markRead(access.scope, id);
+    await markNotificationRead(access.scope, id);
     revalidatePath("/notifications");
     revalidatePath("/automation");
     return { ok: true, data: null };
@@ -291,10 +307,10 @@ export async function markNotificationReadAction(
 export async function markAllNotificationsReadAction(): Promise<
   ServerActionResult<null>
 > {
-  const access = await gate(true);
+  const access = await gate(false);
   if (!access.ok) return access;
   try {
-    await automation.markAllRead(access.scope);
+    await markAllNotificationsRead(access.scope);
     revalidatePath("/notifications");
     revalidatePath("/automation");
     return { ok: true, data: null };
@@ -302,6 +318,128 @@ export async function markAllNotificationsReadAction(): Promise<
     return failure(
       error,
       "The notices could not be marked read.",
+      "UPDATE_FAILED",
+    );
+  }
+}
+
+export async function getNotificationsFeedAction(options?: {
+  filter?: NotificationFilter;
+  category?: NotificationCategory | "all";
+  limit?: number;
+}): Promise<
+  ServerActionResult<{
+    items: NotificationFeedItem[];
+    counts: NotificationCounts;
+    canWrite: boolean;
+  }>
+> {
+  const access = await gate(false);
+  if (!access.ok) return access;
+  try {
+    const [items, counts] = await Promise.all([
+      listNotifications(access.scope, options),
+      getNotificationCounts(access.scope),
+    ]);
+    return {
+      ok: true,
+      data: {
+        items,
+        counts,
+        canWrite: access.tenant.role !== "viewer",
+      },
+    };
+  } catch (error) {
+    return failure(
+      error,
+      "The notification inbox could not be loaded.",
+      "READ_FAILED",
+    );
+  }
+}
+
+export async function archiveNotificationAction(
+  id: string,
+): Promise<ServerActionResult<null>> {
+  const access = await gate(false);
+  if (!access.ok) return access;
+  try {
+    await archiveNotification(access.scope, id);
+    revalidatePath("/notifications");
+    revalidatePath("/automation");
+    return { ok: true, data: null };
+  } catch (error) {
+    return failure(error, "The notice could not be archived.", "UPDATE_FAILED");
+  }
+}
+
+export async function resolveNotificationApprovalAction(input: {
+  notificationId: string;
+  action: "approve" | "return";
+  comment?: string;
+}): Promise<
+  ServerActionResult<{
+    resolution: "approved" | "returned";
+    poStatus: string;
+    poNumber: string;
+  }>
+> {
+  const access = await gate(true);
+  if (!access.ok) return access;
+  try {
+    const res = await resolveInlineNotificationApproval(access.scope, input);
+    revalidatePath("/notifications");
+    revalidatePath("/purchases/orders");
+    revalidatePath("/automation");
+    return {
+      ok: true,
+      data: {
+        resolution: res.resolution,
+        poStatus: res.approvalState.status,
+        poNumber: res.approvalState.poNumber,
+      },
+    };
+  } catch (error) {
+    return failure(
+      error,
+      "Approval action could not be completed.",
+      "APPROVAL_FAILED",
+    );
+  }
+}
+
+export async function getNotificationPreferencesAction(): Promise<
+  ServerActionResult<NotificationPreferenceItem[]>
+> {
+  const access = await gate(false);
+  if (!access.ok) return access;
+  try {
+    const prefs = await getNotificationPreferences(access.scope);
+    return { ok: true, data: prefs };
+  } catch (error) {
+    return failure(
+      error,
+      "Notification preferences could not be loaded.",
+      "READ_FAILED",
+    );
+  }
+}
+
+export async function updateNotificationPreferenceAction(input: {
+  category: NotificationCategory;
+  inAppEnabled: boolean;
+  emailMode: EmailDeliveryMode;
+}): Promise<ServerActionResult<NotificationPreferenceItem>> {
+  const access = await gate(false);
+  if (!access.ok) return access;
+  try {
+    const updated = await updateNotificationPreference(access.scope, input);
+    revalidatePath("/notifications");
+    return { ok: true, data: updated };
+  } catch (error) {
+    return failure(
+      error,
+      "Notification preference could not be saved.",
       "UPDATE_FAILED",
     );
   }

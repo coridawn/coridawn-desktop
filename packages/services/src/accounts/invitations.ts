@@ -9,6 +9,7 @@ import {
   withTenantTx,
 } from "@indisoftpro/db";
 import { assertSeatAvailable } from "../billing/entitlements";
+import { emitNotificationEventInTx } from "../notifications/events";
 
 const pgClient = createSql();
 const db = createDb();
@@ -136,6 +137,24 @@ export async function createCompanyInvitation(params: {
         entityType: "company_invitation",
         entityId: first.id,
         changes: { email, role: params.role, isExternalAccountant: isExternal },
+      });
+
+      await emitNotificationEventInTx(tx, {
+        companyId: params.companyId,
+        actorUserId: params.invitedByUserId,
+        eventType: "team_invitation_sent",
+        category: "team_security",
+        severity: "info",
+        title: isExternal
+          ? "External CA / Accountant invited"
+          : "Team invitation sent",
+        body: `Invited ${email} (${params.role}). Pending acceptance.`,
+        link: "/settings/team",
+        entityType: "company_invitation",
+        entityId: first.id,
+        dedupeKey: `invite-sent:${first.id}`,
+        targetMinRole: "admin",
+        broadcastIfNoTargetMatch: true,
       });
 
       return first;

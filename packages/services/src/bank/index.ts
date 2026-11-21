@@ -325,11 +325,11 @@ export function createBankService(): BankService {
       }
       if (inserted > 0) {
         await tx.execute(sql`
-          INSERT INTO notification (company_id, kind, title, body, link, dedupe_key)
-          VALUES (${scope.companyId}::uuid, 'bank_import',
+          INSERT INTO notification (company_id, kind, category, severity, title, body, link, dedupe_key)
+          VALUES (${scope.companyId}::uuid, 'bank_import', 'banking', 'info',
                   ${`Imported ${inserted} statement line${inserted === 1 ? "" : "s"}`},
                   ${`${skipped} already present. ${result.problems.length} row(s) need attention.`},
-                  '/bank', ${`bank_import:${accountId}:${Date.now()}`})
+                  '/banking', ${`bank_import:${accountId}:${Date.now()}`})
           ON CONFLICT (company_id, dedupe_key) DO NOTHING
         `);
       }

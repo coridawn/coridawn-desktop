@@ -7,6 +7,7 @@ export * from "./reminders";
 export * from "./communication";
 export * from "./payments";
 export * from "./security";
+export * from "./notifications";
 export * from "./gst";
 export * from "./transactions";
 export * from "./procurement";
