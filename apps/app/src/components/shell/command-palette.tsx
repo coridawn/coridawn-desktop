@@ -5,11 +5,16 @@ import { useRouter } from "next/navigation";
 import { useCompanyHref, useCompanyPathname } from "@/lib/company-urls";
 import {
   NAV_BY_ID,
+  NAV_MANIFEST,
   getVisibleCreateActions,
   resolveEntryHref,
   type NavEntry,
 } from "@/config/nav-manifest";
 import { searchLocalManifest } from "@/lib/search/local-search";
+import {
+  splitHighlightSegments,
+  stripCommandPrefix,
+} from "@indisoftpro/ui/lib/highlight-match";
 import type { Tenant } from "@/lib/tenant-context";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
@@ -164,18 +169,22 @@ function entryToUnifiedItem(
 }
 
 function HighlightMatch({ text, query }: { text: string; query: string }) {
-  const q = query.replace(/^>\s*/, "").trim();
-  if (!q) return <>{text}</>;
-  const idx = text.toLowerCase().indexOf(q.toLowerCase());
-  if (idx === -1) return <>{text}</>;
+  const segments = splitHighlightSegments(text, query);
   return (
-    <>
-      {text.slice(0, idx)}
-      <strong className="font-semibold text-foreground">
-        {text.slice(idx, idx + q.length)}
-      </strong>
-      {text.slice(idx + q.length)}
-    </>
+    <span className="inline">
+      {segments.map((seg, i) =>
+        seg.match ? (
+          <mark
+            key={i}
+            className="inline bg-primary/15 font-semibold text-foreground"
+          >
+            {seg.text}
+          </mark>
+        ) : (
+          <React.Fragment key={i}>{seg.text}</React.Fragment>
+        ),
+      )}
+    </span>
   );
 }
 
@@ -243,10 +252,10 @@ export function CommandPalette({
 
   const inputRef = React.useRef<HTMLInputElement | null>(null);
 
-  const isActionPrefix = query.trimStart().startsWith(">");
-  const effectiveQuery = isActionPrefix
-    ? query.trimStart().slice(1).trim()
-    : query.trim();
+  const trimmedStart = query.trimStart();
+  const isActionPrefix = trimmedStart.startsWith(">");
+  const isRoutePrefix = trimmedStart.startsWith("/");
+  const effectiveQuery = stripCommandPrefix(query);
 
   // Reset state & focus input when opened
   React.useEffect(() => {
@@ -264,9 +273,14 @@ export function CommandPalette({
     }
   }, [commandOpen]);
 
-  // Tier 2: Debounced 150ms server search with AbortController (skipped for > action prefix)
+  // Tier 2: Debounced 150ms server search with AbortController (skipped for > action or / route prefixes)
   React.useEffect(() => {
-    if (!commandOpen || isActionPrefix || effectiveQuery.length < 2) {
+    if (
+      !commandOpen ||
+      isActionPrefix ||
+      isRoutePrefix ||
+      effectiveQuery.length < 2
+    ) {
       setRemoteData(null);
       setRemoteLoading(false);
       setRemoteError(false);
@@ -281,7 +295,12 @@ export function CommandPalette({
       try {
         const res = await fetch(
           `/api/search?q=${encodeURIComponent(effectiveQuery)}`,
-          { signal: controller.signal },
+          {
+            signal: controller.signal,
+            headers: initialTenant?.handle
+              ? { "x-isp-company-handle": initialTenant.handle }
+              : undefined,
+          },
         );
         if (!res.ok) {
           setRemoteError(true);
@@ -303,13 +322,21 @@ export function CommandPalette({
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [commandOpen, isActionPrefix, effectiveQuery]);
+  }, [
+    commandOpen,
+    isActionPrefix,
+    isRoutePrefix,
+    effectiveQuery,
+    initialTenant?.handle,
+  ]);
 
   // Tier 3: Automatic AI routing when query has 4+ words or ends with '?'
   React.useEffect(() => {
     const wordCount = effectiveQuery.split(/\s+/).filter(Boolean).length;
     const looksNaturalLanguage =
-      !isActionPrefix && (wordCount >= 4 || effectiveQuery.endsWith("?"));
+      !isActionPrefix &&
+      !isRoutePrefix &&
+      (wordCount >= 4 || effectiveQuery.endsWith("?"));
     if (!commandOpen || !looksNaturalLanguage) {
       setAiIds([]);
       setAiLoading(false);
@@ -323,7 +350,12 @@ export function CommandPalette({
         const res = await fetch("/api/search/ai", {
           method: "POST",
           signal: controller.signal,
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            ...(initialTenant?.handle
+              ? { "x-isp-company-handle": initialTenant.handle }
+              : {}),
+          },
           body: JSON.stringify({
             query: effectiveQuery,
             pathname,
@@ -356,6 +388,7 @@ export function CommandPalette({
   }, [
     commandOpen,
     isActionPrefix,
+    isRoutePrefix,
     effectiveQuery,
     pathname,
     hideAdvanced,
@@ -400,27 +433,72 @@ export function CommandPalette({
   const allItems = React.useMemo<UnifiedSearchItem[]>(() => {
     if (!query.trim()) return [];
 
-    // `>` prefix: filter strictly to actions (createActions + manifest actions + star actions)
+    // `>` prefix: filter strictly to actions (manifest actions + createActions + star actions)
     if (isActionPrefix) {
       const q = effectiveQuery.toLowerCase();
+      const manifestActions = NAV_MANIFEST.filter(
+        (e) =>
+          e.kind === "action" &&
+          (!hideAdvanced || !e.advanced) &&
+          (!e.cpcOnly || cpcEnabled),
+      ).map((e) => entryToUnifiedItem(e));
+      const seenHrefs = new Set(
+        manifestActions
+          .map((a) => a.href)
+          .filter((h): h is string => Boolean(h)),
+      );
       const createActions = getVisibleCreateActions({
         hideAdvanced,
-      }).map<UnifiedSearchItem>((act) => ({
-        id: `create:${act.id}`,
-        category: "actions",
-        title: `New ${act.label}`,
-        description: act.description,
-        kindTag: "Action",
-        href: act.href,
-        icon: getNavIcon(act.icon),
-      }));
-      const combined = [...createActions, ...starActionItems];
+      })
+        .filter((act) => !seenHrefs.has(act.href))
+        .map<UnifiedSearchItem>((act) => ({
+          id: `create:${act.id}`,
+          category: "actions",
+          title: `New ${act.label}`,
+          description: act.description,
+          kindTag: "Action",
+          href: act.href,
+          icon: getNavIcon(act.icon),
+        }));
+      const combined = [
+        ...manifestActions,
+        ...createActions,
+        ...starActionItems,
+      ];
       if (!q) return combined;
       return combined.filter(
         (item) =>
           item.title.toLowerCase().includes(q) ||
           item.description.toLowerCase().includes(q),
       );
+    }
+
+    // `/` prefix: quick-jump navigation routes across pages, reports, and settings
+    if (isRoutePrefix) {
+      const candidates: NavEntry[] = effectiveQuery
+        ? searchLocalManifest(effectiveQuery, {
+            hideAdvanced,
+            cpcEnabled,
+            recentIds,
+            limit: 40,
+          }).map((h) => h.entry)
+        : NAV_MANIFEST.filter(
+            (e) =>
+              e.kind !== "action" &&
+              (!hideAdvanced || !e.advanced) &&
+              (!e.cpcOnly || cpcEnabled),
+          ).slice(0, 24);
+
+      return candidates
+        .filter((e) => e.kind !== "action")
+        .map((e) => {
+          const tKey =
+            e.kind === "report" && e.id.startsWith("report.")
+              ? `report:${e.id.slice(7)}`
+              : `nav:${e.id}`;
+          return entryToUnifiedItem(e, { isStarred: fav?.isStarred(tKey) });
+        })
+        .filter((item) => !hiddenCategories.has(item.category));
     }
 
     const localHits = searchLocalManifest(effectiveQuery, {
@@ -501,7 +579,7 @@ export function CommandPalette({
             ? `Party · GSTIN ${party.gstin}`
             : "Customer / Supplier",
           kindTag: "Party",
-          href: `/sales/customers/${party.id}`,
+          href: `/parties/${party.id}`,
           icon: UsersIcon,
         });
       }
@@ -539,6 +617,7 @@ export function CommandPalette({
   }, [
     query,
     isActionPrefix,
+    isRoutePrefix,
     effectiveQuery,
     hideAdvanced,
     cpcEnabled,
@@ -639,9 +718,21 @@ export function CommandPalette({
         ...emptyStateItems.suggested,
       ];
     }
-    if (activeCategory === "all") return allItems;
+    if (isActionPrefix || activeCategory === "all") return allItems;
     return allItems.filter((item) => item.category === activeCategory);
-  }, [query, emptyStateItems, activeCategory, allItems]);
+  }, [query, isActionPrefix, emptyStateItems, activeCategory, allItems]);
+
+  React.useEffect(() => {
+    if (isActionPrefix || isRoutePrefix) {
+      setActiveCategory("all");
+    }
+  }, [isActionPrefix, isRoutePrefix]);
+
+  React.useEffect(() => {
+    if (activeCategory !== "all" && categoryCounts[activeCategory] === 0) {
+      setActiveCategory("all");
+    }
+  }, [activeCategory, categoryCounts]);
 
   React.useEffect(() => {
     setActiveIndex(0);
@@ -816,6 +907,16 @@ export function CommandPalette({
             aria-hidden="true"
             className="size-4 shrink-0 text-muted-foreground"
           />
+          {isRoutePrefix && (
+            <Badge variant="info-light" className="shrink-0">
+              / Routes
+            </Badge>
+          )}
+          {isActionPrefix && (
+            <Badge variant="secondary" className="shrink-0">
+              &gt; Actions
+            </Badge>
+          )}
           <Input
             ref={inputRef}
             role="combobox"
@@ -825,12 +926,27 @@ export function CommandPalette({
               activeItemId ? `cmd-opt-${activeItemId}` : undefined
             }
             aria-label="Search pages, reports, settings, accounts, parties, items"
-            placeholder="Search pages, reports, settings, or type > for actions…"
+            placeholder="Search pages, reports, entries — / routes, > actions…"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={handleKeyDown}
             className="h-9 flex-1 border-0 bg-transparent px-0 text-sm shadow-none ring-0 focus-within:ring-0 focus-visible:ring-0 [&>input]:focus-visible:ring-0"
           />
+          {!query && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              aria-label="Quick-jump routes with slash"
+              onClick={() => {
+                setQuery("/");
+                inputRef.current?.focus();
+              }}
+              className="hidden h-auto px-1 py-0.5 text-muted-foreground sm:inline-flex"
+            >
+              <Kbd>/</Kbd>
+            </Button>
+          )}
           {query && (
             <Button
               type="button"
@@ -917,6 +1033,7 @@ export function CommandPalette({
                     key={cat}
                     type="button"
                     size="xs"
+                    aria-pressed={isSelected}
                     variant={isSelected ? "primary" : "secondary"}
                     onClick={() => setActiveCategory(cat)}
                     className="h-6 rounded-full px-2.5 text-xs font-medium tabular-nums"
@@ -941,7 +1058,7 @@ export function CommandPalette({
             emptyStateItems.starred.length === 0 && (
               <div className="mx-2 mb-2 flex items-center gap-2 rounded-lg border border-dashed border-border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
                 <StarIcon
-                  className="size-3.5 shrink-0 text-amber-500"
+                  className="size-3.5 shrink-0 text-warning"
                   aria-hidden="true"
                 />
                 <span>
@@ -971,21 +1088,35 @@ export function CommandPalette({
                       onMouseEnter={() => setActiveIndex(idx)}
                       onClick={(e) => executeItem(item, e.ctrlKey || e.metaKey)}
                       className={cn(
-                        "flex h-auto w-full items-center justify-between gap-3 rounded-xl px-2.5 py-2 text-left font-normal transition-colors duration-fast",
+                        "flex h-auto w-full items-center justify-between gap-3 rounded-xl px-2.5 py-2 text-left font-normal transition-colors",
                         isActive ? "bg-muted" : "hover:bg-muted/60",
                       )}
                     >
-                      <div className="flex min-w-0 flex-1 items-start gap-2.5">
-                        <Icon
-                          aria-hidden={true}
-                          className="mt-0.5 size-4 shrink-0 text-muted-foreground"
-                        />
-                        <div className="flex min-w-0 flex-1 flex-col">
-                          <span className="flex items-center gap-1.5 truncate text-sm text-foreground">
-                            <HighlightMatch text={item.title} query={query} />
+                      <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                        <span
+                          aria-hidden="true"
+                          className={cn(
+                            "flex size-7 shrink-0 items-center justify-center rounded-full border",
+                            item.isAiSuggested
+                              ? "border-primary/30 bg-primary/10 text-primary"
+                              : isActive
+                                ? "border-border bg-card text-foreground"
+                                : "border-border/70 bg-muted/60 text-muted-foreground",
+                          )}
+                        >
+                          <Icon className="size-3.5" aria-hidden={true} />
+                        </span>
+                        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                          <span className="flex min-w-0 items-center gap-1.5">
+                            <span
+                              data-cmd-title=""
+                              className="truncate text-sm text-foreground"
+                            >
+                              <HighlightMatch text={item.title} query={query} />
+                            </span>
                             {item.isStarred && (
                               <StarFilledIcon
-                                className="size-3 shrink-0 text-amber-500"
+                                className="size-3 shrink-0 text-warning"
                                 aria-hidden="true"
                               />
                             )}
@@ -1000,13 +1131,9 @@ export function CommandPalette({
                       </div>
                       <div className="flex shrink-0 items-center gap-1.5">
                         {item.isAiSuggested && (
-                          <Badge variant="info-light" size="xs">
-                            Indi
-                          </Badge>
+                          <Badge variant="info-light">Indi</Badge>
                         )}
-                        <span className="text-xs text-muted-foreground">
-                          {item.kindTag}
-                        </span>
+                        <Badge variant="secondary">{item.kindTag}</Badge>
                         {item.shortcut && <Kbd>{item.shortcut}</Kbd>}
                       </div>
                     </Button>
@@ -1084,6 +1211,10 @@ export function CommandPalette({
               <Kbd>↑</Kbd>
               <Kbd>↓</Kbd>
               <span>navigate</span>
+            </span>
+            <span className="hidden items-center gap-1 sm:inline-flex">
+              <Kbd>/</Kbd>
+              <span>routes</span>
             </span>
             <span className="hidden items-center gap-1 sm:inline-flex">
               <Kbd>&gt;</Kbd>

@@ -1123,7 +1123,10 @@ export function PrimarySidebar({
                       <PanelLeftIcon className="size-4.5" aria-hidden="true" />
                     </TooltipTrigger>
                     <TooltipPopup side="right" sideOffset={16}>
-                      Expand sidebar <Kbd className="ml-1.5">&#91;</Kbd>
+                      Expand sidebar{" "}
+                      <Kbd variant="shell" className="ml-1.5">
+                        &#91;
+                      </Kbd>
                     </TooltipPopup>
                   </Tooltip>
                 )}
@@ -1160,7 +1163,10 @@ export function PrimarySidebar({
                       <PanelLeftIcon className="size-4.5" aria-hidden="true" />
                     </TooltipTrigger>
                     <TooltipPopup side="right" sideOffset={16}>
-                      Collapse sidebar <Kbd className="ml-1.5">&#91;</Kbd>
+                      Collapse sidebar{" "}
+                      <Kbd variant="shell" className="ml-1.5">
+                        &#91;
+                      </Kbd>
                     </TooltipPopup>
                   </Tooltip>
                 )}
@@ -1187,10 +1193,14 @@ export function PrimarySidebar({
               </TooltipTrigger>
               <TooltipPopup side="right" sideOffset={16}>
                 Search{" "}
-                <Kbd className="ml-1.5 mr-1" suppressHydrationWarning>
+                <Kbd
+                  variant="shell"
+                  className="ml-1.5 mr-1"
+                  suppressHydrationWarning
+                >
                   {isMac ? "⌘" : "Ctrl"}
                 </Kbd>
-                <Kbd>K</Kbd>
+                <Kbd variant="shell">K</Kbd>
               </TooltipPopup>
             </Tooltip>
           ) : (
@@ -1208,10 +1218,14 @@ export function PrimarySidebar({
                 aria-hidden="true"
                 className="text-xs font-medium text-shell-text-muted"
               >
-                <Kbd className="ml-1.5 mr-1" suppressHydrationWarning>
+                <Kbd
+                  variant="shell"
+                  className="ml-1.5 mr-1"
+                  suppressHydrationWarning
+                >
                   {isMac ? "⌘" : "Ctrl"}
                 </Kbd>
-                <Kbd>K</Kbd>
+                <Kbd variant="shell">K</Kbd>
               </span>
             </Button>
           )}
