@@ -147,3 +147,61 @@ export async function switchDemoPersonaSession(params: {
     setCookie,
   };
 }
+
+export async function enterDemoCompanySession(companySlug: string): Promise<{
+  companyId: string;
+  companyName: string;
+  ownerEmail: string;
+  setCookie: string;
+}> {
+  if (!isDemoPersonaSwitcherEnabled()) {
+    throw new Error("Demo company entry is disabled.");
+  }
+
+  const rows = await sql<
+    {
+      company_id: string;
+      company_name: string;
+      user_id: string;
+      email: string;
+    }[]
+  >`
+    SELECT c.id AS company_id, c.name AS company_name, m.user_id, u.email
+    FROM company c
+    JOIN membership m ON m.company_id = c.id AND m.is_active = true AND m.role = 'owner'
+    JOIN "user" u ON u.id = m.user_id
+    WHERE c.slug = ${companySlug}
+      AND c.is_demo = true
+    LIMIT 1
+  `;
+  const row = rows[0];
+  if (!row) {
+    throw new Error(
+      `Demo company "${companySlug}" is not seeded yet. Run pnpm demo:seed first.`,
+    );
+  }
+
+  const context = await auth.$context;
+  const session = await context.internalAdapter.createSession(
+    row.user_id,
+    false,
+    { activeCompanyId: row.company_id },
+  );
+  if (!session) {
+    throw new Error("Failed to create demo session.");
+  }
+
+  const setCookie = await serializeSignedCookie(
+    context.authCookies.sessionToken.name,
+    session.token,
+    context.secret,
+    context.authCookies.sessionToken.attributes,
+  );
+
+  return {
+    companyId: row.company_id,
+    companyName: row.company_name,
+    ownerEmail: row.email,
+    setCookie,
+  };
+}

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { isDemoPersonaSwitcherEnabled } from "@indisoftpro/auth";
 import { ACCOUNTS_URL, APP_URL } from "@indisoftpro/config/urls";
 import { WalletIcon } from "@indisoftpro/ui/components/ui/icons";
 import { SignInForm } from "./sign-in-form";
@@ -67,7 +68,10 @@ export default async function SignInPage({
             Sign in with your Google account or use email OTP to continue.
           </p>
         </div>
-        <SignInForm callbackURL={callbackURL} />
+        <SignInForm
+          callbackURL={callbackURL}
+          demoEntryEnabled={isDemoPersonaSwitcherEnabled()}
+        />
       </div>
     </main>
   );
