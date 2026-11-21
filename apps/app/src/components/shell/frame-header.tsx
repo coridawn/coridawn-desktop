@@ -2,7 +2,8 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useCompanyHref, useCompanyPathname } from "@/lib/company-urls";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import {
   Menu,
@@ -176,7 +177,7 @@ export function FrameHeader({
   isDemo?: boolean;
   currentUserId?: string;
 }) {
-  const pathname = usePathname() || "/";
+  const pathname = useCompanyPathname();
   const searchParams = useSearchParams();
   const router = useRouter();
   const { open, setOpen } = useAiPanel();
@@ -186,7 +187,9 @@ export function FrameHeader({
     activeChildId,
     showNavProgress,
     notifyNavigationStart,
+    companyHandle,
   } = useShell();
+  const hrefFor = useCompanyHref(companyHandle);
   const fav = useOptionalFavorites();
 
   const { parent, title, icon, isNested } = resolveBreadcrumbs(
@@ -270,7 +273,7 @@ export function FrameHeader({
                   </MenuTrigger>
                   <MenuPopup align="start" sideOffset={6} className="w-52">
                     {parent.siblings.map((sibling) => {
-                      const sibHref = resolveEntryHref(sibling);
+                      const sibHref = hrefFor(resolveEntryHref(sibling));
                       const isCurrent = sibling.id === activeChildId;
                       return (
                         <MenuItem
@@ -302,7 +305,7 @@ export function FrameHeader({
                 </Menu>
               ) : (
                 <Link
-                  href={parent.href}
+                  href={hrefFor(parent.href)}
                   className="text-label font-medium text-muted-foreground hover:text-foreground transition-colors truncate"
                 >
                   {parent.label}
@@ -358,7 +361,7 @@ export function FrameHeader({
                 aria-label="Notices and reminders"
                 size="icon-sm"
                 variant="ghost"
-                render={<Link href="/notifications" />}
+                render={<Link href={hrefFor("/notifications")} />}
                 className="size-7 rounded-md text-muted-foreground hover:text-foreground hover:bg-surface-secondary transition-colors"
               >
                 <BellIcon aria-hidden="true" className="size-4" />

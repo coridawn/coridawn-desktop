@@ -2,7 +2,8 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
+import { useCompanyHref, useCompanyPathname } from "@/lib/company-urls";
 import {
   getSecondaryNav,
   isEntryStarrable,
@@ -40,7 +41,7 @@ function SectionSidebarRow({
   const router = useRouter();
   const [menuOpen, setMenuOpen] = React.useState(false);
   const longPressTimerRef = React.useRef<number | null>(null);
-  const href = resolveEntryHref(item);
+  const href = useCompanyHref()(resolveEntryHref(item));
   const targetKey = `nav:${item.id}`;
   const starrable = isEntryStarrable(item);
   const Icon = getNavIcon(item.icon);
@@ -147,7 +148,8 @@ function SectionSidebarRow({
 }
 
 export function SectionSidebar(): React.ReactElement | null {
-  const pathname = usePathname() || "/";
+  const pathname = useCompanyPathname();
+  const hrefFor = useCompanyHref();
   const {
     activeSectionId,
     activeChildId,
@@ -263,7 +265,7 @@ export function SectionSidebar(): React.ReactElement | null {
                     const isCurrent =
                       item.id === activeChildId ||
                       isNavEntryActive(item, pathname);
-                    const href = resolveEntryHref(item);
+                    const href = hrefFor(resolveEntryHref(item));
                     const isPending =
                       !isCurrent &&
                       pendingHref !== null &&

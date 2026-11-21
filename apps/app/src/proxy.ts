@@ -1,6 +1,13 @@
 import { getActiveSessionFromHeaders } from "@indisoftpro/auth";
+import {
+  extractCompanyHandleFromUrlOrReferer,
+  stripCompanyPrefix,
+} from "@indisoftpro/config/handles";
+import { createSql } from "@indisoftpro/db";
 import { NextRequest, NextResponse } from "next/server";
 import { isBillingEnabled } from "@/lib/billing-flag";
+
+const sql = createSql();
 
 function withAuthSecurityHeaders(response: NextResponse): NextResponse {
   response.headers.set(
@@ -15,8 +22,10 @@ function withAuthSecurityHeaders(response: NextResponse): NextResponse {
 }
 
 export async function proxy(request: NextRequest) {
+  const { pathname, search } = request.nextUrl;
+
   if (
-    request.nextUrl.pathname.startsWith("/billing") &&
+    pathname.startsWith("/billing") &&
     !isBillingEnabled() &&
     request.nextUrl.searchParams.get("reason") !== "company_limit"
   ) {
@@ -24,15 +33,19 @@ export async function proxy(request: NextRequest) {
   }
 
   if (
-    request.nextUrl.pathname.startsWith("/dev/") &&
+    pathname.startsWith("/dev/") &&
     (process.env.NODE_ENV !== "production" || process.env.ENABLE_DEV_UI === "1")
   ) {
     return NextResponse.next();
   }
 
-  // Hosted customer checkout and payment links are publicly accessible
-  if (request.nextUrl.pathname.startsWith("/pay/")) {
-    return NextResponse.next();
+  // Public customer checkout, payment links, shared reports, and invitation acceptance pages
+  if (
+    pathname.startsWith("/pay/") ||
+    pathname.startsWith("/share/") ||
+    pathname.startsWith("/invite/")
+  ) {
+    return withAuthSecurityHeaders(NextResponse.next());
   }
 
   // Explicit E2E test override when E2E_TEST_MODE=1 and header is supplied
@@ -51,14 +64,136 @@ export async function proxy(request: NextRequest) {
 
   if (!session?.userId) {
     const signIn = new URL("/sign-in", accountsUrl);
-    signIn.searchParams.set(
-      "return_to",
-      `${request.nextUrl.pathname}${request.nextUrl.search}`,
-    );
+    signIn.searchParams.set("return_to", `${pathname}${search}`);
     return withAuthSecurityHeaders(NextResponse.redirect(signIn));
   }
 
-  return withAuthSecurityHeaders(NextResponse.next());
+  // Company-scoped URL handling: /c/{handle}/...
+  if (pathname === "/c" || pathname.startsWith("/c/")) {
+    const { handle, path: innerPath } = stripCompanyPrefix(pathname);
+    if (!handle) {
+      return withAuthSecurityHeaders(
+        NextResponse.rewrite(new URL("/company-not-found", request.url), {
+          status: 404,
+        }),
+      );
+    }
+
+    const companyRows = await sql<
+      { company_id: string; handle: string; is_active: boolean }[]
+    >`
+      SELECT c.id::text AS company_id, c.handle, m.is_active
+      FROM company c
+      JOIN membership m ON m.company_id = c.id
+      WHERE m.user_id = ${session.userId}
+        AND (
+          c.handle = ${handle}
+          OR c.previous_handles @> ${JSON.stringify([handle])}::jsonb
+        )
+      LIMIT 1
+    `;
+
+    const match = companyRows[0];
+    if (!match || !match.is_active) {
+      return withAuthSecurityHeaders(
+        NextResponse.rewrite(new URL("/company-not-found", request.url), {
+          status: 404,
+        }),
+      );
+    }
+
+    if (match.handle !== handle) {
+      const targetUrl = new URL(
+        `/c/${match.handle}${innerPath === "/" ? "" : innerPath}${search}`,
+        request.url,
+      );
+      return withAuthSecurityHeaders(NextResponse.redirect(targetUrl, 308));
+    }
+
+    const requestHeaders = new Headers(request.headers);
+    requestHeaders.set("x-isp-company-handle", match.handle);
+    requestHeaders.set("x-isp-company-id", match.company_id);
+
+    const rewriteTarget = new URL(`${innerPath}${search}`, request.url);
+    return withAuthSecurityHeaders(
+      NextResponse.rewrite(rewriteTarget, {
+        request: { headers: requestHeaders },
+      }),
+    );
+  }
+
+  // Global non-company app routes once signed in
+  if (
+    pathname === "/choose" ||
+    pathname.startsWith("/onboarding") ||
+    pathname === "/company-not-found"
+  ) {
+    return withAuthSecurityHeaders(NextResponse.next());
+  }
+
+  // Unprefixed paths (/ or legacy /sales/invoices): resolve active company handle(s)
+  const [userPrefRows, memberships] = await Promise.all([
+    sql<{ auto_open_single_company: boolean }[]>`
+      SELECT auto_open_single_company
+      FROM "user"
+      WHERE id = ${session.userId}
+      LIMIT 1
+    `,
+    sql<{ company_id: string; handle: string }[]>`
+      SELECT c.id::text AS company_id, c.handle
+      FROM membership m
+      JOIN company c ON c.id = m.company_id
+      WHERE m.user_id = ${session.userId}
+        AND m.is_active = true
+      ORDER BY c.is_demo ASC, m.created_at DESC
+    `,
+  ]);
+
+  if (memberships.length === 0) {
+    return withAuthSecurityHeaders(
+      NextResponse.redirect(new URL("/onboarding", accountsUrl)),
+    );
+  }
+
+  if (pathname === "/") {
+    const autoOpen = userPrefRows[0]?.auto_open_single_company ?? true;
+    if (memberships.length === 1 && autoOpen && memberships[0]) {
+      return withAuthSecurityHeaders(
+        NextResponse.redirect(
+          new URL(`/c/${memberships[0].handle}${search}`, request.url),
+        ),
+      );
+    }
+    return withAuthSecurityHeaders(
+      NextResponse.rewrite(new URL(`/choose${search}`, request.url)),
+    );
+  }
+
+  // Legacy unprefixed path -> redirect to tab's referer handle if present, else active company /c/{handle}/...
+  const refererHandle = (() => {
+    const referer = request.headers.get("referer");
+    if (!referer) return null;
+    try {
+      const parsed = new URL(referer);
+      const reqHost =
+        request.headers.get("x-forwarded-host") || request.headers.get("host");
+      if (reqHost && parsed.host !== reqHost) return null;
+      return extractCompanyHandleFromUrlOrReferer(referer);
+    } catch {
+      return null;
+    }
+  })();
+  const activeMembership =
+    (refererHandle
+      ? memberships.find((m) => m.handle === refererHandle)
+      : undefined) ??
+    memberships.find((m) => m.company_id === session.activeCompanyId) ??
+    memberships[0]!;
+  const redirectTarget = new URL(
+    `/c/${activeMembership.handle}${pathname}${search}`,
+    request.url,
+  );
+  return withAuthSecurityHeaders(NextResponse.redirect(redirectTarget, 307));
 }
 
 export const config = {

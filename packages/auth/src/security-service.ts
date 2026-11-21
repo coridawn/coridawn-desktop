@@ -16,6 +16,11 @@ import {
 import { auth } from "./auth";
 import { getAuthRuntimeConfig } from "./config";
 import {
+  renderOtpEmail,
+  renderSecurityAlertEmail,
+  renderWelcomeEmail,
+} from "./email-templates";
+import {
   toBase64Url,
   verifyAuthenticationPayload,
   verifyRegistrationPayload,
@@ -483,13 +488,12 @@ export async function sendEmailOtp(params: {
     )
   `;
 
+  const rendered = renderOtpEmail({ code, expiryMinutes: 10 });
   await emitAuthEmail({
     to: email,
     kind: "otp",
     code,
-    subject: `${code} is your Indisoftpro sign-in code`,
-    text: `Your 6-digit Indisoftpro verification code is ${code}. It expires in 10 minutes. If you did not request this code, you can safely ignore this email.`,
-    html: `<p>Your 6-digit Indisoftpro verification code is <strong>${code}</strong>.</p><p>It expires in 10 minutes.</p>`,
+    ...rendered,
   });
 
   await recordSecurityEvent({
@@ -717,9 +721,7 @@ export async function completeEmailSignup(params: {
   await emitAuthEmail({
     to: email,
     kind: "welcome",
-    subject: "Welcome to Indisoftpro",
-    text: `Hi ${cleanName}, welcome to Indisoftpro. Your account is ready.`,
-    html: `<p>Hi ${cleanName}, welcome to Indisoftpro. Your account is ready.</p>`,
+    ...renderWelcomeEmail({ name: cleanName, appUrl: APP_URL }),
   });
 
   await recordSecurityEvent({
@@ -935,9 +937,11 @@ export async function verifyAndSavePasskeyRegistration(params: {
   await emitAuthEmail({
     to: params.email,
     kind: "security_alert",
-    subject: "A new passkey was added to your Indisoftpro account",
-    text: `Passkey "${passkeyName}" was added to your account.`,
-    html: `<p>Passkey <strong>${passkeyName}</strong> was added to your account.</p>`,
+    ...renderSecurityAlertEmail({
+      headline: "A new passkey was added to your Indisoftpro account",
+      detail: `Passkey "${passkeyName}" was added to your account.`,
+      accountUrl: `${ACCOUNTS_URL}/account`,
+    }),
   });
 
   await recordSecurityEvent({
@@ -1146,6 +1150,7 @@ export async function getAccountSecuritySnapshot(params: {
       totp_enabled: boolean;
       deletion_requested_at: Date | string | null;
       deletion_cooling_off_ends_at: Date | string | null;
+      auto_open_single_company: boolean;
     }[]
   >`
     SELECT
@@ -1153,7 +1158,8 @@ export async function getAccountSecuritySnapshot(params: {
       preferred_language, number_format, timezone, default_company_id,
       recovery_email, recovery_email_verified_at,
       password_hash, password_changed_at, totp_enabled,
-      deletion_requested_at, deletion_cooling_off_ends_at
+      deletion_requested_at, deletion_cooling_off_ends_at,
+      auto_open_single_company
     FROM "user"
     WHERE id = ${params.userId}
     LIMIT 1
@@ -1250,6 +1256,7 @@ export async function getAccountSecuritySnapshot(params: {
       deletionCoolingOffEndsAt: u.deletion_cooling_off_ends_at
         ? new Date(u.deletion_cooling_off_ends_at).toISOString()
         : null,
+      autoOpenSingleCompany: Boolean(u.auto_open_single_company ?? true),
     },
     passkeys: passkeys.map((p) => ({
       id: p.id,
@@ -1295,7 +1302,9 @@ export async function updateAccountDetails(params: {
   numberFormat?: "indian" | "international";
   timezone?: string;
   defaultCompanyId?: string | null;
+  autoOpenSingleCompany?: boolean;
 }) {
+  const preserveDefaultCompany = params.defaultCompanyId === undefined;
   await sql`
     UPDATE "user"
     SET
@@ -1303,7 +1312,11 @@ export async function updateAccountDetails(params: {
       preferred_language = COALESCE(${params.preferredLanguage ?? null}, preferred_language),
       number_format = COALESCE(${params.numberFormat ?? null}, number_format),
       timezone = COALESCE(${params.timezone ?? null}, timezone),
-      default_company_id = ${params.defaultCompanyId ?? null}::uuid,
+      default_company_id = CASE
+        WHEN ${preserveDefaultCompany} THEN default_company_id
+        ELSE ${params.defaultCompanyId ?? null}::uuid
+      END,
+      auto_open_single_company = COALESCE(${params.autoOpenSingleCompany ?? null}, auto_open_single_company),
       updated_at = NOW()
     WHERE id = ${params.userId}
   `;
@@ -1339,9 +1352,12 @@ export async function setAccountPassword(params: {
   await emitAuthEmail({
     to: params.email,
     kind: "security_alert",
-    subject: "Your Indisoftpro password was updated",
-    text: "Your Indisoftpro account password was updated. If this was not you, sign out other devices immediately.",
-    html: "<p>Your Indisoftpro account password was updated.</p>",
+    ...renderSecurityAlertEmail({
+      headline: "Your Indisoftpro password was updated",
+      detail:
+        "Your Indisoftpro account password was updated. If this was not you, sign out other devices immediately.",
+      accountUrl: `${ACCOUNTS_URL}/account`,
+    }),
   });
 
   await recordSecurityEvent({
@@ -1370,9 +1386,11 @@ export async function setAccountRecoveryEmail(params: {
   await emitAuthEmail({
     to: params.email,
     kind: "security_alert",
-    subject: "Recovery email updated on Indisoftpro",
-    text: `Recovery email set to ${clean}.`,
-    html: `<p>Recovery email set to <strong>${clean}</strong>.</p>`,
+    ...renderSecurityAlertEmail({
+      headline: "Recovery email updated on Indisoftpro",
+      detail: `Your backup recovery email was updated to ${clean}.`,
+      accountUrl: `${ACCOUNTS_URL}/account`,
+    }),
   });
   await recordSecurityEvent({
     userId: params.userId,
@@ -1446,9 +1464,12 @@ export async function removeUserPasskey(params: {
   await emitAuthEmail({
     to: params.email,
     kind: "security_alert",
-    subject: "A passkey was removed from your Indisoftpro account",
-    text: "A passkey was removed from your Indisoftpro account.",
-    html: "<p>A passkey was removed from your Indisoftpro account.</p>",
+    ...renderSecurityAlertEmail({
+      headline: "A passkey was removed from your Indisoftpro account",
+      detail:
+        "A passkey sign-in method was removed from your Indisoftpro account.",
+      accountUrl: `${ACCOUNTS_URL}/account`,
+    }),
   });
   await recordSecurityEvent({
     userId: params.userId,

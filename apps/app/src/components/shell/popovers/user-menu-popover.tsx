@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { useCompanyHref } from "@/lib/company-urls";
 import {
   Avatar,
   AvatarFallback,
@@ -80,6 +81,7 @@ export function UserMenuPopover() {
     };
   }, []);
 
+  const hrefFor = useCompanyHref();
   const displayName = user?.name || user?.email?.split("@")[0] || "Account";
   const initials = displayName
     .split(/\s+/)
@@ -195,7 +197,10 @@ export function UserMenuPopover() {
               size="sm"
               className="w-full justify-start gap-2.5 rounded-xl px-2.5 font-normal"
               render={
-                <Link href="/settings/profile" onClick={() => setOpen(false)} />
+                <Link
+                  href={hrefFor("/settings/profile")}
+                  onClick={() => setOpen(false)}
+                />
               }
             >
               <UserIcon

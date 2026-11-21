@@ -8,6 +8,7 @@ import {
   isAllowedOrigin,
 } from "@indisoftpro/config/urls";
 import {
+  clearUserOnboardingState,
   onboardCompanySchema,
   provisionOnboardedCompany,
 } from "@indisoftpro/services";
@@ -76,6 +77,8 @@ export async function POST(req: Request) {
       input: parsed.data,
     });
 
+    await clearUserOnboardingState(session.user.id).catch(() => {});
+
     const sessionToken = (session.session as { token?: string } | undefined)
       ?.token;
     if (sessionToken) {
@@ -86,7 +89,7 @@ export async function POST(req: Request) {
       ok: true,
       success: true,
       ...result,
-      redirectUrl: appUrl("/dashboard"),
+      redirectUrl: appUrl(`/c/${result.handle}`),
       requestId,
     });
   } catch (err) {

@@ -1,8 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { usePathname } from "next/navigation";
 import { toastManager } from "@indisoftpro/ui/components/ui/toast";
+import { useCompanyPathname } from "@/lib/company-urls";
 import {
   NAV_BY_ID,
   isEntryStarrable,
@@ -163,7 +163,7 @@ export function FavoritesProvider({
   hideAdvanced?: boolean;
   children: React.ReactNode;
 }) {
-  const pathname = usePathname() || "/";
+  const pathname = useCompanyPathname();
   const favoritesEnabled = isNavFavoritesEnabled();
 
   const [rawFavorites, setRawFavorites] = React.useState<ResolvedFavorite[]>(

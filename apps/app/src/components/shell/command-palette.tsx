@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
+import { useCompanyHref, useCompanyPathname } from "@/lib/company-urls";
 import {
   NAV_BY_ID,
   getVisibleCreateActions,
@@ -208,7 +209,8 @@ export function CommandPalette({
   initialTenant?: Tenant | null;
 }) {
   const router = useRouter();
-  const pathname = usePathname() || "/";
+  const pathname = useCompanyPathname();
+  const hrefFor = useCompanyHref(initialTenant?.handle);
   const { ask, setOpen: setAiOpen } = useAiPanel();
   const {
     commandOpen,
@@ -682,20 +684,22 @@ export function CommandPalette({
         return;
       }
       if (item.actionId === "company.switch") {
-        router.push("/settings/profile");
+        router.push("/choose");
         return;
       }
       if (item.href) {
+        const dest = hrefFor(item.href);
         if (openInNewTab && typeof window !== "undefined") {
-          window.open(item.href, "_blank", "noopener,noreferrer");
+          window.open(dest, "_blank", "noopener,noreferrer");
         } else {
-          notifyNavigationStart(item.href);
-          router.push(item.href);
+          notifyNavigationStart(dest);
+          router.push(dest);
         }
       }
     },
     [
       fav,
+      hrefFor,
       notifyNavigationStart,
       router,
       setAiOpen,

@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import Link from "next/link";
+import { useCompanyHref } from "@/lib/company-urls";
 import {
   Drawer,
   DrawerDescription,
@@ -68,6 +69,7 @@ export function DashboardDrawer({
   children: ReactNode;
 }) {
   const { setOpen: setDashboardSurfaceOpen } = useDashboardDrawerState();
+  const hrefFor = useCompanyHref();
   const { isMobile, state, widths } = useSidebar();
   const sidebarOffset = isMobile ? 0 : state === "collapsed" ? 60 : widths.left;
 
@@ -120,7 +122,7 @@ export function DashboardDrawer({
           <DrawerFooter className="sm:flex-row sm:items-center sm:justify-between">
             {fullPageHref && (
               <Button
-                render={<Link href={fullPageHref} />}
+                render={<Link href={hrefFor(fullPageHref)} />}
                 size="sm"
                 variant="ghost"
               >

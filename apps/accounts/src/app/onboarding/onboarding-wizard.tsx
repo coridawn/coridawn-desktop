@@ -1,6 +1,10 @@
 "use client";
 
 import * as React from "react";
+import {
+  isValidCompanyHandle,
+  slugifyCompanyHandle,
+} from "@indisoftpro/config/handles";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import {
@@ -139,6 +143,12 @@ const DATA_SOURCES = [
     icon: SparklesIcon,
   },
   {
+    id: "sample",
+    label: "Explore with sample data",
+    desc: "Pre-load 5 Indian items, 2 parties, and 1 sample GST invoice",
+    icon: CheckIcon,
+  },
+  {
     id: "xml_import",
     label: "Import XML backup",
     desc: "Upload standard accounting XML export (masters, items & parties)",
@@ -209,6 +219,8 @@ export function OnboardingWizard() {
   ]);
   const [legalName, setLegalName] = React.useState("");
   const [tradeName, setTradeName] = React.useState("");
+  const [handle, setHandle] = React.useState("");
+  const [handleTouched, setHandleTouched] = React.useState(false);
   const [businessConstitution, setBusinessConstitution] =
     React.useState<BusinessConstitution>("proprietorship");
   const [constitutionOther, setConstitutionOther] = React.useState("");
@@ -264,8 +276,8 @@ export function OnboardingWizard() {
         const res = await fetch("/api/onboarding/draft");
         if (res.ok) {
           const json = await res.json();
-          if (json.draft?.data) {
-            const d = json.draft.data;
+          const d = json.onboardingState?.data ?? json.draft?.data;
+          if (d) {
             if (
               Array.isArray(d.selectedIndustries) &&
               d.selectedIndustries.length > 0
@@ -278,6 +290,10 @@ export function OnboardingWizard() {
               setSelectedGoals(d.selectedGoals);
             if (typeof d.legalName === "string") setLegalName(d.legalName);
             if (typeof d.tradeName === "string") setTradeName(d.tradeName);
+            if (typeof d.handle === "string") {
+              setHandle(d.handle);
+              if (d.handleTouched === true) setHandleTouched(true);
+            }
             if (typeof d.businessConstitution === "string") {
               setBusinessConstitution(d.businessConstitution);
             }
@@ -291,6 +307,13 @@ export function OnboardingWizard() {
             if (typeof d.pincode === "string") setPincode(d.pincode);
             if (typeof d.email === "string") setEmail(d.email);
             if (typeof d.phone === "string") setPhone(d.phone);
+            if (typeof d.fyStart === "string") setFyStart(d.fyStart);
+            if (typeof d.defaultInvoicePrefix === "string") {
+              setDefaultInvoicePrefix(d.defaultInvoicePrefix);
+            }
+            if (typeof d.enableGodowns === "boolean") {
+              setEnableGodowns(d.enableGodowns);
+            }
             if (typeof d.dataSource === "string") setDataSource(d.dataSource);
             if (typeof d.step === "number" && d.step >= 0 && d.step <= 3)
               setStep(d.step);
@@ -303,57 +326,74 @@ export function OnboardingWizard() {
     void loadDraft();
   }, []);
 
+  const buildDraftPayload = React.useCallback(
+    (targetStep: number) => ({
+      currentStep: `step_${targetStep}`,
+      stepNumber: Math.min(4, Math.max(1, targetStep + 1)),
+      sourcePath:
+        dataSource === "fresh" || dataSource === "sample" ? "fresh" : "file",
+      data: {
+        step: targetStep,
+        selectedIndustries,
+        selectedIndustry: selectedIndustries[0] ?? "retail",
+        selectedGoals,
+        legalName,
+        tradeName,
+        handle,
+        handleTouched,
+        businessConstitution,
+        gstRegistrationType,
+        gstin,
+        stateCode,
+        address,
+        city,
+        pincode,
+        email,
+        phone,
+        fyStart,
+        defaultInvoicePrefix,
+        enableGodowns,
+        dataSource,
+      },
+    }),
+    [
+      address,
+      businessConstitution,
+      city,
+      dataSource,
+      defaultInvoicePrefix,
+      email,
+      enableGodowns,
+      fyStart,
+      gstRegistrationType,
+      gstin,
+      handle,
+      handleTouched,
+      legalName,
+      phone,
+      pincode,
+      selectedGoals,
+      selectedIndustries,
+      stateCode,
+      tradeName,
+    ],
+  );
+
   React.useEffect(() => {
+    if (step >= 4) return;
     const timeout = setTimeout(async () => {
       try {
         await fetch("/api/onboarding/draft", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            currentStep: `step_${step}`,
-            sourcePath: dataSource === "fresh" ? "fresh" : "file",
-            data: {
-              step,
-              selectedIndustries,
-              selectedIndustry: selectedIndustries[0] ?? "retail",
-              selectedGoals,
-              legalName,
-              tradeName,
-              businessConstitution,
-              gstRegistrationType,
-              gstin,
-              stateCode,
-              address,
-              city,
-              pincode,
-              email,
-              phone,
-              dataSource,
-            },
-          }),
+          body: JSON.stringify(buildDraftPayload(step)),
         });
       } catch {
         // ignore
       }
-    }, 600);
+    }, 350);
     return () => clearTimeout(timeout);
-  }, [
-    step,
-    selectedIndustries,
-    selectedGoals,
-    legalName,
-    tradeName,
-    businessConstitution,
-    gstRegistrationType,
-    gstin,
-    stateCode,
-    address,
-    city,
-    pincode,
-    email,
-    phone,
-    dataSource,
-  ]);
+  }, [step, buildDraftPayload]);
 
   const toggleIndustry = (id: string) => {
     setSelectedIndustries((prev) =>
@@ -371,14 +411,41 @@ export function OnboardingWizard() {
     );
   };
 
+  const persistStepNow = async (nextStep: number) => {
+    try {
+      await fetch("/api/onboarding/draft", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(buildDraftPayload(nextStep)),
+      });
+    } catch {
+      // ignore
+    }
+  };
+
   const handleNext = () => {
     setError(null);
-    if (step === 2 && !legalName.trim()) {
-      setError("Business legal name is required.");
-      return;
+    if (step === 2) {
+      if (!legalName.trim()) {
+        setError("Business legal name is required.");
+        return;
+      }
+      const resolvedHandle =
+        handle.trim() || slugifyCompanyHandle(tradeName || legalName);
+      if (!isValidCompanyHandle(resolvedHandle)) {
+        setError(
+          "Workspace URL handle must be 3–60 lowercase letters, numbers, or hyphens and cannot use a reserved word.",
+        );
+        return;
+      }
+      if (!handle.trim()) {
+        setHandle(resolvedHandle);
+      }
     }
     if (step < 3) {
-      setStep((s) => s + 1);
+      const nextStep = step + 1;
+      setStep(nextStep);
+      void persistStepNow(nextStep);
     } else if (step === 3) {
       setStep(4);
       void executeFinish();
@@ -388,7 +455,9 @@ export function OnboardingWizard() {
   const handleBack = () => {
     setError(null);
     if (step > 0 && !submitting) {
-      setStep((s) => s - 1);
+      const prevStep = step - 1;
+      setStep(prevStep);
+      void persistStepNow(prevStep);
     }
   };
 
@@ -452,6 +521,10 @@ export function OnboardingWizard() {
           idempotencyKey,
           legalName: legalName.trim() || "My Business",
           tradeName: tradeName.trim() || undefined,
+          handle: handle.trim() || undefined,
+          selectedIndustries,
+          selectedGoals,
+          seedSampleData: dataSource === "sample",
           businessConstitution,
           gstRegistrationType,
           businessType: selectedIndustries[0] ?? "retail",
@@ -713,27 +786,83 @@ export function OnboardingWizard() {
               <div className="space-y-4">
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div className="space-y-1.5">
-                    <label className="text-xs font-medium text-foreground">
+                    <Label
+                      htmlFor="wiz-legal-name"
+                      className="text-xs font-medium text-foreground"
+                    >
                       Business Legal Name{" "}
                       <span className="text-destructive">*</span>
-                    </label>
+                    </Label>
                     <Input
+                      id="wiz-legal-name"
                       value={legalName}
-                      onChange={(e) => setLegalName(e.target.value)}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setLegalName(val);
+                        if (!handleTouched && !tradeName.trim()) {
+                          setHandle(
+                            val.trim() ? slugifyCompanyHandle(val) : "",
+                          );
+                        }
+                      }}
                       placeholder="e.g. Sharma Enterprises Pvt Ltd"
                       autoFocus
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <label className="text-xs font-medium text-foreground">
+                    <Label
+                      htmlFor="wiz-trade-name"
+                      className="text-xs font-medium text-foreground"
+                    >
                       Trade Name (optional)
-                    </label>
+                    </Label>
                     <Input
+                      id="wiz-trade-name"
                       value={tradeName}
-                      onChange={(e) => setTradeName(e.target.value)}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setTradeName(val);
+                        if (!handleTouched) {
+                          const src = val.trim() || legalName.trim();
+                          setHandle(src ? slugifyCompanyHandle(src) : "");
+                        }
+                      }}
                       placeholder="Display name on invoices"
                     />
                   </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label
+                    htmlFor="wiz-handle"
+                    className="text-xs font-medium text-foreground"
+                  >
+                    Workspace URL Handle
+                  </Label>
+                  <div className="flex items-center gap-2 rounded-md border border-border bg-surface-secondary px-3 py-1.5">
+                    <span className="text-xs text-muted-foreground shrink-0">
+                      /c/
+                    </span>
+                    <Input
+                      id="wiz-handle"
+                      value={handle}
+                      onChange={(e) => {
+                        setHandleTouched(true);
+                        setHandle(
+                          e.target.value
+                            .toLowerCase()
+                            .replace(/[^a-z0-9-]/g, "-")
+                            .replace(/-{2,}/g, "-"),
+                        );
+                      }}
+                      placeholder="sharma-enterprises"
+                      className="h-7 border-0 bg-transparent px-0 text-xs shadow-none focus-visible:ring-0"
+                    />
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Your isolated workspace address:{" "}
+                    <code>/c/{handle || "your-company"}</code>
+                  </p>
                 </div>
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

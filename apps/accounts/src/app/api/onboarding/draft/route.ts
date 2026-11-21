@@ -5,9 +5,15 @@ import { eq } from "drizzle-orm";
 import { auth } from "@indisoftpro/auth";
 import { createDb, schema } from "@indisoftpro/db";
 import { ACCOUNTS_URL, isAllowedOrigin } from "@indisoftpro/config/urls";
+import {
+  clearUserOnboardingState,
+  getUserOnboardingState,
+  saveUserOnboardingState,
+} from "@indisoftpro/services";
 
 const draftSchema = z.object({
-  currentStep: z.string().default("how_to_start"),
+  currentStep: z.union([z.string(), z.number()]).default("how_to_start"),
+  stepNumber: z.number().int().min(1).max(4).optional(),
   sourcePath: z.enum(["fresh", "bridge", "file"]).optional(),
   data: z.record(z.string(), z.unknown()).default({}),
 });
@@ -22,14 +28,17 @@ export async function GET() {
   }
 
   const db = createDb();
-  const [draft] = await db
-    .select()
-    .from(schema.onboardingDraft)
-    .where(eq(schema.onboardingDraft.userId, session.user.id))
-    .limit(1);
+  const [[draft], onboardingState] = await Promise.all([
+    db
+      .select()
+      .from(schema.onboardingDraft)
+      .where(eq(schema.onboardingDraft.userId, session.user.id))
+      .limit(1),
+    getUserOnboardingState(session.user.id),
+  ]);
 
   if (!draft) {
-    return NextResponse.json({ draft: null });
+    return NextResponse.json({ draft: null, onboardingState });
   }
 
   // Check if draft has expired
@@ -37,10 +46,10 @@ export async function GET() {
     await db
       .delete(schema.onboardingDraft)
       .where(eq(schema.onboardingDraft.id, draft.id));
-    return NextResponse.json({ draft: null });
+    return NextResponse.json({ draft: null, onboardingState });
   }
 
-  return NextResponse.json({ draft });
+  return NextResponse.json({ draft, onboardingState });
 }
 
 export async function POST(req: Request) {
@@ -67,6 +76,16 @@ export async function POST(req: Request) {
 
   const db = createDb();
   const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000); // 7-day TTL
+  const stepStr = String(parsed.data.currentStep);
+  const stepNum =
+    parsed.data.stepNumber ??
+    (typeof parsed.data.currentStep === "number" ? parsed.data.currentStep : 1);
+
+  const onboardingState = await saveUserOnboardingState({
+    userId: session.user.id,
+    currentStep: stepNum,
+    data: parsed.data.data,
+  });
 
   const [existing] = await db
     .select({ id: schema.onboardingDraft.id })
@@ -78,7 +97,7 @@ export async function POST(req: Request) {
     const [updated] = await db
       .update(schema.onboardingDraft)
       .set({
-        currentStep: parsed.data.currentStep,
+        currentStep: stepStr,
         sourcePath: parsed.data.sourcePath || null,
         data: parsed.data.data,
         expiresAt,
@@ -87,21 +106,21 @@ export async function POST(req: Request) {
       .where(eq(schema.onboardingDraft.id, existing.id))
       .returning();
 
-    return NextResponse.json({ draft: updated });
+    return NextResponse.json({ draft: updated, onboardingState });
   }
 
   const [created] = await db
     .insert(schema.onboardingDraft)
     .values({
       userId: session.user.id,
-      currentStep: parsed.data.currentStep,
+      currentStep: stepStr,
       sourcePath: parsed.data.sourcePath || null,
       data: parsed.data.data,
       expiresAt,
     })
     .returning();
 
-  return NextResponse.json({ draft: created });
+  return NextResponse.json({ draft: created, onboardingState });
 }
 
 export async function DELETE(req: Request) {
@@ -121,9 +140,12 @@ export async function DELETE(req: Request) {
   }
 
   const db = createDb();
-  await db
-    .delete(schema.onboardingDraft)
-    .where(eq(schema.onboardingDraft.userId, session.user.id));
+  await Promise.all([
+    db
+      .delete(schema.onboardingDraft)
+      .where(eq(schema.onboardingDraft.userId, session.user.id)),
+    clearUserOnboardingState(session.user.id),
+  ]);
 
   return NextResponse.json({ success: true });
 }

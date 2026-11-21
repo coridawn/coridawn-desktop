@@ -25,6 +25,7 @@ import {
 } from "@indisoftpro/ui/components/ui/icons";
 import { cn } from "@indisoftpro/ui/lib/utils";
 import { broadcastLogout } from "@indisoftpro/auth/client";
+import { useCompanyHref } from "@/lib/company-urls";
 import type { Tenant } from "@/lib/tenant-context";
 
 const ACCOUNTS_URL =
@@ -87,6 +88,7 @@ export function formatCompanySubtitle(
 
 interface CompanyEntry {
   id: string;
+  handle: string | null;
   name: string;
   logoUrl: string | null;
   logoSeed: string | null;
@@ -129,6 +131,7 @@ export function CompanySwitcherPopover({
   onOpenChange?: (open: boolean) => void;
 }) {
   const router = useRouter();
+  const hrefFor = useCompanyHref(initialTenant?.handle);
   const [internalOpen, setInternalOpen] = React.useState(false);
   const open = controlledOpen ?? internalOpen;
   const setOpen = controlledOnOpenChange ?? setInternalOpen;
@@ -140,6 +143,7 @@ export function CompanySwitcherPopover({
     return [
       {
         id: initialTenant.companyId,
+        handle: initialTenant.handle,
         name: initialTenant.companyName,
         logoUrl: null,
         logoSeed: initialTenant.companyId,
@@ -166,6 +170,7 @@ export function CompanySwitcherPopover({
             activeCompanyId: string | null;
             memberships: Array<{
               companyId: string;
+              handle?: string | null;
               role: string;
               legalName: string;
               tradeName: string | null;
@@ -177,9 +182,12 @@ export function CompanySwitcherPopover({
             }>;
           };
           if (Array.isArray(data.memberships) && data.memberships.length > 0) {
+            const activeTargetId =
+              initialTenant?.companyId ?? data.activeCompanyId;
             setCompanies(
               data.memberships.map((m) => ({
                 id: m.companyId,
+                handle: m.handle ?? null,
                 name: m.tradeName || m.legalName,
                 logoUrl: m.logoUrl,
                 logoSeed: m.logoSeed,
@@ -187,7 +195,7 @@ export function CompanySwitcherPopover({
                 stateCode: m.stateCode ?? null,
                 activeFyName: m.activeFyName ?? null,
                 role: m.role,
-                active: m.companyId === data.activeCompanyId,
+                active: m.companyId === activeTargetId,
               })),
             );
           }
@@ -233,10 +241,14 @@ export function CompanySwitcherPopover({
         body: JSON.stringify({ companyId }),
       });
       if (res.ok) {
+        const target = companies.find((c) => c.id === companyId);
         setCompanies((prev) =>
           prev.map((c) => ({ ...c, active: c.id === companyId })),
         );
         setOpen(false);
+        if (target?.handle) {
+          router.push(`/c/${target.handle}`);
+        }
         router.refresh();
       }
     } finally {
@@ -270,6 +282,7 @@ export function CompanySwitcherPopover({
         type="button"
         variant="ghost"
         size="icon"
+        data-testid="company-switcher-trigger"
         aria-label={
           current ? `Switch company (${current.name})` : "Switch company"
         }
@@ -377,7 +390,10 @@ export function CompanySwitcherPopover({
             size="sm"
             className="h-8 w-full justify-start text-left rounded-xl"
             render={
-              <Link href="/onboarding?new=1" onClick={() => setOpen(false)} />
+              <a
+                href={`${ACCOUNTS_URL}/onboarding?new=1`}
+                onClick={() => setOpen(false)}
+              />
             }
           >
             <PlusCircleIcon
@@ -386,6 +402,17 @@ export function CompanySwitcherPopover({
             />
             <span>New company</span>
           </Button>
+          {companies.length > 1 && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="h-8 w-full justify-start text-left rounded-xl text-muted-foreground"
+              render={<Link href="/choose" onClick={() => setOpen(false)} />}
+            >
+              <span>All companies…</span>
+            </Button>
+          )}
         </div>
 
         <div className="my-1 h-px bg-border" />
@@ -398,7 +425,10 @@ export function CompanySwitcherPopover({
             size="sm"
             className="w-full justify-start gap-2.5 rounded-xl px-2.5 font-normal"
             render={
-              <Link href="/settings/profile" onClick={() => setOpen(false)} />
+              <Link
+                href={hrefFor("/settings/profile")}
+                onClick={() => setOpen(false)}
+              />
             }
           >
             <SettingsIcon
@@ -413,7 +443,10 @@ export function CompanySwitcherPopover({
             size="sm"
             className="w-full justify-start gap-2.5 rounded-xl px-2.5 font-normal"
             render={
-              <Link href="/settings/team" onClick={() => setOpen(false)} />
+              <Link
+                href={hrefFor("/settings/team")}
+                onClick={() => setOpen(false)}
+              />
             }
           >
             <UsersIcon

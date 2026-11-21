@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { companyHref, stripCompanyPrefix } from "@indisoftpro/config/handles";
 import {
   DEFAULT_SHELL_PREFS,
   SHELL_LAST_ROUTE_KEY,
@@ -73,6 +74,9 @@ export interface ShellContextValue {
   setGotoShortcutsEnabled: (enabled: boolean) => void;
   /** Tenant feature flag for Cost & profit centres */
   cpcEnabled: boolean;
+  /** Active URL company handle (/c/{handle}/...) */
+  companyHandle: string | null;
+  hrefFor: (path: string) => string;
   onOpenShortcutsModal?: () => void;
 }
 
@@ -82,16 +86,25 @@ export function ShellProvider({
   initialPrefs = DEFAULT_SHELL_PREFS,
   initialGotoShortcutsEnabled = true,
   cpcEnabled = false,
+  companyHandle: propCompanyHandle = null,
   onOpenShortcutsModal,
   children,
 }: {
   initialPrefs?: ShellPrefs;
   initialGotoShortcutsEnabled?: boolean;
   cpcEnabled?: boolean;
+  companyHandle?: string | null;
   onOpenShortcutsModal?: () => void;
   children: React.ReactNode;
 }) {
-  const pathname = usePathname() || "/";
+  const rawPathname = usePathname() || "/";
+  const parsedPath = stripCompanyPrefix(rawPathname);
+  const pathname = parsedPath.path;
+  const companyHandle = parsedPath.handle ?? propCompanyHandle ?? null;
+  const hrefFor = React.useCallback(
+    (path: string) => companyHref(companyHandle, path),
+    [companyHandle],
+  );
   const router = useRouter();
   const isSettingsMode = pathname.startsWith("/settings");
 
@@ -151,7 +164,7 @@ export function ShellProvider({
 
   const notifyNavigationStart = React.useCallback(
     (href: string) => {
-      const targetPath = href.split(/[?#]/)[0] || "/";
+      const targetPath = stripCompanyPrefix(href.split(/[?#]/)[0] || "/").path;
       if (targetPath === pathname) return;
       setPendingHref(href);
       if (progressTimerRef.current) {
@@ -271,33 +284,37 @@ export function ShellProvider({
   );
 
   const leaveSettings = React.useCallback(() => {
-    let target = "/";
+    let target = hrefFor("/");
     if (typeof window !== "undefined") {
       try {
         const last = window.sessionStorage.getItem(SHELL_LAST_ROUTE_KEY);
-        if (last && !last.startsWith("/settings")) target = last;
+        if (last && !stripCompanyPrefix(last).path.startsWith("/settings")) {
+          target = companyHref(companyHandle, last);
+        }
       } catch {
         // ignore
       }
     }
     router.push(target);
-  }, [router]);
+  }, [companyHandle, hrefFor, router]);
 
   const leaveSection = React.useCallback(() => {
-    let target = "/";
+    let target = hrefFor("/");
     if (typeof window !== "undefined") {
       try {
         const last = window.sessionStorage.getItem(
           "isp_shell_last_primary_route",
         );
-        if (last && !last.startsWith("/settings")) target = last;
+        if (last && !stripCompanyPrefix(last).path.startsWith("/settings")) {
+          target = companyHref(companyHandle, last);
+        }
       } catch {
         // ignore
       }
     }
     notifyNavigationStart(target);
     router.push(target);
-  }, [notifyNavigationStart, router]);
+  }, [companyHandle, hrefFor, notifyNavigationStart, router]);
 
   // Global keyboard shortcuts (Part B §B7.4):
   // `[`: Toggle primary sidebar rail
@@ -389,8 +406,9 @@ export function ShellProvider({
         const match = GO_TO_SHORTCUTS.find((s) => s.key === lower);
         if (match) {
           e.preventDefault();
-          notifyNavigationStart(match.href);
-          router.push(match.href);
+          const dest = hrefFor(match.href);
+          notifyNavigationStart(dest);
+          router.push(dest);
         }
         return;
       }
@@ -414,6 +432,7 @@ export function ShellProvider({
     gotoShortcutsEnabled,
     onOpenShortcutsModal,
     notifyNavigationStart,
+    hrefFor,
     router,
     toggleCollapsed,
     toggleSecondary,
@@ -452,6 +471,8 @@ export function ShellProvider({
       gotoShortcutsEnabled,
       setGotoShortcutsEnabled,
       cpcEnabled,
+      companyHandle,
+      hrefFor,
       onOpenShortcutsModal,
     }),
     [
@@ -481,6 +502,8 @@ export function ShellProvider({
       notifyNavigationStart,
       gotoShortcutsEnabled,
       cpcEnabled,
+      companyHandle,
+      hrefFor,
       onOpenShortcutsModal,
     ],
   );

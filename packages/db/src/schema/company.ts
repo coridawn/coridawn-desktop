@@ -13,6 +13,15 @@ export const company = pgTable("company", {
   id: uuid("id").primaryKey().defaultRandom(),
   legalName: text("legal_name").notNull(),
   tradeName: text("trade_name"),
+  handle: text("handle")
+    .notNull()
+    .unique()
+    .$defaultFn(() => `co-${globalThis.crypto.randomUUID().slice(0, 8)}`),
+  previousHandles: jsonb("previous_handles")
+    .$type<string[]>()
+    .notNull()
+    .default([]),
+  onboardingCompletedAt: timestamp("onboarding_completed_at"),
   ownerUserId: text("owner_user_id").notNull(),
   // Extended onboarding fields
   businessType: text("business_type"), // 'proprietorship' | 'partnership' | 'llp' | 'pvt_ltd' | 'public_ltd' | 'opc' | 'huf' | 'others'

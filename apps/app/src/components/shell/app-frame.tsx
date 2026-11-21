@@ -12,7 +12,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { usePathname, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import type { PageContextSnapshot } from "@indisoftpro/ai";
 import type { InitialNavFavoritesBundle } from "@/lib/nav-favorites";
 import type { Tenant } from "@/lib/tenant-context";
@@ -31,6 +31,7 @@ import {
   buildRouteFallbackContext,
   type AiPanelContextValue,
 } from "./ai-panel-context";
+import { useCompanyPathname } from "@/lib/company-urls";
 import { AuthSessionSyncGuard } from "./auth-session-sync-guard";
 import {
   DashboardDrawerProvider,
@@ -61,6 +62,7 @@ export function AppFrame({
         initialNavFavorites?.preferences.gotoShortcutsEnabled ?? true
       }
       cpcEnabled={initialTenant?.costProfitCentresEnabled ?? false}
+      companyHandle={initialTenant?.handle ?? null}
     >
       <DashboardDrawerProvider>
         <AuthSessionSyncGuard signInUrl={`${accountsUrl}/sign-in`} />
@@ -151,7 +153,7 @@ function AppFrameContent({
     Record<string, Partial<PageContextSnapshot>>
   >({});
 
-  const pathname = usePathname() || "/";
+  const pathname = useCompanyPathname();
   const routeFallback = useMemo(
     () => buildRouteFallbackContext(pathname, ""),
     [pathname],

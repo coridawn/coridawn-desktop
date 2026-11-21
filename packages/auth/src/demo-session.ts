@@ -150,6 +150,7 @@ export async function switchDemoPersonaSession(params: {
 
 export async function enterDemoCompanySession(companySlug: string): Promise<{
   companyId: string;
+  companyHandle: string;
   companyName: string;
   ownerEmail: string;
   setCookie: string;
@@ -166,16 +167,17 @@ export async function enterDemoCompanySession(companySlug: string): Promise<{
   const rows = await sql<
     {
       company_id: string;
+      handle: string;
       company_name: string;
       user_id: string;
       email: string;
     }[]
   >`
-    SELECT c.id AS company_id, c.legal_name AS company_name, m.user_id, u.email
+    SELECT c.id AS company_id, c.handle, c.legal_name AS company_name, m.user_id, u.email
     FROM company c
     JOIN membership m ON m.company_id = c.id AND m.is_active = true AND m.role = 'owner'
     JOIN "user" u ON u.id = m.user_id
-    WHERE c.legal_name = ${targetLegalName}
+    WHERE (c.handle = ${companySlug} OR c.legal_name = ${targetLegalName})
       AND c.is_demo = true
     LIMIT 1
   `;
@@ -205,6 +207,7 @@ export async function enterDemoCompanySession(companySlug: string): Promise<{
 
   return {
     companyId: row.company_id,
+    companyHandle: row.handle,
     companyName: row.company_name,
     ownerEmail: row.email,
     setCookie,

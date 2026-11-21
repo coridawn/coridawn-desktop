@@ -3,7 +3,9 @@ import { headers } from "next/headers";
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { auth, setActiveCompany } from "@indisoftpro/auth";
+import { slugifyCompanyHandle } from "@indisoftpro/config/handles";
 import { createDb, schema, ensureCompanyMasters } from "@indisoftpro/db";
+import { clearUserOnboardingState } from "@indisoftpro/services";
 import {
   ACCOUNTS_URL,
   appUrl,
@@ -46,8 +48,13 @@ export async function POST(req: Request) {
   const [existingMembership] = await db
     .select({
       companyId: schema.membership.companyId,
+      handle: schema.company.handle,
     })
     .from(schema.membership)
+    .innerJoin(
+      schema.company,
+      eq(schema.membership.companyId, schema.company.id),
+    )
     .where(eq(schema.membership.userId, session.user.id))
     .limit(1);
 
@@ -57,7 +64,7 @@ export async function POST(req: Request) {
     }
     return NextResponse.json({
       ok: true,
-      redirectUrl: appUrl("/"),
+      redirectUrl: appUrl(`/c/${existingMembership.handle}`),
     });
   }
 
@@ -67,13 +74,30 @@ export async function POST(req: Request) {
     : "My Business";
 
   let companyId = "";
+  let companyHandle = "";
   try {
     await db.transaction(async (tx) => {
+      const baseSlug = slugifyCompanyHandle(companyName);
+      let candidate = baseSlug;
+      let n = 2;
+      while (true) {
+        const hit = await tx
+          .select({ id: schema.company.id })
+          .from(schema.company)
+          .where(eq(schema.company.handle, candidate))
+          .limit(1);
+        if (!hit[0]) break;
+        candidate = `${baseSlug.slice(0, 48).replace(/-+$/, "")}-${n}`;
+        n += 1;
+      }
+
       const [inserted] = await tx
         .insert(schema.company)
         .values({
           legalName: companyName,
           tradeName: companyName,
+          handle: candidate,
+          onboardingCompletedAt: new Date(),
           ownerUserId: session.user.id,
           businessType: "retail",
           stateCode: "27",
@@ -85,6 +109,7 @@ export async function POST(req: Request) {
 
       if (!inserted) throw new Error("Failed to create default company");
       companyId = inserted.id;
+      companyHandle = inserted.handle;
 
       await tx.insert(schema.membership).values({
         companyId,
@@ -107,10 +132,12 @@ export async function POST(req: Request) {
     if (sessionToken && companyId) {
       await setActiveCompany(sessionToken, companyId);
     }
+    await clearUserOnboardingState(session.user.id).catch(() => {});
 
     return NextResponse.json({
       ok: true,
-      redirectUrl: appUrl("/"),
+      handle: companyHandle,
+      redirectUrl: appUrl(companyHandle ? `/c/${companyHandle}` : "/"),
     });
   } catch {
     return NextResponse.json({

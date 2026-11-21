@@ -1,0 +1,133 @@
+import type { Metadata } from "next";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { asc, desc, eq, inArray } from "drizzle-orm";
+import { getActiveSessionFromHeaders } from "@indisoftpro/auth";
+import { ACCOUNTS_URL } from "@indisoftpro/config/urls";
+import { createDb, createSql, schema } from "@indisoftpro/db";
+import { ChooseCompanyClient, type ChooserCompanyRow } from "./choose-client";
+
+export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Choose a company — Indisoftpro",
+};
+
+const pgSql = createSql();
+
+export default async function ChooseCompanyPage() {
+  const session = await getActiveSessionFromHeaders(await headers());
+  if (!session?.userId) {
+    redirect(
+      `${ACCOUNTS_URL}/sign-in?return_to=${encodeURIComponent("/choose")}`,
+    );
+  }
+
+  const db = createDb();
+  const rows = await db
+    .select({
+      companyId: schema.membership.companyId,
+      role: schema.membership.role,
+      isActive: schema.membership.isActive,
+      handle: schema.company.handle,
+      legalName: schema.company.legalName,
+      tradeName: schema.company.tradeName,
+      gstin: schema.company.gstin,
+      stateCode: schema.company.stateCode,
+      logoUrl: schema.company.logoUrl,
+      logoSeed: schema.company.logoSeed,
+      isDemo: schema.company.isDemo,
+    })
+    .from(schema.membership)
+    .innerJoin(
+      schema.company,
+      eq(schema.membership.companyId, schema.company.id),
+    )
+    .where(eq(schema.membership.userId, session.userId))
+    .orderBy(asc(schema.company.isDemo), desc(schema.membership.createdAt));
+
+  const activeRows = rows.filter((r) => r.isActive);
+  if (activeRows.length === 0) {
+    redirect(`${ACCOUNTS_URL}/onboarding`);
+  }
+
+  const companyIds = activeRows.map((r) => r.companyId);
+  const fyMap = new Map<string, string>();
+  const planMap = new Map<string, { planCode: string; status: string }>();
+
+  if (companyIds.length > 0) {
+    const [fyRows, subRows] = await Promise.all([
+      db
+        .select({
+          companyId: schema.fiscalYear.companyId,
+          name: schema.fiscalYear.name,
+        })
+        .from(schema.fiscalYear)
+        .where(inArray(schema.fiscalYear.companyId, companyIds))
+        .orderBy(
+          asc(schema.fiscalYear.isClosed),
+          desc(schema.fiscalYear.startDate),
+        ),
+      pgSql<
+        {
+          company_id: string;
+          plan_code: string | null;
+          status: string | null;
+        }[]
+      >`
+        SELECT DISTINCT ON (s.company_id)
+          s.company_id::text,
+          p.code AS plan_code,
+          s.status
+        FROM subscription s
+        LEFT JOIN plan p ON p.id = s.plan_id
+        WHERE s.company_id = ANY(${companyIds}::uuid[])
+        ORDER BY s.company_id, s.created_at DESC
+      `.catch(() => []),
+    ]);
+
+    for (const fy of fyRows) {
+      if (!fyMap.has(fy.companyId)) {
+        fyMap.set(fy.companyId, fy.name);
+      }
+    }
+    for (const sub of subRows) {
+      planMap.set(sub.company_id, {
+        planCode: sub.plan_code ?? "starter",
+        status: sub.status ?? "trialing",
+      });
+    }
+  }
+
+  const companies: ChooserCompanyRow[] = activeRows.map((r) => {
+    const plan = planMap.get(r.companyId);
+    return {
+      id: r.companyId,
+      handle: r.handle,
+      name: r.tradeName || r.legalName,
+      legalName: r.legalName,
+      gstin: r.gstin,
+      stateCode: r.stateCode,
+      logoUrl: r.logoUrl,
+      logoSeed: r.logoSeed,
+      isDemo: r.isDemo,
+      role: r.role,
+      activeFyName: fyMap.get(r.companyId) ?? null,
+      planLabel: r.isDemo
+        ? "Scale (Demo)"
+        : plan?.planCode
+          ? `${plan.planCode.charAt(0).toUpperCase()}${plan.planCode.slice(1)}`
+          : "Starter Trial",
+      isLastActive: r.companyId === session.activeCompanyId,
+    };
+  });
+
+  return (
+    <ChooseCompanyClient
+      companies={companies}
+      userEmail={session.email}
+      userName={session.name}
+      accountsUrl={ACCOUNTS_URL}
+    />
+  );
+}

@@ -82,7 +82,7 @@ export async function POST(req: Request) {
       ok: true,
       success: true,
       ...result,
-      redirectUrl: "/",
+      redirectUrl: `/c/${result.handle}`,
       requestId,
     });
   } catch (err) {

@@ -719,6 +719,9 @@ importers:
       '@indisoftpro/ai':
         specifier: workspace:*
         version: link:../ai
+      '@indisoftpro/config':
+        specifier: workspace:*
+        version: link:../config
       '@indisoftpro/contracts':
         specifier: workspace:*
         version: link:../contracts
@@ -750,9 +753,6 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
     devDependencies:
-      '@indisoftpro/config':
-        specifier: workspace:*
-        version: link:../config
       '@types/node':
         specifier: ^24.0.0
         version: 24.19.2

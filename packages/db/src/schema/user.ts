@@ -78,6 +78,9 @@ export const user = pgTable("user", {
     "deletion_cooling_off_ends_at",
   ),
   termsAcceptedAt: safeNullableTimestamp("terms_accepted_at"),
+  autoOpenSingleCompany: boolean("auto_open_single_company")
+    .notNull()
+    .default(true),
   createdAt: safeTimestamp("created_at")
     .notNull()
     .default(sql`CURRENT_TIMESTAMP`),
@@ -200,6 +203,17 @@ export const userSecurityEvent = pgTable("user_security_event", {
     .notNull()
     .default({}),
   createdAt: safeTimestamp("created_at")
+    .notNull()
+    .default(sql`CURRENT_TIMESTAMP`),
+});
+
+export const userOnboardingState = pgTable("user_onboarding_state", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  currentStep: integer("current_step").notNull().default(1),
+  data: jsonb("data").$type<Record<string, unknown>>().notNull().default({}),
+  updatedAt: safeTimestamp("updated_at")
     .notNull()
     .default(sql`CURRENT_TIMESTAMP`),
 });

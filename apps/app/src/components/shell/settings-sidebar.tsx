@@ -2,12 +2,12 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import {
   getSettingsEntries,
   resolveSettingsEntry,
   type NavEntry,
 } from "@/config/nav-manifest";
+import { useCompanyHref, useCompanyPathname } from "@/lib/company-urls";
 import type { Tenant } from "@/lib/tenant-context";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Input } from "@indisoftpro/ui/components/ui/input";
@@ -28,7 +28,9 @@ export function SettingsSidebar({
 }: {
   initialTenant?: Tenant | null;
 }) {
-  const pathname = usePathname() || "/settings/profile";
+  const rawPathname = useCompanyPathname();
+  const pathname = rawPathname === "/" ? "/settings/profile" : rawPathname;
+  const hrefFor = useCompanyHref(initialTenant?.handle);
   const { leaveSettings } = useShell();
   const [query, setQuery] = React.useState("");
   const [mounted, setMounted] = React.useState(false);
@@ -183,7 +185,7 @@ export function SettingsSidebar({
                           }
                         >
                           <Link
-                            href={item.href ?? "/settings/profile"}
+                            href={hrefFor(item.href ?? "/settings/profile")}
                             aria-current={isActive ? "page" : undefined}
                             className={cn(
                               "flex h-nav-row items-center gap-2 rounded-nav px-2.5 text-label whitespace-nowrap overflow-hidden transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40",
@@ -218,7 +220,7 @@ export function SettingsSidebar({
             return (
               <Link
                 key={item.id}
-                href={item.href ?? "/settings/profile"}
+                href={hrefFor(item.href ?? "/settings/profile")}
                 aria-current={isActive ? "page" : undefined}
                 className={cn(
                   "flex h-nav-row items-center gap-2 rounded-nav px-2.5 text-label whitespace-nowrap overflow-hidden transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40",

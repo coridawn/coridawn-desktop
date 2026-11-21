@@ -53,6 +53,7 @@ const ActionSchema = z.discriminatedUnion("action", [
     numberFormat: z.enum(["indian", "international"]).optional(),
     timezone: z.string().min(2).max(80).optional(),
     defaultCompanyId: z.string().uuid().nullable().optional(),
+    autoOpenSingleCompany: z.boolean().optional(),
   }),
   z.object({
     action: z.literal("set_password"),
@@ -139,6 +140,7 @@ export async function POST(request: Request) {
           numberFormat: body.numberFormat,
           timezone: body.timezone,
           defaultCompanyId: body.defaultCompanyId,
+          autoOpenSingleCompany: body.autoOpenSingleCompany,
         });
         break;
       case "set_password":

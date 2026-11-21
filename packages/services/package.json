@@ -39,6 +39,7 @@
   },
   "dependencies": {
     "@indisoftpro/ai": "workspace:*",
+    "@indisoftpro/config": "workspace:*",
     "@indisoftpro/contracts": "workspace:*",
     "@indisoftpro/db": "workspace:*",
     "@indisoftpro/kernel": "workspace:*",
@@ -51,7 +52,6 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@indisoftpro/config": "workspace:*",
     "@types/node": "^24.0.0",
     "eslint": "10.13.0",
     "fast-check": "^4.10.2",

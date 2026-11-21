@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { useCompanyHref } from "@/lib/company-urls";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import {
   Popover,
@@ -38,6 +39,7 @@ export function CreateMenuPopover({
   onSelect?: () => void;
 }): React.ReactElement | null {
   const [open, setOpen] = React.useState(false);
+  const hrefFor = useCompanyHref();
 
   const actions = React.useMemo(
     () => getVisibleCreateActions({ hideAdvanced }),
@@ -119,7 +121,7 @@ export function CreateMenuPopover({
                 return (
                   <Link
                     key={item.id}
-                    href={item.href}
+                    href={hrefFor(item.href)}
                     onClick={() => {
                       setOpen(false);
                       onSelect?.();

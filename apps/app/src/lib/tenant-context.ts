@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import type { Period, ReportScope } from "@indisoftpro/contracts";
+import { extractCompanyHandleFromUrlOrReferer } from "@indisoftpro/config/handles";
 import {
   getActiveSessionFromHeaders,
   setActiveCompany,
@@ -13,6 +14,7 @@ type MembershipRow = {
   role: string;
   is_active: boolean;
   company_id: string | null;
+  handle: string;
   legal_name: string;
   trade_name: string | null;
   gstin: string | null;
@@ -27,6 +29,7 @@ type MembershipRow = {
 export type Tenant = {
   userId: string;
   companyId: string;
+  handle: string;
   role: string;
   /** Trade name when set, otherwise the legal name. */
   companyName: string;
@@ -59,6 +62,7 @@ function toTenant(userId: string, row: MembershipRow): Tenant {
   return {
     userId,
     companyId: row.company_id ?? "",
+    handle: row.handle,
     role: row.role,
     companyName: row.trade_name ?? row.legal_name,
     legalName: row.legal_name,
@@ -75,10 +79,28 @@ function toTenant(userId: string, row: MembershipRow): Tenant {
   };
 }
 
+function getSameOriginRefererHandle(headerList: Headers): string | null {
+  const referer = headerList.get("referer");
+  if (!referer) return null;
+  const host = headerList.get("x-forwarded-host") || headerList.get("host");
+  try {
+    const parsed = new URL(referer);
+    if (host && parsed.host !== host) {
+      return null;
+    }
+    return extractCompanyHandleFromUrlOrReferer(referer);
+  } catch {
+    return null;
+  }
+}
+
 /**
- * Resolves the signed-in user, their active company and that company's display
- * name in one round trip. Membership is checked here rather than trusted from
- * the session, because `activeCompanyId` is client-settable.
+ * Resolves the signed-in user, their active company and that company's handle
+ * in one round trip. Priority order preserves multi-tab isolation:
+ * 1. E2E explicit override (only under E2E_TEST_MODE=1)
+ * 2. URL-derived `x-isp-company-id` / `x-isp-company-handle` forwarded by proxy
+ * 3. Same-origin `Referer` `/c/{handle}/...` for client `fetch("/api/...")` calls
+ * 4. Session `activeCompanyId` / primary active membership fallback
  */
 export async function resolveTenant(): Promise<TenantResolution> {
   const headerList = await headers();
@@ -92,6 +114,7 @@ export async function resolveTenant(): Promise<TenantResolution> {
           'owner'::text AS role,
           true AS is_active,
           c.id AS company_id,
+          c.handle,
           c.legal_name,
           c.trade_name,
           c.gstin,
@@ -128,15 +151,88 @@ export async function resolveTenant(): Promise<TenantResolution> {
     return { ok: false, block: "signed-out" };
   }
 
+  const urlCompanyId = headerList.get("x-isp-company-id")?.trim() || null;
+  const urlHandle =
+    headerList.get("x-isp-company-handle")?.trim().toLowerCase() ||
+    getSameOriginRefererHandle(headerList);
+
+  // 1. Strict URL-scoped company resolution (prevents cross-tab bleed)
+  if (urlCompanyId || urlHandle) {
+    const urlRows = (
+      urlCompanyId
+        ? await sql`
+          SELECT
+            m.role,
+            m.is_active,
+            c.id AS company_id,
+            c.handle,
+            c.legal_name,
+            c.trade_name,
+            c.gstin,
+            c.state_code,
+            c.is_demo,
+            c.ui_locale,
+            c.ai_language,
+            c.cost_profit_centres_enabled,
+            (
+              SELECT fy.name
+              FROM fiscal_year fy
+              WHERE fy.company_id = c.id
+              ORDER BY fy.is_closed ASC, fy.start_date DESC
+              LIMIT 1
+            ) AS fy_name
+          FROM company c
+          JOIN membership m ON m.company_id = c.id
+          WHERE c.id = ${urlCompanyId}::uuid
+            AND m.user_id = ${userId}
+          LIMIT 1
+        `
+        : await sql`
+          SELECT
+            m.role,
+            m.is_active,
+            c.id AS company_id,
+            c.handle,
+            c.legal_name,
+            c.trade_name,
+            c.gstin,
+            c.state_code,
+            c.is_demo,
+            c.ui_locale,
+            c.ai_language,
+            c.cost_profit_centres_enabled,
+            (
+              SELECT fy.name
+              FROM fiscal_year fy
+              WHERE fy.company_id = c.id
+              ORDER BY fy.is_closed ASC, fy.start_date DESC
+              LIMIT 1
+            ) AS fy_name
+          FROM company c
+          JOIN membership m ON m.company_id = c.id
+          WHERE c.handle = ${urlHandle}
+            AND m.user_id = ${userId}
+          LIMIT 1
+        `
+    ) as MembershipRow[];
+
+    const match = urlRows[0];
+    if (match?.is_active && match.company_id) {
+      return { ok: true, tenant: toTenant(userId, match) };
+    }
+    return { ok: false, block: "not-a-member" };
+  }
+
   const companyId = session.activeCompanyId ?? undefined;
 
-  // 1. If user is signed in and has an active company selected in session
+  // 2. Active company stored in session
   if (companyId) {
     const rows = (await sql`
       SELECT
         m.role,
         m.is_active,
         c.id AS company_id,
+        c.handle,
         c.legal_name,
         c.trade_name,
         c.gstin,
@@ -167,13 +263,13 @@ export async function resolveTenant(): Promise<TenantResolution> {
     }
   }
 
-  // 2. If user is signed in but activeCompanyId wasn't in session, check their active memberships
-  // Prefer real non-demo companies (most recently joined/created) over seeded demo companies.
+  // 3. Fallback: prefer non-demo companies (most recently joined/created)
   const memberRows = (await sql`
     SELECT
       m.role,
       m.is_active,
       c.id AS company_id,
+      c.handle,
       c.legal_name,
       c.trade_name,
       c.gstin,

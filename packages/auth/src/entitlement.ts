@@ -10,8 +10,11 @@ const db = createDb();
  * @throws Error if the user has reached their plan limit
  */
 export async function assertEntitlement(userId: string) {
-  // Bypass entitlement check in non-production / testing mode
-  if (process.env.NODE_ENV !== "production") {
+  // Bypass legacy free-tier cap in non-production OR until Phase 3 billing is enabled
+  const billingEnforced =
+    process.env.BILLING_ENABLED === "true" ||
+    process.env.NEXT_PUBLIC_BILLING_ENABLED === "true";
+  if (process.env.NODE_ENV !== "production" || !billingEnforced) {
     return;
   }
 

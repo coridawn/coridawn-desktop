@@ -2,10 +2,16 @@ import Decimal from "decimal.js";
 import { and, eq, gt, sql } from "drizzle-orm";
 import { z } from "zod";
 import {
+  isValidCompanyHandle,
+  slugifyCompanyHandle,
+} from "@indisoftpro/config/handles";
+import {
+  createDb,
   createSql,
   ensureCompanyMasters,
   recordAuditLogInTx,
   schema,
+  withTenantTx,
   withUserTx,
 } from "@indisoftpro/db";
 import {
@@ -18,6 +24,9 @@ import {
   GST_STATE_MAP,
   validateGstin,
 } from "@indisoftpro/tax";
+import { createPartyService } from "../parties";
+import { createStockMasters } from "../stock/masters";
+import { ENTRY_FLOWS, createTransactionService } from "../transactions";
 
 const pgClient = createSql();
 
@@ -53,6 +62,10 @@ export const onboardCompanySchema = z.object({
     .enum(["proprietorship", "partnership", "llp", "pvt_ltd", "opc"])
     .default("proprietorship"),
   businessType: z.string().trim().min(1).max(60).default("retail"),
+  handle: optionalTrimmed(60),
+  selectedIndustries: z.array(z.string().trim().max(60)).max(20).optional(),
+  selectedGoals: z.array(z.string().trim().max(60)).max(20).optional(),
+  seedSampleData: z.boolean().optional().default(false),
   gstRegistrationType: z
     .enum(["regular", "composition", "unregistered"])
     .default("regular"),
@@ -130,6 +143,7 @@ export type ParsedOnboardCompanyInput = z.infer<typeof onboardCompanySchema>;
 
 export interface ProvisionOnboardedCompanyResult {
   companyId: string;
+  handle: string;
   legalName: string;
   stateCode: string;
   fiscalYearName: string;
@@ -273,11 +287,49 @@ export async function provisionOnboardedCompany(params: {
 
     const invoicePrefix = input.defaultInvoicePrefix || "INV/26-27/";
 
+    // Resolve unique URL handle for /c/{handle}/...
+    let candidateHandle: string;
+    if (input.handle) {
+      const cleanReq = input.handle.trim().toLowerCase();
+      if (!isValidCompanyHandle(cleanReq)) {
+        throw new Error(
+          "Company handle must be 3–60 lowercase letters, numbers, or hyphens and cannot use a reserved path.",
+        );
+      }
+      const existingHandle = await tx
+        .select({ id: schema.company.id })
+        .from(schema.company)
+        .where(eq(schema.company.handle, cleanReq))
+        .limit(1);
+      if (existingHandle[0]) {
+        throw new Error(
+          `Company URL handle "${cleanReq}" is already in use. Choose another handle.`,
+        );
+      }
+      candidateHandle = cleanReq;
+    } else {
+      const baseSlug = slugifyCompanyHandle(input.tradeName ?? input.legalName);
+      candidateHandle = baseSlug;
+      let suffix = 2;
+      while (true) {
+        const collision = await tx
+          .select({ id: schema.company.id })
+          .from(schema.company)
+          .where(eq(schema.company.handle, candidateHandle))
+          .limit(1);
+        if (!collision[0]) break;
+        candidateHandle = `${baseSlug.slice(0, 48).replace(/-+$/, "")}-${suffix}`;
+        suffix += 1;
+      }
+    }
+
     const [createdCompany] = await tx
       .insert(schema.company)
       .values({
         legalName: input.legalName,
         tradeName: input.tradeName ?? input.legalName,
+        handle: candidateHandle,
+        onboardingCompletedAt: new Date(),
         ownerUserId: userId,
         businessType: input.businessType,
         gstRegistrationType: input.gstRegistrationType,
@@ -586,6 +638,7 @@ export async function provisionOnboardedCompany(params: {
 
     const result: ProvisionOnboardedCompanyResult = {
       companyId,
+      handle: createdCompany.handle,
       legalName: input.legalName,
       stateCode: finalStateCode,
       fiscalYearName: fyWindow.name,
@@ -605,5 +658,240 @@ export async function provisionOnboardedCompany(params: {
     }
 
     return result;
+  }).then(async (out) => {
+    if (input.seedSampleData && !out.replayed) {
+      await seedSampleCompanyData({
+        companyId: out.companyId,
+        userId,
+        fyStart: fyWindow.startDate,
+        fyEnd: fyWindow.endDate,
+        voucherDate: booksBeginDate,
+        companyStateCode: out.stateCode,
+      });
+    }
+    return out;
   });
+}
+
+async function seedSampleCompanyData(params: {
+  companyId: string;
+  userId: string;
+  fyStart: string;
+  fyEnd: string;
+  voucherDate: string;
+  companyStateCode: string;
+}): Promise<void> {
+  const scope = {
+    companyId: params.companyId,
+    userId: params.userId,
+    period: { key: "this_fy" as const, from: params.fyStart, to: params.fyEnd },
+  };
+
+  const partySvc = createPartyService();
+  const stockSvc = createStockMasters();
+  const txSvc = createTransactionService();
+
+  const [customer, _supplier] = await Promise.all([
+    partySvc.createParty(scope, "debtor", {
+      name: "Meera Retail Enterprises (Sample)",
+      stateCode: params.companyStateCode,
+      creditPeriodDays: 15,
+      phone: "+91 98201 00101",
+      email: "accounts@meeraretail.sample",
+    }),
+    partySvc.createParty(scope, "creditor", {
+      name: "Bharath Wholesale Distributors (Sample)",
+      stateCode: params.companyStateCode,
+      creditPeriodDays: 30,
+      phone: "+91 98112 00202",
+      email: "billing@bharathwholesale.sample",
+    }),
+  ]);
+
+  const { salesAccountId, pcsUnitId, gst18RateId } = await withTenantTx(
+    pgClient,
+    params.companyId,
+    params.userId,
+    async (tx) => {
+      const [salesRows, unitRows, rateRows] = await Promise.all([
+        tx.execute<{ id: string }>(sql`
+          SELECT id::text FROM account
+          WHERE company_id = ${params.companyId}::uuid
+            AND name IN ('Sales Account', 'Sales')
+          ORDER BY CASE WHEN name = 'Sales Account' THEN 0 ELSE 1 END
+          LIMIT 1
+        `),
+        tx.execute<{ id: string }>(sql`
+          SELECT id::text FROM unit
+          WHERE company_id = ${params.companyId}::uuid
+            AND UPPER(symbol) IN ('PCS', 'NOS')
+          LIMIT 1
+        `),
+        tx.execute<{ id: string }>(sql`
+          SELECT id::text FROM tax_rate
+          WHERE company_id = ${params.companyId}::uuid
+            AND rate = 18
+          LIMIT 1
+        `),
+      ]);
+      return {
+        salesAccountId: salesRows[0]?.id ?? null,
+        pcsUnitId: unitRows[0]?.id ?? null,
+        gst18RateId: rateRows[0]?.id ?? null,
+      };
+    },
+  );
+
+  const sampleItemsSpec = [
+    {
+      name: "Cotton Kurta Set (Sample)",
+      hsnSac: "6204",
+      sellingPrice: "1450.00",
+      buyingPrice: "920.00",
+      openingQuantity: "40",
+      openingRate: "920.00",
+      gstRate: "5",
+    },
+    {
+      name: "Stainless Water Bottle 1L (Sample)",
+      hsnSac: "7323",
+      sellingPrice: "499.00",
+      buyingPrice: "280.00",
+      openingQuantity: "80",
+      openingRate: "280.00",
+      gstRate: "18",
+    },
+    {
+      name: "A4 Copier Paper Ream 500 Sheets (Sample)",
+      hsnSac: "4802",
+      sellingPrice: "320.00",
+      buyingPrice: "215.00",
+      openingQuantity: "120",
+      openingRate: "215.00",
+      gstRate: "12",
+    },
+    {
+      name: "Wireless Barcode Scanner (Sample)",
+      hsnSac: "8471",
+      sellingPrice: "3200.00",
+      buyingPrice: "2100.00",
+      openingQuantity: "12",
+      openingRate: "2100.00",
+      gstRate: "18",
+    },
+    {
+      name: "LED Desk Lamp 12W (Sample)",
+      hsnSac: "9405",
+      sellingPrice: "890.00",
+      buyingPrice: "520.00",
+      openingQuantity: "25",
+      openingRate: "520.00",
+      gstRate: "18",
+    },
+  ];
+
+  const createdItems = [];
+  for (const spec of sampleItemsSpec) {
+    const item = await stockSvc.createItem(scope, {
+      ...spec,
+      unitId: pcsUnitId,
+      openingDate: params.voucherDate,
+      allowNegativeStock: true,
+    });
+    createdItems.push(item);
+  }
+
+  const saleFlow = ENTRY_FLOWS.find((f) => f.id === "sale");
+  const primaryItem = createdItems[1] ?? createdItems[0];
+  if (saleFlow && salesAccountId && primaryItem) {
+    await txSvc.postFlow(scope, {
+      flow: saleFlow,
+      partyAccountId: customer.accountId,
+      cashAccountId: "",
+      toAccountId: "",
+      date: params.voucherDate,
+      narration: "Sample GST sales invoice generated during onboarding",
+      reference: "SAMPLE-INV-001",
+      dueDate: params.voucherDate,
+      creditPeriodDays: 15,
+      items: [
+        {
+          key: "sample-line-1",
+          accountId: salesAccountId,
+          description: primaryItem.name,
+          quantity: "10",
+          rate: "499.00",
+          discount: "0.00",
+          stockItemId: primaryItem.id,
+          taxRateId: gst18RateId,
+        },
+      ],
+      journal: [],
+      amount: "0.00",
+      allocations: [],
+      stock: [],
+    });
+  }
+}
+
+export interface UserOnboardingStateRecord {
+  currentStep: number;
+  data: Record<string, unknown>;
+  updatedAt: string;
+}
+
+export async function getUserOnboardingState(
+  userId: string,
+): Promise<UserOnboardingStateRecord | null> {
+  const [row] = await createDb()
+    .select({
+      currentStep: schema.userOnboardingState.currentStep,
+      data: schema.userOnboardingState.data,
+      updatedAt: schema.userOnboardingState.updatedAt,
+    })
+    .from(schema.userOnboardingState)
+    .where(eq(schema.userOnboardingState.userId, userId))
+    .limit(1);
+
+  if (!row) return null;
+  return {
+    currentStep: row.currentStep,
+    data: row.data ?? {},
+    updatedAt: new Date(row.updatedAt).toISOString(),
+  };
+}
+
+export async function saveUserOnboardingState(params: {
+  userId: string;
+  currentStep: number;
+  data: Record<string, unknown>;
+}): Promise<UserOnboardingStateRecord> {
+  const step = Math.max(1, Math.min(4, Math.trunc(params.currentStep || 1)));
+  const rows = (await pgClient`
+    INSERT INTO user_onboarding_state (user_id, current_step, data, updated_at)
+    VALUES (${params.userId}, ${step}, ${JSON.stringify(params.data)}::jsonb, NOW())
+    ON CONFLICT (user_id) DO UPDATE SET
+      current_step = EXCLUDED.current_step,
+      data = EXCLUDED.data,
+      updated_at = NOW()
+    RETURNING current_step AS "currentStep", data, updated_at AS "updatedAt"
+  `) as Array<{
+    currentStep: number;
+    data: Record<string, unknown>;
+    updatedAt: Date;
+  }>;
+
+  const saved = rows[0]!;
+  return {
+    currentStep: saved.currentStep,
+    data: saved.data ?? {},
+    updatedAt: new Date(saved.updatedAt).toISOString(),
+  };
+}
+
+export async function clearUserOnboardingState(userId: string): Promise<void> {
+  await Promise.all([
+    pgClient`DELETE FROM user_onboarding_state WHERE user_id = ${userId}`,
+    pgClient`DELETE FROM onboarding_draft WHERE user_id = ${userId}`,
+  ]);
 }

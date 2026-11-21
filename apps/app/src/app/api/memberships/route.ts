@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
 import { auth } from "@indisoftpro/auth";
+import { extractCompanyHandleFromUrlOrReferer } from "@indisoftpro/config/handles";
 import { asc, desc, eq, inArray } from "drizzle-orm";
 import { schema, createDb } from "@indisoftpro/db";
 
-export async function GET() {
+export async function GET(request: Request) {
   const session = await auth.api.getSession({
     headers: await headers(),
   });
@@ -21,6 +22,7 @@ export async function GET() {
       companyId: schema.membership.companyId,
       role: schema.membership.role,
       isActive: schema.membership.isActive,
+      handle: schema.company.handle,
       legalName: schema.company.legalName,
       tradeName: schema.company.tradeName,
       gstin: schema.company.gstin,
@@ -63,8 +65,17 @@ export async function GET() {
     activeFyName: fyMap.get(row.companyId) ?? null,
   }));
 
+  const refererHandle = extractCompanyHandleFromUrlOrReferer(
+    request.headers.get("referer"),
+  );
+  const urlMatchedCompanyId = refererHandle
+    ? memberships.find((m) => m.handle === refererHandle && m.isActive)
+        ?.companyId
+    : undefined;
+
   return NextResponse.json({
     activeCompanyId:
+      urlMatchedCompanyId ??
       session.session.activeCompanyId ??
       memberships.find((m) => m.isActive && !m.isDemo)?.companyId ??
       memberships.find((m) => m.isActive)?.companyId ??

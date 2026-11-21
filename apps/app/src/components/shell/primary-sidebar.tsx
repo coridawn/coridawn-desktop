@@ -2,7 +2,8 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
+import { useCompanyHref, useCompanyPathname } from "@/lib/company-urls";
 import {
   getPrimaryGroups,
   getSecondaryNav,
@@ -72,7 +73,8 @@ function RailFlyoutItem({
   const openTimerRef = React.useRef<number | null>(null);
   const closeTimerRef = React.useRef<number | null>(null);
   const Icon = getNavIcon(entry.icon);
-  const destHref = resolveEntryHref(entry);
+  const hrefFor = useCompanyHref();
+  const destHref = hrefFor(resolveEntryHref(entry));
 
   const clearTimers = () => {
     if (openTimerRef.current) window.clearTimeout(openTimerRef.current);
@@ -163,7 +165,7 @@ function RailFlyoutItem({
         </div>
         <div className="flex flex-col gap-0.5">
           {childrenEntries.map((child) => {
-            const childHref = resolveEntryHref(child);
+            const childHref = hrefFor(resolveEntryHref(child));
             const childActive = isNavEntryActive(child, pathname);
             return (
               <Link
@@ -203,7 +205,8 @@ function RailTooltipLink({
   onNavigate: (href: string) => void;
 }) {
   const Icon = getNavIcon(entry.icon);
-  const destHref = resolveEntryHref(entry);
+  const hrefFor = useCompanyHref();
+  const destHref = hrefFor(resolveEntryHref(entry));
   return (
     <Tooltip>
       <TooltipTrigger
@@ -271,6 +274,7 @@ function RailStarredFlyout({
   React.useEffect(() => () => clearTimers(), []);
 
   const normPath = normalizeNavPath(pathname);
+  const hrefFor = useCompanyHref();
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -316,14 +320,15 @@ function RailStarredFlyout({
         <div className="flex flex-col gap-0.5">
           {favorites.map((item) => {
             const Icon = getNavIcon(item.icon);
+            const targetHref = hrefFor(item.href);
             const isCurrent = normalizeNavPath(item.href) === normPath;
             return (
               <Link
                 key={item.targetKey}
-                href={item.href}
+                href={targetHref}
                 onClick={() => {
                   setOpen(false);
-                  onNavigate(item.href);
+                  onNavigate(targetHref);
                 }}
                 aria-current={isCurrent ? "true" : undefined}
                 className={cn(
@@ -369,12 +374,14 @@ function ExpandedStarredRow({
   onNavigate: (href: string) => void;
 }) {
   const router = useRouter();
+  const hrefFor = useCompanyHref();
+  const targetHref = hrefFor(item.href);
   const [menuOpen, setMenuOpen] = React.useState(false);
   const Icon = getNavIcon(item.icon);
 
   const handlePrefetch = () => {
     try {
-      router.prefetch(item.href);
+      router.prefetch(targetHref);
     } catch {
       // ignore
     }
@@ -406,7 +413,7 @@ function ExpandedStarredRow({
         )}
       >
         <Link
-          href={item.href}
+          href={targetHref}
           aria-current={isCurrent ? "true" : undefined}
           title={
             item.parentLabel
@@ -415,7 +422,7 @@ function ExpandedStarredRow({
           }
           onMouseEnter={handlePrefetch}
           onFocus={handlePrefetch}
-          onClick={() => onNavigate(item.href)}
+          onClick={() => onNavigate(targetHref)}
           className="flex min-w-0 flex-1 items-center gap-2 h-full focus-visible:outline-none rounded-nav"
         >
           {isCurrent && (
@@ -480,9 +487,10 @@ function ExpandedLeafRow({
   onCloseMobile: () => void;
 }) {
   const router = useRouter();
+  const hrefFor = useCompanyHref();
   const [menuOpen, setMenuOpen] = React.useState(false);
   const Icon = getNavIcon(entry.icon);
-  const href = resolveEntryHref(entry);
+  const href = hrefFor(resolveEntryHref(entry));
   const targetKey = `nav:${entry.id}`;
   const starrable = isEntryStarrable(entry);
 
@@ -567,8 +575,9 @@ export function PrimarySidebar({
   initialTenant?: Tenant | null;
   forceExpanded?: boolean;
 }) {
-  const pathname = usePathname() || "/";
+  const pathname = useCompanyPathname();
   const router = useRouter();
+  const hrefFor = useCompanyHref(initialTenant?.handle);
   const fav = useOptionalFavorites();
 
   const {
@@ -722,7 +731,7 @@ export function PrimarySidebar({
       cpcEnabled,
     });
     const children = getSidebarChildren(entry.id);
-    const destHref = resolveEntryHref(entry);
+    const destHref = hrefFor(resolveEntryHref(entry));
     const hasDot = parentHasBadgeDot(entry);
 
     // 1. Secondary Parent (Sales, Purchases, Accounting)
@@ -890,7 +899,7 @@ export function PrimarySidebar({
             <div className="min-h-0 overflow-hidden">
               <div className="flex flex-col gap-nav-gap py-0.5">
                 {children.map((child, idx) => {
-                  const childHref = resolveEntryHref(child);
+                  const childHref = hrefFor(resolveEntryHref(child));
                   const isChildActive = activeChildId === child.id;
                   const targetKey = `nav:${child.id}`;
                   return (
@@ -1068,7 +1077,7 @@ export function PrimarySidebar({
             {isRail ? (
               <div className="group/rail-brand relative flex size-7 items-center justify-center">
                 <Link
-                  href="/"
+                  href={hrefFor("/")}
                   className={cn(
                     "flex items-center justify-center rounded-lg p-0.5",
                     "transition-[transform,opacity] duration-fast ease-standard",
@@ -1118,7 +1127,7 @@ export function PrimarySidebar({
             ) : (
               <>
                 <Link
-                  href="/"
+                  href={hrefFor("/")}
                   className="flex items-center gap-2 rounded-lg p-0.5 focus-visible:outline-none"
                 >
                   <span
@@ -1250,7 +1259,7 @@ export function PrimarySidebar({
                     </div>
                   )}
                   {group.items.map((child) => {
-                    const childHref = resolveEntryHref(child);
+                    const childHref = hrefFor(resolveEntryHref(child));
                     const childActive = isNavEntryActive(child, pathname);
                     return (
                       <Link
@@ -1416,7 +1425,7 @@ export function PrimarySidebar({
               <TooltipTrigger
                 render={
                   <Link
-                    href="/settings/profile"
+                    href={hrefFor("/settings/profile")}
                     aria-label="Settings"
                     aria-current={isSettingsMode ? "page" : undefined}
                     className={cn(
@@ -1443,7 +1452,7 @@ export function PrimarySidebar({
         <div className="shell-trial-glow flex shrink-0 flex-col gap-0.5 px-5 pt-2 pb-3">
           <div className="flex flex-col h-nav-row gap-0.5 -mx-2.5">
             <Link
-              href="/settings/profile"
+              href={hrefFor("/settings/profile")}
               onClick={() => {
                 if (forceExpanded) setMobileDrawerOpen(false);
               }}
@@ -1470,7 +1479,7 @@ export function PrimarySidebar({
           </div>
 
           <div className="flex items-center justify-center w-full border-t border-white/20 pt-4 mt-2">
-            <Link href="/billing/plans" className="w-full">
+            <Link href={hrefFor("/billing/plans")} className="w-full">
               <Button
                 variant="secondary"
                 size="lg"

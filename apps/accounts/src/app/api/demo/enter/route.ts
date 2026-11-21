@@ -28,9 +28,10 @@ export async function POST(request: Request) {
     const res = NextResponse.json({
       ok: true,
       companyId: result.companyId,
+      companyHandle: result.companyHandle,
       companyName: result.companyName,
       ownerEmail: result.ownerEmail,
-      redirectUrl: APP_URL,
+      redirectUrl: `${APP_URL}/c/${result.companyHandle}`,
     });
     res.headers.append("Set-Cookie", result.setCookie);
     return res;

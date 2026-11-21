@@ -47,6 +47,7 @@ import {
   SelectValue,
 } from "@indisoftpro/ui/components/ui/select";
 import { Separator } from "@indisoftpro/ui/components/ui/separator";
+import { Switch } from "@indisoftpro/ui/components/ui/switch";
 import {
   ArrowLeftIcon,
   CheckCircleIcon,
@@ -88,6 +89,7 @@ export interface AccountSecuritySnapshot {
     totpEnabled: boolean;
     deletionRequestedAt: string | null;
     deletionCoolingOffEndsAt: string | null;
+    autoOpenSingleCompany?: boolean;
   };
   passkeys: Array<{
     id: string;
@@ -687,6 +689,28 @@ export function AccountSecurityClient({
                     ))}
                   </SelectPopup>
                 </Select>
+              </div>
+
+              <div className="flex items-center justify-between gap-4 border-t border-border pt-3">
+                <div className="flex flex-col gap-0.5">
+                  <Label htmlFor="pref-auto-open">
+                    Open workspace directly when you belong to one company
+                  </Label>
+                  <span className="text-xs text-muted-foreground">
+                    Turn off to always choose your company from the Company
+                    Chooser on sign-in.
+                  </span>
+                </div>
+                <Switch
+                  id="pref-auto-open"
+                  checked={data.user.autoOpenSingleCompany ?? true}
+                  onCheckedChange={(v) => {
+                    void callAccountAction({
+                      action: "update_profile",
+                      autoOpenSingleCompany: Boolean(v),
+                    });
+                  }}
+                />
               </div>
             </CardContent>
           </Card>

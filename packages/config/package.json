@@ -10,6 +10,7 @@
     "./tsconfig/nextjs.json": "./tsconfig/nextjs.json",
     "./tsconfig/library.json": "./tsconfig/library.json",
     "./urls": "./src/urls.ts",
+    "./handles": "./src/handles.ts",
     "./env": "./src/env.ts"
   },
   "scripts": {

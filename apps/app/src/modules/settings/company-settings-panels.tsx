@@ -893,6 +893,99 @@ export function TeamSettingsPanel({
     type: "ok" | "err";
     text: string;
   } | null>(null);
+  const [inviteEmail, setInviteEmail] = React.useState("");
+  const [inviteRole, setInviteRole] = React.useState<
+    "admin" | "accountant" | "staff" | "viewer"
+  >("accountant");
+  const [inviteBusy, setInviteBusy] = React.useState(false);
+  const [inviteList, setInviteList] = React.useState<
+    Array<{
+      id: string;
+      email: string;
+      role: string;
+      isExternalAccountant: boolean;
+      expiresAt: string;
+      acceptedAt: string | null;
+      revokedAt: string | null;
+      devAcceptPath?: string;
+    }>
+  >([]);
+
+  React.useEffect(() => {
+    let active = true;
+    fetch("/api/invitations", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => {
+        if (active && json?.ok && Array.isArray(json.invitations)) {
+          setInviteList(json.invitations);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleSendInvite = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!inviteEmail.trim() || inviteBusy) return;
+    setTeamStatus(null);
+    setInviteBusy(true);
+    try {
+      const res = await fetch("/api/invitations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: inviteEmail.trim(),
+          role: inviteRole,
+          isExternalAccountant: inviteRole === "accountant",
+        }),
+      });
+      const json = (await res.json()) as {
+        ok?: boolean;
+        error?: string;
+        invitation?: (typeof inviteList)[number];
+        devAcceptPath?: string;
+      };
+      if (!res.ok || !json.ok || !json.invitation) {
+        setTeamStatus({
+          type: "err",
+          text: json.error ?? "Failed to send invitation.",
+        });
+        return;
+      }
+      const created = {
+        ...json.invitation,
+        devAcceptPath: json.devAcceptPath,
+      };
+      setInviteList((prev) => [
+        created,
+        ...prev.filter((i) => i.email !== created.email || i.acceptedAt),
+      ]);
+      setInviteEmail("");
+      setTeamStatus({
+        type: "ok",
+        text: `Invitation sent to ${created.email}.`,
+      });
+    } finally {
+      setInviteBusy(false);
+    }
+  };
+
+  const handleRevokeInvite = async (id: string) => {
+    setTeamStatus(null);
+    const res = await fetch(`/api/invitations?id=${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    });
+    if (res.ok) {
+      setInviteList((prev) =>
+        prev.map((inv) =>
+          inv.id === id ? { ...inv, revokedAt: new Date().toISOString() } : inv,
+        ),
+      );
+      setTeamStatus({ type: "ok", text: "Invitation revoked." });
+    }
+  };
   const [sessionStatus, setSessionStatus] = React.useState<{
     type: "ok" | "err";
     text: string;
@@ -1172,6 +1265,131 @@ export function TeamSettingsPanel({
           </DataGrid>
         </div>
       </section>
+
+      {canManageTeam && (
+        <section className="flex flex-col gap-4 rounded-xl bg-card p-5 shadow-container">
+          <div>
+            <h2 className="text-section text-foreground">
+              Invite team members &amp; external CA
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              Send a 7-day invitation link. External CA / Accountant seats do
+              not count against your employee seat limit.
+            </p>
+          </div>
+          <form
+            onSubmit={handleSendInvite}
+            className="flex flex-col gap-3 sm:flex-row sm:items-end"
+          >
+            <div className="flex flex-1 flex-col gap-1.5">
+              <Label htmlFor="invite-email" className="text-xs">
+                Work or CA email
+              </Label>
+              <Input
+                id="invite-email"
+                type="email"
+                required
+                placeholder="ca@firm.in"
+                value={inviteEmail}
+                onChange={(e) => setInviteEmail(e.target.value)}
+              />
+            </div>
+            <div className="flex w-full flex-col gap-1.5 sm:w-56">
+              <Label htmlFor="invite-role" className="text-xs">
+                Access role
+              </Label>
+              <Select
+                value={inviteRole}
+                onValueChange={(val) => {
+                  if (
+                    val === "admin" ||
+                    val === "accountant" ||
+                    val === "staff" ||
+                    val === "viewer"
+                  ) {
+                    setInviteRole(val);
+                  }
+                }}
+              >
+                <SelectTrigger id="invite-role">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectPopup>
+                  <SelectItem value="accountant">
+                    External CA / Accountant (Free)
+                  </SelectItem>
+                  <SelectItem value="admin">Admin</SelectItem>
+                  <SelectItem value="staff">Staff / Billing</SelectItem>
+                  <SelectItem value="viewer">Viewer (Read-only)</SelectItem>
+                </SelectPopup>
+              </Select>
+            </div>
+            <Button type="submit" disabled={inviteBusy || !inviteEmail.trim()}>
+              {inviteBusy ? "Sending..." : "Send invite"}
+            </Button>
+          </form>
+
+          {inviteList.length > 0 && (
+            <div className="flex flex-col divide-y divide-border rounded-md border border-border">
+              {inviteList.slice(0, 10).map((inv) => {
+                const statusLabel = inv.acceptedAt
+                  ? "Accepted"
+                  : inv.revokedAt
+                    ? "Revoked"
+                    : "Pending";
+                return (
+                  <div
+                    key={inv.id}
+                    className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-xs"
+                  >
+                    <div className="flex flex-col gap-0.5">
+                      <span className="font-medium text-foreground">
+                        {inv.email}
+                      </span>
+                      <span className="text-muted-foreground capitalize">
+                        {inv.isExternalAccountant
+                          ? "External CA (Free seat)"
+                          : inv.role}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {inv.devAcceptPath &&
+                        !inv.acceptedAt &&
+                        !inv.revokedAt && (
+                          <code className="rounded bg-muted px-1.5 py-0.5 text-2xs">
+                            {inv.devAcceptPath}
+                          </code>
+                        )}
+                      <Badge
+                        variant={
+                          inv.acceptedAt
+                            ? "success-light"
+                            : inv.revokedAt
+                              ? "outline"
+                              : "info-light"
+                        }
+                        size="xs"
+                      >
+                        {statusLabel}
+                      </Badge>
+                      {!inv.acceptedAt && !inv.revokedAt && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="xs"
+                          onClick={() => void handleRevokeInvite(inv.id)}
+                        >
+                          Revoke
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      )}
 
       <section className="flex flex-col gap-4 rounded-xl bg-card p-5 shadow-container">
         <div>
