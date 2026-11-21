@@ -17,15 +17,11 @@ import {
   SelectValue,
 } from "@indisoftpro/ui/components/ui/select";
 import { Switch } from "@indisoftpro/ui/components/ui/switch";
+import type { ColumnDef } from "@tanstack/react-table";
+import type { DataGridFeatures } from "@indisoftpro/ui/components/reui/data-grid/data-grid";
+import { DataGridColumnHeader } from "@indisoftpro/ui/components/reui/data-grid/data-grid-column-header";
+import { RecordDataGrid } from "@/components/patterns/record-data-grid";
 import { SetupChecklistCard } from "./setup-checklist-card";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@indisoftpro/ui/components/ui/table";
 import {
   RefreshCwIcon,
   BarChart3Icon,
@@ -313,44 +309,76 @@ export function DashboardView({
                 Open receivables
               </Link>
             </div>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Customer</TableHead>
-                  <TableHead className="text-right">Revenue</TableHead>
-                  <TableHead className="text-right">Outstanding</TableHead>
-                  <TableHead className="text-right">Last entry</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {data.topCustomers.length === 0 ? (
-                  <TableRow>
-                    <TableCell className="text-muted-foreground" colSpan={4}>
-                      No sales in this period.
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  data.topCustomers.map((row) => (
-                    <TableRow key={row.accountId}>
-                      <TableCell>{row.name}</TableCell>
-                      <TableCell className="text-right">
-                        <Money value={row.revenue} />
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <Money value={row.outstanding} zeroAsDash />
-                      </TableCell>
-                      <TableCell className="text-right">
-                        {row.lastEntryDate ? (
-                          <DateText value={row.lastEntryDate} />
-                        ) : (
-                          "—"
-                        )}
-                      </TableCell>
-                    </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
+            <RecordDataGrid
+              data={data.topCustomers}
+              getRowId={(r) => r.accountId}
+              emptyMessage="No sales in this period."
+              columns={
+                [
+                  {
+                    id: "name",
+                    accessorFn: (r) => r.name,
+                    header: ({ column }) => (
+                      <DataGridColumnHeader column={column} title="Customer" />
+                    ),
+                    cell: ({ row }) => row.original.name,
+                  },
+                  {
+                    id: "revenue",
+                    accessorFn: (r) => Number(r.revenue),
+                    header: ({ column }) => (
+                      <DataGridColumnHeader column={column} title="Revenue" />
+                    ),
+                    meta: {
+                      headerClassName: "text-right",
+                      cellClassName: "text-right",
+                    },
+                    cell: ({ row }) => <Money value={row.original.revenue} />,
+                  },
+                  {
+                    id: "outstanding",
+                    accessorFn: (r) => Number(r.outstanding),
+                    header: ({ column }) => (
+                      <DataGridColumnHeader
+                        column={column}
+                        title="Outstanding"
+                      />
+                    ),
+                    meta: {
+                      headerClassName: "text-right",
+                      cellClassName: "text-right",
+                    },
+                    cell: ({ row }) => (
+                      <Money value={row.original.outstanding} zeroAsDash />
+                    ),
+                  },
+                  {
+                    id: "lastEntryDate",
+                    accessorFn: (r) => r.lastEntryDate ?? "",
+                    header: ({ column }) => (
+                      <DataGridColumnHeader
+                        column={column}
+                        title="Last entry"
+                      />
+                    ),
+                    meta: {
+                      headerClassName: "text-right",
+                      cellClassName: "text-right",
+                    },
+                    cell: ({ row }) =>
+                      row.original.lastEntryDate ? (
+                        <DateText value={row.original.lastEntryDate} />
+                      ) : (
+                        "—"
+                      ),
+                  },
+                ] satisfies ColumnDef<
+                  DataGridFeatures,
+                  DashboardData["topCustomers"][number],
+                  unknown
+                >[]
+              }
+            />
           </div>
 
           <div className="rounded-md border border-border bg-card overflow-hidden">
@@ -365,60 +393,107 @@ export function DashboardView({
                 Open ageing
               </Link>
             </div>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Invoice</TableHead>
-                  <TableHead>Customer</TableHead>
-                  <TableHead className="text-right">Due</TableHead>
-                  <TableHead className="text-right">Outstanding</TableHead>
-                  <TableHead className="text-right">Days late</TableHead>
-                  <TableHead className="text-right" />
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {data.overdue.length === 0 ? (
-                  <TableRow>
-                    <TableCell className="text-muted-foreground" colSpan={6}>
-                      Nothing is overdue.
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  data.overdue.map((row) => (
-                    <TableRow key={row.voucherId}>
-                      <TableCell>
-                        <Link
-                          className="hover:underline font-medium"
-                          href={`/vouchers/${row.voucherId}`}
-                        >
-                          {row.voucherNumber}
-                        </Link>
-                      </TableCell>
-                      <TableCell>{row.partyName}</TableCell>
-                      <TableCell className="text-right">
-                        {row.dueDate ? <DateText value={row.dueDate} /> : "—"}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <Money value={row.outstanding} />
-                      </TableCell>
-                      <TableCell className="text-right tabular-nums">
-                        {row.daysLate}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <Button
-                          disabled
-                          disabledReason="Reminders arrive with the automation phase; nothing is ever sent without your approval."
-                          size="xs"
-                          variant="chunky"
-                        >
-                          Draft reminder
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
+            <RecordDataGrid
+              data={data.overdue}
+              getRowId={(r) => r.voucherId}
+              emptyMessage="Nothing is overdue."
+              columns={
+                [
+                  {
+                    id: "voucherNumber",
+                    accessorFn: (r) => r.voucherNumber,
+                    header: ({ column }) => (
+                      <DataGridColumnHeader column={column} title="Invoice" />
+                    ),
+                    cell: ({ row }) => (
+                      <Link
+                        className="hover:underline font-medium"
+                        href={`/vouchers/${row.original.voucherId}`}
+                      >
+                        {row.original.voucherNumber}
+                      </Link>
+                    ),
+                  },
+                  {
+                    id: "partyName",
+                    accessorFn: (r) => r.partyName,
+                    header: ({ column }) => (
+                      <DataGridColumnHeader column={column} title="Customer" />
+                    ),
+                    cell: ({ row }) => row.original.partyName,
+                  },
+                  {
+                    id: "dueDate",
+                    accessorFn: (r) => r.dueDate ?? "",
+                    header: ({ column }) => (
+                      <DataGridColumnHeader column={column} title="Due" />
+                    ),
+                    meta: {
+                      headerClassName: "text-right",
+                      cellClassName: "text-right",
+                    },
+                    cell: ({ row }) =>
+                      row.original.dueDate ? (
+                        <DateText value={row.original.dueDate} />
+                      ) : (
+                        "—"
+                      ),
+                  },
+                  {
+                    id: "outstanding",
+                    accessorFn: (r) => Number(r.outstanding),
+                    header: ({ column }) => (
+                      <DataGridColumnHeader
+                        column={column}
+                        title="Outstanding"
+                      />
+                    ),
+                    meta: {
+                      headerClassName: "text-right",
+                      cellClassName: "text-right",
+                    },
+                    cell: ({ row }) => (
+                      <Money value={row.original.outstanding} />
+                    ),
+                  },
+                  {
+                    id: "daysLate",
+                    accessorFn: (r) => r.daysLate,
+                    header: ({ column }) => (
+                      <DataGridColumnHeader column={column} title="Days late" />
+                    ),
+                    meta: {
+                      headerClassName: "text-right",
+                      cellClassName: "text-right tabular-nums",
+                    },
+                    cell: ({ row }) => row.original.daysLate,
+                  },
+                  {
+                    id: "actions",
+                    header: "",
+                    enableSorting: false,
+                    meta: {
+                      headerClassName: "text-right",
+                      cellClassName: "text-right",
+                    },
+                    cell: () => (
+                      <Button
+                        disabled
+                        disabledReason="Reminders arrive with the automation phase; nothing is ever sent without your approval."
+                        size="xs"
+                        variant="chunky"
+                      >
+                        Draft reminder
+                      </Button>
+                    ),
+                  },
+                ] satisfies ColumnDef<
+                  DataGridFeatures,
+                  DashboardData["overdue"][number],
+                  unknown
+                >[]
+              }
+            />
           </div>
 
           <div className="rounded-md border border-border bg-card overflow-hidden">
@@ -433,68 +508,96 @@ export function DashboardView({
                 Open day book
               </Link>
             </div>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Number</TableHead>
-                  <TableHead>Type</TableHead>
-                  <TableHead>Party</TableHead>
-                  <TableHead className="text-right">Amount</TableHead>
-                  <TableHead>Status</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {data.recent.length === 0 ? (
-                  <TableRow>
-                    <TableCell className="text-muted-foreground" colSpan={6}>
-                      No entries in this period.
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  data.recent.map((row) => (
-                    <TableRow key={row.voucherId}>
-                      <TableCell>
-                        <DateText value={row.date} />
-                      </TableCell>
-                      <TableCell>
-                        <Link
-                          className="hover:underline font-medium"
-                          href={`/vouchers/${row.voucherId}`}
-                        >
-                          {row.voucherNumber}
-                        </Link>
-                      </TableCell>
-                      <TableCell>
-                        {VOUCHER_TYPE_LABELS[row.voucherType] ??
-                          row.voucherType.replace(/_/g, " ")}
-                      </TableCell>
-                      <TableCell>{row.partyName ?? "—"}</TableCell>
-                      <TableCell className="text-right">
-                        <Money value={row.amount} />
-                      </TableCell>
-                      <TableCell>
-                        <Badge
-                          variant={
-                            row.status === "posted"
-                              ? "success-light"
-                              : row.status === "reversed"
-                                ? "destructive-light"
-                                : "secondary"
-                          }
-                        >
-                          {row.status === "posted"
-                            ? "Posted"
-                            : row.status === "reversed"
-                              ? "Cancelled"
-                              : "Draft"}
-                        </Badge>
-                      </TableCell>
-                    </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
+            <RecordDataGrid
+              data={data.recent}
+              getRowId={(r) => r.voucherId}
+              emptyMessage="No entries in this period."
+              columns={
+                [
+                  {
+                    id: "date",
+                    accessorFn: (r) => r.date,
+                    header: ({ column }) => (
+                      <DataGridColumnHeader column={column} title="Date" />
+                    ),
+                    cell: ({ row }) => <DateText value={row.original.date} />,
+                  },
+                  {
+                    id: "voucherNumber",
+                    accessorFn: (r) => r.voucherNumber,
+                    header: ({ column }) => (
+                      <DataGridColumnHeader column={column} title="Number" />
+                    ),
+                    cell: ({ row }) => (
+                      <Link
+                        className="hover:underline font-medium"
+                        href={`/vouchers/${row.original.voucherId}`}
+                      >
+                        {row.original.voucherNumber}
+                      </Link>
+                    ),
+                  },
+                  {
+                    id: "voucherType",
+                    accessorFn: (r) => r.voucherType,
+                    header: ({ column }) => (
+                      <DataGridColumnHeader column={column} title="Type" />
+                    ),
+                    cell: ({ row }) =>
+                      VOUCHER_TYPE_LABELS[row.original.voucherType] ??
+                      row.original.voucherType.replace(/_/g, " "),
+                  },
+                  {
+                    id: "partyName",
+                    accessorFn: (r) => r.partyName ?? "",
+                    header: ({ column }) => (
+                      <DataGridColumnHeader column={column} title="Party" />
+                    ),
+                    cell: ({ row }) => row.original.partyName ?? "—",
+                  },
+                  {
+                    id: "amount",
+                    accessorFn: (r) => Number(r.amount),
+                    header: ({ column }) => (
+                      <DataGridColumnHeader column={column} title="Amount" />
+                    ),
+                    meta: {
+                      headerClassName: "text-right",
+                      cellClassName: "text-right",
+                    },
+                    cell: ({ row }) => <Money value={row.original.amount} />,
+                  },
+                  {
+                    id: "status",
+                    accessorFn: (r) => r.status,
+                    header: ({ column }) => (
+                      <DataGridColumnHeader column={column} title="Status" />
+                    ),
+                    cell: ({ row }) => (
+                      <Badge
+                        variant={
+                          row.original.status === "posted"
+                            ? "success-light"
+                            : row.original.status === "reversed"
+                              ? "destructive-light"
+                              : "secondary"
+                        }
+                      >
+                        {row.original.status === "posted"
+                          ? "Posted"
+                          : row.original.status === "reversed"
+                            ? "Cancelled"
+                            : "Draft"}
+                      </Badge>
+                    ),
+                  },
+                ] satisfies ColumnDef<
+                  DataGridFeatures,
+                  DashboardData["recent"][number],
+                  unknown
+                >[]
+              }
+            />
           </div>
         </div>
 

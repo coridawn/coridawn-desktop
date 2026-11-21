@@ -49,15 +49,11 @@ import {
   SelectValue,
 } from "@indisoftpro/ui/components/ui/select";
 import { Skeleton } from "@indisoftpro/ui/components/ui/skeleton";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@indisoftpro/ui/components/ui/table";
+import type { ColumnDef } from "@tanstack/react-table";
+import type { DataGridFeatures } from "@indisoftpro/ui/components/reui/data-grid/data-grid";
+import { DataGridColumnHeader } from "@indisoftpro/ui/components/reui/data-grid/data-grid-column-header";
 import { toastManager } from "@indisoftpro/ui/components/ui/toast";
+import { RecordDataGrid } from "@/components/patterns/record-data-grid";
 import {
   bulkAssignNeedsAllocationAction,
   getNeedsAllocationQueueAction,
@@ -453,181 +449,240 @@ export function NeedsAllocationScreen({
               </Empty>
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <Table className="min-w-[760px] text-sm">
-                <TableHeader>
-                  <TableRow>
-                    {canReclassify && (
-                      <TableHead className="w-10">
-                        <Checkbox
-                          checked={allSelected}
-                          onCheckedChange={(checked) =>
-                            toggleAll(checked === true)
-                          }
-                          aria-label="Select all unallocated rows"
-                        />
-                      </TableHead>
-                    )}
-                    <TableHead className="w-28">Date</TableHead>
-                    <TableHead>Voucher</TableHead>
-                    <TableHead>Ledger &amp; Missing</TableHead>
-                    <TableHead className="w-32 text-right">Amount</TableHead>
-                    <TableHead className="w-60 text-right">Assign</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {queue.items.map((item) => {
-                    const checked = selectedIds.has(item.voucherLineId);
-                    const hasSuggestion = Boolean(
-                      item.suggestedCostCentreId ||
-                      item.suggestedProfitCentreId,
-                    );
-                    return (
-                      <TableRow
-                        key={item.voucherLineId}
-                        className="transition-colors hover:bg-muted/40"
-                      >
-                        {canReclassify && (
-                          <TableCell>
+            <RecordDataGrid
+              data={queue.items}
+              getRowId={(item) => item.voucherLineId}
+              paginate
+              emptyMessage="No unallocated vouchers match the current filters."
+              columns={
+                [
+                  ...(canReclassify
+                    ? [
+                        {
+                          id: "select",
+                          size: 40,
+                          enableSorting: false,
+                          header: () => (
                             <Checkbox
-                              checked={checked}
-                              onCheckedChange={(c) =>
-                                toggleOne(item.voucherLineId, c === true)
+                              checked={allSelected}
+                              onCheckedChange={(checked) =>
+                                toggleAll(checked === true)
                               }
-                              aria-label={`Select ${item.voucherNumber}`}
+                              aria-label="Select all unallocated rows"
                             />
-                          </TableCell>
-                        )}
-                        <TableCell className="text-xs text-muted-foreground tabular-nums">
-                          {item.date}
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex flex-col gap-0.5">
-                            <Link
-                              href={`/vouchers/${item.voucherId}`}
-                              className="text-sm font-medium text-foreground hover:underline"
-                            >
-                              {item.voucherNumber}
-                            </Link>
-                            <span className="text-xs text-muted-foreground capitalize">
-                              {item.voucherType.replace(/_/g, " ")}
-                              {item.partyName ? ` · ${item.partyName}` : ""}
-                            </span>
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex flex-col gap-1">
-                            <span className="text-sm font-medium text-foreground">
-                              {item.ledgerName}
-                            </span>
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              {item.missingCostCentre && (
-                                <Badge variant="warning-light">
-                                  Missing cost centre
-                                </Badge>
-                              )}
-                              {item.missingProfitCentre && (
-                                <Badge variant="warning-outline">
-                                  Missing profit centre
-                                </Badge>
-                              )}
-                              {item.currentProfitCentreName && (
-                                <Badge variant="secondary">
-                                  {item.currentProfitCentreName}
-                                </Badge>
-                              )}
-                            </div>
-                          </div>
-                        </TableCell>
-                        <TableCell className="text-right font-medium tabular-nums">
-                          {formatInr(item.amount)} {item.side}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <div className="flex flex-wrap items-center justify-end gap-1.5">
-                            {canReclassify && hasSuggestion && (
-                              <Button
-                                type="button"
-                                size="xs"
-                                variant="outline"
-                                disabled={busyLineId === item.voucherLineId}
-                                onClick={() => handleAcceptSuggestion(item)}
-                                title={item.suggestionLabel ?? undefined}
-                                className="gap-1"
-                              >
-                                <SparklesIcon className="size-3" />
-                                Accept{" "}
-                                {item.suggestedCostCentreName ||
-                                  item.suggestedProfitCentreName}
-                              </Button>
-                            )}
-                            {canReclassify && (
-                              <AllocationEditorPopover
-                                reclassifyMode
-                                triggerVariant="button"
-                                lineAmountPaise={item.amountPaise}
-                                postingDate={item.date}
-                                costCategories={categories}
-                                costCentres={costCentres}
-                                profitCentres={profitCentres}
-                                allowMultiCentreSplits={
-                                  settings.allowMultiCentreSplits
+                          ),
+                          cell: ({
+                            row,
+                          }: {
+                            row: { original: NeedsAllocationItem };
+                          }) => {
+                            const item = row.original;
+                            return (
+                              <Checkbox
+                                checked={selectedIds.has(item.voucherLineId)}
+                                onCheckedChange={(c) =>
+                                  toggleOne(item.voucherLineId, c === true)
                                 }
-                                trackCostCentres={settings.trackCostCentres}
-                                trackProfitCentres={settings.trackProfitCentres}
-                                profitCentreId={item.currentProfitCentreId}
-                                allocations={[]}
-                                suggestedCostCentreId={
-                                  item.suggestedCostCentreId
-                                }
-                                suggestedCostCentreName={
-                                  item.suggestedCostCentreName
-                                }
-                                suggestedProfitCentreId={
-                                  item.suggestedProfitCentreId
-                                }
-                                suggestedProfitCentreName={
-                                  item.suggestedProfitCentreName
-                                }
-                                suggestionLabel={item.suggestionLabel}
-                                onApply={async ({
-                                  profitCentreId,
-                                  allocations,
-                                  reason,
-                                }) => {
-                                  const res = await reclassifyVoucherLineAction(
-                                    {
-                                      voucherLineId: item.voucherLineId,
-                                      reason:
-                                        reason ||
-                                        "Assigned from Needs Allocation queue",
-                                      profitCentreId,
-                                      allocations: allocations.map((a) => ({
-                                        costCategoryId: a.costCategoryId,
-                                        costCentreId: a.costCentreId,
-                                        amountPaise: a.amountPaise,
-                                        amount: a.amount,
-                                        percent: a.percent,
-                                        shareBasis: a.shareBasis,
-                                      })),
-                                    },
-                                  );
-                                  if (!res.ok) throw new Error(res.error);
-                                  toastManager.add({
-                                    title: "Entry allocated",
-                                    type: "success",
-                                  });
-                                  await loadQueue();
-                                }}
+                                aria-label={`Select ${item.voucherNumber}`}
                               />
+                            );
+                          },
+                        } satisfies ColumnDef<
+                          DataGridFeatures,
+                          NeedsAllocationItem,
+                          unknown
+                        >,
+                      ]
+                    : []),
+                  {
+                    id: "date",
+                    accessorFn: (item) => item.date,
+                    size: 112,
+                    header: ({ column }) => (
+                      <DataGridColumnHeader column={column} title="Date" />
+                    ),
+                    cell: ({ row }) => (
+                      <span className="text-xs text-muted-foreground tabular-nums">
+                        {row.original.date}
+                      </span>
+                    ),
+                  },
+                  {
+                    id: "voucher",
+                    accessorFn: (item) => item.voucherNumber,
+                    header: ({ column }) => (
+                      <DataGridColumnHeader column={column} title="Voucher" />
+                    ),
+                    cell: ({ row }) => {
+                      const item = row.original;
+                      return (
+                        <div className="flex flex-col gap-0.5">
+                          <Link
+                            href={`/vouchers/${item.voucherId}`}
+                            className="text-sm font-medium text-foreground hover:underline"
+                          >
+                            {item.voucherNumber}
+                          </Link>
+                          <span className="text-xs text-muted-foreground capitalize">
+                            {item.voucherType.replace(/_/g, " ")}
+                            {item.partyName ? ` · ${item.partyName}` : ""}
+                          </span>
+                        </div>
+                      );
+                    },
+                  },
+                  {
+                    id: "ledger",
+                    accessorFn: (item) => item.ledgerName,
+                    header: ({ column }) => (
+                      <DataGridColumnHeader
+                        column={column}
+                        title="Ledger & Missing"
+                      />
+                    ),
+                    cell: ({ row }) => {
+                      const item = row.original;
+                      return (
+                        <div className="flex flex-col gap-1">
+                          <span className="text-sm font-medium text-foreground">
+                            {item.ledgerName}
+                          </span>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {item.missingCostCentre && (
+                              <Badge variant="warning-light">
+                                Missing cost centre
+                              </Badge>
+                            )}
+                            {item.missingProfitCentre && (
+                              <Badge variant="warning-outline">
+                                Missing profit centre
+                              </Badge>
+                            )}
+                            {item.currentProfitCentreName && (
+                              <Badge variant="secondary">
+                                {item.currentProfitCentreName}
+                              </Badge>
                             )}
                           </div>
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            </div>
+                        </div>
+                      );
+                    },
+                  },
+                  {
+                    id: "amount",
+                    accessorFn: (item) => item.amountPaise,
+                    header: ({ column }) => (
+                      <DataGridColumnHeader column={column} title="Amount" />
+                    ),
+                    meta: {
+                      headerClassName: "text-right",
+                      cellClassName: "text-right font-medium tabular-nums",
+                    },
+                    cell: ({ row }) => (
+                      <>
+                        {formatInr(row.original.amount)} {row.original.side}
+                      </>
+                    ),
+                  },
+                  {
+                    id: "assign",
+                    header: "Assign",
+                    enableSorting: false,
+                    meta: {
+                      headerClassName: "text-right",
+                      cellClassName: "text-right",
+                    },
+                    cell: ({ row }) => {
+                      const item = row.original;
+                      const hasSuggestion = Boolean(
+                        item.suggestedCostCentreId ||
+                        item.suggestedProfitCentreId,
+                      );
+                      return (
+                        <div className="flex flex-wrap items-center justify-end gap-1.5">
+                          {canReclassify && hasSuggestion && (
+                            <Button
+                              type="button"
+                              size="xs"
+                              variant="outline"
+                              disabled={busyLineId === item.voucherLineId}
+                              onClick={() => handleAcceptSuggestion(item)}
+                              title={item.suggestionLabel ?? undefined}
+                              className="gap-1"
+                            >
+                              <SparklesIcon className="size-3" />
+                              Accept{" "}
+                              {item.suggestedCostCentreName ||
+                                item.suggestedProfitCentreName}
+                            </Button>
+                          )}
+                          {canReclassify && (
+                            <AllocationEditorPopover
+                              reclassifyMode
+                              triggerVariant="button"
+                              lineAmountPaise={item.amountPaise}
+                              postingDate={item.date}
+                              costCategories={categories}
+                              costCentres={costCentres}
+                              profitCentres={profitCentres}
+                              allowMultiCentreSplits={
+                                settings.allowMultiCentreSplits
+                              }
+                              trackCostCentres={settings.trackCostCentres}
+                              trackProfitCentres={settings.trackProfitCentres}
+                              profitCentreId={item.currentProfitCentreId}
+                              allocations={[]}
+                              suggestedCostCentreId={item.suggestedCostCentreId}
+                              suggestedCostCentreName={
+                                item.suggestedCostCentreName
+                              }
+                              suggestedProfitCentreId={
+                                item.suggestedProfitCentreId
+                              }
+                              suggestedProfitCentreName={
+                                item.suggestedProfitCentreName
+                              }
+                              suggestionLabel={item.suggestionLabel}
+                              onApply={async ({
+                                profitCentreId,
+                                allocations,
+                                reason,
+                              }) => {
+                                const res = await reclassifyVoucherLineAction({
+                                  voucherLineId: item.voucherLineId,
+                                  reason:
+                                    reason ||
+                                    "Assigned from Needs Allocation queue",
+                                  profitCentreId,
+                                  allocations: allocations.map((a) => ({
+                                    costCategoryId: a.costCategoryId,
+                                    costCentreId: a.costCentreId,
+                                    amountPaise: a.amountPaise,
+                                    amount: a.amount,
+                                    percent: a.percent,
+                                    shareBasis: a.shareBasis,
+                                  })),
+                                });
+                                if (!res.ok) throw new Error(res.error);
+                                toastManager.add({
+                                  title: "Entry allocated",
+                                  type: "success",
+                                });
+                                await loadQueue();
+                              }}
+                            />
+                          )}
+                        </div>
+                      );
+                    },
+                  },
+                ] satisfies ColumnDef<
+                  DataGridFeatures,
+                  NeedsAllocationItem,
+                  unknown
+                >[]
+              }
+            />
           )}
         </FramePanel>
       </Frame>

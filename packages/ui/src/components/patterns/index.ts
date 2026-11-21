@@ -38,3 +38,4 @@ export * from "../ui/isp-ui";
 export { Money, MoneyInput } from "../ui/money";
 export { Quantity, QuantityInput, Qty, QtyInput } from "../ui/quantity";
 export { PercentText, PercentInput, Percent } from "../ui/percent-text";
+export * from "./entity-cell";

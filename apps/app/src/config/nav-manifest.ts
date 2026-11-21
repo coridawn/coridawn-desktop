@@ -1202,18 +1202,6 @@ const RAW_MANIFEST: NavEntry[] = [
     keywords: ["ai assistant", "indi", "consent", "notes", "memory"],
     aliases: ["ai", "what-the-assistant-knows"],
   },
-  {
-    id: "settings.developer",
-    kind: "setting",
-    title: "Developer & API",
-    description: "Company identifiers, API tokens, and danger zone.",
-    href: "/settings/developer",
-    icon: "code",
-    section: "settings",
-    group: "Data & connections",
-    keywords: ["developer", "api", "tokens", "danger zone", "data"],
-    aliases: ["danger", "api"],
-  },
 
   // ── Reports (from reportCatalogue) ──────────────────────────────────────
   ...REPORT_ENTRIES,

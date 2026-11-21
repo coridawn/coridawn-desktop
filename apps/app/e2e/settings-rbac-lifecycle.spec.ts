@@ -56,8 +56,8 @@ test.describe("Step 6 E2E: Settings Rebuild, Multi-Role RBAC & Company Lifecycle
       page.getByRole("heading", { name: "Active login sessions" }),
     ).toBeVisible();
 
-    // 3. /settings/developer: Custom Domain + Typed Company Name Danger Zone
-    await page.goto(`${app}/settings/developer`, { waitUntil: "networkidle" });
+    // 3. /settings/backup: Custom Domain + Typed Company Name Danger Zone
+    await page.goto(`${app}/settings/backup`, { waitUntil: "networkidle" });
     await page.locator("#custom-domain").fill("books.kaveri-qa.in");
     await page.getByRole("button", { name: "Save domain" }).click();
     await expect(page.getByText(/Add the TXT record below/i)).toBeVisible({

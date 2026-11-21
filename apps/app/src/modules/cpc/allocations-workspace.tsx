@@ -59,14 +59,11 @@ import {
   SelectValue,
 } from "@indisoftpro/ui/components/ui/select";
 import { Skeleton } from "@indisoftpro/ui/components/ui/skeleton";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@indisoftpro/ui/components/ui/table";
+import type { ColumnDef } from "@tanstack/react-table";
+import type { DataGridFeatures } from "@indisoftpro/ui/components/reui/data-grid/data-grid";
+import { DataGridColumnHeader } from "@indisoftpro/ui/components/reui/data-grid/data-grid-column-header";
+import { sanitizeEntityDisplayLabel } from "@indisoftpro/ui/components/patterns/entity-cell";
+import { RecordDataGrid } from "@/components/patterns/record-data-grid";
 import {
   Tabs,
   TabsContent,
@@ -463,49 +460,85 @@ export function AllocationsWorkspace({
                   )}
                 </Empty>
               ) : (
-                <div className="overflow-x-auto rounded-md border">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Cycle Name</TableHead>
-                        <TableHead>Sender Cost Centres</TableHead>
-                        <TableHead>Receivers</TableHead>
-                        <TableHead>Status</TableHead>
-                        <TableHead className="text-right">Actions</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {cycles.map((c) => (
-                        <TableRow key={c.id}>
-                          <TableCell className="text-sm font-medium">
-                            {c.name}{" "}
+                <RecordDataGrid
+                  data={cycles}
+                  getRowId={(c) => c.id}
+                  emptyMessage="No allocation cycles configured yet."
+                  columns={
+                    [
+                      {
+                        id: "name",
+                        accessorFn: (c) => c.name,
+                        header: ({ column }) => (
+                          <DataGridColumnHeader
+                            column={column}
+                            title="Cycle Name"
+                          />
+                        ),
+                        cell: ({ row }) => (
+                          <span className="text-sm font-medium">
+                            {row.original.name}{" "}
                             <span className="text-xs text-muted-foreground">
-                              v{c.version}
+                              v{row.original.version}
                             </span>
-                          </TableCell>
-                          <TableCell className="text-sm">
-                            {c.senderCostCentreIds
-                              .map((id) => ccMap.get(id)?.name ?? id)
-                              .join(", ")}
-                          </TableCell>
-                          <TableCell className="text-xs text-muted-foreground">
-                            {c.receivers
-                              .map(
-                                (r) =>
-                                  `${ccMap.get(r.costCentreId)?.name ?? "Centre"} (${r.driverType})`,
-                              )
-                              .join(" · ")}
-                          </TableCell>
-                          <TableCell>
-                            <Badge
-                              variant={
-                                c.isActive ? "success-light" : "secondary"
-                              }
-                            >
-                              {c.isActive ? "Active" : "Inactive"}
-                            </Badge>
-                          </TableCell>
-                          <TableCell className="text-right">
+                          </span>
+                        ),
+                      },
+                      {
+                        id: "senders",
+                        accessorFn: (c) =>
+                          c.senderCostCentreIds
+                            .map((id) => ccMap.get(id)?.name ?? "Cost centre")
+                            .join(", "),
+                        header: "Sender Cost Centres",
+                        meta: { cellClassName: "text-sm" },
+                        cell: ({ row }) =>
+                          row.original.senderCostCentreIds
+                            .map((id) => ccMap.get(id)?.name ?? "Cost centre")
+                            .join(", "),
+                      },
+                      {
+                        id: "receivers",
+                        accessorFn: (c) => c.receivers.length,
+                        header: "Receivers",
+                        meta: {
+                          cellClassName: "text-xs text-muted-foreground",
+                        },
+                        cell: ({ row }) =>
+                          row.original.receivers
+                            .map(
+                              (r) =>
+                                `${ccMap.get(r.costCentreId)?.name ?? "Centre"} (${r.driverType})`,
+                            )
+                            .join(" · "),
+                      },
+                      {
+                        id: "isActive",
+                        accessorFn: (c) => c.isActive,
+                        header: "Status",
+                        cell: ({ row }) => (
+                          <Badge
+                            variant={
+                              row.original.isActive
+                                ? "success-light"
+                                : "secondary"
+                            }
+                          >
+                            {row.original.isActive ? "Active" : "Inactive"}
+                          </Badge>
+                        ),
+                      },
+                      {
+                        id: "actions",
+                        header: "Actions",
+                        enableSorting: false,
+                        meta: {
+                          headerClassName: "text-right",
+                          cellClassName: "text-right",
+                        },
+                        cell: ({ row }) => {
+                          const c = row.original;
+                          return (
                             <div className="flex items-center justify-end gap-2">
                               <Button
                                 size="sm"
@@ -527,12 +560,16 @@ export function AllocationsWorkspace({
                                 </Button>
                               )}
                             </div>
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
+                          );
+                        },
+                      },
+                    ] satisfies ColumnDef<
+                      DataGridFeatures,
+                      AllocationCycleDto,
+                      unknown
+                    >[]
+                  }
+                />
               )}
 
               {preview && (
@@ -568,54 +605,112 @@ export function AllocationsWorkspace({
                       </AlertDescription>
                     </Alert>
                   ) : (
-                    <div className="overflow-x-auto rounded-md border bg-card">
-                      <Table>
-                        <TableHeader>
-                          <TableRow>
-                            <TableHead>From Sender</TableHead>
-                            <TableHead />
-                            <TableHead>To Receiver</TableHead>
-                            <TableHead>Driver</TableHead>
-                            <TableHead className="text-right tabular-nums">
-                              Share %
-                            </TableHead>
-                            <TableHead className="text-right tabular-nums">
-                              Allocated Amount
-                            </TableHead>
-                            <TableHead className="text-right tabular-nums">
-                              Receiver After
-                            </TableHead>
-                          </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                          {preview.transfers.map((tr, i) => (
-                            <TableRow key={i}>
-                              <TableCell className="text-sm">
-                                {tr.fromCostCentreName}
-                              </TableCell>
-                              <TableCell className="w-6 text-muted-foreground">
-                                <ArrowRightIcon className="size-3.5" />
-                              </TableCell>
-                              <TableCell className="text-sm font-medium">
-                                {tr.toCostCentreName}
-                              </TableCell>
-                              <TableCell className="text-xs text-muted-foreground">
-                                {tr.driverType} ({tr.driverWeight})
-                              </TableCell>
-                              <TableCell className="text-right text-sm tabular-nums">
-                                {tr.sharePercent}%
-                              </TableCell>
-                              <TableCell className="text-right text-sm font-semibold tabular-nums">
-                                {formatInr(tr.amount)}
-                              </TableCell>
-                              <TableCell className="text-right text-sm tabular-nums">
-                                {formatInr(tr.afterBalance)}
-                              </TableCell>
-                            </TableRow>
-                          ))}
-                        </TableBody>
-                      </Table>
-                    </div>
+                    <RecordDataGrid
+                      data={preview.transfers}
+                      getRowId={(tr, i) =>
+                        `${tr.fromCostCentreId}:${tr.toCostCentreId}:${i}`
+                      }
+                      emptyMessage="No transfers computed for this period."
+                      columns={
+                        [
+                          {
+                            id: "fromCostCentreName",
+                            accessorFn: (tr) => tr.fromCostCentreName,
+                            header: ({ column }) => (
+                              <DataGridColumnHeader
+                                column={column}
+                                title="From Sender"
+                              />
+                            ),
+                            meta: { cellClassName: "text-sm" },
+                            cell: ({ row }) => row.original.fromCostCentreName,
+                          },
+                          {
+                            id: "arrow",
+                            header: "",
+                            enableSorting: false,
+                            size: 32,
+                            meta: {
+                              cellClassName: "w-6 text-muted-foreground",
+                            },
+                            cell: () => <ArrowRightIcon className="size-3.5" />,
+                          },
+                          {
+                            id: "toCostCentreName",
+                            accessorFn: (tr) => tr.toCostCentreName,
+                            header: ({ column }) => (
+                              <DataGridColumnHeader
+                                column={column}
+                                title="To Receiver"
+                              />
+                            ),
+                            meta: { cellClassName: "text-sm font-medium" },
+                            cell: ({ row }) => row.original.toCostCentreName,
+                          },
+                          {
+                            id: "driver",
+                            accessorFn: (tr) => tr.driverType,
+                            header: "Driver",
+                            meta: {
+                              cellClassName: "text-xs text-muted-foreground",
+                            },
+                            cell: ({ row }) =>
+                              `${row.original.driverType} (${row.original.driverWeight})`,
+                          },
+                          {
+                            id: "sharePercent",
+                            accessorFn: (tr) => Number(tr.sharePercent),
+                            header: ({ column }) => (
+                              <DataGridColumnHeader
+                                column={column}
+                                title="Share %"
+                              />
+                            ),
+                            meta: {
+                              headerClassName: "text-right",
+                              cellClassName: "text-right text-sm tabular-nums",
+                            },
+                            cell: ({ row }) => `${row.original.sharePercent}%`,
+                          },
+                          {
+                            id: "amount",
+                            accessorFn: (tr) => Number(tr.amount),
+                            header: ({ column }) => (
+                              <DataGridColumnHeader
+                                column={column}
+                                title="Allocated Amount"
+                              />
+                            ),
+                            meta: {
+                              headerClassName: "text-right",
+                              cellClassName:
+                                "text-right text-sm font-semibold tabular-nums",
+                            },
+                            cell: ({ row }) => formatInr(row.original.amount),
+                          },
+                          {
+                            id: "afterBalance",
+                            accessorFn: (tr) => Number(tr.afterBalance),
+                            header: ({ column }) => (
+                              <DataGridColumnHeader
+                                column={column}
+                                title="Receiver After"
+                              />
+                            ),
+                            meta: {
+                              headerClassName: "text-right",
+                              cellClassName: "text-right text-sm tabular-nums",
+                            },
+                            cell: ({ row }) =>
+                              formatInr(row.original.afterBalance),
+                          },
+                        ] satisfies ColumnDef<
+                          DataGridFeatures,
+                          AllocationCyclePreview["transfers"][number],
+                          unknown
+                        >[]
+                      }
+                    />
                   )}
                 </div>
               )}
@@ -678,44 +773,83 @@ export function AllocationsWorkspace({
                   </EmptyHeader>
                 </Empty>
               ) : (
-                <div className="overflow-x-auto rounded-md border">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Key Figure</TableHead>
-                        <TableHead>Cost Centre</TableHead>
-                        <TableHead>Period</TableHead>
-                        <TableHead className="text-right tabular-nums">
-                          Value
-                        </TableHead>
-                        <TableHead>Unit</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {skfValues.map((v) => (
-                        <TableRow key={v.id}>
-                          <TableCell className="text-sm font-medium">
-                            {v.keyFigureName} ({v.keyFigureCode})
-                          </TableCell>
-                          <TableCell className="text-sm">
-                            {v.costCentreName} ({v.costCentreCode})
-                          </TableCell>
-                          <TableCell className="text-sm tabular-nums">
-                            {v.periodMonth}
-                          </TableCell>
-                          <TableCell className="text-right text-sm font-semibold tabular-nums">
-                            {Number(v.value).toLocaleString("en-IN", {
-                              maximumFractionDigits: 4,
-                            })}
-                          </TableCell>
-                          <TableCell className="text-xs text-muted-foreground">
-                            {v.unit}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
+                <RecordDataGrid
+                  data={skfValues}
+                  getRowId={(v) => v.id}
+                  isLoading={loadingSkf}
+                  emptyMessage="No key figure values recorded for this period."
+                  columns={
+                    [
+                      {
+                        id: "keyFigureName",
+                        accessorFn: (v) => v.keyFigureName,
+                        header: ({ column }) => (
+                          <DataGridColumnHeader
+                            column={column}
+                            title="Key Figure"
+                          />
+                        ),
+                        meta: { cellClassName: "text-sm font-medium" },
+                        cell: ({ row }) =>
+                          `${row.original.keyFigureName} (${row.original.keyFigureCode})`,
+                      },
+                      {
+                        id: "costCentreName",
+                        accessorFn: (v) => v.costCentreName,
+                        header: ({ column }) => (
+                          <DataGridColumnHeader
+                            column={column}
+                            title="Cost Centre"
+                          />
+                        ),
+                        meta: { cellClassName: "text-sm" },
+                        cell: ({ row }) =>
+                          `${row.original.costCentreName} (${row.original.costCentreCode})`,
+                      },
+                      {
+                        id: "periodMonth",
+                        accessorFn: (v) => v.periodMonth,
+                        header: ({ column }) => (
+                          <DataGridColumnHeader
+                            column={column}
+                            title="Period"
+                          />
+                        ),
+                        meta: { cellClassName: "text-sm tabular-nums" },
+                        cell: ({ row }) => row.original.periodMonth,
+                      },
+                      {
+                        id: "value",
+                        accessorFn: (v) => Number(v.value),
+                        header: ({ column }) => (
+                          <DataGridColumnHeader column={column} title="Value" />
+                        ),
+                        meta: {
+                          headerClassName: "text-right",
+                          cellClassName:
+                            "text-right text-sm font-semibold tabular-nums",
+                        },
+                        cell: ({ row }) =>
+                          Number(row.original.value).toLocaleString("en-IN", {
+                            maximumFractionDigits: 4,
+                          }),
+                      },
+                      {
+                        id: "unit",
+                        accessorFn: (v) => v.unit,
+                        header: "Unit",
+                        meta: {
+                          cellClassName: "text-xs text-muted-foreground",
+                        },
+                        cell: ({ row }) => row.original.unit,
+                      },
+                    ] satisfies ColumnDef<
+                      DataGridFeatures,
+                      StatisticalKeyValueDto,
+                      unknown
+                    >[]
+                  }
+                />
               )}
             </TabsContent>
 
@@ -731,58 +865,114 @@ export function AllocationsWorkspace({
                   </EmptyHeader>
                 </Empty>
               ) : (
-                <div className="overflow-x-auto rounded-md border">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Cycle</TableHead>
-                        <TableHead>Period</TableHead>
-                        <TableHead>Status</TableHead>
-                        <TableHead className="text-right tabular-nums">
-                          Total Allocated
-                        </TableHead>
-                        <TableHead>Run By</TableHead>
-                        <TableHead className="text-right">Action</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {runs.map((r) => (
-                        <TableRow key={r.id}>
-                          <TableCell className="text-sm font-medium">
-                            {r.cycleName}
-                          </TableCell>
-                          <TableCell className="text-sm tabular-nums">
-                            {r.periodMonth}
-                          </TableCell>
-                          <TableCell>
-                            <Badge variant={RUN_STATUS_BADGE[r.status]}>
-                              {r.status.toUpperCase()}
-                            </Badge>
-                          </TableCell>
-                          <TableCell className="text-right text-sm font-semibold tabular-nums">
-                            {formatInr(r.totalAllocated)}
-                          </TableCell>
-                          <TableCell className="text-xs text-muted-foreground">
-                            {r.reverseReason
-                              ? `Reversed: ${r.reverseReason}`
-                              : r.runBy}
-                          </TableCell>
-                          <TableCell className="text-right">
-                            {r.status === "posted" && canRunAllocations && (
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() => setReverseTarget(r)}
-                              >
-                                Reverse Run
-                              </Button>
-                            )}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
+                <RecordDataGrid
+                  data={runs}
+                  getRowId={(r) => r.id}
+                  paginate
+                  emptyMessage="No allocation runs posted yet."
+                  columns={
+                    [
+                      {
+                        id: "cycleName",
+                        accessorFn: (r) => r.cycleName,
+                        header: ({ column }) => (
+                          <DataGridColumnHeader column={column} title="Cycle" />
+                        ),
+                        meta: { cellClassName: "text-sm font-medium" },
+                        cell: ({ row }) => row.original.cycleName,
+                      },
+                      {
+                        id: "periodMonth",
+                        accessorFn: (r) => r.periodMonth,
+                        header: ({ column }) => (
+                          <DataGridColumnHeader
+                            column={column}
+                            title="Period"
+                          />
+                        ),
+                        meta: { cellClassName: "text-sm tabular-nums" },
+                        cell: ({ row }) => row.original.periodMonth,
+                      },
+                      {
+                        id: "status",
+                        accessorFn: (r) => r.status,
+                        header: ({ column }) => (
+                          <DataGridColumnHeader
+                            column={column}
+                            title="Status"
+                          />
+                        ),
+                        cell: ({ row }) => (
+                          <Badge
+                            variant={RUN_STATUS_BADGE[row.original.status]}
+                          >
+                            {row.original.status.toUpperCase()}
+                          </Badge>
+                        ),
+                      },
+                      {
+                        id: "totalAllocated",
+                        accessorFn: (r) => Number(r.totalAllocated),
+                        header: ({ column }) => (
+                          <DataGridColumnHeader
+                            column={column}
+                            title="Total Allocated"
+                          />
+                        ),
+                        meta: {
+                          headerClassName: "text-right",
+                          cellClassName:
+                            "text-right text-sm font-semibold tabular-nums",
+                        },
+                        cell: ({ row }) =>
+                          formatInr(row.original.totalAllocated),
+                      },
+                      {
+                        id: "runBy",
+                        accessorFn: (r) =>
+                          sanitizeEntityDisplayLabel(r.runBy, "System"),
+                        header: "Run By",
+                        meta: {
+                          cellClassName: "text-xs text-muted-foreground",
+                        },
+                        cell: ({ row }) => {
+                          const r = row.original;
+                          return r.reverseReason
+                            ? `Reversed: ${r.reverseReason}`
+                            : sanitizeEntityDisplayLabel(
+                                r.runBy,
+                                "Team member",
+                              );
+                        },
+                      },
+                      {
+                        id: "action",
+                        header: "Action",
+                        enableSorting: false,
+                        meta: {
+                          headerClassName: "text-right",
+                          cellClassName: "text-right",
+                        },
+                        cell: ({ row }) => {
+                          const r = row.original;
+                          return r.status === "posted" && canRunAllocations ? (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => setReverseTarget(r)}
+                            >
+                              Reverse Run
+                            </Button>
+                          ) : null;
+                        },
+                      },
+                    ] satisfies ColumnDef<
+                      DataGridFeatures,
+                      AllocationCycleRunDto,
+                      unknown
+                    >[]
+                  }
+                />
               )}
             </TabsContent>
           </Tabs>

@@ -78,11 +78,16 @@ export const tokens = {
     ring: "var(--ring)",
 
     // Charts
+    "chart-neutral": "var(--chart-neutral)",
+    "chart-neutral-strong": "var(--chart-neutral-strong)",
     "chart-1": "var(--chart-1)",
     "chart-2": "var(--chart-2)",
     "chart-3": "var(--chart-3)",
     "chart-4": "var(--chart-4)",
     "chart-5": "var(--chart-5)",
+    "chart-6": "var(--chart-6)",
+    "chart-7": "var(--chart-7)",
+    "chart-8": "var(--chart-8)",
 
     // Special
     code: "var(--code)",

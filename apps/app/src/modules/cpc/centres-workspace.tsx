@@ -72,6 +72,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@indisoftpro/ui/components/ui/select";
+import { useTable, type ColumnDef } from "@tanstack/react-table";
 import {
   Sheet,
   SheetContent,
@@ -80,13 +81,17 @@ import {
   SheetTitle,
 } from "@indisoftpro/ui/components/ui/sheet";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@indisoftpro/ui/components/ui/table";
+  DataGrid,
+  DataGridContainer,
+  dataGridFeatures,
+  type DataGridFeatures,
+} from "@indisoftpro/ui/components/reui/data-grid/data-grid";
+import { DataGridColumnHeader } from "@indisoftpro/ui/components/reui/data-grid/data-grid-column-header";
+import { DataGridScrollArea } from "@indisoftpro/ui/components/reui/data-grid/data-grid-scroll-area";
+import { DataGridTable } from "@indisoftpro/ui/components/reui/data-grid/data-grid-table";
+import { EntityCell } from "@indisoftpro/ui/components/patterns/entity-cell";
+import { RECORD_TABLE_LAYOUT } from "@/lib/record-table-layout";
+import { RecordDataGrid } from "@/components/patterns/record-data-grid";
 import {
   Tabs,
   TabsContent,
@@ -130,6 +135,8 @@ interface UnifiedRow {
   categoryName?: string;
   type?: CostCentreType;
   ownerUserId: string | null;
+  ownerUserName?: string | null;
+  ownerUserEmail?: string | null;
   defaultProfitCentreId?: string | null;
   defaultProfitCentreName?: string | null;
   gstin?: string | null;
@@ -202,6 +209,8 @@ export function CentresWorkspace({
             categoryName: c.categoryName,
             type: c.type,
             ownerUserId: c.ownerUserId,
+            ownerUserName: c.ownerUserName ?? null,
+            ownerUserEmail: c.ownerUserEmail ?? null,
             defaultProfitCentreId: c.defaultProfitCentreId,
             defaultProfitCentreName: c.defaultProfitCentreName,
             validFrom: c.validFrom,
@@ -220,6 +229,8 @@ export function CentresWorkspace({
             code: p.code,
             name: p.name,
             ownerUserId: p.ownerUserId,
+            ownerUserName: p.ownerUserName ?? null,
+            ownerUserEmail: p.ownerUserEmail ?? null,
             gstin: p.gstin,
             validFrom: p.validFrom,
             validTo: p.validTo,
@@ -661,6 +672,209 @@ export function CentresWorkspace({
 
   const Icon = dimension === "cost_centre" ? BuildingIcon : StoreIcon;
 
+  const gridColumns = React.useMemo<
+    ColumnDef<DataGridFeatures, UnifiedRow, unknown>[]
+  >(() => {
+    const cols: ColumnDef<DataGridFeatures, UnifiedRow, unknown>[] = [];
+    if (dimension === "cost_centre" && canManage) {
+      cols.push({
+        id: "select",
+        header: "",
+        enableSorting: false,
+        size: 40,
+        cell: ({ row }) => (
+          <div onClick={(e) => e.stopPropagation()}>
+            <Checkbox
+              aria-label={`Select ${row.original.name}`}
+              checked={selectedIds.has(row.original.id)}
+              onCheckedChange={(checked) =>
+                setSelectedIds((prev) => {
+                  const next = new Set(prev);
+                  if (checked) next.add(row.original.id);
+                  else next.delete(row.original.id);
+                  return next;
+                })
+              }
+            />
+          </div>
+        ),
+      });
+    }
+    if (visibleCols.code) {
+      cols.push({
+        accessorKey: "code",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Code" />
+        ),
+        cell: ({ row }) => (
+          <span className="text-xs font-medium text-muted-foreground tabular-nums">
+            {row.original.code || "—"}
+          </span>
+        ),
+      });
+    }
+    cols.push({
+      accessorKey: "name",
+      header: ({ column }) => (
+        <DataGridColumnHeader column={column} title="Name" />
+      ),
+      size: 240,
+      cell: ({ row }) => {
+        const hasChildren = (childMap.get(row.original.id) ?? []).length > 0;
+        const isExpanded = expandedIds.has(row.original.id);
+        return (
+          <div
+            className={`flex items-center gap-1.5 ${
+              !search.trim() ? (DEPTH_PAD[row.original.depth] ?? "pl-0") : ""
+            }`}
+          >
+            {hasChildren ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-xs"
+                aria-label={isExpanded ? "Collapse" : "Expand"}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setExpandedIds((prev) => {
+                    const next = new Set(prev);
+                    if (next.has(row.original.id)) next.delete(row.original.id);
+                    else next.add(row.original.id);
+                    return next;
+                  });
+                }}
+              >
+                {isExpanded ? (
+                  <ChevronDownIcon className="size-3.5" aria-hidden="true" />
+                ) : (
+                  <ChevronRightIcon className="size-3.5" aria-hidden="true" />
+                )}
+              </Button>
+            ) : (
+              <Icon
+                className="size-3.5 shrink-0 text-muted-foreground"
+                aria-hidden="true"
+              />
+            )}
+            <span className="font-medium text-foreground">
+              {row.original.name}
+            </span>
+            {row.original.isSystem && <Badge variant="secondary">System</Badge>}
+          </div>
+        );
+      },
+    });
+    if (dimension === "cost_centre" && visibleCols.type) {
+      cols.push({
+        accessorKey: "type",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Type" />
+        ),
+        cell: ({ row }) => (
+          <span className="text-xs capitalize text-muted-foreground">
+            {row.original.type ?? "—"}
+          </span>
+        ),
+      });
+    }
+    if (visibleCols.owner) {
+      cols.push({
+        id: "owner",
+        accessorFn: (row) => row.ownerUserName || "Unassigned",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Owner" />
+        ),
+        cell: ({ row }) => (
+          <EntityCell
+            name={row.original.ownerUserName}
+            secondary={row.original.ownerUserEmail}
+            fallback="Unassigned"
+            showAvatar={Boolean(row.original.ownerUserName)}
+          />
+        ),
+      });
+    }
+    if (dimension === "cost_centre" && visibleCols.profitCentre) {
+      cols.push({
+        accessorKey: "defaultProfitCentreName",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Profit centre" />
+        ),
+        cell: ({ row }) => (
+          <span className="text-xs text-muted-foreground">
+            {row.original.defaultProfitCentreName ?? "—"}
+          </span>
+        ),
+      });
+    }
+    if (visibleCols.mtd) {
+      cols.push({
+        accessorKey: "mtdActual",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="MTD actual" />
+        ),
+        meta: { headerClassName: "text-right tabular-nums" },
+        cell: ({ row }) => (
+          <div className="text-right font-medium tabular-nums">
+            {formatInr(row.original.mtdActual)}
+          </div>
+        ),
+      });
+    }
+    if (visibleCols.budgetUsed) {
+      cols.push({
+        accessorKey: "budgetUsedPct",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Budget used" />
+        ),
+        cell: ({ row }) =>
+          row.original.budgetUsedPct !== null ? (
+            <div className="flex items-center gap-2">
+              <Progress
+                value={Math.min(100, row.original.budgetUsedPct)}
+                className="w-20"
+              />
+              <span className="text-xs text-muted-foreground tabular-nums">
+                {row.original.budgetUsedPct}%
+              </span>
+            </div>
+          ) : (
+            <span className="text-xs text-muted-foreground">No budget</span>
+          ),
+      });
+    }
+    if (visibleCols.status) {
+      cols.push({
+        accessorKey: "status",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Status" />
+        ),
+        cell: ({ row }) => (
+          <Badge variant={STATUS_BADGE[row.original.status]}>
+            {row.original.status}
+          </Badge>
+        ),
+      });
+    }
+    return cols;
+  }, [
+    dimension,
+    canManage,
+    visibleCols,
+    selectedIds,
+    childMap,
+    expandedIds,
+    search,
+    Icon,
+  ]);
+
+  const centreTable = useTable({
+    features: dataGridFeatures,
+    data: orderedTreeRows,
+    columns: gridColumns,
+    getRowId: (row) => row.id,
+  });
+
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
@@ -920,161 +1134,23 @@ export function CentresWorkspace({
               )}
             </Empty>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  {dimension === "cost_centre" && canManage && (
-                    <TableHead className="w-8" />
-                  )}
-                  {visibleCols.code && <TableHead>Code</TableHead>}
-                  <TableHead>Name</TableHead>
-                  {dimension === "cost_centre" && visibleCols.type && (
-                    <TableHead>Type</TableHead>
-                  )}
-                  {visibleCols.owner && <TableHead>Owner</TableHead>}
-                  {dimension === "cost_centre" && visibleCols.profitCentre && (
-                    <TableHead>Profit centre</TableHead>
-                  )}
-                  {visibleCols.mtd && (
-                    <TableHead className="text-right">MTD actual</TableHead>
-                  )}
-                  {visibleCols.budgetUsed && <TableHead>Budget used</TableHead>}
-                  {visibleCols.status && <TableHead>Status</TableHead>}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {orderedTreeRows.map((row) => {
-                  const hasChildren = (childMap.get(row.id) ?? []).length > 0;
-                  const isExpanded = expandedIds.has(row.id);
-                  return (
-                    <TableRow
-                      key={row.id}
-                      className="cursor-pointer transition-colors hover:bg-muted/40"
-                      onClick={() => openDetail(row)}
-                    >
-                      {dimension === "cost_centre" && canManage && (
-                        <TableCell onClick={(e) => e.stopPropagation()}>
-                          <Checkbox
-                            aria-label={`Select ${row.name}`}
-                            checked={selectedIds.has(row.id)}
-                            onCheckedChange={(checked) =>
-                              setSelectedIds((prev) => {
-                                const next = new Set(prev);
-                                if (checked) next.add(row.id);
-                                else next.delete(row.id);
-                                return next;
-                              })
-                            }
-                          />
-                        </TableCell>
-                      )}
-                      {visibleCols.code && (
-                        <TableCell className="text-xs font-medium text-muted-foreground tabular-nums">
-                          {row.code || "—"}
-                        </TableCell>
-                      )}
-                      <TableCell>
-                        <div
-                          className={`flex items-center gap-1.5 ${
-                            !search.trim()
-                              ? (DEPTH_PAD[row.depth] ?? "pl-0")
-                              : ""
-                          }`}
-                        >
-                          {hasChildren ? (
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon-xs"
-                              aria-label={isExpanded ? "Collapse" : "Expand"}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setExpandedIds((prev) => {
-                                  const next = new Set(prev);
-                                  if (next.has(row.id)) next.delete(row.id);
-                                  else next.add(row.id);
-                                  return next;
-                                });
-                              }}
-                            >
-                              {isExpanded ? (
-                                <ChevronDownIcon
-                                  className="size-3.5"
-                                  aria-hidden="true"
-                                />
-                              ) : (
-                                <ChevronRightIcon
-                                  className="size-3.5"
-                                  aria-hidden="true"
-                                />
-                              )}
-                            </Button>
-                          ) : (
-                            <Icon
-                              className="size-3.5 shrink-0 text-muted-foreground"
-                              aria-hidden="true"
-                            />
-                          )}
-                          <span className="font-medium text-foreground">
-                            {row.name}
-                          </span>
-                          {row.isSystem && (
-                            <Badge variant="secondary">System</Badge>
-                          )}
-                        </div>
-                      </TableCell>
-                      {dimension === "cost_centre" && visibleCols.type && (
-                        <TableCell className="text-xs capitalize text-muted-foreground">
-                          {row.type}
-                        </TableCell>
-                      )}
-                      {visibleCols.owner && (
-                        <TableCell className="text-xs text-muted-foreground">
-                          {row.ownerUserId ?? "Unassigned"}
-                        </TableCell>
-                      )}
-                      {dimension === "cost_centre" &&
-                        visibleCols.profitCentre && (
-                          <TableCell className="text-xs text-muted-foreground">
-                            {row.defaultProfitCentreName ?? "—"}
-                          </TableCell>
-                        )}
-                      {visibleCols.mtd && (
-                        <TableCell className="text-right font-medium tabular-nums">
-                          {formatInr(row.mtdActual)}
-                        </TableCell>
-                      )}
-                      {visibleCols.budgetUsed && (
-                        <TableCell className="w-40">
-                          {row.budgetUsedPct !== null ? (
-                            <div className="flex items-center gap-2">
-                              <Progress
-                                value={Math.min(100, row.budgetUsedPct)}
-                                className="w-20"
-                              />
-                              <span className="text-xs text-muted-foreground tabular-nums">
-                                {row.budgetUsedPct}%
-                              </span>
-                            </div>
-                          ) : (
-                            <span className="text-xs text-muted-foreground">
-                              No budget
-                            </span>
-                          )}
-                        </TableCell>
-                      )}
-                      {visibleCols.status && (
-                        <TableCell>
-                          <Badge variant={STATUS_BADGE[row.status]}>
-                            {row.status}
-                          </Badge>
-                        </TableCell>
-                      )}
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
+            <DataGrid
+              table={centreTable}
+              recordCount={orderedTreeRows.length}
+              onRowClick={(row) => openDetail(row)}
+              emptyMessage="No matching centres."
+              tableLayout={{
+                ...RECORD_TABLE_LAYOUT,
+                columnsResizable: true,
+                columnsVisibility: false,
+              }}
+            >
+              <DataGridContainer>
+                <DataGridScrollArea>
+                  <DataGridTable />
+                </DataGridScrollArea>
+              </DataGridContainer>
+            </DataGrid>
           )}
         </FramePanel>
       </Frame>
@@ -1113,6 +1189,17 @@ export function CentresWorkspace({
                   </span>
                   <div className="font-medium tabular-nums">
                     {formatInr(detailRow.mtdActual)}
+                  </div>
+                </div>
+                <div>
+                  <span className="text-xs text-muted-foreground">Owner</span>
+                  <div className="mt-0.5">
+                    <EntityCell
+                      name={detailRow.ownerUserName}
+                      secondary={detailRow.ownerUserEmail}
+                      fallback="Unassigned"
+                      showAvatar={Boolean(detailRow.ownerUserName)}
+                    />
                   </div>
                 </div>
                 {dimension === "cost_centre" && (
@@ -1704,45 +1791,58 @@ export function CentresWorkspace({
                 </SelectContent>
               </Select>
             </div>
-            <div className="max-h-72 overflow-y-auto rounded-md border">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Centre</TableHead>
-                    <TableHead>Dimension</TableHead>
-                    <TableHead className="text-center">View</TableHead>
-                    <TableHead className="text-center">Post</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {[
-                    ...costCentres.map((c) => ({
-                      dim: "cost_centre" as const,
-                      id: c.id,
-                      name: c.name,
+            <div className="max-h-72 overflow-y-auto">
+              <RecordDataGrid
+                data={[
+                  ...costCentres.map((c) => ({
+                    dim: "cost_centre" as const,
+                    id: c.id,
+                    name: c.name,
+                  })),
+                  ...profitCentres
+                    .filter((p) => !p.isSystem)
+                    .map((p) => ({
+                      dim: "profit_centre" as const,
+                      id: p.id,
+                      name: p.name,
                     })),
-                    ...profitCentres
-                      .filter((p) => !p.isSystem)
-                      .map((p) => ({
-                        dim: "profit_centre" as const,
-                        id: p.id,
-                        name: p.name,
-                      })),
-                  ].map((c) => {
-                    const key = `${c.dim}:${c.id}`;
-                    const cur = accessMap[key] ?? {
-                      canView: false,
-                      canPost: false,
-                    };
-                    return (
-                      <TableRow key={key}>
-                        <TableCell className="text-sm">{c.name}</TableCell>
-                        <TableCell className="text-xs text-muted-foreground">
-                          {c.dim === "cost_centre"
-                            ? "Cost centre"
-                            : "Profit centre"}
-                        </TableCell>
-                        <TableCell className="text-center">
+                ]}
+                getRowId={(c) => `${c.dim}:${c.id}`}
+                emptyMessage="No centres available for permission assignment."
+                columns={
+                  [
+                    {
+                      id: "name",
+                      accessorFn: (c) => c.name,
+                      header: "Centre",
+                      meta: { cellClassName: "text-sm" },
+                      cell: ({ row }) => row.original.name,
+                    },
+                    {
+                      id: "dimension",
+                      accessorFn: (c) => c.dim,
+                      header: "Dimension",
+                      meta: { cellClassName: "text-xs text-muted-foreground" },
+                      cell: ({ row }) =>
+                        row.original.dim === "cost_centre"
+                          ? "Cost centre"
+                          : "Profit centre",
+                    },
+                    {
+                      id: "canView",
+                      header: "View",
+                      enableSorting: false,
+                      meta: {
+                        headerClassName: "text-center",
+                        cellClassName: "text-center",
+                      },
+                      cell: ({ row }) => {
+                        const key = `${row.original.dim}:${row.original.id}`;
+                        const cur = accessMap[key] ?? {
+                          canView: false,
+                          canPost: false,
+                        };
+                        return (
                           <Checkbox
                             checked={cur.canView}
                             onCheckedChange={(chk) =>
@@ -1752,8 +1852,24 @@ export function CentresWorkspace({
                               }))
                             }
                           />
-                        </TableCell>
-                        <TableCell className="text-center">
+                        );
+                      },
+                    },
+                    {
+                      id: "canPost",
+                      header: "Post",
+                      enableSorting: false,
+                      meta: {
+                        headerClassName: "text-center",
+                        cellClassName: "text-center",
+                      },
+                      cell: ({ row }) => {
+                        const key = `${row.original.dim}:${row.original.id}`;
+                        const cur = accessMap[key] ?? {
+                          canView: false,
+                          canPost: false,
+                        };
+                        return (
                           <Checkbox
                             checked={cur.canPost}
                             onCheckedChange={(chk) =>
@@ -1766,12 +1882,20 @@ export function CentresWorkspace({
                               }))
                             }
                           />
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
+                        );
+                      },
+                    },
+                  ] satisfies ColumnDef<
+                    DataGridFeatures,
+                    {
+                      dim: "cost_centre" | "profit_centre";
+                      id: string;
+                      name: string;
+                    },
+                    unknown
+                  >[]
+                }
+              />
             </div>
           </div>
           <DialogFooter>

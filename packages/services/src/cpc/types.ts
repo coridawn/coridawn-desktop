@@ -148,6 +148,8 @@ export interface CostCentreRow {
   name: string;
   type: CostCentreType;
   ownerUserId: string | null;
+  ownerUserName?: string | null;
+  ownerUserEmail?: string | null;
   defaultProfitCentreId: string | null;
   defaultProfitCentreName: string | null;
   validFrom: IsoDate | null;
@@ -211,6 +213,8 @@ export interface ProfitCentreRow {
   segmentId: string | null;
   segmentName: string | null;
   ownerUserId: string | null;
+  ownerUserName?: string | null;
+  ownerUserEmail?: string | null;
   gstin: string | null;
   godownId: string | null;
   godownName: string | null;

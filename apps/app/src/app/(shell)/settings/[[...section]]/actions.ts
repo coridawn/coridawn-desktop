@@ -1264,7 +1264,7 @@ export async function saveCustomDomainAction(
         changes: { customDomain: clean || null },
       });
     });
-    revalidatePath("/settings/developer");
+    revalidatePath("/settings/backup");
     return { customDomain: clean || null, token };
   });
 }
@@ -1325,7 +1325,7 @@ export async function verifyCustomDomainDnsAction(): Promise<
             changes: { customDomain: comp.customDomain },
           });
         });
-        revalidatePath("/settings/developer");
+        revalidatePath("/settings/backup");
         return { verified: true, message: "DNS TXT record verified." };
       }
       return {
@@ -1384,7 +1384,7 @@ export async function scheduleCompanyDeletionAction(input: {
         },
       });
     });
-    revalidatePath("/settings/developer");
+    revalidatePath("/settings/backup");
     revalidatePath("/activity");
     return { deletedAt: now.toISOString(), purgeAfter: purge.toISOString() };
   });
@@ -1422,7 +1422,7 @@ export async function cancelCompanyDeletionAction(): Promise<
         changes: { cancelledAt: new Date().toISOString() },
       });
     });
-    revalidatePath("/settings/developer");
+    revalidatePath("/settings/backup");
     revalidatePath("/activity");
     return { restored: true };
   });

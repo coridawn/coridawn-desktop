@@ -1641,15 +1641,12 @@ export function TeamSettingsPanel({
   );
 }
 
-export function DeveloperSettingsPanel({
+export function BackupSettingsPanel({
   bundle,
 }: {
   bundle: SettingsBundleData;
 }) {
   const [isPending, startTransition] = useTransition();
-  const [webhookUrl, setWebhookUrl] = React.useState(
-    bundle.company.defaultDocumentStyle?.webhookUrl ?? "",
-  );
   const [customDomain, setCustomDomain] = React.useState(
     bundle.company.customDomain ?? "",
   );
@@ -1663,7 +1660,7 @@ export function DeveloperSettingsPanel({
     type: "ok" | "err";
     text: string;
   } | null>(null);
-  const [status, setStatus] = React.useState<{
+  const [notice, setNotice] = React.useState<{
     type: "ok" | "err";
     text: string;
   } | null>(null);
@@ -1677,12 +1674,12 @@ export function DeveloperSettingsPanel({
   const displayCompanyName =
     bundle.company.tradeName || bundle.company.legalName;
 
-  const handleDpdpExport = () => {
-    setDpdpNotice(null);
+  const handleDownloadBackup = () => {
+    setNotice(null);
     startTransition(async () => {
       const res = await exportCompanyDataBundleAction();
       if (!res.ok) {
-        setDpdpNotice({ type: "err", text: res.error });
+        setNotice({ type: "err", text: res.error });
         return;
       }
       const blob = new Blob([res.data.json], {
@@ -1696,46 +1693,9 @@ export function DeveloperSettingsPanel({
       anchor.click();
       anchor.remove();
       URL.revokeObjectURL(url);
-      setDpdpNotice({
+      setNotice({
         type: "ok",
-        text: `Downloaded ${res.data.filename} and logged export in the audit chain.`,
-      });
-    });
-  };
-
-  const handleScheduleDeletion = () => {
-    setDpdpNotice(null);
-    startTransition(async () => {
-      const res = await scheduleCompanyDeletionAction({
-        confirmName,
-        reason: deleteReason,
-      });
-      if (!res.ok) {
-        setDpdpNotice({ type: "err", text: res.error });
-        return;
-      }
-      setDeleteReason("");
-      setConfirmName("");
-      setPurgeAfter(res.data.purgeAfter);
-      setDpdpNotice({
-        type: "ok",
-        text: `Deletion scheduled with a 30-day grace window until ${res.data.purgeAfter.slice(0, 10)}. You can restore anytime before then.`,
-      });
-    });
-  };
-
-  const handleCancelDeletion = () => {
-    setDpdpNotice(null);
-    startTransition(async () => {
-      const res = await cancelCompanyDeletionAction();
-      if (!res.ok) {
-        setDpdpNotice({ type: "err", text: res.error });
-        return;
-      }
-      setPurgeAfter(null);
-      setDpdpNotice({
-        type: "ok",
-        text: "Scheduled company deletion cancelled. Your company remains active.",
+        text: `Downloaded ${res.data.filename} (${Math.max(1, Math.round(res.data.json.length / 1024))} KB). Export logged in Activity.`,
       });
     });
   };
@@ -1778,66 +1738,88 @@ export function DeveloperSettingsPanel({
     });
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setStatus(null);
+  const handleScheduleDeletion = () => {
+    setDpdpNotice(null);
     startTransition(async () => {
-      const res = await updateTemplateSettingsAction({ webhookUrl });
+      const res = await scheduleCompanyDeletionAction({
+        confirmName,
+        reason: deleteReason,
+      });
       if (!res.ok) {
-        setStatus({ type: "err", text: res.error });
+        setDpdpNotice({ type: "err", text: res.error });
         return;
       }
-      setStatus({ type: "ok", text: "Webhook endpoint saved." });
+      setDeleteReason("");
+      setConfirmName("");
+      setPurgeAfter(res.data.purgeAfter);
+      setDpdpNotice({
+        type: "ok",
+        text: `Deletion scheduled with a 30-day grace window until ${res.data.purgeAfter.slice(0, 10)}. You can restore anytime before then.`,
+      });
+    });
+  };
+
+  const handleCancelDeletion = () => {
+    setDpdpNotice(null);
+    startTransition(async () => {
+      const res = await cancelCompanyDeletionAction();
+      if (!res.ok) {
+        setDpdpNotice({ type: "err", text: res.error });
+        return;
+      }
+      setPurgeAfter(null);
+      setDpdpNotice({
+        type: "ok",
+        text: "Scheduled company deletion cancelled. Your company remains active.",
+      });
     });
   };
 
   return (
     <div className="flex flex-col gap-6">
-      <form
-        onSubmit={handleSubmit}
-        className="flex flex-col gap-4 rounded-xl bg-card p-5 shadow-(--p-shadow-container)"
-      >
+      <section className="flex flex-col gap-5 rounded-xl bg-card p-5 shadow-container">
         <h2 className="text-section text-foreground">
-          API identifiers &amp; webhooks
+          Backup &amp; data export
         </h2>
-        {status && (
-          <Alert variant={status.type === "err" ? "error" : "default"}>
-            <AlertDescription>{status.text}</AlertDescription>
+        <p className="text-xs text-muted-foreground">
+          Download a complete portable JSON archive of your company profile,
+          accounts, parties, stock items, and vouchers at any time.
+        </p>
+        {notice && (
+          <Alert variant={notice.type === "err" ? "error" : "default"}>
+            <AlertDescription>{notice.text}</AlertDescription>
           </Alert>
         )}
-        <CopyReadonlyField
-          hint="Your internal company tenant identifier."
-          label="Company ID"
-          value={bundle.company.id}
-        />
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="webhook-url">Webhook callback URL</Label>
-          <Input
-            id="webhook-url"
-            value={webhookUrl}
-            onChange={(e) => setWebhookUrl(e.target.value)}
-            placeholder="https://your-server.example/webhooks/indisoftpro"
-            type="url"
-          />
-        </div>
-        {bundle.canManage && (
-          <div className="flex justify-end pt-2">
-            <Button
-              className="h-9"
-              data-primary-cta
-              disabled={isPending}
-              size="sm"
-              type="submit"
-            >
-              {isPending ? "Saving…" : "Save API settings"}
-            </Button>
+        <div className="flex items-center justify-between rounded-md border p-3">
+          <div>
+            <div className="text-sm font-medium">On-demand company archive</div>
+            <div className="text-xs text-muted-foreground">
+              Generates a fresh snapshot from PostgreSQL with an audit log
+              entry.
+            </div>
           </div>
-        )}
-      </form>
+          <Badge variant="success-light" size="xs">
+            Ready
+          </Badge>
+        </div>
+        <div className="flex justify-end pt-2">
+          <Button
+            type="button"
+            className="h-9"
+            data-primary-cta
+            disabled={isPending}
+            onClick={handleDownloadBackup}
+            size="sm"
+          >
+            <DownloadIcon aria-hidden className="mr-1.5 size-4" />
+            {isPending ? "Preparing archive…" : "Download backup archive"}
+          </Button>
+        </div>
+      </section>
 
       <form
         onSubmit={handleSaveDomain}
-        className="flex flex-col gap-4 rounded-xl bg-card p-5 shadow-(--p-shadow-container)"
+        className="flex flex-col gap-4 rounded-xl bg-card p-5 shadow-container"
       >
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-section text-foreground">Custom domain</h2>
@@ -1893,7 +1875,7 @@ export function DeveloperSettingsPanel({
         )}
       </form>
 
-      <section className="flex flex-col gap-3 rounded-xl bg-destructive/5 p-5 shadow-(--p-shadow-container)">
+      <section className="flex flex-col gap-3 rounded-xl bg-destructive/5 p-5 shadow-container">
         <div className="flex items-center gap-2 text-destructive">
           <TriangleAlertIcon aria-hidden className="size-5" />
           <h2 className="text-sm font-semibold">
@@ -1916,7 +1898,7 @@ export function DeveloperSettingsPanel({
             size="sm"
             variant="outline"
             disabled={isPending}
-            onClick={handleDpdpExport}
+            onClick={handleDownloadBackup}
           >
             Export company JSON bundle
           </Button>
@@ -1974,79 +1956,6 @@ export function DeveloperSettingsPanel({
           ))}
       </section>
     </div>
-  );
-}
-
-export function BackupSettingsPanel() {
-  const [isPending, startTransition] = useTransition();
-  const [notice, setNotice] = React.useState<{
-    type: "ok" | "err";
-    text: string;
-  } | null>(null);
-
-  const handleDownloadBackup = () => {
-    setNotice(null);
-    startTransition(async () => {
-      const res = await exportCompanyDataBundleAction();
-      if (!res.ok) {
-        setNotice({ type: "err", text: res.error });
-        return;
-      }
-      const blob = new Blob([res.data.json], {
-        type: "application/json;charset=utf-8",
-      });
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = res.data.filename;
-      document.body.appendChild(anchor);
-      anchor.click();
-      anchor.remove();
-      URL.revokeObjectURL(url);
-      setNotice({
-        type: "ok",
-        text: `Downloaded ${res.data.filename} (${Math.max(1, Math.round(res.data.json.length / 1024))} KB). Export logged in Activity.`,
-      });
-    });
-  };
-
-  return (
-    <section className="flex flex-col gap-5 rounded-xl bg-card p-5 shadow-container">
-      <h2 className="text-section text-foreground">Backup &amp; data export</h2>
-      <p className="text-xs text-muted-foreground">
-        Download a complete portable JSON archive of your company profile,
-        accounts, parties, stock items, and vouchers at any time.
-      </p>
-      {notice && (
-        <Alert variant={notice.type === "err" ? "error" : "default"}>
-          <AlertDescription>{notice.text}</AlertDescription>
-        </Alert>
-      )}
-      <div className="flex items-center justify-between rounded-md border p-3">
-        <div>
-          <div className="text-sm font-medium">On-demand company archive</div>
-          <div className="text-xs text-muted-foreground">
-            Generates a fresh snapshot from PostgreSQL with an audit log entry.
-          </div>
-        </div>
-        <Badge variant="success-light" size="xs">
-          Ready
-        </Badge>
-      </div>
-      <div className="flex justify-end pt-2">
-        <Button
-          type="button"
-          className="h-9"
-          data-primary-cta
-          disabled={isPending}
-          onClick={handleDownloadBackup}
-          size="sm"
-        >
-          <DownloadIcon aria-hidden className="mr-1.5 size-4" />
-          {isPending ? "Preparing archive…" : "Download backup archive"}
-        </Button>
-      </div>
-    </section>
   );
 }
 

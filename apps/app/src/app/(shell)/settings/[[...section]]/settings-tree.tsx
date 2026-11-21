@@ -68,9 +68,10 @@ export const settingsSections: SettingsSectionDef[] = [
   {
     id: "backup",
     label: "Connected accounts & backup",
-    description: "Automated backups, bank feeds, and export files",
+    description:
+      "Portable data backups, custom domain, DPDP exports & company lifecycle",
     icon: DownloadIcon,
-    aliases: [],
+    aliases: ["danger", "domain"],
   },
   {
     id: "assistant",
@@ -86,13 +87,6 @@ export const settingsSections: SettingsSectionDef[] = [
     description: "Density, reduced motion, and contrast display preferences",
     icon: SlidersIcon,
     aliases: ["theme", "accessibility"],
-  },
-  {
-    id: "developer",
-    label: "Developer & data",
-    description: "Company identifiers, API tokens, and danger zone",
-    icon: SlidersIcon,
-    aliases: ["danger"],
   },
 ];
 

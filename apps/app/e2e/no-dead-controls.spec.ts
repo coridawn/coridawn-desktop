@@ -60,7 +60,6 @@ const AUTH_ROUTES = [
   "/settings/backup",
   "/settings/assistant",
   "/settings/appearance",
-  "/settings/developer",
   "/assistant",
 ] as const;
 

@@ -38,14 +38,8 @@ import {
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
 import { Money } from "@indisoftpro/ui/components/ui/money";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@indisoftpro/ui/components/ui/table";
+import { DataGridColumnHeader } from "@indisoftpro/ui/components/reui/data-grid/data-grid-column-header";
+import { RecordDataGrid } from "@/components/patterns/record-data-grid";
 import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
 import {
   getComplianceCalendarAction,
@@ -664,39 +658,93 @@ export function ComplianceScreen({
                 Eligible ITC: ₹{reconResult.eligibleItc} · At-Risk ITC: ₹
                 {reconResult.atRiskItc}
               </p>
-              <div className="overflow-x-auto">
-                <Table className="text-xs">
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Supplier GSTIN</TableHead>
-                      <TableHead>Invoice #</TableHead>
-                      <TableHead className="text-right">2B Taxable</TableHead>
-                      <TableHead className="text-right">2B Tax</TableHead>
-                      <TableHead className="text-right">Books Tax</TableHead>
-                      <TableHead>Status</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {reconResult.lines.map((ln, idx) => (
-                      <TableRow
-                        key={`${ln.supplierGstin}:${ln.invoiceNo}:${idx}`}
-                      >
-                        <TableCell className="tabular-nums">
-                          {ln.supplierGstin}
-                        </TableCell>
-                        <TableCell className="tabular-nums">
-                          {ln.invoiceNo}
-                        </TableCell>
-                        <TableCell className="text-right tabular-nums">
-                          ₹{ln.taxableValue}
-                        </TableCell>
-                        <TableCell className="text-right tabular-nums">
-                          ₹{ln.taxTotal2b}
-                        </TableCell>
-                        <TableCell className="text-right tabular-nums">
-                          {ln.booksTaxTotal ? `₹${ln.booksTaxTotal}` : "—"}
-                        </TableCell>
-                        <TableCell>
+              <RecordDataGrid
+                data={reconResult.lines}
+                getRowId={(ln, idx) =>
+                  `${ln.supplierGstin}:${ln.invoiceNo}:${idx}`
+                }
+                paginate
+                emptyMessage="No reconciliation lines returned."
+                columns={
+                  [
+                    {
+                      id: "supplierGstin",
+                      accessorFn: (ln) => ln.supplierGstin,
+                      header: ({ column }) => (
+                        <DataGridColumnHeader
+                          column={column}
+                          title="Supplier GSTIN"
+                        />
+                      ),
+                      meta: { cellClassName: "text-xs tabular-nums" },
+                      cell: ({ row }) => row.original.supplierGstin,
+                    },
+                    {
+                      id: "invoiceNo",
+                      accessorFn: (ln) => ln.invoiceNo,
+                      header: ({ column }) => (
+                        <DataGridColumnHeader
+                          column={column}
+                          title="Invoice #"
+                        />
+                      ),
+                      meta: { cellClassName: "text-xs tabular-nums" },
+                      cell: ({ row }) => row.original.invoiceNo,
+                    },
+                    {
+                      id: "taxableValue",
+                      accessorFn: (ln) => Number(ln.taxableValue),
+                      header: ({ column }) => (
+                        <DataGridColumnHeader
+                          column={column}
+                          title="2B Taxable"
+                        />
+                      ),
+                      meta: {
+                        headerClassName: "text-right",
+                        cellClassName: "text-right text-xs tabular-nums",
+                      },
+                      cell: ({ row }) => `₹${row.original.taxableValue}`,
+                    },
+                    {
+                      id: "taxTotal2b",
+                      accessorFn: (ln) => Number(ln.taxTotal2b),
+                      header: ({ column }) => (
+                        <DataGridColumnHeader column={column} title="2B Tax" />
+                      ),
+                      meta: {
+                        headerClassName: "text-right",
+                        cellClassName: "text-right text-xs tabular-nums",
+                      },
+                      cell: ({ row }) => `₹${row.original.taxTotal2b}`,
+                    },
+                    {
+                      id: "booksTaxTotal",
+                      accessorFn: (ln) => Number(ln.booksTaxTotal ?? 0),
+                      header: ({ column }) => (
+                        <DataGridColumnHeader
+                          column={column}
+                          title="Books Tax"
+                        />
+                      ),
+                      meta: {
+                        headerClassName: "text-right",
+                        cellClassName: "text-right text-xs tabular-nums",
+                      },
+                      cell: ({ row }) =>
+                        row.original.booksTaxTotal
+                          ? `₹${row.original.booksTaxTotal}`
+                          : "—",
+                    },
+                    {
+                      id: "matchStatus",
+                      accessorFn: (ln) => ln.matchStatus,
+                      header: ({ column }) => (
+                        <DataGridColumnHeader column={column} title="Status" />
+                      ),
+                      cell: ({ row }) => {
+                        const ln = row.original;
+                        return (
                           <Badge
                             variant={
                               ln.matchStatus === "matched"
@@ -708,12 +756,16 @@ export function ComplianceScreen({
                           >
                             {ln.matchStatus}
                           </Badge>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
+                        );
+                      },
+                    },
+                  ] satisfies ColumnDef<
+                    DataGridFeatures,
+                    Gstr2bReconciliationResult["lines"][number],
+                    unknown
+                  >[]
+                }
+              />
             </FramePanel>
           )}
 

@@ -77,7 +77,11 @@ import {
   TabsList,
   TabsTrigger,
 } from "@indisoftpro/ui/components/ui/tabs";
+import type { ColumnDef } from "@tanstack/react-table";
+import type { DataGridFeatures } from "@indisoftpro/ui/components/reui/data-grid/data-grid";
+import { DataGridColumnHeader } from "@indisoftpro/ui/components/reui/data-grid/data-grid-column-header";
 import { toastManager } from "@indisoftpro/ui/components/ui/toast";
+import { RecordDataGrid } from "@/components/patterns/record-data-grid";
 import { formatInr } from "@/modules/transactions/components/entry-flow/indian-states";
 import {
   approveBudgetAction,
@@ -1035,81 +1039,170 @@ export function BudgetsWorkspace({
                       </div>
                     </div>
 
-                    <div className="overflow-x-auto rounded-md border">
-                      <Table>
-                        <TableHeader>
-                          <TableRow>
-                            <TableHead>Centre</TableHead>
-                            <TableHead>Scope</TableHead>
-                            <TableHead className="text-right tabular-nums">
-                              Annual Budget
-                            </TableHead>
-                            <TableHead className="text-right tabular-nums">
-                              YTD Budget
-                            </TableHead>
-                            <TableHead className="text-right tabular-nums">
-                              Actual Spend
-                            </TableHead>
-                            <TableHead className="text-right tabular-nums">
-                              Open POs
-                            </TableHead>
-                            <TableHead className="text-right tabular-nums">
-                              Variance
-                            </TableHead>
-                            <TableHead className="text-right tabular-nums">
-                              Used %
-                            </TableHead>
-                            <TableHead>Status</TableHead>
-                          </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                          {variance.rows.map((r) => (
-                            <TableRow key={r.lineId}>
-                              <TableCell className="text-sm font-medium">
-                                {r.dimensionName}{" "}
+                    <RecordDataGrid
+                      data={variance.rows}
+                      getRowId={(r) => r.lineId}
+                      emptyMessage="No variance lines computed for this budget."
+                      columns={
+                        [
+                          {
+                            id: "centre",
+                            accessorFn: (r) => r.dimensionName,
+                            header: ({ column }) => (
+                              <DataGridColumnHeader
+                                column={column}
+                                title="Centre"
+                              />
+                            ),
+                            cell: ({ row }) => (
+                              <span className="text-sm font-medium">
+                                {row.original.dimensionName}{" "}
                                 <span className="text-xs text-muted-foreground">
-                                  ({r.dimensionCode})
+                                  ({row.original.dimensionCode})
                                 </span>
-                              </TableCell>
-                              <TableCell className="text-xs text-muted-foreground">
-                                {r.accountName
-                                  ? `Ledger: ${r.accountName}`
-                                  : r.accountGroupName
-                                    ? `Group: ${r.accountGroupName}`
+                              </span>
+                            ),
+                          },
+                          {
+                            id: "scope",
+                            accessorFn: (r) =>
+                              r.accountName ||
+                              r.accountGroupName ||
+                              "All Expense Ledgers",
+                            header: ({ column }) => (
+                              <DataGridColumnHeader
+                                column={column}
+                                title="Scope"
+                              />
+                            ),
+                            cell: ({ row }) => (
+                              <span className="text-xs text-muted-foreground">
+                                {row.original.accountName
+                                  ? `Ledger: ${row.original.accountName}`
+                                  : row.original.accountGroupName
+                                    ? `Group: ${row.original.accountGroupName}`
                                     : "All Expense Ledgers"}
-                              </TableCell>
-                              <TableCell className="text-right text-sm tabular-nums">
-                                {formatInr(r.annualBudget)}
-                              </TableCell>
-                              <TableCell className="text-right text-sm tabular-nums">
-                                {formatInr(r.ytdBudget)}
-                              </TableCell>
-                              <TableCell className="text-right text-sm tabular-nums">
-                                {formatInr(r.actual)}
-                              </TableCell>
-                              <TableCell className="text-right text-sm tabular-nums">
-                                {formatInr(r.committed)}
-                              </TableCell>
-                              <TableCell className="text-right text-sm font-medium tabular-nums">
-                                {formatInr(r.variance)}
-                              </TableCell>
-                              <TableCell className="text-right text-sm tabular-nums">
-                                {r.utilizationPercent}%
-                              </TableCell>
-                              <TableCell>
-                                <Badge variant={VARIANCE_BADGE[r.status]}>
-                                  {r.status === "breached"
-                                    ? "Overrun"
-                                    : r.status === "warning"
-                                      ? "Near Limit"
-                                      : "Within"}
-                                </Badge>
-                              </TableCell>
-                            </TableRow>
-                          ))}
-                        </TableBody>
-                      </Table>
-                    </div>
+                              </span>
+                            ),
+                          },
+                          {
+                            id: "annualBudget",
+                            accessorFn: (r) => Number(r.annualBudget),
+                            header: ({ column }) => (
+                              <DataGridColumnHeader
+                                column={column}
+                                title="Annual Budget"
+                              />
+                            ),
+                            meta: {
+                              headerClassName: "text-right",
+                              cellClassName: "text-right text-sm tabular-nums",
+                            },
+                            cell: ({ row }) =>
+                              formatInr(row.original.annualBudget),
+                          },
+                          {
+                            id: "ytdBudget",
+                            accessorFn: (r) => Number(r.ytdBudget),
+                            header: ({ column }) => (
+                              <DataGridColumnHeader
+                                column={column}
+                                title="YTD Budget"
+                              />
+                            ),
+                            meta: {
+                              headerClassName: "text-right",
+                              cellClassName: "text-right text-sm tabular-nums",
+                            },
+                            cell: ({ row }) =>
+                              formatInr(row.original.ytdBudget),
+                          },
+                          {
+                            id: "actual",
+                            accessorFn: (r) => Number(r.actual),
+                            header: ({ column }) => (
+                              <DataGridColumnHeader
+                                column={column}
+                                title="Actual Spend"
+                              />
+                            ),
+                            meta: {
+                              headerClassName: "text-right",
+                              cellClassName: "text-right text-sm tabular-nums",
+                            },
+                            cell: ({ row }) => formatInr(row.original.actual),
+                          },
+                          {
+                            id: "committed",
+                            accessorFn: (r) => Number(r.committed),
+                            header: ({ column }) => (
+                              <DataGridColumnHeader
+                                column={column}
+                                title="Open POs"
+                              />
+                            ),
+                            meta: {
+                              headerClassName: "text-right",
+                              cellClassName: "text-right text-sm tabular-nums",
+                            },
+                            cell: ({ row }) =>
+                              formatInr(row.original.committed),
+                          },
+                          {
+                            id: "variance",
+                            accessorFn: (r) => Number(r.variance),
+                            header: ({ column }) => (
+                              <DataGridColumnHeader
+                                column={column}
+                                title="Variance"
+                              />
+                            ),
+                            meta: {
+                              headerClassName: "text-right",
+                              cellClassName:
+                                "text-right text-sm font-medium tabular-nums",
+                            },
+                            cell: ({ row }) => formatInr(row.original.variance),
+                          },
+                          {
+                            id: "utilizationPercent",
+                            accessorFn: (r) => r.utilizationPercent,
+                            header: ({ column }) => (
+                              <DataGridColumnHeader
+                                column={column}
+                                title="Used %"
+                              />
+                            ),
+                            meta: {
+                              headerClassName: "text-right",
+                              cellClassName: "text-right text-sm tabular-nums",
+                            },
+                            cell: ({ row }) =>
+                              `${row.original.utilizationPercent}%`,
+                          },
+                          {
+                            id: "status",
+                            accessorFn: (r) => r.status,
+                            header: "Status",
+                            cell: ({ row }) => (
+                              <Badge
+                                variant={VARIANCE_BADGE[row.original.status]}
+                              >
+                                {row.original.status === "breached"
+                                  ? "Overrun"
+                                  : row.original.status === "warning"
+                                    ? "Near Limit"
+                                    : "Within"}
+                              </Badge>
+                            ),
+                          },
+                        ] satisfies ColumnDef<
+                          DataGridFeatures,
+                          BudgetVsActualReport["rows"][number],
+                          unknown
+                        >[]
+                      }
+                    />
                   </div>
                 )}
               </TabsContent>

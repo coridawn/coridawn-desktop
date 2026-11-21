@@ -10,6 +10,15 @@ import { formatDate } from "@indisoftpro/i18n";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { sanitizeCsvCell } from "@indisoftpro/ui/components/data-grid";
+import { DataToolbar } from "@indisoftpro/ui/components/patterns/data-toolbar";
+import {
+  EntityCell,
+  isRawUuidLike,
+} from "@indisoftpro/ui/components/patterns/entity-cell";
+import type {
+  ActiveFilter,
+  FilterFieldDef,
+} from "@indisoftpro/ui/components/ui/filters";
 import {
   DataGrid,
   DataGridContainer,
@@ -47,6 +56,46 @@ function humanizeField(key: string): string {
     .replace(/^\w/, (c) => c.toUpperCase());
 }
 
+function extractReadableReference(row: ActivityRow): string {
+  const raw = row.changes;
+  if (raw && typeof raw === "object") {
+    const rec = raw as Record<string, unknown>;
+    for (const key of [
+      "voucherNumber",
+      "poNumber",
+      "grnNumber",
+      "code",
+      "name",
+      "email",
+      "handle",
+    ]) {
+      const val = rec[key];
+      if (typeof val === "string" && val.trim() && !isRawUuidLike(val)) {
+        return val.trim();
+      }
+    }
+  }
+  return row.entityType
+    .replaceAll("_", " ")
+    .replace(/^\w/, (c) => c.toUpperCase());
+}
+
+function sanitizeJsonValue(val: unknown): unknown {
+  if (typeof val === "string") {
+    return isRawUuidLike(val) ? "[id]" : val;
+  }
+  if (Array.isArray(val)) return val.map(sanitizeJsonValue);
+  if (val && typeof val === "object") {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(val as Record<string, unknown>)) {
+      if (k === "companyId" || k === "userId") continue;
+      out[k] = sanitizeJsonValue(v);
+    }
+    return out;
+  }
+  return val;
+}
+
 function summarizeChanges(row: ActivityRow): string {
   const raw = row.changes;
   if (!raw || typeof raw !== "object") {
@@ -58,7 +107,7 @@ function summarizeChanges(row: ActivityRow): string {
   }
   const parts: string[] = [];
   for (const [k, v] of Object.entries(rec)) {
-    if (k === "companyId" || k === "userId") continue;
+    if (k === "companyId" || k === "userId" || k.endsWith("Id")) continue;
     if (v && typeof v === "object" && !Array.isArray(v)) {
       const diff = v as {
         old?: unknown;
@@ -76,7 +125,10 @@ function summarizeChanges(row: ActivityRow): string {
       }
     }
     if (v !== null && v !== undefined && typeof v !== "object") {
-      parts.push(`${humanizeField(k)}: ${String(v)}`);
+      const str = String(v);
+      if (!isRawUuidLike(str)) {
+        parts.push(`${humanizeField(k)}: ${str}`);
+      }
     }
     if (parts.length >= 3) break;
   }
@@ -86,6 +138,54 @@ function summarizeChanges(row: ActivityRow): string {
 }
 
 export function ActivityGrid({ rows }: { rows: ActivityRow[] }) {
+  const [search, setSearch] = useState("");
+  const [activeFilters, setActiveFilters] = useState<ActiveFilter[]>([]);
+
+  const filterFields = useMemo<FilterFieldDef[]>(() => {
+    const entityTypes = Array.from(
+      new Set(rows.map((r) => r.entityType).filter(Boolean)),
+    ).sort();
+    return [
+      {
+        id: "entityType",
+        label: "Record type",
+        type: "enum",
+        options: entityTypes.map((et) => ({
+          value: et,
+          label: humanizeField(et),
+        })),
+      },
+    ];
+  }, [rows]);
+
+  const filteredRows = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const typeFilter = activeFilters.find((f) => f.fieldId === "entityType");
+    return rows.filter((r) => {
+      if (typeFilter) {
+        let matches = true;
+        if (typeFilter.operator === "any_of" && typeFilter.values?.length) {
+          matches = typeFilter.values.includes(r.entityType);
+        } else if (typeFilter.operator === "is_not") {
+          matches = r.entityType !== typeFilter.value;
+        } else if (typeFilter.value) {
+          matches = r.entityType === typeFilter.value;
+        }
+        if (typeFilter.negated) matches = !matches;
+        if (!matches) return false;
+      }
+      if (!q) return true;
+      return (
+        (r.userName && r.userName.toLowerCase().includes(q)) ||
+        (r.userEmail && r.userEmail.toLowerCase().includes(q)) ||
+        r.action.toLowerCase().includes(q) ||
+        r.entityType.toLowerCase().includes(q) ||
+        extractReadableReference(r).toLowerCase().includes(q) ||
+        summarizeChanges(r).toLowerCase().includes(q)
+      );
+    });
+  }, [rows, search, activeFilters]);
+
   const columns = useMemo<ColumnDef<DataGridFeatures, ActivityRow, unknown>[]>(
     () => [
       {
@@ -97,14 +197,19 @@ export function ActivityGrid({ rows }: { rows: ActivityRow[] }) {
       },
       {
         id: "who",
-        header: "Who",
-        enableSorting: false,
+        accessorFn: (row) => row.userName || row.userEmail || "System",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Who" />
+        ),
         cell: ({ row }) => (
-          <span className="text-xs text-foreground">
-            {row.original.userName ||
-              row.original.userEmail ||
-              row.original.userId.slice(0, 8)}
-          </span>
+          <EntityCell
+            name={row.original.userName || row.original.userEmail}
+            secondary={
+              row.original.userName ? row.original.userEmail : undefined
+            }
+            fallback="System"
+            showAvatar
+          />
         ),
       },
       {
@@ -123,15 +228,21 @@ export function ActivityGrid({ rows }: { rows: ActivityRow[] }) {
         header: ({ column }) => (
           <DataGridColumnHeader column={column} title="What" />
         ),
+        cell: ({ row }) => (
+          <span className="text-xs text-foreground">
+            {humanizeField(row.original.entityType)}
+          </span>
+        ),
       },
       {
-        accessorKey: "entityId",
+        id: "reference",
+        accessorFn: (row) => extractReadableReference(row),
         header: ({ column }) => (
           <DataGridColumnHeader column={column} title="Reference" />
         ),
         cell: ({ row }) => (
-          <span className="tabular-nums text-xs text-muted-foreground">
-            {row.original.entityId.slice(0, 8)}
+          <span className="tabular-nums text-xs font-medium text-foreground">
+            {extractReadableReference(row.original)}
           </span>
         ),
       },
@@ -146,10 +257,14 @@ export function ActivityGrid({ rows }: { rows: ActivityRow[] }) {
             </span>
             <details>
               <summary className="cursor-pointer text-xs text-muted-foreground">
-                Raw JSON
+                Structured log
               </summary>
               <pre className="mt-1 whitespace-pre-wrap break-words rounded-sm bg-muted/50 p-2 text-xs">
-                {JSON.stringify(row.original.changes, null, 2)}
+                {JSON.stringify(
+                  sanitizeJsonValue(row.original.changes),
+                  null,
+                  2,
+                )}
               </pre>
             </details>
           </div>
@@ -158,9 +273,10 @@ export function ActivityGrid({ rows }: { rows: ActivityRow[] }) {
     ],
     [],
   );
+
   const table = useTable({
     features: dataGridFeatures,
-    data: rows,
+    data: filteredRows,
     columns,
     getRowId: (row) => row.id,
   });
@@ -184,16 +300,15 @@ export function ActivityGrid({ rows }: { rows: ActivityRow[] }) {
   };
 
   const exportAuditCsv = () => {
-    const header = "When,Who,Action,Entity Type,Entity ID,Summary,Raw Details";
-    const body = rows.map((r) =>
+    const header = "When,Who,Action,Entity Type,Reference,Summary";
+    const body = filteredRows.map((r) =>
       [
         r.createdAt,
-        sanitizeCsvCell(r.userName || r.userEmail || r.userId || ""),
+        sanitizeCsvCell(r.userName || r.userEmail || "System"),
         sanitizeCsvCell(r.action),
-        sanitizeCsvCell(r.entityType),
-        r.entityId,
+        sanitizeCsvCell(humanizeField(r.entityType)),
+        sanitizeCsvCell(extractReadableReference(r)),
         sanitizeCsvCell(summarizeChanges(r)),
-        `"${JSON.stringify(r.changes ?? {}).replaceAll('"', '""')}"`,
       ].join(","),
     );
     const blob = new Blob([[header, ...body].join("\n")], {
@@ -227,7 +342,7 @@ export function ActivityGrid({ rows }: { rows: ActivityRow[] }) {
             </span>
           ) : (
             <span className="text-muted-foreground">
-              {rows.length} recorded events
+              {filteredRows.length} recorded events
             </span>
           )}
         </div>
@@ -241,20 +356,22 @@ export function ActivityGrid({ rows }: { rows: ActivityRow[] }) {
           >
             {isVerifying ? "Verifying…" : "Verify sequence"}
           </Button>
-          <Button
-            type="button"
-            size="xs"
-            variant="outline"
-            disabled={rows.length === 0}
-            onClick={exportAuditCsv}
-          >
-            Export CSV
-          </Button>
         </div>
       </div>
+
+      <DataToolbar
+        search={search}
+        onSearchChange={setSearch}
+        searchPlaceholder="Search by person, action, voucher or summary..."
+        filterFields={filterFields}
+        activeFilters={activeFilters}
+        onFiltersChange={setActiveFilters}
+        onExportCsv={filteredRows.length > 0 ? exportAuditCsv : undefined}
+      />
+
       <DataGrid
         table={table}
-        recordCount={rows.length}
+        recordCount={filteredRows.length}
         emptyMessage="No changes match these filters. Clear them to see everything."
         tableLayout={{
           ...RECORD_TABLE_LAYOUT,

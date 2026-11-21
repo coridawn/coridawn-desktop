@@ -17,16 +17,12 @@ import {
   TableIcon,
   TrendingUpIcon,
 } from "@indisoftpro/ui/components/ui/icons";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@indisoftpro/ui/components/ui/table";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
+import type { ColumnDef } from "@tanstack/react-table";
+import type { DataGridFeatures } from "@indisoftpro/ui/components/reui/data-grid/data-grid";
+import { DataGridColumnHeader } from "@indisoftpro/ui/components/reui/data-grid/data-grid-column-header";
+import { RecordDataGrid } from "@/components/patterns/record-data-grid";
 import { SceneHeader } from "@/components/shell/scene-header";
 import { useAssistantPageContext } from "@/components/shell/ai-panel-context";
 import { useOptionalShell } from "@/components/shell/shell-context";
@@ -111,82 +107,85 @@ function ReportTable({
   onOpen: (id: string) => void;
   emptyLabel?: string;
 }) {
+  const columns = useMemo<
+    ColumnDef<DataGridFeatures, ReportDefinition, unknown>[]
+  >(
+    () => [
+      {
+        id: "favourite",
+        header: () => <span className="sr-only">Favourite</span>,
+        enableSorting: false,
+        size: 48,
+        cell: ({ row }) => {
+          const r = row.original;
+          const isFavourite = favourites.includes(r.id);
+          return (
+            <Button
+              aria-label={
+                isFavourite
+                  ? `Remove ${r.name} from favourites`
+                  : `Add ${r.name} to favourites`
+              }
+              aria-pressed={isFavourite}
+              className={isFavourite ? "text-warning" : "text-muted-foreground"}
+              onClick={() => onToggleFavourite(r.id)}
+              size="icon-xs"
+              variant="ghost"
+            >
+              <StarIcon aria-hidden="true" />
+            </Button>
+          );
+        },
+      },
+      {
+        id: "name",
+        accessorFn: (r) => r.name,
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Report" />
+        ),
+        meta: { cellClassName: "whitespace-normal" },
+        cell: ({ row }) => {
+          const r = row.original;
+          const Icon = kindIcon[r.kind];
+          return (
+            <div className="flex items-start gap-3">
+              <Icon
+                aria-hidden="true"
+                className="size-5 shrink-0 text-chart-1"
+              />
+              <div>
+                <Link
+                  className="font-semibold hover:underline"
+                  href={r.href ?? `/reports/${r.id}`}
+                  onClick={() => onOpen(r.id)}
+                >
+                  {r.name}
+                </Link>
+                <p className="text-muted-foreground text-xs">
+                  {r.description}
+                  {recent.includes(r.id) && (
+                    <span className="text-muted-foreground/70">
+                      {" "}
+                      · recently viewed
+                    </span>
+                  )}
+                </p>
+              </div>
+            </div>
+          );
+        },
+      },
+    ],
+    [favourites, recent, onToggleFavourite, onOpen],
+  );
+
   return (
-    <div className="overflow-hidden rounded-card border-0 bg-card shadow-container">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead className="w-px" />
-            <TableHead>Report</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {rows.length === 0 ? (
-            <TableRow>
-              <TableCell
-                className="text-muted-foreground py-6 text-center"
-                colSpan={2}
-              >
-                {emptyLabel ?? `No report matches “${query}”.`}
-              </TableCell>
-            </TableRow>
-          ) : (
-            rows.map((r) => {
-              const Icon = kindIcon[r.kind];
-              const isFavourite = favourites.includes(r.id);
-              return (
-                <TableRow key={r.id}>
-                  <TableCell>
-                    <Button
-                      aria-label={
-                        isFavourite
-                          ? `Remove ${r.name} from favourites`
-                          : `Add ${r.name} to favourites`
-                      }
-                      aria-pressed={isFavourite}
-                      className={
-                        isFavourite ? "text-warning" : "text-muted-foreground"
-                      }
-                      onClick={() => onToggleFavourite(r.id)}
-                      size="icon-xs"
-                      variant="ghost"
-                    >
-                      <StarIcon aria-hidden="true" />
-                    </Button>
-                  </TableCell>
-                  <TableCell className="whitespace-normal">
-                    <div className="flex items-start gap-3">
-                      <Icon
-                        aria-hidden="true"
-                        className="size-5 shrink-0 text-chart-1"
-                      />
-                      <div>
-                        <Link
-                          className="font-semibold hover:underline"
-                          href={r.href ?? `/reports/${r.id}`}
-                          onClick={() => onOpen(r.id)}
-                        >
-                          {r.name}
-                        </Link>
-                        <p className="text-muted-foreground text-xs">
-                          {r.description}
-                          {recent.includes(r.id) && (
-                            <span className="text-muted-foreground/70">
-                              {" "}
-                              · recently viewed
-                            </span>
-                          )}
-                        </p>
-                      </div>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              );
-            })
-          )}
-        </TableBody>
-      </Table>
-    </div>
+    <RecordDataGrid
+      data={rows}
+      columns={columns}
+      getRowId={(r) => r.id}
+      emptyMessage={emptyLabel ?? `No report matches “${query}”.`}
+    />
   );
 }
 

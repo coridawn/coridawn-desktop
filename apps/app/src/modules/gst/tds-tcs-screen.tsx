@@ -35,14 +35,10 @@ import {
   SelectValue,
 } from "@indisoftpro/ui/components/ui/select";
 import { Switch } from "@indisoftpro/ui/components/ui/switch";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@indisoftpro/ui/components/ui/table";
+import type { ColumnDef } from "@tanstack/react-table";
+import type { DataGridFeatures } from "@indisoftpro/ui/components/reui/data-grid/data-grid";
+import { DataGridColumnHeader } from "@indisoftpro/ui/components/reui/data-grid/data-grid-column-header";
+import { RecordDataGrid } from "@/components/patterns/record-data-grid";
 import {
   AlertTriangleIcon,
   FileTextIcon,
@@ -220,77 +216,142 @@ export function TdsTcsScreen({
             />
           </div>
         ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Date</TableHead>
-                <TableHead>Voucher #</TableHead>
-                <TableHead>Party &amp; PAN</TableHead>
-                <TableHead>Section</TableHead>
-                <TableHead>Ledger</TableHead>
-                <TableHead className="text-right">Base</TableHead>
-                <TableHead className="text-right">Rate</TableHead>
-                <TableHead className="text-right">Tax</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {register.rows.map((r) => (
-                <TableRow key={r.id}>
-                  <TableCell className="text-xs tabular-nums">
-                    {formatDate(r.voucherDate)}
-                  </TableCell>
-                  <TableCell className="text-xs font-medium">
+          <RecordDataGrid
+            data={register.rows}
+            getRowId={(r) => r.id}
+            paginate
+            emptyMessage="No TDS or TCS entries yet."
+            columns={
+              [
+                {
+                  id: "voucherDate",
+                  accessorFn: (r) => r.voucherDate,
+                  header: ({ column }) => (
+                    <DataGridColumnHeader column={column} title="Date" />
+                  ),
+                  meta: { cellClassName: "text-xs tabular-nums" },
+                  cell: ({ row }) => formatDate(row.original.voucherDate),
+                },
+                {
+                  id: "voucherNumber",
+                  accessorFn: (r) => r.voucherNumber,
+                  header: ({ column }) => (
+                    <DataGridColumnHeader column={column} title="Voucher #" />
+                  ),
+                  meta: { cellClassName: "text-xs font-medium" },
+                  cell: ({ row }) => (
                     <Link
-                      href={`/vouchers/${r.voucherId}`}
+                      href={`/vouchers/${row.original.voucherId}`}
                       className="underline-offset-2 hover:underline"
                     >
-                      {r.voucherNumber}
+                      {row.original.voucherNumber}
                     </Link>
-                  </TableCell>
-                  <TableCell className="text-xs">
-                    <div className="flex items-center gap-1.5">
-                      <span>{r.partyName || "—"}</span>
-                      {r.panMissing ? (
-                        <Badge variant="warning-light">
-                          No PAN (Higher Rate)
-                        </Badge>
-                      ) : r.partyPan ? (
-                        <Badge variant="outline">{r.partyPan}</Badge>
-                      ) : null}
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-xs">
+                  ),
+                },
+                {
+                  id: "partyName",
+                  accessorFn: (r) => r.partyName || "",
+                  header: ({ column }) => (
+                    <DataGridColumnHeader column={column} title="Party & PAN" />
+                  ),
+                  meta: { cellClassName: "text-xs" },
+                  cell: ({ row }) => {
+                    const r = row.original;
+                    return (
+                      <div className="flex items-center gap-1.5">
+                        <span>{r.partyName || "—"}</span>
+                        {r.panMissing ? (
+                          <Badge variant="warning-light">
+                            No PAN (Higher Rate)
+                          </Badge>
+                        ) : r.partyPan ? (
+                          <Badge variant="outline">{r.partyPan}</Badge>
+                        ) : null}
+                      </div>
+                    );
+                  },
+                },
+                {
+                  id: "sectionCode",
+                  accessorFn: (r) => r.sectionCode,
+                  header: ({ column }) => (
+                    <DataGridColumnHeader column={column} title="Section" />
+                  ),
+                  meta: { cellClassName: "text-xs" },
+                  cell: ({ row }) => (
                     <div className="flex flex-col">
-                      <span className="font-medium">{r.sectionCode}</span>
+                      <span className="font-medium">
+                        {row.original.sectionCode}
+                      </span>
                       <span className="text-muted-foreground">
-                        {r.statutoryRef}
+                        {row.original.statutoryRef}
                       </span>
                     </div>
-                  </TableCell>
-                  <TableCell className="text-xs">
+                  ),
+                },
+                {
+                  id: "ledgerName",
+                  accessorFn: (r) => r.ledgerName,
+                  header: ({ column }) => (
+                    <DataGridColumnHeader column={column} title="Ledger" />
+                  ),
+                  meta: { cellClassName: "text-xs" },
+                  cell: ({ row }) => (
                     <Badge
                       variant={
-                        r.direction === "payable"
+                        row.original.direction === "payable"
                           ? "info-light"
                           : "success-light"
                       }
                     >
-                      {r.ledgerName}
+                      {row.original.ledgerName}
                     </Badge>
-                  </TableCell>
-                  <TableCell className="text-right text-xs tabular-nums">
-                    {formatINR(r.baseAmount)}
-                  </TableCell>
-                  <TableCell className="text-right text-xs tabular-nums">
-                    {r.rate}%
-                  </TableCell>
-                  <TableCell className="text-right text-xs font-medium tabular-nums">
-                    {formatINR(r.taxAmount)}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+                  ),
+                },
+                {
+                  id: "baseAmount",
+                  accessorFn: (r) => Number(r.baseAmount),
+                  header: ({ column }) => (
+                    <DataGridColumnHeader column={column} title="Base" />
+                  ),
+                  meta: {
+                    headerClassName: "text-right",
+                    cellClassName: "text-right text-xs tabular-nums",
+                  },
+                  cell: ({ row }) => formatINR(row.original.baseAmount),
+                },
+                {
+                  id: "rate",
+                  accessorFn: (r) => Number(r.rate),
+                  header: ({ column }) => (
+                    <DataGridColumnHeader column={column} title="Rate" />
+                  ),
+                  meta: {
+                    headerClassName: "text-right",
+                    cellClassName: "text-right text-xs tabular-nums",
+                  },
+                  cell: ({ row }) => `${row.original.rate}%`,
+                },
+                {
+                  id: "taxAmount",
+                  accessorFn: (r) => Number(r.taxAmount),
+                  header: ({ column }) => (
+                    <DataGridColumnHeader column={column} title="Tax" />
+                  ),
+                  meta: {
+                    headerClassName: "text-right",
+                    cellClassName:
+                      "text-right text-xs font-medium tabular-nums",
+                  },
+                  cell: ({ row }) => formatINR(row.original.taxAmount),
+                },
+              ] satisfies ColumnDef<
+                DataGridFeatures,
+                TdsTcsRegisterSummary["rows"][number],
+                unknown
+              >[]
+            }
+          />
         )}
       </section>
 
@@ -401,36 +462,64 @@ export function TdsTcsScreen({
             />
           </div>
         ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Charge</TableHead>
-                <TableHead>Linked Ledger</TableHead>
-                <TableHead>Applies To</TableHead>
-                <TableHead>GST Treatment</TableHead>
-                <TableHead>Landed Cost</TableHead>
-                <TableHead className="text-right">Active</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {charges.map((ch) => (
-                <TableRow key={ch.id}>
-                  <TableCell className="text-xs font-medium">
-                    {ch.name}
-                  </TableCell>
-                  <TableCell className="text-xs">{ch.accountName}</TableCell>
-                  <TableCell className="text-xs capitalize">
-                    {ch.direction}
-                  </TableCell>
-                  <TableCell className="text-xs">
-                    {ch.gstHandling === "follow_principal"
+          <RecordDataGrid
+            data={charges}
+            getRowId={(ch) => ch.id}
+            emptyMessage="No charges configured."
+            columns={
+              [
+                {
+                  id: "name",
+                  accessorFn: (ch) => ch.name,
+                  header: ({ column }) => (
+                    <DataGridColumnHeader column={column} title="Charge" />
+                  ),
+                  meta: { cellClassName: "text-xs font-medium" },
+                  cell: ({ row }) => row.original.name,
+                },
+                {
+                  id: "accountName",
+                  accessorFn: (ch) => ch.accountName,
+                  header: ({ column }) => (
+                    <DataGridColumnHeader
+                      column={column}
+                      title="Linked Ledger"
+                    />
+                  ),
+                  meta: { cellClassName: "text-xs" },
+                  cell: ({ row }) => row.original.accountName,
+                },
+                {
+                  id: "direction",
+                  accessorFn: (ch) => ch.direction,
+                  header: ({ column }) => (
+                    <DataGridColumnHeader column={column} title="Applies To" />
+                  ),
+                  meta: { cellClassName: "text-xs capitalize" },
+                  cell: ({ row }) => row.original.direction,
+                },
+                {
+                  id: "gstTreatment",
+                  accessorFn: (ch) => ch.gstHandling,
+                  header: "GST Treatment",
+                  meta: { cellClassName: "text-xs" },
+                  cell: ({ row }) => {
+                    const ch = row.original;
+                    return ch.gstHandling === "follow_principal"
                       ? "Composite (Follow Principal)"
                       : ch.gstHandling === "sac_rate"
                         ? `SAC ${ch.sacCode || "—"} (${ch.gstRate}%)`
-                        : "No GST"}
-                  </TableCell>
-                  <TableCell className="text-xs">
-                    {ch.affectsLandedCost ? (
+                        : "No GST";
+                  },
+                },
+                {
+                  id: "landedCost",
+                  accessorFn: (ch) => ch.affectsLandedCost,
+                  header: "Landed Cost",
+                  meta: { cellClassName: "text-xs" },
+                  cell: ({ row }) => {
+                    const ch = row.original;
+                    return ch.affectsLandedCost ? (
                       <Badge variant="info-light">
                         Capitalized ({ch.landedCostBasis})
                       </Badge>
@@ -438,20 +527,34 @@ export function TdsTcsScreen({
                       <span className="text-muted-foreground">
                         Expense / Income
                       </span>
-                    )}
-                  </TableCell>
-                  <TableCell className="text-right">
+                    );
+                  },
+                },
+                {
+                  id: "isActive",
+                  accessorFn: (ch) => ch.isActive,
+                  header: "Active",
+                  enableSorting: false,
+                  meta: {
+                    headerClassName: "text-right",
+                    cellClassName: "text-right",
+                  },
+                  cell: ({ row }) => (
                     <Switch
-                      aria-label={`Toggle ${ch.name}`}
-                      checked={ch.isActive}
+                      aria-label={`Toggle ${row.original.name}`}
+                      checked={row.original.isActive}
                       disabled={!canWrite || pending}
-                      onCheckedChange={() => toggleChargeActive(ch)}
+                      onCheckedChange={() => toggleChargeActive(row.original)}
                     />
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+                  ),
+                },
+              ] satisfies ColumnDef<
+                DataGridFeatures,
+                ChargeMasterRow,
+                unknown
+              >[]
+            }
+          />
         )}
       </section>
 
@@ -467,51 +570,102 @@ export function TdsTcsScreen({
             incometax.gov.in / tdscpc.gov.in guidance (prod transmission off).
           </p>
         </div>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Code</TableHead>
-              <TableHead>Nature &amp; ITA 2025 Reference</TableHead>
-              <TableHead className="text-right">With PAN</TableHead>
-              <TableHead className="text-right">No PAN</TableHead>
-              <TableHead className="text-right">Annual Threshold</TableHead>
-              <TableHead>Status</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {TDS_TCS_RULES.map((r) => (
-              <TableRow key={r.code}>
-                <TableCell className="text-xs font-medium">{r.code}</TableCell>
-                <TableCell className="text-xs">
+        <RecordDataGrid
+          data={[...TDS_TCS_RULES]}
+          getRowId={(r) => r.code}
+          columns={
+            [
+              {
+                id: "code",
+                accessorFn: (r) => r.code,
+                header: ({ column }) => (
+                  <DataGridColumnHeader column={column} title="Code" />
+                ),
+                meta: { cellClassName: "text-xs font-medium" },
+                cell: ({ row }) => row.original.code,
+              },
+              {
+                id: "label",
+                accessorFn: (r) => r.label,
+                header: ({ column }) => (
+                  <DataGridColumnHeader
+                    column={column}
+                    title="Nature & ITA 2025 Reference"
+                  />
+                ),
+                meta: { cellClassName: "text-xs" },
+                cell: ({ row }) => (
                   <div className="flex flex-col">
-                    <span>{r.label}</span>
-                    <span className="text-muted-foreground">{r.newActRef}</span>
+                    <span>{row.original.label}</span>
+                    <span className="text-muted-foreground">
+                      {row.original.newActRef}
+                    </span>
                   </div>
-                </TableCell>
-                <TableCell className="text-right text-xs tabular-nums">
-                  {r.ratePercent}%
-                </TableCell>
-                <TableCell className="text-right text-xs tabular-nums">
-                  {r.noPanRatePercent}%
-                </TableCell>
-                <TableCell className="text-right text-xs tabular-nums">
-                  {Number(r.annualThreshold) > 0
-                    ? formatINR(r.annualThreshold)
-                    : "—"}
-                </TableCell>
-                <TableCell className="text-xs">
-                  {r.isRepealed ? (
+                ),
+              },
+              {
+                id: "ratePercent",
+                accessorFn: (r) => r.ratePercent,
+                header: ({ column }) => (
+                  <DataGridColumnHeader column={column} title="With PAN" />
+                ),
+                meta: {
+                  headerClassName: "text-right",
+                  cellClassName: "text-right text-xs tabular-nums",
+                },
+                cell: ({ row }) => `${row.original.ratePercent}%`,
+              },
+              {
+                id: "noPanRatePercent",
+                accessorFn: (r) => r.noPanRatePercent,
+                header: ({ column }) => (
+                  <DataGridColumnHeader column={column} title="No PAN" />
+                ),
+                meta: {
+                  headerClassName: "text-right",
+                  cellClassName: "text-right text-xs tabular-nums",
+                },
+                cell: ({ row }) => `${row.original.noPanRatePercent}%`,
+              },
+              {
+                id: "annualThreshold",
+                accessorFn: (r) => Number(r.annualThreshold),
+                header: ({ column }) => (
+                  <DataGridColumnHeader
+                    column={column}
+                    title="Annual Threshold"
+                  />
+                ),
+                meta: {
+                  headerClassName: "text-right",
+                  cellClassName: "text-right text-xs tabular-nums",
+                },
+                cell: ({ row }) =>
+                  Number(row.original.annualThreshold) > 0
+                    ? formatINR(row.original.annualThreshold)
+                    : "—",
+              },
+              {
+                id: "status",
+                accessorFn: (r) => r.status,
+                header: "Status",
+                meta: { cellClassName: "text-xs" },
+                cell: ({ row }) =>
+                  row.original.isRepealed ? (
                     <Badge variant="warning-light">
                       Withdrawn (01-04-2025)
                     </Badge>
                   ) : (
-                    <Badge variant="success-light">{r.status}</Badge>
-                  )}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+                    <Badge variant="success-light">{row.original.status}</Badge>
+                  ),
+              },
+            ] satisfies ColumnDef<
+              DataGridFeatures,
+              (typeof TDS_TCS_RULES)[number],
+              unknown
+            >[]
+          }
+        />
       </section>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>

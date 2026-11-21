@@ -33,15 +33,11 @@ import {
   SelectValue,
 } from "@indisoftpro/ui/components/ui/select";
 import { Switch } from "@indisoftpro/ui/components/ui/switch";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@indisoftpro/ui/components/ui/table";
+import type { ColumnDef } from "@tanstack/react-table";
+import type { DataGridFeatures } from "@indisoftpro/ui/components/reui/data-grid/data-grid";
+import { DataGridColumnHeader } from "@indisoftpro/ui/components/reui/data-grid/data-grid-column-header";
 import { toastManager } from "@indisoftpro/ui/components/ui/toast";
+import { RecordDataGrid } from "@/components/patterns/record-data-grid";
 import { ProfitCentrePicker } from "@/components/patterns/centre-picker";
 import { useShell } from "@/components/shell/shell-context";
 import {
@@ -412,27 +408,48 @@ export function CpcSettingsPanel({
             </div>
           </FrameHeader>
 
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Account group</TableHead>
-                <TableHead>Nature</TableHead>
-                <TableHead>Cost centre rule</TableHead>
-                <TableHead>Profit centre rule</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {groups.map((g) => {
-                const state = groupModes[g.id] ?? { cc: "none", pc: "none" };
-                return (
-                  <TableRow key={g.id}>
-                    <TableCell className="font-medium text-foreground">
-                      {g.name}
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant="secondary">{g.nature}</Badge>
-                    </TableCell>
-                    <TableCell>
+          <RecordDataGrid
+            data={groups}
+            getRowId={(g) => g.id}
+            emptyMessage="No account groups configured."
+            columns={
+              [
+                {
+                  id: "name",
+                  accessorFn: (g) => g.name,
+                  header: ({ column }) => (
+                    <DataGridColumnHeader
+                      column={column}
+                      title="Account group"
+                    />
+                  ),
+                  cell: ({ row }) => (
+                    <span className="font-medium text-foreground">
+                      {row.original.name}
+                    </span>
+                  ),
+                },
+                {
+                  id: "nature",
+                  accessorFn: (g) => g.nature,
+                  header: ({ column }) => (
+                    <DataGridColumnHeader column={column} title="Nature" />
+                  ),
+                  cell: ({ row }) => (
+                    <Badge variant="secondary">{row.original.nature}</Badge>
+                  ),
+                },
+                {
+                  id: "ccRule",
+                  header: "Cost centre rule",
+                  enableSorting: false,
+                  cell: ({ row }) => {
+                    const g = row.original;
+                    const state = groupModes[g.id] ?? {
+                      cc: "none",
+                      pc: "none",
+                    };
+                    return (
                       <Select
                         value={state.cc}
                         disabled={!canManage}
@@ -455,8 +472,20 @@ export function CpcSettingsPanel({
                           <SelectItem value="mandatory">Mandatory</SelectItem>
                         </SelectContent>
                       </Select>
-                    </TableCell>
-                    <TableCell>
+                    );
+                  },
+                },
+                {
+                  id: "pcRule",
+                  header: "Profit centre rule",
+                  enableSorting: false,
+                  cell: ({ row }) => {
+                    const g = row.original;
+                    const state = groupModes[g.id] ?? {
+                      cc: "none",
+                      pc: "none",
+                    };
+                    return (
                       <Select
                         value={state.pc}
                         disabled={!canManage}
@@ -479,12 +508,12 @@ export function CpcSettingsPanel({
                           <SelectItem value="mandatory">Mandatory</SelectItem>
                         </SelectContent>
                       </Select>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
+                    );
+                  },
+                },
+              ] satisfies ColumnDef<DataGridFeatures, GroupWithModes, unknown>[]
+            }
+          />
         </FramePanel>
       </Frame>
 

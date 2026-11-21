@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
+import { sanitizeEntityDisplayLabel } from "@indisoftpro/ui/components/patterns/entity-cell";
 import { Money } from "@indisoftpro/ui/components/ui/money";
 import {
   Table,
@@ -134,11 +135,18 @@ export function DraftConfirmationCard({
                 {data.party || "Direct Counter"}
               </span>
             </div>
-            {data.voucherId && (
+            {(data.voucherNumber || data.voucherId) && (
               <div>
                 <span className="text-xs block">Voucher Reference</span>
                 <span className="tabular-nums text-foreground">
-                  {data.voucherId}
+                  {sanitizeEntityDisplayLabel(
+                    typeof data.voucherNumber === "string"
+                      ? data.voucherNumber
+                      : typeof data.voucherId === "string"
+                        ? data.voucherId
+                        : undefined,
+                    "Draft Voucher",
+                  )}
                 </span>
               </div>
             )}

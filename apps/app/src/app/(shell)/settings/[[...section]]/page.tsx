@@ -34,7 +34,6 @@ import { CpcSettingsPanel } from "@/modules/cpc/cpc-settings-panel";
 import {
   BackupSettingsPanel,
   BooksHealthPanel,
-  DeveloperSettingsPanel,
   NegativeStockSettingsPanel,
   NumberingSettingsPanel,
   ProcurementSettingsPanel,
@@ -53,6 +52,9 @@ export default async function SettingsPage({
   const { section } = await params;
   const rawId = section?.[0];
   if ((section?.length ?? 0) > 1) notFound();
+  if (rawId === "developer" || rawId === "api" || rawId === "webhooks") {
+    notFound();
+  }
 
   const resolved = resolveSettingsEntry(rawId);
   const item = {
@@ -190,7 +192,9 @@ export default async function SettingsPage({
 
         {item.id === "appearance" && <AppearanceSettingsPanel />}
 
-        {item.id === "backup" && <BackupSettingsPanel />}
+        {item.id === "backup" && bundle && (
+          <BackupSettingsPanel bundle={bundle} />
+        )}
 
         {item.id === "messaging" && (
           <div className="flex flex-col gap-6">
@@ -386,10 +390,6 @@ export default async function SettingsPage({
               </div>
             </div>
           </div>
-        )}
-
-        {item.id === "developer" && bundle && (
-          <DeveloperSettingsPanel bundle={bundle} />
         )}
 
         {item.id === "cpc" && cpcRes?.ok && (

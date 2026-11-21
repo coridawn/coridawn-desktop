@@ -530,7 +530,9 @@
     "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular,
     Menlo, Consolas, monospace;
 
-  /* Core progressive type scale (2xs -> 9xl) */
+  /* Core progressive type scale (3xs -> 9xl) */
+  --text-3xs: 0.5625rem; /* 9px */
+  --text-3xs--line-height: 0.75rem;
   --text-2xs: 0.625rem; /* 10px */
   --text-2xs--line-height: 0.875rem;
   --text-xs: 0.75rem; /* 12px */
@@ -829,11 +831,16 @@
   --color-text: var(--text);
   --color-text-secondary: var(--text-secondary);
   --color-text-disabled: var(--text-disabled);
+  --color-chart-neutral: var(--chart-neutral);
+  --color-chart-neutral-strong: var(--chart-neutral-strong);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
+  --color-chart-6: var(--chart-6);
+  --color-chart-7: var(--chart-7);
+  --color-chart-8: var(--chart-8);
   --color-ai: var(--ai);
   --color-ai-surface: var(--ai-surface);
   --color-accent-purple: var(--ai);
@@ -1487,12 +1494,17 @@
   --text-secondary: #616161;
   --text-disabled: #8a8a8a;
 
-  /* Charts */
-  --chart-1: #007f5f;
-  --chart-2: #195ae8;
-  --chart-3: #b98900;
+  /* Charts — Okabe-Ito-inspired color-blind-safe palette (WCAG >= 3:1 vs #ffffff) */
+  --chart-neutral: #78757a;
+  --chart-neutral-strong: #4b484d;
+  --chart-1: #007a5a;
+  --chart-2: #0072b2;
+  --chart-3: #9e6700;
   --chart-4: #7c3aed;
-  --chart-5: #d82c0d;
+  --chart-5: #d55e00;
+  --chart-6: #aa3e7a;
+  --chart-7: #007799;
+  --chart-8: #52507a;
 
   /* Sidebar Tokens (matches dark L0 shell) */
   --sidebar: #1a1a1a;
@@ -2047,6 +2059,18 @@
   --paper-accent: #f4f2ec;
   --desk: #0f1013;
   --desk-foreground: #f3f4f6;
+
+  /* Charts — dark surface variants (WCAG >= 3:1 vs #18181b) */
+  --chart-neutral: #a1a1aa;
+  --chart-neutral-strong: #d4d4d8;
+  --chart-1: #34d399;
+  --chart-2: #56b4e9;
+  --chart-3: #e69f00;
+  --chart-4: #a78bfa;
+  --chart-5: #ff7a33;
+  --chart-6: #cc79a7;
+  --chart-7: #22d3ee;
+  --chart-8: #818cf8;
 }
 
 /* -------------------------------------------------------------------------- */

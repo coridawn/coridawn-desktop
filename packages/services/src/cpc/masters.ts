@@ -1126,6 +1126,8 @@ export async function listCostCentresInTx(
     name: string;
     type: CostCentreType;
     owner_user_id: string | null;
+    owner_user_name: string | null;
+    owner_user_email: string | null;
     default_profit_centre_id: string | null;
     default_profit_centre_name: string | null;
     valid_from: string | null;
@@ -1146,6 +1148,8 @@ export async function listCostCentresInTx(
       cc.name,
       cc.type,
       cc.owner_user_id,
+      u.name AS owner_user_name,
+      u.email AS owner_user_email,
       cc.default_profit_centre_id::text,
       pc.name AS default_profit_centre_name,
       cc.valid_from::text,
@@ -1159,6 +1163,7 @@ export async function listCostCentresInTx(
     FROM cost_centre cc
     LEFT JOIN cost_category cat ON cat.id = cc.category_id AND cat.company_id = cc.company_id
     LEFT JOIN profit_centre pc ON pc.id = cc.default_profit_centre_id AND pc.company_id = cc.company_id
+    LEFT JOIN "user" u ON u.id = cc.owner_user_id
     WHERE cc.company_id = ${scope.companyId}::uuid
       ${options?.categoryId ? sql`AND cc.category_id = ${options.categoryId}::uuid` : sql``}
       ${options?.status ? sql`AND cc.status = ${options.status}` : sql``}
@@ -1247,6 +1252,8 @@ export async function listCostCentresInTx(
       name: r.name,
       type: r.type,
       ownerUserId: r.owner_user_id,
+      ownerUserName: r.owner_user_name ?? r.owner_user_email ?? null,
+      ownerUserEmail: r.owner_user_email ?? null,
       defaultProfitCentreId: r.default_profit_centre_id,
       defaultProfitCentreName: r.default_profit_centre_name,
       validFrom: r.valid_from as IsoDate | null,
@@ -1916,6 +1923,8 @@ export async function listProfitCentresInTx(
     segment_id: string | null;
     segment_name: string | null;
     owner_user_id: string | null;
+    owner_user_name: string | null;
+    owner_user_email: string | null;
     gstin: string | null;
     godown_id: string | null;
     godown_name: string | null;
@@ -1937,6 +1946,8 @@ export async function listProfitCentresInTx(
       pc.segment_id::text,
       rs.name AS segment_name,
       pc.owner_user_id,
+      u.name AS owner_user_name,
+      u.email AS owner_user_email,
       pc.gstin,
       pc.godown_id::text,
       g.name AS godown_name,
@@ -1952,6 +1963,7 @@ export async function listProfitCentresInTx(
     FROM profit_centre pc
     LEFT JOIN reporting_segment rs ON rs.id = pc.segment_id AND rs.company_id = pc.company_id
     LEFT JOIN godown g ON g.id = pc.godown_id AND g.company_id = pc.company_id
+    LEFT JOIN "user" u ON u.id = pc.owner_user_id
     WHERE pc.company_id = ${scope.companyId}::uuid
       ${options?.status ? sql`AND pc.status = ${options.status}` : sql``}
       ${options?.ownerUserId ? sql`AND pc.owner_user_id = ${options.ownerUserId}` : sql``}
@@ -2008,6 +2020,8 @@ export async function listProfitCentresInTx(
     segmentId: r.segment_id,
     segmentName: r.segment_name,
     ownerUserId: r.owner_user_id,
+    ownerUserName: r.owner_user_name ?? r.owner_user_email ?? null,
+    ownerUserEmail: r.owner_user_email ?? null,
     gstin: r.gstin,
     godownId: r.godown_id,
     godownName: r.godown_name,
