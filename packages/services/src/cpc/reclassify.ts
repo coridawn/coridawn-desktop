@@ -21,7 +21,11 @@ import {
   writeCpcAudit,
   type Tx,
 } from "./masters";
-import { CpcValidationError, type AnalysisMode, type ShareBasis } from "./types";
+import {
+  CpcValidationError,
+  type AnalysisMode,
+  type ShareBasis,
+} from "./types";
 
 type Sql = ReturnType<typeof createSql>;
 const pgClient = createSql();
@@ -40,7 +44,10 @@ export const reclassifyVoucherLineSchema = z.object({
   reason: z
     .string()
     .trim()
-    .min(3, "Enter a brief reason (at least 3 characters) for reclassification.")
+    .min(
+      3,
+      "Enter a brief reason (at least 3 characters) for reclassification.",
+    )
     .max(500),
   profitCentreId: z.string().uuid().optional().nullable(),
   allocations: z.array(reclassifyAllocationRowSchema).optional(),
@@ -139,14 +146,28 @@ export async function reclassifyVoucherLineAnalysisInTx(
         .toNumber();
 
   if (lineAmountPaise <= 0) {
-    throw new CpcValidationError("Zero-amount posting lines cannot be allocated.");
+    throw new CpcValidationError(
+      "Zero-amount posting lines cannot be allocated.",
+    );
   }
 
   const [primaryCat, unassignedPcId, ccAccess, pcAccess] = await Promise.all([
     ensurePrimaryCategoryInTx(tx, scope.companyId),
     ensureUnassignedPcInTx(tx, scope.companyId),
-    getUserAllowedCentreScope(tx, scope.companyId, scope.userId, "cost_centre", "post"),
-    getUserAllowedCentreScope(tx, scope.companyId, scope.userId, "profit_centre", "post"),
+    getUserAllowedCentreScope(
+      tx,
+      scope.companyId,
+      scope.userId,
+      "cost_centre",
+      "post",
+    ),
+    getUserAllowedCentreScope(
+      tx,
+      scope.companyId,
+      scope.userId,
+      "profit_centre",
+      "post",
+    ),
   ]);
 
   // Existing active allocations (to version and archive before state)
@@ -191,7 +212,9 @@ export async function reclassifyVoucherLineAnalysisInTx(
     `);
     const tpl = tplRows[0];
     if (!tpl) {
-      throw new CpcValidationError("Selected allocation template was not found.");
+      throw new CpcValidationError(
+        "Selected allocation template was not found.",
+      );
     }
     targetAllocRows = (tpl.rows ?? []).map((r) => ({
       costCategoryId: tpl.cost_category_id,
@@ -205,7 +228,9 @@ export async function reclassifyVoucherLineAnalysisInTx(
   let newAllocsInserted = 0;
 
   if (targetAllocRows !== undefined && targetAllocRows.length > 0) {
-    const ccIds = Array.from(new Set(targetAllocRows.map((a) => a.costCentreId)));
+    const ccIds = Array.from(
+      new Set(targetAllocRows.map((a) => a.costCentreId)),
+    );
     const ccRows = await tx.execute<{
       id: string;
       name: string;
@@ -218,14 +243,19 @@ export async function reclassifyVoucherLineAnalysisInTx(
       SELECT id::text, name, code, status, valid_from::text, valid_to::text, sort_order
       FROM cost_centre
       WHERE company_id = ${scope.companyId}::uuid
-        AND id IN (${sql.join(ccIds.map((id) => sql`${id}::uuid`), sql`, `)})
+        AND id IN (${sql.join(
+          ccIds.map((id) => sql`${id}::uuid`),
+          sql`, `,
+        )})
     `);
     const ccMap = new Map(ccRows.map((c) => [c.id, c]));
 
     for (const ccId of ccIds) {
       const cc = ccMap.get(ccId);
       if (!cc) {
-        throw new CpcValidationError("One of the selected cost centres was not found.");
+        throw new CpcValidationError(
+          "One of the selected cost centres was not found.",
+        );
       }
       if (ccAccess.restricted && !ccAccess.allowedIds.has(ccId)) {
         throw new CpcValidationError(
@@ -292,7 +322,9 @@ export async function reclassifyVoucherLineAnalysisInTx(
             costCentreId: cc.id,
             costCentreName: cc.name,
             amountPaise: r.resolvedPaise!,
-            sharePercent: ((r.resolvedPaise! / lineAmountPaise) * 100).toFixed(4),
+            sharePercent: ((r.resolvedPaise! / lineAmountPaise) * 100).toFixed(
+              4,
+            ),
             shareBasis: r.shareBasis ?? "amount",
           });
         }
@@ -439,7 +471,9 @@ export async function reclassifyVoucherLineAnalysisInTx(
 
   // Update metadata ONLY on voucher_line (debit and credit NEVER change)
   if (input.profitCentreId !== undefined || newCostCentreSummary !== null) {
-    await tx.execute(sql`SELECT set_config('cpc.allow_line_meta_update', 'on', true)`);
+    await tx.execute(
+      sql`SELECT set_config('cpc.allow_line_meta_update', 'on', true)`,
+    );
     await tx.execute(sql`
       UPDATE voucher_line
       SET
@@ -807,7 +841,9 @@ export async function getNeedsAllocationQueue(
         suggestedCostCentreName: missingCc ? (hist?.ccName ?? null) : null,
         suggestedProfitCentreId: missingPc ? (hist?.pcId ?? null) : null,
         suggestedProfitCentreName: missingPc ? (hist?.pcName ?? null) : null,
-        suggestionLabel: hist ? `Previously used ${hist.cnt}x on ${r.ledger_name}` : null,
+        suggestionLabel: hist
+          ? `Previously used ${hist.cnt}x on ${r.ledger_name}`
+          : null,
       });
     }
 
@@ -817,9 +853,7 @@ export async function getNeedsAllocationQueue(
         totalCount: items.length,
         missingCostCentreCount: missingCcCount,
         missingProfitCentreCount: missingPcCount,
-        totalAmount: new Decimal(totalAmountPaise)
-          .div(100)
-          .toFixed(2) as Money,
+        totalAmount: new Decimal(totalAmountPaise).div(100).toFixed(2) as Money,
         totalAmountPaise,
       },
     };
@@ -915,45 +949,52 @@ async function computeBackfillPlanInTx(
     );
   }
 
-  const [primaryCat, unassignedPcId, lockRows, groupRows, accountRows, ccRows, pcRows] =
-    await Promise.all([
-      ensurePrimaryCategoryInTx(tx, scope.companyId),
-      ensureUnassignedPcInTx(tx, scope.companyId),
-      tx.execute<{ locked_upto_date: string }>(sql`
+  const [
+    primaryCat,
+    unassignedPcId,
+    lockRows,
+    groupRows,
+    accountRows,
+    ccRows,
+    pcRows,
+  ] = await Promise.all([
+    ensurePrimaryCategoryInTx(tx, scope.companyId),
+    ensureUnassignedPcInTx(tx, scope.companyId),
+    tx.execute<{ locked_upto_date: string }>(sql`
         SELECT locked_upto_date::text
         FROM period_lock
         WHERE company_id = ${scope.companyId}::uuid
         ORDER BY locked_upto_date DESC
         LIMIT 1
       `),
-      tx.execute<{
-        id: string;
-        name: string;
-        parent_id: string | null;
-        nature: string;
-        cost_centre_mode: string;
-        profit_centre_mode: string;
-        default_cost_centre_id: string | null;
-        default_profit_centre_id: string | null;
-      }>(sql`
+    tx.execute<{
+      id: string;
+      name: string;
+      parent_id: string | null;
+      nature: string;
+      cost_centre_mode: string;
+      profit_centre_mode: string;
+      default_cost_centre_id: string | null;
+      default_profit_centre_id: string | null;
+    }>(sql`
         SELECT id::text, name, parent_id::text, nature,
           cost_centre_mode, profit_centre_mode,
           default_cost_centre_id::text, default_profit_centre_id::text
         FROM account_group
         WHERE company_id = ${scope.companyId}::uuid
       `),
-      tx.execute<{
-        id: string;
-        name: string;
-        account_group_id: string;
-        nature: string | null;
-        is_party: boolean;
-        is_system: boolean;
-        cost_centre_mode: string | null;
-        profit_centre_mode: string | null;
-        default_cost_centre_id: string | null;
-        default_profit_centre_id: string | null;
-      }>(sql`
+    tx.execute<{
+      id: string;
+      name: string;
+      account_group_id: string;
+      nature: string | null;
+      is_party: boolean;
+      is_system: boolean;
+      cost_centre_mode: string | null;
+      profit_centre_mode: string | null;
+      default_cost_centre_id: string | null;
+      default_profit_centre_id: string | null;
+    }>(sql`
         SELECT a.id::text, a.name, a.account_group_id::text,
           ag.nature, a.is_party, a.is_system,
           a.cost_centre_mode_override AS cost_centre_mode,
@@ -963,37 +1004,37 @@ async function computeBackfillPlanInTx(
         LEFT JOIN account_group ag ON ag.id = a.account_group_id AND ag.company_id = a.company_id
         WHERE a.company_id = ${scope.companyId}::uuid
       `),
-      tx.execute<{
-        id: string;
-        name: string;
-        code: string;
-        sort_order: number;
-        status: string;
-        valid_from: string | null;
-        valid_to: string | null;
-        default_profit_centre_id: string | null;
-      }>(sql`
+    tx.execute<{
+      id: string;
+      name: string;
+      code: string;
+      sort_order: number;
+      status: string;
+      valid_from: string | null;
+      valid_to: string | null;
+      default_profit_centre_id: string | null;
+    }>(sql`
         SELECT id::text, name, code, sort_order, status,
           valid_from::text, valid_to::text, default_profit_centre_id::text
         FROM cost_centre
         WHERE company_id = ${scope.companyId}::uuid
       `),
-      tx.execute<{
-        id: string;
-        name: string;
-        code: string;
-        sort_order: number;
-        status: string;
-        valid_from: string | null;
-        valid_to: string | null;
-        is_system: boolean;
-      }>(sql`
+    tx.execute<{
+      id: string;
+      name: string;
+      code: string;
+      sort_order: number;
+      status: string;
+      valid_from: string | null;
+      valid_to: string | null;
+      is_system: boolean;
+    }>(sql`
         SELECT id::text, name, code, sort_order, status,
           valid_from::text, valid_to::text, is_system
         FROM profit_centre
         WHERE company_id = ${scope.companyId}::uuid
       `),
-    ]);
+  ]);
 
   const lockedUpto = (lockRows[0]?.locked_upto_date ?? null) as IsoDate | null;
   const groupMap = new Map<string, AccountGroupAnalysisNode>(
@@ -1190,7 +1231,7 @@ async function computeBackfillPlanInTx(
       },
     );
 
-    const candidateCc = missingCc ? derived.costAllocations[0] ?? null : null;
+    const candidateCc = missingCc ? (derived.costAllocations[0] ?? null) : null;
     const candidatePcId =
       missingPc &&
       derived.profitCentreId &&

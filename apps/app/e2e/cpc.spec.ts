@@ -7,9 +7,7 @@ const app = process.env.E2E_APP_URL ?? "http://localhost:3300";
 const accounts = process.env.E2E_ACCOUNTS_URL ?? "http://localhost:3301";
 const screensDir = resolve(process.cwd(), "../../docs/cpc/screens");
 
-async function addCookiesForBothOrigins(
-  page: import("@playwright/test").Page,
-) {
+async function addCookiesForBothOrigins(page: import("@playwright/test").Page) {
   const cookies = await page.context().cookies(accounts);
   const authCookie = cookies.find((c) => c.name.includes("session_token"));
   if (authCookie) {
@@ -76,9 +74,9 @@ test.describe("Cost Centres, Profit Centres & Management Accounting E2E", () => 
     await expect(
       acctAside.getByRole("link", { name: "Profit centres" }),
     ).toHaveCount(0);
-    await expect(
-      acctAside.getByRole("link", { name: "Budgets" }),
-    ).toHaveCount(0);
+    await expect(acctAside.getByRole("link", { name: "Budgets" })).toHaveCount(
+      0,
+    );
     await expect(
       acctAside.getByRole("link", { name: "Cost allocation" }),
     ).toHaveCount(0);
@@ -123,7 +121,9 @@ test.describe("Cost Centres, Profit Centres & Management Accounting E2E", () => 
     ).toBeVisible();
 
     await page.getByRole("button", { name: "Next", exact: true }).click();
-    await page.getByRole("button", { name: /Manufacturing Production/ }).click();
+    await page
+      .getByRole("button", { name: /Manufacturing Production/ })
+      .click();
     await page.getByRole("button", { name: "Next", exact: true }).click();
     await page.getByRole("button", { name: "Finish & enable" }).click();
 
@@ -182,7 +182,9 @@ test.describe("Cost Centres, Profit Centres & Management Accounting E2E", () => 
     });
 
     await acctAside.getByRole("link", { name: "Cost allocation" }).click();
-    await page.waitForURL(/\/accounting\/cost-allocation$/, { timeout: 15_000 });
+    await page.waitForURL(/\/accounting\/cost-allocation$/, {
+      timeout: 15_000,
+    });
     await page.waitForLoadState("networkidle");
     await expect(
       page.getByRole("heading", { name: /Overhead Cost Allocation/ }),

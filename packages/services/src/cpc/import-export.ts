@@ -159,7 +159,9 @@ export async function dryRunImportCpcMastersCsv(
 ): Promise<MastersDryRunResult> {
   const parsed = parseDelimitedText(csvText);
   if (parsed.rows.length > MAX_IMPORT_ROWS) {
-    throw new Error(`Import file exceeds maximum limit of ${MAX_IMPORT_ROWS} rows.`);
+    throw new Error(
+      `Import file exceeds maximum limit of ${MAX_IMPORT_ROWS} rows.`,
+    );
   }
 
   const colIndex = new Map<string, number>();
@@ -204,7 +206,12 @@ export async function dryRunImportCpcMastersCsv(
       continue;
     }
     if (fileCodes.has(code.toLowerCase())) {
-      errors.push({ rowNumber, code, name, error: `Duplicate code "${code}" inside file.` });
+      errors.push({
+        rowNumber,
+        code,
+        name,
+        error: `Duplicate code "${code}" inside file.`,
+      });
       continue;
     }
     if (
@@ -229,7 +236,10 @@ export async function dryRunImportCpcMastersCsv(
       continue;
     }
 
-    fileCodes.set(code.toLowerCase(), parentCode ? parentCode.toLowerCase() : null);
+    fileCodes.set(
+      code.toLowerCase(),
+      parentCode ? parentCode.toLowerCase() : null,
+    );
     preview.push({
       rowNumber,
       code,
@@ -262,8 +272,17 @@ export async function commitImportCpcMastersCsv(
   kind: "cost_centre" | "profit_centre",
   csvText: string,
   customClient?: Sql,
-): Promise<{ created: number; updated: number; errors: DryRunImportRowError[] }> {
-  const dry = await dryRunImportCpcMastersCsv(scope, kind, csvText, customClient);
+): Promise<{
+  created: number;
+  updated: number;
+  errors: DryRunImportRowError[];
+}> {
+  const dry = await dryRunImportCpcMastersCsv(
+    scope,
+    kind,
+    csvText,
+    customClient,
+  );
   if (dry.errors.length > 0) {
     return { created: 0, updated: 0, errors: dry.errors };
   }
@@ -273,7 +292,9 @@ export async function commitImportCpcMastersCsv(
 
   if (kind === "cost_centre") {
     const categories = await listCostCategories(scope, customClient);
-    const catByName = new Map(categories.map((c) => [c.name.toLowerCase(), c.id]));
+    const catByName = new Map(
+      categories.map((c) => [c.name.toLowerCase(), c.id]),
+    );
     const primaryCat = categories.find((c) => c.isPrimary) ?? categories[0]!;
     const existing = await listCostCentres(scope, undefined, customClient);
     const idByCode = new Map(existing.map((c) => [c.code.toLowerCase(), c.id]));
@@ -444,7 +465,16 @@ export async function exportCpcMastersCsv(
   const rows = await listProfitCentres(scope, undefined, customClient);
   const codeById = new Map(rows.map((r) => [r.id, r.code]));
   return buildCsvDocument(
-    ["code", "name", "parent_code", "gstin", "status", "valid_from", "valid_to", "notes"],
+    [
+      "code",
+      "name",
+      "parent_code",
+      "gstin",
+      "status",
+      "valid_from",
+      "valid_to",
+      "notes",
+    ],
     rows
       .filter((r) => !r.isSystem)
       .map((r) => [
@@ -522,7 +552,16 @@ export async function importTallyCostCentresXml(
         categoryName: readTagOrAttr(block, "CATEGORY", "COSTCATEGORY"),
         guid: readTagOrAttr(block, "GUID"),
       }))
-      .filter((x): x is { name: string; parentName: string | null; categoryName: string | null; guid: string | null } => Boolean(x.name));
+      .filter(
+        (
+          x,
+        ): x is {
+          name: string;
+          parentName: string | null;
+          categoryName: string | null;
+          guid: string | null;
+        } => Boolean(x.name),
+      );
 
     const existing = await listCostCentresInTx(tx, scope);
     const idByKey = new Map(

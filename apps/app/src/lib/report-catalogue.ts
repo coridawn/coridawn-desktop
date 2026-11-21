@@ -201,7 +201,8 @@ export const reportCatalogue: ReportDefinition[] = [
   {
     id: "cc-summary",
     name: "Cost centre summary",
-    description: "Hierarchy rollup of direct costs and allocated overheads per cost centre.",
+    description:
+      "Hierarchy rollup of direct costs and allocated overheads per cost centre.",
     kind: "table",
     group: "Cost & Profit Centres",
     cpcOnly: true,
@@ -217,7 +218,8 @@ export const reportCatalogue: ReportDefinition[] = [
   {
     id: "cc-breakup",
     name: "Cost centre breakup",
-    description: "Matrix of cost centres across account groups and spend heads.",
+    description:
+      "Matrix of cost centres across account groups and spend heads.",
     kind: "table",
     group: "Cost & Profit Centres",
     cpcOnly: true,
@@ -249,7 +251,8 @@ export const reportCatalogue: ReportDefinition[] = [
   {
     id: "pc-breakup",
     name: "Profit centre breakup",
-    description: "Account group revenue and expense breakdown per profit centre.",
+    description:
+      "Account group revenue and expense breakdown per profit centre.",
     kind: "table",
     group: "Cost & Profit Centres",
     cpcOnly: true,
@@ -257,7 +260,8 @@ export const reportCatalogue: ReportDefinition[] = [
   {
     id: "pc-cc-cross",
     name: "Profit x Cost centre matrix",
-    description: "Cross-tabulation of cost centres operating inside each profit centre.",
+    description:
+      "Cross-tabulation of cost centres operating inside each profit centre.",
     kind: "table",
     group: "Cost & Profit Centres",
     cpcOnly: true,
@@ -273,7 +277,8 @@ export const reportCatalogue: ReportDefinition[] = [
   {
     id: "cpc-gl-reconciliation",
     name: "CPC vs GL reconciliation",
-    description: "Mathematical proof that centres + unallocated equal GL P&L exactly.",
+    description:
+      "Mathematical proof that centres + unallocated equal GL P&L exactly.",
     kind: "table",
     group: "Cost & Profit Centres",
     cpcOnly: true,

@@ -71,7 +71,9 @@ describe("CPC Phase 1: Enablement, Wizard, Masters & Import/Export", () => {
     expect(isCpcEnabled(settings.costProfitCentresEnabled)).toBe(false);
 
     const cats = await listCostCategories(scope);
-    expect(cats.some((c) => c.isPrimary && c.name === "Primary Cost Category")).toBe(true);
+    expect(
+      cats.some((c) => c.isPrimary && c.name === "Primary Cost Category"),
+    ).toBe(true);
 
     const pcs = await listProfitCentres(scope);
     const unassigned = pcs.find((p) => p.isSystem);
@@ -100,9 +102,9 @@ describe("CPC Phase 1: Enablement, Wizard, Masters & Import/Export", () => {
 
     const pcs = await listProfitCentres(scope);
     const unassigned = pcs.find((p) => p.isSystem)!;
-    await expect(deleteOrArchiveProfitCentre(scope, unassigned.id)).rejects.toThrow(
-      /Unassigned/,
-    );
+    await expect(
+      deleteOrArchiveProfitCentre(scope, unassigned.id),
+    ).rejects.toThrow(/Unassigned/);
   });
 
   it("enforces duplicate sibling rejection, cycle protection, max depth 6, and date/status validity", async () => {
@@ -154,9 +156,9 @@ describe("CPC Phase 1: Enablement, Wizard, Masters & Import/Export", () => {
     const blocked = await updateCostCentre(scope, leaf.parentId!, {
       status: "blocked",
     });
-    expect(
-      isCentreSelectableOnDate(blocked, "2026-04-15").selectable,
-    ).toBe(false);
+    expect(isCentreSelectableOnDate(blocked, "2026-04-15").selectable).toBe(
+      false,
+    );
 
     await updateCostCentre(scope, blocked.id, { status: "active" });
 

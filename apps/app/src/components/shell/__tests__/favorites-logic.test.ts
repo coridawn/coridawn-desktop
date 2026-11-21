@@ -1,7 +1,16 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import type { RawNavFavoriteRow, ResolvedRecordMeta } from "@indisoftpro/services/nav-favorites";
-import { isEntryStarrable, NAV_BY_ID, normalizeNavPath, resolveActiveNav, resolveEntryHref } from "@/config/nav-manifest";
+import type {
+  RawNavFavoriteRow,
+  ResolvedRecordMeta,
+} from "@indisoftpro/services/nav-favorites";
+import {
+  isEntryStarrable,
+  NAV_BY_ID,
+  normalizeNavPath,
+  resolveActiveNav,
+  resolveEntryHref,
+} from "@/config/nav-manifest";
 import { reportCatalogue } from "@/lib/report-catalogue";
 import { resolveFavoriteRowsPure } from "@/lib/nav-favorites";
 

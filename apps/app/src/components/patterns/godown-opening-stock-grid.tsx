@@ -181,12 +181,7 @@ export function GodownOpeningStockGrid({
           Opening stock by godown
         </span>
         {!disabled && effectiveRows.length < godowns.length && (
-          <Button
-            type="button"
-            size="xs"
-            variant="outline"
-            onClick={addRow}
-          >
+          <Button type="button" size="xs" variant="outline" onClick={addRow}>
             <PlusIcon className="size-3.5" aria-hidden="true" />
             Add godown
           </Button>
@@ -233,9 +228,7 @@ export function GodownOpeningStockGrid({
                   placeholder="Qty"
                   value={row.quantity}
                   disabled={disabled}
-                  onChange={(e) =>
-                    updateRow(idx, { quantity: e.target.value })
-                  }
+                  onChange={(e) => updateRow(idx, { quantity: e.target.value })}
                 />
               </div>
               <div className="col-span-2">
@@ -273,10 +266,16 @@ export function GodownOpeningStockGrid({
 
       <div className="flex items-center justify-between border-t border-border/60 pt-1.5 text-xs text-muted-foreground">
         <span>
-          Total: <strong className="tabular-nums text-foreground">{totals.quantity} {unitLabel}</strong>
+          Total:{" "}
+          <strong className="tabular-nums text-foreground">
+            {totals.quantity} {unitLabel}
+          </strong>
         </span>
         <span>
-          Value: <strong className="tabular-nums text-foreground"><Money value={totals.value} tabular /></strong>
+          Value:{" "}
+          <strong className="tabular-nums text-foreground">
+            <Money value={totals.value} tabular />
+          </strong>
         </span>
       </div>
     </div>

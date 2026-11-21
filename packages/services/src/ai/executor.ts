@@ -1346,20 +1346,18 @@ async function runCompanyTool(
             tableBlock(
               "Day book",
               ["Date", "Number", "Type", "Party", "Amount"],
-              entries
-                .slice(0, 20)
-                .map((e) => [
-                  {
-                    key: "date",
-                    label: "Date",
-                    value: e.date,
-                    kind: "date" as const,
-                  },
-                  textFact("number", "Number", e.voucherNumber),
-                  textFact("type", "Type", e.voucherType),
-                  textFact("party", "Party", e.partyName ?? "—"),
-                  moneyFact("amount", "Amount", e.amount),
-                ]),
+              entries.slice(0, 20).map((e) => [
+                {
+                  key: "date",
+                  label: "Date",
+                  value: e.date,
+                  kind: "date" as const,
+                },
+                textFact("number", "Number", e.voucherNumber),
+                textFact("type", "Type", e.voucherType),
+                textFact("party", "Party", e.partyName ?? "—"),
+                moneyFact("amount", "Amount", e.amount),
+              ]),
               {
                 hrefs: entries
                   .slice(0, 20)
@@ -1732,19 +1730,17 @@ async function runCompanyTool(
             tableBlock(
               "Sales Summary Query",
               ["Date", "Invoice", "Party", "Amount"],
-              sales
-                .slice(0, 25)
-                .map((s) => [
-                  {
-                    key: "date",
-                    label: "Date",
-                    value: formatDdMmYyyy(s.date),
-                    kind: "date" as const,
-                  },
-                  textFact("inv", "Invoice", s.voucherNumber),
-                  textFact("party", "Party", s.partyName ?? "—"),
-                  moneyFact("amt", "Amount", s.amount),
-                ]),
+              sales.slice(0, 25).map((s) => [
+                {
+                  key: "date",
+                  label: "Date",
+                  value: formatDdMmYyyy(s.date),
+                  kind: "date" as const,
+                },
+                textFact("inv", "Invoice", s.voucherNumber),
+                textFact("party", "Party", s.partyName ?? "—"),
+                moneyFact("amt", "Amount", s.amount),
+              ]),
             ),
           ],
           sources: [sourceFor("Sales register view", from, to)],
@@ -1795,19 +1791,17 @@ async function runCompanyTool(
             tableBlock(
               "Stock Valuation Query",
               ["Item", "Quantity", "Rate", "Value"],
-              items
-                .slice(0, 25)
-                .map((i) => [
-                  textFact("item", "Item", i.stockItemName),
-                  {
-                    key: "qty",
-                    label: "Quantity",
-                    value: i.quantity,
-                    kind: "quantity" as const,
-                  },
-                  moneyFact("rate", "Rate", i.valuationRate),
-                  moneyFact("val", "Value", i.value),
-                ]),
+              items.slice(0, 25).map((i) => [
+                textFact("item", "Item", i.stockItemName),
+                {
+                  key: "qty",
+                  label: "Quantity",
+                  value: i.quantity,
+                  kind: "quantity" as const,
+                },
+                moneyFact("rate", "Rate", i.valuationRate),
+                moneyFact("val", "Value", i.value),
+              ]),
             ),
           ],
           sources: [sourceFor("Stock valuation view", from, to)],
@@ -3080,7 +3074,11 @@ async function runCompanyTool(
         facts: [
           countFact("f_count", "Centres", report.rows.length),
           textFact("f_total", "Net P&L Effect", footerTotal),
-          textFact("f_top_name", "Top Centre", topRow?.cells.name?.text ?? "None"),
+          textFact(
+            "f_top_name",
+            "Top Centre",
+            topRow?.cells.name?.text ?? "None",
+          ),
           textFact("f_top_value", "Top Amount", topVal),
         ],
         blocks: [
@@ -3159,9 +3157,7 @@ async function runCompanyTool(
     case "cpc_budget_variance": {
       const settings = await getCpcSettings(scope);
       if (!settings.effectiveEnabled) {
-        return emptyResult(
-          "Cost & Profit Centre Budgets are not enabled yet.",
-        );
+        return emptyResult("Cost & Profit Centre Budgets are not enabled yet.");
       }
       const dim =
         text(input.dimension) === "profit_centre"
@@ -3179,26 +3175,43 @@ async function runCompanyTool(
           moneyFact(
             "f_actual",
             "Actual + Committed",
-            new Decimal(bva.totalActual).plus(bva.totalCommitted).toFixed(2) as Money,
+            new Decimal(bva.totalActual)
+              .plus(bva.totalCommitted)
+              .toFixed(2) as Money,
           ),
           moneyFact("f_variance", "Variance", bva.totalVariance),
         ],
         blocks: [
           tableBlock(
             `Budget vs Actual (${bva.fiscalYearName})`,
-            ["Centre", "Annual Budget", "Actual", "Committed", "Variance", "Used %"],
-            bva.rows.slice(0, 12).map((r) => [
-              textFact("centre", "Centre", r.dimensionName),
-              moneyFact("budget", "Budget", r.annualBudget),
-              moneyFact("actual", "Actual", r.actual),
-              moneyFact("committed", "Committed", r.committed),
-              moneyFact("variance", "Variance", r.variance),
-              textFact("used", "Used %", `${r.utilizationPercent}% (${r.status})`),
-            ]),
+            [
+              "Centre",
+              "Annual Budget",
+              "Actual",
+              "Committed",
+              "Variance",
+              "Used %",
+            ],
+            bva.rows
+              .slice(0, 12)
+              .map((r) => [
+                textFact("centre", "Centre", r.dimensionName),
+                moneyFact("budget", "Budget", r.annualBudget),
+                moneyFact("actual", "Actual", r.actual),
+                moneyFact("committed", "Committed", r.committed),
+                moneyFact("variance", "Variance", r.variance),
+                textFact(
+                  "used",
+                  "Used %",
+                  `${r.utilizationPercent}% (${r.status})`,
+                ),
+              ]),
             { reportHref: "/accounting/budgets" },
           ),
         ],
-        sources: [sourceFor(`Budget vs Actual (${bva.fiscalYearName})`, from, to)],
+        sources: [
+          sourceFor(`Budget vs Actual (${bva.fiscalYearName})`, from, to),
+        ],
       };
     }
     case "cpc_needs_allocation": {
@@ -3209,8 +3222,12 @@ async function runCompanyTool(
         );
       }
       const queue = await getNeedsAllocationQueue(scope, {
-        fromDate: text(input.fromDate) ? (text(input.fromDate) as IsoDate) : undefined,
-        toDate: text(input.toDate) ? (text(input.toDate) as IsoDate) : undefined,
+        fromDate: text(input.fromDate)
+          ? (text(input.fromDate) as IsoDate)
+          : undefined,
+        toDate: text(input.toDate)
+          ? (text(input.toDate) as IsoDate)
+          : undefined,
       });
       return {
         facts: [
@@ -3221,22 +3238,24 @@ async function runCompanyTool(
           tableBlock(
             "Needs Allocation Queue",
             ["Date", "Voucher #", "Ledger", "Missing", "Amount"],
-            queue.items.slice(0, 10).map((it) => [
-              textFact("date", "Date", it.date),
-              textFact("voucher", "Voucher #", it.voucherNumber),
-              textFact("ledger", "Ledger", it.ledgerName),
-              textFact(
-                "missing",
-                "Missing",
-                [
-                  it.missingCostCentre ? "Cost Centre" : null,
-                  it.missingProfitCentre ? "Profit Centre" : null,
-                ]
-                  .filter(Boolean)
-                  .join(" & "),
-              ),
-              moneyFact("amount", "Amount", it.amount),
-            ]),
+            queue.items
+              .slice(0, 10)
+              .map((it) => [
+                textFact("date", "Date", it.date),
+                textFact("voucher", "Voucher #", it.voucherNumber),
+                textFact("ledger", "Ledger", it.ledgerName),
+                textFact(
+                  "missing",
+                  "Missing",
+                  [
+                    it.missingCostCentre ? "Cost Centre" : null,
+                    it.missingProfitCentre ? "Profit Centre" : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" & "),
+                ),
+                moneyFact("amount", "Amount", it.amount),
+              ]),
             { reportHref: "/reports/needs-allocation" },
           ),
           actionCardBlock(
@@ -3265,7 +3284,11 @@ async function runCompanyTool(
           asOfDate: item.date,
         });
         suggestions.push([
-          textFact("voucher", "Voucher", `${item.voucherNumber} (${item.date})`),
+          textFact(
+            "voucher",
+            "Voucher",
+            `${item.voucherNumber} (${item.date})`,
+          ),
           textFact("ledger", "Ledger", item.ledgerName),
           moneyFact("amount", "Amount", item.amount),
           textFact(

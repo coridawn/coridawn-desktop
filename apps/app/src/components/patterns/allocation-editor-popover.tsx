@@ -26,7 +26,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@indisoftpro/ui/components/ui/select";
-import { Tabs, TabsList, TabsTrigger } from "@indisoftpro/ui/components/ui/tabs";
+import {
+  Tabs,
+  TabsList,
+  TabsTrigger,
+} from "@indisoftpro/ui/components/ui/tabs";
 import {
   BuildingIcon,
   CheckIcon,
@@ -65,17 +69,27 @@ export interface CpcEntryContext {
   costCentres: CostCentreRow[];
   profitCentres: ProfitCentreRow[];
   settings: CpcSettings | null;
-  onCreateCostCentre?: React.ComponentProps<typeof CostCentrePicker>["onCreated"];
-  onCreateProfitCentre?: React.ComponentProps<typeof ProfitCentrePicker>["onCreated"];
+  onCreateCostCentre?: React.ComponentProps<
+    typeof CostCentrePicker
+  >["onCreated"];
+  onCreateProfitCentre?: React.ComponentProps<
+    typeof ProfitCentrePicker
+  >["onCreated"];
 }
 
-export function useCpcEntryContext(postingDate?: string): CpcEntryContext | null {
+export function useCpcEntryContext(
+  postingDate?: string,
+): CpcEntryContext | null {
   const shell = useOptionalShell();
   const cpcEnabled = shell?.cpcEnabled ?? false;
   const [settings, setSettings] = React.useState<CpcSettings | null>(null);
-  const [costCategories, setCostCategories] = React.useState<CostCategoryRow[]>([]);
+  const [costCategories, setCostCategories] = React.useState<CostCategoryRow[]>(
+    [],
+  );
   const [costCentres, setCostCentres] = React.useState<CostCentreRow[]>([]);
-  const [profitCentres, setProfitCentres] = React.useState<ProfitCentreRow[]>([]);
+  const [profitCentres, setProfitCentres] = React.useState<ProfitCentreRow[]>(
+    [],
+  );
   const [refreshTick, setRefreshTick] = React.useState(0);
 
   React.useEffect(() => {
@@ -107,7 +121,14 @@ export function useCpcEntryContext(postingDate?: string): CpcEntryContext | null
       onCreateCostCentre: triggerReload,
       onCreateProfitCentre: triggerReload,
     };
-  }, [cpcEnabled, postingDate, costCategories, costCentres, profitCentres, settings]);
+  }, [
+    cpcEnabled,
+    postingDate,
+    costCategories,
+    costCentres,
+    profitCentres,
+    settings,
+  ]);
 }
 
 export interface AllocationEditorPopoverProps {
@@ -134,8 +155,12 @@ export interface AllocationEditorPopoverProps {
     allocations: LineAllocationDraft[];
     reason?: string;
   }) => void | Promise<void>;
-  onCreateCostCentre?: React.ComponentProps<typeof CostCentrePicker>["onCreated"];
-  onCreateProfitCentre?: React.ComponentProps<typeof ProfitCentrePicker>["onCreated"];
+  onCreateCostCentre?: React.ComponentProps<
+    typeof CostCentrePicker
+  >["onCreated"];
+  onCreateProfitCentre?: React.ComponentProps<
+    typeof ProfitCentrePicker
+  >["onCreated"];
 }
 
 type SplitMode = "single" | "equal" | "percent" | "amount";
@@ -154,7 +179,11 @@ function paiseToRupeesStr(paise: number): string {
 /** Client-side Hamilton largest-remainder split matching packages/services/src/cpc/split-rounding.ts. */
 function computeClientSplitPaise(
   totalPaise: number,
-  items: Array<{ costCentreId: string; weight: number | string; order: number }>,
+  items: Array<{
+    costCentreId: string;
+    weight: number | string;
+    order: number;
+  }>,
 ): number[] {
   if (items.length === 0) return [];
   const absTotal = Math.abs(Math.round(totalPaise));
@@ -238,8 +267,11 @@ export function AllocationEditorPopover({
     costCategories[0]?.id ??
     "primary";
 
-  const [selectedCategoryId, setSelectedCategoryId] = React.useState(defaultCatId);
-  const [draftPcId, setDraftPcId] = React.useState<string | null>(profitCentreId);
+  const [selectedCategoryId, setSelectedCategoryId] =
+    React.useState(defaultCatId);
+  const [draftPcId, setDraftPcId] = React.useState<string | null>(
+    profitCentreId,
+  );
   const [byCategoryRows, setByCategoryRows] = React.useState<
     Record<string, { mode: SplitMode; rows: DraftSplitRow[] }>
   >({});
@@ -255,7 +287,8 @@ export function AllocationEditorPopover({
     setDraftPcId(profitCentreId);
     setReason("");
     setErrorMsg(null);
-    const grouped: Record<string, { mode: SplitMode; rows: DraftSplitRow[] }> = {};
+    const grouped: Record<string, { mode: SplitMode; rows: DraftSplitRow[] }> =
+      {};
     const catsToSeed =
       activeCategories.length > 0
         ? activeCategories.map((c) => c.id)
@@ -268,7 +301,14 @@ export function AllocationEditorPopover({
       if (catAllocs.length === 0) {
         grouped[catId] = {
           mode: "single",
-          rows: [{ rowKey: `${catId}-1`, costCentreId: "", percent: "100", amountRupees: "" }],
+          rows: [
+            {
+              rowKey: `${catId}-1`,
+              costCentreId: "",
+              percent: "100",
+              amountRupees: "",
+            },
+          ],
         };
       } else if (catAllocs.length === 1) {
         const one = catAllocs[0]!;
@@ -278,29 +318,51 @@ export function AllocationEditorPopover({
             {
               rowKey: `${catId}-1`,
               costCentreId: one.costCentreId,
-              percent: one.percent !== undefined && one.percent !== null ? String(one.percent) : "100",
-              amountRupees: one.amount ?? (one.amountPaise ? paiseToRupeesStr(one.amountPaise) : paiseToRupeesStr(lineAmountPaise)),
+              percent:
+                one.percent !== undefined && one.percent !== null
+                  ? String(one.percent)
+                  : "100",
+              amountRupees:
+                one.amount ??
+                (one.amountPaise
+                  ? paiseToRupeesStr(one.amountPaise)
+                  : paiseToRupeesStr(lineAmountPaise)),
             },
           ],
         };
       } else {
         const basis = catAllocs[0]?.shareBasis;
         const mode: SplitMode =
-          basis === "equal" ? "equal" : basis === "amount" ? "amount" : "percent";
+          basis === "equal"
+            ? "equal"
+            : basis === "amount"
+              ? "amount"
+              : "percent";
         grouped[catId] = {
           mode,
           rows: catAllocs.map((a, idx) => ({
             rowKey: `${catId}-${idx + 1}`,
             costCentreId: a.costCentreId,
-            percent: a.percent !== undefined && a.percent !== null ? String(a.percent) : "",
-            amountRupees: a.amount ?? (a.amountPaise ? paiseToRupeesStr(a.amountPaise) : ""),
+            percent:
+              a.percent !== undefined && a.percent !== null
+                ? String(a.percent)
+                : "",
+            amountRupees:
+              a.amount ??
+              (a.amountPaise ? paiseToRupeesStr(a.amountPaise) : ""),
           })),
         };
       }
     }
     setByCategoryRows(grouped);
     setSelectedCategoryId(defaultCatId);
-  }, [activeCategories, allocations, defaultCatId, lineAmountPaise, profitCentreId]);
+  }, [
+    activeCategories,
+    allocations,
+    defaultCatId,
+    lineAmountPaise,
+    profitCentreId,
+  ]);
 
   React.useEffect(() => {
     if (open) {
@@ -343,7 +405,14 @@ export function AllocationEditorPopover({
       [selectedCategoryId]: updater(
         prev[selectedCategoryId] ?? {
           mode: "single",
-          rows: [{ rowKey: "r-1", costCentreId: "", percent: "100", amountRupees: "" }],
+          rows: [
+            {
+              rowKey: "r-1",
+              costCentreId: "",
+              percent: "100",
+              amountRupees: "",
+            },
+          ],
         },
       ),
     }));
@@ -359,7 +428,11 @@ export function AllocationEditorPopover({
     if (mode === "equal") {
       const shares = computeClientSplitPaise(
         lineAmountPaise,
-        valid.map((r, idx) => ({ costCentreId: r.costCentreId, weight: 1, order: idx })),
+        valid.map((r, idx) => ({
+          costCentreId: r.costCentreId,
+          weight: 1,
+          order: idx,
+        })),
       );
       return new Map(valid.map((r, i) => [r.rowKey, shares[i] ?? 0]));
     }
@@ -377,7 +450,9 @@ export function AllocationEditorPopover({
     return new Map(
       rows.map((r) => {
         try {
-          const p = Math.round(new Decimal(r.amountRupees || "0").times(100).toNumber());
+          const p = Math.round(
+            new Decimal(r.amountRupees || "0").times(100).toNumber(),
+          );
           return [r.rowKey, Number.isFinite(p) ? p : 0];
         } catch {
           return [r.rowKey, 0];
@@ -487,7 +562,10 @@ export function AllocationEditorPopover({
     setTemplates((prev) => [res.data, ...prev]);
     setTplName("");
     setSaveTplOpen(false);
-    toastManager.add({ title: `Template "${res.data.name}" saved`, type: "success" });
+    toastManager.add({
+      title: `Template "${res.data.name}" saved`,
+      type: "success",
+    });
   };
 
   const handleSubmit = async () => {
@@ -516,7 +594,11 @@ export function AllocationEditorPopover({
       } else if (state.mode === "equal") {
         const shares = computeClientSplitPaise(
           lineAmountPaise,
-          valid.map((r, idx) => ({ costCentreId: r.costCentreId, weight: 1, order: idx })),
+          valid.map((r, idx) => ({
+            costCentreId: r.costCentreId,
+            weight: 1,
+            order: idx,
+          })),
         );
         valid.forEach((r, idx) => {
           const amtP = shares[idx] ?? 0;
@@ -569,9 +651,13 @@ export function AllocationEditorPopover({
       } else {
         let sumPaise = 0;
         const rowsWithP = valid.map((r) => {
-          const p = Math.round(new Decimal(r.amountRupees || "0").times(100).toNumber());
+          const p = Math.round(
+            new Decimal(r.amountRupees || "0").times(100).toNumber(),
+          );
           if (!Number.isFinite(p) || p <= 0) {
-            throw new Error("Every split row must have a positive rupee amount.");
+            throw new Error(
+              "Every split row must have a positive rupee amount.",
+            );
           }
           sumPaise += p;
           return { costCentreId: r.costCentreId, p };
@@ -608,7 +694,9 @@ export function AllocationEditorPopover({
       });
       setOpen(false);
     } catch (e) {
-      setErrorMsg(e instanceof Error ? e.message : "Could not save allocation.");
+      setErrorMsg(
+        e instanceof Error ? e.message : "Could not save allocation.",
+      );
     } finally {
       setSaving(false);
     }
@@ -663,22 +751,25 @@ export function AllocationEditorPopover({
                       : "Allocate"}
             </span>
             {ccNames.length > 0 && pcLabel && (
-              <Badge variant="outline" size="xs" className="hidden sm:inline-flex">
+              <Badge
+                variant="outline"
+                size="xs"
+                className="hidden sm:inline-flex"
+              >
                 {pcLabel}
               </Badge>
             )}
           </Button>
         }
       />
-      <PopoverContent
-        align="end"
-        className="w-[440px] max-w-[95vw] p-3.5"
-      >
+      <PopoverContent align="end" className="w-[440px] max-w-[95vw] p-3.5">
         <div className="flex flex-col gap-3">
           <div className="flex items-center justify-between gap-2 border-b border-border pb-2">
             <div className="flex flex-col gap-0.5">
               <span className="text-xs font-semibold text-foreground">
-                {reclassifyMode ? "Reclassify line analysis" : "Cost & profit allocation"}
+                {reclassifyMode
+                  ? "Reclassify line analysis"
+                  : "Cost & profit allocation"}
               </span>
               <span className="text-xs text-muted-foreground tabular-nums">
                 Line amount:{" "}
@@ -781,10 +872,7 @@ export function AllocationEditorPopover({
                 {currentCatState.rows.map((row, idx) => {
                   const previewP = computedPreviewPaise.get(row.rowKey) ?? 0;
                   return (
-                    <div
-                      key={row.rowKey}
-                      className="flex items-center gap-1.5"
-                    >
+                    <div key={row.rowKey} className="flex items-center gap-1.5">
                       <div className="min-w-0 flex-1">
                         <CostCentrePicker
                           costCentres={costCentres}
@@ -793,7 +881,9 @@ export function AllocationEditorPopover({
                             setCatState((prev) => ({
                               ...prev,
                               rows: prev.rows.map((r, i) =>
-                                i === idx ? { ...r, costCentreId: id ?? "" } : r,
+                                i === idx
+                                  ? { ...r, costCentreId: id ?? "" }
+                                  : r,
                               ),
                             }))
                           }
@@ -822,13 +912,17 @@ export function AllocationEditorPopover({
                               setCatState((prev) => ({
                                 ...prev,
                                 rows: prev.rows.map((r, i) =>
-                                  i === idx ? { ...r, percent: e.target.value } : r,
+                                  i === idx
+                                    ? { ...r, percent: e.target.value }
+                                    : r,
                                 ),
                               }))
                             }
                             className="tabular-nums text-right"
                           />
-                          <span className="text-xs text-muted-foreground">%</span>
+                          <span className="text-xs text-muted-foreground">
+                            %
+                          </span>
                         </div>
                       )}
                       {currentCatState.mode === "amount" && (
@@ -930,7 +1024,8 @@ export function AllocationEditorPopover({
                         }
                         size="xs"
                       >
-                        Remaining: {formatInr(paiseToRupeesStr(amountRemainingPaise))}
+                        Remaining:{" "}
+                        {formatInr(paiseToRupeesStr(amountRemainingPaise))}
                       </Badge>
                     )}
                   </div>
@@ -940,7 +1035,9 @@ export function AllocationEditorPopover({
               {allowMultiCentreSplits && (
                 <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-2">
                   {templates.length > 0 ? (
-                    <Select onValueChange={(v) => v && handleApplyTemplate(String(v))}>
+                    <Select
+                      onValueChange={(v) => v && handleApplyTemplate(String(v))}
+                    >
                       <SelectTrigger size="sm" className="w-44 text-xs">
                         <SelectValue placeholder="Apply template..." />
                       </SelectTrigger>
@@ -1008,7 +1105,9 @@ export function AllocationEditorPopover({
 
           {errorMsg && (
             <Alert variant="error">
-              <AlertDescription className="text-xs">{errorMsg}</AlertDescription>
+              <AlertDescription className="text-xs">
+                {errorMsg}
+              </AlertDescription>
             </Alert>
           )}
 

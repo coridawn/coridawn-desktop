@@ -135,9 +135,18 @@ export function hydrateFlowStateFromVoucher(params: {
     defaultLedger,
     companyStateCode,
   } = params;
-  const { voucher, lines, stockLines, billAllocations, costCentreAllocations = [] } = detail;
+  const {
+    voucher,
+    lines,
+    stockLines,
+    billAllocations,
+    costCentreAllocations = [],
+  } = detail;
 
-  const allocsByLineId = new Map<string, NonNullable<FlowLine["costCentreAllocations"]>>();
+  const allocsByLineId = new Map<
+    string,
+    NonNullable<FlowLine["costCentreAllocations"]>
+  >();
   for (const a of costCentreAllocations) {
     if (!a.costCentreId) continue;
     const list = allocsByLineId.get(a.voucherLineId) ?? [];
@@ -241,7 +250,11 @@ export function hydrateFlowStateFromVoucher(params: {
       );
 
       const itemLedgerLines = lines.filter((l) => {
-        if (cashAccountIds.has(l.accountId) || isTaxOrAuxiliaryLine(l) || l.isParty) {
+        if (
+          cashAccountIds.has(l.accountId) ||
+          isTaxOrAuxiliaryLine(l) ||
+          l.isParty
+        ) {
           return false;
         }
         const amt =

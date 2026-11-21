@@ -64,9 +64,8 @@ async function captureNavSnapshot(page: Page): Promise<CapturedNavSnapshot> {
       : null;
 
   const breadcrumbNav = page.locator('nav[aria-label="Breadcrumb"]');
-  const breadcrumbText = (await breadcrumbNav.textContent())
-    ?.replace(/\s+/g, " ")
-    .trim() ?? "";
+  const breadcrumbText =
+    (await breadcrumbNav.textContent())?.replace(/\s+/g, " ").trim() ?? "";
 
   const h1Text =
     (await page.locator("main h1").first().textContent())?.trim() ?? null;
@@ -193,7 +192,9 @@ test.describe("Sidebar Fix Pass — B1–B8 Resolution & State Parity Matrix", (
     });
 
     // B4: H1 is "All transactions", no "Purchase orders" or "GRNs" header buttons
-    await expect(page.locator("main h1").first()).toHaveText("All transactions");
+    await expect(page.locator("main h1").first()).toHaveText(
+      "All transactions",
+    );
     await expect(
       page.locator("main").getByRole("link", { name: "Purchase orders" }),
     ).toHaveCount(0);
@@ -395,7 +396,9 @@ test.describe("Sidebar Fix Pass — B1–B8 Resolution & State Parity Matrix", (
 
     for (const target of matrixTargets) {
       // Mode (i): Hard load via page.goto
-      await page.goto(`${app}${target.path}`, { waitUntil: "domcontentloaded" });
+      await page.goto(`${app}${target.path}`, {
+        waitUntil: "domcontentloaded",
+      });
       if (target.expectedH1) {
         await expect(page.locator("main h1").first()).toHaveText(
           target.expectedH1,
@@ -452,9 +455,7 @@ test.describe("Sidebar Fix Pass — B1–B8 Resolution & State Parity Matrix", (
     expect(snapClientSales).toEqual(snapHardSales);
 
     // Navigate to Payments received via section sidebar click, then goBack()
-    await sectionAside
-      .getByRole("link", { name: "Payments received" })
-      .click();
+    await sectionAside.getByRole("link", { name: "Payments received" }).click();
     await page.waitForURL(/\/sales\/payments-received$/);
     await expect(page.locator("main h1").first()).toHaveText(
       "Payments received",

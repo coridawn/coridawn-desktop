@@ -27,8 +27,12 @@ describe("Tier 1 local fuzzy search (minisearch)", () => {
   });
 
   it("respects hideAdvanced filter", () => {
-    const withAdv = searchLocalManifest("Chart of accounts", { hideAdvanced: false });
-    const withoutAdv = searchLocalManifest("Chart of accounts", { hideAdvanced: true });
+    const withAdv = searchLocalManifest("Chart of accounts", {
+      hideAdvanced: false,
+    });
+    const withoutAdv = searchLocalManifest("Chart of accounts", {
+      hideAdvanced: true,
+    });
     assert.ok(withAdv.some((h) => h.entry.id === "accounting.accounts"));
     assert.equal(
       withoutAdv.some((h) => h.entry.id === "accounting.accounts"),
@@ -62,7 +66,12 @@ describe("Tier 3 AI response validator (adversarial safety)", () => {
     const res = validateAiSearchResponse(
       JSON.stringify({
         intent: "navigate",
-        targetIds: ["sales.invoices", "javascript:alert(1)", "fake.route", "accounting.gst"],
+        targetIds: [
+          "sales.invoices",
+          "javascript:alert(1)",
+          "fake.route",
+          "accounting.gst",
+        ],
       }),
     );
     assert.equal(res.intent, "navigate");

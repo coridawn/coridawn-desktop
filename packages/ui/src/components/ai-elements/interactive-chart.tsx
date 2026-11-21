@@ -82,11 +82,13 @@ function formatMetricValue(
     if (compact) {
       const abs = Math.abs(raw);
       if (currency === "INR") {
-        if (abs >= 1_00_00_000) return `${symbol}${(raw / 1_00_00_000).toFixed(1)}Cr`;
+        if (abs >= 1_00_00_000)
+          return `${symbol}${(raw / 1_00_00_000).toFixed(1)}Cr`;
         if (abs >= 1_00_000) return `${symbol}${(raw / 1_00_000).toFixed(1)}L`;
         if (abs >= 1_000) return `${symbol}${(raw / 1_000).toFixed(1)}k`;
       } else {
-        if (abs >= 1_000_000) return `${symbol}${(raw / 1_000_000).toFixed(1)}M`;
+        if (abs >= 1_000_000)
+          return `${symbol}${(raw / 1_000_000).toFixed(1)}M`;
         if (abs >= 1_000) return `${symbol}${(raw / 1_000).toFixed(1)}k`;
       }
     }
@@ -146,7 +148,7 @@ export function IndiInteractiveChartCard({
   );
   const hasSecondary = Boolean(
     data.secondarySeriesLabel &&
-      data.points.some((p) => p.secondaryValue !== undefined),
+    data.points.some((p) => p.secondaryValue !== undefined),
   );
   const [seriesFilter, setSeriesFilter] =
     React.useState<SeriesFilter>("primary");
@@ -242,8 +244,7 @@ export function IndiInteractiveChartCard({
                 {data.title}
               </span>
               <Badge variant="secondary">
-                {chartData.length}{" "}
-                {chartData.length === 1 ? "item" : "items"}
+                {chartData.length} {chartData.length === 1 ? "item" : "items"}
               </Badge>
             </div>
             {data.subtitle && (
@@ -371,11 +372,7 @@ export function IndiInteractiveChartCard({
                   </TableCell>
                   {hasSecondary && secondaryLabel && (
                     <TableCell className="text-right text-xs tabular-nums">
-                      {formatMetricValue(
-                        row.secondary ?? 0,
-                        "count",
-                        "NONE",
-                      )}
+                      {formatMetricValue(row.secondary ?? 0, "count", "NONE")}
                     </TableCell>
                   )}
                 </TableRow>

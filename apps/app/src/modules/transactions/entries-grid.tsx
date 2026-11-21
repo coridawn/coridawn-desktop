@@ -28,14 +28,8 @@ import {
   EyeIcon,
   DownloadIcon,
 } from "@indisoftpro/ui/components/ui/icons";
-import {
-  getAddEntryMenuItems,
-  type RouteContext,
-} from "@/config/navigation";
-import {
-  getNavEntryMeta,
-  getPageCreateAction,
-} from "@/config/nav-manifest";
+import { getAddEntryMenuItems, type RouteContext } from "@/config/navigation";
+import { getNavEntryMeta, getPageCreateAction } from "@/config/nav-manifest";
 import { StarToggle } from "@/components/shell/star-toggle";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import {
@@ -109,12 +103,7 @@ export interface EntriesGridProps {
   navId?: string;
   /** When set, locks this page to a single voucher type and hides the cross-type tab strip. */
   lockedVoucherType?:
-    | "sales"
-    | "receipt"
-    | "credit_note"
-    | "purchase"
-    | "payment"
-    | "debit_note";
+    "sales" | "receipt" | "credit_note" | "purchase" | "payment" | "debit_note";
   /** Base path for detail links (e.g. "/sales/invoices" or "/vouchers"). */
   detailBasePath?: string;
   /** Optional header slot next to H1 (e.g. StarToggle). */
@@ -281,7 +270,11 @@ export function EntriesGrid({
   const builtInTabs: SavedViewTabItem[] = useMemo(() => {
     if (isSectionScoped) {
       return [
-        { id: "all", label: `All ${navMeta.title.toLowerCase()}`, count: rows.length },
+        {
+          id: "all",
+          label: `All ${navMeta.title.toLowerCase()}`,
+          count: rows.length,
+        },
         { id: "draft", label: "Drafts", count: draftCount },
       ];
     }

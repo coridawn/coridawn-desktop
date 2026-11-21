@@ -18,10 +18,7 @@ import {
   type NavEntry,
 } from "../nav-manifest";
 
-const APP_SHELL_DIR = path.resolve(
-  import.meta.dirname,
-  "../../app/(shell)",
-);
+const APP_SHELL_DIR = path.resolve(import.meta.dirname, "../../app/(shell)");
 
 function collectShellRoutes(
   dir: string,
@@ -63,7 +60,10 @@ describe("nav-manifest integrity & 5-item secondary threshold", () => {
 
   it("verifies every entry has a valid title with length <= 24 and icon", () => {
     for (const entry of NAV_MANIFEST) {
-      assert.ok(entry.title.length > 0 && entry.title.length <= 24, `Title exceeds 24 chars: "${entry.title}" (${entry.id})`);
+      assert.ok(
+        entry.title.length > 0 && entry.title.length <= 24,
+        `Title exceeds 24 chars: "${entry.title}" (${entry.id})`,
+      );
       assert.ok(entry.icon, `Missing icon for ${entry.id}`);
     }
   });
@@ -250,10 +250,7 @@ describe("nav-manifest integrity & 5-item secondary threshold", () => {
       makeMockChild("c4"),
     ];
 
-    const fiveChildren: NavEntry[] = [
-      ...fourChildren,
-      makeMockChild("c5"),
-    ];
+    const fiveChildren: NavEntry[] = [...fourChildren, makeMockChild("c5")];
 
     assert.equal(resolvePresentation(mockParent, fourChildren), "inline");
     assert.equal(resolvePresentation(mockParent, fiveChildren), "secondary");
@@ -265,14 +262,18 @@ describe("nav-manifest integrity & 5-item secondary threshold", () => {
     // In Beginner mode, visible children is 3 (< 5), but resolved presentation must remain "secondary"
     assert.equal(resolvePresentation(accounting), "secondary");
 
-    const renderModeBeginner = resolveParentRenderMode(accounting, { hideAdvanced: true });
+    const renderModeBeginner = resolveParentRenderMode(accounting, {
+      hideAdvanced: true,
+    });
     assert.equal(renderModeBeginner.mode, "secondary");
     if (renderModeBeginner.mode === "secondary") {
       assert.equal(renderModeBeginner.children.length, 3);
       assert.ok(renderModeBeginner.children.every((c) => !c.advanced));
     }
 
-    const renderModeAdvanced = resolveParentRenderMode(accounting, { hideAdvanced: false });
+    const renderModeAdvanced = resolveParentRenderMode(accounting, {
+      hideAdvanced: false,
+    });
     assert.equal(renderModeAdvanced.mode, "secondary");
     if (renderModeAdvanced.mode === "secondary") {
       assert.equal(renderModeAdvanced.children.length, 5);
@@ -308,11 +309,14 @@ describe("nav-manifest integrity & 5-item secondary threshold", () => {
       parentId: "sales",
       childId: "sales.invoices",
     });
-    assert.deepEqual(resolveActiveNav("/sales/invoices/00000000-0000-0000-0000-000000000001"), {
-      groupId: "business",
-      parentId: "sales",
-      childId: "sales.invoices",
-    });
+    assert.deepEqual(
+      resolveActiveNav("/sales/invoices/00000000-0000-0000-0000-000000000001"),
+      {
+        groupId: "business",
+        parentId: "sales",
+        childId: "sales.invoices",
+      },
+    );
     assert.deepEqual(resolveActiveNav("/sales/payments-received"), {
       groupId: "business",
       parentId: "sales",

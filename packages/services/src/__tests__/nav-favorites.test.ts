@@ -35,7 +35,10 @@ function appRoleUrl(): string {
   return `postgres://app:app@${hostname}:${port}${pathname}`;
 }
 
-async function createTestCompany(name: string, ownerId: string): Promise<string> {
+async function createTestCompany(
+  name: string,
+  ownerId: string,
+): Promise<string> {
   const created = (await owner`
     INSERT INTO company (legal_name, owner_user_id, books_begin_date, created_at, updated_at)
     VALUES (${`${name} ${stamp}`}, ${ownerId}, '2026-04-01', NOW(), NOW())
@@ -97,7 +100,9 @@ describe("nav-favorites target key parser & service contracts", () => {
       targetKey: "nav:sales.invoices",
     });
     expect(t1.starred).toBe(true);
-    expect(t1.favorites.map((f) => f.targetKey)).toEqual(["nav:sales.invoices"]);
+    expect(t1.favorites.map((f) => f.targetKey)).toEqual([
+      "nav:sales.invoices",
+    ]);
     expect(t1.favorites[0]!.position).toBe(0);
 
     const t2 = await toggleFavorite(scopeA_userA, {
@@ -147,7 +152,10 @@ describe("nav-favorites target key parser & service contracts", () => {
     ]);
 
     // Remove remaining
-    const afterRemove = await removeFavorite(scopeA_userA, "report:profit-loss");
+    const afterRemove = await removeFavorite(
+      scopeA_userA,
+      "report:profit-loss",
+    );
     expect(afterRemove.map((r) => [r.targetKey, r.position])).toEqual([
       ["nav:sales.invoices", 0],
     ]);

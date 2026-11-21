@@ -448,7 +448,9 @@ export function GrnEditor({
         return;
       }
       setSupplierAccountId(po.supplierAccountId);
-      setLinkedPoIds((prev) => (prev.includes(po.id) ? prev : [...prev, po.id]));
+      setLinkedPoIds((prev) =>
+        prev.includes(po.id) ? prev : [...prev, po.id],
+      );
       setPurchaseOrderId((prev) => prev || po.id);
       if (!isMultiGodown && po.deliveryGodownId) {
         setGodownId(po.deliveryGodownId);
@@ -664,8 +666,7 @@ export function GrnEditor({
             stockItemId: l.stockItemId || null,
             itemName: l.itemName,
             unitSymbol: l.unitSymbol || null,
-            godownId:
-              l.godownId || (!isMultiGodown ? godownId || null : null),
+            godownId: l.godownId || (!isMultiGodown ? godownId || null : null),
             receivedQty: l.receivedQty,
             acceptedQty: l.acceptedQty,
             rejectedQty: l.rejectedQty || "0",
@@ -896,7 +897,9 @@ export function GrnEditor({
                       const poMeta = eligiblePos.find((p) => p.id === pid);
                       const label =
                         poMeta?.poNumber ??
-                        (initialPo?.id === pid ? initialPo.poNumber : pid.slice(0, 8));
+                        (initialPo?.id === pid
+                          ? initialPo.poNumber
+                          : pid.slice(0, 8));
                       return (
                         <Badge
                           key={pid}
@@ -1217,7 +1220,9 @@ export function GrnEditor({
                             placeholder={line.itemName || "Select or add item…"}
                             disabled={isReadOnly}
                           />
-                          {(line.pendingQty || line.unitSymbol || line.poNumber) && (
+                          {(line.pendingQty ||
+                            line.unitSymbol ||
+                            line.poNumber) && (
                             <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
                               {line.poNumber && (
                                 <Badge variant="info-light" size="xs">

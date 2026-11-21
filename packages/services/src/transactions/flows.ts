@@ -332,7 +332,8 @@ export interface FlowPostingLineMeta {
   index?: number;
   stockItemId?: string | null;
   explicitProfitCentreId?: string | null;
-  explicitProfitCentreSource?: "user" | "rule" | "default" | "suggestion" | null;
+  explicitProfitCentreSource?:
+    "user" | "rule" | "default" | "suggestion" | null;
   explicitCostAllocations?: FlowCostCentreAllocationInput[];
   templateId?: string | null;
 }
@@ -806,7 +807,13 @@ export function buildFlowLines(args: BuildFlowArgs): FlowPosting {
     const chExplicitAllocs =
       ch.costCentreAllocations ??
       (ch.costCentreId
-        ? [{ costCentreId: ch.costCentreId, shareBasis: "derived" as const, source: "user" as const }]
+        ? [
+            {
+              costCentreId: ch.costCentreId,
+              shareBasis: "derived" as const,
+              source: "user" as const,
+            },
+          ]
         : undefined);
     push(
       ch.accountId,

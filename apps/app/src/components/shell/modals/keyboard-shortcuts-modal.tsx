@@ -24,7 +24,10 @@ const GLOBAL_SHORTCUTS: ReadonlyArray<{
   { keys: ["/"], label: "Quick search from anywhere" },
   { keys: ["["], label: "Collapse or expand primary sidebar" },
   { keys: ["]"], label: "Hide or show section sidebar" },
-  { keys: ["Alt", "Shift", "S"], label: "Add or remove current page from Starred" },
+  {
+    keys: ["Alt", "Shift", "S"],
+    label: "Add or remove current page from Starred",
+  },
   { keys: ["Alt", "↑ / ↓"], label: "Move focused Starred item up or down" },
   { keys: ["Ctrl", "J"], label: "Toggle Indi AI assistant panel" },
   { keys: ["?"], label: "Open this keyboard shortcuts guide" },
@@ -43,7 +46,10 @@ export function KeyboardShortcutsModal(): React.ReactElement | null {
       <DialogPopup className="max-w-xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <KeyboardIcon className="size-4 text-foreground" aria-hidden="true" />
+            <KeyboardIcon
+              className="size-4 text-foreground"
+              aria-hidden="true"
+            />
             <span>Keyboard shortcuts</span>
           </DialogTitle>
           <DialogDescription>

@@ -46,7 +46,9 @@ describe("Sidebar Navigation & SectionSidebar Logic", () => {
       "Credit notes",
     ]);
 
-    const custGroup = nav.groups.find((g) => g.heading === "Customers & records")!;
+    const custGroup = nav.groups.find(
+      (g) => g.heading === "Customers & records",
+    )!;
     const custTitles = custGroup.items.map((i) => i.title);
     assert.deepEqual(custTitles, ["Customers", "Sales register"]);
   });
@@ -69,7 +71,9 @@ describe("Sidebar Navigation & SectionSidebar Logic", () => {
       "Debit notes",
     ]);
 
-    const suppGroup = nav.groups.find((g) => g.heading === "Suppliers & records")!;
+    const suppGroup = nav.groups.find(
+      (g) => g.heading === "Suppliers & records",
+    )!;
     const suppTitles = suppGroup.items.map((i) => i.title);
     assert.deepEqual(suppTitles, ["Suppliers", "Purchase register"]);
   });
@@ -83,7 +87,9 @@ describe("Sidebar Navigation & SectionSidebar Logic", () => {
 
     const beginner = getSecondaryNav("accounting", { hideAdvanced: true });
     assert.ok(beginner);
-    const beginnerItems = beginner.groups.flatMap((g) => g.items.map((i) => i.id));
+    const beginnerItems = beginner.groups.flatMap((g) =>
+      g.items.map((i) => i.id),
+    );
     assert.equal(beginnerItems.includes("accounting.accounts"), false);
     assert.equal(beginnerItems.includes("accounting.activity"), false);
     assert.ok(beginnerItems.includes("accounting.entries"));
@@ -140,7 +146,10 @@ describe("SettingsSidebar Search Filter Logic (Defect 7.1 verification)", () => 
         entry.keywords.some((k) => k.toLowerCase().includes(query)),
     );
 
-    assert.ok(filtered.length > 0, "Expected at least 1 setting matching 'gst'");
+    assert.ok(
+      filtered.length > 0,
+      "Expected at least 1 setting matching 'gst'",
+    );
     const ids = filtered.map((e) => e.id);
     assert.ok(
       ids.includes("settings.profile"),

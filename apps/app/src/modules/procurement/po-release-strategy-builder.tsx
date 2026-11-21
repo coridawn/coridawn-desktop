@@ -55,7 +55,9 @@ const DEFAULT_PRESET: ReleaseStrategySlab[] = [
     label: "₹5,000.01 – ₹25,000",
     minAmount: "5000.01",
     maxAmount: "25000.00",
-    steps: [{ stepOrder: 1, label: "Assistant Manager", approverRole: "accountant" }],
+    steps: [
+      { stepOrder: 1, label: "Assistant Manager", approverRole: "accountant" },
+    ],
   },
   {
     id: "slab-l2",
@@ -95,7 +97,10 @@ function simulateRoute(
   );
   for (const s of sorted) {
     const min = new Decimal(s.minAmount || "0");
-    const max = s.maxAmount !== null && s.maxAmount !== "" ? new Decimal(s.maxAmount) : null;
+    const max =
+      s.maxAmount !== null && s.maxAmount !== ""
+        ? new Decimal(s.maxAmount)
+        : null;
     if (amt.gte(min) && (max === null || amt.lte(max))) {
       return s;
     }
@@ -159,11 +164,7 @@ export function PoReleaseStrategyBuilder({
         if (i !== slabIdx) return s;
         const nextOrder = s.steps.length + 1;
         const role: ApproverRole =
-          nextOrder === 1
-            ? "accountant"
-            : nextOrder === 2
-              ? "admin"
-              : "owner";
+          nextOrder === 1 ? "accountant" : nextOrder === 2 ? "admin" : "owner";
         const label =
           role === "accountant"
             ? "Assistant Manager"
@@ -172,7 +173,10 @@ export function PoReleaseStrategyBuilder({
               : "Managing Director";
         return {
           ...s,
-          steps: [...s.steps, { stepOrder: nextOrder, label, approverRole: role }],
+          steps: [
+            ...s.steps,
+            { stepOrder: nextOrder, label, approverRole: role },
+          ],
         };
       }),
     );
@@ -283,8 +287,8 @@ export function PoReleaseStrategyBuilder({
                 Allow self-approval (disable segregation of duties)
               </Label>
               <span className="text-xs text-muted-foreground">
-                Recommended OFF: prevents the PO creator from approving their own
-                order.
+                Recommended OFF: prevents the PO creator from approving their
+                own order.
               </span>
             </div>
             <Switch
@@ -493,7 +497,9 @@ export function PoReleaseStrategyBuilder({
                 </span>
                 {simulatedSlab.steps.map((st, idx) => (
                   <React.Fragment key={st.stepOrder}>
-                    {idx > 0 && <span className="text-muted-foreground">→</span>}
+                    {idx > 0 && (
+                      <span className="text-muted-foreground">→</span>
+                    )}
                     <Badge variant="info-light" size="xs">
                       L{st.stepOrder}: {st.label}
                     </Badge>

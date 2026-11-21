@@ -11,7 +11,11 @@ import type {
   NeedsAllocationQueueResult,
   ProfitCentreRow,
 } from "@indisoftpro/services/cpc";
-import { Alert, AlertDescription, AlertTitle } from "@indisoftpro/ui/components/ui/alert";
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+} from "@indisoftpro/ui/components/ui/alert";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Checkbox } from "@indisoftpro/ui/components/ui/checkbox";
@@ -36,6 +40,7 @@ import {
   SparklesIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { Input } from "@indisoftpro/ui/components/ui/input";
+import { DateField } from "@indisoftpro/ui/components/patterns/date-field";
 import {
   Select,
   SelectContent,
@@ -82,12 +87,14 @@ export function NeedsAllocationScreen({
   initialQueue,
   canReclassify,
 }: NeedsAllocationScreenProps) {
-  const [queue, setQueue] = React.useState<NeedsAllocationQueueResult>(initialQueue);
+  const [queue, setQueue] =
+    React.useState<NeedsAllocationQueueResult>(initialQueue);
   const [costCentres] = React.useState(initialCostCentres);
   const [profitCentres] = React.useState(
     initialProfitCentres.filter((p) => !p.isSystem),
   );
-  const [voucherTypeFilter, setVoucherTypeFilter] = React.useState<string>("all");
+  const [voucherTypeFilter, setVoucherTypeFilter] =
+    React.useState<string>("all");
   const [fromDate, setFromDate] = React.useState<string>("");
   const [toDate, setToDate] = React.useState<string>("");
   const [selectedIds, setSelectedIds] = React.useState<Set<string>>(new Set());
@@ -108,7 +115,8 @@ export function NeedsAllocationScreen({
       const res = await getNeedsAllocationQueueAction({
         fromDate: fromDate ? (fromDate as IsoDate) : undefined,
         toDate: toDate ? (toDate as IsoDate) : undefined,
-        voucherType: voucherTypeFilter !== "all" ? voucherTypeFilter : undefined,
+        voucherType:
+          voucherTypeFilter !== "all" ? voucherTypeFilter : undefined,
       });
       if (!res.ok) {
         setErrorMsg(res.error);
@@ -128,7 +136,8 @@ export function NeedsAllocationScreen({
           <FrameHeader>
             <FrameTitle>Needs allocation</FrameTitle>
             <FrameDescription>
-              Cost and profit centre tracking is currently turned off for this company.
+              Cost and profit centre tracking is currently turned off for this
+              company.
             </FrameDescription>
           </FrameHeader>
           <FramePanel>
@@ -136,7 +145,8 @@ export function NeedsAllocationScreen({
               <EmptyHeader>
                 <EmptyTitle>Cost &amp; profit centres not enabled</EmptyTitle>
                 <EmptyDescription>
-                  Turn on cost &amp; profit centres in Settings to review unallocated entries.
+                  Turn on cost &amp; profit centres in Settings to review
+                  unallocated entries.
                 </EmptyDescription>
               </EmptyHeader>
               <Button
@@ -217,7 +227,8 @@ export function NeedsAllocationScreen({
           costCentreId: bulkCcId ?? undefined,
           profitCentreId: bulkPcId ?? undefined,
         })),
-        reason: bulkReason.trim() || "Bulk assignment from Needs Allocation queue",
+        reason:
+          bulkReason.trim() || "Bulk assignment from Needs Allocation queue",
       });
       if (!res.ok) {
         toastManager.add({ title: res.error, type: "error" });
@@ -243,7 +254,8 @@ export function NeedsAllocationScreen({
             Needs allocation
           </h1>
           <p className="text-sm text-muted-foreground">
-            P&amp;L entries posted on or after your CPC start date that still need a cost centre or profit centre.
+            P&amp;L entries posted on or after your CPC start date that still
+            need a cost centre or profit centre.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -272,7 +284,9 @@ export function NeedsAllocationScreen({
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Frame>
           <FramePanel className="flex flex-col gap-1">
-            <span className="text-xs text-muted-foreground">Unallocated lines</span>
+            <span className="text-xs text-muted-foreground">
+              Unallocated lines
+            </span>
             <span className="text-lg font-semibold tabular-nums text-foreground">
               {queue.summary.totalCount}
             </span>
@@ -280,7 +294,9 @@ export function NeedsAllocationScreen({
         </Frame>
         <Frame>
           <FramePanel className="flex flex-col gap-1">
-            <span className="text-xs text-muted-foreground">Missing cost centre</span>
+            <span className="text-xs text-muted-foreground">
+              Missing cost centre
+            </span>
             <span className="text-lg font-semibold tabular-nums text-foreground">
               {queue.summary.missingCostCentreCount}
             </span>
@@ -288,7 +304,9 @@ export function NeedsAllocationScreen({
         </Frame>
         <Frame>
           <FramePanel className="flex flex-col gap-1">
-            <span className="text-xs text-muted-foreground">Missing profit centre</span>
+            <span className="text-xs text-muted-foreground">
+              Missing profit centre
+            </span>
             <span className="text-lg font-semibold tabular-nums text-foreground">
               {queue.summary.missingProfitCentreCount}
             </span>
@@ -296,7 +314,9 @@ export function NeedsAllocationScreen({
         </Frame>
         <Frame>
           <FramePanel className="flex flex-col gap-1">
-            <span className="text-xs text-muted-foreground">Unallocated value</span>
+            <span className="text-xs text-muted-foreground">
+              Unallocated value
+            </span>
             <span className="text-lg font-semibold tabular-nums text-foreground">
               {formatInr(queue.summary.totalAmount)}
             </span>
@@ -310,7 +330,8 @@ export function NeedsAllocationScreen({
             <div className="flex flex-col gap-0.5">
               <FrameTitle>Exception queue</FrameTitle>
               <FrameDescription>
-                Assign lines individually or check multiple rows to bulk-tag them.
+                Assign lines individually or check multiple rows to bulk-tag
+                them.
               </FrameDescription>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -330,23 +351,24 @@ export function NeedsAllocationScreen({
                   <SelectItem value="debit_note">Debit Note</SelectItem>
                 </SelectContent>
               </Select>
-              <Input
-                size="sm"
-                type="date"
-                aria-label="From date"
+              <DateField
+                ariaLabel="From date"
                 value={fromDate}
-                onChange={(e) => setFromDate(e.target.value)}
-                className="w-36 text-xs"
+                onChange={setFromDate}
+                className="w-40"
               />
-              <Input
-                size="sm"
-                type="date"
-                aria-label="To date"
+              <DateField
+                ariaLabel="To date"
                 value={toDate}
-                onChange={(e) => setToDate(e.target.value)}
-                className="w-36 text-xs"
+                onChange={setToDate}
+                className="w-40"
               />
-              <Button type="button" size="sm" variant="outline" onClick={loadQueue}>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={loadQueue}
+              >
                 Apply filters
               </Button>
             </div>
@@ -417,7 +439,8 @@ export function NeedsAllocationScreen({
                 <EmptyHeader>
                   <EmptyTitle>All entries are allocated</EmptyTitle>
                   <EmptyDescription>
-                    Every eligible revenue and expense posting in this period has its cost &amp; profit analysis assigned.
+                    Every eligible revenue and expense posting in this period
+                    has its cost &amp; profit analysis assigned.
                   </EmptyDescription>
                 </EmptyHeader>
                 <Button
@@ -438,7 +461,9 @@ export function NeedsAllocationScreen({
                       <TableHead className="w-10">
                         <Checkbox
                           checked={allSelected}
-                          onCheckedChange={(checked) => toggleAll(checked === true)}
+                          onCheckedChange={(checked) =>
+                            toggleAll(checked === true)
+                          }
                           aria-label="Select all unallocated rows"
                         />
                       </TableHead>
@@ -454,7 +479,8 @@ export function NeedsAllocationScreen({
                   {queue.items.map((item) => {
                     const checked = selectedIds.has(item.voucherLineId);
                     const hasSuggestion = Boolean(
-                      item.suggestedCostCentreId || item.suggestedProfitCentreId,
+                      item.suggestedCostCentreId ||
+                      item.suggestedProfitCentreId,
                     );
                     return (
                       <TableRow
@@ -550,7 +576,9 @@ export function NeedsAllocationScreen({
                                 trackProfitCentres={settings.trackProfitCentres}
                                 profitCentreId={item.currentProfitCentreId}
                                 allocations={[]}
-                                suggestedCostCentreId={item.suggestedCostCentreId}
+                                suggestedCostCentreId={
+                                  item.suggestedCostCentreId
+                                }
                                 suggestedCostCentreName={
                                   item.suggestedCostCentreName
                                 }
@@ -566,21 +594,23 @@ export function NeedsAllocationScreen({
                                   allocations,
                                   reason,
                                 }) => {
-                                  const res = await reclassifyVoucherLineAction({
-                                    voucherLineId: item.voucherLineId,
-                                    reason:
-                                      reason ||
-                                      "Assigned from Needs Allocation queue",
-                                    profitCentreId,
-                                    allocations: allocations.map((a) => ({
-                                      costCategoryId: a.costCategoryId,
-                                      costCentreId: a.costCentreId,
-                                      amountPaise: a.amountPaise,
-                                      amount: a.amount,
-                                      percent: a.percent,
-                                      shareBasis: a.shareBasis,
-                                    })),
-                                  });
+                                  const res = await reclassifyVoucherLineAction(
+                                    {
+                                      voucherLineId: item.voucherLineId,
+                                      reason:
+                                        reason ||
+                                        "Assigned from Needs Allocation queue",
+                                      profitCentreId,
+                                      allocations: allocations.map((a) => ({
+                                        costCategoryId: a.costCategoryId,
+                                        costCentreId: a.costCentreId,
+                                        amountPaise: a.amountPaise,
+                                        amount: a.amount,
+                                        percent: a.percent,
+                                        shareBasis: a.shareBasis,
+                                      })),
+                                    },
+                                  );
                                   if (!res.ok) throw new Error(res.error);
                                   toastManager.add({
                                     title: "Entry allocated",

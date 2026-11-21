@@ -321,9 +321,15 @@ export function createIndiSdkTools(
         "Render an interactive chart card (bar, line, area, or data table view with CSV export) in the chat UI. ALWAYS call this instead of outputting raw JSON code blocks whenever the user asks for a bar graph, line chart, area chart, or pastes CSV/tabular data to visualize.",
       inputSchema: z.object({
         title: z.string().min(1).max(120).describe("Chart card title"),
-        subtitle: z.string().max(160).optional().describe("Optional chart subtitle"),
+        subtitle: z
+          .string()
+          .max(160)
+          .optional()
+          .describe("Optional chart subtitle"),
         chartType: z.enum(["bar", "line", "area"]).default("bar"),
-        unit: z.enum(["money", "quantity", "count", "percent"]).default("money"),
+        unit: z
+          .enum(["money", "quantity", "count", "percent"])
+          .default("money"),
         currency: z.enum(["INR", "USD", "EUR", "NONE"]).default("INR"),
         primarySeriesLabel: z.string().default("Value"),
         secondarySeriesLabel: z.string().optional(),
@@ -349,10 +355,15 @@ export function createIndiSdkTools(
       }),
       execute: async (input) => {
         const parsedPoints = input.points.map((pt) => {
-          const v = new Decimal(String(pt.value || "0").replace(/[^0-9.-]/g, "") || "0");
+          const v = new Decimal(
+            String(pt.value || "0").replace(/[^0-9.-]/g, "") || "0",
+          );
           const sec =
             pt.secondaryValue !== undefined
-              ? new Decimal(String(pt.secondaryValue || "0").replace(/[^0-9.-]/g, "") || "0")
+              ? new Decimal(
+                  String(pt.secondaryValue || "0").replace(/[^0-9.-]/g, "") ||
+                    "0",
+                )
               : null;
           return {
             label: pt.label,
@@ -384,7 +395,8 @@ export function createIndiSdkTools(
                       : "₹";
               return `${sym}${d.toDecimalPlaces(2).toNumber().toLocaleString("en-IN")}`;
             }
-            if (input.unit === "percent") return `${d.toDecimalPlaces(1).toFixed(1)}%`;
+            if (input.unit === "percent")
+              return `${d.toDecimalPlaces(1).toFixed(1)}%`;
             return d.toDecimalPlaces(0).toNumber().toLocaleString("en-IN");
           };
           computedMetrics = [
@@ -467,7 +479,9 @@ export function createIndiSdkTools(
             z.object({
               label: z.string().min(1).max(160),
               detail: z.string().max(240).optional(),
-              status: z.enum(["done", "in_progress", "pending"]).default("done"),
+              status: z
+                .enum(["done", "in_progress", "pending"])
+                .default("done"),
             }),
           )
           .min(2)
@@ -742,7 +756,9 @@ export function createIndiSdkTools(
       description:
         "Summarize spend, revenue, and net profit/cost across Cost Centres or Profit Centres for a period (respects user access controls and shows Pre/Post allocation).",
       inputSchema: z.object({
-        dimension: z.enum(["cost_centre", "profit_centre"]).default("cost_centre"),
+        dimension: z
+          .enum(["cost_centre", "profit_centre"])
+          .default("cost_centre"),
         allocationMode: z
           .enum(["post_allocation", "pre_allocation"])
           .default("post_allocation"),
@@ -773,7 +789,9 @@ export function createIndiSdkTools(
       description:
         "Inspect Budget vs Actual utilization, open Purchase Order commitments, and remaining variance across Cost Centres or Profit Centres.",
       inputSchema: z.object({
-        dimension: z.enum(["cost_centre", "profit_centre"]).default("cost_centre"),
+        dimension: z
+          .enum(["cost_centre", "profit_centre"])
+          .default("cost_centre"),
         fiscalYearName: z.string().optional(),
       }),
       execute: async (input) =>
@@ -788,7 +806,12 @@ export function createIndiSdkTools(
         toDate: z.string().optional(),
       }),
       execute: async (input) =>
-        runCachedReadTool(scope, "cpc_needs_allocation", input, options.onTrace),
+        runCachedReadTool(
+          scope,
+          "cpc_needs_allocation",
+          input,
+          options.onTrace,
+        ),
     }),
 
     cpc_suggest_reclass: tool({

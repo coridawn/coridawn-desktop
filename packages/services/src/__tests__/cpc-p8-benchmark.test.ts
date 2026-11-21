@@ -108,12 +108,23 @@ beforeAll(async () => {
   const cashGrp = groups.find((g) => g.reservedKey === "cash_in_hand")!;
 
   await updateAccountGroupAnalysisModes(ownerScope, [
-    { groupId: expGrp.id, costCentreMode: "optional", profitCentreMode: "optional" },
-    { groupId: salesGrp.id, costCentreMode: "optional", profitCentreMode: "optional" },
+    {
+      groupId: expGrp.id,
+      costCentreMode: "optional",
+      profitCentreMode: "optional",
+    },
+    {
+      groupId: salesGrp.id,
+      costCentreMode: "optional",
+      profitCentreMode: "optional",
+    },
   ]);
 
   const expLedgerId = (
-    await createLedger(ownerScope, { name: "Benchmark Operating Expense", groupId: expGrp.id })
+    await createLedger(ownerScope, {
+      name: "Benchmark Operating Expense",
+      groupId: expGrp.id,
+    })
   ).id;
   const salesLedgerId = salesGrp.ledgers[0]!.id;
   const cashLedgerId = cashGrp.ledgers[0]!.id;
@@ -299,7 +310,9 @@ describe("CPC Phase 8: 10,000-Posting Scale Benchmark & Planner Index Verificati
     expect(recon.glIncomePaise).toBe(60_000_000);
     expect(recon.glExpensePaise).toBe(45_000_000);
     expect(recon.glNetProfitPaise).toBe(15_000_000);
-    expect(recon.checks.every((c) => c.diffPaise === 0 && c.reconciled)).toBe(true);
+    expect(recon.checks.every((c) => c.diffPaise === 0 && c.reconciled)).toBe(
+      true,
+    );
   }, 45_000);
 
   it("verifies partial indexes on cost_centre_allocation and voucher_line are usable by PostgreSQL planner", async () => {

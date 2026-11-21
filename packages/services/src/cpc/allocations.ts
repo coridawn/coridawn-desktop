@@ -17,11 +17,7 @@ const pgClient = createSql();
 export interface AllocationCycleReceiverConfig {
   costCentreId: string;
   driverType:
-    | "fixed_percent"
-    | "equal"
-    | "key_figure"
-    | "direct_cost"
-    | "revenue";
+    "fixed_percent" | "equal" | "key_figure" | "direct_cost" | "revenue";
   weight?: string | null;
   keyFigureId?: string | null;
 }
@@ -447,7 +443,10 @@ export async function upsertStatisticalKeyValues(
       action: "UPSERT_SKF_VALUES",
       entityType: "statistical_key_value",
       entityId: entries[0]?.keyFigureId ?? scope.companyId,
-      changes: { saved, periodMonths: Array.from(new Set(entries.map((e) => e.periodMonth))) },
+      changes: {
+        saved,
+        periodMonths: Array.from(new Set(entries.map((e) => e.periodMonth))),
+      },
     });
 
     return { saved };
@@ -595,7 +594,10 @@ export async function createAllocationCycle(
 ): Promise<AllocationCycleDto> {
   const name = input.name.trim();
   if (!name) {
-    throw new CpcValidationError("Enter an allocation cycle name.", "INVALID_CYCLE");
+    throw new CpcValidationError(
+      "Enter an allocation cycle name.",
+      "INVALID_CYCLE",
+    );
   }
   if (!input.senderCostCentreIds.length) {
     throw new CpcValidationError(
@@ -694,10 +696,14 @@ export async function updateAllocationCycle(
     const all = await listAllocationCyclesInTx(tx, scope.companyId);
     const current = all.find((c) => c.id === cycleId);
     if (!current) {
-      throw new CpcValidationError("Allocation cycle not found.", "CYCLE_NOT_FOUND");
+      throw new CpcValidationError(
+        "Allocation cycle not found.",
+        "CYCLE_NOT_FOUND",
+      );
     }
 
-    const nextSenders = input.senderCostCentreIds ?? current.senderCostCentreIds;
+    const nextSenders =
+      input.senderCostCentreIds ?? current.senderCostCentreIds;
     const nextReceivers = input.receivers ?? current.receivers;
     const nextActive = input.isActive ?? current.isActive;
     if (!nextSenders.length || !nextReceivers.length) {
@@ -715,7 +721,8 @@ export async function updateAllocationCycle(
       );
     }
 
-    const nextGroups = input.senderAccountGroupIds ?? current.senderAccountGroupIds;
+    const nextGroups =
+      input.senderAccountGroupIds ?? current.senderAccountGroupIds;
     const nextValidFrom =
       input.validFrom !== undefined ? input.validFrom : current.validFrom;
     const nextValidTo =
@@ -760,7 +767,10 @@ async function computeAllocationPreviewInTx(
   const cycles = await listAllocationCyclesInTx(tx, scope.companyId);
   const cycle = cycles.find((c) => c.id === cycleId);
   if (!cycle) {
-    throw new CpcValidationError("Allocation cycle not found.", "CYCLE_NOT_FOUND");
+    throw new CpcValidationError(
+      "Allocation cycle not found.",
+      "CYCLE_NOT_FOUND",
+    );
   }
   if (!cycle.isActive) {
     throw new CpcValidationError(
@@ -1133,7 +1143,11 @@ export async function runAllocationCycle(
         LIMIT 1
       `);
       if (existing[0]) {
-        return (await getCycleRunByIdInTx(tx, scope.companyId, existing[0].id))!;
+        return (await getCycleRunByIdInTx(
+          tx,
+          scope.companyId,
+          existing[0].id,
+        ))!;
       }
     }
 
@@ -1330,7 +1344,10 @@ export async function reverseAllocationCycleRun(
     `);
     const run = runRows[0];
     if (!run) {
-      throw new CpcValidationError("Allocation run not found.", "RUN_NOT_FOUND");
+      throw new CpcValidationError(
+        "Allocation run not found.",
+        "RUN_NOT_FOUND",
+      );
     }
     if (run.status === "reversed") {
       throw new CpcValidationError(

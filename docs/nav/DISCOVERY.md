@@ -47,7 +47,10 @@
   ```ts
   collapsed: boolean;
   hideAdvanced: boolean;
-  openGroups: { business: boolean; books: boolean };
+  openGroups: {
+    business: boolean;
+    books: boolean;
+  }
   ```
 - **Secondary Sidebar Collapse State**:
   - Currently, only the primary rail has a persistence mechanism.

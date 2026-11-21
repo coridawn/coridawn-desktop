@@ -77,9 +77,7 @@ export interface FavoritesContextValue {
     customLabel: string | null,
   ) => Promise<void>;
   removeStar: (targetKeyOrId: string) => Promise<void>;
-  updatePreferences: (
-    patch: Partial<UserNavPreferencesData>,
-  ) => Promise<void>;
+  updatePreferences: (patch: Partial<UserNavPreferencesData>) => Promise<void>;
   refreshFavorites: () => Promise<void>;
   /** Polite screen-reader live announcement string */
   liveAnnouncement: string;
@@ -284,7 +282,8 @@ export function FavoritesProvider({
       // Onboarding nudge #2: after 10th navigation in a session, show one-time ? toast
       try {
         const countKey = getNavCountStorageKey(companyId, userId);
-        const count = Number(window.sessionStorage.getItem(countKey) || "0") + 1;
+        const count =
+          Number(window.sessionStorage.getItem(countKey) || "0") + 1;
         window.sessionStorage.setItem(countKey, String(count));
         if (count === 10 && !preferences.dismissedShortcutNudge) {
           toastManager.add({
@@ -326,7 +325,10 @@ export function FavoritesProvider({
       }
 
       const displayLabel =
-        input.customLabel || input.label || input.targetKey.split(":").pop() || "Page";
+        input.customLabel ||
+        input.label ||
+        input.targetKey.split(":").pop() ||
+        "Page";
 
       // Optimistic update
       if (currentlyStarred) {

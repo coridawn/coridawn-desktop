@@ -823,7 +823,8 @@ export function FormView({
                             costCentres={cpcContext.costCentres}
                             profitCentres={cpcContext.profitCentres}
                             allowMultiCentreSplits={
-                              cpcContext.settings?.allowMultiCentreSplits ?? true
+                              cpcContext.settings?.allowMultiCentreSplits ??
+                              true
                             }
                             trackCostCentres={
                               cpcContext.settings?.trackCostCentres ?? true
@@ -840,7 +841,9 @@ export function FormView({
                               })
                             }
                             onCreateCostCentre={cpcContext.onCreateCostCentre}
-                            onCreateProfitCentre={cpcContext.onCreateProfitCentre}
+                            onCreateProfitCentre={
+                              cpcContext.onCreateProfitCentre
+                            }
                           />
                         </TableCell>
                       )}

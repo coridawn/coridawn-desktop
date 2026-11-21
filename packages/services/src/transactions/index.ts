@@ -1216,7 +1216,11 @@ export function createTransactionService(deps?: {
     );
     const templateMap = new Map<
       string,
-      Array<{ costCentreId: string; percent: string; costCategoryId?: string | null }>
+      Array<{
+        costCentreId: string;
+        percent: string;
+        costCategoryId?: string | null;
+      }>
     >();
     if (templateIds.length > 0) {
       const tplRows = await tx.execute<{
@@ -1272,7 +1276,9 @@ export function createTransactionService(deps?: {
             }))
           : line.costCentreAllocations && line.costCentreAllocations.length > 0
             ? line.costCentreAllocations
-                .filter((a): a is typeof a & { costCentreId: string } => Boolean(a.costCentreId))
+                .filter((a): a is typeof a & { costCentreId: string } =>
+                  Boolean(a.costCentreId),
+                )
                 .map((a) => ({
                   costCategoryId: a.costCategoryId ?? null,
                   costCentreId: a.costCentreId,
@@ -1448,7 +1454,10 @@ export function createTransactionService(deps?: {
           LEFT JOIN purchase_order_line pol ON pol.id = gl.purchase_order_line_id
           LEFT JOIN purchase_order po ON po.id = COALESCE(gl.purchase_order_id, g.purchase_order_id)
           WHERE gl.company_id = ${scope.companyId}::uuid
-            AND gl.id IN (${sql.join(grnLineIds.map((id) => sql`${id}::uuid`), sql`, `)})
+            AND gl.id IN (${sql.join(
+              grnLineIds.map((id) => sql`${id}::uuid`),
+              sql`, `,
+            )})
         `);
         for (const r of rows) {
           byGrnLine.set(r.id, {
@@ -1473,7 +1482,10 @@ export function createTransactionService(deps?: {
           FROM purchase_order_line pol
           JOIN purchase_order po ON po.id = pol.purchase_order_id
           WHERE pol.company_id = ${scope.companyId}::uuid
-            AND pol.id IN (${sql.join(poLineIds.map((id) => sql`${id}::uuid`), sql`, `)})
+            AND pol.id IN (${sql.join(
+              poLineIds.map((id) => sql`${id}::uuid`),
+              sql`, `,
+            )})
         `);
         for (const r of rows) {
           byPoLine.set(r.id, {
@@ -1537,13 +1549,19 @@ export function createTransactionService(deps?: {
 
         let nextAllocs = item.costCentreAllocations;
         if (!hasExplicitCc) {
-          if (inherited.allocationsJson && inherited.allocationsJson.length > 0) {
+          if (
+            inherited.allocationsJson &&
+            inherited.allocationsJson.length > 0
+          ) {
             nextAllocs = inherited.allocationsJson.map((a) => ({
               costCategoryId: a.costCategoryId ?? null,
               costCentreId: a.costCentreId,
               costCentreName: a.costCentreName ?? null,
               percent: a.percent ?? null,
-              shareBasis: a.percent !== null && a.percent !== undefined ? "percent" : (a.shareBasis ?? "equal"),
+              shareBasis:
+                a.percent !== null && a.percent !== undefined
+                  ? "percent"
+                  : (a.shareBasis ?? "equal"),
               source: "default",
             }));
           } else if (inherited.costCentreId) {
@@ -1556,14 +1574,20 @@ export function createTransactionService(deps?: {
             ];
           }
         }
-        const nextPc = hasExplicitPc ? item.profitCentreId : (inherited.profitCentreId ?? null);
-        if (nextAllocs !== item.costCentreAllocations || nextPc !== item.profitCentreId) {
+        const nextPc = hasExplicitPc
+          ? item.profitCentreId
+          : (inherited.profitCentreId ?? null);
+        if (
+          nextAllocs !== item.costCentreAllocations ||
+          nextPc !== item.profitCentreId
+        ) {
           itemsChanged = true;
           return {
             ...item,
             costCentreAllocations: nextAllocs,
             profitCentreId: nextPc,
-            profitCentreSource: nextPc && !hasExplicitPc ? "default" : item.profitCentreSource,
+            profitCentreSource:
+              nextPc && !hasExplicitPc ? "default" : item.profitCentreSource,
           };
         }
         return item;
@@ -1609,7 +1633,8 @@ export function createTransactionService(deps?: {
         `);
         if (hdrRows[0]) {
           nextHeaderCcId = nextHeaderCcId ?? hdrRows[0].default_cost_centre_id;
-          nextHeaderPcId = nextHeaderPcId ?? hdrRows[0].default_profit_centre_id;
+          nextHeaderPcId =
+            nextHeaderPcId ?? hdrRows[0].default_profit_centre_id;
         }
 
         const origLineRows = await tx.execute<{
@@ -1673,7 +1698,10 @@ export function createTransactionService(deps?: {
           if (!hasExplicitCc) {
             const lineAllocs = allocsByLine.get(origLine.line_id) ?? [];
             if (lineAllocs.length > 0) {
-              const totalPaise = lineAllocs.reduce((s, a) => s + a.amount_paise, 0);
+              const totalPaise = lineAllocs.reduce(
+                (s, a) => s + a.amount_paise,
+                0,
+              );
               nextAllocs = lineAllocs.map((a) => ({
                 costCategoryId: a.cost_category_id,
                 costCentreId: a.cost_centre_id!,
@@ -1688,14 +1716,20 @@ export function createTransactionService(deps?: {
               }));
             }
           }
-          const nextPc = hasExplicitPc ? item.profitCentreId : (origLine.profit_centre_id ?? null);
-          if (nextAllocs !== item.costCentreAllocations || nextPc !== item.profitCentreId) {
+          const nextPc = hasExplicitPc
+            ? item.profitCentreId
+            : (origLine.profit_centre_id ?? null);
+          if (
+            nextAllocs !== item.costCentreAllocations ||
+            nextPc !== item.profitCentreId
+          ) {
             itemsChanged = true;
             return {
               ...item,
               costCentreAllocations: nextAllocs,
               profitCentreId: nextPc,
-              profitCentreSource: nextPc && !hasExplicitPc ? "default" : item.profitCentreSource,
+              profitCentreSource:
+                nextPc && !hasExplicitPc ? "default" : item.profitCentreSource,
             };
           }
           return item;
@@ -1849,11 +1883,8 @@ export function createTransactionService(deps?: {
       let cogsProfitCentreId: string | null =
         itemLine?.profitCentreId ?? submission.defaultProfitCentreId ?? null;
       let cogsProfitCentreSource:
-        | "user"
-        | "rule"
-        | "default"
-        | "suggestion"
-        | null = itemLine?.profitCentreSource ?? null;
+        "user" | "rule" | "default" | "suggestion" | null =
+        itemLine?.profitCentreSource ?? null;
       if (derivedLines && itemLine) {
         const dIdx = derivedLines.findIndex(
           (dl, di) =>
@@ -1864,8 +1895,7 @@ export function createTransactionService(deps?: {
         if (dIdx !== -1) {
           usedDerivedIdx.add(dIdx);
           const matchedDl = derivedLines[dIdx]!;
-          cogsProfitCentreId =
-            matchedDl.profitCentreId ?? cogsProfitCentreId;
+          cogsProfitCentreId = matchedDl.profitCentreId ?? cogsProfitCentreId;
           cogsProfitCentreSource =
             matchedDl.profitCentreSource ?? cogsProfitCentreSource;
         }
@@ -2131,7 +2161,8 @@ export function createTransactionService(deps?: {
           `);
           if (grnGd[0]?.godown_id) {
             nextGodownId = grnGd[0].godown_id;
-            nextGodownName = grnGd[0].godown_name ?? godownNameById.get(nextGodownId) ?? null;
+            nextGodownName =
+              grnGd[0].godown_name ?? godownNameById.get(nextGodownId) ?? null;
           }
         }
 
@@ -2197,7 +2228,8 @@ export function createTransactionService(deps?: {
     const budgetEval = await evaluateBudgetControlInTx(tx, scope, {
       postingDate: effectiveSubmission.date,
       sourceType: "voucher",
-      sourceRef: effectiveSubmission.reference || effectiveSubmission.voucherNumber,
+      sourceRef:
+        effectiveSubmission.reference || effectiveSubmission.voucherNumber,
       budgetOverrideReason: effectiveSubmission.budgetOverrideReason ?? null,
       excludePoId: effectiveSubmission.procurement?.purchaseOrderId ?? null,
       entries: derivedLines
@@ -2207,9 +2239,8 @@ export function createTransactionService(deps?: {
           amountPaise: moneyToPaise(l.debit) - moneyToPaise(l.credit),
           profitCentreId: l.profitCentreId ?? null,
           costCentreAllocations: (l.costCentreAllocations ?? [])
-            .filter(
-              (a): a is typeof a & { costCentreId: string } =>
-                Boolean(a.costCentreId),
+            .filter((a): a is typeof a & { costCentreId: string } =>
+              Boolean(a.costCentreId),
             )
             .map((a) => ({
               costCategoryId: a.costCategoryId ?? null,

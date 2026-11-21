@@ -5,9 +5,7 @@ import { createCompany, signInAs } from "./support/qa-session";
 const app = process.env.E2E_APP_URL ?? "http://localhost:3300";
 const accounts = process.env.E2E_ACCOUNTS_URL ?? "http://localhost:3301";
 
-async function addCookiesForBothOrigins(
-  page: import("@playwright/test").Page,
-) {
+async function addCookiesForBothOrigins(page: import("@playwright/test").Page) {
   const cookies = await page.context().cookies(accounts);
   const authCookie = cookies.find((c) => c.name.includes("session_token"));
   if (authCookie) {
@@ -99,20 +97,21 @@ test.describe("Section Secondary Sidebar, Starred (Favorites) & Interactive Navi
     // =========================================================================
     // (b) Click star toggle on Invoices page header -> Starred group appears
     const headerStarBtn = page
-      .locator('nav[aria-label="Breadcrumb"] [data-star-toggle="nav:sales.invoices"]')
+      .locator(
+        'nav[aria-label="Breadcrumb"] [data-star-toggle="nav:sales.invoices"]',
+      )
       .first();
     await expect(headerStarBtn).toBeVisible();
     await headerStarBtn.click();
     await expect(headerStarBtn).toHaveAttribute("aria-pressed", "true");
 
     // Navigate via client-side sidebar to Purchases -> Bills and star Bills
-    await primaryAside
-      .locator('[data-nav-parent="purchases"]')
-      .first()
-      .click();
+    await primaryAside.locator('[data-nav-parent="purchases"]').first().click();
     await page.waitForURL(/\/purchases\/bills$/);
     const billsStarBtn = page
-      .locator('nav[aria-label="Breadcrumb"] [data-star-toggle="nav:purchases.bills"]')
+      .locator(
+        'nav[aria-label="Breadcrumb"] [data-star-toggle="nav:purchases.bills"]',
+      )
       .first();
     await billsStarBtn.click();
     await expect(billsStarBtn).toHaveAttribute("aria-pressed", "true");
@@ -127,21 +126,26 @@ test.describe("Section Secondary Sidebar, Starred (Favorites) & Interactive Navi
     await page.waitForURL(/\/purchases\/orders$/);
 
     // Navigate via client-side sidebar to Home (expanded primary sidebar) and verify Starred section is visible with both items
-    await primaryAside
-      .locator('[data-nav-parent="home"]')
-      .first()
-      .click();
+    await primaryAside.locator('[data-nav-parent="home"]').first().click();
     await page.waitForURL(/\/$/);
     const starredGroup = primaryAside.locator('[data-nav-group="starred"]');
     await expect(starredGroup).toBeVisible();
-    await expect(starredGroup.getByRole("link", { name: "Invoices" })).toBeVisible();
-    await expect(starredGroup.getByRole("link", { name: "Bills" })).toBeVisible();
+    await expect(
+      starredGroup.getByRole("link", { name: "Invoices" }),
+    ).toBeVisible();
+    await expect(
+      starredGroup.getByRole("link", { name: "Bills" }),
+    ).toBeVisible();
 
     // (c) Hard reload -> Starred group is present in initial render from DB
     await page.reload({ waitUntil: "networkidle" });
     await expect(starredGroup).toBeVisible();
-    await expect(starredGroup.getByRole("link", { name: "Invoices" })).toBeVisible();
-    await expect(starredGroup.getByRole("link", { name: "Bills" })).toBeVisible();
+    await expect(
+      starredGroup.getByRole("link", { name: "Invoices" }),
+    ).toBeVisible();
+    await expect(
+      starredGroup.getByRole("link", { name: "Bills" }),
+    ).toBeVisible();
 
     // Capture after-starred-populated screenshot
     await page.screenshot({
@@ -149,8 +153,8 @@ test.describe("Section Secondary Sidebar, Starred (Favorites) & Interactive Navi
     });
 
     // (n) Home "Shortcuts" and "Jump back in" blocks are rendered
-    await expect(page.locator('[data-home-shortcuts]')).toBeVisible();
-    await expect(page.locator('[data-home-jump-back]')).toBeVisible();
+    await expect(page.locator("[data-home-shortcuts]")).toBeVisible();
+    await expect(page.locator("[data-home-jump-back]")).toBeVisible();
 
     // (h) Active highlight invariant when viewing a starred page (/banking):
     // Star Banking first
@@ -222,9 +226,7 @@ test.describe("Section Secondary Sidebar, Starred (Favorites) & Interactive Navi
     await page.screenshot({
       path: "../../docs/nav/screens/fix/after-breadcrumb-switcher.png",
     });
-    await page
-      .getByRole("menuitem", { name: "Credit notes" })
-      .click();
+    await page.getByRole("menuitem", { name: "Credit notes" }).click();
     await page.waitForURL(/\/sales\/credit-notes$/);
     await expect(page.locator("main h1").first()).toHaveText("Credit notes");
 

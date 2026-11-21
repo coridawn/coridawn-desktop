@@ -4,14 +4,15 @@ Branch: `v11-accountant-review` (local only — not pushed).
 
 ## 1. Migrations Added (Applied to Dev & QA DBs)
 
-| Migration | Scope | Summary |
-|---|---|---|
-| `202611200030_v11_phase1-godown-integrity.sql` | Phase 1 | `company.multi_godown_enabled`, `company.constitution_other`, optimistic `version` columns, `goods_receipt_note.idempotency_key`, `grn_line.purchase_order_id`, `grn_purchase_order` (RLS enabled + forced), NULL godown backfills. |
-| `202611200100_v11_phase2-ledger-classification.sql` | Phase 2 | `account.ledger_kind` (`general` \| `customer` \| `supplier`), recursive backfill fixing `OWNER_CAP` (`is_party = false`, `ledger_kind = 'general'`), `is_system = true` on reserved system accounts. |
-| `202611200120_v11_phase4-credit-due-date.sql` | Phase 4 | `purchase_order.credit_days`, `voucher.credit_days`, `voucher.due_date`, `voucher.due_date_source`, `bill_allocation.credit_days`, legacy sales/purchase due-date backfill (`due_date_source = 'migrated'`). |
-| `202611200135_v11_phase6-po-release-strategy.sql` | Phase 6 | `po_release_strategy`, `po_release_strategy_version`, `purchase_order_revision`, `purchase_order_approval`, `purchase_order_approval_event` (all with `ENABLE + FORCE ROW LEVEL SECURITY`), `purchase_order.release_strategy_version_id`, `purchase_order.current_approval_step`. |
+| Migration                                           | Scope   | Summary                                                                                                                                                                                                                                                                           |
+| --------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `202611200030_v11_phase1-godown-integrity.sql`      | Phase 1 | `company.multi_godown_enabled`, `company.constitution_other`, optimistic `version` columns, `goods_receipt_note.idempotency_key`, `grn_line.purchase_order_id`, `grn_purchase_order` (RLS enabled + forced), NULL godown backfills.                                               |
+| `202611200100_v11_phase2-ledger-classification.sql` | Phase 2 | `account.ledger_kind` (`general` \| `customer` \| `supplier`), recursive backfill fixing `OWNER_CAP` (`is_party = false`, `ledger_kind = 'general'`), `is_system = true` on reserved system accounts.                                                                             |
+| `202611200120_v11_phase4-credit-due-date.sql`       | Phase 4 | `purchase_order.credit_days`, `voucher.credit_days`, `voucher.due_date`, `voucher.due_date_source`, `bill_allocation.credit_days`, legacy sales/purchase due-date backfill (`due_date_source = 'migrated'`).                                                                      |
+| `202611200135_v11_phase6-po-release-strategy.sql`   | Phase 6 | `po_release_strategy`, `po_release_strategy_version`, `purchase_order_revision`, `purchase_order_approval`, `purchase_order_approval_event` (all with `ENABLE + FORCE ROW LEVEL SECURITY`), `purchase_order.release_strategy_version_id`, `purchase_order.current_approval_step`. |
 
 ### Rollback Guidance
+
 All v11 migrations are additive (new columns with safe defaults + new RLS-protected tables). Existing posted vouchers and stock ledger entries are never mutated destructively. For legacy companies with mis-assigned `Main Location` stock movements prior to v11, run:
 
 ```powershell

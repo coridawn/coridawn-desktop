@@ -157,7 +157,10 @@ beforeAll(async () => {
   ]);
 
   mktgExpLedgerId = (
-    await createLedger(ownerScope, { name: "Campaign Spend P5", groupId: expGrp.id })
+    await createLedger(ownerScope, {
+      name: "Campaign Spend P5",
+      groupId: expGrp.id,
+    })
   ).id;
   purchaseLedgerId = purGrp.ledgers[0]!.id;
   salesLedgerId = salesGrp.ledgers[0]!.id;
@@ -328,9 +331,9 @@ describe("CPC Phase 5: Budgets, Phasing Helpers, Budget vs Actual & Server Budge
     const approved = await approveBudget(ownerScope, b1.id);
     expect(approved.status).toBe("approved");
 
-    await expect(
-      saveBudgetLines(ownerScope, b1.id, []),
-    ).rejects.toThrow(/approved/i);
+    await expect(saveBudgetLines(ownerScope, b1.id, [])).rejects.toThrow(
+      /approved/i,
+    );
 
     const locked = await lockBudget(ownerScope, b1.id);
     expect(locked.status).toBe("locked");

@@ -783,7 +783,12 @@ export async function syncOpeningStockByGodown(
         throw new Error("Opening stock rate cannot be negative.");
       }
       const value = new Decimal(qty.times(rate).toFixed(2));
-      normalized.push({ godownId: resolvedGodownId, quantity: qty, rate, value });
+      normalized.push({
+        godownId: resolvedGodownId,
+        quantity: qty,
+        rate,
+        value,
+      });
     }
 
     // Read existing opening movements for before-snapshot & delta check
@@ -891,7 +896,9 @@ export async function syncOpeningStockByGodown(
     for (const row of normalized) {
       totalQty = totalQty.plus(row.quantity);
       totalValue = totalValue.plus(row.value);
-      const gName = row.godownId ? (godownNameMap.get(row.godownId) ?? null) : null;
+      const gName = row.godownId
+        ? (godownNameMap.get(row.godownId) ?? null)
+        : null;
       await tx.execute(sql`
         INSERT INTO stock_opening (
           company_id, stock_item_id, godown_id, godown_name, quantity, rate, value

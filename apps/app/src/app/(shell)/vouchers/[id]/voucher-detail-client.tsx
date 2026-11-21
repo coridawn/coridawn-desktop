@@ -137,7 +137,10 @@ export function VoucherDetailClient({
   const [isPending, startTransition] = useTransition();
   const cpcContext = useCpcEntryContext(voucher.date);
   const allocsByLineId = React.useMemo(() => {
-    const map = new Map<string, NonNullable<VoucherDetail["costCentreAllocations"]>>();
+    const map = new Map<
+      string,
+      NonNullable<VoucherDetail["costCentreAllocations"]>
+    >();
     for (const a of costCentreAllocations) {
       const list = map.get(a.voucherLineId) ?? [];
       list.push(a);
@@ -694,7 +697,8 @@ export function VoucherDetailClient({
                   const lineAmountPaise = Math.max(
                     0,
                     Math.round(
-                      Number(isDebit ? line.debit || 0 : line.credit || 0) * 100,
+                      Number(isDebit ? line.debit || 0 : line.credit || 0) *
+                        100,
                     ),
                   );
                   return (
@@ -739,11 +743,12 @@ export function VoucherDetailClient({
                                   costCentres={cpcContext.costCentres}
                                   profitCentres={cpcContext.profitCentres}
                                   allowMultiCentreSplits={
-                                    cpcContext.settings?.allowMultiCentreSplits ??
-                                    true
+                                    cpcContext.settings
+                                      ?.allowMultiCentreSplits ?? true
                                   }
                                   trackCostCentres={
-                                    cpcContext.settings?.trackCostCentres ?? true
+                                    cpcContext.settings?.trackCostCentres ??
+                                    true
                                   }
                                   trackProfitCentres={
                                     cpcContext.settings?.trackProfitCentres ??
@@ -770,20 +775,22 @@ export function VoucherDetailClient({
                                     allocations,
                                     reason,
                                   }) => {
-                                    const res = await reclassifyVoucherLineAction({
-                                      voucherLineId: line.id,
-                                      reason:
-                                        reason || "Line analysis reclassification",
-                                      profitCentreId,
-                                      allocations: allocations.map((a) => ({
-                                        costCategoryId: a.costCategoryId,
-                                        costCentreId: a.costCentreId,
-                                        amountPaise: a.amountPaise,
-                                        amount: a.amount,
-                                        percent: a.percent,
-                                        shareBasis: a.shareBasis,
-                                      })),
-                                    });
+                                    const res =
+                                      await reclassifyVoucherLineAction({
+                                        voucherLineId: line.id,
+                                        reason:
+                                          reason ||
+                                          "Line analysis reclassification",
+                                        profitCentreId,
+                                        allocations: allocations.map((a) => ({
+                                          costCategoryId: a.costCategoryId,
+                                          costCentreId: a.costCentreId,
+                                          amountPaise: a.amountPaise,
+                                          amount: a.amount,
+                                          percent: a.percent,
+                                          shareBasis: a.shareBasis,
+                                        })),
+                                      });
                                     if (!res.ok) {
                                       throw new Error(res.error);
                                     }
@@ -794,8 +801,12 @@ export function VoucherDetailClient({
                                     });
                                     router.refresh();
                                   }}
-                                  onCreateCostCentre={cpcContext.onCreateCostCentre}
-                                  onCreateProfitCentre={cpcContext.onCreateProfitCentre}
+                                  onCreateCostCentre={
+                                    cpcContext.onCreateCostCentre
+                                  }
+                                  onCreateProfitCentre={
+                                    cpcContext.onCreateProfitCentre
+                                  }
                                 />
                               )}
                           </div>
@@ -836,7 +847,8 @@ export function VoucherDetailClient({
                             <div className="flex flex-col gap-1.5">
                               {lineBills.map((b) => {
                                 const billDateIso = voucher.date as IsoDate;
-                                const dueDateIso = (b.dueDate ?? null) as IsoDate | null;
+                                const dueDateIso = (b.dueDate ??
+                                  null) as IsoDate | null;
                                 const creditDays =
                                   dueDateIso && billDateIso
                                     ? Math.max(
@@ -1076,13 +1088,13 @@ export function VoucherDetailClient({
               </li>
               {getVoucherSectionVisibility(voucher.voucherType).ewayBill &&
                 exceedsEwayThreshold && (
-                <li className="flex items-center justify-between">
-                  <span className="text-text-secondary">E-Way Bill</span>
-                  <span className="font-medium text-warning-foreground">
-                    Required (&gt; ₹50,000)
-                  </span>
-                </li>
-              )}
+                  <li className="flex items-center justify-between">
+                    <span className="text-text-secondary">E-Way Bill</span>
+                    <span className="font-medium text-warning-foreground">
+                      Required (&gt; ₹50,000)
+                    </span>
+                  </li>
+                )}
             </ul>
           </div>
 

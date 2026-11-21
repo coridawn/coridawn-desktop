@@ -93,7 +93,10 @@ export function checkPanConstitutionWarning(
  */
 export function mapGstinConstitutionToCanonical(
   raw: string | null | undefined,
-): { constitution: BusinessConstitution; constitutionOther: string | null } | null {
+): {
+  constitution: BusinessConstitution;
+  constitutionOther: string | null;
+} | null {
   const text = (raw ?? "").trim();
   if (!text) return null;
   const lower = text.toLowerCase();
@@ -107,7 +110,10 @@ export function mapGstinConstitutionToCanonical(
   if (lower.includes("private limited") || lower.includes("pvt")) {
     return { constitution: "pvt_ltd", constitutionOther: null };
   }
-  if (lower.includes("limited liability partnership") || /\bllp\b/.test(lower)) {
+  if (
+    lower.includes("limited liability partnership") ||
+    /\bllp\b/.test(lower)
+  ) {
     return { constitution: "llp", constitutionOther: null };
   }
   if (lower.includes("partnership")) {

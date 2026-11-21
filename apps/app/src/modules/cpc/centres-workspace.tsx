@@ -57,6 +57,7 @@ import {
   UploadIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { Input } from "@indisoftpro/ui/components/ui/input";
+import { DateField } from "@indisoftpro/ui/components/patterns/date-field";
 import { Label } from "@indisoftpro/ui/components/ui/label";
 import {
   Popover,
@@ -86,7 +87,12 @@ import {
   TableHeader,
   TableRow,
 } from "@indisoftpro/ui/components/ui/table";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@indisoftpro/ui/components/ui/tabs";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@indisoftpro/ui/components/ui/tabs";
 import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
 import { toastManager } from "@indisoftpro/ui/components/ui/toast";
 import { formatInr } from "@/modules/transactions/components/entry-flow/indian-states";
@@ -237,7 +243,9 @@ export function CentresWorkspace({
     () => new Set(rows.map((r) => r.id)),
   );
   const [selectedIds, setSelectedIds] = React.useState<Set<string>>(new Set());
-  const [visibleCols, setVisibleCols] = React.useState<Record<ColumnKey, boolean>>(() => {
+  const [visibleCols, setVisibleCols] = React.useState<
+    Record<ColumnKey, boolean>
+  >(() => {
     if (typeof window !== "undefined") {
       try {
         const saved = window.localStorage.getItem(`isp_cpc_cols_${dimension}`);
@@ -295,7 +303,9 @@ export function CentresWorkspace({
   const [saving, setSaving] = React.useState(false);
 
   // Archive / delete confirm dialog
-  const [archiveTarget, setArchiveTarget] = React.useState<UnifiedRow | null>(null);
+  const [archiveTarget, setArchiveTarget] = React.useState<UnifiedRow | null>(
+    null,
+  );
 
   // Centre Access Control dialog (per-user view/post scoping)
   const [accessOpen, setAccessOpen] = React.useState(false);
@@ -341,7 +351,8 @@ export function CentresWorkspace({
 
   // Bulk move dialog
   const [moveOpen, setMoveOpen] = React.useState(false);
-  const [moveTargetParentId, setMoveTargetParentId] = React.useState<string>("");
+  const [moveTargetParentId, setMoveTargetParentId] =
+    React.useState<string>("");
 
   // Import/Export & New Category dialogs
   const [importOpen, setImportOpen] = React.useState(false);
@@ -591,7 +602,11 @@ export function CentresWorkspace({
     router.refresh();
   };
 
-  const downloadTextFile = (filename: string, content: string, mime: string) => {
+  const downloadTextFile = (
+    filename: string,
+    content: string,
+    mime: string,
+  ) => {
     const blob = new Blob([content], { type: mime });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -604,7 +619,11 @@ export function CentresWorkspace({
   const handleDownloadTemplate = async () => {
     const res = await getCpcCsvTemplateAction(dimension);
     if (res.ok) {
-      downloadTextFile(`${dimension}-template.csv`, res.data, "text/csv;charset=utf-8");
+      downloadTextFile(
+        `${dimension}-template.csv`,
+        res.data,
+        "text/csv;charset=utf-8",
+      );
     }
   };
 
@@ -710,7 +729,10 @@ export function CentresWorkspace({
                     className="pl-8"
                   />
                 </div>
-                <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v ?? "all")}>
+                <Select
+                  value={statusFilter}
+                  onValueChange={(v) => setStatusFilter(v ?? "all")}
+                >
                   <SelectTrigger size="sm" className="w-32">
                     <SelectValue placeholder="Status" />
                   </SelectTrigger>
@@ -722,7 +744,10 @@ export function CentresWorkspace({
                   </SelectContent>
                 </Select>
                 {dimension === "cost_centre" && (
-                  <Select value={typeFilter} onValueChange={(v) => setTypeFilter(v ?? "all")}>
+                  <Select
+                    value={typeFilter}
+                    onValueChange={(v) => setTypeFilter(v ?? "all")}
+                  >
                     <SelectTrigger size="sm" className="w-36">
                       <SelectValue placeholder="Type" />
                     </SelectTrigger>
@@ -730,7 +755,9 @@ export function CentresWorkspace({
                       <SelectItem value="all">All types</SelectItem>
                       <SelectItem value="production">Production</SelectItem>
                       <SelectItem value="service">Service</SelectItem>
-                      <SelectItem value="administration">Administration</SelectItem>
+                      <SelectItem value="administration">
+                        Administration
+                      </SelectItem>
                       <SelectItem value="selling">Selling</SelectItem>
                       <SelectItem value="project">Project</SelectItem>
                       <SelectItem value="other">Other</SelectItem>
@@ -832,44 +859,50 @@ export function CentresWorkspace({
               </div>
             </div>
 
-            {selectedIds.size > 0 && dimension === "cost_centre" && canManage && (
-              <div className="mt-3 flex flex-wrap items-center gap-2 rounded-control border border-border bg-muted/40 px-3 py-2 text-sm">
-                <span className="font-medium">
-                  {selectedIds.size} selected
-                </span>
-                <Button
-                  type="button"
-                  size="xs"
-                  variant="outline"
-                  onClick={() => handleBulkAction("block")}
-                >
-                  Block
-                </Button>
-                <Button
-                  type="button"
-                  size="xs"
-                  variant="outline"
-                  onClick={() => handleBulkAction("close")}
-                >
-                  Close
-                </Button>
-                <Button
-                  type="button"
-                  size="xs"
-                  variant="outline"
-                  onClick={() => setMoveOpen(true)}
-                >
-                  Move under parent…
-                </Button>
-              </div>
-            )}
+            {selectedIds.size > 0 &&
+              dimension === "cost_centre" &&
+              canManage && (
+                <div className="mt-3 flex flex-wrap items-center gap-2 rounded-control border border-border bg-muted/40 px-3 py-2 text-sm">
+                  <span className="font-medium">
+                    {selectedIds.size} selected
+                  </span>
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant="outline"
+                    onClick={() => handleBulkAction("block")}
+                  >
+                    Block
+                  </Button>
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant="outline"
+                    onClick={() => handleBulkAction("close")}
+                  >
+                    Close
+                  </Button>
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant="outline"
+                    onClick={() => setMoveOpen(true)}
+                  >
+                    Move under parent…
+                  </Button>
+                </div>
+              )}
           </FrameHeader>
 
           {orderedTreeRows.length === 0 ? (
             <Empty>
               <EmptyHeader>
                 <EmptyTitle>
-                  No {dimension === "cost_centre" ? "cost centres" : "profit centres"} yet
+                  No{" "}
+                  {dimension === "cost_centre"
+                    ? "cost centres"
+                    : "profit centres"}{" "}
+                  yet
                 </EmptyTitle>
                 <EmptyDescription>
                   Create your first centre or run the 3-step setup wizard to
@@ -879,7 +912,10 @@ export function CentresWorkspace({
               {canManage && (
                 <Button type="button" size="sm" onClick={() => openCreate("")}>
                   <PlusIcon className="size-4" aria-hidden="true" />
-                  Create {dimension === "cost_centre" ? "cost centre" : "profit centre"}
+                  Create{" "}
+                  {dimension === "cost_centre"
+                    ? "cost centre"
+                    : "profit centre"}
                 </Button>
               )}
             </Empty>
@@ -940,7 +976,9 @@ export function CentresWorkspace({
                       <TableCell>
                         <div
                           className={`flex items-center gap-1.5 ${
-                            !search.trim() ? (DEPTH_PAD[row.depth] ?? "pl-0") : ""
+                            !search.trim()
+                              ? (DEPTH_PAD[row.depth] ?? "pl-0")
+                              : ""
                           }`}
                         >
                           {hasChildren ? (
@@ -960,9 +998,15 @@ export function CentresWorkspace({
                               }}
                             >
                               {isExpanded ? (
-                                <ChevronDownIcon className="size-3.5" aria-hidden="true" />
+                                <ChevronDownIcon
+                                  className="size-3.5"
+                                  aria-hidden="true"
+                                />
                               ) : (
-                                <ChevronRightIcon className="size-3.5" aria-hidden="true" />
+                                <ChevronRightIcon
+                                  className="size-3.5"
+                                  aria-hidden="true"
+                                />
                               )}
                             </Button>
                           ) : (
@@ -989,11 +1033,12 @@ export function CentresWorkspace({
                           {row.ownerUserId ?? "Unassigned"}
                         </TableCell>
                       )}
-                      {dimension === "cost_centre" && visibleCols.profitCentre && (
-                        <TableCell className="text-xs text-muted-foreground">
-                          {row.defaultProfitCentreName ?? "—"}
-                        </TableCell>
-                      )}
+                      {dimension === "cost_centre" &&
+                        visibleCols.profitCentre && (
+                          <TableCell className="text-xs text-muted-foreground">
+                            {row.defaultProfitCentreName ?? "—"}
+                          </TableCell>
+                        )}
                       {visibleCols.mtd && (
                         <TableCell className="text-right font-medium tabular-nums">
                           {formatInr(row.mtdActual)}
@@ -1039,7 +1084,10 @@ export function CentresWorkspace({
         open={Boolean(detailRow)}
         onOpenChange={(open) => !open && setDetailRow(null)}
       >
-        <SheetContent side="right" className="w-full sm:max-w-md overflow-y-auto">
+        <SheetContent
+          side="right"
+          className="w-full sm:max-w-md overflow-y-auto"
+        >
           {detailRow && (
             <div className="flex flex-col gap-5 p-1">
               <SheetHeader>
@@ -1055,7 +1103,9 @@ export function CentresWorkspace({
               <div className="grid grid-cols-2 gap-3 rounded-card border border-border p-3 text-sm">
                 <div>
                   <span className="text-xs text-muted-foreground">Code</span>
-                  <div className="font-medium tabular-nums">{detailRow.code}</div>
+                  <div className="font-medium tabular-nums">
+                    {detailRow.code}
+                  </div>
                 </div>
                 <div>
                   <span className="text-xs text-muted-foreground">
@@ -1068,8 +1118,12 @@ export function CentresWorkspace({
                 {dimension === "cost_centre" && (
                   <>
                     <div>
-                      <span className="text-xs text-muted-foreground">Type</span>
-                      <div className="capitalize font-medium">{detailRow.type}</div>
+                      <span className="text-xs text-muted-foreground">
+                        Type
+                      </span>
+                      <div className="capitalize font-medium">
+                        {detailRow.type}
+                      </div>
                     </div>
                     <div>
                       <span className="text-xs text-muted-foreground">
@@ -1135,7 +1189,10 @@ export function CentresWorkspace({
 
       {/* Create / Edit Sheet */}
       <Sheet open={editOpen} onOpenChange={setEditOpen}>
-        <SheetContent side="right" className="w-full sm:max-w-md overflow-y-auto">
+        <SheetContent
+          side="right"
+          className="w-full sm:max-w-md overflow-y-auto"
+        >
           <SheetHeader>
             <SheetTitle>
               {editingId
@@ -1169,7 +1226,9 @@ export function CentresWorkspace({
                   <Label>Type</Label>
                   <Select
                     value={formType}
-                    onValueChange={(v) => setFormType((v as CostCentreType) ?? "other")}
+                    onValueChange={(v) =>
+                      setFormType((v as CostCentreType) ?? "other")
+                    }
                   >
                     <SelectTrigger size="sm">
                       <SelectValue />
@@ -1177,7 +1236,9 @@ export function CentresWorkspace({
                     <SelectContent>
                       <SelectItem value="production">Production</SelectItem>
                       <SelectItem value="service">Service</SelectItem>
-                      <SelectItem value="administration">Administration</SelectItem>
+                      <SelectItem value="administration">
+                        Administration
+                      </SelectItem>
                       <SelectItem value="selling">Selling</SelectItem>
                       <SelectItem value="project">Project</SelectItem>
                       <SelectItem value="other">Other</SelectItem>
@@ -1201,7 +1262,9 @@ export function CentresWorkspace({
               <Label>Parent</Label>
               <Select
                 value={formParentId || "__none__"}
-                onValueChange={(v) => setFormParentId(v === "__none__" ? "" : (v ?? ""))}
+                onValueChange={(v) =>
+                  setFormParentId(v === "__none__" ? "" : (v ?? ""))
+                }
               >
                 <SelectTrigger size="sm">
                   <SelectValue placeholder="Top level" />
@@ -1209,7 +1272,9 @@ export function CentresWorkspace({
                 <SelectContent>
                   <SelectItem value="__none__">Top level</SelectItem>
                   {rows
-                    .filter((r) => !r.isSystem && r.id !== editingId && r.depth < 6)
+                    .filter(
+                      (r) => !r.isSystem && r.id !== editingId && r.depth < 6,
+                    )
                     .map((r) => (
                       <SelectItem key={r.id} value={r.id}>
                         {r.fullPathLabel}
@@ -1233,20 +1298,18 @@ export function CentresWorkspace({
             <div className="grid grid-cols-2 gap-3">
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="cpc-valid-from">Valid from</Label>
-                <Input
+                <DateField
                   id="cpc-valid-from"
-                  type="date"
                   value={formValidFrom}
-                  onChange={(e) => setFormValidFrom(e.target.value)}
+                  onChange={setFormValidFrom}
                 />
               </div>
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="cpc-valid-to">Valid to</Label>
-                <Input
+                <DateField
                   id="cpc-valid-to"
-                  type="date"
                   value={formValidTo}
-                  onChange={(e) => setFormValidTo(e.target.value)}
+                  onChange={setFormValidTo}
                 />
               </div>
             </div>
@@ -1255,7 +1318,9 @@ export function CentresWorkspace({
               <Label>Status</Label>
               <Select
                 value={formStatus}
-                onValueChange={(v) => setFormStatus((v as CentreStatus) ?? "active")}
+                onValueChange={(v) =>
+                  setFormStatus((v as CentreStatus) ?? "active")
+                }
               >
                 <SelectTrigger size="sm">
                   <SelectValue />
@@ -1323,7 +1388,9 @@ export function CentresWorkspace({
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogClose
-              render={<Button type="button" variant="outline" disabled={saving} />}
+              render={
+                <Button type="button" variant="outline" disabled={saving} />
+              }
             >
               Cancel
             </AlertDialogClose>
@@ -1444,7 +1511,10 @@ export function CentresWorkspace({
                   {dryRun.errors.length > 0 && (
                     <div className="mt-2 flex flex-col gap-1">
                       {dryRun.errors.slice(0, 5).map((err) => (
-                        <div key={`${err.rowNumber}-${err.code}`} className="text-destructive">
+                        <div
+                          key={`${err.rowNumber}-${err.code}`}
+                          className="text-destructive"
+                        >
                           Row {err.rowNumber}: {err.error}
                         </div>
                       ))}
@@ -1517,7 +1587,8 @@ export function CentresWorkspace({
                     type="button"
                     disabled={!xmlText.trim() || !canManage}
                     onClick={async () => {
-                      const res = await importTallyCostCentresXmlAction(xmlText);
+                      const res =
+                        await importTallyCostCentresXmlAction(xmlText);
                       if (!res.ok) {
                         toastManager.add({ title: res.error, type: "error" });
                         return;
@@ -1667,7 +1738,9 @@ export function CentresWorkspace({
                       <TableRow key={key}>
                         <TableCell className="text-sm">{c.name}</TableCell>
                         <TableCell className="text-xs text-muted-foreground">
-                          {c.dim === "cost_centre" ? "Cost centre" : "Profit centre"}
+                          {c.dim === "cost_centre"
+                            ? "Cost centre"
+                            : "Profit centre"}
                         </TableCell>
                         <TableCell className="text-center">
                           <Checkbox

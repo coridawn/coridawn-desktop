@@ -15,7 +15,11 @@ import type {
   ProfitCentreRow,
 } from "@indisoftpro/services/cpc";
 import type { AccountGroupRow } from "@indisoftpro/services/accounts";
-import { Alert, AlertDescription, AlertTitle } from "@indisoftpro/ui/components/ui/alert";
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+} from "@indisoftpro/ui/components/ui/alert";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Checkbox } from "@indisoftpro/ui/components/ui/checkbox";
@@ -67,7 +71,12 @@ import {
   TableHeader,
   TableRow,
 } from "@indisoftpro/ui/components/ui/table";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@indisoftpro/ui/components/ui/tabs";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@indisoftpro/ui/components/ui/tabs";
 import { toastManager } from "@indisoftpro/ui/components/ui/toast";
 import { formatInr } from "@/modules/transactions/components/entry-flow/indian-states";
 import {
@@ -155,12 +164,15 @@ export function BudgetsWorkspace({
   canManageBudgets,
   canApproveBudgets,
 }: BudgetsWorkspaceProps) {
-  const [budgets, setBudgets] = React.useState<BudgetSummaryRow[]>(initialBudgets);
+  const [budgets, setBudgets] =
+    React.useState<BudgetSummaryRow[]>(initialBudgets);
   const [selectedBudgetId, setSelectedBudgetId] = React.useState<string>(
     initialBudgets[0]?.id ?? "",
   );
   const [detail, setDetail] = React.useState<BudgetDetail | null>(null);
-  const [editableLines, setEditableLines] = React.useState<EditableBudgetLine[]>([]);
+  const [editableLines, setEditableLines] = React.useState<
+    EditableBudgetLine[]
+  >([]);
   const [dirty, setDirty] = React.useState(false);
 
   const [activeTab, setActiveTab] = React.useState<"grid" | "variance">("grid");
@@ -168,7 +180,9 @@ export function BudgetsWorkspace({
   const [loadError, setLoadError] = React.useState<string | null>(null);
   const [busyAction, setBusyAction] = React.useState(false);
 
-  const [variance, setVariance] = React.useState<BudgetVsActualReport | null>(null);
+  const [variance, setVariance] = React.useState<BudgetVsActualReport | null>(
+    null,
+  );
   const [loadingVariance, setLoadingVariance] = React.useState(false);
   const [includeCommittedPos, setIncludeCommittedPos] = React.useState(true);
 
@@ -180,9 +194,13 @@ export function BudgetsWorkspace({
   const [newVerLabel, setNewVerLabel] = React.useState("Original");
 
   // Phasing helper modal state
-  const [phasingTargetKey, setPhasingTargetKey] = React.useState<string | null>(null);
-  const [phasingMethod, setPhasingMethod] = React.useState<BudgetPhasingMethod>("even");
-  const [phasingAnnualRupees, setPhasingAnnualRupees] = React.useState("120000.00");
+  const [phasingTargetKey, setPhasingTargetKey] = React.useState<string | null>(
+    null,
+  );
+  const [phasingMethod, setPhasingMethod] =
+    React.useState<BudgetPhasingMethod>("even");
+  const [phasingAnnualRupees, setPhasingAnnualRupees] =
+    React.useState("120000.00");
   const [phasingGrowthPct, setPhasingGrowthPct] = React.useState("0");
   const [phasingWeights, setPhasingWeights] = React.useState<string[]>(() =>
     Array.from({ length: 12 }, () => "8.33"),
@@ -211,7 +229,11 @@ export function BudgetsWorkspace({
       ? profitCentres
           .filter((p) => !p.isSystem)
           .map((p) => ({ id: p.id, name: p.name, code: p.code }))
-      : costCentres.map((c) => ({ id: c.id, name: c.fullPathLabel || c.name, code: c.code }));
+      : costCentres.map((c) => ({
+          id: c.id,
+          name: c.fullPathLabel || c.name,
+          code: c.code,
+        }));
   }, [costCentres, profitCentres, detail?.dimension, newDim]);
 
   const loadSelectedBudget = React.useCallback(async (budgetId: string) => {
@@ -262,11 +284,21 @@ export function BudgetsWorkspace({
   }, [settings.effectiveEnabled, selectedBudgetId, loadSelectedBudget]);
 
   React.useEffect(() => {
-    if (!settings.effectiveEnabled || activeTab !== "variance" || !selectedBudgetId) {
+    if (
+      !settings.effectiveEnabled ||
+      activeTab !== "variance" ||
+      !selectedBudgetId
+    ) {
       return;
     }
     void loadVariance(selectedBudgetId, includeCommittedPos);
-  }, [settings.effectiveEnabled, activeTab, selectedBudgetId, includeCommittedPos, loadVariance]);
+  }, [
+    settings.effectiveEnabled,
+    activeTab,
+    selectedBudgetId,
+    includeCommittedPos,
+    loadVariance,
+  ]);
 
   const refreshBudgetList = React.useCallback(async (selectId?: string) => {
     const res = await listBudgetsAction();
@@ -283,8 +315,9 @@ export function BudgetsWorkspace({
           <EmptyHeader>
             <EmptyTitle>Budgets are inactive</EmptyTitle>
             <EmptyDescription>
-              Enable Cost &amp; Profit Centres in Settings to create monthly budgets,
-              configure warn/block thresholds, and track Budget vs Actual variance.
+              Enable Cost &amp; Profit Centres in Settings to create monthly
+              budgets, configure warn/block thresholds, and track Budget vs
+              Actual variance.
             </EmptyDescription>
           </EmptyHeader>
           <Button render={<Link href="/settings/cost-profit-centres" />}>
@@ -347,10 +380,7 @@ export function BudgetsWorkspace({
     setDirty(true);
   };
 
-  const updateLineField = (
-    key: string,
-    patch: Partial<EditableBudgetLine>,
-  ) => {
+  const updateLineField = (key: string, patch: Partial<EditableBudgetLine>) => {
     setEditableLines((prev) =>
       prev.map((l) => (l.clientKey === key ? { ...l, ...patch } : l)),
     );
@@ -534,8 +564,8 @@ export function BudgetsWorkspace({
             </Badge>
           </div>
           <p className="text-sm text-muted-foreground">
-            Plan Apr–Mar monthly budgets per centre, phase evenly or seasonally, and
-            monitor Budget vs Actual expenditure &amp; open PO commitments.
+            Plan Apr–Mar monthly budgets per centre, phase evenly or seasonally,
+            and monitor Budget vs Actual expenditure &amp; open PO commitments.
           </p>
         </div>
 
@@ -551,7 +581,8 @@ export function BudgetsWorkspace({
               <SelectContent>
                 {budgets.map((b) => (
                   <SelectItem key={b.id} value={b.id}>
-                    {b.name} ({b.fiscalYearName} · v{b.version} {b.versionLabel})
+                    {b.name} ({b.fiscalYearName} · v{b.version} {b.versionLabel}
+                    )
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -588,7 +619,8 @@ export function BudgetsWorkspace({
             <EmptyTitle>No budgets created yet</EmptyTitle>
             <EmptyDescription>
               Create an Apr–Mar operating budget for your Cost Centres or Profit
-              Centres with optional ledger/group targets and automated control rules.
+              Centres with optional ledger/group targets and automated control
+              rules.
             </EmptyDescription>
           </EmptyHeader>
           {canManageBudgets && (
@@ -619,10 +651,13 @@ export function BudgetsWorkspace({
                   {detail.status.toUpperCase()}
                 </Badge>
                 <Badge variant="outline">
-                  {detail.dimension === "cost_centre" ? "Cost Centre" : "Profit Centre"}
+                  {detail.dimension === "cost_centre"
+                    ? "Cost Centre"
+                    : "Profit Centre"}
                 </Badge>
                 <span className="text-xs text-muted-foreground">
-                  {detail.fiscalYearName} · v{detail.version} ({detail.versionLabel})
+                  {detail.fiscalYearName} · v{detail.version} (
+                  {detail.versionLabel})
                 </span>
               </div>
               <FrameDescription>
@@ -691,7 +726,9 @@ export function BudgetsWorkspace({
           <FramePanel className="space-y-4">
             <Tabs
               value={activeTab}
-              onValueChange={(v) => setActiveTab((v as "grid" | "variance") ?? "grid")}
+              onValueChange={(v) =>
+                setActiveTab((v as "grid" | "variance") ?? "grid")
+              }
             >
               <TabsList>
                 <TabsTrigger value="grid">12-Month Budget Grid</TabsTrigger>
@@ -704,8 +741,8 @@ export function BudgetsWorkspace({
                     <EmptyHeader>
                       <EmptyTitle>No budget lines yet</EmptyTitle>
                       <EmptyDescription>
-                        Add a Cost or Profit Centre line and distribute amounts across
-                        Apr–Mar using the phasing helper.
+                        Add a Cost or Profit Centre line and distribute amounts
+                        across Apr–Mar using the phasing helper.
                       </EmptyDescription>
                     </EmptyHeader>
                     {isDraft && canManageBudgets && (
@@ -736,7 +773,9 @@ export function BudgetsWorkspace({
                             Annual Total
                           </TableHead>
                           {isDraft && canManageBudgets && (
-                            <TableHead className="w-24 text-right">Actions</TableHead>
+                            <TableHead className="w-24 text-right">
+                              Actions
+                            </TableHead>
                           )}
                         </TableRow>
                       </TableHeader>
@@ -808,12 +847,18 @@ export function BudgetsWorkspace({
                                       All Expense Ledgers
                                     </SelectItem>
                                     {expenseGroups.map((g) => (
-                                      <SelectItem key={g.id} value={`grp:${g.id}`}>
+                                      <SelectItem
+                                        key={g.id}
+                                        value={`grp:${g.id}`}
+                                      >
                                         Group: {g.name}
                                       </SelectItem>
                                     ))}
                                     {expenseLedgers.map((a) => (
-                                      <SelectItem key={a.id} value={`acc:${a.id}`}>
+                                      <SelectItem
+                                        key={a.id}
+                                        value={`acc:${a.id}`}
+                                      >
                                         Ledger: {a.name}
                                       </SelectItem>
                                     ))}
@@ -821,7 +866,10 @@ export function BudgetsWorkspace({
                                 </Select>
                               </TableCell>
                               {line.monthsRupees.map((val, idx) => (
-                                <TableCell key={idx} className="text-right tabular-nums">
+                                <TableCell
+                                  key={idx}
+                                  className="text-right tabular-nums"
+                                >
                                   {isDraft && canManageBudgets ? (
                                     <Input
                                       type="number"
@@ -862,7 +910,9 @@ export function BudgetsWorkspace({
                                       size="icon-xs"
                                       variant="ghost"
                                       title="Remove line"
-                                      onClick={() => handleRemoveLine(line.clientKey)}
+                                      onClick={() =>
+                                        handleRemoveLine(line.clientKey)
+                                      }
                                     >
                                       <TrashIcon className="size-3.5 text-destructive" />
                                     </Button>
@@ -915,7 +965,9 @@ export function BudgetsWorkspace({
                   <Button
                     size="sm"
                     variant="outline"
-                    onClick={() => void loadVariance(detail.id, includeCommittedPos)}
+                    onClick={() =>
+                      void loadVariance(detail.id, includeCommittedPos)
+                    }
                     disabled={loadingVariance}
                   >
                     <RefreshCwIcon className="size-3.5" />
@@ -933,7 +985,8 @@ export function BudgetsWorkspace({
                     <EmptyHeader>
                       <EmptyTitle>No variance rows</EmptyTitle>
                       <EmptyDescription>
-                        Save at least one budget line to track actuals and variance.
+                        Save at least one budget line to track actuals and
+                        variance.
                       </EmptyDescription>
                     </EmptyHeader>
                   </Empty>
@@ -1106,7 +1159,9 @@ export function BudgetsWorkspace({
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="cost_centre">Cost Centres</SelectItem>
-                    <SelectItem value="profit_centre">Profit Centres</SelectItem>
+                    <SelectItem value="profit_centre">
+                      Profit Centres
+                    </SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -1124,7 +1179,10 @@ export function BudgetsWorkspace({
             <Button variant="outline" onClick={() => setCreateOpen(false)}>
               Cancel
             </Button>
-            <Button onClick={() => void handleCreateBudget()} disabled={busyAction}>
+            <Button
+              onClick={() => void handleCreateBudget()}
+              disabled={busyAction}
+            >
               Create Draft Budget
             </Button>
           </DialogFooter>
@@ -1143,7 +1201,8 @@ export function BudgetsWorkspace({
             <DialogTitle>Phase Monthly Budget (Apr–Mar)</DialogTitle>
             <DialogDescription>
               Distribute an annual budget evenly with exact paisa rounding, use
-              seasonal percentages, or copy last year&apos;s monthly spend profile.
+              seasonal percentages, or copy last year&apos;s monthly spend
+              profile.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
@@ -1218,7 +1277,10 @@ export function BudgetsWorkspace({
             <Button variant="outline" onClick={() => setPhasingTargetKey(null)}>
               Cancel
             </Button>
-            <Button onClick={() => void handleApplyPhasing()} disabled={busyAction}>
+            <Button
+              onClick={() => void handleApplyPhasing()}
+              disabled={busyAction}
+            >
               Apply Phasing
             </Button>
           </DialogFooter>
@@ -1231,8 +1293,8 @@ export function BudgetsWorkspace({
           <DialogHeader>
             <DialogTitle>Create Revised Budget Version</DialogTitle>
             <DialogDescription>
-              Clones the current budget lines into a new draft version while keeping
-              the approved/locked version intact for audit history.
+              Clones the current budget lines into a new draft version while
+              keeping the approved/locked version intact for audit history.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-1.5">
@@ -1248,7 +1310,10 @@ export function BudgetsWorkspace({
             <Button variant="outline" onClick={() => setReviseOpen(false)}>
               Cancel
             </Button>
-            <Button onClick={() => void handleCreateRevision()} disabled={busyAction}>
+            <Button
+              onClick={() => void handleCreateRevision()}
+              disabled={busyAction}
+            >
               Create Draft Revision
             </Button>
           </DialogFooter>

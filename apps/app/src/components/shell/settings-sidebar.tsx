@@ -177,29 +177,31 @@ export function SettingsSidebar({
                         <li
                           key={item.id}
                           style={
-                            { "--nav-item-index": currentIdx } as React.CSSProperties
+                            {
+                              "--nav-item-index": currentIdx,
+                            } as React.CSSProperties
                           }
                         >
-                        <Link
-                          href={item.href ?? "/settings/profile"}
-                          aria-current={isActive ? "page" : undefined}
-                          className={cn(
-                            "flex h-nav-row items-center gap-2 rounded-nav px-2.5 text-label whitespace-nowrap overflow-hidden transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40",
-                            isActive
-                              ? "shell-nav-active font-semibold text-white"
-                              : "font-medium text-shell-text hover:bg-shell-nav-hover-bg hover:text-white",
-                          )}
-                        >
-                          <Icon
+                          <Link
+                            href={item.href ?? "/settings/profile"}
+                            aria-current={isActive ? "page" : undefined}
                             className={cn(
-                              "size-4 shrink-0",
-                              isActive ? "text-white" : "text-shell-text",
+                              "flex h-nav-row items-center gap-2 rounded-nav px-2.5 text-label whitespace-nowrap overflow-hidden transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40",
+                              isActive
+                                ? "shell-nav-active font-semibold text-white"
+                                : "font-medium text-shell-text hover:bg-shell-nav-hover-bg hover:text-white",
                             )}
-                            aria-hidden={true}
-                          />
-                          <span className="truncate">{item.title}</span>
-                        </Link>
-                      </li>
+                          >
+                            <Icon
+                              className={cn(
+                                "size-4 shrink-0",
+                                isActive ? "text-white" : "text-shell-text",
+                              )}
+                              aria-hidden={true}
+                            />
+                            <span className="truncate">{item.title}</span>
+                          </Link>
+                        </li>
                       );
                     })}
                   </ul>

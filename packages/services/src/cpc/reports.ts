@@ -51,7 +51,10 @@ export interface CpcGridRow {
   depth?: number;
   parentId?: string | null;
   href?: string;
-  cells: Record<string, { text: string; value?: string; paise?: number; strong?: boolean }>;
+  cells: Record<
+    string,
+    { text: string; value?: string; paise?: number; strong?: boolean }
+  >;
 }
 
 export interface CpcReportResult {
@@ -199,8 +202,20 @@ async function loadCpcReportSnapshotInTx(
       getCpcSettingsInTx(tx, scope.companyId),
       ensurePrimaryCategoryInTx(tx, scope.companyId),
       ensureUnassignedPcInTx(tx, scope.companyId),
-      getUserAllowedCentreScope(tx, scope.companyId, scope.userId, "cost_centre", "view"),
-      getUserAllowedCentreScope(tx, scope.companyId, scope.userId, "profit_centre", "view"),
+      getUserAllowedCentreScope(
+        tx,
+        scope.companyId,
+        scope.userId,
+        "cost_centre",
+        "view",
+      ),
+      getUserAllowedCentreScope(
+        tx,
+        scope.companyId,
+        scope.userId,
+        "profit_centre",
+        "view",
+      ),
     ]);
 
   const [
@@ -517,7 +532,9 @@ export async function getCostCentreSummaryReport(
     const rolledCr = new Map<string, number>();
     const rolledAlloc = new Map<string, number>();
 
-    const computeRollup = (id: string): { dr: number; cr: number; alloc: number } => {
+    const computeRollup = (
+      id: string,
+    ): { dr: number; cr: number; alloc: number } => {
       if (rolledDr.has(id)) {
         return {
           dr: rolledDr.get(id)!,
@@ -545,7 +562,8 @@ export async function getCostCentreSummaryReport(
     const ordered: MasterCostCentre[] = [];
     const visit = (parent: string | null) => {
       for (const cc of ccList) {
-        const effParent = cc.parentId && ccIdsSet.has(cc.parentId) ? cc.parentId : null;
+        const effParent =
+          cc.parentId && ccIdsSet.has(cc.parentId) ? cc.parentId : null;
         if (effParent === parent) {
           ordered.push(cc);
           visit(cc.id);
@@ -577,7 +595,8 @@ export async function getCostCentreSummaryReport(
       }
     }
 
-    const totalNetExpense = totalRootDr - totalRootCr + unallocDr - unallocCr + totalRootAlloc;
+    const totalNetExpense =
+      totalRootDr - totalRootCr + unallocDr - unallocCr + totalRootAlloc;
 
     const rows: CpcGridRow[] = ordered.map((cc) => {
       const dDr = directDr.get(cc.id) ?? 0;
@@ -633,7 +652,9 @@ export async function getCostCentreSummaryReport(
       rows,
       footer: {
         name: { text: "Total (Roots + Unallocated)" },
-        directExpense: formatMoneyCell(totalRootDr - totalRootCr + unallocDr - unallocCr),
+        directExpense: formatMoneyCell(
+          totalRootDr - totalRootCr + unallocDr - unallocCr,
+        ),
         allocatedOffset: formatMoneyCell(totalRootAlloc),
         rolledNetCost: formatMoneyCell(grandNetCost),
         rolledNetPnl: formatMoneyCell(-grandNetCost),
@@ -662,7 +683,9 @@ export async function getCostCentrePnlReport(
     const catId = opts.costCategoryId ?? snap.primaryCatId;
     const allowedCc = new Set(
       snap.costCentres
-        .filter((c) => !snap.ccScope.restricted || snap.ccScope.allowedIds.has(c.id))
+        .filter(
+          (c) => !snap.ccScope.restricted || snap.ccScope.allowedIds.has(c.id),
+        )
         .map((c) => c.id),
     );
     const targetCcId = opts.costCentreId ?? null;
@@ -688,7 +711,13 @@ export async function getCostCentrePnlReport(
     const postingMap = new Map(snap.postings.map((p) => [p.lineId, p]));
     const byKey = new Map<
       string,
-      { nature: string; groupName: string; ledgerName: string; incPaise: number; expPaise: number }
+      {
+        nature: string;
+        groupName: string;
+        ledgerName: string;
+        incPaise: number;
+        expPaise: number;
+      }
     >();
 
     for (const a of snap.allocs) {
@@ -714,11 +743,15 @@ export async function getCostCentrePnlReport(
     let cycleShiftExpPaise = 0;
     for (const rc of snap.reclassRows) {
       if (targetCcId) {
-        if (rc.fromCostCentreId === targetCcId) cycleShiftExpPaise -= rc.amountPaise;
-        if (rc.toCostCentreId === targetCcId) cycleShiftExpPaise += rc.amountPaise;
+        if (rc.fromCostCentreId === targetCcId)
+          cycleShiftExpPaise -= rc.amountPaise;
+        if (rc.toCostCentreId === targetCcId)
+          cycleShiftExpPaise += rc.amountPaise;
       } else {
-        if (allowedCc.has(rc.fromCostCentreId)) cycleShiftExpPaise -= rc.amountPaise;
-        if (allowedCc.has(rc.toCostCentreId)) cycleShiftExpPaise += rc.amountPaise;
+        if (allowedCc.has(rc.fromCostCentreId))
+          cycleShiftExpPaise -= rc.amountPaise;
+        if (allowedCc.has(rc.toCostCentreId))
+          cycleShiftExpPaise += rc.amountPaise;
       }
     }
 
@@ -754,7 +787,8 @@ export async function getCostCentrePnlReport(
     }
 
     const ccTitle = targetCcId
-      ? (snap.costCentres.find((c) => c.id === targetCcId)?.name ?? "Selected Cost Centre")
+      ? (snap.costCentres.find((c) => c.id === targetCcId)?.name ??
+        "Selected Cost Centre")
       : "All Cost Centres";
 
     return {
@@ -806,7 +840,12 @@ export async function getCostCentreBreakupReport(
 
     const matrix = new Map<
       string,
-      { groupId: string; groupName: string; totalPaise: number; byCc: Map<string, number> }
+      {
+        groupId: string;
+        groupName: string;
+        totalPaise: number;
+        byCc: Map<string, number>;
+      }
     >();
     for (const a of snap.allocs) {
       if (a.costCategoryId !== catId || !ccSet.has(a.costCentreId)) continue;
@@ -820,7 +859,10 @@ export async function getCostCentreBreakupReport(
       };
       const val = p.signedPaise >= 0 ? -a.amountPaise : a.amountPaise; // net cost
       entry.totalPaise += val;
-      entry.byCc.set(a.costCentreId, (entry.byCc.get(a.costCentreId) ?? 0) + val);
+      entry.byCc.set(
+        a.costCentreId,
+        (entry.byCc.get(a.costCentreId) ?? 0) + val,
+      );
       matrix.set(p.accountGroupId, entry);
     }
 
@@ -831,7 +873,10 @@ export async function getCostCentreBreakupReport(
       { key: "total", label: "Total", numeric: true },
     ];
 
-    const footer: Record<string, { text: string; value?: string; paise?: number }> = {
+    const footer: Record<
+      string,
+      { text: string; value?: string; paise?: number }
+    > = {
       accountGroup: { text: "Total" },
     };
     const ccTotals = new Map<string, number>();
@@ -888,11 +933,16 @@ export async function getCostCentreVoucherRegisterReport(
     const postingMap = new Map(snap.postings.map((p) => [p.lineId, p]));
 
     const filteredAllocs = snap.allocs.filter((a) => {
-      if (snap.ccScope.restricted && !snap.ccScope.allowedIds.has(a.costCentreId)) {
+      if (
+        snap.ccScope.restricted &&
+        !snap.ccScope.allowedIds.has(a.costCentreId)
+      ) {
         return false;
       }
-      if (opts.costCentreId && a.costCentreId !== opts.costCentreId) return false;
-      if (opts.costCategoryId && a.costCategoryId !== opts.costCategoryId) return false;
+      if (opts.costCentreId && a.costCentreId !== opts.costCentreId)
+        return false;
+      if (opts.costCategoryId && a.costCategoryId !== opts.costCategoryId)
+        return false;
       return true;
     });
 
@@ -904,7 +954,8 @@ export async function getCostCentreVoucherRegisterReport(
       const a = filteredAllocs[i]!;
       const p = postingMap.get(a.voucherLineId);
       if (!p) continue;
-      if (opts.profitCentreId && p.profitCentreId !== opts.profitCentreId) continue;
+      if (opts.profitCentreId && p.profitCentreId !== opts.profitCentreId)
+        continue;
       const isCr = p.signedPaise >= 0;
       if (isCr) totalCr += a.amountPaise;
       else totalDr += a.amountPaise;
@@ -967,7 +1018,9 @@ export async function getCostCentreVoucherRegisterReport(
 }
 
 /** Helper to compute Profit Centre buckets */
-function computeProfitCentreStats(snap: Awaited<ReturnType<typeof loadCpcReportSnapshotInTx>>) {
+function computeProfitCentreStats(
+  snap: Awaited<ReturnType<typeof loadCpcReportSnapshotInTx>>,
+) {
   const pcById = new Map(snap.profitCentres.map((p) => [p.id, p]));
   const ccById = new Map(snap.costCentres.map((c) => [c.id, c]));
 
@@ -1062,7 +1115,8 @@ export async function getProfitCentrePnlReport(
     let totAlloc = 0;
     const rows: CpcGridRow[] = buckets.map((b) => {
       const grossProfit = b.revenuePaise - b.directCostPaise;
-      const netProfit = grossProfit - b.indirectExpensePaise - b.allocatedOverheadPaise;
+      const netProfit =
+        grossProfit - b.indirectExpensePaise - b.allocatedOverheadPaise;
       const marginPct =
         b.revenuePaise > 0
           ? `${new Decimal(netProfit).div(b.revenuePaise).times(100).toFixed(1)}%`
@@ -1158,7 +1212,9 @@ export async function getProfitCentreBreakupReport(
     const pcMap = new Map(snap.profitCentres.map((p) => [p.id, p]));
     const allowedPc = new Set(
       snap.profitCentres
-        .filter((p) => !snap.pcScope.restricted || snap.pcScope.allowedIds.has(p.id))
+        .filter(
+          (p) => !snap.pcScope.restricted || snap.pcScope.allowedIds.has(p.id),
+        )
         .map((p) => p.id),
     );
 
@@ -1170,7 +1226,8 @@ export async function getProfitCentreBreakupReport(
 
     for (const p of snap.postings) {
       if (p.profitCentreId && !allowedPc.has(p.profitCentreId)) continue;
-      if (opts.profitCentreId && p.profitCentreId !== opts.profitCentreId) continue;
+      if (opts.profitCentreId && p.profitCentreId !== opts.profitCentreId)
+        continue;
       const pcName = p.profitCentreId
         ? (pcMap.get(p.profitCentreId)?.name ?? "Profit Centre")
         : "Unallocated";
@@ -1244,17 +1301,27 @@ export async function getProfitCentreCostCentreMatrixReport(
 
     for (const a of snap.allocs) {
       if (a.costCategoryId !== catId) continue;
-      if (snap.ccScope.restricted && !snap.ccScope.allowedIds.has(a.costCentreId)) continue;
+      if (
+        snap.ccScope.restricted &&
+        !snap.ccScope.allowedIds.has(a.costCentreId)
+      )
+        continue;
       const p = postingMap.get(a.voucherLineId);
       if (!p) continue;
-      if (snap.pcScope.restricted && p.profitCentreId && !snap.pcScope.allowedIds.has(p.profitCentreId)) {
+      if (
+        snap.pcScope.restricted &&
+        p.profitCentreId &&
+        !snap.pcScope.allowedIds.has(p.profitCentreId)
+      ) {
         continue;
       }
       const pcId = p.profitCentreId ?? "__null__";
       const key = `${a.costCentreId}|${pcId}`;
       const cur = cellMap.get(key) ?? {
         ccName: ccMap.get(a.costCentreId)?.name ?? "Cost Centre",
-        pcName: p.profitCentreId ? (pcMap.get(p.profitCentreId)?.name ?? "Unassigned") : "Unallocated",
+        pcName: p.profitCentreId
+          ? (pcMap.get(p.profitCentreId)?.name ?? "Unassigned")
+          : "Unallocated",
         paise: 0,
       };
       const signed = p.signedPaise >= 0 ? a.amountPaise : -a.amountPaise;
@@ -1306,7 +1373,9 @@ export async function getUnallocatedExceptionsReport(
     const snap = await loadCpcReportSnapshotInTx(tx, scope, opts);
     const catId = opts.costCategoryId ?? snap.primaryCatId;
     const allocatedLines = new Set(
-      snap.allocs.filter((a) => a.costCategoryId === catId).map((a) => a.voucherLineId),
+      snap.allocs
+        .filter((a) => a.costCategoryId === catId)
+        .map((a) => a.voucherLineId),
     );
     const applyFrom = snap.settings.cpcApplyFromDate;
 
@@ -1314,7 +1383,8 @@ export async function getUnallocatedExceptionsReport(
     let unallocPaise = 0;
 
     for (const p of snap.postings) {
-      const missingCc = snap.settings.trackCostCentres && !allocatedLines.has(p.lineId);
+      const missingCc =
+        snap.settings.trackCostCentres && !allocatedLines.has(p.lineId);
       const missingPc =
         snap.settings.trackProfitCentres && (!p.profitCentreId || p.isSystemPc);
       if (!missingCc && !missingPc) continue;
@@ -1462,8 +1532,7 @@ export async function verifyCpcGlReconciliation(
       cycleNetPaise += rc.amountPaise - rc.amountPaise;
     }
 
-    const reconciled =
-      checks.every((c) => c.reconciled) && cycleNetPaise === 0;
+    const reconciled = checks.every((c) => c.reconciled) && cycleNetPaise === 0;
 
     return {
       fromDate: snap.fromDate,
@@ -1622,12 +1691,17 @@ export async function getCpcDashboardWidgets(
       allocatedLines.add(a.voucherLineId);
       const p = postingMap.get(a.voucherLineId);
       if (!p || p.signedPaise >= 0) continue;
-      ccExp.set(a.costCentreId, (ccExp.get(a.costCentreId) ?? 0) + a.amountPaise);
+      ccExp.set(
+        a.costCentreId,
+        (ccExp.get(a.costCentreId) ?? 0) + a.amountPaise,
+      );
     }
     const ccNameMap = new Map(snap.costCentres.map((c) => [c.id, c.name]));
     const totalCcSpend = Array.from(ccExp.values()).reduce((a, b) => a + b, 0);
     const topCostCentres = Array.from(ccExp.entries())
-      .filter(([id]) => !snap.ccScope.restricted || snap.ccScope.allowedIds.has(id))
+      .filter(
+        ([id]) => !snap.ccScope.restricted || snap.ccScope.allowedIds.has(id),
+      )
       .sort((a, b) => b[1] - a[1])
       .slice(0, 5)
       .map(([id, expPaise]) => ({

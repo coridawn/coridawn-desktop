@@ -423,7 +423,9 @@ export async function updateCpcSettings(
     const nextEnabled =
       input.costProfitCentresEnabled ?? before.costProfitCentresEnabled;
     const defaultApplyDate =
-      nextEnabled && !before.cpcApplyFromDate && input.cpcApplyFromDate === undefined
+      nextEnabled &&
+      !before.cpcApplyFromDate &&
+      input.cpcApplyFromDate === undefined
         ? new Date().toISOString().slice(0, 10)
         : input.cpcApplyFromDate !== undefined
           ? input.cpcApplyFromDate
@@ -438,9 +440,11 @@ export async function updateCpcSettings(
         track_cost_categories = ${input.trackCostCategories ?? before.trackCostCategories},
         cpc_apply_from_date = ${defaultApplyDate},
         default_profit_centre_id = ${
-          (input.defaultProfitCentreId !== undefined
-            ? input.defaultProfitCentreId
-            : before.defaultProfitCentreId)
+          (
+            input.defaultProfitCentreId !== undefined
+              ? input.defaultProfitCentreId
+              : before.defaultProfitCentreId
+          )
             ? sql`${
                 input.defaultProfitCentreId !== undefined
                   ? input.defaultProfitCentreId
@@ -511,40 +515,207 @@ export function getSetupTemplateNodes(
   switch (templateId) {
     case "manufacturing":
       return [
-        { tempKey: "cc_prod", parentKey: null, code: "PROD", name: "Production", type: "production", kind: "cost_centre" },
-        { tempKey: "cc_mach", parentKey: "cc_prod", code: "PROD-MACH", name: "Machining", type: "production", kind: "cost_centre" },
-        { tempKey: "cc_assy", parentKey: "cc_prod", code: "PROD-ASSY", name: "Assembly", type: "production", kind: "cost_centre" },
-        { tempKey: "cc_qc", parentKey: null, code: "QC", name: "Quality Control", type: "service", kind: "cost_centre" },
-        { tempKey: "cc_stores", parentKey: null, code: "STORES", name: "Stores & Warehouse", type: "service", kind: "cost_centre" },
-        { tempKey: "cc_sell", parentKey: null, code: "SELL", name: "Selling & Distribution", type: "selling", kind: "cost_centre" },
-        { tempKey: "cc_admin", parentKey: null, code: "ADMIN", name: "Administration", type: "administration", kind: "cost_centre" },
-        { tempKey: "pc_mfg", parentKey: null, code: "MFG-1", name: "Manufacturing Plant 1", kind: "profit_centre" },
-        { tempKey: "pc_spares", parentKey: null, code: "SPARES", name: "Trading & Spares", kind: "profit_centre" },
+        {
+          tempKey: "cc_prod",
+          parentKey: null,
+          code: "PROD",
+          name: "Production",
+          type: "production",
+          kind: "cost_centre",
+        },
+        {
+          tempKey: "cc_mach",
+          parentKey: "cc_prod",
+          code: "PROD-MACH",
+          name: "Machining",
+          type: "production",
+          kind: "cost_centre",
+        },
+        {
+          tempKey: "cc_assy",
+          parentKey: "cc_prod",
+          code: "PROD-ASSY",
+          name: "Assembly",
+          type: "production",
+          kind: "cost_centre",
+        },
+        {
+          tempKey: "cc_qc",
+          parentKey: null,
+          code: "QC",
+          name: "Quality Control",
+          type: "service",
+          kind: "cost_centre",
+        },
+        {
+          tempKey: "cc_stores",
+          parentKey: null,
+          code: "STORES",
+          name: "Stores & Warehouse",
+          type: "service",
+          kind: "cost_centre",
+        },
+        {
+          tempKey: "cc_sell",
+          parentKey: null,
+          code: "SELL",
+          name: "Selling & Distribution",
+          type: "selling",
+          kind: "cost_centre",
+        },
+        {
+          tempKey: "cc_admin",
+          parentKey: null,
+          code: "ADMIN",
+          name: "Administration",
+          type: "administration",
+          kind: "cost_centre",
+        },
+        {
+          tempKey: "pc_mfg",
+          parentKey: null,
+          code: "MFG-1",
+          name: "Manufacturing Plant 1",
+          kind: "profit_centre",
+        },
+        {
+          tempKey: "pc_spares",
+          parentKey: null,
+          code: "SPARES",
+          name: "Trading & Spares",
+          kind: "profit_centre",
+        },
       ];
     case "trading":
       return [
-        { tempKey: "cc_sales", parentKey: null, code: "SALES", name: "Sales & Marketing", type: "selling", kind: "cost_centre" },
-        { tempKey: "cc_pur", parentKey: null, code: "PURCHASE", name: "Purchase & Procurement", type: "service", kind: "cost_centre" },
-        { tempKey: "cc_admin", parentKey: null, code: "ADMIN", name: "Administration", type: "administration", kind: "cost_centre" },
-        { tempKey: "pc_retail", parentKey: null, code: "MAIN-ST", name: "Main Store", kind: "profit_centre" },
-        { tempKey: "pc_b2b", parentKey: null, code: "WHOLESALE", name: "Wholesale B2B", kind: "profit_centre" },
+        {
+          tempKey: "cc_sales",
+          parentKey: null,
+          code: "SALES",
+          name: "Sales & Marketing",
+          type: "selling",
+          kind: "cost_centre",
+        },
+        {
+          tempKey: "cc_pur",
+          parentKey: null,
+          code: "PURCHASE",
+          name: "Purchase & Procurement",
+          type: "service",
+          kind: "cost_centre",
+        },
+        {
+          tempKey: "cc_admin",
+          parentKey: null,
+          code: "ADMIN",
+          name: "Administration",
+          type: "administration",
+          kind: "cost_centre",
+        },
+        {
+          tempKey: "pc_retail",
+          parentKey: null,
+          code: "MAIN-ST",
+          name: "Main Store",
+          kind: "profit_centre",
+        },
+        {
+          tempKey: "pc_b2b",
+          parentKey: null,
+          code: "WHOLESALE",
+          name: "Wholesale B2B",
+          kind: "profit_centre",
+        },
       ];
     case "services":
       return [
-        { tempKey: "cc_proj", parentKey: null, code: "PROJECTS", name: "Client Projects", type: "project", kind: "cost_centre" },
-        { tempKey: "cc_deliv", parentKey: null, code: "DELIVERY", name: "Delivery & Ops", type: "service", kind: "cost_centre" },
-        { tempKey: "cc_admin", parentKey: null, code: "ADMIN", name: "Administration", type: "administration", kind: "cost_centre" },
-        { tempKey: "pc_retainer", parentKey: null, code: "RETAINER", name: "Managed Retainers", kind: "profit_centre" },
-        { tempKey: "pc_consult", parentKey: null, code: "CONSULT", name: "Consulting Projects", kind: "profit_centre" },
+        {
+          tempKey: "cc_proj",
+          parentKey: null,
+          code: "PROJECTS",
+          name: "Client Projects",
+          type: "project",
+          kind: "cost_centre",
+        },
+        {
+          tempKey: "cc_deliv",
+          parentKey: null,
+          code: "DELIVERY",
+          name: "Delivery & Ops",
+          type: "service",
+          kind: "cost_centre",
+        },
+        {
+          tempKey: "cc_admin",
+          parentKey: null,
+          code: "ADMIN",
+          name: "Administration",
+          type: "administration",
+          kind: "cost_centre",
+        },
+        {
+          tempKey: "pc_retainer",
+          parentKey: null,
+          code: "RETAINER",
+          name: "Managed Retainers",
+          kind: "profit_centre",
+        },
+        {
+          tempKey: "pc_consult",
+          parentKey: null,
+          code: "CONSULT",
+          name: "Consulting Projects",
+          kind: "profit_centre",
+        },
       ];
     case "retail_d2c":
       return [
-        { tempKey: "cc_store", parentKey: null, code: "STORES", name: "Store Operations", type: "selling", kind: "cost_centre" },
-        { tempKey: "cc_wh", parentKey: null, code: "WAREHOUSE", name: "Fulfilment & Warehouse", type: "service", kind: "cost_centre" },
-        { tempKey: "cc_mkt", parentKey: null, code: "MKT", name: "Marketing", type: "selling", kind: "cost_centre" },
-        { tempKey: "cc_admin", parentKey: null, code: "ADMIN", name: "Administration", type: "administration", kind: "cost_centre" },
-        { tempKey: "pc_flagship", parentKey: null, code: "RETAIL", name: "Retail Stores", kind: "profit_centre" },
-        { tempKey: "pc_d2c", parentKey: null, code: "ONLINE", name: "Online D2C", kind: "profit_centre" },
+        {
+          tempKey: "cc_store",
+          parentKey: null,
+          code: "STORES",
+          name: "Store Operations",
+          type: "selling",
+          kind: "cost_centre",
+        },
+        {
+          tempKey: "cc_wh",
+          parentKey: null,
+          code: "WAREHOUSE",
+          name: "Fulfilment & Warehouse",
+          type: "service",
+          kind: "cost_centre",
+        },
+        {
+          tempKey: "cc_mkt",
+          parentKey: null,
+          code: "MKT",
+          name: "Marketing",
+          type: "selling",
+          kind: "cost_centre",
+        },
+        {
+          tempKey: "cc_admin",
+          parentKey: null,
+          code: "ADMIN",
+          name: "Administration",
+          type: "administration",
+          kind: "cost_centre",
+        },
+        {
+          tempKey: "pc_flagship",
+          parentKey: null,
+          code: "RETAIL",
+          name: "Retail Stores",
+          kind: "profit_centre",
+        },
+        {
+          tempKey: "pc_d2c",
+          parentKey: null,
+          code: "ONLINE",
+          name: "Online D2C",
+          kind: "profit_centre",
+        },
       ];
     case "blank":
     default:
@@ -639,7 +810,7 @@ export async function runCpcSetupWizard(
             ${parentId ? sql`${parentId}::uuid` : sql`NULL`},
             ${node.code.trim().toUpperCase()},
             ${node.name.trim()},
-            ${parentId ? ccNodes.find((n) => n.tempKey === node.parentKey)?.name ?? null : null},
+            ${parentId ? (ccNodes.find((n) => n.tempKey === node.parentKey)?.name ?? null) : null},
             ${node.type ?? "other"},
             'active',
             '',
@@ -835,7 +1006,12 @@ export async function listCostCategories(
 export async function createCostCategoryInTx(
   tx: Tx,
   scope: ReportScope,
-  rawInput: { code: string; name: string; active?: boolean; sortOrder?: number },
+  rawInput: {
+    code: string;
+    name: string;
+    active?: boolean;
+    sortOrder?: number;
+  },
 ): Promise<CostCategoryRow> {
   const input = createCostCategorySchema.parse(rawInput);
   await assertCpcPermission(tx, scope, "cc.manage");
@@ -881,7 +1057,12 @@ export async function createCostCategoryInTx(
 
 export async function createCostCategory(
   scope: ReportScope,
-  rawInput: { code: string; name: string; active?: boolean; sortOrder?: number },
+  rawInput: {
+    code: string;
+    name: string;
+    active?: boolean;
+    sortOrder?: number;
+  },
   customClient?: Sql,
 ): Promise<CostCategoryRow> {
   const client = customClient ?? pgClient;
@@ -1053,9 +1234,7 @@ export async function listCostCentresInTx(
     const budgetPaise = budgetMap.get(r.id) ?? 0;
     const usedPct =
       budgetPaise > 0
-        ? Number(
-            new Decimal(mtdPaise).div(budgetPaise).times(100).toFixed(1),
-          )
+        ? Number(new Decimal(mtdPaise).div(budgetPaise).times(100).toFixed(1))
         : null;
     return {
       id: r.id,
@@ -1130,12 +1309,19 @@ export async function createCostCentreInTx(
       LIMIT 1
     `);
     const p = pRows[0];
-    if (!p) throw new CpcValidationError("Selected parent cost centre was not found.");
+    if (!p)
+      throw new CpcValidationError(
+        "Selected parent cost centre was not found.",
+      );
     if (p.category_id && p.category_id !== categoryId) {
-      throw new CpcValidationError("Parent cost centre belongs to a different cost category.");
+      throw new CpcValidationError(
+        "Parent cost centre belongs to a different cost category.",
+      );
     }
     if (p.depth >= 6) {
-      throw new CpcValidationError("Cost centre hierarchy cannot exceed depth 6.");
+      throw new CpcValidationError(
+        "Cost centre hierarchy cannot exceed depth 6.",
+      );
     }
     parentPath = p.path || `/${p.id}/`;
     depth = p.depth + 1;
@@ -1143,7 +1329,9 @@ export async function createCostCentreInTx(
   }
 
   if (input.validFrom && input.validTo && input.validTo < input.validFrom) {
-    throw new CpcValidationError("Valid-to date cannot be earlier than valid-from date.");
+    throw new CpcValidationError(
+      "Valid-to date cannot be earlier than valid-from date.",
+    );
   }
 
   const dupSibling = await tx.execute<{ id: string }>(sql`
@@ -1173,9 +1361,13 @@ export async function createCostCentreInTx(
       AND code IS NOT NULL
   `);
   const codeSet = new Set(existingCodesRows.map((r) => r.code.toLowerCase()));
-  const code = (input.code?.trim() || suggestCode(input.name, codeSet)).toUpperCase();
+  const code = (
+    input.code?.trim() || suggestCode(input.name, codeSet)
+  ).toUpperCase();
   if (codeSet.has(code.toLowerCase())) {
-    throw new CpcValidationError(`Cost centre code "${code}" is already in use.`);
+    throw new CpcValidationError(
+      `Cost centre code "${code}" is already in use.`,
+    );
   }
 
   const inserted = await tx.execute<{ id: string }>(sql`
@@ -1296,7 +1488,9 @@ export async function updateCostCentreInTx(
   const nextValidTo =
     input.validTo !== undefined ? input.validTo : current.valid_to;
   if (nextValidFrom && nextValidTo && nextValidTo < nextValidFrom) {
-    throw new CpcValidationError("Valid-to date cannot be earlier than valid-from date.");
+    throw new CpcValidationError(
+      "Valid-to date cannot be earlier than valid-from date.",
+    );
   }
 
   let nextPath = current.path;
@@ -1305,7 +1499,9 @@ export async function updateCostCentreInTx(
 
   if (nextParentId !== current.parent_id) {
     if (nextParentId === id) {
-      throw new CpcValidationError("A cost centre cannot be its own parent (cycle detected).");
+      throw new CpcValidationError(
+        "A cost centre cannot be its own parent (cycle detected).",
+      );
     }
     let parentPath = "/";
     let parentDepth = 0;
@@ -1321,9 +1517,12 @@ export async function updateCostCentreInTx(
         LIMIT 1
       `);
       const p = pRows[0];
-      if (!p) throw new CpcValidationError("Target parent cost centre not found.");
+      if (!p)
+        throw new CpcValidationError("Target parent cost centre not found.");
       if (p.path.includes(`/${id}/`)) {
-        throw new CpcValidationError("Cannot move a cost centre under one of its descendants (cycle detected).");
+        throw new CpcValidationError(
+          "Cannot move a cost centre under one of its descendants (cycle detected).",
+        );
       }
       parentPath = p.path;
       parentDepth = p.depth;
@@ -1338,7 +1537,9 @@ export async function updateCostCentreInTx(
       current.path,
     );
     if (parentDepth + 1 + subtreeOffset > 6) {
-      throw new CpcValidationError("Move would exceed maximum cost centre hierarchy depth of 6.");
+      throw new CpcValidationError(
+        "Move would exceed maximum cost centre hierarchy depth of 6.",
+      );
     }
     nextDepth = parentDepth + 1;
     nextPath = `${parentPath}${id}/`;
@@ -1383,7 +1584,9 @@ export async function updateCostCentreInTx(
     LIMIT 1
   `);
   if (dupSibling[0]) {
-    throw new CpcValidationError(`${nextName} already exists under this parent.`);
+    throw new CpcValidationError(
+      `${nextName} already exists under this parent.`,
+    );
   }
 
   if (nextCode) {
@@ -1396,7 +1599,9 @@ export async function updateCostCentreInTx(
       LIMIT 1
     `);
     if (dupCode[0]) {
-      throw new CpcValidationError(`Code "${nextCode}" is already used by another cost centre.`);
+      throw new CpcValidationError(
+        `Code "${nextCode}" is already used by another cost centre.`,
+      );
     }
   }
 
@@ -1541,7 +1746,8 @@ export async function getCentreImpactPreviewInTx(
 
   const parts: string[] = [];
   if (draftVoucherCount > 0) parts.push(`${draftVoucherCount} draft vouchers`);
-  if (postedVoucherCount > 0) parts.push(`${postedVoucherCount} posted vouchers`);
+  if (postedVoucherCount > 0)
+    parts.push(`${postedVoucherCount} posted vouchers`);
   if (openPoCount > 0) parts.push(`${openPoCount} open POs`);
   if (budgetLineCount > 0) parts.push(`${budgetLineCount} budget lines`);
   if (childCount > 0) parts.push(`${childCount} sub-centres`);
@@ -1581,7 +1787,12 @@ export async function deleteOrArchiveCostCentre(
   const client = customClient ?? pgClient;
   return withTenantTx(client, scope.companyId, scope.userId, async (tx) => {
     await assertCpcPermission(tx, scope, "cc.manage");
-    const impact = await getCentreImpactPreviewInTx(tx, scope, "cost_centre", id);
+    const impact = await getCentreImpactPreviewInTx(
+      tx,
+      scope,
+      "cost_centre",
+      id,
+    );
     if (impact.childCount > 0) {
       throw new CpcValidationError("Move or delete child cost centres first.");
     }
@@ -1680,7 +1891,11 @@ export async function listReportingSegments(
 export async function listProfitCentresInTx(
   tx: Tx,
   scope: ReportScope,
-  options?: { status?: CentreStatus; ownerUserId?: string; forPosting?: boolean },
+  options?: {
+    status?: CentreStatus;
+    ownerUserId?: string;
+    forPosting?: boolean;
+  },
 ): Promise<ProfitCentreRow[]> {
   await ensureUnassignedPcInTx(tx, scope.companyId);
   const access = await getUserAllowedCentreScope(
@@ -1814,7 +2029,11 @@ export async function listProfitCentresInTx(
 
 export async function listProfitCentres(
   scope: ReportScope,
-  options?: { status?: CentreStatus; ownerUserId?: string; forPosting?: boolean },
+  options?: {
+    status?: CentreStatus;
+    ownerUserId?: string;
+    forPosting?: boolean;
+  },
   customClient?: Sql,
 ): Promise<ProfitCentreRow[]> {
   const client = customClient ?? pgClient;
@@ -1847,8 +2066,12 @@ export async function createProfitCentreInTx(
     `);
     const p = pRows[0];
     if (!p) throw new CpcValidationError("Parent profit centre not found.");
-    if (p.is_system) throw new CpcValidationError('Cannot nest under system "Unassigned".');
-    if (p.depth >= 6) throw new CpcValidationError("Profit centre hierarchy cannot exceed depth 6.");
+    if (p.is_system)
+      throw new CpcValidationError('Cannot nest under system "Unassigned".');
+    if (p.depth >= 6)
+      throw new CpcValidationError(
+        "Profit centre hierarchy cannot exceed depth 6.",
+      );
     parentPath = p.path || `/${p.id}/`;
     depth = p.depth + 1;
     parentName = p.name;
@@ -1877,9 +2100,13 @@ export async function createProfitCentreInTx(
     SELECT code FROM profit_centre WHERE company_id = ${scope.companyId}::uuid
   `);
   const codeSet = new Set(codesRows.map((r) => r.code.toLowerCase()));
-  const code = (input.code?.trim() || suggestCode(input.name, codeSet)).toUpperCase();
+  const code = (
+    input.code?.trim() || suggestCode(input.name, codeSet)
+  ).toUpperCase();
   if (codeSet.has(code.toLowerCase())) {
-    throw new CpcValidationError(`Profit centre code "${code}" is already in use.`);
+    throw new CpcValidationError(
+      `Profit centre code "${code}" is already in use.`,
+    );
   }
 
   const inserted = await tx.execute<{ id: string }>(sql`
@@ -1973,7 +2200,9 @@ export async function updateProfitCentreInTx(
   const cur = rows[0];
   if (!cur) throw new CpcValidationError("Profit centre not found.");
   if (cur.is_system) {
-    throw new CpcValidationError('System profit centre "Unassigned" cannot be modified.');
+    throw new CpcValidationError(
+      'System profit centre "Unassigned" cannot be modified.',
+    );
   }
 
   const nextParentId =
@@ -1998,10 +2227,14 @@ export async function updateProfitCentreInTx(
         LIMIT 1
       `);
       const p = pRows[0];
-      if (!p) throw new CpcValidationError("Target parent profit centre not found.");
-      if (p.is_system) throw new CpcValidationError('Cannot nest under "Unassigned".');
+      if (!p)
+        throw new CpcValidationError("Target parent profit centre not found.");
+      if (p.is_system)
+        throw new CpcValidationError('Cannot nest under "Unassigned".');
       if (p.path.includes(`/${id}/`)) {
-        throw new CpcValidationError("Cannot move a profit centre under its descendant (cycle detected).");
+        throw new CpcValidationError(
+          "Cannot move a profit centre under its descendant (cycle detected).",
+        );
       }
       parentPath = p.path;
       parentDepth = p.depth;
@@ -2103,11 +2336,20 @@ export async function deleteOrArchiveProfitCentre(
       LIMIT 1
     `);
     if (check[0]?.is_system) {
-      throw new CpcValidationError('System profit centre "Unassigned" cannot be deleted or closed.');
+      throw new CpcValidationError(
+        'System profit centre "Unassigned" cannot be deleted or closed.',
+      );
     }
-    const impact = await getCentreImpactPreviewInTx(tx, scope, "profit_centre", id);
+    const impact = await getCentreImpactPreviewInTx(
+      tx,
+      scope,
+      "profit_centre",
+      id,
+    );
     if (impact.childCount > 0) {
-      throw new CpcValidationError("Move or delete child profit centres first.");
+      throw new CpcValidationError(
+        "Move or delete child profit centres first.",
+      );
     }
     if (impact.canHardDelete) {
       await tx.execute(sql`
@@ -2149,7 +2391,11 @@ export async function listAllocationTemplates(
       id: string;
       name: string;
       cost_category_id: string | null;
-      rows: Array<{ costCentreId: string; costCentreName?: string; percent: string }>;
+      rows: Array<{
+        costCentreId: string;
+        costCentreName?: string;
+        percent: string;
+      }>;
       is_active: boolean;
     }>(sql`
       SELECT id::text, name, cost_category_id::text, rows, is_active
@@ -2172,7 +2418,11 @@ export async function saveAllocationTemplate(
   input: {
     name: string;
     costCategoryId?: string | null;
-    rows: Array<{ costCentreId: string; costCentreName?: string; percent: string }>;
+    rows: Array<{
+      costCentreId: string;
+      costCentreName?: string;
+      percent: string;
+    }>;
   },
   customClient?: Sql,
 ): Promise<AllocationTemplateDto> {
@@ -2194,7 +2444,11 @@ export async function saveAllocationTemplate(
       id: string;
       name: string;
       cost_category_id: string | null;
-      rows: Array<{ costCentreId: string; costCentreName?: string; percent: string }>;
+      rows: Array<{
+        costCentreId: string;
+        costCentreName?: string;
+        percent: string;
+      }>;
       is_active: boolean;
     }>(sql`
       INSERT INTO allocation_template (company_id, name, cost_category_id, rows, created_by)

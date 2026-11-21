@@ -183,14 +183,19 @@ export function AccountingImpactSheet({
           costCentreId: a.costCentreId,
           costCentreName:
             a.costCentreName ||
-            cpcContext?.costCentres.find((c) => c.id === a.costCentreId)?.name ||
+            cpcContext?.costCentres.find((c) => c.id === a.costCentreId)
+              ?.name ||
             "Cost Centre",
           amount:
             a.amount ??
             (a.amountPaise !== null && a.amountPaise !== undefined
               ? new Decimal(a.amountPaise).div(100).toFixed(2)
               : null),
-          sharePercent: a.sharePercent ?? (a.percent !== undefined && a.percent !== null ? String(a.percent) : null),
+          sharePercent:
+            a.sharePercent ??
+            (a.percent !== undefined && a.percent !== null
+              ? String(a.percent)
+              : null),
         }));
         const isPnLAccount =
           !isParty &&
@@ -730,20 +735,25 @@ export function AccountingImpactSheet({
                                 ({line.narration})
                               </span>
                             )}
-                            {cpcContext?.enabled && line.ccAllocItems.length > 0 && (
-                              <div className="flex flex-wrap items-center gap-1.5 pl-2">
-                                {line.ccAllocItems.map((cc, ccIdx) => (
-                                  <Badge
-                                    key={`${cc.costCentreId}-${ccIdx}`}
-                                    variant="secondary"
-                                  >
-                                    {cc.costCentreName}
-                                    {cc.sharePercent ? ` (${Number(cc.sharePercent).toFixed(0)}%)` : ""}
-                                    {cc.amount ? ` · ${formatInr(cc.amount)}` : ""}
-                                  </Badge>
-                                ))}
-                              </div>
-                            )}
+                            {cpcContext?.enabled &&
+                              line.ccAllocItems.length > 0 && (
+                                <div className="flex flex-wrap items-center gap-1.5 pl-2">
+                                  {line.ccAllocItems.map((cc, ccIdx) => (
+                                    <Badge
+                                      key={`${cc.costCentreId}-${ccIdx}`}
+                                      variant="secondary"
+                                    >
+                                      {cc.costCentreName}
+                                      {cc.sharePercent
+                                        ? ` (${Number(cc.sharePercent).toFixed(0)}%)`
+                                        : ""}
+                                      {cc.amount
+                                        ? ` · ${formatInr(cc.amount)}`
+                                        : ""}
+                                    </Badge>
+                                  ))}
+                                </div>
+                              )}
                           </div>
                         </TableCell>
                         <TableCell className="px-3 py-2.5 text-muted-foreground capitalize">

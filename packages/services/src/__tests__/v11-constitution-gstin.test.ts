@@ -38,7 +38,9 @@ describe("v11 Phase 3: Business Constitution (8 options) & GSTIN Auto-Fetch (S1,
     expect(checkPanConstitutionWarning("AAJCT1081G", "pvt_ltd")).toBeNull();
     expect(checkPanConstitutionWarning("AAJCT1081G", "public_ltd")).toBeNull();
     expect(checkPanConstitutionWarning("AAJCT1081G", "opc")).toBeNull();
-    expect(checkPanConstitutionWarning("ABCPK1234A", "proprietorship")).toBeNull();
+    expect(
+      checkPanConstitutionWarning("ABCPK1234A", "proprietorship"),
+    ).toBeNull();
     expect(checkPanConstitutionWarning("ABCFK1234A", "llp")).toBeNull();
     expect(checkPanConstitutionWarning("ABCHK1234A", "huf")).toBeNull();
 

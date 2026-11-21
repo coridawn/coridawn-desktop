@@ -248,9 +248,7 @@ export function PromptInput({
           items?: MentionCandidate[];
         };
         if (!cancelled && json.ok && Array.isArray(json.items)) {
-          setContextSearchItems(
-            json.items.filter((i) => i.kind !== "page"),
-          );
+          setContextSearchItems(json.items.filter((i) => i.kind !== "page"));
         }
       } finally {
         if (!cancelled) setLoadingContextSearch(false);
@@ -463,14 +461,26 @@ export function PromptInput({
                   }
                 >
                   {effortLevel === "smart" ? (
-                    <SparklesIcon className="size-3.5 text-ai" aria-hidden="true" />
+                    <SparklesIcon
+                      className="size-3.5 text-ai"
+                      aria-hidden="true"
+                    />
                   ) : effortLevel === "fast" ? (
-                    <ZapIcon className="size-3.5 text-muted-foreground" aria-hidden="true" />
+                    <ZapIcon
+                      className="size-3.5 text-muted-foreground"
+                      aria-hidden="true"
+                    />
                   ) : (
-                    <SlidersIcon className="size-3.5 text-muted-foreground" aria-hidden="true" />
+                    <SlidersIcon
+                      className="size-3.5 text-muted-foreground"
+                      aria-hidden="true"
+                    />
                   )}
                   <span>{currentEffortMeta.label}</span>
-                  <ChevronDownIcon className="size-3 text-muted-foreground" aria-hidden="true" />
+                  <ChevronDownIcon
+                    className="size-3 text-muted-foreground"
+                    aria-hidden="true"
+                  />
                 </PopoverTrigger>
                 <PopoverContent align="start" side="top" className="w-64 p-1.5">
                   <div className="px-2 py-1 text-xs font-medium text-muted-foreground">
@@ -542,7 +552,10 @@ export function PromptInput({
                       ? `@ Context (${mentions.length})`
                       : "@ Add context"}
                   </span>
-                  <ChevronDownIcon className="size-3 text-muted-foreground" aria-hidden="true" />
+                  <ChevronDownIcon
+                    className="size-3 text-muted-foreground"
+                    aria-hidden="true"
+                  />
                 </PopoverTrigger>
                 <PopoverContent
                   align="start"
@@ -576,7 +589,9 @@ export function PromptInput({
                             Records on this screen
                           </span>
                           {filteredTableRecords.map((rec) => {
-                            const selected = mentions.some((m) => m.id === rec.id);
+                            const selected = mentions.some(
+                              (m) => m.id === rec.id,
+                            );
                             return (
                               <button
                                 key={rec.id}
@@ -618,7 +633,9 @@ export function PromptInput({
                             Software pages
                           </span>
                           {filteredPages.slice(0, 12).map((pg) => {
-                            const selected = mentions.some((m) => m.id === pg.id);
+                            const selected = mentions.some(
+                              (m) => m.id === pg.id,
+                            );
                             return (
                               <button
                                 key={pg.id}
@@ -650,7 +667,8 @@ export function PromptInput({
                         </div>
                       )}
 
-                      {(loadingContextSearch || contextSearchItems.length > 0) && (
+                      {(loadingContextSearch ||
+                        contextSearchItems.length > 0) && (
                         <div className="flex flex-col gap-0.5">
                           <span className="px-1 text-xs font-medium text-muted-foreground">
                             {loadingContextSearch

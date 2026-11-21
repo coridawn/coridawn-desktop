@@ -260,12 +260,16 @@ describe("v11 Phase 1: Multi-Godown Integrity (PO -> GRN -> Bill -> Stock) & Ope
     );
     expect(
       history.some((h) =>
-        h.displayLabel?.includes(`${grn.grnNumber} · IN 5.0000 · Sector 10 Godown`),
+        h.displayLabel?.includes(
+          `${grn.grnNumber} · IN 5.0000 · Sector 10 Godown`,
+        ),
       ),
     ).toBe(true);
     expect(
       history.some((h) =>
-        h.displayLabel?.includes(`${grn.grnNumber} · IN 1.0000 · New Delhi Godown`),
+        h.displayLabel?.includes(
+          `${grn.grnNumber} · IN 1.0000 · New Delhi Godown`,
+        ),
       ),
     ).toBe(true);
 

@@ -13,10 +13,7 @@ import type { Tenant } from "@/lib/tenant-context";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Checkbox } from "@indisoftpro/ui/components/ui/checkbox";
-import {
-  Dialog,
-  DialogPopup,
-} from "@indisoftpro/ui/components/ui/dialog";
+import { Dialog, DialogPopup } from "@indisoftpro/ui/components/ui/dialog";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Kbd } from "@indisoftpro/ui/components/ui/kbd";
 import {
@@ -404,17 +401,17 @@ export function CommandPalette({
     // `>` prefix: filter strictly to actions (createActions + manifest actions + star actions)
     if (isActionPrefix) {
       const q = effectiveQuery.toLowerCase();
-      const createActions = getVisibleCreateActions({ hideAdvanced }).map<UnifiedSearchItem>(
-        (act) => ({
-          id: `create:${act.id}`,
-          category: "actions",
-          title: `New ${act.label}`,
-          description: act.description,
-          kindTag: "Action",
-          href: act.href,
-          icon: getNavIcon(act.icon),
-        }),
-      );
+      const createActions = getVisibleCreateActions({
+        hideAdvanced,
+      }).map<UnifiedSearchItem>((act) => ({
+        id: `create:${act.id}`,
+        category: "actions",
+        title: `New ${act.label}`,
+        description: act.description,
+        kindTag: "Action",
+        href: act.href,
+        icon: getNavIcon(act.icon),
+      }));
       const combined = [...createActions, ...starActionItems];
       if (!q) return combined;
       return combined.filter(
@@ -903,28 +900,30 @@ export function CommandPalette({
         </div>
 
         {/* Result-type chips with live counts (shown when query is non-empty) */}
-        {query.trim().length > 0 && categoryCounts.all > 0 && !isActionPrefix && (
-          <div className="flex flex-wrap items-center gap-1.5 border-b border-border/60 px-3.5 py-2">
-            {(Object.keys(CATEGORY_LABELS) as ResultCategory[]).map((cat) => {
-              const count = categoryCounts[cat];
-              if (cat !== "all" && count === 0) return null;
-              const isSelected = activeCategory === cat;
-              return (
-                <Button
-                  key={cat}
-                  type="button"
-                  size="xs"
-                  variant={isSelected ? "primary" : "secondary"}
-                  onClick={() => setActiveCategory(cat)}
-                  className="h-6 rounded-full px-2.5 text-xs font-medium tabular-nums"
-                >
-                  {CATEGORY_LABELS[cat]}{" "}
-                  <span className="opacity-75">{count}</span>
-                </Button>
-              );
-            })}
-          </div>
-        )}
+        {query.trim().length > 0 &&
+          categoryCounts.all > 0 &&
+          !isActionPrefix && (
+            <div className="flex flex-wrap items-center gap-1.5 border-b border-border/60 px-3.5 py-2">
+              {(Object.keys(CATEGORY_LABELS) as ResultCategory[]).map((cat) => {
+                const count = categoryCounts[cat];
+                if (cat !== "all" && count === 0) return null;
+                const isSelected = activeCategory === cat;
+                return (
+                  <Button
+                    key={cat}
+                    type="button"
+                    size="xs"
+                    variant={isSelected ? "primary" : "secondary"}
+                    onClick={() => setActiveCategory(cat)}
+                    className="h-6 rounded-full px-2.5 text-xs font-medium tabular-nums"
+                  >
+                    {CATEGORY_LABELS[cat]}{" "}
+                    <span className="opacity-75">{count}</span>
+                  </Button>
+                );
+              })}
+            </div>
+          )}
 
         {/* Results listbox */}
         <div
@@ -937,7 +936,10 @@ export function CommandPalette({
             fav?.favoritesEnabled &&
             emptyStateItems.starred.length === 0 && (
               <div className="mx-2 mb-2 flex items-center gap-2 rounded-lg border border-dashed border-border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
-                <StarIcon className="size-3.5 shrink-0 text-amber-500" aria-hidden="true" />
+                <StarIcon
+                  className="size-3.5 shrink-0 text-amber-500"
+                  aria-hidden="true"
+                />
                 <span>
                   Tip: Star any page (<Kbd>Alt+Shift+S</Kbd>) to pin it here.
                 </span>
@@ -963,9 +965,7 @@ export function CommandPalette({
                       type="button"
                       variant="ghost"
                       onMouseEnter={() => setActiveIndex(idx)}
-                      onClick={(e) =>
-                        executeItem(item, e.ctrlKey || e.metaKey)
-                      }
+                      onClick={(e) => executeItem(item, e.ctrlKey || e.metaKey)}
                       className={cn(
                         "flex h-auto w-full items-center justify-between gap-3 rounded-xl px-2.5 py-2 text-left font-normal transition-colors duration-fast",
                         isActive ? "bg-muted" : "hover:bg-muted/60",
@@ -1023,7 +1023,10 @@ export function CommandPalette({
           {/* Tier 3 AI thinking row */}
           {aiLoading && (
             <div className="flex items-center gap-2 px-3 py-2 text-xs text-muted-foreground animate-pulse">
-              <SparklesIcon className="size-3.5 text-primary" aria-hidden="true" />
+              <SparklesIcon
+                className="size-3.5 text-primary"
+                aria-hidden="true"
+              />
               <span>Indi is thinking…</span>
             </div>
           )}
@@ -1050,7 +1053,10 @@ export function CommandPalette({
                   onClick={handleAskIndi}
                   className="gap-1.5"
                 >
-                  <SparklesIcon className="size-3.5 text-primary" aria-hidden="true" />
+                  <SparklesIcon
+                    className="size-3.5 text-primary"
+                    aria-hidden="true"
+                  />
                   <span>Ask Indi: &ldquo;{query.trim()}&rdquo;</span>
                 </Button>
               </div>

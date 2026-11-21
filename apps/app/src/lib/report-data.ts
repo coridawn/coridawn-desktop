@@ -1341,7 +1341,9 @@ export async function loadReport(
         cells: cpcRes.columns.map((c) => {
           const cell = r.cells[c.key] ?? { text: DASH };
           const formattedText =
-            c.numeric && cell.value !== undefined ? money(cell.value) : cell.text;
+            c.numeric && cell.value !== undefined
+              ? money(cell.value)
+              : cell.text;
           return {
             text: formattedText,
             value: cell.value,

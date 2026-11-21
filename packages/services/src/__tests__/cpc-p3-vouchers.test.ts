@@ -202,9 +202,19 @@ afterAll(async () => {
 describe("CPC Phase 3: Vouchers, Splits, Procurement & Reclassification", () => {
   it("computes deterministic 3-way split rounding (100000 -> 33334 + 33333 + 33333) and posts multi-category splits independently", async () => {
     const shares = splitAmountPaise(100000, [
-      { costCentreId: ccDeptAId, costCentreName: "Alpha", weight: 1, code: "A" },
+      {
+        costCentreId: ccDeptAId,
+        costCentreName: "Alpha",
+        weight: 1,
+        code: "A",
+      },
       { costCentreId: ccDeptBId, costCentreName: "Beta", weight: 1, code: "B" },
-      { costCentreId: ccDeptCId, costCentreName: "Gamma", weight: 1, code: "C" },
+      {
+        costCentreId: ccDeptCId,
+        costCentreName: "Gamma",
+        weight: 1,
+        code: "C",
+      },
     ]);
     expect(shares.map((s) => s.amountPaise)).toEqual([33334, 33333, 33333]);
     expect(shares.reduce((a, b) => a + b.amountPaise, 0)).toBe(100000);
@@ -227,10 +237,27 @@ describe("CPC Phase 3: Vouchers, Splits, Procurement & Reclassification", () => 
           credit: "0.00",
           profitCentreId: pcNorthId,
           costCentreAllocations: [
-            { costCategoryId: primaryCatId, costCentreId: ccDeptAId, shareBasis: "equal" },
-            { costCategoryId: primaryCatId, costCentreId: ccDeptBId, shareBasis: "equal" },
-            { costCategoryId: primaryCatId, costCentreId: ccDeptCId, shareBasis: "equal" },
-            { costCategoryId: projectCatId, costCentreId: ccProjXId, percent: "100", shareBasis: "percent" },
+            {
+              costCategoryId: primaryCatId,
+              costCentreId: ccDeptAId,
+              shareBasis: "equal",
+            },
+            {
+              costCategoryId: primaryCatId,
+              costCentreId: ccDeptBId,
+              shareBasis: "equal",
+            },
+            {
+              costCategoryId: primaryCatId,
+              costCentreId: ccDeptCId,
+              shareBasis: "equal",
+            },
+            {
+              costCategoryId: projectCatId,
+              costCentreId: ccProjXId,
+              percent: "100",
+              shareBasis: "percent",
+            },
           ],
         },
         { accountId: cashLedgerId, debit: "0.00", credit: "1000.00" },
@@ -246,7 +273,11 @@ describe("CPC Phase 3: Vouchers, Splits, Procurement & Reclassification", () => 
       JOIN voucher_line vl ON vl.id = cca.voucher_line_id
       WHERE vl.voucher_id = ${posted.voucherId}::uuid
         AND cca.superseded_by IS NULL
-    `) as Array<{ cost_category_id: string; cost_centre_id: string; amount_paise: number }>;
+    `) as Array<{
+      cost_category_id: string;
+      cost_centre_id: string;
+      amount_paise: number;
+    }>;
 
     const cat1Rows = rows.filter((r) => r.cost_category_id === primaryCatId);
     const cat2Rows = rows.filter((r) => r.cost_category_id === projectCatId);
@@ -448,7 +479,11 @@ describe("CPC Phase 3: Vouchers, Splits, Procurement & Reclassification", () => 
         AND v.date = '2026-04-16'
         AND v.voucher_type = 'journal'
         AND v.id <> ${salePost.voucherId}::uuid
-    `) as Array<{ profit_centre_id: string | null; voucher_type: string; narration: string | null }>;
+    `) as Array<{
+      profit_centre_id: string | null;
+      voucher_type: string;
+      narration: string | null;
+    }>;
 
     expect(cogsRows.length).toBeGreaterThan(0);
     expect(cogsRows.some((r) => r.profit_centre_id === pcNorthId)).toBe(true);

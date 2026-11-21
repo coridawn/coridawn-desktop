@@ -40,60 +40,232 @@ const TEMPLATE_PRESETS: Array<{
   {
     id: "trading",
     title: "Trading",
-    description: "Sales, Purchase, Admin cost centres + Store & Wholesale profit centres.",
+    description:
+      "Sales, Purchase, Admin cost centres + Store & Wholesale profit centres.",
     nodes: [
-      { tempKey: "cc_sales", parentKey: null, code: "SALES", name: "Sales & Marketing", type: "selling", kind: "cost_centre" },
-      { tempKey: "cc_pur", parentKey: null, code: "PURCHASE", name: "Purchase & Procurement", type: "service", kind: "cost_centre" },
-      { tempKey: "cc_admin", parentKey: null, code: "ADMIN", name: "Administration", type: "administration", kind: "cost_centre" },
-      { tempKey: "pc_retail", parentKey: null, code: "MAIN-ST", name: "Main Store", kind: "profit_centre" },
-      { tempKey: "pc_b2b", parentKey: null, code: "WHOLESALE", name: "Wholesale B2B", kind: "profit_centre" },
+      {
+        tempKey: "cc_sales",
+        parentKey: null,
+        code: "SALES",
+        name: "Sales & Marketing",
+        type: "selling",
+        kind: "cost_centre",
+      },
+      {
+        tempKey: "cc_pur",
+        parentKey: null,
+        code: "PURCHASE",
+        name: "Purchase & Procurement",
+        type: "service",
+        kind: "cost_centre",
+      },
+      {
+        tempKey: "cc_admin",
+        parentKey: null,
+        code: "ADMIN",
+        name: "Administration",
+        type: "administration",
+        kind: "cost_centre",
+      },
+      {
+        tempKey: "pc_retail",
+        parentKey: null,
+        code: "MAIN-ST",
+        name: "Main Store",
+        kind: "profit_centre",
+      },
+      {
+        tempKey: "pc_b2b",
+        parentKey: null,
+        code: "WHOLESALE",
+        name: "Wholesale B2B",
+        kind: "profit_centre",
+      },
     ],
   },
   {
     id: "manufacturing",
     title: "Manufacturing",
-    description: "Production (Machining, Assembly), Quality, Stores, Selling & Admin.",
+    description:
+      "Production (Machining, Assembly), Quality, Stores, Selling & Admin.",
     nodes: [
-      { tempKey: "cc_prod", parentKey: null, code: "PROD", name: "Production", type: "production", kind: "cost_centre" },
-      { tempKey: "cc_mach", parentKey: "cc_prod", code: "PROD-MACH", name: "Machining", type: "production", kind: "cost_centre" },
-      { tempKey: "cc_assy", parentKey: "cc_prod", code: "PROD-ASSY", name: "Assembly", type: "production", kind: "cost_centre" },
-      { tempKey: "cc_qc", parentKey: null, code: "QC", name: "Quality Control", type: "service", kind: "cost_centre" },
-      { tempKey: "cc_stores", parentKey: null, code: "STORES", name: "Stores & Warehouse", type: "service", kind: "cost_centre" },
-      { tempKey: "cc_sell", parentKey: null, code: "SELL", name: "Selling & Distribution", type: "selling", kind: "cost_centre" },
-      { tempKey: "cc_admin", parentKey: null, code: "ADMIN", name: "Administration", type: "administration", kind: "cost_centre" },
-      { tempKey: "pc_mfg", parentKey: null, code: "MFG-1", name: "Manufacturing Plant 1", kind: "profit_centre" },
-      { tempKey: "pc_spares", parentKey: null, code: "SPARES", name: "Trading & Spares", kind: "profit_centre" },
+      {
+        tempKey: "cc_prod",
+        parentKey: null,
+        code: "PROD",
+        name: "Production",
+        type: "production",
+        kind: "cost_centre",
+      },
+      {
+        tempKey: "cc_mach",
+        parentKey: "cc_prod",
+        code: "PROD-MACH",
+        name: "Machining",
+        type: "production",
+        kind: "cost_centre",
+      },
+      {
+        tempKey: "cc_assy",
+        parentKey: "cc_prod",
+        code: "PROD-ASSY",
+        name: "Assembly",
+        type: "production",
+        kind: "cost_centre",
+      },
+      {
+        tempKey: "cc_qc",
+        parentKey: null,
+        code: "QC",
+        name: "Quality Control",
+        type: "service",
+        kind: "cost_centre",
+      },
+      {
+        tempKey: "cc_stores",
+        parentKey: null,
+        code: "STORES",
+        name: "Stores & Warehouse",
+        type: "service",
+        kind: "cost_centre",
+      },
+      {
+        tempKey: "cc_sell",
+        parentKey: null,
+        code: "SELL",
+        name: "Selling & Distribution",
+        type: "selling",
+        kind: "cost_centre",
+      },
+      {
+        tempKey: "cc_admin",
+        parentKey: null,
+        code: "ADMIN",
+        name: "Administration",
+        type: "administration",
+        kind: "cost_centre",
+      },
+      {
+        tempKey: "pc_mfg",
+        parentKey: null,
+        code: "MFG-1",
+        name: "Manufacturing Plant 1",
+        kind: "profit_centre",
+      },
+      {
+        tempKey: "pc_spares",
+        parentKey: null,
+        code: "SPARES",
+        name: "Trading & Spares",
+        kind: "profit_centre",
+      },
     ],
   },
   {
     id: "services",
     title: "Services & Agency",
-    description: "Client Projects, Delivery, Admin + Managed Retainers & Consulting.",
+    description:
+      "Client Projects, Delivery, Admin + Managed Retainers & Consulting.",
     nodes: [
-      { tempKey: "cc_proj", parentKey: null, code: "PROJECTS", name: "Client Projects", type: "project", kind: "cost_centre" },
-      { tempKey: "cc_deliv", parentKey: null, code: "DELIVERY", name: "Delivery & Ops", type: "service", kind: "cost_centre" },
-      { tempKey: "cc_admin", parentKey: null, code: "ADMIN", name: "Administration", type: "administration", kind: "cost_centre" },
-      { tempKey: "pc_retainer", parentKey: null, code: "RETAINER", name: "Managed Retainers", kind: "profit_centre" },
-      { tempKey: "pc_consult", parentKey: null, code: "CONSULT", name: "Consulting Projects", kind: "profit_centre" },
+      {
+        tempKey: "cc_proj",
+        parentKey: null,
+        code: "PROJECTS",
+        name: "Client Projects",
+        type: "project",
+        kind: "cost_centre",
+      },
+      {
+        tempKey: "cc_deliv",
+        parentKey: null,
+        code: "DELIVERY",
+        name: "Delivery & Ops",
+        type: "service",
+        kind: "cost_centre",
+      },
+      {
+        tempKey: "cc_admin",
+        parentKey: null,
+        code: "ADMIN",
+        name: "Administration",
+        type: "administration",
+        kind: "cost_centre",
+      },
+      {
+        tempKey: "pc_retainer",
+        parentKey: null,
+        code: "RETAINER",
+        name: "Managed Retainers",
+        kind: "profit_centre",
+      },
+      {
+        tempKey: "pc_consult",
+        parentKey: null,
+        code: "CONSULT",
+        name: "Consulting Projects",
+        kind: "profit_centre",
+      },
     ],
   },
   {
     id: "retail_d2c",
     title: "Retail & D2C",
-    description: "Store Ops, Warehouse, Marketing, Admin + Retail Stores & Online D2C.",
+    description:
+      "Store Ops, Warehouse, Marketing, Admin + Retail Stores & Online D2C.",
     nodes: [
-      { tempKey: "cc_store", parentKey: null, code: "STORES", name: "Store Operations", type: "selling", kind: "cost_centre" },
-      { tempKey: "cc_wh", parentKey: null, code: "WAREHOUSE", name: "Fulfilment & Warehouse", type: "service", kind: "cost_centre" },
-      { tempKey: "cc_mkt", parentKey: null, code: "MKT", name: "Marketing", type: "selling", kind: "cost_centre" },
-      { tempKey: "cc_admin", parentKey: null, code: "ADMIN", name: "Administration", type: "administration", kind: "cost_centre" },
-      { tempKey: "pc_flagship", parentKey: null, code: "RETAIL", name: "Retail Stores", kind: "profit_centre" },
-      { tempKey: "pc_d2c", parentKey: null, code: "ONLINE", name: "Online D2C", kind: "profit_centre" },
+      {
+        tempKey: "cc_store",
+        parentKey: null,
+        code: "STORES",
+        name: "Store Operations",
+        type: "selling",
+        kind: "cost_centre",
+      },
+      {
+        tempKey: "cc_wh",
+        parentKey: null,
+        code: "WAREHOUSE",
+        name: "Fulfilment & Warehouse",
+        type: "service",
+        kind: "cost_centre",
+      },
+      {
+        tempKey: "cc_mkt",
+        parentKey: null,
+        code: "MKT",
+        name: "Marketing",
+        type: "selling",
+        kind: "cost_centre",
+      },
+      {
+        tempKey: "cc_admin",
+        parentKey: null,
+        code: "ADMIN",
+        name: "Administration",
+        type: "administration",
+        kind: "cost_centre",
+      },
+      {
+        tempKey: "pc_flagship",
+        parentKey: null,
+        code: "RETAIL",
+        name: "Retail Stores",
+        kind: "profit_centre",
+      },
+      {
+        tempKey: "pc_d2c",
+        parentKey: null,
+        code: "ONLINE",
+        name: "Online D2C",
+        kind: "profit_centre",
+      },
     ],
   },
   {
     id: "blank",
     title: "Start blank",
-    description: "Turn on tracking with no preset centres so you can add your own.",
+    description:
+      "Turn on tracking with no preset centres so you can add your own.",
     nodes: [],
   },
 ];
@@ -105,17 +277,16 @@ export function CpcSetupWizard({ groups }: { groups: AccountGroupRow[] }) {
   const [trackProjects, setTrackProjects] = React.useState(false);
   const [trackBranches, setTrackBranches] = React.useState(true);
   const [trackChannels, setTrackChannels] = React.useState(false);
-  const [templateId, setTemplateId] = React.useState<SetupTemplateId>("trading");
+  const [templateId, setTemplateId] =
+    React.useState<SetupTemplateId>("trading");
   const [nodes, setNodes] = React.useState<SetupTemplateNode[]>(
     TEMPLATE_PRESETS[0]!.nodes,
   );
   const [mandatoryGroupIds, setMandatoryGroupIds] = React.useState<string[]>(
-    () =>
-      groups
-        .filter((g) => g.nature === "expense")
-        .map((g) => g.id),
+    () => groups.filter((g) => g.nature === "expense").map((g) => g.id),
   );
-  const [defaultSalesPcCode, setDefaultSalesPcCode] = React.useState<string>("");
+  const [defaultSalesPcCode, setDefaultSalesPcCode] =
+    React.useState<string>("");
   const [submitting, setSubmitting] = React.useState(false);
 
   const selectTemplate = (id: SetupTemplateId) => {
@@ -371,7 +542,9 @@ export function CpcSetupWizard({ groups }: { groups: AccountGroupRow[] }) {
         {step === 2 && (
           <div className="flex flex-col gap-4">
             <div className="flex flex-col gap-2">
-              <Label>Require a cost centre when posting to these expense groups:</Label>
+              <Label>
+                Require a cost centre when posting to these expense groups:
+              </Label>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {expenseGroups.map((g) => {
                   const checked = mandatoryGroupIds.includes(g.id);

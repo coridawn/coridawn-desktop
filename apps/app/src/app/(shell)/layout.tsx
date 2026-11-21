@@ -2,10 +2,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { AppFrame } from "@/components/shell/app-frame";
 import { loadInitialNavFavoritesBundle } from "@/lib/nav-favorites";
-import {
-  SHELL_PREFS_COOKIE,
-  parseShellPrefs,
-} from "@/lib/shell-preferences";
+import { SHELL_PREFS_COOKIE, parseShellPrefs } from "@/lib/shell-preferences";
 import { resolveTenant } from "@/lib/tenant-context";
 
 const ACCOUNTS_URL = process.env.ACCOUNTS_URL ?? "http://localhost:3001";

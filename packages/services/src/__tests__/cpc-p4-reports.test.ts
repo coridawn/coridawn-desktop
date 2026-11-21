@@ -110,10 +110,16 @@ beforeAll(async () => {
   ).id;
 
   pcNorthId = (
-    await createProfitCentre(ownerScope, { code: "NORTH", name: "North Branch" })
+    await createProfitCentre(ownerScope, {
+      code: "NORTH",
+      name: "North Branch",
+    })
   ).id;
   pcSouthId = (
-    await createProfitCentre(ownerScope, { code: "SOUTH", name: "South Branch" })
+    await createProfitCentre(ownerScope, {
+      code: "SOUTH",
+      name: "South Branch",
+    })
   ).id;
 
   // Give restrictedUserId view-only access to ccSalesId and pcNorthId ONLY
@@ -143,10 +149,16 @@ beforeAll(async () => {
   ]);
 
   rentLedgerId = (
-    await createLedger(ownerScope, { name: "Office Rent P4", groupId: expGrp.id })
+    await createLedger(ownerScope, {
+      name: "Office Rent P4",
+      groupId: expGrp.id,
+    })
   ).id;
   salaryLedgerId = (
-    await createLedger(ownerScope, { name: "Staff Salaries P4", groupId: expGrp.id })
+    await createLedger(ownerScope, {
+      name: "Staff Salaries P4",
+      groupId: expGrp.id,
+    })
   ).id;
   salesLedgerId = salesGrp.ledgers[0]!.id;
   cashLedgerId = cashGrp.ledgers[0]!.id;

@@ -171,7 +171,10 @@ export function ShellProvider({
         const full = `${window.location.pathname}${window.location.search}`;
         window.sessionStorage.setItem(SHELL_LAST_ROUTE_KEY, full || "/");
         if (!isSectionSecondary) {
-          window.sessionStorage.setItem("isp_shell_last_primary_route", full || "/");
+          window.sessionStorage.setItem(
+            "isp_shell_last_primary_route",
+            full || "/",
+          );
         }
       } catch {
         // Ignore storage errors
@@ -284,7 +287,9 @@ export function ShellProvider({
     let target = "/";
     if (typeof window !== "undefined") {
       try {
-        const last = window.sessionStorage.getItem("isp_shell_last_primary_route");
+        const last = window.sessionStorage.getItem(
+          "isp_shell_last_primary_route",
+        );
         if (last && !last.startsWith("/settings")) target = last;
       } catch {
         // ignore

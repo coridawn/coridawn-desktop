@@ -116,7 +116,9 @@ export function CpcAnalysisDefaultsSection({
               onValueChange={(val) => {
                 if (!onCostCentreModeChange) return;
                 onCostCentreModeChange(
-                  val === "__inherit__" ? null : ((val as AnalysisMode) ?? null),
+                  val === "__inherit__"
+                    ? null
+                    : ((val as AnalysisMode) ?? null),
                 );
               }}
             >
@@ -133,7 +135,9 @@ export function CpcAnalysisDefaultsSection({
               </SelectTrigger>
               <SelectContent>
                 {allowInheritMode && (
-                  <SelectItem value="__inherit__">Inherit from group</SelectItem>
+                  <SelectItem value="__inherit__">
+                    Inherit from group
+                  </SelectItem>
                 )}
                 <SelectItem value="none">Off (not required)</SelectItem>
                 <SelectItem value="optional">Optional</SelectItem>
@@ -153,7 +157,9 @@ export function CpcAnalysisDefaultsSection({
               onValueChange={(val) => {
                 if (!onProfitCentreModeChange) return;
                 onProfitCentreModeChange(
-                  val === "__inherit__" ? null : ((val as AnalysisMode) ?? null),
+                  val === "__inherit__"
+                    ? null
+                    : ((val as AnalysisMode) ?? null),
                 );
               }}
             >
@@ -170,7 +176,9 @@ export function CpcAnalysisDefaultsSection({
               </SelectTrigger>
               <SelectContent>
                 {allowInheritMode && (
-                  <SelectItem value="__inherit__">Inherit from group</SelectItem>
+                  <SelectItem value="__inherit__">
+                    Inherit from group
+                  </SelectItem>
                 )}
                 <SelectItem value="none">Off (not required)</SelectItem>
                 <SelectItem value="optional">Optional</SelectItem>

@@ -17,7 +17,9 @@ export interface SplitPaiseResult {
   sharePercent: string;
 }
 
-export function moneyToPaise(value: string | number | null | undefined): number {
+export function moneyToPaise(
+  value: string | number | null | undefined,
+): number {
   if (value === null || value === undefined || value === "") return 0;
   const d = new Decimal(value);
   return Math.round(d.times(100).toNumber());
@@ -117,9 +119,7 @@ export function splitEquallyPaise(
 
 export function splitByPercentPaise(
   totalPaise: number,
-  rows: Array<
-    Omit<SplitWeightItem, "weight"> & { percent: number | string }
-  >,
+  rows: Array<Omit<SplitWeightItem, "weight"> & { percent: number | string }>,
 ): SplitPaiseResult[] {
   if (rows.length === 0) return [];
   const pctSum = rows.reduce(

@@ -425,16 +425,8 @@ async function getBudgetInTx(
     SELECT
       bl.id::text,
       bl.dimension_id::text,
-      ${
-        dim === "cost_centre"
-          ? sql`cc.name`
-          : sql`pc.name`
-      } AS dim_name,
-      ${
-        dim === "cost_centre"
-          ? sql`cc.code`
-          : sql`pc.code`
-      } AS dim_code,
+      ${dim === "cost_centre" ? sql`cc.name` : sql`pc.name`} AS dim_name,
+      ${dim === "cost_centre" ? sql`cc.code` : sql`pc.code`} AS dim_code,
       bl.account_id::text,
       a.name AS account_name,
       bl.account_group_id::text,
@@ -874,18 +866,27 @@ export async function computeBudgetPhasing(
     );
     const priorStartMonth = Number(win.priorStartDate.slice(5, 7));
 
-    const agRows = await tx.execute<{ id: string; parent_id: string | null }>(sql`
+    const agRows = await tx.execute<{
+      id: string;
+      parent_id: string | null;
+    }>(sql`
       SELECT id::text, parent_id::text
       FROM account_group
       WHERE company_id = ${scope.companyId}::uuid
     `);
     const groupScope = input.accountGroupId
-      ? getDescendantGroupIds(input.accountGroupId, agRows.map((r) => ({ id: r.id, parentId: r.parent_id })))
+      ? getDescendantGroupIds(
+          input.accountGroupId,
+          agRows.map((r) => ({ id: r.id, parentId: r.parent_id })),
+        )
       : null;
 
     const rows =
       input.dimension === "cost_centre"
-        ? await tx.execute<{ month_num: number; net_paise: string | number }>(sql`
+        ? await tx.execute<{
+            month_num: number;
+            net_paise: string | number;
+          }>(sql`
             SELECT
               EXTRACT(MONTH FROM v.date)::int AS month_num,
               COALESCE(SUM(CASE WHEN vl.debit > 0 THEN cca.amount_paise ELSE -cca.amount_paise END), 0)::bigint AS net_paise
@@ -911,7 +912,10 @@ export async function computeBudgetPhasing(
               }
             GROUP BY 1
           `)
-        : await tx.execute<{ month_num: number; net_paise: string | number }>(sql`
+        : await tx.execute<{
+            month_num: number;
+            net_paise: string | number;
+          }>(sql`
             SELECT
               EXTRACT(MONTH FROM v.date)::int AS month_num,
               COALESCE(SUM(ROUND((vl.debit - vl.credit) * 100))::bigint, 0)::bigint AS net_paise
@@ -1005,14 +1009,19 @@ export async function approveBudget(
   const client = customClient ?? pgClient;
   return withTenantTx(client, scope.companyId, scope.userId, async (tx) => {
     await assertCpcPermission(tx, scope, "budget.approve");
-    const rows = await tx.execute<{ id: string; status: string; name: string }>(sql`
+    const rows = await tx.execute<{
+      id: string;
+      status: string;
+      name: string;
+    }>(sql`
       SELECT id::text, status, name
       FROM budget
       WHERE company_id = ${scope.companyId}::uuid AND id = ${budgetId}::uuid
       FOR UPDATE
     `);
     const b = rows[0];
-    if (!b) throw new CpcValidationError("Budget not found.", "BUDGET_NOT_FOUND");
+    if (!b)
+      throw new CpcValidationError("Budget not found.", "BUDGET_NOT_FOUND");
     if (b.status !== "draft") {
       throw new CpcValidationError(
         `Only draft budgets can be approved (current status: ${b.status}).`,
@@ -1033,7 +1042,11 @@ export async function approveBudget(
       action: "APPROVE_BUDGET",
       entityType: "budget",
       entityId: budgetId,
-      changes: { name: b.name, beforeStatus: b.status, afterStatus: "approved" },
+      changes: {
+        name: b.name,
+        beforeStatus: b.status,
+        afterStatus: "approved",
+      },
     });
 
     return (await getBudgetInTx(tx, scope.companyId, budgetId))!;
@@ -1048,14 +1061,19 @@ export async function lockBudget(
   const client = customClient ?? pgClient;
   return withTenantTx(client, scope.companyId, scope.userId, async (tx) => {
     await assertCpcPermission(tx, scope, "budget.approve");
-    const rows = await tx.execute<{ id: string; status: string; name: string }>(sql`
+    const rows = await tx.execute<{
+      id: string;
+      status: string;
+      name: string;
+    }>(sql`
       SELECT id::text, status, name
       FROM budget
       WHERE company_id = ${scope.companyId}::uuid AND id = ${budgetId}::uuid
       FOR UPDATE
     `);
     const b = rows[0];
-    if (!b) throw new CpcValidationError("Budget not found.", "BUDGET_NOT_FOUND");
+    if (!b)
+      throw new CpcValidationError("Budget not found.", "BUDGET_NOT_FOUND");
     if (b.status !== "approved") {
       throw new CpcValidationError(
         `Only approved budgets can be locked (current status: ${b.status}).`,
@@ -1074,7 +1092,11 @@ export async function lockBudget(
       action: "LOCK_BUDGET",
       entityType: "budget",
       entityId: budgetId,
-      changes: { name: b.name, beforeStatus: "approved", afterStatus: "locked" },
+      changes: {
+        name: b.name,
+        beforeStatus: "approved",
+        afterStatus: "locked",
+      },
     });
 
     return (await getBudgetInTx(tx, scope.companyId, budgetId))!;
@@ -1092,7 +1114,10 @@ export async function createRevisedBudgetVersion(
     await assertCpcPermission(tx, scope, "budget.manage");
     const source = await getBudgetInTx(tx, scope.companyId, budgetId);
     if (!source) {
-      throw new CpcValidationError("Source budget not found.", "BUDGET_NOT_FOUND");
+      throw new CpcValidationError(
+        "Source budget not found.",
+        "BUDGET_NOT_FOUND",
+      );
     }
 
     const verRows = await tx.execute<{ max_ver: number }>(sql`
@@ -1253,7 +1278,10 @@ async function computeOpenPoCommitmentsInTx(
       if (pctItems.length > 0) {
         const split = splitByPercentPaise(paise, pctItems);
         for (const s of split) {
-          ccShares.push({ costCentreId: s.costCentreId, amountPaise: s.amountPaise });
+          ccShares.push({
+            costCentreId: s.costCentreId,
+            amountPaise: s.amountPaise,
+          });
         }
       } else {
         const rawWeights: Array<{
@@ -1278,7 +1306,10 @@ async function computeOpenPoCommitmentsInTx(
         if (totalW > 0) {
           const split = splitAmountPaise(paise, rawWeights);
           for (const s of split) {
-            ccShares.push({ costCentreId: s.costCentreId, amountPaise: s.amountPaise });
+            ccShares.push({
+              costCentreId: s.costCentreId,
+              amountPaise: s.amountPaise,
+            });
           }
         }
       }
@@ -1339,7 +1370,11 @@ export async function getBudgetVsActualReport(
       : null;
     const actualFyName = detail?.fiscalYearName ?? targetFyName;
     const actualDim = detail?.dimension ?? dim;
-    const win = await resolveWindowForFyNameInTx(tx, scope.companyId, actualFyName);
+    const win = await resolveWindowForFyNameInTx(
+      tx,
+      scope.companyId,
+      actualFyName,
+    );
 
     const upToMonthIndex =
       typeof opts?.upToMonthIndex === "number"
@@ -1372,7 +1407,10 @@ export async function getBudgetVsActualReport(
     );
     const fyStartMonth = Number(win.startDate.slice(5, 7));
 
-    const agRows = await tx.execute<{ id: string; parent_id: string | null }>(sql`
+    const agRows = await tx.execute<{
+      id: string;
+      parent_id: string | null;
+    }>(sql`
       SELECT id::text, parent_id::text
       FROM account_group
       WHERE company_id = ${scope.companyId}::uuid
@@ -1461,7 +1499,8 @@ export async function getBudgetVsActualReport(
         if (line.accountId && pr.account_id !== line.accountId) continue;
         if (allowedGroupSet && !allowedGroupSet.has(pr.group_id)) continue;
         const mIdx = (Number(pr.month_num) - fyStartMonth + 12) % 12;
-        monthlyActuals[mIdx] = (monthlyActuals[mIdx] ?? 0) + Number(pr.net_paise);
+        monthlyActuals[mIdx] =
+          (monthlyActuals[mIdx] ?? 0) + Number(pr.net_paise);
       }
 
       let committedPaise = 0;
@@ -1544,7 +1583,10 @@ export async function getBudgetVsActualReport(
     const totalVariancePaise = totalAnnualBudgetPaise - totalUtil;
     const overallPct =
       totalAnnualBudgetPaise > 0
-        ? new Decimal(totalUtil).div(totalAnnualBudgetPaise).times(100).toFixed(1)
+        ? new Decimal(totalUtil)
+            .div(totalAnnualBudgetPaise)
+            .times(100)
+            .toFixed(1)
         : "0.0";
 
     return {
@@ -1576,7 +1618,10 @@ export async function getBudgetVsActualReport(
   });
 }
 
-function resolveMode(raw: string | null | undefined, fallback: BudgetControlMode): BudgetControlMode {
+function resolveMode(
+  raw: string | null | undefined,
+  fallback: BudgetControlMode,
+): BudgetControlMode {
   if (raw && (BUDGET_CONTROL_MODES as readonly string[]).includes(raw)) {
     return raw as BudgetControlMode;
   }
@@ -1609,7 +1654,9 @@ export async function evaluateBudgetControlInTx(
   // Filter incoming entries to expense / purchase nature (or PO lines where accountId may be null)
   const accountIds = Array.from(
     new Set(
-      opts.entries.map((e) => e.accountId).filter((id): id is string => Boolean(id)),
+      opts.entries
+        .map((e) => e.accountId)
+        .filter((id): id is string => Boolean(id)),
     ),
   );
   const accountInfoMap = new Map<
@@ -1917,7 +1964,8 @@ export async function evaluateBudgetControlInTx(
     for (const e of normalizedEntries) {
       const accInfo = e.accountId ? accountInfoMap.get(e.accountId) : null;
       if (chk.accountId && e.accountId !== chk.accountId) continue;
-      if (groupScope && (!accInfo || !groupScope.has(accInfo.groupId))) continue;
+      if (groupScope && (!accInfo || !groupScope.has(accInfo.groupId)))
+        continue;
 
       if (chk.dimension === "cost_centre") {
         for (const a of e.costCentreAllocations ?? []) {

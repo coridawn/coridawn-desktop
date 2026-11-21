@@ -314,7 +314,10 @@ export async function resolveIndiModel(
       const modelId = tier === "smart" ? cfg.smartModel : cfg.fastModel;
       const includeThoughts = options?.enableThoughts ?? tier === "smart";
       const thinkingConfig = includeThoughts
-        ? { includeThoughts: true, thinkingBudget: tier === "smart" ? 2048 : 1024 }
+        ? {
+            includeThoughts: true,
+            thinkingBudget: tier === "smart" ? 2048 : 1024,
+          }
         : { thinkingBudget: 0, includeThoughts: false };
 
       return {

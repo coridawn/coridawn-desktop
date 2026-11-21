@@ -5,9 +5,7 @@ import { createCompany, signInAs } from "./support/qa-session";
 const app = process.env.E2E_APP_URL ?? "http://localhost:3300";
 const accounts = process.env.E2E_ACCOUNTS_URL ?? "http://localhost:3301";
 
-async function addCookiesForBothOrigins(
-  page: import("@playwright/test").Page,
-) {
+async function addCookiesForBothOrigins(page: import("@playwright/test").Page) {
   const cookies = await page.context().cookies(accounts);
   const authCookie = cookies.find((c) => c.name.includes("session_token"));
   if (authCookie) {
@@ -175,7 +173,9 @@ test.describe("Final Sidebar Rebuild — Visual, Functional, Responsive & A11y",
     // 9. Mobile 390x844 off-canvas drawer
     await page.setViewportSize({ width: 390, height: 844 });
     await page.getByRole("button", { name: "Open navigation menu" }).click();
-    await expect(page.getByRole("link", { name: "Home" }).first()).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Home" }).first(),
+    ).toBeVisible();
     await page.screenshot({
       path: "../../docs/reference/sidebar/after-mobile-390x844.png",
     });

@@ -128,7 +128,10 @@ beforeAll(async () => {
   ]);
 
   rentLedgerId = (
-    await createLedger(ownerScope, { name: "Factory & Office Rent P6", groupId: expGrp.id })
+    await createLedger(ownerScope, {
+      name: "Factory & Office Rent P6",
+      groupId: expGrp.id,
+    })
   ).id;
   salesLedgerId = salesGrp.ledgers[0]!.id;
   cashLedgerId = cashGrp.ledgers[0]!.id;
@@ -233,14 +236,30 @@ describe("CPC Phase 6: Statistical Key Figures & Allocation Cycles", () => {
       name: "Admin Rent Cycle",
       senderCostCentreIds: [ccAdminId],
       receivers: [
-        { costCentreId: ccMfgId, driverType: "key_figure", keyFigureId: skfSqFtId },
-        { costCentreId: ccSalesId, driverType: "key_figure", keyFigureId: skfSqFtId },
-        { costCentreId: ccServiceId, driverType: "key_figure", keyFigureId: skfSqFtId },
+        {
+          costCentreId: ccMfgId,
+          driverType: "key_figure",
+          keyFigureId: skfSqFtId,
+        },
+        {
+          costCentreId: ccSalesId,
+          driverType: "key_figure",
+          keyFigureId: skfSqFtId,
+        },
+        {
+          costCentreId: ccServiceId,
+          driverType: "key_figure",
+          keyFigureId: skfSqFtId,
+        },
       ],
     });
     cycleId = cycle.id;
 
-    const preview = await previewAllocationCycle(ownerScope, cycleId, "2026-04");
+    const preview = await previewAllocationCycle(
+      ownerScope,
+      cycleId,
+      "2026-04",
+    );
     expect(preview.totalPool).toBe("60000.00");
     expect(preview.transfers.map((t) => [t.toCostCentreId, t.amount])).toEqual([
       [ccMfgId, "40000.00"],
@@ -295,10 +314,9 @@ describe("CPC Phase 6: Statistical Key Figures & Allocation Cycles", () => {
     expect(svcRow.cells.allocatedOffset!.value).toBe("6666.67");
     expect(postSummary.footer?.rolledNetPnl?.value).toBe("40000.00");
 
-    const reconPost = await verifyCpcGlReconciliation(
-      ownerScope,
-      { allocationMode: "post_allocation" },
-    );
+    const reconPost = await verifyCpcGlReconciliation(ownerScope, {
+      allocationMode: "post_allocation",
+    });
     expect(reconPost.reconciled).toBe(true);
     for (const c of reconPost.checks) {
       expect(c.diffPaise).toBe(0);
@@ -374,7 +392,11 @@ describe("CPC Phase 6: Statistical Key Figures & Allocation Cycles", () => {
       stock: [],
     });
 
-    const deltaPreview = await previewAllocationCycle(ownerScope, cycleId, "2026-04");
+    const deltaPreview = await previewAllocationCycle(
+      ownerScope,
+      cycleId,
+      "2026-04",
+    );
     expect(deltaPreview.totalPool).toBe("15000.00");
 
     const run2 = await runAllocationCycle(ownerScope, {

@@ -905,7 +905,9 @@ export function EntryFlowForm({
     (payload: ImportedProcurementPayload) => {
       if (payload.supplierAccountId) {
         setPartyAccountId(payload.supplierAccountId);
-        const chosen = allParties.find((p) => p.id === payload.supplierAccountId);
+        const chosen = allParties.find(
+          (p) => p.id === payload.supplierAccountId,
+        );
         if (chosen) {
           if (flow.party !== "supplier" && chosen.stateCode) {
             setPlaceOfSupplyStateCode(chosen.stateCode);
@@ -921,7 +923,9 @@ export function EntryFlowForm({
         setDefaultCostCentreId((prev) => prev ?? payload.costCentreId ?? null);
       }
       if (payload.profitCentreId) {
-        setDefaultProfitCentreId((prev) => prev ?? payload.profitCentreId ?? null);
+        setDefaultProfitCentreId(
+          (prev) => prev ?? payload.profitCentreId ?? null,
+        );
       }
       const nextMeta: Record<string, LineExtraMeta> = {};
       const nextItems: FlowLine[] = payload.lines.map((l, idx) => {
@@ -940,15 +944,20 @@ export function EntryFlowForm({
           discountPercent: "",
         };
         const rawAllocs = Array.isArray(l.allocationsJson)
-          ? (l.allocationsJson as Array<{
-              costCategoryId?: string | null;
-              costCentreId?: string | null;
-              amountPaise?: number | null;
-              amount?: string | null;
-              percent?: string | number | null;
-              shareBasis?: "amount" | "percent" | "equal" | "derived";
-            }>)
-              .filter((a) => a && typeof a.costCentreId === "string" && a.costCentreId)
+          ? (
+              l.allocationsJson as Array<{
+                costCategoryId?: string | null;
+                costCentreId?: string | null;
+                amountPaise?: number | null;
+                amount?: string | null;
+                percent?: string | number | null;
+                shareBasis?: "amount" | "percent" | "equal" | "derived";
+              }>
+            )
+              .filter(
+                (a) =>
+                  a && typeof a.costCentreId === "string" && a.costCentreId,
+              )
               .map((a) => ({
                 costCategoryId: a.costCategoryId ?? null,
                 costCentreId: a.costCentreId as string,
@@ -962,7 +971,12 @@ export function EntryFlowForm({
           rawAllocs.length > 0
             ? rawAllocs
             : l.costCentreId
-              ? [{ costCentreId: l.costCentreId, shareBasis: "derived" as const }]
+              ? [
+                  {
+                    costCentreId: l.costCentreId,
+                    shareBasis: "derived" as const,
+                  },
+                ]
               : undefined;
         return {
           ...emptyLine(defaultLedger, lineKey),
@@ -995,7 +1009,14 @@ export function EntryFlowForm({
       });
       setSaveStatus("dirty");
     },
-    [allParties, companyProfile.stateCode, defaultLedger, flow.party, stockItems, taxRates],
+    [
+      allParties,
+      companyProfile.stateCode,
+      defaultLedger,
+      flow.party,
+      stockItems,
+      taxRates,
+    ],
   );
 
   const negativeStockWarnings = useMemo(() => {

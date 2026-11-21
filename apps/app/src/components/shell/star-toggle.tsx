@@ -116,7 +116,10 @@ export function StarToggle({
           <StarIcon className="size-3.5" aria-hidden="true" />
         )}
       </TooltipTrigger>
-      <TooltipPopup side={surface === "dark" ? "right" : "bottom"} sideOffset={8}>
+      <TooltipPopup
+        side={surface === "dark" ? "right" : "bottom"}
+        sideOffset={8}
+      >
         {showFirstStarNudge ? (
           <span>Star pages you use every day to pin them at the top</span>
         ) : starred ? (

@@ -33,7 +33,10 @@ export default async function NeedsAllocationPage() {
     );
   }
 
-  const canReclassify = authorize(res.tenant.role, "analysis.reclassify").allowed;
+  const canReclassify = authorize(
+    res.tenant.role,
+    "analysis.reclassify",
+  ).allowed;
 
   return (
     <NeedsAllocationScreen

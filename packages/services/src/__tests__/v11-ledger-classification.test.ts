@@ -74,9 +74,15 @@ describe("v11 Phase 2: Ledger vs Customer vs Supplier classification (S5, S6)", 
 
   it("enforces ledger_kind <-> account_group invariants on createLedger and sets ledger_kind on createParty", async () => {
     const groups = await listAccountMasters(ownerScope());
-    const capitalGroup = groups.find((g) => g.reservedKey === "capital_account")!;
-    const debtorsGroup = groups.find((g) => g.reservedKey === "sundry_debtors")!;
-    const creditorsGroup = groups.find((g) => g.reservedKey === "sundry_creditors")!;
+    const capitalGroup = groups.find(
+      (g) => g.reservedKey === "capital_account",
+    )!;
+    const debtorsGroup = groups.find(
+      (g) => g.reservedKey === "sundry_debtors",
+    )!;
+    const creditorsGroup = groups.find(
+      (g) => g.reservedKey === "sundry_creditors",
+    )!;
 
     // Mismatch: customer under Capital Account -> rejected
     await expect(
@@ -128,12 +134,12 @@ describe("v11 Phase 2: Ledger vs Customer vs Supplier classification (S5, S6)", 
     expect(refreshedLedgers.find((l) => l.id === cap.id)?.ledgerKind).toBe(
       "general",
     );
-    expect(refreshedLedgers.find((l) => l.id === cust.accountId)?.ledgerKind).toBe(
-      "customer",
-    );
-    expect(refreshedLedgers.find((l) => l.id === sup.accountId)?.ledgerKind).toBe(
-      "supplier",
-    );
+    expect(
+      refreshedLedgers.find((l) => l.id === cust.accountId)?.ledgerKind,
+    ).toBe("customer");
+    expect(
+      refreshedLedgers.find((l) => l.id === sup.accountId)?.ledgerKind,
+    ).toBe("supplier");
     expect(creditorsGroup.id).toBeTruthy();
   });
 });

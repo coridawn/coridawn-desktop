@@ -264,8 +264,7 @@ export async function savePoReleaseStrategy(
       `,
     );
 
-    const strategyName =
-      input.name?.trim() || "Default PO Release Strategy";
+    const strategyName = input.name?.trim() || "Default PO Release Strategy";
     let strategyId: string;
     let nextVersion: number;
 

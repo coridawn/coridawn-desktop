@@ -120,39 +120,47 @@ export async function getCpcBootstrapAction(): Promise<
   GateResult<CpcBootstrapData>
 > {
   const gate = await readGate();
-  return attempt(gate, "load cost and profit centres setup", async (scope, tenant) => {
-    const [settings, categories, costCentres, profitCentres, groups] =
-      await Promise.all([
-        getCpcSettings(scope),
-        listCostCategories(scope),
-        listCostCentres(scope),
-        listProfitCentres(scope),
-        listAccountMasters(scope),
-      ]);
-    return {
-      settings,
-      categories,
-      costCentres,
-      profitCentres,
-      groups,
-      canManageCostCentres: authorize(tenant.role, "cc.manage").allowed,
-      canManageProfitCentres: authorize(tenant.role, "pc.manage").allowed,
-    };
-  });
+  return attempt(
+    gate,
+    "load cost and profit centres setup",
+    async (scope, tenant) => {
+      const [settings, categories, costCentres, profitCentres, groups] =
+        await Promise.all([
+          getCpcSettings(scope),
+          listCostCategories(scope),
+          listCostCentres(scope),
+          listProfitCentres(scope),
+          listAccountMasters(scope),
+        ]);
+      return {
+        settings,
+        categories,
+        costCentres,
+        profitCentres,
+        groups,
+        canManageCostCentres: authorize(tenant.role, "cc.manage").allowed,
+        canManageProfitCentres: authorize(tenant.role, "pc.manage").allowed,
+      };
+    },
+  );
 }
 
 export async function updateCpcSettingsAction(
   input: UpdateCpcSettingsInput,
 ): Promise<GateResult<CpcSettings>> {
   const gate = await writeGate("cc.manage");
-  return attempt(gate, "update cost and profit centre settings", async (scope) => {
-    const updated = await updateCpcSettings(scope, input);
-    revalidatePath("/", "layout");
-    revalidatePath("/settings/cost-profit-centres");
-    revalidatePath("/accounting/cost-centres");
-    revalidatePath("/accounting/profit-centres");
-    return updated;
-  });
+  return attempt(
+    gate,
+    "update cost and profit centre settings",
+    async (scope) => {
+      const updated = await updateCpcSettings(scope, input);
+      revalidatePath("/", "layout");
+      revalidatePath("/settings/cost-profit-centres");
+      revalidatePath("/accounting/cost-centres");
+      revalidatePath("/accounting/profit-centres");
+      return updated;
+    },
+  );
 }
 
 export async function updateGroupAnalysisModesAction(
@@ -173,9 +181,7 @@ export async function updateGroupAnalysisModesAction(
   });
 }
 
-export async function runCpcSetupWizardAction(
-  input: SetupWizardInput,
-): Promise<
+export async function runCpcSetupWizardAction(input: SetupWizardInput): Promise<
   GateResult<{
     createdCostCentres: number;
     createdProfitCentres: number;
@@ -247,7 +253,9 @@ export async function getCentreImpactPreviewAction(
 
 export async function deleteOrArchiveCostCentreAction(
   id: string,
-): Promise<GateResult<{ mode: "deleted" | "archived"; impact: CentreImpactPreview }>> {
+): Promise<
+  GateResult<{ mode: "deleted" | "archived"; impact: CentreImpactPreview }>
+> {
   const gate = await writeGate("cc.manage");
   return attempt(gate, "archive or delete cost centre", async (scope) => {
     const res = await deleteOrArchiveCostCentre(scope, id);
@@ -303,7 +311,9 @@ export async function updateProfitCentreAction(
 
 export async function deleteOrArchiveProfitCentreAction(
   id: string,
-): Promise<GateResult<{ mode: "deleted" | "archived"; impact: CentreImpactPreview }>> {
+): Promise<
+  GateResult<{ mode: "deleted" | "archived"; impact: CentreImpactPreview }>
+> {
   const gate = await writeGate("pc.manage");
   return attempt(gate, "archive or delete profit centre", async (scope) => {
     const res = await deleteOrArchiveProfitCentre(scope, id);
@@ -392,7 +402,11 @@ export async function listAllocationTemplatesAction(): Promise<
 export async function saveAllocationTemplateAction(input: {
   name: string;
   costCategoryId?: string | null;
-  rows: Array<{ costCentreId: string; costCentreName?: string; percent: string }>;
+  rows: Array<{
+    costCentreId: string;
+    costCentreName?: string;
+    percent: string;
+  }>;
 }): Promise<GateResult<AllocationTemplateDto>> {
   const gate = await writeGate("cc.manage");
   return attempt(gate, "save allocation template", (scope) =>
@@ -598,27 +612,31 @@ export async function getAllocationsBootstrapAction(): Promise<
   GateResult<AllocationsBootstrapData>
 > {
   const gate = await readGate();
-  return attempt(gate, "load cost allocation workspace", async (scope, tenant) => {
-    const [settings, costCentres, groups, keyFigures, cycles, runs] =
-      await Promise.all([
-        getCpcSettings(scope),
-        listCostCentres(scope),
-        listAccountMasters(scope),
-        listStatisticalKeyFigures(scope),
-        listAllocationCycles(scope),
-        listAllocationCycleRuns(scope),
-      ]);
-    return {
-      settings,
-      costCentres,
-      groups,
-      keyFigures,
-      cycles,
-      runs,
-      defaultPeriodMonth: scope.period.to.slice(0, 7),
-      canRunAllocations: authorize(tenant.role, "allocation.run").allowed,
-    };
-  });
+  return attempt(
+    gate,
+    "load cost allocation workspace",
+    async (scope, tenant) => {
+      const [settings, costCentres, groups, keyFigures, cycles, runs] =
+        await Promise.all([
+          getCpcSettings(scope),
+          listCostCentres(scope),
+          listAccountMasters(scope),
+          listStatisticalKeyFigures(scope),
+          listAllocationCycles(scope),
+          listAllocationCycleRuns(scope),
+        ]);
+      return {
+        settings,
+        costCentres,
+        groups,
+        keyFigures,
+        cycles,
+        runs,
+        defaultPeriodMonth: scope.period.to.slice(0, 7),
+        canRunAllocations: authorize(tenant.role, "allocation.run").allowed,
+      };
+    },
+  );
 }
 
 export async function listStatisticalKeyFiguresAction(): Promise<
@@ -675,16 +693,20 @@ export async function carryForwardSkfValuesAction(input: {
   keyFigureId?: string | null;
 }): Promise<GateResult<{ copied: number }>> {
   const gate = await writeGate("allocation.run");
-  return attempt(gate, "carry forward statistical key values", async (scope) => {
-    const res = await carryForwardSkfValues(
-      scope,
-      input.fromMonth,
-      input.toMonth,
-      input.keyFigureId,
-    );
-    revalidatePath("/accounting/cost-allocation");
-    return res;
-  });
+  return attempt(
+    gate,
+    "carry forward statistical key values",
+    async (scope) => {
+      const res = await carryForwardSkfValues(
+        scope,
+        input.fromMonth,
+        input.toMonth,
+        input.keyFigureId,
+      );
+      revalidatePath("/accounting/cost-allocation");
+      return res;
+    },
+  );
 }
 
 export async function listAllocationCyclesAction(): Promise<
@@ -762,7 +784,11 @@ export async function reverseAllocationCycleRunAction(input: {
 }): Promise<GateResult<AllocationCycleRunDto>> {
   const gate = await writeGate("allocation.run");
   return attempt(gate, "reverse allocation run", async (scope) => {
-    const run = await reverseAllocationCycleRun(scope, input.runId, input.reason);
+    const run = await reverseAllocationCycleRun(
+      scope,
+      input.runId,
+      input.reason,
+    );
     revalidatePath("/accounting/cost-allocation");
     revalidatePath("/reports");
     revalidatePath("/");
@@ -807,8 +833,12 @@ export async function previewDefaultBackfillAction(input: {
   const gate = await writeGate("analysis.reclassify");
   return attempt(gate, "preview default backfill", (scope) =>
     previewDefaultBackfill(scope, {
-      fromDate: input.fromDate as Parameters<typeof previewDefaultBackfill>[1]["fromDate"],
-      toDate: input.toDate as Parameters<typeof previewDefaultBackfill>[1]["toDate"],
+      fromDate: input.fromDate as Parameters<
+        typeof previewDefaultBackfill
+      >[1]["fromDate"],
+      toDate: input.toDate as Parameters<
+        typeof previewDefaultBackfill
+      >[1]["toDate"],
     }),
   );
 }
@@ -820,8 +850,12 @@ export async function applyDefaultBackfillAction(input: {
   const gate = await writeGate("analysis.reclassify");
   return attempt(gate, "apply default backfill", async (scope) => {
     const res = await applyDefaultBackfill(scope, {
-      fromDate: input.fromDate as Parameters<typeof applyDefaultBackfill>[1]["fromDate"],
-      toDate: input.toDate as Parameters<typeof applyDefaultBackfill>[1]["toDate"],
+      fromDate: input.fromDate as Parameters<
+        typeof applyDefaultBackfill
+      >[1]["fromDate"],
+      toDate: input.toDate as Parameters<
+        typeof applyDefaultBackfill
+      >[1]["toDate"],
     });
     revalidatePath("/vouchers");
     revalidatePath("/reports");

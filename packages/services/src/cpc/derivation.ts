@@ -284,7 +284,8 @@ export function deriveAnalysis(
   const pcEligible =
     ctx.trackProfitCentres &&
     (ctx.effectiveMode.profitCentreMode !== "none" ||
-      (!ctx.effectiveMode.isControlLedger && Boolean(line.explicitProfitCentreId))) &&
+      (!ctx.effectiveMode.isControlLedger &&
+        Boolean(line.explicitProfitCentreId))) &&
     absPaise > 0;
 
   let costAllocations: DerivedAllocationItem[] = [];
@@ -354,7 +355,10 @@ export function deriveAnalysis(
               });
             }
             const catSum = catBuilt.reduce((sum, x) => sum + x.amountPaise, 0);
-            if (catBuilt.length === itemsWithPaise.length && catSum !== absPaise) {
+            if (
+              catBuilt.length === itemsWithPaise.length &&
+              catSum !== absPaise
+            ) {
               errors.push(
                 `Cost centre allocation on line ${line.lineNo} sums to ₹${(catSum / 100).toFixed(2)}, expected ₹${(absPaise / 100).toFixed(2)}.`,
               );
@@ -469,7 +473,7 @@ export function deriveAnalysis(
       } else {
         const candidateId =
           step === "item"
-            ? ctx.itemDefaultCostCentreId ?? ctx.itemGroupDefaultCostCentreId
+            ? (ctx.itemDefaultCostCentreId ?? ctx.itemGroupDefaultCostCentreId)
             : step === "party"
               ? ctx.partyDefaultCostCentreId
               : step === "document"

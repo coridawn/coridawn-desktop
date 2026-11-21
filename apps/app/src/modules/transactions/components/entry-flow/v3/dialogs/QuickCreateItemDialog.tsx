@@ -98,9 +98,11 @@ export function QuickCreateItemDialog({
   const [gstRate, setGstRate] = React.useState("18");
   const [hsnSac, setHsnSac] = React.useState("");
   const [hasCustomHsn, setHasCustomHsn] = React.useState(false);
-  const [openingRows, setOpeningRows] = React.useState<GodownOpeningRow[]>(() => [
-    createEmptyOpeningRow(isMultiGodown ? "" : (godowns[0]?.id ?? ""), ""),
-  ]);
+  const [openingRows, setOpeningRows] = React.useState<GodownOpeningRow[]>(
+    () => [
+      createEmptyOpeningRow(isMultiGodown ? "" : (godowns[0]?.id ?? ""), ""),
+    ],
+  );
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
 

@@ -656,7 +656,9 @@ export function DualPathOnboardingWizard({
         tradeName: tradeName.trim() || resolvedLegal,
         businessConstitution: constitution,
         constitutionOther:
-          constitution === "others" ? constitutionOther.trim() || undefined : undefined,
+          constitution === "others"
+            ? constitutionOther.trim() || undefined
+            : undefined,
         businessType,
         gstRegistrationType: gstStatus,
         gstin: gstin.trim() || undefined,

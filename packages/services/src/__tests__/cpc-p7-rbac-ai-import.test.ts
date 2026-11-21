@@ -1,7 +1,11 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Period, ReportScope } from "@indisoftpro/contracts";
 import { createSql, seedCompanyMasters, withTenantTx } from "@indisoftpro/db";
-import { createLedger, listAccountMasters, updateLedgerAnalysisDefaults } from "../accounts";
+import {
+  createLedger,
+  listAccountMasters,
+  updateLedgerAnalysisDefaults,
+} from "../accounts";
 import { createAiExecutor } from "../ai/executor";
 import { createIndiSdkTools } from "../ai/sdk-tools";
 import {
@@ -128,10 +132,16 @@ beforeAll(async () => {
   ).id;
 
   pcAllowedId = (
-    await createProfitCentre(ownerScope, { code: "NORTH", name: "North Branch" })
+    await createProfitCentre(ownerScope, {
+      code: "NORTH",
+      name: "North Branch",
+    })
   ).id;
   pcForbiddenId = (
-    await createProfitCentre(ownerScope, { code: "SOUTH", name: "South Branch" })
+    await createProfitCentre(ownerScope, {
+      code: "SOUTH",
+      name: "South Branch",
+    })
   ).id;
 
   const groups = await listAccountMasters(ownerScope);
@@ -147,7 +157,10 @@ beforeAll(async () => {
   ]);
 
   defaultedExpLedgerId = (
-    await createLedger(ownerScope, { name: "Office Supplies P7", groupId: expGrp.id })
+    await createLedger(ownerScope, {
+      name: "Office Supplies P7",
+      groupId: expGrp.id,
+    })
   ).id;
   cashLedgerId = cashGrp.ledgers[0]!.id;
 
@@ -379,7 +392,7 @@ describe("CPC Phase 7: RBAC, Centre Scoping, Backfill, Tally Round-Trip & Indi A
       client,
     );
     expect(xml).toContain("<COSTCATEGORY NAME=");
-    expect(xml).toContain("<COSTCENTRE NAME=\"North Field Team\"");
+    expect(xml).toContain('<COSTCENTRE NAME="North Field Team"');
     expect(xml).toContain("<PARENT>North Ops</PARENT>");
     expect(xml).toContain("<CATEGORYALLOCATIONS.LIST>");
     expect(xml).toContain("<COSTCENTREALLOCATIONS.LIST>");

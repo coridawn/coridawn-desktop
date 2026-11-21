@@ -401,7 +401,10 @@ export function AccountsScreen({
       .map((g) => {
         const visibleLedgers = g.ledgers.filter((l) => {
           if (!showArchived && l.isArchived) return false;
-          if (kindFilter !== "all" && (l.ledgerKind ?? "general") !== kindFilter) {
+          if (
+            kindFilter !== "all" &&
+            (l.ledgerKind ?? "general") !== kindFilter
+          ) {
             return false;
           }
           return true;
@@ -1210,7 +1213,11 @@ export function AccountsScreen({
                 />
               </div>
 
-              <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Filter by account type">
+              <div
+                className="flex flex-wrap items-center gap-1"
+                role="group"
+                aria-label="Filter by account type"
+              >
                 {(
                   [
                     { id: "all", label: "All types" },
@@ -1855,9 +1862,7 @@ function GroupDialog({
               costCentreMode={costCentreMode}
               profitCentreMode={profitCentreMode}
               onCostCentreModeChange={(m) => setCostCentreMode(m ?? "none")}
-              onProfitCentreModeChange={(m) =>
-                setProfitCentreMode(m ?? "none")
-              }
+              onProfitCentreModeChange={(m) => setProfitCentreMode(m ?? "none")}
               defaultCostCentreId={defaultCostCentreId}
               defaultProfitCentreId={defaultProfitCentreId}
               onDefaultCostCentreChange={setDefaultCostCentreId}

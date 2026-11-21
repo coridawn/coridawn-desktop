@@ -582,9 +582,7 @@ export const StarFilledIcon = (
 ) => <Phosphor.StarIcon weight="fill" data-icon-name="StarFilled" {...props} />;
 export const GripVerticalIcon = (
   props: React.ComponentProps<typeof Phosphor.DotsSixVerticalIcon>,
-) => (
-  <Phosphor.DotsSixVerticalIcon data-icon-name="GripVertical" {...props} />
-);
+) => <Phosphor.DotsSixVerticalIcon data-icon-name="GripVertical" {...props} />;
 export const KeyboardIcon = (
   props: React.ComponentProps<typeof Phosphor.KeyboardIcon>,
 ) => <Phosphor.KeyboardIcon data-icon-name="Keyboard" {...props} />;

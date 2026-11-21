@@ -148,7 +148,9 @@ export function GstinField({
           type="button"
           size="sm"
           variant="outline"
-          disabled={disabled || loading || clean.length !== 15 || !validation?.valid}
+          disabled={
+            disabled || loading || clean.length !== 15 || !validation?.valid
+          }
           onClick={() => void handleFetch(false)}
         >
           {loading ? (
@@ -179,7 +181,9 @@ export function GstinField({
       {lookupResult?.isInactive && (
         <Alert variant="warning">
           <AlertDescription>
-            GSTIN {lookupResult.gstin} is marked <strong>{lookupResult.status}</strong> on the GST portal. Verify before transacting.
+            GSTIN {lookupResult.gstin} is marked{" "}
+            <strong>{lookupResult.status}</strong> on the GST portal. Verify
+            before transacting.
           </AlertDescription>
         </Alert>
       )}

@@ -324,7 +324,9 @@ export function PartyProfileView({
                   : `/sales/customers/${party.accountId}`
               }
               icon={party.side === "creditor" ? "store" : "parties"}
-              parentLabel={party.side === "creditor" ? "Suppliers" : "Customers"}
+              parentLabel={
+                party.side === "creditor" ? "Suppliers" : "Customers"
+              }
             />
             <Badge
               variant={profile.balanceCleared ? "success" : "secondary"}

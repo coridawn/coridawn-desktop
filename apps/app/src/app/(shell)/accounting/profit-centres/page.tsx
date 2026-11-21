@@ -14,9 +14,7 @@ export default async function ProfitCentresPage() {
   }
   const boot = await getCpcBootstrapAction();
   if (!boot.ok) {
-    return (
-      <main className="p-6 text-sm text-destructive">{boot.error}</main>
-    );
+    return <main className="p-6 text-sm text-destructive">{boot.error}</main>;
   }
   return (
     <CentresWorkspace

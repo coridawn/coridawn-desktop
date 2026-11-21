@@ -179,11 +179,7 @@ export const statisticalKeyValue = pgTable(
 export type AllocationCycleReceiverConfig = {
   costCentreId: string;
   driverType:
-    | "fixed_percent"
-    | "equal"
-    | "key_figure"
-    | "direct_cost"
-    | "revenue";
+    "fixed_percent" | "equal" | "key_figure" | "direct_cost" | "revenue";
   weight?: string | null; // numeric string for fixed_percent
   keyFigureId?: string | null;
 };
@@ -256,10 +252,7 @@ export const allocationCycleRun = pgTable(
       t.periodMonth,
       t.status,
     ),
-    uniqueIndex("uq_alloc_run_idempotency").on(
-      t.companyId,
-      t.idempotencyKey,
-    ),
+    uniqueIndex("uq_alloc_run_idempotency").on(t.companyId, t.idempotencyKey),
   ],
 );
 

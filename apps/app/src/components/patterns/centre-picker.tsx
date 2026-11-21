@@ -97,13 +97,18 @@ function readRecentIds(dimension: "cost_centre" | "profit_centre"): string[] {
     const raw = window.localStorage.getItem(`isp_recent_${dimension}`);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.filter((x) => typeof x === "string") : [];
+    return Array.isArray(parsed)
+      ? parsed.filter((x) => typeof x === "string")
+      : [];
   } catch {
     return [];
   }
 }
 
-function recordRecentId(dimension: "cost_centre" | "profit_centre", id: string) {
+function recordRecentId(
+  dimension: "cost_centre" | "profit_centre",
+  id: string,
+) {
   if (typeof window === "undefined") return;
   try {
     const existing = readRecentIds(dimension).filter((x) => x !== id);
@@ -180,7 +185,10 @@ function SharedCentrePicker({
   );
 
   const suggestedItem = React.useMemo(
-    () => (suggested ? visibleItems.find((i) => i.id === suggested.id) ?? null : null),
+    () =>
+      suggested
+        ? (visibleItems.find((i) => i.id === suggested.id) ?? null)
+        : null,
     [visibleItems, suggested],
   );
 
@@ -303,7 +311,10 @@ function SharedCentrePicker({
           )}
         >
           <span className="flex min-w-0 flex-1 items-center gap-1.5">
-            <Icon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <Icon
+              className="size-3.5 shrink-0 text-muted-foreground"
+              aria-hidden="true"
+            />
             {selected ? (
               <span className="truncate font-medium text-foreground">
                 {selected.fullPathLabel}
@@ -323,12 +334,12 @@ function SharedCentrePicker({
           />
         </PopoverTrigger>
 
-        <PopoverContent
-          align="start"
-          className="w-80 max-w-[90vw] p-0"
-        >
+        <PopoverContent align="start" className="w-80 max-w-[90vw] p-0">
           <div className="flex items-center gap-1.5 border-b border-border px-2.5 py-2">
-            <SearchIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <SearchIcon
+              className="size-3.5 shrink-0 text-muted-foreground"
+              aria-hidden="true"
+            />
             <Input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -451,7 +462,10 @@ function SharedCentrePicker({
                         </span>
                       )}
                       {isSelected && (
-                        <CheckIcon className="size-3.5 text-primary" aria-hidden="true" />
+                        <CheckIcon
+                          className="size-3.5 text-primary"
+                          aria-hidden="true"
+                        />
                       )}
                     </span>
                   </Button>
@@ -504,7 +518,9 @@ function SharedCentrePicker({
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
                 placeholder={
-                  dimension === "cost_centre" ? "e.g. Machining" : "e.g. Retail Store"
+                  dimension === "cost_centre"
+                    ? "e.g. Machining"
+                    : "e.g. Retail Store"
                 }
                 autoFocus
               />
@@ -524,7 +540,9 @@ function SharedCentrePicker({
                   <Label>Type</Label>
                   <Select
                     value={newType}
-                    onValueChange={(v) => setNewType((v as CostCentreType) ?? "other")}
+                    onValueChange={(v) =>
+                      setNewType((v as CostCentreType) ?? "other")
+                    }
                   >
                     <SelectTrigger size="sm">
                       <SelectValue />
@@ -532,7 +550,9 @@ function SharedCentrePicker({
                     <SelectContent>
                       <SelectItem value="production">Production</SelectItem>
                       <SelectItem value="service">Service</SelectItem>
-                      <SelectItem value="administration">Administration</SelectItem>
+                      <SelectItem value="administration">
+                        Administration
+                      </SelectItem>
                       <SelectItem value="selling">Selling</SelectItem>
                       <SelectItem value="project">Project</SelectItem>
                       <SelectItem value="other">Other</SelectItem>
@@ -545,7 +565,9 @@ function SharedCentrePicker({
               <Label>Parent (optional)</Label>
               <Select
                 value={newParentId || "__none__"}
-                onValueChange={(v) => setNewParentId(v === "__none__" ? "" : (v ?? ""))}
+                onValueChange={(v) =>
+                  setNewParentId(v === "__none__" ? "" : (v ?? ""))
+                }
               >
                 <SelectTrigger size="sm">
                   <SelectValue placeholder="Top level" />
@@ -592,7 +614,9 @@ export function CostCentrePicker({
 }: Omit<SharedCentrePickerProps, "dimension" | "items"> & {
   costCentres: CostCentreRow[] | SelectableCentreItem[];
 }) {
-  return <SharedCentrePicker dimension="cost_centre" items={costCentres} {...rest} />;
+  return (
+    <SharedCentrePicker dimension="cost_centre" items={costCentres} {...rest} />
+  );
 }
 
 export function ProfitCentrePicker({
@@ -602,6 +626,10 @@ export function ProfitCentrePicker({
   profitCentres: ProfitCentreRow[] | SelectableCentreItem[];
 }) {
   return (
-    <SharedCentrePicker dimension="profit_centre" items={profitCentres} {...rest} />
+    <SharedCentrePicker
+      dimension="profit_centre"
+      items={profitCentres}
+      {...rest}
+    />
   );
 }

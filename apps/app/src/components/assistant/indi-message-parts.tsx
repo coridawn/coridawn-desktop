@@ -203,7 +203,9 @@ function tryParseChartObject(rawJson: string): InteractiveChartData | null {
     const points = rawPoints
       .filter(
         (p): p is Record<string, unknown> =>
-          Boolean(p) && typeof p === "object" && typeof (p as Record<string, unknown>).label === "string",
+          Boolean(p) &&
+          typeof p === "object" &&
+          typeof (p as Record<string, unknown>).label === "string",
       )
       .map((p) => ({
         label: String(p.label),
@@ -534,7 +536,9 @@ export function IndiMessageItem({
 
             if (part.type === "text") {
               if (!part.text.trim()) return null;
-              const isLastText = Boolean(isStreaming && idx === parts.length - 1);
+              const isLastText = Boolean(
+                isStreaming && idx === parts.length - 1,
+              );
               const segments = splitTextAndEmbeddedCharts(
                 part.text,
                 isLastText,
@@ -728,10 +732,7 @@ export function IndiMessageItem({
                   (s) => s.status !== "pending",
                 ).length;
                 return (
-                  <ChainOfThought
-                    key={`${message.id}-tool-${idx}`}
-                    defaultOpen
-                  >
+                  <ChainOfThought key={`${message.id}-tool-${idx}`} defaultOpen>
                     <ChainOfThoughtHeader
                       title={
                         typeof outObj.title === "string"
@@ -779,9 +780,7 @@ export function IndiMessageItem({
                           ? outObj.roleLabel
                           : undefined
                       }
-                      task={
-                        typeof outObj.task === "string" ? outObj.task : ""
-                      }
+                      task={typeof outObj.task === "string" ? outObj.task : ""}
                       findings={
                         Array.isArray(outObj.findings)
                           ? (outObj.findings as string[])

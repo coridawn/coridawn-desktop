@@ -21,10 +21,7 @@ import { reportCatalogue } from "@/lib/report-catalogue";
 import type { Tenant } from "@/lib/tenant-context";
 
 export type FavoriteStatus =
-  | "ok"
-  | "hidden_simple_mode"
-  | "no_access"
-  | "missing";
+  "ok" | "hidden_simple_mode" | "no_access" | "missing";
 
 export const MAX_NAV_FAVORITES = 15;
 export type {

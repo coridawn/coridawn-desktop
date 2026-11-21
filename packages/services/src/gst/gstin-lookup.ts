@@ -526,7 +526,8 @@ export async function lookupGstin(
       const fixture = MOCK_GSTIN_FIXTURES[clean];
       provider = "mock";
       isMock = true;
-      legalName = fixture?.legalName ?? `${entityType ?? "Enterprise"} (${pan})`;
+      legalName =
+        fixture?.legalName ?? `${entityType ?? "Enterprise"} (${pan})`;
       tradeName = fixture?.tradeName ?? `Sandbox GSTIN ${clean.slice(-4)}`;
       status = fixture?.status ?? "Active (Sandbox Mock)";
       taxpayerType = fixture?.taxpayerType ?? "Regular";

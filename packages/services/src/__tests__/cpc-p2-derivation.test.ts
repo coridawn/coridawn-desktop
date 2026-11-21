@@ -168,8 +168,16 @@ beforeAll(async () => {
   const tpl = await saveAllocationTemplate(scope, {
     name: "Equal A/B Split",
     rows: [
-      { costCentreId: ccDeptAId, costCentreName: "Department A", percent: "50" },
-      { costCentreId: ccDeptBId, costCentreName: "Department B", percent: "50" },
+      {
+        costCentreId: ccDeptAId,
+        costCentreName: "Department A",
+        percent: "50",
+      },
+      {
+        costCentreId: ccDeptBId,
+        costCentreName: "Department B",
+        percent: "50",
+      },
     ],
   });
   templateId = tpl.id;
@@ -217,7 +225,9 @@ describe("CPC Phase 2: Defaults Derivation Engine, Mandatory Enforcement & Sugge
       LEFT JOIN cost_centre_allocation cca ON cca.voucher_line_id = vl.id
       WHERE vl.voucher_id = ${posted.voucherId}::uuid
     `) as Array<{ profit_centre_id: string | null; cca_id: string | null }>;
-    expect(rows.every((r) => r.profit_centre_id === null && r.cca_id === null)).toBe(true);
+    expect(
+      rows.every((r) => r.profit_centre_id === null && r.cca_id === null),
+    ).toBe(true);
   });
 
   it("enforces mandatory P&L rules on/after Apply-From date and exempts earlier dates", async () => {
@@ -272,7 +282,9 @@ describe("CPC Phase 2: Defaults Derivation Engine, Mandatory Enforcement & Sugge
         allocations: [],
         stock: [],
       }),
-    ).rejects.toThrow("Office Salaries needs a cost centre. Choose one for line 1.");
+    ).rejects.toThrow(
+      "Office Salaries needs a cost centre. Choose one for line 1.",
+    );
 
     // 3. Explicit user selection passes and Cash stays unallocated (balance sheet rule 'none')
     const validPost = await txService.postFlow(scope, {
@@ -399,8 +411,19 @@ describe("CPC Phase 2: Defaults Derivation Engine, Mandatory Enforcement & Sugge
     const profitCentresById = new Map([
       [pcNorthId, { id: pcNorthId, name: "North Branch", status: "active" }],
       [pcSouthId, { id: pcSouthId, name: "South Branch", status: "active" }],
-      [pcCompanyDefaultId, { id: pcCompanyDefaultId, name: "HQ Default", status: "active" }],
-      [unassignedPcId, { id: unassignedPcId, name: "Unassigned", status: "active", isSystem: true }],
+      [
+        pcCompanyDefaultId,
+        { id: pcCompanyDefaultId, name: "HQ Default", status: "active" },
+      ],
+      [
+        unassignedPcId,
+        {
+          id: unassignedPcId,
+          name: "Unassigned",
+          status: "active",
+          isSystem: true,
+        },
+      ],
     ]);
 
     // Level 1: explicit user overrides everything (including ccWithPcId's linked PC!)
@@ -464,7 +487,8 @@ describe("CPC Phase 2: Defaults Derivation Engine, Mandatory Enforcement & Sugge
       cashAccountId: "",
       toAccountId: "",
       date: "2026-04-22",
-      narration: "Purchase with template split on line 1 & item default on line 2",
+      narration:
+        "Purchase with template split on line 1 & item default on line 2",
       reference: "BILL-CPC-1",
       dueDate: null,
       creditPeriodDays: null,
@@ -630,9 +654,16 @@ describe("CPC Phase 2: Defaults Derivation Engine, Mandatory Enforcement & Sugge
     });
 
     const reversed = await withTenantTx(client, companyId, userId, async (tx) =>
-      reverseVoucher(tx, companyId, userId, expPost.voucherId, "Test reversal", {
-        date: "2026-04-26",
-      }),
+      reverseVoucher(
+        tx,
+        companyId,
+        userId,
+        expPost.voucherId,
+        "Test reversal",
+        {
+          date: "2026-04-26",
+        },
+      ),
     );
 
     const revRows = await queryReversalCpc(reversed.reversalVoucher.id);

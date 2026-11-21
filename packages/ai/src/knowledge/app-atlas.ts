@@ -596,7 +596,13 @@ export const APP_ROUTE_ATLAS: AppRouteAtlasEntry[] = [
       "Assign default profit centres and budget modes",
       "Manage per-user cost centre view & posting access",
     ],
-    aliases: ["cost centres", "cost centers", "departments", "projects", "cost categories"],
+    aliases: [
+      "cost centres",
+      "cost centers",
+      "departments",
+      "projects",
+      "cost categories",
+    ],
   },
   {
     route: "/accounting/profit-centres",
@@ -609,7 +615,13 @@ export const APP_ROUTE_ATLAS: AppRouteAtlasEntry[] = [
       "Create branches and divisions",
       "Link warehouses/godowns and default reporting segments",
     ],
-    aliases: ["profit centres", "profit centers", "branches", "divisions", "segments"],
+    aliases: [
+      "profit centres",
+      "profit centers",
+      "branches",
+      "divisions",
+      "segments",
+    ],
   },
   {
     route: "/accounting/budgets",
@@ -622,7 +634,12 @@ export const APP_ROUTE_ATLAS: AppRouteAtlasEntry[] = [
       "Create draft FY budget and apply phasing helpers",
       "Approve or lock budgets and monitor Budget vs Actual",
     ],
-    aliases: ["budgets", "budget vs actual", "budget control", "spending limit"],
+    aliases: [
+      "budgets",
+      "budget vs actual",
+      "budget control",
+      "spending limit",
+    ],
   },
   {
     route: "/accounting/cost-allocation",
@@ -635,7 +652,12 @@ export const APP_ROUTE_ATLAS: AppRouteAtlasEntry[] = [
       "Record Statistical Key Figures per month",
       "Preview, post, or reverse allocation cycles",
     ],
-    aliases: ["allocation cycles", "overhead allocation", "skf", "statistical key figures"],
+    aliases: [
+      "allocation cycles",
+      "overhead allocation",
+      "skf",
+      "statistical key figures",
+    ],
   },
   {
     route: "/reports/needs-allocation",
@@ -648,7 +670,11 @@ export const APP_ROUTE_ATLAS: AppRouteAtlasEntry[] = [
       "Filter unallocated P&L entries",
       "Apply smart history suggestions or bulk assign centres",
     ],
-    aliases: ["needs allocation", "unallocated entries", "reclassify cost centre"],
+    aliases: [
+      "needs allocation",
+      "unallocated entries",
+      "reclassify cost centre",
+    ],
   },
 ];
 
@@ -1051,7 +1077,10 @@ export function sanitizePageContextSnapshot(
           : `row-${cleanRows.length + 1}`;
       const label =
         typeof r.label === "string"
-          ? stripUuidsFromText(r.label).replace(/\s+/g, " ").trim().slice(0, 120)
+          ? stripUuidsFromText(r.label)
+              .replace(/\s+/g, " ")
+              .trim()
+              .slice(0, 120)
           : "";
       if (!label) continue;
       const meta =

@@ -23,7 +23,7 @@ import {
   FramePanel,
   FrameTitle,
 } from "@indisoftpro/ui/components/ui/frame";
-import { Input } from "@indisoftpro/ui/components/ui/input";
+import { DateField } from "@indisoftpro/ui/components/patterns/date-field";
 import { Label } from "@indisoftpro/ui/components/ui/label";
 import {
   Select,
@@ -89,7 +89,8 @@ export function CpcSettingsPanel({
       groups.map((g) => [
         g.id,
         {
-          cc: g.costCentreMode ?? (g.nature === "expense" ? "optional" : "none"),
+          cc:
+            g.costCentreMode ?? (g.nature === "expense" ? "optional" : "none"),
           pc:
             g.profitCentreMode ??
             (g.nature === "income" || g.nature === "expense"
@@ -203,7 +204,10 @@ export function CpcSettingsPanel({
           <div className="flex flex-col gap-4">
             <div className="flex items-center justify-between gap-4 border-b border-border/60 pb-3">
               <div className="flex flex-col gap-0.5">
-                <Label htmlFor="cpc-master-toggle" className="text-sm font-medium">
+                <Label
+                  htmlFor="cpc-master-toggle"
+                  className="text-sm font-medium"
+                >
                   Enable Cost & profit centres
                 </Label>
                 <span className="text-xs text-muted-foreground">
@@ -264,7 +268,10 @@ export function CpcSettingsPanel({
             {!hideAdvanced && (
               <div className="flex items-center justify-between gap-4 border-b border-border/60 pb-3">
                 <div className="flex flex-col gap-0.5">
-                  <Label htmlFor="cpc-track-cat" className="text-sm font-medium">
+                  <Label
+                    htmlFor="cpc-track-cat"
+                    className="text-sm font-medium"
+                  >
                     Track costs in more than one way (cost categories)
                   </Label>
                   <span className="text-xs text-muted-foreground">
@@ -285,7 +292,10 @@ export function CpcSettingsPanel({
 
             <div className="flex items-center justify-between gap-4 border-b border-border/60 pb-3">
               <div className="flex flex-col gap-0.5">
-                <Label htmlFor="cpc-multi-split" className="text-sm font-medium">
+                <Label
+                  htmlFor="cpc-multi-split"
+                  className="text-sm font-medium"
+                >
                   Allow splitting a line across multiple cost centres
                 </Label>
                 <span className="text-xs text-muted-foreground">
@@ -298,7 +308,10 @@ export function CpcSettingsPanel({
                 checked={settings.allowMultiCentreSplits}
                 disabled={!canManage || saving}
                 onCheckedChange={(checked) =>
-                  setSettings((s) => ({ ...s, allowMultiCentreSplits: checked }))
+                  setSettings((s) => ({
+                    ...s,
+                    allowMultiCentreSplits: checked,
+                  }))
                 }
               />
             </div>
@@ -306,16 +319,15 @@ export function CpcSettingsPanel({
             <div className="grid grid-cols-1 gap-4 pt-1 sm:grid-cols-3">
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="cpc-apply-from">Apply rules from date</Label>
-                <Input
+                <DateField
                   id="cpc-apply-from"
-                  type="date"
                   value={settings.cpcApplyFromDate ?? ""}
                   disabled={!canManage}
-                  onChange={(e) =>
+                  onChange={(val) =>
                     setSettings((s) => ({
                       ...s,
-                      cpcApplyFromDate:
-                        (e.target.value || null) as CpcSettings["cpcApplyFromDate"],
+                      cpcApplyFromDate: (val ||
+                        null) as CpcSettings["cpcApplyFromDate"],
                     }))
                   }
                 />
@@ -355,7 +367,9 @@ export function CpcSettingsPanel({
                   <SelectContent>
                     <SelectItem value="off">Off (track only)</SelectItem>
                     <SelectItem value="warn">Warn when over budget</SelectItem>
-                    <SelectItem value="block">Block unless overridden</SelectItem>
+                    <SelectItem value="block">
+                      Block unless overridden
+                    </SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -541,7 +555,9 @@ function GuidedBackfillCard({ canManage }: { canManage: boolean }) {
   const today = React.useMemo(() => new Date().toISOString().slice(0, 10), []);
   const [fromDate, setFromDate] = React.useState(`${today.slice(0, 4)}-04-01`);
   const [toDate, setToDate] = React.useState(today);
-  const [preview, setPreview] = React.useState<BackfillPreviewResult | null>(null);
+  const [preview, setPreview] = React.useState<BackfillPreviewResult | null>(
+    null,
+  );
   const [busy, setBusy] = React.useState(false);
 
   const handlePreview = async () => {
@@ -576,9 +592,9 @@ function GuidedBackfillCard({ canManage }: { canManage: boolean }) {
         <FrameHeader className="px-0 pt-0">
           <FrameTitle>Guided mid-year default backfill</FrameTitle>
           <FrameDescription>
-            Safely fill Cost &amp; Profit Centres on prior unallocated P&amp;L entries
-            using ledger, group, party, and company defaults. Existing tags and
-            locked periods are never modified.
+            Safely fill Cost &amp; Profit Centres on prior unallocated P&amp;L
+            entries using ledger, group, party, and company defaults. Existing
+            tags and locked periods are never modified.
           </FrameDescription>
         </FrameHeader>
         <div className="flex flex-wrap items-end gap-3">
@@ -586,24 +602,22 @@ function GuidedBackfillCard({ canManage }: { canManage: boolean }) {
             <Label htmlFor="bf-from" className="text-xs">
               From date
             </Label>
-            <Input
+            <DateField
               id="bf-from"
-              type="date"
-              className="h-9 w-40"
+              className="w-40"
               value={fromDate}
-              onChange={(e) => setFromDate(e.target.value)}
+              onChange={setFromDate}
             />
           </div>
           <div className="flex flex-col gap-1">
             <Label htmlFor="bf-to" className="text-xs">
               To date
             </Label>
-            <Input
+            <DateField
               id="bf-to"
-              type="date"
-              className="h-9 w-40"
+              className="w-40"
               value={toDate}
-              onChange={(e) => setToDate(e.target.value)}
+              onChange={setToDate}
             />
           </div>
           {canManage && (

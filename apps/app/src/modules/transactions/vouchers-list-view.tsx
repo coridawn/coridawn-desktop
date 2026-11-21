@@ -19,12 +19,7 @@ export interface VouchersListPageSearchParams {
 export interface VouchersListViewProps {
   navId: string;
   lockedVoucherType?:
-    | "sales"
-    | "receipt"
-    | "credit_note"
-    | "purchase"
-    | "payment"
-    | "debit_note";
+    "sales" | "receipt" | "credit_note" | "purchase" | "payment" | "debit_note";
   detailBasePath?: string;
   searchParams: Promise<VouchersListPageSearchParams>;
 }

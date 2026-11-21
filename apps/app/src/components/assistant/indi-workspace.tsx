@@ -478,7 +478,7 @@ export function IndiWorkspace({
         ) {
           const tName =
             p.type === "dynamic-tool"
-              ? p.toolName ?? ""
+              ? (p.toolName ?? "")
               : (p.type ?? "").replace(/^tool-/, "");
           const workingCardHandled = new Set([
             "render_chart",
@@ -528,7 +528,11 @@ export function IndiWorkspace({
     if (/\b(gst|gstr|tax|itc|hsn|sac)\b/i.test(q)) {
       return { label: "Checking GST & tax records…", showBottomShimmer: true };
     }
-    if (/\b(sales|invoice|revenue|receivable|owe|payable|stock|inventory)\b/i.test(q)) {
+    if (
+      /\b(sales|invoice|revenue|receivable|owe|payable|stock|inventory)\b/i.test(
+        q,
+      )
+    ) {
       return { label: "Checking live books…", showBottomShimmer: true };
     }
     return { label: "Thinking about it…", showBottomShimmer: true };

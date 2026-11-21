@@ -21,8 +21,7 @@ import {
 import { resolveTenant } from "@/lib/tenant-context";
 
 export type NavFavoriteActionResult<T> =
-  | { ok: true; data: T }
-  | { ok: false; error: string };
+  { ok: true; data: T } | { ok: false; error: string };
 
 export async function listFavoritesAction(options?: {
   hideAdvanced?: boolean;
@@ -193,8 +192,7 @@ export async function updateUserNavPreferencesAction(
   } catch (err) {
     return {
       ok: false,
-      error:
-        err instanceof Error ? err.message : "Failed to save preferences.",
+      error: err instanceof Error ? err.message : "Failed to save preferences.",
     };
   }
 }

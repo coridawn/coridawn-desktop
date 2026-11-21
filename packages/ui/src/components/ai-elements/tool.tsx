@@ -46,7 +46,11 @@ export type ToolHeaderProps = {
 
 const HUMAN_TOOL_LABELS: Record<
   string,
-  { running: string; done: string; kind: "chart" | "report" | "search" | "read" }
+  {
+    running: string;
+    done: string;
+    kind: "chart" | "report" | "search" | "read";
+  }
 > = {
   render_chart: {
     running: "Creating interactive chart…",

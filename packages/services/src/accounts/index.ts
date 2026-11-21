@@ -1508,16 +1508,20 @@ export async function updateLedgerAnalysisDefaults(
         cost_centre_mode_override = ${input.costCentreModeOverride !== undefined ? input.costCentreModeOverride : cur.cost_centre_mode_override},
         profit_centre_mode_override = ${input.profitCentreModeOverride !== undefined ? input.profitCentreModeOverride : cur.profit_centre_mode_override},
         default_cost_centre_id = ${
-          (input.defaultCostCentreId !== undefined
-            ? input.defaultCostCentreId
-            : cur.default_cost_centre_id)
+          (
+            input.defaultCostCentreId !== undefined
+              ? input.defaultCostCentreId
+              : cur.default_cost_centre_id
+          )
             ? sql`${input.defaultCostCentreId !== undefined ? input.defaultCostCentreId : cur.default_cost_centre_id}::uuid`
             : sql`NULL`
         },
         default_profit_centre_id = ${
-          (input.defaultProfitCentreId !== undefined
-            ? input.defaultProfitCentreId
-            : cur.default_profit_centre_id)
+          (
+            input.defaultProfitCentreId !== undefined
+              ? input.defaultProfitCentreId
+              : cur.default_profit_centre_id
+          )
             ? sql`${input.defaultProfitCentreId !== undefined ? input.defaultProfitCentreId : cur.default_profit_centre_id}::uuid`
             : sql`NULL`
         },

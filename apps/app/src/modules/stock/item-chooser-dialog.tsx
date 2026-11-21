@@ -75,9 +75,11 @@ export function ItemChooserDialog({
   const [hsnSac, setHsnSac] = React.useState("");
   const isMultiGodown = godowns.length > 1;
   const [openingDate, setOpeningDate] = React.useState("2026-04-01");
-  const [openingRows, setOpeningRows] = React.useState<GodownOpeningRow[]>(() => [
-    createEmptyOpeningRow(isMultiGodown ? "" : (godowns[0]?.id ?? ""), ""),
-  ]);
+  const [openingRows, setOpeningRows] = React.useState<GodownOpeningRow[]>(
+    () => [
+      createEmptyOpeningRow(isMultiGodown ? "" : (godowns[0]?.id ?? ""), ""),
+    ],
+  );
 
   const resetState = () => {
     setStep("choose");
@@ -121,7 +123,9 @@ export function ItemChooserDialog({
       ? openingRows.filter((r) => Number(r.quantity.trim() || "0") > 0)
       : [];
     if (isMultiGodown && positiveOpeningRows.some((r) => !r.godownId)) {
-      setError("Select a godown for every opening stock row with quantity > 0.");
+      setError(
+        "Select a godown for every opening stock row with quantity > 0.",
+      );
       return;
     }
     setError(null);

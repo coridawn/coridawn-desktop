@@ -219,9 +219,7 @@ function HomeNavigationShortcuts() {
           className="flex flex-col gap-2.5"
         >
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-foreground">
-              Shortcuts
-            </h2>
+            <h2 className="text-sm font-semibold text-foreground">Shortcuts</h2>
             <Button
               type="button"
               variant="ghost"
@@ -1184,9 +1182,8 @@ export function HomeView({
   const { ask } = useAiPanel();
   const shell = useOptionalShell();
   const cpcEnabled = shell?.cpcEnabled ?? false;
-  const [cpcWidgets, setCpcWidgets] = React.useState<CpcDashboardWidgets | null>(
-    null,
-  );
+  const [cpcWidgets, setCpcWidgets] =
+    React.useState<CpcDashboardWidgets | null>(null);
 
   React.useEffect(() => {
     if (!cpcEnabled) {
@@ -1736,34 +1733,35 @@ export function HomeView({
             </Button>
           </div>
 
-          {cpcEnabled &&
-            cpcWidgets &&
-            cpcWidgets.unallocatedCount > 0 && (
-              <Alert variant="warning" data-testid="home-unallocated-alert">
-                <TriangleAlertIcon className="size-4" />
-                <AlertTitle>
-                  {cpcWidgets.unallocatedCount} unallocated{" "}
-                  {cpcWidgets.unallocatedCount === 1 ? "entry" : "entries"}
-                </AlertTitle>
-                <AlertDescription>
-                  P&amp;L postings totalling{" "}
-                  <span className="font-semibold tabular-nums">
-                    <Money value={cpcWidgets.unallocatedAmount} alignRight={false} />
-                  </span>{" "}
-                  need a cost centre or profit centre tag.
-                </AlertDescription>
-                <AlertAction>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    render={<Link href="/reports/needs-allocation" />}
-                  >
-                    Assign now
-                    <ArrowRightIcon className="size-3.5" />
-                  </Button>
-                </AlertAction>
-              </Alert>
-            )}
+          {cpcEnabled && cpcWidgets && cpcWidgets.unallocatedCount > 0 && (
+            <Alert variant="warning" data-testid="home-unallocated-alert">
+              <TriangleAlertIcon className="size-4" />
+              <AlertTitle>
+                {cpcWidgets.unallocatedCount} unallocated{" "}
+                {cpcWidgets.unallocatedCount === 1 ? "entry" : "entries"}
+              </AlertTitle>
+              <AlertDescription>
+                P&amp;L postings totalling{" "}
+                <span className="font-semibold tabular-nums">
+                  <Money
+                    value={cpcWidgets.unallocatedAmount}
+                    alignRight={false}
+                  />
+                </span>{" "}
+                need a cost centre or profit centre tag.
+              </AlertDescription>
+              <AlertAction>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  render={<Link href="/reports/needs-allocation" />}
+                >
+                  Assign now
+                  <ArrowRightIcon className="size-3.5" />
+                </Button>
+              </AlertAction>
+            </Alert>
+          )}
 
           {/* 4-KPI Summary Strip */}
           <Frame>
@@ -1900,7 +1898,8 @@ export function HomeView({
                     <div>
                       <FrameTitle>Top profit centres</FrameTitle>
                       <FrameDescription>
-                        Net profitability ({cpcWidgets.fromDate} to {cpcWidgets.toDate})
+                        Net profitability ({cpcWidgets.fromDate} to{" "}
+                        {cpcWidgets.toDate})
                       </FrameDescription>
                     </div>
                     <Button

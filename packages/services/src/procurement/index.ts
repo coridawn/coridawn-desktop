@@ -63,9 +63,15 @@ function buildPoBudgetEntries(
     if (line.taxablePaise <= 0) continue;
     const effCcId = line.costCentreId ?? headerCcId ?? null;
     const effPcId = line.profitCentreId ?? headerPcId ?? null;
-    const costCentreAllocations: Array<{ costCentreId: string; amountPaise: number }> = [];
+    const costCentreAllocations: Array<{
+      costCentreId: string;
+      amountPaise: number;
+    }> = [];
 
-    if (Array.isArray(line.allocationsJson) && line.allocationsJson.length > 0) {
+    if (
+      Array.isArray(line.allocationsJson) &&
+      line.allocationsJson.length > 0
+    ) {
       const pctItems: Array<{
         costCentreId: string;
         costCentreName: string;
@@ -832,13 +838,25 @@ export async function createPurchaseOrder(
           poDate,
         ));
 
-      const godownPolicy = await resolveCompanyGodownPolicy(tx, scope.companyId);
+      const godownPolicy = await resolveCompanyGodownPolicy(
+        tx,
+        scope.companyId,
+      );
       const validGodownIds = new Set(godownPolicy.godowns.map((g) => g.id));
       let resolvedDeliveryGodownId = input.deliveryGodownId || null;
-      if (resolvedDeliveryGodownId && !validGodownIds.has(resolvedDeliveryGodownId)) {
-        throw new Error("Selected delivery godown does not belong to this company.");
+      if (
+        resolvedDeliveryGodownId &&
+        !validGodownIds.has(resolvedDeliveryGodownId)
+      ) {
+        throw new Error(
+          "Selected delivery godown does not belong to this company.",
+        );
       }
-      if (!godownPolicy.isMultiGodown && !resolvedDeliveryGodownId && godownPolicy.godowns.length === 1) {
+      if (
+        !godownPolicy.isMultiGodown &&
+        !resolvedDeliveryGodownId &&
+        godownPolicy.godowns.length === 1
+      ) {
         resolvedDeliveryGodownId = godownPolicy.godowns[0]!.id;
       }
       if (godownPolicy.isMultiGodown) {
@@ -884,9 +902,12 @@ export async function createPurchaseOrder(
         .returning({ id: schema.purchaseOrder.id });
 
       for (const item of computedLines) {
-        const lineGodownId = item.raw.godownId || resolvedDeliveryGodownId || null;
+        const lineGodownId =
+          item.raw.godownId || resolvedDeliveryGodownId || null;
         if (lineGodownId && !validGodownIds.has(lineGodownId)) {
-          throw new Error(`Selected godown for "${item.raw.itemName}" does not belong to this company.`);
+          throw new Error(
+            `Selected godown for "${item.raw.itemName}" does not belong to this company.`,
+          );
         }
         await tx.insert(schema.purchaseOrderLine).values({
           companyId: scope.companyId,
@@ -904,7 +925,8 @@ export async function createPurchaseOrder(
           lineTotal: item.calc.lineTotal,
           godownId: lineGodownId,
           costCentreId: item.raw.costCentreId || input.costCentreId || null,
-          profitCentreId: item.raw.profitCentreId || input.profitCentreId || null,
+          profitCentreId:
+            item.raw.profitCentreId || input.profitCentreId || null,
           allocationsJson: item.raw.allocationsJson ?? null,
           notes: item.raw.notes?.trim() || null,
         });
@@ -1019,10 +1041,14 @@ export async function updatePurchaseOrder(
     const validGodownIds = new Set(godownPolicy.godowns.map((g) => g.id));
     const resolvedHeaderGodownId =
       input.deliveryGodownId ||
-      (!godownPolicy.isMultiGodown ? godownPolicy.godowns[0]?.id ?? null : null);
+      (!godownPolicy.isMultiGodown
+        ? (godownPolicy.godowns[0]?.id ?? null)
+        : null);
 
     if (resolvedHeaderGodownId && !validGodownIds.has(resolvedHeaderGodownId)) {
-      throw new Error("Selected delivery godown does not belong to this company.");
+      throw new Error(
+        "Selected delivery godown does not belong to this company.",
+      );
     }
     for (const item of computedLines) {
       const targetLineGodown =
@@ -1112,8 +1138,16 @@ export async function updatePurchaseOrder(
         taxAmount: item.calc.taxAmount,
         lineTotal: item.calc.lineTotal,
         godownId: item.raw.godownId || resolvedHeaderGodownId || null,
-        costCentreId: item.raw.costCentreId ?? input.costCentreId ?? existing.costCentreId ?? null,
-        profitCentreId: item.raw.profitCentreId ?? input.profitCentreId ?? existing.profitCentreId ?? null,
+        costCentreId:
+          item.raw.costCentreId ??
+          input.costCentreId ??
+          existing.costCentreId ??
+          null,
+        profitCentreId:
+          item.raw.profitCentreId ??
+          input.profitCentreId ??
+          existing.profitCentreId ??
+          null,
         allocationsJson: item.raw.allocationsJson ?? null,
         notes: item.raw.notes?.trim() || null,
       });
@@ -1668,7 +1702,10 @@ export async function createGrn(
         }
       }
 
-      const godownPolicy = await resolveCompanyGodownPolicy(tx, scope.companyId);
+      const godownPolicy = await resolveCompanyGodownPolicy(
+        tx,
+        scope.companyId,
+      );
       const validGodownIds = new Set(godownPolicy.godowns.map((g) => g.id));
 
       // Collect & lock all linked POs (header + multi-PO array + line-level references)
@@ -1786,7 +1823,10 @@ export async function createGrn(
                 `Purchase order ${po.poNumber} belongs to a different supplier.`,
               );
             }
-            if (po.status !== "approved" && po.status !== "partially_received") {
+            if (
+              po.status !== "approved" &&
+              po.status !== "partially_received"
+            ) {
               throw new Error(
                 `Purchase order ${po.poNumber} must be Approved before receiving goods.`,
               );
@@ -1799,7 +1839,9 @@ export async function createGrn(
             });
           }
           poLineGodownId =
-            poLine.godownId ?? poDeliveryGodownMap.get(poLine.purchaseOrderId) ?? null;
+            poLine.godownId ??
+            poDeliveryGodownMap.get(poLine.purchaseOrderId) ??
+            null;
           poLineCostCentreId =
             poLine.costCentreId ??
             poAnalysisMap.get(poLine.purchaseOrderId)?.costCentreId ??
@@ -1842,7 +1884,10 @@ export async function createGrn(
         const targetCostCentreId =
           line.costCentreId ?? input.costCentreId ?? poLineCostCentreId ?? null;
         const targetProfitCentreId =
-          line.profitCentreId ?? input.profitCentreId ?? poLineProfitCentreId ?? null;
+          line.profitCentreId ??
+          input.profitCentreId ??
+          poLineProfitCentreId ??
+          null;
         const targetAllocationsJson =
           line.allocationsJson ?? poLineAllocationsJson ?? null;
 
@@ -1868,10 +1913,14 @@ export async function createGrn(
       const primaryPoId = input.purchaseOrderId || linkedPoIds[0] || null;
       const resolvedHeaderCostCentreId =
         input.costCentreId ??
-        (primaryPoId ? poAnalysisMap.get(primaryPoId)?.costCentreId ?? null : null);
+        (primaryPoId
+          ? (poAnalysisMap.get(primaryPoId)?.costCentreId ?? null)
+          : null);
       const resolvedHeaderProfitCentreId =
         input.profitCentreId ??
-        (primaryPoId ? poAnalysisMap.get(primaryPoId)?.profitCentreId ?? null : null);
+        (primaryPoId
+          ? (poAnalysisMap.get(primaryPoId)?.profitCentreId ?? null)
+          : null);
       const status: GrnStatus = input.saveAsDraft ? "draft" : "posted";
       const grnNumber =
         input.grnNumber?.trim() ||

@@ -7,10 +7,12 @@ Production-grade management accounting for Indisoftpro: Cost Centres (department
 ## 1. Feature Flag & Kill-Switch (`CPC-OFF` Parity Guarantee)
 
 CPC is controlled by **both**:
+
 1. **Env kill-switch**: `NEXT_PUBLIC_CPC` (defaults to `"on"`; setting `"off"` forces CPC off globally).
 2. **Tenant setting**: `company.cost_profit_centres_enabled` (default `false` for all new and existing companies).
 
 When `isCpcFeatureEnabled(companyFlag)` is `false`:
+
 - Navigation sidebars (`Accounting -> Cost & profit`), Settings sub-nav items, Command Palette entries, and the `/reports` catalogue omit all CPC routes and cards.
 - Voucher, PO, GRN, Bill, Credit Note, and Debit Note UIs omit all Cost/Profit Centre pickers and columns.
 - The posting engine writes `NULL` analysis metadata and performs zero budget or mandatory-rule checks.
@@ -43,6 +45,7 @@ erDiagram
 ```
 
 ### Financial Safety & GL Invariance
+
 - **Exact Money**: All allocation arithmetic uses integer paise (`amount_paise` `bigint`) and `Decimal` strings (`numeric(18,2)`), never JS floating-point arithmetic.
 - **Deterministic Split Rounding**: `splitAmountPaise` and `splitByPercentPaise` (`packages/kernel/src/cpc.ts`) compute largest-remainder allocation ordered deterministically by `(sortOrder, code, costCentreId)` so every split sums strictly to `lineAmountPaise`.
 - **Deferrable DB Sum Guard**: `trg_validate_cost_allocation_sum` (`DEFERRABLE INITIALLY DEFERRED`) enforces `SUM(amount_paise) = line_amount_paise` per `(voucher_line_id, cost_category_id)` inside PostgreSQL.
@@ -65,6 +68,7 @@ Implemented purely in `deriveAnalysis()` (`packages/kernel/src/cpc.ts`) and exec
 7. **Company Default Profit Centre** -> **System `"Unassigned"` Profit Centre** (`is_system = true`)
 
 Cross-document propagation preserves `costCentreId`, `profitCentreId`, and `allocationsJson` across:
+
 - `Purchase Order -> GRN -> Purchase Bill` (marking downstream changes with `"Differs from PO"`)
 - `Sales Invoice / Purchase Bill -> Credit Note / Debit Note` (including proportional splits on partial quantity returns)
 - Perpetual-inventory sales COGS journal entries (inheriting the originating invoice line's Profit Centre)
@@ -73,19 +77,19 @@ Cross-document propagation preserves `costCentreId`, `profitCentreId`, and `allo
 
 ## 4. Reports (`10` Built-in + Reconciliation) & Dashboards
 
-| Report Slug | Purpose | Route |
-|---|---|---|
-| `cc-summary` | Hierarchical Cost Centre Summary with pre/post allocation toggle | `/reports/cc-summary` |
-| `cc-breakup` | Cost Centre Breakup by Account Group | `/reports/cc-breakup` |
-| `cc-voucher-register` | Cost Centre Voucher Register with split shares | `/reports/cc-voucher-register` |
-| `cc-category-summary` | Multi-Category Cost Summary across non-primary categories | `/reports/cc-category-summary` |
-| `pc-pnl` | Profit Centre P&L Statement (Revenue, COGS, Gross Profit, OpEx, Allocated OH, Net Margin) | `/reports/pc-pnl` |
-| `pc-comparison` | Side-by-side Branch / Profit Centre Comparison | `/reports/pc-comparison` |
-| `pc-breakup` | Profit Centre Breakup by Account Group | `/reports/pc-breakup` |
-| `pc-cc-matrix` | Profit Centre × Cost Centre Two-Way Matrix | `/reports/pc-cc-matrix` |
-| `budget-vs-actual` | Annual & Monthly Phased Budget vs Actual + Open PO Commitments | `/reports/budget-vs-actual` |
-| `cpc-gl-reconciliation` | Proves `Allocated + Unallocated = Statutory GL Net P&L` (diff = `₹0.00`) | `/reports/cpc-gl-reconciliation` |
-| *(Exception Queue)* | P&L lines posted after Apply-From missing analysis | `/reports/needs-allocation` |
+| Report Slug             | Purpose                                                                                   | Route                            |
+| ----------------------- | ----------------------------------------------------------------------------------------- | -------------------------------- |
+| `cc-summary`            | Hierarchical Cost Centre Summary with pre/post allocation toggle                          | `/reports/cc-summary`            |
+| `cc-breakup`            | Cost Centre Breakup by Account Group                                                      | `/reports/cc-breakup`            |
+| `cc-voucher-register`   | Cost Centre Voucher Register with split shares                                            | `/reports/cc-voucher-register`   |
+| `cc-category-summary`   | Multi-Category Cost Summary across non-primary categories                                 | `/reports/cc-category-summary`   |
+| `pc-pnl`                | Profit Centre P&L Statement (Revenue, COGS, Gross Profit, OpEx, Allocated OH, Net Margin) | `/reports/pc-pnl`                |
+| `pc-comparison`         | Side-by-side Branch / Profit Centre Comparison                                            | `/reports/pc-comparison`         |
+| `pc-breakup`            | Profit Centre Breakup by Account Group                                                    | `/reports/pc-breakup`            |
+| `pc-cc-matrix`          | Profit Centre × Cost Centre Two-Way Matrix                                                | `/reports/pc-cc-matrix`          |
+| `budget-vs-actual`      | Annual & Monthly Phased Budget vs Actual + Open PO Commitments                            | `/reports/budget-vs-actual`      |
+| `cpc-gl-reconciliation` | Proves `Allocated + Unallocated = Statutory GL Net P&L` (diff = `₹0.00`)                  | `/reports/cpc-gl-reconciliation` |
+| _(Exception Queue)_     | P&L lines posted after Apply-From missing analysis                                        | `/reports/needs-allocation`      |
 
 ---
 

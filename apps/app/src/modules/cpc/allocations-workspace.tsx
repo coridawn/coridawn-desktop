@@ -13,7 +13,11 @@ import type {
   StatisticalKeyValueDto,
 } from "@indisoftpro/services/cpc";
 import type { AccountGroupRow } from "@indisoftpro/services/accounts";
-import { Alert, AlertDescription, AlertTitle } from "@indisoftpro/ui/components/ui/alert";
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+} from "@indisoftpro/ui/components/ui/alert";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import {
@@ -63,7 +67,12 @@ import {
   TableHeader,
   TableRow,
 } from "@indisoftpro/ui/components/ui/table";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@indisoftpro/ui/components/ui/tabs";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@indisoftpro/ui/components/ui/tabs";
 import { toastManager } from "@indisoftpro/ui/components/ui/toast";
 import { formatInr } from "@/modules/transactions/components/entry-flow/indian-states";
 import {
@@ -126,14 +135,19 @@ export function AllocationsWorkspace({
     "cycles",
   );
   const [periodMonth, setPeriodMonth] = React.useState(defaultPeriodMonth);
-  const [cycles, setCycles] = React.useState<AllocationCycleDto[]>(initialCycles);
+  const [cycles, setCycles] =
+    React.useState<AllocationCycleDto[]>(initialCycles);
   const [keyFigures, setKeyFigures] =
     React.useState<StatisticalKeyFigureDto[]>(initialKeyFigures);
-  const [skfValues, setSkfValues] = React.useState<StatisticalKeyValueDto[]>([]);
+  const [skfValues, setSkfValues] = React.useState<StatisticalKeyValueDto[]>(
+    [],
+  );
   const [runs, setRuns] = React.useState<AllocationCycleRunDto[]>(initialRuns);
   const [loadingSkf, setLoadingSkf] = React.useState(false);
 
-  const [preview, setPreview] = React.useState<AllocationCyclePreview | null>(null);
+  const [preview, setPreview] = React.useState<AllocationCyclePreview | null>(
+    null,
+  );
   const [previewingId, setPreviewingId] = React.useState<string | null>(null);
   const [busyAction, setBusyAction] = React.useState(false);
 
@@ -145,7 +159,9 @@ export function AllocationsWorkspace({
 
   // Record SKF value dialog
   const [valDialogOpen, setValDialogOpen] = React.useState(false);
-  const [valSkfId, setValSkfId] = React.useState(initialKeyFigures[0]?.id ?? "");
+  const [valSkfId, setValSkfId] = React.useState(
+    initialKeyFigures[0]?.id ?? "",
+  );
   const [valCcId, setValCcId] = React.useState(costCentres[0]?.id ?? "");
   const [valAmount, setValAmount] = React.useState("1000");
 
@@ -154,12 +170,13 @@ export function AllocationsWorkspace({
   const [cycleName, setCycleName] = React.useState("Admin Overhead Allocation");
   const [senderCcId, setSenderCcId] = React.useState(costCentres[0]?.id ?? "");
   const [senderGroupId, setSenderGroupId] = React.useState<string>("all");
-  const [receivers, setReceivers] = React.useState<AllocationCycleReceiverConfig[]>(
-    () =>
-      costCentres.slice(1, 3).map((c) => ({
-        costCentreId: c.id,
-        driverType: "equal",
-      })),
+  const [receivers, setReceivers] = React.useState<
+    AllocationCycleReceiverConfig[]
+  >(() =>
+    costCentres.slice(1, 3).map((c) => ({
+      costCentreId: c.id,
+      driverType: "equal",
+    })),
   );
 
   // Reverse dialog
@@ -209,8 +226,9 @@ export function AllocationsWorkspace({
           <EmptyHeader>
             <EmptyTitle>Overhead Allocation is inactive</EmptyTitle>
             <EmptyDescription>
-              Enable Cost &amp; Profit Centres in Settings to configure Statistical Key
-              Figures (Sq Ft, Headcount) and run period-end overhead allocation cycles.
+              Enable Cost &amp; Profit Centres in Settings to configure
+              Statistical Key Figures (Sq Ft, Headcount) and run period-end
+              overhead allocation cycles.
             </EmptyDescription>
           </EmptyHeader>
           <Button render={<Link href="/settings/cost-profit-centres" />}>
@@ -368,14 +386,18 @@ export function AllocationsWorkspace({
             <Badge variant="info-light">GL-Invariant</Badge>
           </div>
           <p className="text-sm text-muted-foreground">
-            Allocate shared overhead (Admin, Rent, Utilities) across departments using
-            Statistical Key Figures or weights without modifying statutory GL vouchers.
+            Allocate shared overhead (Admin, Rent, Utilities) across departments
+            using Statistical Key Figures or weights without modifying statutory
+            GL vouchers.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex items-center gap-2">
-            <Label htmlFor="alloc-period" className="text-xs text-muted-foreground">
+            <Label
+              htmlFor="alloc-period"
+              className="text-xs text-muted-foreground"
+            >
               Period
             </Label>
             <Input
@@ -399,8 +421,8 @@ export function AllocationsWorkspace({
         <FrameHeader>
           <FrameTitle>Allocation Engine &amp; Key Figures</FrameTitle>
           <FrameDescription>
-            Preview transfers to exact paise before posting, and compare Pre-allocation vs
-            Post-allocation P&amp;L across reports.
+            Preview transfers to exact paise before posting, and compare
+            Pre-allocation vs Post-allocation P&amp;L across reports.
           </FrameDescription>
         </FrameHeader>
         <FramePanel className="space-y-4">
@@ -417,7 +439,9 @@ export function AllocationsWorkspace({
               <TabsTrigger value="skf">
                 Statistical Key Figures ({keyFigures.length})
               </TabsTrigger>
-              <TabsTrigger value="runs">Run History ({runs.length})</TabsTrigger>
+              <TabsTrigger value="runs">
+                Run History ({runs.length})
+              </TabsTrigger>
             </TabsList>
 
             <TabsContent value="cycles" className="space-y-4 pt-4">
@@ -426,8 +450,9 @@ export function AllocationsWorkspace({
                   <EmptyHeader>
                     <EmptyTitle>No allocation cycles configured</EmptyTitle>
                     <EmptyDescription>
-                      Create an allocation cycle to distribute sender cost centres (like
-                      Admin HQ) across revenue-generating receivers.
+                      Create an allocation cycle to distribute sender cost
+                      centres (like Admin HQ) across revenue-generating
+                      receivers.
                     </EmptyDescription>
                   </EmptyHeader>
                   {canRunAllocations && (
@@ -472,7 +497,11 @@ export function AllocationsWorkspace({
                               .join(" · ")}
                           </TableCell>
                           <TableCell>
-                            <Badge variant={c.isActive ? "success-light" : "secondary"}>
+                            <Badge
+                              variant={
+                                c.isActive ? "success-light" : "secondary"
+                              }
+                            >
                               {c.isActive ? "Active" : "Inactive"}
                             </Badge>
                           </TableCell>
@@ -511,7 +540,8 @@ export function AllocationsWorkspace({
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <span className="text-sm font-semibold">
-                        Dry-Run Preview: {preview.cycleName} ({preview.periodMonth})
+                        Dry-Run Preview: {preview.cycleName} (
+                        {preview.periodMonth})
                       </span>
                       <Badge variant="info-light">
                         Pool: {formatInr(preview.totalPool)}
@@ -532,8 +562,9 @@ export function AllocationsWorkspace({
                     <Alert variant="info">
                       <AlertTitle>Nothing left to allocate</AlertTitle>
                       <AlertDescription>
-                        Sender pool available for {preview.periodMonth} is ₹0.00 (either
-                        no direct expenses exist or full pool is already allocated).
+                        Sender pool available for {preview.periodMonth} is ₹0.00
+                        (either no direct expenses exist or full pool is already
+                        allocated).
                       </AlertDescription>
                     </Alert>
                   ) : (
@@ -621,7 +652,9 @@ export function AllocationsWorkspace({
                     <Button
                       size="sm"
                       onClick={() => setValDialogOpen(true)}
-                      disabled={keyFigures.length === 0 || costCentres.length === 0}
+                      disabled={
+                        keyFigures.length === 0 || costCentres.length === 0
+                      }
                     >
                       <PlusIcon className="size-3.5" />
                       Record Value ({periodMonth})
@@ -639,8 +672,8 @@ export function AllocationsWorkspace({
                       No driver values recorded for {periodMonth}
                     </EmptyTitle>
                     <EmptyDescription>
-                      Add Sq Ft, Headcount, or kWh values per cost centre, or copy
-                      values forward from {previousMonth(periodMonth)}.
+                      Add Sq Ft, Headcount, or kWh values per cost centre, or
+                      copy values forward from {previousMonth(periodMonth)}.
                     </EmptyDescription>
                   </EmptyHeader>
                 </Empty>
@@ -652,7 +685,9 @@ export function AllocationsWorkspace({
                         <TableHead>Key Figure</TableHead>
                         <TableHead>Cost Centre</TableHead>
                         <TableHead>Period</TableHead>
-                        <TableHead className="text-right tabular-nums">Value</TableHead>
+                        <TableHead className="text-right tabular-nums">
+                          Value
+                        </TableHead>
                         <TableHead>Unit</TableHead>
                       </TableRow>
                     </TableHeader>
@@ -690,8 +725,8 @@ export function AllocationsWorkspace({
                   <EmptyHeader>
                     <EmptyTitle>No allocation runs posted yet</EmptyTitle>
                     <EmptyDescription>
-                      Preview and post an allocation cycle to track allocation runs
-                      and reversals here.
+                      Preview and post an allocation cycle to track allocation
+                      runs and reversals here.
                     </EmptyDescription>
                   </EmptyHeader>
                 </Empty>
@@ -760,8 +795,8 @@ export function AllocationsWorkspace({
           <DialogHeader>
             <DialogTitle>New Statistical Key Figure</DialogTitle>
             <DialogDescription>
-              Define a measurable non-financial driver such as Floor Area (Sq Ft),
-              Headcount, or Machine Hours.
+              Define a measurable non-financial driver such as Floor Area (Sq
+              Ft), Headcount, or Machine Hours.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
@@ -796,7 +831,10 @@ export function AllocationsWorkspace({
             <Button variant="outline" onClick={() => setSkfOpen(false)}>
               Cancel
             </Button>
-            <Button onClick={() => void handleCreateSkf()} disabled={busyAction}>
+            <Button
+              onClick={() => void handleCreateSkf()}
+              disabled={busyAction}
+            >
               Create Key Figure
             </Button>
           </DialogFooter>
@@ -809,13 +847,17 @@ export function AllocationsWorkspace({
           <DialogHeader>
             <DialogTitle>Record Key Figure Value ({periodMonth})</DialogTitle>
             <DialogDescription>
-              Enter the driver measurement for a receiver cost centre in {periodMonth}.
+              Enter the driver measurement for a receiver cost centre in{" "}
+              {periodMonth}.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
             <div className="space-y-1.5">
               <Label>Key Figure</Label>
-              <Select value={valSkfId} onValueChange={(v) => setValSkfId(v ?? "")}>
+              <Select
+                value={valSkfId}
+                onValueChange={(v) => setValSkfId(v ?? "")}
+              >
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
@@ -830,7 +872,10 @@ export function AllocationsWorkspace({
             </div>
             <div className="space-y-1.5">
               <Label>Cost Centre</Label>
-              <Select value={valCcId} onValueChange={(v) => setValCcId(v ?? "")}>
+              <Select
+                value={valCcId}
+                onValueChange={(v) => setValCcId(v ?? "")}
+              >
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
@@ -858,7 +903,10 @@ export function AllocationsWorkspace({
             <Button variant="outline" onClick={() => setValDialogOpen(false)}>
               Cancel
             </Button>
-            <Button onClick={() => void handleSaveSkfValue()} disabled={busyAction}>
+            <Button
+              onClick={() => void handleSaveSkfValue()}
+              disabled={busyAction}
+            >
               Save Value
             </Button>
           </DialogFooter>
@@ -871,8 +919,8 @@ export function AllocationsWorkspace({
           <DialogHeader>
             <DialogTitle>Create Allocation Cycle</DialogTitle>
             <DialogDescription>
-              Define the sender pool cost centre and how it splits to receiver cost
-              centres.
+              Define the sender pool cost centre and how it splits to receiver
+              cost centres.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
@@ -946,7 +994,10 @@ export function AllocationsWorkspace({
               </div>
               <div className="space-y-2">
                 {receivers.map((r, idx) => (
-                  <div key={idx} className="grid grid-cols-12 items-center gap-2">
+                  <div
+                    key={idx}
+                    className="grid grid-cols-12 items-center gap-2"
+                  >
                     <div className="col-span-5">
                       <Select
                         value={r.costCentreId}
@@ -954,7 +1005,10 @@ export function AllocationsWorkspace({
                           setReceivers((prev) =>
                             prev.map((item, i) =>
                               i === idx
-                                ? { ...item, costCentreId: v ?? item.costCentreId }
+                                ? {
+                                    ...item,
+                                    costCentreId: v ?? item.costCentreId,
+                                  }
                                 : item,
                             ),
                           )
@@ -987,8 +1041,8 @@ export function AllocationsWorkspace({
                                     keyFigureId:
                                       v === "key_figure"
                                         ? (item.keyFigureId ??
-                                            keyFigures[0]?.id ??
-                                            null)
+                                          keyFigures[0]?.id ??
+                                          null)
                                         : null,
                                   }
                                 : item,
@@ -1001,9 +1055,15 @@ export function AllocationsWorkspace({
                         </SelectTrigger>
                         <SelectContent>
                           <SelectItem value="equal">Equal</SelectItem>
-                          <SelectItem value="fixed_percent">Fixed % / Weight</SelectItem>
-                          <SelectItem value="key_figure">Key Figure (SKF)</SelectItem>
-                          <SelectItem value="direct_cost">Direct Cost</SelectItem>
+                          <SelectItem value="fixed_percent">
+                            Fixed % / Weight
+                          </SelectItem>
+                          <SelectItem value="key_figure">
+                            Key Figure (SKF)
+                          </SelectItem>
+                          <SelectItem value="direct_cost">
+                            Direct Cost
+                          </SelectItem>
                           <SelectItem value="revenue">Revenue</SelectItem>
                         </SelectContent>
                       </Select>
@@ -1017,7 +1077,9 @@ export function AllocationsWorkspace({
                           onChange={(e) =>
                             setReceivers((prev) =>
                               prev.map((item, i) =>
-                                i === idx ? { ...item, weight: e.target.value } : item,
+                                i === idx
+                                  ? { ...item, weight: e.target.value }
+                                  : item,
                               ),
                             )
                           }
@@ -1028,7 +1090,9 @@ export function AllocationsWorkspace({
                           onValueChange={(v) =>
                             setReceivers((prev) =>
                               prev.map((item, i) =>
-                                i === idx ? { ...item, keyFigureId: v ?? null } : item,
+                                i === idx
+                                  ? { ...item, keyFigureId: v ?? null }
+                                  : item,
                               ),
                             )
                           }
@@ -1051,7 +1115,9 @@ export function AllocationsWorkspace({
                         size="icon-xs"
                         variant="ghost"
                         onClick={() =>
-                          setReceivers((prev) => prev.filter((_, i) => i !== idx))
+                          setReceivers((prev) =>
+                            prev.filter((_, i) => i !== idx),
+                          )
                         }
                       >
                         <TrashIcon className="size-3.5 text-destructive" />
@@ -1066,7 +1132,10 @@ export function AllocationsWorkspace({
             <Button variant="outline" onClick={() => setCycleOpen(false)}>
               Cancel
             </Button>
-            <Button onClick={() => void handleCreateCycle()} disabled={busyAction}>
+            <Button
+              onClick={() => void handleCreateCycle()}
+              disabled={busyAction}
+            >
               Create Cycle
             </Button>
           </DialogFooter>
@@ -1087,8 +1156,8 @@ export function AllocationsWorkspace({
           <DialogHeader>
             <DialogTitle>Reverse Allocation Run</DialogTitle>
             <DialogDescription>
-              Reversing restores pre-allocation balances cleanly without touching GL
-              vouchers. Provide an audit reason below.
+              Reversing restores pre-allocation balances cleanly without
+              touching GL vouchers. Provide an audit reason below.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-1.5">

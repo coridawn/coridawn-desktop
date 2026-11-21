@@ -14,9 +14,7 @@ export default async function BudgetsPage() {
   }
   const boot = await getBudgetsBootstrapAction();
   if (!boot.ok) {
-    return (
-      <main className="p-6 text-sm text-destructive">{boot.error}</main>
-    );
+    return <main className="p-6 text-sm text-destructive">{boot.error}</main>;
   }
   return (
     <BudgetsWorkspace
