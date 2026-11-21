@@ -23,13 +23,16 @@ import {
 } from "@indisoftpro/ui/components/ui/popover";
 import {
   HelpCircleIcon,
+  LockIcon,
   LogOutIcon,
   SlidersIcon,
   UserIcon,
+  UsersIcon,
 } from "@indisoftpro/ui/components/ui/icons";
+import { broadcastLogout } from "@indisoftpro/auth/client";
 import { useAiPanel } from "../ai-panel-context";
 
-const ACCOUNTS_URL =
+const DEFAULT_ACCOUNTS_URL =
   process.env.NEXT_PUBLIC_ACCOUNTS_URL ?? "http://localhost:3001";
 
 const SHORTCUTS = [
@@ -52,18 +55,24 @@ export function UserMenuPopover() {
     email: string;
     image: string | null;
   } | null>(null);
+  const [accountsUrl, setAccountsUrl] = React.useState(DEFAULT_ACCOUNTS_URL);
 
   React.useEffect(() => {
     let active = true;
-    fetch("/api/auth/get-session", { cache: "no-store" })
+    fetch("/api/auth/session-status", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((sess) => {
-        if (!active || !sess?.user?.email) return;
-        setUser({
-          name: sess.user.name ?? null,
-          email: sess.user.email,
-          image: sess.user.image ?? null,
-        });
+        if (!active) return;
+        if (sess?.accountsUrl) {
+          setAccountsUrl(sess.accountsUrl);
+        }
+        if (sess?.authenticated && sess?.email) {
+          setUser({
+            name: sess.name ?? null,
+            email: sess.email,
+            image: null,
+          });
+        }
       })
       .catch(() => {});
     return () => {
@@ -81,12 +90,22 @@ export function UserMenuPopover() {
 
   const handleSignOut = async () => {
     setOpen(false);
+    let signInTarget = `${accountsUrl}/sign-in`;
     try {
-      await fetch("/api/auth/sign-out", { method: "POST" });
+      const res = await fetch("/api/auth/logout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: "{}",
+      });
+      if (res.ok) {
+        const json = (await res.json()) as { signInUrl?: string };
+        if (json.signInUrl) signInTarget = json.signInUrl;
+      }
     } catch {
       // ignore
     }
-    window.location.assign(`${ACCOUNTS_URL}/sign-in`);
+    broadcastLogout();
+    window.location.replace(signInTarget);
   };
 
   return (
@@ -158,6 +177,24 @@ export function UserMenuPopover() {
               size="sm"
               className="w-full justify-start gap-2.5 rounded-xl px-2.5 font-normal"
               render={
+                <a
+                  href={`${accountsUrl}/account`}
+                  onClick={() => setOpen(false)}
+                />
+              }
+            >
+              <LockIcon
+                className="size-4 text-muted-foreground"
+                aria-hidden="true"
+              />
+              <span>Account and security</span>
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="w-full justify-start gap-2.5 rounded-xl px-2.5 font-normal"
+              render={
                 <Link href="/settings/profile" onClick={() => setOpen(false)} />
               }
             >
@@ -166,6 +203,24 @@ export function UserMenuPopover() {
                 aria-hidden="true"
               />
               <span>Profile</span>
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="w-full justify-start gap-2.5 rounded-xl px-2.5 font-normal"
+              render={
+                <a
+                  href={`${accountsUrl}/sign-in`}
+                  onClick={() => setOpen(false)}
+                />
+              }
+            >
+              <UsersIcon
+                className="size-4 text-muted-foreground"
+                aria-hidden="true"
+              />
+              <span>Switch account</span>
             </Button>
             <Button
               type="button"

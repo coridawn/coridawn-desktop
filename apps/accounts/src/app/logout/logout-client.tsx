@@ -1,18 +1,19 @@
 "use client";
 
-import { authClient } from "@indisoftpro/auth/client";
-import { useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { broadcastLogout } from "@indisoftpro/auth/client";
 
 export function LogoutClient() {
-  const router = useRouter();
-
   useEffect(() => {
-    void authClient.signOut().finally(() => {
-      router.replace("/");
-      router.refresh();
+    void fetch("/api/auth/logout", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{}",
+    }).finally(() => {
+      broadcastLogout();
+      window.location.replace("/sign-in");
     });
-  }, [router]);
+  }, []);
 
   return (
     <main className="flex min-h-dvh items-center justify-center bg-background px-4">

@@ -1,3 +1,5 @@
+import { getAllowedOrigins } from "@indisoftpro/config/urls";
+
 export interface AuthRuntimeConfig {
   secret: string;
   useSecureCookies: boolean;
@@ -5,6 +7,12 @@ export interface AuthRuntimeConfig {
     enabled: boolean;
     domain?: string;
   };
+}
+
+export function getTrustedAuthOrigins(
+  env: NodeJS.ProcessEnv = process.env,
+): string[] {
+  return Array.from(getAllowedOrigins(env));
 }
 
 function isWithinCookieDomain(hostname: string, domain: string): boolean {

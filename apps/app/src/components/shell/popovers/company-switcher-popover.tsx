@@ -24,6 +24,7 @@ import {
   UsersIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { cn } from "@indisoftpro/ui/lib/utils";
+import { broadcastLogout } from "@indisoftpro/auth/client";
 import type { Tenant } from "@/lib/tenant-context";
 
 const ACCOUNTS_URL =
@@ -245,12 +246,22 @@ export function CompanySwitcherPopover({
 
   const handleSignOut = async () => {
     setOpen(false);
+    let signInTarget = `${ACCOUNTS_URL}/sign-in`;
     try {
-      await fetch("/api/auth/sign-out", { method: "POST" });
+      const res = await fetch("/api/auth/logout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: "{}",
+      });
+      if (res.ok) {
+        const json = (await res.json()) as { signInUrl?: string };
+        if (json.signInUrl) signInTarget = json.signInUrl;
+      }
     } catch {
       // ignore
     }
-    window.location.assign(`${ACCOUNTS_URL}/sign-in`);
+    broadcastLogout();
+    window.location.replace(signInTarget);
   };
 
   const triggerNode =

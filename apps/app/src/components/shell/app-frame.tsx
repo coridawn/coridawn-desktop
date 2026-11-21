@@ -31,22 +31,28 @@ import {
   buildRouteFallbackContext,
   type AiPanelContextValue,
 } from "./ai-panel-context";
+import { AuthSessionSyncGuard } from "./auth-session-sync-guard";
 import {
   DashboardDrawerProvider,
   useDashboardDrawerState,
 } from "./dashboard-drawer";
 import { FrameHeader } from "./frame-header";
 
+const DEFAULT_ACCOUNTS_URL =
+  process.env.NEXT_PUBLIC_ACCOUNTS_URL ?? "http://localhost:3001";
+
 export function AppFrame({
   children,
   initialTenant,
   initialShellPrefs,
   initialNavFavorites,
+  accountsUrl = DEFAULT_ACCOUNTS_URL,
 }: {
   children: React.ReactNode;
   initialTenant?: Tenant | null;
   initialShellPrefs?: ShellPrefs;
   initialNavFavorites?: InitialNavFavoritesBundle;
+  accountsUrl?: string;
 }) {
   return (
     <ShellProvider
@@ -57,6 +63,7 @@ export function AppFrame({
       cpcEnabled={initialTenant?.costProfitCentresEnabled ?? false}
     >
       <DashboardDrawerProvider>
+        <AuthSessionSyncGuard signInUrl={`${accountsUrl}/sign-in`} />
         <AppFrameContent
           initialTenant={initialTenant}
           initialNavFavorites={initialNavFavorites}

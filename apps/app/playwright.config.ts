@@ -51,6 +51,9 @@ export default defineConfig({
         QA_MODE: "1",
         QA_PORT: process.env.QA_PORT ?? "54340",
         QA_SESSION_SECRET: process.env.QA_SESSION_SECRET ?? "",
+        ...(process.env.NEXT_DIST_DIR
+          ? { NEXT_DIST_DIR: process.env.NEXT_DIST_DIR }
+          : {}),
         ...(process.platform === "win32"
           ? { NODE_OPTIONS: "--use-system-ca" }
           : {}),
@@ -81,6 +84,9 @@ export default defineConfig({
         QA_MODE: "1",
         QA_PORT: process.env.QA_PORT ?? "54340",
         QA_SESSION_SECRET: process.env.QA_SESSION_SECRET ?? "",
+        ...(process.env.NEXT_DIST_DIR
+          ? { NEXT_DIST_DIR: process.env.NEXT_DIST_DIR }
+          : {}),
       },
       reuseExistingServer: false,
       timeout: 120_000,

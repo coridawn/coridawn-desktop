@@ -1,6 +1,9 @@
 import { headers } from "next/headers";
 import type { Period, ReportScope } from "@indisoftpro/contracts";
-import { auth, setActiveCompany } from "@indisoftpro/auth";
+import {
+  getActiveSessionFromHeaders,
+  setActiveCompany,
+} from "@indisoftpro/auth";
 import { createSql } from "@indisoftpro/db";
 
 const sql = createSql();
@@ -119,13 +122,13 @@ export async function resolveTenant(): Promise<TenantResolution> {
     }
   }
 
-  const session = await auth.api.getSession({ headers: headerList });
-  const userId = session?.user?.id;
+  const session = await getActiveSessionFromHeaders(headerList);
+  const userId = session?.userId;
   if (!userId) {
     return { ok: false, block: "signed-out" };
   }
 
-  const companyId = session.session?.activeCompanyId ?? undefined;
+  const companyId = session.activeCompanyId ?? undefined;
 
   // 1. If user is signed in and has an active company selected in session
   if (companyId) {
@@ -194,9 +197,11 @@ export async function resolveTenant(): Promise<TenantResolution> {
   `) as MembershipRow[];
 
   if (memberRows[0]?.company_id) {
-    const token = (session.session as { token?: string } | undefined)?.token;
-    if (token) {
-      await setActiveCompany(token, memberRows[0].company_id).catch(() => null);
+    if (session.sessionToken) {
+      await setActiveCompany(
+        session.sessionToken,
+        memberRows[0].company_id,
+      ).catch(() => null);
     }
     return { ok: true, tenant: toTenant(userId, memberRows[0]) };
   }
@@ -209,10 +214,12 @@ export async function resolveUser(): Promise<{
   id: string;
   name: string;
 } | null> {
-  const session = await auth.api.getSession({ headers: await headers() });
-  const user = session?.user;
-  if (user?.id)
-    return { id: user.id, name: user.name ?? user.email ?? "there" };
+  const session = await getActiveSessionFromHeaders(await headers());
+  if (session?.userId)
+    return {
+      id: session.userId,
+      name: session.name ?? session.email ?? "there",
+    };
   return null;
 }
 

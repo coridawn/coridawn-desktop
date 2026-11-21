@@ -1,51 +1,63 @@
 import type { Metadata } from "next";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { isDemoPersonaSwitcherEnabled } from "@indisoftpro/auth";
-import { ACCOUNTS_URL, APP_URL } from "@indisoftpro/config/urls";
+import {
+  getActiveSessionFromHeaders,
+  isDemoPersonaSwitcherEnabled,
+} from "@indisoftpro/auth";
+import {
+  ACCOUNTS_URL,
+  APP_URL,
+  getAllowedOrigins,
+  validateReturnTo,
+} from "@indisoftpro/config/urls";
 import { WalletIcon } from "@indisoftpro/ui/components/ui/icons";
 import { SignInForm } from "./sign-in-form";
 
-export const metadata: Metadata = { title: "Sign in — Indisoftpro" };
-
-function callbackFor(next: string | undefined): {
-  callbackURL: string;
-  valid: boolean;
-} {
-  const fallback = new URL("/onboarding", ACCOUNTS_URL).toString();
-  if (!next) return { callbackURL: fallback, valid: true };
-
-  try {
-    const target = new URL(next, APP_URL);
-    const allowedOrigins = new Set([
-      new URL(APP_URL).origin,
-      new URL(ACCOUNTS_URL).origin,
-    ]);
-    if (
-      allowedOrigins.has(target.origin) &&
-      (target.protocol === "http:" || target.protocol === "https:")
-    ) {
-      return { callbackURL: target.toString(), valid: true };
-    }
-  } catch {
-    return { callbackURL: fallback, valid: false };
-  }
-
-  return { callbackURL: fallback, valid: false };
-}
+export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: "Log in — Indisoftpro" };
 
 export default async function SignInPage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string | string[] }>;
+  searchParams: Promise<{
+    return_to?: string | string[];
+    next?: string | string[];
+    mode?: string | string[];
+  }>;
 }) {
   const params = await searchParams;
-  const next = Array.isArray(params.next) ? params.next[0] : params.next;
-  const { callbackURL, valid } = callbackFor(next);
-  if (next && !valid) redirect("/sign-in");
+  const rawReturnTo = Array.isArray(params.return_to)
+    ? params.return_to[0]
+    : params.return_to;
+  const rawNext = Array.isArray(params.next) ? params.next[0] : params.next;
+  const rawMode = Array.isArray(params.mode) ? params.mode[0] : params.mode;
+
+  const candidate = rawReturnTo ?? rawNext;
+  const defaultDestination = new URL("/", APP_URL).toString();
+  const { url: callbackURL, valid } = validateReturnTo(
+    candidate,
+    defaultDestination,
+    getAllowedOrigins(),
+    APP_URL,
+  );
+
+  if (candidate && !valid) {
+    redirect("/sign-in");
+  }
+
+  // Defect 1.1(a): Authenticated users must never see the sign-in form
+  const reqHeaders = await headers();
+  const existingSession = await getActiveSessionFromHeaders(reqHeaders);
+  if (existingSession) {
+    redirect(callbackURL);
+  }
+
+  const cookieStore = await cookies();
+  const lastUsedMethod = cookieStore.get("isp_last_auth_method")?.value ?? null;
 
   return (
     <main className="relative flex min-h-dvh w-full flex-col items-center justify-center bg-linear-to-b from-onboarding-from to-onboarding-to px-4 py-16 text-white">
-      {/* Top-left brand mark + wordmark matching Twin 01 */}
       <header className="absolute top-6 left-6 flex items-center gap-2.5 sm:top-8 sm:left-8">
         <div className="flex size-8 items-center justify-center rounded-lg bg-brand text-white shadow-(--p-shadow-100)">
           <WalletIcon aria-hidden="true" className="size-4.5 text-white" />
@@ -55,24 +67,31 @@ export default async function SignInPage({
         </span>
       </header>
 
-      {/* Centered white authentication card */}
-      <div
-        data-slot="card"
-        className="flex w-full max-w-110 flex-col gap-6 rounded-lg bg-card p-8 text-card-foreground shadow-(--p-shadow-container) sm:p-10"
-      >
-        <div className="space-y-1.5">
-          <h1 className="font-semibold text-2xl text-foreground tracking-tight sm:text-3xl">
-            Sign in
-          </h1>
-          <p className="text-muted-foreground text-sm">
-            Sign in with your Google account or use email OTP to continue.
-          </p>
-        </div>
+      <div className="w-full max-w-105">
         <SignInForm
           callbackURL={callbackURL}
+          accountsUrl={ACCOUNTS_URL}
+          lastUsedMethod={lastUsedMethod}
+          initialMode={rawMode === "signup" ? "signup" : "login"}
           demoEntryEnabled={isDemoPersonaSwitcherEnabled()}
+          appleEnabled={process.env.NEXT_PUBLIC_AUTH_APPLE_ENABLED === "true"}
+          phoneOtpEnabled={
+            process.env.NEXT_PUBLIC_AUTH_PHONE_OTP_ENABLED === "true"
+          }
         />
       </div>
+
+      <footer className="mt-8 flex flex-col items-center gap-2 text-center text-xs text-white/70">
+        <div className="flex items-center gap-4">
+          <a href={`${APP_URL}`} className="hover:text-white transition-colors">
+            Need Help?
+          </a>
+          <span aria-hidden="true">·</span>
+          <span>Terms</span>
+          <span aria-hidden="true">·</span>
+          <span>Privacy Policy</span>
+        </div>
+      </footer>
     </main>
   );
 }

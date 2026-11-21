@@ -3,7 +3,7 @@ import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { createDb, schema } from "@indisoftpro/db";
 import { authHooks } from "./hooks";
 import { APP_URL, ACCOUNTS_URL } from "@indisoftpro/config/urls";
-import { getAuthRuntimeConfig } from "./config";
+import { getAuthRuntimeConfig, getTrustedAuthOrigins } from "./config";
 
 const db = createDb();
 const authRuntimeConfig = getAuthRuntimeConfig(
@@ -16,7 +16,7 @@ export const auth = betterAuth({
   secret: authRuntimeConfig.secret,
   baseURL: ACCOUNTS_URL,
   basePath: "/api/auth",
-  trustedOrigins: [ACCOUNTS_URL, APP_URL],
+  trustedOrigins: getTrustedAuthOrigins(process.env),
   database: drizzleAdapter(db, {
     provider: "pg",
     schema: {
