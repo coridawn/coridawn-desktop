@@ -10,6 +10,7 @@
     "./reports/registers": "./src/reports/registers.ts",
     "./reports/studio": "./src/reports/studio.ts",
     "./reports/studio-types": "./src/reports/studio-types.ts",
+    "./reports/sql-engine": "./src/reports/sql-engine.ts",
     "./dashboard": "./src/dashboard/canvas.ts",
     "./dashboard/types": "./src/dashboard/types.ts",
     "./transactions": "./src/transactions/index.ts",
@@ -55,6 +56,7 @@
     "decimal.js": "10.6.0",
     "drizzle-orm": "^0.45.4",
     "read-excel-file": "^9.3.14",
+    "sql-formatter": "^15.10.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {

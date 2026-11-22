@@ -2528,3 +2528,56 @@
   --toast-enter-offset: 0px;
   --toast-enter-scale: 1;
 }
+
+/* Code Editor / Report Studio SQL Syntax & Decoration Tokens */
+:root {
+  --th-keyword: #005cc5;
+  --th-view: #7c3aed;
+  --th-function: #0d7490;
+  --th-string: #116329;
+  --th-number: #b45309;
+  --th-comment: #6b7280;
+  --th-operator: #4b5563;
+  --th-punctuation: #6b7280;
+  --th-identifier: #111827;
+  --th-active-line: oklch(0.955 0.02 245 / 0.65);
+  --th-ghost: #9ca3af;
+}
+
+.dark {
+  --th-keyword: #79b8ff;
+  --th-view: #c4b5fd;
+  --th-function: #67e8f9;
+  --th-string: #7ee787;
+  --th-number: #fbbf24;
+  --th-comment: #9ca3af;
+  --th-operator: #d1d5db;
+  --th-punctuation: #9ca3af;
+  --th-identifier: #f3f4f6;
+  --th-active-line: oklch(0.27 0.03 245 / 0.55);
+  --th-ghost: #71717a;
+}
+
+.sql-deco-error {
+  text-decoration-line: underline;
+  text-decoration-style: wavy;
+  text-decoration-color: var(--destructive);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 2px;
+}
+
+.sql-deco-warning {
+  text-decoration-line: underline;
+  text-decoration-style: wavy;
+  text-decoration-color: var(--warning);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 2px;
+}
+
+.sql-deco-info {
+  text-decoration-line: underline;
+  text-decoration-style: dotted;
+  text-decoration-color: var(--info);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 2px;
+}
