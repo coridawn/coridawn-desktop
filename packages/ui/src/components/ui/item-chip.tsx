@@ -89,9 +89,9 @@ export function ItemChip({
     <div
       className={cn(
         "inline-flex items-center",
-        "bg-[var(--fill-secondary)] text-label text-foreground border-0 rounded-full",
+        "bg-fill-secondary text-label text-foreground border-0 rounded-full",
         "transition-colors",
-        onClick && "cursor-pointer hover:bg-[var(--fill-secondary-hover)]",
+        onClick && "cursor-pointer hover:bg-fill-secondary-hover",
         sizeClasses[size],
         className,
       )}

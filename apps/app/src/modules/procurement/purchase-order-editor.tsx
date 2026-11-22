@@ -1236,8 +1236,9 @@ export function PurchaseOrderEditor({
               variant="outline"
               onClick={() => submitPo(false)}
               disabled={isPending || Boolean(disabledSubmitReason)}
+              loading={isPending}
             >
-              {isPending ? "Saving…" : "Save draft"}
+              Save draft
             </Button>
             <Button
               type="button"

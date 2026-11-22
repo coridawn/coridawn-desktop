@@ -540,8 +540,9 @@ export function VoucherDetailClient({
                       onClick={handlePostDraft}
                       disabled={isPending}
                       className="h-9 rounded-full px-3.5 text-xs font-medium"
+                      loading={isPending}
                     >
-                      {isPending ? "Posting…" : "Post draft"}
+                      Post draft
                     </Button>
                   </>
                 )}
@@ -1302,8 +1303,9 @@ export function VoucherDetailClient({
               variant="destructive"
               onClick={handleReverse}
               disabled={isPending}
+              loading={isPending}
             >
-              {isPending ? "Cancelling…" : "Confirm cancellation"}
+              Confirm cancellation
             </Button>
           </DialogFooter>
         </DialogPopup>

@@ -937,7 +937,7 @@ export function AccountsScreen({
           <div
             role="tree"
             aria-label="Account group hierarchy"
-            className="max-h-[640px] overflow-y-auto p-1.5 flex flex-col gap-0.5"
+            className="max-h-160 overflow-y-auto p-1.5 flex flex-col gap-0.5"
           >
             {visibleTreeNodes.length === 0 ? (
               <div className="flex flex-col items-center gap-2 px-4 py-8 text-center">
@@ -1431,8 +1431,9 @@ export function AccountsScreen({
               size="sm"
               disabled={isPending}
               onClick={confirmReclassification}
+              loading={isPending}
             >
-              {isPending ? "Moving…" : "Confirm move"}
+              Confirm move
             </Button>
           </AlertDialogFooter>
         </AlertDialogPopup>
@@ -1558,8 +1559,9 @@ export function AccountsScreen({
               size="sm"
               disabled={isPending || !moveGroupPreview?.allowed}
               onClick={confirmMoveGroup}
+              loading={isPending}
             >
-              {isPending ? "Moving…" : "Confirm move"}
+              Confirm move
             </Button>
           </DialogFooter>
         </DialogPopup>
@@ -1607,8 +1609,9 @@ export function AccountsScreen({
               disabled={isPending || openingBalanceSummary.isBalanced}
               size="sm"
               onClick={applySuspenseAdjustment}
+              loading={isPending}
             >
-              {isPending ? "Recording…" : "Record to suspense"}
+              Record to suspense
             </Button>
           </DialogFooter>
         </DialogPopup>
@@ -1719,8 +1722,9 @@ export function AccountsScreen({
               onClick={mergeAccounts}
               size="sm"
               variant="destructive"
+              loading={isPending}
             >
-              {isPending ? "Merging…" : "Merge accounts"}
+              Merge accounts
             </Button>
           </DialogFooter>
         </DialogPopup>
@@ -1902,8 +1906,9 @@ function GroupDialog({
                   : {}),
               })
             }
+            loading={isPending}
           >
-            {isPending ? "Saving…" : "Save group"}
+            Save group
           </Button>
         </DialogFooter>
       </DialogPopup>
@@ -1995,8 +2000,9 @@ function OpeningBalanceDialog({
             disabled={isPending}
             size="sm"
             onClick={() => onSave(amount, type)}
+            loading={isPending}
           >
-            {isPending ? "Saving…" : "Save opening balance"}
+            Save opening balance
           </Button>
         </DialogFooter>
       </DialogPopup>
@@ -2374,8 +2380,9 @@ function CloseFiscalYearDialog({
             disabled={isPending || !fromDate || !toDate}
             size="sm"
             onClick={() => onConfirm({ fromDate, toDate, lockPeriod })}
+            loading={isPending}
           >
-            {isPending ? "Closing FY…" : "Post closing journal"}
+            Post closing journal
           </Button>
         </DialogFooter>
       </DialogPopup>

@@ -25,14 +25,24 @@ import {
 import { Separator } from "@indisoftpro/ui/components/ui/separator";
 import {
   ArrowRightIcon,
-  KeyIcon,
+  UserRoundKeyIcon,
   LockIcon,
   MailIcon,
   PhoneIcon,
   TriangleAlertIcon,
+  GoogleIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 
 type Step = "email" | "code" | "password" | "signup";
+type PendingAction =
+  | "email-otp"
+  | "verify-otp"
+  | "resend-otp"
+  | "password"
+  | "signup"
+  | "passkey"
+  | "google"
+  | null;
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -63,10 +73,11 @@ export function SignInForm({
   const [acceptTerms, setAcceptTerms] = React.useState(false);
   const [rememberMe, setRememberMe] = React.useState(true);
   const [cooldown, setCooldown] = React.useState(0);
-  const [pending, setPending] = React.useState(false);
+  const [pendingAction, setPendingAction] = React.useState<PendingAction>(null);
   const [demoLoading, setDemoLoading] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
 
+  const isAnyPending = pendingAction !== null || demoLoading !== null;
   const isEmailValid = EMAIL_RE.test(email.trim());
 
   React.useEffect(() => {
@@ -90,11 +101,14 @@ export function SignInForm({
     [callbackURL],
   );
 
-  const handleSendOtp = async (e?: React.FormEvent) => {
+  const handleSendOtp = async (
+    e?: React.FormEvent,
+    action: "email-otp" | "resend-otp" = "email-otp",
+  ) => {
     e?.preventDefault();
-    if (!isEmailValid || pending) return;
+    if (!isEmailValid || isAnyPending) return;
     setError(null);
-    setPending(true);
+    setPendingAction(action);
     try {
       const res = await fetch("/api/auth/email-otp/send", {
         method: "POST",
@@ -116,15 +130,15 @@ export function SignInForm({
     } catch {
       setError("Network error while sending verification code.");
     } finally {
-      setPending(false);
+      setPendingAction(null);
     }
   };
 
   const submitOtp = React.useCallback(
     async (codeToVerify: string) => {
-      if (codeToVerify.length !== 6 || pending) return;
+      if (codeToVerify.length !== 6 || isAnyPending) return;
       setError(null);
-      setPending(true);
+      setPendingAction("verify-otp");
       try {
         const res = await fetch("/api/auth/email-otp/verify", {
           method: "POST",
@@ -155,10 +169,10 @@ export function SignInForm({
       } catch {
         setError("Network error while verifying code.");
       } finally {
-        setPending(false);
+        setPendingAction(null);
       }
     },
-    [email, finishAuthNavigation, pending, rememberMe],
+    [email, finishAuthNavigation, isAnyPending, rememberMe],
   );
 
   const handleOtpChange = (val: string) => {
@@ -171,9 +185,9 @@ export function SignInForm({
 
   const handlePasswordLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!isEmailValid || !password || pending) return;
+    if (!isEmailValid || !password || isAnyPending) return;
     setError(null);
-    setPending(true);
+    setPendingAction("password");
     try {
       const res = await fetch("/api/auth/password/login", {
         method: "POST",
@@ -197,15 +211,15 @@ export function SignInForm({
     } catch {
       setError("Network error while signing in.");
     } finally {
-      setPending(false);
+      setPendingAction(null);
     }
   };
 
   const handleCompleteSignup = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (pending) return;
+    if (isAnyPending) return;
     setError(null);
-    setPending(true);
+    setPendingAction("signup");
     try {
       const res = await fetch("/api/auth/email-signup", {
         method: "POST",
@@ -226,14 +240,14 @@ export function SignInForm({
     } catch {
       setError("Network error while creating account.");
     } finally {
-      setPending(false);
+      setPendingAction(null);
     }
   };
 
   const handlePasskeySignIn = async () => {
-    if (pending) return;
+    if (isAnyPending) return;
     setError(null);
-    setPending(true);
+    setPendingAction("passkey");
     try {
       const optRes = await fetch("/api/auth/passkey/login-options", {
         method: "POST",
@@ -283,18 +297,25 @@ export function SignInForm({
           : "Passkey authentication cancelled.",
       );
     } finally {
-      setPending(false);
+      setPendingAction(null);
     }
   };
 
   const handleGoogleSignIn = async () => {
+    if (isAnyPending) return;
     setError(null);
+    setPendingAction("google");
     document.cookie =
       "isp_last_auth_method=google; Path=/; Max-Age=15552000; SameSite=Lax";
-    await authClient.signIn.social({
-      provider: "google",
-      callbackURL,
-    });
+    try {
+      await authClient.signIn.social({
+        provider: "google",
+        callbackURL,
+      });
+    } catch {
+      setError("Could not start Google sign-in.");
+      setPendingAction(null);
+    }
   };
 
   const handleEnterDemo = async (companySlug: string) => {
@@ -324,16 +345,19 @@ export function SignInForm({
   };
 
   return (
-    <Card className="bg-card text-card-foreground shadow-dialog">
-      <CardHeader className="gap-1">
-        <CardTitle render={<h1 />} className="text-2xl tracking-tight">
+    <Card className="bg-card rounded-3xl px-4 py-3 text-card-foreground shadow-dialog">
+      <CardHeader className="pb-2! gap-0.5">
+        <CardTitle
+          render={<h1 />}
+          className="text-3xl font-bold tracking-tight"
+        >
           {step === "signup"
             ? "Create your account"
             : intent === "signup"
               ? "Get started"
               : "Log in"}
         </CardTitle>
-        <CardDescription>
+        <CardDescription className="font-medium">
           {step === "code"
             ? `Enter the 6-digit code sent to ${email}`
             : step === "password"
@@ -347,7 +371,6 @@ export function SignInForm({
       <CardContent className="flex flex-col gap-4">
         {error && (
           <Alert variant="error">
-            <TriangleAlertIcon className="size-4" aria-hidden="true" />
             <AlertDescription>{error}</AlertDescription>
           </Alert>
         )}
@@ -357,6 +380,7 @@ export function SignInForm({
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="signin-email">Email</Label>
               <Input
+                size="lg"
                 id="signin-email"
                 name="email"
                 type="email"
@@ -369,83 +393,68 @@ export function SignInForm({
             </div>
 
             <Button
+              size="xl"
+              variant="solid"
               type="submit"
-              primaryCta
-              disabled={!isEmailValid || pending}
-              className="w-full"
+              disabled={isAnyPending}
+              loading={pendingAction === "email-otp"}
+              className="w-full rounded-lg"
             >
-              {pending ? "Sending code..." : "Continue with email"}
+              Continue with email
             </Button>
 
             {lastUsedMethod === "email" && (
-              <div className="flex justify-center">
-                <Badge variant="info-light" size="xs">
-                  Last used
-                </Badge>
-              </div>
+              <span className="z-10 rounded-full pointer-events-none -mt-2 px-2 py-0.5 font-medium bg-sky-100 text-sky-800 border border-white text-2xs">
+                Last used
+              </span>
             )}
 
-            <div className="relative flex items-center gap-3 py-1">
+            <div className="relative flex items-center gap-3 px-4 py-1">
               <Separator className="flex-1" />
-              <span className="text-xs text-muted-foreground">or</span>
+              <span className="text-sm font-medium text-muted-foreground">
+                or
+              </span>
               <Separator className="flex-1" />
             </div>
 
             <div className="flex flex-col items-center gap-1.5">
               <Button
+                size="xl"
+                variant="secondary"
                 type="button"
-                variant="outline"
-                disabled={pending}
+                disabled={isAnyPending}
+                loading={pendingAction === "passkey"}
                 onClick={handlePasskeySignIn}
-                className="w-full gap-2"
+                className="w-full rounded-lg"
               >
-                <KeyIcon className="size-4" aria-hidden="true" />
+                <UserRoundKeyIcon className="size-4" aria-hidden="true" />
                 <span>Sign in with passkey</span>
               </Button>
               {lastUsedMethod === "passkey" && (
-                <Badge variant="info-light" size="xs">
+                <span className="z-10 rounded-full pointer-events-none -mt-2 px-2 py-0.5 font-medium bg-sky-100 text-sky-800 border border-white text-2xs">
                   Last used
-                </Badge>
+                </span>
               )}
             </div>
 
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:has-[>:only-child]:grid-cols-1">
-              <div className="flex flex-col items-center gap-1">
+              <div className="flex flex-col items-center">
                 <Button
-                  type="button"
+                  size="xl"
                   variant="secondary"
-                  disabled={pending}
+                  type="button"
+                  disabled={isAnyPending}
+                  loading={pendingAction === "google"}
                   onClick={handleGoogleSignIn}
-                  className="w-full gap-2"
+                  className="w-full rounded-lg"
                 >
-                  <svg
-                    aria-hidden="true"
-                    className="size-4"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      fill="currentColor"
-                      d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
-                    />
-                    <path
-                      fill="currentColor"
-                      d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
-                    />
-                    <path
-                      fill="currentColor"
-                      d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
-                    />
-                    <path
-                      fill="currentColor"
-                      d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
-                    />
-                  </svg>
-                  <span>Google</span>
+                  <GoogleIcon className="size-4" aria-hidden="true" />
+                  <span>Sign in with Google</span>
                 </Button>
                 {lastUsedMethod === "google" && (
-                  <Badge variant="info-light" size="xs">
+                  <span className="z-10 rounded-full pointer-events-none -mt-2 px-2 py-0.5 font-medium bg-sky-100 text-sky-800 border border-white text-2xs">
                     Last used
-                  </Badge>
+                  </span>
                 )}
               </div>
 
@@ -453,7 +462,7 @@ export function SignInForm({
                 <Button
                   type="button"
                   variant="secondary"
-                  disabled={pending}
+                  disabled={isAnyPending}
                   onClick={() =>
                     setError("Apple sign-in requires deployment configuration.")
                   }
@@ -467,7 +476,7 @@ export function SignInForm({
                 <Button
                   type="button"
                   variant="secondary"
-                  disabled={pending}
+                  disabled={isAnyPending}
                   onClick={() =>
                     setError(
                       "WhatsApp/SMS OTP is running in console sink mode when enabled.",
@@ -481,24 +490,24 @@ export function SignInForm({
               )}
             </div>
 
-            <div className="flex items-center justify-between pt-2 text-xs text-muted-foreground">
-              <span>
+            <div className="flex items-center gap-2 pt-2 text-sm text-muted-foreground">
+              <span className="font-medium">
                 {intent === "signup"
                   ? "Already have an account?"
                   : "New to Indisoftpro?"}
               </span>
               <Button
                 type="button"
-                variant="link"
-                size="xs"
+                variant="link-2"
+                size="sm"
                 onClick={() => {
                   setIntent((m) => (m === "login" ? "signup" : "login"));
                   setError(null);
                 }}
-                className="gap-1 px-0"
+                className="font-semibold px-0"
               >
                 <span>{intent === "signup" ? "Log in" : "Get started"}</span>
-                <ArrowRightIcon className="size-3.5" aria-hidden="true" />
+                <ArrowRightIcon className="size-4" aria-hidden="true" />
               </Button>
             </div>
           </form>
@@ -520,7 +529,7 @@ export function SignInForm({
                 <Button
                   type="button"
                   variant="link"
-                  size="xs"
+                  size="sm"
                   onClick={() => {
                     setStep("email");
                     setError(null);
@@ -530,12 +539,13 @@ export function SignInForm({
                 </Button>
               </div>
               <OTPField
+                size="lg"
                 id="signin-otp"
                 aria-labelledby="otp-label"
                 value={otpCode}
                 onValueChange={handleOtpChange}
                 length={6}
-                disabled={pending}
+                disabled={isAnyPending}
               >
                 {[0, 1, 2, 3, 4, 5].map((idx) => (
                   <OTPFieldInput
@@ -555,24 +565,27 @@ export function SignInForm({
             </label>
 
             <Button
+              size="xl"
+              variant="solid"
               type="submit"
-              primaryCta
-              disabled={otpCode.length !== 6 || pending}
-              className="w-full"
+              disabled={otpCode.length !== 6 || isAnyPending}
+              loading={pendingAction === "verify-otp"}
+              className="w-full rounded-lg"
             >
-              {pending ? "Verifying..." : "Verify & continue"}
+              Verify &amp; continue
             </Button>
 
             <div className="flex items-center justify-between text-xs">
               <Button
                 type="button"
                 variant="link"
-                size="xs"
-                disabled={cooldown > 0 || pending}
-                onClick={() => void handleSendOtp()}
+                size="sm"
+                disabled={cooldown > 0 || isAnyPending}
+                loading={pendingAction === "resend-otp"}
+                onClick={() => void handleSendOtp(undefined, "resend-otp")}
                 className="gap-1 px-0"
               >
-                <MailIcon className="size-3.5" aria-hidden="true" />
+                <MailIcon className="size-4" aria-hidden="true" />
                 <span>
                   {cooldown > 0 ? `Resend in ${cooldown}s` : "Resend code"}
                 </span>
@@ -581,14 +594,14 @@ export function SignInForm({
               <Button
                 type="button"
                 variant="link"
-                size="xs"
+                size="sm"
                 onClick={() => {
                   setStep("password");
                   setError(null);
                 }}
                 className="gap-1 px-0"
               >
-                <LockIcon className="size-3.5" aria-hidden="true" />
+                <LockIcon className="size-4" aria-hidden="true" />
                 <span>Use password instead</span>
               </Button>
             </div>
@@ -603,7 +616,7 @@ export function SignInForm({
                 <Button
                   type="button"
                   variant="link"
-                  size="xs"
+                  size="sm"
                   onClick={() => {
                     setStep("code");
                     setError(null);
@@ -613,6 +626,7 @@ export function SignInForm({
                 </Button>
               </div>
               <Input
+                size="lg"
                 id="signin-password"
                 type="password"
                 autoComplete="current-password"
@@ -622,12 +636,14 @@ export function SignInForm({
               />
             </div>
             <Button
+              size="xl"
+              variant="solid"
               type="submit"
-              primaryCta
-              disabled={!password || pending}
-              className="w-full"
+              disabled={!password || isAnyPending}
+              loading={pendingAction === "password"}
+              className="w-full rounded-lg"
             >
-              {pending ? "Signing in..." : "Sign in"}
+              Sign in
             </Button>
           </form>
         )}
@@ -637,6 +653,7 @@ export function SignInForm({
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="signup-name">Full name</Label>
               <Input
+                size="lg"
                 id="signup-name"
                 type="text"
                 autoComplete="name"
@@ -650,6 +667,7 @@ export function SignInForm({
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="signup-phone">Phone (optional)</Label>
               <Input
+                size="lg"
                 id="signup-phone"
                 type="tel"
                 autoComplete="tel"
@@ -671,41 +689,41 @@ export function SignInForm({
 
             <Button
               type="submit"
-              primaryCta
-              disabled={fullName.trim().length < 2 || !acceptTerms || pending}
-              className="w-full"
+              size="lg"
+              variant="solid"
+              disabled={
+                fullName.trim().length < 2 || !acceptTerms || isAnyPending
+              }
+              loading={pendingAction === "signup"}
+              className="w-full rounded-lg"
             >
-              {pending ? "Creating account..." : "Create account"}
+              Create account
             </Button>
           </form>
         )}
 
         {demoEntryEnabled && step === "email" && (
-          <div className="mt-1 flex flex-col gap-2 border-t border-border pt-4">
+          <div className="mt-1 flex flex-col gap-2">
             <p className="text-xs font-medium text-muted-foreground">
               Local Demo Workspaces (Dev Only)
             </p>
             <Button
               type="button"
               variant="outline"
-              disabled={demoLoading !== null}
+              disabled={isAnyPending}
+              loading={demoLoading === "aranya-crafts"}
               onClick={() => handleEnterDemo("aranya-crafts")}
-              className="w-full"
             >
-              {demoLoading === "aranya-crafts"
-                ? "Entering Aranya Crafts..."
-                : "Enter Aranya Crafts (Demo Owner)"}
+              Enter Aranya Crafts (Demo Owner)
             </Button>
             <Button
               type="button"
               variant="outline"
-              disabled={demoLoading !== null}
+              disabled={isAnyPending}
+              loading={demoLoading === "sharma-tiffin"}
               onClick={() => handleEnterDemo("sharma-tiffin")}
-              className="w-full"
             >
-              {demoLoading === "sharma-tiffin"
-                ? "Entering Sharma Tiffin..."
-                : "Enter Sharma Tiffin (Starter Demo)"}
+              Enter Sharma Tiffin (Starter Demo)
             </Button>
           </div>
         )}

@@ -7,7 +7,6 @@ import {
   AlertDescription,
   AlertTitle,
 } from "@indisoftpro/ui/components/ui/alert";
-import { AlertTriangleIcon } from "@indisoftpro/ui/components/ui/icons";
 import { checkDuplicateNameAction } from "@/app/(shell)/charges/actions";
 
 export interface DuplicateNameWarningProps {
@@ -56,7 +55,6 @@ export function DuplicateNameWarning({
   if (match.exact) {
     return (
       <Alert variant="error">
-        <AlertTriangleIcon aria-hidden="true" className="size-4" />
         <AlertTitle>Duplicate already in your books</AlertTitle>
         <AlertDescription>
           Matches existing <strong>{match.exact.name}</strong> after normalizing
@@ -69,7 +67,6 @@ export function DuplicateNameWarning({
 
   return (
     <Alert variant="warning">
-      <AlertTriangleIcon aria-hidden="true" className="size-4" />
       <AlertTitle>Did you mean an existing record?</AlertTitle>
       <AlertDescription>
         Similar name{match.similar.length > 1 ? "s" : ""} found:{" "}

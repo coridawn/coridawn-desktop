@@ -447,8 +447,9 @@ export function ProfileSettingsPanel({
               disabled={isPending}
               size="sm"
               type="submit"
+              loading={isPending}
             >
-              {isPending ? "Saving…" : "Save business profile"}
+              Save business profile
             </Button>
           </div>
         )}
@@ -555,8 +556,9 @@ export function NumberingSettingsPanel({
             disabled={isPending}
             size="sm"
             type="submit"
+            loading={isPending}
           >
-            {isPending ? "Saving…" : "Save numbering rules"}
+            Save numbering rules
           </Button>
         </div>
       )}
@@ -756,8 +758,9 @@ export function BooksHealthPanel({
             size="sm"
             disabled={isPending}
             onClick={handleReconcile}
+            loading={isPending}
           >
-            {isPending ? "Reconciling…" : "Reconcile projections"}
+            Reconcile projections
           </Button>
         )}
       </div>
@@ -867,8 +870,9 @@ export function TemplateSettingsPanel({
             disabled={isPending}
             size="sm"
             type="submit"
+            loading={isPending}
           >
-            {isPending ? "Saving…" : "Save template settings"}
+            Save template settings
           </Button>
         </div>
       )}
@@ -1324,8 +1328,12 @@ export function TeamSettingsPanel({
                 </SelectPopup>
               </Select>
             </div>
-            <Button type="submit" disabled={inviteBusy || !inviteEmail.trim()}>
-              {inviteBusy ? "Sending..." : "Send invite"}
+            <Button
+              type="submit"
+              disabled={inviteBusy || !inviteEmail.trim()}
+              loading={inviteBusy}
+            >
+              Send invite
             </Button>
           </form>
 
@@ -1465,8 +1473,13 @@ export function TeamSettingsPanel({
         </div>
         {canManageTeam && (
           <div className="flex justify-end">
-            <Button type="submit" size="sm" disabled={isPending}>
-              {isPending ? "Saving…" : "Save control policy"}
+            <Button
+              type="submit"
+              size="sm"
+              disabled={isPending}
+              loading={isPending}
+            >
+              Save control policy
             </Button>
           </div>
         )}
@@ -1810,9 +1823,10 @@ export function BackupSettingsPanel({
             disabled={isPending}
             onClick={handleDownloadBackup}
             size="sm"
+            loading={isPending}
           >
             <DownloadIcon aria-hidden className="mr-1.5 size-4" />
-            {isPending ? "Preparing archive…" : "Download backup archive"}
+            Download backup archive
           </Button>
         </div>
       </section>

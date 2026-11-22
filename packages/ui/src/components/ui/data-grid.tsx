@@ -1161,7 +1161,7 @@ function InlineContextMenu({
         open
           ? "opacity-100 scale-100"
           : "opacity-0 scale-95 pointer-events-none invisible",
-        "transition-[opacity,transform] duration-[var(--duration-fast)]",
+        "transition-[opacity,transform] duration-fast",
       )}
       style={{ left: x, top: y }}
     >
@@ -1656,7 +1656,7 @@ function DataGridToolbar({
               value={globalFilter}
               onChange={(e) => onGlobalFilterChange(e.target.value)}
               placeholder="Search..."
-              className="w-full h-[var(--control-h-compact)] pl-8 pr-3 text-label border-0 bg-surface rounded-control shadow-input focus-visible:outline-none focus-visible:shadow-input-focus placeholder:text-text-disabled"
+              className="w-full h-control-compact pl-8 pr-3 text-label border-0 bg-surface rounded-control shadow-input focus-visible:outline-none focus-visible:shadow-input-focus placeholder:text-text-disabled"
               aria-label="Search table"
             />
           </div>

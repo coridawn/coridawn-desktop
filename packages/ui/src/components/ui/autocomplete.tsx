@@ -34,10 +34,10 @@ export function AutocompleteInput({
   const adornmentClassName = cn(
     "absolute top-1/2 inline-flex shrink-0 -translate-y-1/2 cursor-pointer items-center justify-center rounded-control border-0 opacity-80 outline-none transition-opacity hover:opacity-100 has-[+[data-slot=autocomplete-clear]]:hidden [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
     compact
-      ? "size-[var(--control-h-compact)] end-0"
+      ? "size-control-compact inline-e-0"
       : large
-        ? "size-[var(--control-h-lg)] end-0.5"
-        : "size-[var(--control-h-default)] end-0.5",
+        ? "size-control-lg inline-e-0.5"
+        : "size-control-default inline-e-0.5",
   );
 
   return (
@@ -48,7 +48,7 @@ export function AutocompleteInput({
       {startAddon && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 start-px z-10 flex items-center ps-[calc(--spacing(3)-1px)] opacity-80 has-[+[data-size=sm]]:ps-[calc(--spacing(2.5)-1px)] [&_svg:not([class*='size-'])]:size-4.5 sm:[&_svg:not([class*='size-'])]:size-4 [&_svg]:-mx-0.5"
+          className="pointer-events-none absolute inset-y-0 inline-s-px z-10 flex items-center ps-[calc(--spacing(3)-1px)] opacity-80 has-[+[data-size=sm]]:ps-[calc(--spacing(2.5)-1px)] [&_svg:not([class*='size-'])]:size-4.5 sm:[&_svg:not([class*='size-'])]:size-4 [&_svg]:-mx-0.5"
           data-slot="autocomplete-start-addon"
         >
           {startAddon}
@@ -139,7 +139,7 @@ export function AutocompleteItem({
   return (
     <AutocompletePrimitive.Item
       className={cn(
-        "flex min-h-7 cursor-default select-none items-center gap-2 rounded-[var(--radius-option)] px-2.5 py-1.5 text-label text-foreground outline-none hover:bg-surface-hover focus:bg-surface-hover data-disabled:pointer-events-none data-highlighted:bg-surface-hover data-highlighted:text-foreground data-[selected]:bg-surface-selected data-disabled:opacity-64",
+        "flex min-h-7 cursor-default select-none items-center gap-2 rounded-option px-2.5 py-1.5 text-label text-foreground outline-none hover:bg-surface-hover focus:bg-surface-hover data-disabled:pointer-events-none data-highlighted:bg-surface-hover data-highlighted:text-foreground data-[selected]:bg-surface-selected data-disabled:opacity-64",
         className,
       )}
       data-slot="autocomplete-item"
@@ -249,7 +249,7 @@ export function AutocompleteClear({
   return (
     <AutocompletePrimitive.Clear
       className={cn(
-        "absolute end-0.5 top-1/2 inline-flex size-[var(--control-h-compact)] shrink-0 -translate-y-1/2 cursor-pointer items-center justify-center rounded-control border-0 opacity-80 outline-none transition-[color,opacity] hover:opacity-100 [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+        "absolute inline-e-0.5 top-1/2 inline-flex size-control-compact shrink-0 -translate-y-1/2 cursor-pointer items-center justify-center rounded-control border-0 opacity-80 outline-none transition-[color,opacity] hover:opacity-100 [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
         className,
       )}
       data-slot="autocomplete-clear"

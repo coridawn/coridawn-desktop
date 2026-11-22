@@ -597,8 +597,8 @@ function SharedCentrePicker({
               >
                 Cancel
               </Button>
-              <Button type="submit" disabled={saving}>
-                {saving ? "Saving…" : "Create"}
+              <Button type="submit" disabled={saving} loading={saving}>
+                Create
               </Button>
             </DialogFooter>
           </form>

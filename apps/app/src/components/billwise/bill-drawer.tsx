@@ -147,7 +147,6 @@ export function BillDrawer({
 
           {error && (
             <Alert variant="error">
-
               <AlertTitle>Could not load bill</AlertTitle>
               <AlertDescription>{error}</AlertDescription>
             </Alert>

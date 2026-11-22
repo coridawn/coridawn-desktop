@@ -398,8 +398,9 @@ export function HeaderSection({
               size="sm"
               disabled={savingProfile || !draftName.trim()}
               onClick={handleSaveProfile}
+              loading={savingProfile}
             >
-              {savingProfile ? "Saving…" : "Save business info"}
+              Save business info
             </Button>
           </DialogFooter>
         </DialogContent>

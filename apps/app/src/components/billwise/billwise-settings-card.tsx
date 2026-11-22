@@ -97,9 +97,10 @@ export function BillWiseSettingsCard({
             variant="primary"
             disabled={saving}
             onClick={() => void handleSave()}
+            loading={saving}
           >
             <CheckIcon className="size-3.5" aria-hidden="true" />
-            {saving ? "Saving…" : "Save rules"}
+            Save rules
           </Button>
         )}
       </FrameHeader>

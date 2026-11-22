@@ -708,19 +708,10 @@ export function BusinessProfileDialog({
                 type="submit"
                 variant="solid"
                 size="sm"
-                disabled={isSaving}
+                loading={isSaving}
               >
-                {isSaving ? (
-                  <>
-                    <LoaderIcon className="size-3.5 animate-spin" />
-                    <span>Saving…</span>
-                  </>
-                ) : (
-                  <>
-                    <CheckIcon className="size-3.5" />
-                    <span>Save Business Profile</span>
-                  </>
-                )}
+                <CheckIcon className="size-3.5" />
+                <span>Save Business Profile</span>
               </Button>
             </DialogFooter>
           </form>

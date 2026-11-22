@@ -54,12 +54,12 @@ export function ReportActions({
       <div className="flex flex-wrap items-center gap-2">
         {canWrite && (
           <Button
-            disabled={pending}
+            loading={pending}
             onClick={() => run(() => refreshAiReportAction(reportId))}
             size="sm"
             variant="outline"
           >
-            {pending ? <Spinner /> : null} Refresh figures
+            Refresh figures
           </Button>
         )}
         {canWrite && (

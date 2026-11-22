@@ -2,10 +2,10 @@
 
 import { Toast } from "@base-ui/react/toast";
 import {
-  InfoIcon,
   LoaderIcon,
-  TriangleAlertIcon,
-  CheckCircle2Icon,
+  WarningCircleIcon,
+  AlertTriangleIcon,
+  CheckCircleIcon,
   XIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import type React from "react";
@@ -17,11 +17,11 @@ import {
 } from "@indisoftpro/ui/lib/alerts-toasts-tokens";
 
 const TOAST_ICONS = {
-  error: TriangleAlertIcon,
-  info: InfoIcon,
+  error: AlertTriangleIcon,
+  info: WarningCircleIcon,
   loading: LoaderIcon,
-  success: CheckCircle2Icon,
-  warning: TriangleAlertIcon,
+  success: CheckCircleIcon,
+  warning: AlertTriangleIcon,
 } as const;
 
 type SwipeDirection = "up" | "down" | "left" | "right";
@@ -110,12 +110,7 @@ function Toasts({
               key={toast.id}
               data-motion-preset={motionPreset}
               className={cn(
-                "group/toast absolute z-[calc(9999-var(--toast-index))] h-(--toast-calc-height) w-full select-none overflow-hidden rounded-card border border-border/60 bg-surface text-foreground shadow-toast [transition:transform_var(--toast-motion-duration,300ms)_var(--toast-motion-ease,cubic-bezier(0.22,1,0.36,1)),opacity_var(--toast-motion-duration,300ms),height_.15s,background-color_.3s]",
-                // Semantic severity left stripe
-                "data-[type=success]:border-s-[length:var(--alert-accent-width,3px)] data-[type=success]:border-s-success",
-                "data-[type=error]:border-s-[length:var(--alert-accent-width,3px)] data-[type=error]:border-s-destructive",
-                "data-[type=warning]:border-s-[length:var(--alert-accent-width,3px)] data-[type=warning]:border-s-warning",
-                "data-[type=info]:border-s-[length:var(--alert-accent-width,3px)] data-[type=info]:border-s-info",
+                "group/toast absolute z-[calc(9999-var(--toast-index))] h-(--toast-calc-height) w-full select-none overflow-hidden rounded-card bg-surface text-foreground shadow-toast [transition:transform_var(--toast-motion-duration,300ms)_var(--toast-motion-ease,cubic-bezier(0.22,1,0.36,1)),opacity_var(--toast-motion-duration,300ms),height_.15s,background-color_.3s]",
                 // Base positioning using data-position
                 "data-[position*=right]:right-0 data-[position*=right]:left-auto",
                 "data-[position*=left]:right-auto data-[position*=left]:left-0",
@@ -169,10 +164,13 @@ function Toasts({
                 <div className="flex min-w-0 flex-1 gap-2">
                   {Icon && (
                     <div
-                      className="[&>svg]:h-lh [&>svg]:w-4 [&_svg]:pointer-events-none [&_svg]:shrink-0"
+                      className="size-5 [&_svg]:size-5 [&_svg]:pointer-events-none [&_svg]:shrink-0"
                       data-slot="toast-icon"
                     >
-                      <Icon className="in-data-[type=loading]:animate-spin in-data-[type=error]:text-destructive in-data-[type=info]:text-info in-data-[type=success]:text-success in-data-[type=warning]:text-warning in-data-[type=loading]:opacity-80" />
+                      <Icon
+                        weight="fill"
+                        className="in-data-[type=loading]:animate-spin in-data-[type=error]:text-destructive in-data-[type=info]:text-info in-data-[type=success]:text-success in-data-[type=warning]:text-warning in-data-[type=loading]:opacity-80"
+                      />
                     </div>
                   )}
 
@@ -199,13 +197,13 @@ function Toasts({
                   <Toast.Close
                     aria-label="Dismiss notification"
                     className={buttonVariants({
-                      size: "icon-xs",
+                      size: "icon-sm",
                       variant: "ghost",
                     })}
                     data-slot="toast-close"
                   >
                     <XIcon
-                      className="size-3.5 text-muted-foreground"
+                      className="size-4 text-muted-foreground"
                       aria-hidden="true"
                     />
                   </Toast.Close>

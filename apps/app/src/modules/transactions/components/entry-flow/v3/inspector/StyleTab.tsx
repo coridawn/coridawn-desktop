@@ -118,7 +118,7 @@ export function StyleTab({
               variant="outline"
               size="xs"
               onClick={onOpenGallery}
-              className="h-(--control-h-compact) flex-1 text-caption gap-1.5 font-medium"
+              className="h-control-compact flex-1 text-caption gap-1.5 font-medium"
             >
               <SparklesIcon className="size-3.5" />
               <span>Template Gallery</span>
@@ -131,7 +131,7 @@ export function StyleTab({
               variant="outline"
               size="xs"
               onClick={onOpenEditor}
-              className="h-(--control-h-compact) flex-1 text-caption gap-1.5 font-medium"
+              className="h-control-compact flex-1 text-caption gap-1.5 font-medium"
             >
               <SlidersIcon className="size-3.5" />
               <span>Customize</span>

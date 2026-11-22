@@ -203,12 +203,10 @@ export function StepFinish({
               variant="outline"
               size="sm"
               onClick={handleFinish}
-              disabled={submitting}
+              loading={submitting}
               className="h-7 gap-1.5 border-destructive/30 text-destructive hover:bg-destructive/10"
             >
-              <RefreshCwIcon
-                className={cn("size-3", submitting && "animate-spin")}
-              />
+              <RefreshCwIcon className="size-3" />
               Retry
             </Button>
           </div>
@@ -314,20 +312,11 @@ export function StepFinish({
           onClick={handleFinish}
           size="lg"
           variant="solid"
-          disabled={submitting}
+          loading={submitting}
           className="gap-2"
         >
-          {submitting ? (
-            <>
-              <LoaderIcon className="size-4 animate-spin" />
-              Launching Company
-            </>
-          ) : (
-            <>
-              Launch Company
-              <RocketLaunchIcon className="size-4" />
-            </>
-          )}
+          Launch Company
+          <RocketLaunchIcon className="size-4" />
         </Button>
       </div>
     </div>

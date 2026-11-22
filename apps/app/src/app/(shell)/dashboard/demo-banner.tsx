@@ -38,8 +38,9 @@ export function DemoBanner() {
               onClick={remove}
               size="sm"
               variant="destructive"
+              loading={busy}
             >
-              {busy ? "Deleting…" : "Confirm delete"}
+              Confirm delete
             </Button>
             <Button
               disabled={busy}

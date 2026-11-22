@@ -403,9 +403,10 @@ export function NeedsAllocationScreen({
                 size="sm"
                 disabled={bulkBusy || (!bulkCcId && !bulkPcId)}
                 onClick={handleBulkAssign}
+                loading={bulkBusy}
               >
                 <CheckIcon className="size-3.5" />
-                {bulkBusy ? "Assigning..." : "Bulk assign"}
+                Bulk assign
               </Button>
             </div>
           )}
@@ -415,7 +416,6 @@ export function NeedsAllocationScreen({
           {errorMsg ? (
             <div className="p-4">
               <Alert variant="error">
-                <AlertTriangleIcon className="size-4" />
                 <AlertTitle>Could not load exception queue</AlertTitle>
                 <AlertDescription>{errorMsg}</AlertDescription>
                 <Button size="sm" variant="outline" onClick={loadQueue}>

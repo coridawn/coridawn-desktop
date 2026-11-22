@@ -861,7 +861,7 @@ function PartyPopoverPopup({
             variant="ghost"
             size="xs"
             onClick={onOpenCreateParty}
-            className="h-(--control-h-compact) rounded-control gap-1.5 text-caption font-semibold text-info-foreground hover:bg-surface"
+            className="h-control-compact rounded-control gap-1.5 text-caption font-semibold text-info-foreground hover:bg-surface"
           >
             <PlusIcon className="size-3.5" />
             <span>Create a {roleNoun}</span>

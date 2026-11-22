@@ -29,7 +29,6 @@ import {
   InfoIcon,
   RefreshCwIcon,
   TickIcon,
-  TriangleAlertIcon,
   XIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import {
@@ -332,7 +331,6 @@ export function AlertsPopover({
         {error && (
           <div className="border-b border-border/70 p-3">
             <Alert variant="error">
-              <TriangleAlertIcon aria-hidden="true" />
               <AlertDescription className="flex items-center justify-between gap-2">
                 <span>{error}</span>
                 <Button

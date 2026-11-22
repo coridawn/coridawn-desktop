@@ -476,17 +476,11 @@ export function QuickCreateItemDialog({
               type="submit"
               size="sm"
               variant="solid"
+              loading={isSubmitting}
               disabled={isSubmitting || !name.trim()}
               className="gap-1.5"
             >
-              {isSubmitting ? (
-                <>
-                  <LoaderIcon className="size-3.5 animate-spin" />
-                  <span>Saving…</span>
-                </>
-              ) : (
-                <span>Save to catalog</span>
-              )}
+              Save to catalog
             </Button>
           </DialogFooter>
         </form>

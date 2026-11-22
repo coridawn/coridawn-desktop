@@ -344,8 +344,8 @@ export const dataGridCellSelectionCellClasses = cn(
   // start/end
   // so RTL mirrors for free; a separate override rule cannot do this,
   // equal-specificity variants leave shorthand-vs-longhand to sort order.
-  "data-[cell-selected]:before:pointer-events-none data-[cell-selected]:before:absolute data-[cell-selected]:before:top-[var(--data-grid-overlay-top,-1px)] data-[cell-selected]:before:start-[var(--data-grid-overlay-start,-1px)] data-[cell-selected]:before:end-[var(--data-grid-overlay-end,-1px)] data-[cell-selected]:before:bottom-[var(--data-grid-overlay-bottom,-1px)] data-[cell-selected]:before:border-primary data-[cell-selected]:before:content-['']",
-  "data-[cell-focused]:before:pointer-events-none data-[cell-focused]:before:absolute data-[cell-focused]:before:top-[var(--data-grid-overlay-top,-1px)] data-[cell-focused]:before:start-[var(--data-grid-overlay-start,-1px)] data-[cell-focused]:before:end-[var(--data-grid-overlay-end,-1px)] data-[cell-focused]:before:bottom-[var(--data-grid-overlay-bottom,-1px)] data-[cell-focused]:before:border-primary data-[cell-focused]:before:content-['']",
+  "data-[cell-selected]:before:pointer-events-none data-[cell-selected]:before:absolute data-[cell-selected]:before:top-[var(--data-grid-overlay-top,-1px)] data-[cell-selected]:before:inline-s-[var(--data-grid-overlay-start,-1px)] data-[cell-selected]:before:inline-e-[var(--data-grid-overlay-end,-1px)] data-[cell-selected]:before:bottom-[var(--data-grid-overlay-bottom,-1px)] data-[cell-selected]:before:border-primary data-[cell-selected]:before:content-['']",
+  "data-[cell-focused]:before:pointer-events-none data-[cell-focused]:before:absolute data-[cell-focused]:before:top-[var(--data-grid-overlay-top,-1px)] data-[cell-focused]:before:inline-s-[var(--data-grid-overlay-start,-1px)] data-[cell-focused]:before:inline-e-[var(--data-grid-overlay-end,-1px)] data-[cell-focused]:before:bottom-[var(--data-grid-overlay-bottom,-1px)] data-[cell-focused]:before:border-primary data-[cell-focused]:before:content-['']",
   // Interior dividers: selected cells repaint their own end and bottom
   // gridlines on the overlay, so gridline-less grids still divide a range.
   // The gray color is guarded by not- variants (higher specificity), so a
@@ -1229,8 +1229,8 @@ function DataGrid<TFeatures extends TableFeatures, TData extends object>({
       rowRounded: false,
       stripped: false,
       headerSticky: false,
-      headerBackground: false,
-      footerBackground: false,
+      headerBackground: true,
+      footerBackground: true,
       headerBorder: true,
       width: "fixed",
       columnsVisibility: false,
@@ -1252,7 +1252,7 @@ function DataGrid<TFeatures extends TableFeatures, TData extends object>({
       // z-40 keeps the sticky header above pinned body cells (zIndex 30 in
       // getPinningStyles), which would otherwise paint over it while
       // scrolling vertically with columnsPinnable enabled.
-      headerSticky: "sticky top-0 z-10 bg-background/90 backdrop-blur-xs",
+      headerSticky: "sticky top-0 z-10 bg-grid-header-bg/95 backdrop-blur-xs",
       body: "",
       bodyRow: "",
       footer: "",
@@ -1306,7 +1306,10 @@ function DataGridContainer({
       data-slot="data-grid"
       // relative: anchors floating chrome composed inside the container,
       // like the fill-drag preview outline.
-      className={cn("relative w-full overflow-hidden", className)}
+      className={cn(
+        "relative w-full overflow-hidden rounded-card border-0 bg-card shadow-container",
+        className,
+      )}
     >
       {children}
     </div>

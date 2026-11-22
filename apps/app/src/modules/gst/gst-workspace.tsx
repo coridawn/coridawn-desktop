@@ -966,7 +966,6 @@ export function GstWorkspace({
       {/* Alerts */}
       {summary.hasUnverifiedRates && (
         <Alert variant="warning">
-          <AlertTriangleIcon aria-hidden="true" className="size-4" />
           <AlertTitle>Unverified GST rates detected</AlertTitle>
           <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
             <span>
@@ -1099,7 +1098,6 @@ export function GstWorkspace({
 
           {summary.unresolved.length > 0 && (
             <Alert>
-              <CheckCircle2Icon aria-hidden="true" className="size-4" />
               <AlertTitle>Needs review before filing</AlertTitle>
               <AlertDescription>
                 <ul className="mt-1 list-disc pl-4 space-y-1 text-xs">

@@ -378,8 +378,9 @@ export function PartyPicker({
                 size="sm"
                 disabled={creating || !newName.trim()}
                 onClick={handleCreateSubmit}
+                loading={creating}
               >
-                {creating ? "Creating…" : `Create ${noun}`}
+                {`Create ${noun}`}
               </Button>
             </DialogFooter>
           </DialogContent>

@@ -80,7 +80,7 @@ export function InventoryLinesTable({
   }
 
   return (
-    <div className="flex flex-col gap-3 rounded-card border-0 bg-card p-[var(--space-card-pad)] shadow-container">
+    <div className="flex flex-col gap-3 rounded-card border-0 bg-card p-card-pad shadow-container">
       <div className="flex items-center justify-between gap-4">
         <div>
           <h4 className="text-sm font-semibold text-foreground">

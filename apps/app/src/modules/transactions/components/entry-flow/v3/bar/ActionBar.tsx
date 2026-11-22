@@ -155,7 +155,7 @@ export function ActionBar({
           <div
             role="radiogroup"
             aria-label="Document view mode"
-            className="hidden sm:inline-flex h-[var(--control-h-compact)] items-center gap-0.5 rounded-full border-0 bg-secondary p-0.5"
+            className="hidden sm:inline-flex h-control-compact items-center gap-0.5 rounded-full border-0 bg-secondary p-0.5"
           >
             <Button
               type="button"
@@ -294,16 +294,10 @@ export function ActionBar({
               variant="outline"
               size="sm"
               onClick={onSaveDraft}
+              loading={isSavingDraft}
               disabled={isSavingDraft || disableSaveDraft}
             >
-              {isSavingDraft ? (
-                <>
-                  <LoaderIcon className="mr-1.5 size-3.5 animate-spin" />
-                  <span>Saving...</span>
-                </>
-              ) : (
-                <span>Save draft</span>
-              )}
+              Save draft
             </Button>
           </>
         )}
@@ -318,20 +312,14 @@ export function ActionBar({
                   variant="solid"
                   size="sm"
                   onClick={handlePostClick}
+                  loading={isPosting}
                   disabled={isPosting || !canPost}
                   className={cn(
                     showPostOptions && "rounded-s-full rounded-e-none",
                   )}
                   aria-label={primaryActionLabel}
                 >
-                  {isPosting ? (
-                    <>
-                      <LoaderIcon className="mr-1.5 size-3.5 animate-spin" />
-                      <span>{primaryPendingLabel}</span>
-                    </>
-                  ) : (
-                    <span>{primaryActionLabel}</span>
-                  )}
+                  {primaryActionLabel}
                 </Button>
               }
             />

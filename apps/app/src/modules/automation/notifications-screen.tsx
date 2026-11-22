@@ -50,7 +50,6 @@ import {
   RefreshCwIcon,
   SlidersIcon,
   TickIcon,
-  TriangleAlertIcon,
   XIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { Input } from "@indisoftpro/ui/components/ui/input";
@@ -417,7 +416,6 @@ export function NotificationsScreen({
 
       {error && (
         <Alert variant="error">
-          <TriangleAlertIcon aria-hidden="true" />
           <AlertDescription className="flex items-center justify-between gap-3">
             <span>{error}</span>
             <Button

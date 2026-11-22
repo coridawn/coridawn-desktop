@@ -289,8 +289,9 @@ export function RightGuidePanel() {
               onClick={() => saveForm()}
               disabled={isSaving}
               className="flex-1 rounded-none border-0 bg-transparent text-background hover:bg-foreground/90 font-medium text-xs h-9 justify-center"
+              loading={isSaving}
             >
-              {isSaving ? "Saving..." : "Save & Publish"}
+              Save & Publish
             </Button>
 
             <Menu>

@@ -129,7 +129,7 @@ export function GenerativeReportCard({
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="flex min-w-0 flex-1 items-start gap-2.5">
-          <div className="flex size-7 shrink-0 items-center justify-center rounded-control bg-[var(--fill-secondary)] text-foreground">
+          <div className="flex size-7 shrink-0 items-center justify-center rounded-control bg-fill-secondary text-foreground">
             <FileTextIcon className="size-3.5" aria-hidden="true" />
           </div>
           <div className="min-w-0 flex-1 flex flex-col gap-0.5">

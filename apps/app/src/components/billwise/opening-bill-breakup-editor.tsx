@@ -216,9 +216,10 @@ export function OpeningBillBreakupEditor({
             variant="primary"
             disabled={saving || exceeds}
             onClick={() => void handleSave()}
+            loading={saving}
           >
             <CheckIcon className="size-3" aria-hidden="true" />
-            {saving ? "Saving…" : "Save breakup"}
+            Save breakup
           </Button>
         </div>
       </FrameHeader>

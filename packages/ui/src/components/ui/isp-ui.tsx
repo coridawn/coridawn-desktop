@@ -393,9 +393,7 @@ export function IspCard({
         <CardHeader
           className={cn(
             "flex flex-row items-start justify-between gap-3 border-b border-border/60",
-            padding === "compact"
-              ? "p-[var(--space-card-pad-sm)]"
-              : "p-[var(--space-card-pad)]",
+            padding === "compact" ? "p-card-pad-sm" : "p-card-pad",
           )}
         >
           <div className="min-w-0 space-y-0.5">
@@ -871,8 +869,8 @@ export function IspComboboxField({
               className={cn(
                 "w-full justify-between rounded-control border-0 bg-surface px-3 font-normal shadow-input hover:shadow-input-strong focus-visible:outline-none focus-visible:shadow-input-focus",
                 size === "sm"
-                  ? "h-[var(--control-h-compact)] px-2.5 text-label"
-                  : "h-[var(--control-h-default)] text-label",
+                  ? "h-control-compact px-2.5 text-label"
+                  : "h-control-default text-label",
                 !selected && "text-text-disabled",
                 error &&
                   "shadow-input-critical focus-visible:shadow-input-critical-focus",
@@ -1021,13 +1019,13 @@ export function IspDataTable<T extends Record<string, unknown>>({
       <div
         data-slot="isp-data-table-loading"
         className={cn(
-          "flex flex-col gap-2 rounded-card border-0 bg-card p-[var(--space-card-pad-sm)] shadow-container",
+          "flex flex-col gap-2 rounded-card border-0 bg-card p-card-pad-sm shadow-container",
           className,
         )}
       >
-        <Skeleton className="h-[var(--control-h-default)] w-full" />
-        <Skeleton className="h-[var(--control-h-default)] w-full" />
-        <Skeleton className="h-[var(--control-h-default)] w-full" />
+        <Skeleton className="h-control-default w-full" />
+        <Skeleton className="h-control-default w-full" />
+        <Skeleton className="h-control-default w-full" />
       </div>
     );
   }

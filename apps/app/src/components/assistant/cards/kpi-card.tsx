@@ -42,7 +42,7 @@ export function KpiCard({
   return (
     <div
       data-testid="assistant-kpi-card"
-      className={`rounded-card border-0 bg-card p-[var(--space-card-pad-sm)] shadow-container transition-colors ${className}`}
+      className={`rounded-card border-0 bg-card p-card-pad-sm shadow-container transition-colors ${className}`}
     >
       <div className="flex items-center justify-between gap-2 mb-1">
         <span className="text-caption font-medium uppercase tracking-wider">

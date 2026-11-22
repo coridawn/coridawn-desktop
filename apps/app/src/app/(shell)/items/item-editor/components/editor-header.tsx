@@ -58,7 +58,7 @@ export function EditorHeader() {
               Items
             </span>
             <span className="text-muted-foreground text-xs">/</span>
-            <span className="max-w-[180px] truncate font-semibold text-sm text-foreground sm:max-w-[280px]">
+            <span className="max-w-45 truncate font-semibold text-sm text-foreground sm:max-w-70">
               {state.data.name || (isNew ? "New item" : "Edit item")}
             </span>
           </div>
@@ -158,18 +158,11 @@ export function EditorHeader() {
           <Button
             type="button"
             onClick={() => saveForm()}
-            disabled={state.isSaving}
+            loading={state.isSaving}
             size="sm"
             className="h-8 gap-1.5 px-4 text-xs font-medium"
           >
-            {state.isSaving ? (
-              <>
-                <ClockIcon className="size-3.5 animate-spin" />
-                <span>Saving...</span>
-              </>
-            ) : (
-              <span>Save item</span>
-            )}
+            Save item
           </Button>
         </div>
       </header>

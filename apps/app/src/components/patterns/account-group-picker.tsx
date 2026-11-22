@@ -544,7 +544,7 @@ export function AccountGroupPicker({
 
       <PopoverPopup
         align="start"
-        className="w-[var(--anchor-width)] min-w-80 p-0"
+        className="w-(--anchor-width) min-w-80 p-0"
         onKeyDown={handleKeyDown}
       >
         <div className="flex items-center gap-2 border-b border-border px-3 py-2">
@@ -813,8 +813,9 @@ export function AccountGroupPicker({
                       Boolean(duplicateGroupName)
                     }
                     onClick={handleCreateGroup}
+                    loading={isPending}
                   >
-                    {isPending ? "Creating…" : "Create"}
+                    Create
                   </Button>
                 </div>
               </div>

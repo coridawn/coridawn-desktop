@@ -11,7 +11,7 @@ export function Field({
   return (
     <FieldPrimitive.Root
       className={cn(
-        "flex flex-col items-start gap-[var(--space-label-gap)] w-full",
+        "flex flex-col items-start gap-label-gap w-full",
         className,
       )}
       data-slot="field"
@@ -55,7 +55,7 @@ export function FieldDescription({
 }: FieldPrimitive.Description.Props): React.ReactElement {
   return (
     <FieldPrimitive.Description
-      className={cn("text-caption", className)}
+      className={cn("text-meta", className)}
       data-slot="field-description"
       {...props}
     />

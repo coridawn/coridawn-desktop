@@ -110,8 +110,8 @@ export function PillSelect({
         type="button"
         disabled={disabled}
         className={cn(
-          "inline-flex h-[var(--control-h-compact)] items-center gap-1.5 rounded-full bg-[var(--fill-secondary)] px-3 text-label font-medium text-foreground outline-none transition-colors hover:bg-[var(--fill-secondary-hover)]",
-          open && "bg-[var(--fill-secondary-active)]",
+          "inline-flex h-control-compact items-center gap-1.5 rounded-full bg-fill-secondary px-3 text-label font-medium text-foreground outline-none transition-colors hover:bg-fill-secondary-hover",
+          open && "bg-fill-secondary-active",
           "focus-visible:ring-2 focus-visible:ring-interactive/40 focus-visible:ring-offset-1",
           "disabled:pointer-events-none disabled:opacity-40",
           className,
@@ -172,7 +172,7 @@ export function PillSelect({
                   disabled={opt.disabled}
                   onClick={() => handleSelect(opt.value)}
                   className={cn(
-                    "flex min-h-7 w-full cursor-pointer select-none items-center justify-between gap-2 rounded-[var(--radius-option)] px-2.5 py-1.5 text-left text-label text-foreground outline-none transition-colors",
+                    "flex min-h-7 w-full cursor-pointer select-none items-center justify-between gap-2 rounded-option px-2.5 py-1.5 text-left text-label text-foreground outline-none transition-colors",
                     "hover:bg-surface-hover hover:text-foreground",
                     "focus-visible:bg-surface-hover",
                     "disabled:pointer-events-none disabled:opacity-40",
@@ -207,7 +207,7 @@ export function PillSelect({
             <button
               type="button"
               onClick={handleCreate}
-              className="flex min-h-7 w-full cursor-pointer select-none items-center gap-2 rounded-[var(--radius-option)] px-2.5 py-1.5 text-left text-label font-semibold text-foreground outline-none transition-colors hover:bg-surface-hover"
+              className="flex min-h-7 w-full cursor-pointer select-none items-center gap-2 rounded-option px-2.5 py-1.5 text-left text-label font-semibold text-foreground outline-none transition-colors hover:bg-surface-hover"
               data-slot="pill-select-create"
             >
               <span className="flex size-4 items-center justify-center rounded-full border border-text-secondary text-text-secondary shrink-0">

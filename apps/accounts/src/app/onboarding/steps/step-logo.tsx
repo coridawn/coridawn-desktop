@@ -185,15 +185,10 @@ export function StepLogo({
                   variant="outline"
                   size="sm"
                   onClick={() => handleGenerateIdenticon()}
-                  disabled={loadingIdenticon}
+                  loading={loadingIdenticon}
                   className="gap-1.5 text-xs h-7"
                 >
-                  <RefreshCwIcon
-                    className={cn(
-                      "size-3.5",
-                      loadingIdenticon && "animate-spin",
-                    )}
-                  />
+                  <RefreshCwIcon className="size-3.5" />
                   Regenerate icon
                 </Button>
               </div>
@@ -226,15 +221,11 @@ export function StepLogo({
               type="button"
               variant="outline"
               onClick={() => fileInputRef.current?.click()}
-              disabled={uploading}
+              loading={uploading}
               className="gap-2 text-xs"
             >
-              {uploading ? (
-                <LoaderIcon className="size-4 animate-spin" />
-              ) : (
-                <BuildingIcon className="size-4" />
-              )}
-              {uploading ? "Processing Image..." : "Upload Logo Image"}
+              <BuildingIcon className="size-4" />
+              Upload Logo Image
             </Button>
 
             {!logoSeed && logoDataUri && (

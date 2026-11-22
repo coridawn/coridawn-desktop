@@ -377,8 +377,9 @@ export function CpcSettingsPanel({
                 size="sm"
                 disabled={!canManage || saving}
                 onClick={() => handleSaveSettings()}
+                loading={saving}
               >
-                {saving ? "Saving…" : "Save preferences"}
+                Save preferences
               </Button>
             </div>
           </div>

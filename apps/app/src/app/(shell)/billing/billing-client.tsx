@@ -213,7 +213,7 @@ export function BillingClient({
       )}
 
       {/* Active Subscription Overview Card */}
-      <div className="rounded-card border-0 bg-card p-[var(--space-card-pad)] shadow-container space-y-6">
+      <div className="rounded-card border-0 bg-card p-card-pad shadow-container space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-5">
           <div className="space-y-1.5">
             <div className="flex items-center gap-2.5">
@@ -326,7 +326,7 @@ export function BillingClient({
       </div>
 
       {/* Plan Quotas Card */}
-      <div className="rounded-card border-0 bg-card p-[var(--space-card-pad)] shadow-container space-y-4">
+      <div className="rounded-card border-0 bg-card p-card-pad shadow-container space-y-4">
         <div className="space-y-1">
           <h3 className="text-base font-semibold text-foreground">
             Included quotas & limits
@@ -383,7 +383,7 @@ export function BillingClient({
       </div>
 
       {/* Invoices History Table */}
-      <div className="rounded-card border-0 bg-card p-[var(--space-card-pad)] shadow-container space-y-4">
+      <div className="rounded-card border-0 bg-card p-card-pad shadow-container space-y-4">
         <div className="flex items-center justify-between">
           <div className="space-y-1">
             <h3 className="text-heading-sm text-foreground">
@@ -420,7 +420,7 @@ export function BillingClient({
       </div>
 
       {/* Statutory Security & Mandate Guarantee */}
-      <div className="rounded-card border-0 bg-card p-[var(--space-card-pad)] shadow-container space-y-3">
+      <div className="rounded-card border-0 bg-card p-card-pad shadow-container space-y-3">
         <h3 className="text-sm font-semibold text-foreground">
           Payment mandate & security
         </h3>
@@ -493,8 +493,9 @@ export function BillingClient({
               size="sm"
               onClick={handleConfirmCancel}
               disabled={cancelling || cancelSuccess}
+              loading={cancelling}
             >
-              {cancelling ? "Cancelling..." : "Confirm cancellation"}
+              Confirm cancellation
             </Button>
           </div>
         </DialogPopup>

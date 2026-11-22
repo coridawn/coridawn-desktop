@@ -58,21 +58,29 @@ export function FiscalYearSettings({
   });
   const [error, setError] = useState(initial.ok ? null : initial.error);
   const [notice, setNotice] = useState<string | null>(null);
+  const [pendingAction, setPendingAction] = useState<
+    "create" | "close-transfer" | "status" | null
+  >(null);
 
   function createYear() {
     setError(null);
+    setPendingAction("create");
     startTransition(async () => {
-      const result = await createFiscalYearAction(form);
-      if (!result.ok) {
-        setError(result.error);
-        return;
+      try {
+        const result = await createFiscalYearAction(form);
+        if (!result.ok) {
+          setError(result.error);
+          return;
+        }
+        setYears((current) =>
+          [...current, result.data].sort((a, b) =>
+            a.startDate.localeCompare(b.startDate),
+          ),
+        );
+        setForm({ name: "", startDate: "", endDate: "" });
+      } finally {
+        setPendingAction(null);
       }
-      setYears((current) =>
-        [...current, result.data].sort((a, b) =>
-          a.startDate.localeCompare(b.startDate),
-        ),
-      );
-      setForm({ name: "", startDate: "", endDate: "" });
     });
   }
 
@@ -80,41 +88,50 @@ export function FiscalYearSettings({
     if (!statusChange) return;
     setError(null);
     setNotice(null);
+    setPendingAction(
+      withClosingTransfer && !statusChange.isClosed
+        ? "close-transfer"
+        : "status",
+    );
     startTransition(async () => {
-      if (withClosingTransfer && !statusChange.isClosed) {
-        const res = await closeAndRolloverFiscalYearAction(statusChange.id);
-        if (!res.ok) {
-          setError(res.error);
+      try {
+        if (withClosingTransfer && !statusChange.isClosed) {
+          const res = await closeAndRolloverFiscalYearAction(statusChange.id);
+          if (!res.ok) {
+            setError(res.error);
+            return;
+          }
+          setYears((current) =>
+            current.map((year) =>
+              year.id === res.data.closedYear.id ? res.data.closedYear : year,
+            ),
+          );
+          setNotice(
+            res.data.closingVoucherNumber
+              ? `Closed ${res.data.closedYear.name} and posted P&L transfer ${res.data.closingVoucherNumber} (Net: ₹${res.data.netProfitOrLoss}).`
+              : `Closed ${res.data.closedYear.name} (zero P&L movement). Next FY is ready.`,
+          );
+          setStatusChange(null);
+          return;
+        }
+
+        const result = await setFiscalYearClosedAction({
+          id: statusChange.id,
+          isClosed: !statusChange.isClosed,
+        });
+        if (!result.ok) {
+          setError(result.error);
           return;
         }
         setYears((current) =>
           current.map((year) =>
-            year.id === res.data.closedYear.id ? res.data.closedYear : year,
+            year.id === result.data.id ? result.data : year,
           ),
         );
-        setNotice(
-          res.data.closingVoucherNumber
-            ? `Closed ${res.data.closedYear.name} and posted P&L transfer ${res.data.closingVoucherNumber} (Net: ₹${res.data.netProfitOrLoss}).`
-            : `Closed ${res.data.closedYear.name} (zero P&L movement). Next FY is ready.`,
-        );
         setStatusChange(null);
-        return;
+      } finally {
+        setPendingAction(null);
       }
-
-      const result = await setFiscalYearClosedAction({
-        id: statusChange.id,
-        isClosed: !statusChange.isClosed,
-      });
-      if (!result.ok) {
-        setError(result.error);
-        return;
-      }
-      setYears((current) =>
-        current.map((year) =>
-          year.id === result.data.id ? result.data : year,
-        ),
-      );
-      setStatusChange(null);
     });
   }
 
@@ -284,8 +301,9 @@ export function FiscalYearSettings({
                 onClick={createYear}
                 size="sm"
                 variant="outline"
+                loading={pendingAction === "create"}
               >
-                {pending ? "Creating…" : "Create financial year"}
+                Create financial year
               </Button>
             </div>
           </div>
@@ -330,8 +348,9 @@ export function FiscalYearSettings({
                 onClick={() => updateYearStatus(true)}
                 size="sm"
                 variant="outline"
+                loading={pendingAction === "close-transfer"}
               >
-                {pending ? "Closing…" : "Close & transfer P&L"}
+                Close & transfer P&L
               </Button>
             )}
             <Button
@@ -340,12 +359,11 @@ export function FiscalYearSettings({
               onClick={() => updateYearStatus(false)}
               size="sm"
               variant={statusChange?.isClosed ? "default" : "destructive"}
+              loading={pendingAction === "status"}
             >
-              {pending
-                ? "Saving…"
-                : statusChange?.isClosed
-                  ? "Reopen financial year"
-                  : "Lock period only"}
+              {statusChange?.isClosed
+                ? "Reopen financial year"
+                : "Lock period only"}
             </Button>
           </DialogFooter>
         </DialogPopup>

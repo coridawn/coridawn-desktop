@@ -614,8 +614,13 @@ export function CpcSetupWizard({ groups }: { groups: AccountGroupRow[] }) {
               Next
             </Button>
           ) : (
-            <Button type="button" disabled={submitting} onClick={handleFinish}>
-              {submitting ? "Setting up…" : "Finish & enable"}
+            <Button
+              type="button"
+              disabled={submitting}
+              onClick={handleFinish}
+              loading={submitting}
+            >
+              Finish & enable
             </Button>
           )}
         </div>

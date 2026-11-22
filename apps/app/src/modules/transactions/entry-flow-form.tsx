@@ -4292,8 +4292,9 @@ function CreatePartyDialog({
             variant="solid"
             onClick={save}
             disabled={isPending || name.trim().length === 0}
+            loading={isPending}
           >
-            {isPending ? "Saving…" : "Create"}
+            Create
           </Button>
         </DialogFooter>
       </DialogPopup>

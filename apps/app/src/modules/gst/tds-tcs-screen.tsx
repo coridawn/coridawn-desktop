@@ -131,7 +131,6 @@ export function TdsTcsScreen({
     <div className="flex flex-col gap-6">
       {error && (
         <Alert variant="error">
-          <AlertTriangleIcon aria-hidden="true" className="size-4" />
           <AlertTitle>Could not update charges</AlertTitle>
           <AlertDescription>{error}</AlertDescription>
         </Alert>
@@ -139,7 +138,6 @@ export function TdsTcsScreen({
 
       {register.totals.panMissingCount > 0 && (
         <Alert variant="warning">
-          <AlertTriangleIcon aria-hidden="true" className="size-4" />
           <AlertTitle>
             PAN missing on {register.totals.panMissingCount} statutory entries
           </AlertTitle>
@@ -392,8 +390,9 @@ export function TdsTcsScreen({
                   else setPanResult(res.data);
                 });
               }}
+              loading={panPending}
             >
-              {panPending ? "Checking..." : "Verify PAN"}
+              Verify PAN
             </Button>
           </div>
         </div>
@@ -809,8 +808,13 @@ export function TdsTcsScreen({
             >
               Cancel
             </Button>
-            <Button size="sm" disabled={pending} onClick={saveCharge}>
-              {pending ? "Saving..." : "Save charge"}
+            <Button
+              size="sm"
+              disabled={pending}
+              onClick={saveCharge}
+              loading={pending}
+            >
+              Save charge
             </Button>
           </DialogFooter>
         </DialogPopup>

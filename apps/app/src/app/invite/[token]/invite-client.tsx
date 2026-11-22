@@ -16,12 +16,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@indisoftpro/ui/components/ui/card";
-import {
-  CheckCircleIcon,
-  TriangleAlertIcon,
-  UsersIcon,
-  WalletIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+import { UsersIcon, WalletIcon } from "@indisoftpro/ui/components/ui/icons";
 import type { InvitationLookupResult } from "@indisoftpro/services";
 
 export function InviteAcceptClient({
@@ -105,7 +100,6 @@ export function InviteAcceptClient({
             </Button>
           ) : invitation.revokedAt ? (
             <Alert variant="error">
-              <TriangleAlertIcon className="size-4" aria-hidden="true" />
               <AlertDescription>
                 This invitation was revoked by a company administrator.
               </AlertDescription>
@@ -113,7 +107,6 @@ export function InviteAcceptClient({
           ) : invitation.acceptedAt ? (
             <div className="flex flex-col gap-3">
               <Alert variant="success">
-                <CheckCircleIcon className="size-4" aria-hidden="true" />
                 <AlertTitle>Already accepted</AlertTitle>
                 <AlertDescription>
                   You already accepted this invitation.
@@ -128,7 +121,6 @@ export function InviteAcceptClient({
             </div>
           ) : invitation.isExpired ? (
             <Alert variant="warning">
-              <TriangleAlertIcon className="size-4" aria-hidden="true" />
               <AlertDescription>
                 This invitation expired after 7 days. Ask your team admin to
                 send a fresh invitation.
@@ -147,7 +139,6 @@ export function InviteAcceptClient({
           ) : signedInEmail.trim().toLowerCase() !==
             invitation.email.trim().toLowerCase() ? (
             <Alert variant="warning">
-              <TriangleAlertIcon className="size-4" aria-hidden="true" />
               <AlertDescription>
                 You are signed in as <strong>{signedInEmail}</strong>, but this
                 invitation was sent to <strong>{invitation.email}</strong>. Sign
@@ -166,7 +157,6 @@ export function InviteAcceptClient({
               </div>
               {error && (
                 <Alert variant="error">
-                  <TriangleAlertIcon className="size-4" aria-hidden="true" />
                   <AlertDescription>{error}</AlertDescription>
                 </Alert>
               )}
@@ -175,10 +165,9 @@ export function InviteAcceptClient({
                 disabled={pending}
                 onClick={handleAccept}
                 className="w-full"
+                loading={pending}
               >
-                {pending
-                  ? "Joining workspace..."
-                  : `Accept & open ${invitation.companyName}`}
+                {`Accept & open ${invitation.companyName}`}
               </Button>
             </div>
           )}

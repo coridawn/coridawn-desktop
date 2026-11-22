@@ -32,7 +32,7 @@ export function OTPFieldInput({
   return (
     <OTPFieldPrimitive.Input
       className={cn(
-        "relative in-[[data-slot=otp-field][data-size=lg]]:size-[var(--control-h-lg)] size-[var(--control-h-default)] min-w-0 rounded-control border-0 bg-surface text-center in-[[data-slot=otp-field][data-size=lg]]:text-body text-label text-foreground tabular-nums shadow-input outline-none transition-shadow duration-[var(--duration-fast)] hover:shadow-input-strong focus-visible:z-10 focus-visible:outline-none focus-visible:shadow-input-focus aria-invalid:shadow-input-critical aria-invalid:focus-visible:shadow-input-critical-focus disabled:bg-surface-subdued disabled:text-text-disabled disabled:shadow-input-disabled",
+        "relative in-[[data-slot=otp-field][data-size=lg]]:size-control-lg size-control-default min-w-0 rounded-control border-0 bg-surface text-center in-[[data-slot=otp-field][data-size=lg]]:text-body text-label text-foreground tabular-nums shadow-input outline-none transition-shadow duration-fast hover:shadow-input-strong focus-visible:z-10 focus-visible:outline-none focus-visible:shadow-input-focus aria-invalid:shadow-input-critical aria-invalid:focus-visible:shadow-input-critical-focus disabled:bg-surface-subdued disabled:text-text-disabled disabled:shadow-input-disabled",
         className,
       )}
       data-slot="otp-field-input"

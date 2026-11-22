@@ -21,7 +21,6 @@ import {
   TaxesIcon,
   WarehouseIcon,
   ArrowRightIcon,
-  LoaderIcon,
   CheckCircle2Icon,
   AlertTriangleIcon,
 } from "@indisoftpro/ui/components/ui/icons";
@@ -172,7 +171,7 @@ export function SubscribeModal({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPopup
-        className="max-w-4xl lg:max-w-5xl p-0 overflow-hidden rounded-[var(--radius-modal)] border-0 bg-card shadow-dialog"
+        className="max-w-4xl lg:max-w-5xl p-0 overflow-hidden rounded-modal border-0 bg-card shadow-dialog"
         showCloseButton={true}
       >
         <div className="grid grid-cols-1 md:grid-cols-2 min-h-[580px]">
@@ -581,27 +580,16 @@ export function SubscribeModal({
                   variant="primary"
                   size="lg"
                   data-testid="subscribe-submit-btn"
+                  loading={loading}
                   disabled={loading || Boolean(successResult)}
                   className="w-full rounded-full font-semibold gap-2"
                 >
-                  {loading ? (
-                    <>
-                      <LoaderIcon
-                        className="size-4 animate-spin"
-                        aria-hidden="true"
-                      />
-                      <span>Authorizing subscription...</span>
-                    </>
-                  ) : (
-                    <>
-                      <span>
-                        {usePromo && promoEligible
-                          ? `Activate ${currentPlan.name} for ₹${currentPlan.promoPriceInclGst}`
-                          : `Subscribe to ${currentPlan.name} (${formatINR(dueTodayTotal.toFixed(2))})`}
-                      </span>
-                      <ArrowRightIcon className="size-4" aria-hidden="true" />
-                    </>
-                  )}
+                  <span>
+                    {usePromo && promoEligible
+                      ? `Activate ${currentPlan.name} for ₹${currentPlan.promoPriceInclGst}`
+                      : `Subscribe to ${currentPlan.name} (${formatINR(dueTodayTotal.toFixed(2))})`}
+                  </span>
+                  <ArrowRightIcon className="size-4" aria-hidden="true" />
                 </Button>
                 <p className="text-center text-caption leading-relaxed">
                   Secured by Cashfree Subscriptions · Cancel anytime in 1 click.

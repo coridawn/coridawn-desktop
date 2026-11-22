@@ -130,11 +130,10 @@ export function AiDescribeDialog({
                 size="sm"
                 disabled={loading || prompt.trim().length < 3}
                 onClick={handleParse}
+                loading={loading}
               >
                 <SparklesIcon className="size-3.5" aria-hidden="true" />
-                <span>
-                  {loading ? "Parsing lines…" : "Generate draft lines"}
-                </span>
+                <span>Generate draft lines</span>
               </Button>
             </div>
           </div>

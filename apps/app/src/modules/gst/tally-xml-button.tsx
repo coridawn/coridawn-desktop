@@ -36,9 +36,10 @@ export function TallyXmlDownloadButton({
       size="sm"
       variant="outline"
       onClick={handleDownload}
+      loading={pending}
     >
       <DownloadIcon aria-hidden="true" className="size-3.5" />
-      {pending ? "Exporting XML…" : "Tally XML"}
+      Tally XML
     </Button>
   );
 }

@@ -90,7 +90,7 @@ export function VoucherPreviewModal({
                 <TableHead className="py-2.5 px-3 text-right font-medium text-foreground">
                   Credit Delta
                 </TableHead>
-                <TableHead className="py-2.5 px-3 text-right font-medium font-semibold text-foreground">
+                <TableHead className="py-2.5 px-3 text-right font-medium text-foreground">
                   Projected Bal
                 </TableHead>
               </TableRow>

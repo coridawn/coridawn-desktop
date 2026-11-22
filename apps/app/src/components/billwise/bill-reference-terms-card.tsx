@@ -122,7 +122,6 @@ export function BillReferenceTermsCard({
     <div className="flex flex-col gap-3">
       {advances.length > 0 && onApplyAdvanceBanner && (
         <Alert variant="info" data-testid="billwise-advance-banner">
-
           <AlertTitle>
             ₹
             {paiseToDecimalString(

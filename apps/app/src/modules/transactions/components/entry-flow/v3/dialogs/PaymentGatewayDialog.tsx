@@ -345,17 +345,11 @@ export function PaymentGatewayDialog({
                   variant="outline"
                   size="xs"
                   onClick={handleTestConnection}
+                  loading={isTesting}
                   disabled={isTesting || !appId || !secretKey || isAppIdEmail}
                   className="h-7 text-xs font-medium"
                 >
-                  {isTesting ? (
-                    <>
-                      <LoaderIcon className="size-3 animate-spin mr-1" />
-                      Testing credentials...
-                    </>
-                  ) : (
-                    "Test Connection"
-                  )}
+                  Test Connection
                 </Button>
                 {testResult && (
                   <span
@@ -458,14 +452,11 @@ export function PaymentGatewayDialog({
             type="button"
             size="sm"
             onClick={handleSave}
+            loading={isSaving}
             disabled={isSaving || isAppIdEmail}
             className="gap-1.5"
           >
-            {isSaving ? (
-              <LoaderIcon className="size-3.5 animate-spin" />
-            ) : (
-              <CheckIcon className="size-3.5" />
-            )}
+            <CheckIcon className="size-3.5" />
             <span>Save Credentials</span>
           </Button>
         </DialogFooter>

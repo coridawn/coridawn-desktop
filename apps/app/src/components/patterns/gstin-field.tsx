@@ -11,7 +11,6 @@ import { Label } from "@indisoftpro/ui/components/ui/label";
 import {
   AlertTriangleIcon,
   CheckCircle2Icon,
-  LoaderIcon,
   RefreshCwIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 
@@ -148,16 +147,13 @@ export function GstinField({
           type="button"
           size="sm"
           variant="outline"
+          loading={loading}
           disabled={
             disabled || loading || clean.length !== 15 || !validation?.valid
           }
           onClick={() => void handleFetch(false)}
         >
-          {loading ? (
-            <LoaderIcon className="size-3.5 animate-spin" aria-hidden="true" />
-          ) : (
-            <RefreshCwIcon className="size-3.5" aria-hidden="true" />
-          )}
+          <RefreshCwIcon className="size-3.5" aria-hidden="true" />
           Fetch details
         </Button>
       </div>

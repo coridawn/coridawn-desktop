@@ -242,9 +242,10 @@ export function SettlementWorkspace({
                   totalBillsPaise !== totalCreditsPaise
                 }
                 onClick={() => void handleConfirm()}
+                loading={submitting}
               >
                 <CheckIcon className="size-3.5" aria-hidden="true" />
-                {submitting ? "Settling…" : "Confirm settlement"}
+                Confirm settlement
               </Button>
             )}
           </div>

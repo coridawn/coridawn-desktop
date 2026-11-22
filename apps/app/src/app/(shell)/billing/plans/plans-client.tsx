@@ -276,7 +276,7 @@ export function PlansClient({
             <div
               key={plan.id}
               data-testid={`plan-card-${plan.id}`}
-              className={`rounded-card border-0 p-[var(--space-gutter)] flex flex-col justify-between transition-colors relative bg-card ${
+              className={`rounded-card border-0 p-gutter flex flex-col justify-between transition-colors relative bg-card ${
                 plan.highlighted
                   ? "shadow-popover ring-1 ring-primary"
                   : "shadow-container"

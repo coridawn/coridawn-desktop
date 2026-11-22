@@ -1212,8 +1212,8 @@ export function HomeCanvasWorkspace({
               >
                 Cancel
               </Button>
-              <Button type="submit" disabled={saving}>
-                {saving ? "Creating…" : "Add card to canvas"}
+              <Button type="submit" disabled={saving} loading={saving}>
+                Add card to canvas
               </Button>
             </DialogFooter>
           </form>

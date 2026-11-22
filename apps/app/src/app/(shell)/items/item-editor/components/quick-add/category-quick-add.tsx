@@ -103,8 +103,9 @@ export function CategoryQuickAdd({
               size="sm"
               disabled={isSubmitting || !name.trim()}
               className="h-7 text-xs"
+              loading={isSubmitting}
             >
-              {isSubmitting ? "Creating..." : "Create category"}
+              Create category
             </Button>
           </div>
         </form>

@@ -139,9 +139,9 @@ function DataGridPagination(props: DataGridPaginationProps): JSX.Element {
 
   const defaultProps: Partial<DataGridPaginationProps> = {
     sizes: [5, 10, 25, 50, 100],
-    sizesSkeleton: <Skeleton className="h-[var(--control-h-default)] w-44" />,
+    sizesSkeleton: <Skeleton className="h-control-default w-44" />,
     moreLimit: 5,
-    infoSkeleton: <Skeleton className="h-[var(--control-h-default)] w-60" />,
+    infoSkeleton: <Skeleton className="h-control-default w-60" />,
     rowsPerPageLabel: i18n.labels.rowsPerPage,
     previousPageLabel: i18n.labels.previousPage,
     nextPageLabel: i18n.labels.nextPage,

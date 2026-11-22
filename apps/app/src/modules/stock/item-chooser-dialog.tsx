@@ -460,8 +460,9 @@ export function ItemChooserDialog({
                   onClick={handleSave}
                   disabled={isPending}
                   className="rounded-full px-4"
+                  loading={isPending}
                 >
-                  {isPending ? "Saving..." : "Add item"}
+                  Add item
                 </Button>
               </div>
             </DialogFooter>

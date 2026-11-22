@@ -27,7 +27,7 @@ export function NumberField({
     <NumberFieldContext.Provider value={{ fieldId }}>
       <NumberFieldPrimitive.Root
         className={cn(
-          "flex w-full flex-col items-start gap-[var(--space-label-gap)]",
+          "flex w-full flex-col items-start gap-label-gap",
           className,
         )}
         data-size={size}
@@ -46,7 +46,7 @@ export function NumberFieldGroup({
   return (
     <NumberFieldPrimitive.Group
       className={cn(
-        "relative flex h-[var(--control-h-default)] in-data-[size=sm]:h-[var(--control-h-compact)] in-data-[size=lg]:h-[var(--control-h-lg)] w-full justify-between rounded-control border-0 bg-surface text-label in-data-[size=lg]:text-body text-foreground shadow-input transition-shadow duration-[var(--duration-fast)] hover:shadow-input-strong focus-within:shadow-input-focus has-aria-invalid:shadow-input-critical has-focus-visible:has-aria-invalid:shadow-input-critical-focus data-disabled:pointer-events-none data-disabled:bg-surface-subdued data-disabled:text-text-disabled data-disabled:shadow-input-disabled [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+        "relative flex h-control-default in-data-[size=sm]:h-control-sm in-data-[size=lg]:h-control-lg w-full justify-between rounded-control border-0 bg-surface text-label in-data-[size=lg]:text-body text-foreground shadow-input transition-shadow duration-fast hover:shadow-input-strong focus-within:shadow-input-focus has-aria-invalid:shadow-input-critical has-focus-visible:has-aria-invalid:shadow-input-critical-focus data-disabled:pointer-events-none data-disabled:bg-surface-subdued data-disabled:text-text-disabled data-disabled:shadow-input-disabled [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
         className,
       )}
       data-slot="input-control"

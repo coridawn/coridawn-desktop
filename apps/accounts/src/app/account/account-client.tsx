@@ -57,14 +57,12 @@ import {
   CircleDashedIcon,
   DownloadIcon,
   HelpCircleIcon,
-  InfoIcon,
   KeyIcon,
   LockIcon,
   LogOutIcon,
   MailIcon,
   QrCodeIcon,
   TrashIcon,
-  TriangleAlertIcon,
   UsersIcon,
   WalletIcon,
 } from "@indisoftpro/ui/components/ui/icons";
@@ -482,14 +480,12 @@ export function AccountSecurityClient({
 
         {statusMessage && (
           <Alert variant="success">
-            <CheckCircleIcon className="size-4" aria-hidden="true" />
             <AlertDescription>{statusMessage}</AlertDescription>
           </Alert>
         )}
 
         {errorMessage && (
           <Alert variant="error">
-            <TriangleAlertIcon className="size-4" aria-hidden="true" />
             <AlertDescription>{errorMessage}</AlertDescription>
           </Alert>
         )}
@@ -567,7 +563,6 @@ export function AccountSecurityClient({
               </div>
 
               <Alert variant={lowSecurity ? "info" : "success"}>
-                <InfoIcon className="size-4" aria-hidden="true" />
                 <AlertDescription>
                   {lowSecurity
                     ? "Your account has a basic security level. Add a passkey and recovery email to protect your companies."

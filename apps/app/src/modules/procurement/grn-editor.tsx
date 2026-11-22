@@ -1564,8 +1564,9 @@ export function GrnEditor({
             data-primary-cta=""
             onClick={submitGrn}
             disabled={isPending || Boolean(disabledSubmitReason)}
+            loading={isPending}
           >
-            {isPending ? "Posting…" : "Post Goods Receipt Note"}
+            Post Goods Receipt Note
           </Button>
         </div>
       )}

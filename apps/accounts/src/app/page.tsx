@@ -13,6 +13,7 @@ import {
 } from "@indisoftpro/config/urls";
 import { WalletIcon } from "@indisoftpro/ui/components/ui/icons";
 import { SignInForm } from "./sign-in-form";
+import Link from "next/link";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Log in — Indisoftpro" };
@@ -59,7 +60,7 @@ export default async function SignInPage({
   return (
     <main className="relative flex min-h-dvh w-full flex-col items-center justify-center bg-linear-to-b from-onboarding-from to-onboarding-to px-4 py-16 text-white">
       <header className="absolute top-6 left-6 flex items-center gap-2.5 sm:top-8 sm:left-8">
-        <div className="flex size-8 items-center justify-center rounded-lg bg-brand text-white shadow-(--p-shadow-100)">
+        <div className="flex size-8 items-center justify-center rounded-lg bg-brand text-white shadow-100">
           <WalletIcon aria-hidden="true" className="size-4.5 text-white" />
         </div>
         <span className="font-semibold text-xl text-white tracking-tight">
@@ -81,15 +82,26 @@ export default async function SignInPage({
         />
       </div>
 
-      <footer className="mt-8 flex flex-col items-center gap-2 text-center text-xs text-white/70">
-        <div className="flex items-center gap-4">
-          <a href={`${APP_URL}`} className="hover:text-white transition-colors">
-            Need Help?
-          </a>
-          <span aria-hidden="true">·</span>
-          <span>Terms</span>
-          <span aria-hidden="true">·</span>
-          <span>Privacy Policy</span>
+      <footer className="mt-8 flex flex-col items-center gap-3 w-lg text-center text-xs text-nav-fg-muted/75">
+        <Link href={APP_URL} className="hover:underline text-nav-fg">
+          Need Help?
+        </Link>
+        <div>
+          By clicking create account, you agree to the{" "}
+          <Link
+            href={`${APP_URL}/terms`}
+            className="hover:underline text-nav-fg"
+          >
+            Terms
+          </Link>{" "}
+          and{" "}
+          <Link
+            href={`${APP_URL}/privacy`}
+            className="hover:underline text-nav-fg"
+          >
+            Privacy Policy
+          </Link>
+          , and to receive marketing emails from Shopify. Unsubscribe anytime.
         </div>
       </footer>
     </main>

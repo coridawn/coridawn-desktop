@@ -59,15 +59,15 @@ export interface CodeEditorHandle {
 }
 
 const DEFAULT_HIGHLIGHT_CLASSES: Record<CodeTokenKind, string> = {
-  keyword: "text-[var(--th-keyword)]",
-  view: "text-[var(--th-view)]",
-  function: "text-[var(--th-function)]",
-  identifier: "text-[var(--th-identifier)]",
-  string: "text-[var(--th-string)]",
-  number: "text-[var(--th-number)]",
-  comment: "text-[var(--th-comment)] italic",
-  operator: "text-[var(--th-operator)]",
-  punctuation: "text-[var(--th-punctuation)]",
+  keyword: "text-(--th-keyword)",
+  view: "text-(--th-view)",
+  function: "text-(--th-function)",
+  identifier: "text-(--th-identifier)",
+  string: "text-(--th-string)",
+  number: "text-(--th-number)",
+  comment: "text-(--th-comment) italic",
+  operator: "text-(--th-operator)",
+  punctuation: "text-(--th-punctuation)",
   whitespace: "",
 };
 
@@ -481,7 +481,7 @@ export const CodeEditorContent = React.forwardRef<
         {activeLine && (
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute right-0 left-0 z-0 bg-[var(--th-active-line)] transition-transform duration-75 motion-reduce:transition-none"
+            className="pointer-events-none absolute right-0 left-0 z-0 bg-(--th-active-line) transition-transform duration-75 motion-reduce:transition-none"
             style={{
               top: `${12 + (activeLineNumber - 1) * 24}px`,
               height: "24px",
@@ -539,7 +539,7 @@ export const CodeEditorContent = React.forwardRef<
                 )}
                 <span
                   data-ghost-text=""
-                  className="pointer-events-none text-[var(--th-ghost)]"
+                  className="pointer-events-none text-(--th-ghost)"
                 >
                   {ghostText}
                 </span>
@@ -560,7 +560,7 @@ export const CodeEditorContent = React.forwardRef<
           {value.length === 0 && effectiveGhostIdx === 0 && (
             <span
               data-ghost-text=""
-              className="pointer-events-none text-[var(--th-ghost)]"
+              className="pointer-events-none text-(--th-ghost)"
             >
               {ghostText}
             </span>

@@ -25,7 +25,7 @@ export function FramePanel({
   return (
     <div
       className={cn(
-        "relative rounded-card border-0 bg-card p-[var(--space-card-pad)] shadow-container",
+        "relative rounded-card border-0 bg-card p-card-pad shadow-container",
         className,
       )}
       data-slot="frame-panel"

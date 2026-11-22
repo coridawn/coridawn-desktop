@@ -287,20 +287,12 @@ export function CollectTab({
                     variant="default"
                     size="xs"
                     onClick={handleCreatePaymentLink}
+                    loading={isGenerating}
                     disabled={isGenerating || Number(totalAmount) <= 0}
                     className="h-8 w-full gap-1.5 text-xs font-medium"
                   >
-                    {isGenerating ? (
-                      <>
-                        <LoaderIcon className="size-3 animate-spin" />
-                        <span>Generating Link...</span>
-                      </>
-                    ) : (
-                      <>
-                        <LinkIcon className="size-3.5" />
-                        <span>Create Payment Link (₹{totalAmount})</span>
-                      </>
-                    )}
+                    <LinkIcon className="size-3.5" />
+                    <span>Create Payment Link (₹{totalAmount})</span>
                   </Button>
                 </div>
               )}
@@ -600,14 +592,11 @@ export function CollectTab({
               <Button
                 type="submit"
                 size="sm"
+                loading={isRecording}
                 disabled={isRecording || Number(payAmount) <= 0}
                 className="gap-1.5"
               >
-                {isRecording ? (
-                  <LoaderIcon className="size-3.5 animate-spin" />
-                ) : (
-                  <CheckIcon className="size-3.5" />
-                )}
+                <CheckIcon className="size-3.5" />
                 <span>Record Payment</span>
               </Button>
             </DialogFooter>

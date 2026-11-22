@@ -515,7 +515,7 @@ export function HierarchicalCombobox<T = unknown>({
         {showClearButton && (
           <button
             aria-label="Clear selection"
-            className="absolute end-7 top-1/2 inline-flex size-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-muted-foreground opacity-80 outline-none hover:opacity-100 focus-visible:ring-2 focus-visible:ring-interactive/40"
+            className="absolute inline-e-7 top-1/2 inline-flex size-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-muted-foreground opacity-80 outline-none hover:opacity-100 focus-visible:ring-2 focus-visible:ring-interactive/40"
             onClick={() => commit(null)}
             type="button"
           >
@@ -534,7 +534,7 @@ export function HierarchicalCombobox<T = unknown>({
         >
           {/* Search row — first in DOM so it receives initial focus */}
           <div className="relative -mx-1 -mt-1 mb-1 flex shrink-0 items-center border-b border-border">
-            <SearchIcon className="pointer-events-none absolute start-3 size-4 text-muted-foreground" />
+            <SearchIcon className="pointer-events-none absolute inline-s-3 size-4 text-muted-foreground" />
             <input
               aria-activedescendant={activeDescendant}
               aria-autocomplete="list"
@@ -542,7 +542,7 @@ export function HierarchicalCombobox<T = unknown>({
               aria-expanded
               aria-label={searchPlaceholder}
               autoComplete="off"
-              className="h-[var(--control-h-default)] w-full min-w-0 bg-transparent ps-9 pe-9 text-label text-foreground outline-none focus-visible:outline-none placeholder:text-text-disabled"
+              className="h-control-default w-full min-w-0 bg-transparent ps-9 pe-9 text-label text-foreground outline-none focus-visible:outline-none placeholder:text-text-disabled"
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={onInputKeyDown}
               placeholder={searchPlaceholder}
@@ -555,7 +555,7 @@ export function HierarchicalCombobox<T = unknown>({
             {query && (
               <button
                 aria-label="Clear search"
-                className="absolute end-2 inline-flex size-6 cursor-pointer items-center justify-center rounded-md text-muted-foreground opacity-80 outline-none hover:opacity-100"
+                className="absolute inline-e-2 inline-flex size-6 cursor-pointer items-center justify-center rounded-md text-muted-foreground opacity-80 outline-none hover:opacity-100"
                 onClick={() => {
                   setQuery("");
                   inputRef.current?.focus();

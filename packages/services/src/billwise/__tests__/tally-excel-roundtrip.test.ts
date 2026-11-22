@@ -147,7 +147,7 @@ describe("Phase 6: Tally XML & Excel CSV/TSV Bill-Wise Round-Trip", () => {
         voucherId: posted.id,
         voucherLineId: custLine.id,
         ledgerId: customerId,
-        voucherType: "sales",
+        lineSide: "Dr",
         lineAmountPaise: 500000,
         allocDate: "2026-04-10",
         actorUserId: userId,

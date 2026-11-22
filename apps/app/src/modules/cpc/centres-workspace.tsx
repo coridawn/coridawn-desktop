@@ -1446,8 +1446,8 @@ export function CentresWorkspace({
               >
                 Cancel
               </Button>
-              <Button type="submit" disabled={saving}>
-                {saving ? "Saving…" : "Save"}
+              <Button type="submit" disabled={saving} loading={saving}>
+                Save
               </Button>
             </div>
           </form>

@@ -7,7 +7,6 @@ import {
   AlertTitle,
 } from "@indisoftpro/ui/components/ui/alert";
 import { Button } from "@indisoftpro/ui/components/ui/button";
-import { AlertTriangleIcon } from "@indisoftpro/ui/components/ui/icons";
 
 export interface FormIssueProps {
   issues: ValidationIssue[];
@@ -35,7 +34,6 @@ export function FormIssue({
           key={issue.id}
           variant={issue.severity === "blocking" ? "error" : "warning"}
         >
-          <AlertTriangleIcon aria-hidden="true" className="size-4" />
           <div className="flex flex-1 flex-wrap items-center justify-between gap-2">
             <div>
               <AlertTitle>{issue.title}</AlertTitle>

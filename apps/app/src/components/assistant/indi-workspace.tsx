@@ -998,10 +998,10 @@ export function IndiWorkspace({
             <Button
               type="button"
               variant="destructive"
-              disabled={deleting}
+              loading={deleting}
               onClick={() => void confirmDeleteThread()}
             >
-              {deleting ? "Deleting…" : "Delete"}
+              Delete
             </Button>
           </AlertDialogFooter>
         </AlertDialogPopup>

@@ -23,7 +23,7 @@ export function Textarea({
       className={
         cn(
           !unstyled && [
-            "relative inline-flex w-full items-center rounded-control border-0 bg-surface text-body text-foreground shadow-input transition-shadow duration-[var(--duration-fast)]",
+            "relative inline-flex w-full items-center rounded-control border-0 bg-surface text-body text-foreground shadow-input transition-shadow duration-fast",
             "hover:shadow-input-strong",
             "has-focus-visible:shadow-input-focus focus-within:shadow-input-focus",
             "has-aria-invalid:shadow-input-critical has-focus-visible:has-aria-invalid:shadow-input-critical-focus",

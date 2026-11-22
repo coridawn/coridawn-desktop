@@ -1036,8 +1036,9 @@ export function PartiesScreen({
                     }
                   });
                 }}
+                loading={bulkVerifying}
               >
-                {bulkVerifying ? "Verifying GSTINs…" : "Verify GSTINs"}
+                Verify GSTINs
               </Button>
               <Button
                 size="sm"
@@ -1871,8 +1872,9 @@ export function EditPartyDialog({
                       (form.bankAccountNumber ?? "").trim().length < 6
                     }
                     onClick={verifyBankAccountLive}
+                    loading={bankVerifyBusy}
                   >
-                    {bankVerifyBusy ? "Verifying…" : "Verify Beneficiary"}
+                    Verify Beneficiary
                   </Button>
                 </div>
                 {bankVerifyNote && (
@@ -1907,8 +1909,9 @@ export function EditPartyDialog({
                       ifscBusy || (form.bankIfsc ?? "").trim().length !== 11
                     }
                     onClick={lookupIfscLive}
+                    loading={ifscBusy}
                   >
-                    {ifscBusy ? "Fetching…" : "Lookup"}
+                    Lookup
                   </Button>
                 </div>
                 {form.bankBranch && (
@@ -1943,8 +1946,9 @@ export function EditPartyDialog({
                       panVerifyBusy || (form.pan ?? "").trim().length !== 10
                     }
                     onClick={verifyPanLive}
+                    loading={panVerifyBusy}
                   >
-                    {panVerifyBusy ? "Checking…" : "Verify PAN"}
+                    Verify PAN
                   </Button>
                 </div>
                 {panVerifyNote && (
@@ -1980,8 +1984,9 @@ export function EditPartyDialog({
                       udyamVerifyBusy || !(form.msmeNumber ?? "").trim()
                     }
                     onClick={verifyUdyamLive}
+                    loading={udyamVerifyBusy}
                   >
-                    {udyamVerifyBusy ? "Checking…" : "Verify Udyam"}
+                    Verify Udyam
                   </Button>
                 </div>
                 {udyamNote && (

@@ -1322,7 +1322,7 @@ export function PrimarySidebar({
                       {showStarredGroup && (
                         <div data-nav-group="starred" className="flex flex-col">
                           {isRail ? (
-                            <div className="my-1.5 flex flex-col items-center gap-1.5">
+                            <div className="mt-1.5 flex flex-col items-center gap-1.5">
                               <div
                                 role="separator"
                                 className="mx-auto w-6 border-t border-shell-border"

@@ -16,11 +16,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@indisoftpro/ui/components/ui/dialog";
-import {
-  CheckIcon,
-  InfoIcon,
-  XIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+import { CheckIcon, XIcon } from "@indisoftpro/ui/components/ui/icons";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
 import { Switch } from "@indisoftpro/ui/components/ui/switch";
@@ -59,7 +55,6 @@ export function UnsavedDraftBar({
     <>
       {draftPendingRestore !== null && (
         <Alert variant="info" data-testid="sql-draft-restore-banner">
-          <InfoIcon className="size-4" aria-hidden="true" />
           <AlertTitle>Restore unsaved query?</AlertTitle>
           <AlertDescription>
             A local draft from your previous session was found in this browser.
@@ -219,8 +214,9 @@ export function SaveSqlReportDialog({
             data-testid="studio-save-confirm"
             disabled={saving || !name.trim()}
             onClick={onConfirm}
+            loading={saving}
           >
-            {saving ? "Saving…" : "Save report"}
+            Save report
           </Button>
         </DialogFooter>
       </DialogContent>

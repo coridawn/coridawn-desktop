@@ -75,7 +75,6 @@ import {
   TableIcon,
   TerminalIcon,
   TrashIcon,
-  TriangleAlertIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
@@ -601,9 +600,10 @@ export function ReportStudioWorkspace({
                 data-testid="studio-visual-run"
                 disabled={running}
                 onClick={() => void runVisual()}
+                loading={running}
               >
                 <RefreshCwIcon className="size-3.5" aria-hidden="true" />
-                {running ? "Running…" : "Run visual query"}
+                Run visual query
               </Button>
             </FrameHeader>
             <FramePanel className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -889,7 +889,6 @@ export function ReportStudioWorkspace({
 
       {activeTab === "visual" && errorMsg && (
         <Alert variant="error" data-testid="studio-query-error">
-          <TriangleAlertIcon className="size-4" aria-hidden="true" />
           <AlertTitle>Query could not run</AlertTitle>
           <AlertDescription>{errorMsg}</AlertDescription>
           <AlertAction>
@@ -1079,8 +1078,9 @@ export function ReportStudioWorkspace({
               size="sm"
               disabled={saving || !saveName.trim()}
               onClick={() => void handleSaveReport()}
+              loading={saving}
             >
-              {saving ? "Saving…" : "Save report"}
+              Save report
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -919,10 +919,9 @@ export function BankScreen({
                     size="sm"
                     disabled={!canWrite || pending || !mappingForm.date}
                     onClick={doImport}
+                    loading={pending}
                   >
-                    {pending
-                      ? "Importing…"
-                      : `Import ${preview.rows.length} line(s)`}
+                    {`Import ${preview.rows.length} line(s)`}
                   </Button>
                 </div>
 
@@ -1212,8 +1211,9 @@ function AddAccountDialog({
                 size="xs"
                 type="button"
                 variant="outline"
+                loading={verifyingBank}
               >
-                {verifyingBank ? "Verifying..." : "Verify Account"}
+                Verify Account
               </Button>
             </div>
             <Input

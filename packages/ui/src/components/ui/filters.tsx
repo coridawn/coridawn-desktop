@@ -261,7 +261,7 @@ export function Filters({
         return (
           <div
             key={`${item.fieldId}-${item.operator}-${item.value}`}
-            className="inline-flex h-[var(--control-h-compact)] items-center gap-1 rounded-full border-0 bg-[var(--fill-secondary)] px-3 text-label text-foreground hover:bg-[var(--fill-secondary-hover)]"
+            className="inline-flex h-control-compact items-center gap-1 rounded-full border-0 bg-fill-secondary px-3 text-label text-foreground hover:bg-fill-secondary-hover"
           >
             <span className="font-medium text-muted-foreground">
               {field?.label ?? item.fieldId}
@@ -344,7 +344,7 @@ export function Filters({
               variant="outline"
               size="sm"
               aria-label="Add filter"
-              className="rounded-full h-[var(--control-h-compact)] px-3 border border-solid border-border-strong bg-surface text-label text-foreground shadow-none hover:bg-surface-hover hover:shadow-none"
+              className="rounded-full h-control-compact px-3 border border-solid border-border-strong bg-surface text-label text-foreground shadow-none hover:bg-surface-hover hover:shadow-none"
             >
               <FilterIcon className="size-3.5" />
               <span>Add filter</span>

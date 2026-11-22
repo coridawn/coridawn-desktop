@@ -470,8 +470,9 @@ export function SalesOrdersView({
               variant="primary"
               disabled={submitting}
               onClick={() => void handleCreate()}
+              loading={submitting}
             >
-              {submitting ? "Creating…" : "Create"}
+              Create
             </Button>
           </DialogFooter>
         </DialogContent>

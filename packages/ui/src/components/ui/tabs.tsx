@@ -47,7 +47,7 @@ export function TabsList({
         "relative z-0 flex w-fit items-center justify-center text-muted-foreground",
         "data-[orientation=vertical]:flex-col",
         variant === "default"
-          ? "h-[var(--control-h-compact)] data-[size=lg]:h-[var(--control-h-default)] gap-0.5 rounded-full bg-[var(--fill-secondary)] p-0.5 border-0"
+          ? "h-control-compact data-[size=lg]:h-control-default gap-0.5 rounded-full bg-fill-secondary p-0.5 border-0"
           : "gap-x-0.5 data-[orientation=vertical]:px-1 data-[orientation=horizontal]:py-1 *:data-[slot=tabs-tab]:hover:bg-surface-hover",
         className,
       )}
@@ -61,7 +61,7 @@ export function TabsList({
       </TabsListContext.Provider>
       <TabsPrimitive.Indicator
         className={cn(
-          "absolute bottom-0 left-0 h-(--active-tab-height) w-(--active-tab-width) translate-x-(--active-tab-left) -translate-y-(--active-tab-bottom) transition-[width,translate] duration-[var(--duration-normal)] ease-[var(--ease-standard)] motion-reduce:transition-none",
+          "absolute bottom-0 left-0 h-(--active-tab-height) w-(--active-tab-width) translate-x-(--active-tab-left) -translate-y-(--active-tab-bottom) transition-[width,translate] duration-normal ease-standard motion-reduce:transition-none",
           variant === "underline"
             ? "z-10 bg-primary data-[orientation=horizontal]:h-0.5 data-[orientation=vertical]:w-0.5 data-[orientation=vertical]:-translate-x-px data-[orientation=horizontal]:translate-y-px"
             : "-z-1 rounded-full bg-surface shadow-100",

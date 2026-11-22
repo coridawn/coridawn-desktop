@@ -15,7 +15,7 @@ import { cn } from "@indisoftpro/ui/lib/utils";
  */
 export const inputControlVariants = cva(
   [
-    "relative inline-flex w-full items-center border-0 rounded-control transition-shadow duration-[var(--duration-fast)]",
+    "relative inline-flex w-full items-center border-0 rounded-control transition-shadow duration-fast",
     "hover:shadow-input-strong",
     "has-focus:shadow-input-focus focus-within:shadow-input-focus focus-visible:outline-none",
     "has-aria-invalid:shadow-input-critical has-focus:has-aria-invalid:shadow-input-critical-focus",
@@ -29,11 +29,11 @@ export const inputControlVariants = cva(
     },
     variants: {
       size: {
-        xs: "h-[var(--control-h-compact)] rounded-control text-label",
-        sm: "h-[var(--control-h-compact)] rounded-control text-label",
-        default: "h-[var(--control-h-default)] rounded-control text-label",
-        lg: "h-[var(--control-h-lg)] rounded-control text-body",
-        xl: "h-[var(--control-h-lg)] rounded-control text-body",
+        xs: "h-control-xs rounded-control text-label",
+        sm: "h-control-sm rounded-control text-label",
+        default: "h-control-default rounded-control text-label",
+        lg: "h-control-lg rounded-control text-body",
+        xl: "h-control-xl rounded-control text-body",
       },
       variant: {
         outline: "bg-surface text-foreground shadow-input",

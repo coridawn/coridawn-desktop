@@ -522,7 +522,7 @@ export function DataToolbar({
           {parsedSearch.tokens.map((tok, idx) => (
             <span
               key={`${tok.raw}-${idx}`}
-              className="inline-flex h-[var(--control-h-compact)] items-center gap-1 rounded-control border-0 bg-surface px-2.5 text-label text-foreground shadow-button"
+              className="inline-flex h-control-compact items-center gap-1 rounded-control border-0 bg-surface px-2.5 text-label text-foreground shadow-button"
             >
               <span className="font-medium text-muted-foreground">
                 {tok.negated ? `-${tok.key}` : tok.key}:

@@ -28,20 +28,20 @@ function Checkbox({
         "peer inline-flex items-center justify-center align-middle size-4 min-w-4 min-h-4 shrink-0 rounded-[4px] border-0 bg-surface cursor-pointer",
 
         // Unchecked Hairline Ring & Transitions
-        "shadow-checkbox-unchecked transition-shadow duration-[var(--duration-fast)] hover:bg-surface-hover hover:shadow-checkbox-hover",
+        "shadow-checkbox-unchecked transition-shadow duration-fast hover:bg-surface-hover hover:shadow-checkbox-hover",
 
         // Outline & Focus
-        "outline-none focus-visible:outline-2 focus-visible:outline-[var(--focus)] focus-visible:outline-offset-1",
+        "outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-1",
 
         // Disabled & Invalid States
-        "disabled:cursor-not-allowed disabled:bg-[var(--color-fill-disabled)] disabled:shadow-checkbox-disabled disabled:opacity-100",
+        "disabled:cursor-not-allowed disabled:bg-fill-disabled disabled:shadow-checkbox-disabled disabled:opacity-100",
         "aria-invalid:shadow-input-critical aria-invalid:focus-visible:shadow-input-critical-focus",
 
         // Checked & Indeterminate States
-        "data-checked:bg-primary data-checked:text-primary-foreground data-checked:shadow-[var(--p-shadow-choice-checked)]",
-        "data-indeterminate:bg-primary data-indeterminate:text-primary-foreground data-indeterminate:shadow-[var(--p-shadow-choice-checked)]",
-        "data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground data-[state=checked]:shadow-[var(--p-shadow-choice-checked)]",
-        "data-[state=indeterminate]:bg-primary data-[state=indeterminate]:text-primary-foreground data-[state=indeterminate]:shadow-[var(--p-shadow-choice-checked)]",
+        "data-checked:bg-primary data-checked:text-primary-foreground data-checked:shadow-choice-checked",
+        "data-indeterminate:bg-primary data-indeterminate:text-primary-foreground data-indeterminate:shadow-choice-checked",
+        "data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground data-[state=checked]:shadow-choice-checked",
+        "data-[state=indeterminate]:bg-primary data-[state=indeterminate]:text-primary-foreground data-[state=indeterminate]:shadow-choice-checked",
 
         className,
       )}

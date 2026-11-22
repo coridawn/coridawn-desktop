@@ -14,9 +14,9 @@ const badgeVariants = cva(
     variants: {
       variant: {
         default: "bg-primary text-primary-foreground",
-        neutral: "bg-[var(--fill-secondary)] text-foreground",
+        neutral: "bg-fill-secondary text-foreground",
         outline: "border border-border bg-surface text-foreground",
-        secondary: "bg-[var(--fill-secondary)] text-foreground",
+        secondary: "bg-fill-secondary text-foreground",
         info: "bg-badge-info text-badge-info-foreground",
         success: "bg-badge-success text-badge-success-foreground",
         warning: "bg-badge-warning text-badge-warning-foreground",

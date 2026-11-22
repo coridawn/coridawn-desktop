@@ -68,7 +68,7 @@ import {
   ArrowRightIcon,
   BarChart3Icon,
   CheckIcon,
-  ClockIcon,
+  HistoryIcon,
   FileTextIcon,
   LandmarkIcon,
   MicIcon,
@@ -79,7 +79,6 @@ import {
   SendIcon,
   SparklesIcon,
   TaxesIcon,
-  TriangleAlertIcon,
   UploadIcon,
   UsersIcon,
 } from "@indisoftpro/ui/components/ui/icons";
@@ -418,7 +417,7 @@ function CashFlowAnalyticsCard({
                 variant="outline"
                 render={<Link href={hrefFor("/vouchers/new?type=receipt")} />}
               >
-                <PlusIcon className="size-3.5" />
+                <PlusIcon className="size-4" />
                 Record receipt
               </Button>
             </EmptyContent>
@@ -543,7 +542,7 @@ function ReceivablesPayablesDonutCard({
           size="sm"
           render={<Link href={hrefFor("/reminders")} />}
         >
-          <SendIcon className="size-3.5" />
+          <SendIcon className="size-4" />
           Send reminders
         </Button>
       </FrameHeader>
@@ -566,7 +565,7 @@ function ReceivablesPayablesDonutCard({
                 variant="outline"
                 render={<Link href={hrefFor("/vouchers/new?type=sales")} />}
               >
-                <PlusIcon className="size-3.5" />
+                <PlusIcon className="size-4" />
                 Create invoice
               </Button>
             </EmptyContent>
@@ -692,7 +691,7 @@ function GstLiabilityChartCard({
           render={<Link href={hrefFor("/gst")} />}
         >
           GSTR summary
-          <ArrowRightIcon className="size-3.5" />
+          <ArrowRightIcon className="size-4" />
         </Button>
       </FrameHeader>
       <FramePanel>
@@ -1148,7 +1147,7 @@ function VouchersCommandGrid({
             render={<Link href={hrefFor("/vouchers")} />}
           >
             View all
-            <ArrowRightIcon className="size-3.5" />
+            <ArrowRightIcon className="size-4" />
           </Button>
         </div>
       </FrameHeader>
@@ -1176,7 +1175,7 @@ function VouchersCommandGrid({
                 variant="outline"
                 render={<Link href={hrefFor("/vouchers/new?type=sales")} />}
               >
-                <PlusIcon className="size-3.5" />
+                <PlusIcon className="size-4" />
                 Create invoice
               </Button>
             </EmptyContent>
@@ -1986,7 +1985,7 @@ export function HomeView({
           onKeyDown={handleKeyDown}
           placeholder="Work with Assistant"
           unstyled
-          className="flex h-[var(--control-h-lg)] w-full items-center [&_input]:bg-transparent [&_input]:px-0 [&_input]:text-body [&_input]:text-foreground [&_input]:placeholder:text-text-disabled [&_input]:focus-visible:outline-none"
+          className="flex h-control-lg w-full items-center [&_input]:bg-transparent [&_input]:px-0 [&_input]:text-body [&_input]:text-foreground [&_input]:placeholder:text-text-disabled [&_input]:focus-visible:outline-none"
         />
 
         <div className="mt-3 flex items-center justify-between">
@@ -2011,7 +2010,7 @@ export function HomeView({
               onClick={() => ask("Show my recent questions")}
               className="h-7 gap-1.5 rounded-md border-transparent px-2.5 text-xs font-medium text-foreground hover:bg-surface-secondary"
             >
-              <ClockIcon className="size-3.5 text-muted-foreground" />
+              <HistoryIcon className="size-4 text-muted-foreground" />
               <span>Recents</span>
             </Button>
 
@@ -2145,7 +2144,6 @@ export function HomeView({
       {loadError ? (
         <div className="mt-8 w-full">
           <Alert variant="error">
-            <TriangleAlertIcon className="size-4" />
             <AlertTitle>Unable to load financial analytics</AlertTitle>
             <AlertDescription>{loadError}</AlertDescription>
             <AlertAction>
@@ -2157,7 +2155,7 @@ export function HomeView({
                   else router.refresh();
                 }}
               >
-                <RefreshCwIcon className="size-3.5" />
+                <RefreshCwIcon className="size-4" />
                 Retry
               </Button>
             </AlertAction>
@@ -2185,14 +2183,13 @@ export function HomeView({
               variant="outline"
               render={<Link href={hrefFor("/dashboard")} />}
             >
-              <BarChart3Icon className="size-3.5" />
+              <BarChart3Icon className="size-4" />
               Full analytics view
             </Button>
           </div>
 
           {cpcEnabled && cpcWidgets && cpcWidgets.unallocatedCount > 0 && (
             <Alert variant="warning" data-testid="home-unallocated-alert">
-              <TriangleAlertIcon className="size-4" />
               <AlertTitle>
                 {cpcWidgets.unallocatedCount} unallocated{" "}
                 {cpcWidgets.unallocatedCount === 1 ? "entry" : "entries"}
@@ -2214,7 +2211,7 @@ export function HomeView({
                   render={<Link href={hrefFor("/reports/needs-allocation")} />}
                 >
                   Assign now
-                  <ArrowRightIcon className="size-3.5" />
+                  <ArrowRightIcon className="size-4" />
                 </Button>
               </AlertAction>
             </Alert>

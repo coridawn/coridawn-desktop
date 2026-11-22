@@ -1150,9 +1150,10 @@ export function AllocationEditorPopover({
                 disabled={saving}
                 onClick={handleSubmit}
                 data-testid="allocation-apply-btn"
+                loading={saving}
               >
                 <CheckIcon className="size-3.5" />
-                {saving ? "Saving..." : "Apply"}
+                Apply
               </Button>
             </div>
           </div>

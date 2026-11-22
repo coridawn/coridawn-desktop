@@ -49,8 +49,6 @@ import {
   BuildingIcon,
   CheckCircle2Icon,
   CheckIcon,
-  LandmarkIcon,
-  LoaderIcon,
   RefreshCwIcon,
   UploadIcon,
   WarehouseIcon,
@@ -799,7 +797,6 @@ export function DualPathOnboardingWizard({
           aria-live="polite"
           className="duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
         >
-          <AlertTriangleIcon className="size-4" />
           <AlertTitle>Attention needed</AlertTitle>
           <AlertDescription>{errorMsg}</AlertDescription>
         </Alert>
@@ -1296,7 +1293,6 @@ export function DualPathOnboardingWizard({
             {freshStep === 2 ? (
               <div className="flex flex-col gap-4">
                 <Alert variant="info">
-                  <LandmarkIcon className="size-4" />
                   <AlertTitle>
                     Optional Banking &amp; Opening Balances
                   </AlertTitle>
@@ -1399,7 +1395,6 @@ export function DualPathOnboardingWizard({
             {freshStep === 3 ? (
               <div className="flex flex-col gap-4">
                 <Alert variant="success">
-                  <CheckCircle2Icon className="size-4" />
                   <AlertTitle>Atomic Books Provisioning Ready</AlertTitle>
                   <AlertDescription>
                     In a single transactional write, we will create your
@@ -1476,20 +1471,11 @@ export function DualPathOnboardingWizard({
             ) : (
               <Button
                 type="button"
-                disabled={submitting}
+                loading={submitting}
                 onClick={() => handleProvision(false)}
               >
-                {submitting ? (
-                  <>
-                    <LoaderIcon className="size-4 animate-spin" />
-                    Provisioning Company…
-                  </>
-                ) : (
-                  <>
-                    Launch Indisoftpro Books
-                    <ArrowRightIcon className="size-4" />
-                  </>
-                )}
+                Launch Indisoftpro Books
+                <ArrowRightIcon className="size-4" />
               </Button>
             )}
           </CardFooter>
@@ -1650,14 +1636,10 @@ export function DualPathOnboardingWizard({
                     <Button
                       type="button"
                       variant="outline"
-                      disabled={testingBridge}
+                      loading={testingBridge}
                       onClick={handleTestBridge}
                     >
-                      {testingBridge ? (
-                        <LoaderIcon className="size-4 animate-spin" />
-                      ) : (
-                        <RefreshCwIcon className="size-4" />
-                      )}
+                      <RefreshCwIcon className="size-4" />
                       Test Connection
                     </Button>
                   </div>
@@ -1691,20 +1673,12 @@ export function DualPathOnboardingWizard({
 
                       <Button
                         type="button"
+                        loading={syncingBridge}
                         disabled={syncingBridge || bridgeSystem === "busy"}
                         onClick={handleRunLiveSync}
                       >
-                        {syncingBridge ? (
-                          <>
-                            <LoaderIcon className="size-4 animate-spin" />
-                            Extracting Masters &amp; Vouchers…
-                          </>
-                        ) : (
-                          <>
-                            Extract All Masters &amp; Vouchers
-                            <ArrowRightIcon className="size-4" />
-                          </>
-                        )}
+                        Extract All Masters &amp; Vouchers
+                        <ArrowRightIcon className="size-4" />
                       </Button>
                     </div>
                   ) : null}
@@ -2094,20 +2068,11 @@ export function DualPathOnboardingWizard({
             {erpStep === 1 && importJobId ? (
               <Button
                 type="button"
-                disabled={submitting}
+                loading={submitting}
                 onClick={() => handleProvision(true)}
               >
-                {submitting ? (
-                  <>
-                    <LoaderIcon className="size-4 animate-spin" />
-                    Committing ERP Migration…
-                  </>
-                ) : (
-                  <>
-                    Confirm &amp; Commit Migration
-                    <ArrowRightIcon className="size-4" />
-                  </>
-                )}
+                Confirm &amp; Commit Migration
+                <ArrowRightIcon className="size-4" />
               </Button>
             ) : (
               <span className="text-xs text-muted-foreground">

@@ -203,9 +203,10 @@ export function AlertsToastsStudio() {
                   size="sm"
                   disabled={saving}
                   onClick={handleSaveToDisk}
+                  loading={saving}
                 >
                   <SlidersIcon className="size-3.5" aria-hidden="true" />
-                  {saving ? "Saving…" : "Save tokens (dev)"}
+                  Save tokens (dev)
                 </Button>
               </div>
             </div>
@@ -213,7 +214,6 @@ export function AlertsToastsStudio() {
           <FramePanel className="flex flex-col gap-6">
             {saveMessage && (
               <Alert variant="info">
-                <InfoIcon aria-hidden="true" />
                 <AlertDescription>{saveMessage}</AlertDescription>
               </Alert>
             )}
@@ -455,7 +455,6 @@ export function AlertsToastsStudio() {
 
               <div className="grid gap-3 lg:grid-cols-2">
                 <Alert variant="info" emphasis={config.alertEmphasis}>
-                  <InfoIcon aria-hidden="true" />
                   <AlertTitle>GSTR-1 deadline approaching</AlertTitle>
                   <AlertDescription>
                     Upload B2B sales invoices before the 11th to stay ITC-ready.
@@ -463,7 +462,6 @@ export function AlertsToastsStudio() {
                 </Alert>
 
                 <Alert variant="success" emphasis={config.alertEmphasis}>
-                  <CheckCircle2Icon aria-hidden="true" />
                   <AlertTitle>Books reconciled with bank feed</AlertTitle>
                   <AlertDescription>
                     HDFC Current A/c closing balance matches statement to the
@@ -472,7 +470,6 @@ export function AlertsToastsStudio() {
                 </Alert>
 
                 <Alert variant="warning" emphasis={config.alertEmphasis}>
-                  <TriangleAlertIcon aria-hidden="true" />
                   <AlertTitle>MSME 43B(h) 45-day threshold</AlertTitle>
                   <AlertDescription>
                     2 micro-supplier bills fall due within 5 days.
@@ -491,7 +488,6 @@ export function AlertsToastsStudio() {
                     dismissible
                     onDismiss={() => setDismissedBanner(true)}
                   >
-                    <TriangleAlertIcon aria-hidden="true" />
                     <AlertTitle>Subscription grace period active</AlertTitle>
                     <AlertDescription>
                       Update your UPI mandate within 7 days to keep posting.

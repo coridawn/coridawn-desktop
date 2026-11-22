@@ -82,7 +82,7 @@ export function ReviewPopover({
             size="sm"
             data-testid="review-issues-trigger"
             className={cn(
-              "h-[var(--control-h-compact)] gap-1.5 rounded-full px-3 text-label font-medium border-0",
+              "h-control-compact gap-1.5 rounded-full px-3 text-label font-medium border-0",
               isClean
                 ? "bg-badge-success text-badge-success-foreground hover:bg-badge-success/80"
                 : blockingCount > 0

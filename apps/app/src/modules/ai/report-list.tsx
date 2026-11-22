@@ -135,16 +135,10 @@ export function ReportList({
           <Button
             className="h-9"
             data-primary-cta=""
-            disabled={pending}
+            loading={pending}
             onClick={submit}
           >
-            {pending ? (
-              <>
-                <Spinner /> Building the report…
-              </>
-            ) : (
-              "Create report"
-            )}
+            Create report
           </Button>
         </div>
       )}

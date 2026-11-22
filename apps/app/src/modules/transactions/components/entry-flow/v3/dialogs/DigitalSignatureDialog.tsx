@@ -617,20 +617,11 @@ export function DigitalSignatureDialog({
               type="button"
               size="sm"
               onClick={handleSave}
-              disabled={isSaving}
+              loading={isSaving}
               className="gap-1.5 bg-primary text-primary-foreground hover:bg-primary/90"
             >
-              {isSaving ? (
-                <>
-                  <LoaderIcon className="size-3.5 animate-spin" />
-                  <span>Saving…</span>
-                </>
-              ) : (
-                <>
-                  <CheckIcon className="size-3.5" />
-                  <span>Apply Signature</span>
-                </>
-              )}
+              <CheckIcon className="size-3.5" />
+              <span>Apply Signature</span>
             </Button>
           </div>
         </DialogFooter>

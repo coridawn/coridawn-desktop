@@ -12,7 +12,7 @@ export function Card({
 }: useRender.ComponentProps<"div">): React.ReactElement {
   const defaultProps = {
     className: cn(
-      "relative flex flex-col rounded-card border-0 x-bg-card text-card-foreground shadow-container not-has-[[data-slot=card-header],[data-slot=card-panel],[data-slot=card-footer]]:p-[var(--space-card-pad)]",
+      "relative flex flex-col rounded-card border-0 x-bg-card text-card-foreground shadow-container not-has-[[data-slot=card-header],[data-slot=card-panel],[data-slot=card-footer]]:p-card-pad",
       className,
     ),
     "data-slot": "card",
@@ -52,7 +52,7 @@ export function CardFrameHeader({
 }: useRender.ComponentProps<"div">): React.ReactElement {
   const defaultProps = {
     className: cn(
-      "relative flex grid auto-rows-min grid-rows-[auto_auto] flex-col items-start gap-x-4 px-[var(--space-card-pad)] py-[var(--space-card-pad-sm)] has-data-[slot=card-frame-action]:grid-cols-[1fr_auto]",
+      "relative flex grid auto-rows-min grid-rows-[auto_auto] flex-col items-start gap-x-4 px-card-pad py-card-pad-sm has-data-[slot=card-frame-action]:grid-cols-[1fr_auto]",
       className,
     ),
     "data-slot": "card-frame-header",
@@ -125,10 +125,7 @@ export function CardFrameFooter({
   ...props
 }: useRender.ComponentProps<"div">): React.ReactElement {
   const defaultProps = {
-    className: cn(
-      "px-[var(--space-card-pad)] py-[var(--space-card-pad-sm)]",
-      className,
-    ),
+    className: cn("px-card-pad py-card-pad-sm", className),
     "data-slot": "card-frame-footer",
   };
 
@@ -146,7 +143,7 @@ export function CardHeader({
 }: useRender.ComponentProps<"div">): React.ReactElement {
   const defaultProps = {
     className: cn(
-      "grid auto-rows-min grid-rows-[auto_auto] items-start gap-1.5 px-[var(--space-card-pad)] pt-[var(--space-card-pad)] pb-[var(--space-section-gap)] in-[[data-slot=card]:not(:has(>[data-slot=card-panel],>[data-slot=card-footer]))]:pb-[var(--space-card-pad)] has-data-[slot=card-action]:grid-cols-[1fr_auto]",
+      "grid auto-rows-min grid-rows-[auto_auto] items-start gap-1.5 px-card-pad pt-card-pad pb-section-gap in-[[data-slot=card]:not(:has(>[data-slot=card-panel],>[data-slot=card-footer]))]:pb-card-pad has-data-[slot=card-action]:grid-cols-[1fr_auto]",
       className,
     ),
     "data-slot": "card-header",
@@ -220,7 +217,7 @@ export function CardPanel({
 }: useRender.ComponentProps<"div">): React.ReactElement {
   const defaultProps = {
     className: cn(
-      "flex-1 px-[var(--space-card-pad)] py-[var(--space-card-pad)] in-[[data-slot=card]:has(>[data-slot=card-footer]:not(.border-t))]:pb-[var(--space-section-gap)]",
+      "flex-1 px-card-pad py-card-pad in-[[data-slot=card]:has(>[data-slot=card-footer]:not(.border-t))]:pb-section-gap",
       className,
     ),
     "data-slot": "card-panel",
@@ -240,7 +237,7 @@ export function CardFooter({
 }: useRender.ComponentProps<"div">): React.ReactElement {
   const defaultProps = {
     className: cn(
-      "flex items-center px-[var(--space-card-pad)] pb-[var(--space-card-pad)] in-[[data-slot=card]:not(:has(>[data-slot=card-panel]))]:pt-[var(--space-card-pad)]",
+      "flex items-center px-card-pad pb-card-pad in-[[data-slot=card]:not(:has(>[data-slot=card-panel]))]:pt-card-pad",
       className,
     ),
     "data-slot": "card-footer",

@@ -37,7 +37,6 @@ import {
 import {
   CheckIcon,
   SparklesIcon,
-  TriangleAlertIcon,
   UndoIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import {
@@ -1162,7 +1161,6 @@ export function OverviewTab() {
             </div>
           ) : !data.gstRate || !data.hsnSac ? (
             <Alert variant="warning">
-              <TriangleAlertIcon />
               <AlertDescription className="text-foreground">
                 <div>
                   <span className="font-semibold">Review needed:</span> GST rate

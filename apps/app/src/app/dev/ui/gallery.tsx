@@ -226,7 +226,6 @@ import {
   CheckIcon,
   ChevronDownIcon,
   FilterIcon,
-  InfoIcon,
   ItalicIcon,
   MoreHorizontalIcon,
   PlusIcon,
@@ -531,7 +530,6 @@ export function Gallery() {
       />
 
       <Alert>
-        <InfoIcon aria-hidden="true" />
         <AlertTitle>No entries yet</AlertTitle>
         <AlertDescription>
           Import your opening records or record your first sales invoice to get
@@ -597,7 +595,6 @@ export function Gallery() {
       <Section id="admin-surface" title="Admin card & table summary">
         <div className="flex flex-col gap-4">
           <Alert variant="info">
-            <InfoIcon aria-hidden="true" />
             <AlertTitle>Admin design system active</AlertTitle>
           </Alert>
           <Card>
@@ -1830,7 +1827,7 @@ export function Gallery() {
             {/* 4-Card Plan Grid (Twin 07) */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 items-stretch">
               {/* Card 1: Basic */}
-              <div className="rounded-card border-0 bg-card p-[var(--space-gutter)] shadow-container flex flex-col justify-between space-y-6">
+              <div className="rounded-card border-0 bg-card p-gutter shadow-container flex flex-col justify-between space-y-6">
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
                     <h3 className="text-heading-sm text-foreground">Basic</h3>
@@ -1885,7 +1882,7 @@ export function Gallery() {
               </div>
 
               {/* Card 2: Grow (Popular) */}
-              <div className="rounded-card border-0 bg-card p-[var(--space-gutter)] flex flex-col justify-between space-y-6 relative shadow-popover ring-1 ring-primary">
+              <div className="rounded-card border-0 bg-card p-gutter flex flex-col justify-between space-y-6 relative shadow-popover ring-1 ring-primary">
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
                     <h3 className="text-heading-sm text-foreground">Grow</h3>
@@ -1940,7 +1937,7 @@ export function Gallery() {
               </div>
 
               {/* Card 3: Advanced */}
-              <div className="rounded-card border-0 bg-card p-[var(--space-gutter)] shadow-container flex flex-col justify-between space-y-6">
+              <div className="rounded-card border-0 bg-card p-gutter shadow-container flex flex-col justify-between space-y-6">
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
                     <h3 className="text-heading-sm text-foreground">
@@ -1996,7 +1993,7 @@ export function Gallery() {
               </div>
 
               {/* Card 4: Plus */}
-              <div className="rounded-card border-0 bg-card p-[var(--space-gutter)] shadow-container flex flex-col justify-between space-y-6">
+              <div className="rounded-card border-0 bg-card p-gutter shadow-container flex flex-col justify-between space-y-6">
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
                     <h3 className="text-heading-sm text-foreground">Plus</h3>

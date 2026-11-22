@@ -956,8 +956,9 @@ export function TotalsStack({
                 size="sm"
                 disabled={creatingCharge}
                 onClick={handleSaveNewCharge}
+                loading={creatingCharge}
               >
-                {creatingCharge ? "Saving..." : "Save charge"}
+                Save charge
               </Button>
             </DialogFooter>
           </DialogPopup>

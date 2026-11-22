@@ -487,11 +487,10 @@ export function ComplianceScreen({
                       else setBatchResult(res.data);
                     });
                   }}
+                  loading={vendorBusy}
                 >
                   <RefreshCwIcon aria-hidden="true" className="size-3.5" />
-                  {vendorBusy
-                    ? "Checking suppliers..."
-                    : "Batch Verify Vendors"}
+                  Batch Verify Vendors
                 </Button>
               )}
             </div>
@@ -626,9 +625,10 @@ export function ComplianceScreen({
                 disabled={!canWrite || reconPending || !gstr2bText.trim()}
                 size="sm"
                 onClick={runGstr2bMatch}
+                loading={reconPending}
               >
                 <FileTextIcon aria-hidden="true" className="size-3.5" />
-                {reconPending ? "Reconciling…" : "Reconcile GSTR-2B vs Books"}
+                Reconcile GSTR-2B vs Books
               </Button>
             </div>
           </FramePanel>

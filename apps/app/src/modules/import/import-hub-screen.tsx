@@ -451,7 +451,6 @@ export function ImportHubScreen({
     <div className="flex flex-col gap-6">
       {!canWrite && (
         <Alert variant="warning">
-          <AlertTriangleIcon aria-hidden="true" className="size-4" />
           <AlertTitle>View-only access</AlertTitle>
           <AlertDescription>
             You can preview CSV templates and export Tally DayBook XML. Ask a
@@ -470,7 +469,6 @@ export function ImportHubScreen({
 
         <TabsContent value="erp" className="flex flex-col gap-4">
           <Alert variant="warning">
-            <AlertTriangleIcon aria-hidden="true" className="size-4" />
             <AlertTitle>Do not upload raw binary backups</AlertTitle>
             <AlertDescription>
               <span>
@@ -505,9 +503,10 @@ export function ImportHubScreen({
                   type="button"
                   disabled={!canWrite || !erpFile || erpBusy}
                   onClick={handleErpUpload}
+                  loading={erpBusy}
                 >
                   <UploadIcon aria-hidden="true" className="size-3.5" />
-                  {erpBusy ? "Staging import..." : "Stage & Review Import"}
+                  Stage & Review Import
                 </Button>
               </div>
 
@@ -520,7 +519,6 @@ export function ImportHubScreen({
 
               {erpError && (
                 <Alert variant="error">
-                  <AlertTriangleIcon aria-hidden="true" className="size-4" />
                   <AlertTitle>Import staging failed</AlertTitle>
                   <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
                     <span>{erpError}</span>
@@ -697,7 +695,6 @@ export function ImportHubScreen({
 
               {bridgeError && (
                 <Alert variant="error">
-                  <AlertTriangleIcon aria-hidden="true" className="size-4" />
                   <AlertTitle>Tally bridge error</AlertTitle>
                   <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
                     <span>{bridgeError}</span>
@@ -818,7 +815,6 @@ export function ImportHubScreen({
 
               {csvError && (
                 <Alert variant="error">
-                  <AlertTriangleIcon aria-hidden="true" className="size-4" />
                   <AlertTitle>CSV validation failed</AlertTitle>
                   <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
                     <span>{csvError}</span>
@@ -837,7 +833,6 @@ export function ImportHubScreen({
 
               {csvWarnings.length > 0 && (
                 <Alert variant="warning">
-                  <AlertTriangleIcon aria-hidden="true" className="size-4" />
                   <AlertTitle>
                     {csvWarnings.length} validation warning(s)
                   </AlertTitle>
@@ -895,23 +890,20 @@ export function ImportHubScreen({
                   type="button"
                   disabled={exportBusy}
                   onClick={handleExportTallyDayBook}
+                  loading={exportBusy}
                 >
                   <FileTextIcon aria-hidden="true" className="size-3.5" />
-                  {exportBusy
-                    ? "Generating Tally XML..."
-                    : "Export DayBook XML"}
+                  Export DayBook XML
                 </Button>
               </div>
               {exportMessage && (
                 <Alert variant="success">
-                  <CheckCircle2Icon aria-hidden="true" className="size-4" />
                   <AlertTitle>Export ready</AlertTitle>
                   <AlertDescription>{exportMessage}</AlertDescription>
                 </Alert>
               )}
               {exportError && (
                 <Alert variant="error">
-                  <AlertTriangleIcon aria-hidden="true" className="size-4" />
                   <AlertTitle>Export failed</AlertTitle>
                   <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
                     <span>{exportError}</span>

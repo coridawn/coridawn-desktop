@@ -168,7 +168,7 @@ export const selectTriggerVariants = cva(
     // Base & Layout
     "group/select relative inline-flex min-w-0 select-none items-center justify-between gap-2 border-0 rounded-control text-left text-foreground outline-none focus-visible:outline-none",
     // Transition & Elevation
-    "transition-shadow duration-[var(--duration-fast)]",
+    "transition-shadow duration-fast",
     // Disabled
     "data-disabled:pointer-events-none data-disabled:bg-surface-subdued data-disabled:text-text-disabled data-disabled:shadow-input-disabled",
     // Invalid
@@ -183,10 +183,10 @@ export const selectTriggerVariants = cva(
     },
     variants: {
       size: {
-        xs: "h-[var(--control-h-compact)] gap-1.5 rounded-control px-2.5 text-label",
-        sm: "h-[var(--control-h-compact)] gap-1.5 rounded-control px-2.5 text-label",
-        default: "h-[var(--control-h-default)] rounded-control px-3 text-label",
-        lg: "h-[var(--control-h-lg)] rounded-control px-3.5 text-body",
+        xs: "h-control-xs gap-1.5 rounded-control px-2.5 text-label",
+        sm: "h-control-sm gap-1.5 rounded-control px-2.5 text-label",
+        default: "h-control-default rounded-control px-3 text-label",
+        lg: "h-control-lg rounded-control px-3.5 text-body",
       },
       variant: {
         outline:
@@ -413,7 +413,7 @@ export function SelectItem({
   return (
     <SelectPrimitive.Item
       className={cn(
-        "relative flex min-h-7 w-full cursor-pointer select-none items-center justify-between gap-2 rounded-[var(--radius-option)] px-2.5 py-1.5 text-label text-foreground outline-none transition-colors",
+        "relative flex min-h-7 w-full cursor-pointer select-none items-center justify-between gap-2 rounded-option px-2.5 py-1.5 text-label text-foreground outline-none transition-colors",
         "hover:bg-surface-hover focus:bg-surface-hover data-highlighted:bg-surface-hover data-highlighted:text-foreground data-[selected]:bg-surface-selected",
         "data-disabled:pointer-events-none data-disabled:opacity-40",
         description && "h-auto items-start py-2",

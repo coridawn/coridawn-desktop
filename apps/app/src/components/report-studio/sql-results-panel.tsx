@@ -63,8 +63,6 @@ import {
   DownloadIcon,
   RefreshCwIcon,
   TableIcon,
-  TrendingUpIcon,
-  TriangleAlertIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { Label } from "@indisoftpro/ui/components/ui/label";
 import { Money } from "@indisoftpro/ui/components/ui/money";
@@ -350,7 +348,6 @@ export function SqlResultsPanel({
       <FramePanel className="flex flex-col gap-3">
         {errorMsg && (
           <Alert variant="error" data-testid="sql-results-error">
-            <TriangleAlertIcon className="size-4" aria-hidden="true" />
             <AlertTitle>Query execution issue</AlertTitle>
             <AlertDescription>{errorMsg}</AlertDescription>
             <AlertAction>
@@ -538,7 +535,6 @@ export function SqlResultsPanel({
               activeViz !== "kpi" &&
               (!suggestion || suggestion.measureKeys.length === 0) && (
                 <Alert variant="info">
-                  <TrendingUpIcon className="size-4" aria-hidden="true" />
                   <AlertTitle>No numeric measure column found</AlertTitle>
                   <AlertDescription>
                     Add a numeric aggregate column (such as SUM or COUNT) to

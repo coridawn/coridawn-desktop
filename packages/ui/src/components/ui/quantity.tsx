@@ -243,7 +243,7 @@ export function QuantityInput({
             </SelectContent>
           </Select>
         ) : unit ? (
-          <span className="inline-flex h-[var(--control-h-default)] items-center rounded-control border border-border bg-surface-secondary px-2.5 text-label font-medium text-text-secondary">
+          <span className="inline-flex h-control-default items-center rounded-control border border-border bg-surface-secondary px-2.5 text-label font-medium text-text-secondary">
             {formatUnitLabel(unit, false)}
           </span>
         ) : null}

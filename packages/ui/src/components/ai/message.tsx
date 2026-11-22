@@ -76,7 +76,7 @@ export function Bubble({
         align === "end" && "ms-auto",
         variant === "default"
           ? "[&>[data-slot=bubble-content]]:bg-primary [&>[data-slot=bubble-content]]:text-primary-foreground"
-          : "[&>[data-slot=bubble-content]]:bg-[var(--fill-secondary)] [&>[data-slot=bubble-content]]:text-foreground",
+          : "[&>[data-slot=bubble-content]]:bg-fill-secondary [&>[data-slot=bubble-content]]:text-foreground",
         align === "end"
           ? "[&>[data-slot=bubble-content]]:rounded-[16px] [&>[data-slot=bubble-content]]:rounded-br-[4px]"
           : "[&>[data-slot=bubble-content]]:rounded-[16px] [&>[data-slot=bubble-content]]:rounded-bl-[4px]",

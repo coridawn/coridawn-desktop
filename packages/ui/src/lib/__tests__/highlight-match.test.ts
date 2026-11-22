@@ -1,9 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import {
-  splitHighlightSegments,
-  stripCommandPrefix,
-} from "../highlight-match";
+import { splitHighlightSegments, stripCommandPrefix } from "../highlight-match";
 
 describe("CommandPalette HighlightMatch segment splitter", () => {
   it("strips leading > and / mode prefixes cleanly", () => {

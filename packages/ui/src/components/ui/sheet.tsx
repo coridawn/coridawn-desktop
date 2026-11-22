@@ -32,7 +32,7 @@ export function SheetBackdrop({
   return (
     <SheetPrimitive.Backdrop
       className={cn(
-        "fixed inset-0 z-50 bg-foreground/32 transition-opacity duration-[var(--duration-normal)] data-ending-style:opacity-0 data-starting-style:opacity-0 supports-[-webkit-touch-callout:none]:absolute",
+        "fixed inset-0 z-50 bg-foreground/32 transition-opacity duration-normal data-ending-style:opacity-0 data-starting-style:opacity-0 supports-[-webkit-touch-callout:none]:absolute",
         className,
       )}
       data-slot="sheet-backdrop"
@@ -89,7 +89,7 @@ export function SheetPopup({
       <SheetViewport side={side} variant={variant}>
         <SheetPrimitive.Popup
           className={cn(
-            "relative flex max-h-full min-h-0 w-full min-w-0 flex-col border-0 bg-surface text-foreground shadow-dialog transition-[opacity,translate] duration-[var(--duration-normal)] ease-[var(--ease-standard)] will-change-transform data-ending-style:opacity-0 data-starting-style:opacity-0",
+            "relative flex max-h-full min-h-0 w-full min-w-0 flex-col border-0 bg-surface text-foreground shadow-dialog transition-[opacity,translate] duration-normal ease-standard will-change-transform data-ending-style:opacity-0 data-starting-style:opacity-0",
             side === "bottom" &&
               "row-start-2 data-ending-style:translate-y-8 data-starting-style:translate-y-8",
             side === "top" &&
@@ -99,7 +99,7 @@ export function SheetPopup({
             side === "right" &&
               "col-start-2 w-[calc(100%-(--spacing(12)))] max-w-md data-ending-style:translate-x-8 data-starting-style:translate-x-8",
             variant === "inset" &&
-              "sm:rounded-[var(--radius-modal)] sm:**:data-[slot=sheet-footer]:rounded-b-[calc(var(--radius-modal)-1px)]",
+              "sm:rounded-modal sm:**:data-[slot=sheet-footer]:rounded-b-[calc(var(--radius-modal)-1px)]",
             className,
           )}
           data-slot="sheet-popup"
@@ -109,7 +109,7 @@ export function SheetPopup({
           {showCloseButton && (
             <SheetPrimitive.Close
               aria-label="Close"
-              className="absolute end-2 top-2"
+              className="absolute inline-e-2 top-2"
               render={<Button size="icon" variant="ghost" />}
               {...closeProps}
             >

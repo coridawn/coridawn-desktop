@@ -11,19 +11,19 @@ import {
   CardHeader,
   CardTitle,
 } from "@indisoftpro/ui/components/ui/card";
-import {
-  KeyIcon,
-  TriangleAlertIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+import { KeyIcon } from "@indisoftpro/ui/components/ui/icons";
 
 export function EnrollPasskeyClient({ returnTo }: { returnTo: string }) {
-  const [pending, setPending] = React.useState(false);
+  const [pendingAction, setPendingAction] = React.useState<
+    "add" | "snooze" | null
+  >(null);
   const [error, setError] = React.useState<string | null>(null);
+  const isAnyPending = pendingAction !== null;
 
   const handleAddPasskey = async () => {
-    if (pending) return;
+    if (isAnyPending) return;
     setError(null);
-    setPending(true);
+    setPendingAction("add");
     try {
       const optRes = await fetch("/api/auth/passkey/register-options", {
         method: "POST",
@@ -58,12 +58,13 @@ export function EnrollPasskeyClient({ returnTo }: { returnTo: string }) {
     } catch (err) {
       setError(err instanceof Error ? err.message : "Passkey setup cancelled.");
     } finally {
-      setPending(false);
+      setPendingAction(null);
     }
   };
 
   const handleNotNow = async () => {
-    setPending(true);
+    if (isAnyPending) return;
+    setPendingAction("snooze");
     try {
       await fetch("/api/auth/passkey/snooze", {
         method: "POST",
@@ -94,7 +95,6 @@ export function EnrollPasskeyClient({ returnTo }: { returnTo: string }) {
       <CardContent className="flex flex-col gap-3">
         {error && (
           <Alert variant="error">
-            <TriangleAlertIcon className="size-4" aria-hidden="true" />
             <AlertDescription>{error}</AlertDescription>
           </Alert>
         )}
@@ -102,18 +102,20 @@ export function EnrollPasskeyClient({ returnTo }: { returnTo: string }) {
         <Button
           type="button"
           primaryCta
-          disabled={pending}
+          disabled={isAnyPending}
+          loading={pendingAction === "add"}
           onClick={handleAddPasskey}
           className="w-full gap-2"
         >
           <KeyIcon className="size-4" aria-hidden="true" />
-          <span>{pending ? "Adding passkey..." : "Add passkey"}</span>
+          <span>Add passkey</span>
         </Button>
 
         <Button
           type="button"
           variant="secondary"
-          disabled={pending}
+          disabled={isAnyPending}
+          loading={pendingAction === "snooze"}
           onClick={handleNotNow}
           className="w-full"
         >

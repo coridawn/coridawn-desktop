@@ -83,7 +83,7 @@ export function DraftConfirmationCard({
 
   if (status === "discarded") {
     return (
-      <div className="rounded-card border border-border bg-surface-secondary p-[var(--space-card-pad-sm)] text-caption flex items-center justify-between">
+      <div className="rounded-card border border-border bg-surface-secondary p-card-pad-sm text-caption flex items-center justify-between">
         <span>Draft {entity} was discarded.</span>
       </div>
     );
@@ -91,7 +91,7 @@ export function DraftConfirmationCard({
 
   if (status === "approved") {
     return (
-      <div className="rounded-card border border-badge-success-border bg-badge-success/40 p-[var(--space-card-pad-sm)] text-label text-badge-success-foreground flex items-center justify-between">
+      <div className="rounded-card border border-badge-success-border bg-badge-success/40 p-card-pad-sm text-label text-badge-success-foreground flex items-center justify-between">
         <span className="flex items-center gap-2 font-medium">
           <CheckIcon className="size-4 text-badge-success-foreground" />
           Draft confirmed and queued for posting.
@@ -106,7 +106,7 @@ export function DraftConfirmationCard({
   return (
     <div
       data-testid="assistant-draft-confirmation-card"
-      className={`rounded-card border-0 bg-card p-[var(--space-card-pad-sm)] shadow-container space-y-3 ${className}`}
+      className={`rounded-card border-0 bg-card p-card-pad-sm shadow-container space-y-3 ${className}`}
     >
       <div className="flex items-center justify-between gap-2 border-b border-border/50 pb-2.5">
         <div className="flex items-center gap-2">

@@ -333,7 +333,7 @@ export function EntityCombobox<TMeta = unknown>({
 
       <PopoverPopup
         align="start"
-        className={cn("w-[var(--anchor-width)] min-w-72 p-0", popupClassName)}
+        className={cn("w-(--anchor-width) min-w-72 p-0", popupClassName)}
         onKeyDown={handleKeyDown}
       >
         <div className="flex items-center gap-2 border-b border-border px-3 py-2">

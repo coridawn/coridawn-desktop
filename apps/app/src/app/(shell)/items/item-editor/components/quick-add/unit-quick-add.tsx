@@ -137,8 +137,9 @@ export function UnitQuickAdd({
               size="sm"
               disabled={isSubmitting || !name.trim()}
               className="h-7 text-xs"
+              loading={isSubmitting}
             >
-              {isSubmitting ? "Creating..." : "Create unit"}
+              Create unit
             </Button>
           </div>
         </form>

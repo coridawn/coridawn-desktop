@@ -102,17 +102,20 @@ export function ComboboxInput({
 }): React.ReactElement {
   const sizeValue = size ?? "default";
   const compact = sizeValue === "xs" || sizeValue === "sm";
-  const large = sizeValue === "lg" || sizeValue === "xl";
   const addon = startAddon ?? renderSelectDot(dot);
 
   // The trigger/clear buttons scale with the field.
   const adornmentClassName = cn(
     "absolute top-1/2 inline-flex shrink-0 -translate-y-1/2 cursor-pointer items-center justify-center rounded-control border-0 opacity-80 outline-none transition-opacity hover:opacity-100 has-[+[data-slot=combobox-clear]]:hidden [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
-    compact
-      ? "size-[var(--control-h-compact)] end-0"
-      : large
-        ? "size-[var(--control-h-lg)] end-0.5"
-        : "size-[var(--control-h-default)] end-0.5",
+    sizeValue === "xs"
+      ? "size-control-xs inline-e-0"
+      : sizeValue === "sm"
+        ? "size-control-sm inline-e-0"
+        : sizeValue === "lg"
+          ? "size-control-lg inline-e-0.5"
+          : sizeValue === "xl"
+            ? "size-control-xl inline-e-0.5"
+            : "size-control-default inline-e-0.5",
   );
 
   return (
@@ -123,7 +126,7 @@ export function ComboboxInput({
       {addon && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 start-px z-10 flex items-center ps-[calc(--spacing(3)-1px)] opacity-80 has-[+[data-size=sm]]:ps-[calc(--spacing(2.5)-1px)] has-[+[data-size=xs]]:ps-[calc(--spacing(2)-1px)] [&_svg:not([class*='size-'])]:size-4.5 sm:[&_svg:not([class*='size-'])]:size-4 [&_svg]:-mx-0.5"
+          className="pointer-events-none absolute inset-y-0 inline-s-px z-10 flex items-center ps-[calc(--spacing(3)-1px)] opacity-80 has-[+[data-size=sm]]:ps-[calc(--spacing(2.5)-1px)] has-[+[data-size=xs]]:ps-[calc(--spacing(2)-1px)] [&_svg:not([class*='size-'])]:size-4.5 sm:[&_svg:not([class*='size-'])]:size-4 [&_svg]:-mx-0.5"
           data-slot="combobox-start-addon"
         >
           {addon}
@@ -232,10 +235,10 @@ export function ComboboxSearch({
       className="relative -mx-1 -mt-1 mb-1 flex shrink-0 items-center border-b border-border"
       data-slot="combobox-search"
     >
-      <SearchIcon className="pointer-events-none absolute start-3 size-4 text-muted-foreground" />
+      <SearchIcon className="pointer-events-none absolute inline-s-3 size-4 text-muted-foreground" />
       <ComboboxPrimitive.Input
         className={cn(
-          "h-[var(--control-h-default)] w-full min-w-0 bg-transparent ps-9 pe-9 text-label text-foreground outline-none focus-visible:outline-none placeholder:text-text-disabled",
+          "h-control-default w-full min-w-0 bg-transparent ps-9 pe-9 text-label text-foreground outline-none focus-visible:outline-none placeholder:text-text-disabled",
           className,
         )}
         data-slot="combobox-search-input"
@@ -245,7 +248,7 @@ export function ComboboxSearch({
       {showClear && (
         <ComboboxPrimitive.Clear
           aria-label="Clear search"
-          className="absolute end-2 inline-flex size-6 cursor-pointer items-center justify-center rounded-control text-muted-foreground opacity-80 outline-none hover:opacity-100 focus-visible:ring-2 focus-visible:ring-interactive/40"
+          className="absolute inline-e-2 inline-flex size-6 cursor-pointer items-center justify-center rounded-control text-muted-foreground opacity-80 outline-none hover:opacity-100 focus-visible:ring-2 focus-visible:ring-interactive/40"
           data-slot="combobox-search-clear"
         >
           <XIcon className="size-4" />
@@ -346,7 +349,7 @@ export function ComboboxItem({
   return (
     <ComboboxPrimitive.Item
       className={cn(
-        "relative flex min-h-7 w-full cursor-pointer select-none items-center justify-between gap-2 rounded-[var(--radius-option)] px-2.5 py-1.5 text-label text-foreground outline-none transition-colors",
+        "relative flex min-h-7 w-full cursor-pointer select-none items-center justify-between gap-2 rounded-option px-2.5 py-1.5 text-label text-foreground outline-none transition-colors",
         "hover:bg-surface-hover focus:bg-surface-hover data-highlighted:bg-surface-hover data-highlighted:text-foreground data-[selected]:bg-surface-selected",
         "data-disabled:pointer-events-none data-disabled:opacity-40",
         description && "h-auto items-start py-2",
@@ -418,7 +421,7 @@ export function ComboboxActionRow({
     <button
       type="button"
       className={cn(
-        "flex min-h-7 w-full cursor-pointer select-none items-center gap-2 rounded-[var(--radius-option)] px-2.5 py-1.5 text-left text-label font-medium text-foreground outline-none transition-colors hover:bg-surface-hover focus-visible:bg-surface-hover",
+        "flex min-h-7 w-full cursor-pointer select-none items-center gap-2 rounded-option px-2.5 py-1.5 text-left text-label font-medium text-foreground outline-none transition-colors hover:bg-surface-hover focus-visible:bg-surface-hover",
         className,
       )}
       data-slot="combobox-action-row"
@@ -569,7 +572,7 @@ export function ComboboxChips({
   return (
     <ComboboxPrimitive.Chips
       className={cn(
-        "relative inline-flex min-h-[var(--control-h-default)] w-full flex-wrap gap-1 rounded-control border-0 bg-surface p-1 text-label shadow-input outline-none transition-shadow duration-[var(--duration-fast)] *:min-h-6 hover:shadow-input-strong focus-within:shadow-input-focus has-aria-invalid:shadow-input-critical focus-within:has-aria-invalid:shadow-input-critical-focus has-disabled:pointer-events-none has-disabled:bg-surface-subdued has-disabled:text-text-disabled has-disabled:shadow-input-disabled",
+        "relative inline-flex min-h-control-default w-full flex-wrap gap-1 rounded-control border-0 bg-surface p-1 text-label shadow-input outline-none transition-shadow duration-fast *:min-h-6 hover:shadow-input-strong focus-within:shadow-input-focus has-aria-invalid:shadow-input-critical focus-within:has-aria-invalid:shadow-input-critical-focus has-disabled:pointer-events-none has-disabled:bg-surface-subdued has-disabled:text-text-disabled has-disabled:shadow-input-disabled",
         className,
       )}
       data-slot="combobox-chips"

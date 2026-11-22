@@ -20,7 +20,7 @@ export function Switch({
 
         // Appearance
         "rounded-full border-0 outline-none shadow-control-inset",
-        "transition-colors duration-[var(--duration-normal)]",
+        "transition-colors duration-normal",
 
         // States
         "data-checked:bg-primary data-[checked]:bg-primary",
@@ -53,7 +53,7 @@ export function Switch({
           "translate-x-0",
 
           // Animation
-          "transition-transform duration-[var(--duration-fast)] ease-[var(--ease-standard)]",
+          "transition-transform duration-fast ease-standard",
 
           // Checked state
           "data-checked:translate-x-[14px]",

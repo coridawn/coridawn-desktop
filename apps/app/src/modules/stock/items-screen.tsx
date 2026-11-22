@@ -1151,8 +1151,9 @@ export function ItemsScreen({
                   router.refresh();
                 });
               }}
+              loading={isPending}
             >
-              {isPending ? "Applying…" : "Apply to selected"}
+              Apply to selected
             </Button>
           </DialogFooter>
         </DialogPopup>

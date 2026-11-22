@@ -192,7 +192,7 @@ export function SetupGuide({ companyName, initialTasks }: SetupGuideProps) {
   return (
     <div
       data-slot="card"
-      className="w-full max-w-[860px] rounded-card border-0 bg-card p-[var(--space-card-pad)] sm:p-[var(--space-gutter)] shadow-container"
+      className="w-full max-w-[860px] rounded-card border-0 bg-card p-card-pad sm:p-gutter shadow-container"
     >
       {/* Setup Guide Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between pb-4 border-b border-border/80">

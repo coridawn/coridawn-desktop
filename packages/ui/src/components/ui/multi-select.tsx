@@ -117,7 +117,7 @@ export function MultiSelect({
         type="button"
         disabled={disabled}
         className={cn(
-          "relative flex min-h-[var(--control-h-default)] w-full cursor-pointer select-none flex-wrap items-center justify-between gap-1.5 rounded-control border-0 bg-surface p-1 px-3 text-left text-label text-foreground shadow-input outline-none transition-shadow duration-[var(--duration-fast)]",
+          "relative flex min-h-control-default w-full cursor-pointer select-none flex-wrap items-center justify-between gap-1.5 rounded-control border-0 bg-surface p-1 px-3 text-left text-label text-foreground shadow-input outline-none transition-shadow duration-fast",
           "hover:shadow-input-strong",
           "focus-visible:outline-none focus-visible:shadow-input-focus",
           "disabled:pointer-events-none disabled:bg-surface-subdued disabled:text-text-disabled disabled:shadow-input-disabled",
@@ -180,7 +180,7 @@ export function MultiSelect({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search options…"
-              className="w-full h-[var(--control-h-compact)] rounded-control border-0 bg-surface pl-8 pr-2.5 text-label text-foreground shadow-input outline-none focus-visible:outline-none focus-visible:shadow-input-focus placeholder:text-text-disabled"
+              className="w-full h-control-compact rounded-control border-0 bg-surface pl-8 pr-2.5 text-label text-foreground shadow-input outline-none focus-visible:outline-none focus-visible:shadow-input-focus placeholder:text-text-disabled"
               autoFocus
             />
           </div>
@@ -231,7 +231,7 @@ export function MultiSelect({
                     className={cn(
                       "flex size-4 shrink-0 items-center justify-center rounded-[4px] border-0 transition-shadow",
                       isChecked
-                        ? "bg-primary text-primary-foreground shadow-[var(--p-shadow-choice-checked)]"
+                        ? "bg-primary text-primary-foreground shadow-choice-checked"
                         : "bg-surface shadow-input",
                     )}
                   >

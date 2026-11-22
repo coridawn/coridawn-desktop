@@ -481,8 +481,9 @@ export function TemplatePickerDialog({
                   size="sm"
                   disabled={!presetName.trim() || saving}
                   onClick={handleSaveCurrentAsPreset}
+                  loading={saving}
                 >
-                  {saving ? "Saving…" : "Save Preset"}
+                  Save Preset
                 </Button>
               </div>
             </div>

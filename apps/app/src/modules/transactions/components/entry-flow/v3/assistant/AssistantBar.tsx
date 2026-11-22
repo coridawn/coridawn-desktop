@@ -369,7 +369,7 @@ export function AssistantBar({
         data-testid="ai-assistant-trigger"
         onClick={() => setIsOpen(true)}
         className={cn(
-          "h-[var(--control-h-lg)] gap-2.5 rounded-full bg-popover/95 px-4 text-body font-medium text-foreground shadow-input-ai backdrop-blur-md transition-[transform,background-color] hover:bg-popover active:scale-[0.985]",
+          "h-control-lg gap-2.5 rounded-full bg-popover/95 px-4 text-body font-medium text-foreground shadow-input-ai backdrop-blur-md transition-[transform,background-color] hover:bg-popover active:scale-[0.985]",
           className,
         )}
       >
@@ -474,15 +474,12 @@ export function AssistantBar({
               variant="default"
               size="icon-sm"
               data-testid="ai-assistant-submit"
+              loading={isParsing}
               disabled={!prompt.trim() || isParsing}
               aria-label="Parse with Assistant"
               className="shrink-0 rounded-control"
             >
-              {isParsing ? (
-                <LoaderIcon className="size-4 animate-spin" />
-              ) : (
-                <ArrowRightIcon className="size-4" />
-              )}
+              <ArrowRightIcon className="size-4" />
             </Button>
           </div>
 
@@ -549,7 +546,7 @@ export function AssistantBar({
                               type="button"
                               variant="outline"
                               size="xs"
-                              disabled={creatingParty}
+                              loading={creatingParty}
                               onClick={async () => {
                                 setCreatingParty(true);
                                 try {
@@ -576,11 +573,7 @@ export function AssistantBar({
                               }}
                               className="h-6 gap-1 px-2 text-caption font-semibold"
                             >
-                              {creatingParty ? (
-                                <LoaderIcon className="size-3 animate-spin" />
-                              ) : (
-                                <UsersIcon className="size-3" />
-                              )}
+                              <UsersIcon className="size-3" />
                               <span>Save Ledger</span>
                             </Button>
                           </div>
@@ -627,7 +620,7 @@ export function AssistantBar({
                               type="button"
                               variant="outline"
                               size="xs"
-                              disabled={creatingItemIdx === idx}
+                              loading={creatingItemIdx === idx}
                               onClick={async () => {
                                 setCreatingItemIdx(idx);
                                 try {
@@ -652,11 +645,7 @@ export function AssistantBar({
                               }}
                               className="h-6 gap-1 px-2 text-caption"
                             >
-                              {creatingItemIdx === idx ? (
-                                <LoaderIcon className="size-3 animate-spin" />
-                              ) : (
-                                <PlusIcon className="size-3" />
-                              )}
+                              <PlusIcon className="size-3" />
                               <span>Catalog</span>
                             </Button>
                           )}

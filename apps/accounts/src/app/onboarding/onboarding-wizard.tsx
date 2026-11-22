@@ -951,11 +951,12 @@ export function OnboardingWizard() {
                       type="button"
                       size="xs"
                       variant="outline"
+                      loading={gstinLookupBusy}
                       disabled={gstinLookupBusy || gstin.trim().length !== 15}
                       onClick={handleFetchFromGstin}
                     >
                       <RefreshCwIcon aria-hidden="true" className="size-3" />
-                      {gstinLookupBusy ? "Fetching..." : "Fetch from GSTIN"}
+                      Fetch from GSTIN
                     </Button>
                   </div>
                   <GstinField

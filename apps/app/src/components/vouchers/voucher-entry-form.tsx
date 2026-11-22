@@ -597,7 +597,7 @@ export function VoucherEntryForm({
 
       {/* Main Form Fields */}
       <div className="min-h-0 min-w-0 flex-1 overflow-y-auto p-4 sm:p-6 mx-auto w-full max-w-4xl flex flex-col gap-6">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 rounded-card border-0 bg-card p-[var(--space-card-pad)] shadow-container">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 rounded-card border-0 bg-card p-card-pad shadow-container">
           <div className="flex flex-col gap-1">
             <label className="text-xs font-medium text-muted-foreground">
               Date (dd/mm/yyyy)
@@ -665,7 +665,7 @@ export function VoucherEntryForm({
         {/* Double-Entry Ledger Lines Grid */}
         <section
           id="accounting-lines"
-          className="rounded-card border-0 bg-card p-[var(--space-card-pad)] shadow-container"
+          className="rounded-card border-0 bg-card p-card-pad shadow-container"
         >
           <div className="flex items-center justify-between gap-3 border-b border-border pb-3">
             <h3 className="text-xs font-semibold uppercase tracking-wider text-foreground">
@@ -863,7 +863,7 @@ export function VoucherEntryForm({
         )}
 
         {/* Overall Narration Field */}
-        <section className="flex flex-col gap-3 rounded-card border-0 bg-card p-[var(--space-card-pad)] shadow-container">
+        <section className="flex flex-col gap-3 rounded-card border-0 bg-card p-card-pad shadow-container">
           <label className="text-xs font-semibold text-foreground uppercase tracking-wider">
             Voucher Narration
           </label>

@@ -11,7 +11,7 @@ import {
 } from "@indisoftpro/ui/components/patterns";
 import {
   CheckIcon,
-  ClockIcon,
+  HistoryIcon,
   PackageIcon,
   SparklesIcon,
   XIcon,
@@ -62,7 +62,7 @@ export function AssistantPanel() {
       {/* ------------------------------------------------------------------ */}
       {/* Card 1: Form Completion Gauge                                      */}
       {/* ------------------------------------------------------------------ */}
-      <Card className="shadow-(--p-shadow-100)">
+      <Card className="shadow-100">
         <CardHeader className="p-3 pb-2">
           <CardTitle className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             <span>Item Completeness</span>
@@ -165,15 +165,15 @@ export function AssistantPanel() {
       {/* ------------------------------------------------------------------ */}
       {/* Card 2: AI & Statutory Tax Recommendations                        */}
       {/* ------------------------------------------------------------------ */}
-      <Card className="shadow-(--p-shadow-100)">
+      <Card className="shadow-100">
         <CardHeader className="p-3 pb-2">
           <CardTitle className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             <span className="flex items-center gap-1.5">
-              <SparklesIcon className="size-3.5 text-ai" />
+              <SparklesIcon className="size-4 text-ai" />
               <span>Tax Recommendations</span>
             </span>
             {isLoadingSuggestions && (
-              <ClockIcon className="size-3 animate-spin text-muted-foreground" />
+              <HistoryIcon className="size-4 animate-spin text-muted-foreground" />
             )}
           </CardTitle>
         </CardHeader>
@@ -219,7 +219,7 @@ export function AssistantPanel() {
                     className="text-muted-foreground hover:text-foreground"
                     title="Dismiss"
                   >
-                    <XIcon className="size-3.5" />
+                    <XIcon className="size-4" />
                   </Button>
                 </div>
 
@@ -247,7 +247,7 @@ export function AssistantPanel() {
                     }}
                     className="gap-1"
                   >
-                    <CheckIcon className="size-3 text-chart-2" />
+                    <CheckIcon className="size-4 text-chart-2" />
                     <span>Apply</span>
                   </Button>
                 </div>
@@ -260,7 +260,7 @@ export function AssistantPanel() {
       {/* ------------------------------------------------------------------ */}
       {/* Card 3: Media Gallery Preview                                      */}
       {/* ------------------------------------------------------------------ */}
-      <Card className="shadow-(--p-shadow-100)">
+      <Card className="shadow-100">
         <CardHeader className="p-3 pb-2">
           <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             Product Media

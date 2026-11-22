@@ -12,12 +12,9 @@ import {
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import {
-  ArrowRightIcon,
   BoxesIcon,
   CheckIcon,
   DownloadIcon,
-  FileTextIcon,
-  InfoIcon,
   RefreshCwIcon,
   RocketIcon,
   ScaleIcon,
@@ -558,14 +555,12 @@ export function ImportCentreView({
               )}
               <Button
                 type="button"
+                loading={busy === item.id}
                 disabled={busy !== null || !online || !canRun}
                 onClick={() => retry(item.id)}
                 size="sm"
                 variant="outline"
               >
-                {busy === item.id && (
-                  <RefreshCwIcon className="animate-spin" aria-hidden="true" />
-                )}
                 Retry
               </Button>
             </div>
@@ -598,15 +593,13 @@ export function ImportCentreView({
           <div className="flex items-center gap-2">
             <Button
               aria-label="Refresh import status"
+              loading={busy === "refresh"}
               disabled={busy !== null || !online}
               onClick={() => router.refresh()}
               size="icon-sm"
               variant="chunky"
             >
-              <RefreshCwIcon
-                className={busy === "refresh" ? "animate-spin" : undefined}
-                aria-hidden="true"
-              />
+              <RefreshCwIcon aria-hidden="true" />
             </Button>
             {totals.quarantined > 0 && (
               <>
@@ -629,17 +622,12 @@ export function ImportCentreView({
                   Fix with Indi
                 </Button>
                 <Button
+                  loading={busy === "retry"}
                   disabled={busy !== null || !online || !canRun}
                   onClick={() => retry()}
                   size="sm"
                   variant="outline"
                 >
-                  {busy === "retry" && (
-                    <RefreshCwIcon
-                      className="animate-spin"
-                      aria-hidden="true"
-                    />
-                  )}
                   Retry {totals.quarantined} quarantined
                 </Button>
               </>
@@ -676,7 +664,6 @@ export function ImportCentreView({
 
       {!online && (
         <Alert variant="warning">
-          <InfoIcon aria-hidden="true" />
           <AlertTitle>You are offline</AlertTitle>
           <AlertDescription>
             Import actions are paused until your connection returns. Nothing is
@@ -687,7 +674,6 @@ export function ImportCentreView({
 
       {error && (
         <Alert variant="error">
-          <TriangleAlertIcon aria-hidden="true" />
           <AlertTitle>That did not work</AlertTitle>
           <AlertDescription>{error}</AlertDescription>
         </Alert>
@@ -695,14 +681,12 @@ export function ImportCentreView({
 
       {notice && (
         <Alert variant="success">
-          <CheckIcon aria-hidden="true" />
           <AlertDescription>{notice}</AlertDescription>
         </Alert>
       )}
 
       {lastError && (
         <Alert variant="warning">
-          <TriangleAlertIcon aria-hidden="true" />
           <AlertTitle>Last import reported a problem</AlertTitle>
           <AlertDescription>{lastError}</AlertDescription>
         </Alert>
@@ -710,7 +694,6 @@ export function ImportCentreView({
 
       {!canRun && (
         <Alert variant="info">
-          <InfoIcon aria-hidden="true" />
           <AlertTitle>Read-only view</AlertTitle>
           <AlertDescription>
             Your role is {role}. An owner or admin has to run or retry the
@@ -721,7 +704,6 @@ export function ImportCentreView({
 
       {awaitingBridge && (
         <Alert variant="info">
-          <FileTextIcon aria-hidden="true" />
           <AlertTitle>Waiting for Tally data</AlertTitle>
           <AlertDescription>
             The bridge has not sent anything yet. Keep TallyPrime open with the
@@ -733,7 +715,6 @@ export function ImportCentreView({
 
       {totals.noVouchers && (
         <Alert variant="warning">
-          <TriangleAlertIcon aria-hidden="true" />
           <AlertTitle>No vouchers in this Tally company</AlertTitle>
           <AlertDescription>
             Tally exported the masters but no vouchers for the period, so this
@@ -935,7 +916,6 @@ export function ImportCentreView({
 
       {readyToRun && canRun && (
         <Alert variant="success">
-          <ArrowRightIcon aria-hidden="true" />
           <AlertTitle>Data received — ready to commit</AlertTitle>
           <AlertDescription>
             Import runs inside one transaction per job. If it stops, run it

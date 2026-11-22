@@ -353,8 +353,9 @@ export function ActivityGrid({ rows }: { rows: ActivityRow[] }) {
             variant="outline"
             disabled={isVerifying}
             onClick={handleVerifySequence}
+            loading={isVerifying}
           >
-            {isVerifying ? "Verifying…" : "Verify sequence"}
+            Verify sequence
           </Button>
         </div>
       </div>

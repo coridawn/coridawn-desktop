@@ -103,8 +103,9 @@ export function GroupQuickAdd({
               size="sm"
               disabled={isSubmitting || !name.trim()}
               className="h-7 text-xs"
+              loading={isSubmitting}
             >
-              {isSubmitting ? "Creating..." : "Create group"}
+              Create group
             </Button>
           </div>
         </form>

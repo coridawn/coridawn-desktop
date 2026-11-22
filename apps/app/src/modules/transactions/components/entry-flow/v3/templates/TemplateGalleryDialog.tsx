@@ -87,7 +87,7 @@ export function TemplateGalleryDialog({
                 variant={categoryFilter === cat.id ? "default" : "outline"}
                 size="xs"
                 onClick={() => setCategoryFilter(cat.id)}
-                className="h-(--control-h-compact) text-caption whitespace-nowrap"
+                className="h-control-compact text-caption whitespace-nowrap"
               >
                 {cat.label}
               </Button>
@@ -220,7 +220,7 @@ export function TemplateGalleryDialog({
                     type="button"
                     variant={isSelected ? "secondary" : "ghost"}
                     size="xs"
-                    className="h-(--control-h-compact) text-caption font-medium"
+                    className="h-control-compact text-caption font-medium"
                   >
                     {isSelected ? "Active Template" : "Use Template"}
                   </Button>
