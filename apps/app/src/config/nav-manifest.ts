@@ -826,7 +826,7 @@ const RAW_MANIFEST: NavEntry[] = [
   {
     id: "reports.billwise",
     kind: "page",
-    title: "Bill-wise outstanding & ageing",
+    title: "Bill-wise & ageing",
     description:
       "Receivables & payables bill ageing, MSME 43B(h) 45-day tracker, and party statements.",
     href: "/reports/billwise",

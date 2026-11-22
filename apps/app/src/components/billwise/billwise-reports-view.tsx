@@ -1,11 +1,11 @@
 "use client";
 
 import * as React from "react";
-import {
-  type MsmePaymentDueRow,
-  type PartyBillWiseAgeingRow,
-  paiseToDecimalString,
+import type {
+  MsmePaymentDueRow,
+  PartyBillWiseAgeingRow,
 } from "@indisoftpro/services/billwise";
+import { paiseToDecimalString } from "@indisoftpro/services/billwise/types";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import {
@@ -201,7 +201,7 @@ export function BillWiseReportsView({
                   Overdue (by due date)
                 </CardTitle>
               </CardHeader>
-              <CardContent className="text-lg font-semibold tabular-nums text-destructive">
+              <CardContent className="text-lg font-semibold tabular-nums text-red-700 dark:text-red-400">
                 <Money value={paiseToDecimalString(totalOverdue)} />
               </CardContent>
             </Card>

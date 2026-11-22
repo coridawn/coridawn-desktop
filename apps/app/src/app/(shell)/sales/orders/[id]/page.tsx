@@ -47,17 +47,17 @@ export default async function SalesOrderDetailPage({
       const salesAcc = await tx.execute<{ id: string }>(sql`
         SELECT a.id::text AS id
         FROM account a
-        JOIN account_group g ON g.id = a.group_id
+        JOIN account_group g ON g.id = a.account_group_id
         WHERE a.company_id = ${scope.companyId}::uuid
-          AND g.code = 'sales_accounts'
+          AND g.reserved_key = 'sales_accounts'
         LIMIT 1
       `);
       const cashAcc = await tx.execute<{ id: string }>(sql`
         SELECT a.id::text AS id
         FROM account a
-        JOIN account_group g ON g.id = a.group_id
+        JOIN account_group g ON g.id = a.account_group_id
         WHERE a.company_id = ${scope.companyId}::uuid
-          AND g.code IN ('bank_accounts', 'cash_in_hand')
+          AND g.reserved_key IN ('bank_accounts', 'cash_in_hand')
         LIMIT 1
       `);
       return {

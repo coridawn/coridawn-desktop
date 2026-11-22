@@ -54,16 +54,18 @@ export default async function DeliveryNotesPage() {
       }>(sql`
         SELECT
           dn.id::text AS id,
-          dn.dn_number,
+          dn.delivery_number AS dn_number,
           dn.delivery_date::text AS delivery_date,
           dn.status,
           a.name AS customer_name,
-          so.id::text AS order_id,
-          so.order_number
+          MIN(so.id::text) AS order_id,
+          MIN(so.order_number) AS order_number
         FROM delivery_note dn
         JOIN account a ON a.id = dn.customer_account_id
-        LEFT JOIN sales_order so ON so.id = dn.sales_order_id
+        LEFT JOIN delivery_note_line dnl ON dnl.delivery_note_id = dn.id
+        LEFT JOIN sales_order so ON so.id = dnl.sales_order_id
         WHERE dn.company_id = ${resolved.tenant.companyId}::uuid
+        GROUP BY dn.id, dn.delivery_number, dn.delivery_date, dn.status, a.name, dn.created_at
         ORDER BY dn.delivery_date DESC, dn.created_at DESC
         LIMIT 100
       `),

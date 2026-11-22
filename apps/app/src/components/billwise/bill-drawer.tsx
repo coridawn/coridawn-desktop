@@ -18,7 +18,6 @@ import {
   CalendarIcon,
   CheckIcon,
   ExternalLinkIcon,
-  TriangleAlertIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
@@ -148,7 +147,7 @@ export function BillDrawer({
 
           {error && (
             <Alert variant="error">
-              <TriangleAlertIcon className="size-4" aria-hidden="true" />
+
               <AlertTitle>Could not load bill</AlertTitle>
               <AlertDescription>{error}</AlertDescription>
             </Alert>

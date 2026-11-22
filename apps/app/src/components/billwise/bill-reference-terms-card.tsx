@@ -23,7 +23,6 @@ import {
 } from "@indisoftpro/ui/components/ui/frame";
 import {
   CalendarIcon,
-  InfoIcon,
   PlusIcon,
   TrashIcon,
 } from "@indisoftpro/ui/components/ui/icons";
@@ -123,7 +122,7 @@ export function BillReferenceTermsCard({
     <div className="flex flex-col gap-3">
       {advances.length > 0 && onApplyAdvanceBanner && (
         <Alert variant="info" data-testid="billwise-advance-banner">
-          <InfoIcon className="size-4" aria-hidden="true" />
+
           <AlertTitle>
             ₹
             {paiseToDecimalString(
