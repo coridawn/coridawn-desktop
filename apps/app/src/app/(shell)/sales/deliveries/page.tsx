@@ -1,0 +1,149 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { sql } from "drizzle-orm";
+import { createSql, withTenantTx } from "@indisoftpro/db";
+import { Badge } from "@indisoftpro/ui/components/reui/badge";
+import { Button } from "@indisoftpro/ui/components/ui/button";
+import { DateText } from "@indisoftpro/ui/components/ui/date-text";
+import {
+  Frame,
+  FrameHeader,
+  FramePanel,
+  FrameTitle,
+} from "@indisoftpro/ui/components/ui/frame";
+import { PackageIcon } from "@indisoftpro/ui/components/ui/icons";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@indisoftpro/ui/components/ui/table";
+import { SceneHeader } from "@/components/shell/scene-header";
+import { resolveTenant } from "@/lib/tenant-context";
+
+export const metadata: Metadata = {
+  title: "Delivery Notes — Indisoftpro",
+};
+
+const ACCOUNTS_URL = process.env.ACCOUNTS_URL ?? "http://localhost:3301";
+
+export default async function DeliveryNotesPage() {
+  const resolved = await resolveTenant();
+  if (!resolved.ok) {
+    if (resolved.block === "signed-out") redirect(`${ACCOUNTS_URL}/sign-in`);
+    redirect("/onboarding");
+  }
+
+  const sqlClient = createSql();
+  const rows = await withTenantTx(
+    sqlClient,
+    resolved.tenant.companyId,
+    resolved.tenant.userId,
+    async (tx) =>
+      tx.execute<{
+        id: string;
+        dn_number: string;
+        delivery_date: string;
+        status: string;
+        customer_name: string;
+        order_id: string | null;
+        order_number: string | null;
+      }>(sql`
+        SELECT
+          dn.id::text AS id,
+          dn.dn_number,
+          dn.delivery_date::text AS delivery_date,
+          dn.status,
+          a.name AS customer_name,
+          so.id::text AS order_id,
+          so.order_number
+        FROM delivery_note dn
+        JOIN account a ON a.id = dn.customer_account_id
+        LEFT JOIN sales_order so ON so.id = dn.sales_order_id
+        WHERE dn.company_id = ${resolved.tenant.companyId}::uuid
+        ORDER BY dn.delivery_date DESC, dn.created_at DESC
+        LIMIT 100
+      `),
+  );
+
+  const prefix = `/c/${resolved.tenant.handle}`;
+
+  return (
+    <main className="flex flex-col gap-6 px-4 py-4 @3xl/main:px-6">
+      <SceneHeader
+        icon={
+          <PackageIcon className="size-5 text-chart-1" aria-hidden="true" />
+        }
+        title="Delivery notes"
+        description="Dispatched shipments and challans linked to sales orders and invoices."
+      />
+      <Frame>
+        <FrameHeader>
+          <FrameTitle>Dispatched delivery notes ({rows.length})</FrameTitle>
+        </FrameHeader>
+        <FramePanel className="p-0">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Delivery Note #</TableHead>
+                <TableHead>Customer</TableHead>
+                <TableHead>Date</TableHead>
+                <TableHead>Sales Order</TableHead>
+                <TableHead>Status</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {rows.length === 0 ? (
+                <TableRow>
+                  <TableCell
+                    colSpan={5}
+                    className="py-8 text-center text-sm text-muted-foreground"
+                  >
+                    No delivery notes posted yet. Open a confirmed sales order
+                    to dispatch a delivery note.
+                  </TableCell>
+                </TableRow>
+              ) : (
+                rows.map((r) => (
+                  <TableRow key={r.id}>
+                    <TableCell className="text-sm font-medium tabular-nums">
+                      {r.dn_number}
+                    </TableCell>
+                    <TableCell className="text-sm">{r.customer_name}</TableCell>
+                    <TableCell className="text-sm tabular-nums">
+                      <DateText value={r.delivery_date} />
+                    </TableCell>
+                    <TableCell className="text-sm">
+                      {r.order_id && r.order_number ? (
+                        <Button
+                          variant="link"
+                          size="sm"
+                          className="h-auto p-0 tabular-nums"
+                          render={
+                            <Link
+                              href={`${prefix}/sales/orders/${r.order_id}`}
+                            />
+                          }
+                        >
+                          {r.order_number}
+                        </Button>
+                      ) : (
+                        "—"
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant="success-light">{r.status}</Badge>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </FramePanel>
+      </Frame>
+    </main>
+  );
+}

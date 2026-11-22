@@ -27,6 +27,7 @@
     "./cpc/types": "./src/cpc/types.ts",
     "./billwise": "./src/billwise/index.ts",
     "./billwise/types": "./src/billwise/types.ts",
+    "./sales-order": "./src/sales-order/index.ts",
     "./ai": "./src/ai/index.ts",
     "./gst": "./src/gst/index.ts",
     "./automation": "./src/automation/index.ts",

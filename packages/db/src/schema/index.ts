@@ -19,3 +19,4 @@ export * from "./nav-favorites";
 export * from "./cpc";
 export * from "./studio";
 export * from "./billwise";
+export * from "./sales-order";
