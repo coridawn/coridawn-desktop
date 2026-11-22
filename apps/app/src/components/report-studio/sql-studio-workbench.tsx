@@ -480,8 +480,8 @@ export function SqlStudioWorkbench({
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs text-muted-foreground">
-          RLS tenant-isolated via <code className="font-mono">app</code> role ·{" "}
-          {schema.limits.timeoutMs / 1000}s timeout · max{" "}
+          RLS tenant-isolated via <code className="tabular-nums">app</code> role
+          · {schema.limits.timeoutMs / 1000}s timeout · max{" "}
           {schema.limits.maxRows} rows
         </span>
         <Button

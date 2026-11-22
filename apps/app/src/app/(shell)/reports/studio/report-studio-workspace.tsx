@@ -26,6 +26,7 @@ import type { ReportingSchemaPayload } from "@indisoftpro/services/reports/sql-e
 import { sanitizeCsvCell } from "@indisoftpro/ui/components/data-grid";
 import type { DataGridFeatures } from "@indisoftpro/ui/components/reui/data-grid/data-grid";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
+import { DateField } from "@indisoftpro/ui/components/ui/date-field";
 import {
   Alert,
   AlertAction,
@@ -723,28 +724,26 @@ export function ReportStudioWorkspace({
               <div className="grid grid-cols-2 gap-3 sm:col-span-2">
                 <div className="space-y-1.5">
                   <Label htmlFor="studio-from">From</Label>
-                  <Input
+                  <DateField
                     id="studio-from"
-                    type="date"
                     value={visualSpec.fromDate ?? ""}
-                    onChange={(e) =>
+                    onChange={(val) =>
                       setVisualSpec((prev) => ({
                         ...prev,
-                        fromDate: e.target.value,
+                        fromDate: val,
                       }))
                     }
                   />
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="studio-to">To</Label>
-                  <Input
+                  <DateField
                     id="studio-to"
-                    type="date"
                     value={visualSpec.toDate ?? ""}
-                    onChange={(e) =>
+                    onChange={(val) =>
                       setVisualSpec((prev) => ({
                         ...prev,
-                        toDate: e.target.value,
+                        toDate: val,
                       }))
                     }
                   />
@@ -764,9 +763,9 @@ export function ReportStudioWorkspace({
               </FrameTitle>
               <FrameDescription>
                 Write tenant-isolated SELECT / CTE queries against curated{" "}
-                <code className="font-mono text-xs">reporting.rpt_*</code> views
-                under a strict read-only Postgres transaction with automatic
-                cost &amp; timeout protection.
+                <code className="tabular-nums text-xs">reporting.rpt_*</code>{" "}
+                views under a strict read-only Postgres transaction with
+                automatic cost &amp; timeout protection.
               </FrameDescription>
             </FrameHeader>
             <FramePanel>

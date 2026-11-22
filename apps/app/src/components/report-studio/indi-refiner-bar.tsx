@@ -182,7 +182,7 @@ export function IndiRefinerBar({
             </div>
           </div>
 
-          <div className="max-h-44 overflow-auto rounded-md border border-border/60 bg-muted/30 p-2 font-mono text-xs leading-relaxed">
+          <div className="max-h-44 overflow-auto rounded-md border border-border/60 bg-muted/30 p-2 tabular-nums text-xs leading-relaxed">
             {diffLines.map((line, idx) => (
               <div
                 key={idx}

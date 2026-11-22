@@ -182,7 +182,7 @@ export function SqlResultsPanel({
     return result.columns.map((colKey) => ({
       id: colKey,
       accessorFn: (row) => row[colKey] ?? "",
-      header: () => <span className="font-mono text-xs">{colKey}</span>,
+      header: () => <span className="tabular-nums text-xs">{colKey}</span>,
       cell: ({ row }) => {
         const val = row.original[colKey];
         if (val === null || val === undefined) {
@@ -422,7 +422,7 @@ export function SqlResultsPanel({
                   return (
                     <Card key={colKey}>
                       <CardHeader>
-                        <CardTitle className="font-mono text-xs text-muted-foreground">
+                        <CardTitle className="tabular-nums text-xs text-muted-foreground">
                           {colKey}
                         </CardTitle>
                       </CardHeader>

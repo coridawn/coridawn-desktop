@@ -14,6 +14,7 @@ import {
 } from "@indisoftpro/ui/components/ui/alert";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
+import { DateField } from "@indisoftpro/ui/components/ui/date-field";
 import {
   Frame,
   FrameDescription,
@@ -241,15 +242,11 @@ export function BillReferenceTermsCard({
               {instalments.map((inst, idx) => (
                 <div key={inst.id} className="flex items-center gap-2 text-xs">
                   <span className="w-6 text-muted-foreground">#{idx + 1}</span>
-                  <Input
-                    size="sm"
-                    type="date"
+                  <DateField
                     value={inst.dueDate}
-                    onChange={(e) => {
+                    onChange={(val) => {
                       const next = instalments.map((x) =>
-                        x.id === inst.id
-                          ? { ...x, dueDate: e.target.value }
-                          : x,
+                        x.id === inst.id ? { ...x, dueDate: val } : x,
                       );
                       setInstalments(next);
                       onInstalmentsChange?.(next);

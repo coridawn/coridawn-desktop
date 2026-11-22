@@ -712,7 +712,7 @@ export function SqlEditorCard({
                       className="h-auto w-full flex-col items-start gap-0.5 px-2 py-1.5 text-left"
                     >
                       <div className="flex w-full items-center justify-between gap-2">
-                        <span className="font-mono text-xs font-semibold">
+                        <span className="tabular-nums text-xs font-semibold">
                           <HighlightMatch
                             text={item.label}
                             query={completionResult.typedPrefix}
@@ -767,7 +767,7 @@ export function SqlEditorCard({
                 className="flex items-center justify-between gap-3 border-b border-border/50 pb-1.5 text-xs last:border-0"
               >
                 <span className="text-muted-foreground">{sc.desc}</span>
-                <kbd className="rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-xs">
+                <kbd className="rounded border border-border bg-muted px-1.5 py-0.5 tabular-nums text-xs">
                   {sc.keys}
                 </kbd>
               </div>

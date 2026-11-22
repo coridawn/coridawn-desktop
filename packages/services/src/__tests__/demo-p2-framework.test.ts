@@ -452,7 +452,7 @@ describe("Demo P2 — Clock Seam, PRNG, FY Window, Mock Registry & Safety Guards
     expect(sink.map((s) => s.channel)).toEqual(["email", "whatsapp"]);
 
     const ent = await getEntitlements(demoCompanyId);
-    expect(ent.planName).toBe("enterprise");
+    expect(ent.planName).toBe("scale");
     expect(ent.status).toBe("active");
     expect(ent.isReadOnly).toBe(false);
     expect(ent.features.ai_assistant).toBe(true);

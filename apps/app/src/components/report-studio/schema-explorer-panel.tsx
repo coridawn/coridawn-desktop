@@ -122,7 +122,7 @@ export function SchemaExplorerPanel({
                         type="button"
                         size="xs"
                         variant="ghost"
-                        className="flex-1 justify-start gap-1.5 font-mono text-xs"
+                        className="flex-1 justify-start gap-1.5 tabular-nums text-xs"
                       />
                     }
                   >
@@ -163,7 +163,7 @@ export function SchemaExplorerPanel({
                       variant="ghost"
                       data-testid={`schema-col-${v.shortName}-${col.key}`}
                       onClick={() => onInsertText(col.key)}
-                      className="h-auto justify-between py-1 font-mono text-xs"
+                      className="h-auto justify-between py-1 tabular-nums text-xs"
                     >
                       <span className="truncate">{col.key}</span>
                       <span className="text-xs text-muted-foreground">
