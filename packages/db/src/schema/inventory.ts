@@ -347,6 +347,12 @@ export const billAllocation = pgTable("bill_allocation", {
   amount: numeric("amount", { precision: 18, scale: 2 })
     .notNull()
     .default("0.00"),
+  billRefId: uuid("bill_ref_id"),
+  side: text("side"),
+  allocDate: date("alloc_date"),
+  amountPaise: bigint("amount_paise", { mode: "number" }),
+  createdBy: text("created_by"),
+  notes: text("notes"),
   dueDate: date("due_date"),
   creditPeriodDays: integer("credit_period_days"),
   importJobId: uuid("import_job_id"),

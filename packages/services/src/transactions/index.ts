@@ -1,6 +1,10 @@
 import { sql } from "drizzle-orm";
 import Decimal from "decimal.js";
 import {
+  reverseBillAllocationsInTx,
+  syncBillWiseForPostedVoucherInTx,
+} from "../billwise/engine";
+import {
   createDb,
   createSql,
   getActiveClockNow,
@@ -2581,6 +2585,13 @@ export function createTransactionService(deps?: {
       `);
     }
 
+    await syncBillWiseForPostedVoucherInTx(
+      tx,
+      scope.companyId,
+      voucher.id,
+      scope.userId,
+    );
+
     // S-07: Auto-settle paid_full / partly_paid sales & purchases, and default Walk-in cash sales
     // to immediate settlement so Walk-in / Cash Customer doesn't carry a phantom receivable.
     let receiptVoucherId: string | null = null;
@@ -2945,6 +2956,13 @@ export function createTransactionService(deps?: {
             scope.userId,
             originalVoucherId,
             `Reversal for amendment of ${orig.voucher_number}`,
+          );
+
+          await reverseBillAllocationsInTx(
+            tx,
+            scope.companyId,
+            originalVoucherId,
+            scope.userId,
           );
 
           await tx.execute(sql`

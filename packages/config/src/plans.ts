@@ -24,7 +24,18 @@ export type PlanFeatureKey =
   | "ca_audit_export"
   | "sql_report_studio"
   | "multi_company_consolidated"
-  | "priority_audit_exports";
+  | "priority_audit_exports"
+  | "billwise_core"
+  | "billwise_settlement"
+  | "billwise_instalments"
+  | "billwise_reminders"
+  | "billwise_msme"
+  | "sales_quotations"
+  | "sales_orders"
+  | "delivery_notes"
+  | "stock_reservations"
+  | "so_approvals"
+  | "credit_control";
 
 export interface PlanFeatureLine {
   name: string;
@@ -96,6 +107,17 @@ export const PLAN_CATALOG: PlanCatalogEntry[] = [
       sql_report_studio: false,
       multi_company_consolidated: false,
       priority_audit_exports: false,
+      billwise_core: true,
+      billwise_settlement: false,
+      billwise_instalments: false,
+      billwise_reminders: false,
+      billwise_msme: false,
+      sales_quotations: false,
+      sales_orders: false,
+      delivery_notes: false,
+      stock_reservations: false,
+      so_approvals: false,
+      credit_control: false,
     },
     features: [
       {
@@ -160,6 +182,17 @@ export const PLAN_CATALOG: PlanCatalogEntry[] = [
       sql_report_studio: false,
       multi_company_consolidated: false,
       priority_audit_exports: false,
+      billwise_core: true,
+      billwise_settlement: true,
+      billwise_instalments: true,
+      billwise_reminders: true,
+      billwise_msme: true,
+      sales_quotations: true,
+      sales_orders: true,
+      delivery_notes: true,
+      stock_reservations: true,
+      so_approvals: false,
+      credit_control: false,
     },
     features: [
       {
@@ -226,6 +259,17 @@ export const PLAN_CATALOG: PlanCatalogEntry[] = [
       sql_report_studio: false,
       multi_company_consolidated: false,
       priority_audit_exports: false,
+      billwise_core: true,
+      billwise_settlement: true,
+      billwise_instalments: true,
+      billwise_reminders: true,
+      billwise_msme: true,
+      sales_quotations: true,
+      sales_orders: true,
+      delivery_notes: true,
+      stock_reservations: true,
+      so_approvals: true,
+      credit_control: true,
     },
     features: [
       {
@@ -292,6 +336,17 @@ export const PLAN_CATALOG: PlanCatalogEntry[] = [
       sql_report_studio: true,
       multi_company_consolidated: true,
       priority_audit_exports: true,
+      billwise_core: true,
+      billwise_settlement: true,
+      billwise_instalments: true,
+      billwise_reminders: true,
+      billwise_msme: true,
+      sales_quotations: true,
+      sales_orders: true,
+      delivery_notes: true,
+      stock_reservations: true,
+      so_approvals: true,
+      credit_control: true,
     },
     features: [
       {
