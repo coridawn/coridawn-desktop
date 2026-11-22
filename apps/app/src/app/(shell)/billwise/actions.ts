@@ -7,10 +7,15 @@ import { requireFeature, resolvePeriod } from "@indisoftpro/services";
 import {
   allocateHistoricalOnAccountOldestFirst,
   applyAdvance,
+  checkCustomerCreditControl,
   getBillDrawerDetails,
+  getBillWiseOutstandingReport,
   getBillWiseSettings,
+  getMsmePaymentsDueReport,
+  getPartyStatement,
   listOpenBills,
   listOpenCredits,
+  sendBillReminderDraft,
   setBillTerms,
   settleBills,
   suggestAllocations,
@@ -537,6 +542,151 @@ export async function saveOpeningBillsAction(input: {
       error:
         err instanceof Error ? err.message : "Failed to save opening bills.",
       code: "OPENING_BILLS_FAILED",
+    };
+  }
+}
+
+export async function getBillWiseOutstandingAction(input: {
+  side: "receivables" | "payables";
+  asOf?: string;
+}) {
+  const resolved = await resolveTenant();
+  if (!resolved.ok) {
+    return {
+      ok: false as const,
+      error: "Tenant context is not available.",
+      code: "TENANT_BLOCKED",
+    };
+  }
+  try {
+    const data = await getBillWiseOutstandingReport(
+      defaultScope(resolved.tenant),
+      input,
+    );
+    return { ok: true as const, data };
+  } catch (err) {
+    return {
+      ok: false as const,
+      error:
+        err instanceof Error
+          ? err.message
+          : "Failed to load outstanding report.",
+      code: "READ_FAILED",
+    };
+  }
+}
+
+export async function getPartyStatementAction(input: {
+  ledgerId: string;
+  fromDate: string;
+  toDate: string;
+}) {
+  const resolved = await resolveTenant();
+  if (!resolved.ok) {
+    return {
+      ok: false as const,
+      error: "Tenant context is not available.",
+      code: "TENANT_BLOCKED",
+    };
+  }
+  try {
+    const data = await getPartyStatement(defaultScope(resolved.tenant), input);
+    return { ok: true as const, data };
+  } catch (err) {
+    return {
+      ok: false as const,
+      error:
+        err instanceof Error ? err.message : "Failed to load party statement.",
+      code: "READ_FAILED",
+    };
+  }
+}
+
+export async function getMsmeReportAction(asOf?: string) {
+  const resolved = await resolveTenant();
+  if (!resolved.ok) {
+    return {
+      ok: false as const,
+      error: "Tenant context is not available.",
+      code: "TENANT_BLOCKED",
+    };
+  }
+  try {
+    await requireFeature(resolved.tenant.companyId, "billwise_msme");
+    const data = await getMsmePaymentsDueReport(
+      defaultScope(resolved.tenant),
+      asOf,
+    );
+    return { ok: true as const, data };
+  } catch (err) {
+    return {
+      ok: false as const,
+      error: err instanceof Error ? err.message : "Failed to load MSME report.",
+      code: "READ_FAILED",
+    };
+  }
+}
+
+export async function checkCreditControlAction(input: {
+  ledgerId: string;
+  additionalAmountPaise: number;
+  asOf?: string;
+}) {
+  const resolved = await resolveTenant();
+  if (!resolved.ok) {
+    return {
+      ok: false as const,
+      error: "Tenant context is not available.",
+      code: "TENANT_BLOCKED",
+    };
+  }
+  try {
+    const data = await checkCustomerCreditControl(
+      defaultScope(resolved.tenant),
+      input,
+    );
+    return { ok: true as const, data };
+  } catch (err) {
+    return {
+      ok: false as const,
+      error:
+        err instanceof Error ? err.message : "Failed to check credit limit.",
+      code: "CREDIT_CHECK_FAILED",
+    };
+  }
+}
+
+export async function sendBillReminderAction(input: {
+  billRefId: string;
+  channel: "email" | "whatsapp";
+}) {
+  const resolved = await resolveTenant();
+  if (!resolved.ok) {
+    return {
+      ok: false as const,
+      error: "Tenant context is not available.",
+      code: "TENANT_BLOCKED",
+    };
+  }
+  if (resolved.tenant.role === "viewer") {
+    return {
+      ok: false as const,
+      error: "Viewers cannot send payment reminders.",
+      code: "ROLE_FORBIDDEN",
+    };
+  }
+  try {
+    await requireFeature(resolved.tenant.companyId, "billwise_reminders");
+    const data = await sendBillReminderDraft(
+      defaultScope(resolved.tenant),
+      input,
+    );
+    return { ok: true as const, data };
+  } catch (err) {
+    return {
+      ok: false as const,
+      error: err instanceof Error ? err.message : "Failed to queue reminder.",
+      code: "REMINDER_FAILED",
     };
   }
 }
