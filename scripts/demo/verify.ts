@@ -4,6 +4,7 @@ import Decimal from "decimal.js";
 import type { IsoDate, ReportScope } from "../../packages/contracts/src/index";
 import type { createSql } from "../../packages/db/src/index";
 import { verifyCpcGlReconciliation } from "../../packages/services/src/cpc/index";
+import { verifyBillWiseReconciliation } from "../../packages/services/src/billwise/index";
 import { createReportQueries } from "../../packages/services/src/report-queries";
 import { createStockValuation } from "../../packages/services/src/stock/valuation";
 import { computeDemoFyWindows } from "./framework/clock";
@@ -350,6 +351,27 @@ export async function verifyDemoShowcase(
     name: "Scale Plan, Notifications, Home Canvas & Report Studio",
     passed: scaleAndLaunchOk,
     detail: `plan=${subRow?.plan_name ?? "none"}, notifs=${notifStats?.total ?? 0} (approvals=${notifStats?.approvals ?? 0}), canvas=${studioStats?.layouts ?? 0}/${studioStats?.custom_cards ?? 0}, studio=${studioStats?.visual_reports ?? 0}+${studioStats?.sql_reports ?? 0}`,
+  });
+
+  // 15. Bill-Wise Reconciliation & Sales Order Cycle
+  const bwRecon = await verifyBillWiseReconciliation(ownerScope);
+  const [soStats] = await sql<
+    { quotes: string; orders: string; dns: string }[]
+  >`
+    SELECT
+      (SELECT COUNT(*)::text FROM sales_quotation WHERE company_id = ${spec.companyId}::uuid) AS quotes,
+      (SELECT COUNT(*)::text FROM sales_order WHERE company_id = ${spec.companyId}::uuid) AS orders,
+      (SELECT COUNT(*)::text FROM delivery_note WHERE company_id = ${spec.companyId}::uuid) AS dns
+  `;
+  checks.push({
+    id: 15,
+    name: "Bill-Wise Ledger Reconciliation & Sales Order Cycle",
+    passed:
+      bwRecon.mismatches.length === 0 &&
+      Number(soStats?.quotes ?? 0) >= 1 &&
+      Number(soStats?.orders ?? 0) >= 2 &&
+      Number(soStats?.dns ?? 0) >= 1,
+    detail: `mismatches=${bwRecon.mismatches.length}, quotes=${soStats?.quotes ?? 0}, orders=${soStats?.orders ?? 0}, dns=${soStats?.dns ?? 0}`,
   });
 
   return {

@@ -104,12 +104,13 @@ export async function exportFullTallyXml(
     const lines = await tx.execute<{
       line_id: string;
       voucher_id: string;
+      account_id: string;
       account_name: string;
       debit: string;
       credit: string;
     }>(sql`
-      SELECT vl.id::text AS line_id, vl.voucher_id, a.name AS account_name,
-             vl.debit::text, vl.credit::text
+      SELECT vl.id::text AS line_id, vl.voucher_id, vl.account_id::text AS account_id,
+             a.name AS account_name, vl.debit::text, vl.credit::text
       FROM voucher_line vl
       JOIN voucher v ON v.id = vl.voucher_id AND v.company_id = vl.company_id
       JOIN account a ON a.id = vl.account_id AND a.company_id = vl.company_id
@@ -193,6 +194,39 @@ export async function exportFullTallyXml(
         amountPaise: Number(a.amount_paise),
       });
       byCat.set(a.category_name, list);
+    }
+
+    const billAllocs = await tx.execute<{
+      voucher_id: string;
+      account_id: string;
+      bill_name: string;
+      bill_type: string | null;
+      amount: string;
+    }>(sql`
+      SELECT ba.voucher_id::text AS voucher_id,
+             ba.account_id::text AS account_id,
+             ba.bill_name,
+             ba.bill_type,
+             ba.amount::text AS amount
+      FROM bill_allocation ba
+      JOIN voucher v ON v.id = ba.voucher_id AND v.company_id = ba.company_id
+      WHERE ba.company_id = ${scope.companyId}::uuid
+        AND v.status = 'posted'
+        AND v.is_cancelled = false
+        AND v.date >= ${fromDate}::date
+        AND v.date <= ${toDate}::date
+      ORDER BY ba.created_at ASC
+    `);
+
+    const billsByVoucherAccount = new Map<
+      string,
+      Array<{ bill_name: string; bill_type: string | null; amount: string }>
+    >();
+    for (const b of billAllocs) {
+      const k = `${b.voucher_id}:${b.account_id}`;
+      const list = billsByVoucherAccount.get(k) ?? [];
+      list.push(b);
+      billsByVoucherAccount.set(k, list);
     }
 
     type LineRow = (typeof lines)[number];
@@ -324,6 +358,27 @@ export async function exportFullTallyXml(
               );
             }
             parts.push(`              </CATEGORYALLOCATIONS.LIST>`);
+          }
+        }
+
+        const billList = billsByVoucherAccount.get(`${v.id}:${ln.account_id}`);
+        if (billList && billList.length > 0) {
+          const tallyBillType: Record<string, string> = {
+            new_ref: "New Ref",
+            against_ref: "Agst Ref",
+            advance: "Advance",
+            on_account: "On Account",
+          };
+          for (const b of billList) {
+            const bDec = new Decimal(b.amount || "0");
+            const bAmt = isDr ? bDec.neg().toFixed(2) : bDec.toFixed(2);
+            parts.push(
+              `              <BILLALLOCATIONS.LIST>`,
+              `                <NAME>${escapeXml(b.bill_name)}</NAME>`,
+              `                <BILLTYPE>${tallyBillType[b.bill_type ?? "new_ref"] ?? "New Ref"}</BILLTYPE>`,
+              `                <AMOUNT>${bAmt}</AMOUNT>`,
+              `              </BILLALLOCATIONS.LIST>`,
+            );
           }
         }
 

@@ -63,6 +63,7 @@ import {
 } from "@/app/(shell)/parties/actions";
 import { useAssistantPageContext } from "@/components/shell/ai-panel-context";
 import { StarToggle } from "@/components/shell/star-toggle";
+import { OpeningBillBreakupEditor } from "@/components/billwise/opening-bill-breakup-editor";
 import { EditPartyDialog } from "./parties-screen";
 
 const CHANNELS: { value: ReminderDraft["channel"]; label: string }[] = [
@@ -652,6 +653,25 @@ export function PartyProfileView({
               </ul>
             )}
           </section>
+
+          {canWrite && (
+            <OpeningBillBreakupEditor
+              ledgerId={party.accountId}
+              booksBeginDate="2025-04-01"
+              ledgerOpeningPaise={Math.round(
+                Math.abs(Number(party.openingBalance || 0)) * 100,
+              )}
+              ledgerOpeningSide={
+                party.side === "debtor"
+                  ? Number(party.openingBalance || 0) >= 0
+                    ? "Dr"
+                    : "Cr"
+                  : Number(party.openingBalance || 0) >= 0
+                    ? "Cr"
+                    : "Dr"
+              }
+            />
+          )}
         </div>
 
         {/* Right Rail Column (1/3 width — Twins 10 & 11) */}

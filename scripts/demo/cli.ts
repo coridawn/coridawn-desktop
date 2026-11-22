@@ -10,6 +10,7 @@ import {
   resolveDemoSpecs,
 } from "./framework/safety";
 import { seedShowcaseCpcLayer } from "./showcase/cpc-layer";
+import { seedShowcaseBillWiseAndSalesLayer } from "./showcase/billwise-layer";
 import { seedShowcaseFoundation } from "./showcase/foundation";
 import { seedShowcaseTransactions } from "./showcase/simulator";
 import { seedStarterCompany } from "./starter/seed-starter";
@@ -234,6 +235,13 @@ async function runCli(argv: string[]): Promise<void> {
           (r) =>
             `${r.rentCycleRunCount + r.itCycleRunCount} cycle runs, 4 PO slabs`,
         );
+        const bw = await logger.phase(
+          `Seed ${spec.slug} bill-wise ageing, MSME 43B(h) & sales orders`,
+          () => seedShowcaseBillWiseAndSalesLayer(sql, state),
+          (r) =>
+            `${r.quotationsCreated} quotes, ${r.salesOrdersCreated} SOs, ${r.deliveryNotesCreated} DNs, reconciled=${r.reconciled}`,
+        );
+        void bw;
         await markDemoSeedCompleted(
           sql,
           spec.companyId,

@@ -15,6 +15,8 @@ import {
 } from "@indisoftpro/services/ai";
 import { createStockValuation } from "@indisoftpro/services/stock";
 import { getProcurementSettings } from "@indisoftpro/services/procurement";
+import { getBillWiseSettings } from "@indisoftpro/services/billwise";
+import { BillWiseSettingsCard } from "@/components/billwise/billwise-settings-card";
 import { AssistantNotesSettings } from "@/modules/settings/assistant-notes-settings";
 import { FiscalYearSettings } from "@/modules/settings/fiscal-year-settings";
 import { AiSettings } from "@/modules/settings/ai-settings";
@@ -98,6 +100,7 @@ export default async function SettingsPage({
     checklistRes,
     sessionsRes,
     cpcRes,
+    billWiseSettings,
   ] = await Promise.all([
     item.id === "books" ? getFiscalYearsAction() : Promise.resolve(null),
     item.id === "assistant" ? getAiSettingsAction() : Promise.resolve(null),
@@ -113,6 +116,9 @@ export default async function SettingsPage({
     item.id === "profile" ? getSetupChecklistAction() : Promise.resolve(null),
     item.id === "team" ? listActiveSessionsAction() : Promise.resolve(null),
     item.id === "cpc" ? getCpcBootstrapAction() : Promise.resolve(null),
+    item.id === "books"
+      ? getBillWiseSettings(scopeFor(tenant))
+      : Promise.resolve(null),
   ]);
   const bundle = bundleRes.ok ? bundleRes.data : null;
   const booksHealth = booksHealthRes?.ok ? booksHealthRes.data : null;
@@ -160,6 +166,12 @@ export default async function SettingsPage({
               <ProcurementSettingsPanel
                 initial={procSettings}
                 canManage={bundle.canManage}
+              />
+            )}
+            {billWiseSettings && (
+              <BillWiseSettingsCard
+                initialSettings={billWiseSettings}
+                canEdit={bundle?.canManage ?? false}
               />
             )}
           </div>
