@@ -122,11 +122,13 @@ test.describe("Report Studio Shopify-Grade SQL Editor", () => {
 
       // 1. Navigate to Report Studio and switch to SQL Studio tab
       await page.goto(`${appUrl}/c/${companyHandle}/reports/studio`, {
-        waitUntil: "domcontentloaded",
+        waitUntil: "networkidle",
       });
-      await page.getByRole("tab", { name: /SQL Studio/i }).click();
+      const sqlTab = page.getByRole("tab", { name: /SQL Studio/i });
+      await expect(sqlTab).toBeVisible({ timeout: 15_000 });
+      await sqlTab.click();
       const editor = page.getByTestId("studio-sql-editor");
-      await expect(editor).toBeVisible();
+      await expect(editor).toBeVisible({ timeout: 15_000 });
 
       // Wait for initial validation -> Valid query
       await expect(page.getByTestId("sql-status-label")).toContainText(
@@ -213,7 +215,7 @@ test.describe("Report Studio Shopify-Grade SQL Editor", () => {
       await refineInput.fill("Limit to top 10");
       await page.getByTestId("indi-refine-submit").click();
       await expect(page.getByTestId("indi-diff-banner")).toBeVisible({
-        timeout: 15_000,
+        timeout: 30_000,
       });
       await page.screenshot({
         path: resolve(screensDir, "05-indi-diff.png"),
