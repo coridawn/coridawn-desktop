@@ -5,14 +5,22 @@ import { broadcastLogout } from "@indisoftpro/auth/client";
 
 export function LogoutClient() {
   useEffect(() => {
+    const controller = new AbortController();
     void fetch("/api/auth/logout", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: "{}",
-    }).finally(() => {
-      broadcastLogout();
-      window.location.replace("/sign-in");
-    });
+      signal: controller.signal,
+    })
+      .catch(() => {})
+      .finally(() => {
+        if (controller.signal.aborted) return;
+        broadcastLogout();
+        window.location.replace("/sign-in");
+      });
+    return () => {
+      controller.abort();
+    };
   }, []);
 
   return (

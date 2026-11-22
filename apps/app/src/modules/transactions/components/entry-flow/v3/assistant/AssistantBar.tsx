@@ -9,7 +9,6 @@ import {
   XIcon,
   CheckIcon,
   ArrowRightIcon,
-  LoaderIcon,
   AlertTriangleIcon,
   UsersIcon,
   PlusIcon,

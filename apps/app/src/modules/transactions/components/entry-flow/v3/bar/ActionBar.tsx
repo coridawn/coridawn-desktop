@@ -23,7 +23,6 @@ import {
   ViewIcon,
   HelpCircleIcon,
   TrashIcon,
-  LoaderIcon,
   SlidersIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { cn } from "@indisoftpro/ui/lib/utils";
@@ -98,7 +97,7 @@ export function ActionBar({
   disableSaveDraft = false,
   showPostOptions = true,
   primaryActionLabel = "Post",
-  primaryPendingLabel = "Posting...",
+  primaryPendingLabel: _primaryPendingLabel = "Posting...",
   postTooltip,
   viewMode = "paper",
   onViewModeChange,

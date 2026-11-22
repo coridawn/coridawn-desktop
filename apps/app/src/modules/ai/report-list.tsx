@@ -14,7 +14,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@indisoftpro/ui/components/ui/select";
-import { Spinner } from "@indisoftpro/ui/components/ui/spinner";
 import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
 import type { ReportSummary } from "@indisoftpro/services/ai";
 import { createAiReportAction } from "@/app/(shell)/reports/ai/actions";

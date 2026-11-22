@@ -15,7 +15,6 @@ import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import {
   CreditCardIcon,
   CheckIcon,
-  LoaderIcon,
   LockIcon,
   CopyIcon,
   AlertTriangleIcon,

@@ -155,7 +155,7 @@ export function PromptInput({
   lastUserMessage,
   pending = false,
   disabled = false,
-  placeholder = "Work with Indi",
+  placeholder = "Work with Indisoftpro Copilot",
   ariaLabel = "Ask Indi",
   maxLength = 1500,
   slashCommands = DEFAULT_INDI_SLASH_COMMANDS,
@@ -402,7 +402,7 @@ export function PromptInput({
 
       <InputGroup className="flex-col items-stretch overflow-hidden rounded-card bg-card shadow-sm">
         {(attachmentSlot || mentions.length > 0 || interimVoice) && (
-          <div className="flex flex-wrap items-center gap-1.5 border-b border-border/50 px-2.5 py-1.5">
+          <div className="flex flex-wrap items-center gap-1.5 px-2.5 py-1.5">
             {attachmentSlot}
             {mentions.map((m) => (
               <Badge key={m.id} variant="secondary" className="gap-1">
@@ -438,7 +438,7 @@ export function PromptInput({
           placeholder={placeholder}
           rows={1}
           value={value}
-          className="min-h-11 max-h-30 resize-none px-3 py-2 text-sm"
+          className="min-h-11 max-h-30 resize-none text-sm"
         />
 
         <InputGroupAddon

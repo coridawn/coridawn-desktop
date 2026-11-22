@@ -6,7 +6,6 @@ import {
   getWebAuthnPasskeyAssertion,
 } from "@indisoftpro/auth/client";
 import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import {
   Card,
@@ -29,7 +28,6 @@ import {
   LockIcon,
   MailIcon,
   PhoneIcon,
-  TriangleAlertIcon,
   GoogleIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 

@@ -39,11 +39,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import type { DataGridFeatures } from "@indisoftpro/ui/components/reui/data-grid/data-grid";
 import { DataGridColumnHeader } from "@indisoftpro/ui/components/reui/data-grid/data-grid-column-header";
 import { RecordDataGrid } from "@/components/patterns/record-data-grid";
-import {
-  AlertTriangleIcon,
-  FileTextIcon,
-  PlusIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+import { FileTextIcon, PlusIcon } from "@indisoftpro/ui/components/ui/icons";
 import {
   createChargeMasterAction,
   updateChargeMasterAction,

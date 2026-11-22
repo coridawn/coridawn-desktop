@@ -37,9 +37,7 @@ import { Button } from "@indisoftpro/ui/components/ui/button";
 import { DateField } from "@indisoftpro/ui/components/ui/date-field";
 import { FramePanel } from "@indisoftpro/ui/components/ui/frame";
 import {
-  AlertTriangleIcon,
   CalendarIcon,
-  CheckCircle2Icon,
   DownloadIcon,
   FileTextIcon,
   SettingsIcon,

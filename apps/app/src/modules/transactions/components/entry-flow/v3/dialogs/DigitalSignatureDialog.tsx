@@ -18,7 +18,6 @@ import {
   FileTextIcon,
   TrashIcon,
   CheckIcon,
-  LoaderIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { cn } from "@indisoftpro/ui/lib/utils";
 import type { CompanyInvoiceProfile } from "../../types";

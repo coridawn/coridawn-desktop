@@ -12,7 +12,6 @@ import {
   CheckIcon,
   CopyIcon,
   ShareIcon,
-  LoaderIcon,
   CheckCircle2Icon,
   ReceiptIcon,
   SlidersIcon,

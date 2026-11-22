@@ -44,7 +44,6 @@ import {
   AlertDialogPopup,
   AlertDialogTitle,
 } from "@indisoftpro/ui/components/ui/alert-dialog";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Skeleton } from "@indisoftpro/ui/components/ui/skeleton";
@@ -419,7 +418,7 @@ export function IndiWorkspace({
     }
   };
 
-  const starterSuggestions = React.useMemo(
+  const _starterSuggestions = React.useMemo(
     () =>
       getStarterSuggestionsForRoute(
         pageContext.pathname,
@@ -606,18 +605,14 @@ export function IndiWorkspace({
               )}
             </Button>
 
-            <SparklesIcon
-              className="size-4 shrink-0 text-ai"
-              weight="fill"
-              aria-hidden="true"
-            />
             <span
               data-testid="ai-panel-title"
               className="truncate text-sm font-semibold text-foreground"
             >
-              {showHistory ? "Conversations" : chatTitle || "Indi"}
+              {showHistory
+                ? "Conversations"
+                : chatTitle || "Indisoftpro Copilot"}
             </span>
-            <Badge variant="secondary">Indi</Badge>
           </div>
 
           <div className="flex shrink-0 items-center gap-1.5">
@@ -801,27 +796,13 @@ export function IndiWorkspace({
               >
                 <div className="flex flex-col items-center gap-3">
                   <SparklesIcon
-                    className="size-8 text-ai"
+                    className="size-10 text-ai"
                     weight="fill"
                     aria-hidden="true"
                   />
-                  <div className="flex flex-col items-center gap-1">
-                    <h3 className="text-lg font-medium text-foreground">
-                      Where should we begin?
-                    </h3>
-                    <p className="text-xs text-muted-foreground">
-                      Active screen: {pageContext.pageTitle}
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap justify-center gap-1.5 pt-1">
-                    {starterSuggestions.map((s) => (
-                      <Suggestion
-                        key={s}
-                        suggestion={s}
-                        onClick={(val) => void handleSubmitText(val)}
-                      />
-                    ))}
-                  </div>
+                  <h3 className="text-2xl font-medium text-foreground">
+                    Where should we begin?
+                  </h3>
                 </div>
               </ConversationEmptyState>
             )}
@@ -903,7 +884,7 @@ export function IndiWorkspace({
 
       {/* Composer */}
       {!showHistory && (
-        <div className="flex shrink-0 flex-col gap-2 border-t border-border/40 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <div className="flex shrink-0 flex-col gap-2 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           {followUpSuggestions.length > 0 && (
             <Suggestions>
               {followUpSuggestions.map((s) => (

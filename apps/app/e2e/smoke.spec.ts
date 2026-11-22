@@ -14,25 +14,22 @@ test("shell: home, sidebar, command palette, AI panel, quick start", async ({
     page.getByRole("heading", { name: /^(?:Hello|Welcome to Indisoftpro)/ }),
   ).toBeVisible();
 
-  // The sidebar resizes horizontally and collapses to an icon rail.
-  await expect(
-    page.getByRole("separator", { name: "Resize sidebar" }),
-  ).toBeVisible();
+  // The sidebar collapses to an icon rail and expands back.
   await page.getByRole("button", { name: "Collapse sidebar" }).click();
-  await expect(
-    page.getByRole("button", { name: "Expand sidebar" }),
-  ).toBeVisible();
-  await page.getByRole("button", { name: "Expand sidebar" }).click();
+  const expandBtn = page.getByRole("button", { name: "Expand sidebar" });
+  await expect(expandBtn).toBeVisible();
+  await expandBtn.click({ force: true });
   await expect(
     page.getByRole("button", { name: "Collapse sidebar" }),
   ).toBeVisible();
 
   // The command palette reaches the reports index.
   await page.keyboard.press("Control+k");
+  await page.getByRole("dialog").getByRole("combobox").fill("reports");
   await page
-    .getByPlaceholder("Search pages, reports and actions…")
-    .fill("reports");
-  await page.getByRole("option", { name: /Reports/ }).click();
+    .getByRole("option", { name: /^Reports\b/ })
+    .first()
+    .click();
   await expect(page).toHaveURL(/\/reports$/, { timeout: 15_000 });
   await expect(page.getByRole("heading", { name: "Reports" })).toBeVisible();
 

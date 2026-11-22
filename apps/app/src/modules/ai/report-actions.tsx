@@ -4,7 +4,6 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Spinner } from "@indisoftpro/ui/components/ui/spinner";
 import {
   deleteAiReportAction,
   refreshAiReportAction,

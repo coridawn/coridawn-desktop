@@ -1,61 +1,177 @@
 "use client";
 
 import { cva, type VariantProps } from "class-variance-authority";
-import type * as React from "react";
+import * as React from "react";
 import { cn } from "@indisoftpro/ui/lib/utils";
-import { Input, type InputProps } from "@indisoftpro/ui/components/ui/input";
+import {
+  Input,
+  inputControlVariants,
+  type InputProps,
+  type InputSize,
+  type InputVariant,
+} from "@indisoftpro/ui/components/ui/input";
 import {
   Textarea,
   type TextareaProps,
 } from "@indisoftpro/ui/components/ui/textarea";
 
-const inputGroupAddonVariants = cva(
-  "flex h-auto cursor-text select-none items-center justify-center gap-2 [&>kbd]:rounded-[calc(var(--radius-control)-2px)] in-[[data-slot=input-group]:has([data-slot=input-control],[data-slot=textarea-control])]:[&_svg:not([class*='size-'])]:size-4 [&_svg]:-mx-0.5 not-has-[button]:**:[svg:not([class*='opacity-'])]:opacity-80",
+const InputGroupContext = React.createContext<{ size: InputSize }>({
+  size: "default",
+});
+
+/**
+ * Composite field wrapper modeled directly on `inputControlVariants` so single-line
+ * inputs, prefix/suffix controls, and multi-line composers share identical heights,
+ * variants (`outline` · `soft` · `ghost`), focus rings, and state treatments as `<Input>`.
+ */
+export const inputGroupVariants = cva(
+  [
+    "min-w-0",
+    // Switch to full-width vertical stacking when hosting a textarea or block addons
+    "has-[textarea]:h-auto has-[textarea]:flex-col has-[textarea]:items-stretch",
+    "has-data-[align=block-start]:h-auto has-data-[align=block-start]:flex-col has-data-[align=block-start]:items-stretch",
+    "has-data-[align=block-end]:h-auto has-data-[align=block-end]:flex-col has-data-[align=block-end]:items-stretch",
+    // Normalize inner unstyled <Input> / <Textarea> wrappers so fields stretch cleanly
+    "*:has(>[data-slot=input]):flex *:has(>[data-slot=input]):h-full *:has(>[data-slot=input]):min-w-0 *:has(>[data-slot=input]):flex-1 *:has(>[data-slot=input]):items-center",
+    "*:has(>[data-slot=textarea]):flex *:has(>[data-slot=textarea]):w-full *:has(>[data-slot=textarea]):min-w-0 *:has(>[data-slot=textarea]):flex-1 *:has(>[data-slot=textarea]):flex-col",
+    // Coordinate inner input padding when adjacent inline or block addons are present
+    "has-data-[align=inline-start]:[&_[data-slot=input]]:ps-1.5",
+    "has-data-[align=inline-end]:[&_[data-slot=input]]:pe-1.5",
+    "has-data-[align=block-start]:[&_[data-slot=input]]:pt-1.5 has-data-[align=block-start]:[&_[data-slot=textarea]]:pt-1.5",
+    "has-data-[align=block-end]:[&_[data-slot=input]]:pb-1.5 has-data-[align=block-end]:[&_[data-slot=textarea]]:pb-1.5",
+    // Default textarea behavior inside composite groups
+    "[&_[data-slot=textarea]]:min-h-20 [&_[data-slot=textarea]]:w-full [&_[data-slot=textarea]]:resize-none [&_[data-slot=textarea]]:bg-transparent [&_[data-slot=textarea]]:py-2 [&_[data-slot=textarea]]:outline-none",
+  ],
   {
     defaultVariants: {
-      align: "inline-start",
+      size: "default",
+      variant: "outline",
     },
     variants: {
-      align: {
-        "block-end":
-          "order-last w-full justify-start px-[calc(--spacing(3)-1px)] pb-[calc(--spacing(3)-1px)] [.border-t]:pt-[calc(--spacing(3)-1px)] [[data-size=sm]+&]:px-[calc(--spacing(2.5)-1px)]",
-        "block-start":
-          "order-first w-full justify-start px-[calc(--spacing(3)-1px)] pt-[calc(--spacing(3)-1px)] [.border-b]:pb-[calc(--spacing(3)-1px)] [[data-size=sm]+&]:px-[calc(--spacing(2.5)-1px)]",
-        "inline-end":
-          "order-last pe-[calc(--spacing(3)-1px)] has-[>:last-child[data-slot=badge]]:-me-1.5 has-[>button]:-me-2 has-[>kbd:last-child]:me-[-0.35rem] [[data-size=sm]+&]:pe-[calc(--spacing(2.5)-1px)]",
-        "inline-start":
-          "order-first ps-[calc(--spacing(3)-1px)] has-[>:last-child[data-slot=badge]]:-ms-1.5 has-[>button]:-ms-2 has-[>kbd:last-child]:ms-[-0.35rem] [[data-size=sm]+&]:ps-[calc(--spacing(2.5)-1px)]",
+      size: {
+        xs: "",
+        sm: "",
+        default: "",
+        lg: "",
+        xl: "",
+      },
+      variant: {
+        outline: "",
+        soft: "",
+        ghost: "",
       },
     },
   },
 );
 
+export const inputGroupAddonVariants = cva(
+  [
+    "flex shrink-0 cursor-text select-none items-center justify-center gap-1.5 text-muted-foreground",
+    "[&>kbd]:rounded-option",
+    "[&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+    "not-has-[button]:[&_svg:not([class*='opacity-'])]:opacity-80",
+  ],
+  {
+    compoundVariants: [
+      { align: "inline-start", size: ["xs", "sm"], className: "ps-2.5" },
+      { align: "inline-start", size: "default", className: "ps-3" },
+      { align: "inline-start", size: ["lg", "xl"], className: "ps-3.5" },
+      { align: "inline-end", size: ["xs", "sm"], className: "pe-2.5" },
+      { align: "inline-end", size: "default", className: "pe-3" },
+      { align: "inline-end", size: ["lg", "xl"], className: "pe-3.5" },
+      {
+        align: ["block-start", "block-end"],
+        size: ["xs", "sm"],
+        className: "px-2.5",
+      },
+      {
+        align: ["block-start", "block-end"],
+        size: "default",
+        className: "px-3",
+      },
+      {
+        align: ["block-start", "block-end"],
+        size: ["lg", "xl"],
+        className: "px-3.5",
+      },
+    ],
+    defaultVariants: {
+      align: "inline-start",
+      size: "default",
+    },
+    variants: {
+      align: {
+        "inline-start":
+          "order-first has-[>:first-child[data-slot=badge]]:-ms-1 has-[>button:first-child]:-ms-1.5 has-[>kbd:first-child]:-ms-1",
+        "inline-end":
+          "order-last has-[>:last-child[data-slot=badge]]:-me-1 has-[>button:last-child]:-me-1.5 has-[>kbd:last-child]:-me-1",
+        "block-start":
+          "order-first w-full justify-start pt-2.5 [.border-b]:pb-2.5",
+        "block-end":
+          "order-last w-full justify-start pb-2.5 [.border-t]:pt-2.5",
+      },
+      size: {
+        xs: "text-label",
+        sm: "text-label",
+        default: "text-label",
+        lg: "text-body",
+        xl: "text-body",
+      },
+    },
+  },
+);
+
+export type InputGroupSize = InputSize;
+export type InputGroupVariant = InputVariant;
+
+export interface InputGroupProps extends React.ComponentProps<"div"> {
+  size?: InputGroupSize;
+  variant?: InputGroupVariant;
+}
+
 export function InputGroup({
   className,
+  size = "default",
+  variant = "outline",
   ...props
-}: React.ComponentProps<"div">): React.ReactElement {
+}: InputGroupProps): React.ReactElement {
+  const dataSize = props["data-size" as keyof typeof props] as
+    InputGroupSize | undefined;
+  const resolvedSize: InputGroupSize = size ?? dataSize ?? "default";
+
   return (
-    <div
-      className={cn(
-        "relative inline-flex h-control-default data-[size=xs]:h-control-xs data-[size=sm]:h-control-sm data-[size=lg]:h-control-lg data-[size=xl]:h-control-xl w-full min-w-0 items-center border-0 rounded-control bg-surface text-label text-foreground shadow-input transition-shadow duration-fast hover:shadow-input-strong has-[input:focus,textarea:focus]:shadow-input-focus focus-within:shadow-input-focus has-[input[aria-invalid],textarea[aria-invalid]]:shadow-input-critical has-[input:focus,textarea:focus]:has-[input[aria-invalid],textarea[aria-invalid]]:shadow-input-critical-focus data-[ai=true]:shadow-input-ai has-[[data-ai=true]]:shadow-input-ai has-[textarea]:h-auto has-data-[align=block-end]:h-auto has-data-[align=block-start]:h-auto has-data-[align=block-end]:flex-col has-data-[align=block-start]:flex-col has-[input:disabled,textarea:disabled]:bg-surface-subdued has-[input:disabled,textarea:disabled]:text-text-disabled has-[input:disabled,textarea:disabled]:shadow-input-disabled has-[input:disabled,textarea:disabled]:cursor-not-allowed *:[[data-slot=input-control],[data-slot=textarea-control]]:contents *:[[data-slot=input-control],[data-slot=textarea-control]]:before:hidden has-[[data-align=block-start],[data-align=block-end]]:**:[input]:h-auto has-data-[align=inline-start]:**:[input]:ps-2 has-data-[align=inline-end]:**:[input]:pe-2 has-data-[align=block-end]:**:[input]:pt-1.5 has-data-[align=block-start]:**:[input]:pb-1.5 **:[textarea]:min-h-20 **:[textarea]:resize-none **:[textarea]:py-2 **:[textarea]:max-sm:min-h-24 **:[textarea_button]:rounded-control",
-        className,
-      )}
-      data-slot="input-group"
-      role="group"
-      {...props}
-    />
+    <InputGroupContext.Provider value={{ size: resolvedSize }}>
+      <div
+        className={cn(
+          inputControlVariants({ size: resolvedSize, variant }),
+          inputGroupVariants({ size: resolvedSize, variant }),
+          className,
+        )}
+        data-size={resolvedSize}
+        data-slot="input-group"
+        data-variant={variant}
+        role="group"
+        {...props}
+      />
+    </InputGroupContext.Provider>
   );
 }
+
+export interface InputGroupAddonProps
+  extends
+    React.ComponentProps<"div">,
+    Omit<VariantProps<typeof inputGroupAddonVariants>, "size"> {}
 
 export function InputGroupAddon({
   className,
   align = "inline-start",
   ...props
-}: React.ComponentProps<"div"> &
-  VariantProps<typeof inputGroupAddonVariants>): React.ReactElement {
+}: InputGroupAddonProps): React.ReactElement {
+  const { size } = React.useContext(InputGroupContext);
+
   return (
     <div
-      className={cn(inputGroupAddonVariants({ align }), className)}
+      className={cn(inputGroupAddonVariants({ align, size }), className)}
       data-align={align}
       data-slot="input-group-addon"
       onMouseDown={(e: React.MouseEvent<HTMLDivElement>) => {
@@ -66,13 +182,14 @@ export function InputGroupAddon({
           "button, a, input, select, textarea, [role='button'], [role='combobox'], [role='listbox'], [data-slot='select-trigger']",
         );
         if (isInteractive) return;
+
         e.preventDefault();
-        const parent = e.currentTarget.parentElement;
-        const input = parent?.querySelector<
+        const parent = e.currentTarget.closest("[data-slot='input-group']");
+        const field = parent?.querySelector<
           HTMLInputElement | HTMLTextAreaElement
         >("input, textarea");
-        if (input && !parent?.querySelector("input:focus, textarea:focus")) {
-          input.focus();
+        if (field && !parent?.querySelector("input:focus, textarea:focus")) {
+          field.focus();
         }
       }}
       {...props}
@@ -87,9 +204,10 @@ export function InputGroupText({
   return (
     <span
       className={cn(
-        "flex items-center gap-2 truncate text-muted-foreground in-[[data-slot=input-group]:has([data-slot=input-control],[data-slot=textarea-control])]:[&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:-mx-0.5",
+        "flex items-center gap-1.5 truncate text-muted-foreground [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
         className,
       )}
+      data-slot="input-group-text"
       {...props}
     />
   );
@@ -97,14 +215,28 @@ export function InputGroupText({
 
 export function InputGroupInput({
   className,
+  size,
   ...props
 }: InputProps): React.ReactElement {
-  return <Input className={className} unstyled {...props} />;
+  const { size: groupSize } = React.useContext(InputGroupContext);
+
+  return (
+    <Input className={className} size={size ?? groupSize} unstyled {...props} />
+  );
 }
 
 export function InputGroupTextarea({
   className,
   ...props
 }: TextareaProps): React.ReactElement {
-  return <Textarea className={className} unstyled {...props} />;
+  return (
+    <Textarea
+      className={cn(
+        "[&_[data-slot=textarea]]:min-h-[inherit] [&_[data-slot=textarea]]:max-h-[inherit]",
+        className,
+      )}
+      unstyled
+      {...props}
+    />
+  );
 }

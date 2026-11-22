@@ -6,13 +6,11 @@ import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import {
   RefreshCwIcon,
-  LoaderIcon,
   ChevronLeftIcon,
   ArrowRightIcon,
   BuildingIcon,
   CheckIcon,
 } from "@indisoftpro/ui/components/ui/icons";
-import { cn } from "@indisoftpro/ui/lib/utils";
 
 export interface StepLogoProps {
   companyName: string;

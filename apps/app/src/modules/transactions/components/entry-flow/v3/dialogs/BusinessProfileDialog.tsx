@@ -22,7 +22,6 @@ import {
 import {
   BuildingIcon,
   CheckIcon,
-  LoaderIcon,
   CreditCardIcon,
   QrCodeIcon,
   EditIcon,

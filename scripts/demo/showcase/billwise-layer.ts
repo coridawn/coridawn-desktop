@@ -45,7 +45,7 @@ export async function seedShowcaseBillWiseAndSalesLayer(
     userId: ownerId,
     period: {
       key: "this_fy",
-      from: state.fyWindow.currentStart as IsoDate,
+      from: state.fyWindow.currentFy.startDate as IsoDate,
       to: state.fyWindow.asOf as IsoDate,
     },
   };
@@ -59,11 +59,17 @@ export async function seedShowcaseBillWiseAndSalesLayer(
   const firstItem = Object.values(state.itemsBySku)[0]!;
   const firstGodown = Object.values(state.godownsByKey)[0]!;
   const firstBank = Object.values(state.bankAccountsByKey)[0]!;
-  const salesLedger =
+  const salesAccountId =
+    state.ledgersByName["Domestic Sales - Goods"] ??
     state.ledgersByName["Domestic Sales"] ??
-    Object.values(state.ledgersByName).find((l) =>
-      l.name.toLowerCase().includes("sales"),
-    )!;
+    Object.entries(state.ledgersByName).find(([name]) =>
+      name.toLowerCase().includes("sales"),
+    )?.[1];
+  if (!salesAccountId) {
+    throw new Error(
+      "seedShowcaseBillWiseAndSalesLayer: no sales ledger found in state.ledgersByName",
+    );
+  }
 
   let msmePartiesTagged = 0;
 
@@ -76,7 +82,7 @@ export async function seedShowcaseBillWiseAndSalesLayer(
         creditPeriodDays: 30,
         creditLimit: "250000.00",
       })
-      .where(eq(account.id, firstCustomer.accountId));
+      .where(eq(account.id, firstCustomer.id));
 
     // 2. Tag a supplier as Micro MSME so 43B(h) 45-day tracker highlights risk bills
     if (firstSupplier) {
@@ -88,31 +94,40 @@ export async function seedShowcaseBillWiseAndSalesLayer(
           msmeNumber: "UDYAM-HR-05-0019283",
           creditPeriodDays: 45,
         })
-        .where(eq(account.id, firstSupplier.accountId));
+        .where(eq(account.id, firstSupplier.id));
       msmePartiesTagged = 1;
     }
 
     // 3. Tag one open customer bill with 2-instalment terms if any open bill exists
     const openCustBills = await tx
-      .select({ id: billReference.id })
+      .select({
+        id: billReference.id,
+        originalAmountPaise: billReference.originalAmountPaise,
+      })
       .from(billReference)
       .where(
         drizzleSql`${billReference.companyId} = ${state.companyId}::uuid
-          AND ${billReference.ledgerId} = ${firstCustomer.accountId}::uuid
+          AND ${billReference.ledgerId} = ${firstCustomer.id}::uuid
           AND ${billReference.status} IN ('open', 'partial')`,
       )
       .limit(1);
 
     if (openCustBills[0]) {
+      const totalPaise = Number(openCustBills[0].originalAmountPaise);
+      const firstHalf = Math.floor(totalPaise / 2);
+      const secondHalf = totalPaise - firstHalf;
       await setBillTerms(
         scope,
+        openCustBills[0].id,
         {
-          billRefId: openCustBills[0].id,
           creditDays: 30,
           dueDate: state.fyWindow.asOf,
           instalments: [
-            { dueDate: state.fyWindow.currentStart, percentage: 50 },
-            { dueDate: state.fyWindow.asOf, percentage: 50 },
+            {
+              dueDate: state.fyWindow.currentFy.startDate,
+              amountPaise: firstHalf,
+            },
+            { dueDate: state.fyWindow.asOf, amountPaise: secondHalf },
           ],
         },
         sql,
@@ -126,7 +141,7 @@ export async function seedShowcaseBillWiseAndSalesLayer(
   const q1 = await createSalesQuotation(
     scope,
     {
-      customerAccountId: firstCustomer.accountId,
+      customerAccountId: firstCustomer.id,
       quoteDate: state.fyWindow.asOf,
       validUntil: state.fyWindow.asOf,
       notes: "Corporate Diwali gifting quotation — Aranya Crafts",
@@ -144,13 +159,18 @@ export async function seedShowcaseBillWiseAndSalesLayer(
     sql,
   );
 
-  const convertedOrder = await convertQuotationToOrder(scope, q1.id, sql);
-  await submitSalesOrder(scope, convertedOrder.id, sql);
+  const convertedOrder = await convertQuotationToOrder(
+    scope,
+    q1.id,
+    undefined,
+    sql,
+  );
+  await submitSalesOrder(scope, convertedOrder.id, undefined, sql);
 
   const dn = await createDeliveryNote(
     scope,
     {
-      customerAccountId: firstCustomer.accountId,
+      customerAccountId: firstCustomer.id,
       deliveryDate: state.fyWindow.asOf,
       godownId: firstGodown.id,
       lines: [
@@ -193,9 +213,9 @@ export async function seedShowcaseBillWiseAndSalesLayer(
   await createInvoiceFromSalesOrders(
     scope,
     {
-      customerAccountId: firstCustomer.accountId,
+      customerAccountId: firstCustomer.id,
       invoiceDate: state.fyWindow.asOf,
-      salesAccountId: salesLedger.id,
+      salesAccountId,
       creditDays: 30,
       lines: [
         {
@@ -212,7 +232,7 @@ export async function seedShowcaseBillWiseAndSalesLayer(
     scope,
     {
       orderId: convertedOrder.id,
-      cashOrBankAccountId: firstBank.accountId,
+      cashOrBankAccountId: firstBank.ledgerAccountId,
       amountPaise: 500000,
       date: state.fyWindow.asOf,
     },
@@ -223,7 +243,7 @@ export async function seedShowcaseBillWiseAndSalesLayer(
   await createSalesOrder(
     scope,
     {
-      customerAccountId: firstCustomer.accountId,
+      customerAccountId: firstCustomer.id,
       orderDate: state.fyWindow.asOf,
       customerPoRef: "PO-CORP-409",
       expectedDeliveryDate: state.fyWindow.asOf,
@@ -243,14 +263,14 @@ export async function seedShowcaseBillWiseAndSalesLayer(
     sql,
   );
 
-  const recon = await verifyBillWiseReconciliation(scope, sql);
+  const recon = await verifyBillWiseReconciliation(scope, undefined, sql);
 
   return {
     quotationsCreated: 1,
     salesOrdersCreated: 2,
     deliveryNotesCreated: dn ? 1 : 0,
     msmePartiesTagged,
-    creditControlCustomerId: firstCustomer.accountId,
+    creditControlCustomerId: firstCustomer.id,
     reconciled: recon.mismatches.length === 0,
   };
 }

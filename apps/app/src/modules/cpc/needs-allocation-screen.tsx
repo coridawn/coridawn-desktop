@@ -33,7 +33,6 @@ import {
   FrameTitle,
 } from "@indisoftpro/ui/components/ui/frame";
 import {
-  AlertTriangleIcon,
   ArrowRightIcon,
   CheckIcon,
   RefreshCwIcon,

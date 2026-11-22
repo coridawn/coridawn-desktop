@@ -51,10 +51,8 @@ import {
   TabsTrigger,
 } from "@indisoftpro/ui/components/ui/tabs";
 import {
-  AlertTriangleIcon,
   ArrowRightIcon,
   BoxesIcon,
-  CheckCircle2Icon,
   DownloadIcon,
   FileTextIcon,
   RefreshCwIcon,

@@ -702,6 +702,8 @@
   --color-bg-fill-primary: var(--color-polaris-surface);
   --color-bg-fill-secondary: var(--color-polaris-surface-secondary);
 
+  --color-bar-stale: var(--color-gray-300);
+
   /* Interactive fill & control state colors (`bg-fill-*`, `text-fill-*`, `hover:bg-primary-hover`) */
   --color-primary-hover: var(--primary-hover);
   --color-primary-active: var(--primary-active);

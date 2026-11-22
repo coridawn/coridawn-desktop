@@ -5,7 +5,6 @@ import Image from "next/image";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import {
-  LoaderIcon,
   ChevronLeftIcon,
   RefreshCwIcon,
   AlertTriangleIcon,
@@ -15,7 +14,6 @@ import {
 import { RocketLaunchIcon } from "@indisoftpro/ui/components/ui/icons/fill";
 import { GST_STATE_MAP } from "@indisoftpro/tax";
 import type { CompanyDetailsData } from "./step-review";
-import { cn } from "@indisoftpro/ui/lib/utils";
 
 export interface StepFinishProps {
   data: CompanyDetailsData;
