@@ -11,6 +11,7 @@
     "./reports/studio": "./src/reports/studio.ts",
     "./reports/studio-types": "./src/reports/studio-types.ts",
     "./reports/sql-engine": "./src/reports/sql-engine.ts",
+    "./reports/sql-refiner": "./src/reports/sql-refiner.ts",
     "./dashboard": "./src/dashboard/canvas.ts",
     "./dashboard/types": "./src/dashboard/types.ts",
     "./transactions": "./src/transactions/index.ts",

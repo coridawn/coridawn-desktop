@@ -4,12 +4,27 @@ import { revalidatePath } from "next/cache";
 import { systemClock } from "@indisoftpro/contracts";
 import { resolvePeriod } from "@indisoftpro/services";
 import {
+  cancelGuardedSqlQuery,
   deleteSavedStudioReport,
   executeGuardedSqlReport,
+  executePreviewSqlReport,
+  getReportingSchema,
+  getStudioRunnerLimits,
   listSavedStudioReports,
   runVisualReportQuery,
   saveStudioReport,
+  validateReportSql,
 } from "@indisoftpro/services/reports/studio";
+import type {
+  StudioRunnerLimits,
+  ValidateReportSqlResult,
+} from "@indisoftpro/services/reports/studio";
+import { refineReportSql } from "@indisoftpro/services/reports/sql-refiner";
+import type {
+  RefineReportSqlInput,
+  RefineReportSqlResult,
+} from "@indisoftpro/services/reports/sql-refiner";
+import type { ReportingSchemaPayload } from "@indisoftpro/services/reports/sql-engine";
 import type {
   ReportingDatasetKey,
   SavedReportRow,
@@ -55,6 +70,7 @@ export async function runVisualReportAction(
 export async function runGuardedSqlAction(input: {
   sqlText: string;
   limit?: number;
+  requestId?: string;
 }): Promise<ServerActionResult<StudioQueryResult>> {
   const resolved = await resolveTenant();
   if (!resolved.ok) {
@@ -186,6 +202,173 @@ export async function listStudioReportsAction(): Promise<
           ? error.message
           : "Could not load saved reports.",
       code: "READ_FAILED",
+    };
+  }
+}
+
+export async function validateReportSqlAction(input: {
+  sql: string;
+}): Promise<ServerActionResult<ValidateReportSqlResult>> {
+  const resolved = await resolveTenant();
+  if (!resolved.ok) {
+    return {
+      ok: false,
+      error: "Tenant context is not available.",
+      code: "TENANT_BLOCKED",
+    };
+  }
+  try {
+    const data = await validateReportSql(
+      reportScope(resolved.tenant, defaultStudioPeriod()),
+      input,
+    );
+    return { ok: true, data };
+  } catch (error) {
+    return {
+      ok: false,
+      error: error instanceof Error ? error.message : "SQL validation failed.",
+      code: "VALIDATE_FAILED",
+    };
+  }
+}
+
+export async function getReportingSchemaAction(): Promise<
+  ServerActionResult<ReportingSchemaPayload>
+> {
+  const resolved = await resolveTenant();
+  if (!resolved.ok) {
+    return {
+      ok: false,
+      error: "Tenant context is not available.",
+      code: "TENANT_BLOCKED",
+    };
+  }
+  try {
+    const data = await getReportingSchema(
+      reportScope(resolved.tenant, defaultStudioPeriod()),
+    );
+    return { ok: true, data };
+  } catch (error) {
+    return {
+      ok: false,
+      error:
+        error instanceof Error
+          ? error.message
+          : "Could not load reporting schema.",
+      code: "SCHEMA_FAILED",
+    };
+  }
+}
+
+export async function refineReportSqlAction(
+  input: RefineReportSqlInput,
+): Promise<ServerActionResult<RefineReportSqlResult>> {
+  const resolved = await resolveTenant();
+  if (!resolved.ok) {
+    return {
+      ok: false,
+      error: "Tenant context is not available.",
+      code: "TENANT_BLOCKED",
+    };
+  }
+  try {
+    const data = await refineReportSql(
+      reportScope(resolved.tenant, defaultStudioPeriod()),
+      input,
+    );
+    return { ok: true, data };
+  } catch (error) {
+    return {
+      ok: false,
+      error:
+        error instanceof Error ? error.message : "Indi SQL refinement failed.",
+      code: "REFINE_FAILED",
+    };
+  }
+}
+
+export async function runPreviewSqlAction(input: {
+  sqlText: string;
+  requestId?: string;
+}): Promise<ServerActionResult<StudioQueryResult & { fromCache?: boolean }>> {
+  const resolved = await resolveTenant();
+  if (!resolved.ok) {
+    return {
+      ok: false,
+      error: "Tenant context is not available.",
+      code: "TENANT_BLOCKED",
+    };
+  }
+  try {
+    const data = await executePreviewSqlReport(
+      reportScope(resolved.tenant, defaultStudioPeriod()),
+      input,
+    );
+    return { ok: true, data };
+  } catch (error) {
+    return {
+      ok: false,
+      error: error instanceof Error ? error.message : "SQL preview failed.",
+      code: "PREVIEW_FAILED",
+    };
+  }
+}
+
+export async function cancelStudioQueryAction(
+  requestId: string,
+): Promise<ServerActionResult<{ cancelled: boolean }>> {
+  const resolved = await resolveTenant();
+  if (!resolved.ok) {
+    return {
+      ok: false,
+      error: "Tenant context is not available.",
+      code: "TENANT_BLOCKED",
+    };
+  }
+  try {
+    const data = await cancelGuardedSqlQuery(
+      reportScope(resolved.tenant, defaultStudioPeriod()),
+      requestId,
+    );
+    return { ok: true, data };
+  } catch (error) {
+    return {
+      ok: false,
+      error: error instanceof Error ? error.message : "Could not cancel query.",
+      code: "CANCEL_FAILED",
+    };
+  }
+}
+
+export async function getStudioBootstrapData(): Promise<
+  ServerActionResult<{
+    limits: StudioRunnerLimits;
+    schema: ReportingSchemaPayload;
+  }>
+> {
+  const resolved = await resolveTenant();
+  if (!resolved.ok) {
+    return {
+      ok: false,
+      error: "Tenant context is not available.",
+      code: "TENANT_BLOCKED",
+    };
+  }
+  try {
+    const scope = reportScope(resolved.tenant, defaultStudioPeriod());
+    const [limits, schema] = await Promise.all([
+      getStudioRunnerLimits(resolved.tenant.companyId),
+      getReportingSchema(scope),
+    ]);
+    return { ok: true, data: { limits, schema } };
+  } catch (error) {
+    return {
+      ok: false,
+      error:
+        error instanceof Error
+          ? error.message
+          : "Could not load Report Studio metadata.",
+      code: "BOOTSTRAP_FAILED",
     };
   }
 }

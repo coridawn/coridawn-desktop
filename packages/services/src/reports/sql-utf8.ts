@@ -29,6 +29,26 @@ export function utf8ByteOffsetToUtf16Index(
   return i;
 }
 
+/**
+ * Converts a Unicode codepoint position (as reported by PostgreSQL wire protocol
+ * `Position` field `P`) to a JavaScript UTF-16 string index, handling surrogate pairs.
+ */
+export function codepointOffsetToUtf16Index(
+  text: string,
+  codepointOffset: number,
+  oneBased = true,
+): number {
+  const target = Math.max(0, oneBased ? codepointOffset - 1 : codepointOffset);
+  let count = 0;
+  let i = 0;
+  while (i < text.length && count < target) {
+    const code = text.codePointAt(i) ?? 0;
+    i += code > 0xffff ? 2 : 1;
+    count += 1;
+  }
+  return i;
+}
+
 export function offsetToLineColumn(
   text: string,
   offset: number,
