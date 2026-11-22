@@ -4,9 +4,11 @@ import * as React from "react";
 import { systemClock } from "@indisoftpro/contracts";
 import { getEntitlements, resolvePeriod } from "@indisoftpro/services";
 import {
+  getReportingSchema,
   listSavedStudioReports,
   runVisualReportQuery,
 } from "@indisoftpro/services/reports/studio";
+import type { ReportingSchemaPayload } from "@indisoftpro/services/reports/sql-engine";
 import {
   REPORTING_DATASETS,
   SQL_STARTER_EXAMPLES,
@@ -21,7 +23,11 @@ export const metadata: Metadata = {
 
 const ACCOUNTS_URL = process.env.ACCOUNTS_URL ?? "http://localhost:3001";
 
-export default async function ReportStudioPage(): Promise<React.ReactElement> {
+export default async function ReportStudioPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ report?: string }>;
+}): Promise<React.ReactElement> {
   const resolved = await resolveTenant();
   if (!resolved.ok) {
     if (resolved.block === "signed-out") {
@@ -30,11 +36,15 @@ export default async function ReportStudioPage(): Promise<React.ReactElement> {
     redirect("/onboarding");
   }
 
+  const sp = (await searchParams) ?? {};
+  const initialReportId = typeof sp.report === "string" ? sp.report : null;
+
   const tenant = resolved.tenant;
   const scope = reportScope(tenant, resolvePeriod(systemClock, "this_fy"));
-  const [entitlements, savedReports] = await Promise.all([
+  const [entitlements, savedReports, initialSchema] = await Promise.all([
     getEntitlements(tenant.companyId),
     listSavedStudioReports(scope),
+    getReportingSchema(scope),
   ]);
 
   const hasVisualAccess = Boolean(entitlements.features.visual_report_studio);
@@ -59,6 +69,7 @@ export default async function ReportStudioPage(): Promise<React.ReactElement> {
 
   return (
     <ReportStudioWorkspace
+      companyId={tenant.companyId}
       companyName={tenant.companyName}
       canEdit={tenant.role !== "viewer"}
       hasVisualAccess={hasVisualAccess}
@@ -68,6 +79,8 @@ export default async function ReportStudioPage(): Promise<React.ReactElement> {
       sqlExamples={SQL_STARTER_EXAMPLES}
       initialSavedReports={savedReports}
       initialResult={initialResult}
+      initialSchema={initialSchema as ReportingSchemaPayload}
+      initialReportId={initialReportId}
     />
   );
 }

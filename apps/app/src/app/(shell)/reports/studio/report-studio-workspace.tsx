@@ -22,6 +22,7 @@ import type {
   VisualMeasureFn,
   VisualReportSpec,
 } from "@indisoftpro/services/reports/studio-types";
+import type { ReportingSchemaPayload } from "@indisoftpro/services/reports/sql-engine";
 import { sanitizeCsvCell } from "@indisoftpro/ui/components/data-grid";
 import type { DataGridFeatures } from "@indisoftpro/ui/components/reui/data-grid/data-grid";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
@@ -65,7 +66,6 @@ import {
   ArrowLeftIcon,
   ArrowRightIcon,
   BarChart3Icon,
-  ClockIcon,
   ColumnsIcon,
   DownloadIcon,
   FileTextIcon,
@@ -94,14 +94,13 @@ import {
   TabsList,
   TabsTrigger,
 } from "@indisoftpro/ui/components/ui/tabs";
-import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
 import { toastManager } from "@indisoftpro/ui/components/ui/toast";
+import { SqlStudioWorkbench } from "@/components/report-studio/sql-studio-workbench";
 import { RecordDataGrid } from "@/components/patterns/record-data-grid";
 import { SceneHeader } from "@/components/shell/scene-header";
 import { useCompanyHref } from "@/lib/company-urls";
 import {
   deleteStudioReportAction,
-  runGuardedSqlAction,
   runVisualReportAction,
   saveStudioReportAction,
 } from "./actions";
@@ -141,6 +140,7 @@ function downloadBlob(content: string, mime: string, filename: string) {
 }
 
 export interface ReportStudioWorkspaceProps {
+  companyId: string;
   companyName: string;
   canEdit: boolean;
   hasVisualAccess: boolean;
@@ -150,9 +150,12 @@ export interface ReportStudioWorkspaceProps {
   sqlExamples: Array<{ id: string; title: string; sql: string }>;
   initialSavedReports: SavedReportRow[];
   initialResult: StudioQueryResult | null;
+  initialSchema: ReportingSchemaPayload;
+  initialReportId?: string | null;
 }
 
 export function ReportStudioWorkspace({
+  companyId,
   companyName,
   canEdit,
   hasVisualAccess,
@@ -162,12 +165,33 @@ export function ReportStudioWorkspace({
   sqlExamples,
   initialSavedReports,
   initialResult,
+  initialSchema,
+  initialReportId = null,
 }: ReportStudioWorkspaceProps) {
   const hrefFor = useCompanyHref();
   const defaultDataset = datasets[0]!;
 
+  const matchedInitialReport = React.useMemo(
+    () =>
+      initialReportId
+        ? (initialSavedReports.find((r) => r.id === initialReportId) ?? null)
+        : null,
+    [initialReportId, initialSavedReports],
+  );
+
+  const [activeSqlReport, setActiveSqlReport] =
+    React.useState<SavedReportRow | null>(
+      matchedInitialReport?.mode === "sql" ? matchedInitialReport : null,
+    );
+
   const [activeTab, setActiveTab] = React.useState<"visual" | "sql" | "saved">(
-    hasVisualAccess ? "visual" : hasSqlAccess ? "sql" : "visual",
+    matchedInitialReport
+      ? matchedInitialReport.mode
+      : hasVisualAccess
+        ? "visual"
+        : hasSqlAccess
+          ? "sql"
+          : "visual",
   );
   const [visualSpec, setVisualSpec] = React.useState<VisualReportSpec>({
     datasetKey: defaultDataset.key,
@@ -180,8 +204,10 @@ export function ReportStudioWorkspace({
     limit: 50,
   });
   const [sqlText, setSqlText] = React.useState<string>(
-    sqlExamples[0]?.sql ??
-      "SELECT party_name, COUNT(*) AS invoice_count, SUM(total_amount) AS sales_total\nFROM reporting.rpt_invoices\nGROUP BY party_name\nORDER BY sales_total DESC",
+    matchedInitialReport?.mode === "sql" && matchedInitialReport.sqlQuery
+      ? matchedInitialReport.sqlQuery
+      : (sqlExamples[0]?.sql ??
+          "SELECT party_name, COUNT(*) AS invoice_count, SUM(total_amount) AS sales_total\nFROM reporting.rpt_invoices\nGROUP BY party_name\nORDER BY sales_total DESC"),
   );
 
   const [savedReports, setSavedReports] =
@@ -236,22 +262,6 @@ export function ReportStudioWorkspace({
         fromDate: spec.fromDate || null,
         toDate: spec.toDate || null,
       });
-      if (!res.ok) {
-        setErrorMsg(res.error);
-        return;
-      }
-      setResult(res.data);
-    } finally {
-      setRunning(false);
-    }
-  };
-
-  const runSql = async (queryOverride?: string) => {
-    const sqlQuery = queryOverride ?? sqlText;
-    setRunning(true);
-    setErrorMsg(null);
-    try {
-      const res = await runGuardedSqlAction({ sqlText: sqlQuery, limit: 200 });
       if (!res.ok) {
         setErrorMsg(res.error);
         return;
@@ -319,9 +329,9 @@ export function ReportStudioWorkspace({
 
   const handleLoadSaved = (item: SavedReportRow) => {
     if (item.mode === "sql" && item.sqlQuery) {
+      setActiveSqlReport(item);
       setSqlText(item.sqlQuery);
       setActiveTab("sql");
-      void runSql(item.sqlQuery);
       return;
     }
     const spec = item.specJson as Partial<VisualReportSpec>;
@@ -771,72 +781,21 @@ export function ReportStudioWorkspace({
             </FramePanel>
           </Frame>
         ) : (
-          <Frame>
-            <FrameHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
-              <div>
-                <FrameTitle>Read-only SQL editor</FrameTitle>
-                <FrameDescription>
-                  Allowed sources:{" "}
-                  <span className="font-mono text-xs">
-                    reporting.rpt_vouchers, rpt_invoices, rpt_bills,
-                    rpt_ledger_entries, rpt_parties, rpt_items_stock,
-                    rpt_cost_centres, rpt_budgets
-                  </span>
-                </FrameDescription>
-              </div>
-              <Button
-                type="button"
-                size="sm"
-                variant="primary"
-                data-testid="studio-sql-run"
-                disabled={running || !sqlText.trim()}
-                onClick={() => void runSql()}
-              >
-                <TerminalIcon className="size-3.5" aria-hidden="true" />
-                {running ? "Executing…" : "Run SQL query"}
-              </Button>
-            </FrameHeader>
-            <FramePanel className="space-y-3">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-xs font-medium text-muted-foreground">
-                  Starter queries:
-                </span>
-                {sqlExamples.map((ex) => (
-                  <Button
-                    key={ex.id}
-                    type="button"
-                    size="xs"
-                    variant="outline"
-                    onClick={() => {
-                      setSqlText(ex.sql);
-                      setErrorMsg(null);
-                    }}
-                  >
-                    {ex.title}
-                  </Button>
-                ))}
-              </div>
-              <Textarea
-                data-testid="studio-sql-editor"
-                aria-label="SQL query editor"
-                rows={7}
-                value={sqlText}
-                onChange={(e) => setSqlText(e.target.value)}
-                className="font-mono text-xs"
-                placeholder="SELECT party_name, SUM(total_amount) AS total FROM reporting.rpt_invoices GROUP BY party_name"
-              />
-              <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
-                <span className="inline-flex items-center gap-1">
-                  <LockIcon className="size-3.5" aria-hidden="true" />
-                  RLS tenant-isolated via app role
-                </span>
-                <span className="inline-flex items-center gap-1">
-                  <ClockIcon className="size-3.5" aria-hidden="true" />
-                  5s timeout · max 500 rows
-                </span>
-              </div>
-            </FramePanel>
-          </Frame>
+          <SqlStudioWorkbench
+            companyId={companyId}
+            canEdit={canEdit}
+            initialSchema={initialSchema}
+            starterExamples={sqlExamples}
+            initialSql={sqlText}
+            activeReport={activeSqlReport}
+            onReportSaved={(row) => {
+              setSavedReports((prev) => [
+                row,
+                ...prev.filter((r) => r.id !== row.id),
+              ]);
+              setActiveSqlReport(row);
+            }}
+          />
         ))}
 
       {activeTab === "saved" && (
@@ -928,7 +887,7 @@ export function ReportStudioWorkspace({
         </Frame>
       )}
 
-      {errorMsg && (
+      {activeTab === "visual" && errorMsg && (
         <Alert variant="error" data-testid="studio-query-error">
           <TriangleAlertIcon className="size-4" aria-hidden="true" />
           <AlertTitle>Query could not run</AlertTitle>
@@ -946,7 +905,7 @@ export function ReportStudioWorkspace({
         </Alert>
       )}
 
-      {activeTab !== "saved" && running && (
+      {activeTab === "visual" && running && (
         <Frame>
           <FramePanel className="space-y-3" aria-busy="true">
             <Skeleton className="h-4 w-44" />
@@ -956,7 +915,7 @@ export function ReportStudioWorkspace({
         </Frame>
       )}
 
-      {activeTab !== "saved" && !running && result && (
+      {activeTab === "visual" && !running && result && (
         <div className="space-y-6" data-testid="studio-results">
           <Frame>
             <FrameHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
