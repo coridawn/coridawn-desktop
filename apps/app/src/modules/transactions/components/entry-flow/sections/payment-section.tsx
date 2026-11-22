@@ -347,6 +347,7 @@ export function PaymentSection({
                   Open Bills ({openBills.length})
                 </span>
                 <Badge
+                  data-testid="payment-unallocated-badge"
                   variant={
                     unallocatedDiff.isZero()
                       ? "success-light"
@@ -355,12 +356,34 @@ export function PaymentSection({
                         : "warning-light"
                   }
                 >
-                  Allocated: {formatInr(allocatedSum.toFixed(2))} · Unallocated:{" "}
-                  {formatInr(unallocatedDiff.toFixed(2))}
+                  {unallocatedDiff.gt(0)
+                    ? `${formatInr(unallocatedDiff.toFixed(2))} will be kept on account`
+                    : `Allocated: ${formatInr(allocatedSum.toFixed(2))} ✓`}
                 </Badge>
               </div>
 
               <div className="voucher-no-print flex items-center gap-1.5">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  data-testid="payment-match-by-amount"
+                  onClick={() => {
+                    const target = new Decimal(amount || "0");
+                    const exact = openBills.find((b) =>
+                      new Decimal(b.outstanding).eq(target),
+                    );
+                    if (exact) {
+                      onAllocatedChange({
+                        [exact.billName]: exact.outstanding,
+                      });
+                    } else {
+                      onAllocatedChange(allocateOldestFirst(openBills, amount));
+                    }
+                  }}
+                >
+                  Match by amount
+                </Button>
                 <Button
                   type="button"
                   variant="outline"

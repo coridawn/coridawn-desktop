@@ -10,6 +10,7 @@ import type {
   TimelineEvent,
 } from "@indisoftpro/services/transactions";
 import { resolveEntryFlow } from "@indisoftpro/services/transactions/flows";
+import { BillDrawer } from "@/components/billwise/bill-drawer";
 import { EntryFlowForm } from "@/modules/transactions/entry-flow-form";
 import type {
   CompanyInvoiceProfile,
@@ -158,6 +159,7 @@ export function VoucherDetailClient({
   const matchedFlow = resolveEntryFlow(voucher.voucherType);
   const [reverseModalOpen, setReverseModalOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const [drawerBillId, setDrawerBillId] = useState<string | null>(null);
   const [reversalNarration, setReversalNarration] = useState(
     `Reversal of entry ${voucher.voucherNumber}`,
   );
@@ -876,9 +878,30 @@ export function VoucherDetailClient({
                                           )}
                                           :
                                         </strong>{" "}
-                                        <span className="tabular-nums font-medium text-foreground">
-                                          {b.billName}
-                                        </span>
+                                        {(b as { billRefId?: string | null })
+                                          .billRefId ? (
+                                          <Button
+                                            type="button"
+                                            size="xs"
+                                            variant="link"
+                                            onClick={() =>
+                                              setDrawerBillId(
+                                                (
+                                                  b as {
+                                                    billRefId?: string | null;
+                                                  }
+                                                ).billRefId ?? null,
+                                              )
+                                            }
+                                            className="h-auto p-0 tabular-nums font-medium"
+                                          >
+                                            {b.billName}
+                                          </Button>
+                                        ) : (
+                                          <span className="tabular-nums font-medium text-foreground">
+                                            {b.billName}
+                                          </span>
+                                        )}
                                       </span>
                                       <span className="text-muted-foreground">
                                         Bill date:{" "}
@@ -1297,6 +1320,14 @@ export function VoucherDetailClient({
         companyName={companyName}
         totalAmount={voucher.totalAmount?.toString() ?? "0"}
         voucherDate={voucher.date}
+      />
+
+      <BillDrawer
+        billRefId={drawerBillId}
+        open={drawerBillId !== null}
+        onOpenChange={(o) => {
+          if (!o) setDrawerBillId(null);
+        }}
       />
     </main>
   );
