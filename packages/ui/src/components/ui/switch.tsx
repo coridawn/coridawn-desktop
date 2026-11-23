@@ -31,9 +31,10 @@ export function Switch({
         "focus-visible:ring-2 focus-visible:ring-ring",
         "focus-visible:ring-offset-1",
 
-        // Disabled
+        // Disabled & Invalid
         "data-disabled:cursor-not-allowed",
         "data-disabled:opacity-50",
+        "aria-invalid:shadow-input-critical",
 
         // Custom styles
         className,
@@ -56,10 +57,10 @@ export function Switch({
           "transition-transform duration-fast ease-standard",
 
           // Checked state
-          "data-checked:translate-x-[14px]",
+          "data-checked:translate-x-3.5",
 
           // RTL support
-          "rtl:data-checked:-translate-x-[14px]",
+          "rtl:data-checked:-translate-x-3.5",
         )}
       />
     </SwitchPrimitive.Root>

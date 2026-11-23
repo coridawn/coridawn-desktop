@@ -1,36 +1,68 @@
 "use client";
 
 import { NumberField as NumberFieldPrimitive } from "@base-ui/react/number-field";
-import { MinusIcon, PlusIcon } from "@indisoftpro/ui/components/ui/icons";
+import {
+  MinusIcon,
+  PlusIcon,
+} from "@indisoftpro/ui/components/ui/icons";
 import * as React from "react";
+import {
+  controlAriaDataProps,
+  controlInputWrapperSizeVariants,
+  controlSurfaceVariants,
+  normalizeControlSize,
+  normalizeControlVariant,
+  type CanonicalControlSize,
+  type ControlSize,
+  type ControlVariant,
+} from "@indisoftpro/ui/lib/control-styles";
 import { cn } from "@indisoftpro/ui/lib/utils";
 import { Label } from "@indisoftpro/ui/components/ui/label";
 
 export const NumberFieldContext: React.Context<{
   fieldId: string;
+  size: CanonicalControlSize;
+  variant: ReturnType<typeof normalizeControlVariant>;
+  invalid?: boolean;
+  ai?: boolean;
 } | null> = React.createContext<{
   fieldId: string;
+  size: CanonicalControlSize;
+  variant: ReturnType<typeof normalizeControlVariant>;
+  invalid?: boolean;
+  ai?: boolean;
 } | null>(null);
 
 export function NumberField({
   id,
   className,
-  size = "default",
+  size = "md",
+  variant = "default",
+  invalid,
+  ai,
   ...props
 }: NumberFieldPrimitive.Root.Props & {
-  size?: "sm" | "default" | "lg";
+  size?: ControlSize;
+  variant?: ControlVariant;
+  invalid?: boolean;
+  ai?: boolean;
 }): React.ReactElement {
   const generatedId = React.useId();
   const fieldId = id ?? generatedId;
+  const sizeKey = normalizeControlSize(size);
+  const variantKey = normalizeControlVariant(variant);
 
   return (
-    <NumberFieldContext.Provider value={{ fieldId }}>
+    <NumberFieldContext.Provider
+      value={{ fieldId, size: sizeKey, variant: variantKey, invalid, ai }}
+    >
       <NumberFieldPrimitive.Root
         className={cn(
           "flex w-full flex-col items-start gap-label-gap",
           className,
         )}
-        data-size={size}
+        data-ai={ai ? "true" : undefined}
+        data-size={sizeKey}
         data-slot="number-field"
         id={fieldId}
         {...props}
@@ -43,12 +75,25 @@ export function NumberFieldGroup({
   className,
   ...props
 }: NumberFieldPrimitive.Group.Props): React.ReactElement {
+  const ctx = React.useContext(NumberFieldContext);
+  const ariaData = controlAriaDataProps({
+    invalid: ctx?.invalid,
+    ai: ctx?.ai,
+    ariaInvalid: (props as { "aria-invalid"?: boolean | "true" | "false" })[
+      "aria-invalid"
+    ],
+  });
+
   return (
     <NumberFieldPrimitive.Group
+      aria-invalid={ariaData["aria-invalid"]}
       className={cn(
-        "relative flex h-control-default in-data-[size=sm]:h-control-sm in-data-[size=lg]:h-control-lg w-full justify-between rounded-control border-0 bg-surface text-label in-data-[size=lg]:text-body text-foreground shadow-input transition-shadow duration-fast hover:shadow-input-strong focus-within:shadow-input-focus has-aria-invalid:shadow-input-critical has-focus-visible:has-aria-invalid:shadow-input-critical-focus data-disabled:pointer-events-none data-disabled:bg-surface-subdued data-disabled:text-text-disabled data-disabled:shadow-input-disabled [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+        controlSurfaceVariants({ variant: ctx?.variant ?? "default" }),
+        controlInputWrapperSizeVariants({ size: ctx?.size ?? "md" }),
+        "justify-between",
         className,
       )}
+      data-ai={ariaData["data-ai"]}
       data-slot="input-control"
       {...props}
     />

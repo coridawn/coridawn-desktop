@@ -28,7 +28,7 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
-} from "@indisoftpro/ui/components/ui/dropdown-menu";
+} from "@indisoftpro/ui/components/ui/menu";
 import {
   ArrowDownIcon,
   ArrowLeftIcon,

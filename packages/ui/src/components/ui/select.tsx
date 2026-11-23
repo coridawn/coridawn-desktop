@@ -3,14 +3,23 @@
 import { mergeProps } from "@base-ui/react/merge-props";
 import { Select as SelectPrimitive } from "@base-ui/react/select";
 import { useRender } from "@base-ui/react/use-render";
-import { cva, type VariantProps } from "class-variance-authority";
 import {
   CheckIcon,
   ChevronDownIcon,
   ChevronsUpDownIcon,
   ChevronUpIcon,
+  Loader2Icon,
 } from "@indisoftpro/ui/components/ui/icons";
 import * as React from "react";
+import {
+  controlAriaDataProps,
+  controlSizeVariants,
+  controlSurfaceVariants,
+  normalizeControlSize,
+  normalizeControlVariant,
+  type ControlSize,
+  type ControlVariant,
+} from "@indisoftpro/ui/lib/control-styles";
 import { cn } from "@indisoftpro/ui/lib/utils";
 
 function extractSelectNodeText(node: React.ReactNode): string {
@@ -163,41 +172,22 @@ export function renderSelectDot(
  * Width/radius are only declared in one place each so nothing fights
  * for specificity — always pass the result through `cn()`.
  */
-export const selectTriggerVariants = cva(
-  [
-    // Base & Layout
-    "group/select relative inline-flex min-w-0 select-none items-center justify-between gap-2 border-0 rounded-control text-left text-foreground outline-none focus-visible:outline-none",
-    // Transition & Elevation
-    "transition-shadow duration-fast",
-    // Disabled
-    "data-disabled:pointer-events-none data-disabled:bg-surface-subdued data-disabled:text-text-disabled data-disabled:shadow-input-disabled",
-    // Invalid
-    "aria-invalid:shadow-input-critical aria-invalid:focus-visible:shadow-input-critical-focus",
-    // Icons
-    "[&_svg]:pointer-events-none [&_svg]:shrink-0",
-  ],
-  {
-    defaultVariants: {
-      size: "default",
-      variant: "outline",
-    },
-    variants: {
-      size: {
-        xs: "h-control-xs gap-1.5 rounded-control px-2.5 text-label",
-        sm: "h-control-sm gap-1.5 rounded-control px-2.5 text-label",
-        default: "h-control-default rounded-control px-3 text-label",
-        lg: "h-control-lg rounded-control px-3.5 text-body",
-      },
-      variant: {
-        outline:
-          "w-full bg-surface text-foreground shadow-input hover:shadow-input-strong focus-visible:shadow-input-focus data-popup-open:shadow-input-focus",
-        soft: "w-auto bg-surface-secondary text-foreground shadow-none hover:bg-surface-hover focus-visible:bg-surface focus-visible:shadow-input-focus data-popup-open:bg-surface data-popup-open:shadow-input-focus",
-        ghost:
-          "w-auto bg-transparent text-foreground shadow-none hover:bg-surface-hover focus-visible:bg-surface focus-visible:shadow-input-focus data-popup-open:bg-surface data-popup-open:shadow-input-focus",
-      },
-    },
-  },
-);
+export function selectTriggerVariants(options?: {
+  size?: ControlSize;
+  variant?: ControlVariant;
+  className?: string;
+}): string {
+  return cn(
+    "group/select select-none justify-between text-left",
+    controlSurfaceVariants({
+      variant: normalizeControlVariant(options?.variant),
+    }),
+    controlSizeVariants({
+      size: normalizeControlSize(options?.size),
+    }),
+    options?.className,
+  );
+}
 
 export const selectTriggerIconClassName = "-me-1 size-4 opacity-70";
 
@@ -211,10 +201,15 @@ export function selectIconVisibilityClassName(mode: SelectIconMode): string {
   return "";
 }
 
-type SelectTriggerStyleProps = VariantProps<typeof selectTriggerVariants> & {
+type SelectTriggerStyleProps = {
+  size?: ControlSize;
+  variant?: ControlVariant;
+  invalid?: boolean;
+  ai?: boolean;
+  loading?: boolean;
   /** Dot shown before the value. Tone name, CSS colour, or a node. */
   dot?: SelectDotProp;
-  /** Chevron visibility. Defaults to "hover" for the ghost variant, else "always". */
+  /** Chevron visibility. Defaults to "hover" for the ghost/inline variant, else "always". */
   icon?: SelectIconMode;
 };
 
@@ -222,7 +217,8 @@ function resolveIconMode(
   icon: SelectIconMode | undefined,
   variant: SelectTriggerStyleProps["variant"],
 ): SelectIconMode {
-  return icon ?? (variant === "ghost" ? "hover" : "always");
+  const normalized = normalizeControlVariant(variant);
+  return icon ?? (normalized === "ghost" || normalized === "inline" ? "hover" : "always");
 }
 
 export interface SelectButtonProps
@@ -232,6 +228,9 @@ export function SelectButton({
   className,
   size,
   variant,
+  invalid,
+  ai,
+  loading = false,
   dot,
   icon,
   render,
@@ -241,6 +240,14 @@ export function SelectButton({
   const typeValue: React.ButtonHTMLAttributes<HTMLButtonElement>["type"] =
     render ? undefined : "button";
   const iconMode = resolveIconMode(icon, variant);
+  const ariaData = controlAriaDataProps({
+    invalid,
+    ai,
+    ariaInvalid: (props as { "aria-invalid"?: boolean | "true" | "false" })[
+      "aria-invalid"
+    ],
+    dataAi: (props as { "data-ai"?: boolean | "true" | "false" })["data-ai"],
+  });
 
   const defaultProps = {
     children: (
@@ -249,13 +256,20 @@ export function SelectButton({
         <span className="flex-1 truncate in-data-placeholder:text-muted-foreground">
           {children}
         </span>
-        {iconMode !== "never" && (
-          <ChevronsUpDownIcon
-            className={cn(
-              selectTriggerIconClassName,
-              selectIconVisibilityClassName(iconMode),
-            )}
+        {loading ? (
+          <Loader2Icon
+            aria-hidden="true"
+            className={cn(selectTriggerIconClassName, "animate-spin")}
           />
+        ) : (
+          iconMode !== "never" && (
+            <ChevronsUpDownIcon
+              className={cn(
+                selectTriggerIconClassName,
+                selectIconVisibilityClassName(iconMode),
+              )}
+            />
+          )
         )}
       </>
     ),
@@ -264,6 +278,8 @@ export function SelectButton({
       "min-w-0",
       className,
     ),
+    "aria-invalid": ariaData["aria-invalid"],
+    "data-ai": ariaData["data-ai"],
     "data-slot": "select-button",
     type: typeValue,
   };
@@ -277,8 +293,11 @@ export function SelectButton({
 
 export function SelectTrigger({
   className,
-  size = "default",
-  variant = "outline",
+  size = "md",
+  variant = "default",
+  invalid,
+  ai,
+  loading = false,
   dot,
   icon,
   children,
@@ -286,24 +305,41 @@ export function SelectTrigger({
 }: SelectPrimitive.Trigger.Props &
   SelectTriggerStyleProps): React.ReactElement {
   const iconMode = resolveIconMode(icon, variant);
+  const ariaData = controlAriaDataProps({
+    invalid,
+    ai,
+    ariaInvalid: (props as { "aria-invalid"?: boolean | "true" | "false" })[
+      "aria-invalid"
+    ],
+    dataAi: (props as { "data-ai"?: boolean | "true" | "false" })["data-ai"],
+  });
 
   return (
     <SelectPrimitive.Trigger
+      aria-invalid={ariaData["aria-invalid"]}
       className={cn(selectTriggerVariants({ size, variant }), className)}
+      data-ai={ariaData["data-ai"]}
       data-slot="select-trigger"
       {...props}
     >
       {renderSelectDot(dot)}
       {children}
-      {iconMode !== "never" && (
-        <SelectPrimitive.Icon data-slot="select-icon">
-          <ChevronsUpDownIcon
-            className={cn(
-              selectTriggerIconClassName,
-              selectIconVisibilityClassName(iconMode),
-            )}
-          />
-        </SelectPrimitive.Icon>
+      {loading ? (
+        <Loader2Icon
+          aria-hidden="true"
+          className={cn(selectTriggerIconClassName, "animate-spin")}
+        />
+      ) : (
+        iconMode !== "never" && (
+          <SelectPrimitive.Icon data-slot="select-icon">
+            <ChevronsUpDownIcon
+              className={cn(
+                selectTriggerIconClassName,
+                selectIconVisibilityClassName(iconMode),
+              )}
+            />
+          </SelectPrimitive.Icon>
+        )
       )}
     </SelectPrimitive.Trigger>
   );

@@ -3,11 +3,11 @@
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
-import { XIcon } from "@indisoftpro/ui/components/ui/icons";
-import type React from "react";
-import { cn } from "@indisoftpro/ui/lib/utils";
 import { Button } from "@indisoftpro/ui/components/ui/button";
+import { XIcon } from "@indisoftpro/ui/components/ui/icons";
 import { ScrollArea } from "@indisoftpro/ui/components/ui/scroll-area";
+import { cn } from "@indisoftpro/ui/lib/utils";
+import type React from "react";
 
 export const DialogCreateHandle: typeof DialogPrimitive.createHandle =
   DialogPrimitive.createHandle;
@@ -36,7 +36,7 @@ export function DialogBackdrop({
   return (
     <DialogPrimitive.Backdrop
       className={cn(
-        "fixed inset-0 z-50 bg-foreground/32 transition-opacity duration-normal data-ending-style:opacity-0 data-starting-style:opacity-0 supports-[-webkit-touch-callout:none]:absolute",
+        "fixed inset-0 z-50 bg-backdrop transition-opacity duration-normal ease-standard data-ending-style:opacity-0 data-starting-style:opacity-0 supports-[-webkit-touch-callout:none]:absolute",
         className,
       )}
       data-slot="dialog-backdrop"
@@ -52,7 +52,7 @@ export function DialogViewport({
   return (
     <DialogPrimitive.Viewport
       className={cn(
-        "fixed inset-0 z-50 grid grid-rows-[1fr_auto_3fr] justify-items-center p-4",
+        "fixed inset-0 z-50 grid grid-rows-[1fr_auto_1fr] justify-items-center p-4 sm:p-6",
         className,
       )}
       data-slot="dialog-viewport"
@@ -86,9 +86,9 @@ export function DialogPopup({
       >
         <DialogPrimitive.Popup
           className={cn(
-            "relative row-start-2 flex max-h-full min-h-0 w-full min-w-0 max-w-lg origin-center flex-col rounded-modal border-0 bg-surface text-foreground opacity-[calc(1-var(--nested-dialogs))] shadow-dialog outline-none transition-[scale,opacity,translate] duration-normal ease-standard will-change-transform data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-opacity sm:scale-[calc(1-0.1*var(--nested-dialogs))] motion-safe:sm:data-ending-style:scale-98 motion-safe:sm:data-starting-style:scale-98",
+            "relative row-start-2 flex max-h-full min-h-0 w-full min-w-0 max-w-[36rem] origin-center flex-col rounded-modal bg-surface text-foreground opacity-[calc(1-var(--nested-dialogs))] shadow-dialog outline-none transition-[scale,opacity,translate] duration-normal ease-standard will-change-transform data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-opacity sm:scale-[calc(1-0.1*var(--nested-dialogs))] motion-safe:sm:data-ending-style:scale-98 motion-safe:sm:data-starting-style:scale-98",
             bottomStickOnMobile &&
-              "max-sm:max-w-none max-sm:origin-bottom max-sm:rounded-none max-sm:border-x-0 max-sm:border-t max-sm:border-b-0 motion-safe:max-sm:data-ending-style:translate-y-4 motion-safe:max-sm:data-starting-style:translate-y-4",
+              "max-sm:max-w-none max-sm:origin-bottom max-sm:rounded-t-modal max-sm:rounded-b-none max-sm:border-t max-sm:border-border motion-safe:max-sm:data-ending-style:translate-y-4 motion-safe:max-sm:data-starting-style:translate-y-4",
             className,
           )}
           data-slot="dialog-popup"
@@ -98,14 +98,9 @@ export function DialogPopup({
           {showCloseButton && (
             <DialogPrimitive.Close
               aria-label="Close"
-              className="absolute inline-e-4 top-4"
-              render={
-                <Button
-                  size="icon"
-                  variant="outline"
-                  className="rounded-full"
-                />
-              }
+              className="absolute top-4 end-4 z-10 size-control-sm shadow-100 rounded-full bg-surface text-muted-foreground hover:bg-surface-hover hover:text-foreground"
+              data-slot="dialog-close"
+              render={<Button size="icon-sm" variant="outline" />}
               {...closeProps}
             >
               <XIcon className="size-4" />
@@ -124,7 +119,7 @@ export function DialogHeader({
 }: useRender.ComponentProps<"div">): React.ReactElement {
   const defaultProps = {
     className: cn(
-      "flex flex-col p-gutter gap-1.5 in-[[data-slot=dialog-popup]:has([data-slot=dialog-panel])]:pb-3 max-sm:pb-4",
+      "flex flex-col gap-1.5 px-card-pad pt-card-pad pb-2 in-[[data-slot=dialog-popup]:has([data-slot=dialog-close])]:pe-14",
       className,
     ),
     "data-slot": "dialog-header",
@@ -143,14 +138,15 @@ export function DialogFooter({
   render,
   ...props
 }: useRender.ComponentProps<"div"> & {
-  variant?: "default" | "bare";
+  variant?: "default" | "divided";
 }): React.ReactElement {
   const defaultProps = {
     className: cn(
-      "flex flex-col-reverse gap-2 px-gutter sm:flex-row sm:justify-end sm:rounded-b-[calc(var(--radius-modal)-1px)]",
-      variant === "default" && "border-t border-border bg-surface py-4",
-      variant === "bare" &&
-        "in-[[data-slot=dialog-popup]:has([data-slot=dialog-panel])]:pt-3 pt-4 pb-gutter",
+      "flex flex-col-reverse gap-2 px-card-pad sm:flex-row sm:items-center sm:justify-end sm:rounded-b-[calc(var(--radius-modal)-1px)]",
+      variant === "default" &&
+        "pt-3 pb-card-pad in-[[data-slot=dialog-popup]:has([data-slot=dialog-panel])]:pt-2",
+      variant === "divided" &&
+        "border-t border-border-subdued bg-surface-secondary/50 py-3",
       className,
     ),
     "data-slot": "dialog-footer",
@@ -170,7 +166,7 @@ export function DialogTitle({
   return (
     <DialogPrimitive.Title
       className={cn(
-        "font-semibold font-heading text-lg leading-none",
+        "font-heading text-heading-sm font-semibold text-foreground",
         className,
       )}
       data-slot="dialog-title"
@@ -185,7 +181,7 @@ export function DialogDescription({
 }: DialogPrimitive.Description.Props): React.ReactElement {
   return (
     <DialogPrimitive.Description
-      className={cn("text-muted-foreground text-xs", className)}
+      className={cn("text-sm text-muted-foreground", className)}
       data-slot="dialog-description"
       {...props}
     />
@@ -202,7 +198,7 @@ export function DialogPanel({
 }): React.ReactElement {
   const defaultProps = {
     className: cn(
-      "p-gutter in-[[data-slot=dialog-popup]:has([data-slot=dialog-header])]:pt-1 in-[[data-slot=dialog-popup]:has([data-slot=dialog-footer]:not(.border-t))]:pb-1",
+      "px-card-pad py-3 text-body text-foreground in-[[data-slot=dialog-popup]:has([data-slot=dialog-header])]:pt-1 in-[[data-slot=dialog-popup]:has([data-slot=dialog-footer]:not(.border-t))]:pb-1",
       className,
     ),
     "data-slot": "dialog-panel",

@@ -101,6 +101,7 @@ export interface PromptInputProps {
   mentions?: MentionCandidate[];
   onAddMention?: (m: MentionCandidate) => void;
   onRemoveMention?: (id: string) => void;
+  onSearchMentions?: (query: string) => Promise<MentionCandidate[]>;
   attachmentSlot?: React.ReactNode;
   lastUserMessage?: string;
   pending?: boolean;
@@ -151,6 +152,7 @@ export function PromptInput({
   mentions = [],
   onAddMention,
   onRemoveMention,
+  onSearchMentions,
   attachmentSlot,
   lastUserMessage,
   pending = false,
@@ -201,7 +203,7 @@ export function PromptInput({
   // Detect @mention token at end of text
   React.useEffect(() => {
     const match = /(?:^|\s)@([a-zA-Z0-9._-]*)$/.exec(value);
-    if (!match || !onAddMention) {
+    if (!match || !onAddMention || !onSearchMentions) {
       setMentionQuery(null);
       return;
     }
@@ -211,16 +213,9 @@ export function PromptInput({
     const timer = setTimeout(async () => {
       setLoadingMentions(true);
       try {
-        const res = await fetch(
-          `/api/assistant/mentions?q=${encodeURIComponent(q)}`,
-        );
-        if (!res.ok) return;
-        const json = (await res.json()) as {
-          ok?: boolean;
-          items?: MentionCandidate[];
-        };
-        if (!cancelled && json.ok && Array.isArray(json.items)) {
-          setMentionOptions(json.items);
+        const items = await onSearchMentions(q);
+        if (!cancelled && Array.isArray(items)) {
+          setMentionOptions(items);
         }
       } finally {
         if (!cancelled) setLoadingMentions(false);
@@ -230,25 +225,18 @@ export function PromptInput({
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [value, onAddMention]);
+  }, [value, onAddMention, onSearchMentions]);
 
   // Fetch matching books/records when the @ Add context popover is open
   React.useEffect(() => {
-    if (!contextOpen) return;
+    if (!contextOpen || !onSearchMentions) return;
     let cancelled = false;
     const timer = setTimeout(async () => {
       setLoadingContextSearch(true);
       try {
-        const res = await fetch(
-          `/api/assistant/mentions?q=${encodeURIComponent(contextSearch.trim())}`,
-        );
-        if (!res.ok) return;
-        const json = (await res.json()) as {
-          ok?: boolean;
-          items?: MentionCandidate[];
-        };
-        if (!cancelled && json.ok && Array.isArray(json.items)) {
-          setContextSearchItems(json.items.filter((i) => i.kind !== "page"));
+        const items = await onSearchMentions(contextSearch.trim());
+        if (!cancelled && Array.isArray(items)) {
+          setContextSearchItems(items.filter((i) => i.kind !== "page"));
         }
       } finally {
         if (!cancelled) setLoadingContextSearch(false);
@@ -258,7 +246,7 @@ export function PromptInput({
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [contextOpen, contextSearch]);
+  }, [contextOpen, contextSearch, onSearchMentions]);
 
   const filteredTableRecords = React.useMemo(() => {
     const q = contextSearch.trim().toLowerCase();

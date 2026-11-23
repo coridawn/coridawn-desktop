@@ -13,6 +13,7 @@ import {
   XIcon,
   CheckIcon,
   ChevronsUpDownIcon,
+  Loader2Icon,
   SearchIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import {
@@ -23,7 +24,13 @@ import {
   type SelectDotProp,
   type SelectIconMode,
 } from "@indisoftpro/ui/components/ui/select";
-import type { VariantProps } from "class-variance-authority";
+import {
+  controlAriaDataProps,
+  normalizeControlSize,
+  normalizeControlVariant,
+  type ControlSize,
+  type ControlVariant,
+} from "@indisoftpro/ui/lib/control-styles";
 
 export const ComboboxContext: React.Context<{
   chipsRef: React.RefObject<Element | null> | null;
@@ -56,21 +63,21 @@ export function ComboboxChipsInput({
   size,
   ...props
 }: Omit<ComboboxPrimitive.Input.Props, "size"> & {
-  size?: "sm" | "default" | "lg" | number;
+  size?: ControlSize | number;
   ref?: React.Ref<HTMLInputElement>;
 }): React.ReactElement {
-  const sizeValue = (size ?? "default") as "sm" | "default" | "lg" | number;
+  const sizeKey = normalizeControlSize(size);
 
   return (
     <ComboboxPrimitive.Input
       className={cn(
         "min-w-12 flex-1 text-label text-foreground outline-none [[data-slot=combobox-chip]+&]:ps-0.5",
-        sizeValue === "sm" ? "ps-1.5" : "ps-2",
+        sizeKey === "xs" || sizeKey === "sm" ? "ps-1.5" : "ps-2",
         className,
       )}
-      data-size={typeof sizeValue === "string" ? sizeValue : undefined}
+      data-size={typeof size === "number" ? undefined : sizeKey}
       data-slot="combobox-chips-input"
-      size={typeof sizeValue === "number" ? sizeValue : undefined}
+      size={typeof size === "number" ? size : undefined}
       {...props}
     />
   );
@@ -79,7 +86,11 @@ export function ComboboxChipsInput({
 export function ComboboxInput({
   className,
   showTrigger = true,
+  clearable,
   showClear = false,
+  loading = false,
+  invalid,
+  ai,
   startAddon,
   dot,
   variant,
@@ -89,33 +100,38 @@ export function ComboboxInput({
   ...props
 }: Omit<ComboboxPrimitive.Input.Props, "size"> & {
   showTrigger?: boolean;
+  clearable?: boolean;
+  /** @deprecated Use `clearable` instead. */
   showClear?: boolean;
+  loading?: boolean;
+  invalid?: boolean;
+  ai?: boolean;
   startAddon?: React.ReactNode;
   /** Convenience for a leading status dot (tone name, CSS colour, or node). Ignored if `startAddon` is set. */
   dot?: SelectDotProp;
-  /** Surface: outline (default) · soft (filled) · ghost (invisible until hover/focus). */
   variant?: InputVariant;
   size?: InputSize | number;
   ref?: React.Ref<HTMLInputElement>;
   triggerProps?: ComboboxPrimitive.Trigger.Props;
   clearProps?: ComboboxPrimitive.Clear.Props;
 }): React.ReactElement {
-  const sizeValue = size ?? "default";
-  const compact = sizeValue === "xs" || sizeValue === "sm";
+  const sizeKey = normalizeControlSize(size);
+  const compact = sizeKey === "xs" || sizeKey === "sm";
+  const resolvedClearable = clearable ?? showClear;
   const addon = startAddon ?? renderSelectDot(dot);
 
   // The trigger/clear buttons scale with the field.
   const adornmentClassName = cn(
     "absolute top-1/2 inline-flex shrink-0 -translate-y-1/2 cursor-pointer items-center justify-center rounded-control border-0 opacity-80 outline-none transition-opacity hover:opacity-100 has-[+[data-slot=combobox-clear]]:hidden [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
-    sizeValue === "xs"
+    sizeKey === "xs"
       ? "size-control-xs inline-e-0"
-      : sizeValue === "sm"
+      : sizeKey === "sm"
         ? "size-control-sm inline-e-0"
-        : sizeValue === "lg"
+        : sizeKey === "lg"
           ? "size-control-lg inline-e-0.5"
-          : sizeValue === "xl"
+          : sizeKey === "xl"
             ? "size-control-xl inline-e-0.5"
-            : "size-control-default inline-e-0.5",
+            : "size-control-md inline-e-0.5",
   );
 
   return (
@@ -136,7 +152,7 @@ export function ComboboxInput({
         className={cn(
           addon &&
             "data-[size=xs]:*:data-[slot=input]:ps-[calc(--spacing(6)-1px)] data-[size=sm]:*:data-[slot=input]:ps-[calc(--spacing(7.5)-1px)] *:data-[slot=input]:ps-[calc(--spacing(8.5)-1px)] sm:data-[size=sm]:*:data-[slot=input]:ps-[calc(--spacing(7)-1px)] sm:*:data-[slot=input]:ps-[calc(--spacing(8)-1px)]",
-          sizeValue === "xs"
+          sizeKey === "xs"
             ? "has-[+[data-slot=combobox-trigger],+[data-slot=combobox-clear]]:*:data-[slot=input]:pe-6"
             : compact
               ? "has-[+[data-slot=combobox-trigger],+[data-slot=combobox-clear]]:*:data-[slot=input]:pe-6.5"
@@ -146,15 +162,23 @@ export function ComboboxInput({
         data-slot="combobox-input"
         render={
           <Input
+            ai={ai}
             className="has-disabled:opacity-100"
+            invalid={invalid}
             nativeInput
-            size={sizeValue}
+            size={typeof size === "number" ? size : sizeKey}
             variant={variant}
           />
         }
         {...props}
       />
-      {showTrigger && (
+      {loading && (
+        <Loader2Icon
+          aria-hidden="true"
+          className={cn(adornmentClassName, "pointer-events-none animate-spin")}
+        />
+      )}
+      {!loading && showTrigger && (
         <ComboboxTrigger
           aria-label="Open options"
           className={adornmentClassName}
@@ -165,7 +189,7 @@ export function ComboboxInput({
           </ComboboxPrimitive.Icon>
         </ComboboxTrigger>
       )}
-      {showClear && (
+      {!loading && resolvedClearable && (
         <ComboboxClear
           aria-label="Clear selection"
           className={adornmentClassName}
@@ -187,35 +211,63 @@ export function ComboboxButton({
   className,
   size,
   variant,
+  invalid,
+  ai,
+  loading = false,
   dot,
   icon,
   children,
   ...props
-}: Omit<ComboboxPrimitive.Trigger.Props, "children"> &
-  VariantProps<typeof selectTriggerVariants> & {
-    dot?: SelectDotProp;
-    /** Chevron visibility. Defaults to "hover" for ghost, else "always". */
-    icon?: SelectIconMode;
-    children?: React.ReactNode;
-  }): React.ReactElement {
+}: Omit<ComboboxPrimitive.Trigger.Props, "children"> & {
+  size?: ControlSize;
+  variant?: ControlVariant;
+  invalid?: boolean;
+  ai?: boolean;
+  loading?: boolean;
+  dot?: SelectDotProp;
+  /** Chevron visibility. Defaults to "hover" for ghost/inline, else "always". */
+  icon?: SelectIconMode;
+  children?: React.ReactNode;
+}): React.ReactElement {
+  const normalizedVariant = normalizeControlVariant(variant);
   const iconMode: SelectIconMode =
-    icon ?? (variant === "ghost" ? "hover" : "always");
+    icon ??
+    (normalizedVariant === "ghost" || normalizedVariant === "inline"
+      ? "hover"
+      : "always");
+  const ariaData = controlAriaDataProps({
+    invalid,
+    ai,
+    ariaInvalid: (props as { "aria-invalid"?: boolean | "true" | "false" })[
+      "aria-invalid"
+    ],
+    dataAi: (props as { "data-ai"?: boolean | "true" | "false" })["data-ai"],
+  });
 
   return (
     <ComboboxPrimitive.Trigger
+      aria-invalid={ariaData["aria-invalid"]}
       className={cn(selectTriggerVariants({ size, variant }), className)}
+      data-ai={ariaData["data-ai"]}
       data-slot="combobox-button"
       {...props}
     >
       {renderSelectDot(dot)}
       <span className="flex-1 truncate text-left">{children}</span>
-      {iconMode !== "never" && (
-        <ChevronsUpDownIcon
-          className={cn(
-            selectTriggerIconClassName,
-            selectIconVisibilityClassName(iconMode),
-          )}
+      {loading ? (
+        <Loader2Icon
+          aria-hidden="true"
+          className={cn(selectTriggerIconClassName, "animate-spin")}
         />
+      ) : (
+        iconMode !== "never" && (
+          <ChevronsUpDownIcon
+            className={cn(
+              selectTriggerIconClassName,
+              selectIconVisibilityClassName(iconMode),
+            )}
+          />
+        )
       )}
     </ComboboxPrimitive.Trigger>
   );

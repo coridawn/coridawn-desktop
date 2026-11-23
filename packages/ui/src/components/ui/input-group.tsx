@@ -2,6 +2,12 @@
 
 import { cva, type VariantProps } from "class-variance-authority";
 import * as React from "react";
+import {
+  controlAriaDataProps,
+  normalizeControlSize,
+  normalizeControlVariant,
+  type CanonicalControlSize,
+} from "@indisoftpro/ui/lib/control-styles";
 import { cn } from "@indisoftpro/ui/lib/utils";
 import {
   Input,
@@ -15,8 +21,8 @@ import {
   type TextareaProps,
 } from "@indisoftpro/ui/components/ui/textarea";
 
-const InputGroupContext = React.createContext<{ size: InputSize }>({
-  size: "default",
+const InputGroupContext = React.createContext<{ size: CanonicalControlSize }>({
+  size: "md",
 });
 
 /**
@@ -74,10 +80,10 @@ export const inputGroupAddonVariants = cva(
   {
     compoundVariants: [
       { align: "inline-start", size: ["xs", "sm"], className: "ps-2.5" },
-      { align: "inline-start", size: "default", className: "ps-3" },
+      { align: "inline-start", size: "md", className: "ps-3" },
       { align: "inline-start", size: ["lg", "xl"], className: "ps-3.5" },
       { align: "inline-end", size: ["xs", "sm"], className: "pe-2.5" },
-      { align: "inline-end", size: "default", className: "pe-3" },
+      { align: "inline-end", size: "md", className: "pe-3" },
       { align: "inline-end", size: ["lg", "xl"], className: "pe-3.5" },
       {
         align: ["block-start", "block-end"],
@@ -86,7 +92,7 @@ export const inputGroupAddonVariants = cva(
       },
       {
         align: ["block-start", "block-end"],
-        size: "default",
+        size: "md",
         className: "px-3",
       },
       {
@@ -97,7 +103,7 @@ export const inputGroupAddonVariants = cva(
     ],
     defaultVariants: {
       align: "inline-start",
-      size: "default",
+      size: "md",
     },
     variants: {
       align: {
@@ -113,7 +119,7 @@ export const inputGroupAddonVariants = cva(
       size: {
         xs: "text-label",
         sm: "text-label",
-        default: "text-label",
+        md: "text-label",
         lg: "text-body",
         xl: "text-body",
       },
@@ -127,29 +133,44 @@ export type InputGroupVariant = InputVariant;
 export interface InputGroupProps extends React.ComponentProps<"div"> {
   size?: InputGroupSize;
   variant?: InputGroupVariant;
+  invalid?: boolean;
+  ai?: boolean;
 }
 
 export function InputGroup({
   className,
-  size = "default",
-  variant = "outline",
+  size = "md",
+  variant = "default",
+  invalid,
+  ai,
+  "aria-invalid": ariaInvalidProp,
   ...props
 }: InputGroupProps): React.ReactElement {
   const dataSize = props["data-size" as keyof typeof props] as
-    InputGroupSize | undefined;
-  const resolvedSize: InputGroupSize = size ?? dataSize ?? "default";
+    | InputGroupSize
+    | undefined;
+  const resolvedSize = normalizeControlSize(size ?? dataSize);
+  const resolvedVariant = normalizeControlVariant(variant);
+  const ariaData = controlAriaDataProps({
+    invalid,
+    ai,
+    ariaInvalid: ariaInvalidProp,
+    dataAi: (props as { "data-ai"?: boolean | "true" | "false" })["data-ai"],
+  });
 
   return (
     <InputGroupContext.Provider value={{ size: resolvedSize }}>
       <div
+        aria-invalid={ariaData["aria-invalid"]}
         className={cn(
-          inputControlVariants({ size: resolvedSize, variant }),
-          inputGroupVariants({ size: resolvedSize, variant }),
+          inputControlVariants({ size: resolvedSize, variant: resolvedVariant }),
+          inputGroupVariants({ size: "default", variant: "outline" }),
           className,
         )}
+        data-ai={ariaData["data-ai"]}
         data-size={resolvedSize}
         data-slot="input-group"
-        data-variant={variant}
+        data-variant={resolvedVariant}
         role="group"
         {...props}
       />

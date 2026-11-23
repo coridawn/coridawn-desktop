@@ -30,7 +30,7 @@ import {
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
-} from "@indisoftpro/ui/components/ui/dropdown-menu";
+} from "@indisoftpro/ui/components/ui/menu";
 import {
   InputGroup,
   InputGroupAddon,

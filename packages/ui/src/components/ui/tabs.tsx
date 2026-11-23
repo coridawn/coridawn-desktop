@@ -88,7 +88,6 @@ export function TabsTab({
         "relative flex shrink-0 in-data-[variant=default]:grow cursor-pointer items-center justify-center whitespace-nowrap rounded-full border-0 font-medium text-label outline-none transition-[color,background-color,box-shadow] hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-disabled:pointer-events-none data-[orientation=vertical]:w-full data-[orientation=vertical]:justify-start data-active:text-foreground in-data-[variant=underline]:data-active:text-primary data-disabled:opacity-50",
         segmentedControlItemLayoutClassName,
         segmentedControlItemSizeClassNames[resolvedSize],
-        "in-data-[variant=default]:h-6 in-data-[variant=default]:px-3",
         className,
       )}
       data-size={resolvedSize}

@@ -12,7 +12,7 @@ export function Card({
 }: useRender.ComponentProps<"div">): React.ReactElement {
   const defaultProps = {
     className: cn(
-      "relative flex flex-col rounded-card border-0 x-bg-card text-card-foreground shadow-container not-has-[[data-slot=card-header],[data-slot=card-panel],[data-slot=card-footer]]:p-card-pad",
+      "relative flex flex-col rounded-card border-0 bg-card text-card-foreground shadow-container not-has-[[data-slot=card-header],[data-slot=card-panel],[data-slot=card-footer]]:p-card-pad",
       className,
     ),
     "data-slot": "card",
@@ -52,7 +52,7 @@ export function CardFrameHeader({
 }: useRender.ComponentProps<"div">): React.ReactElement {
   const defaultProps = {
     className: cn(
-      "relative flex grid auto-rows-min grid-rows-[auto_auto] flex-col items-start gap-x-4 px-card-pad py-card-pad-sm has-data-[slot=card-frame-action]:grid-cols-[1fr_auto]",
+      "relative grid auto-rows-min grid-rows-[auto_auto] items-start gap-x-4 px-card-pad py-card-pad-sm has-data-[slot=card-frame-action]:grid-cols-[1fr_auto]",
       className,
     ),
     "data-slot": "card-frame-header",

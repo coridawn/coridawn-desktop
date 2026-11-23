@@ -106,7 +106,7 @@ export function EmptyDescription({
   ...props
 }: React.ComponentProps<"p">): React.ReactElement {
   return (
-    <div
+    <p
       className={cn(
         "text-muted-foreground text-sm [&>a:hover]:text-primary [&>a]:underline [&>a]:underline-offset-4 [[data-slot=empty-title]+&]:mt-1",
         className,

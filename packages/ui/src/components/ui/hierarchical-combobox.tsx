@@ -484,10 +484,9 @@ export function HierarchicalCombobox<T = unknown>({
           className={cn(
             selectTriggerVariants({ size, variant }),
             showClearButton && "pe-14",
-            invalid &&
-              "shadow-input-critical focus-visible:shadow-input-critical-focus",
             className,
           )}
+          data-disabled={disabled ? "" : undefined}
           data-slot="hierarchical-combobox-trigger"
           disabled={disabled}
           id={id}
@@ -515,7 +514,7 @@ export function HierarchicalCombobox<T = unknown>({
         {showClearButton && (
           <button
             aria-label="Clear selection"
-            className="absolute inline-e-7 top-1/2 inline-flex size-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-muted-foreground opacity-80 outline-none hover:opacity-100 focus-visible:ring-2 focus-visible:ring-interactive/40"
+            className="absolute inline-e-7 top-1/2 inline-flex size-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-option text-muted-foreground opacity-80 outline-none hover:opacity-100 focus-visible:ring-2 focus-visible:ring-interactive/40"
             onClick={() => commit(null)}
             type="button"
           >
@@ -555,7 +554,7 @@ export function HierarchicalCombobox<T = unknown>({
             {query && (
               <button
                 aria-label="Clear search"
-                className="absolute inline-e-2 inline-flex size-6 cursor-pointer items-center justify-center rounded-md text-muted-foreground opacity-80 outline-none hover:opacity-100"
+                className="absolute inline-e-2 inline-flex size-6 cursor-pointer items-center justify-center rounded-option text-muted-foreground opacity-80 outline-none hover:opacity-100"
                 onClick={() => {
                   setQuery("");
                   inputRef.current?.focus();
@@ -579,7 +578,7 @@ export function HierarchicalCombobox<T = unknown>({
                       "previous level")
                     : "all"
                 }`}
-                className="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-surface-secondary hover:text-foreground"
+                className="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-option text-muted-foreground outline-none hover:bg-surface-secondary hover:text-foreground"
                 onClick={goBack}
                 onMouseDown={(e) => e.preventDefault()}
                 tabIndex={-1}
@@ -587,7 +586,7 @@ export function HierarchicalCombobox<T = unknown>({
               >
                 <ChevronLeftIcon className="size-4" />
               </button>
-              <span className="min-w-0 truncate text-sm font-medium text-foreground">
+              <span className="min-w-0 truncate text-label font-medium text-foreground">
                 {currentNode.label}
               </span>
             </div>
@@ -600,7 +599,7 @@ export function HierarchicalCombobox<T = unknown>({
             role="listbox"
           >
             {rows.length === 0 && (
-              <div className="px-3 py-6 text-center text-sm text-muted-foreground">
+              <div className="px-3 py-6 text-center text-label text-muted-foreground">
                 {emptyText}
               </div>
             )}
@@ -625,7 +624,7 @@ export function HierarchicalCombobox<T = unknown>({
                     key={`create-${row.query}`}
                     {...rowProps}
                     aria-selected={false}
-                    className="flex min-h-7 w-full cursor-pointer select-none items-center gap-2 rounded-control px-2.5 py-1.5 text-label font-medium text-foreground hover:bg-surface-hover data-highlighted:bg-surface-hover"
+                    className="flex min-h-7 w-full cursor-pointer select-none items-center gap-2 rounded-option px-2.5 py-1.5 text-label font-medium text-foreground hover:bg-surface-hover data-highlighted:bg-surface-hover"
                   >
                     <span className="inline-flex size-4 shrink-0 items-center justify-center text-muted-foreground">
                       +
@@ -655,11 +654,12 @@ export function HierarchicalCombobox<T = unknown>({
                   aria-disabled={option.disabled || undefined}
                   aria-selected={isSelected}
                   className={cn(
-                    "flex w-full cursor-pointer select-none items-center gap-2 rounded-control px-2.5 py-1.5 text-label text-foreground transition-colors hover:bg-surface-hover data-highlighted:bg-surface-hover data-[selected]:bg-surface-selected",
+                    "flex w-full cursor-pointer select-none items-center gap-2 rounded-option px-2.5 py-1.5 text-label text-foreground transition-colors hover:bg-surface-hover data-highlighted:bg-surface-hover data-selected:bg-surface-selected",
                     description ? "min-h-10 items-start py-2" : "min-h-7",
                     option.disabled && "pointer-events-none opacity-40",
                     row.kind === "self" && "font-medium",
                   )}
+                  data-selected={isSelected ? "" : undefined}
                 >
                   <span className="inline-flex size-4 shrink-0 items-center justify-center">
                     {isSelected && <CheckIcon className="size-4" />}

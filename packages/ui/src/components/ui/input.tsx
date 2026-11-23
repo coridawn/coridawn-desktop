@@ -1,92 +1,90 @@
 "use client";
 
 import { Input as InputPrimitive } from "@base-ui/react/input";
-import { cva, type VariantProps } from "class-variance-authority";
+import { Loader2Icon, XIcon } from "@indisoftpro/ui/components/ui/icons";
 import type * as React from "react";
+import {
+  controlAriaDataProps,
+  controlInputWrapperSizeVariants,
+  controlSurfaceVariants,
+  controlTextSize,
+  normalizeControlSize,
+  normalizeControlVariant,
+  type ControlSize,
+  type ControlVariant,
+} from "@indisoftpro/ui/lib/control-styles";
 import { cn } from "@indisoftpro/ui/lib/utils";
 
 /**
  * Surface + size for anything that should look like a text field.
- * Exported so composite controls (dimension input, search rows, …) can wear
- * exactly the same skin and focus treatment as <Input>.
- *
- * size    → height / radius (the inner text size is handled in <Input>)
- * variant → outline (default) · soft (filled, borderless) · ghost (invisible until hover/focus)
+ * Composed from shared `controlSurfaceVariants` + `controlInputWrapperSizeVariants`.
  */
-export const inputControlVariants = cva(
-  [
-    "relative inline-flex w-full items-center border-0 rounded-control transition-shadow duration-fast",
-    "hover:shadow-input-strong",
-    "has-focus:shadow-input-focus focus-within:shadow-input-focus focus-visible:outline-none",
-    "has-aria-invalid:shadow-input-critical has-focus:has-aria-invalid:shadow-input-critical-focus",
-    "data-[ai=true]:shadow-input-ai has-[[data-ai=true]]:shadow-input-ai data-[ai=true]:has-focus:shadow-input-ai-focus has-[[data-ai=true]]:has-focus:shadow-input-ai-focus",
-    "has-disabled:bg-surface-subdued has-disabled:text-text-disabled has-disabled:shadow-input-disabled has-disabled:cursor-not-allowed",
-  ],
-  {
-    defaultVariants: {
-      size: "default",
-      variant: "outline",
-    },
-    variants: {
-      size: {
-        xs: "h-control-xs rounded-control text-label",
-        sm: "h-control-sm rounded-control text-label",
-        default: "h-control-default rounded-control text-label",
-        lg: "h-control-lg rounded-control text-body",
-        xl: "h-control-xl rounded-control text-body",
-      },
-      variant: {
-        outline: "bg-surface text-foreground shadow-input",
-        soft: "bg-surface-secondary text-foreground shadow-none hover:shadow-none hover:bg-surface-hover has-focus:bg-surface has-focus:shadow-input-focus",
-        ghost:
-          "bg-transparent text-foreground shadow-none hover:shadow-none hover:bg-surface-hover has-focus:bg-surface has-focus:shadow-input-focus",
-      },
-    },
-  },
-);
+export function inputControlVariants(options?: {
+  size?: ControlSize | number;
+  variant?: ControlVariant;
+  className?: string;
+}): string {
+  return cn(
+    controlSurfaceVariants({
+      variant: normalizeControlVariant(options?.variant),
+    }),
+    controlInputWrapperSizeVariants({
+      size: normalizeControlSize(options?.size),
+    }),
+    options?.className,
+  );
+}
 
-/** Horizontal padding + type size for the inner <input>, per size. */
-const inputTextSize = {
-  xs: "px-2.5 text-label",
-  sm: "px-2.5 text-label",
-  default: "px-3 text-label",
-  lg: "px-3.5 text-body",
-  xl: "px-3.5 text-body",
-} as const;
-
-export type InputSize = NonNullable<
-  VariantProps<typeof inputControlVariants>["size"]
->;
-export type InputVariant = NonNullable<
-  VariantProps<typeof inputControlVariants>["variant"]
->;
+export type InputSize = ControlSize;
+export type InputVariant = ControlVariant;
 
 export type InputProps = Omit<
   InputPrimitive.Props & React.RefAttributes<HTMLInputElement>,
   "size"
 > & {
-  /** Visual size, or a number for the native `size` attribute (character width). */
+  /** Visual size (`xs` | `sm` | `md` | `lg` | `xl`), or a number for the native `size` attribute. */
   size?: InputSize | number;
   variant?: InputVariant;
+  invalid?: boolean;
+  ai?: boolean;
+  clearable?: boolean;
+  onClear?: () => void;
+  loading?: boolean;
   unstyled?: boolean;
   nativeInput?: boolean;
 };
 
 export function Input({
   className,
-  size = "default",
-  variant = "outline",
+  size = "md",
+  variant = "default",
+  invalid,
+  ai,
+  clearable = false,
+  onClear,
+  loading = false,
   unstyled = false,
   nativeInput = false,
   style,
+  "aria-invalid": ariaInvalidProp,
   ...props
 }: InputProps): React.ReactElement {
-  const sizeKey: InputSize = typeof size === "number" ? "default" : size;
+  const sizeKey = normalizeControlSize(size);
+  const variantKey = normalizeControlVariant(variant);
+  const ariaData = controlAriaDataProps({
+    invalid,
+    ai,
+    ariaInvalid: ariaInvalidProp,
+    dataAi: (props as { "data-ai"?: boolean | "true" | "false" })["data-ai"],
+  });
+  const hasTrailingAdornment =
+    loading || (clearable && Boolean(props.value) && !props.disabled && !props.readOnly);
 
   const inputClassName = cn(
     // base
     "h-full w-full min-w-0 rounded-[inherit] bg-transparent text-foreground outline-none focus-visible:outline-none",
-    inputTextSize[sizeKey],
+    controlTextSize[sizeKey],
+    hasTrailingAdornment && "pe-8",
     "placeholder:text-text-disabled",
     "autofill:[-webkit-text-fill-color:var(--foreground)]",
     // native types
@@ -97,23 +95,25 @@ export function Input({
       "[&::-webkit-search-results-decoration]:appearance-none",
     ],
     props.type === "file" &&
-      "text-muted-foreground file:me-3 file:bg-transparent file:text-sm file:font-medium file:text-foreground",
+      "text-muted-foreground file:me-3 file:bg-transparent file:text-label file:font-medium file:text-foreground",
   );
 
   const controlClassName = cn(
-    !unstyled && inputControlVariants({ size: sizeKey, variant }),
+    !unstyled && inputControlVariants({ size: sizeKey, variant: variantKey }),
     className,
   );
 
   return (
     <span
       className={controlClassName || undefined}
-      data-size={size}
+      data-ai={ariaData["data-ai"]}
+      data-size={typeof size === "number" ? size : sizeKey}
       data-slot={unstyled ? undefined : "input-control"}
-      data-variant={unstyled ? undefined : variant}
+      data-variant={unstyled ? undefined : variantKey}
     >
       {nativeInput || props.type === "file" ? (
         <input
+          aria-invalid={ariaData["aria-invalid"]}
           className={inputClassName}
           data-slot="input"
           size={typeof size === "number" ? size : undefined}
@@ -122,12 +122,29 @@ export function Input({
         />
       ) : (
         <InputPrimitive
+          aria-invalid={ariaData["aria-invalid"]}
           className={inputClassName}
           data-slot="input"
           size={typeof size === "number" ? size : undefined}
           style={style}
           {...props}
         />
+      )}
+      {loading && (
+        <Loader2Icon
+          aria-hidden="true"
+          className="pointer-events-none absolute inline-e-2.5 size-3.5 animate-spin text-muted-foreground"
+        />
+      )}
+      {!loading && clearable && Boolean(props.value) && !props.disabled && !props.readOnly && (
+        <button
+          aria-label="Clear input"
+          className="absolute inline-e-1.5 inline-flex size-5 items-center justify-center rounded-option text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground"
+          onClick={onClear}
+          type="button"
+        >
+          <XIcon aria-hidden="true" className="size-3.5" />
+        </button>
       )}
     </span>
   );
