@@ -1416,6 +1416,8 @@ export async function createInvoiceFromSalesOrders(
           date: input.invoiceDate,
           partyAccountId: input.customerAccountId,
           isTaxInclusive: false,
+          isInterState,
+          placeOfSupplyStateCode: partyState,
           items: gstItems,
           tax: {
             lines: taxResultLines,
@@ -1428,6 +1430,7 @@ export async function createInvoiceFromSalesOrders(
             grandTotal: amtStr as Money,
             hasUnverifiedRates: false,
             unresolved: [],
+            isInterState,
           },
         },
       );

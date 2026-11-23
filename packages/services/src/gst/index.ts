@@ -376,12 +376,14 @@ export function createGstService() {
           SELECT d.voucher_id, v.voucher_number, d.document_date::text AS date,
                  d.party_name, d.grand_total::text, e.status, e.irn, e.provider
           FROM gst_document d
-          JOIN voucher v ON v.id = d.voucher_id
+          JOIN voucher v ON v.id = d.voucher_id AND v.company_id = d.company_id
           LEFT JOIN e_invoice e
             ON e.company_id = d.company_id AND e.voucher_id = d.voucher_id
           WHERE d.company_id = ${scope.companyId}::uuid
             AND d.document_type = 'sales'
             AND d.document_date BETWEEN ${from}::date AND ${to}::date
+            AND v.status = 'posted'
+            AND v.is_cancelled = false
           ORDER BY d.document_date DESC, v.voucher_number DESC
           LIMIT 200`)) as Array<{
           voucher_id: string;
@@ -428,9 +430,12 @@ export function createGstService() {
                    COALESCE(SUM(l.igst), 0)::text AS igst,
                    COALESCE(SUM(l.cess), 0)::text AS cess
             FROM gst_document_line l
-            JOIN gst_document d ON d.id = l.document_id
+            JOIN gst_document d ON d.id = l.document_id AND d.company_id = l.company_id
+            JOIN voucher v ON v.id = d.voucher_id AND v.company_id = d.company_id
             WHERE d.company_id = ${scope.companyId}::uuid
               AND d.document_date BETWEEN ${from}::date AND ${to}::date
+              AND v.status = 'posted'
+              AND v.is_cancelled = false
               AND d.document_type IN (${sql.join(
                 types.map((type) => sql`${type}`),
                 sql`, `,
@@ -459,9 +464,12 @@ export function createGstService() {
                  COALESCE(SUM(l.igst), 0)::text AS igst,
                  COALESCE(SUM(l.cess), 0)::text AS cess
           FROM gst_document_line l
-          JOIN gst_document d ON d.id = l.document_id
+          JOIN gst_document d ON d.id = l.document_id AND d.company_id = l.company_id
+          JOIN voucher v ON v.id = d.voucher_id AND v.company_id = d.company_id
           WHERE d.company_id = ${scope.companyId}::uuid
             AND d.document_date BETWEEN ${from}::date AND ${to}::date
+            AND v.status = 'posted'
+            AND v.is_cancelled = false
             AND d.document_type LIKE '%sales%'
           GROUP BY l.hsn_sac, l.rate
           ORDER BY l.hsn_sac, l.rate`)) as Array<{
@@ -490,15 +498,18 @@ export function createGstService() {
           tax: string;
           unverified: boolean;
         }>(sql`
-          SELECT is_b2b, COUNT(*)::text AS count,
-                 COALESCE(SUM(taxable_value), 0)::text AS taxable,
-                 COALESCE(SUM(cgst + sgst + igst + cess), 0)::text AS tax,
-                 BOOL_OR(has_unverified_rates) AS unverified
-          FROM gst_document
-          WHERE company_id = ${scope.companyId}::uuid
-            AND document_date BETWEEN ${from}::date AND ${to}::date
-            AND document_type = 'sales'
-          GROUP BY is_b2b`)) as {
+          SELECT d.is_b2b, COUNT(*)::text AS count,
+                 COALESCE(SUM(d.taxable_value), 0)::text AS taxable,
+                 COALESCE(SUM(d.cgst + d.sgst + d.igst + d.cess), 0)::text AS tax,
+                 BOOL_OR(d.has_unverified_rates) AS unverified
+          FROM gst_document d
+          JOIN voucher v ON v.id = d.voucher_id AND v.company_id = d.company_id
+          WHERE d.company_id = ${scope.companyId}::uuid
+            AND d.document_date BETWEEN ${from}::date AND ${to}::date
+            AND d.document_type = 'sales'
+            AND v.status = 'posted'
+            AND v.is_cancelled = false
+          GROUP BY d.is_b2b`)) as {
           is_b2b: boolean;
           count: string;
           taxable: string;

@@ -509,14 +509,22 @@ export function computeChargeGst(
     };
   }
 
-  const cgst = totalTax.dividedBy(2).toDecimalPlaces(2, MONEY);
-  const sgst = totalTax.minus(cgst).toDecimalPlaces(2, MONEY);
+  const halfTax =
+    charge.gstHandling === "sac_rate"
+      ? amt
+          .times(effectiveRate.dividedBy(2))
+          .dividedBy(100)
+          .toDecimalPlaces(2, MONEY)
+      : totalTax.dividedBy(2).toDecimalPlaces(2, MONEY);
+  const cgst = halfTax;
+  const sgst = halfTax;
+  const combinedIntraTax = cgst.plus(sgst);
   return {
     taxableAmount: amt.toFixed(2),
     effectiveRatePercent: effectiveRate.toFixed(2),
     cgst: cgst.toFixed(2),
     sgst: sgst.toFixed(2),
     igst: "0.00",
-    totalTax: totalTax.toFixed(2),
+    totalTax: combinedIntraTax.toFixed(2),
   };
 }

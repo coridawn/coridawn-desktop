@@ -223,7 +223,7 @@ describe("PHASE R2 — Golden Tax Engine & Document Engine (To the Paisa)", () =
     expect(res.lines[1]?.taxableValue).toBe("308.64");
   });
 
-  it("G7: reverse charge produces zero tax added to recipient total, notes in summary", () => {
+  it("G7: reverse charge computes statutory tax for preview while excluding RCM tax from counterparty payable", () => {
     const res = computeDocument({
       documentType: "sale",
       supplierStateCode: "27",
@@ -241,10 +241,12 @@ describe("PHASE R2 — Golden Tax Engine & Document Engine (To the Paisa)", () =
     });
 
     expect(res.totals.taxableAmount).toBe("10000.00");
-    expect(res.totals.cgstTotal).toBe("0.00");
-    expect(res.totals.sgstTotal).toBe("0.00");
-    expect(res.totals.totalTax).toBe("0.00");
+    expect(res.totals.cgstTotal).toBe("250.00");
+    expect(res.totals.sgstTotal).toBe("250.00");
+    expect(res.totals.totalTax).toBe("500.00");
+    expect(res.totals.rcmTax).toBe("500.00");
     expect(res.totals.grandTotal).toBe("10000.00");
+    expect(res.warnings.join(" ")).toMatch(/Reverse Charge/i);
   });
 
   it("G8: ₹99,99,99,999.99 line has zero float drift, and 200 lines recompute in < 50ms", () => {
@@ -436,11 +438,13 @@ describe("PHASE R2 — Golden Tax Engine & Document Engine (To the Paisa)", () =
           });
 
           const taxable = new Decimal(res.totals.taxableAmount);
-          const tax = new Decimal(res.totals.totalTax);
+          const tax = isReverseCharge
+            ? new Decimal(0)
+            : new Decimal(res.totals.totalTax);
           const roundOff = new Decimal(res.totals.roundOff);
           const grand = new Decimal(res.totals.grandTotal);
 
-          // Total must equal Taxable + Tax + RoundOff exactly
+          // Total must equal Taxable + (non-RCM Tax) + RoundOff exactly
           expect(taxable.plus(tax).plus(roundOff).toFixed(2)).toBe(
             grand.toFixed(2),
           );

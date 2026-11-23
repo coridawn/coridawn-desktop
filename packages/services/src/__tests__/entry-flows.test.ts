@@ -95,8 +95,8 @@ async function golden(
 
 beforeAll(async () => {
   const created = (await client`
-    INSERT INTO company (legal_name, owner_user_id, books_begin_date, created_at, updated_at)
-    VALUES (${`Entry Flows Traders ${stamp}`}, ${userId}, '2026-04-01', NOW(), NOW())
+    INSERT INTO company (legal_name, owner_user_id, state_code, books_begin_date, created_at, updated_at)
+    VALUES (${`Entry Flows Traders ${stamp}`}, ${userId}, '27', '2026-04-01', NOW(), NOW())
     RETURNING id`) as { id: string }[];
   companyId = created[0]!.id;
   scope = { companyId, userId, period };

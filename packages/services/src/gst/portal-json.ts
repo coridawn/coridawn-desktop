@@ -9,6 +9,20 @@ type DbExecutor = {
   ) => Promise<T[]>;
 };
 
+export interface Gstr1ItemDet {
+  rt: string;
+  txval: string;
+  camt: string;
+  samt: string;
+  iamt: string;
+  csamt: string;
+}
+
+export interface Gstr1PortalItem {
+  num: number;
+  itm_det: Gstr1ItemDet;
+}
+
 export interface Gstr1PortalJson {
   gstin: string;
   fp: string;
@@ -21,19 +35,18 @@ export interface Gstr1PortalJson {
       idt: string;
       val: string;
       pos: string;
-      rchrg: "N";
-      inv_typ: "R";
-      itms: Array<{
-        num: number;
-        itm_det: {
-          rt: string;
-          txval: string;
-          camt: string;
-          samt: string;
-          iamt: string;
-          csamt: string;
-        };
-      }>;
+      rchrg: "Y" | "N";
+      inv_typ: "R" | "SEWP" | "SEWOP" | "DE";
+      itms: Gstr1PortalItem[];
+    }>;
+  }>;
+  b2cl: Array<{
+    pos: string;
+    inv: Array<{
+      inum: string;
+      idt: string;
+      val: string;
+      itms: Gstr1PortalItem[];
     }>;
   }>;
   b2cs: Array<{
@@ -46,6 +59,42 @@ export interface Gstr1PortalJson {
     samt: string;
     iamt: string;
     csamt: string;
+  }>;
+  exp: Array<{
+    exp_typ: "WPAY" | "WOPAY";
+    inv: Array<{
+      inum: string;
+      idt: string;
+      val: string;
+      itms: Array<{
+        txval: string;
+        rt: string;
+        iamt: string;
+        csamt: string;
+      }>;
+    }>;
+  }>;
+  cdnr: Array<{
+    ctin: string;
+    nt: Array<{
+      ntty: "C" | "D";
+      nt_num: string;
+      nt_dt: string;
+      val: string;
+      pos: string;
+      rchrg: "Y" | "N";
+      inv_typ: "R" | "SEWP" | "SEWOP" | "DE";
+      itms: Gstr1PortalItem[];
+    }>;
+  }>;
+  cdnur: Array<{
+    ntty: "C" | "D";
+    nt_num: string;
+    nt_dt: string;
+    val: string;
+    pos: string;
+    typ: "B2CL" | "EXPWP" | "EXPWOP";
+    itms: Gstr1PortalItem[];
   }>;
   hsn: {
     data: Array<{
@@ -99,6 +148,13 @@ export interface Gstr3bPortalJson {
       samt: string;
       csamt: string;
     }>;
+    itc_inelg?: Array<{
+      ty: "RUL" | "OTH";
+      iamt: string;
+      camt: string;
+      samt: string;
+      csamt: string;
+    }>;
   };
   intr_ltfee: {
     intr_details: { iamt: string; camt: string; samt: string; csamt: string };
@@ -110,6 +166,73 @@ export interface Gstr3bPortalJson {
     from: string;
     to: string;
   };
+}
+
+const B2CL_THRESHOLD = new Decimal("100000");
+
+const UQC_MAP: Record<string, string> = {
+  nos: "NOS",
+  no: "NOS",
+  unit: "UNT",
+  units: "UNT",
+  unt: "UNT",
+  pcs: "PCS",
+  pc: "PCS",
+  piece: "PCS",
+  pieces: "PCS",
+  kg: "KGS",
+  kgs: "KGS",
+  kilogram: "KGS",
+  g: "GMS",
+  gm: "GMS",
+  gms: "GMS",
+  gram: "GMS",
+  mt: "MTS",
+  mts: "MTS",
+  ton: "TON",
+  tonne: "TON",
+  l: "LTR",
+  ltr: "LTR",
+  litre: "LTR",
+  ml: "MLT",
+  mlt: "MLT",
+  m: "MTR",
+  mtr: "MTR",
+  meter: "MTR",
+  cm: "CMS",
+  cms: "CMS",
+  sqft: "SQF",
+  sqf: "SQF",
+  sqm: "SQM",
+  box: "BOX",
+  boxes: "BOX",
+  bag: "BAG",
+  bags: "BAG",
+  set: "SET",
+  sets: "SET",
+  doz: "DOZ",
+  dozen: "DOZ",
+  rol: "ROL",
+  roll: "ROL",
+  rolls: "ROL",
+  pac: "PAC",
+  pack: "PAC",
+  pkt: "PAC",
+  btl: "BTL",
+  bottle: "BTL",
+  can: "CAN",
+  ctn: "CTN",
+  carton: "CTN",
+  drm: "DRM",
+  prs: "PRS",
+  pair: "PRS",
+  oth: "OTH",
+};
+
+export function toGstnUqc(rawUnit: string | null | undefined): string {
+  if (!rawUnit) return "OTH";
+  const cleaned = rawUnit.trim().toLowerCase().replace(/[^a-z]/g, "");
+  return UQC_MAP[cleaned] ?? (cleaned.length === 3 ? cleaned.toUpperCase() : "OTH");
 }
 
 function formatGstnDate(iso: string): string {
@@ -124,12 +247,76 @@ function filingPeriodOf(from: string): string {
 
 const dec = (v: string | null | undefined) => new Decimal(v ?? "0");
 
+function invTypeOf(supplyType: string | null | undefined): "R" | "SEWP" | "SEWOP" | "DE" {
+  switch (supplyType) {
+    case "sez_wp":
+      return "SEWP";
+    case "sez_wop":
+      return "SEWOP";
+    case "deemed_export":
+      return "DE";
+    default:
+      return "R";
+  }
+}
+
+type RateBucket = {
+  rt: string;
+  txval: Decimal;
+  camt: Decimal;
+  samt: Decimal;
+  iamt: Decimal;
+  csamt: Decimal;
+};
+
+function mergeRateBucket(
+  map: Map<string, RateBucket>,
+  row: {
+    rate: string;
+    taxable_value: string;
+    cgst: string;
+    sgst: string;
+    igst: string;
+    cess: string;
+  },
+) {
+  const rt = dec(row.rate).toFixed(2);
+  const b = map.get(rt) ?? {
+    rt,
+    txval: new Decimal(0),
+    camt: new Decimal(0),
+    samt: new Decimal(0),
+    iamt: new Decimal(0),
+    csamt: new Decimal(0),
+  };
+  b.txval = b.txval.plus(dec(row.taxable_value));
+  b.camt = b.camt.plus(dec(row.cgst));
+  b.samt = b.samt.plus(dec(row.sgst));
+  b.iamt = b.iamt.plus(dec(row.igst));
+  b.csamt = b.csamt.plus(dec(row.cess));
+  map.set(rt, b);
+}
+
+function serializeRateItems(map: Map<string, RateBucket>): Gstr1PortalItem[] {
+  return Array.from(map.values()).map((b, idx) => ({
+    num: (idx + 1) * 100 + Math.round(Number(b.rt)),
+    itm_det: {
+      rt: b.rt,
+      txval: b.txval.toFixed(2),
+      camt: b.camt.toFixed(2),
+      samt: b.samt.toFixed(2),
+      iamt: b.iamt.toFixed(2),
+      csamt: b.csamt.toFixed(2),
+    },
+  }));
+}
+
 export async function generateGstr1PortalJson(
   tx: DbExecutor,
   scope: ReportScope,
   from: string,
   to: string,
-  summary: GstSummary,
+  _summary: GstSummary,
 ): Promise<Gstr1PortalJson> {
   const [co] = await tx.execute<{
     gstin: string | null;
@@ -138,13 +325,25 @@ export async function generateGstr1PortalJson(
     SELECT gstin, state_code FROM company WHERE id = ${scope.companyId}::uuid LIMIT 1
   `);
   const companyGstin = co?.gstin ?? "UNREGISTERED";
-  const sellerState = co?.state_code ?? (co?.gstin?.slice(0, 2) || "27");
+  const sellerState =
+    co?.state_code ??
+    (co?.gstin && co.gstin.length >= 2 ? co.gstin.slice(0, 2) : null);
+  if (!sellerState) {
+    throw new Error(
+      "Company state code or GSTIN is required before generating GSTR-1 portal JSON.",
+    );
+  }
 
   type DocLineRow = {
     voucher_number: string;
+    document_type: "sales" | "credit_note";
     document_date: string;
     party_gstin: string | null;
     party_state_code: string | null;
+    place_of_supply: string | null;
+    place_of_supply_state_code: string | null;
+    supply_type: string | null;
+    is_reverse_charge: boolean;
     grand_total: string;
     rate: string;
     taxable_value: string;
@@ -157,9 +356,14 @@ export async function generateGstr1PortalJson(
   const rows = await tx.execute<DocLineRow>(sql`
     SELECT
       v.voucher_number,
+      d.document_type,
       d.document_date::text AS document_date,
       d.party_gstin,
       d.party_state_code,
+      d.place_of_supply,
+      d.place_of_supply_state_code,
+      COALESCE(d.supply_type, 'regular') AS supply_type,
+      COALESCE(d.is_reverse_charge, v.is_reverse_charge, false) AS is_reverse_charge,
       d.grand_total::text AS grand_total,
       l.rate::text AS rate,
       l.taxable_value::text AS taxable_value,
@@ -168,39 +372,34 @@ export async function generateGstr1PortalJson(
       l.igst::text AS igst,
       l.cess::text AS cess
     FROM gst_document d
-    JOIN voucher v ON v.id = d.voucher_id
-    JOIN gst_document_line l ON l.document_id = d.id
+    JOIN voucher v ON v.id = d.voucher_id AND v.company_id = d.company_id
+    JOIN gst_document_line l ON l.document_id = d.id AND l.company_id = d.company_id
     WHERE d.company_id = ${scope.companyId}::uuid
-      AND d.document_type = 'sales'
+      AND d.document_type IN ('sales', 'credit_note')
       AND d.document_date >= ${from}::date
       AND d.document_date <= ${to}::date
       AND v.status = 'posted'
       AND v.is_cancelled = false
-    ORDER BY d.document_date ASC, v.voucher_number ASC
+    ORDER BY d.document_date ASC, v.voucher_number ASC, l.position ASC
   `);
 
-  const b2bByGstin = new Map<
+  type InvAccum = {
+    inum: string;
+    idt: string;
+    val: Decimal;
+    pos: string;
+    rchrg: "Y" | "N";
+    inv_typ: "R" | "SEWP" | "SEWOP" | "DE";
+    byRate: Map<string, RateBucket>;
+  };
+
+  const b2bByGstin = new Map<string, Map<string, InvAccum>>();
+  const cdnrByGstin = new Map<string, Map<string, InvAccum>>();
+  const b2clByPos = new Map<string, Map<string, InvAccum>>();
+  const expByType = new Map<"WPAY" | "WOPAY", Map<string, InvAccum>>();
+  const cdnurMap = new Map<
     string,
-    Map<
-      string,
-      {
-        inum: string;
-        idt: string;
-        val: Decimal;
-        pos: string;
-        itms: Array<{
-          num: number;
-          itm_det: {
-            rt: string;
-            txval: string;
-            camt: string;
-            samt: string;
-            iamt: string;
-            csamt: string;
-          };
-        }>;
-      }
-    >
+    InvAccum & { typ: "B2CL" | "EXPWP" | "EXPWOP" }
   >();
   const b2csAgg = new Map<
     string,
@@ -215,14 +414,124 @@ export async function generateGstr1PortalJson(
       csamt: Decimal;
     }
   >();
+
   let totalTaxable = new Decimal(0);
 
   for (const r of rows) {
-    totalTaxable = totalTaxable.plus(dec(r.taxable_value));
-    const pos =
+    const sign = r.document_type === "credit_note" ? -1 : 1;
+    totalTaxable = totalTaxable.plus(dec(r.taxable_value).times(sign));
+    const pos: string =
+      r.place_of_supply_state_code ||
       r.party_state_code ||
-      (r.party_gstin ? r.party_gstin.slice(0, 2) : sellerState);
-    if (r.party_gstin) {
+      (r.party_gstin && r.party_gstin.length >= 2
+        ? r.party_gstin.slice(0, 2)
+        : sellerState);
+    const supplyType = r.supply_type ?? "regular";
+    const isExport =
+      supplyType === "export_wp" || supplyType === "export_wop";
+    const isSez = supplyType === "sez_wp" || supplyType === "sez_wop";
+    const isInter =
+      r.place_of_supply === "inter_state" ||
+      isExport ||
+      isSez ||
+      pos !== sellerState ||
+      !dec(r.igst).isZero();
+    const rchrg: "Y" | "N" = r.is_reverse_charge ? "Y" : "N";
+    const inv_typ = invTypeOf(supplyType);
+
+    if (r.document_type === "credit_note") {
+      if (r.party_gstin) {
+        let partyMap = cdnrByGstin.get(r.party_gstin);
+        if (!partyMap) {
+          partyMap = new Map();
+          cdnrByGstin.set(r.party_gstin, partyMap);
+        }
+        let note = partyMap.get(r.voucher_number);
+        if (!note) {
+          note = {
+            inum: r.voucher_number,
+            idt: formatGstnDate(r.document_date),
+            val: dec(r.grand_total),
+            pos,
+            rchrg,
+            inv_typ,
+            byRate: new Map(),
+          };
+          partyMap.set(r.voucher_number, note);
+        }
+        mergeRateBucket(note.byRate, r);
+      } else if (
+        isExport ||
+        isSez ||
+        (isInter && dec(r.grand_total).gt(B2CL_THRESHOLD))
+      ) {
+        const typ: "B2CL" | "EXPWP" | "EXPWOP" =
+          supplyType === "export_wp" || supplyType === "sez_wp"
+            ? "EXPWP"
+            : supplyType === "export_wop" || supplyType === "sez_wop"
+              ? "EXPWOP"
+              : "B2CL";
+        let note = cdnurMap.get(r.voucher_number);
+        if (!note) {
+          note = {
+            inum: r.voucher_number,
+            idt: formatGstnDate(r.document_date),
+            val: dec(r.grand_total),
+            pos: isExport ? "96" : pos,
+            rchrg: "N",
+            inv_typ: "R",
+            typ,
+            byRate: new Map(),
+          };
+          cdnurMap.set(r.voucher_number, note);
+        }
+        mergeRateBucket(note.byRate, r);
+      } else {
+        const sply_ty: "INTRA" | "INTER" = isInter ? "INTER" : "INTRA";
+        const key = `${sply_ty}|${pos}|${dec(r.rate).toFixed(2)}`;
+        const bucket = b2csAgg.get(key) ?? {
+          sply_ty,
+          rt: dec(r.rate).toFixed(2),
+          pos,
+          txval: new Decimal(0),
+          camt: new Decimal(0),
+          samt: new Decimal(0),
+          iamt: new Decimal(0),
+          csamt: new Decimal(0),
+        };
+        bucket.txval = bucket.txval.minus(dec(r.taxable_value));
+        bucket.camt = bucket.camt.minus(dec(r.cgst));
+        bucket.samt = bucket.samt.minus(dec(r.sgst));
+        bucket.iamt = bucket.iamt.minus(dec(r.igst));
+        bucket.csamt = bucket.csamt.minus(dec(r.cess));
+        b2csAgg.set(key, bucket);
+      }
+      continue;
+    }
+
+    // Sales invoices
+    if (isExport) {
+      const expTyp = supplyType === "export_wp" ? "WPAY" : "WOPAY";
+      let invMap = expByType.get(expTyp);
+      if (!invMap) {
+        invMap = new Map();
+        expByType.set(expTyp, invMap);
+      }
+      let inv = invMap.get(r.voucher_number);
+      if (!inv) {
+        inv = {
+          inum: r.voucher_number,
+          idt: formatGstnDate(r.document_date),
+          val: dec(r.grand_total),
+          pos: "96",
+          rchrg: "N",
+          inv_typ: "R",
+          byRate: new Map(),
+        };
+        invMap.set(r.voucher_number, inv);
+      }
+      mergeRateBucket(inv.byRate, r);
+    } else if (r.party_gstin) {
       let partyMap = b2bByGstin.get(r.party_gstin);
       if (!partyMap) {
         partyMap = new Map();
@@ -235,25 +544,35 @@ export async function generateGstr1PortalJson(
           idt: formatGstnDate(r.document_date),
           val: dec(r.grand_total),
           pos,
-          itms: [],
+          rchrg,
+          inv_typ,
+          byRate: new Map(),
         };
         partyMap.set(r.voucher_number, inv);
       }
-      inv.itms.push({
-        num:
-          (inv.itms.length + 1) * 100 + Number(new Decimal(r.rate).toFixed(0)),
-        itm_det: {
-          rt: dec(r.rate).toFixed(2),
-          txval: dec(r.taxable_value).toFixed(2),
-          camt: dec(r.cgst).toFixed(2),
-          samt: dec(r.sgst).toFixed(2),
-          iamt: dec(r.igst).toFixed(2),
-          csamt: dec(r.cess).toFixed(2),
-        },
-      });
+      mergeRateBucket(inv.byRate, r);
+    } else if (isInter && dec(r.grand_total).gt(B2CL_THRESHOLD)) {
+      let posMap = b2clByPos.get(pos);
+      if (!posMap) {
+        posMap = new Map();
+        b2clByPos.set(pos, posMap);
+      }
+      let inv = posMap.get(r.voucher_number);
+      if (!inv) {
+        inv = {
+          inum: r.voucher_number,
+          idt: formatGstnDate(r.document_date),
+          val: dec(r.grand_total),
+          pos,
+          rchrg: "N",
+          inv_typ: "R",
+          byRate: new Map(),
+        };
+        posMap.set(r.voucher_number, inv);
+      }
+      mergeRateBucket(inv.byRate, r);
     } else {
-      const sply_ty: "INTRA" | "INTER" =
-        pos === sellerState ? "INTRA" : "INTER";
+      const sply_ty: "INTRA" | "INTER" = isInter ? "INTER" : "INTRA";
       const key = `${sply_ty}|${pos}|${dec(r.rate).toFixed(2)}`;
       const bucket = b2csAgg.get(key) ?? {
         sply_ty,
@@ -274,6 +593,38 @@ export async function generateGstr1PortalJson(
     }
   }
 
+  const hsnRawRows = await tx.execute<{
+    hsn_sac: string | null;
+    unit_symbol: string | null;
+    qty: string;
+    taxable: string;
+    cgst: string;
+    sgst: string;
+    igst: string;
+    cess: string;
+  }>(sql`
+    SELECT
+      COALESCE(l.hsn_sac, '—') AS hsn_sac,
+      COALESCE(l.unit_symbol, 'OTH') AS unit_symbol,
+      COALESCE(SUM(COALESCE(l.quantity, 0)), 0)::text AS qty,
+      COALESCE(SUM(l.taxable_value), 0)::text AS taxable,
+      COALESCE(SUM(l.cgst), 0)::text AS cgst,
+      COALESCE(SUM(l.sgst), 0)::text AS sgst,
+      COALESCE(SUM(l.igst), 0)::text AS igst,
+      COALESCE(SUM(l.cess), 0)::text AS cess
+    FROM gst_document_line l
+    JOIN gst_document d ON d.id = l.document_id AND d.company_id = l.company_id
+    JOIN voucher v ON v.id = d.voucher_id AND v.company_id = d.company_id
+    WHERE d.company_id = ${scope.companyId}::uuid
+      AND d.document_date >= ${from}::date
+      AND d.document_date <= ${to}::date
+      AND d.document_type = 'sales'
+      AND v.status = 'posted'
+      AND v.is_cancelled = false
+    GROUP BY l.hsn_sac, l.unit_symbol
+    ORDER BY l.hsn_sac, l.unit_symbol
+  `);
+
   return {
     gstin: companyGstin,
     fp: filingPeriodOf(from),
@@ -286,9 +637,18 @@ export async function generateGstr1PortalJson(
         idt: inv.idt,
         val: inv.val.toFixed(2),
         pos: inv.pos,
-        rchrg: "N",
-        inv_typ: "R",
-        itms: inv.itms,
+        rchrg: inv.rchrg,
+        inv_typ: inv.inv_typ,
+        itms: serializeRateItems(inv.byRate),
+      })),
+    })),
+    b2cl: Array.from(b2clByPos.entries()).map(([pos, invMap]) => ({
+      pos,
+      inv: Array.from(invMap.values()).map((inv) => ({
+        inum: inv.inum,
+        idt: inv.idt,
+        val: inv.val.toFixed(2),
+        itms: serializeRateItems(inv.byRate),
       })),
     })),
     b2cs: Array.from(b2csAgg.values()).map((b) => ({
@@ -302,8 +662,44 @@ export async function generateGstr1PortalJson(
       iamt: b.iamt.toFixed(2),
       csamt: b.csamt.toFixed(2),
     })),
+    exp: Array.from(expByType.entries()).map(([exp_typ, invMap]) => ({
+      exp_typ,
+      inv: Array.from(invMap.values()).map((inv) => ({
+        inum: inv.inum,
+        idt: inv.idt,
+        val: inv.val.toFixed(2),
+        itms: Array.from(inv.byRate.values()).map((b) => ({
+          txval: b.txval.toFixed(2),
+          rt: b.rt,
+          iamt: b.iamt.toFixed(2),
+          csamt: b.csamt.toFixed(2),
+        })),
+      })),
+    })),
+    cdnr: Array.from(cdnrByGstin.entries()).map(([ctin, noteMap]) => ({
+      ctin,
+      nt: Array.from(noteMap.values()).map((n) => ({
+        ntty: "C" as const,
+        nt_num: n.inum,
+        nt_dt: n.idt,
+        val: n.val.toFixed(2),
+        pos: n.pos,
+        rchrg: n.rchrg,
+        inv_typ: n.inv_typ,
+        itms: serializeRateItems(n.byRate),
+      })),
+    })),
+    cdnur: Array.from(cdnurMap.values()).map((n) => ({
+      ntty: "C" as const,
+      nt_num: n.inum,
+      nt_dt: n.idt,
+      val: n.val.toFixed(2),
+      pos: n.pos,
+      typ: n.typ,
+      itms: serializeRateItems(n.byRate),
+    })),
     hsn: {
-      data: summary.hsn.map((h, i) => {
+      data: hsnRawRows.map((h, i) => {
         const val = dec(h.taxable)
           .plus(h.cgst)
           .plus(h.sgst)
@@ -311,9 +707,9 @@ export async function generateGstr1PortalJson(
           .plus(h.cess);
         return {
           num: i + 1,
-          hsn_sc: h.hsnSac === "—" ? "NA" : h.hsnSac,
-          uqc: "OTH",
-          qty: "0.00",
+          hsn_sc: !h.hsn_sac || h.hsn_sac === "—" ? "NA" : h.hsn_sac,
+          uqc: toGstnUqc(h.unit_symbol),
+          qty: dec(h.qty).toFixed(2),
           val: val.toFixed(2),
           txval: dec(h.taxable).toFixed(2),
           camt: dec(h.cgst).toFixed(2),
@@ -361,15 +757,59 @@ export async function generateGstr3bPortalJson(
     return { txval, iamt, camt, samt, csamt };
   };
 
+  // Query zero-rated Export / SEZ outward supplies (3.1(b)) separately so we do not double-count in 3.1(a)/(c)
+  const zeroRatedRows = await tx.execute<{
+    txval: string;
+    iamt: string;
+    csamt: string;
+    txval_zero_rate_col: string;
+  }>(sql`
+    SELECT
+      COALESCE(SUM(CASE WHEN d.document_type = 'sales' THEN d.taxable_value ELSE -d.taxable_value END), 0)::text AS txval,
+      COALESCE(SUM(CASE WHEN d.document_type = 'sales' THEN d.igst ELSE -d.igst END), 0)::text AS iamt,
+      COALESCE(SUM(CASE WHEN d.document_type = 'sales' THEN d.cess ELSE -d.cess END), 0)::text AS csamt,
+      COALESCE(SUM(CASE WHEN d.igst = 0 AND d.cess = 0 THEN (CASE WHEN d.document_type = 'sales' THEN d.taxable_value ELSE -d.taxable_value END) ELSE 0 END), 0)::text AS txval_zero_rate_col
+    FROM gst_document d
+    JOIN voucher v ON v.id = d.voucher_id AND v.company_id = d.company_id
+    WHERE d.company_id = ${scope.companyId}::uuid
+      AND d.document_type IN ('sales', 'credit_note')
+      AND COALESCE(d.supply_type, 'regular') IN ('export_wp', 'export_wop', 'sez_wp', 'sez_wop')
+      AND d.document_date >= ${from}::date
+      AND d.document_date <= ${to}::date
+      AND v.status = 'posted'
+      AND v.is_cancelled = false
+  `);
+  const zr = zeroRatedRows[0];
+  const zeroRatedTx = dec(zr?.txval);
+  const zeroRatedIgst = dec(zr?.iamt);
+  const zeroRatedCess = dec(zr?.csamt);
+  const zeroRatedRate0Tx = dec(zr?.txval_zero_rate_col);
+
   const outTaxable = sumBucket(summary.outward, false);
   const outCredit = sumBucket(summary.creditNotes, false);
-  const netOutTx = outTaxable.txval.minus(outCredit.txval);
-  const netOutIgst = outTaxable.iamt.minus(outCredit.iamt);
+  const netOutTx = Decimal.max(
+    new Decimal(0),
+    outTaxable.txval
+      .minus(outCredit.txval)
+      .minus(zeroRatedTx.minus(zeroRatedRate0Tx)),
+  );
+  const netOutIgst = Decimal.max(
+    new Decimal(0),
+    outTaxable.iamt.minus(outCredit.iamt).minus(zeroRatedIgst),
+  );
   const netOutCgst = outTaxable.camt.minus(outCredit.camt);
   const netOutSgst = outTaxable.samt.minus(outCredit.samt);
-  const netOutCess = outTaxable.csamt.minus(outCredit.csamt);
+  const netOutCess = Decimal.max(
+    new Decimal(0),
+    outTaxable.csamt.minus(outCredit.csamt).minus(zeroRatedCess),
+  );
 
   const outNilExmp = sumBucket(summary.outward, true);
+  const outCreditNil = sumBucket(summary.creditNotes, true);
+  const netNilExmp = Decimal.max(
+    new Decimal(0),
+    outNilExmp.txval.minus(outCreditNil.txval).minus(zeroRatedRate0Tx),
+  );
 
   const inTaxable = sumBucket(summary.inward, false);
   const inDebit = sumBucket(summary.debitNotes, false);
@@ -377,6 +817,32 @@ export async function generateGstr3bPortalJson(
   const itcCgst = inTaxable.camt.minus(inDebit.camt);
   const itcSgst = inTaxable.samt.minus(inDebit.samt);
   const itcCess = inTaxable.csamt.minus(inDebit.csamt);
+
+  const blockedRows = await tx.execute<{
+    iamt: string;
+    camt: string;
+    samt: string;
+    csamt: string;
+  }>(sql`
+    SELECT
+      COALESCE(SUM(CASE WHEN d.document_type = 'purchase' THEN COALESCE(d.blocked_itc_igst, 0) ELSE -COALESCE(d.blocked_itc_igst, 0) END), 0)::text AS iamt,
+      COALESCE(SUM(CASE WHEN d.document_type = 'purchase' THEN COALESCE(d.blocked_itc_cgst, 0) ELSE -COALESCE(d.blocked_itc_cgst, 0) END), 0)::text AS camt,
+      COALESCE(SUM(CASE WHEN d.document_type = 'purchase' THEN COALESCE(d.blocked_itc_sgst, 0) ELSE -COALESCE(d.blocked_itc_sgst, 0) END), 0)::text AS samt,
+      COALESCE(SUM(CASE WHEN d.document_type = 'purchase' THEN COALESCE(d.blocked_itc_cess, 0) ELSE -COALESCE(d.blocked_itc_cess, 0) END), 0)::text AS csamt
+    FROM gst_document d
+    JOIN voucher v ON v.id = d.voucher_id AND v.company_id = d.company_id
+    WHERE d.company_id = ${scope.companyId}::uuid
+      AND d.document_type IN ('purchase', 'debit_note')
+      AND d.document_date >= ${from}::date
+      AND d.document_date <= ${to}::date
+      AND v.status = 'posted'
+      AND v.is_cancelled = false
+  `);
+  const blk = blockedRows[0];
+  const blkIgst = Decimal.max(new Decimal(0), dec(blk?.iamt));
+  const blkCgst = Decimal.max(new Decimal(0), dec(blk?.camt));
+  const blkSgst = Decimal.max(new Decimal(0), dec(blk?.samt));
+  const blkCess = Decimal.max(new Decimal(0), dec(blk?.csamt));
 
   const rcmRows = await tx.execute<{
     txval: string;
@@ -392,7 +858,7 @@ export async function generateGstr3bPortalJson(
       COALESCE(SUM(d.sgst), 0)::text AS samt,
       COALESCE(SUM(d.cess), 0)::text AS csamt
     FROM gst_document d
-    JOIN voucher v ON v.id = d.voucher_id
+    JOIN voucher v ON v.id = d.voucher_id AND v.company_id = d.company_id
     WHERE d.company_id = ${scope.companyId}::uuid
       AND d.document_type = 'purchase'
       AND d.document_date >= ${from}::date
@@ -419,8 +885,12 @@ export async function generateGstr3bPortalJson(
         samt: netOutSgst.toFixed(2),
         csamt: netOutCess.toFixed(2),
       },
-      osup_zero: { txval: "0.00", iamt: "0.00", csamt: "0.00" },
-      osup_nil_exmp: { txval: outNilExmp.txval.toFixed(2) },
+      osup_zero: {
+        txval: Decimal.max(new Decimal(0), zeroRatedTx).toFixed(2),
+        iamt: Decimal.max(new Decimal(0), zeroRatedIgst).toFixed(2),
+        csamt: Decimal.max(new Decimal(0), zeroRatedCess).toFixed(2),
+      },
+      osup_nil_exmp: { txval: netNilExmp.toFixed(2) },
       osup_rev: {
         txval: rcmTx,
         iamt: rcmIgst,
@@ -440,10 +910,31 @@ export async function generateGstr3bPortalJson(
         },
         {
           ty: "OTH",
-          iamt: Decimal.max(new Decimal(0), itcIgst.minus(rcmIgst)).toFixed(2),
-          camt: Decimal.max(new Decimal(0), itcCgst.minus(rcmCgst)).toFixed(2),
-          samt: Decimal.max(new Decimal(0), itcSgst.minus(rcmSgst)).toFixed(2),
-          csamt: Decimal.max(new Decimal(0), itcCess.minus(rcmCess)).toFixed(2),
+          iamt: Decimal.max(
+            new Decimal(0),
+            itcIgst.minus(rcmIgst).minus(blkIgst),
+          ).toFixed(2),
+          camt: Decimal.max(
+            new Decimal(0),
+            itcCgst.minus(rcmCgst).minus(blkCgst),
+          ).toFixed(2),
+          samt: Decimal.max(
+            new Decimal(0),
+            itcSgst.minus(rcmSgst).minus(blkSgst),
+          ).toFixed(2),
+          csamt: Decimal.max(
+            new Decimal(0),
+            itcCess.minus(rcmCess).minus(blkCess),
+          ).toFixed(2),
+        },
+      ],
+      itc_inelg: [
+        {
+          ty: "RUL",
+          iamt: blkIgst.toFixed(2),
+          camt: blkCgst.toFixed(2),
+          samt: blkSgst.toFixed(2),
+          csamt: blkCess.toFixed(2),
         },
       ],
     },

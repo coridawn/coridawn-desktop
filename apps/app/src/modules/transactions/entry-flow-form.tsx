@@ -1053,10 +1053,10 @@ export function EntryFlowForm({
     documentType: blueprint.flowId,
     supplierStateCode:
       flow.party === "supplier"
-        ? (party?.stateCode ?? companyProfile.stateCode ?? "27")
-        : (companyProfile.stateCode ?? "27"),
+        ? (party?.stateCode ?? companyProfile.stateCode ?? "")
+        : (companyProfile.stateCode ?? ""),
     placeOfSupplyStateCode:
-      placeOfSupplyStateCode || companyProfile.stateCode || "27",
+      placeOfSupplyStateCode || companyProfile.stateCode || "",
     party,
     partyAccountId,
     defaultLedgerId: defaultLedger,

@@ -235,7 +235,8 @@ describe("golden GST postings", () => {
       saleWith(id["Walk-in Customer"], "500.00", rate18, "INV-GST-3", true),
       [
         "Output CGST|0.00|38.14",
-        "Output SGST|0.00|38.13",
+        "Output SGST|0.00|38.14",
+        "Round Off|0.01|0.00",
         "Sales Account|0.00|423.73",
         "Walk-in Customer|500.00|0.00",
       ],
@@ -301,7 +302,7 @@ describe("GST summary", () => {
         rate: "18.00",
         taxable: "2323.73",
         cgst: "119.14",
-        sgst: "119.13",
+        sgst: "119.14",
         igst: "180.00",
         cess: "0.00",
       },
@@ -327,13 +328,13 @@ describe("GST summary", () => {
       taxable: "2900.00",
       tax: "472.00",
     });
-    expect(summary.b2c).toEqual({ count: 1, taxable: "423.73", tax: "76.27" });
+    expect(summary.b2c).toEqual({ count: 1, taxable: "423.73", tax: "76.28" });
     expect(summary.net).toEqual({
       cgst: "90.04",
-      sgst: "90.03",
+      sgst: "90.04",
       igst: "180.00",
       cess: "10.00",
-      payable: "370.07",
+      payable: "370.08",
     });
     expect(summary.hasUnverifiedRates).toBe(false);
     expect(summary.unresolved).toEqual([]);

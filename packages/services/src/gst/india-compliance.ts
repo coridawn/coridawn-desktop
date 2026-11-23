@@ -329,6 +329,34 @@ export interface ParsedGstr2bDoc {
   cgst: string;
   sgst: string;
   cess: string;
+  docType?: "B2B" | "B2BA" | "CDNR" | "IMPG";
+  noteType?: "C" | "D";
+}
+
+function sumGstr2bItems(node: Record<string, unknown>): {
+  txval: Decimal;
+  igst: Decimal;
+  cgst: Decimal;
+  sgst: Decimal;
+  cess: Decimal;
+} {
+  let txval = new Decimal(String(node.txval ?? 0));
+  let igst = new Decimal(String(node.igst ?? 0));
+  let cgst = new Decimal(String(node.cgst ?? 0));
+  let sgst = new Decimal(String(node.sgst ?? 0));
+  let cess = new Decimal(String(node.cess ?? 0));
+  if (Array.isArray(node.items) && node.items.length > 0 && txval.isZero()) {
+    for (const it of node.items) {
+      if (!it || typeof it !== "object") continue;
+      const item = it as Record<string, unknown>;
+      txval = txval.plus(String(item.txval ?? 0));
+      igst = igst.plus(String(item.igst ?? 0));
+      cgst = cgst.plus(String(item.cgst ?? 0));
+      sgst = sgst.plus(String(item.sgst ?? 0));
+      cess = cess.plus(String(item.cess ?? 0));
+    }
+  }
+  return { txval, igst, cgst, sgst, cess };
 }
 
 export function extractGstr2bInvoices(raw: unknown): ParsedGstr2bDoc[] {
@@ -366,6 +394,7 @@ export function extractGstr2bInvoices(raw: unknown): ParsedGstr2bDoc[] {
         cgst: new Decimal(String(r.cgst ?? 0)).toFixed(2),
         sgst: new Decimal(String(r.sgst ?? 0)).toFixed(2),
         cess: new Decimal(String(r.cess ?? 0)).toFixed(2),
+        docType: "B2B",
       });
     }
     return out;
@@ -378,52 +407,131 @@ export function extractGstr2bInvoices(raw: unknown): ParsedGstr2bDoc[] {
   const docdata = (
     data.docdata && typeof data.docdata === "object" ? data.docdata : data
   ) as Record<string, unknown>;
-  const b2bList = Array.isArray(docdata.b2b) ? docdata.b2b : [];
 
-  for (const supplier of b2bList) {
-    if (!supplier || typeof supplier !== "object") continue;
-    const s = supplier as Record<string, unknown>;
-    const ctin = String(s.ctin ?? s.gstin ?? "")
-      .trim()
-      .toUpperCase();
-    const trdnm = typeof s.trdnm === "string" ? s.trdnm : null;
-    const invs = Array.isArray(s.inv) ? s.inv : [];
-    for (const inv of invs) {
-      if (!inv || typeof inv !== "object") continue;
-      const v = inv as Record<string, unknown>;
-      const inum = String(v.inum ?? "").trim();
-      if (!ctin || !inum) continue;
-      // Sum items if item-level tax array is present, else invoice-level totals
-      let txval = new Decimal(String(v.txval ?? 0));
-      let igst = new Decimal(String(v.igst ?? 0));
-      let cgst = new Decimal(String(v.cgst ?? 0));
-      let sgst = new Decimal(String(v.sgst ?? 0));
-      let cess = new Decimal(String(v.cess ?? 0));
-      if (Array.isArray(v.items) && v.items.length > 0 && txval.isZero()) {
-        for (const it of v.items) {
-          if (!it || typeof it !== "object") continue;
-          const item = it as Record<string, unknown>;
-          txval = txval.plus(String(item.txval ?? 0));
-          igst = igst.plus(String(item.igst ?? 0));
-          cgst = cgst.plus(String(item.cgst ?? 0));
-          sgst = sgst.plus(String(item.sgst ?? 0));
-          cess = cess.plus(String(item.cess ?? 0));
-        }
+  const parseSupplierList = (
+    list: unknown[],
+    docType: "B2B" | "B2BA",
+  ) => {
+    for (const supplier of list) {
+      if (!supplier || typeof supplier !== "object") continue;
+      const s = supplier as Record<string, unknown>;
+      const ctin = String(s.ctin ?? s.gstin ?? "")
+        .trim()
+        .toUpperCase();
+      const trdnm = typeof s.trdnm === "string" ? s.trdnm : null;
+      const invs = Array.isArray(s.inv) ? s.inv : [];
+      for (const inv of invs) {
+        if (!inv || typeof inv !== "object") continue;
+        const v = inv as Record<string, unknown>;
+        const inum = String(v.inum ?? "").trim();
+        if (!ctin || !inum) continue;
+        const sums = sumGstr2bItems(v);
+        out.push({
+          supplierGstin: ctin,
+          supplierName: trdnm,
+          invoiceNo: inum,
+          invoiceDate: typeof v.dt === "string" ? v.dt : null,
+          taxableValue: sums.txval.toFixed(2),
+          igst: sums.igst.toFixed(2),
+          cgst: sums.cgst.toFixed(2),
+          sgst: sums.sgst.toFixed(2),
+          cess: sums.cess.toFixed(2),
+          docType,
+        });
       }
+    }
+  };
+
+  if (Array.isArray(docdata.b2b)) parseSupplierList(docdata.b2b, "B2B");
+  if (Array.isArray(docdata.b2ba)) parseSupplierList(docdata.b2ba, "B2BA");
+
+  if (Array.isArray(docdata.cdnr)) {
+    for (const supplier of docdata.cdnr) {
+      if (!supplier || typeof supplier !== "object") continue;
+      const s = supplier as Record<string, unknown>;
+      const ctin = String(s.ctin ?? s.gstin ?? "")
+        .trim()
+        .toUpperCase();
+      const trdnm = typeof s.trdnm === "string" ? s.trdnm : null;
+      const notes = Array.isArray(s.nt) ? s.nt : [];
+      for (const nt of notes) {
+        if (!nt || typeof nt !== "object") continue;
+        const n = nt as Record<string, unknown>;
+        const ntnum = String(n.ntnum ?? n.nt_num ?? "").trim();
+        if (!ctin || !ntnum) continue;
+        const nttyRaw = String(n.ntty ?? "C").trim().toUpperCase();
+        const noteType: "C" | "D" = nttyRaw === "D" ? "D" : "C";
+        const sums = sumGstr2bItems(n);
+        out.push({
+          supplierGstin: ctin,
+          supplierName: trdnm,
+          invoiceNo: ntnum,
+          invoiceDate: typeof n.dt === "string" ? n.dt : null,
+          taxableValue: sums.txval.toFixed(2),
+          igst: sums.igst.toFixed(2),
+          cgst: sums.cgst.toFixed(2),
+          sgst: sums.sgst.toFixed(2),
+          cess: sums.cess.toFixed(2),
+          docType: "CDNR",
+          noteType,
+        });
+      }
+    }
+  }
+
+  if (Array.isArray(docdata.impg)) {
+    for (const row of docdata.impg) {
+      if (!row || typeof row !== "object") continue;
+      const r = row as Record<string, unknown>;
+      const boenum = String(r.boenum ?? r.boe_num ?? r.inum ?? "").trim();
+      if (!boenum) continue;
+      const portCode = String(r.portcd ?? r.port_code ?? "IMPORT").trim();
+      const sums = sumGstr2bItems(r);
       out.push({
-        supplierGstin: ctin,
-        supplierName: trdnm,
-        invoiceNo: inum,
-        invoiceDate: typeof v.dt === "string" ? v.dt : null,
-        taxableValue: txval.toFixed(2),
-        igst: igst.toFixed(2),
-        cgst: cgst.toFixed(2),
-        sgst: sgst.toFixed(2),
-        cess: cess.toFixed(2),
+        supplierGstin: `IMPG-${portCode}`,
+        supplierName: `Customs BOE (${portCode})`,
+        invoiceNo: boenum,
+        invoiceDate:
+          typeof r.boedt === "string"
+            ? r.boedt
+            : typeof r.dt === "string"
+              ? r.dt
+              : null,
+        taxableValue: sums.txval.toFixed(2),
+        igst: sums.igst.toFixed(2),
+        cgst: sums.cgst.toFixed(2),
+        sgst: sums.sgst.toFixed(2),
+        cess: sums.cess.toFixed(2),
+        docType: "IMPG",
       });
     }
   }
+
   return out;
+}
+
+function parseReturnPeriodBounds(
+  period: string,
+): { from: string; to: string } | null {
+  const clean = period.trim();
+  let year: number | null = null;
+  let month: number | null = null;
+  const isoMatch = /^(\d{4})-(\d{2})$/.exec(clean);
+  const mmYyyyMatch = /^(\d{2})(\d{4})$/.exec(clean);
+  if (isoMatch) {
+    year = Number(isoMatch[1]);
+    month = Number(isoMatch[2]);
+  } else if (mmYyyyMatch) {
+    month = Number(mmYyyyMatch[1]);
+    year = Number(mmYyyyMatch[2]);
+  }
+  if (!year || !month || month < 1 || month > 12) return null;
+  const mm = String(month).padStart(2, "0");
+  const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  return {
+    from: `${year}-${mm}-01`,
+    to: `${year}-${mm}-${String(lastDay).padStart(2, "0")}`,
+  };
 }
 
 export interface Gstr2bReconciliationResult {
@@ -442,6 +550,11 @@ export interface Gstr2bReconciliationResult {
     invoiceNo: string;
     invoiceDate: string | null;
     taxableValue: string;
+    igst: string;
+    cgst: string;
+    sgst: string;
+    cess: string;
+    docType: "B2B" | "B2BA" | "CDNR" | "IMPG";
     taxTotal2b: string;
     booksTaxableValue: string | null;
     booksTaxTotal: string | null;
@@ -462,6 +575,7 @@ export async function reconcileGstr2bJson(
   scope: ReportScope,
   input: { returnPeriod: string; fileName?: string; rawJson: string },
 ): Promise<Gstr2bReconciliationResult> {
+  const periodBounds = parseReturnPeriodBounds(input.returnPeriod);
   let parsed: unknown;
   try {
     parsed = JSON.parse(input.rawJson);
@@ -471,7 +585,7 @@ export async function reconcileGstr2bJson(
   const docs2b = extractGstr2bInvoices(parsed);
   if (docs2b.length === 0) {
     throw new Error(
-      "No B2B supplier invoices found in GSTR-2B JSON (expected docdata.b2b or flat array).",
+      "No B2B/B2BA/CDNR/IMPG records found in GSTR-2B JSON (expected docdata or flat array).",
     );
   }
 
@@ -491,20 +605,56 @@ export async function reconcileGstr2bJson(
         v.voucher_number,
         v.reference_no AS reference,
         v.date::text AS date,
-        UPPER(COALESCE(MAX(CASE WHEN a.is_party AND a.party_type = 'creditor' THEN a.gstin END), '')) AS supplier_gstin,
-        MAX(CASE WHEN a.is_party AND a.party_type = 'creditor' THEN a.name END) AS supplier_name,
-        COALESCE(SUM(CASE WHEN NOT a.is_party AND COALESCE(g.reserved_key, '') <> 'duties_taxes' THEN vl.debit - vl.credit ELSE 0 END), 0)::text AS taxable_value,
-        COALESCE(SUM(CASE WHEN g.reserved_key = 'duties_taxes' THEN vl.debit - vl.credit ELSE 0 END), 0)::text AS total_tax
+        UPPER(COALESCE(
+          MAX(d.party_gstin),
+          MAX(CASE WHEN a.is_party AND a.party_type = 'creditor' THEN a.gstin END),
+          ''
+        )) AS supplier_gstin,
+        COALESCE(
+          MAX(d.party_name),
+          MAX(CASE WHEN a.is_party AND a.party_type = 'creditor' THEN a.name END)
+        ) AS supplier_name,
+        COALESCE(
+          MAX(d.taxable_value),
+          SUM(
+            CASE
+              WHEN NOT a.is_party
+                AND NOT (
+                  LOWER(a.name) ~ '(cgst|sgst|igst|utgst|cess|tds|tcs|rcm payable)'
+                )
+              THEN vl.debit - vl.credit
+              ELSE 0
+            END
+          ),
+          0
+        )::text AS taxable_value,
+        COALESCE(
+          MAX(d.cgst + d.sgst + d.igst + d.cess),
+          SUM(
+            CASE
+              WHEN LOWER(a.name) ~ '(input|output).*?(cgst|sgst|igst|utgst|cess)'
+                AND LOWER(a.name) NOT LIKE '%rcm%'
+              THEN vl.debit - vl.credit
+              ELSE 0
+            END
+          ),
+          0
+        )::text AS total_tax
       FROM voucher v
+      LEFT JOIN gst_document d ON d.voucher_id = v.id AND d.company_id = v.company_id
       JOIN voucher_line vl ON vl.voucher_id = v.id AND vl.company_id = v.company_id
       JOIN account a ON a.id = vl.account_id AND a.company_id = vl.company_id
-      JOIN account_group g ON g.id = a.account_group_id AND g.company_id = a.company_id
       WHERE v.company_id = ${scope.companyId}::uuid
-        AND v.voucher_type = 'purchase'
+        AND v.voucher_type IN ('purchase', 'debit_note')
         AND v.status = 'posted'
         AND v.is_cancelled = false
+        ${periodBounds ? sql`AND v.date >= ${periodBounds.from}::date AND v.date <= ${periodBounds.to}::date` : sql``}
       GROUP BY v.id, v.voucher_number, v.reference_no, v.date
-      HAVING MAX(CASE WHEN a.is_party AND a.party_type = 'creditor' THEN a.gstin END) IS NOT NULL
+      HAVING COALESCE(
+        MAX(d.party_gstin),
+        MAX(CASE WHEN a.is_party AND a.party_type = 'creditor' THEN a.gstin END),
+        ''
+      ) <> ''
     `);
 
     const bookMap = new Map<string, (typeof booksRows)[number]>();
@@ -525,20 +675,31 @@ export async function reconcileGstr2bJson(
     let atRiskItc = new Decimal(0);
 
     for (const d of docs2b) {
-      const tax2b = new Decimal(d.igst).plus(d.cgst).plus(d.sgst).plus(d.cess);
-      const total2b = new Decimal(d.taxableValue).plus(tax2b);
+      const sign = d.docType === "CDNR" && d.noteType === "C" ? -1 : 1;
+      const tax2b = new Decimal(d.igst)
+        .plus(d.cgst)
+        .plus(d.sgst)
+        .plus(d.cess)
+        .times(sign);
+      const total2b = new Decimal(d.taxableValue).times(sign).plus(tax2b);
       const key = `${d.supplierGstin}:${normInv(d.invoiceNo)}`;
       const book = bookMap.get(key);
+      const docType = d.docType ?? "B2B";
 
       if (!book) {
         missingInBooksCount += 1;
-        atRiskItc = atRiskItc.plus(tax2b);
+        atRiskItc = atRiskItc.plus(tax2b.abs());
         lines.push({
           supplierGstin: d.supplierGstin,
           supplierName: d.supplierName,
           invoiceNo: d.invoiceNo,
           invoiceDate: d.invoiceDate,
           taxableValue: d.taxableValue,
+          igst: d.igst,
+          cgst: d.cgst,
+          sgst: d.sgst,
+          cess: d.cess,
+          docType,
           taxTotal2b: tax2b.toFixed(2),
           booksTaxableValue: null,
           booksTaxTotal: null,
@@ -550,9 +711,10 @@ export async function reconcileGstr2bJson(
       }
 
       matchedBookIds.add(book.voucher_id);
-      const bTaxable = new Decimal(book.taxable_value || "0");
-      const bTax = new Decimal(book.total_tax || "0");
+      const bTaxable = new Decimal(book.taxable_value || "0").times(sign);
+      const bTax = new Decimal(book.total_tax || "0").times(sign);
       const diff = new Decimal(d.taxableValue)
+        .times(sign)
         .minus(bTaxable)
         .abs()
         .plus(tax2b.minus(bTax).abs());
@@ -566,9 +728,14 @@ export async function reconcileGstr2bJson(
           invoiceNo: d.invoiceNo,
           invoiceDate: d.invoiceDate,
           taxableValue: d.taxableValue,
+          igst: d.igst,
+          cgst: d.cgst,
+          sgst: d.sgst,
+          cess: d.cess,
+          docType,
           taxTotal2b: tax2b.toFixed(2),
-          booksTaxableValue: bTaxable.toFixed(2),
-          booksTaxTotal: bTax.toFixed(2),
+          booksTaxableValue: bTaxable.abs().toFixed(2),
+          booksTaxTotal: bTax.abs().toFixed(2),
           differenceAmount: diff.toFixed(2),
           matchStatus: "matched",
           matchedVoucherId: book.voucher_id,
@@ -583,9 +750,14 @@ export async function reconcileGstr2bJson(
           invoiceNo: d.invoiceNo,
           invoiceDate: d.invoiceDate,
           taxableValue: d.taxableValue,
+          igst: d.igst,
+          cgst: d.cgst,
+          sgst: d.sgst,
+          cess: d.cess,
+          docType,
           taxTotal2b: tax2b.toFixed(2),
-          booksTaxableValue: bTaxable.toFixed(2),
-          booksTaxTotal: bTax.toFixed(2),
+          booksTaxableValue: bTaxable.abs().toFixed(2),
+          booksTaxTotal: bTax.abs().toFixed(2),
           differenceAmount: diff.toFixed(2),
           matchStatus: "value_mismatch",
           matchedVoucherId: book.voucher_id,
@@ -604,6 +776,11 @@ export async function reconcileGstr2bJson(
         invoiceNo: b.reference ?? b.voucher_number,
         invoiceDate: b.date,
         taxableValue: "0.00",
+        igst: "0.00",
+        cgst: "0.00",
+        sgst: "0.00",
+        cess: "0.00",
+        docType: "B2B",
         taxTotal2b: "0.00",
         booksTaxableValue: new Decimal(b.taxable_value || "0").toFixed(2),
         booksTaxTotal: bTax.toFixed(2),
@@ -628,21 +805,27 @@ export async function reconcileGstr2bJson(
       RETURNING id
     `);
 
-    for (const ln of lines) {
+    if (lines.length > 0) {
       await tx.execute(sql`
         INSERT INTO gstr2b_reconciliation_line (
           company_id, run_id, supplier_gstin, supplier_name, invoice_no, invoice_date,
           taxable_value, igst, cgst, sgst, cess,
           books_taxable_value, books_tax_total, difference_amount,
-          match_status, matched_voucher_id
+          match_status, matched_voucher_id, doc_type
         )
-        VALUES (
-          ${scope.companyId}::uuid, ${run!.id}::uuid, ${ln.supplierGstin}, ${ln.supplierName},
-          ${ln.invoiceNo}, ${ln.invoiceDate}, ${ln.taxableValue}, ${ln.taxTotal2b},
-          0.00, 0.00, 0.00,
-          ${ln.booksTaxableValue}, ${ln.booksTaxTotal}, ${ln.differenceAmount},
-          ${ln.matchStatus}, ${ln.matchedVoucherId ? sql`${ln.matchedVoucherId}::uuid` : sql`NULL`}
-        )
+        VALUES ${sql.join(
+          lines.map(
+            (ln) => sql`(
+              ${scope.companyId}::uuid, ${run!.id}::uuid, ${ln.supplierGstin}, ${ln.supplierName},
+              ${ln.invoiceNo}, ${ln.invoiceDate}, ${ln.taxableValue}, ${ln.igst},
+              ${ln.cgst}, ${ln.sgst}, ${ln.cess},
+              ${ln.booksTaxableValue}, ${ln.booksTaxTotal}, ${ln.differenceAmount},
+              ${ln.matchStatus}, ${ln.matchedVoucherId ? sql`${ln.matchedVoucherId}::uuid` : sql`NULL`},
+              ${ln.docType}
+            )`,
+          ),
+          sql`, `,
+        )}
       `);
     }
 

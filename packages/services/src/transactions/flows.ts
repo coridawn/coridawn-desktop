@@ -847,10 +847,18 @@ export function buildFlowLines(args: BuildFlowArgs): FlowPosting {
     const value = new Decimal(component.amount || "0");
     if (value.isZero()) continue;
     const id = accountIdByName(accounts.names, component.accountName);
-    if (id === null) continue;
+    if (id === null) {
+      throw new Error(
+        `Required tax or rounding ledger "${component.accountName}" was not found. Refresh your chart of accounts.`,
+      );
+    }
     taxTotal = taxTotal.plus(value);
     const isRoundOff = component.accountName.toLowerCase().includes("round");
-    if (!isRoundOff && args.isReverseCharge && flow.id === "purchase") {
+    if (
+      !isRoundOff &&
+      args.isReverseCharge &&
+      (flow.id === "purchase" || flow.id === "purchase-return")
+    ) {
       rcmLiabilityTotal = rcmLiabilityTotal.plus(value);
     }
     const isNegative = value.isNegative();
@@ -874,14 +882,19 @@ export function buildFlowLines(args: BuildFlowArgs): FlowPosting {
 
   if (
     args.isReverseCharge &&
-    flow.id === "purchase" &&
-    rcmLiabilityTotal.gt(0) &&
-    args.rcmPayableAccountId
+    (flow.id === "purchase" || flow.id === "purchase-return") &&
+    rcmLiabilityTotal.gt(0)
   ) {
+    if (!args.rcmPayableAccountId) {
+      throw new Error(
+        'Cannot post Reverse Charge (RCM) voucher because the "RCM Payable" ledger is missing.',
+      );
+    }
+    const rcmDebit = flow.id === "purchase-return";
     push(
       args.rcmPayableAccountId,
-      new Decimal(0),
-      rcmLiabilityTotal,
+      rcmDebit ? rcmLiabilityTotal : new Decimal(0),
+      rcmDebit ? new Decimal(0) : rcmLiabilityTotal,
       "tax",
       [],
       "RCM GST Liability",
@@ -895,6 +908,8 @@ export function buildFlowLines(args: BuildFlowArgs): FlowPosting {
 
   let netPartyTotal = grossInvoiceTotal;
   const partyDebit = partyIsDebit(flow);
+  const isReturnFlow =
+    flow.id === "sale-return" || flow.id === "purchase-return";
 
   if (
     args.tds &&
@@ -903,7 +918,9 @@ export function buildFlowLines(args: BuildFlowArgs): FlowPosting {
   ) {
     const tdsAmt = new Decimal(args.tds.taxAmount);
     netPartyTotal = Decimal.max(new Decimal(0), netPartyTotal.minus(tdsAmt));
-    const tdsIsDebit = args.tds.direction === "receivable";
+    const tdsIsDebit = isReturnFlow
+      ? args.tds.direction !== "receivable"
+      : args.tds.direction === "receivable";
     push(
       args.tds.accountId,
       tdsIsDebit ? tdsAmt : new Decimal(0),
@@ -921,7 +938,9 @@ export function buildFlowLines(args: BuildFlowArgs): FlowPosting {
   ) {
     const tcsAmt = new Decimal(args.tcs.taxAmount);
     netPartyTotal = netPartyTotal.plus(tcsAmt);
-    const tcsIsDebit = args.tcs.direction === "receivable";
+    const tcsIsDebit = isReturnFlow
+      ? args.tcs.direction !== "receivable"
+      : args.tcs.direction === "receivable";
     push(
       args.tcs.accountId,
       tcsIsDebit ? tcsAmt : new Decimal(0),
@@ -969,15 +988,10 @@ function accountIdByName(
   name: string,
 ): string | null {
   const target = name.toLowerCase().replace(/[^a-z0-9]/g, "");
-  // 1. Exact normalized match
+  if (!target) return null;
   for (const [id, ledgerName] of Object.entries(names)) {
     const curr = ledgerName.toLowerCase().replace(/[^a-z0-9]/g, "");
     if (curr === target) return id;
-  }
-  // 2. Substring or prefix match
-  for (const [id, ledgerName] of Object.entries(names)) {
-    const curr = ledgerName.toLowerCase().replace(/[^a-z0-9]/g, "");
-    if (curr.includes(target) || target.includes(curr)) return id;
   }
   return null;
 }

@@ -214,7 +214,7 @@ export function FormView({
     // Generate keys on user actions so newly inserted draft lines remain distinct.
     const newLine: FlowLine = {
       key: `item-${crypto.randomUUID()}`,
-      accountId: selectedPartyId || "",
+      accountId: defaultLedgerId || "",
       description: "",
       quantity: "1",
       rate: "0.00",
@@ -230,7 +230,7 @@ export function FormView({
       onLinesChange([
         {
           key: `item-${crypto.randomUUID()}`,
-          accountId: selectedPartyId || "",
+          accountId: defaultLedgerId || "",
           description: "",
           quantity: "1",
           rate: "0.00",

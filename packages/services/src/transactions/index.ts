@@ -31,6 +31,8 @@ import {
 import { validateVoucherCandidate } from "@indisoftpro/validation";
 import {
   resolveCreditPeriodAndDueDate,
+  type GstRegistrationType,
+  type GstSupplyType,
   type IsoDate,
   type Money,
   type ReportScope,
@@ -182,6 +184,8 @@ export interface FlowSubmission {
   documentDiscount?: string | null;
   roundOff?: string | null;
   confirmNegativeStock?: boolean;
+  supplyType?: GstSupplyType | null;
+  placeOfSupplyStateCode?: string | null;
   settlement?: {
     mode: "paid_full" | "partly_paid" | "on_credit";
     cashAccountId?: string | null;
@@ -508,13 +512,38 @@ export function createTransactionService(deps?: {
     const rows = await tx.execute<{
       state_code: string | null;
       gstin: string | null;
+      gst_registration_type: string | null;
     }>(sql`
-      SELECT state_code, gstin FROM company WHERE id = ${scope.companyId} LIMIT 1
+      SELECT state_code, gstin, gst_registration_type
+      FROM company
+      WHERE id = ${scope.companyId}
+      LIMIT 1
     `);
+    const normalizeReg = (
+      val: string | null | undefined,
+    ): GstRegistrationType | null => {
+      const n = val?.trim().toLowerCase();
+      if (n === "regular" || n === "composition" || n === "unregistered") {
+        return n;
+      }
+      return null;
+    };
     const companyState =
-      rows[0]?.state_code ?? rows[0]?.gstin?.slice(0, 2) ?? "27";
+      rows[0]?.state_code ?? rows[0]?.gstin?.slice(0, 2) ?? null;
+    const companyRegType = normalizeReg(rows[0]?.gst_registration_type);
+    const partyRegType = normalizeReg(
+      party?.gstRegistrationType ??
+        (party?.gstTaxpayerType?.toLowerCase().includes("composition")
+          ? "composition"
+          : null),
+    );
+    const supplyType: GstSupplyType = submission.supplyType ?? "regular";
+    const explicitPos = submission.placeOfSupplyStateCode?.trim() || null;
     const partyState =
-      party?.stateCode ?? party?.gstin?.slice(0, 2) ?? companyState;
+      explicitPos ??
+      party?.stateCode ??
+      party?.gstin?.slice(0, 2) ??
+      companyState;
     const documentType =
       flow.voucherType === "sales" ||
       flow.voucherType === "purchase" ||
@@ -522,6 +551,8 @@ export function createTransactionService(deps?: {
       flow.voucherType === "debit_note"
         ? flow.voucherType
         : "sales";
+    const isOutward =
+      documentType === "sales" || documentType === "credit_note";
     const engine =
       injectedTax ??
       createTaxEngine((companyId, ids) =>
@@ -588,6 +619,11 @@ export function createTransactionService(deps?: {
       date: submission.date,
       supplierStateCode: flow.party === "supplier" ? partyState : companyState,
       recipientStateCode: flow.party === "customer" ? partyState : companyState,
+      placeOfSupplyStateCode: explicitPos,
+      supplyType,
+      supplierRegistrationType: isOutward ? companyRegType : partyRegType,
+      recipientRegistrationType: isOutward ? partyRegType : companyRegType,
+      isReverseCharge: Boolean(submission.isReverseCharge),
       isTaxInclusive: submission.taxInclusive ?? false,
       lines,
       roundOffTo,
@@ -601,13 +637,18 @@ export function createTransactionService(deps?: {
     }
 
     const isInterState =
-      Boolean(companyState) &&
-      Boolean(partyState) &&
-      companyState !== partyState;
+      Boolean(docTaxResult.isInterState) ||
+      (Boolean(companyState) &&
+        Boolean(partyState) &&
+        companyState !== partyState);
     const principalLines = docTaxResult.lines.map((l) => ({
       taxableValue: l.taxableValue,
       gstRatePercent: l.ratePercent,
     }));
+    const zeroChargeTax =
+      Boolean(docTaxResult.taxDisabledReason) ||
+      supplyType === "export_wop" ||
+      supplyType === "sez_wop";
 
     let extraTaxable = new Decimal(0);
     let extraCgst = new Decimal(0);
@@ -618,8 +659,10 @@ export function createTransactionService(deps?: {
       const chTax = computeChargeGst(
         {
           amount: ch.amount,
-          gstHandling: ch.gstHandling ?? "follow_principal",
-          sacRatePercent: ch.gstRate ?? "0",
+          gstHandling: zeroChargeTax
+            ? "none"
+            : (ch.gstHandling ?? "follow_principal"),
+          sacRatePercent: zeroChargeTax ? "0" : (ch.gstRate ?? "0"),
         },
         principalLines,
         isInterState,
@@ -708,8 +751,13 @@ export function createTransactionService(deps?: {
     tax: TaxResult,
   ): FlowCharge[] {
     const isInterState =
-      new Decimal(tax.igst || "0").gt(0) &&
-      new Decimal(tax.cgst || "0").isZero();
+      tax.isInterState ??
+      (new Decimal(tax.igst || "0").gt(0) &&
+        new Decimal(tax.cgst || "0").isZero());
+    const zeroChargeTax =
+      Boolean(tax.taxDisabledReason) ||
+      tax.supplyType === "export_wop" ||
+      tax.supplyType === "sez_wop";
     const principalLines = tax.lines.map((l) => ({
       taxableValue: l.taxableValue,
       gstRatePercent: l.ratePercent,
@@ -731,8 +779,10 @@ export function createTransactionService(deps?: {
         const chTax = computeChargeGst(
           {
             amount: c.amount,
-            gstHandling: c.gstHandling ?? "follow_principal",
-            sacRatePercent: c.gstRate ?? "0",
+            gstHandling: zeroChargeTax
+              ? "none"
+              : (c.gstHandling ?? "follow_principal"),
+            sacRatePercent: zeroChargeTax ? "0" : (c.gstRate ?? "0"),
           },
           principalLines,
           isInterState,
@@ -878,7 +928,7 @@ export function createTransactionService(deps?: {
     const enrichedCharges = resolveEnrichedCharges(submission, list, tax);
     const { tds, tcs } = resolveStatutoryTaxes(submission, list, tax, party);
     const rcmPayableAccountId = submission.isReverseCharge
-      ? (findLedgerByNameOrKey(list, "RCM Payable", "duties_taxes") ?? null)
+      ? (findLedgerByNameOrKey(list, "RCM Payable") ?? null)
       : null;
 
     return {
@@ -2249,6 +2299,12 @@ export function createTransactionService(deps?: {
       : resolvedStockSubmission;
 
     const tax = await computeTaxFor(tx, scope, effectiveSubmission, list);
+    const missingStateIssue = tax.unresolved.find((u) =>
+      u.includes("state is missing"),
+    );
+    if (missingStateIssue) {
+      throw new Error(missingStateIssue);
+    }
     await assertAllocationsCovered(tx, scope, effectiveSubmission);
     effectiveSubmission = await inheritLinkedDocumentAnalysisInTx(
       tx,
@@ -2572,6 +2628,14 @@ export function createTransactionService(deps?: {
         date: effectiveSubmission.date,
         partyAccountId: effectiveSubmission.partyAccountId || null,
         isTaxInclusive: effectiveSubmission.taxInclusive ?? false,
+        isInterState: tax.isInterState,
+        supplyType:
+          effectiveSubmission.supplyType ?? tax.supplyType ?? "regular",
+        placeOfSupplyStateCode:
+          effectiveSubmission.placeOfSupplyStateCode ?? null,
+        isReverseCharge: Boolean(
+          effectiveSubmission.isReverseCharge || tax.isReverseCharge,
+        ),
         items: effectiveSubmission.items.map((item) => ({
           key: item.key,
           stockItemId: item.stockItemId,

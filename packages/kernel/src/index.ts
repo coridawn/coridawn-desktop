@@ -160,7 +160,7 @@ export const createVoucherSchema = z.object({
   userId: z.string(),
   voucherType: z.enum(VOUCHER_TYPES),
   voucherNumber: z.string().optional(),
-  customVoucherNumber: z.boolean().optional().default(false),
+  customVoucherNumber: z.boolean().optional(),
   date: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/, { message: "Date must be YYYY-MM-DD" }),
@@ -861,7 +861,9 @@ export async function createDraftVoucher(tx: any, input: CreateVoucherInput) {
   const now = getActiveClockNow();
   const trimmedVoucherNumber = parsed.voucherNumber?.trim();
   const hasCustomVoucherNumber = Boolean(
-    parsed.customVoucherNumber && trimmedVoucherNumber,
+    trimmedVoucherNumber &&
+    trimmedVoucherNumber.toUpperCase() !== "DRAFT" &&
+    parsed.customVoucherNumber !== false,
   );
   const [newVoucher] = await tx
     .insert(schema.voucher)
@@ -1050,15 +1052,18 @@ export async function updateDraftVoucher(
   await assertNotPeriodLocked(tx, parsed.companyId, parsed.date);
 
   // Update voucher header
+  const trimmedUpdateNumber = parsed.voucherNumber?.trim();
   const hasCustomVoucherNumber = Boolean(
-    parsed.customVoucherNumber && parsed.voucherNumber?.trim(),
+    trimmedUpdateNumber &&
+    trimmedUpdateNumber.toUpperCase() !== "DRAFT" &&
+    parsed.customVoucherNumber !== false,
   );
   const [updatedVoucher] = await tx
     .update(schema.voucher)
     .set({
       voucherType: parsed.voucherType,
       voucherNumber: hasCustomVoucherNumber
-        ? parsed.voucherNumber!.trim().toUpperCase()
+        ? trimmedUpdateNumber!.toUpperCase()
         : "DRAFT",
       customVoucherNumber: hasCustomVoucherNumber,
       date: parsed.date,

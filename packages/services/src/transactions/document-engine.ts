@@ -1,4 +1,8 @@
 import Decimal from "decimal.js";
+import type {
+  GstRegistrationType,
+  GstSupplyType,
+} from "@indisoftpro/contracts";
 
 // Configure Decimal.js precision and half-up rounding
 Decimal.set({ precision: 28, rounding: Decimal.ROUND_HALF_UP });
@@ -15,6 +19,7 @@ export interface DocumentComputeLineInput {
   discountAmt?: string | number;
   taxRateId?: string | null;
   taxRatePct?: string | number;
+  cessRatePct?: string | number;
   taxRateLabel?: string;
   isTaxInclusive?: boolean;
   accountId?: string;
@@ -33,6 +38,9 @@ export interface DocumentComputeInput {
   supplierStateCode: string; // 2-digit GST state code
   placeOfSupplyStateCode: string; // 2-digit GST state code
   customerGstin?: string | null;
+  supplyType?: GstSupplyType;
+  supplierRegistrationType?: GstRegistrationType | null;
+  recipientRegistrationType?: GstRegistrationType | null;
   isReverseCharge?: boolean;
   taxInclusive?: boolean;
   documentDiscount?: string | number;
@@ -114,6 +122,7 @@ export interface DocumentComputedOutput {
     charges: string;
     tcsAmount: string;
     tdsAmount: string;
+    rcmTax?: string;
     roundOff: string;
     grandTotal: string;
     amountInWords: string;
@@ -246,12 +255,36 @@ export function computeDocument(
 ): DocumentComputedOutput {
   const warnings: string[] = [];
   const docType = input.documentType || "sale";
+  const supplyType: GstSupplyType = input.supplyType ?? "regular";
+  const isExportOrSez =
+    supplyType === "export_wp" ||
+    supplyType === "export_wop" ||
+    supplyType === "sez_wp" ||
+    supplyType === "sez_wop";
+  const isZeroRatedLut =
+    supplyType === "export_wop" || supplyType === "sez_wop";
   const isInterState =
-    Boolean(input.supplierStateCode) &&
-    Boolean(input.placeOfSupplyStateCode) &&
-    input.supplierStateCode !== input.placeOfSupplyStateCode;
+    isExportOrSez ||
+    (Boolean(input.supplierStateCode) &&
+      Boolean(input.placeOfSupplyStateCode) &&
+      input.supplierStateCode !== input.placeOfSupplyStateCode);
 
   const isReverseCharge = Boolean(input.isReverseCharge);
+  const isOutwardDoc = docType === "sale" || docType === "sale-return";
+  const supplierReg = input.supplierRegistrationType ?? null;
+  const taxDisabledByReg =
+    (isOutwardDoc &&
+      (supplierReg === "composition" || supplierReg === "unregistered")) ||
+    (!isOutwardDoc &&
+      !isReverseCharge &&
+      (supplierReg === "composition" || supplierReg === "unregistered"));
+  if (taxDisabledByReg) {
+    warnings.push(
+      supplierReg === "composition"
+        ? "Composition dealer (CGST Act Sec. 10): 0% GST applies (Bill of Supply / no ITC)."
+        : "Unregistered supplier: 0% forward GST applies.",
+    );
+  }
   const docDiscount = toD(input.documentDiscount);
   const charges = toD(input.charges);
   const isGlobalTaxInclusive = Boolean(input.taxInclusive);
@@ -265,6 +298,7 @@ export function computeDocument(
     lineDiscount: Decimal;
     netBeforeDocDisc: Decimal;
     taxRatePct: Decimal;
+    cessRatePct: Decimal;
     taxRateLabel: string;
     isTaxInclusive: boolean;
   }
@@ -326,6 +360,13 @@ export function computeDocument(
         ? line.isTaxInclusive
         : isGlobalTaxInclusive;
 
+    const effRatePct =
+      taxDisabledByReg || isZeroRatedLut ? new Decimal(0) : taxRatePct;
+    const effCessPct =
+      taxDisabledByReg || isZeroRatedLut
+        ? new Decimal(0)
+        : toD(line.cessRatePct ?? 0);
+
     sumGross = sumGross.plus(gross);
     sumNetBeforeDocDisc = sumNetBeforeDocDisc.plus(netBeforeDocDisc);
 
@@ -336,8 +377,12 @@ export function computeDocument(
       gross,
       lineDiscount,
       netBeforeDocDisc,
-      taxRatePct,
-      taxRateLabel,
+      taxRatePct: effRatePct,
+      cessRatePct: effCessPct,
+      taxRateLabel:
+        effRatePct.isZero() && !taxRatePct.isZero()
+          ? "0% (Bill of Supply / LUT)"
+          : taxRateLabel,
       isTaxInclusive,
     });
   }
@@ -389,12 +434,15 @@ export function computeDocument(
 
     // Tax calculation
     let taxable = netAfterAllDisc;
-    if (item.isTaxInclusive && !item.taxRatePct.isZero()) {
-      // taxable = netAfterAllDisc / (1 + rate / 100)
-      const factor = new Decimal(1).plus(item.taxRatePct.dividedBy(100));
+    const totalLinePct = item.taxRatePct.plus(item.cessRatePct);
+    if (item.isTaxInclusive && !totalLinePct.isZero()) {
+      // taxable = netAfterAllDisc / (1 + (gstRate + cessRate) / 100)
+      const factor = new Decimal(1).plus(totalLinePct.dividedBy(100));
       taxable = netAfterAllDisc
         .dividedBy(factor)
         .toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
+    } else {
+      taxable = taxable.toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
     }
 
     let cgstRate = new Decimal(0);
@@ -404,7 +452,7 @@ export function computeDocument(
     let sgst = new Decimal(0);
     let igst = new Decimal(0);
 
-    if (!item.taxRatePct.isZero() && !isReverseCharge) {
+    if (!item.taxRatePct.isZero()) {
       if (isInterState) {
         igstRate = item.taxRatePct;
         igst = taxable
@@ -414,20 +462,23 @@ export function computeDocument(
       } else {
         cgstRate = item.taxRatePct.dividedBy(2);
         sgstRate = item.taxRatePct.dividedBy(2);
-        cgst = taxable
+        const halfTax = taxable
           .times(cgstRate)
           .dividedBy(100)
           .toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
-        sgst = taxable
-          .times(sgstRate)
-          .dividedBy(100)
-          .toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
+        cgst = halfTax;
+        sgst = halfTax;
       }
     }
 
-    const cess = new Decimal(0);
+    const cess = item.cessRatePct.isZero()
+      ? new Decimal(0)
+      : taxable
+          .times(item.cessRatePct)
+          .dividedBy(100)
+          .toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
     const lineTax = cgst.plus(sgst).plus(igst).plus(cess);
-    const lineTotal = taxable.plus(lineTax);
+    const lineTotal = isReverseCharge ? taxable : taxable.plus(lineTax);
 
     totalTaxable = totalTaxable.plus(taxable);
     totalCgst = totalCgst.plus(cgst);
@@ -476,15 +527,21 @@ export function computeDocument(
       sgstAmount: fmt(sgst),
       igstRate: fmt(igstRate),
       igstAmount: fmt(igst),
-      cessRate: "0.00",
-      cessAmount: "0.00",
+      cessRate: fmt(item.cessRatePct),
+      cessAmount: fmt(cess),
       lineTotal: fmt(lineTotal),
     });
   }
 
   // 3. Totals and Round-Off
   const totalTax = totalCgst.plus(totalSgst).plus(totalIgst).plus(totalCess);
-  const unroundedGrand = totalTaxable.plus(totalTax).plus(charges);
+  if (isReverseCharge && totalTax.gt(0)) {
+    warnings.push(
+      `Reverse Charge Mechanism (RCM) applies: ₹${fmt(totalTax)} GST payable directly to Government by recipient.`,
+    );
+  }
+  const counterpartyTax = isReverseCharge ? new Decimal(0) : totalTax;
+  const unroundedGrand = totalTaxable.plus(counterpartyTax).plus(charges);
 
   const roundOff =
     input.roundOffOverride !== undefined && input.roundOffOverride !== null
@@ -513,6 +570,7 @@ export function computeDocument(
     charges: fmt(charges),
     tcsAmount: "0.00",
     tdsAmount: "0.00",
+    rcmTax: isReverseCharge ? fmt(totalTax) : "0.00",
     roundOff: fmt(roundOff),
     grandTotal: fmt(grandTotal),
     amountInWords: numberToIndianWords(fmt(grandTotal)),
@@ -537,87 +595,104 @@ export function computeDocument(
   // 5. Double-Entry Journal Postings (To the Paisa)
   const journal: ComputedJournalLine[] = [];
   const partyAccountName =
-    input.ledgerAccounts?.partyName || "Sundry Debtors (Customer)";
+    input.ledgerAccounts?.partyName ||
+    (docType === "purchase" || docType === "purchase-return"
+      ? "Sundry Creditors (Supplier)"
+      : "Sundry Debtors (Customer)");
   const partyAccountId =
     input.ledgerAccounts?.partyAccountId || "party-ledger-id";
-  const salesAccountId =
-    input.ledgerAccounts?.salesAccountId || "sales-ledger-id";
-  const salesAccountName = "Sales Account";
-  const isSale = docType === "sale" || docType === "purchase-return";
+  const valueAccountId =
+    docType === "purchase" || docType === "purchase-return"
+      ? input.ledgerAccounts?.purchaseAccountId || "purchase-ledger-id"
+      : input.ledgerAccounts?.salesAccountId || "sales-ledger-id";
+  const valueAccountName =
+    docType === "purchase" || docType === "purchase-return"
+      ? "Purchase Account"
+      : "Sales Account";
+  const isItemVoucher =
+    docType === "sale" ||
+    docType === "purchase" ||
+    docType === "sale-return" ||
+    docType === "purchase-return";
+  const isPartyDebit = docType === "sale" || docType === "purchase-return";
+  const isPurchaseSide = docType === "purchase" || docType === "purchase-return";
 
-  if (isSale) {
-    // Debit Customer / Cash
+  if (isItemVoucher) {
+    // Party line (Customer Dr on Sale / Supplier Cr on Purchase; flipped on returns)
     journal.push({
       accountId: partyAccountId,
       ledgerName: partyAccountName,
-      debit: totals.grandTotal,
-      credit: "0.00",
+      debit: isPartyDebit ? totals.grandTotal : "0.00",
+      credit: isPartyDebit ? "0.00" : totals.grandTotal,
       role: "party",
     });
 
-    // Credit Sales Account
+    // Taxable Value line (Sales Cr / Purchase Dr; flipped on returns)
     if (!totalTaxable.isZero()) {
       journal.push({
-        accountId: salesAccountId,
-        ledgerName: salesAccountName,
-        debit: "0.00",
-        credit: totals.taxableAmount,
+        accountId: valueAccountId,
+        ledgerName: valueAccountName,
+        debit: isPartyDebit ? "0.00" : totals.taxableAmount,
+        credit: isPartyDebit ? totals.taxableAmount : "0.00",
         role: "value",
       });
     }
 
-    // Credit Output CGST
-    if (!totalCgst.isZero()) {
+    // Charges line (Freight / Additional Charges)
+    if (!charges.isZero()) {
       journal.push({
-        accountId: "output-cgst-id",
-        ledgerName: "Output CGST",
-        debit: "0.00",
-        credit: totals.cgstTotal,
-        role: "tax",
+        accountId: "charges-id",
+        ledgerName: "Additional Charges",
+        debit: isPartyDebit ? "0.00" : totals.charges,
+        credit: isPartyDebit ? totals.charges : "0.00",
+        role: "other",
       });
     }
 
-    // Credit Output SGST
-    if (!totalSgst.isZero()) {
-      journal.push({
-        accountId: "output-sgst-id",
-        ledgerName: "Output SGST",
-        debit: "0.00",
-        credit: totals.sgstTotal,
-        role: "tax",
-      });
-    }
-
-    // Credit Output IGST
-    if (!totalIgst.isZero()) {
-      journal.push({
-        accountId: "output-igst-id",
-        ledgerName: "Output IGST",
-        debit: "0.00",
-        credit: totals.igstTotal,
-        role: "tax",
-      });
+    // GST tax components (Output on sale side, Input on purchase side;
+    // on sale-side RCM, buyer remits GST so seller's books do not post Output GST).
+    const postGstLines = !isReverseCharge || isPurchaseSide;
+    if (postGstLines) {
+      const taxPrefix = isPurchaseSide ? "Input" : "Output";
+      const taxIdPrefix = isPurchaseSide ? "input" : "output";
+      const taxHeads: Array<{ key: string; label: string; amt: Decimal; str: string }> = [
+        { key: "cgst", label: `${taxPrefix} CGST`, amt: totalCgst, str: totals.cgstTotal },
+        { key: "sgst", label: `${taxPrefix} SGST`, amt: totalSgst, str: totals.sgstTotal },
+        { key: "igst", label: `${taxPrefix} IGST`, amt: totalIgst, str: totals.igstTotal },
+        { key: "cess", label: `${taxPrefix} Cess`, amt: totalCess, str: totals.cessTotal },
+      ];
+      for (const th of taxHeads) {
+        if (th.amt.isZero()) continue;
+        journal.push({
+          accountId: `${taxIdPrefix}-${th.key}-id`,
+          ledgerName: th.label,
+          debit: isPartyDebit ? "0.00" : th.str,
+          credit: isPartyDebit ? th.str : "0.00",
+          role: "tax",
+        });
+      }
+      if (isReverseCharge && isPurchaseSide && !totalTax.isZero()) {
+        journal.push({
+          accountId: "rcm-payable-id",
+          ledgerName: "RCM Payable",
+          debit: isPartyDebit ? totals.totalTax : "0.00",
+          credit: isPartyDebit ? "0.00" : totals.totalTax,
+          role: "tax",
+        });
+      }
     }
 
     // Round Off Ledger
     if (!roundOff.isZero()) {
-      if (roundOff.isPositive()) {
-        journal.push({
-          accountId: "round-off-id",
-          ledgerName: "Round Off",
-          debit: "0.00",
-          credit: fmt(roundOff),
-          role: "round_off",
-        });
-      } else {
-        journal.push({
-          accountId: "round-off-id",
-          ledgerName: "Round Off",
-          debit: fmt(roundOff.abs()),
-          credit: "0.00",
-          role: "round_off",
-        });
-      }
+      const roundPositive = roundOff.isPositive();
+      const roundOnCredit = isPartyDebit ? roundPositive : !roundPositive;
+      journal.push({
+        accountId: "round-off-id",
+        ledgerName: "Round Off",
+        debit: roundOnCredit ? "0.00" : fmt(roundOff.abs()),
+        credit: roundOnCredit ? fmt(roundOff.abs()) : "0.00",
+        role: "round_off",
+      });
     }
   }
 

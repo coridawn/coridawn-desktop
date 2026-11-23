@@ -572,5 +572,6 @@ export const gstr2bReconciliationLine = pgTable("gstr2b_reconciliation_line", {
     .notNull()
     .default("0.00"),
   matchStatus: text("match_status").notNull(),
+  docType: text("doc_type").notNull().default("B2B"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });

@@ -1,4 +1,5 @@
 import Decimal from "decimal.js";
+import { isUtgstStateCode } from "./gstin";
 import {
   taxDocumentSchema,
   type TaxDocument,
@@ -78,15 +79,61 @@ export function createTaxEngine(loadRates: TaxRateLoader): TaxEngine {
       const unresolved: string[] = [];
       let hasUnverifiedRates = false;
 
-      const stateKnown =
-        Boolean(doc.supplierStateCode) && Boolean(doc.recipientStateCode);
+      const supplyType = doc.supplyType ?? "regular";
+      const effectiveRecipientState =
+        doc.placeOfSupplyStateCode ?? doc.recipientStateCode;
+      const isExportOrSez =
+        supplyType === "export_wp" ||
+        supplyType === "export_wop" ||
+        supplyType === "sez_wp" ||
+        supplyType === "sez_wop";
+      const isZeroRatedLut =
+        supplyType === "export_wop" || supplyType === "sez_wop";
+      const isOutwardDoc =
+        doc.documentType === "sales" || doc.documentType === "credit_note";
+
+      let taxDisabledReason: string | null = null;
+      if (
+        isOutwardDoc &&
+        (doc.supplierRegistrationType === "composition" ||
+          doc.supplierRegistrationType === "unregistered")
+      ) {
+        taxDisabledReason =
+          doc.supplierRegistrationType === "composition"
+            ? "Composition taxpayer (CGST Act Sec. 10) cannot collect GST; issued as Bill of Supply (0% tax)."
+            : "Unregistered supplier cannot collect GST; supply carries 0% tax.";
+      } else if (
+        !isOutwardDoc &&
+        !doc.isReverseCharge &&
+        (doc.supplierRegistrationType === "composition" ||
+          doc.supplierRegistrationType === "unregistered")
+      ) {
+        taxDisabledReason =
+          doc.supplierRegistrationType === "composition"
+            ? "Purchase from Composition supplier carries 0% GST and no ITC eligibility (CGST Act Sec. 10/17)."
+            : "Purchase from Unregistered supplier carries 0% forward GST (enable Reverse Charge if RCM applies).";
+      }
+
+      const stateKnown = isExportOrSez
+        ? Boolean(doc.supplierStateCode)
+        : Boolean(doc.supplierStateCode) && Boolean(effectiveRecipientState);
       const interState =
-        stateKnown && doc.supplierStateCode !== doc.recipientStateCode;
-      if (!stateKnown && ids.length > 0) {
+        isExportOrSez ||
+        (stateKnown && doc.supplierStateCode !== effectiveRecipientState);
+      const isUtgst =
+        !interState && stateKnown && isUtgstStateCode(doc.supplierStateCode);
+      if (
+        !stateKnown &&
+        ids.length > 0 &&
+        !isZeroRatedLut &&
+        !taxDisabledReason
+      ) {
         unresolved.push(
           "Supplier or recipient state is missing, so intra-state and inter-state tax cannot be decided. Add the party's state.",
         );
       }
+
+      let hasReverseChargeRate = Boolean(doc.isReverseCharge);
 
       const lines: TaxResultLine[] = doc.lines.map((line) => {
         const nominal = new Decimal(line.taxableValue);
@@ -142,7 +189,7 @@ export function createTaxEngine(loadRates: TaxRateLoader): TaxEngine {
             rateVerified: verified,
           };
         }
-        if (!stateKnown) {
+        if (!stateKnown && !isZeroRatedLut && !taxDisabledReason) {
           return {
             lineId: line.lineId,
             taxableValue: money(nominal),
@@ -157,28 +204,39 @@ export function createTaxEngine(loadRates: TaxRateLoader): TaxEngine {
           };
         }
 
-        const ratePercent = new Decimal(rate.rate);
-        const cessPercent = new Decimal(rate.cess);
+        if (rate.isReverseCharge) {
+          hasReverseChargeRate = true;
+        }
+
+        const effectiveZero = Boolean(taxDisabledReason) || isZeroRatedLut;
+        const ratePercent = effectiveZero ? new Decimal(0) : new Decimal(rate.rate);
+        const cessPercent = effectiveZero ? new Decimal(0) : new Decimal(rate.cess);
         const combined = ratePercent.plus(cessPercent).dividedBy(100);
 
-        const taxable = doc.isTaxInclusive
-          ? nominal.dividedBy(new Decimal(1).plus(combined))
-          : nominal;
+        const taxable =
+          doc.isTaxInclusive && !effectiveZero
+            ? nominal.dividedBy(new Decimal(1).plus(combined))
+            : nominal;
         const lineTaxable = new Decimal(money(taxable));
         // Tax on the rounded taxable value, so the printed lines add up.
-        const tax = lineTaxable.times(ratePercent).dividedBy(100);
         const cess = lineTaxable.times(cessPercent).dividedBy(100);
 
-        const taxMoney = new Decimal(money(tax));
         const cessMoney = money(cess);
         let cgst = "0.00";
         let sgst = "0.00";
         let igst = "0.00";
         if (interState) {
-          igst = money(taxMoney);
+          const igstDec = new Decimal(
+            money(lineTaxable.times(ratePercent).dividedBy(100)),
+          );
+          igst = money(igstDec);
         } else {
-          cgst = money(taxMoney.dividedBy(2));
-          sgst = money(taxMoney.minus(new Decimal(cgst)));
+          // GSTN rule: intra-state CGST and SGST/UTGST must be equal (half rate each).
+          const halfTax = money(
+            lineTaxable.times(ratePercent.dividedBy(2)).dividedBy(100),
+          );
+          cgst = halfTax;
+          sgst = halfTax;
         }
         return {
           lineId: line.lineId,
@@ -187,9 +245,11 @@ export function createTaxEngine(loadRates: TaxRateLoader): TaxEngine {
           sgst,
           igst,
           cess: cessMoney,
-          total: money(lineTaxable.plus(taxMoney).plus(cess)),
+          total: money(
+            lineTaxable.plus(cgst).plus(sgst).plus(igst).plus(cessMoney),
+          ),
           taxRateId: line.taxRateId,
-          ratePercent: rate.rate,
+          ratePercent: effectiveZero ? ZERO : rate.rate,
           rateVerified: verified,
         };
       });
@@ -227,6 +287,11 @@ export function createTaxEngine(loadRates: TaxRateLoader): TaxEngine {
         grandTotal: money(rounded),
         hasUnverifiedRates,
         unresolved,
+        isInterState: interState,
+        isUtgst,
+        supplyType,
+        isReverseCharge: hasReverseChargeRate,
+        taxDisabledReason,
       };
     },
   };

@@ -28,12 +28,36 @@ export const taxDocumentLineSchema = z.object({
   isDiscountLine: z.boolean().optional(),
 });
 
+export const gstSupplyTypeSchema = z.enum([
+  "regular",
+  "export_wp",
+  "export_wop",
+  "sez_wp",
+  "sez_wop",
+  "deemed_export",
+]);
+
+export type GstSupplyType = z.infer<typeof gstSupplyTypeSchema>;
+
+export const gstRegistrationTypeSchema = z.enum([
+  "regular",
+  "composition",
+  "unregistered",
+]);
+
+export type GstRegistrationType = z.infer<typeof gstRegistrationTypeSchema>;
+
 export const taxDocumentSchema = z.object({
   companyId: z.string().uuid(),
   documentType: z.enum(["sales", "purchase", "credit_note", "debit_note"]),
   date: isoDateSchema,
   supplierStateCode: z.string().length(2).nullable(),
   recipientStateCode: z.string().length(2).nullable(),
+  placeOfSupplyStateCode: z.string().length(2).nullable().optional(),
+  supplyType: gstSupplyTypeSchema.optional().default("regular"),
+  supplierRegistrationType: gstRegistrationTypeSchema.nullable().optional(),
+  recipientRegistrationType: gstRegistrationTypeSchema.nullable().optional(),
+  isReverseCharge: z.boolean().optional(),
   isTaxInclusive: z.boolean().default(false),
   lines: z.array(taxDocumentLineSchema).min(1),
   roundOffTo: z.enum(["0.05", "0.10", "1"]).nullable().optional(),
@@ -73,6 +97,11 @@ export interface TaxResult {
    * docs/ca-signoff.md marked UNRESOLVED. Never invent a rate to fill a gap.
    */
   unresolved: string[];
+  isInterState?: boolean;
+  isUtgst?: boolean;
+  supplyType?: GstSupplyType;
+  isReverseCharge?: boolean;
+  taxDisabledReason?: string | null;
 }
 
 export interface TaxEngine {

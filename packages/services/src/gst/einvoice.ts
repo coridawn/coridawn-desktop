@@ -164,23 +164,13 @@ export function buildNicEInvoicePayload(
         ? "DBN"
         : "INV";
 
-  const itemList = (
-    request.lines.length > 0
-      ? request.lines
-      : [
-          {
-            description: "Invoice Goods / Services",
-            hsnSac: "9983",
-            rate: "18",
-            taxable: request.totals.taxable,
-            quantity: "1",
-            cgst: request.totals.cgst,
-            sgst: request.totals.sgst,
-            igst: request.totals.igst,
-            cess: request.totals.cess,
-          },
-        ]
-  ).map((line, idx) => {
+  if (request.lines.length === 0) {
+    throw new Error(
+      "Cannot build NIC e-Invoice payload without invoice line items and valid 4–8 digit HSN/SAC codes.",
+    );
+  }
+
+  const itemList = request.lines.map((line, idx) => {
     const qty = Math.max(Number(line.quantity ?? "1") || 1, 0.001);
     const taxable = new Decimal(line.taxable || 0);
     const rate = new Decimal(line.rate || 0);
@@ -191,18 +181,19 @@ export function buildNicEInvoicePayload(
         : isInterState
           ? taxTotal
           : new Decimal(0);
+    const halfIntraTax = taxable.times(rate.dividedBy(2)).dividedBy(100);
     const cgstAmt =
       line.cgst !== undefined
         ? new Decimal(line.cgst)
         : isInterState
           ? new Decimal(0)
-          : taxTotal.dividedBy(2);
+          : halfIntraTax;
     const sgstAmt =
       line.sgst !== undefined
         ? new Decimal(line.sgst)
         : isInterState
           ? new Decimal(0)
-          : taxTotal.minus(cgstAmt);
+          : halfIntraTax;
     const cesAmt = new Decimal(line.cess ?? 0);
     const totItemVal = taxable
       .plus(igstAmt)
@@ -210,7 +201,12 @@ export function buildNicEInvoicePayload(
       .plus(sgstAmt)
       .plus(cesAmt);
     const unitPrice = taxable.dividedBy(qty);
-    const hsn = (line.hsnSac ?? "9983").replace(/\D/g, "") || "9983";
+    const hsn = (line.hsnSac ?? "").replace(/\D/g, "");
+    if (!/^\d{4,8}$/.test(hsn)) {
+      throw new Error(
+        `Line ${idx + 1} (${line.description ?? "Item"}) is missing a valid 4–8 digit HSN/SAC code required for e-Invoicing.`,
+      );
+    }
 
     return {
       SlNo: String(idx + 1),

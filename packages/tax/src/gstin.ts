@@ -53,6 +53,27 @@ export const GST_STATE_MAP = new Map<string, string>(
   GST_STATES.map((s) => [s.code, s.name]),
 );
 
+/**
+ * Union Territories without a State Legislature where intra-UT supplies attract
+ * CGST + UTGST (Sec. 1 of the UTGST Act, 2017):
+ * 04 = Chandigarh, 26 = DNH & DD, 31 = Lakshadweep, 35 = Andaman & Nicobar,
+ * 38 = Ladakh, 97 = Other Territory.
+ * (Delhi 07, Puducherry 34, and Jammu & Kashmir 01 have legislatures -> SGST.)
+ */
+export const UTGST_STATE_CODES: ReadonlySet<string> = new Set([
+  "04",
+  "26",
+  "31",
+  "35",
+  "38",
+  "97",
+]);
+
+export function isUtgstStateCode(stateCode: string | null | undefined): boolean {
+  if (!stateCode) return false;
+  return UTGST_STATE_CODES.has(stateCode.trim());
+}
+
 export const BASE36_CHARS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
 /**

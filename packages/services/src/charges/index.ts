@@ -458,7 +458,11 @@ export function createChargeService() {
       >();
 
       const mapped: TdsTcsRegisterRow[] = rows.map((r) => {
-        const amt = new Decimal(r.tax_amount || "0");
+        const sign =
+          r.voucher_type === "credit_note" || r.voucher_type === "debit_note"
+            ? -1
+            : 1;
+        const amt = new Decimal(r.tax_amount || "0").times(sign);
         if (r.kind === "tds" && r.direction === "payable")
           tdsPay = tdsPay.plus(amt);
         if (r.kind === "tds" && r.direction === "receivable")
@@ -481,7 +485,7 @@ export function createChargeService() {
         };
         existing.entryCount += 1;
         existing.baseTotal = existing.baseTotal.plus(
-          new Decimal(r.base_amount || "0"),
+          new Decimal(r.base_amount || "0").times(sign),
         );
         existing.taxTotal = existing.taxTotal.plus(amt);
         secMap.set(key, existing);

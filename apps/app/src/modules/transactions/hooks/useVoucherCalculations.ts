@@ -2,6 +2,10 @@
 
 import * as React from "react";
 import Decimal from "decimal.js";
+import type {
+  GstRegistrationType,
+  GstSupplyType,
+} from "@indisoftpro/contracts";
 import { computeChargeGst, computeTdsOrTcs } from "@indisoftpro/tax";
 import type { FlowLine } from "@indisoftpro/services/transactions/flows";
 import type { FlowAccount } from "@indisoftpro/services/transactions";
@@ -38,6 +42,9 @@ export interface UseVoucherCalculationsInput {
     | "adjustment";
   supplierStateCode: string;
   placeOfSupplyStateCode: string;
+  supplyType?: GstSupplyType;
+  supplierRegistrationType?: GstRegistrationType | null;
+  recipientRegistrationType?: GstRegistrationType | null;
   party: FlowAccount | null;
   partyAccountId: string;
   defaultLedgerId: string;
@@ -101,6 +108,9 @@ export function useVoucherCalculations(
     documentType = "sale",
     supplierStateCode,
     placeOfSupplyStateCode,
+    supplyType = "regular",
+    supplierRegistrationType = null,
+    recipientRegistrationType = null,
     party,
     partyAccountId,
     defaultLedgerId,
@@ -123,9 +133,28 @@ export function useVoucherCalculations(
   } = input;
 
   return React.useMemo(() => {
-    const effSupplier = supplierStateCode || "27";
-    const effPos = placeOfSupplyStateCode || effSupplier || "27";
-    const isInterState = effSupplier !== effPos;
+    const effSupplier = supplierStateCode || "";
+    const effPos = placeOfSupplyStateCode || effSupplier || "";
+    const isExportOrSez =
+      supplyType === "export_wp" ||
+      supplyType === "export_wop" ||
+      supplyType === "sez_wp" ||
+      supplyType === "sez_wop";
+    const isZeroRatedLut =
+      supplyType === "export_wop" || supplyType === "sez_wop";
+    const isInterState =
+      isExportOrSez ||
+      (Boolean(effSupplier) && Boolean(effPos) && effSupplier !== effPos);
+    const isOutwardDoc =
+      documentType === "sale" || documentType === "sale-return";
+    const taxDisabledByReg =
+      (isOutwardDoc &&
+        (supplierRegistrationType === "composition" ||
+          supplierRegistrationType === "unregistered")) ||
+      (!isOutwardDoc &&
+        !reverseCharge &&
+        (supplierRegistrationType === "composition" ||
+          supplierRegistrationType === "unregistered"));
 
     // 1. Compute base sum before document discount (needed for % discount calculation)
     const grossAfterLineDisc = lines.reduce((acc, l) => {
@@ -163,6 +192,9 @@ export function useVoucherCalculations(
       documentType,
       supplierStateCode: effSupplier,
       placeOfSupplyStateCode: effPos,
+      supplyType,
+      supplierRegistrationType,
+      recipientRegistrationType,
       customerGstin: party?.gstin ?? null,
       isReverseCharge: reverseCharge,
       taxInclusive,
@@ -180,10 +212,7 @@ export function useVoucherCalculations(
             (l.description &&
               s.name.toLowerCase() === l.description.trim().toLowerCase()),
         );
-        const effectiveHsn =
-          meta?.hsnSac ||
-          matchedStock?.hsnSac ||
-          (l.description?.toLowerCase().includes("pump") ? "8413" : "");
+        const effectiveHsn = meta?.hsnSac || matchedStock?.hsnSac || "";
 
         return {
           key: l.key,
@@ -196,6 +225,7 @@ export function useVoucherCalculations(
           discountAmt: l.discount || "0",
           taxRateId: l.taxRateId,
           taxRatePct: matchedTax?.rate ?? 0,
+          cessRatePct: matchedTax?.cess ?? 0,
           taxRateLabel: matchedTax ? `${matchedTax.rate}% GST` : undefined,
           isTaxInclusive: taxInclusive,
           accountId: l.accountId,
@@ -231,8 +261,12 @@ export function useVoucherCalculations(
       const res = computeChargeGst(
         {
           amount: chAmt.toFixed(2),
-          gstHandling: ch.gstHandling ?? "follow_principal",
-          sacRatePercent: ch.gstRate ?? "0",
+          gstHandling:
+            isZeroRatedLut || taxDisabledByReg
+              ? "none"
+              : (ch.gstHandling ?? "follow_principal"),
+          sacRatePercent:
+            isZeroRatedLut || taxDisabledByReg ? "0" : (ch.gstRate ?? "0"),
         },
         principalTaxLines,
         isInterState,
@@ -380,9 +414,12 @@ export function useVoucherCalculations(
     party?.pan,
     partyAccountId,
     placeOfSupplyStateCode,
+    recipientRegistrationType,
     reverseCharge,
     stockItems,
+    supplierRegistrationType,
     supplierStateCode,
+    supplyType,
     taxInclusive,
     taxRates,
     tcsRate,
