@@ -7,18 +7,17 @@ import { formatINR } from "@indisoftpro/i18n";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import {
-  CheckIcon,
-  XIcon,
-  ArrowRightIcon,
-  LockIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+  Tabs,
+  TabsList,
+  TabsTab,
+} from "@indisoftpro/ui/components/ui/tabs";
+import { CheckIcon, LockIcon } from "@indisoftpro/ui/components/ui/icons";
 import {
   DataGrid,
   DataGridContainer,
   dataGridFeatures,
   type DataGridFeatures,
 } from "@indisoftpro/ui/components/reui/data-grid/data-grid";
-import { DataGridColumnHeader } from "@indisoftpro/ui/components/reui/data-grid/data-grid-column-header";
 import { DataGridScrollArea } from "@indisoftpro/ui/components/reui/data-grid/data-grid-scroll-area";
 import { DataGridTable } from "@indisoftpro/ui/components/reui/data-grid/data-grid-table";
 import { RECORD_TABLE_LAYOUT } from "@/lib/record-table-layout";
@@ -28,10 +27,10 @@ import {
   type BillingInterval,
   type PlanId,
 } from "@/modules/billing/types";
-import { SubscribeModal } from "@/modules/billing/subscribe-modal";
 
 interface MatrixRow {
   id: string;
+  group: string;
   capability: string;
   starter: string;
   growth: string;
@@ -39,17 +38,17 @@ interface MatrixRow {
   scale: string;
 }
 
+const SHORT_SUBTITLES: Record<PlanId, string> = {
+  starter: "Solo GST books, zero limits",
+  growth: "E-invoicing, banking & Indi AI",
+  pro: "Cost centres, budgets & approvals",
+  scale: "Multi-entity audit & SQL studio",
+};
+
 const PLAN_COMPARISON_ROWS: MatrixRow[] = [
   {
-    id: "promo",
-    capability: "14-day promo price (incl. 18% GST)",
-    starter: "₹20",
-    growth: "₹99",
-    pro: "₹199",
-    scale: "₹399",
-  },
-  {
     id: "companies",
+    group: "Workspace",
     capability: "Companies / GSTINs",
     starter: "1 Company",
     growth: "2 Companies",
@@ -58,14 +57,16 @@ const PLAN_COMPARISON_ROWS: MatrixRow[] = [
   },
   {
     id: "users",
+    group: "Workspace",
     capability: "Team users + Free CA seats",
-    starter: "2 users + 1 free CA",
-    growth: "5 users + 1 free CA",
-    pro: "15 users + 2 free CA",
-    scale: "50 users + 5 free CA",
+    starter: "2 users + 1 CA",
+    growth: "5 users + 1 CA",
+    pro: "15 users + 2 CA",
+    scale: "50 users + 5 CA",
   },
   {
     id: "vouchers",
+    group: "Accounting",
     capability: "Sales, Purchase & Journal Vouchers",
     starter: "Unlimited",
     growth: "Unlimited",
@@ -74,7 +75,8 @@ const PLAN_COMPARISON_ROWS: MatrixRow[] = [
   },
   {
     id: "gst_einvoice",
-    capability: "GSTR-1/2B/3B, E-Invoice (IRN) & E-Way Bill",
+    group: "GST & Compliance",
+    capability: "GSTR-1/2B/3B, IRN & E-Way Bill",
     starter: "GSTR Reports",
     growth: "GSTR + IRN & E-Way",
     pro: "Full GST Suite",
@@ -82,7 +84,8 @@ const PLAN_COMPARISON_ROWS: MatrixRow[] = [
   },
   {
     id: "ai_bank",
-    capability: "Indi AI Assistant & Bank Reconciliation",
+    group: "Automation",
+    capability: "Indi AI Assistant & Bank Matching",
     starter: "—",
     growth: "Included",
     pro: "Included",
@@ -90,7 +93,8 @@ const PLAN_COMPARISON_ROWS: MatrixRow[] = [
   },
   {
     id: "cpc_budgets",
-    capability: "Cost & Profit Centres, Budgets & Allocations",
+    group: "Controls",
+    capability: "Cost & Profit Centres & Budgets",
     starter: "—",
     growth: "—",
     pro: "Included",
@@ -98,6 +102,7 @@ const PLAN_COMPARISON_ROWS: MatrixRow[] = [
   },
   {
     id: "approvals",
+    group: "Controls",
     capability: "PO Approvals, Multi-Godown & Recurring",
     starter: "—",
     growth: "—",
@@ -106,18 +111,18 @@ const PLAN_COMPARISON_ROWS: MatrixRow[] = [
   },
   {
     id: "report_studio",
+    group: "Reporting",
     capability: "Report Studio",
-    starter: "Standard Reports",
-    growth: "Standard Reports",
+    starter: "Standard",
+    growth: "Standard",
     pro: "Visual Studio",
-    scale: "Visual + Guarded SQL",
+    scale: "Visual + SQL",
   },
 ];
 
 export function PlansClient({
   currentPlanId = "starter",
   subscriptionStatus = "trialing",
-  trialDaysLeft = 14,
   promoEligible = true,
   promoIneligibleReason = null,
 }: {
@@ -130,64 +135,75 @@ export function PlansClient({
   const hrefFor = useCompanyHref();
   const [billingInterval, setBillingInterval] =
     useState<BillingInterval>("monthly");
-  const [modalOpen, setModalOpen] = useState(false);
-  const [modalPlanId, setModalPlanId] = useState<PlanId>("pro");
 
-  function handleSelectPlan(planId: PlanId) {
-    setModalPlanId(planId);
-    setModalOpen(true);
-  }
+  const isActivePaid = subscriptionStatus === "active";
 
   const columns = useMemo<ColumnDef<DataGridFeatures, MatrixRow, unknown>[]>(
     () => [
       {
         accessorKey: "capability",
-        header: ({ column }) => (
-          <DataGridColumnHeader column={column} title="Feature / Limit" />
-        ),
-        cell: ({ row }) => (
-          <span className="font-medium text-foreground">
-            {row.original.capability}
+        header: () => (
+          <span className="text-xs font-semibold text-muted-foreground">
+            Capability
           </span>
         ),
-        size: 260,
+        enableSorting: false,
+        cell: ({ row }) => (
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-muted-foreground w-24 shrink-0">
+              {row.original.group}
+            </span>
+            <span className="text-sm font-medium text-foreground">
+              {row.original.capability}
+            </span>
+          </div>
+        ),
+        size: 320,
       },
       {
         accessorKey: "starter",
-        header: ({ column }) => (
-          <DataGridColumnHeader column={column} title="Starter (₹299/mo)" />
+        header: () => (
+          <span className="text-xs font-semibold text-foreground">Starter</span>
         ),
+        enableSorting: false,
         cell: ({ row }) => (
-          <span className="text-foreground">{row.original.starter}</span>
+          <span className="text-sm text-foreground tabular-nums">
+            {row.original.starter}
+          </span>
         ),
       },
       {
         accessorKey: "growth",
-        header: ({ column }) => (
-          <DataGridColumnHeader column={column} title="Growth (₹799/mo)" />
+        header: () => (
+          <span className="text-xs font-semibold text-foreground">Growth</span>
         ),
+        enableSorting: false,
         cell: ({ row }) => (
-          <span className="text-foreground">{row.original.growth}</span>
+          <span className="text-sm text-foreground tabular-nums">
+            {row.original.growth}
+          </span>
         ),
       },
       {
         accessorKey: "pro",
-        header: ({ column }) => (
-          <DataGridColumnHeader column={column} title="Pro (₹1,799/mo)" />
+        header: () => (
+          <span className="text-xs font-semibold text-foreground">Pro</span>
         ),
+        enableSorting: false,
         cell: ({ row }) => (
-          <span className="font-medium text-foreground">
+          <span className="text-sm font-medium text-foreground tabular-nums">
             {row.original.pro}
           </span>
         ),
       },
       {
         accessorKey: "scale",
-        header: ({ column }) => (
-          <DataGridColumnHeader column={column} title="Scale (₹3,999/mo)" />
+        header: () => (
+          <span className="text-xs font-semibold text-foreground">Scale</span>
         ),
+        enableSorting: false,
         cell: ({ row }) => (
-          <span className="font-semibold text-primary">
+          <span className="text-sm text-foreground tabular-nums">
             {row.original.scale}
           </span>
         ),
@@ -203,223 +219,165 @@ export function PlansClient({
     getRowId: (row) => row.id,
   });
 
-  const isActivePaid = subscriptionStatus === "active";
-
   return (
-    <div className="space-y-10 pb-16">
-      <div className="space-y-4 max-w-3xl mx-auto text-center pt-2">
-        <div className="flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
-          <Link
-            href={hrefFor("/billing")}
-            className="hover:text-foreground transition-colors"
-          >
-            Billing
-          </Link>
-          <span>/</span>
-          <span className="text-foreground font-medium">Select plan</span>
+    <div className="space-y-10 pb-10">
+      {/* Left-aligned Shopify-grade header + interval toggle */}
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div className="space-y-1.5">
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+            Plans starting at ₹20
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            Start with a 14-day trial on any tier. Unlimited vouchers and free
+            external CA seats included.
+          </p>
+          {!promoEligible && promoIneligibleReason && (
+            <p className="text-xs text-muted-foreground">
+              {promoIneligibleReason}
+            </p>
+          )}
         </div>
 
-        <h1 className="text-3xl font-bold tracking-tight text-foreground">
-          Select a plan for your business
-        </h1>
-        <p className="text-sm text-text-secondary max-w-xl mx-auto leading-relaxed">
-          Transparent pricing in INR (excl. 18% GST) with zero artificial
-          voucher caps on every tier and free external CA access.
-        </p>
-
-        {/* Monthly vs Annual Billing Switcher */}
-        <div className="pt-2 flex justify-center">
-          <div className="inline-flex items-center p-1 rounded-xl bg-surface-secondary border border-border">
-            <Button
-              aria-pressed={billingInterval === "monthly"}
-              type="button"
-              onClick={() => setBillingInterval("monthly")}
-              variant={billingInterval === "monthly" ? "secondary" : "tertiary"}
-              className={`px-4 rounded-control transition-colors ${
-                billingInterval === "monthly"
-                  ? "bg-card text-foreground shadow-100 font-semibold"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              Monthly billing
-            </Button>
-            <Button
-              aria-pressed={billingInterval === "yearly"}
-              type="button"
-              onClick={() => setBillingInterval("yearly")}
-              variant={billingInterval === "yearly" ? "secondary" : "tertiary"}
-              className={`px-4 rounded-control text-label font-medium transition-colors flex items-center gap-1.5 ${
-                billingInterval === "yearly"
-                  ? "bg-card text-foreground shadow-100 font-semibold"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              <span>Annual billing</span>
-              <span className="text-badge bg-badge-success text-badge-success-foreground px-1.5 py-0.5 rounded-full font-semibold">
-                2 months free
-              </span>
-            </Button>
-          </div>
-        </div>
+        <Tabs
+          value={billingInterval}
+          onValueChange={(v) => {
+            if (v === "monthly" || v === "yearly") setBillingInterval(v);
+          }}
+        >
+          <TabsList>
+            <TabsTab value="monthly">Monthly</TabsTab>
+            <TabsTab value="yearly">
+              <span>Annual</span>
+              <Badge variant="success-light" size="xs" className="ms-1.5">
+                Save 2 months
+              </Badge>
+            </TabsTab>
+          </TabsList>
+        </Tabs>
       </div>
 
-      {/* 4-Tier Pricing Cards Grid */}
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4 items-stretch max-w-7xl mx-auto">
+      {/* 4 Relaxed Plan Cards */}
+      <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-4 items-stretch">
         {BILLING_PLANS.map((plan) => {
           const isCurrent = isActivePaid && plan.id === currentPlanId;
-          const displayMonthly =
+          const regularMonthly =
             billingInterval === "yearly"
               ? Math.round(plan.yearlyPrice / 12)
               : plan.monthlyPrice;
+          const showPromo = promoEligible && billingInterval === "monthly";
+          const includedFeatures = plan.features.filter((f) => f.included);
+          const checkoutHref = hrefFor(
+            `/billing/checkout?plan=${plan.id}&interval=${billingInterval}`,
+          );
 
           return (
             <div
               key={plan.id}
               data-testid={`plan-card-${plan.id}`}
-              className={`rounded-card border-0 p-gutter flex flex-col justify-between transition-colors relative bg-card ${
-                plan.highlighted
-                  ? "shadow-popover ring-1 ring-primary"
-                  : "shadow-container"
+              className={`rounded-2xl bg-surface p-6 flex flex-col gap-5 shadow-container ${
+                plan.highlighted ? "ring-1 ring-primary" : ""
               }`}
             >
-              {plan.badge && (
-                <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                  <Badge
-                    variant="default"
-                    size="sm"
-                    className="font-semibold px-2.5 shadow-100"
-                  >
-                    {plan.badge}
-                  </Badge>
+              {/* Title + Inline Pill + Short Subtitle */}
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-lg font-semibold tracking-tight text-foreground">
+                    {plan.name}
+                  </h2>
+                  {isCurrent ? (
+                    <Badge variant="success-light">Current plan</Badge>
+                  ) : (
+                    <Badge variant="success-light">14-day trial</Badge>
+                  )}
                 </div>
+                <p className="text-xs text-muted-foreground">
+                  {SHORT_SUBTITLES[plan.id]}
+                </p>
+              </div>
+
+              {/* Strikethrough Regular + Bold Promo Price */}
+              <div className="space-y-1">
+                <div className="flex items-baseline gap-2 flex-wrap">
+                  {showPromo && (
+                    <span className="text-sm text-muted-foreground line-through tabular-nums">
+                      {formatINR(String(regularMonthly))}
+                    </span>
+                  )}
+                  <span className="text-2xl font-semibold tracking-tight text-foreground tabular-nums">
+                    {showPromo
+                      ? `₹${plan.promoPriceInclGst}`
+                      : formatINR(String(regularMonthly))}
+                  </span>
+                  <span className="text-xs text-muted-foreground">
+                    /mo + GST
+                  </span>
+                </div>
+                <p className="text-xs text-muted-foreground tabular-nums">
+                  {billingInterval === "yearly"
+                    ? `Billed ${formatINR(String(plan.yearlyPrice))}/yr + GST`
+                    : `Then ${formatINR(String(plan.monthlyPrice))}/mo + GST`}
+                </p>
+              </div>
+
+              {/* Full-width Primary Pill CTA directly below price */}
+              {isCurrent ? (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  inlineSize="fill"
+                  disabled
+                >
+                  Current plan
+                </Button>
+              ) : (
+                <Button
+                  variant="primary"
+                  inlineSize="fill"
+                  data-testid={`choose-plan-${plan.id}`}
+                  render={<Link href={checkoutHref} />}
+                >
+                  {showPromo
+                    ? `Start for ₹${plan.promoPriceInclGst}`
+                    : `Choose ${plan.name}`}
+                </Button>
               )}
 
-              <div className="space-y-4">
-                <div className="space-y-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <h2 className="text-heading-sm text-foreground">
-                      {plan.name}
-                    </h2>
-                    {isCurrent ? (
-                      <Badge variant="success-light" size="sm">
-                        Current plan
-                      </Badge>
-                    ) : promoEligible ? (
-                      <Badge variant="info-light" size="sm">
-                        ₹{plan.promoPriceInclGst} promo
-                      </Badge>
-                    ) : null}
-                  </div>
-                  <p className="text-caption min-h-[32px] leading-relaxed">
-                    {plan.description}
-                  </p>
-                </div>
-
-                {/* Price Display */}
-                <div className="py-3 border-y border-border">
-                  <div className="flex items-baseline gap-1">
-                    <span className="text-title tracking-tight text-foreground tabular-nums">
-                      {formatINR(String(displayMonthly))}
-                    </span>
-                    <span className="text-caption font-normal">/ mo + GST</span>
-                  </div>
-                  <p className="text-caption mt-1">
-                    {billingInterval === "yearly"
-                      ? `Billed annually at ${formatINR(String(plan.yearlyPrice))}/yr`
-                      : `First 14 days ₹${plan.promoPriceInclGst} incl. GST · Cancel anytime`}
-                  </p>
-                  <p className="text-caption text-primary font-medium mt-0.5">
-                    {plan.limitsSummary}
-                  </p>
-                </div>
-
-                {/* Features list */}
-                <div className="space-y-2.5 pt-1">
-                  <span className="text-caption font-semibold uppercase tracking-wider">
-                    Included features
-                  </span>
-                  <ul className="space-y-2 text-xs">
-                    {plan.features.map((feature) => (
-                      <li
-                        key={feature.name}
-                        className={`flex items-start gap-2 ${
-                          feature.included
-                            ? "text-foreground"
-                            : "text-muted-foreground"
-                        }`}
-                      >
-                        {feature.included ? (
-                          <CheckIcon
-                            className={`size-3.5 shrink-0 mt-0.5 ${
-                              feature.highlight
-                                ? "text-primary font-bold"
-                                : "text-success"
-                            }`}
-                            aria-hidden="true"
-                          />
-                        ) : (
-                          <XIcon
-                            className="size-3.5 shrink-0 mt-0.5 text-muted-foreground"
-                            aria-hidden="true"
-                          />
-                        )}
-                        <span
-                          className={
-                            feature.highlight
-                              ? "font-semibold text-foreground"
-                              : ""
-                          }
-                        >
-                          {feature.name}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
-
-              <div className="pt-6 mt-6 border-t border-border">
-                {isCurrent ? (
-                  <Button
-                    variant="secondary"
-                    size="md"
-                    disabled
-                    className="w-full justify-center h-10 text-xs font-medium"
+              {/* Positive-only hairline-separated feature list */}
+              <ul className="divide-y divide-border/60 border-t border-border/60 pt-2 text-xs">
+                <li className="py-2.5 flex items-start gap-2 text-foreground font-medium">
+                  <CheckIcon
+                    className="size-3.5 shrink-0 mt-0.5 text-success"
+                    aria-hidden="true"
+                  />
+                  <span>{plan.limitsSummary}</span>
+                </li>
+                {includedFeatures.map((feature) => (
+                  <li
+                    key={feature.name}
+                    className="py-2.5 flex items-start gap-2 text-foreground"
                   >
-                    Current Plan
-                  </Button>
-                ) : (
-                  <Button
-                    variant={plan.highlighted ? "primary" : "secondary"}
-                    size="md"
-                    data-testid={`choose-plan-${plan.id}`}
-                    onClick={() => handleSelectPlan(plan.id)}
-                    className={`w-full justify-center gap-1.5 ${
-                      plan.highlighted
-                        ? "bg-primary text-primary-foreground shadow-100"
-                        : ""
-                    }`}
-                  >
-                    <span>
-                      {promoEligible ? plan.ctaText : `Choose ${plan.name}`}
-                    </span>
-                    <ArrowRightIcon className="size-3.5" aria-hidden="true" />
-                  </Button>
-                )}
-              </div>
+                    <CheckIcon
+                      className="size-3.5 shrink-0 mt-0.5 text-success"
+                      aria-hidden="true"
+                    />
+                    <span>{feature.name}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
           );
         })}
       </div>
 
-      {/* Feature Comparison Matrix on canonical ReUI DataGrid */}
-      <div className="space-y-4 pt-6 max-w-7xl mx-auto">
-        <div className="text-center space-y-1">
-          <h2 className="text-xl font-semibold text-foreground">
-            Compare plan capabilities
+      {/* Airy Comparison Matrix */}
+      <div className="space-y-4">
+        <div className="space-y-1">
+          <h2 className="text-lg font-semibold tracking-tight text-foreground">
+            Compare plans
           </h2>
-          <p className="text-xs text-text-secondary">
-            Zero artificial voucher caps across Starter, Growth, Pro, and Scale.
+          <p className="text-xs text-muted-foreground">
+            Every tier includes full Tally/Excel import, double-entry kernel
+            locks, and export ownership.
           </p>
         </div>
 
@@ -430,9 +388,10 @@ export function PlansClient({
             ...RECORD_TABLE_LAYOUT,
             columnsResizable: false,
             columnsVisibility: false,
+            headerBorder: false,
           }}
         >
-          <DataGridContainer>
+          <DataGridContainer className="border-0 shadow-container rounded-2xl bg-surface">
             <DataGridScrollArea>
               <DataGridTable />
             </DataGridScrollArea>
@@ -440,41 +399,31 @@ export function PlansClient({
         </DataGrid>
       </div>
 
-      {/* Statutory Trust & Guarantee Banner */}
-      <div className="max-w-7xl mx-auto rounded-2xl border border-border bg-surface-subdued p-6 flex flex-col md:flex-row items-center justify-between gap-4">
-        <div className="space-y-1 text-center md:text-left">
-          <div className="flex items-center justify-center md:justify-start gap-2 text-foreground font-semibold text-sm">
-            <LockIcon className="size-4 text-success" aria-hidden="true" />
-            <span>
-              100% Statutory Compliant · 18% GST Tax Invoices · Exports Never
-              Locked
-            </span>
-          </div>
-          <p className="text-xs text-text-secondary">
-            All plans include full SAC 998313 tax invoices for Input Tax Credit.
-            Your accounting data and GSTR exports stay accessible even if a
-            subscription expires.
-          </p>
+      {/* Bottom Trust Bar */}
+      <div className="rounded-2xl bg-surface-subdued px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+          <LockIcon
+            className="size-4 shrink-0 text-success"
+            aria-hidden="true"
+          />
+          <span className="font-medium text-foreground">
+            18% GST Tax Invoices (SAC 998313) · Exports never locked
+          </span>
         </div>
-
         <Button
           variant="secondary"
           size="sm"
-          onClick={() => handleSelectPlan("starter")}
-          className="rounded-full px-5 font-semibold shrink-0"
+          render={
+            <Link
+              href={hrefFor(
+                `/billing/checkout?plan=starter&interval=${billingInterval}`,
+              )}
+            />
+          }
         >
-          {promoEligible ? "Start for ₹20 promo" : "Select a plan"}
+          {promoEligible ? "Start Starter for ₹20" : "Continue to checkout"}
         </Button>
       </div>
-
-      <SubscribeModal
-        open={modalOpen}
-        onOpenChange={setModalOpen}
-        initialPlanId={modalPlanId}
-        trialDaysLeft={trialDaysLeft}
-        promoEligible={promoEligible}
-        promoIneligibleReason={promoIneligibleReason}
-      />
     </div>
   );
 }
