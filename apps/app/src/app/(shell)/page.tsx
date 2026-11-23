@@ -5,6 +5,7 @@ import { resolveTenant, resolveUser } from "@/lib/tenant-context";
 import { loadDashboard, parsePeriodSelection } from "@/lib/dashboard-data";
 import { getSetupChecklistAction } from "./automation/actions";
 import { getHomeCanvasStateAction } from "./canvas-actions";
+import { createBillingService } from "@indisoftpro/services";
 import { HomeView } from "./home-view";
 
 export const metadata: Metadata = {
@@ -23,13 +24,16 @@ export default async function HomePage(): Promise<React.ReactElement> {
     redirect("/onboarding");
   }
 
-  const [dashboardData, checklistRes, canvasRes] = await Promise.all([
+  const [dashboardData, checklistRes, canvasRes, subRes] = await Promise.all([
     loadDashboard(
       tenantRes.tenant,
       parsePeriodSelection({ period: "this_month" }),
     ),
     getSetupChecklistAction(),
     getHomeCanvasStateAction(),
+    createBillingService()
+      .getSubscription(tenantRes.tenant.companyId)
+      .catch(() => null),
   ]);
 
   const companyName = tenantRes.tenant.companyName;
@@ -43,6 +47,8 @@ export default async function HomePage(): Promise<React.ReactElement> {
         userName={userName}
         isDemo={isDemo}
         userRole={tenantRes.tenant.role}
+        subscriptionStatus={subRes?.status}
+        trialDaysLeft={subRes?.trialDaysLeft}
         dashboardData={dashboardData}
         checklist={checklistRes.ok ? checklistRes.data : undefined}
         initialCanvasState={canvasRes.ok ? canvasRes.data : undefined}

@@ -142,7 +142,7 @@ export async function checkPromoEligibility(params: {
 }
 
 export function createBillingService() {
-  const provider = getBillingProvider();
+  const getProvider = () => getBillingProvider();
 
   /**
    * Retrieves active subscription for a company.
@@ -415,7 +415,7 @@ export function createBillingService() {
       throw new Error(`Plan ${input.planName} not found.`);
     }
 
-    const result = await provider.createSubscription(input);
+    const result = await getProvider().createSubscription(input);
     const periodDays = promoApplied
       ? TRIAL_DAYS
       : input.interval === "yearly"
@@ -579,6 +579,7 @@ export function createBillingService() {
         `;
       }
     });
+    const provider = getProvider();
     if (cfSubId && provider.mode === "cashfree") {
       await provider.cancelSubscription(cfSubId).catch(() => false);
     }
@@ -600,6 +601,7 @@ export function createBillingService() {
       `) as Array<{ cashfree_subscription_id: string | null }>;
     });
     const cfSubId = rows[0]?.cashfree_subscription_id;
+    const provider = getProvider();
     if (!cfSubId || !provider.manageSubscription) {
       return { ok: false };
     }

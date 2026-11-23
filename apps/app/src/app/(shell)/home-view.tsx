@@ -113,6 +113,13 @@ import { useCompanyHref } from "@/lib/company-urls";
 import { getCpcDashboardWidgetsAction } from "@/app/(shell)/accounting/cpc-actions";
 import { HomeCanvasWorkspace } from "@/components/home-canvas/home-canvas-workspace";
 import {
+  CatchUpRecommendedActions,
+  LiveBusinessOverviewStrip,
+  RenameCompanyTitle,
+  TrialStatusPill,
+  VisualSetupCardPreview,
+} from "@/components/home-canvas/home-hero-sections";
+import {
   buildPresetLayout,
   type BuiltinCardKey,
   type HomeCanvasState,
@@ -125,6 +132,8 @@ interface HomeViewProps {
   userName: string;
   isDemo?: boolean;
   userRole?: string;
+  subscriptionStatus?: string;
+  trialDaysLeft?: number;
   dashboardData: DashboardData;
   checklist?: ChecklistItem[];
   initialCanvasState?: HomeCanvasState;
@@ -1203,7 +1212,10 @@ function VouchersCommandGrid({
 
 export function HomeView({
   companyName,
+  isDemo = false,
   userRole,
+  subscriptionStatus,
+  trialDaysLeft,
   dashboardData,
   checklist = [],
   initialCanvasState,
@@ -1959,15 +1971,21 @@ export function HomeView({
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col items-center px-4 py-8 sm:px-8 sm:py-10">
+      <div className="w-full flex justify-start pb-2">
+        <TrialStatusPill
+          status={subscriptionStatus}
+          trialDaysLeft={trialDaysLeft}
+          isDemo={isDemo}
+        />
+      </div>
+
       {/* Centered Two-Line Greeting */}
       <div className="space-y-1 pt-2 pb-6 text-center">
         <h1 className="text-2xl font-bold leading-tight tracking-tight text-foreground sm:text-3xl">
           <span className="block">Welcome to Indisoftpro</span>
           <span className="block">
             Let&apos;s set up{" "}
-            <span className="underline decoration-dotted decoration-muted-foreground/60 underline-offset-6">
-              {companyName}
-            </span>
+            <RenameCompanyTitle companyName={companyName} canEdit={canEdit} />
           </span>
         </h1>
       </div>
@@ -1978,12 +1996,12 @@ export function HomeView({
         className="w-full max-w-2xl rounded-card border-0 bg-card px-4 pt-3.5 pb-3 shadow-container transition-colors focus-within:shadow-input-focus"
       >
         <Input
-          aria-label="Work with Assistant"
+          aria-label="Work with Indi"
           value={prompt}
           onChange={(e) => setPrompt(e.target.value)}
           onFocus={() => setIsFocused(true)}
           onKeyDown={handleKeyDown}
-          placeholder="Work with Assistant"
+          placeholder="Work with Indi — create an invoice, check GST, or import Tally"
           unstyled
           className="flex h-control-lg w-full items-center [&_input]:bg-transparent [&_input]:px-0 [&_input]:text-body [&_input]:text-foreground [&_input]:placeholder:text-text-disabled [&_input]:focus-visible:outline-none"
         />
@@ -2078,6 +2096,41 @@ export function HomeView({
         </div>
       )}
 
+      {/* Context-Aware Prompt Chips */}
+      <div className="mt-3 flex flex-wrap items-center justify-center gap-2 max-w-2xl">
+        {[
+          "Create a GST sales invoice",
+          "Show who owes me money",
+          "Preview GSTR-3B summary",
+          "Import Tally or Excel data",
+        ].map((chip) => (
+          <Button
+            key={chip}
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={() => handleSendPrompt(chip)}
+          >
+            {chip}
+          </Button>
+        ))}
+      </div>
+
+      {/* Live Business Overview Strip */}
+      <div className="mt-8 w-full">
+        <LiveBusinessOverviewStrip dashboardData={dashboardData} />
+      </div>
+
+      {/* Catch Up & Recommended Actions */}
+      <div className="mt-6 w-full">
+        <CatchUpRecommendedActions
+          dashboardData={dashboardData}
+          cpcEnabled={cpcEnabled}
+          cpcWidgets={cpcWidgets}
+          onAskIndi={handleSendPrompt}
+        />
+      </div>
+
       {/* Setup Guide */}
       <div className="mt-8 flex w-full justify-center">
         <SetupGuide companyName={companyName} initialTasks={setupTasks} />
@@ -2091,9 +2144,7 @@ export function HomeView({
         data-home-setup-grid=""
         className="mt-8 grid w-full grid-cols-1 gap-4 @lg/main:grid-cols-2 @4xl/main:grid-cols-3"
       >
-        {setupCards.map((card) => {
-          const Icon = card.icon;
-          return (
+        {setupCards.map((card) => (
             <div
               key={card.id}
               data-slot="card"
@@ -2110,9 +2161,7 @@ export function HomeView({
                       <span>{card.badge}</span>
                     </Badge>
                   )}
-                  <div className="flex size-16 items-center justify-center rounded-card bg-card shadow-100">
-                    <Icon className={cn("size-6", card.accentClass)} />
-                  </div>
+                  <VisualSetupCardPreview cardId={card.id} />
                 </div>
 
                 <div className="px-1.5">
@@ -2136,8 +2185,7 @@ export function HomeView({
                 </Button>
               </div>
             </div>
-          );
-        })}
+        ))}
       </div>
 
       {/* Executive Financial Command Center */}
