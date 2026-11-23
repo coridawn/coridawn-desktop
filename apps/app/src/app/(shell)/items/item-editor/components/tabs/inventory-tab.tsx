@@ -10,7 +10,7 @@ import {
 } from "@indisoftpro/ui/components/patterns";
 import { Label } from "@indisoftpro/ui/components/ui/label";
 import { Switch } from "@indisoftpro/ui/components/ui/switch";
-import { NumericInput } from "../numeric-input";
+import { NumericInput } from "@indisoftpro/ui/components/patterns/numeric-input";
 import { useItemEditor } from "../../context/item-context";
 
 export function InventoryTab() {

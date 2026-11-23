@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { Money } from "@indisoftpro/ui/components/ui/money";
+import { Badge } from "@indisoftpro/ui/components/reui/badge";
 
 export interface KpiCardProps {
   label: string;
@@ -57,21 +58,19 @@ export function KpiCard({
         </div>
 
         {change && (
-          <span
-            className={`inline-flex items-center rounded-full border px-2 py-0.5 text-badge tabular-nums font-medium ${
-              isPositive
-                ? "bg-badge-success text-badge-success-foreground border-badge-success-border"
-                : "bg-badge-critical text-badge-critical-foreground border-badge-critical-border"
-            }`}
+          <Badge
+            className="tabular-nums"
+            variant={isPositive ? "success-light" : "destructive-light"}
           >
             {isPositive ? `+${change}` : change}
-          </span>
+          </Badge>
         )}
       </div>
 
       {sparkline.length > 1 && (
         <div className="mt-3 h-8 w-full">
           <svg
+            aria-hidden="true"
             viewBox={`0 0 ${width} ${height}`}
             className="h-full w-full overflow-visible"
             preserveAspectRatio="none"
@@ -82,7 +81,7 @@ export function KpiCard({
               strokeWidth="2"
               strokeLinecap="round"
               strokeLinejoin="round"
-              className={isPositive ? "text-emerald-500" : "text-primary"}
+              className={isPositive ? "text-success" : "text-primary"}
               points={points}
             />
           </svg>

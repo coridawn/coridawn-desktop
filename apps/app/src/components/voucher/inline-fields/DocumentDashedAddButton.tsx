@@ -28,7 +28,7 @@ export function DocumentDashedAddButton({
       data-testid={dataTestId}
       onClick={onClick}
       className={cn(
-        "voucher-no-print h-control-default text-paper-muted! text-semibold text-base w-full",
+        "voucher-no-print h-control-md border border-dashed border-paper-border text-paper-muted! font-semibold text-body w-full hover:border-border-strong hover:text-paper-foreground!",
         className,
       )}
     >

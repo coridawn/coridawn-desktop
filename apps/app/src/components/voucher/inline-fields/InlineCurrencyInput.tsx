@@ -23,16 +23,21 @@ export function evaluateMathExpression(raw: string): string | null {
 
   let pos = 0;
 
-  const parseExpression = (): number => {
+  const parseExpression = (): Decimal | null => {
     let val = parseTerm();
+    if (!val) return null;
     while (pos < sanitized.length) {
       const ch = sanitized[pos];
       if (ch === "+") {
         pos += 1;
-        val += parseTerm();
+        const rhs = parseTerm();
+        if (!rhs) return null;
+        val = val.plus(rhs);
       } else if (ch === "-") {
         pos += 1;
-        val -= parseTerm();
+        const rhs = parseTerm();
+        if (!rhs) return null;
+        val = val.minus(rhs);
       } else {
         break;
       }
@@ -40,18 +45,21 @@ export function evaluateMathExpression(raw: string): string | null {
     return val;
   };
 
-  const parseTerm = (): number => {
+  const parseTerm = (): Decimal | null => {
     let val = parseFactor();
+    if (!val) return null;
     while (pos < sanitized.length) {
       const ch = sanitized[pos];
       if (ch === "*") {
         pos += 1;
-        val *= parseFactor();
+        const rhs = parseFactor();
+        if (!rhs) return null;
+        val = val.times(rhs);
       } else if (ch === "/") {
         pos += 1;
         const divisor = parseFactor();
-        if (divisor === 0) return Number.NaN;
-        val /= divisor;
+        if (!divisor || divisor.isZero()) return null;
+        val = val.div(divisor);
       } else {
         break;
       }
@@ -59,7 +67,7 @@ export function evaluateMathExpression(raw: string): string | null {
     return val;
   };
 
-  const parseFactor = (): number => {
+  const parseFactor = (): Decimal | null => {
     const ch = sanitized[pos];
     if (ch === "+") {
       pos += 1;
@@ -67,7 +75,8 @@ export function evaluateMathExpression(raw: string): string | null {
     }
     if (ch === "-") {
       pos += 1;
-      return -parseFactor();
+      const inner = parseFactor();
+      return inner ? inner.neg() : null;
     }
     if (ch === "(") {
       pos += 1;
@@ -79,15 +88,19 @@ export function evaluateMathExpression(raw: string): string | null {
     while (pos < sanitized.length && /[0-9.]/.test(sanitized[pos] ?? "")) {
       pos += 1;
     }
-    if (start === pos) return Number.NaN;
-    return Number(sanitized.slice(start, pos));
+    if (start === pos) return null;
+    try {
+      return new Decimal(sanitized.slice(start, pos));
+    } catch {
+      return null;
+    }
   };
 
   const result = parseExpression();
-  if (pos !== sanitized.length || !Number.isFinite(result)) {
+  if (pos !== sanitized.length || !result || !result.isFinite()) {
     return null;
   }
-  return new Decimal(result).toString();
+  return result.toString();
 }
 
 export interface InlineNumericProps {

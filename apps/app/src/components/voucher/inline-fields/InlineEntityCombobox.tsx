@@ -661,7 +661,7 @@ function PartyPopoverPopup({
     >
       {/* Search Header */}
       <div className="relative h-9 border-b border-border">
-        <div className="flex items-center justify-center size-9 absolute pointer-events none">
+        <div className="flex items-center justify-center size-9 absolute pointer-events-none">
           <SearchIcon className="size-4 text-muted-foreground" />
         </div>
         <Input
@@ -670,7 +670,7 @@ function PartyPopoverPopup({
           onChange={(e) => onSearchQueryChange(e.target.value)}
           unstyled
           placeholder={`Search ${roleNoun.toLowerCase()} by name or GSTIN`}
-          className="h-full pl-6 pr-3 py-2 [&>input]:text-label"
+          className="h-full ps-9 pe-3 py-2 [&>input]:text-label"
         />
       </div>
 

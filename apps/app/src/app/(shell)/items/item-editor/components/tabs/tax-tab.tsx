@@ -18,7 +18,7 @@ import {
 } from "@indisoftpro/ui/components/ui/select";
 import { Switch } from "@indisoftpro/ui/components/ui/switch";
 import { HsnSacCombobox } from "@/components/patterns/hsn-sac-combobox";
-import { NumericInput } from "../numeric-input";
+import { NumericInput } from "@indisoftpro/ui/components/patterns/numeric-input";
 import { useItemEditor } from "../../context/item-context";
 
 const TAXABILITY_OPTIONS = [

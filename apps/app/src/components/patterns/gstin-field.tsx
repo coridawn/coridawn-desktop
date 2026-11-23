@@ -132,6 +132,7 @@ export function GstinField({
           maxLength={15}
           value={value}
           disabled={disabled}
+          invalid={(Boolean(validation) && !validation?.valid) || Boolean(fetchError)}
           placeholder="e.g. 06AAJCT1081G1ZF"
           className="uppercase tracking-wide"
           onChange={(e) => {

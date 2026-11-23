@@ -52,7 +52,7 @@ import {
 } from "@indisoftpro/ui/components/ui/select";
 import { cn } from "@indisoftpro/ui/lib/utils";
 import { formatInr, INDIAN_STATES } from "../../indian-states";
-import { DatePicker } from "../../date-picker";
+import { DateField } from "@indisoftpro/ui/components/patterns/date-field";
 import type { VoucherBlueprint } from "../blueprints/types";
 import type { TaxRateOption } from "../../types";
 import type { DocumentComputedOutput } from "@indisoftpro/services/transactions/document-engine";
@@ -364,9 +364,9 @@ export function FormView({
                 >
                   Invoice Date:
                 </label>
-                <DatePicker
+                <DateField
                   id="invoice-date-input"
-                  aria-label="Invoice date"
+                  ariaLabel="Invoice date"
                   value={date}
                   onChange={onDateChange}
                   className="w-36"

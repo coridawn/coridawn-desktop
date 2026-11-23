@@ -25,7 +25,7 @@ import {
   SelectValue,
 } from "@indisoftpro/ui/components/ui/select";
 import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
-import { DatePicker } from "../date-picker";
+import { DateField } from "@indisoftpro/ui/components/patterns/date-field";
 import { formatInr, formatStateLabel, INDIAN_STATES } from "../indian-states";
 import type { SupplyCategory } from "../types";
 
@@ -247,11 +247,11 @@ export function PartySection({
           <span className="text-caption font-semibold uppercase tracking-wider text-muted-foreground">
             Date of Issue
           </span>
-          <DatePicker
+          <DateField
             value={date}
             onChange={onDateChange}
             placeholder="dd/mm/yyyy"
-            aria-label="Date of issue"
+            ariaLabel="Date of issue"
           />
         </div>
 
@@ -292,11 +292,11 @@ export function PartySection({
             </Select>
           </div>
 
-          <DatePicker
+          <DateField
             value={dueDate}
             onChange={onDueDateChange}
             placeholder="dd/mm/yyyy"
-            aria-label="Due date"
+            ariaLabel="Due date"
           />
         </div>
 

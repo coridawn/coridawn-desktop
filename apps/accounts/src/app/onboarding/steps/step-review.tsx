@@ -19,7 +19,7 @@ import {
   CheckCircle2Icon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { SparkleIcon } from "@indisoftpro/ui/components/ui/icons/fill";
-import { DatePicker } from "@/components/ui/date-picker";
+import { DateField } from "@indisoftpro/ui/components/patterns/date-field";
 import { StateSelect } from "@/components/ui/state-select";
 import { validateGstin, derivePanFromGstin } from "@indisoftpro/tax";
 
@@ -404,7 +404,7 @@ export function StepReview({
               label="Fiscal Year Start"
               fromTally={isFromTally("fyStart")}
             />
-            <DatePicker
+            <DateField
               id="fyStart"
               value={data.fyStart}
               onChange={(val) => onChange({ fyStart: val })}
@@ -417,7 +417,7 @@ export function StepReview({
               label="Books Beginning Date"
               fromTally={isFromTally("booksBeginDate")}
             />
-            <DatePicker
+            <DateField
               id="booksBeginDate"
               value={data.booksBeginDate}
               onChange={(val) => onChange({ booksBeginDate: val })}

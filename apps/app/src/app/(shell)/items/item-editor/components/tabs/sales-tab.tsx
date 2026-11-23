@@ -22,7 +22,7 @@ import {
   MultiSelect,
   type MultiSelectOption,
 } from "@indisoftpro/ui/components/ui/multi-select";
-import { NumericInput } from "../numeric-input";
+import { NumericInput } from "@indisoftpro/ui/components/patterns/numeric-input";
 import { useItemEditor } from "../../context/item-context";
 
 const TEMPLATE_OPTIONS: MultiSelectOption[] = [

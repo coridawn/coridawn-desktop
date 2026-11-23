@@ -32,7 +32,7 @@ export function KpiTile({
         >
           <SparklesIcon
             aria-hidden="true"
-            className="text-accent-purple size-3.5"
+            className="text-ai size-3.5"
           />
         </Button>
       </div>

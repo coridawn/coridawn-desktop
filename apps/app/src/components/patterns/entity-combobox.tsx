@@ -297,8 +297,7 @@ export function EntityCombobox<TMeta = unknown>({
             aria-invalid={invalid || undefined}
             disabled={disabled}
             className={cn(
-              "w-full justify-between gap-2 font-normal text-left",
-              invalid && "border-destructive",
+              "w-full justify-between gap-2 font-normal text-left shadow-input hover:shadow-input-strong aria-invalid:shadow-input-critical",
               className,
             )}
           >

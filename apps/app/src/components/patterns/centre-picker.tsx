@@ -35,6 +35,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  selectTriggerVariants,
 } from "@indisoftpro/ui/components/ui/select";
 import { cn } from "@indisoftpro/ui/lib/utils";
 import type {
@@ -305,10 +306,7 @@ function SharedCentrePicker({
               ? "Select cost centre"
               : "Select profit centre")
           }
-          className={cn(
-            "flex w-full items-center justify-between gap-2 rounded-control border border-input bg-card px-2.5 text-left text-sm transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50",
-            size === "sm" ? "h-8" : "h-9",
-          )}
+          className={selectTriggerVariants({ size })}
         >
           <span className="flex min-w-0 flex-1 items-center gap-1.5">
             <Icon

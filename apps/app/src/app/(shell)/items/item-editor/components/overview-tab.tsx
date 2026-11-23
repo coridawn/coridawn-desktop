@@ -48,8 +48,8 @@ import {
 } from "@indisoftpro/ui/components/ui/select";
 import type { StockGroupRow } from "@indisoftpro/services/stock";
 import { useItemEditor } from "../context/item-context";
-import { CurrencyInput } from "./currency-input";
-import { NumericInput } from "./numeric-input";
+import { CurrencyInput } from "@indisoftpro/ui/components/patterns/currency-input";
+import { NumericInput } from "@indisoftpro/ui/components/patterns/numeric-input";
 import { MasterPickerCombobox } from "./master-picker-combobox";
 import {
   saveStockGroupAction,

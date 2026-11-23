@@ -17,6 +17,7 @@ import {
   SelectValue,
 } from "@indisoftpro/ui/components/ui/select";
 import { CalendarIcon } from "@indisoftpro/ui/components/ui/icons";
+import { toIsoDateLocal } from "@indisoftpro/ui/components/patterns/date-field";
 import { cn } from "@indisoftpro/ui/lib/utils";
 
 export interface InlineDatePickerProps {
@@ -76,13 +77,9 @@ function formatReadableDate(iso: string): string {
 
 function addDaysIso(baseIso: string, days: number): string {
   const base = baseIso ? new Date(`${baseIso}T00:00:00`) : new Date();
-  if (Number.isNaN(base.getTime()))
-    return new Date().toISOString().slice(0, 10);
+  if (Number.isNaN(base.getTime())) return toIsoDateLocal(new Date());
   base.setDate(base.getDate() + days);
-  const y = base.getFullYear();
-  const m = String(base.getMonth() + 1).padStart(2, "0");
-  const d = String(base.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
+  return toIsoDateLocal(base);
 }
 
 function endOfMonthIso(baseIso: string): string {
@@ -140,7 +137,7 @@ export function InlineDatePicker({
     anchorDateForPresets ||
     baseDateIso ||
     value ||
-    new Date().toISOString().slice(0, 10);
+    toIsoDateLocal(new Date());
   const customDaysOffset = customDays.trim() ? Number(customDays) : null;
   const customDate =
     customDaysOffset !== null &&
@@ -154,7 +151,7 @@ export function InlineDatePicker({
     if (!preset || preset === "custom") return;
 
     if (preset === "today") {
-      onChange(new Date().toISOString().slice(0, 10));
+      onChange(toIsoDateLocal(new Date()));
       onPresetDaysApplied?.(0);
     } else if (preset === "end-of-month") {
       onChange(endOfMonthIso(presetBase));

@@ -900,6 +900,23 @@ export function IndiWorkspace({
           <PromptInput
             value={input}
             onChange={setInput}
+            onSearchMentions={async (q) => {
+              const res = await fetch(
+                `/api/assistant/mentions?q=${encodeURIComponent(q)}`,
+              );
+              if (!res.ok) return [];
+              const json = (await res.json()) as {
+                ok?: boolean;
+                items?: Array<{
+                  kind: "page" | "table_row" | "item" | "party" | "voucher" | "report";
+                  id: string;
+                  label: string;
+                  meta?: string;
+                  href?: string;
+                }>;
+              };
+              return json.ok && Array.isArray(json.items) ? json.items : [];
+            }}
             onSubmit={(val) => void handleSubmitText(val)}
             onStop={stop}
             onAttachClick={() => fileInputRef.current?.click()}
