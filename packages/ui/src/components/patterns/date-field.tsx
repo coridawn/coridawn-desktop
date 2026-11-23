@@ -11,6 +11,12 @@ import {
 } from "@indisoftpro/ui/components/ui/popover";
 import { Calendar } from "@indisoftpro/ui/components/ui/calendar";
 import { CalendarIcon } from "@indisoftpro/ui/components/ui/icons";
+import type { ControlSize, ControlVariant } from "@indisoftpro/ui/lib/control-styles";
+
+export interface DateFieldPreset {
+  label: string;
+  getDate: () => string;
+}
 
 export interface DateFieldProps {
   id?: string;
@@ -22,9 +28,14 @@ export interface DateFieldProps {
   label?: string;
   placeholder?: string;
   ariaLabel?: string;
+  size?: ControlSize;
+  variant?: ControlVariant;
   disabled?: boolean;
+  readOnly?: boolean;
   required?: boolean;
   invalid?: boolean;
+  ai?: boolean;
+  presets?: DateFieldPreset[];
   minDate?: Date | string;
   maxDate?: Date | string;
   /** Alias for minDate (ISO yyyy-MM-dd or Date) */
@@ -135,9 +146,14 @@ export function DateField({
   onChange,
   placeholder = "dd/mm/yyyy",
   ariaLabel,
+  size = "md",
+  variant = "default",
   disabled,
+  readOnly,
   required,
   invalid,
+  ai,
+  presets,
   minDate,
   maxDate,
   min,
@@ -281,25 +297,29 @@ export function DateField({
           id={id}
           data-date=""
           aria-label={ariaLabel}
-          aria-invalid={invalid || undefined}
+          ai={ai}
+          invalid={invalid}
           inputMode="numeric"
           value={textValue}
           onChange={handleTextChange}
           onBlur={handleBlur}
           placeholder={placeholder}
           disabled={disabled}
-          className="pr-9 tabular-nums"
+          readOnly={readOnly}
+          size={size}
+          variant={variant}
+          className="pe-9 tabular-nums"
         />
-        <Popover open={open} onOpenChange={setOpen}>
+        <Popover open={open} onOpenChange={(next) => !readOnly && setOpen(next)}>
           <PopoverTrigger
             render={
               <Button
                 type="button"
                 size="icon-xs"
                 variant="ghost"
-                disabled={disabled}
+                disabled={disabled || readOnly}
                 aria-label="Open calendar"
-                className="absolute right-1 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                className="absolute inline-e-1 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
               >
                 <CalendarIcon className="size-4" />
               </Button>
@@ -309,8 +329,29 @@ export function DateField({
             align="end"
             side="bottom"
             sideOffset={6}
-            className="p-2 bg-popover z-50"
+            className="p-2"
           >
+            {presets && presets.length > 0 && (
+              <div className="mb-1.5 flex flex-wrap gap-1 border-b border-border pb-1.5">
+                {presets.map((preset) => (
+                  <Button
+                    key={preset.label}
+                    type="button"
+                    size="xs"
+                    variant="ghost"
+                    onClick={() => {
+                      const nextIso = preset.getDate();
+                      if (!isOutOfRange(nextIso)) {
+                        commitIso(nextIso);
+                        setOpen(false);
+                      }
+                    }}
+                  >
+                    {preset.label}
+                  </Button>
+                ))}
+              </div>
+            )}
             <Calendar
               mode="single"
               required

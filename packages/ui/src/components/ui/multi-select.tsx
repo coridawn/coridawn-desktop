@@ -1,18 +1,28 @@
 "use client";
 
 import * as React from "react";
+import {
+  Combobox,
+  ComboboxActionRow,
+  ComboboxEmpty,
+  ComboboxItem,
+  ComboboxItemMeta,
+  ComboboxList,
+  ComboboxPopup,
+  ComboboxSearch,
+  ComboboxTrigger,
+} from "@indisoftpro/ui/components/ui/combobox";
+import { ChevronsUpDownIcon, XIcon } from "@indisoftpro/ui/components/ui/icons";
+import {
+  controlAriaDataProps,
+  controlSizeVariants,
+  controlSurfaceVariants,
+  normalizeControlSize,
+  normalizeControlVariant,
+  type ControlSize,
+  type ControlVariant,
+} from "@indisoftpro/ui/lib/control-styles";
 import { cn } from "@indisoftpro/ui/lib/utils";
-import {
-  ChevronDownIcon,
-  XIcon,
-  SearchIcon,
-  CheckIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@indisoftpro/ui/components/ui/popover";
 
 export interface MultiSelectOption {
   value: string;
@@ -31,6 +41,11 @@ export interface MultiSelectProps {
   label?: string;
   searchable?: boolean;
   disabled?: boolean;
+  readOnly?: boolean;
+  invalid?: boolean;
+  ai?: boolean;
+  size?: ControlSize;
+  variant?: ControlVariant;
   maxDisplayedChips?: number;
 }
 
@@ -44,211 +59,167 @@ export function MultiSelect({
   label,
   searchable,
   disabled = false,
+  readOnly = false,
+  invalid,
+  ai,
+  size = "md",
+  variant = "default",
   maxDisplayedChips = 5,
 }: MultiSelectProps): React.ReactElement {
   const [internalValues, setInternalValues] =
     React.useState<string[]>(defaultValue);
   const [open, setOpen] = React.useState(false);
-  const [search, setSearch] = React.useState("");
 
   const selectedValues =
     controlledValue !== undefined ? controlledValue : internalValues;
   const shouldShowSearch = searchable ?? options.length > 6;
   const showSelectAllRow = options.length > 8;
 
-  const filteredOptions = React.useMemo(() => {
-    if (!search.trim()) return options;
-    const q = search.toLowerCase();
-    return options.filter(
-      (opt) =>
-        opt.label.toLowerCase().includes(q) ||
-        (opt.meta && opt.meta.toLowerCase().includes(q)),
-    );
-  }, [options, search]);
-
-  function handleToggle(optVal: string) {
-    const isSelected = selectedValues.includes(optVal);
-    const next = isSelected
-      ? selectedValues.filter((v) => v !== optVal)
-      : [...selectedValues, optVal];
-
-    if (controlledValue === undefined) {
-      setInternalValues(next);
+  const optionByValue = React.useMemo(() => {
+    const map = new Map<string, MultiSelectOption>();
+    for (const opt of options) {
+      map.set(opt.value, opt);
     }
-    onChange?.(next);
-  }
+    return map;
+  }, [options]);
 
-  function handleRemove(
-    optVal: string,
-    e: React.MouseEvent | React.KeyboardEvent,
-  ) {
-    e.stopPropagation();
-    const next = selectedValues.filter((v) => v !== optVal);
-    if (controlledValue === undefined) {
-      setInternalValues(next);
-    }
-    onChange?.(next);
-  }
-
-  function handleSelectAll() {
-    const all = options.filter((o) => !o.disabled).map((o) => o.value);
-    if (controlledValue === undefined) {
-      setInternalValues(all);
-    }
-    onChange?.(all);
-  }
-
-  function handleClearAll() {
-    if (controlledValue === undefined) {
-      setInternalValues([]);
-    }
-    onChange?.([]);
-  }
-
-  const selectedOptions = options.filter((o) =>
-    selectedValues.includes(o.value),
+  const selectedOptions = React.useMemo(
+    () =>
+      selectedValues
+        .map((v) => optionByValue.get(v))
+        .filter((opt): opt is MultiSelectOption => Boolean(opt)),
+    [selectedValues, optionByValue],
   );
-  const displayedOptions = selectedOptions.slice(0, maxDisplayedChips);
-  const overflowCount = selectedOptions.length - maxDisplayedChips;
+
+  const commitValues = (next: string[]) => {
+    if (readOnly) return;
+    if (controlledValue === undefined) {
+      setInternalValues(next);
+    }
+    onChange?.(next);
+  };
+
+  const handleRemoveChip = (e: React.MouseEvent, val: string) => {
+    e.stopPropagation();
+    if (disabled || readOnly) return;
+    commitValues(selectedValues.filter((v) => v !== val));
+  };
+
+  const handleSelectAll = () => {
+    const enabled = options.filter((o) => !o.disabled).map((o) => o.value);
+    commitValues(enabled);
+  };
+
+  const handleClearAll = () => {
+    commitValues([]);
+  };
+
+  const ariaData = controlAriaDataProps({ invalid, ai });
+  const visibleChips = selectedOptions.slice(0, maxDisplayedChips);
+  const overflowCount = Math.max(0, selectedOptions.length - maxDisplayedChips);
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger
-        type="button"
-        disabled={disabled}
+    <Combobox
+      disabled={disabled}
+      items={options}
+      itemToStringLabel={(opt) => opt.label}
+      itemToStringValue={(opt) => opt.value}
+      multiple
+      onOpenChange={(next) => {
+        if (!readOnly) setOpen(next);
+      }}
+      onValueChange={(next) => {
+        const nextValues = (next ?? []).map((opt) => opt.value);
+        commitValues(nextValues);
+      }}
+      open={open}
+      value={selectedOptions}
+    >
+      <ComboboxTrigger
+        aria-invalid={ariaData["aria-invalid"]}
+        aria-label={label ?? placeholder}
         className={cn(
-          "relative flex min-h-control-default w-full cursor-pointer select-none flex-wrap items-center justify-between gap-1.5 rounded-control border-0 bg-surface p-1 px-3 text-left text-label text-foreground shadow-input outline-none transition-shadow duration-fast",
-          "hover:shadow-input-strong",
-          "focus-visible:outline-none focus-visible:shadow-input-focus",
-          "disabled:pointer-events-none disabled:bg-surface-subdued disabled:text-text-disabled disabled:shadow-input-disabled",
+          controlSurfaceVariants({ variant: normalizeControlVariant(variant) }),
+          controlSizeVariants({ size: normalizeControlSize(size) }),
+          "h-auto min-h-control-md justify-between py-1",
           className,
         )}
-        data-slot="multi-select-trigger"
-        aria-label={label ?? placeholder}
+        data-ai={ariaData["data-ai"]}
+        data-slot="multi-select"
+        disabled={disabled}
       >
-        <div className="flex flex-1 flex-wrap items-center gap-1.5 min-w-0">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
           {selectedOptions.length === 0 ? (
-            <span className="text-sm text-muted-foreground">{placeholder}</span>
+            <span className="truncate text-muted-foreground">
+              {placeholder}
+            </span>
           ) : (
             <>
-              {displayedOptions.map((opt) => (
+              {visibleChips.map((opt) => (
                 <span
                   key={opt.value}
-                  className="inline-flex items-center gap-1 rounded-control bg-surface-secondary px-2 py-0.5 text-caption font-medium text-foreground"
-                  data-slot="multi-select-chip"
+                  className="inline-flex max-w-30 items-center gap-1 rounded-option bg-surface-secondary px-1.5 py-0.5 text-xs font-medium text-foreground"
                 >
-                  <span className="truncate max-w-[120px]">{opt.label}</span>
-                  <span
-                    role="button"
-                    tabIndex={0}
-                    onClick={(e) => handleRemove(opt.value, e)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.stopPropagation();
-                        handleRemove(opt.value, e);
-                      }
-                    }}
-                    className="inline-flex cursor-pointer items-center justify-center p-0.5 text-muted-foreground hover:text-foreground"
-                    aria-label={`Remove ${opt.label}`}
-                  >
-                    <XIcon className="size-3" />
-                  </span>
+                  <span className="truncate">{opt.label}</span>
+                  {!disabled && !readOnly && (
+                    <span
+                      aria-label={`Remove ${opt.label}`}
+                      className="inline-flex size-3.5 shrink-0 cursor-pointer items-center justify-center rounded-xs text-muted-foreground hover:bg-surface-hover hover:text-foreground"
+                      onClick={(e) => handleRemoveChip(e, opt.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          handleRemoveChip(
+                            e as unknown as React.MouseEvent,
+                            opt.value,
+                          );
+                        }
+                      }}
+                      role="button"
+                      tabIndex={0}
+                    >
+                      <XIcon className="size-3" />
+                    </span>
+                  )}
                 </span>
               ))}
               {overflowCount > 0 && (
-                <span className="rounded-control bg-surface-secondary px-1.5 py-0.5 text-caption font-medium text-muted-foreground tabular-nums">
-                  +{overflowCount} more
+                <span className="rounded-option bg-surface-secondary px-1.5 py-0.5 text-xs font-medium text-muted-foreground">
+                  +{overflowCount}
                 </span>
               )}
             </>
           )}
         </div>
-        <ChevronDownIcon className="size-4 opacity-70 shrink-0 ml-1" />
-      </PopoverTrigger>
+        <ChevronsUpDownIcon className="-me-1 size-4 shrink-0 opacity-70" />
+      </ComboboxTrigger>
 
-      <PopoverContent
-        align="start"
-        sideOffset={6}
-        className="w-72 max-w-[calc(100vw-2rem)] rounded-popover border-0 bg-popover p-1 shadow-popover"
-        data-slot="multi-select-content"
-      >
-        {shouldShowSearch && (
-          <div className="relative mb-1 px-1 pt-0.5">
-            <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground pointer-events-none" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search options…"
-              className="w-full h-control-compact rounded-control border-0 bg-surface pl-8 pr-2.5 text-label text-foreground shadow-input outline-none focus-visible:outline-none focus-visible:shadow-input-focus placeholder:text-text-disabled"
-              autoFocus
-            />
-          </div>
-        )}
-
+      <ComboboxPopup align="start">
+        {shouldShowSearch && <ComboboxSearch placeholder="Search options…" />}
         {showSelectAllRow && (
-          <div className="flex items-center justify-between border-b border-border px-2 py-1.5 mb-1 text-xs">
-            <button
-              type="button"
-              onClick={handleSelectAll}
-              className="text-interactive hover:underline font-medium"
-            >
+          <div className="mb-1 flex items-center justify-between border-b border-border px-1 pb-1">
+            <ComboboxActionRow onClick={handleSelectAll}>
               Select all
-            </button>
-            <button
-              type="button"
-              onClick={handleClearAll}
-              className="text-muted-foreground hover:text-foreground font-medium"
-            >
-              Clear all
-            </button>
+            </ComboboxActionRow>
+            <ComboboxActionRow onClick={handleClearAll}>
+              Clear
+            </ComboboxActionRow>
           </div>
         )}
-
-        <div className="max-h-60 overflow-y-auto space-y-0.5 p-0.5">
-          {filteredOptions.length === 0 ? (
-            <div className="px-3 py-3 text-center text-xs text-muted-foreground">
-              No matching options
-            </div>
-          ) : (
-            filteredOptions.map((opt) => {
-              const isChecked = selectedValues.includes(opt.value);
-              return (
-                <button
-                  key={opt.value}
-                  type="button"
-                  disabled={opt.disabled}
-                  onClick={() => handleToggle(opt.value)}
-                  className={cn(
-                    "flex min-h-7 w-full cursor-pointer select-none items-center gap-2 rounded-control px-2.5 py-1.5 text-left text-label text-foreground outline-none transition-colors",
-                    "hover:bg-surface-hover",
-                    "focus-visible:bg-surface-hover",
-                    "disabled:pointer-events-none disabled:opacity-40",
-                  )}
-                  data-slot="multi-select-item"
-                >
-                  <div
-                    className={cn(
-                      "flex size-4 shrink-0 items-center justify-center rounded-[4px] border-0 transition-shadow",
-                      isChecked
-                        ? "bg-primary text-primary-foreground shadow-choice-checked"
-                        : "bg-surface shadow-input",
-                    )}
-                  >
-                    {isChecked && <CheckIcon className="size-3 stroke-[3]" />}
-                  </div>
-                  <span className="flex-1 truncate">{opt.label}</span>
-                  {opt.meta && (
-                    <span className="text-caption tabular-nums shrink-0">
-                      {opt.meta}
-                    </span>
-                  )}
-                </button>
-              );
-            })
+        <ComboboxEmpty>No options found</ComboboxEmpty>
+        <ComboboxList>
+          {(option: MultiSelectOption) => (
+            <ComboboxItem
+              disabled={option.disabled}
+              key={option.value}
+              value={option}
+            >
+              <span className="flex-1 truncate">{option.label}</span>
+              {option.meta && <ComboboxItemMeta>{option.meta}</ComboboxItemMeta>}
+            </ComboboxItem>
           )}
-        </div>
-      </PopoverContent>
-    </Popover>
+        </ComboboxList>
+      </ComboboxPopup>
+    </Combobox>
   );
 }

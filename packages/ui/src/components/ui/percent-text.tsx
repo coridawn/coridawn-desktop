@@ -3,7 +3,13 @@
 import * as React from "react";
 import { Decimal } from "decimal.js";
 import { cn } from "@indisoftpro/ui/lib/utils";
-import { Input } from "@indisoftpro/ui/components/ui/input";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+  InputGroupText,
+} from "@indisoftpro/ui/components/ui/input-group";
+import type { ControlSize, ControlVariant } from "@indisoftpro/ui/lib/control-styles";
 
 export interface PercentTextProps {
   /** Percentage as decimal string (e.g., "18" or "18.5" for 18.5%) */
@@ -97,8 +103,13 @@ export function PercentInput({
   className,
   placeholder = "0",
   disabled = false,
+  readOnly = false,
   required = false,
   error,
+  invalid,
+  ai,
+  size = "md",
+  variant = "default",
   displayAs = "percent",
   id,
   "aria-label": ariaLabel,
@@ -108,52 +119,73 @@ export function PercentInput({
   className?: string;
   placeholder?: string;
   disabled?: boolean;
+  readOnly?: boolean;
   required?: boolean;
   error?: string;
+  invalid?: boolean;
+  ai?: boolean;
+  size?: ControlSize;
+  variant?: ControlVariant;
   displayAs?: "percent" | "bps";
   id?: string;
   "aria-label"?: string;
 }) {
-  const [prevValue, setPrevValue] = React.useState(value);
+  const [isFocused, setIsFocused] = React.useState(false);
   const [text, setText] = React.useState(value);
 
-  if (value !== prevValue) {
-    setPrevValue(value);
-    setText(value);
-  }
+  React.useEffect(() => {
+    if (!isFocused) {
+      setText(value);
+    }
+  }, [value, isFocused]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const raw = e.target.value;
     setText(raw);
+  };
+
+  const handleBlur = () => {
+    setIsFocused(false);
     try {
-      const d = new Decimal(raw || "0");
+      const d = new Decimal(text || "0");
       const parsed = displayAs === "bps" ? d.div(100).toFixed(4) : d.toFixed(2);
+      setText(parsed);
       onChange(parsed);
     } catch {
-      // keep typing
+      setText(value);
     }
   };
 
   return (
     <div className={cn("relative flex flex-col gap-1", className)}>
-      <div className="relative flex items-center">
-        <Input
+      <InputGroup
+        ai={ai}
+        className="w-28"
+        invalid={invalid ?? Boolean(error)}
+        size={size}
+        variant={variant}
+      >
+        <InputGroupInput
           id={id}
           aria-label={ariaLabel}
           type="text"
           inputMode="decimal"
           value={text}
+          onFocus={() => setIsFocused(true)}
           onChange={handleChange}
+          onBlur={handleBlur}
           placeholder={placeholder}
           disabled={disabled}
+          readOnly={readOnly}
           required={required}
-          aria-invalid={error ? true : undefined}
-          className="w-28 [&_input]:pr-7 [&_input]:text-left [&_input]:tabular-nums"
+          className="text-left tabular-nums"
         />
-        <span className="pointer-events-none absolute right-2.5 text-muted-foreground text-xs tabular-nums">
-          {displayAs === "bps" ? "bps" : "%"}
-        </span>
-      </div>
+        <InputGroupAddon align="inline-end">
+          <InputGroupText className="text-xs tabular-nums">
+            {displayAs === "bps" ? "bps" : "%"}
+          </InputGroupText>
+        </InputGroupAddon>
+      </InputGroup>
       {error && (
         <p className="text-destructive text-xs" role="alert">
           {error}

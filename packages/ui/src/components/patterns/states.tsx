@@ -96,7 +96,7 @@ export function ErrorState({
         className,
       )}
     >
-      <div className="flex size-12 items-center justify-center rounded-full bg-danger/10 text-danger mb-3 shrink-0">
+      <div className="flex size-12 items-center justify-center rounded-full bg-fill-critical-soft text-destructive mb-3 shrink-0">
         <AlertTriangleIcon className="size-6" />
       </div>
       <h3 className="text-section font-semibold text-foreground tracking-tight mb-1">

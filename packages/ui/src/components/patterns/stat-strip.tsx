@@ -62,10 +62,11 @@ export function StatStrip({
             </span>
             {item.onExplain && (
               <Button
+                aria-label="Explain this figure"
                 size="icon-xs"
                 variant="ghost"
                 onClick={item.onExplain}
-                className="opacity-0 group-hover:opacity-100 transition-opacity"
+                className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity"
                 title="Explain this figure"
               >
                 <HelpCircleIcon className="size-3.5 text-muted-foreground" />

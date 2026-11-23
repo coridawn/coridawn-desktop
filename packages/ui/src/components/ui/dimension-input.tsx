@@ -2,6 +2,7 @@
 
 import type { VariantProps } from "class-variance-authority";
 import * as React from "react";
+import { Decimal } from "decimal.js";
 import { inputControlVariants } from "@indisoftpro/ui/components/ui/input";
 import { Popover, PopoverContent } from "@indisoftpro/ui/components/ui/popover";
 import {
@@ -60,19 +61,19 @@ const AXIS_COLOR: Record<
   { stroke: string; fill: string; text: string }
 > = {
   length: {
-    stroke: "stroke-blue-600 dark:stroke-blue-400",
-    fill: "fill-blue-600 dark:fill-blue-400",
-    text: "text-blue-600 dark:text-blue-400",
+    stroke: "stroke-info",
+    fill: "fill-info",
+    text: "text-info",
   },
   width: {
-    stroke: "stroke-red-500 dark:stroke-red-400",
-    fill: "fill-red-500 dark:fill-red-400",
-    text: "text-red-500 dark:text-red-400",
+    stroke: "stroke-destructive",
+    fill: "fill-destructive",
+    text: "text-destructive",
   },
   height: {
-    stroke: "stroke-green-600 dark:stroke-green-400",
-    fill: "fill-green-600 dark:fill-green-400",
-    text: "text-green-600 dark:text-green-400",
+    stroke: "stroke-success",
+    fill: "fill-success",
+    text: "text-success",
   },
 };
 
@@ -109,12 +110,17 @@ function stepDimension(
   step: number,
   maxDecimals: number,
 ): string {
-  const current = Number.parseFloat(value || "0");
-  const next = Math.max(
+  let current: Decimal;
+  try {
+    current = new Decimal(value || "0");
+  } catch {
+    current = new Decimal(0);
+  }
+  const next = Decimal.max(
     0,
-    (Number.isFinite(current) ? current : 0) + direction * step,
+    current.plus(new Decimal(direction).mul(step)),
   );
-  return Number(next.toFixed(maxDecimals)).toString();
+  return next.toDecimalPlaces(maxDecimals).toString();
 }
 
 /** "10 x 20 x 30", "10×20×30", "10, 20, 30" → ["10","20","30"] */
