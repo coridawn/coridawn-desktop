@@ -2,7 +2,12 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { randomUUID } from "node:crypto";
 import { createSql } from "@indisoftpro/db";
 import { createBillingService } from "../billing/service";
-import { MockBillingProvider } from "../billing/provider";
+import {
+  CashfreeBillingProvider,
+  MockBillingProvider,
+  resolveCashfreeBillingConfig,
+} from "../billing/provider";
+import { generatePlatformSubscriptionGstInvoice } from "../billing/gst-invoice";
 import { handleCashfreeWebhookEvent } from "../billing/webhook";
 import {
   assertCompanyWriteAllowed,
@@ -255,5 +260,130 @@ describe("Billing Service, Promo Anti-Abuse & Entitlements", () => {
     expect(ok).toBe(true);
     const sub = await service.getSubscription(companyA);
     expect(sub.cancelAtPeriodEnd).toBe(true);
+  });
+
+  it("resolves Cashfree live-in-dev when credentials are set and throws in prod if missing", () => {
+    const devLive = resolveCashfreeBillingConfig({
+      NODE_ENV: "development",
+      CASHFREE_APP_ID: "cf_test_id",
+      CASHFREE_SECRET_KEY: "cf_test_secret",
+      CASHFREE_ENV: "sandbox",
+      APP_URL: "http://localhost:3300",
+    });
+    expect(devLive.mode).toBe("cashfree");
+    expect(devLive.env).toBe("sandbox");
+
+    const subEnvLive = resolveCashfreeBillingConfig({
+      NODE_ENV: "development",
+      CASHFREE_SUBSCRIPTIONS_CLIENT_ID: "cf_sub_id",
+      CASHFREE_SUBSCRIPTIONS_CLIENT_SECRET: "cf_sub_secret",
+      CASHFREE_SUBSCRIPTIONS_ENV: "production",
+    });
+    expect(subEnvLive.mode).toBe("cashfree");
+    expect(subEnvLive.env).toBe("production");
+
+    expect(() =>
+      resolveCashfreeBillingConfig({
+        NODE_ENV: "production",
+        CASHFREE_ALLOW_MOCK: "false",
+      }),
+    ).toThrow(/Cashfree Subscriptions credentials missing/i);
+  });
+
+  it("sends valid Cashfree Subscriptions API payload and generates SAC 998313 GST tax invoice", async () => {
+    const originalFetch = globalThis.fetch;
+    let capturedUrl = "";
+    let capturedBody = "";
+    globalThis.fetch = (async (url: string | URL | Request, init?: RequestInit) => {
+      capturedUrl = String(url);
+      capturedBody = String(init?.body ?? "");
+      return new Response(
+        JSON.stringify({
+          subscription_id: "sub_cf_live_001",
+          subscription_session_id: "sess_cf_001",
+          authorization_details: {
+            payment_link: "https://sandbox.cashfree.com/pg/sub/sess_cf_001",
+          },
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+    }) as typeof fetch;
+
+    try {
+      const cf = new CashfreeBillingProvider({
+        mode: "cashfree",
+        env: "sandbox",
+        appId: "cf_id",
+        secretKey: "cf_secret",
+        webhookSecret: "cf_secret",
+        allowMock: false,
+        appUrl: "http://localhost:3300",
+      });
+      const out = await cf.createSubscription({
+        companyId: companyA,
+        userId: testUserId,
+        planName: "starter",
+        interval: "monthly",
+        paymentMethod: "upi",
+        usePromo: true,
+        returnUrl: "/billing",
+      });
+      expect(out.ok).toBe(true);
+      expect(out.subscriptionId).toBe("sub_cf_live_001");
+      expect(capturedUrl).toBe("https://sandbox.cashfree.com/pg/subscriptions");
+      const parsed = JSON.parse(capturedBody) as Record<string, unknown>;
+      expect((parsed.subscription_meta as { return_url: string }).return_url).toBe(
+        "http://localhost:3300/billing",
+      );
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+
+    const gstInv = generatePlatformSubscriptionGstInvoice({
+      companyId: companyA,
+      customerName: "Billing Test Co A Pvt Ltd",
+      customerGstin: "27AAACA1234A1Z5",
+      customerStateCode: "27",
+      planName: "starter",
+      interval: "monthly",
+      baseAmount: "299.00",
+      invoiceSequence: 12,
+    });
+    expect(gstInv.sac).toBe("998313");
+    expect(gstInv.lineItem.cgstAmount).toBe("26.91");
+    expect(gstInv.lineItem.sgstAmount).toBe("26.91");
+    expect(gstInv.lineItem.igstAmount).toBe("0.00");
+    expect(gstInv.grandTotal).toBe("352.82");
+
+    // Verify SUBSCRIPTION_PAYMENT_SUCCESS webhook creates a SAC 998313 invoice
+    const provider = new MockBillingProvider();
+    const timestamp = String(Math.floor(Date.now() / 1000));
+    const successBody = JSON.stringify({
+      event_id: `evt_sub_pay_${Date.now()}`,
+      type: "SUBSCRIPTION_PAYMENT_SUCCESS",
+      data: {
+        subscription: {
+          subscription_id: "sub_cf_webhook_test",
+          subscription_tags: {
+            company_id: companyA,
+            plan_name: "growth",
+            interval: "monthly",
+          },
+        },
+        payment: {
+          payment_amount: "942.82",
+          payment_method: "upi",
+        },
+      },
+    });
+    const res = await handleCashfreeWebhookEvent({
+      rawBody: successBody,
+      timestamp,
+      signature: provider.generateTestSignature(timestamp, successBody),
+    });
+    expect(res.status).toBe(200);
+    const invoices = await service.listInvoices(companyA);
+    expect(invoices[0]!.amount).toBe("799.00");
+    expect(invoices[0]!.taxAmount).toBe("143.82");
   });
 });

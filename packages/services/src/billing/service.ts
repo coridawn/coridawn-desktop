@@ -549,8 +549,18 @@ export function createBillingService() {
     companyId: string,
     immediateLock = false,
   ): Promise<boolean> {
+    let cfSubId: string | null = null;
     await sql.begin(async (tx) => {
       await tx`SELECT set_config('app.company_id', ${companyId}, true)`;
+      const existing = (await tx`
+        SELECT cashfree_subscription_id
+        FROM subscription
+        WHERE company_id = ${companyId}::uuid
+        ORDER BY created_at DESC
+        LIMIT 1
+      `) as Array<{ cashfree_subscription_id: string | null }>;
+      cfSubId = existing[0]?.cashfree_subscription_id ?? null;
+
       if (immediateLock) {
         await tx`
           UPDATE subscription
@@ -569,7 +579,31 @@ export function createBillingService() {
         `;
       }
     });
+    if (cfSubId && provider.mode === "cashfree") {
+      await provider.cancelSubscription(cfSubId).catch(() => false);
+    }
     return true;
+  }
+
+  async function manageSubscription(
+    companyId: string,
+    action: "PAUSE" | "ACTIVATE" | "CANCEL",
+  ): Promise<{ ok: boolean; manageUrl?: string; status?: string }> {
+    const rows = await sql.begin(async (tx) => {
+      await tx`SELECT set_config('app.company_id', ${companyId}, true)`;
+      return (await tx`
+        SELECT cashfree_subscription_id
+        FROM subscription
+        WHERE company_id = ${companyId}::uuid
+        ORDER BY created_at DESC
+        LIMIT 1
+      `) as Array<{ cashfree_subscription_id: string | null }>;
+    });
+    const cfSubId = rows[0]?.cashfree_subscription_id;
+    if (!cfSubId || !provider.manageSubscription) {
+      return { ok: false };
+    }
+    return provider.manageSubscription(cfSubId, action);
   }
 
   async function setSubscriptionLifecycleState(params: {
@@ -673,6 +707,7 @@ export function createBillingService() {
     getSubscription,
     startCheckout,
     cancelSubscription,
+    manageSubscription,
     setSubscriptionLifecycleState,
     listInvoices,
     checkPromoEligibility,

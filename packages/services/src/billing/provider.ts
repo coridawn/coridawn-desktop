@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import type { CheckoutSessionInput, CheckoutSessionOutput } from "./types";
 
 export interface IBillingProvider {
+  readonly mode: "mock" | "cashfree";
   createSubscription(
     input: CheckoutSessionInput,
   ): Promise<CheckoutSessionOutput>;
@@ -10,6 +11,10 @@ export interface IBillingProvider {
     currentPeriodEnd?: string;
   } | null>;
   cancelSubscription(subscriptionId: string): Promise<boolean>;
+  manageSubscription?(
+    subscriptionId: string,
+    action: "PAUSE" | "ACTIVATE" | "CANCEL",
+  ): Promise<{ ok: boolean; manageUrl?: string; status?: string }>;
   verifyWebhookSignature(
     timestamp: string,
     rawBody: string,
@@ -17,7 +22,97 @@ export interface IBillingProvider {
   ): boolean;
 }
 
+export interface CashfreeBillingEnvConfig {
+  mode: "mock" | "cashfree";
+  env: "sandbox" | "production";
+  appId: string;
+  secretKey: string;
+  webhookSecret: string;
+  allowMock: boolean;
+  appUrl: string;
+}
+
+let loggedLiveDevNotice = false;
+
+export function resolveCashfreeBillingConfig(
+  envMap: Record<string, string | undefined> = process.env,
+): CashfreeBillingEnvConfig {
+  const appId = (
+    envMap.CASHFREE_SUBSCRIPTIONS_CLIENT_ID ||
+    envMap.CASHFREE_CLIENT_ID ||
+    envMap.CASHFREE_APP_ID ||
+    ""
+  ).trim();
+  const secretKey = (
+    envMap.CASHFREE_SUBSCRIPTIONS_CLIENT_SECRET ||
+    envMap.CASHFREE_CLIENT_SECRET ||
+    envMap.CASHFREE_SECRET_KEY ||
+    ""
+  ).trim();
+  const webhookSecret = (
+    envMap.CASHFREE_WEBHOOK_SECRET || secretKey
+  ).trim();
+  const rawEnv = (
+    envMap.CASHFREE_SUBSCRIPTIONS_ENV ||
+    envMap.CASHFREE_ENV ||
+    (envMap.NODE_ENV === "production" ? "production" : "sandbox")
+  )
+    .trim()
+    .toLowerCase();
+  const env: "sandbox" | "production" =
+    rawEnv === "production" ? "production" : "sandbox";
+  const allowMock = envMap.CASHFREE_ALLOW_MOCK === "true";
+  const explicitProvider = (envMap.BILLING_PROVIDER || "").trim().toLowerCase();
+  const hasCreds = Boolean(appId && secretKey);
+  const appUrl = (
+    envMap.APP_URL ||
+    envMap.NEXT_PUBLIC_APP_URL ||
+    "http://localhost:3300"
+  ).replace(/\/+$/, "");
+
+  if (explicitProvider === "mock") {
+    return {
+      mode: "mock",
+      env,
+      appId,
+      secretKey,
+      webhookSecret,
+      allowMock: true,
+      appUrl,
+    };
+  }
+
+  if (hasCreds) {
+    return {
+      mode: "cashfree",
+      env,
+      appId,
+      secretKey,
+      webhookSecret,
+      allowMock,
+      appUrl,
+    };
+  }
+
+  if (envMap.NODE_ENV === "production" && !allowMock) {
+    throw new Error(
+      "Cashfree Subscriptions credentials missing in production (set CASHFREE_APP_ID + CASHFREE_SECRET_KEY or CASHFREE_ALLOW_MOCK=true).",
+    );
+  }
+
+  return {
+    mode: "mock",
+    env,
+    appId,
+    secretKey,
+    webhookSecret,
+    allowMock: true,
+    appUrl,
+  };
+}
+
 export class MockBillingProvider implements IBillingProvider {
+  readonly mode = "mock" as const;
   private secret = "mock_cashfree_secret_key_dev";
 
   async createSubscription(
@@ -47,6 +142,13 @@ export class MockBillingProvider implements IBillingProvider {
     return true;
   }
 
+  async manageSubscription(
+    _subscriptionId: string,
+    action: "PAUSE" | "ACTIVATE" | "CANCEL",
+  ) {
+    return { ok: true, status: action };
+  }
+
   verifyWebhookSignature(
     timestamp: string,
     rawBody: string,
@@ -55,12 +157,15 @@ export class MockBillingProvider implements IBillingProvider {
     const now = Math.floor(Date.now() / 1000);
     const ts = Number(timestamp);
     if (Number.isNaN(ts) || Math.abs(now - ts) > 300) {
-      // 5-minute replay window check
       return false;
     }
+    const secret =
+      process.env.CASHFREE_WEBHOOK_SECRET ||
+      process.env.CASHFREE_SECRET_KEY ||
+      this.secret;
     const signatureData = timestamp + rawBody;
     const expected = crypto
-      .createHmac("sha256", process.env.CASHFREE_SECRET_KEY || this.secret)
+      .createHmac("sha256", secret)
       .update(signatureData)
       .digest("base64");
     try {
@@ -74,27 +179,52 @@ export class MockBillingProvider implements IBillingProvider {
   }
 
   generateTestSignature(timestamp: string, rawBody: string): string {
+    const secret =
+      process.env.CASHFREE_WEBHOOK_SECRET ||
+      process.env.CASHFREE_SECRET_KEY ||
+      this.secret;
     const signatureData = timestamp + rawBody;
     return crypto
-      .createHmac("sha256", process.env.CASHFREE_SECRET_KEY || this.secret)
+      .createHmac("sha256", secret)
       .update(signatureData)
       .digest("base64");
   }
 }
 
+export function resolveCashfreePlanId(
+  planName: string,
+  interval: "monthly" | "yearly",
+): string {
+  const envKey = `CASHFREE_PLAN_${planName.toUpperCase()}_${interval.toUpperCase()}`;
+  const override = process.env[envKey]?.trim();
+  if (override) return override;
+  return `plan_${planName.toLowerCase()}_${interval}`;
+}
+
 export class CashfreeBillingProvider implements IBillingProvider {
+  readonly mode = "cashfree" as const;
   private appId: string;
   private secretKey: string;
+  private webhookSecret: string;
   private baseUrl: string;
+  private appUrl: string;
 
-  constructor() {
-    this.appId = process.env.CASHFREE_APP_ID || "";
-    this.secretKey = process.env.CASHFREE_SECRET_KEY || "";
-    const env = process.env.CASHFREE_ENV || "sandbox";
+  constructor(config?: CashfreeBillingEnvConfig) {
+    const resolved = config ?? resolveCashfreeBillingConfig();
+    this.appId = resolved.appId;
+    this.secretKey = resolved.secretKey;
+    this.webhookSecret = resolved.webhookSecret || resolved.secretKey;
+    this.appUrl = resolved.appUrl;
     this.baseUrl =
-      env === "production"
+      resolved.env === "production"
         ? "https://api.cashfree.com/pg"
         : "https://sandbox.cashfree.com/pg";
+  }
+
+  private resolveReturnUrl(returnUrl: string): string {
+    if (/^https?:\/\//i.test(returnUrl)) return returnUrl;
+    const path = returnUrl.startsWith("/") ? returnUrl : `/${returnUrl}`;
+    return `${this.appUrl}${path}`;
   }
 
   async createSubscription(
@@ -106,24 +236,42 @@ export class CashfreeBillingProvider implements IBillingProvider {
       );
     }
 
+    const paymentMethods =
+      input.paymentMethod === "upi"
+        ? ["upi"]
+        : input.paymentMethod === "card"
+          ? ["card"]
+          : ["enach", "card", "upi"];
+
     const payload = {
       subscription_id: `sub_${input.companyId.slice(0, 8)}_${Date.now().toString(36)}`,
       customer_details: {
         customer_id: input.userId,
+        customer_name: "Indisoftpro Workspace",
         customer_email: input.userEmail || "billing@indisoftpro.com",
         customer_phone: input.userPhone || "9999999999",
       },
       plan_details: {
-        plan_id: `plan_${input.planName.toLowerCase()}_${input.interval}`,
+        plan_id: resolveCashfreePlanId(input.planName, input.interval),
       },
       authorization_details: {
         authorization_amount: 1,
-        payment_methods: [input.paymentMethod],
+        authorization_amount_refund: true,
+        payment_methods: paymentMethods,
+      },
+      subscription_meta: {
+        return_url: this.resolveReturnUrl(input.returnUrl),
+        notification_channel: ["EMAIL", "SMS"],
+      },
+      subscription_tags: {
+        company_id: input.companyId,
+        plan_name: input.planName,
+        interval: input.interval,
+        use_promo: String(Boolean(input.usePromo)),
       },
       subscription_expiry_time: new Date(
         Date.now() + 365 * 24 * 60 * 60 * 1000,
       ).toISOString(),
-      return_url: input.returnUrl,
     };
 
     const res = await fetch(`${this.baseUrl}/subscriptions`, {
@@ -148,15 +296,18 @@ export class CashfreeBillingProvider implements IBillingProvider {
       subscription_id: string;
       subscription_session_id?: string;
       authorization_details?: { payment_link?: string };
+      subscription_payment_link?: string;
     };
 
     return {
       ok: true,
       subscriptionId: data.subscription_id,
       authSessionId: data.subscription_session_id,
-      paymentUrl: data.authorization_details?.payment_link,
+      paymentUrl:
+        data.authorization_details?.payment_link ??
+        data.subscription_payment_link,
       status: "trialing",
-      message: "Cashfree authorization session created.",
+      message: "Cashfree AutoPay mandate session created.",
     };
   }
 
@@ -183,9 +334,41 @@ export class CashfreeBillingProvider implements IBillingProvider {
     };
   }
 
-  async cancelSubscription(subscriptionId: string): Promise<boolean> {
-    if (!this.appId || !this.secretKey) return false;
+  async manageSubscription(
+    subscriptionId: string,
+    action: "PAUSE" | "ACTIVATE" | "CANCEL",
+  ): Promise<{ ok: boolean; manageUrl?: string; status?: string }> {
+    if (!this.appId || !this.secretKey) return { ok: false };
     const res = await fetch(
+      `${this.baseUrl}/subscriptions/${encodeURIComponent(subscriptionId)}/manage`,
+      {
+        method: "POST",
+        headers: {
+          "x-client-id": this.appId,
+          "x-client-secret": this.secretKey,
+          "x-api-version": "2023-08-01",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ action }),
+      },
+    );
+    if (!res.ok) return { ok: false };
+    const data = (await res.json()) as {
+      subscription_status?: string;
+      manage_url?: string;
+    };
+    return {
+      ok: true,
+      manageUrl: data.manage_url,
+      status: data.subscription_status,
+    };
+  }
+
+  async cancelSubscription(subscriptionId: string): Promise<boolean> {
+    const res = await this.manageSubscription(subscriptionId, "CANCEL");
+    if (res.ok) return true;
+    if (!this.appId || !this.secretKey) return false;
+    const fallback = await fetch(
       `${this.baseUrl}/subscriptions/${encodeURIComponent(subscriptionId)}/cancel`,
       {
         method: "POST",
@@ -196,7 +379,7 @@ export class CashfreeBillingProvider implements IBillingProvider {
         },
       },
     );
-    return res.ok;
+    return fallback.ok;
   }
 
   verifyWebhookSignature(
@@ -204,7 +387,7 @@ export class CashfreeBillingProvider implements IBillingProvider {
     rawBody: string,
     signature: string,
   ): boolean {
-    if (!this.secretKey) return false;
+    if (!this.webhookSecret) return false;
     const now = Math.floor(Date.now() / 1000);
     const ts = Number(timestamp);
     if (Number.isNaN(ts) || Math.abs(now - ts) > 300) {
@@ -212,7 +395,7 @@ export class CashfreeBillingProvider implements IBillingProvider {
     }
     const signatureData = timestamp + rawBody;
     const expected = crypto
-      .createHmac("sha256", this.secretKey)
+      .createHmac("sha256", this.webhookSecret)
       .update(signatureData)
       .digest("base64");
     try {
@@ -227,13 +410,15 @@ export class CashfreeBillingProvider implements IBillingProvider {
 }
 
 export function getBillingProvider(): IBillingProvider {
-  const provider = process.env.BILLING_PROVIDER || "mock";
-  if (
-    provider === "cashfree" &&
-    process.env.CASHFREE_APP_ID &&
-    process.env.CASHFREE_SECRET_KEY
-  ) {
-    return new CashfreeBillingProvider();
+  const config = resolveCashfreeBillingConfig();
+  if (config.mode === "cashfree") {
+    if (process.env.NODE_ENV !== "production" && !loggedLiveDevNotice) {
+      loggedLiveDevNotice = true;
+      console.info(
+        `[billing] Cashfree Subscriptions active in ${process.env.NODE_ENV ?? "dev"} (${config.env})`,
+      );
+    }
+    return new CashfreeBillingProvider(config);
   }
   return new MockBillingProvider();
 }

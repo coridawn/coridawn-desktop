@@ -60,6 +60,8 @@ export function BillingClient({
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [cancelSuccess, setCancelSuccess] = useState(false);
+  const [selectedInvoice, setSelectedInvoice] =
+    useState<BillingInvoiceRecord | null>(null);
 
   const isTrial =
     subscription.status === "trialing" || subscription.status === "setup";
@@ -142,15 +144,16 @@ export function BillingClient({
           <DataGridColumnHeader column={column} title="Receipt" />
         ),
         enableSorting: false,
-        cell: () => (
+        cell: ({ row }) => (
           <Button
             type="button"
             variant="tertiary"
             size="sm"
+            onClick={() => setSelectedInvoice(row.original)}
             className="gap-1 font-medium text-primary hover:text-primary"
           >
             <ReceiptIcon className="size-3.5" aria-hidden="true" />
-            <span>Download PDF</span>
+            <span>Tax Invoice</span>
           </Button>
         ),
       },
@@ -496,6 +499,103 @@ export function BillingClient({
               loading={cancelling}
             >
               Confirm cancellation
+            </Button>
+          </div>
+        </DialogPopup>
+      </Dialog>
+
+      <Dialog
+        open={Boolean(selectedInvoice)}
+        onOpenChange={(open) => {
+          if (!open) setSelectedInvoice(null);
+        }}
+      >
+        <DialogPopup className="max-w-lg p-6 space-y-4">
+          <div className="flex items-start justify-between gap-3 border-b border-border pb-3">
+            <div>
+              <DialogTitle className="text-base font-semibold">
+                GST Tax Invoice · SAC 998313
+              </DialogTitle>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                {selectedInvoice?.invoiceNumber}
+              </p>
+            </div>
+            <Badge variant="success-light">
+              {selectedInvoice?.status ?? "paid"}
+            </Badge>
+          </div>
+
+          {selectedInvoice && (
+            <div className="space-y-3 text-xs">
+              <div className="grid grid-cols-2 gap-3 rounded-lg bg-muted/40 p-3">
+                <div>
+                  <p className="text-muted-foreground">Supplier</p>
+                  <p className="font-medium text-foreground">
+                    Indisoftpro Technologies Pvt. Ltd.
+                  </p>
+                  <p className="text-muted-foreground">
+                    GSTIN: 27AABCI1234F1Z5 · SAC 998313
+                  </p>
+                </div>
+                <div>
+                  <p className="text-muted-foreground">Billing Period</p>
+                  <p className="font-medium text-foreground tabular-nums">
+                    {selectedInvoice.periodStart ?? "—"} to{" "}
+                    {selectedInvoice.periodEnd ?? "—"}
+                  </p>
+                  <p className="text-muted-foreground">
+                    Plan:{" "}
+                    {(selectedInvoice.planName ?? subscription.planName).toUpperCase()}
+                  </p>
+                </div>
+              </div>
+
+              <div className="space-y-1.5 border-t border-border pt-3">
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Taxable Value</span>
+                  <span className="font-medium tabular-nums">
+                    {formatINR(selectedInvoice.amount)}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">
+                    GST (18% — CGST 9% + SGST 9% / IGST 18%)
+                  </span>
+                  <span className="font-medium tabular-nums">
+                    {formatINR(selectedInvoice.taxAmount)}
+                  </span>
+                </div>
+                <div className="flex justify-between border-t border-border pt-2 text-sm font-semibold">
+                  <span>Total Paid (INR)</span>
+                  <span className="tabular-nums">
+                    {formatINR(
+                      (
+                        Number(selectedInvoice.amount) +
+                        Number(selectedInvoice.taxAmount)
+                      ).toFixed(2),
+                    )}
+                  </span>
+                </div>
+              </div>
+            </div>
+          )}
+
+          <div className="flex justify-end gap-2 pt-2 border-t border-border">
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => setSelectedInvoice(null)}
+            >
+              Close
+            </Button>
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
+              onClick={() => window.print()}
+            >
+              Print / Save PDF
             </Button>
           </div>
         </DialogPopup>

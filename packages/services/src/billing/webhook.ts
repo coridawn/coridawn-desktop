@@ -1,6 +1,8 @@
+import Decimal from "decimal.js";
 import { createSql } from "@indisoftpro/db";
 import { getBillingProvider } from "./provider";
 import { emitNotificationEvent } from "../notifications/events";
+import { generatePlatformSubscriptionGstInvoice } from "./gst-invoice";
 
 const sql = createSql();
 
@@ -11,10 +13,19 @@ export interface CashfreeWebhookPayload {
   data?: {
     subscription?: {
       subscription_id?: string;
-      subscription_tags?: { company_id?: string };
+      subscription_status?: string;
+      subscription_tags?: {
+        company_id?: string;
+        plan_name?: string;
+        interval?: string;
+      };
+    };
+    authorization_details?: {
+      authorization_status?: string;
     };
     payment?: {
       payment_amount?: number | string;
+      payment_method?: string;
     };
   };
 }
@@ -58,6 +69,12 @@ export async function handleCashfreeWebhookEvent(params: {
     payload.data?.subscription?.subscription_id ||
     `${Date.now()}`;
   const eventType = (payload.type || payload.event || "UNKNOWN").toUpperCase();
+  const subStatus = (
+    payload.data?.subscription?.subscription_status || ""
+  ).toUpperCase();
+  const authStatus = (
+    payload.data?.authorization_details?.authorization_status || ""
+  ).toUpperCase();
 
   // Idempotency check via billing_event
   const existing = (await sql`
@@ -81,6 +98,36 @@ export async function handleCashfreeWebhookEvent(params: {
     payload.data?.subscription?.subscription_tags?.company_id;
   const paymentDetails = payload.data?.payment;
 
+  const isActivationOrSuccess =
+    eventType === "SUBSCRIPTION_ACTIVATED" ||
+    eventType === "PAYMENT_SUCCESS" ||
+    eventType === "SUBSCRIPTION_PAYMENT_SUCCESS" ||
+    eventType === "SUBSCRIPTION_CHARGED" ||
+    (eventType === "SUBSCRIPTION_AUTH_STATUS" &&
+      (authStatus === "ACTIVE" || authStatus === "AUTHORIZED")) ||
+    (eventType === "SUBSCRIPTION_STATUS_CHANGE" && subStatus === "ACTIVE");
+
+  const isPaymentFailure =
+    eventType === "PAYMENT_FAILED" ||
+    eventType === "SUBSCRIPTION_PAYMENT_FAILED" ||
+    (eventType === "SUBSCRIPTION_STATUS_CHANGE" &&
+      (subStatus === "ON_HOLD" || subStatus === "PAUSED"));
+
+  const isLockOrExpire =
+    eventType === "GRACE_EXPIRED" ||
+    eventType === "SUBSCRIPTION_LOCKED" ||
+    eventType === "SUBSCRIPTION_EXPIRED" ||
+    (eventType === "SUBSCRIPTION_STATUS_CHANGE" &&
+      (subStatus === "EXPIRED" || subStatus === "COMPLETED"));
+
+  const isCancelOrMandateRevoked =
+    eventType === "SUBSCRIPTION_CANCELLED" ||
+    eventType === "SUBSCRIPTION_CANCELED" ||
+    eventType === "SUBSCRIPTION_PAYMENT_CANCELLED" ||
+    eventType === "MANDATE_CANCELLED" ||
+    (eventType === "SUBSCRIPTION_STATUS_CHANGE" &&
+      (subStatus === "CANCELLED" || subStatus === "CUSTOMER_CANCELLED"));
+
   if (cfSubId || tagCompanyId) {
     // Resolve company_id first so RLS transaction context is ALWAYS set explicitly.
     let companyId = tagCompanyId ?? null;
@@ -98,11 +145,11 @@ export async function handleCashfreeWebhookEvent(params: {
       await sql.begin(async (tx) => {
         await tx`SELECT set_config('app.company_id', ${companyId}, true)`;
 
-        if (
-          eventType === "SUBSCRIPTION_ACTIVATED" ||
-          eventType === "PAYMENT_SUCCESS" ||
-          eventType === "SUBSCRIPTION_CHARGED"
-        ) {
+        if (isActivationOrSuccess) {
+          const intervalDays =
+            payload.data?.subscription?.subscription_tags?.interval === "yearly"
+              ? 365
+              : 30;
           await tx`
             UPDATE subscription
             SET status = 'active',
@@ -111,33 +158,72 @@ export async function handleCashfreeWebhookEvent(params: {
                 cancelled_at = NULL,
                 cancel_at_period_end = false,
                 current_period_start = NOW(),
-                current_period_end = NOW() + INTERVAL '1 month',
+                current_period_end = NOW() + (${intervalDays}::text || ' days')::interval,
                 updated_at = NOW()
             WHERE company_id = ${companyId}::uuid
               AND (${cfSubId ?? ""} = '' OR cashfree_subscription_id = ${cfSubId ?? ""})
           `;
 
           if (paymentDetails?.payment_amount) {
-            const amountNum = Number(paymentDetails.payment_amount);
-            const amountStr = Number.isFinite(amountNum)
-              ? amountNum.toFixed(2)
-              : "0.00";
-            const taxAmountStr = Number.isFinite(amountNum)
-              ? (amountNum * 0.18).toFixed(2)
-              : "0.00";
-            const invNum = `INV-${Date.now().toString(36).toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}`;
-            await tx`
-              INSERT INTO billing_invoice (
-                company_id, invoice_number, amount, tax_amount,
-                status, paid_at, period_start, period_end
-              )
-              VALUES (
-                ${companyId}::uuid, ${invNum}, ${amountStr}, ${taxAmountStr},
-                'paid', NOW(), NOW()::date::text, (NOW() + INTERVAL '1 month')::date::text
-              )
-            `;
+            const gross = new Decimal(
+              String(paymentDetails.payment_amount),
+            ).toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
+            if (gross.gt(0)) {
+              const base = gross
+                .dividedBy("1.18")
+                .toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
+              const compRows = (await tx`
+                SELECT legal_name, gstin, state_code
+                FROM company
+                WHERE id = ${companyId}::uuid
+                LIMIT 1
+              `) as Array<{
+                legal_name: string;
+                gstin: string | null;
+                state_code: string | null;
+              }>;
+              const comp = compRows[0];
+              const countRows = (await tx`
+                SELECT COUNT(*)::int AS cnt FROM billing_invoice
+              `) as Array<{ cnt: number }>;
+              const seq = Number(countRows[0]?.cnt ?? 0) + 1;
+              const planName =
+                payload.data?.subscription?.subscription_tags?.plan_name ??
+                "starter";
+              const interval =
+                payload.data?.subscription?.subscription_tags?.interval ===
+                "yearly"
+                  ? "yearly"
+                  : "monthly";
+              const gstInv = generatePlatformSubscriptionGstInvoice({
+                companyId,
+                customerName: comp?.legal_name ?? "Customer Workspace",
+                customerGstin: comp?.gstin ?? null,
+                customerStateCode: comp?.state_code ?? "27",
+                planName,
+                interval,
+                baseAmount: base.toFixed(2),
+                invoiceSequence: seq,
+              });
+              const invNum = `${gstInv.invoiceNumber}-${Date.now().toString(36).slice(-4).toUpperCase()}`;
+
+              await tx`
+                INSERT INTO billing_invoice (
+                  company_id, invoice_number, amount, tax_amount,
+                  status, paid_at, period_start, period_end,
+                  gstin, plan_name, payment_method
+                )
+                VALUES (
+                  ${companyId}::uuid, ${invNum}, ${gstInv.totalTaxable}, ${gstInv.totalTax},
+                  'paid', NOW(), NOW()::date::text,
+                  (NOW() + (${intervalDays}::text || ' days')::interval)::date::text,
+                  ${comp?.gstin ?? null}, ${planName},
+                  ${paymentDetails.payment_method ?? "autopay"}
+                )
+              `;
+            }
           }
-        } else if (eventType === "PAYMENT_FAILED") {
+        } else if (isPaymentFailure) {
           await tx`
             UPDATE subscription
             SET status = 'past_due',
@@ -147,11 +233,7 @@ export async function handleCashfreeWebhookEvent(params: {
             WHERE company_id = ${companyId}::uuid
               AND (${cfSubId ?? ""} = '' OR cashfree_subscription_id = ${cfSubId ?? ""})
           `;
-        } else if (
-          eventType === "GRACE_EXPIRED" ||
-          eventType === "SUBSCRIPTION_LOCKED" ||
-          eventType === "SUBSCRIPTION_EXPIRED"
-        ) {
+        } else if (isLockOrExpire) {
           await tx`
             UPDATE subscription
             SET status = 'locked',
@@ -160,10 +242,7 @@ export async function handleCashfreeWebhookEvent(params: {
             WHERE company_id = ${companyId}::uuid
               AND (${cfSubId ?? ""} = '' OR cashfree_subscription_id = ${cfSubId ?? ""})
           `;
-        } else if (
-          eventType === "SUBSCRIPTION_CANCELLED" ||
-          eventType === "SUBSCRIPTION_CANCELED"
-        ) {
+        } else if (isCancelOrMandateRevoked) {
           await tx`
             UPDATE subscription
             SET status = 'cancelled',
@@ -177,29 +256,25 @@ export async function handleCashfreeWebhookEvent(params: {
         }
       });
 
-      const billingNotice =
-        eventType === "PAYMENT_FAILED"
+      const billingNotice = isPaymentFailure
+        ? {
+            severity: "error" as const,
+            title: "Subscription payment failed",
+            body: "A 7-day grace window is active. Update payment method in Billing to avoid read-only lock.",
+          }
+        : isLockOrExpire
           ? {
               severity: "error" as const,
-              title: "Subscription payment failed",
-              body: "A 7-day grace window is active. Update payment method in Billing to avoid read-only lock.",
+              title: "Workspace locked after grace period",
+              body: "Subscription expired. Renew a plan in Billing to unlock voucher writes.",
             }
-          : eventType === "GRACE_EXPIRED" ||
-              eventType === "SUBSCRIPTION_LOCKED" ||
-              eventType === "SUBSCRIPTION_EXPIRED"
+          : isActivationOrSuccess
             ? {
-                severity: "error" as const,
-                title: "Workspace locked after grace period",
-                body: "Subscription expired. Renew a plan in Billing to unlock voucher writes.",
+                severity: "success" as const,
+                title: "Subscription payment confirmed",
+                body: "Your plan is active and SAC 998313 GST tax invoice is ready.",
               }
-            : eventType === "SUBSCRIPTION_ACTIVATED" ||
-                eventType === "PAYMENT_SUCCESS"
-              ? {
-                  severity: "success" as const,
-                  title: "Subscription payment confirmed",
-                  body: "Your plan is active and Billing invoice is ready.",
-                }
-              : null;
+            : null;
 
       if (billingNotice) {
         await emitNotificationEvent(
