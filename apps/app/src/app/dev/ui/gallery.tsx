@@ -38,7 +38,6 @@ import { Checkbox } from "@indisoftpro/ui/components/ui/checkbox";
 import { Code } from "@indisoftpro/ui/components/ui/code";
 import { Money, MoneyInput } from "@indisoftpro/ui/components/ui/money";
 import { Qty, QuantityInput } from "@indisoftpro/ui/components/ui/quantity";
-import { PillSelect } from "@indisoftpro/ui/components/ui/pill-select";
 import { MultiSelect } from "@indisoftpro/ui/components/ui/multi-select";
 import {
   Percent,
@@ -59,8 +58,6 @@ import {
   DateField,
   GstinField,
   PhoneInput,
-  PartyPicker,
-  ItemPicker,
   FileDrop,
   EmptyState,
   ErrorState,
@@ -174,11 +171,14 @@ import { ScrollArea } from "@indisoftpro/ui/components/ui/scroll-area";
 import { SectionLabel } from "@indisoftpro/ui/components/ui/section-label";
 import {
   Select,
+  SelectContent,
   SelectItem,
   SelectPopup,
   SelectTrigger,
   SelectValue,
 } from "@indisoftpro/ui/components/ui/select";
+import { PartyPicker } from "@/components/patterns/party-picker";
+import { ItemPicker } from "@/components/patterns/item-picker";
 import { cn } from "@indisoftpro/ui/lib/utils";
 import {
   Sheet,
@@ -238,6 +238,7 @@ import { useState } from "react";
 import { AlertsToastsStudio } from "./alerts-toasts-studio";
 import { ChartPaletteStudio } from "./chart-palette-studio";
 import { EmailPreviewStudio } from "./email-preview-studio";
+import { Label } from "@indisoftpro/ui/components/ui/label";
 
 const ledgers = [
   { label: "Cash in hand", value: "cash" },
@@ -823,61 +824,73 @@ export function Gallery() {
           <div className="space-y-4 rounded-md border border-border bg-card p-4">
             <div className="text-section">Customer / supplier picker</div>
             <PartyPicker
+              allowCreate={false}
+              kind="any"
               parties={[
-                { id: "walkin", name: "Walk-in customer (cash sale)" },
+                { id: "walkin", name: "Walk-in customer (cash sale)", partyType: "customer" },
                 {
                   id: "sharma",
                   name: "Sharma Traders",
-                  type: "customer",
-                  balance: "12,500.00",
+                  partyType: "customer",
                   gstin: "22AAAAA0000A1Z5",
-                  state: "Chhattisgarh",
+                  stateCode: "22",
                 },
                 {
                   id: "gupta",
                   name: "Gupta Steel Works",
-                  type: "supplier",
-                  balance: "48,250.50",
+                  partyType: "supplier",
                   gstin: "27AAAAA0000A1Z5",
-                  state: "Maharashtra",
+                  stateCode: "27",
                 },
               ]}
               value={pickerParty}
-              onValueChange={setPickerParty}
-              onNewPartyClick={() => setDialogOpen(true)}
+              onValueChange={(id) => setPickerParty(id)}
             />
 
             <div className="text-section pt-2">Item picker</div>
             <ItemPicker
+              allowCreate={false}
+              context="sale"
               items={[
                 {
                   id: "spacer",
                   name: "Tile Spacer 2mm",
-                  sku: "TS-2MM",
-                  stock: 120,
-                  unit: "Box",
-                  salePrice: "450.00",
+                  unitSymbol: "Box",
+                  hsnSac: "3926",
+                  gstRate: "18",
+                  buyingPrice: "350.00",
+                  sellingPrice: "450.00",
+                  itemType: "goods",
+                  isBatchWise: false,
+                  isSerialWise: false,
                 },
                 {
                   id: "cement",
                   name: "Tile Adhesive Ultra 20kg",
-                  sku: "TA-20KG",
-                  stock: 45,
-                  unit: "Bag",
-                  salePrice: "680.00",
+                  unitSymbol: "Bag",
+                  hsnSac: "3214",
+                  gstRate: "18",
+                  buyingPrice: "520.00",
+                  sellingPrice: "680.00",
+                  itemType: "goods",
+                  isBatchWise: false,
+                  isSerialWise: false,
                 },
                 {
                   id: "grout",
                   name: "Epoxy Grout Grey 5kg",
-                  sku: "EG-5KG",
-                  stock: 18,
-                  unit: "Pack",
-                  salePrice: "1,250.00",
+                  unitSymbol: "Pack",
+                  hsnSac: "3214",
+                  gstRate: "18",
+                  buyingPrice: "950.00",
+                  sellingPrice: "1,250.00",
+                  itemType: "goods",
+                  isBatchWise: false,
+                  isSerialWise: false,
                 },
               ]}
               value={pickerItem}
-              onValueChange={setPickerItem}
-              onNewItemClick={() => setDialogOpen(true)}
+              onValueChange={(id) => setPickerItem(id)}
             />
           </div>
 
@@ -950,16 +963,19 @@ export function Gallery() {
               <label className="text-xs font-medium text-foreground">
                 Property Pill Select (Right Column)
               </label>
-              <PillSelect
-                label="Type"
+              <Select
                 value={pillTypeValue}
-                onChange={setPillTypeValue}
-                options={[
-                  { value: "Raw Materials", label: "Raw Materials" },
-                  { value: "Finished Goods", label: "Finished Goods" },
-                  { value: "Services", label: "Services" },
-                ]}
-              />
+                onValueChange={(v) => v && setPillTypeValue(v)}
+              >
+                <SelectTrigger aria-label="Type" size="sm" variant="pill">
+                  <SelectValue placeholder="Type" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Raw Materials">Raw Materials</SelectItem>
+                  <SelectItem value="Finished Goods">Finished Goods</SelectItem>
+                  <SelectItem value="Services">Services</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
 
             <div className="space-y-1 md:col-span-2">
@@ -1253,24 +1269,29 @@ export function Gallery() {
             <DialogTrigger render={<Button variant="chunky" />}>
               Dialog
             </DialogTrigger>
-            <DialogPopup className="sm:max-w-sm">
+
+            <DialogPopup>
               <DialogHeader>
                 <DialogTitle>Rename company</DialogTitle>
                 <DialogDescription>
                   This changes the name shown on reports.
                 </DialogDescription>
               </DialogHeader>
+
               <DialogPanel>
-                <Field>
-                  <FieldLabel>Company name</FieldLabel>
-                  <Input defaultValue="Sharma Traders" />
-                </Field>
+                <div className="flex flex-col gap-label-gap">
+                  <Label htmlFor="company-name">Company name</Label>
+                  <Input id="company-name" defaultValue="Sharma Traders" />
+                </div>
               </DialogPanel>
+
               <DialogFooter>
-                <DialogClose render={<Button variant="ghost" />}>
+                <DialogClose render={<Button size="sm" variant="outline" />}>
                   Cancel
                 </DialogClose>
-                <DialogClose render={<Button />}>Save</DialogClose>
+                <Button size="sm" variant="solid">
+                  Save
+                </Button>
               </DialogFooter>
             </DialogPopup>
           </Dialog>
@@ -1580,19 +1601,19 @@ export function Gallery() {
               <label className="text-xs font-medium text-foreground">
                 Property Pill Select (Right Column)
               </label>
-              <PillSelect
-                label="Type"
+              <Select
                 value={pillTypeValue}
-                onChange={setPillTypeValue}
-                options={[
-                  { value: "Raw Materials", label: "Raw Materials" },
-                  {
-                    value: "Finished Goods",
-                    label: "Finished Goods",
-                  },
-                  { value: "Services", label: "Services" },
-                ]}
-              />
+                onValueChange={(v) => v && setPillTypeValue(v)}
+              >
+                <SelectTrigger aria-label="Type" size="sm" variant="pill">
+                  <SelectValue placeholder="Type" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Raw Materials">Raw Materials</SelectItem>
+                  <SelectItem value="Finished Goods">Finished Goods</SelectItem>
+                  <SelectItem value="Services">Services</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
 
             <div className="space-y-1 md:col-span-2">

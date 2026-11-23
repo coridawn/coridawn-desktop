@@ -8,7 +8,7 @@ const RAW_PALETTE_UTILITY =
   /(?:^|[\s"'`])(?:[^\s"'`]+:)*(?:bg|text|border|ring|outline|fill|stroke|decoration|divide|from|via|to|placeholder|caret|accent)-(?:zinc|slate|gray|neutral|stone|red|rose|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink)-\d{2,3}(?:\/\d{1,3})?(?=$|[\s"'`])|(?:^|[\s"'`])(?:[^\s"'`]+:)*(?:bg|text|border|ring|outline|fill|stroke|decoration|divide|from|via|to|placeholder|caret|accent)-(?:black|white)(?:\/\d{1,3})?(?=$|[\s"'`])/g;
 
 const ARBITRARY_UI_VALUE =
-  /(?:^|[\s"'`])(?:[^\s"'`]+:)*(?:h|min-h|max-h|w|min-w|max-w|size|rounded|text|ring|translate-x|translate-y|p|px|py|ps|pe|pt|pb|gap)-\[[^\]]+\](?=$|[\s"'`])/g;
+  /(?:^|[\s"'`])(?:[^\s"'`]+:)*(?:h|min-h|max-h|w|min-w|max-w|size|rounded|text|ring|translate-x|translate-y|p|px|py|ps|pe|pt|pb|gap)-\[(?!inherit\])[^\]]+\](?=$|[\s"'`])/g;
 
 function isUiComponentFile(filename) {
   const normalized = String(filename).replaceAll("\\", "/");

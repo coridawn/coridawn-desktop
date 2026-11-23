@@ -81,6 +81,17 @@ export const base = tseslint.config(
       ],
     },
   },
+  {
+    files: [
+      "src/components/ui/{input,input-group,textarea,number-field,checkbox,switch,card,tabs,empty,multi-select,percent-text}.tsx",
+      "src/components/patterns/{currency-input,numeric-input,phone-input,states,stat-strip}.tsx",
+      "src/components/assistant/cards/kpi-card.tsx",
+      "src/components/patterns/{entity-combobox,centre-picker,gstin-field,kpi-tile}.tsx",
+    ],
+    rules: {
+      "indisoftpro/no-arbitrary-ui-styles": "error",
+    },
+  },
 );
 
 /** React library config (packages/ui). */
