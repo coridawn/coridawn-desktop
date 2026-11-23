@@ -153,3 +153,13 @@ export const bridgePairCode = pgTable("bridge_pair_code", {
   expiresAt: timestamp("expires_at").notNull(), // 10 minutes
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
+
+export const importMappingPreset = pgTable("import_mapping_preset", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  companyId: uuid("company_id").notNull(),
+  entityType: text("entity_type").notNull(),
+  presetName: text("preset_name").notNull(),
+  columnMap: jsonb("column_map").notNull().default({}),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+

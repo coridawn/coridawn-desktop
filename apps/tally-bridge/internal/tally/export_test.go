@@ -139,20 +139,45 @@ func TestUnitCollectionIsSelfDefined(t *testing.T) {
 // Tally.ERP 9 default name. TallyPrime answers a missing collection with a modal
 // TDL error that blocks every later request.
 func TestNoMasterReliesOnBuiltinCollectionNames(t *testing.T) {
-	// Verified live on TallyPrime, 2026-10-28. Everything else must be defined
-	// by the request itself.
-	verified := map[string]bool{"account_group": true}
-
 	for _, collection := range MasterCollections {
-		if verified[collection.Entity] {
-			continue
-		}
 		if collection.TDLType == "" {
 			t.Errorf("%s must define its own collection, not use %q", collection.Entity, collection.Report)
 		}
 		if strings.HasPrefix(collection.Report, "List of ") {
 			t.Errorf("%s still uses the built-in collection name %q", collection.Entity, collection.Report)
 		}
+		if strings.Contains(collection.TDLType, " ") {
+			t.Errorf("%s uses TDLType with space %q (e.g. TaxUnit must not contain a space)", collection.Entity, collection.TDLType)
+		}
+	}
+}
+
+// TestResponseSizeLimitAndAdaptiveSplit verifies that responses exceeding MaxBytes
+// return ErrResponseTooLarge and ExportVouchersAdaptive splits the date range.
+func TestResponseSizeLimitAndAdaptiveSplit(t *testing.T) {
+	calls := 0
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		calls++
+		w.Header().Set("Content-Type", "text/xml")
+		if calls == 1 {
+			// Exceed the 256-byte cap on the full month request
+			_, _ = w.Write([]byte("<ENVELOPE>" + strings.Repeat("X", 300) + "</ENVELOPE>"))
+			return
+		}
+		_, _ = w.Write([]byte("<ENVELOPE><HEADER><STATUS>1</STATUS></HEADER><BODY><DATA><COLLECTION></COLLECTION></DATA></BODY></ENVELOPE>"))
+	}))
+	defer server.Close()
+
+	client := NewClient(server.URL)
+	client.MaxBytes = 256
+	client.ThrottlePause = 0
+
+	chunks, err := client.ExportVouchersAdaptive("Sharma & Sons", "20260401", "20260410")
+	if err != nil {
+		t.Fatalf("ExportVouchersAdaptive failed: %v", err)
+	}
+	if len(chunks) != 2 {
+		t.Fatalf("expected 2 split chunks after ErrResponseTooLarge, got %d", len(chunks))
 	}
 }
 

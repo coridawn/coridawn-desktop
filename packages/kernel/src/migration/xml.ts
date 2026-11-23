@@ -103,7 +103,8 @@ export function decodeErpBuffer(buffer: Buffer): string {
 
 /**
  * Removes illegal XML 1.0 control characters and disallowed numeric character
- * references emitted by Tally/BUSY while keeping tabs, newlines, and `&#4;`.
+ * references emitted by Tally/BUSY while keeping tabs, newlines, and `&#4;`,
+ * and normalizing `&#4; Primary` → `Primary`.
  */
 export function cleanTallyXml(raw: string): string {
   const withoutNumeric = raw.replace(
@@ -119,7 +120,7 @@ export function cleanTallyXml(raw: string): string {
         code === 9 ||
         code === 10 ||
         code === 13 ||
-        code >= 32
+        (code >= 32 && code !== 0x7f)
       ) {
         return whole;
       }
@@ -129,11 +130,18 @@ export function cleanTallyXml(raw: string): string {
   let out = "";
   for (let i = 0; i < withoutNumeric.length; i += 1) {
     const code = withoutNumeric.charCodeAt(i);
-    if (code === 4 || code === 9 || code === 10 || code === 13 || code >= 32) {
+    if (
+      code === 4 ||
+      code === 9 ||
+      code === 10 ||
+      code === 13 ||
+      (code >= 32 && code !== 0x7f)
+    ) {
       out += withoutNumeric[i]!;
     }
   }
-  return out.charCodeAt(0) === 0xfeff ? out.slice(1) : out;
+  const normalized = out.replace(/(?:&#0*4;|&#x0*4;|\u0004)\s*Primary\b/gi, "Primary");
+  return normalized.charCodeAt(0) === 0xfeff ? normalized.slice(1) : normalized;
 }
 
 /** Parses a document and returns its root element. Throws XmlParseError on malformed input. */

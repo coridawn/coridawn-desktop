@@ -1305,6 +1305,28 @@ const RAW_MANIFEST: NavEntry[] = [
 
   // Group: "Data & connections"
   {
+    id: "settings.migration",
+    kind: "setting",
+    title: "Data Import & Migration",
+    description:
+      "TallyPrime live bridge, Tally/BUSY XML, Excel (.xlsx/.xls), CSV, and Google Sheets import.",
+    href: "/settings/migration",
+    icon: "imports",
+    section: "settings",
+    group: "Data & connections",
+    keywords: [
+      "migration",
+      "import",
+      "tally",
+      "busy",
+      "vyapar",
+      "excel",
+      "csv",
+      "google sheets",
+    ],
+    aliases: ["migration", "import", "imports", "tally"],
+  },
+  {
     id: "settings.backup",
     kind: "setting",
     title: "Backups & feeds",

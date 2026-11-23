@@ -74,8 +74,18 @@ export async function POST(req: Request, { params }: RouteParams) {
   const encoding = (req.headers.get("content-encoding") ?? "").toLowerCase();
   if (encoding === "gzip") {
     try {
-      payload = gunzipSync(raw);
-    } catch {
+      payload = gunzipSync(raw, { maxOutputLength: MAX_CHUNK_BYTES });
+    } catch (err) {
+      const code = (err as { code?: string })?.code;
+      if (code === "ERR_BUFFER_TOO_LARGE") {
+        return NextResponse.json(
+          {
+            error: "Chunk too large; send collections in smaller chunks",
+            maxBytes: MAX_CHUNK_BYTES,
+          },
+          { status: 413 },
+        );
+      }
       return NextResponse.json(
         { error: "Body is not valid gzip" },
         { status: 400 },

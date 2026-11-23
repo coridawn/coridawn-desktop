@@ -61,11 +61,16 @@ import {
 } from "@indisoftpro/ui/components/ui/icons";
 import { EmptyScene } from "@/components/patterns/empty-scene";
 import {
+  commitSpreadsheetImportAction,
   downloadImportTemplateAction,
+  downloadSmartXlsxTemplateAction,
   exportTallyDayBookAction,
   previewSpreadsheetImportAction,
   type ImportHubJobSummary,
 } from "@/app/(shell)/import/actions";
+import { UniversalImportDialog } from "@/components/import/universal-import-dialog";
+import { Checkbox } from "@indisoftpro/ui/components/ui/checkbox";
+import { toastManager } from "@indisoftpro/ui/components/ui/toast";
 
 interface ImportHubScreenProps {
   companyName: string;
@@ -158,6 +163,7 @@ export function ImportHubScreen({
   const [csvKind, setCsvKind] = React.useState<ImportTemplateKind>("parties");
   const [csvFile, setCsvFile] = React.useState<File | null>(null);
   const [csvBusy, setCsvBusy] = React.useState(false);
+  const [csvCommitting, setCsvCommitting] = React.useState(false);
   const [csvError, setCsvError] = React.useState<string | null>(null);
   const [csvWarnings, setCsvWarnings] = React.useState<string[]>([]);
   const [previewRows, setPreviewRows] = React.useState<PreviewTableRow[]>([]);
@@ -171,6 +177,7 @@ export function ImportHubScreen({
   const [bridgeFrom, setBridgeFrom] = React.useState("2026-04-01");
   const [bridgeTo, setBridgeTo] = React.useState("2027-03-31");
   const [bridgeTesting, setBridgeTesting] = React.useState(false);
+  const [bridgePreviewing, setBridgePreviewing] = React.useState(false);
   const [bridgeSyncing, setBridgeSyncing] = React.useState(false);
   const [bridgeError, setBridgeError] = React.useState<string | null>(null);
   const [bridgeVersion, setBridgeVersion] = React.useState<string | null>(null);
@@ -182,6 +189,23 @@ export function ImportHubScreen({
   >([]);
   const [selectedBridgeCompany, setSelectedBridgeCompany] =
     React.useState<string>("");
+  const [bridgeIncludeMasters, setBridgeIncludeMasters] = React.useState(true);
+  const [bridgeIncludeVouchers, setBridgeIncludeVouchers] =
+    React.useState(true);
+  const [bridgePreviewData, setBridgePreviewData] = React.useState<{
+    counts: Record<string, number>;
+    sampleRows: Array<{
+      entity: string;
+      name: string;
+      parent: string;
+      balance: string;
+    }>;
+    trialBalanceChecksum: {
+      totalDebit: string;
+      totalCredit: string;
+      balanced: boolean;
+    };
+  } | null>(null);
 
   async function handleTestTallyBridge() {
     setBridgeTesting(true);
@@ -227,6 +251,83 @@ export function ImportHubScreen({
     }
   }
 
+  function getSelectedBridgePhases(): string[] {
+    const phases: string[] = [];
+    if (bridgeIncludeMasters) {
+      phases.push(
+        "company",
+        "tax_unit",
+        "currency",
+        "unit",
+        "godown",
+        "stock_group",
+        "stock_category",
+        "account_group",
+        "account",
+        "stock_item",
+        "price_list",
+        "voucher_type",
+      );
+    }
+    if (bridgeIncludeVouchers) {
+      phases.push("voucher");
+    }
+    return phases;
+  }
+
+  async function handlePreviewTallyBridge() {
+    setBridgePreviewing(true);
+    setBridgeError(null);
+    try {
+      const response = await fetch("/api/erp-bridge/tally", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "preview",
+          host: bridgeHost.trim() || "127.0.0.1",
+          port: Number(bridgePort) || 9000,
+          companyName: selectedBridgeCompany || undefined,
+          selectedPhases: getSelectedBridgePhases(),
+        }),
+      });
+      const json = (await response.json()) as {
+        success?: boolean;
+        counts?: Record<string, number>;
+        sampleRows?: Array<{
+          entity: string;
+          name: string;
+          parent: string;
+          balance: string;
+        }>;
+        trialBalanceChecksum?: {
+          totalDebit: string;
+          totalCredit: string;
+          balanced: boolean;
+        };
+        error?: string;
+      };
+      if (!response.ok || !json.success) {
+        setBridgeError(json.error ?? "Could not preview Tally masters.");
+        return;
+      }
+      setBridgePreviewData({
+        counts: json.counts ?? {},
+        sampleRows: json.sampleRows ?? [],
+        trialBalanceChecksum: json.trialBalanceChecksum ?? {
+          totalDebit: "0.00",
+          totalCredit: "0.00",
+          balanced: true,
+        },
+      });
+    } catch (err) {
+      setBridgeError(
+        err instanceof Error ? err.message : "Live Tally preview failed.",
+      );
+    } finally {
+      setBridgePreviewing(false);
+    }
+  }
+
   async function handleRunTallyBridgeSync() {
     if (!canWrite) return;
     setBridgeSyncing(true);
@@ -242,6 +343,7 @@ export function ImportHubScreen({
           companyName: selectedBridgeCompany || undefined,
           fromDate: bridgeFrom || "2026-04-01",
           toDate: bridgeTo || "2027-03-31",
+          selectedPhases: getSelectedBridgePhases(),
           linkActiveCompany: true,
         }),
       });
@@ -320,6 +422,60 @@ export function ImportHubScreen({
       result.data.csv,
       "text/csv;charset=utf-8",
     );
+  }
+
+  async function handleDownloadSmartXlsx(kind: ImportTemplateKind) {
+    const result = await downloadSmartXlsxTemplateAction(kind);
+    if (!result.ok) {
+      setCsvError(result.error);
+      return;
+    }
+    const binary = atob(result.data.base64);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i += 1) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    const blob = new Blob([bytes], {
+      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = result.data.filename;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  async function handleCommitCsv() {
+    if (!csvFile || !canWrite) return;
+    setCsvCommitting(true);
+    setCsvError(null);
+    try {
+      const content = await csvFile.text();
+      const res = await commitSpreadsheetImportAction({
+        content,
+        filename: csvFile.name,
+        templateKind: csvKind,
+      });
+      if (!res.ok) {
+        setCsvError(res.error);
+        return;
+      }
+      toastManager.add({
+        type: "success",
+        title: "CSV committed",
+        description: `Committed ${res.data.created} created, ${res.data.updated} updated, ${res.data.skipped} skipped.`,
+      });
+      router.refresh();
+    } catch (err) {
+      setCsvError(
+        err instanceof Error ? err.message : "Could not commit CSV rows.",
+      );
+    } finally {
+      setCsvCommitting(false);
+    }
   }
 
   async function handlePreviewCsv(
@@ -659,11 +815,54 @@ export function ImportHubScreen({
                       </SelectContent>
                     </Select>
                   </div>
+
+                  <div className="flex flex-wrap items-center gap-4">
+                    <label className="flex items-center gap-2 text-xs text-foreground">
+                      <Checkbox
+                        checked={bridgeIncludeMasters}
+                        onCheckedChange={(checked) =>
+                          setBridgeIncludeMasters(Boolean(checked))
+                        }
+                      />
+                      Masters (Groups, Ledgers, Units, Items, Godowns)
+                    </label>
+                    <label className="flex items-center gap-2 text-xs text-foreground">
+                      <Checkbox
+                        checked={bridgeIncludeVouchers}
+                        onCheckedChange={(checked) =>
+                          setBridgeIncludeVouchers(Boolean(checked))
+                        }
+                      />
+                      DayBook Vouchers (chunked in 7-day windows)
+                    </label>
+                  </div>
+
                   <div className="flex flex-wrap items-center gap-3">
                     <Button
                       type="button"
+                      variant="outline"
                       disabled={
-                        !canWrite || bridgeSyncing || !selectedBridgeCompany
+                        bridgePreviewing ||
+                        bridgeSyncing ||
+                        !selectedBridgeCompany
+                      }
+                      onClick={handlePreviewTallyBridge}
+                    >
+                      <SpreadsheetIcon
+                        aria-hidden="true"
+                        className="size-3.5"
+                      />
+                      {bridgePreviewing
+                        ? "Sampling Tally Masters..."
+                        : "Preview Tally Data & Checksum"}
+                    </Button>
+                    <Button
+                      type="button"
+                      disabled={
+                        !canWrite ||
+                        bridgeSyncing ||
+                        !selectedBridgeCompany ||
+                        (!bridgeIncludeMasters && !bridgeIncludeVouchers)
                       }
                       onClick={handleRunTallyBridgeSync}
                     >
@@ -673,6 +872,53 @@ export function ImportHubScreen({
                         : "Extract & Stage to Import Centre"}
                     </Button>
                   </div>
+
+                  {bridgePreviewData && (
+                    <div className="flex flex-col gap-3 rounded-lg border border-border p-3 bg-muted/20">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-foreground">
+                          Live Tally Sample &amp; Opening Trial Balance Checksum
+                        </span>
+                        <Badge
+                          variant={
+                            bridgePreviewData.trialBalanceChecksum.balanced
+                              ? "success-light"
+                              : "warning-light"
+                          }
+                        >
+                          Dr {bridgePreviewData.trialBalanceChecksum.totalDebit}{" "}
+                          · Cr{" "}
+                          {bridgePreviewData.trialBalanceChecksum.totalCredit}
+                        </Badge>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {Object.entries(bridgePreviewData.counts).map(
+                          ([entity, count]) => (
+                            <Badge key={entity} variant="outline">
+                              {entity}: {count}
+                            </Badge>
+                          ),
+                        )}
+                      </div>
+                      {bridgePreviewData.sampleRows.length > 0 && (
+                        <div className="divide-y divide-border text-xs">
+                          {bridgePreviewData.sampleRows.map((row, idx) => (
+                            <div
+                              key={`${row.name}-${idx}`}
+                              className="flex items-center justify-between gap-2 py-1.5"
+                            >
+                              <span className="font-medium text-foreground">
+                                {row.name}
+                              </span>
+                              <span className="text-muted-foreground">
+                                {row.parent} · {row.balance}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               ) : (
                 !bridgeTesting && (
@@ -731,28 +977,55 @@ export function ImportHubScreen({
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={() => handleDownloadTemplate("parties")}
+                onClick={() => handleDownloadSmartXlsx("parties")}
               >
                 <DownloadIcon aria-hidden="true" className="size-3.5" />
-                Parties CSV Template
+                Parties Smart Excel (.xlsx)
               </Button>
               <Button
                 type="button"
                 variant="outline"
+                size="sm"
+                onClick={() => handleDownloadSmartXlsx("items")}
+              >
+                <DownloadIcon aria-hidden="true" className="size-3.5" />
+                Stock Items Smart Excel (.xlsx)
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => handleDownloadSmartXlsx("opening_balances")}
+              >
+                <DownloadIcon aria-hidden="true" className="size-3.5" />
+                Opening Balances Smart Excel (.xlsx)
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => handleDownloadTemplate("parties")}
+              >
+                <DownloadIcon aria-hidden="true" className="size-3.5" />
+                Parties CSV
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
                 size="sm"
                 onClick={() => handleDownloadTemplate("items")}
               >
                 <DownloadIcon aria-hidden="true" className="size-3.5" />
-                Stock Items CSV Template
+                Stock Items CSV
               </Button>
               <Button
                 type="button"
-                variant="outline"
+                variant="ghost"
                 size="sm"
                 onClick={() => handleDownloadTemplate("opening_balances")}
               >
                 <DownloadIcon aria-hidden="true" className="size-3.5" />
-                Opening Balances CSV Template
+                Opening Balances CSV
               </Button>
             </CardPanel>
           </Card>
@@ -851,22 +1124,48 @@ export function ImportHubScreen({
                   description="Download a sample CSV template above or drop a Vyapar / BUSY / Excel CSV file above to validate columns and GSTINs."
                 />
               ) : (
-                <DataGridContainer>
-                  <DataGrid
-                    table={table}
-                    recordCount={previewRows.length}
-                    tableLayout={{
-                      rowBorder: true,
-                      headerBackground: true,
-                      headerBorder: true,
-                    }}
-                  >
-                    <DataGridScrollArea>
-                      <DataGridTable />
-                    </DataGridScrollArea>
-                    <DataGridPagination />
-                  </DataGrid>
-                </DataGridContainer>
+                <div className="flex flex-col gap-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs text-muted-foreground">
+                      {previewRows.length} validated row
+                      {previewRows.length === 1 ? "" : "s"} ready to commit
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <UniversalImportDialog
+                        entityType={csvKind}
+                        triggerLabel="Open Universal Column Mapper"
+                        disabled={!canWrite}
+                      />
+                      <Button
+                        type="button"
+                        size="sm"
+                        disabled={!canWrite || csvCommitting || !csvFile}
+                        loading={csvCommitting}
+                        onClick={() => void handleCommitCsv()}
+                      >
+                        <UploadIcon aria-hidden="true" className="size-3.5" />
+                        Commit {previewRows.length} Row
+                        {previewRows.length === 1 ? "" : "s"} to Books
+                      </Button>
+                    </div>
+                  </div>
+                  <DataGridContainer>
+                    <DataGrid
+                      table={table}
+                      recordCount={previewRows.length}
+                      tableLayout={{
+                        rowBorder: true,
+                        headerBackground: true,
+                        headerBorder: true,
+                      }}
+                    >
+                      <DataGridScrollArea>
+                        <DataGridTable />
+                      </DataGridScrollArea>
+                      <DataGridPagination />
+                    </DataGrid>
+                  </DataGridContainer>
+                </div>
               )}
             </CardPanel>
           </Card>
@@ -935,9 +1234,9 @@ export function ImportHubScreen({
             <EmptyScene
               icon={BoxesIcon}
               title="No import jobs staged yet"
-              description="Upload a Tally XML or BUSY backup above to review its chart of accounts and opening balances."
-              action="Open Onboarding Migration"
-              actionHref="/onboarding"
+              description="Upload a Tally XML, BUSY backup, or Excel/CSV workbook above to review its chart of accounts and opening balances."
+              action="Open Universal Importer"
+              actionHref="/import"
             />
           ) : (
             <div className="flex flex-col divide-y">

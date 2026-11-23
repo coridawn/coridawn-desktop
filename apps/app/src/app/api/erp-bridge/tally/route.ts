@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { z } from "zod";
 import { eq } from "drizzle-orm";
+import Decimal from "decimal.js";
 import { auth } from "@indisoftpro/auth";
 import { createSql, withUserTx, schema } from "@indisoftpro/db";
 import {
@@ -15,10 +16,9 @@ import {
   type XmlNode,
 } from "@indisoftpro/kernel";
 import {
-  assertTallyOutboundRequestSafe,
   detectTallyFlavor,
-  sanitizeTallyXml,
   TallyCircuitBreaker,
+  TallySequentialQueue,
 } from "@indisoftpro/services/tally-safety";
 import {
   buildTallyCompanyCollectionXml,
@@ -26,9 +26,9 @@ import {
   buildTallyHandshakeXml,
   buildTallyTaxUnitCollectionXml,
   buildTallyTdlCollectionXml,
-  extractTallyLineError,
+  fetchTallyVouchersChunked,
+  postToTallyBridge,
   TALLY_SYNC_PHASES,
-  TallyTdlError,
 } from "@indisoftpro/services/tally-bridge";
 import { isTrustedAppOrigin } from "@/lib/request-security";
 import { resolveTenant } from "@/lib/tenant-context";
@@ -37,9 +37,10 @@ const tallyCircuitBreaker = new TallyCircuitBreaker({
   failureThreshold: 3,
   cooldownMs: 30_000,
 });
+const tallySequentialQueue = new TallySequentialQueue(200);
 
 const requestSchema = z.object({
-  action: z.enum(["handshake", "sync"]),
+  action: z.enum(["handshake", "preview", "sync"]),
   host: z.string().trim().min(1).max(120).default("127.0.0.1"),
   port: z.coerce.number().int().min(1).max(65535).default(9000),
   companyName: z.string().trim().max(200).optional(),
@@ -51,6 +52,7 @@ const requestSchema = z.object({
     .string()
     .regex(/^\d{8}$|^\d{4}-\d{2}-\d{2}$/)
     .optional(),
+  selectedPhases: z.array(z.string()).optional(),
   linkActiveCompany: z.boolean().optional(),
 });
 
@@ -68,80 +70,22 @@ function assertSafeLocalHost(host: string): string {
   );
 }
 
-async function postToTallyWithRetry(
-  url: string,
-  xmlBody: string,
-  attempts = 2,
-  targetCompanyName?: string,
-  timeoutMs = 20_000,
-): Promise<{ text: string; latencyMs: number; serverHeader: string | null }> {
-  assertTallyOutboundRequestSafe(xmlBody, targetCompanyName);
-  let lastError: Error | null = null;
-  for (let i = 0; i < attempts; i += 1) {
-    tallyCircuitBreaker.assertClosed(url);
-    const start = Date.now();
-    try {
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), timeoutMs);
-      const res = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "text/xml; charset=utf-8" },
-        body: xmlBody,
-        signal: controller.signal,
-      }).finally(() => clearTimeout(timeout));
-
-      const latencyMs = Date.now() - start;
-      if (!res.ok) {
-        throw new Error(`Tally responded with HTTP ${res.status}`);
-      }
-      const text = sanitizeTallyXml(await res.text());
-      const lineError = extractTallyLineError(text);
-      if (lineError) {
-        tallyCircuitBreaker.recordSuccess(url);
-        throw new TallyTdlError(lineError);
-      }
-      tallyCircuitBreaker.recordSuccess(url);
-      return {
-        text,
-        latencyMs,
-        serverHeader: res.headers.get("server"),
-      };
-    } catch (err) {
-      if (err instanceof TallyTdlError) {
-        throw err;
-      }
-      tallyCircuitBreaker.recordFailure(url);
-      if (err instanceof Error && err.name === "AbortError") {
-        throw new Error(
-          `Tally listener timed out after ${Math.round(timeoutMs / 1000)}s. Ensure no modal dialog is open inside Tally and retry.`,
-          { cause: err },
-        );
-      }
-      lastError = err instanceof Error ? err : new Error(String(err));
-      if (i < attempts - 1) {
-        await new Promise((r) => setTimeout(r, 250 * 2 ** i));
-      }
-    }
-  }
-  throw (
-    lastError ?? new Error("Unable to reach Tally listener on configured port")
-  );
-}
-
 async function tryPostTallyXmlNode(
   url: string,
   xmlBody: string,
   companyName?: string,
-  timeoutMs = 6000,
+  timeoutMs = 8000,
 ): Promise<XmlNode | null> {
   try {
-    const res = await postToTallyWithRetry(
-      url,
-      xmlBody,
-      1,
+    const res = await postToTallyBridge({
+      endpoint: url,
+      xml: xmlBody,
       companyName,
       timeoutMs,
-    );
+      maxAttempts: 1,
+      breaker: tallyCircuitBreaker,
+      queue: tallySequentialQueue,
+    });
     return parseXml(res.text);
   } catch {
     return null;
@@ -183,6 +127,7 @@ export async function POST(req: Request) {
     companyName,
     fromDate,
     toDate,
+    selectedPhases,
     linkActiveCompany,
   } = parsed.data;
 
@@ -198,43 +143,37 @@ export async function POST(req: Request) {
 
   if (action === "handshake") {
     try {
-      const { text, latencyMs, serverHeader } = await postToTallyWithRetry(
-        baseUrl,
-        buildTallyHandshakeXml(),
-        2,
+      const { text, latencyMs, serverHeader } = await postToTallyBridge({
+        endpoint: baseUrl,
+        xml: buildTallyHandshakeXml(companyName),
         companyName,
-        10_000,
-      );
+        timeoutMs: 10_000,
+        maxAttempts: 2,
+        breaker: tallyCircuitBreaker,
+        queue: tallySequentialQueue,
+      });
       const listRoot = parseXml(text);
       const listCompanyNodes = findNodes(listRoot, "COMPANY");
       const activeCompanyName =
         tagText(listRoot, "SVCURRENTCOMPANY")?.trim() || undefined;
 
-      // Enrich company metadata + TallyPrime 3+/4+/5+ TaxUnit GST registrations cleanly
-      const richCompaniesRoot = await tryPostTallyXmlNode(
-        baseUrl,
-        buildTallyCompanyCollectionXml(companyName ?? activeCompanyName),
-        companyName ?? activeCompanyName,
-        6_000,
-      );
-      const taxUnitsRoot = await tryPostTallyXmlNode(
-        baseUrl,
-        buildTallyTaxUnitCollectionXml(companyName ?? activeCompanyName),
-        companyName ?? activeCompanyName,
-        6_000,
-      );
+      const taxUnitsRoot =
+        companyName || activeCompanyName
+          ? await tryPostTallyXmlNode(
+              baseUrl,
+              buildTallyTaxUnitCollectionXml(companyName ?? activeCompanyName),
+              companyName ?? activeCompanyName,
+              6_000,
+            )
+          : null;
 
       const seenNames: string[] = [];
-      for (const node of [
-        ...listCompanyNodes,
-        ...(richCompaniesRoot ? findNodes(richCompaniesRoot, "COMPANY") : []),
-      ]) {
+      for (const node of listCompanyNodes) {
         const nm = tagText(node, "NAME")?.trim() || node.attrs["name"]?.trim();
         if (nm && !seenNames.includes(nm)) seenNames.push(nm);
       }
 
       const rootsForProfile: XmlNode[] = [
-        ...(richCompaniesRoot ? [richCompaniesRoot] : []),
         listRoot,
         ...(taxUnitsRoot ? [taxUnitsRoot] : []),
       ];
@@ -243,7 +182,6 @@ export async function POST(req: Request) {
         const isCurrentTarget =
           name === (companyName ?? activeCompanyName) || seenNames.length === 1;
         const companyRoots: XmlNode[] = [
-          ...(richCompaniesRoot ? [richCompaniesRoot] : []),
           listRoot,
           ...(isCurrentTarget && taxUnitsRoot ? [taxUnitsRoot] : []),
         ];
@@ -266,7 +204,7 @@ export async function POST(req: Request) {
           booksFrom: profile.booksBeginDate,
           startingFrom: profile.fyStart,
           guid:
-            findNodes(richCompaniesRoot ?? listRoot, "COMPANY")
+            listCompanyNodes
               .find(
                 (n) =>
                   (tagText(n, "NAME") ?? n.attrs["name"] ?? "").trim() === name,
@@ -326,6 +264,97 @@ export async function POST(req: Request) {
     }
   }
 
+  if (action === "preview") {
+    try {
+      const ledgerXml = buildTallyTdlCollectionXml({
+        collectionName: "ISP_Ledgers",
+        objectType: "Ledger",
+        companyName,
+      });
+      const itemXml = buildTallyTdlCollectionXml({
+        collectionName: "ISP_StockItems",
+        objectType: "StockItem",
+        companyName,
+      });
+
+      const ledgerRes = await postToTallyBridge({
+        endpoint: baseUrl,
+        xml: ledgerXml,
+        companyName,
+        timeoutMs: 12_000,
+        maxAttempts: 2,
+        breaker: tallyCircuitBreaker,
+        queue: tallySequentialQueue,
+      });
+      const itemNode = await tryPostTallyXmlNode(
+        baseUrl,
+        itemXml,
+        companyName,
+        10_000,
+      );
+
+      const ledgerRoot = parseXml(ledgerRes.text);
+      const ledgerNodes = findNodes(ledgerRoot, "LEDGER");
+      const itemNodes = itemNode ? findNodes(itemNode, "STOCKITEM") : [];
+
+      let totalClosingDr = new Decimal(0);
+      let totalClosingCr = new Decimal(0);
+      const sampleLedgers = ledgerNodes.slice(0, 5).map((node) => {
+        const name =
+          tagText(node, "NAME")?.trim() || node.attrs["name"]?.trim() || "—";
+        const parent = tagText(node, "PARENT")?.trim() || "—";
+        const closingRaw = tagText(node, "CLOSINGBALANCE")?.trim() || "0";
+        return { name, parent, closingBalance: closingRaw };
+      });
+
+      for (const node of ledgerNodes) {
+        const raw = (tagText(node, "CLOSINGBALANCE") ?? "0")
+          .replace(/[^0-9.-]/g, "")
+          .trim();
+        if (!raw) continue;
+        try {
+          const d = new Decimal(raw);
+          if (d.isNegative()) totalClosingDr = totalClosingDr.plus(d.abs());
+          else totalClosingCr = totalClosingCr.plus(d);
+        } catch {
+          // ignore malformed numeric
+        }
+      }
+
+      const sampleItems = itemNodes.slice(0, 5).map((node) => ({
+        name:
+          tagText(node, "NAME")?.trim() || node.attrs["name"]?.trim() || "—",
+        unit: tagText(node, "BASEUNITS")?.trim() || "—",
+        hsn: tagText(node, "HSNCODE")?.trim() || "—",
+      }));
+
+      return NextResponse.json({
+        success: true,
+        counts: {
+          ledgers: ledgerNodes.length,
+          stockItems: itemNodes.length,
+        },
+        trialBalanceChecksum: {
+          totalDebits: totalClosingDr.toFixed(2),
+          totalCredits: totalClosingCr.toFixed(2),
+          difference: totalClosingDr.minus(totalClosingCr).abs().toFixed(2),
+        },
+        sampleLedgers,
+        sampleItems,
+      });
+    } catch (err) {
+      return NextResponse.json(
+        {
+          error:
+            err instanceof Error
+              ? err.message
+              : "Failed to preview Tally company data",
+        },
+        { status: 502 },
+      );
+    }
+  }
+
   // action === "sync": Sequential extraction using inline TDL collections
   try {
     const cleanFrom = fromDate ? fromDate.replace(/-/g, "") : "20260401";
@@ -338,6 +367,13 @@ export async function POST(req: Request) {
         linkedCompanyId = resolved.tenant.companyId;
       }
     }
+
+    const activePhases =
+      selectedPhases && selectedPhases.length > 0
+        ? TALLY_SYNC_PHASES.filter(
+            (p) => p.required || selectedPhases.includes(p.id),
+          )
+        : TALLY_SYNC_PHASES;
 
     const phaseLogs: Array<{
       id: string;
@@ -354,23 +390,65 @@ export async function POST(req: Request) {
       xml: string;
     }> = [];
 
-    for (const phase of TALLY_SYNC_PHASES) {
+    for (const phase of activePhases) {
+      if (phase.objectType === "Voucher") {
+        try {
+          const chunked = await fetchTallyVouchersChunked({
+            endpoint: baseUrl,
+            companyName,
+            fromDate: cleanFrom,
+            toDate: cleanTo,
+            windowDays: 7,
+            timeoutMs: 25_000,
+            breaker: tallyCircuitBreaker,
+            queue: tallySequentialQueue,
+          });
+          const logIdx = phaseLogs.length;
+          for (const xmlChunk of chunked.xmlChunks) {
+            extractedPayloads.push({
+              logIdx,
+              collection: "Voucher",
+              xml: xmlChunk,
+            });
+          }
+          phaseLogs.push({
+            id: phase.id,
+            label: `${phase.label} (${chunked.xmlChunks.length} slices)`,
+            status: "done",
+            latencyMs: chunked.totalLatencyMs,
+            staged: 0,
+          });
+        } catch (vchErr) {
+          const msg =
+            vchErr instanceof Error ? vchErr.message : String(vchErr);
+          phaseLogs.push({
+            id: phase.id,
+            label: phase.label,
+            status: "warning",
+            latencyMs: 0,
+            staged: 0,
+            error: msg,
+          });
+        }
+        continue;
+      }
+
       const requestXml = buildTallyTdlCollectionXml({
         collectionName: phase.collectionName,
         objectType: phase.objectType,
         companyName,
-        fromDate: phase.usePeriod ? cleanFrom : undefined,
-        toDate: phase.usePeriod ? cleanTo : undefined,
       });
 
       try {
-        const res = await postToTallyWithRetry(
-          baseUrl,
-          requestXml,
-          phase.required !== false ? 2 : 1,
+        const res = await postToTallyBridge({
+          endpoint: baseUrl,
+          xml: requestXml,
           companyName,
-          20_000,
-        );
+          timeoutMs: 20_000,
+          maxAttempts: phase.required !== false ? 2 : 1,
+          breaker: tallyCircuitBreaker,
+          queue: tallySequentialQueue,
+        });
         const logIdx = phaseLogs.length;
         extractedPayloads.push({
           logIdx,
@@ -387,8 +465,6 @@ export async function POST(req: Request) {
       } catch (phaseErr) {
         const msg =
           phaseErr instanceof Error ? phaseErr.message : String(phaseErr);
-        // Optional auxiliary collections (units/stock groups/godowns/items/vouchers)
-        // degrade to warnings instead of aborting the whole Tally sync.
         if (phase.required !== false && extractedPayloads.length === 0) {
           throw phaseErr;
         }
@@ -410,7 +486,6 @@ export async function POST(req: Request) {
       );
     }
 
-    // Fetch complete Company + TallyPrime TaxUnit GSTIN profile for the selected company
     const profileRoots: XmlNode[] = [];
     if (companyName) {
       const objNode = await tryPostTallyXmlNode(
@@ -437,13 +512,12 @@ export async function POST(req: Request) {
     );
     if (taxUnitNode) profileRoots.push(taxUnitNode);
 
-    // Include vouchers payload cleanly for <CMPGSTIN>/<COMPANYGSTIN> fallback only
     for (const item of extractedPayloads) {
       if (item.collection === "Voucher") {
         try {
           profileRoots.push(parseXml(item.xml));
         } catch {
-          // ignore unparseable fallback slice
+          // ignore
         }
       }
     }
@@ -503,7 +577,7 @@ export async function POST(req: Request) {
           }
           const logEntry = phaseLogs[item.logIdx];
           if (logEntry) {
-            logEntry.staged = stagedCount;
+            logEntry.staged += stagedCount;
           }
         }
 

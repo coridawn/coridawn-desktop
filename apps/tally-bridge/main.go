@@ -167,8 +167,9 @@ func main() {
 	}
 
 	log.Printf("Exporting Day Book for %d month(s): %s to %s", len(months), booksFrom, today)
-	for index, month := range months {
-		xmlBytes, err := tc.ExportVouchers(selected, month[0], month[1])
+	voucherSeq := 0
+	for _, month := range months {
+		chunks, err := tc.ExportVouchersAdaptive(selected, month[0], month[1])
 		if err != nil {
 			log.Printf("  Day Book %s..%s failed: %v", month[0], month[1], err)
 			results = append(results, bridge.CollectionResult{
@@ -177,11 +178,14 @@ func main() {
 			})
 			continue
 		}
-		if err := bc.UploadCollection("voucher", index, xmlBytes); err != nil {
-			log.Fatalf("Upload Day Book %s..%s: %v", month[0], month[1], err)
+		for _, xmlBytes := range chunks {
+			if err := bc.UploadCollection("voucher", voucherSeq, xmlBytes); err != nil {
+				log.Fatalf("Upload Day Book %s..%s (chunk %d): %v", month[0], month[1], voucherSeq, err)
+			}
+			voucherSeq++
+			log.Printf("  Day Book %s..%s uploaded (%.1f KB)", month[0], month[1], float64(len(xmlBytes))/1024)
+			results = append(results, bridge.CollectionResult{Entity: "voucher", Bytes: len(xmlBytes)})
 		}
-		log.Printf("  Day Book %s..%s uploaded (%.1f KB)", month[0], month[1], float64(len(xmlBytes))/1024)
-		results = append(results, bridge.CollectionResult{Entity: "voucher", Bytes: len(xmlBytes)})
 	}
 
 	if err := bc.Complete(bridge.CompletePayload{

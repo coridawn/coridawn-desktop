@@ -8,6 +8,7 @@ import {
   MessageSquareIcon,
   SlidersIcon,
   SparklesIcon,
+  UploadIcon,
   UsersIcon,
   WalletIcon,
 } from "@indisoftpro/ui/components/ui/icons";
@@ -72,6 +73,14 @@ export const settingsSections: SettingsSectionDef[] = [
       "Portable data backups, custom domain, DPDP exports & company lifecycle",
     icon: DownloadIcon,
     aliases: ["danger", "domain"],
+  },
+  {
+    id: "migration",
+    label: "Data Import & Migration",
+    description:
+      "TallyPrime live bridge, Tally/BUSY XML, Excel (.xlsx/.xls), CSV, and Google Sheets import",
+    icon: UploadIcon,
+    aliases: ["import", "imports", "tally"],
   },
   {
     id: "assistant",

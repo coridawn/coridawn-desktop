@@ -78,6 +78,7 @@ import {
 import { EmptyState } from "@indisoftpro/ui/components/patterns/states";
 import { HsnSacCombobox } from "@/components/patterns/hsn-sac-combobox";
 import { CpcAnalysisDefaultsSection } from "@/components/patterns/cpc-defaults-fields";
+import { UniversalImportDialog } from "@/components/import/universal-import-dialog";
 import { ItemChooserDialog } from "./item-chooser-dialog";
 import type { GateResult } from "@/lib/tenant-gate";
 import { RECORD_TABLE_LAYOUT } from "@/lib/record-table-layout";
@@ -686,6 +687,11 @@ export function ItemsScreen({
         actions={
           canWrite && (
             <div className="flex flex-wrap items-center gap-2">
+              <UniversalImportDialog
+                entityType="items"
+                triggerLabel="Import"
+                onSuccess={() => router.refresh()}
+              />
               <Button
                 size="sm"
                 variant="outline"

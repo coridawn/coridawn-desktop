@@ -39,18 +39,30 @@ package tally
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 )
 
+// MaxResponseBytes caps any single Tally XML HTTP response at 25 MB to prevent OOM.
+const MaxResponseBytes = 25 * 1024 * 1024
+
+// ErrResponseTooLarge is returned when a Tally response exceeds MaxResponseBytes.
+var ErrResponseTooLarge = errors.New("tally response exceeded 25 MB limit")
+
 // Client talks to a local TallyPrime instance via XML/HTTP.
 type Client struct {
-	BaseURL    string // e.g. http://localhost:9000
-	HTTPClient *http.Client
+	BaseURL         string // e.g. http://localhost:9000
+	HTTPClient      *http.Client
+	MaxBytes        int64
+	ThrottlePause   time.Duration
+	mu              sync.Mutex
+	lastRequestAt   time.Time
 }
 
 // NewClient creates a Tally client targeting the given base URL.
@@ -58,8 +70,10 @@ func NewClient(baseURL string) *Client {
 	return &Client{
 		BaseURL: baseURL,
 		HTTPClient: &http.Client{
-			Timeout: 30 * time.Second,
+			Timeout: 60 * time.Second,
 		},
+		MaxBytes:      MaxResponseBytes,
+		ThrottlePause: 150 * time.Millisecond,
 	}
 }
 
@@ -78,65 +92,100 @@ type CompanyInfo struct {
 
 // doRequest sends an XML request to TallyPrime and returns the raw response body.
 func (c *Client) doRequest(xmlBody string) ([]byte, error) {
-	req, err := http.NewRequest(http.MethodPost, c.BaseURL, bytes.NewBufferString(xmlBody))
-	if err != nil {
-		return nil, fmt.Errorf("build request: %w", err)
-	}
-	req.Header.Set("Content-Type", "text/xml;charset=utf-8")
-	req.ContentLength = int64(len(xmlBody))
+	c.mu.Lock()
+	defer c.mu.Unlock()
 
-	resp, err := c.HTTPClient.Do(req)
-	if err != nil {
-		return nil, fmt.Errorf("tally http: %w", err)
-	}
-	defer resp.Body.Close()
-
-	body, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return nil, fmt.Errorf("read body: %w", err)
+	maxBytes := c.MaxBytes
+	if maxBytes <= 0 {
+		maxBytes = MaxResponseBytes
 	}
 
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("tally returned HTTP %d: %.300s", resp.StatusCode, string(body))
-	}
-
-	raw := string(body)
-
-	// TallyPrime returns <RESPONSE> for rejected requests or server errors
-	trimmed := strings.TrimSpace(raw)
-	if strings.HasPrefix(trimmed, "<RESPONSE>") && !strings.Contains(trimmed, "<DATA>") {
-		lineErrors := extractTagValues(raw, "LINEERROR")
-		if len(lineErrors) > 0 {
-			return nil, fmt.Errorf("tally error: %s", unescapeXMLText(lineErrors[0]))
-		}
-		return nil, fmt.Errorf("tally rejected request: %s", trimmed)
-	}
-
-	// TallyPrime returns STATUS=0 with a LINEERROR for application-level failures
-	// (e.g. no company open, company not found). Parse and surface these as Go errors.
-	if strings.Contains(raw, "<STATUS>0</STATUS>") {
-		lineErrors := extractTagValues(raw, "LINEERROR")
-		if len(lineErrors) > 0 {
-			msg := unescapeXMLText(lineErrors[0])
-			lower := strings.ToLower(msg)
-			// "Could not set 'SVCurrentCompany' to 'X'" is what TallyPrime says
-			// when no company is open, or when the open company has a different
-			// name. Either way every voucher and balance query would return
-			// empty, so fail loudly instead of exporting zero rows.
-			if strings.Contains(lower, "could not find company") || strings.Contains(lower, "could not set 'svcurrentcompany'") {
-				return nil, fmt.Errorf(
-					"no company is open in TallyPrime (%s) — open the company from the "+
-						"TallyPrime company list and run the bridge again; while no company "+
-						"is open Tally returns no vouchers and no balances",
-					msg,
-				)
+	var lastErr error
+	for attempt := 0; attempt < 3; attempt++ {
+		if !c.lastRequestAt.IsZero() && c.ThrottlePause > 0 {
+			elapsed := time.Since(c.lastRequestAt)
+			if elapsed < c.ThrottlePause {
+				time.Sleep(c.ThrottlePause - elapsed)
 			}
-			return nil, fmt.Errorf("tally error: %s", msg)
 		}
-		return nil, fmt.Errorf("tally returned STATUS=0 (failure): %.300s", raw)
+
+		req, err := http.NewRequest(http.MethodPost, c.BaseURL, bytes.NewBufferString(xmlBody))
+		if err != nil {
+			return nil, fmt.Errorf("build request: %w", err)
+		}
+		req.Header.Set("Content-Type", "text/xml;charset=utf-8")
+		req.ContentLength = int64(len(xmlBody))
+
+		resp, err := c.HTTPClient.Do(req)
+		c.lastRequestAt = time.Now()
+		if err != nil {
+			lastErr = fmt.Errorf("tally http: %w", err)
+			if attempt < 2 {
+				time.Sleep(time.Duration(250*(1<<attempt)) * time.Millisecond)
+				continue
+			}
+			return nil, lastErr
+		}
+
+		limited := io.LimitReader(resp.Body, maxBytes+1)
+		body, readErr := io.ReadAll(limited)
+		resp.Body.Close()
+		if readErr != nil {
+			lastErr = fmt.Errorf("read body: %w", readErr)
+			if attempt < 2 {
+				time.Sleep(time.Duration(250*(1<<attempt)) * time.Millisecond)
+				continue
+			}
+			return nil, lastErr
+		}
+		if int64(len(body)) > maxBytes {
+			return nil, fmt.Errorf("%w (%d bytes > %d)", ErrResponseTooLarge, len(body), maxBytes)
+		}
+
+		if resp.StatusCode != http.StatusOK {
+			lastErr = fmt.Errorf("tally returned HTTP %d: %.300s", resp.StatusCode, string(body))
+			if attempt < 2 && resp.StatusCode >= 500 {
+				time.Sleep(time.Duration(250*(1<<attempt)) * time.Millisecond)
+				continue
+			}
+			return nil, lastErr
+		}
+
+		raw := string(body)
+
+		// TallyPrime returns <RESPONSE> for rejected requests or server errors
+		trimmed := strings.TrimSpace(raw)
+		if strings.HasPrefix(trimmed, "<RESPONSE>") && !strings.Contains(trimmed, "<DATA>") {
+			lineErrors := extractTagValues(raw, "LINEERROR")
+			if len(lineErrors) > 0 {
+				return nil, fmt.Errorf("tally error: %s", unescapeXMLText(lineErrors[0]))
+			}
+			return nil, fmt.Errorf("tally rejected request: %s", trimmed)
+		}
+
+		// TallyPrime returns STATUS=0 with a LINEERROR for application-level failures
+		if strings.Contains(raw, "<STATUS>0</STATUS>") {
+			lineErrors := extractTagValues(raw, "LINEERROR")
+			if len(lineErrors) > 0 {
+				msg := unescapeXMLText(lineErrors[0])
+				lower := strings.ToLower(msg)
+				if strings.Contains(lower, "could not find company") || strings.Contains(lower, "could not set 'svcurrentcompany'") {
+					return nil, fmt.Errorf(
+						"no company is open in TallyPrime (%s) — open the company from the "+
+							"TallyPrime company list and run the bridge again; while no company "+
+							"is open Tally returns no vouchers and no balances",
+						msg,
+					)
+				}
+				return nil, fmt.Errorf("tally error: %s", msg)
+			}
+			return nil, fmt.Errorf("tally returned STATUS=0 (failure): %.300s", raw)
+		}
+
+		return body, nil
 	}
 
-	return body, nil
+	return nil, lastErr
 }
 
 // Ping checks that TallyPrime's HTTP server is reachable and responding.
@@ -169,7 +218,7 @@ func (c *Client) ListCompanies() ([]string, error) {
     <VERSION>1</VERSION>
     <TALLYREQUEST>Export</TALLYREQUEST>
     <TYPE>Collection</TYPE>
-    <ID>List of Companies</ID>
+    <ID>ISP_Companies</ID>
   </HEADER>
   <BODY>
     <DESC>
@@ -178,28 +227,9 @@ func (c *Client) ListCompanies() ([]string, error) {
       </STATICVARIABLES>
       <TDL>
         <TDLMESSAGE>
-          <REPORT NAME="List of Companies">
-            <FORMS>List of Companies</FORMS>
-          </REPORT>
-          <FORM NAME="List of Companies">
-            <TOPPARTS>List of Companies</TOPPARTS>
-            <XMLTAG>List of Companies</XMLTAG>
-          </FORM>
-          <PART NAME="List of Companies">
-            <TOPLINES>List of Companies</TOPLINES>
-            <REPEAT>List of Companies : Collection of Companies</REPEAT>
-            <SCROLLED>Vertical</SCROLLED>
-          </PART>
-          <LINE NAME="List of Companies">
-            <LEFTFIELDS>Name</LEFTFIELDS>
-          </LINE>
-          <FIELD NAME="Name">
-            <SET>$Name</SET>
-            <XMLTAG>NAME</XMLTAG>
-          </FIELD>
-          <COLLECTION NAME="Collection of Companies">
+          <COLLECTION NAME="ISP_Companies" ISMODIFY="No" ISFIXED="No" ISINITIALIZE="No" ISOPTION="No" ISINTERNAL="No">
             <TYPE>Company</TYPE>
-            <FETCH>NAME</FETCH>
+            <FETCH>NAME, GUID, STARTINGFROM, BOOKSFROM</FETCH>
           </COLLECTION>
         </TDLMESSAGE>
       </TDL>
@@ -343,8 +373,8 @@ func (c *Client) getGSTINFromTaxUnit(companyName string) string {
       </STATICVARIABLES>
       <TDL>
         <TDLMESSAGE>
-          <COLLECTION NAME="TaxUnitCollection">
-            <TYPE>Tax Unit</TYPE>
+          <COLLECTION NAME="TaxUnitCollection" ISINITIALIZE="No">
+            <TYPE>TaxUnit</TYPE>
             <FETCH>Name, GSTRegNumber, GSTIN</FETCH>
           </COLLECTION>
         </TDLMESSAGE>
@@ -408,7 +438,16 @@ type CollectionExport struct {
 // That silently imported every live ledger with zero opening balance
 // (verified live, 2026-10-29). TestEveryCollectionFetchesFields guards this.
 var MasterCollections = []CollectionExport{
-	{Entity: "account_group", Report: "List of Groups", Type: "Collection"},
+	{
+		Entity:  "account_group",
+		Report:  "ISP_Groups",
+		Type:    "Collection",
+		TDLType: "Group",
+		Fetch: []string{
+			"NAME", "PARENT", "GUID", "ALIAS", "DESCRIPTION",
+			"ISSUBLEDGER", "ISREVENUE", "AFFECTSGROSSPROFIT",
+		},
+	},
 	{
 		Entity:  "unit",
 		Report:  "Indisoftpro Units",
@@ -476,7 +515,17 @@ var MasterCollections = []CollectionExport{
 			"NAME", "PARENT", "GUID", "ALIAS", "DESCRIPTION",
 			"OPENINGBALANCE", "CLOSINGBALANCE", "ISBILLWISEON",
 			"PARTYGSTIN", "GSTREGISTRATIONTYPE", "LEDSTATENAME", "INCOMETAXNUMBER",
-			"EMAIL", "LEDGERPHONE",
+			"EMAIL", "LEDGERPHONE", "CREDITLIMIT", "CREDITPERIOD",
+			"BILLALLOCATIONS.LIST", "ADDRESS.LIST", "BANKDETAILS.LIST",
+		},
+	},
+	{
+		Entity:  "price_list",
+		Report:  "Indisoftpro Price Lists",
+		Type:    "Collection",
+		TDLType: "PriceList",
+		Fetch: []string{
+			"NAME", "GUID", "PRICELEVEL", "APPLICABLEFROM", "PRICELEVELLIST.LIST",
 		},
 	},
 	{
@@ -589,7 +638,9 @@ var voucherFetch = []string{
 	"REFERENCE", "REFERENCEDATE", "NARRATION", "PARTYLEDGERNAME", "PARTYGSTIN",
 	"PLACEOFSUPPLY", "ISINVOICE", "ISCANCELLED", "ISOPTIONAL", "ISPOSTDATED",
 	"EFFECTIVEDATE",
-	"ALLLEDGERENTRIES.LIST", "ALLINVENTORYENTRIES.LIST",
+	"ALLLEDGERENTRIES.LIST", "LEDGERENTRIES.LIST", "ALLINVENTORYENTRIES.LIST",
+	"BILLALLOCATIONS.LIST", "BATCHALLOCATIONS.LIST", "CATEGORYALLOCATIONS.LIST",
+	"COSTCENTREALLOCATIONS.LIST", "GST.LIST", "GSTDETAILS.LIST",
 }
 
 // voucherTDL defines the voucher collection. It deliberately has no TDL filter:
@@ -626,6 +677,37 @@ func (c *Client) ExportVouchers(companyName, fromYYYYMMDD, toYYYYMMDD string) ([
 		return nil, fmt.Errorf("export vouchers %s..%s: %w", fromYYYYMMDD, toYYYYMMDD, err)
 	}
 	return body, nil
+}
+
+// ExportVouchersAdaptive exports vouchers for [fromYYYYMMDD, toYYYYMMDD], automatically
+// splitting the period in half down to 1-day slices if a chunk exceeds MaxBytes.
+func (c *Client) ExportVouchersAdaptive(companyName, fromYYYYMMDD, toYYYYMMDD string) ([][]byte, error) {
+	body, err := c.ExportVouchers(companyName, fromYYYYMMDD, toYYYYMMDD)
+	if err == nil {
+		return [][]byte{body}, nil
+	}
+	if !errors.Is(err, ErrResponseTooLarge) || fromYYYYMMDD == toYYYYMMDD {
+		return nil, err
+	}
+
+	start, err1 := time.Parse("20060102", fromYYYYMMDD)
+	end, err2 := time.Parse("20060102", toYYYYMMDD)
+	if err1 != nil || err2 != nil || !end.After(start) {
+		return nil, err
+	}
+	mid := start.Add(end.Sub(start) / 2)
+	midStr := mid.Format("20060102")
+	nextDayStr := mid.AddDate(0, 0, 1).Format("20060102")
+
+	left, err := c.ExportVouchersAdaptive(companyName, fromYYYYMMDD, midStr)
+	if err != nil {
+		return nil, err
+	}
+	right, err := c.ExportVouchersAdaptive(companyName, nextDayStr, toYYYYMMDD)
+	if err != nil {
+		return nil, err
+	}
+	return append(left, right...), nil
 }
 
 // MonthsBetween splits [from, to] (ISO YYYY-MM-DD) into inclusive calendar

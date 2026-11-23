@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import Decimal from "decimal.js";
 import { createHash } from "node:crypto";
-import { parseXml, nodeToJson, type XmlNode } from "./xml";
+import { cleanTallyXml, parseXml, nodeToJson, type XmlNode } from "./xml";
 import { detectEntity, extractEntity, resolveEntity } from "./tally";
 import {
   ENTITY_ORDER,
@@ -117,7 +117,8 @@ export async function stageTallyXml(
     sequence?: number;
   },
 ): Promise<StageResult> {
-  const { jobId, userId, companyId, xml } = input;
+  const { jobId, userId, companyId } = input;
+  const xml = cleanTallyXml(input.xml);
   const entityHint = input.entityHint ? resolveEntity(input.entityHint) : null;
 
   let root: XmlNode;
@@ -211,9 +212,10 @@ export async function stageTallyBundle(
     sequence?: number;
   },
 ): Promise<{ results: StageResult[]; totalStaged: number }> {
+  const sanitizedXml = cleanTallyXml(input.xml);
   let root: XmlNode;
   try {
-    root = parseXml(input.xml);
+    root = parseXml(sanitizedXml);
   } catch (error) {
     throw new ImportXmlError(
       `INVALID_XML: ${error instanceof Error ? error.message : String(error)}`,
@@ -228,12 +230,12 @@ export async function stageTallyBundle(
     if (extracted.records.length === 0) continue;
 
     const contentHash = createHash("sha256")
-      .update(`${entity}:${input.xml}`)
+      .update(`${entity}:${sanitizedXml}`)
       .digest("hex");
     await tx.execute(sql`
       INSERT INTO import_artifact (job_id, user_id, entity, sequence, content, byte_length, content_hash)
       VALUES (${input.jobId}, ${input.userId}, ${entity}, ${input.sequence ?? 0},
-              ${input.xml}, ${input.xml.length}, ${contentHash})
+              ${sanitizedXml}, ${sanitizedXml.length}, ${contentHash})
       ON CONFLICT (job_id, entity, sequence, content_hash) DO NOTHING
     `);
 

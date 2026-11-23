@@ -98,6 +98,7 @@ import {
 } from "@/app/(shell)/accounts/actions";
 import { CoaSummaryStrip } from "./coa-summary-strip";
 import { FlatLedgerGrid } from "./flat-ledger-grid";
+import { UniversalImportDialog } from "@/components/import/universal-import-dialog";
 import {
   LedgerVouchersSheet,
   type LedgerDrillTarget,
@@ -825,6 +826,13 @@ export function AccountsScreen({
         </p>
 
         <div className="flex flex-wrap items-center gap-2">
+          {canWrite && (
+            <UniversalImportDialog
+              entityType="opening_balances"
+              triggerLabel="Import"
+              onSuccess={() => router.refresh()}
+            />
+          )}
           <Button
             disabled={isPending}
             size="sm"

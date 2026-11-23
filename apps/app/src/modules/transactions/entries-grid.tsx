@@ -80,6 +80,7 @@ import {
 } from "@/lib/data-grid-state";
 import { RECORD_TABLE_LAYOUT } from "@/lib/record-table-layout";
 import { useAssistantPageContext } from "@/components/shell/ai-panel-context";
+import { UniversalImportDialog } from "@/components/import/universal-import-dialog";
 
 /** One row of the day book. Money stays a decimal string all the way to the cell. */
 export type EntryRow = {
@@ -774,6 +775,11 @@ export function EntriesGrid({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <UniversalImportDialog
+            entityType="vouchers"
+            triggerLabel="Import"
+            onSuccess={() => router.refresh()}
+          />
           {isSectionScoped && pageCreateAction ? (
             <Button
               primaryCta

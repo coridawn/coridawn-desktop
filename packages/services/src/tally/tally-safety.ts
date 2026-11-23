@@ -9,35 +9,15 @@
  * 4. TallyPrime vs Tally.ERP 9 version detection from XML envelope / HTTP headers.
  */
 
-const INVALID_XML_NUMERIC_ENTITY_RE =
-  /&#(?:0?[0-8]|1[12]|1[4-9]|2\d|3[01]|x0?[0-8BbCc]|x0?[EeFf]|x1[0-9a-fA-F]);/gi;
+import { cleanTallyXml } from "@indisoftpro/kernel";
 
 const OUTBOUND_WRITE_TAG_RE =
   /<TALLYREQUEST>\s*(Import|Create|Alter|Delete)\s*<\/TALLYREQUEST>/i;
 const ENVELOPE_COMPANY_RE = /<SVCURRENTCOMPANY>([\s\S]*?)<\/SVCURRENTCOMPANY>/i;
 
-function stripIllegalXmlControlChars(input: string): string {
-  let out = "";
-  for (let i = 0; i < input.length; i += 1) {
-    const code = input.charCodeAt(i);
-    if (
-      code === 0x09 ||
-      code === 0x0a ||
-      code === 0x0d ||
-      (code >= 0x20 && code !== 0x7f)
-    ) {
-      out += input[i]!;
-    }
-  }
-  return out;
-}
-
 export function sanitizeTallyXml(rawXml: string): string {
   if (!rawXml) return "";
-  return stripIllegalXmlControlChars(rawXml).replace(
-    INVALID_XML_NUMERIC_ENTITY_RE,
-    "",
-  );
+  return cleanTallyXml(rawXml);
 }
 
 export function detectTallyFlavor(
@@ -151,3 +131,39 @@ export class TallyCircuitBreaker {
     }
   }
 }
+
+export class TallySequentialQueue {
+  private readonly throttleMs: number;
+  private readonly chains = new Map<string, Promise<void>>();
+  private readonly lastCompletedAt = new Map<string, number>();
+
+  constructor(throttleMs = 200) {
+    this.throttleMs = throttleMs;
+  }
+
+  async enqueue<T>(endpointKey: string, task: () => Promise<T>): Promise<T> {
+    const previous = this.chains.get(endpointKey) ?? Promise.resolve();
+    let release!: () => void;
+    const currentGate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    this.chains.set(
+      endpointKey,
+      previous.then(() => currentGate),
+    );
+
+    await previous;
+    try {
+      const last = this.lastCompletedAt.get(endpointKey) ?? 0;
+      const elapsed = Date.now() - last;
+      if (last > 0 && elapsed < this.throttleMs) {
+        await new Promise((r) => setTimeout(r, this.throttleMs - elapsed));
+      }
+      return await task();
+    } finally {
+      this.lastCompletedAt.set(endpointKey, Date.now());
+      release();
+    }
+  }
+}
+

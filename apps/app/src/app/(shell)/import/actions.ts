@@ -1,15 +1,35 @@
 "use server";
 
+import Decimal from "decimal.js";
 import { and, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { createSql, schema, withTenantTx, withUserTx } from "@indisoftpro/db";
-import { assignQuarantinedRowGroup, reverseVoucher } from "@indisoftpro/kernel";
+import {
+  assignQuarantinedRowGroup,
+  createDraftVoucher,
+  postVoucher,
+  reverseVoucher,
+} from "@indisoftpro/kernel";
 import {
   ExcelCsvImporter,
+  FieldMappingEngine,
+  UniversalFileReader,
   exportVouchersToTallyXml,
+  fetchGoogleSheetCsv,
+  generateSmartTemplateXlsx,
   getImportTemplateCsv,
+  type AutoMappingResult,
   type ImportTemplateKind,
+  type MappableEntityType,
   type NormalizedCsvRow,
 } from "@indisoftpro/importers";
+import { normaliseHeader } from "@indisoftpro/services";
+import {
+  createLedger,
+  listAccountMasters,
+  setLedgerOpeningBalance,
+} from "@indisoftpro/services/accounts";
+import { createPartyService } from "@indisoftpro/services/parties";
+import { createStockMasters } from "@indisoftpro/services/stock";
 import { readGate, writeGate } from "@/lib/tenant-gate";
 
 const dbSql = createSql();
@@ -477,4 +497,603 @@ export async function assignQuarantinedRowGroupAction(input: {
           : "Could not assign group to quarantined record.",
     };
   }
+}
+
+export interface UniversalImportPresetRow {
+  id: string;
+  presetName: string;
+  columnMap: Record<string, string>;
+}
+
+export interface UniversalImportPreviewData {
+  format: string;
+  sheets: string[];
+  selectedSheet: string;
+  headers: string[];
+  sampleRows: string[][];
+  totalRows: number;
+  mapping: AutoMappingResult;
+  presets: UniversalImportPresetRow[];
+}
+
+export async function downloadSmartXlsxTemplateAction(
+  entityType: MappableEntityType,
+): Promise<ActionResult<{ filename: string; base64: string }>> {
+  const gate = await readGate();
+  if (!gate.ok) return { ok: false, error: gate.error };
+
+  try {
+    const stockMasters = createStockMasters();
+    const [accountGroups, units, godowns] = await Promise.all([
+      listAccountMasters(gate.scope).catch(() => []),
+      stockMasters.listUnits(gate.scope).catch(() => []),
+      stockMasters.listGodowns(gate.scope).catch(() => []),
+    ]);
+
+    const { filename, buffer } = generateSmartTemplateXlsx(entityType, {
+      accountGroups: accountGroups.map((g) => g.name),
+      units: units.map((u) => u.symbol || u.name),
+      godowns: godowns.map((g) => g.name),
+    });
+
+    return {
+      ok: true,
+      data: {
+        filename,
+        base64: buffer.toString("base64"),
+      },
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      error:
+        err instanceof Error
+          ? err.message
+          : "Could not generate Smart Excel template.",
+    };
+  }
+}
+
+function decodeImportPayload(input: {
+  filename?: string;
+  text?: string;
+  base64?: string;
+}): Buffer {
+  if (typeof input.base64 === "string" && input.base64.length > 0) {
+    return Buffer.from(input.base64, "base64");
+  }
+  if (typeof input.text === "string") {
+    return Buffer.from(input.text, "utf8");
+  }
+  throw new Error("No import file content provided.");
+}
+
+export async function previewUniversalImportAction(input: {
+  entityType: MappableEntityType;
+  filename?: string;
+  text?: string;
+  base64?: string;
+  googleSheetUrl?: string;
+  selectedSheet?: string;
+  presetId?: string;
+}): Promise<ActionResult<UniversalImportPreviewData>> {
+  const gate = await readGate();
+  if (!gate.ok) return { ok: false, error: gate.error };
+
+  try {
+    let rawBuffer: Buffer;
+    let effectiveFilename = input.filename ?? "import.csv";
+
+    if (input.googleSheetUrl && input.googleSheetUrl.trim()) {
+      const sheetRes = await fetchGoogleSheetCsv(input.googleSheetUrl);
+      rawBuffer = Buffer.from(sheetRes.csvText, "utf8");
+      effectiveFilename = `google-sheet-${sheetRes.spreadsheetId}.csv`;
+    } else {
+      rawBuffer = decodeImportPayload(input);
+    }
+
+    const readResult = UniversalFileReader.read(rawBuffer, {
+      filename: effectiveFilename,
+      selectedSheet: input.selectedSheet,
+      sampleLimit: 20,
+    });
+
+    const presets = await withTenantTx(
+      dbSql,
+      gate.scope.companyId,
+      gate.scope.userId,
+      async (tx) => {
+        const rows = await tx
+          .select({
+            id: schema.importMappingPreset.id,
+            presetName: schema.importMappingPreset.presetName,
+            columnMap: schema.importMappingPreset.columnMap,
+          })
+          .from(schema.importMappingPreset)
+          .where(
+            and(
+              eq(schema.importMappingPreset.companyId, gate.scope.companyId),
+              eq(schema.importMappingPreset.entityType, input.entityType),
+            ),
+          )
+          .orderBy(desc(schema.importMappingPreset.createdAt));
+        return rows.map((r) => ({
+          id: r.id,
+          presetName: r.presetName,
+          columnMap: (r.columnMap ?? {}) as Record<string, string>,
+        }));
+      },
+    );
+
+    const activePreset = input.presetId
+      ? presets.find((p) => p.id === input.presetId)
+      : presets[0];
+
+    const mapping = FieldMappingEngine.autoMapColumns({
+      entityType: input.entityType,
+      headers: readResult.headers,
+      sampleRows: readResult.sampleRows,
+      presetMap: activePreset?.columnMap,
+    });
+
+    return {
+      ok: true,
+      data: {
+        format: readResult.format,
+        sheets: readResult.sheets,
+        selectedSheet: readResult.selectedSheet,
+        headers: readResult.headers,
+        sampleRows: readResult.sampleRows,
+        totalRows: readResult.totalRows,
+        mapping,
+        presets,
+      },
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      error:
+        err instanceof Error
+          ? err.message
+          : "Could not read or map import file.",
+    };
+  }
+}
+
+export async function commitUniversalImportAction(input: {
+  entityType: MappableEntityType;
+  filename?: string;
+  text?: string;
+  base64?: string;
+  googleSheetUrl?: string;
+  selectedSheet?: string;
+  columnMap: Record<string, number>;
+  duplicateMode?: "skip" | "update" | "create";
+  savePresetName?: string;
+}): Promise<
+  ActionResult<{
+    created: number;
+    updated: number;
+    skipped: number;
+    warnings: string[];
+  }>
+> {
+  const gate = await writeGate("master:write");
+  if (!gate.ok) return { ok: false, error: gate.error };
+
+  try {
+    let rawBuffer: Buffer;
+    let effectiveFilename = input.filename ?? "import.csv";
+
+    if (input.googleSheetUrl && input.googleSheetUrl.trim()) {
+      const sheetRes = await fetchGoogleSheetCsv(input.googleSheetUrl);
+      rawBuffer = Buffer.from(sheetRes.csvText, "utf8");
+      effectiveFilename = `google-sheet-${sheetRes.spreadsheetId}.csv`;
+    } else {
+      rawBuffer = decodeImportPayload(input);
+    }
+
+    const readResult = UniversalFileReader.read(rawBuffer, {
+      filename: effectiveFilename,
+      selectedSheet: input.selectedSheet,
+    });
+
+    const transformed = FieldMappingEngine.transformRows({
+      entityType: input.entityType,
+      rows: readResult.rows,
+      columnMap: input.columnMap,
+    });
+
+    if (transformed.validRows.length === 0) {
+      throw new Error(
+        transformed.invalidRows[0]?.errors[0] ??
+          "No valid rows found after applying column mapping.",
+      );
+    }
+
+    const duplicateMode = input.duplicateMode ?? "skip";
+    let created = 0;
+    let updated = 0;
+    let skipped = 0;
+    const warnings = [...transformed.warnings];
+
+    if (input.savePresetName && input.savePresetName.trim()) {
+      const presetMap: Record<string, string> = {};
+      for (const [targetKey, colIdx] of Object.entries(input.columnMap)) {
+        const rawHeader = readResult.headers[colIdx];
+        if (rawHeader) {
+          presetMap[normaliseHeader(rawHeader)] = targetKey;
+        }
+      }
+      await withTenantTx(
+        dbSql,
+        gate.scope.companyId,
+        gate.scope.userId,
+        async (tx) => {
+          await tx
+            .insert(schema.importMappingPreset)
+            .values({
+              companyId: gate.scope.companyId,
+              entityType: input.entityType,
+              presetName: input.savePresetName!.trim(),
+              columnMap: presetMap,
+            })
+            .onConflictDoUpdate({
+              target: [
+                schema.importMappingPreset.companyId,
+                schema.importMappingPreset.entityType,
+                schema.importMappingPreset.presetName,
+              ],
+              set: {
+                columnMap: presetMap,
+              },
+            });
+        },
+      );
+    }
+
+    if (input.entityType === "parties") {
+      const partyService = createPartyService();
+      const existingParties = await partyService.listParties(gate.scope);
+      const byName = new Map(
+        existingParties.map((p) => [p.name.trim().toLowerCase(), p]),
+      );
+
+      for (const row of transformed.validRows) {
+        const name = (row.values["name"] ?? "").trim();
+        if (!name) continue;
+        const groupLower = (row.values["group"] ?? "").toLowerCase();
+        const side =
+          groupLower.includes("creditor") ||
+          groupLower.includes("payable") ||
+          groupLower.includes("supplier") ||
+          groupLower.includes("vendor") ||
+          (!groupLower && row.values["drCr"] === "Cr")
+            ? ("creditor" as const)
+            : ("debtor" as const);
+
+        const existing = byName.get(name.toLowerCase());
+        if (existing) {
+          if (duplicateMode === "skip") {
+            skipped += 1;
+            continue;
+          }
+          if (duplicateMode === "update") {
+            await partyService.updateParty(gate.scope, existing.accountId, {
+              name,
+              gstin: row.values["gstin"] || null,
+              pan: row.values["pan"] || null,
+              phone: row.values["phone"] || null,
+              email: row.values["email"] || null,
+              address: row.values["address"] || null,
+              stateCode: existing.stateCode,
+              openingBalance: row.values["openingBalance"] || "0.00",
+              openingBalanceType:
+                (row.values["drCr"] as "Dr" | "Cr") || "Dr",
+            });
+            updated += 1;
+            continue;
+          }
+        }
+
+        const uniqueName =
+          existing && duplicateMode === "create"
+            ? `${name} (${row.rowNumber})`
+            : name;
+        await partyService.createParty(gate.scope, side, {
+          name: uniqueName,
+          gstin: row.values["gstin"] || null,
+          pan: row.values["pan"] || null,
+          phone: row.values["phone"] || null,
+          email: row.values["email"] || null,
+          address: row.values["address"] || null,
+          openingBalance: row.values["openingBalance"] || "0.00",
+          openingBalanceType: (row.values["drCr"] as "Dr" | "Cr") || "Dr",
+        });
+        created += 1;
+      }
+    } else if (input.entityType === "items") {
+      const stockMasters = createStockMasters();
+      const [existingItems, existingUnits, existingGroups] = await Promise.all([
+        stockMasters.listItems(gate.scope),
+        stockMasters.listUnits(gate.scope),
+        stockMasters.listStockGroups(gate.scope),
+      ]);
+      const itemByName = new Map(
+        existingItems.map((it) => [it.name.trim().toLowerCase(), it]),
+      );
+      const unitBySymbol = new Map(
+        existingUnits.map((u) => [
+          (u.symbol || u.name).trim().toUpperCase(),
+          u,
+        ]),
+      );
+      const groupByName = new Map(
+        existingGroups.map((g) => [g.name.trim().toLowerCase(), g]),
+      );
+
+      for (const row of transformed.validRows) {
+        const name = (row.values["name"] ?? "").trim();
+        if (!name) continue;
+        const unitSymbol = (row.values["unit"] || "NOS").trim().toUpperCase();
+        let unit = unitBySymbol.get(unitSymbol) ?? existingUnits[0];
+        if (!unit) {
+          unit = await stockMasters.createUnit(gate.scope, {
+            name: unitSymbol,
+            symbol: unitSymbol,
+            uqc: unitSymbol,
+            isSimple: true,
+          });
+          unitBySymbol.set(unitSymbol, unit);
+        }
+
+        const groupName = (row.values["group"] || "Primary").trim();
+        let group = groupByName.get(groupName.toLowerCase());
+        if (!group && groupName.toLowerCase() !== "primary") {
+          group = await stockMasters
+            .createStockGroup(gate.scope, { name: groupName })
+            .catch(() => undefined);
+          if (group) groupByName.set(groupName.toLowerCase(), group);
+        }
+
+        const existing = itemByName.get(name.toLowerCase());
+        const itemInput = {
+          name,
+          alias: row.values["sku"] || null,
+          stockGroupId: group?.id ?? null,
+          unitId: unit.id,
+          hsnSac: row.values["hsnSac"] || null,
+          gstRate: row.values["gstRate"] || "0.00",
+          openingQuantity: row.values["openingQty"] || "0.0000",
+          openingRate: row.values["openingRate"] || "0.00",
+          buyingPrice: row.values["openingRate"] || "0.00",
+          sellingPrice: row.values["sellingPrice"] || "0.00",
+          status: "active" as const,
+        };
+
+        if (existing) {
+          if (duplicateMode === "skip") {
+            skipped += 1;
+            continue;
+          }
+          if (duplicateMode === "update") {
+            await stockMasters.updateItem(gate.scope, existing.id, itemInput);
+            updated += 1;
+            continue;
+          }
+        }
+
+        const createName =
+          existing && duplicateMode === "create"
+            ? `${name} (${row.rowNumber})`
+            : name;
+        await stockMasters.createItem(gate.scope, {
+          ...itemInput,
+          name: createName,
+        });
+        created += 1;
+      }
+    } else if (input.entityType === "opening_balances") {
+      const groups = await listAccountMasters(gate.scope);
+      const ledgerByName = new Map<string, { id: string; groupId: string }>();
+      const groupByName = new Map<string, string>();
+      for (const g of groups) {
+        groupByName.set(g.name.trim().toLowerCase(), g.id);
+        for (const l of g.ledgers) {
+          ledgerByName.set(l.name.trim().toLowerCase(), {
+            id: l.id,
+            groupId: g.id,
+          });
+        }
+      }
+      const fallbackGroupId =
+        groupByName.get("sundry debtors") ??
+        groupByName.get("current assets") ??
+        groups[0]?.id;
+
+      for (const row of transformed.validRows) {
+        const accountName = (row.values["accountName"] ?? "").trim();
+        if (!accountName) continue;
+        const amount = row.values["amount"] || "0.00";
+        const type = ((row.values["drCr"] as "Dr" | "Cr") || "Dr");
+        const existing = ledgerByName.get(accountName.toLowerCase());
+
+        if (existing) {
+          if (duplicateMode === "skip") {
+            skipped += 1;
+            continue;
+          }
+          await setLedgerOpeningBalance(gate.scope, {
+            accountId: existing.id,
+            amount,
+            type,
+          });
+          updated += 1;
+        } else {
+          const targetGroupName = (row.values["group"] ?? "")
+            .trim()
+            .toLowerCase();
+          const groupId =
+            groupByName.get(targetGroupName) ?? fallbackGroupId;
+          if (!groupId) continue;
+          const createdLedger = await createLedger(gate.scope, {
+            name: accountName,
+            groupId,
+            openingBalance: amount,
+            openingBalanceType: type,
+          });
+          ledgerByName.set(accountName.toLowerCase(), {
+            id: createdLedger.id,
+            groupId,
+          });
+          created += 1;
+        }
+      }
+    } else if (input.entityType === "vouchers") {
+      await withTenantTx(
+        dbSql,
+        gate.scope.companyId,
+        gate.scope.userId,
+        async (tx) => {
+          const accounts = await tx
+            .select({
+              id: schema.account.id,
+              name: schema.account.name,
+            })
+            .from(schema.account)
+            .where(eq(schema.account.companyId, gate.scope.companyId));
+          const accountByName = new Map(
+            accounts.map((a) => [a.name.trim().toLowerCase(), a.id]),
+          );
+          const salesAccId =
+            accountByName.get("sales") ??
+            accountByName.get("sales accounts") ??
+            accounts[0]?.id;
+          const purchaseAccId =
+            accountByName.get("purchases") ??
+            accountByName.get("purchase accounts") ??
+            accounts[0]?.id;
+
+          for (const row of transformed.validRows) {
+            const partyName = (row.values["partyName"] ?? "").trim();
+            const amountDec = new Decimal(row.values["amount"] || "0");
+            if (!partyName || amountDec.lte(0)) {
+              skipped += 1;
+              continue;
+            }
+            const partyAccId =
+              accountByName.get(partyName.toLowerCase()) ?? accounts[0]?.id;
+            const vType = (row.values["voucherType"] || "sales").toLowerCase();
+            const counterName = (row.values["counterAccountName"] ?? "")
+              .trim()
+              .toLowerCase();
+            const counterAccId =
+              (counterName ? accountByName.get(counterName) : undefined) ??
+              (vType === "purchase" || vType === "payment"
+                ? purchaseAccId
+                : salesAccId);
+
+            if (!partyAccId || !counterAccId || partyAccId === counterAccId) {
+              skipped += 1;
+              warnings.push(
+                `Row ${row.rowNumber}: Could not resolve distinct ledger accounts for "${partyName}".`,
+              );
+              continue;
+            }
+
+            const isDebitParty =
+              vType === "sales" || vType === "payment" || vType === "debit_note";
+            const amtStr = amountDec.toFixed(2);
+            const rawDate = (row.values["date"] || gate.scope.period.from).trim();
+            const isoDate = /^\d{4}-\d{2}-\d{2}$/.test(rawDate)
+              ? rawDate
+              : gate.scope.period.from;
+
+            const draft = await createDraftVoucher(tx, {
+              companyId: gate.scope.companyId,
+              userId: gate.scope.userId,
+              voucherType:
+                vType === "purchase" ||
+                vType === "receipt" ||
+                vType === "payment" ||
+                vType === "journal" ||
+                vType === "contra"
+                  ? vType
+                  : "sales",
+              voucherNumber: row.values["voucherNumber"] || undefined,
+              date: isoDate,
+              partyName,
+              narration:
+                row.values["narration"] ||
+                `Imported via Universal Importer (${effectiveFilename})`,
+              lines: [
+                {
+                  accountId: partyAccId,
+                  debit: isDebitParty ? amtStr : "0.00",
+                  credit: isDebitParty ? "0.00" : amtStr,
+                },
+                {
+                  accountId: counterAccId,
+                  debit: isDebitParty ? "0.00" : amtStr,
+                  credit: isDebitParty ? amtStr : "0.00",
+                },
+              ],
+            });
+            await postVoucher(
+              tx,
+              gate.scope.companyId,
+              gate.scope.userId,
+              draft.voucher.id,
+            );
+            created += 1;
+          }
+        },
+      );
+    }
+
+    return {
+      ok: true,
+      data: {
+        created,
+        updated,
+        skipped,
+        warnings,
+      },
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      error:
+        err instanceof Error ? err.message : "Could not commit imported rows.",
+    };
+  }
+}
+
+export async function commitSpreadsheetImportAction(input: {
+  content: string;
+  filename: string;
+  templateKind: ImportTemplateKind;
+}): Promise<
+  ActionResult<{
+    created: number;
+    updated: number;
+    skipped: number;
+    warnings: string[];
+  }>
+> {
+  const readRes = UniversalFileReader.read(input.content, {
+    filename: input.filename,
+  });
+  const mapped = FieldMappingEngine.autoMapColumns({
+    entityType: input.templateKind,
+    headers: readRes.headers,
+    sampleRows: readRes.sampleRows,
+  });
+  return commitUniversalImportAction({
+    entityType: input.templateKind,
+    filename: input.filename,
+    text: input.content,
+    columnMap: mapped.columnMap,
+    duplicateMode: "update",
+  });
 }

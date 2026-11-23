@@ -73,6 +73,7 @@ import {
   toSortingState,
 } from "@/lib/data-grid-state";
 import { RECORD_TABLE_LAYOUT } from "@/lib/record-table-layout";
+import { UniversalImportDialog } from "@/components/import/universal-import-dialog";
 
 const POLICIES: { value: NegativeStockPolicy; label: string }[] = [
   { value: "warn", label: "Warn me" },
@@ -583,6 +584,11 @@ export function StockScreen({
           </Button>
           {canWrite && (
             <>
+              <UniversalImportDialog
+                entityType="items"
+                triggerLabel="Import"
+                onSuccess={() => router.refresh()}
+              />
               <Button
                 size="sm"
                 data-primary-cta=""

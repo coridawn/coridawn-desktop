@@ -45,6 +45,8 @@ import {
 } from "@/modules/settings/company-settings-panels";
 import { resolveSettingsEntry } from "@/config/nav-manifest";
 import { companyHref } from "@indisoftpro/config/handles";
+import { ImportHubScreen } from "@/modules/import/import-hub-screen";
+import { listRecentImportJobsAction } from "@/app/(shell)/import/actions";
 
 export default async function SettingsPage({
   params,
@@ -206,6 +208,20 @@ export default async function SettingsPage({
 
         {item.id === "backup" && bundle && (
           <BackupSettingsPanel bundle={bundle} />
+        )}
+
+        {item.id === "migration" && (
+          <ImportHubScreen
+            canWrite={tenant.role !== "viewer"}
+            companyName={
+              tenant.tradeName || tenant.legalName || "Your Company"
+            }
+            recentJobs={
+              (await listRecentImportJobsAction().then((r) =>
+                r.ok ? r.data : [],
+              )) ?? []
+            }
+          />
         )}
 
         {item.id === "messaging" && (
