@@ -402,7 +402,7 @@ function DataGridColumnHeaderInner<TData extends object, TValue>({
             ref={menuTriggerRef}
             render={
               <Button
-                variant="ghost"
+                variant="tertiary"
                 className={headerButtonClassName}
                 disabled={isLoading}
               >
@@ -424,8 +424,8 @@ function DataGridColumnHeaderInner<TData extends object, TValue>({
             )}
           >
             <Button
-              size="icon-sm"
-              variant="ghost"
+              size="icon"
+              variant="tertiary"
               className="rounded-control"
               onClick={(event) => {
                 const scrollArea = event.currentTarget.closest<HTMLElement>(
@@ -457,7 +457,7 @@ function DataGridColumnHeaderInner<TData extends object, TValue>({
     return (
       <div className="-ms-2 flex h-full items-center">
         <Button
-          variant="ghost"
+          variant="tertiary"
           className={headerButtonClassName}
           disabled={isLoading}
           onClick={handleSort}

@@ -78,7 +78,7 @@ export function ReviewPopover({
         render={
           <Button
             type="button"
-            variant="outline"
+            variant="secondary"
             size="sm"
             data-testid="review-issues-trigger"
             className={cn(
@@ -142,8 +142,8 @@ export function ReviewPopover({
             {!isClean && (
               <Button
                 type="button"
-                variant="ghost"
-                size="xs"
+                variant="tertiary"
+                size="sm"
                 onClick={() => setShowHindi((p) => !p)}
               >
                 {showHindi ? "EN" : "हिं"}
@@ -221,8 +221,8 @@ export function ReviewPopover({
                   {canJump && (
                     <Button
                       type="button"
-                      variant="outline"
-                      size="xs"
+                      variant="secondary"
+                      size="sm"
                       onClick={() => handleFocusIssue(issue)}
                       className="shrink-0 gap-1 px-2 text-caption font-medium"
                     >
@@ -243,8 +243,8 @@ export function ReviewPopover({
             </span>
             <Button
               type="button"
-              size="xs"
-              variant="default"
+              size="sm"
+              variant="primary"
               onClick={() => {
                 onOpenChange?.(false);
                 onFixWithIndi();

@@ -163,16 +163,16 @@ export function AiDescribeDialog({
                   <span>Helpful?</span>
                   <Button
                     type="button"
-                    variant={feedbackSent === "up" ? "secondary" : "ghost"}
-                    size="xs"
+                    variant={feedbackSent === "up" ? "secondary" : "tertiary"}
+                    size="sm"
                     onClick={() => handleFeedback("up")}
                   >
                     👍 Yes
                   </Button>
                   <Button
                     type="button"
-                    variant={feedbackSent === "down" ? "secondary" : "ghost"}
-                    size="xs"
+                    variant={feedbackSent === "down" ? "secondary" : "tertiary"}
+                    size="sm"
                     onClick={() => handleFeedback("down")}
                   >
                     👎 No
@@ -221,7 +221,7 @@ export function AiDescribeDialog({
         <DialogFooter>
           <Button
             type="button"
-            variant="ghost"
+            variant="tertiary"
             size="sm"
             onClick={() => onOpenChange(false)}
           >

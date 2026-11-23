@@ -63,7 +63,7 @@ export function RouteSegmentError({
           <span className="text-xs text-muted-foreground">
             {error.message || "An unexpected error occurred while loading data."}
           </span>
-          <Button type="button" size="sm" variant="outline" onClick={reset}>
+          <Button type="button" size="sm" variant="secondary" onClick={reset}>
             <RefreshCwIcon aria-hidden="true" className="size-3.5" />
             Retry
           </Button>

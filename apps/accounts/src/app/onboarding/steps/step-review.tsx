@@ -430,15 +430,15 @@ export function StepReview({
         <Button
           type="button"
           onClick={onBack}
-          size="lg"
-          variant="outline"
+          size="md"
+          variant="secondary"
           className="gap-1.5"
         >
           <ChevronLeftIcon className="size-4" />
           Back
         </Button>
 
-        <Button type="submit" size="lg" variant="solid" className="gap-1.5">
+        <Button type="submit" size="md" variant="primary" className="gap-1.5">
           Next
           <ArrowRightIcon className="size-4" />
         </Button>

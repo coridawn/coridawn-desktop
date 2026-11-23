@@ -34,7 +34,7 @@ export function TallyXmlDownloadButton({
     <Button
       disabled={pending}
       size="sm"
-      variant="outline"
+      variant="secondary"
       onClick={handleDownload}
       loading={pending}
     >

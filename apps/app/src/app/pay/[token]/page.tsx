@@ -201,7 +201,7 @@ export default async function PayPage({ params }: PayPageProps) {
               >
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="secondary"
                   className="w-full h-9 gap-1.5 text-xs font-medium"
                 >
                   <PrinterIcon className="size-3.5" />
@@ -240,7 +240,7 @@ export default async function PayPage({ params }: PayPageProps) {
                       <a href={upiUri} className="w-full mt-1">
                         <Button
                           type="button"
-                          variant="outline"
+                          variant="secondary"
                           className="w-full text-xs font-semibold h-9"
                         >
                           Open in UPI App

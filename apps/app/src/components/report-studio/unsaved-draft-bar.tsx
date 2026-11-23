@@ -62,8 +62,8 @@ export function UnsavedDraftBar({
           <AlertAction className="flex items-center gap-1.5">
             <Button
               type="button"
-              size="xs"
-              variant="outline"
+              size="sm"
+              variant="secondary"
               data-testid="sql-draft-dismiss"
               onClick={onDismissDraft}
             >
@@ -71,7 +71,7 @@ export function UnsavedDraftBar({
             </Button>
             <Button
               type="button"
-              size="xs"
+              size="sm"
               variant="primary"
               data-testid="sql-draft-restore"
               onClick={onRestoreDraft}
@@ -91,8 +91,8 @@ export function UnsavedDraftBar({
           <div className="flex items-center gap-1.5">
             <Button
               type="button"
-              size="xs"
-              variant="outline"
+              size="sm"
+              variant="secondary"
               data-testid="sql-unsaved-discard"
               onClick={onDiscard}
             >
@@ -102,7 +102,7 @@ export function UnsavedDraftBar({
             {canEdit && (
               <Button
                 type="button"
-                size="xs"
+                size="sm"
                 variant="primary"
                 data-testid="sql-unsaved-save"
                 onClick={onOpenSave}
@@ -203,7 +203,7 @@ export function SaveSqlReportDialog({
         <DialogFooter>
           <Button
             type="button"
-            variant="outline"
+            variant="secondary"
             onClick={() => onOpenChange(false)}
           >
             Cancel

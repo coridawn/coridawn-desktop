@@ -27,8 +27,8 @@ export function KpiTile({
           aria-label={`Explain ${kpi.label}`}
           className="ms-auto shrink-0 size-7"
           onClick={() => onExplain(kpi.explainQuestion)}
-          size="icon-xs"
-          variant="ghost"
+          size="icon"
+          variant="tertiary"
         >
           <SparklesIcon
             aria-hidden="true"

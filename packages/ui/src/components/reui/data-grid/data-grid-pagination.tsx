@@ -233,8 +233,8 @@ function DataGridPagination(props: DataGridPaginationProps): JSX.Element {
             {pageCount > 1 && (
               <div className="order-1 flex flex-wrap items-center justify-center gap-1 sm:flex-nowrap">
                 <Button
-                  size="icon-sm"
-                  variant="ghost"
+                  size="icon"
+                  variant="tertiary"
                   className={btnArrowClasses}
                   onClick={() => table.previousPage()}
                   disabled={!table.getCanPreviousPage()}
@@ -250,7 +250,7 @@ function DataGridPagination(props: DataGridPaginationProps): JSX.Element {
                     <Button
                       key={`page-${item.index}`}
                       size="sm"
-                      variant="ghost"
+                      variant="tertiary"
                       aria-label={i18n.labels.goToPage(item.index + 1)}
                       aria-current={
                         pageIndex === item.index ? "page" : undefined
@@ -278,9 +278,9 @@ function DataGridPagination(props: DataGridPaginationProps): JSX.Element {
                        a name saying where. */
                     <Button
                       key={`ellipsis-${item.direction}`}
-                      size="icon-sm"
+                      size="icon"
                       className={btnBaseClasses}
-                      variant="ghost"
+                      variant="tertiary"
                       aria-label={i18n.labels.goToPage(item.target + 1)}
                       onClick={() => table.setPageIndex(item.target)}
                     >
@@ -290,8 +290,8 @@ function DataGridPagination(props: DataGridPaginationProps): JSX.Element {
                 )}
 
                 <Button
-                  size="icon-sm"
-                  variant="ghost"
+                  size="icon"
+                  variant="tertiary"
                   className={btnArrowClasses}
                   onClick={() => table.nextPage()}
                   disabled={!table.getCanNextPage()}

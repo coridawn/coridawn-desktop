@@ -149,7 +149,7 @@ export function ReportDocument({
               />
               <Button
                 size="sm"
-                variant="outline"
+                variant="secondary"
                 onClick={() => setIsEditingTitle(false)}
                 aria-label="Save title"
               >
@@ -164,8 +164,8 @@ export function ReportDocument({
               {!shared && (
                 <Button
                   type="button"
-                  variant="ghost"
-                  size="icon-xs"
+                  variant="tertiary"
+                  size="icon"
                   onClick={() => setIsEditingTitle(true)}
                   aria-label="Edit title"
                   className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-foreground transition-opacity"

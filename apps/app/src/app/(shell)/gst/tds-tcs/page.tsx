@@ -27,7 +27,7 @@ export default async function TdsTcsPage() {
   const header = (
     <SceneHeader
       actions={
-        <Button variant="ghost" size="sm" render={<Link href="/gst" />}>
+        <Button variant="tertiary" size="sm" render={<Link href="/gst" />}>
           Back to tax summary
         </Button>
       }

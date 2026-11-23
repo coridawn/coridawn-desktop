@@ -112,8 +112,8 @@ function SortableStarredRow({
     >
       <Button
         type="button"
-        variant="ghost"
-        size="icon-xs"
+        variant="tertiary"
+        size="icon"
         aria-label={`Drag to reorder ${item.label}`}
         className="size-6 shrink-0 cursor-grab text-muted-foreground hover:text-foreground active:cursor-grabbing"
         {...attributes}
@@ -149,8 +149,8 @@ function SortableStarredRow({
             />
             <Button
               type="button"
-              variant="ghost"
-              size="icon-xs"
+              variant="tertiary"
+              size="icon"
               aria-label="Save label"
               onClick={() => void commitRename()}
             >
@@ -158,8 +158,8 @@ function SortableStarredRow({
             </Button>
             <Button
               type="button"
-              variant="ghost"
-              size="icon-xs"
+              variant="tertiary"
+              size="icon"
               aria-label="Cancel rename"
               onClick={() => {
                 setEditing(false);
@@ -204,8 +204,8 @@ function SortableStarredRow({
       <div className="flex items-center gap-1 shrink-0">
         <Button
           type="button"
-          variant="ghost"
-          size="icon-xs"
+          variant="tertiary"
+          size="icon"
           disabled={index === 0}
           aria-label={`Move ${item.label} up`}
           onClick={() => onMove(index, -1)}
@@ -214,8 +214,8 @@ function SortableStarredRow({
         </Button>
         <Button
           type="button"
-          variant="ghost"
-          size="icon-xs"
+          variant="tertiary"
+          size="icon"
           disabled={index === total - 1}
           aria-label={`Move ${item.label} down`}
           onClick={() => onMove(index, 1)}
@@ -224,8 +224,8 @@ function SortableStarredRow({
         </Button>
         <Button
           type="button"
-          variant="ghost"
-          size="icon-xs"
+          variant="tertiary"
+          size="icon"
           aria-label={`Rename ${item.label}`}
           onClick={() => setEditing(true)}
         >
@@ -233,8 +233,8 @@ function SortableStarredRow({
         </Button>
         <Button
           type="button"
-          variant="ghost"
-          size="icon-xs"
+          variant="tertiary"
+          size="icon"
           aria-label={`Remove ${item.label} from Starred`}
           onClick={() => void onRemove(item.targetKey)}
           className="text-muted-foreground hover:text-destructive"
@@ -350,7 +350,7 @@ export function StarredManagerModal(): React.ReactElement | null {
         <DialogFooter>
           <Button
             type="button"
-            variant="outline"
+            variant="secondary"
             onClick={() => setStarredManagerOpen(false)}
           >
             Done

@@ -320,7 +320,7 @@ export function BusinessProfileDialog({
                     />
                     <Button
                       type="button"
-                      variant="outline"
+                      variant="secondary"
                       size="sm"
                       onClick={() => logoInputRef.current?.click()}
                       className="gap-1.5"
@@ -331,8 +331,8 @@ export function BusinessProfileDialog({
                     {logoUrl && (
                       <Button
                         type="button"
-                        variant="ghost"
-                        size="icon-sm"
+                        variant="tertiary"
+                        size="icon"
                         aria-label="Remove logo"
                         onClick={() => setLogoUrl(null)}
                         className="text-destructive hover:bg-destructive/10 hover:text-destructive"
@@ -589,8 +589,8 @@ export function BusinessProfileDialog({
 
                   <Button
                     type="button"
-                    variant="outline"
-                    size="xs"
+                    variant="secondary"
+                    size="sm"
                     onClick={() => setSignatureModalOpen(true)}
                     className="gap-2 text-xs h-7 text-info-foreground hover:text-info"
                   >
@@ -696,7 +696,7 @@ export function BusinessProfileDialog({
             <DialogFooter>
               <Button
                 type="button"
-                variant="outline"
+                variant="secondary"
                 size="sm"
                 onClick={() => onOpenChange(false)}
                 disabled={isSaving}
@@ -705,7 +705,7 @@ export function BusinessProfileDialog({
               </Button>
               <Button
                 type="submit"
-                variant="solid"
+                variant="primary"
                 size="sm"
                 loading={isSaving}
               >

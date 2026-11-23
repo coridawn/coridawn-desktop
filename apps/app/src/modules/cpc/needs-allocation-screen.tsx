@@ -257,7 +257,7 @@ export function NeedsAllocationScreen({
           <Button
             type="button"
             size="sm"
-            variant="outline"
+            variant="secondary"
             onClick={loadQueue}
             disabled={loading}
           >
@@ -266,7 +266,7 @@ export function NeedsAllocationScreen({
           </Button>
           <Button
             size="sm"
-            variant="outline"
+            variant="secondary"
             render={<Link href="/accounting/cost-centres" />}
           >
             Cost centres
@@ -361,7 +361,7 @@ export function NeedsAllocationScreen({
               <Button
                 type="button"
                 size="sm"
-                variant="outline"
+                variant="secondary"
                 onClick={loadQueue}
               >
                 Apply filters
@@ -417,7 +417,7 @@ export function NeedsAllocationScreen({
               <Alert variant="error">
                 <AlertTitle>Could not load exception queue</AlertTitle>
                 <AlertDescription>{errorMsg}</AlertDescription>
-                <Button size="sm" variant="outline" onClick={loadQueue}>
+                <Button size="sm" variant="secondary" onClick={loadQueue}>
                   Retry
                 </Button>
               </Alert>
@@ -440,7 +440,7 @@ export function NeedsAllocationScreen({
                 </EmptyHeader>
                 <Button
                   size="sm"
-                  variant="outline"
+                  variant="secondary"
                   render={<Link href="/vouchers" />}
                 >
                   Browse vouchers
@@ -602,8 +602,8 @@ export function NeedsAllocationScreen({
                           {canReclassify && hasSuggestion && (
                             <Button
                               type="button"
-                              size="xs"
-                              variant="outline"
+                              size="sm"
+                              variant="secondary"
                               disabled={busyLineId === item.voucherLineId}
                               onClick={() => handleAcceptSuggestion(item)}
                               title={item.suggestionLabel ?? undefined}

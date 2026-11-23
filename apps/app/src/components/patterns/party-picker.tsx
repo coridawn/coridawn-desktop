@@ -390,7 +390,7 @@ export function PartyPicker({
               <Button
                 type="button"
                 size="sm"
-                variant="outline"
+                variant="secondary"
                 disabled={creating}
                 onClick={() => setCreateOpen(false)}
               >

@@ -365,7 +365,7 @@ export function PaymentSection({
               <div className="voucher-no-print flex items-center gap-1.5">
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="secondary"
                   size="sm"
                   data-testid="payment-match-by-amount"
                   onClick={() => {
@@ -386,7 +386,7 @@ export function PaymentSection({
                 </Button>
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="secondary"
                   size="sm"
                   onClick={() => {
                     const next = allocateOldestFirst(openBills, amount);
@@ -397,7 +397,7 @@ export function PaymentSection({
                 </Button>
                 <Button
                   type="button"
-                  variant="ghost"
+                  variant="tertiary"
                   size="sm"
                   onClick={() => {
                     onAmountChange(allocatedSum.toFixed(2));
@@ -577,7 +577,7 @@ export function PaymentSection({
               </Label>
               <Button
                 type="button"
-                variant="ghost"
+                variant="tertiary"
                 size="sm"
                 onClick={() => onAmountPaidNowChange(invoiceTotal)}
               >

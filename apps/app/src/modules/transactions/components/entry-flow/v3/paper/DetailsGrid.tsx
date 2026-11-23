@@ -271,8 +271,8 @@ export function DetailsGrid({
               <span className="text-label text-paper-label">Buyer PO #</span>
               <Button
                 type="button"
-                variant="ghost"
-                size="icon-xs"
+                variant="tertiary"
+                size="icon"
                 onClick={() => {
                   onPoNumberChange("");
                   setShowPoInput(false);
@@ -315,8 +315,8 @@ export function DetailsGrid({
               </span>
               <Button
                 type="button"
-                variant="ghost"
-                size="icon-xs"
+                variant="tertiary"
+                size="icon"
                 onClick={() => {
                   onTransportDetailsChange({});
                   setShowTransport(false);

@@ -566,8 +566,8 @@ export function HomeCanvasWorkspace({
               </FrameDescription>
             </div>
             <Button
-              size="xs"
-              variant="ghost"
+              size="sm"
+              variant="tertiary"
               render={<Link href={hrefFor("/purchases/orders")} />}
             >
               All POs
@@ -614,8 +614,8 @@ export function HomeCanvasWorkspace({
               </FrameDescription>
             </div>
             <Button
-              size="xs"
-              variant="ghost"
+              size="sm"
+              variant="tertiary"
               render={<Link href={hrefFor("/items")} />}
             >
               Items
@@ -668,8 +668,8 @@ export function HomeCanvasWorkspace({
           </FrameHeader>
           <FramePanel>
             <Button
-              size="xs"
-              variant="outline"
+              size="sm"
+              variant="secondary"
               render={<Link href={hrefFor("/accounting/cost-centres")} />}
             >
               Configure centres
@@ -723,7 +723,7 @@ export function HomeCanvasWorkspace({
           <Button
             type="button"
             size="sm"
-            variant="outline"
+            variant="secondary"
             render={<Link href={hrefFor("/reports/studio")} />}
           >
             <BarChart3Icon className="size-3.5" aria-hidden="true" />
@@ -735,7 +735,7 @@ export function HomeCanvasWorkspace({
               <Button
                 type="button"
                 size="sm"
-                variant="outline"
+                variant="secondary"
                 onClick={() => setWizardOpen(true)}
               >
                 <PlusIcon className="size-3.5" aria-hidden="true" />
@@ -744,7 +744,7 @@ export function HomeCanvasWorkspace({
               <Button
                 type="button"
                 size="sm"
-                variant={editMode ? "primary" : "outline"}
+                variant={editMode ? "primary" : "secondary"}
                 onClick={() => {
                   if (editMode) {
                     void handleSaveLayout();
@@ -778,8 +778,8 @@ export function HomeCanvasWorkspace({
           <div className="flex flex-wrap items-center gap-1.5">
             <Button
               type="button"
-              size="xs"
-              variant="outline"
+              size="sm"
+              variant="secondary"
               disabled={!canUndo}
               onClick={handleUndo}
               aria-label="Undo canvas change"
@@ -789,8 +789,8 @@ export function HomeCanvasWorkspace({
             </Button>
             <Button
               type="button"
-              size="xs"
-              variant="outline"
+              size="sm"
+              variant="secondary"
               disabled={!canRedo}
               onClick={handleRedo}
               aria-label="Redo canvas change"
@@ -800,8 +800,8 @@ export function HomeCanvasWorkspace({
             </Button>
             <Button
               type="button"
-              size="xs"
-              variant="outline"
+              size="sm"
+              variant="secondary"
               onClick={() => setGalleryOpen(true)}
             >
               <ColumnsIcon className="size-3.5" aria-hidden="true" />
@@ -809,8 +809,8 @@ export function HomeCanvasWorkspace({
             </Button>
             <Button
               type="button"
-              size="xs"
-              variant="ghost"
+              size="sm"
+              variant="tertiary"
               onClick={() => setEditMode(false)}
             >
               Cancel
@@ -891,8 +891,8 @@ export function HomeCanvasWorkspace({
                     </span>
                     <Button
                       type="button"
-                      size="icon-xs"
-                      variant="ghost"
+                      size="icon"
+                      variant="tertiary"
                       aria-label={`Move ${placement.cardKey} earlier`}
                       onClick={() => moveCard(placement.id, -1)}
                     >
@@ -900,8 +900,8 @@ export function HomeCanvasWorkspace({
                     </Button>
                     <Button
                       type="button"
-                      size="icon-xs"
-                      variant="ghost"
+                      size="icon"
+                      variant="tertiary"
                       aria-label={`Move ${placement.cardKey} later`}
                       onClick={() => moveCard(placement.id, 1)}
                     >
@@ -913,9 +913,9 @@ export function HomeCanvasWorkspace({
                       <Button
                         key={span}
                         type="button"
-                        size="xs"
+                        size="sm"
                         variant={
-                          placement.colSpan === span ? "primary" : "ghost"
+                          placement.colSpan === span ? "primary" : "tertiary"
                         }
                         onClick={() =>
                           pushCards(
@@ -932,8 +932,8 @@ export function HomeCanvasWorkspace({
                     ))}
                     <Button
                       type="button"
-                      size="icon-xs"
-                      variant="ghost"
+                      size="icon"
+                      variant="tertiary"
                       aria-label={`Hide ${placement.cardKey}`}
                       onClick={() => removeCard(placement.id)}
                     >
@@ -958,8 +958,8 @@ export function HomeCanvasWorkspace({
                       {canEdit && (
                         <Button
                           type="button"
-                          size="icon-xs"
-                          variant="ghost"
+                          size="icon"
+                          variant="tertiary"
                           aria-label={`Delete custom card ${customCard.title}`}
                           onClick={() =>
                             void handleDeleteCustomCard(customCard.id)
@@ -981,8 +981,8 @@ export function HomeCanvasWorkspace({
               {editMode && (
                 <Button
                   type="button"
-                  size="icon-xs"
-                  variant="ghost"
+                  size="icon"
+                  variant="tertiary"
                   aria-label={`Resize ${placement.cardKey} width`}
                   onPointerDown={(e) => {
                     e.preventDefault();
@@ -1036,8 +1036,8 @@ export function HomeCanvasWorkspace({
                   ) : (
                     <Button
                       type="button"
-                      size="xs"
-                      variant="outline"
+                      size="sm"
+                      variant="secondary"
                       onClick={() => addBuiltinCard(def.key)}
                     >
                       Add
@@ -1207,7 +1207,7 @@ export function HomeCanvasWorkspace({
             <DialogFooter>
               <Button
                 type="button"
-                variant="outline"
+                variant="secondary"
                 onClick={() => setWizardOpen(false)}
               >
                 Cancel

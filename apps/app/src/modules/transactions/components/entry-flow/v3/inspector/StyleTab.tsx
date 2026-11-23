@@ -85,7 +85,7 @@ export function StyleTab({
               <Button
                 key={tpl.id}
                 type="button"
-                variant={isSelected ? "secondary" : "ghost"}
+                variant={isSelected ? "secondary" : "tertiary"}
                 data-testid={`inspector-template-${tpl.id}`}
                 onClick={() =>
                   handleSelectTemplate(tpl.id as CanonicalTemplateId)
@@ -115,8 +115,8 @@ export function StyleTab({
           {onOpenGallery && (
             <Button
               type="button"
-              variant="outline"
-              size="xs"
+              variant="secondary"
+              size="sm"
               onClick={onOpenGallery}
               className="h-control-compact flex-1 text-caption gap-1.5 font-medium"
             >
@@ -128,8 +128,8 @@ export function StyleTab({
           {onOpenEditor && (
             <Button
               type="button"
-              variant="outline"
-              size="xs"
+              variant="secondary"
+              size="sm"
               onClick={onOpenEditor}
               className="h-control-compact flex-1 text-caption gap-1.5 font-medium"
             >

@@ -301,7 +301,7 @@ export function UniversalImportDialog({
     <>
       <Button
         type="button"
-        variant="outline"
+        variant="secondary"
         size="sm"
         disabled={disabled}
         onClick={() => setOpen(true)}
@@ -330,7 +330,7 @@ export function UniversalImportDialog({
               <div className="flex flex-wrap items-center gap-2">
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="secondary"
                   size="sm"
                   onClick={handleDownloadSmartXlsx}
                 >
@@ -339,7 +339,7 @@ export function UniversalImportDialog({
                 </Button>
                 <Button
                   type="button"
-                  variant="ghost"
+                  variant="tertiary"
                   size="sm"
                   onClick={handleDownloadCsvTemplate}
                 >
@@ -400,7 +400,7 @@ export function UniversalImportDialog({
                     />
                     <Button
                       type="button"
-                      variant="outline"
+                      variant="secondary"
                       disabled={busy || committing || !googleSheetUrl.trim()}
                       onClick={() =>
                         void runPreview({ nextUrl: googleSheetUrl })
@@ -428,7 +428,7 @@ export function UniversalImportDialog({
                   <Button
                     type="button"
                     size="sm"
-                    variant="outline"
+                    variant="secondary"
                     onClick={() => void runPreview()}
                   >
                     <RefreshCwIcon aria-hidden="true" className="size-3.5" />
@@ -714,21 +714,20 @@ export function UniversalImportDialog({
           <DialogFooter>
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               onClick={() => setOpen(false)}
             >
               Close
             </Button>
             <Button
               type="button"
+              variant="primary"
               disabled={!preview || busy || committing}
               loading={committing}
               onClick={() => void handleCommit()}
             >
               <UploadIcon aria-hidden="true" className="size-3.5" />
-              {committing
-                ? "Importing rows..."
-                : `Import ${preview?.totalRows ?? 0} Row${preview?.totalRows === 1 ? "" : "s"}`}
+              {`Import ${preview?.totalRows ?? 0} Row${preview?.totalRows === 1 ? "" : "s"}`}
             </Button>
           </DialogFooter>
         </DialogPopup>

@@ -608,7 +608,7 @@ export function BudgetsWorkspace({
             <span>{loadError}</span>
             <Button
               size="sm"
-              variant="outline"
+              variant="secondary"
               onClick={() => void loadSelectedBudget(selectedBudgetId)}
             >
               Retry
@@ -676,7 +676,7 @@ export function BudgetsWorkspace({
               {isDraft && canManageBudgets && (
                 <>
                   <Button
-                    variant="outline"
+                    variant="secondary"
                     onClick={handleAddLine}
                     disabled={busyAction}
                   >
@@ -703,7 +703,7 @@ export function BudgetsWorkspace({
               )}
               {detail.status === "approved" && canApproveBudgets && (
                 <Button
-                  variant="outline"
+                  variant="secondary"
                   onClick={() => void handleLock()}
                   disabled={busyAction}
                 >
@@ -713,7 +713,7 @@ export function BudgetsWorkspace({
               )}
               {detail.status !== "draft" && canManageBudgets && (
                 <Button
-                  variant="outline"
+                  variant="secondary"
                   onClick={() => {
                     setRevLabel(`Rev ${detail.version}`);
                     setReviseOpen(true);
@@ -903,16 +903,16 @@ export function BudgetsWorkspace({
                                 <TableCell className="text-right">
                                   <div className="flex items-center justify-end gap-1">
                                     <Button
-                                      size="icon-xs"
-                                      variant="ghost"
+                                      size="icon"
+                                      variant="tertiary"
                                       title="Phase monthly amounts"
                                       onClick={() => openPhasingForLine(line)}
                                     >
                                       <CalculatorIcon className="size-3.5" />
                                     </Button>
                                     <Button
-                                      size="icon-xs"
-                                      variant="ghost"
+                                      size="icon"
+                                      variant="tertiary"
                                       title="Remove line"
                                       onClick={() =>
                                         handleRemoveLine(line.clientKey)
@@ -968,7 +968,7 @@ export function BudgetsWorkspace({
                   </div>
                   <Button
                     size="sm"
-                    variant="outline"
+                    variant="secondary"
                     onClick={() =>
                       void loadVariance(detail.id, includeCommittedPos)
                     }
@@ -1269,7 +1269,7 @@ export function BudgetsWorkspace({
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setCreateOpen(false)}>
+            <Button variant="secondary" onClick={() => setCreateOpen(false)}>
               Cancel
             </Button>
             <Button
@@ -1367,7 +1367,7 @@ export function BudgetsWorkspace({
             )}
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setPhasingTargetKey(null)}>
+            <Button variant="secondary" onClick={() => setPhasingTargetKey(null)}>
               Cancel
             </Button>
             <Button
@@ -1400,7 +1400,7 @@ export function BudgetsWorkspace({
             />
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setReviseOpen(false)}>
+            <Button variant="secondary" onClick={() => setReviseOpen(false)}>
               Cancel
             </Button>
             <Button

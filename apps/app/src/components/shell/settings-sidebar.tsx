@@ -88,7 +88,7 @@ export function SettingsSidebar({
           {/* Back header */}
           <Button
             type="button"
-            variant="ghost"
+            variant="tertiary"
             size="sm"
             onClick={leaveSettings}
             aria-label="Settings — Back to app"
@@ -126,8 +126,8 @@ export function SettingsSidebar({
             {query && (
               <Button
                 type="button"
-                variant="ghost"
-                size="icon-xs"
+                variant="tertiary"
+                size="icon"
                 onClick={() => setQuery("")}
                 aria-label="Clear search"
                 className="absolute right-2 size-4 rounded-full p-0 text-shell-text-muted hover:bg-transparent hover:text-white z-10"

@@ -280,7 +280,7 @@ export function CompanySwitcherPopover({
     mode === "rail" ? (
       <Button
         type="button"
-        variant="ghost"
+        variant="tertiary"
         size="icon"
         data-testid="company-switcher-trigger"
         aria-label={
@@ -300,7 +300,7 @@ export function CompanySwitcherPopover({
     ) : (
       <Button
         type="button"
-        variant="ghost"
+        variant="tertiary"
         data-testid="company-switcher-trigger"
         className={cn(
           "h-auto w-auto max-w-40 justify-between gap-2 rounded-nav px-2 py-1.5 text-left font-normal transition-colors duration-fast hover:bg-shell-nav-hover-bg focus-visible:ring-2 focus-visible:ring-white/40",
@@ -345,7 +345,7 @@ export function CompanySwitcherPopover({
             <Button
               key={c.id}
               type="button"
-              variant="ghost"
+              variant="tertiary"
               size="sm"
               disabled={switchingId !== null}
               onClick={() => handleSwitch(c.id)}
@@ -386,7 +386,7 @@ export function CompanySwitcherPopover({
 
           <Button
             type="button"
-            variant="ghost"
+            variant="tertiary"
             size="sm"
             className="h-8 w-full justify-start text-left rounded-xl"
             render={
@@ -405,7 +405,7 @@ export function CompanySwitcherPopover({
           {companies.length > 1 && (
             <Button
               type="button"
-              variant="ghost"
+              variant="tertiary"
               size="sm"
               className="h-8 w-full justify-start text-left rounded-xl text-muted-foreground"
               render={<Link href="/choose" onClick={() => setOpen(false)} />}
@@ -421,7 +421,7 @@ export function CompanySwitcherPopover({
         <div className="flex flex-col gap-0.5">
           <Button
             type="button"
-            variant="ghost"
+            variant="tertiary"
             size="sm"
             className="w-full justify-start gap-2.5 rounded-xl px-2.5 font-normal"
             render={
@@ -439,7 +439,7 @@ export function CompanySwitcherPopover({
           </Button>
           <Button
             type="button"
-            variant="ghost"
+            variant="tertiary"
             size="sm"
             className="w-full justify-start gap-2.5 rounded-xl px-2.5 font-normal"
             render={
@@ -483,7 +483,7 @@ export function CompanySwitcherPopover({
 
         <Button
           type="button"
-          variant="ghost"
+          variant="tertiary"
           size="sm"
           onClick={handleSignOut}
           className="w-full justify-start gap-2.5 rounded-xl px-2.5 font-normal text-foreground"

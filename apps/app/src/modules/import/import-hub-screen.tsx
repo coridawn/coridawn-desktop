@@ -679,7 +679,7 @@ export function ImportHubScreen({
                     <Button
                       type="button"
                       size="sm"
-                      variant="outline"
+                      variant="secondary"
                       onClick={handleErpUpload}
                     >
                       <RefreshCwIcon aria-hidden="true" className="size-3.5" />
@@ -767,12 +767,13 @@ export function ImportHubScreen({
               <div className="flex flex-wrap items-center gap-3">
                 <Button
                   type="button"
-                  variant="outline"
-                  disabled={bridgeTesting || bridgeSyncing}
+                  variant="secondary"
+                  disabled={bridgeSyncing}
+                  loading={bridgeTesting}
                   onClick={handleTestTallyBridge}
                 >
                   <RefreshCwIcon aria-hidden="true" className="size-3.5" />
-                  {bridgeTesting ? "Testing connection..." : "Test Connection"}
+                  Test Connection
                 </Button>
                 {bridgeVersion && (
                   <Badge variant="success-light">
@@ -840,36 +841,30 @@ export function ImportHubScreen({
                   <div className="flex flex-wrap items-center gap-3">
                     <Button
                       type="button"
-                      variant="outline"
-                      disabled={
-                        bridgePreviewing ||
-                        bridgeSyncing ||
-                        !selectedBridgeCompany
-                      }
+                      variant="secondary"
+                      disabled={bridgeSyncing || !selectedBridgeCompany}
+                      loading={bridgePreviewing}
                       onClick={handlePreviewTallyBridge}
                     >
                       <SpreadsheetIcon
                         aria-hidden="true"
                         className="size-3.5"
                       />
-                      {bridgePreviewing
-                        ? "Sampling Tally Masters..."
-                        : "Preview Tally Data & Checksum"}
+                      Preview Tally Data &amp; Checksum
                     </Button>
                     <Button
                       type="button"
+                      variant="primary"
                       disabled={
                         !canWrite ||
-                        bridgeSyncing ||
                         !selectedBridgeCompany ||
                         (!bridgeIncludeMasters && !bridgeIncludeVouchers)
                       }
+                      loading={bridgeSyncing}
                       onClick={handleRunTallyBridgeSync}
                     >
                       <UploadIcon aria-hidden="true" className="size-3.5" />
-                      {bridgeSyncing
-                        ? "Extracting Masters & Vouchers..."
-                        : "Extract & Stage to Import Centre"}
+                      Extract &amp; Stage to Import Centre
                     </Button>
                   </div>
 
@@ -945,7 +940,7 @@ export function ImportHubScreen({
                     <Button
                       type="button"
                       size="sm"
-                      variant="outline"
+                      variant="secondary"
                       onClick={
                         bridgeVersion
                           ? handleRunTallyBridgeSync
@@ -975,7 +970,7 @@ export function ImportHubScreen({
             <CardPanel className="flex flex-wrap items-center gap-2">
               <Button
                 type="button"
-                variant="outline"
+                variant="secondary"
                 size="sm"
                 onClick={() => handleDownloadSmartXlsx("parties")}
               >
@@ -984,7 +979,7 @@ export function ImportHubScreen({
               </Button>
               <Button
                 type="button"
-                variant="outline"
+                variant="secondary"
                 size="sm"
                 onClick={() => handleDownloadSmartXlsx("items")}
               >
@@ -993,7 +988,7 @@ export function ImportHubScreen({
               </Button>
               <Button
                 type="button"
-                variant="outline"
+                variant="secondary"
                 size="sm"
                 onClick={() => handleDownloadSmartXlsx("opening_balances")}
               >
@@ -1002,7 +997,7 @@ export function ImportHubScreen({
               </Button>
               <Button
                 type="button"
-                variant="ghost"
+                variant="tertiary"
                 size="sm"
                 onClick={() => handleDownloadTemplate("parties")}
               >
@@ -1011,7 +1006,7 @@ export function ImportHubScreen({
               </Button>
               <Button
                 type="button"
-                variant="ghost"
+                variant="tertiary"
                 size="sm"
                 onClick={() => handleDownloadTemplate("items")}
               >
@@ -1020,7 +1015,7 @@ export function ImportHubScreen({
               </Button>
               <Button
                 type="button"
-                variant="ghost"
+                variant="tertiary"
                 size="sm"
                 onClick={() => handleDownloadTemplate("opening_balances")}
               >
@@ -1092,7 +1087,7 @@ export function ImportHubScreen({
                     <Button
                       type="button"
                       size="sm"
-                      variant="outline"
+                      variant="secondary"
                       onClick={() => void handlePreviewCsv(csvFile, csvKind)}
                     >
                       <RefreshCwIcon aria-hidden="true" className="size-3.5" />
@@ -1207,7 +1202,7 @@ export function ImportHubScreen({
                     <Button
                       type="button"
                       size="sm"
-                      variant="outline"
+                      variant="secondary"
                       onClick={handleExportTallyDayBook}
                     >
                       <RefreshCwIcon aria-hidden="true" className="size-3.5" />
@@ -1262,7 +1257,7 @@ export function ImportHubScreen({
                   </div>
                   <Button
                     size="sm"
-                    variant="outline"
+                    variant="secondary"
                     render={<Link href={`/import/${job.id}`} />}
                   >
                     Open Centre

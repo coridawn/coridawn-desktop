@@ -783,16 +783,16 @@ export function PartiesScreen({
             onClick={(e) => e.stopPropagation()}
           >
             <Button
-              size="xs"
-              variant="ghost"
+              size="sm"
+              variant="tertiary"
               onClick={() => setEditing(row.original)}
             >
               <EditIcon aria-hidden="true" className="size-3.5" />
               Edit
             </Button>
             <Button
-              size="xs"
-              variant="outline"
+              size="sm"
+              variant="secondary"
               render={
                 <Link
                   href={
@@ -1021,7 +1021,7 @@ export function PartiesScreen({
             <>
               <Button
                 size="sm"
-                variant="outline"
+                variant="secondary"
                 disabled={bulkVerifying}
                 onClick={() => {
                   startBulkVerify(async () => {
@@ -1042,14 +1042,14 @@ export function PartiesScreen({
               </Button>
               <Button
                 size="sm"
-                variant="outline"
+                variant="secondary"
                 onClick={() => setImportOpen(true)}
               >
                 Import CSV/Excel
               </Button>
               <Button
                 primaryCta
-                size="default"
+                size="md"
                 onClick={() => setCreateOpen(true)}
               >
                 New party
@@ -1082,8 +1082,8 @@ export function PartiesScreen({
             {selectedIds.length === 2 && canWrite && (
               <Button
                 type="button"
-                size="xs"
-                variant="outline"
+                size="sm"
+                variant="secondary"
                 disabled={merging}
                 onClick={handleMergeSelected}
               >
@@ -1092,8 +1092,8 @@ export function PartiesScreen({
             )}
             <Button
               type="button"
-              size="xs"
-              variant="outline"
+              size="sm"
+              variant="secondary"
               onClick={() =>
                 exportCsv(
                   filteredRows.filter((party) =>
@@ -1107,7 +1107,7 @@ export function PartiesScreen({
             <Button
               type="button"
               size="sm"
-              variant="ghost"
+              variant="tertiary"
               onClick={() => setSelectedIds([])}
             >
               Clear
@@ -1129,8 +1129,8 @@ export function PartiesScreen({
                 </p>
                 <Button
                   type="button"
-                  size="xs"
-                  variant="outline"
+                  size="sm"
+                  variant="secondary"
                   onClick={() => {
                     setSearch("");
                     setActiveFilters([]);
@@ -1759,7 +1759,7 @@ export function EditPartyDialog({
                   <Button
                     type="button"
                     size="sm"
-                    variant="outline"
+                    variant="secondary"
                     disabled={lookingUp || !(form.gstin ?? "").trim()}
                     onClick={() => autoFetchGstin(false)}
                   >
@@ -1768,7 +1768,7 @@ export function EditPartyDialog({
                   <Button
                     type="button"
                     size="sm"
-                    variant="ghost"
+                    variant="tertiary"
                     disabled={lookingUp || !(form.gstin ?? "").trim()}
                     onClick={() => autoFetchGstin(true)}
                   >
@@ -1867,7 +1867,7 @@ export function EditPartyDialog({
                   <Button
                     type="button"
                     size="sm"
-                    variant="outline"
+                    variant="secondary"
                     disabled={
                       bankVerifyBusy ||
                       (form.bankIfsc ?? "").trim().length !== 11 ||
@@ -1906,7 +1906,7 @@ export function EditPartyDialog({
                   <Button
                     type="button"
                     size="sm"
-                    variant="outline"
+                    variant="secondary"
                     disabled={
                       ifscBusy || (form.bankIfsc ?? "").trim().length !== 11
                     }
@@ -1943,7 +1943,7 @@ export function EditPartyDialog({
                   <Button
                     type="button"
                     size="sm"
-                    variant="outline"
+                    variant="secondary"
                     disabled={
                       panVerifyBusy || (form.pan ?? "").trim().length !== 10
                     }
@@ -1981,7 +1981,7 @@ export function EditPartyDialog({
                   <Button
                     type="button"
                     size="sm"
-                    variant="outline"
+                    variant="secondary"
                     disabled={
                       udyamVerifyBusy || !(form.msmeNumber ?? "").trim()
                     }
@@ -2146,7 +2146,7 @@ export function EditPartyDialog({
         <DialogFooter>
           <Button
             size="sm"
-            variant="outline"
+            variant="secondary"
             onClick={() => onOpenChange(false)}
           >
             Cancel
@@ -2321,7 +2321,7 @@ function ImportDialog({
         <DialogFooter>
           <Button
             size="sm"
-            variant="outline"
+            variant="secondary"
             onClick={() => onOpenChange(false)}
           >
             Done

@@ -86,7 +86,7 @@ export function TabNavigation() {
           <Button
             key={t.id}
             type="button"
-            variant="ghost"
+            variant="tertiary"
             size="sm"
             onClick={() => dispatch({ type: "SET_ACTIVE_TAB", tab: t.id })}
             className={`group relative flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${

@@ -183,7 +183,7 @@ export function InlineDatePicker({
           <Button
             id={id}
             type="button"
-            variant="ghost"
+            variant="tertiary"
             data-testid={dataTestId}
             aria-label={ariaLabel}
             className={cn(
@@ -256,7 +256,7 @@ export function InlineDatePicker({
                 </div>
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="secondary"
                   size="sm"
                   disabled={customDate === null}
                   onClick={applyCustomDays}

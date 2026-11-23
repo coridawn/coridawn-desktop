@@ -45,8 +45,8 @@ export function RightPanel({
       <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
         <div className="flex items-center gap-1 bg-surface-secondary rounded-control border border-border-subdued p-0.5">
           <Button
-            size="xs"
-            variant={activeTab === "assistant" ? "secondary" : "ghost"}
+            size="sm"
+            variant={activeTab === "assistant" ? "secondary" : "tertiary"}
             onClick={() => onTabChange?.("assistant")}
             className="gap-1.5"
             aria-label="Assistant tab"
@@ -55,8 +55,8 @@ export function RightPanel({
             <span>Assistant</span>
           </Button>
           <Button
-            size="xs"
-            variant={activeTab === "activity" ? "secondary" : "ghost"}
+            size="sm"
+            variant={activeTab === "activity" ? "secondary" : "tertiary"}
             onClick={() => onTabChange?.("activity")}
             className="gap-1.5"
             aria-label="Activity tab"
@@ -67,8 +67,8 @@ export function RightPanel({
         </div>
 
         <Button
-          size="icon-xs"
-          variant="ghost"
+          size="icon"
+          variant="tertiary"
           onClick={() => onOpenChange(false)}
           aria-label="Close assistant"
         >

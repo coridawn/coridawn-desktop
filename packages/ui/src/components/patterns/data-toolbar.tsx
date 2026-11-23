@@ -208,8 +208,8 @@ export function DataToolbar({
               {search && search.length > 0 && (
                 <Button
                   type="button"
-                  size="icon-xs"
-                  variant="ghost"
+                  size="icon"
+                  variant="tertiary"
                   aria-label="Clear search"
                   onClick={() => onSearchChange("")}
                   className="absolute right-1 top-1/2 -translate-y-1/2"
@@ -236,8 +236,8 @@ export function DataToolbar({
                         <Button
                           key={s.token}
                           type="button"
-                          size="xs"
-                          variant="outline"
+                          size="sm"
+                          variant="secondary"
                           onMouseDown={(e) => {
                             e.preventDefault();
                             const prefix = search?.trim()
@@ -276,7 +276,7 @@ export function DataToolbar({
                   <Button
                     type="button"
                     size="sm"
-                    variant="outline"
+                    variant="secondary"
                     aria-label="Sort options"
                   >
                     <ArrowUpDownIcon className="size-3.5" />
@@ -300,8 +300,8 @@ export function DataToolbar({
                   {sorts.length > 0 && (
                     <Button
                       type="button"
-                      size="xs"
-                      variant="ghost"
+                      size="sm"
+                      variant="tertiary"
                       onClick={() => onSortsChange([])}
                     >
                       Reset
@@ -322,11 +322,11 @@ export function DataToolbar({
                         <div className="flex items-center gap-1">
                           <Button
                             type="button"
-                            size="xs"
+                            size="sm"
                             variant={
                               activeSort?.direction === "asc"
-                                ? "default"
-                                : "ghost"
+                                ? "primary"
+                                : "tertiary"
                             }
                             aria-label={`Sort ${col.label} ascending`}
                             onClick={() =>
@@ -347,11 +347,11 @@ export function DataToolbar({
                           </Button>
                           <Button
                             type="button"
-                            size="xs"
+                            size="sm"
                             variant={
                               activeSort?.direction === "desc"
-                                ? "default"
-                                : "ghost"
+                                ? "primary"
+                                : "tertiary"
                             }
                             aria-label={`Sort ${col.label} descending`}
                             onClick={() =>
@@ -387,7 +387,7 @@ export function DataToolbar({
                   <Button
                     type="button"
                     size="sm"
-                    variant="outline"
+                    variant="secondary"
                     aria-label="Customize columns"
                   >
                     <ColumnsIcon className="size-3.5" />
@@ -403,8 +403,8 @@ export function DataToolbar({
                   {onResetColumns && (
                     <Button
                       type="button"
-                      size="xs"
-                      variant="ghost"
+                      size="sm"
+                      variant="tertiary"
                       onClick={onResetColumns}
                     >
                       Reset
@@ -431,8 +431,8 @@ export function DataToolbar({
                         <div className="flex items-center gap-0.5">
                           <Button
                             type="button"
-                            size="icon-xs"
-                            variant="ghost"
+                            size="icon"
+                            variant="tertiary"
                             disabled={idx === 0}
                             aria-label={`Move ${col.label} left`}
                             onClick={() => onMoveColumn(col.id, "up")}
@@ -441,8 +441,8 @@ export function DataToolbar({
                           </Button>
                           <Button
                             type="button"
-                            size="icon-xs"
-                            variant="ghost"
+                            size="icon"
+                            variant="tertiary"
                             disabled={idx === columnOptions.length - 1}
                             aria-label={`Move ${col.label} right`}
                             onClick={() => onMoveColumn(col.id, "down")}
@@ -462,7 +462,7 @@ export function DataToolbar({
             <Button
               type="button"
               size="sm"
-              variant="outline"
+              variant="secondary"
               aria-label={`Toggle density, currently ${density}`}
               onClick={() =>
                 onDensityChange(
@@ -483,7 +483,7 @@ export function DataToolbar({
                   <Button
                     type="button"
                     size="sm"
-                    variant="outline"
+                    variant="secondary"
                     aria-label="Export options"
                   >
                     <DownloadIcon className="size-3.5" />
@@ -532,8 +532,8 @@ export function DataToolbar({
               </span>
               <Button
                 type="button"
-                size="icon-xs"
-                variant="ghost"
+                size="icon"
+                variant="tertiary"
                 aria-label={`Remove token ${tok.raw}`}
                 onClick={() => handleRemoveToken(tok.raw)}
               >
@@ -545,7 +545,7 @@ export function DataToolbar({
             <Button
               type="button"
               size="sm"
-              variant="ghost"
+              variant="tertiary"
               onClick={handleConvertTokensToFilters}
               className="rounded-control px-2.5 text-xs text-muted-foreground hover:text-foreground"
             >

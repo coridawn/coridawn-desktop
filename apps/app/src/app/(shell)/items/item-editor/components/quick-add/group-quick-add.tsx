@@ -60,7 +60,7 @@ export function GroupQuickAdd({
         render={
           <Button
             type="button"
-            variant="ghost"
+            variant="tertiary"
             size="sm"
             className="h-8 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground"
           >
@@ -91,7 +91,7 @@ export function GroupQuickAdd({
           <div className="flex justify-end gap-2 pt-2">
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               size="sm"
               onClick={() => setOpen(false)}
               className="h-7 text-xs"

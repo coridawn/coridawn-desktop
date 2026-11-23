@@ -137,8 +137,8 @@ export function ShopifyInspector({
                 id={`inspector-tab-${tab.id}`}
                 aria-selected={isSelected}
                 aria-controls={`inspector-panel-${tab.id}`}
-                variant="ghost"
-                size="xs"
+                variant="tertiary"
+                size="sm"
                 onClick={() => handleSelectTab(tab.id)}
                 title={`${tab.label} (${tab.shortcut})`}
                 className={cn(

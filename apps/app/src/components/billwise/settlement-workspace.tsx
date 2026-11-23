@@ -215,7 +215,7 @@ export function SettlementWorkspace({
             <Button
               type="button"
               size="sm"
-              variant="outline"
+              variant="secondary"
               data-testid="settle-auto-match"
               disabled={bills.length === 0 || credits.length === 0}
               onClick={handleAutoMatch}
@@ -296,8 +296,8 @@ export function SettlementWorkspace({
                       <div>
                         <Button
                           type="button"
-                          size="xs"
-                          variant="link"
+                          size="sm"
+                          variant="tertiary"
                           onClick={() => setDrawerBillId(b.billRefId)}
                           className="h-auto p-0 font-semibold"
                         >

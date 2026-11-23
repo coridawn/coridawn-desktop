@@ -486,8 +486,8 @@ export function SqlStudioWorkbench({
         </span>
         <Button
           type="button"
-          size="xs"
-          variant="outline"
+          size="sm"
+          variant="secondary"
           data-testid="toggle-schema-explorer"
           onClick={() => setSchemaOpen((prev) => !prev)}
         >

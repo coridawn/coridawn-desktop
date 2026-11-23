@@ -259,8 +259,8 @@ export function BillBreakupGrid({
           </div>
           <Button
             type="button"
-            size="xs"
-            variant="outline"
+            size="sm"
+            variant="secondary"
             data-testid="billwise-auto-allocate"
             disabled={bills.length === 0}
             onClick={handleAutoAllocateOldest}
@@ -270,8 +270,8 @@ export function BillBreakupGrid({
           </Button>
           <Button
             type="button"
-            size="xs"
-            variant="outline"
+            size="sm"
+            variant="secondary"
             data-testid="billwise-match-amount"
             disabled={bills.length === 0 || targetAmountPaise <= 0}
             onClick={handleMatchByAmount}
@@ -280,8 +280,8 @@ export function BillBreakupGrid({
           </Button>
           <Button
             type="button"
-            size="xs"
-            variant="ghost"
+            size="sm"
+            variant="tertiary"
             data-testid="billwise-clear-alloc"
             disabled={totalSettlingPaise === 0}
             onClick={handleClear}
@@ -370,8 +370,8 @@ export function BillBreakupGrid({
                       {onInspectBill ? (
                         <Button
                           type="button"
-                          size="xs"
-                          variant="link"
+                          size="sm"
+                          variant="tertiary"
                           onClick={() => onInspectBill(bill.billRefId)}
                           className="h-auto p-0 font-medium"
                         >

@@ -262,7 +262,7 @@ export function SalesOrdersView({
                   <Button
                     type="button"
                     size="sm"
-                    variant="outline"
+                    variant="secondary"
                     onClick={() => setCreateOpen(true)}
                   >
                     Create {mode === "quotations" ? "quotation" : "sales order"}
@@ -339,8 +339,8 @@ export function SalesOrdersView({
                         canEdit && (
                           <Button
                             type="button"
-                            size="xs"
-                            variant="outline"
+                            size="sm"
+                            variant="secondary"
                             onClick={() => void handleConvert(r.id)}
                           >
                             Convert to SO
@@ -349,8 +349,8 @@ export function SalesOrdersView({
                       {mode === "orders" && (
                         <Button
                           type="button"
-                          size="xs"
-                          variant="ghost"
+                          size="sm"
+                          variant="tertiary"
                           render={
                             <Link href={hrefFor(`/sales/orders/${r.id}`)} />
                           }
@@ -460,7 +460,7 @@ export function SalesOrdersView({
           <DialogFooter>
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               onClick={() => setCreateOpen(false)}
             >
               Cancel

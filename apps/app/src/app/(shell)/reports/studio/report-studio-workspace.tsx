@@ -476,7 +476,7 @@ export function ReportStudioWorkspace({
           <div className="flex flex-wrap items-center gap-2">
             <Button
               size="sm"
-              variant="outline"
+              variant="secondary"
               render={<Link href={hrefFor("/reports")} />}
             >
               <ArrowLeftIcon className="size-3.5" aria-hidden="true" />
@@ -487,7 +487,7 @@ export function ReportStudioWorkspace({
                 <Button
                   type="button"
                   size="sm"
-                  variant="outline"
+                  variant="secondary"
                   data-testid="studio-export-csv"
                   disabled={!result || result.rows.length === 0}
                   onClick={handleExportCsv}
@@ -498,7 +498,7 @@ export function ReportStudioWorkspace({
                 <Button
                   type="button"
                   size="sm"
-                  variant="outline"
+                  variant="secondary"
                   disabled={!result || result.rows.length === 0}
                   onClick={handleExportJson}
                 >
@@ -508,7 +508,7 @@ export function ReportStudioWorkspace({
                   <Button
                     type="button"
                     size="sm"
-                    variant="outline"
+                    variant="secondary"
                     data-testid="studio-save-btn"
                     disabled={
                       (activeTab === "sql" && !hasSqlAccess) ||
@@ -821,7 +821,7 @@ export function ReportStudioWorkspace({
                 <EmptyContent>
                   <Button
                     size="sm"
-                    variant="outline"
+                    variant="secondary"
                     onClick={() => setActiveTab("visual")}
                   >
                     Open Visual Builder
@@ -860,8 +860,8 @@ export function ReportStudioWorkspace({
                     <div className="flex items-center gap-2">
                       <Button
                         type="button"
-                        size="xs"
-                        variant="outline"
+                        size="sm"
+                        variant="secondary"
                         onClick={() => handleLoadSaved(item)}
                       >
                         Load &amp; run
@@ -869,8 +869,8 @@ export function ReportStudioWorkspace({
                       {canEdit && (
                         <Button
                           type="button"
-                          size="icon-xs"
-                          variant="ghost"
+                          size="icon"
+                          variant="tertiary"
                           aria-label={`Delete ${item.name}`}
                           onClick={() => void handleDeleteSaved(item.id)}
                         >
@@ -893,8 +893,8 @@ export function ReportStudioWorkspace({
           <AlertAction>
             <Button
               type="button"
-              size="xs"
-              variant="outline"
+              size="sm"
+              variant="secondary"
               onClick={() => setErrorMsg(null)}
             >
               Dismiss
@@ -1065,7 +1065,7 @@ export function ReportStudioWorkspace({
           <DialogFooter>
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               size="sm"
               onClick={() => setSaveOpen(false)}
             >

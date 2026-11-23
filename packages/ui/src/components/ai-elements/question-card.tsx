@@ -53,8 +53,8 @@ export function IndiQuestionCard({
             <Button
               key={opt.label}
               type="button"
-              size="xs"
-              variant={isChosen ? "primary" : "outline"}
+              size="sm"
+              variant={isChosen ? "primary" : "secondary"}
               disabled={selected !== null && !isChosen}
               onClick={() => {
                 if (selected !== null) return;

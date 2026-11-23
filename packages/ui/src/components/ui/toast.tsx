@@ -188,7 +188,7 @@ function Toasts({
                 <div className="flex shrink-0 items-center gap-1">
                   {toast.actionProps && (
                     <Toast.Action
-                      className={buttonVariants({ size: "xs" })}
+                      className={buttonVariants({ size: "sm" })}
                       data-slot="toast-action"
                     >
                       {toast.actionProps.children}
@@ -197,8 +197,8 @@ function Toasts({
                   <Toast.Close
                     aria-label="Dismiss notification"
                     className={buttonVariants({
-                      size: "icon-sm",
-                      variant: "ghost",
+                      size: "icon",
+                      variant: "tertiary",
                     })}
                     data-slot="toast-close"
                   >
@@ -289,7 +289,7 @@ function AnchoredToasts({
                     </div>
                     {toast.actionProps && (
                       <Toast.Action
-                        className={buttonVariants({ size: "xs" })}
+                        className={buttonVariants({ size: "sm" })}
                         data-slot="toast-action"
                       >
                         {toast.actionProps.children}

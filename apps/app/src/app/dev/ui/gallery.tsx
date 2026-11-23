@@ -457,8 +457,8 @@ export function Gallery() {
             render={
               <Button
                 aria-label="Row actions"
-                size="icon-xs"
-                variant="ghost"
+                size="icon"
+                variant="tertiary"
                 onClick={(event) => event.stopPropagation()}
               />
             }
@@ -518,10 +518,10 @@ export function Gallery() {
         }
         secondaryActions={
           <>
-            <Button variant="chunky" onClick={() => setSheetOpen(true)}>
+            <Button variant="secondary" onClick={() => setSheetOpen(true)}>
               Open sheet
             </Button>
-            <Button variant="chunky" onClick={() => setDialogOpen(true)}>
+            <Button variant="secondary" onClick={() => setDialogOpen(true)}>
               Quick dialog
             </Button>
           </>
@@ -537,7 +537,7 @@ export function Gallery() {
           things moving.
         </AlertDescription>
         <AlertAction>
-          <Button size="sm" variant="chunky">
+          <Button size="sm" variant="secondary">
             Go to setup
           </Button>
         </AlertAction>
@@ -556,23 +556,23 @@ export function Gallery() {
 
       <Section id="buttons" title="Buttons">
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="solid">Solid</Button>
-          <Button variant="outline">Outline</Button>
+          <Button variant="primary">Solid</Button>
+          <Button variant="secondary">Outline</Button>
           <Button variant="secondary">Secondary</Button>
-          <Button variant="ghost">Ghost</Button>
-          <Button variant="destructive">Delete</Button>
-          <Button variant="link">Link</Button>
+          <Button variant="tertiary">Ghost</Button>
+          <Button variant="primary" tone="critical">Delete</Button>
+          <Button variant="tertiary">Link</Button>
           <Button loading>Saving</Button>
           <Button
             disabled
             disabledReason="Select at least one customer first"
-            variant="chunky"
+            variant="secondary"
           >
             Disabled
           </Button>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Button size="sm" variant="pill">
+          <Button size="sm" variant="secondary">
             <CalendarIcon aria-hidden="true" />
             Last 90 days
             <ChevronDownIcon aria-hidden="true" />
@@ -581,12 +581,12 @@ export function Gallery() {
             aria-pressed={pressed}
             onClick={() => setPressed((p) => !p)}
             size="sm"
-            variant="pill"
+            variant="secondary"
           >
             <FilterIcon aria-hidden="true" />
             Unpaid only
           </Button>
-          <Button size="sm" variant="pill">
+          <Button size="sm" variant="secondary">
             <PlusIcon aria-hidden="true" />
             Add filter
           </Button>
@@ -790,7 +790,7 @@ export function Gallery() {
               <span className="text-xs font-medium text-foreground">
                 {selectedVouchers.length} selected
               </span>
-              <Button size="sm" variant="chunky">
+              <Button size="sm" variant="secondary">
                 Export selected
               </Button>
             </div>
@@ -997,7 +997,7 @@ export function Gallery() {
             </div>
 
             <div className="space-y-1 md:col-span-2 flex items-center gap-3 pt-2">
-              <Button variant="default">Primary Action (Black Capsule)</Button>
+              <Button variant="primary">Primary Action (Black Capsule)</Button>
               <Button variant="secondary">Secondary Action</Button>
             </div>
           </div>
@@ -1036,7 +1036,7 @@ export function Gallery() {
               title="No entries recorded"
               description="Create your first entry to track sales, purchases and taxes."
               primaryAction={
-                <Button size="sm" variant="chunky">
+                <Button size="sm" variant="secondary">
                   Add entry
                 </Button>
               }
@@ -1055,7 +1055,7 @@ export function Gallery() {
               title="Restricted area"
               description="Only business owners and accountants can view the Audit Trail."
               action={
-                <Button size="sm" variant="ghost">
+                <Button size="sm" variant="tertiary">
                   Return to overview
                 </Button>
               }
@@ -1105,7 +1105,7 @@ export function Gallery() {
             emptyTitle="No purchases recorded yet"
             emptyDescription="Record your first vendor bill or purchase entry to analyze vendor spend."
             emptyAction={
-              <Button size="sm" variant="chunky">
+              <Button size="sm" variant="secondary">
                 Record purchase
               </Button>
             }
@@ -1119,7 +1119,7 @@ export function Gallery() {
             <QuickAddMenu />
           </div>
           <Button
-            variant="chunky"
+            variant="secondary"
             onClick={() => setRightPanelOpen(true)}
             className="gap-2"
           >
@@ -1150,14 +1150,14 @@ export function Gallery() {
                 Suggested queries
               </div>
               <Button
-                variant="ghost"
+                variant="tertiary"
                 className="justify-start text-left h-auto p-2 border border-border bg-card hover:border-primary/50 text-xs font-normal"
                 onClick={() => {}}
               >
                 Which customers have overdue payments above ₹50,000?
               </Button>
               <Button
-                variant="ghost"
+                variant="tertiary"
                 className="justify-start text-left h-auto p-2 border border-border bg-card hover:border-primary/50 text-xs font-normal"
                 onClick={() => {}}
               >
@@ -1255,7 +1255,7 @@ export function Gallery() {
             </div>
             <div className="flex gap-2 md:col-span-2">
               <Button type="submit">Save</Button>
-              <Button type="reset" variant="ghost">
+              <Button type="reset" variant="tertiary">
                 Reset
               </Button>
             </div>
@@ -1266,7 +1266,7 @@ export function Gallery() {
       <Section id="overlays" title="Overlays">
         <div className="flex flex-wrap gap-2">
           <Dialog>
-            <DialogTrigger render={<Button variant="chunky" />}>
+            <DialogTrigger render={<Button variant="secondary" />}>
               Dialog
             </DialogTrigger>
 
@@ -1286,17 +1286,17 @@ export function Gallery() {
               </DialogPanel>
 
               <DialogFooter>
-                <DialogClose render={<Button size="sm" variant="outline" />}>
+                <DialogClose render={<Button size="sm" variant="secondary" />}>
                   Cancel
                 </DialogClose>
-                <Button size="sm" variant="solid">
+                <Button size="sm" variant="primary">
                   Save
                 </Button>
               </DialogFooter>
             </DialogPopup>
           </Dialog>
           <Sheet>
-            <SheetTrigger render={<Button variant="outline" />}>
+            <SheetTrigger render={<Button variant="secondary" />}>
               Sheet
             </SheetTrigger>
             <SheetPopup>
@@ -1308,14 +1308,14 @@ export function Gallery() {
                 Amount {formatINR("125000")}
               </SheetPanel>
               <SheetFooter>
-                <SheetClose render={<Button variant="ghost" />}>
+                <SheetClose render={<Button variant="tertiary" />}>
                   Close
                 </SheetClose>
               </SheetFooter>
             </SheetPopup>
           </Sheet>
           <Drawer>
-            <DrawerTrigger render={<Button variant="outline" />}>
+            <DrawerTrigger render={<Button variant="secondary" />}>
               Drawer
             </DrawerTrigger>
             <DrawerPopup showBar>
@@ -1327,14 +1327,14 @@ export function Gallery() {
                 className="justify-center sm:justify-center"
                 variant="bare"
               >
-                <DrawerClose render={<Button variant="outline" />}>
+                <DrawerClose render={<Button variant="secondary" />}>
                   Close
                 </DrawerClose>
               </DrawerFooter>
             </DrawerPopup>
           </Drawer>
           <Popover>
-            <PopoverTrigger render={<Button variant="outline" />}>
+            <PopoverTrigger render={<Button variant="secondary" />}>
               Popover
             </PopoverTrigger>
             <PopoverPopup className="w-72">
@@ -1343,7 +1343,7 @@ export function Gallery() {
             </PopoverPopup>
           </Popover>
           <Menu>
-            <MenuTrigger render={<Button variant="outline" />}>
+            <MenuTrigger render={<Button variant="secondary" />}>
               Menu
               <ChevronDownIcon aria-hidden="true" />
             </MenuTrigger>
@@ -1362,7 +1362,7 @@ export function Gallery() {
             </MenuPopup>
           </Menu>
           <Tooltip>
-            <TooltipTrigger render={<Button variant="outline" />}>
+            <TooltipTrigger render={<Button variant="secondary" />}>
               Tooltip
             </TooltipTrigger>
             <TooltipPopup>Amounts are in INR</TooltipPopup>
@@ -1374,12 +1374,12 @@ export function Gallery() {
                 description: "SI-0001 posted to the day book.",
               })
             }
-            variant="outline"
+            variant="secondary"
           >
             Toast
           </Button>
           <CommandDialog onOpenChange={setCommandOpen} open={commandOpen}>
-            <CommandDialogTrigger render={<Button variant="outline" />}>
+            <CommandDialogTrigger render={<Button variant="secondary" />}>
               <SearchIcon aria-hidden="true" />
               Command
               <KbdGroup>
@@ -1418,26 +1418,26 @@ export function Gallery() {
               <ToolbarGroup>
                 <ToolbarButton
                   aria-label="Bold"
-                  render={<Button size="icon-sm" variant="ghost" />}
+                  render={<Button size="icon" variant="tertiary" />}
                 >
                   <BoldIcon aria-hidden="true" />
                 </ToolbarButton>
                 <ToolbarButton
                   aria-label="Italic"
-                  render={<Button size="icon-sm" variant="ghost" />}
+                  render={<Button size="icon" variant="tertiary" />}
                 >
                   <ItalicIcon aria-hidden="true" />
                 </ToolbarButton>
                 <ToolbarButton
                   aria-label="Underline"
-                  render={<Button size="icon-sm" variant="ghost" />}
+                  render={<Button size="icon" variant="tertiary" />}
                 >
                   <UnderlineIcon aria-hidden="true" />
                 </ToolbarButton>
               </ToolbarGroup>
               <ToolbarSeparator />
               <ToolbarGroup>
-                <ToolbarButton render={<Button size="sm" variant="ghost" />}>
+                <ToolbarButton render={<Button size="sm" variant="tertiary" />}>
                   Notes
                 </ToolbarButton>
               </ToolbarGroup>
@@ -1472,7 +1472,7 @@ export function Gallery() {
                 </EmptyDescription>
               </EmptyHeader>
               <EmptyContent>
-                <Button size="sm" variant="chunky">
+                <Button size="sm" variant="secondary">
                   <PlusIcon aria-hidden="true" />
                   New invoice
                 </Button>
@@ -1776,7 +1776,7 @@ export function Gallery() {
                   <span>Total:</span>
                   <Money value="59000.00" />
                 </div>
-                <Button className="w-full" variant="chunky">
+                <Button className="w-full" variant="secondary">
                   Save draft
                 </Button>
               </div>
@@ -1799,10 +1799,10 @@ export function Gallery() {
           description="Created 2 days ago for Sharma Traders"
           footer={
             <div className="flex justify-end gap-2 w-full">
-              <Button variant="ghost" onClick={() => setSheetOpen(false)}>
+              <Button variant="tertiary" onClick={() => setSheetOpen(false)}>
                 Close
               </Button>
-              <Button variant="chunky">Print PDF</Button>
+              <Button variant="secondary">Print PDF</Button>
             </div>
           }
         >
@@ -2203,7 +2203,7 @@ export function Gallery() {
           description="Created 2 days ago for Sharma Traders"
           footer={
             <div className="flex justify-end gap-2 w-full">
-              <Button variant="ghost" onClick={() => setSheetOpen(false)}>
+              <Button variant="tertiary" onClick={() => setSheetOpen(false)}>
                 Close
               </Button>
             </div>
@@ -2230,7 +2230,7 @@ export function Gallery() {
             setSheetOpen(true);
           }}
           primaryAction={
-            <Button variant="chunky" onClick={() => setDialogOpen(false)}>
+            <Button variant="secondary" onClick={() => setDialogOpen(false)}>
               Save customer
             </Button>
           }

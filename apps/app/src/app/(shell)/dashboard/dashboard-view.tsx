@@ -122,7 +122,7 @@ export function DashboardView({
             <Button
               primaryCta
               render={<Link href="/vouchers/new?type=sales" />}
-              size="default"
+              size="md"
             >
               Add sale
             </Button>
@@ -151,7 +151,7 @@ export function DashboardView({
                 Compare to previous period
               </Label>
             </div>
-            <Button onClick={() => router.refresh()} size="sm" variant="chunky">
+            <Button onClick={() => router.refresh()} size="sm" variant="secondary">
               <RefreshCwIcon aria-hidden="true" />
               Refresh
             </Button>
@@ -227,14 +227,14 @@ export function DashboardView({
             <Button
               primaryCta
               render={<Link href="/vouchers/new?type=sales" />}
-              size="default"
+              size="md"
             >
               Add your first sale
             </Button>
             <Button
               render={<Link href="/settings/books" />}
               size="sm"
-              variant="chunky"
+              variant="secondary"
             >
               Enter opening balances
             </Button>
@@ -242,7 +242,7 @@ export function DashboardView({
               disabled
               disabledReason="Import arrives with the automation phase."
               size="sm"
-              variant="chunky"
+              variant="secondary"
             >
               Import data
             </Button>
@@ -480,8 +480,8 @@ export function DashboardView({
                       <Button
                         disabled
                         disabledReason="Reminders arrive with the automation phase; nothing is ever sent without your approval."
-                        size="xs"
-                        variant="chunky"
+                        size="sm"
+                        variant="secondary"
                       >
                         Draft reminder
                       </Button>
@@ -636,8 +636,8 @@ export function DashboardView({
                       <Button
                         className="px-1.5 text-xs"
                         onClick={() => ask(observation.explainQuestion ?? "")}
-                        size="xs"
-                        variant="ghost"
+                        size="sm"
+                        variant="tertiary"
                       >
                         <SparklesIcon aria-hidden="true" className="text-ai" />
                         Explain

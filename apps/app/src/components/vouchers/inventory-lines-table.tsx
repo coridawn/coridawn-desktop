@@ -206,8 +206,8 @@ export function InventoryLinesTable({
                 <Button
                   aria-label="Remove this item"
                   onClick={() => onChange(lines.filter((_, i) => i !== index))}
-                  size="icon-xs"
-                  variant="ghost"
+                  size="icon"
+                  variant="tertiary"
                 >
                   <XIcon aria-hidden="true" />
                 </Button>
@@ -236,7 +236,7 @@ export function InventoryLinesTable({
           ])
         }
         size="sm"
-        variant="outline"
+        variant="secondary"
       >
         <PlusIcon aria-hidden="true" />
         Add an item

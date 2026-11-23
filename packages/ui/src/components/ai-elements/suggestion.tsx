@@ -42,8 +42,8 @@ export const Suggestion = ({
   suggestion,
   onClick,
   className,
-  variant = "outline",
-  size = "xs",
+  variant = "secondary",
+  size = "sm",
   children,
   ...props
 }: SuggestionProps) => {

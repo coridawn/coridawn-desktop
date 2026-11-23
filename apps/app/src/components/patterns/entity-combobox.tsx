@@ -291,7 +291,7 @@ export function EntityCombobox<TMeta = unknown>({
           <Button
             id={id}
             type="button"
-            variant="outline"
+            variant="secondary"
             size="sm"
             aria-label={ariaLabel ?? placeholder}
             aria-invalid={invalid || undefined}
@@ -369,8 +369,8 @@ export function EntityCombobox<TMeta = unknown>({
           {allowClear && value && !trimmedSearch && (
             <Button
               type="button"
-              variant="ghost"
-              size="xs"
+              variant="tertiary"
+              size="sm"
               onClick={() => {
                 onValueChange("", null);
                 setOpen(false);
@@ -402,7 +402,7 @@ export function EntityCombobox<TMeta = unknown>({
               {onCreateNew && (
                 <Button
                   type="button"
-                  size="xs"
+                  size="sm"
                   onClick={() => {
                     const typed = trimmedSearch;
                     setOpen(false);
@@ -495,8 +495,8 @@ export function EntityCombobox<TMeta = unknown>({
           <div className="border-t border-border p-1.5">
             <Button
               type="button"
-              variant="ghost"
-              size="xs"
+              variant="tertiary"
+              size="sm"
               onClick={() => {
                 const typed = trimmedSearch;
                 setOpen(false);

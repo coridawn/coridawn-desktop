@@ -217,8 +217,8 @@ export function FrameHeader({
       <div className="flex items-center gap-2 min-w-0">
         <Button
           aria-label="Open navigation menu"
-          size="icon-sm"
-          variant="ghost"
+          size="icon"
+          variant="tertiary"
           onClick={() => setMobileDrawerOpen(true)}
           className="size-11 rounded-md text-muted-foreground hover:text-foreground hover:bg-surface-secondary lg:hidden"
         >
@@ -231,8 +231,8 @@ export function FrameHeader({
               render={
                 <Button
                   aria-label="Go back"
-                  size="icon-sm"
-                  variant="ghost"
+                  size="icon"
+                  variant="tertiary"
                   onClick={() => router.back()}
                   className="size-7 rounded-md text-muted-foreground hover:text-foreground border border-border bg-card hover:bg-page-bg"
                 >
@@ -260,8 +260,8 @@ export function FrameHeader({
                     render={
                       <Button
                         type="button"
-                        variant="ghost"
-                        size="xs"
+                        variant="tertiary"
+                        size="sm"
                         aria-label={`${parent.label} section menu`}
                         data-breadcrumb-switcher={parent.id}
                         className="h-6 gap-1 rounded-md px-1.5 text-label font-medium text-muted-foreground hover:bg-surface-secondary hover:text-foreground"
@@ -344,8 +344,8 @@ export function FrameHeader({
                 <Button
                   type="button"
                   aria-label="Keyboard shortcuts"
-                  size="icon-sm"
-                  variant="ghost"
+                  size="icon"
+                  variant="tertiary"
                   onClick={() => fav.setShortcutsModalOpen(true)}
                   className="size-7 rounded-md text-muted-foreground hover:text-foreground hover:bg-surface-secondary transition-colors"
                 >
@@ -362,8 +362,8 @@ export function FrameHeader({
             render={
               <Button
                 aria-label="Notices and reminders"
-                size="icon-sm"
-                variant="ghost"
+                size="icon"
+                variant="tertiary"
                 render={<Link href={hrefFor("/notifications")} />}
                 className="size-7 rounded-md text-muted-foreground hover:text-foreground hover:bg-surface-secondary transition-colors"
               >
@@ -380,8 +380,8 @@ export function FrameHeader({
               <Button
                 aria-label="AI assistant"
                 data-ai-trigger=""
-                size="icon-sm"
-                variant="ghost"
+                size="icon"
+                variant="tertiary"
                 onClick={() => setOpen(!open)}
                 className={cn(
                   "size-7 rounded-md text-muted-foreground hover:text-foreground hover:bg-surface-secondary transition-colors",

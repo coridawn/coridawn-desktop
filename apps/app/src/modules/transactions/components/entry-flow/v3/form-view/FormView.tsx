@@ -274,8 +274,8 @@ export function FormView({
               {onAiUndo && (
                 <Button
                   type="button"
-                  variant="ghost"
-                  size="xs"
+                  variant="tertiary"
+                  size="sm"
                   onClick={onAiUndo}
                   className="h-7 text-caption text-info-foreground hover:text-info hover:bg-info/10"
                 >
@@ -286,7 +286,7 @@ export function FormView({
               {onAiAccept && (
                 <Button
                   type="button"
-                  size="xs"
+                  size="sm"
                   onClick={onAiAccept}
                   className="h-7 bg-info hover:bg-info/90 text-primary-foreground text-caption font-medium px-3 rounded-lg"
                 >
@@ -309,8 +309,8 @@ export function FormView({
             {onApplyLastVoucher && (
               <Button
                 type="button"
-                variant="outline"
-                size="xs"
+                variant="secondary"
+                size="sm"
                 onClick={onApplyLastVoucher}
                 className="h-7 text-caption font-semibold text-info-foreground border-info/30 bg-surface hover:bg-info/10"
               >
@@ -344,8 +344,8 @@ export function FormView({
               {onOpenBusinessProfile && (
                 <Button
                   type="button"
-                  variant="outline"
-                  size="xs"
+                  variant="secondary"
+                  size="sm"
                   data-testid="edit-business-profile"
                   onClick={onOpenBusinessProfile}
                   className="h-8 text-xs gap-1.5"
@@ -384,8 +384,8 @@ export function FormView({
                 <div className="flex items-center gap-2">
                   <Button
                     type="button"
-                    variant="outline"
-                    size="xs"
+                    variant="secondary"
+                    size="sm"
                     onClick={() => onSelectPartyId("walk-in")}
                     className="h-6 text-caption gap-1 text-info-foreground"
                   >
@@ -394,8 +394,8 @@ export function FormView({
                   </Button>
                   <Button
                     type="button"
-                    variant="outline"
-                    size="xs"
+                    variant="secondary"
+                    size="sm"
                     onClick={() => onSelectPartyId("owner")}
                     className="h-6 text-caption gap-1 text-info-foreground"
                   >
@@ -643,7 +643,7 @@ export function FormView({
                                   {onRetryStockItems && (
                                     <Button
                                       type="button"
-                                      variant="outline"
+                                      variant="secondary"
                                       onClick={onRetryStockItems}
                                     >
                                       Retry
@@ -659,7 +659,7 @@ export function FormView({
                                   {onOpenCreateItem && (
                                     <Button
                                       type="button"
-                                      variant="outline"
+                                      variant="secondary"
                                       onClick={() => onOpenCreateItem("", idx)}
                                     >
                                       Add item
@@ -849,7 +849,7 @@ export function FormView({
                       <TableCell className="py-2.5 text-center">
                         <Button
                           type="button"
-                          variant="ghost"
+                          variant="tertiary"
                           size="icon"
                           onClick={() => handleRemoveLine(idx)}
                           className="size-7 text-muted-foreground hover:text-destructive"
@@ -868,7 +868,7 @@ export function FormView({
             <div className="mt-3 pt-2 border-t border-border">
               <Button
                 type="button"
-                variant="outline"
+                variant="secondary"
                 size="sm"
                 onClick={handleAddLine}
                 className="h-8 text-xs gap-1.5 text-info-foreground hover:text-info"
@@ -901,8 +901,8 @@ export function FormView({
             </div>
             <Button
               type="button"
-              variant="ghost"
-              size="xs"
+              variant="tertiary"
+              size="sm"
               onClick={() => setShowAccountingView((prev) => !prev)}
               className="text-caption text-muted-foreground hover:text-foreground"
             >
@@ -1155,7 +1155,7 @@ export function FormView({
             <div className="flex flex-col items-center gap-3">
               <Button
                 type="button"
-                variant="ghost"
+                variant="tertiary"
                 size="icon"
                 onClick={() => setPreviewCollapsed(false)}
                 className="size-8 text-muted-foreground hover:text-foreground"
@@ -1181,8 +1181,8 @@ export function FormView({
                   {onSwitchToPaperView && (
                     <Button
                       type="button"
-                      variant="ghost"
-                      size="xs"
+                      variant="tertiary"
+                      size="sm"
                       onClick={onSwitchToPaperView}
                       className="h-6 text-caption text-info-foreground hover:text-info"
                     >
@@ -1191,7 +1191,7 @@ export function FormView({
                   )}
                   <Button
                     type="button"
-                    variant="ghost"
+                    variant="tertiary"
                     size="icon"
                     onClick={() => setPreviewCollapsed(true)}
                     className="size-6 text-muted-foreground hover:text-foreground"

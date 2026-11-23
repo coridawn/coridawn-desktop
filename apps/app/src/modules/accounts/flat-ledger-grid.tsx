@@ -167,8 +167,8 @@ function LedgerRowActions({
     <div className="flex items-center justify-end gap-1">
       <Button
         aria-label={`View vouchers for ${ledger.name}`}
-        size="xs"
-        variant="ghost"
+        size="sm"
+        variant="tertiary"
         onClick={onViewVouchers}
       >
         Vouchers
@@ -176,8 +176,8 @@ function LedgerRowActions({
       {canWrite && !locked && (
         <Button
           aria-label={`Edit account ${ledger.name}`}
-          size="xs"
-          variant="ghost"
+          size="sm"
+          variant="tertiary"
           onClick={onEdit}
         >
           <EditIcon aria-hidden="true" className="size-3.5" />
@@ -199,8 +199,8 @@ function LedgerRowActions({
               render={
                 <Button
                   type="button"
-                  size="icon-xs"
-                  variant="ghost"
+                  size="icon"
+                  variant="tertiary"
                   aria-label={`More actions for ${ledger.name}`}
                 >
                   <MoreHorizontalIcon aria-hidden="true" className="size-3.5" />
@@ -332,8 +332,8 @@ export function FlatLedgerGrid({
             <div className="flex flex-wrap items-center gap-2 py-1">
               <Button
                 type="button"
-                variant="ghost"
-                size="xs"
+                variant="tertiary"
+                size="sm"
                 onClick={() =>
                   onViewVouchers({
                     ledger,
@@ -466,8 +466,8 @@ export function FlatLedgerGrid({
           return (
             <Button
               type="button"
-              variant="ghost"
-              size="xs"
+              variant="tertiary"
+              size="sm"
               onClick={() => onViewVouchers({ ledger, groupName })}
               className="h-auto px-0 inline-flex items-center justify-end gap-1.5 text-sm font-medium text-foreground tabular-nums hover:bg-transparent hover:underline"
             >
@@ -780,8 +780,8 @@ function GroupSubTable({
             <div className="flex flex-wrap items-center gap-2 py-1">
               <Button
                 type="button"
-                variant="ghost"
-                size="xs"
+                variant="tertiary"
+                size="sm"
                 onClick={() =>
                   onViewVouchers({ ledger, groupName: group.name })
                 }
@@ -859,8 +859,8 @@ function GroupSubTable({
           return (
             <Button
               type="button"
-              variant="ghost"
-              size="xs"
+              variant="tertiary"
+              size="sm"
               onClick={() =>
                 onViewVouchers({ ledger: l, groupName: group.name })
               }

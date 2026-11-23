@@ -56,7 +56,7 @@ export function NavigationActionCard({
 
         <Button
           type="button"
-          size="xs"
+          size="sm"
           variant="primary"
           onClick={() => onNavigate?.(href)}
           className="shrink-0"

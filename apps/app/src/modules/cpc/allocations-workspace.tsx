@@ -542,7 +542,7 @@ export function AllocationsWorkspace({
                             <div className="flex items-center justify-end gap-2">
                               <Button
                                 size="sm"
-                                variant="outline"
+                                variant="secondary"
                                 onClick={() => void handlePreview(c.id)}
                                 disabled={previewingId === c.id || busyAction}
                               >
@@ -729,7 +729,7 @@ export function AllocationsWorkspace({
                   <div className="flex flex-wrap items-center gap-2">
                     <Button
                       size="sm"
-                      variant="outline"
+                      variant="secondary"
                       onClick={() => void handleCarryForward()}
                       disabled={busyAction}
                     >
@@ -738,7 +738,7 @@ export function AllocationsWorkspace({
                     </Button>
                     <Button
                       size="sm"
-                      variant="outline"
+                      variant="secondary"
                       onClick={() => setSkfOpen(true)}
                     >
                       <PlusIcon className="size-3.5" />
@@ -958,7 +958,7 @@ export function AllocationsWorkspace({
                           return r.status === "posted" && canRunAllocations ? (
                             <Button
                               size="sm"
-                              variant="outline"
+                              variant="secondary"
                               onClick={() => setReverseTarget(r)}
                             >
                               Reverse Run
@@ -1018,7 +1018,7 @@ export function AllocationsWorkspace({
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setSkfOpen(false)}>
+            <Button variant="secondary" onClick={() => setSkfOpen(false)}>
               Cancel
             </Button>
             <Button
@@ -1090,7 +1090,7 @@ export function AllocationsWorkspace({
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setValDialogOpen(false)}>
+            <Button variant="secondary" onClick={() => setValDialogOpen(false)}>
               Cancel
             </Button>
             <Button
@@ -1166,8 +1166,8 @@ export function AllocationsWorkspace({
               <div className="flex items-center justify-between">
                 <Label>Receivers</Label>
                 <Button
-                  size="xs"
-                  variant="outline"
+                  size="sm"
+                  variant="secondary"
                   onClick={() =>
                     setReceivers((prev) => [
                       ...prev,
@@ -1302,8 +1302,8 @@ export function AllocationsWorkspace({
                     </div>
                     <div className="col-span-1 text-right">
                       <Button
-                        size="icon-xs"
-                        variant="ghost"
+                        size="icon"
+                        variant="tertiary"
                         onClick={() =>
                           setReceivers((prev) =>
                             prev.filter((_, i) => i !== idx),
@@ -1319,7 +1319,7 @@ export function AllocationsWorkspace({
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setCycleOpen(false)}>
+            <Button variant="secondary" onClick={() => setCycleOpen(false)}>
               Cancel
             </Button>
             <Button
@@ -1360,11 +1360,11 @@ export function AllocationsWorkspace({
             />
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setReverseTarget(null)}>
+            <Button variant="secondary" onClick={() => setReverseTarget(null)}>
               Cancel
             </Button>
             <Button
-              variant="destructive"
+              variant="primary" tone="critical"
               onClick={() => void handleReverseRun()}
               disabled={busyAction || !reverseReason.trim()}
             >

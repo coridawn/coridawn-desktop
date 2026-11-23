@@ -28,7 +28,7 @@ export default function NewVoucherError({
           {error.digest}
         </code>
       )}
-      <Button onClick={reset} size="sm" variant="outline">
+      <Button onClick={reset} size="sm" variant="secondary">
         Try Again
       </Button>
     </main>

@@ -45,7 +45,7 @@ export function Stepper({
               {/* Step indicator circle */}
               <Button
                 type="button"
-                variant="ghost"
+                variant="tertiary"
                 size="icon"
                 disabled={!isClickable}
                 onClick={() => isClickable && onStepClick(index)}

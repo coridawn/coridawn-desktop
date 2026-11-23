@@ -45,7 +45,7 @@ export default async function EInvoicesPage({ searchParams }: PageProps) {
   const header = (
     <SceneHeader
       actions={
-        <Button variant="ghost" size="sm" render={<Link href="/gst" />}>
+        <Button variant="tertiary" size="sm" render={<Link href="/gst" />}>
           Back to summary
         </Button>
       }
@@ -95,7 +95,7 @@ export default async function EInvoicesPage({ searchParams }: PageProps) {
           <Label htmlFor="to">To</Label>
           <DateField defaultValue={to} id="to" name="to" />
         </div>
-        <Button size="sm" type="submit" variant="outline">
+        <Button size="sm" type="submit" variant="secondary">
           Show
         </Button>
         <p className="text-xs text-muted-foreground ms-auto">

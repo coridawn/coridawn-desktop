@@ -158,8 +158,8 @@ export function ActionBar({
           >
             <Button
               type="button"
-              variant="ghost"
-              size="xs"
+              variant="tertiary"
+              size="sm"
               onClick={() => onViewModeChange("paper")}
               className={cn(
                 "h-6 gap-1 rounded-full px-3 text-label font-medium transition-colors",
@@ -175,8 +175,8 @@ export function ActionBar({
             </Button>
             <Button
               type="button"
-              variant="ghost"
-              size="xs"
+              variant="tertiary"
+              size="sm"
               onClick={() => onViewModeChange("form")}
               className={cn(
                 "h-6 gap-1 rounded-full px-3 text-label font-medium transition-colors",
@@ -204,7 +204,7 @@ export function ActionBar({
         {onOpenTemplates && (
           <Button
             type="button"
-            variant="outline"
+            variant="secondary"
             size="sm"
             onClick={onOpenTemplates}
           >
@@ -219,8 +219,8 @@ export function ActionBar({
             render={
               <Button
                 type="button"
-                variant="ghost"
-                size="icon-sm"
+                variant="tertiary"
+                size="icon"
                 className="text-muted-foreground hover:text-foreground"
                 aria-label="More voucher actions"
               >
@@ -290,7 +290,7 @@ export function ActionBar({
             <div className="mx-1 h-4 w-px bg-border" />
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               size="sm"
               onClick={onSaveDraft}
               loading={isSavingDraft}
@@ -308,7 +308,7 @@ export function ActionBar({
               render={
                 <Button
                   type="button"
-                  variant="solid"
+                  variant="primary"
                   size="sm"
                   onClick={handlePostClick}
                   loading={isPosting}
@@ -335,7 +335,7 @@ export function ActionBar({
                 render={
                   <Button
                     type="button"
-                    variant="solid"
+                    variant="primary"
                     size="sm"
                     disabled={isPosting}
                     aria-label="More posting options"

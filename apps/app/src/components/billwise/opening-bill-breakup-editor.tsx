@@ -192,8 +192,8 @@ export function OpeningBillBreakupEditor({
         <div className="flex items-center gap-2">
           <Button
             type="button"
-            size="xs"
-            variant="outline"
+            size="sm"
+            variant="secondary"
             onClick={() =>
               setRows((prev) => [
                 ...prev,
@@ -212,7 +212,7 @@ export function OpeningBillBreakupEditor({
           </Button>
           <Button
             type="button"
-            size="xs"
+            size="sm"
             variant="primary"
             disabled={saving || exceeds}
             onClick={() => void handleSave()}
@@ -313,8 +313,8 @@ export function OpeningBillBreakupEditor({
                 <TableCell>
                   <Button
                     type="button"
-                    size="icon-xs"
-                    variant="ghost"
+                    size="icon"
+                    variant="tertiary"
                     aria-label="Remove row"
                     onClick={() =>
                       setRows((prev) => prev.filter((x) => x.id !== r.id))

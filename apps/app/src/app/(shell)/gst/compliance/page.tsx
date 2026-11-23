@@ -21,7 +21,7 @@ export default async function GstCompliancePage() {
   const header = (
     <SceneHeader
       actions={
-        <Button variant="ghost" size="sm" render={<Link href="/gst" />}>
+        <Button variant="tertiary" size="sm" render={<Link href="/gst" />}>
           Back to GST summary
         </Button>
       }

@@ -135,7 +135,7 @@ export function CoaSummaryStrip({
           >
             <Button
               type="button"
-              variant="ghost"
+              variant="tertiary"
               onClick={() => onSelectNature?.(isSelected ? "all" : bucket.key)}
               className="h-auto w-full flex-col items-stretch gap-2 p-0 text-left font-normal hover:bg-transparent"
             >

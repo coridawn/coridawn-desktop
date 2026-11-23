@@ -93,8 +93,8 @@ export function MessageActions({
         <TooltipTrigger
           render={
             <Button
-              size="icon-sm"
-              variant="ghost"
+              size="icon"
+              variant="tertiary"
               onClick={handleCopy}
               aria-label={copied ? "Copied" : "Copy"}
             >
@@ -114,8 +114,8 @@ export function MessageActions({
         <TooltipTrigger
           render={
             <Button
-              size="icon-sm"
-              variant="ghost"
+              size="icon"
+              variant="tertiary"
               onClick={() => handleFeedback("up")}
               aria-label="Helpful"
               aria-pressed={sentiment === "up"}
@@ -132,8 +132,8 @@ export function MessageActions({
         <TooltipTrigger
           render={
             <Button
-              size="icon-sm"
-              variant="ghost"
+              size="icon"
+              variant="tertiary"
               onClick={() => handleFeedback("down")}
               aria-label="Not helpful"
               aria-pressed={sentiment === "down"}
@@ -150,8 +150,8 @@ export function MessageActions({
           <TooltipTrigger
             render={
               <Button
-                size="icon-sm"
-                variant="ghost"
+                size="icon"
+                variant="tertiary"
                 onClick={onRegenerate}
                 aria-label="Regenerate"
               >

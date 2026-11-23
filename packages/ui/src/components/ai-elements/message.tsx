@@ -80,8 +80,8 @@ export const MessageAction = ({
   tooltip,
   children,
   label,
-  variant = "ghost",
-  size = "icon-xs",
+  variant = "tertiary",
+  size = "icon",
   className,
   ...props
 }: MessageActionProps) => {

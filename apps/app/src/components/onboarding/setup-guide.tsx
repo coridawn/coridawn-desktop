@@ -228,7 +228,7 @@ export function SetupGuide({ companyName, initialTasks }: SetupGuideProps) {
         <div className="flex items-center gap-2 self-start sm:self-center">
           <Button
             type="button"
-            variant="ghost"
+            variant="tertiary"
             size="sm"
             onClick={toggleCollapsed}
             className="rounded-md text-xs font-medium text-muted-foreground hover:text-foreground border-transparent gap-1.5"
@@ -348,7 +348,7 @@ export function SetupGuide({ companyName, initialTasks }: SetupGuideProps) {
                         <div className="flex flex-wrap items-center gap-2.5 pt-1">
                           <Button
                             variant="primary"
-                            size="default"
+                            size="md"
                             render={<Link href={task.primaryAction.href} />}
                           >
                             <span>{task.primaryAction.label}</span>
@@ -357,8 +357,8 @@ export function SetupGuide({ companyName, initialTasks }: SetupGuideProps) {
 
                           {task.secondaryAction && (
                             <Button
-                              variant="outline"
-                              size="default"
+                              variant="secondary"
+                              size="md"
                               render={<Link href={task.secondaryAction.href} />}
                             >
                               {task.secondaryAction.label}

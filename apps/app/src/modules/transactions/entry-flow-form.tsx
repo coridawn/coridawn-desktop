@@ -2300,7 +2300,7 @@ export function EntryFlowForm({
           {onCancelMode && (
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               size="sm"
               onClick={onCancelMode}
             >
@@ -3125,8 +3125,8 @@ export function EntryFlowForm({
             <div className="flex items-center gap-2">
               <Button
                 type="button"
-                variant="outline"
-                size="xs"
+                variant="secondary"
+                size="sm"
                 onClick={handleUndoAiSuggestion}
                 data-testid="ai-autofill-undo"
                 className="gap-1.5 rounded-control"
@@ -3136,8 +3136,8 @@ export function EntryFlowForm({
               </Button>
               <Button
                 type="button"
-                variant="ghost"
-                size="xs"
+                variant="tertiary"
+                size="sm"
                 onClick={() => {
                   setIsAiSuggested(false);
                   setAiFilledFields({});
@@ -3191,7 +3191,7 @@ export function EntryFlowForm({
             <span>{error}</span>
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               size="sm"
               onClick={() => setError(null)}
             >
@@ -3899,7 +3899,7 @@ export function EntryFlowForm({
         <div className="flex items-center gap-2">
           <Button
             type="button"
-            variant="outline"
+            variant="secondary"
             size="sm"
             onClick={handleSaveDraft}
             disabled={isSavingDraft}
@@ -4084,7 +4084,7 @@ export function EntryFlowForm({
           <DialogFooter>
             <Button
               size="sm"
-              variant="outline"
+              variant="secondary"
               onClick={() => setFixDialogOpen(false)}
             >
               Cancel
@@ -4307,14 +4307,14 @@ function CreatePartyDialog({
         <DialogFooter>
           <Button
             type="button"
-            variant="outline"
+            variant="secondary"
             onClick={() => onOpenChange(false)}
           >
             Cancel
           </Button>
           <Button
             type="button"
-            variant="solid"
+            variant="primary"
             onClick={save}
             disabled={isPending || name.trim().length === 0}
             loading={isPending}

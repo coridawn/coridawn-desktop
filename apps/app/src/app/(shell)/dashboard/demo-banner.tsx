@@ -37,7 +37,7 @@ export function DemoBanner() {
               disabled={busy}
               onClick={remove}
               size="sm"
-              variant="destructive"
+              variant="primary" tone="critical"
               loading={busy}
             >
               Confirm delete
@@ -46,7 +46,7 @@ export function DemoBanner() {
               disabled={busy}
               onClick={() => setConfirming(false)}
               size="sm"
-              variant="ghost"
+              variant="tertiary"
             >
               Cancel
             </Button>
@@ -59,7 +59,7 @@ export function DemoBanner() {
               setConfirming(true);
             }}
             size="sm"
-            variant="chunky"
+            variant="secondary"
           >
             Delete demo company
           </Button>

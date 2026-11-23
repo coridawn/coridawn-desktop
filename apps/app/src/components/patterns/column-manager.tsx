@@ -341,7 +341,7 @@ export function ColumnManager({
         render={
           <Button
             type="button"
-            variant="outline"
+            variant="secondary"
             size="sm"
             data-testid="column-manager-trigger"
             className="gap-1.5"
@@ -363,8 +363,8 @@ export function ColumnManager({
           </div>
           <Button
             type="button"
-            variant="ghost"
-            size="xs"
+            variant="tertiary"
+            size="sm"
             onClick={onReset}
             className="gap-1 text-muted-foreground"
           >
@@ -413,8 +413,8 @@ export function ColumnManager({
                 <div className="flex shrink-0 items-center gap-1">
                   <Button
                     type="button"
-                    variant="ghost"
-                    size="icon-xs"
+                    variant="tertiary"
+                    size="icon"
                     aria-label={`Narrow ${col.label}`}
                     onClick={() => stepWidth(col.id, -20)}
                     className="text-xs text-muted-foreground"
@@ -426,8 +426,8 @@ export function ColumnManager({
                   </span>
                   <Button
                     type="button"
-                    variant="ghost"
-                    size="icon-xs"
+                    variant="tertiary"
+                    size="icon"
                     aria-label={`Widen ${col.label}`}
                     onClick={() => stepWidth(col.id, 20)}
                     className="text-xs text-muted-foreground"
@@ -436,8 +436,8 @@ export function ColumnManager({
                   </Button>
                   <Button
                     type="button"
-                    variant="ghost"
-                    size="icon-xs"
+                    variant="tertiary"
+                    size="icon"
                     aria-label={`Move ${col.label} up`}
                     disabled={idx === 0}
                     onClick={() => moveColumn(idx, -1)}
@@ -446,8 +446,8 @@ export function ColumnManager({
                   </Button>
                   <Button
                     type="button"
-                    variant="ghost"
-                    size="icon-xs"
+                    variant="tertiary"
+                    size="icon"
                     aria-label={`Move ${col.label} down`}
                     disabled={idx === orderedCols.length - 1}
                     onClick={() => moveColumn(idx, 1)}

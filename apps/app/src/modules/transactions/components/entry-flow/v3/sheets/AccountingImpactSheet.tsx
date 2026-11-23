@@ -312,8 +312,8 @@ export function AccountingImpactSheet({
           <div className="flex items-center gap-1 rounded-lg border border-border bg-muted/40 p-1 mt-4">
             <Button
               type="button"
-              variant={activeTab === "story" ? "secondary" : "ghost"}
-              size="xs"
+              variant={activeTab === "story" ? "secondary" : "tertiary"}
+              size="sm"
               onClick={() => setActiveTab("story")}
               className="flex-1 text-xs font-medium h-7"
             >
@@ -322,8 +322,8 @@ export function AccountingImpactSheet({
             </Button>
             <Button
               type="button"
-              variant={activeTab === "journal" ? "secondary" : "ghost"}
-              size="xs"
+              variant={activeTab === "journal" ? "secondary" : "tertiary"}
+              size="sm"
               onClick={() => setActiveTab("journal")}
               className="flex-1 text-xs font-medium h-7"
             >
@@ -332,8 +332,8 @@ export function AccountingImpactSheet({
             </Button>
             <Button
               type="button"
-              variant={activeTab === "reports" ? "secondary" : "ghost"}
-              size="xs"
+              variant={activeTab === "reports" ? "secondary" : "tertiary"}
+              size="sm"
               onClick={() => setActiveTab("reports")}
               className="flex-1 text-xs font-medium h-7"
             >
@@ -447,8 +447,8 @@ export function AccountingImpactSheet({
                         <PopoverTrigger
                           render={
                             <Button
-                              variant="ghost"
-                              size="xs"
+                              variant="tertiary"
+                              size="sm"
                               className="h-6 text-caption gap-1 text-primary"
                             >
                               <HelpCircleIcon className="size-3" />
@@ -534,8 +534,8 @@ export function AccountingImpactSheet({
                       <PopoverTrigger
                         render={
                           <Button
-                            variant="ghost"
-                            size="xs"
+                            variant="tertiary"
+                            size="sm"
                             className="h-6 text-caption gap-1 text-primary"
                           >
                             <HelpCircleIcon className="size-3" />
@@ -619,8 +619,8 @@ export function AccountingImpactSheet({
                         <PopoverTrigger
                           render={
                             <Button
-                              variant="ghost"
-                              size="xs"
+                              variant="tertiary"
+                              size="sm"
                               className="h-6 text-caption gap-1 text-primary"
                             >
                               <HelpCircleIcon className="size-3" />

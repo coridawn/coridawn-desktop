@@ -194,8 +194,8 @@ export function CodeEditorCopyButton({
   return (
     <Button
       type="button"
-      size="icon-xs"
-      variant="ghost"
+      size="icon"
+      variant="tertiary"
       aria-label="Copy code"
       className={className}
       onClick={() => void handleCopy()}

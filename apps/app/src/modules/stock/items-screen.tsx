@@ -648,8 +648,8 @@ export function ItemsScreen({
       </p>
       <Button
         type="button"
-        size="xs"
-        variant="outline"
+        size="sm"
+        variant="secondary"
         onClick={() => {
           setSearch("");
           setActiveFilters([]);
@@ -667,7 +667,7 @@ export function ItemsScreen({
       description="Add the goods and services you buy and sell, and their opening stock."
       primaryAction={
         canWrite ? (
-          <Button size="default" variant="secondary" onClick={openNew}>
+          <Button size="md" variant="secondary" onClick={openNew}>
             <PlusIcon aria-hidden="true" />
             New item
           </Button>
@@ -694,13 +694,13 @@ export function ItemsScreen({
               />
               <Button
                 size="sm"
-                variant="outline"
+                variant="secondary"
                 onClick={() => setMastersOpen(true)}
               >
                 <SettingsIcon aria-hidden="true" />
                 Units, godowns and groups
               </Button>
-              <Button variant="solid" onClick={openNew}>
+              <Button variant="primary" onClick={openNew}>
                 <PlusIcon aria-hidden="true" />
                 New item
               </Button>
@@ -779,8 +779,8 @@ export function ItemsScreen({
                 {canWrite && (
                   <Button
                     type="button"
-                    size="xs"
-                    variant="outline"
+                    size="sm"
+                    variant="secondary"
                     onClick={() => {
                       setBulkHsn("");
                       setBulkGstRate("");
@@ -793,8 +793,8 @@ export function ItemsScreen({
                 )}
                 <Button
                   type="button"
-                  size="xs"
-                  variant="outline"
+                  size="sm"
+                  variant="secondary"
                   onClick={() =>
                     exportCsv(
                       filteredItems.filter((item) =>
@@ -807,8 +807,8 @@ export function ItemsScreen({
                 </Button>
                 <Button
                   type="button"
-                  size="xs"
-                  variant="ghost"
+                  size="sm"
+                  variant="tertiary"
                   onClick={() => setSelectedIds([])}
                 >
                   Clear
@@ -865,7 +865,7 @@ export function ItemsScreen({
             <Button
               type="button"
               size="sm"
-              variant="outline"
+              variant="secondary"
               onClick={() => setItemOpen(false)}
             >
               Cancel
@@ -873,11 +873,12 @@ export function ItemsScreen({
             <Button
               type="button"
               aria-live="polite"
-              disabled={isPending}
+              variant="primary"
+              loading={isPending}
               size="sm"
               onClick={save}
             >
-              {isPending ? "Saving..." : editing ? "Save item" : "Add item"}
+              {editing ? "Save item" : "Add item"}
             </Button>
           </>
         }
@@ -1069,7 +1070,7 @@ export function ItemsScreen({
           <DialogFooter>
             <Button
               size="sm"
-              variant="outline"
+              variant="secondary"
               onClick={() => setConfirm(null)}
             >
               Keep
@@ -1077,7 +1078,7 @@ export function ItemsScreen({
             <Button
               disabled={isPending || !confirm}
               size="sm"
-              variant="destructive"
+              variant="primary" tone="critical"
               onClick={() => confirm && remove(confirm)}
             >
               Delete
@@ -1135,7 +1136,7 @@ export function ItemsScreen({
             <Button
               type="button"
               size="sm"
-              variant="outline"
+              variant="secondary"
               onClick={() => setBulkTaxOpen(false)}
             >
               Cancel
@@ -1303,8 +1304,8 @@ function MastersDialog({
                   type="button"
                   aria-label={`Delete unit ${unit.name}`}
                   disabled={isPending}
-                  size="icon-xs"
-                  variant="ghost"
+                  size="icon"
+                  variant="tertiary"
                   onClick={() => remove(() => deleteUnitAction(unit.id))}
                 >
                   <TrashIcon aria-hidden="true" />
@@ -1333,7 +1334,7 @@ function MastersDialog({
                 type="button"
                 disabled={!unitName.trim()}
                 size="sm"
-                variant="outline"
+                variant="secondary"
                 onClick={() =>
                   add(
                     () =>
@@ -1359,8 +1360,8 @@ function MastersDialog({
                   type="button"
                   aria-label={`Delete godown ${godown.name}`}
                   disabled={isPending}
-                  size="icon-xs"
-                  variant="ghost"
+                  size="icon"
+                  variant="tertiary"
                   onClick={() => remove(() => deleteGodownAction(godown.id))}
                 >
                   <TrashIcon aria-hidden="true" />
@@ -1387,8 +1388,8 @@ function MastersDialog({
                   type="button"
                   aria-label={`Delete group ${group.name}`}
                   disabled={isPending}
-                  size="icon-xs"
-                  variant="ghost"
+                  size="icon"
+                  variant="tertiary"
                   onClick={() => remove(() => deleteStockGroupAction(group.id))}
                 >
                   <TrashIcon aria-hidden="true" />
@@ -1415,8 +1416,8 @@ function MastersDialog({
                   type="button"
                   aria-label={`Delete category ${category.name}`}
                   disabled={isPending}
-                  size="icon-xs"
-                  variant="ghost"
+                  size="icon"
+                  variant="tertiary"
                   onClick={() =>
                     remove(() => deleteStockCategoryAction(category.id))
                   }
@@ -1440,23 +1441,23 @@ function MastersDialog({
         </div>
         <DialogFooter className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap gap-1.5">
-            <Button size="xs" variant="ghost" render={<Link href="/inventory/units" />}>
+            <Button size="sm" variant="tertiary" render={<Link href="/inventory/units" />}>
               Full Units
             </Button>
-            <Button size="xs" variant="ghost" render={<Link href="/inventory/groups" />}>
+            <Button size="sm" variant="tertiary" render={<Link href="/inventory/groups" />}>
               Groups
             </Button>
-            <Button size="xs" variant="ghost" render={<Link href="/inventory/categories" />}>
+            <Button size="sm" variant="tertiary" render={<Link href="/inventory/categories" />}>
               Categories
             </Button>
-            <Button size="xs" variant="ghost" render={<Link href="/inventory/godowns" />}>
+            <Button size="sm" variant="tertiary" render={<Link href="/inventory/godowns" />}>
               Godowns
             </Button>
           </div>
           <Button
             type="button"
             size="sm"
-            variant="outline"
+            variant="secondary"
             onClick={() => onOpenChange(false)}
           >
             Close
@@ -1520,7 +1521,7 @@ function AddRow({
       <Button
         disabled={!value.trim()}
         size="sm"
-        variant="outline"
+        variant="secondary"
         onClick={onAdd}
       >
         <PlusIcon aria-hidden="true" />

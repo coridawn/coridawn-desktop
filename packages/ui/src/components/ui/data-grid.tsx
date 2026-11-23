@@ -1047,7 +1047,7 @@ function GhostRow({
             <PlusIcon className="h-3.5 w-3.5" />
           </Button>
           <Button
-            variant="outline"
+            variant="secondary"
             size="sm"
             onClick={handleCancel}
             className="h-8 px-2"
@@ -1663,7 +1663,7 @@ function DataGridToolbar({
         )}
         {showFilters && activeFilterCount > 0 && (
           <Button
-            variant="ghost"
+            variant="tertiary"
             size="sm"
             onClick={onClearFilters}
             className="gap-1"
@@ -1686,7 +1686,7 @@ function DataGridToolbar({
           ) => (
             <Button
               key={index}
-              variant="ghost"
+              variant="tertiary"
               size="sm"
               onClick={action.onClick}
               className="gap-1"
@@ -1714,7 +1714,7 @@ function DataGridToolbar({
         )}
         {showGridlinesToggle && (
           <Button
-            variant={showGridlines ? "secondary" : "ghost"}
+            variant={showGridlines ? "secondary" : "tertiary"}
             size="sm"
             onClick={() => onGridlinesChange(!showGridlines)}
             className="gap-1"
@@ -1726,7 +1726,7 @@ function DataGridToolbar({
         )}
         {showZebraToggle && (
           <Button
-            variant={showZebra ? "secondary" : "ghost"}
+            variant={showZebra ? "secondary" : "tertiary"}
             size="sm"
             onClick={() => onZebraChange(!showZebra)}
             className="gap-1"
@@ -1738,7 +1738,7 @@ function DataGridToolbar({
         )}
         {showColumns && enableColumnVisibility && (
           <Button
-            variant="ghost"
+            variant="tertiary"
             size="sm"
             onClick={onResetView}
             className="gap-1"
@@ -1748,13 +1748,13 @@ function DataGridToolbar({
           </Button>
         )}
         {showExport && enableExport && (
-          <Button variant="ghost" size="sm" className="gap-1">
+          <Button variant="tertiary" size="sm" className="gap-1">
             <DownloadIcon className="h-4 w-4" />
             Export
           </Button>
         )}
         {showFullscreen && (
-          <Button variant="ghost" size="sm" className="gap-1">
+          <Button variant="tertiary" size="sm" className="gap-1">
             <ExternalLinkIcon className="h-4 w-4" />
             Fullscreen
           </Button>
@@ -1801,7 +1801,7 @@ function EmptyState({
             <AlertTriangleIcon className="h-8 w-8 text-muted-foreground" />
             <h3 className="text-sm font-medium">{cause}</h3>
             {action && onAction ? (
-              <Button variant="outline" size="sm" onClick={onAction}>
+              <Button variant="secondary" size="sm" onClick={onAction}>
                 {action}
               </Button>
             ) : null}
@@ -1855,7 +1855,7 @@ function ForbiddenState({ onRequestAccess }: { onRequestAccess: () => void }) {
             <p className="text-xs text-muted-foreground">
               You do not have permission to view this data.
             </p>
-            <Button variant="outline" size="sm" onClick={onRequestAccess}>
+            <Button variant="secondary" size="sm" onClick={onRequestAccess}>
               Request access
             </Button>
           </div>
@@ -2947,7 +2947,7 @@ const DataGrid = forwardRef<
             </div>
             <div className="flex items-center gap-2">
               <Button
-                variant="outline"
+                variant="secondary"
                 size="sm"
                 onClick={() => table.previousPage()}
                 disabled={!table.getCanPreviousPage()}
@@ -2955,7 +2955,7 @@ const DataGrid = forwardRef<
                 Prev
               </Button>
               <Button
-                variant="outline"
+                variant="secondary"
                 size="sm"
                 onClick={() => table.nextPage()}
                 disabled={!table.getCanNextPage()}

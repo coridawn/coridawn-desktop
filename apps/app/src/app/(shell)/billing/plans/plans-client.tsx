@@ -234,7 +234,7 @@ export function PlansClient({
               aria-pressed={billingInterval === "monthly"}
               type="button"
               onClick={() => setBillingInterval("monthly")}
-              variant={billingInterval === "monthly" ? "secondary" : "ghost"}
+              variant={billingInterval === "monthly" ? "secondary" : "tertiary"}
               className={`px-4 rounded-control transition-colors ${
                 billingInterval === "monthly"
                   ? "bg-card text-foreground shadow-100 font-semibold"
@@ -247,7 +247,7 @@ export function PlansClient({
               aria-pressed={billingInterval === "yearly"}
               type="button"
               onClick={() => setBillingInterval("yearly")}
-              variant={billingInterval === "yearly" ? "secondary" : "ghost"}
+              variant={billingInterval === "yearly" ? "secondary" : "tertiary"}
               className={`px-4 rounded-control text-label font-medium transition-colors flex items-center gap-1.5 ${
                 billingInterval === "yearly"
                   ? "bg-card text-foreground shadow-100 font-semibold"
@@ -381,8 +381,8 @@ export function PlansClient({
               <div className="pt-6 mt-6 border-t border-border">
                 {isCurrent ? (
                   <Button
-                    variant="outline"
-                    size="default"
+                    variant="secondary"
+                    size="md"
                     disabled
                     className="w-full justify-center h-10 text-xs font-medium"
                   >
@@ -390,8 +390,8 @@ export function PlansClient({
                   </Button>
                 ) : (
                   <Button
-                    variant={plan.highlighted ? "default" : "outline"}
-                    size="default"
+                    variant={plan.highlighted ? "primary" : "secondary"}
+                    size="md"
                     data-testid={`choose-plan-${plan.id}`}
                     onClick={() => handleSelectPlan(plan.id)}
                     className={`w-full justify-center gap-1.5 ${
@@ -458,7 +458,7 @@ export function PlansClient({
         </div>
 
         <Button
-          variant="outline"
+          variant="secondary"
           size="sm"
           onClick={() => handleSelectPlan("starter")}
           className="rounded-full px-5 font-semibold shrink-0"

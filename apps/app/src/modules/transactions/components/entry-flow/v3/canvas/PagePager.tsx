@@ -34,7 +34,7 @@ export function PagePager({
     >
       <Button
         type="button"
-        variant="ghost"
+        variant="tertiary"
         size="icon"
         className="size-6 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
         onClick={() => onPageChange(Math.max(1, currentPage - 1))}
@@ -50,7 +50,7 @@ export function PagePager({
 
       <Button
         type="button"
-        variant="ghost"
+        variant="tertiary"
         size="icon"
         className="size-6 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
         onClick={() => onPageChange(Math.min(totalPages, currentPage + 1))}

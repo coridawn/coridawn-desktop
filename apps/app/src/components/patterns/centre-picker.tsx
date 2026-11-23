@@ -352,8 +352,8 @@ function SharedCentrePicker({
             {allowClear && value && (
               <Button
                 type="button"
-                variant="ghost"
-                size="icon-xs"
+                variant="tertiary"
+                size="icon"
                 aria-label="Clear selection"
                 onClick={() => handleSelect(null)}
               >
@@ -370,7 +370,7 @@ function SharedCentrePicker({
                 </div>
                 <Button
                   type="button"
-                  variant="ghost"
+                  variant="tertiary"
                   size="sm"
                   onClick={() => handleSelect(suggestedItem)}
                   className="w-full justify-between gap-2 px-2 text-left font-normal"
@@ -394,7 +394,7 @@ function SharedCentrePicker({
                   <Button
                     key={`recent-${item.id}`}
                     type="button"
-                    variant="ghost"
+                    variant="tertiary"
                     size="sm"
                     onClick={() => handleSelect(item)}
                     className="w-full justify-between gap-2 px-2 text-left font-normal"
@@ -425,7 +425,7 @@ function SharedCentrePicker({
                   <Button
                     key={item.id}
                     type="button"
-                    variant="ghost"
+                    variant="tertiary"
                     size="sm"
                     disabled={!avail.selectable}
                     title={avail.reason ?? item.fullPathLabel}
@@ -476,7 +476,7 @@ function SharedCentrePicker({
             <div className="border-t border-border p-1.5">
               <Button
                 type="button"
-                variant="ghost"
+                variant="tertiary"
                 size="sm"
                 className="w-full justify-start gap-1.5 text-primary"
                 onClick={() => {
@@ -590,7 +590,7 @@ function SharedCentrePicker({
             <DialogFooter>
               <Button
                 type="button"
-                variant="outline"
+                variant="secondary"
                 onClick={() => setCreateOpen(false)}
               >
                 Cancel

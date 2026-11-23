@@ -84,8 +84,8 @@ export function StarToggle({
         render={
           <Button
             type="button"
-            variant="ghost"
-            size="icon-xs"
+            variant="tertiary"
+            size="icon"
             aria-label={ariaLabel}
             aria-pressed={starred}
             data-star-toggle={candidate.targetKey}

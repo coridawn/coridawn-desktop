@@ -93,9 +93,9 @@ export const ConversationScrollButton = ({
         className,
       )}
       onClick={handleScrollToBottom}
-      size="icon-sm"
+      size="icon"
       type="button"
-      variant="outline"
+      variant="secondary"
       aria-label="Scroll to bottom"
       {...props}
     >
@@ -152,9 +152,9 @@ export const ConversationDownload = ({
     <Button
       className={cn(className)}
       onClick={handleDownload}
-      size="icon-xs"
+      size="icon"
       type="button"
-      variant="ghost"
+      variant="tertiary"
       aria-label="Download conversation"
       {...props}
     >

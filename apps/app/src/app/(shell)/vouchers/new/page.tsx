@@ -58,7 +58,7 @@ export default async function NewVoucherPage({
           {ENTRY_FLOWS.map((choice) => (
             <li key={choice.id}>
               <Button
-                variant="outline"
+                variant="secondary"
                 className="h-auto w-full justify-start gap-3 p-4 text-left"
                 render={<Link href={`/vouchers/new?flow=${choice.id}`} />}
               >

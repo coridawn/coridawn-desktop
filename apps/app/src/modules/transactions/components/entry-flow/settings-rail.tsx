@@ -307,7 +307,7 @@ export function SettingsRail({
             <SheetFooter>
               <Button
                 type="button"
-                variant="outline"
+                variant="secondary"
                 onClick={() => setActiveSheet(null)}
               >
                 Done
@@ -342,7 +342,7 @@ export function SettingsRail({
                     <Button
                       key={tmpl.id}
                       type="button"
-                      variant={isSelected ? "secondary" : "outline"}
+                      variant={isSelected ? "secondary" : "secondary"}
                       onClick={() =>
                         onStyleConfigChange({
                           ...styleConfig,
@@ -487,7 +487,7 @@ export function SettingsRail({
           <SheetFooter>
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               onClick={() => setActiveSheet(null)}
             >
               Done
@@ -600,7 +600,7 @@ export function SettingsRail({
           <SheetFooter>
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               onClick={() => setActiveSheet(null)}
             >
               Done
@@ -718,7 +718,7 @@ export function SettingsRail({
           <SheetFooter>
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               onClick={() => setActiveSheet(null)}
             >
               Done
@@ -763,7 +763,7 @@ export function SettingsRail({
           <SheetFooter>
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               onClick={() => setActiveSheet(null)}
             >
               Done

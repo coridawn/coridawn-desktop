@@ -588,7 +588,7 @@ export function IndiWorkspace({
             <Button
               type="button"
               size="icon"
-              variant="ghost-outline"
+              variant="tertiary"
               aria-label={
                 showHistory ? "Back to chat" : "View conversation history"
               }
@@ -619,7 +619,7 @@ export function IndiWorkspace({
             <Button
               type="button"
               size="icon"
-              variant="ghost-outline"
+              variant="tertiary"
               aria-label="New chat"
               onClick={() => {
                 setChatId(null);
@@ -639,7 +639,7 @@ export function IndiWorkspace({
             {variant === "panel" && (
               <Button
                 size="icon"
-                variant="ghost-outline"
+                variant="tertiary"
                 aria-label="Open full assistant page"
                 render={
                   <Link href={chatId ? `/assistant/${chatId}` : "/assistant"} />
@@ -653,7 +653,7 @@ export function IndiWorkspace({
               <Button
                 type="button"
                 size="icon"
-                variant="ghost-outline"
+                variant="tertiary"
                 aria-label="Close assistant"
                 onClick={onClosePanel}
               >
@@ -723,7 +723,7 @@ export function IndiWorkspace({
                       <Button
                         type="button"
                         size="icon"
-                        variant="ghost-outline"
+                        variant="tertiary"
                         aria-label="Save title"
                         onClick={() => void saveRename(item.id)}
                       >
@@ -734,7 +734,7 @@ export function IndiWorkspace({
                     <div className="flex min-w-0 flex-1 items-center gap-2">
                       <Button
                         type="button"
-                        variant="ghost-outline"
+                        variant="tertiary"
                         size="sm"
                         onClick={() => void openThread(item.id)}
                         className="min-w-0 flex-1 justify-start truncate text-left font-medium"
@@ -752,7 +752,7 @@ export function IndiWorkspace({
                       <Button
                         type="button"
                         size="icon"
-                        variant="ghost-outline"
+                        variant="tertiary"
                         aria-label={`Rename ${item.title}`}
                         onClick={() => {
                           setRenamingId(item.id);
@@ -764,7 +764,7 @@ export function IndiWorkspace({
                       <Button
                         type="button"
                         size="icon"
-                        variant="ghost-outline"
+                        variant="tertiary"
                         aria-label={`Delete ${item.title}`}
                         onClick={() => setDeleteTarget(item)}
                       >
@@ -867,8 +867,8 @@ export function IndiWorkspace({
                   {error && (
                     <Button
                       type="button"
-                      size="xs"
-                      variant="outline"
+                      size="sm"
+                      variant="secondary"
                       onClick={() => void regenerate()}
                     >
                       Retry
@@ -988,14 +988,14 @@ export function IndiWorkspace({
           <AlertDialogFooter>
             <AlertDialogClose
               render={
-                <Button type="button" variant="outline" disabled={deleting} />
+                <Button type="button" variant="secondary" disabled={deleting} />
               }
             >
               Cancel
             </AlertDialogClose>
             <Button
               type="button"
-              variant="destructive"
+              variant="primary" tone="critical"
               loading={deleting}
               onClick={() => void confirmDeleteThread()}
             >

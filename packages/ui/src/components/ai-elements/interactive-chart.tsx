@@ -257,8 +257,8 @@ export function IndiInteractiveChartCard({
         <div className="flex shrink-0 items-center gap-1">
           <Button
             type="button"
-            size="icon-xs"
-            variant={viewMode === "bar" ? "secondary" : "ghost"}
+            size="icon"
+            variant={viewMode === "bar" ? "secondary" : "tertiary"}
             aria-label="Bar chart view"
             aria-pressed={viewMode === "bar"}
             onClick={() => setViewMode("bar")}
@@ -267,8 +267,8 @@ export function IndiInteractiveChartCard({
           </Button>
           <Button
             type="button"
-            size="icon-xs"
-            variant={viewMode === "line" ? "secondary" : "ghost"}
+            size="icon"
+            variant={viewMode === "line" ? "secondary" : "tertiary"}
             aria-label="Line chart view"
             aria-pressed={viewMode === "line"}
             onClick={() => setViewMode("line")}
@@ -277,8 +277,8 @@ export function IndiInteractiveChartCard({
           </Button>
           <Button
             type="button"
-            size="icon-xs"
-            variant={viewMode === "area" ? "secondary" : "ghost"}
+            size="icon"
+            variant={viewMode === "area" ? "secondary" : "tertiary"}
             aria-label="Area chart view"
             aria-pressed={viewMode === "area"}
             onClick={() => setViewMode("area")}
@@ -287,8 +287,8 @@ export function IndiInteractiveChartCard({
           </Button>
           <Button
             type="button"
-            size="icon-xs"
-            variant={viewMode === "table" ? "secondary" : "ghost"}
+            size="icon"
+            variant={viewMode === "table" ? "secondary" : "tertiary"}
             aria-label="Data table view"
             aria-pressed={viewMode === "table"}
             onClick={() => setViewMode("table")}
@@ -297,8 +297,8 @@ export function IndiInteractiveChartCard({
           </Button>
           <Button
             type="button"
-            size="icon-xs"
-            variant="ghost"
+            size="icon"
+            variant="tertiary"
             aria-label={`Export ${data.title} as CSV`}
             onClick={() =>
               downloadChartCsv(
@@ -319,24 +319,24 @@ export function IndiInteractiveChartCard({
         <div className="flex flex-wrap items-center gap-1">
           <Button
             type="button"
-            size="xs"
-            variant={seriesFilter === "primary" ? "secondary" : "ghost"}
+            size="sm"
+            variant={seriesFilter === "primary" ? "secondary" : "tertiary"}
             onClick={() => setSeriesFilter("primary")}
           >
             {primaryLabel}
           </Button>
           <Button
             type="button"
-            size="xs"
-            variant={seriesFilter === "secondary" ? "secondary" : "ghost"}
+            size="sm"
+            variant={seriesFilter === "secondary" ? "secondary" : "tertiary"}
             onClick={() => setSeriesFilter("secondary")}
           >
             {secondaryLabel}
           </Button>
           <Button
             type="button"
-            size="xs"
-            variant={seriesFilter === "both" ? "secondary" : "ghost"}
+            size="sm"
+            variant={seriesFilter === "both" ? "secondary" : "tertiary"}
             onClick={() => setSeriesFilter("both")}
           >
             Compare both

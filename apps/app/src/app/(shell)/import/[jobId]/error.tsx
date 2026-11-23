@@ -24,7 +24,7 @@ export default function ImportError({
         keeps failing, send support the reference below.
       </p>
       {error.digest && <code className="text-xs">{error.digest}</code>}
-      <Button onClick={reset} size="sm" variant="outline">
+      <Button onClick={reset} size="sm" variant="secondary">
         Reload
       </Button>
     </main>

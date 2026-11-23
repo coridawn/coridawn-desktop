@@ -99,7 +99,7 @@ export function StudioTour({
         </div>
         <Button
           type="button"
-          variant="ghost"
+          variant="tertiary"
           size="icon"
           onClick={handleClose}
           className="size-5 text-muted-foreground hover:text-foreground"
@@ -136,7 +136,7 @@ export function StudioTour({
           {step > 0 && (
             <Button
               type="button"
-              variant="ghost"
+              variant="tertiary"
               size="sm"
               onClick={handlePrev}
               className="h-7 px-2 text-caption"

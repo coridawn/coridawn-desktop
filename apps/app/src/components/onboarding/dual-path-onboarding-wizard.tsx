@@ -771,7 +771,7 @@ export function DualPathOnboardingWizard({
           {mode !== "choose" ? (
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               size="sm"
               onClick={() => {
                 setErrorMsg(null);
@@ -783,7 +783,7 @@ export function DualPathOnboardingWizard({
             </Button>
           ) : null}
           {existingCompanyCount > 0 ? (
-            <Button variant="ghost" size="sm" render={<Link href="/" />}>
+            <Button variant="tertiary" size="sm" render={<Link href="/" />}>
               Back to workspace
             </Button>
           ) : null}
@@ -894,7 +894,7 @@ export function DualPathOnboardingWizard({
               <CardFooter>
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="secondary"
                   className="w-full"
                   onClick={() => {
                     setErrorMsg(null);
@@ -1452,7 +1452,7 @@ export function DualPathOnboardingWizard({
           <CardFooter className="justify-between border-t border-border pt-4">
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               onClick={() => {
                 setErrorMsg(null);
                 if (freshStep > 0) setFreshStep((s) => s - 1);
@@ -1635,7 +1635,7 @@ export function DualPathOnboardingWizard({
 
                     <Button
                       type="button"
-                      variant="outline"
+                      variant="secondary"
                       loading={testingBridge}
                       onClick={handleTestBridge}
                     >
@@ -2054,7 +2054,7 @@ export function DualPathOnboardingWizard({
           <CardFooter className="justify-between border-t border-border pt-4">
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               onClick={() => {
                 setErrorMsg(null);
                 if (erpStep > 0) setErpStep(0);

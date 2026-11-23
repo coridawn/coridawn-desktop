@@ -141,7 +141,7 @@ export function PostSuccessModal({
             <Button
               type="button"
               variant="primary"
-              size="lg"
+              size="md"
               className="w-full"
             >
               <MessageSquareIcon className="size-4" />
@@ -152,8 +152,8 @@ export function PostSuccessModal({
           {/* Copy Online Payment Link / Document Link */}
           <Button
             type="button"
-            variant="outline"
-            size="lg"
+            variant="secondary"
+            size="md"
             className="w-full"
             onClick={handleCopyLink}
           >
@@ -174,8 +174,8 @@ export function PostSuccessModal({
           {onSendEmail && (
             <Button
               type="button"
-              variant="outline"
-              size="lg"
+              variant="secondary"
+              size="md"
               className="w-full"
               onClick={onSendEmail}
             >
@@ -187,8 +187,8 @@ export function PostSuccessModal({
           {/* Print PDF Action */}
           <Button
             type="button"
-            variant="outline"
-            size="lg"
+            variant="secondary"
+            size="md"
             className="w-full"
             onClick={() => {
               window.open(`/vouchers/${voucherId}/print`, "_blank");
@@ -201,8 +201,8 @@ export function PostSuccessModal({
           {/* Print Thermal 80mm Action */}
           <Button
             type="button"
-            variant="outline"
-            size="lg"
+            variant="secondary"
+            size="md"
             className="w-full"
             onClick={() => {
               window.open(
@@ -218,8 +218,8 @@ export function PostSuccessModal({
           {/* View Entry Details Action */}
           <Button
             type="button"
-            variant="outline"
-            size="lg"
+            variant="secondary"
+            size="md"
             className="w-full"
             onClick={() => {
               onOpenChange(false);
@@ -234,8 +234,8 @@ export function PostSuccessModal({
           {onRecordPayment && (
             <Button
               type="button"
-              variant="outline"
-              size="lg"
+              variant="secondary"
+              size="md"
               className="w-full"
               onClick={onRecordPayment}
             >
@@ -248,8 +248,8 @@ export function PostSuccessModal({
           {onViewLedger && (
             <Button
               type="button"
-              variant="outline"
-              size="lg"
+              variant="secondary"
+              size="md"
               className="w-full"
               onClick={onViewLedger}
             >
@@ -260,7 +260,7 @@ export function PostSuccessModal({
         </div>
 
         <DialogFooter>
-          <Button type="button" variant="solid" onClick={onCreateAnother}>
+          <Button type="button" variant="primary" onClick={onCreateAnother}>
             <PlusIcon className="size-3.5" />
             <span>Create Another</span>
           </Button>

@@ -44,8 +44,8 @@ export function FormIssue({
             {issue.fix && onApplyFix && (
               <Button
                 type="button"
-                size="xs"
-                variant="outline"
+                size="sm"
+                variant="secondary"
                 onClick={() => onApplyFix(issue)}
               >
                 {issue.fix.label}

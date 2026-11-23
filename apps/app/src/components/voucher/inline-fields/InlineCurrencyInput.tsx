@@ -261,7 +261,7 @@ function InlineNumericBase({
     <Button
       id={id}
       type="button"
-      variant="ghost"
+      variant="tertiary"
       data-testid={dataTestId}
       aria-label={ariaLabel || placeholder}
       onClick={() => setIsEditing(true)}

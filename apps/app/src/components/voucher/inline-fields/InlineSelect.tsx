@@ -138,7 +138,7 @@ export function InlineSelect({
           <Button
             id={id}
             type="button"
-            variant="ghost"
+            variant="tertiary"
             data-testid={dataTestId}
             aria-label={ariaLabel || placeholder}
             className={cn(
@@ -217,7 +217,7 @@ export function InlineSelect({
             >
               <span>{errorMessage}</span>
               {onRetry && (
-                <Button type="button" variant="outline" onClick={onRetry}>
+                <Button type="button" variant="secondary" onClick={onRetry}>
                   Retry
                 </Button>
               )}
@@ -235,7 +235,7 @@ export function InlineSelect({
               {options.length === 0 && onCreate && (
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="secondary"
                   onClick={() => {
                     onCreate("");
                     setOpen(false);
@@ -252,7 +252,7 @@ export function InlineSelect({
                 <Button
                   key={opt.value}
                   type="button"
-                  variant="ghost"
+                  variant="tertiary"
                   disabled={opt.disabled}
                   onClick={() => {
                     handleSelect(opt.value);
@@ -295,7 +295,7 @@ export function InlineSelect({
         {canCreate && (
           <Button
             type="button"
-            variant="ghost"
+            variant="tertiary"
             onClick={() => {
               onCreate?.(createQuery);
               setOpen(false);

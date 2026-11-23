@@ -271,7 +271,7 @@ export function ItemChooserDialog({
 
             <DialogFooter className="pt-2 border-t border-border flex items-center justify-between">
               <Button
-                variant="ghost"
+                variant="tertiary"
                 size="sm"
                 onClick={handleAdvanced}
                 className="text-xs text-text-secondary hover:text-foreground"
@@ -279,7 +279,7 @@ export function ItemChooserDialog({
                 Open full 2-column page →
               </Button>
               <Button
-                variant="outline"
+                variant="secondary"
                 size="sm"
                 onClick={() => onOpenChange(false)}
               >
@@ -291,7 +291,7 @@ export function ItemChooserDialog({
           <div className="p-6 space-y-5">
             <div className="flex items-center justify-between border-b border-border pb-3">
               <Button
-                variant="ghost"
+                variant="tertiary"
                 size="sm"
                 onClick={() => setStep("choose")}
                 className="h-7 px-2 text-xs text-text-secondary hover:text-foreground gap-1"
@@ -307,7 +307,7 @@ export function ItemChooserDialog({
                     : "Non-stock Item"}
               </span>
               <Button
-                variant="ghost"
+                variant="tertiary"
                 size="sm"
                 onClick={handleAdvanced}
                 className="h-7 px-2 text-xs text-primary"
@@ -438,7 +438,7 @@ export function ItemChooserDialog({
 
             <DialogFooter className="pt-3 border-t border-border flex items-center justify-between">
               <Button
-                variant="ghost"
+                variant="tertiary"
                 size="sm"
                 onClick={handleAdvanced}
                 className="text-xs text-text-secondary hover:text-foreground"
@@ -447,7 +447,7 @@ export function ItemChooserDialog({
               </Button>
               <div className="flex items-center gap-2">
                 <Button
-                  variant="outline"
+                  variant="secondary"
                   size="sm"
                   onClick={() => onOpenChange(false)}
                   disabled={isPending}

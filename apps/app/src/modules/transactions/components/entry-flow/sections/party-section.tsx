@@ -184,8 +184,8 @@ export function PartySection({
                 ) : (
                   <Button
                     type="button"
-                    variant="link"
-                    size="xs"
+                    variant="tertiary"
+                    size="sm"
                     onClick={() =>
                       onBillingAddressChange(billingAddress || " ")
                     }
@@ -325,8 +325,8 @@ export function PartySection({
           <span>{supplyTypeLabel}</span>
           <Button
             type="button"
-            variant="link"
-            size="xs"
+            variant="tertiary"
+            size="sm"
             onClick={() => setShowChangeSupply((prev) => !prev)}
             className="h-auto p-0 text-caption font-normal text-muted-foreground hover:text-foreground print:hidden underline"
           >
@@ -363,8 +363,8 @@ export function PartySection({
           {!showReference && (
             <Button
               type="button"
-              variant="outline"
-              size="xs"
+              variant="secondary"
+              size="sm"
               onClick={() => setShowReference(true)}
               className="h-6 gap-1 rounded-full px-2 text-caption text-muted-foreground hover:text-foreground"
             >
@@ -376,8 +376,8 @@ export function PartySection({
           {!showPoNumber && onPoNumberChange && (
             <Button
               type="button"
-              variant="outline"
-              size="xs"
+              variant="secondary"
+              size="sm"
               onClick={() => setShowPoNumber(true)}
               className="h-6 gap-1 rounded-full px-2 text-caption text-muted-foreground hover:text-foreground"
             >
@@ -389,8 +389,8 @@ export function PartySection({
           {!showShipping && (
             <Button
               type="button"
-              variant="outline"
-              size="xs"
+              variant="secondary"
+              size="sm"
               onClick={() => setShowShipping(true)}
               className="h-6 gap-1 rounded-full px-2 text-caption text-muted-foreground hover:text-foreground"
             >

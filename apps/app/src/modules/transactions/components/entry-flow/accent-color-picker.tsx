@@ -94,8 +94,8 @@ export function AccentColorPicker({
         <Button
           key={swatch.id}
           type="button"
-          variant="ghost"
-          size={showLabels ? "sm" : "icon-sm"}
+          variant="tertiary"
+          size={showLabels ? "sm" : "icon"}
           aria-label={`Select ${swatch.name} accent`}
           aria-pressed={value === swatch.id}
           title={swatch.name}
@@ -119,8 +119,8 @@ export function AccentColorPicker({
       >
         <ColorPickerTrigger
           type="button"
-          variant="ghost"
-          size={showLabels ? "sm" : "icon-sm"}
+          variant="tertiary"
+          size={showLabels ? "sm" : "icon"}
           aria-label="Choose a custom accent color"
           aria-pressed={Boolean(currentCustomColor)}
           title="Custom accent color"

@@ -137,8 +137,8 @@ export function Desk({
             <div className="flex items-center gap-1 border-l border-border pl-3">
               <Button
                 type="button"
-                variant="ghost"
-                size="icon-xs"
+                variant="tertiary"
+                size="icon"
                 onClick={() => onPageChange(Math.max(1, currentPage - 1))}
                 disabled={currentPage <= 1}
                 aria-label="Previous page"
@@ -150,8 +150,8 @@ export function Desk({
               </span>
               <Button
                 type="button"
-                variant="ghost"
-                size="icon-xs"
+                variant="tertiary"
+                size="icon"
                 onClick={() =>
                   onPageChange(Math.min(totalPages, currentPage + 1))
                 }
@@ -167,8 +167,8 @@ export function Desk({
         <div className="flex items-center gap-1">
           <Button
             type="button"
-            variant="ghost"
-            size="icon-xs"
+            variant="tertiary"
+            size="icon"
             onClick={handleZoomOut}
             disabled={scale <= ZOOM_MIN}
             aria-label="Zoom out"
@@ -183,8 +183,8 @@ export function Desk({
           </span>
           <Button
             type="button"
-            variant="ghost"
-            size="icon-xs"
+            variant="tertiary"
+            size="icon"
             onClick={handleZoomIn}
             disabled={scale >= ZOOM_MAX}
             aria-label="Zoom in"
@@ -193,8 +193,8 @@ export function Desk({
           </Button>
           <Button
             type="button"
-            variant={isFitMode ? "secondary" : "ghost"}
-            size="xs"
+            variant={isFitMode ? "secondary" : "tertiary"}
+            size="sm"
             onClick={handleFit}
             className="ml-1 gap-1 px-2 text-caption"
             aria-label="Fit paper width"

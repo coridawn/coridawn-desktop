@@ -102,16 +102,16 @@ export function AccountingImpactSection({
         <div className="flex items-center gap-1 rounded-md border border-border/70 bg-muted/30 p-0.5 print:hidden">
           <Button
             type="button"
-            variant={viewMode === "journal" ? "secondary" : "ghost"}
-            size="xs"
+            variant={viewMode === "journal" ? "secondary" : "tertiary"}
+            size="sm"
             onClick={() => setViewMode("journal")}
           >
             Journal Dr / Cr
           </Button>
           <Button
             type="button"
-            variant={viewMode === "plain" ? "secondary" : "ghost"}
-            size="xs"
+            variant={viewMode === "plain" ? "secondary" : "tertiary"}
+            size="sm"
             onClick={() => setViewMode("plain")}
           >
             Plain English

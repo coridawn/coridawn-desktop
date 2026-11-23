@@ -228,7 +228,7 @@ export function DrawerPopup({
               render={
                 <Button
                   size="icon"
-                  variant="outline"
+                  variant="secondary"
                   className="rounded-full"
                 />
               }

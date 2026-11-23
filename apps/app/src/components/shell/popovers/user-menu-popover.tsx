@@ -117,7 +117,7 @@ export function UserMenuPopover() {
           render={
             <Button
               type="button"
-              variant="ghost"
+              variant="tertiary"
               className="h-auto w-full justify-start gap-2.5 rounded-nav px-2.5 py-2 text-left font-normal transition-colors duration-fast hover:bg-shell-nav-hover-bg focus-visible:ring-2 focus-visible:ring-white/40"
             />
           }
@@ -175,7 +175,7 @@ export function UserMenuPopover() {
           <div className="flex flex-col gap-0.5">
             <Button
               type="button"
-              variant="ghost"
+              variant="tertiary"
               size="sm"
               className="w-full justify-start gap-2.5 rounded-xl px-2.5 font-normal"
               render={
@@ -193,7 +193,7 @@ export function UserMenuPopover() {
             </Button>
             <Button
               type="button"
-              variant="ghost"
+              variant="tertiary"
               size="sm"
               className="w-full justify-start gap-2.5 rounded-xl px-2.5 font-normal"
               render={
@@ -211,7 +211,7 @@ export function UserMenuPopover() {
             </Button>
             <Button
               type="button"
-              variant="ghost"
+              variant="tertiary"
               size="sm"
               className="w-full justify-start gap-2.5 rounded-xl px-2.5 font-normal"
               render={
@@ -229,7 +229,7 @@ export function UserMenuPopover() {
             </Button>
             <Button
               type="button"
-              variant="ghost"
+              variant="tertiary"
               size="sm"
               onClick={() => {
                 setOpen(false);
@@ -247,7 +247,7 @@ export function UserMenuPopover() {
             </Button>
             <Button
               type="button"
-              variant="ghost"
+              variant="tertiary"
               size="sm"
               onClick={() => {
                 setOpen(false);
@@ -267,7 +267,7 @@ export function UserMenuPopover() {
 
           <Button
             type="button"
-            variant="ghost"
+            variant="tertiary"
             size="sm"
             onClick={handleSignOut}
             className="w-full justify-start gap-2.5 rounded-xl px-2.5 font-normal text-foreground"

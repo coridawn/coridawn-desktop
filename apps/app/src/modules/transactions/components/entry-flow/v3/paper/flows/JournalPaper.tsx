@@ -328,8 +328,8 @@ export function JournalPaper({
                 <div className="col-span-1 flex justify-center">
                   <Button
                     type="button"
-                    variant="ghost"
-                    size="icon-xs"
+                    variant="tertiary"
+                    size="icon"
                     onClick={() => handleRemoveLine(idx)}
                     disabled={journal.length <= 2}
                     className="h-6 w-6 p-0 text-paper-muted opacity-0 group-hover:opacity-100 hover:text-destructive disabled:opacity-0 voucher-no-print"
@@ -346,7 +346,7 @@ export function JournalPaper({
         <div className="mt-2 flex items-center gap-2 border-t border-paper-border pt-2 voucher-no-print">
           <Button
             type="button"
-            variant="ghost"
+            variant="tertiary"
             size="sm"
             onClick={() => handleAddRow("dr")}
             className="h-7 gap-1 text-caption text-info-foreground hover:text-info"
@@ -356,7 +356,7 @@ export function JournalPaper({
           </Button>
           <Button
             type="button"
-            variant="ghost"
+            variant="tertiary"
             size="sm"
             onClick={() => handleAddRow("cr")}
             className="h-7 gap-1 text-caption text-success-foreground hover:text-success"

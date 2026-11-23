@@ -559,7 +559,7 @@ export function ImportCentreView({
                 disabled={busy !== null || !online || !canRun}
                 onClick={() => retry(item.id)}
                 size="sm"
-                variant="outline"
+                variant="secondary"
               >
                 Retry
               </Button>
@@ -596,8 +596,8 @@ export function ImportCentreView({
               loading={busy === "refresh"}
               disabled={busy !== null || !online}
               onClick={() => router.refresh()}
-              size="icon-sm"
-              variant="chunky"
+              size="icon"
+              variant="secondary"
             >
               <RefreshCwIcon aria-hidden="true" />
             </Button>
@@ -607,7 +607,7 @@ export function ImportCentreView({
                   disabled={busy !== null}
                   onClick={() => void handleExportQuarantineCsv()}
                   size="sm"
-                  variant="outline"
+                  variant="secondary"
                 >
                   <DownloadIcon aria-hidden="true" />
                   Export errors CSV
@@ -616,7 +616,7 @@ export function ImportCentreView({
                   disabled={busy !== null}
                   onClick={handleFixWithIndi}
                   size="sm"
-                  variant="outline"
+                  variant="secondary"
                 >
                   <SparklesIcon aria-hidden="true" />
                   Fix with Indi
@@ -626,7 +626,7 @@ export function ImportCentreView({
                   disabled={busy !== null || !online || !canRun}
                   onClick={() => retry()}
                   size="sm"
-                  variant="outline"
+                  variant="secondary"
                 >
                   Retry {totals.quarantined} quarantined
                 </Button>
@@ -637,7 +637,7 @@ export function ImportCentreView({
                 disabled={busy !== null || !online}
                 onClick={() => void handleRollbackBatch()}
                 size="sm"
-                variant="outline"
+                variant="secondary"
               >
                 {busy === "rollback" ? "Rolling back…" : "Rollback batch"}
               </Button>
@@ -646,7 +646,7 @@ export function ImportCentreView({
               disabled={busy !== null || !online || !canRun || !hasData}
               onClick={run}
               size="sm"
-              variant="solid"
+              variant="primary"
             >
               <RocketIcon aria-hidden="true" />
               {busy === "run"

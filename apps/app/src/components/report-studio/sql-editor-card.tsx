@@ -412,8 +412,8 @@ export function SqlEditorCard({
                 <span>Line {primaryDiag.line}: Try</span>
                 <Button
                   type="button"
-                  size="xs"
-                  variant="link"
+                  size="sm"
+                  variant="tertiary"
                   data-testid="sql-quickfix-btn"
                   onClick={() => applyQuickFix(primaryDiag)}
                   className="h-auto p-0 text-xs font-semibold text-primary"
@@ -432,8 +432,8 @@ export function SqlEditorCard({
                 render={
                   <Button
                     type="button"
-                    size="xs"
-                    variant="outline"
+                    size="sm"
+                    variant="secondary"
                     data-testid="sql-more-diags-btn"
                   />
                 }
@@ -449,8 +449,8 @@ export function SqlEditorCard({
                     <Button
                       key={d.id}
                       type="button"
-                      size="xs"
-                      variant="ghost"
+                      size="sm"
+                      variant="tertiary"
                       onClick={() => handleSelectDiagnostic(d)}
                       className="h-auto justify-start whitespace-normal py-1.5 text-left text-xs"
                     >
@@ -475,8 +475,8 @@ export function SqlEditorCard({
           {primaryDiag && primaryDiag.severity === "error" && canEdit && (
             <Button
               type="button"
-              size="xs"
-              variant="outline"
+              size="sm"
+              variant="secondary"
               data-testid="sql-fix-with-indi"
               disabled={refining}
               onClick={() =>
@@ -500,8 +500,8 @@ export function SqlEditorCard({
         <div className="flex shrink-0 items-center gap-1">
           <Button
             type="button"
-            size="icon-xs"
-            variant="ghost"
+            size="icon"
+            variant="tertiary"
             aria-label="Keyboard shortcuts"
             onClick={() => setShortcutsOpen(true)}
           >
@@ -513,8 +513,8 @@ export function SqlEditorCard({
               render={
                 <Button
                   type="button"
-                  size="icon-xs"
-                  variant="ghost"
+                  size="icon"
+                  variant="tertiary"
                   aria-label="SQL editor help and limits"
                   data-testid="sql-help-btn"
                 />
@@ -539,8 +539,8 @@ export function SqlEditorCard({
                       <Button
                         key={ex.id}
                         type="button"
-                        size="xs"
-                        variant="outline"
+                        size="sm"
+                        variant="secondary"
                         onClick={() => {
                           onSelectStarter(ex.sql);
                           setHelpOpen(false);
@@ -562,8 +562,8 @@ export function SqlEditorCard({
 
           <Button
             type="button"
-            size="icon-xs"
-            variant="ghost"
+            size="icon"
+            variant="tertiary"
             aria-label="Format SQL"
             onClick={handleFormat}
             disabled={!sqlText.trim()}
@@ -573,8 +573,8 @@ export function SqlEditorCard({
 
           <Button
             type="button"
-            size="icon-xs"
-            variant="ghost"
+            size="icon"
+            variant="tertiary"
             aria-label="Undo"
             data-testid="sql-undo-btn"
             disabled={!canUndo}
@@ -585,8 +585,8 @@ export function SqlEditorCard({
 
           <Button
             type="button"
-            size="icon-xs"
-            variant="ghost"
+            size="icon"
+            variant="tertiary"
             aria-label="Redo"
             data-testid="sql-redo-btn"
             disabled={!canRedo}
@@ -599,7 +599,7 @@ export function SqlEditorCard({
             <Button
               type="button"
               size="sm"
-              variant="destructive"
+              variant="primary" tone="critical"
               data-testid="sql-cancel-run"
               onClick={onCancelRun}
             >
@@ -625,8 +625,8 @@ export function SqlEditorCard({
 
           <Button
             type="button"
-            size="icon-xs"
-            variant="ghost"
+            size="icon"
+            variant="tertiary"
             aria-label={collapsed ? "Expand editor" : "Collapse editor"}
             data-testid="sql-collapse-btn"
             onClick={() => setCollapsed((prev) => !prev)}
@@ -702,8 +702,8 @@ export function SqlEditorCard({
                       type="button"
                       role="option"
                       aria-selected={selected}
-                      size="xs"
-                      variant={selected ? "secondary" : "ghost"}
+                      size="sm"
+                      variant={selected ? "secondary" : "tertiary"}
                       data-testid={`sql-completion-${item.label}`}
                       onMouseDown={(e) => {
                         e.preventDefault();
@@ -777,7 +777,7 @@ export function SqlEditorCard({
             <Button
               type="button"
               size="sm"
-              variant="outline"
+              variant="secondary"
               onClick={() => setShortcutsOpen(false)}
             >
               <XIcon className="size-3.5" aria-hidden="true" />

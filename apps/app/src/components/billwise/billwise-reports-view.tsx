@@ -170,7 +170,7 @@ export function BillWiseReportsView({
           <Button
             type="button"
             size="sm"
-            variant="outline"
+            variant="secondary"
             disabled={allocating}
             onClick={() => void handleAllocateHistorical()}
           >
@@ -252,8 +252,8 @@ export function BillWiseReportsView({
                           <TableCell>
                             <Button
                               type="button"
-                              size="xs"
-                              variant="ghost"
+                              size="sm"
+                              variant="tertiary"
                               onClick={() =>
                                 setExpanded((prev) => ({
                                   ...prev,
@@ -343,8 +343,8 @@ export function BillWiseReportsView({
                                 <div className="flex items-center gap-2">
                                   <Button
                                     type="button"
-                                    size="xs"
-                                    variant="link"
+                                    size="sm"
+                                    variant="tertiary"
                                     onClick={() => setDrawerBillId(b.billRefId)}
                                     className="h-auto p-0 font-medium"
                                   >
@@ -363,8 +363,8 @@ export function BillWiseReportsView({
                                     canEdit && (
                                       <Button
                                         type="button"
-                                        size="xs"
-                                        variant="outline"
+                                        size="sm"
+                                        variant="secondary"
                                         onClick={() =>
                                           void handleSendReminder(b.billRefId)
                                         }
@@ -447,8 +447,8 @@ export function BillWiseReportsView({
                     <TableCell>
                       <Button
                         type="button"
-                        size="xs"
-                        variant="link"
+                        size="sm"
+                        variant="tertiary"
                         onClick={() => setDrawerBillId(r.billRefId)}
                         className="h-auto p-0"
                       >

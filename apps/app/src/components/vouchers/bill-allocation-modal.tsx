@@ -256,8 +256,8 @@ function AllocationForm({
                   <Button
                     aria-label="Remove this bill"
                     onClick={() => setRows(rows.filter((_, i) => i !== index))}
-                    size="icon-xs"
-                    variant="ghost"
+                    size="icon"
+                    variant="tertiary"
                   >
                     <XIcon aria-hidden="true" />
                   </Button>
@@ -281,7 +281,7 @@ function AllocationForm({
             ])
           }
           size="sm"
-          variant="outline"
+          variant="secondary"
         >
           <PlusIcon aria-hidden="true" />
           Add a bill
@@ -294,7 +294,7 @@ function AllocationForm({
             ? "Every rupee is tied to a bill."
             : "Anything left over stays on account."}
         </span>
-        <Button onClick={onClose} size="sm" variant="outline">
+        <Button onClick={onClose} size="sm" variant="secondary">
           Cancel
         </Button>
         <Button onClick={save} size="sm">

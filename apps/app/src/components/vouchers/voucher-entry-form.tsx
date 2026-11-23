@@ -709,7 +709,7 @@ export function VoucherEntryForm({
                     <TableCell className="py-2 px-3">
                       <Button
                         type="button"
-                        variant="outline"
+                        variant="secondary"
                         size="sm"
                         onClick={() => {
                           if (Number(line.debit) > 0) {
@@ -788,7 +788,7 @@ export function VoucherEntryForm({
                       />
                       <Button
                         type="button"
-                        variant={hasBills ? "default" : "outline"}
+                        variant={hasBills ? "primary" : "secondary"}
                         size="sm"
                         onClick={() => setActiveBillLineIdx(idx)}
                         className="h-7 text-xs px-2 shrink-0"
@@ -803,7 +803,7 @@ export function VoucherEntryForm({
                       {lines.length > 2 && (
                         <Button
                           type="button"
-                          variant="ghost"
+                          variant="tertiary"
                           size="icon"
                           onClick={() => removeLine(idx)}
                           className="size-7 text-muted-foreground hover:text-destructive"
@@ -821,7 +821,7 @@ export function VoucherEntryForm({
                 <TableCell colSpan={2} className="py-2.5 px-3">
                   <Button
                     type="button"
-                    variant="outline"
+                    variant="secondary"
                     size="sm"
                     onClick={addLine}
                     className="h-7 text-xs gap-1"

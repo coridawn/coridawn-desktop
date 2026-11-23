@@ -617,8 +617,8 @@ export function ItemsSection({
                           render={
                             <Button
                               type="button"
-                              variant="ghost"
-                              size="icon-xs"
+                              variant="tertiary"
+                              size="icon"
                               className="size-6 text-muted-foreground hover:text-foreground"
                               aria-label="More row options"
                             >
@@ -687,8 +687,8 @@ export function ItemsSection({
                       {/* Delete row */}
                       <Button
                         type="button"
-                        variant="ghost"
-                        size="icon-xs"
+                        variant="tertiary"
+                        size="icon"
                         onClick={() => handleDeleteLine(idx)}
                         className="size-6 text-muted-foreground hover:text-destructive"
                         aria-label="Delete line"
@@ -724,7 +724,7 @@ export function ItemsSection({
                   <div className="flex items-center justify-end gap-1.5">
                     <Button
                       type="button"
-                      size="xs"
+                      size="sm"
                       onClick={onAcceptGhostSuggestion}
                       className="h-6 px-2 text-caption"
                     >
@@ -732,8 +732,8 @@ export function ItemsSection({
                     </Button>
                     <Button
                       type="button"
-                      variant="ghost"
-                      size="xs"
+                      variant="tertiary"
+                      size="sm"
                       onClick={onDismissGhostSuggestion}
                       className="h-6 px-1.5 text-caption"
                     >
@@ -751,7 +751,7 @@ export function ItemsSection({
       <div className="mt-2 flex flex-wrap items-center justify-between gap-3 pt-2 print:hidden">
         <Button
           type="button"
-          variant="outline"
+          variant="secondary"
           onClick={handleAddLine}
           className="h-9 gap-1.5 border-solid border-border/80 text-xs font-medium text-muted-foreground hover:text-foreground hover:border-border"
         >
@@ -762,8 +762,8 @@ export function ItemsSection({
         <div className="flex items-center gap-3 text-xs">
           <Button
             type="button"
-            variant="ghost"
-            size="xs"
+            variant="tertiary"
+            size="sm"
             onClick={() => setPasteModalOpen(true)}
             className="h-7 gap-1 text-caption text-muted-foreground hover:text-foreground"
           >
@@ -774,8 +774,8 @@ export function ItemsSection({
           {onOpenAiDescribe && (
             <Button
               type="button"
-              variant="ghost"
-              size="xs"
+              variant="tertiary"
+              size="sm"
               onClick={onOpenAiDescribe}
               className="h-7 gap-1 text-caption text-primary hover:text-primary/80"
             >
@@ -809,7 +809,7 @@ export function ItemsSection({
           <DialogFooter>
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               size="sm"
               onClick={() => setPasteModalOpen(false)}
             >
@@ -897,7 +897,7 @@ export function ItemsSection({
           <DialogFooter>
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               size="sm"
               onClick={() => setCreateItemModalOpen(false)}
             >

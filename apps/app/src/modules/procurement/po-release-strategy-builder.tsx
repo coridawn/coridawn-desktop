@@ -237,7 +237,7 @@ export function PoReleaseStrategyBuilder({
           <Button
             type="button"
             size="sm"
-            variant="outline"
+            variant="secondary"
             onClick={() => setSlabs(DEFAULT_PRESET)}
           >
             <RefreshCwIcon className="size-3.5" aria-hidden="true" />
@@ -303,7 +303,7 @@ export function PoReleaseStrategyBuilder({
       <Card>
         <CardHeader className="flex flex-row items-center justify-between gap-2">
           <CardTitle>Approval slabs (Table view)</CardTitle>
-          <Button type="button" size="xs" variant="outline" onClick={addSlab}>
+          <Button type="button" size="sm" variant="secondary" onClick={addSlab}>
             <PlusIcon className="size-3.5" aria-hidden="true" />
             Add slab
           </Button>
@@ -411,8 +411,8 @@ export function PoReleaseStrategyBuilder({
                             </Select>
                             <Button
                               type="button"
-                              size="xs"
-                              variant="ghost"
+                              size="sm"
+                              variant="tertiary"
                               onClick={() => removeStepFromSlab(sIdx, stIdx)}
                               aria-label="Remove step"
                             >
@@ -424,8 +424,8 @@ export function PoReleaseStrategyBuilder({
                       <div>
                         <Button
                           type="button"
-                          size="xs"
-                          variant="ghost"
+                          size="sm"
+                          variant="tertiary"
                           onClick={() => addStepToSlab(sIdx)}
                         >
                           <PlusIcon className="size-3" />
@@ -438,8 +438,8 @@ export function PoReleaseStrategyBuilder({
                     {slabs.length > 1 && (
                       <Button
                         type="button"
-                        size="xs"
-                        variant="ghost"
+                        size="sm"
+                        variant="tertiary"
                         aria-label={`Remove ${slab.label}`}
                         onClick={() => removeSlab(sIdx)}
                       >

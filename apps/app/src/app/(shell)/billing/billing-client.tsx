@@ -145,8 +145,8 @@ export function BillingClient({
         cell: () => (
           <Button
             type="button"
-            variant="ghost"
-            size="xs"
+            variant="tertiary"
+            size="sm"
             className="gap-1 font-medium text-primary hover:text-primary"
           >
             <ReceiptIcon className="size-3.5" aria-hidden="true" />
@@ -250,7 +250,7 @@ export function BillingClient({
 
           <div className="flex items-center gap-2.5">
             <Button
-              variant="outline"
+              variant="secondary"
               size="sm"
               onClick={() => setSubscribeModalOpen(true)}
               className="gap-1.5 h-9 text-xs font-semibold rounded-lg"
@@ -261,7 +261,7 @@ export function BillingClient({
 
             {!subscription.cancelAtPeriodEnd && (
               <Button
-                variant="ghost"
+                variant="tertiary"
                 size="sm"
                 onClick={() => setCancelDialogOpen(true)}
                 className="text-xs text-muted-foreground hover:text-destructive h-9"
@@ -481,7 +481,7 @@ export function BillingClient({
 
           <div className="flex justify-end gap-2 pt-2 border-t border-border">
             <Button
-              variant="outline"
+              variant="secondary"
               size="sm"
               onClick={() => setCancelDialogOpen(false)}
               disabled={cancelling}
@@ -489,7 +489,7 @@ export function BillingClient({
               Keep subscription
             </Button>
             <Button
-              variant="destructive"
+              variant="primary" tone="critical"
               size="sm"
               onClick={handleConfirmCancel}
               disabled={cancelling || cancelSuccess}

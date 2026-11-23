@@ -244,7 +244,7 @@ export function RightGuidePanel() {
               <Button
                 key={step.id}
                 onClick={() => handleStepClick(step)}
-                variant="ghost"
+                variant="tertiary"
                 className={cn(
                   "flex w-full items-center justify-between rounded-lg px-2 text-left text-label font-medium transition-colors outline-none",
                   step.parentId && "pl-4",
@@ -285,7 +285,7 @@ export function RightGuidePanel() {
           <div className="flex w-full items-center rounded-lg bg-foreground text-background shadow-(--p-shadow-100) overflow-hidden">
             <Button
               type="button"
-              variant="ghost"
+              variant="tertiary"
               onClick={() => saveForm()}
               disabled={isSaving}
               className="flex-1 rounded-none border-0 bg-transparent text-background hover:bg-foreground/90 font-medium text-xs h-9 justify-center"

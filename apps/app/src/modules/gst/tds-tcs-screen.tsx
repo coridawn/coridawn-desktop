@@ -193,7 +193,7 @@ export function TdsTcsScreen({
           </div>
           <Button
             size="sm"
-            variant="outline"
+            variant="secondary"
             render={<Link href="/vouchers/new?flow=purchase" />}
           >
             New purchase entry
@@ -373,7 +373,7 @@ export function TdsTcsScreen({
             />
             <Button
               size="sm"
-              variant="outline"
+              variant="secondary"
               disabled={panPending || panInput.trim().length !== 10}
               onClick={() => {
                 setPanError(null);
@@ -799,7 +799,7 @@ export function TdsTcsScreen({
           <DialogFooter>
             <Button
               size="sm"
-              variant="outline"
+              variant="secondary"
               onClick={() => setDialogOpen(false)}
             >
               Cancel

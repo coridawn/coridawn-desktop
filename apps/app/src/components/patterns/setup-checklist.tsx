@@ -66,7 +66,7 @@ export function SetupChecklist() {
 
   return (
     <Popover onOpenChange={setOpen} open={open}>
-      <PopoverTrigger render={<Button variant="chunky" />}>
+      <PopoverTrigger render={<Button variant="secondary" />}>
         <RocketIcon aria-hidden="true" />
         Quick start
       </PopoverTrigger>
@@ -120,7 +120,7 @@ export function SetupChecklist() {
                       setAiOpen(true);
                     }}
                     size="sm"
-                    variant="ghost"
+                    variant="tertiary"
                   >
                     <SparklesIcon
                       aria-hidden="true"
@@ -139,8 +139,8 @@ export function SetupChecklist() {
                 close();
                 setHidden(true);
               }}
-              size="xs"
-              variant="ghost"
+              size="sm"
+              variant="tertiary"
             >
               Hide
             </Button>

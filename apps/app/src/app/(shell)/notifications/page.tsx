@@ -29,7 +29,7 @@ export default async function NotificationsPage() {
       actions={
         <div className="flex items-center gap-1">
           <Button
-            variant="ghost"
+            variant="tertiary"
             size="sm"
             render={<Link href={companyHref(handle, "/automation")} />}
           >
@@ -37,7 +37,7 @@ export default async function NotificationsPage() {
             Automation
           </Button>
           <Button
-            variant="ghost"
+            variant="tertiary"
             size="sm"
             render={<Link href={companyHref(handle, "/activity")} />}
           >

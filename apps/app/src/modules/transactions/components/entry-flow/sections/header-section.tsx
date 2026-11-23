@@ -207,8 +207,8 @@ export function HeaderSection({
 
               <Button
                 type="button"
-                variant="ghost"
-                size="icon-xs"
+                variant="tertiary"
+                size="icon"
                 onClick={() => setEditBusinessOpen(true)}
                 className="size-5 text-muted-foreground hover:text-foreground print:hidden"
                 aria-label="Edit business profile"
@@ -240,8 +240,8 @@ export function HeaderSection({
               {isProfileIncomplete && (
                 <Button
                   type="button"
-                  variant="link"
-                  size="xs"
+                  variant="tertiary"
+                  size="sm"
                   onClick={() => setEditBusinessOpen(true)}
                   className="h-auto p-0 text-caption font-normal text-muted-foreground hover:text-foreground underline print:hidden"
                 >
@@ -387,7 +387,7 @@ export function HeaderSection({
           <DialogFooter>
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               size="sm"
               onClick={() => setEditBusinessOpen(false)}
             >

@@ -241,7 +241,7 @@ export function LedgerVouchersSheet({
                 <AlertAction>
                   <Button
                     size="sm"
-                    variant="outline"
+                    variant="secondary"
                     onClick={() => void load(target.ledger.id)}
                   >
                     <RefreshCwIcon className="size-3.5" aria-hidden="true" />

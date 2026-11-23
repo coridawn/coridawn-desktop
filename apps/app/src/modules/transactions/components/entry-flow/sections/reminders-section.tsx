@@ -259,8 +259,8 @@ export function RemindersSection({
                 </span>
                 <Button
                   type="button"
-                  variant="outline"
-                  size="xs"
+                  variant="secondary"
+                  size="sm"
                   disabled={!capabilities.cashfreeConfigured || creatingLink}
                   onClick={handleGeneratePaymentLink}
                 >
@@ -405,8 +405,8 @@ export function RemindersSection({
 
                     <Button
                       type="button"
-                      variant="ghost"
-                      size="icon-xs"
+                      variant="tertiary"
+                      size="icon"
                       aria-label={`Remove reminder rule ${rule.label}`}
                       onClick={() => handleRemoveRule(rule.id)}
                     >
@@ -420,8 +420,8 @@ export function RemindersSection({
             <div className="flex items-center justify-between gap-2">
               <Button
                 type="button"
-                variant="outline"
-                size="xs"
+                variant="secondary"
+                size="sm"
                 onClick={handleAddRule}
               >
                 <PlusIcon className="size-3.5" aria-hidden="true" />

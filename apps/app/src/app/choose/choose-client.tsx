@@ -11,6 +11,7 @@ import {
   AvatarImage,
 } from "@indisoftpro/ui/components/ui/avatar";
 import { Button } from "@indisoftpro/ui/components/ui/button";
+import { Spinner } from "@indisoftpro/ui/components/ui/spinner";
 import {
   Card,
   CardContent,
@@ -159,7 +160,7 @@ export function ChooseCompanyClient({
           <div className="flex items-center gap-2">
             <Button
               type="button"
-              variant="ghost"
+              variant="tertiary"
               size="sm"
               className="gap-1.5"
               render={<a href={`${accountsUrl}/account`} />}
@@ -169,7 +170,7 @@ export function ChooseCompanyClient({
             </Button>
             <Button
               type="button"
-              variant="ghost"
+              variant="tertiary"
               size="sm"
               onClick={handleLogout}
               className="gap-1.5 text-muted-foreground"
@@ -194,7 +195,7 @@ export function ChooseCompanyClient({
 
           <Button
             type="button"
-            variant="default"
+            variant="primary"
             size="sm"
             className="gap-1.5"
             render={<a href={`${accountsUrl}/onboarding?new=1`} />}
@@ -251,8 +252,8 @@ export function ChooseCompanyClient({
                   <Button
                     key={company.id}
                     type="button"
-                    variant="ghost"
-                    size="xl"
+                    variant="tertiary"
+                    size="md"
                     disabled={openingId !== null}
                     onMouseEnter={() => setSelectedIndex(idx)}
                     onClick={() => void openCompany(company)}
@@ -311,10 +312,12 @@ export function ChooseCompanyClient({
                     </div>
 
                     <div className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
-                      <span>
-                        {openingId === company.id ? "Opening..." : "Open"}
-                      </span>
-                      <ArrowRightIcon className="size-4" aria-hidden="true" />
+                      <span>Open</span>
+                      {openingId === company.id ? (
+                        <Spinner className="size-4 text-muted-foreground" />
+                      ) : (
+                        <ArrowRightIcon className="size-4" aria-hidden="true" />
+                      )}
                     </div>
                   </Button>
                 );

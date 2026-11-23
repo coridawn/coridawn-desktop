@@ -351,8 +351,8 @@ export function DigitalSignatureDialog({
           <div className="grid grid-cols-3 gap-1 rounded-lg border border-border bg-muted p-1 text-caption">
             <Button
               type="button"
-              variant="ghost"
-              size="xs"
+              variant="tertiary"
+              size="sm"
               onClick={() => setActiveTab("draw")}
               className={cn(
                 "flex h-7 items-center justify-center gap-1.5 rounded-md font-medium",
@@ -366,8 +366,8 @@ export function DigitalSignatureDialog({
             </Button>
             <Button
               type="button"
-              variant="ghost"
-              size="xs"
+              variant="tertiary"
+              size="sm"
               onClick={() => setActiveTab("type")}
               className={cn(
                 "flex h-7 items-center justify-center gap-1.5 rounded-md font-medium",
@@ -381,8 +381,8 @@ export function DigitalSignatureDialog({
             </Button>
             <Button
               type="button"
-              variant="ghost"
-              size="xs"
+              variant="tertiary"
+              size="sm"
               onClick={() => setActiveTab("upload")}
               className={cn(
                 "flex h-7 items-center justify-center gap-1.5 rounded-md font-medium",
@@ -402,8 +402,8 @@ export function DigitalSignatureDialog({
             <div className="flex items-center gap-2">
               <Button
                 type="button"
-                variant="ghost"
-                size="icon-xs"
+                variant="tertiary"
+                size="icon"
                 onClick={() => setInkColor("navy")}
                 className={cn(
                   "flex size-6 items-center justify-center rounded-full bg-info-foreground p-0 ring-offset-1 hover:bg-info-foreground",
@@ -413,8 +413,8 @@ export function DigitalSignatureDialog({
               />
               <Button
                 type="button"
-                variant="ghost"
-                size="icon-xs"
+                variant="tertiary"
+                size="icon"
                 onClick={() => setInkColor("slate")}
                 className={cn(
                   "flex size-6 items-center justify-center rounded-full bg-foreground p-0 ring-offset-1 hover:bg-foreground",
@@ -451,8 +451,8 @@ export function DigitalSignatureDialog({
               <div className="flex justify-end">
                 <Button
                   type="button"
-                  variant="ghost"
-                  size="xs"
+                  variant="tertiary"
+                  size="sm"
                   onClick={clearCanvas}
                   className="inline-flex h-6 items-center gap-1 px-2 text-caption text-muted-foreground hover:text-foreground"
                 >
@@ -485,8 +485,8 @@ export function DigitalSignatureDialog({
                   <Button
                     key={f}
                     type="button"
-                    size="xs"
-                    variant={typedFont === f ? "default" : "outline"}
+                    size="sm"
+                    variant={typedFont === f ? "primary" : "secondary"}
                     onClick={() => setTypedFont(f)}
                     className="capitalize text-caption h-7"
                   >
@@ -590,7 +590,7 @@ export function DigitalSignatureDialog({
           {profile.signatoryImageUrl ? (
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               size="sm"
               onClick={handleRemoveSignature}
               disabled={isSaving}
@@ -605,7 +605,7 @@ export function DigitalSignatureDialog({
           <div className="flex items-center gap-2">
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               size="sm"
               onClick={() => onOpenChange(false)}
               disabled={isSaving}

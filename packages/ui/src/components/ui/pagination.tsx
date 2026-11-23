@@ -66,7 +66,7 @@ export function PaginationLink({
       : cn(
           buttonVariants({
             size,
-            variant: isActive ? "outline" : "ghost",
+            variant: isActive ? "secondary" : "tertiary",
           }),
           className,
         ),
@@ -89,7 +89,7 @@ export function PaginationPrevious({
     <PaginationLink
       aria-label="Go to previous page"
       className={cn("max-sm:aspect-square max-sm:p-0", className)}
-      size="default"
+      size="md"
       {...props}
     >
       <ChevronLeftIcon className="sm:-ms-1" />
@@ -106,7 +106,7 @@ export function PaginationNext({
     <PaginationLink
       aria-label="Go to next page"
       className={cn("max-sm:aspect-square max-sm:p-0", className)}
-      size="default"
+      size="md"
       {...props}
     >
       <span className="max-sm:hidden">Next</span>

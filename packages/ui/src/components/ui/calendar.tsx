@@ -20,7 +20,7 @@ function Calendar({
   classNames,
   showOutsideDays = true,
   captionLayout = "label",
-  buttonVariant = "ghost",
+  buttonVariant = "tertiary",
   locale,
   formatters,
   components,
@@ -205,7 +205,7 @@ function CalendarDayButton({
 
   return (
     <Button
-      variant="ghost"
+      variant="tertiary"
       size="icon"
       data-day={day.date.toLocaleDateString(locale?.code)}
       data-selected-single={

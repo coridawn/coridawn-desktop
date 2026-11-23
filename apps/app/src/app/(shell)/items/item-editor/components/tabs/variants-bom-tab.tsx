@@ -173,7 +173,7 @@ export function VariantsBomTab() {
             <div className="flex justify-end pt-1">
               <Button
                 type="button"
-                variant="outline"
+                variant="secondary"
                 size="sm"
                 onClick={handleGenerateVariants}
                 className="h-7 gap-1 text-xs"
@@ -288,7 +288,7 @@ export function VariantsBomTab() {
                       <TableCell>
                         <Button
                           type="button"
-                          variant="ghost"
+                          variant="tertiary"
                           size="sm"
                           onClick={() =>
                             dispatch({ type: "REMOVE_VARIANT", index: idx })
@@ -361,7 +361,7 @@ export function VariantsBomTab() {
                       <TableCell>
                         <Button
                           type="button"
-                          variant="ghost"
+                          variant="tertiary"
                           size="sm"
                           onClick={() =>
                             dispatch({ type: "REMOVE_BOM_LINE", index: idx })
@@ -436,7 +436,7 @@ export function VariantsBomTab() {
             <div>
               <Button
                 type="button"
-                variant="outline"
+                variant="secondary"
                 size="sm"
                 onClick={handleAddBomLine}
                 disabled={!bomComponentId}

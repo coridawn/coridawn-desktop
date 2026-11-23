@@ -213,7 +213,7 @@ export function BillDrawer({
                   <Button
                     type="button"
                     size="sm"
-                    variant="outline"
+                    variant="secondary"
                     disabled={savingTerms}
                     onClick={() => void handleSaveTerms()}
                   >

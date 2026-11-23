@@ -180,7 +180,7 @@ export function StepLogo({
               <div className="mt-2.5 flex items-center gap-2">
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="secondary"
                   size="sm"
                   onClick={() => handleGenerateIdenticon()}
                   loading={loadingIdenticon}
@@ -217,7 +217,7 @@ export function StepLogo({
           <div className="mt-3 flex items-center gap-3">
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               onClick={() => fileInputRef.current?.click()}
               loading={uploading}
               className="gap-2 text-xs"
@@ -239,8 +239,8 @@ export function StepLogo({
       <div className="flex items-center justify-between mt-auto">
         <Button
           onClick={onBack}
-          size="lg"
-          variant="outline"
+          size="md"
+          variant="secondary"
           className="gap-1.5"
         >
           <ChevronLeftIcon className="size-4" />
@@ -249,8 +249,8 @@ export function StepLogo({
 
         <Button
           onClick={onContinue}
-          size="lg"
-          variant="solid"
+          size="md"
+          variant="primary"
           className="gap-1.5"
         >
           Review & Finish

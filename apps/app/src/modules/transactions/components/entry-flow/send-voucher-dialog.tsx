@@ -168,7 +168,7 @@ export function SendVoucherDialog({
           <div className="flex items-center gap-1 border-b border-border/70 pb-2">
             <Button
               type="button"
-              variant={activeTab === "email" ? "secondary" : "ghost"}
+              variant={activeTab === "email" ? "secondary" : "tertiary"}
               size="sm"
               onClick={() => setActiveTab("email")}
             >
@@ -177,7 +177,7 @@ export function SendVoucherDialog({
             </Button>
             <Button
               type="button"
-              variant={activeTab === "whatsapp" ? "secondary" : "ghost"}
+              variant={activeTab === "whatsapp" ? "secondary" : "tertiary"}
               size="sm"
               onClick={() => setActiveTab("whatsapp")}
             >
@@ -186,7 +186,7 @@ export function SendVoucherDialog({
             </Button>
             <Button
               type="button"
-              variant={activeTab === "copy" ? "secondary" : "ghost"}
+              variant={activeTab === "copy" ? "secondary" : "tertiary"}
               size="sm"
               onClick={() => setActiveTab("copy")}
             >
@@ -319,7 +319,7 @@ export function SendVoucherDialog({
               <div className="flex justify-end pt-1">
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="secondary"
                   size="sm"
                   onClick={handleCopySummary}
                 >
@@ -350,8 +350,8 @@ export function SendVoucherDialog({
             <div className="flex items-center gap-2">
               <Button
                 type="button"
-                variant="outline"
-                size="xs"
+                variant="secondary"
+                size="sm"
                 onClick={() => {
                   window.print();
                   onOpenChange(false);
@@ -362,8 +362,8 @@ export function SendVoucherDialog({
               </Button>
               <Button
                 type="button"
-                variant="outline"
-                size="xs"
+                variant="secondary"
+                size="sm"
                 onClick={() => {
                   if (voucherId) {
                     window.open(
@@ -386,7 +386,7 @@ export function SendVoucherDialog({
         <DialogFooter>
           <Button
             type="button"
-            variant="ghost"
+            variant="tertiary"
             size="sm"
             onClick={() => onOpenChange(false)}
           >

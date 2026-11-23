@@ -233,7 +233,7 @@ export function PaymentGatewayDialog({
             <div className="grid grid-cols-2 gap-2">
               <Button
                 type="button"
-                variant="outline"
+                variant="secondary"
                 onClick={() => {
                   setEnvironment("sandbox");
                   setVerifiedStatus("not_connected");
@@ -254,7 +254,7 @@ export function PaymentGatewayDialog({
               </Button>
               <Button
                 type="button"
-                variant="outline"
+                variant="secondary"
                 onClick={() => {
                   setEnvironment("production");
                   setVerifiedStatus("not_connected");
@@ -341,8 +341,8 @@ export function PaymentGatewayDialog({
               <div className="flex items-center gap-2">
                 <Button
                   type="button"
-                  variant="outline"
-                  size="xs"
+                  variant="secondary"
+                  size="sm"
                   onClick={handleTestConnection}
                   loading={isTesting}
                   disabled={isTesting || !appId || !secretKey || isAppIdEmail}
@@ -377,8 +377,8 @@ export function PaymentGatewayDialog({
               </Label>
               <Button
                 type="button"
-                variant="ghost"
-                size="xs"
+                variant="tertiary"
+                size="sm"
                 onClick={handleCopyWebhook}
                 className="h-6 text-caption gap-1"
               >
@@ -420,8 +420,8 @@ export function PaymentGatewayDialog({
                   </span>
                   <Button
                     type="button"
-                    variant="ghost"
-                    size="xs"
+                    variant="tertiary"
+                    size="sm"
                     onClick={handleCopyTunnel}
                     className="h-6 shrink-0 text-warning-foreground hover:text-warning text-caption font-sans font-medium flex items-center gap-1 px-1.5"
                   >
@@ -441,7 +441,7 @@ export function PaymentGatewayDialog({
         <DialogFooter className="gap-2 sm:gap-0 pt-2 border-t border-border/80">
           <Button
             type="button"
-            variant="outline"
+            variant="secondary"
             size="sm"
             onClick={() => onOpenChange(false)}
           >

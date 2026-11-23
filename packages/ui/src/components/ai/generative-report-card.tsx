@@ -151,8 +151,8 @@ export function GenerativeReportCard({
           {columns.length > 0 && rows.length > 0 && (
             <Button
               type="button"
-              size="xs"
-              variant="outline"
+              size="sm"
+              variant="secondary"
               onClick={handleExportCsv}
               aria-label={`Export ${title} as CSV`}
             >
@@ -163,7 +163,7 @@ export function GenerativeReportCard({
           {onOpenReport && (
             <Button
               type="button"
-              size="xs"
+              size="sm"
               variant="secondary"
               onClick={() => onOpenReport(link)}
             >

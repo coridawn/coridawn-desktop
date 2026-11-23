@@ -297,8 +297,8 @@ export function QuickCreateItemDialog({
             <div className="flex rounded-lg border border-border/70 p-1 bg-muted/40">
               <Button
                 type="button"
-                variant="ghost"
-                size="xs"
+                variant="tertiary"
+                size="sm"
                 onClick={() => handleTypeChange("stock")}
                 className={cn(
                   "flex-1 h-7 flex items-center justify-center gap-1.5 text-caption font-semibold rounded-md",
@@ -312,8 +312,8 @@ export function QuickCreateItemDialog({
               </Button>
               <Button
                 type="button"
-                variant="ghost"
-                size="xs"
+                variant="tertiary"
+                size="sm"
                 onClick={() => handleTypeChange("service")}
                 className={cn(
                   "flex-1 h-7 flex items-center justify-center gap-1.5 text-caption font-semibold rounded-md",
@@ -543,7 +543,7 @@ export function QuickCreateItemDialog({
           <DialogFooter>
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               size="sm"
               onClick={() => onOpenChange(false)}
               disabled={isSubmitting}
@@ -553,7 +553,7 @@ export function QuickCreateItemDialog({
             <Button
               type="submit"
               size="sm"
-              variant="solid"
+              variant="primary"
               loading={isSubmitting}
               disabled={isSubmitting || !name.trim()}
               className="gap-1.5"

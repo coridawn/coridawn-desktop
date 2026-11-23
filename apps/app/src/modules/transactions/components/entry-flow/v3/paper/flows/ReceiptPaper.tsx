@@ -329,7 +329,7 @@ export function ReceiptPaper({
 
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               size="sm"
               onClick={handleAutoAllocate}
               className="h-7 gap-1 text-caption text-info-foreground hover:text-info"

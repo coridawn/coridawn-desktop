@@ -92,7 +92,7 @@ export function VoucherShareDialog({
         {/* Tab switcher */}
         <div className="flex border-b border-border text-xs">
           <Button
-            variant="ghost"
+            variant="tertiary"
             size="sm"
             type="button"
             className={`border-b-2 px-3 py-2 font-medium transition-colors ${
@@ -105,7 +105,7 @@ export function VoucherShareDialog({
             WhatsApp
           </Button>
           <Button
-            variant="ghost"
+            variant="tertiary"
             size="sm"
             type="button"
             className={`border-b-2 px-3 py-2 font-medium transition-colors ${
@@ -118,7 +118,7 @@ export function VoucherShareDialog({
             Email
           </Button>
           <Button
-            variant="ghost"
+            variant="tertiary"
             size="sm"
             type="button"
             className={`border-b-2 px-3 py-2 font-medium transition-colors ${
@@ -131,7 +131,7 @@ export function VoucherShareDialog({
             Link
           </Button>
           <Button
-            variant="ghost"
+            variant="tertiary"
             size="sm"
             type="button"
             className={`border-b-2 px-3 py-2 font-medium transition-colors ${
@@ -214,7 +214,7 @@ export function VoucherShareDialog({
             </p>
             <div className="flex gap-2">
               <Input readOnly value={shareUrl} />
-              <Button size="icon" variant="outline" onClick={handleCopy}>
+              <Button size="icon" variant="secondary" onClick={handleCopy}>
                 {copied ? (
                   <Tick02Icon
                     aria-hidden
@@ -242,7 +242,7 @@ export function VoucherShareDialog({
             <div className="flex flex-col gap-2">
               <Button
                 size="sm"
-                variant="outline"
+                variant="secondary"
                 className="justify-start gap-2"
                 render={
                   <a
@@ -257,7 +257,7 @@ export function VoucherShareDialog({
               </Button>
               <Button
                 size="sm"
-                variant="outline"
+                variant="secondary"
                 className="justify-start gap-2"
                 render={
                   <a
@@ -272,7 +272,7 @@ export function VoucherShareDialog({
               </Button>
               <Button
                 size="sm"
-                variant="outline"
+                variant="secondary"
                 className="justify-start gap-2"
                 render={
                   <a

@@ -651,7 +651,7 @@ export function IndiMessageItem({
 
                     {draftHref && toolPart.state === "output-available" && (
                       <Button
-                        variant="outline"
+                        variant="secondary"
                         size="sm"
                         render={<Link href={draftHref} />}
                         className="w-fit"

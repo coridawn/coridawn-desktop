@@ -131,8 +131,8 @@ function ReportTable({
               aria-pressed={isFavourite}
               className={isFavourite ? "text-warning" : "text-muted-foreground"}
               onClick={() => onToggleFavourite(r.id)}
-              size="icon-xs"
-              variant="ghost"
+              size="icon"
+              variant="tertiary"
             >
               <StarIcon aria-hidden="true" />
             </Button>
@@ -269,14 +269,14 @@ export function ReportsIndex() {
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Button
-              size="lg"
-              variant="outline"
+              size="md"
+              variant="secondary"
               render={<Link href={hrefFor("/reports/studio")} />}
             >
               Report Studio
             </Button>
             <Button
-              size="lg"
+              size="md"
               data-primary-cta=""
               render={<Link href={hrefFor("/reports/profit-loss")} />}
             >
@@ -338,7 +338,7 @@ export function ReportsIndex() {
             </EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
-            <Button size="sm" variant="outline" onClick={() => setQuery("")}>
+            <Button size="sm" variant="secondary" onClick={() => setQuery("")}>
               Clear search
             </Button>
           </EmptyContent>

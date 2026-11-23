@@ -86,7 +86,7 @@ export function FileUpload({
         </div>
         <Button
           type="button"
-          variant="outline"
+          variant="secondary"
           size="sm"
           disabled={disabled}
           aria-label={`Browse: ${label}`}
@@ -126,8 +126,8 @@ export function FileUpload({
               <span className="truncate text-foreground">{file.name}</span>
               <Button
                 type="button"
-                variant="ghost"
-                size="icon-xs"
+                variant="tertiary"
+                size="icon"
                 aria-label={`Remove ${file.name}`}
                 onClick={() => removeFile(idx)}
               >

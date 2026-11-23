@@ -405,7 +405,7 @@ export function PartyProfileView({
             <>
               <Button
                 size="sm"
-                variant="outline"
+                variant="secondary"
                 onClick={() => setEditOpen(true)}
                 className="h-9 rounded-full px-3 text-xs"
               >
@@ -414,7 +414,7 @@ export function PartyProfileView({
               </Button>
               <Button
                 size="sm"
-                variant="outline"
+                variant="secondary"
                 onClick={() => setReminderOpen(true)}
                 className="h-9 rounded-full px-3 text-xs"
               >
@@ -424,7 +424,7 @@ export function PartyProfileView({
               {others.length > 0 && (
                 <Button
                   size="sm"
-                  variant="outline"
+                  variant="secondary"
                   onClick={() => setMergeOpen(true)}
                   className="h-9 rounded-full px-3 text-xs"
                 >
@@ -437,8 +437,8 @@ export function PartyProfileView({
           <div className="inline-flex items-center rounded-full border border-border bg-surface-secondary p-0.5">
             <Button
               type="button"
-              variant="ghost"
-              size="icon-xs"
+              variant="tertiary"
+              size="icon"
               aria-label="View statement"
               title="View statement"
               render={
@@ -450,8 +450,8 @@ export function PartyProfileView({
             </Button>
             <Button
               type="button"
-              variant="ghost"
-              size="icon-xs"
+              variant="tertiary"
+              size="icon"
               aria-label="More options"
               onClick={() => setEditOpen(true)}
               className="size-7 rounded-full text-foreground hover:bg-card"
@@ -463,8 +463,8 @@ export function PartyProfileView({
           <div className="inline-flex items-center rounded-full border border-border bg-surface-secondary p-0.5">
             <Button
               type="button"
-              variant="ghost"
-              size="icon-xs"
+              variant="tertiary"
+              size="icon"
               aria-label="Previous party"
               render={<Link href="/parties" />}
               className="size-7 rounded-full text-foreground hover:bg-card"
@@ -473,8 +473,8 @@ export function PartyProfileView({
             </Button>
             <Button
               type="button"
-              variant="ghost"
-              size="icon-xs"
+              variant="tertiary"
+              size="icon"
               aria-label="Next party"
               render={<Link href="/parties" />}
               className="size-7 rounded-full text-foreground hover:bg-card"
@@ -514,8 +514,8 @@ export function PartyProfileView({
 
               <div className="flex items-center gap-2">
                 <Button
-                  size="xs"
-                  variant="outline"
+                  size="sm"
+                  variant="secondary"
                   className="h-7 rounded-full px-3 text-xs"
                   render={
                     <Link href={`/reports/ledger?account=${party.accountId}`} />
@@ -526,7 +526,7 @@ export function PartyProfileView({
                 </Button>
                 <Button
                   primaryCta
-                  size="xs"
+                  size="sm"
                   className="h-9 rounded-full px-3.5 text-xs font-medium"
                   render={
                     <Link
@@ -711,8 +711,8 @@ export function PartyProfileView({
                 <div className="flex flex-wrap gap-1.5">
                   <Button
                     type="button"
-                    size="xs"
-                    variant="outline"
+                    size="sm"
+                    variant="secondary"
                     disabled={statutoryPending}
                     onClick={() => {
                       setStatutoryNote(null);
@@ -736,8 +736,8 @@ export function PartyProfileView({
                   </Button>
                   <Button
                     type="button"
-                    size="xs"
-                    variant="outline"
+                    size="sm"
+                    variant="secondary"
                     disabled={statutoryPending}
                     onClick={() => {
                       setStatutoryNote(null);
@@ -861,8 +861,8 @@ export function PartyProfileView({
               </span>
               <Button
                 type="button"
-                variant="ghost"
-                size="icon-xs"
+                variant="tertiary"
+                size="icon"
                 aria-label="Add tag"
                 onClick={() => {
                   if (!tags.includes("Priority")) {
@@ -1072,7 +1072,7 @@ function ReminderDialog({
         <DialogFooter>
           <Button
             size="sm"
-            variant="outline"
+            variant="secondary"
             onClick={() => onOpenChange(false)}
           >
             Cancel
@@ -1195,7 +1195,7 @@ function MergeDialog({
         <DialogFooter>
           <Button
             size="sm"
-            variant="outline"
+            variant="secondary"
             onClick={() => onOpenChange(false)}
           >
             Cancel
@@ -1212,7 +1212,7 @@ function MergeDialog({
             <Button
               disabled={isPending}
               size="sm"
-              variant="destructive"
+              variant="primary" tone="critical"
               onClick={merge}
             >
               Confirm merge

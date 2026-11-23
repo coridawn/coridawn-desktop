@@ -273,8 +273,8 @@ export function Filters({
                 render={
                   <Button
                     type="button"
-                    size="xs"
-                    variant="ghost"
+                    size="sm"
+                    variant="tertiary"
                     aria-label={`Change operator for ${field?.label ?? item.fieldId}`}
                     className="px-1.5 font-normal text-muted-foreground hover:text-foreground"
                   >
@@ -292,8 +292,8 @@ export function Filters({
                     <Button
                       key={op}
                       type="button"
-                      size="default"
-                      variant={item.operator === op ? "secondary" : "ghost"}
+                      size="md"
+                      variant={item.operator === op ? "secondary" : "tertiary"}
                       className="justify-between font-normal"
                       onClick={() => handleUpdateOperator(item.fieldId, op)}
                     >
@@ -315,8 +315,8 @@ export function Filters({
 
             <Button
               type="button"
-              variant="ghost"
-              size="icon-xs"
+              variant="tertiary"
+              size="icon"
               aria-label={`Remove ${field?.label ?? item.fieldId} filter`}
               onClick={() => handleRemove(item.fieldId)}
             >
@@ -341,7 +341,7 @@ export function Filters({
             <Button
               ref={triggerRef}
               type="button"
-              variant="outline"
+              variant="secondary"
               size="sm"
               aria-label="Add filter"
               className="rounded-full h-control-compact px-3 border border-solid border-border-strong bg-surface text-label text-foreground shadow-none hover:bg-surface-hover hover:shadow-none"
@@ -375,7 +375,7 @@ export function Filters({
                   <Button
                     key={field.id}
                     type="button"
-                    variant="ghost"
+                    variant="tertiary"
                     size="sm"
                     className="justify-between font-normal"
                     onClick={() => handleSelectField(field)}
@@ -401,8 +401,8 @@ export function Filters({
                 </span>
                 <Button
                   type="button"
-                  variant="ghost"
-                  size="default"
+                  variant="tertiary"
+                  size="md"
                   onClick={() => {
                     setSelectedFieldId(null);
                     setDraftValue("");
@@ -417,8 +417,8 @@ export function Filters({
                   <Button
                     key={op}
                     type="button"
-                    size="default"
-                    variant={draftOperator === op ? "default" : "outline"}
+                    size="md"
+                    variant={draftOperator === op ? "primary" : "secondary"}
                     onClick={() => {
                       setDraftOperator(op);
                       if (isPresetDateOperator(op)) {
@@ -487,8 +487,8 @@ export function Filters({
                           <Button
                             key={opt.value}
                             type="button"
-                            variant="ghost"
-                            size="default"
+                            variant="tertiary"
+                            size="md"
                             className="justify-between font-normal"
                             onClick={() =>
                               commitFilter(
@@ -507,7 +507,7 @@ export function Filters({
                   {draftOperator === "any_of" && (
                     <Button
                       type="button"
-                      size="default"
+                      size="md"
                       variant="secondary"
                       disabled={draftMultiValues.length === 0}
                       onClick={() =>
@@ -575,7 +575,7 @@ export function Filters({
                       aria-label={`${selectedField.label} filter end value`}
                     />
                   )}
-                  <Button type="submit" size="default" variant="secondary">
+                  <Button type="submit" size="md" variant="secondary">
                     Apply filter
                   </Button>
                 </form>
@@ -589,7 +589,7 @@ export function Filters({
         <Button
           type="button"
           size="sm"
-          variant="ghost"
+          variant="tertiary"
           onClick={() => onChange([])}
           className="text-muted-foreground hover:text-foreground"
         >

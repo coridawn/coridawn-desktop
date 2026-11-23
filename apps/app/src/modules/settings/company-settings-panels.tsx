@@ -102,7 +102,7 @@ function CopyReadonlyField({
           onClick={handleCopy}
           size="icon"
           type="button"
-          variant="outline"
+          variant="secondary"
         >
           {copied ? (
             <Tick02Icon
@@ -311,8 +311,8 @@ export function ProfileSettingsPanel({
                     {step.done ? "Done" : "Pending"}
                   </Badge>
                   <Button
-                    size="xs"
-                    variant="outline"
+                    size="sm"
+                    variant="secondary"
                     render={<Link href={step.href} />}
                   >
                     Open
@@ -368,19 +368,20 @@ export function ProfileSettingsPanel({
               <div className="flex items-center gap-1">
                 <Button
                   type="button"
-                  size="xs"
-                  variant="outline"
-                  disabled={lookingUpGstin || gstin.trim().length !== 15}
+                  size="sm"
+                  variant="secondary"
+                  disabled={gstin.trim().length !== 15}
+                  loading={lookingUpGstin}
                   onClick={() => handleLookupCompanyGstin(false)}
                 >
                   <RefreshCwIcon aria-hidden="true" className="size-3" />
-                  {lookingUpGstin ? "Fetching..." : "Auto-fill"}
+                  Auto-fill
                 </Button>
                 {gstinMeta && (
                   <Button
                     type="button"
-                    size="xs"
-                    variant="ghost"
+                    size="sm"
+                    variant="tertiary"
                     disabled={lookingUpGstin}
                     onClick={() => handleLookupCompanyGstin(true)}
                   >
@@ -890,7 +891,7 @@ export function BooksHealthPanel({
         <Button
           type="button"
           size="sm"
-          variant="outline"
+          variant="secondary"
           disabled={isPending}
           onClick={handleVerify}
         >
@@ -1527,8 +1528,8 @@ export function TeamSettingsPanel({
                       {!inv.acceptedAt && !inv.revokedAt && (
                         <Button
                           type="button"
-                          variant="ghost"
-                          size="xs"
+                          variant="tertiary"
+                          size="sm"
                           onClick={() => void handleRevokeInvite(inv.id)}
                         >
                           Revoke
@@ -1656,7 +1657,7 @@ export function TeamSettingsPanel({
             <Button
               type="button"
               size="sm"
-              variant="outline"
+              variant="secondary"
               disabled={isPending}
               onClick={handleStartTotp}
             >
@@ -1732,7 +1733,7 @@ export function TeamSettingsPanel({
             <Button
               type="button"
               size="sm"
-              variant="outline"
+              variant="secondary"
               disabled={isPending}
               onClick={handleDisableTotp}
             >
@@ -1782,8 +1783,8 @@ export function TeamSettingsPanel({
                 </div>
                 <Button
                   type="button"
-                  size="xs"
-                  variant="outline"
+                  size="sm"
+                  variant="secondary"
                   disabled={isPending}
                   onClick={() => handleRevokeSession(s.id)}
                 >
@@ -2019,7 +2020,7 @@ export function BackupSettingsPanel({
               <Button
                 type="button"
                 size="sm"
-                variant="outline"
+                variant="secondary"
                 disabled={isPending}
                 onClick={handleVerifyDns}
               >
@@ -2054,7 +2055,7 @@ export function BackupSettingsPanel({
           <Button
             type="button"
             size="sm"
-            variant="outline"
+            variant="secondary"
             disabled={isPending}
             onClick={handleDownloadBackup}
           >
@@ -2075,7 +2076,7 @@ export function BackupSettingsPanel({
                 <Button
                   type="button"
                   size="sm"
-                  variant="outline"
+                  variant="secondary"
                   disabled={isPending}
                   onClick={handleCancelDeletion}
                 >
@@ -2103,7 +2104,7 @@ export function BackupSettingsPanel({
                 <Button
                   type="button"
                   size="sm"
-                  variant="destructive"
+                  variant="primary" tone="critical"
                   disabled={isPending || !confirmName.trim()}
                   onClick={handleScheduleDeletion}
                 >

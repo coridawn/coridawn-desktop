@@ -251,8 +251,8 @@ export function CollectTab({
                   <div className="flex items-center gap-2 pt-1">
                     <Button
                       type="button"
-                      variant="outline"
-                      size="xs"
+                      variant="secondary"
+                      size="sm"
                       onClick={handleCopyLink}
                       className="h-7 flex-1 text-caption gap-1"
                     >
@@ -270,8 +270,8 @@ export function CollectTab({
                     </Button>
                     <Button
                       type="button"
-                      variant="outline"
-                      size="xs"
+                      variant="secondary"
+                      size="sm"
                       onClick={handleShareWhatsApp}
                       className="h-7 flex-1 text-caption gap-1 text-success-foreground hover:text-success"
                     >
@@ -288,8 +288,8 @@ export function CollectTab({
                   </p>
                   <Button
                     type="button"
-                    variant="default"
-                    size="xs"
+                    variant="primary"
+                    size="sm"
                     onClick={handleCreatePaymentLink}
                     loading={isGenerating}
                     disabled={isGenerating || Number(totalAmount) <= 0}
@@ -305,8 +305,8 @@ export function CollectTab({
               <div className="pt-1 flex gap-2">
                 <Button
                   type="button"
-                  variant="outline"
-                  size="xs"
+                  variant="secondary"
+                  size="sm"
                   onClick={() => {
                     setPayAmount(totalAmount || "0.00");
                     setManualPayOpen(true);
@@ -320,8 +320,8 @@ export function CollectTab({
                 {onOpenPaymentsSheet && (
                   <Button
                     type="button"
-                    variant="ghost"
-                    size="xs"
+                    variant="tertiary"
+                    size="sm"
                     onClick={onOpenPaymentsSheet}
                     className="h-7 text-caption gap-1 text-muted-foreground hover:text-foreground"
                   >
@@ -569,8 +569,8 @@ export function CollectTab({
                         <Button
                           key={rate}
                           type="button"
-                          variant={tdsRate === rate ? "default" : "outline"}
-                          size="xs"
+                          variant={tdsRate === rate ? "primary" : "secondary"}
+                          size="sm"
                           onClick={() => setTdsRate(rate)}
                           className="h-6 text-caption px-2"
                         >
@@ -586,7 +586,7 @@ export function CollectTab({
             <DialogFooter className="gap-2 sm:gap-0 pt-2 border-t border-border/80">
               <Button
                 type="button"
-                variant="outline"
+                variant="secondary"
                 size="sm"
                 onClick={() => setManualPayOpen(false)}
                 disabled={isRecording}

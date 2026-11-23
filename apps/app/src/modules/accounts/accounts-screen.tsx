@@ -837,7 +837,7 @@ export function AccountsScreen({
           <Button
             disabled={isPending}
             size="sm"
-            variant="outline"
+            variant="secondary"
             onClick={handleExportCsv}
           >
             <DownloadIcon aria-hidden="true" className="size-3.5" />
@@ -847,7 +847,7 @@ export function AccountsScreen({
             <Button
               disabled={isPending}
               size="sm"
-              variant="outline"
+              variant="secondary"
               onClick={() => {
                 setError(null);
                 setClosingFyOpen(true);
@@ -860,7 +860,7 @@ export function AccountsScreen({
           {canWrite && (
             <Button
               size="sm"
-              variant="outline"
+              variant="secondary"
               onClick={() => {
                 setError(null);
                 setAddingGroupParentId(
@@ -917,8 +917,8 @@ export function AccountsScreen({
             {selectedGroupId && (
               <Button
                 type="button"
-                variant="ghost"
-                size="xs"
+                variant="tertiary"
+                size="sm"
                 onClick={() => setSelectedGroupId(null)}
               >
                 Show all
@@ -955,8 +955,8 @@ export function AccountsScreen({
                 </p>
                 <Button
                   type="button"
-                  size="xs"
-                  variant="outline"
+                  size="sm"
+                  variant="secondary"
                   onClick={() => {
                     setTreeSearch("");
                     setNatureFilter("all");
@@ -1021,8 +1021,8 @@ export function AccountsScreen({
                         {hasChildren ? (
                           <Button
                             type="button"
-                            variant="ghost"
-                            size="icon-xs"
+                            variant="tertiary"
+                            size="icon"
                             aria-label={
                               isExpanded
                                 ? `Collapse ${group.name}`
@@ -1077,8 +1077,8 @@ export function AccountsScreen({
                                 render={
                                   <Button
                                     type="button"
-                                    size="icon-xs"
-                                    variant="ghost"
+                                    size="icon"
+                                    variant="tertiary"
                                     aria-label={`Actions for ${group.name}`}
                                   >
                                     <MoreHorizontalIcon className="size-3.5" />
@@ -1186,8 +1186,8 @@ export function AccountsScreen({
                 <div className="flex items-center rounded-lg border border-border bg-muted/40 p-0.5">
                   <Button
                     type="button"
-                    size="xs"
-                    variant={viewMode === "grouped" ? "secondary" : "ghost"}
+                    size="sm"
+                    variant={viewMode === "grouped" ? "secondary" : "tertiary"}
                     onClick={() => setViewMode("grouped")}
                   >
                     <ListTreeIcon aria-hidden="true" className="size-3.5" />
@@ -1195,8 +1195,8 @@ export function AccountsScreen({
                   </Button>
                   <Button
                     type="button"
-                    size="xs"
-                    variant={viewMode === "flat" ? "secondary" : "ghost"}
+                    size="sm"
+                    variant={viewMode === "flat" ? "secondary" : "tertiary"}
                     onClick={() => setViewMode("flat")}
                   >
                     <BookOpenIcon aria-hidden="true" className="size-3.5" />
@@ -1238,8 +1238,8 @@ export function AccountsScreen({
                   <Button
                     key={opt.id}
                     type="button"
-                    size="xs"
-                    variant={kindFilter === opt.id ? "secondary" : "ghost"}
+                    size="sm"
+                    variant={kindFilter === opt.id ? "secondary" : "tertiary"}
                     onClick={() => setKindFilter(opt.id)}
                   >
                     {opt.label}
@@ -1250,7 +1250,7 @@ export function AccountsScreen({
               <Button
                 type="button"
                 size="sm"
-                variant={showArchived ? "secondary" : "outline"}
+                variant={showArchived ? "secondary" : "secondary"}
                 onClick={() => setShowArchived((prev) => !prev)}
               >
                 {showArchived
@@ -1324,7 +1324,7 @@ export function AccountsScreen({
           <div className="grid grid-cols-1 gap-3 py-3 sm:grid-cols-3">
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               className="h-auto flex-col items-start gap-1.5 p-3.5 text-left"
               onClick={() => {
                 setAddChooserOpen(false);
@@ -1340,7 +1340,7 @@ export function AccountsScreen({
             </Button>
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               className="h-auto flex-col items-start gap-1.5 p-3.5 text-left"
               render={<Link href="/customers?new=1" />}
             >
@@ -1353,7 +1353,7 @@ export function AccountsScreen({
             </Button>
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               className="h-auto flex-col items-start gap-1.5 p-3.5 text-left"
               render={<Link href="/suppliers?new=1" />}
             >
@@ -1368,7 +1368,7 @@ export function AccountsScreen({
           <DialogFooter>
             <Button
               type="button"
-              variant="ghost"
+              variant="tertiary"
               size="sm"
               onClick={() => setAddChooserOpen(false)}
             >
@@ -1428,7 +1428,7 @@ export function AccountsScreen({
           <AlertDialogFooter>
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               size="sm"
               disabled={isPending}
               onClick={() => setReclassifyDialog(null)}
@@ -1556,7 +1556,7 @@ export function AccountsScreen({
           <DialogFooter>
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               size="sm"
               disabled={isPending}
               onClick={() => setMovingGroupSource(null)}
@@ -1609,7 +1609,7 @@ export function AccountsScreen({
             <Button
               disabled={isPending}
               size="sm"
-              variant="outline"
+              variant="secondary"
               onClick={() => setConfirmingSuspense(false)}
             >
               Cancel
@@ -1644,7 +1644,7 @@ export function AccountsScreen({
             <Button
               disabled={isPending}
               size="sm"
-              variant="outline"
+              variant="secondary"
               onClick={() => setDeleting(null)}
             >
               Cancel
@@ -1652,7 +1652,7 @@ export function AccountsScreen({
             <Button
               disabled={isPending}
               size="sm"
-              variant="destructive"
+              variant="primary" tone="critical"
               onClick={deleteAccount}
             >
               Delete account
@@ -1722,7 +1722,7 @@ export function AccountsScreen({
                 setMergeTargetId("");
               }}
               size="sm"
-              variant="outline"
+              variant="secondary"
             >
               Cancel
             </Button>
@@ -1730,7 +1730,7 @@ export function AccountsScreen({
               disabled={isPending || !mergeTargetId}
               onClick={mergeAccounts}
               size="sm"
-              variant="destructive"
+              variant="primary" tone="critical"
               loading={isPending}
             >
               Merge accounts
@@ -1889,7 +1889,7 @@ function GroupDialog({
             type="button"
             disabled={isPending}
             size="sm"
-            variant="outline"
+            variant="secondary"
             onClick={() => onOpenChange(false)}
           >
             Cancel
@@ -2000,7 +2000,7 @@ function OpeningBalanceDialog({
           <Button
             disabled={isPending}
             size="sm"
-            variant="outline"
+            variant="secondary"
             onClick={() => onOpenChange(false)}
           >
             Cancel
@@ -2309,7 +2309,7 @@ function LedgerDialog({
           <Button
             disabled={isPending}
             size="sm"
-            variant="outline"
+            variant="secondary"
             onClick={() => onOpenChange(false)}
           >
             Cancel
@@ -2410,7 +2410,7 @@ function CloseFiscalYearDialog({
           <Button
             disabled={isPending}
             size="sm"
-            variant="outline"
+            variant="secondary"
             onClick={() => onOpenChange(false)}
           >
             Cancel

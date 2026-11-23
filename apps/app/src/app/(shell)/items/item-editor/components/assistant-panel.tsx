@@ -91,8 +91,8 @@ export function AssistantPanel() {
             {!data.name?.trim() && (
               <Button
                 type="button"
-                variant="ghost"
-                size="xs"
+                variant="tertiary"
+                size="sm"
                 onClick={() => handleFocusField("name", "overview")}
                 className="h-auto w-full justify-between px-0 py-0.5 text-left text-xs font-normal text-destructive hover:bg-transparent hover:underline"
               >
@@ -105,8 +105,8 @@ export function AssistantPanel() {
             {!data.unitId && (
               <Button
                 type="button"
-                variant="ghost"
-                size="xs"
+                variant="tertiary"
+                size="sm"
                 onClick={() => handleFocusField("unitId", "overview")}
                 className="h-auto w-full justify-between px-0 py-0.5 text-left text-xs font-normal text-destructive hover:bg-transparent hover:underline"
               >
@@ -119,8 +119,8 @@ export function AssistantPanel() {
             {!data.hsnSac && (
               <Button
                 type="button"
-                variant="ghost"
-                size="xs"
+                variant="tertiary"
+                size="sm"
                 onClick={() => handleFocusField("hsnSac", "overview")}
                 className="h-auto w-full justify-between px-0 py-0.5 text-left text-xs font-normal text-amber-600 dark:text-amber-400 hover:bg-transparent hover:underline"
               >
@@ -133,8 +133,8 @@ export function AssistantPanel() {
             {!data.gstRate && (
               <Button
                 type="button"
-                variant="ghost"
-                size="xs"
+                variant="tertiary"
+                size="sm"
                 onClick={() => handleFocusField("gstRate", "overview")}
                 className="h-auto w-full justify-between px-0 py-0.5 text-left text-xs font-normal text-amber-600 dark:text-amber-400 hover:bg-transparent hover:underline"
               >
@@ -147,8 +147,8 @@ export function AssistantPanel() {
             {!data.sellingPrice && (
               <Button
                 type="button"
-                variant="ghost"
-                size="xs"
+                variant="tertiary"
+                size="sm"
                 onClick={() => handleFocusField("sellingPrice", "overview")}
                 className="h-auto w-full justify-between px-0 py-0.5 text-left text-xs font-normal text-muted-foreground hover:bg-transparent hover:underline"
               >
@@ -211,8 +211,8 @@ export function AssistantPanel() {
                   </div>
                   <Button
                     type="button"
-                    variant="ghost"
-                    size="icon-xs"
+                    variant="tertiary"
+                    size="icon"
                     onClick={() =>
                       dispatch({ type: "DISMISS_SUGGESTION", code: s.code })
                     }
@@ -231,8 +231,8 @@ export function AssistantPanel() {
                   </span>
                   <Button
                     type="button"
-                    size="xs"
-                    variant="outline"
+                    size="sm"
+                    variant="secondary"
                     onClick={() => {
                       dispatch({
                         type: "APPLY_SUGGESTION",

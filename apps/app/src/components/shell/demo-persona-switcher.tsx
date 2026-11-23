@@ -66,8 +66,8 @@ export function DemoHeaderControls({
           <span>Demo</span>
           <Button
             type="button"
-            variant="ghost"
-            size="icon-xs"
+            variant="tertiary"
+            size="icon"
             aria-label="Dismiss demo badge"
             onClick={handleDismissBadge}
             className="ml-0.5 text-current hover:bg-transparent transition-colors"
@@ -161,7 +161,7 @@ function DemoPersonaSwitcherPopover({
         render={
           <Button
             type="button"
-            variant="outline"
+            variant="secondary"
             size="sm"
             data-demo-persona-switcher=""
             aria-label="Switch demo persona"
@@ -197,7 +197,7 @@ function DemoPersonaSwitcherPopover({
               <p className="text-xs text-destructive">{error}</p>
               <Button
                 type="button"
-                variant="outline"
+                variant="secondary"
                 size="sm"
                 onClick={() => void loadPersonas()}
               >
@@ -221,7 +221,7 @@ function DemoPersonaSwitcherPopover({
                 <Button
                   key={p.userId}
                   type="button"
-                  variant={isCurrent ? "secondary" : "ghost"}
+                  variant={isCurrent ? "secondary" : "tertiary"}
                   size="sm"
                   disabled={Boolean(switchingId)}
                   onClick={() => void handleSelectPersona(p.userId)}

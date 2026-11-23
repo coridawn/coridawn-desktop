@@ -42,7 +42,7 @@ export function ReportCard({
         </div>
 
         <Button
-          size="xs"
+          size="sm"
           variant="secondary"
           render={<Link href={link} />}
           className="shrink-0"

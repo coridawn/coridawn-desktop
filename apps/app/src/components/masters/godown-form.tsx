@@ -195,7 +195,7 @@ export function GodownForm({
         {onCancel && (
           <Button
             type="button"
-            variant="outline"
+            variant="secondary"
             size="sm"
             disabled={saving}
             onClick={onCancel}

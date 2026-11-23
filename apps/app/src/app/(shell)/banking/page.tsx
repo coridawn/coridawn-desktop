@@ -22,7 +22,7 @@ export default async function BankPage() {
       title="Banking"
       actions={
         <Button
-          variant="ghost"
+          variant="tertiary"
           size="sm"
           render={<Link href="/notifications" />}
         >

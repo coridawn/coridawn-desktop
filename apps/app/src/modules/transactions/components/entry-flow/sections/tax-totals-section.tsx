@@ -236,8 +236,8 @@ export function TaxTotalsSection({
               {onDraftAiNotes && (
                 <Button
                   type="button"
-                  variant="ghost"
-                  size="xs"
+                  variant="tertiary"
+                  size="sm"
                   onClick={onDraftAiNotes}
                   className="h-5 gap-1 text-caption text-primary hover:text-primary/80 print:hidden"
                 >
@@ -312,8 +312,8 @@ export function TaxTotalsSection({
             <div className="flex justify-end print:hidden">
               <Button
                 type="button"
-                variant="link"
-                size="xs"
+                variant="tertiary"
+                size="sm"
                 onClick={() => setShowDiscount(true)}
                 className="h-auto p-0 text-caption text-muted-foreground hover:text-foreground"
               >
@@ -326,8 +326,8 @@ export function TaxTotalsSection({
                 <span>Discount</span>
                 <Button
                   type="button"
-                  variant="ghost"
-                  size="xs"
+                  variant="tertiary"
+                  size="sm"
                   onClick={() => setShowDiscount(false)}
                   className="h-4 px-1 text-caption text-muted-foreground hover:text-destructive print:hidden"
                 >
@@ -350,8 +350,8 @@ export function TaxTotalsSection({
             <div className="flex items-center justify-between py-1 text-muted-foreground">
               <Button
                 type="button"
-                variant="ghost"
-                size="xs"
+                variant="tertiary"
+                size="sm"
                 onClick={() => setTaxBreakdownExpanded((prev) => !prev)}
                 className="h-auto p-0 gap-1 font-normal text-muted-foreground hover:text-foreground"
               >
@@ -420,8 +420,8 @@ export function TaxTotalsSection({
                     render={
                       <Button
                         type="button"
-                        variant="link"
-                        size="xs"
+                        variant="tertiary"
+                        size="sm"
                         className="h-auto p-0 text-caption font-normal text-muted-foreground hover:text-foreground print:hidden underline"
                       >
                         {paidDec.gt(0) ? "Edit" : "＋ Record payment"}
@@ -501,7 +501,7 @@ export function TaxTotalsSection({
                     <div className="flex justify-end pt-1">
                       <Button
                         type="button"
-                        size="xs"
+                        size="sm"
                         onClick={() => setRecordPaymentOpen(false)}
                       >
                         Apply
@@ -542,8 +542,8 @@ export function TaxTotalsSection({
         <div className="flex items-center justify-between print:hidden">
           <Button
             type="button"
-            variant="ghost"
-            size="xs"
+            variant="tertiary"
+            size="sm"
             onClick={() => setShowHsnDisclosure((prev) => !prev)}
             className="h-7 gap-1 text-caption text-muted-foreground hover:text-foreground"
           >

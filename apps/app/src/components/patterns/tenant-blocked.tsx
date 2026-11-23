@@ -62,7 +62,7 @@ export function TenantBlocked({ block }: { block: TenantBlock }) {
           <Button
             render={<a href={state.actionHref} />}
             size="sm"
-            variant="chunky"
+            variant="secondary"
           >
             {state.actionLabel}
           </Button>

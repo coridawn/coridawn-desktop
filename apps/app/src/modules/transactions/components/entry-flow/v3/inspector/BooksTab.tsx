@@ -246,8 +246,8 @@ export function BooksTab({
           <div className="pt-3 mt-2 border-t border-border/70">
             <Button
               type="button"
-              variant="outline"
-              size="xs"
+              variant="secondary"
+              size="sm"
               onClick={onExpandBooks}
               className="w-full h-8 text-xs gap-1.5 font-medium"
             >
@@ -346,8 +346,8 @@ export function BooksTab({
                   <PopoverTrigger
                     render={
                       <Button
-                        variant="ghost"
-                        size="xs"
+                        variant="tertiary"
+                        size="sm"
                         className="h-5 text-caption gap-1 p-0 text-primary"
                       >
                         <HelpCircleIcon className="size-3" />
@@ -393,8 +393,8 @@ export function BooksTab({
                   <PopoverTrigger
                     render={
                       <Button
-                        variant="ghost"
-                        size="xs"
+                        variant="tertiary"
+                        size="sm"
                         className="h-5 text-caption gap-1 p-0 text-primary"
                       >
                         <HelpCircleIcon className="size-3" />
@@ -441,8 +441,8 @@ export function BooksTab({
                     <PopoverTrigger
                       render={
                         <Button
-                          variant="ghost"
-                          size="xs"
+                          variant="tertiary"
+                          size="sm"
                           className="h-5 text-caption gap-1 p-0 text-primary"
                         >
                           <HelpCircleIcon className="size-3" />

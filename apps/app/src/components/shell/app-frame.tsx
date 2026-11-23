@@ -409,8 +409,8 @@ function AppFrameContent({
                         <div className="flex items-center gap-2">
                           <Button
                             render={<Link href={hrefFor("/settings/backup")} />}
-                            variant="outline"
-                            size="xs"
+                            variant="secondary"
+                            size="sm"
                             className="gap-1"
                           >
                             <DownloadIcon
@@ -421,8 +421,8 @@ function AppFrameContent({
                           </Button>
                           <Button
                             render={<Link href={hrefFor("/billing/plans")} />}
-                            size="xs"
-                            variant="destructive"
+                            size="sm"
+                            variant="primary" tone="critical"
                           >
                             Renew plan
                           </Button>
@@ -449,8 +449,8 @@ function AppFrameContent({
                           </div>
                           <Button
                             render={<Link href={hrefFor("/billing")} />}
-                            size="xs"
-                            variant="outline"
+                            size="sm"
+                            variant="secondary"
                           >
                             Update payment
                           </Button>

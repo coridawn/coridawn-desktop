@@ -160,8 +160,8 @@ export function AssistantMessageActions({
           render={
             <Button
               type="button"
-              variant="ghost"
-              size="icon-xs"
+              variant="tertiary"
+              size="icon"
               onClick={handleCopy}
               aria-label={copied ? "Copied answer" : "Copy answer"}
               className="rounded-full text-muted-foreground hover:text-foreground"
@@ -186,8 +186,8 @@ export function AssistantMessageActions({
             render={
               <Button
                 type="button"
-                variant="ghost"
-                size="icon-xs"
+                variant="tertiary"
+                size="icon"
                 onClick={onRegenerate}
                 aria-label="Regenerate answer"
                 className="rounded-full text-muted-foreground hover:text-foreground"

@@ -227,7 +227,7 @@ export function TemplatePickerDialog({
             <div className="flex items-center gap-1">
               <Button
                 type="button"
-                variant={activeTab === "presets" ? "secondary" : "ghost"}
+                variant={activeTab === "presets" ? "secondary" : "tertiary"}
                 size="sm"
                 onClick={() => setActiveTab("presets")}
               >
@@ -235,7 +235,7 @@ export function TemplatePickerDialog({
               </Button>
               <Button
                 type="button"
-                variant={activeTab === "layouts" ? "secondary" : "ghost"}
+                variant={activeTab === "layouts" ? "secondary" : "tertiary"}
                 size="sm"
                 onClick={() => setActiveTab("layouts")}
               >
@@ -243,7 +243,7 @@ export function TemplatePickerDialog({
               </Button>
               <Button
                 type="button"
-                variant={activeTab === "save" ? "secondary" : "ghost"}
+                variant={activeTab === "save" ? "secondary" : "tertiary"}
                 size="sm"
                 onClick={() => setActiveTab("save")}
               >
@@ -270,8 +270,8 @@ export function TemplatePickerDialog({
               <div className="flex items-center gap-2">
                 <Button
                   type="button"
-                  variant="outline"
-                  size="xs"
+                  variant="secondary"
+                  size="sm"
                   onClick={() => {
                     onApplyPreset(pendingPreset.payload, "merge");
                     setPendingPreset(null);
@@ -282,7 +282,7 @@ export function TemplatePickerDialog({
                 </Button>
                 <Button
                   type="button"
-                  size="xs"
+                  size="sm"
                   onClick={() => {
                     onApplyPreset(pendingPreset.payload, "replace");
                     setPendingPreset(null);
@@ -293,8 +293,8 @@ export function TemplatePickerDialog({
                 </Button>
                 <Button
                   type="button"
-                  variant="ghost"
-                  size="xs"
+                  variant="tertiary"
+                  size="sm"
                   onClick={() => setPendingPreset(null)}
                 >
                   Cancel
@@ -337,7 +337,7 @@ export function TemplatePickerDialog({
                   </p>
                   <Button
                     type="button"
-                    variant="outline"
+                    variant="secondary"
                     size="sm"
                     onClick={() => setActiveTab("save")}
                   >
@@ -373,16 +373,16 @@ export function TemplatePickerDialog({
                       <div className="flex items-center gap-1.5">
                         <Button
                           type="button"
-                          variant="outline"
-                          size="xs"
+                          variant="secondary"
+                          size="sm"
                           onClick={() => handleSelectPreset(preset)}
                         >
                           Apply Preset
                         </Button>
                         <Button
                           type="button"
-                          variant="ghost"
-                          size="icon-xs"
+                          variant="tertiary"
+                          size="icon"
                           aria-label={`Delete preset ${preset.name}`}
                           onClick={() => handleDeletePreset(preset.id)}
                         >
@@ -426,8 +426,8 @@ export function TemplatePickerDialog({
                     </div>
                     <Button
                       type="button"
-                      variant={isSelected ? "secondary" : "outline"}
-                      size="xs"
+                      variant={isSelected ? "secondary" : "secondary"}
+                      size="sm"
                       onClick={() => {
                         onStyleConfigChange({
                           ...styleConfig,
@@ -493,7 +493,7 @@ export function TemplatePickerDialog({
         <DialogFooter>
           <Button
             type="button"
-            variant="ghost"
+            variant="tertiary"
             size="sm"
             onClick={() => onOpenChange(false)}
           >

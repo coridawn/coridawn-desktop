@@ -86,8 +86,8 @@ function CodeBlockActions({
 
 function CodeBlockCopyButton({
   value,
-  variant = "ghost",
-  size = "icon-xs",
+  variant = "tertiary",
+  size = "icon",
   className,
   onClick,
   ...props

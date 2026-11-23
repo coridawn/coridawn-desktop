@@ -174,7 +174,7 @@ export function AdditionalTab() {
             />
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               size="sm"
               onClick={handleAddMediaUrl}
               disabled={!newMediaUrl.trim()}
@@ -205,8 +205,8 @@ export function AdditionalTab() {
                   )}
                   <Button
                     type="button"
-                    variant="ghost"
-                    size="icon-xs"
+                    variant="tertiary"
+                    size="icon"
                     onClick={() => handleRemoveMedia(idx)}
                     title="Remove image"
                     className="absolute right-2 top-2 rounded-full bg-background/90 text-destructive shadow-(--p-shadow-100) opacity-0 transition-opacity group-hover:opacity-100 hover:bg-destructive hover:text-destructive-foreground"
@@ -240,7 +240,7 @@ export function AdditionalTab() {
             />
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               size="sm"
               onClick={handleAddAttachment}
               disabled={!newAttachment.trim()}
@@ -264,7 +264,7 @@ export function AdditionalTab() {
                   <span className="truncate">{att}</span>
                   <Button
                     type="button"
-                    variant="ghost"
+                    variant="tertiary"
                     size="sm"
                     onClick={() => handleRemoveAttachment(idx)}
                     className="size-6 p-0 text-muted-foreground hover:text-destructive"
@@ -296,7 +296,7 @@ export function AdditionalTab() {
               />
               <Button
                 type="button"
-                variant="outline"
+                variant="secondary"
                 size="sm"
                 onClick={handleAddTag}
                 disabled={!newTag.trim()}
@@ -314,8 +314,8 @@ export function AdditionalTab() {
                   <span>{t}</span>
                   <Button
                     type="button"
-                    variant="ghost"
-                    size="icon-xs"
+                    variant="tertiary"
+                    size="icon"
                     onClick={() => handleRemoveTag(t)}
                     aria-label={`Remove tag ${t}`}
                     className="size-4 p-0 text-muted-foreground hover:bg-transparent hover:text-destructive"
@@ -359,7 +359,7 @@ export function AdditionalTab() {
               />
               <Button
                 type="button"
-                variant="outline"
+                variant="secondary"
                 size="sm"
                 onClick={handleAddCustomField}
                 disabled={!cfKey.trim()}
@@ -383,7 +383,7 @@ export function AdditionalTab() {
                   </div>
                   <Button
                     type="button"
-                    variant="ghost"
+                    variant="tertiary"
                     size="sm"
                     onClick={() => handleRemoveCustomField(idx)}
                     className="size-6 p-0 text-muted-foreground hover:text-destructive"

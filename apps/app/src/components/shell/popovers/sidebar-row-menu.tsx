@@ -87,8 +87,8 @@ export function SidebarRowMenu({
         render={
           <Button
             type="button"
-            variant="ghost"
-            size="icon-xs"
+            variant="tertiary"
+            size="icon"
             aria-label={`More actions for ${label}`}
             data-row-menu-trigger={targetKey}
             onClick={(e) => {

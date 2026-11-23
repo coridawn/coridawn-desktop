@@ -165,7 +165,7 @@ export function TaxDocumentsPanel({
             disabled={pending}
             onClick={generate}
             size="sm"
-            variant="outline"
+            variant="secondary"
           >
             <RefreshCwIcon aria-hidden="true" className="size-3.5" />
             {record?.status === "failed"
@@ -178,7 +178,7 @@ export function TaxDocumentsPanel({
             disabled={pending}
             onClick={() => setCancelOpen(true)}
             size="sm"
-            variant="outline"
+            variant="secondary"
           >
             Cancel e-invoice
           </Button>
@@ -290,7 +290,7 @@ export function TaxDocumentsPanel({
                     disabled={pending}
                     onClick={cancelBill}
                     size="sm"
-                    variant="outline"
+                    variant="secondary"
                   >
                     Cancel e-way bill
                   </Button>
@@ -323,7 +323,7 @@ export function TaxDocumentsPanel({
                     }
                     onClick={generateBill}
                     size="sm"
-                    variant="outline"
+                    variant="secondary"
                   >
                     Generate e-way bill
                   </Button>
@@ -379,7 +379,7 @@ export function TaxDocumentsPanel({
             />
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setCancelOpen(false)}>
+            <Button variant="secondary" onClick={() => setCancelOpen(false)}>
               Keep it
             </Button>
             <Button

@@ -935,8 +935,8 @@ export function CommandPalette({
           {!query && (
             <Button
               type="button"
-              variant="ghost"
-              size="xs"
+              variant="tertiary"
+              size="sm"
               aria-label="Quick-jump routes with slash"
               onClick={() => {
                 setQuery("/");
@@ -950,8 +950,8 @@ export function CommandPalette({
           {query && (
             <Button
               type="button"
-              variant="ghost"
-              size="icon-xs"
+              variant="tertiary"
+              size="icon"
               aria-label="Clear search"
               onClick={() => {
                 setQuery("");
@@ -966,8 +966,8 @@ export function CommandPalette({
               render={
                 <Button
                   type="button"
-                  variant={hiddenCategories.size > 0 ? "secondary" : "ghost"}
-                  size="icon-xs"
+                  variant={hiddenCategories.size > 0 ? "secondary" : "tertiary"}
+                  size="icon"
                   aria-label="Filter result types"
                 />
               }
@@ -1032,7 +1032,7 @@ export function CommandPalette({
                   <Button
                     key={cat}
                     type="button"
-                    size="xs"
+                    size="sm"
                     aria-pressed={isSelected}
                     variant={isSelected ? "primary" : "secondary"}
                     onClick={() => setActiveCategory(cat)}
@@ -1084,7 +1084,7 @@ export function CommandPalette({
                       role="option"
                       aria-selected={isActive}
                       type="button"
-                      variant="ghost"
+                      variant="tertiary"
                       onMouseEnter={() => setActiveIndex(idx)}
                       onClick={(e) => executeItem(item, e.ctrlKey || e.metaKey)}
                       className={cn(
@@ -1180,7 +1180,7 @@ export function CommandPalette({
                 <Button
                   type="button"
                   size="sm"
-                  variant="outline"
+                  variant="secondary"
                   onClick={handleAskIndi}
                   className="gap-1.5"
                 >
@@ -1199,8 +1199,8 @@ export function CommandPalette({
           <div className="flex flex-wrap items-center gap-3">
             <Button
               type="button"
-              variant="ghost"
-              size="xs"
+              variant="tertiary"
+              size="sm"
               onClick={handleAskIndi}
               className="h-auto gap-1.5 px-1 py-0.5 text-xs font-normal text-muted-foreground hover:text-foreground"
             >

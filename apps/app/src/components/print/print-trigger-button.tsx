@@ -5,8 +5,8 @@ import { PrinterIcon } from "@indisoftpro/ui/components/ui/icons";
 
 export interface PrintTriggerButtonProps {
   label?: string;
-  size?: "xs" | "sm" | "default";
-  variant?: "default" | "outline" | "ghost" | "secondary";
+  size?: "sm" | "md";
+  variant?: "auto" | "primary" | "secondary" | "tertiary";
   className?: string;
   primaryCta?: boolean;
 }
@@ -14,7 +14,7 @@ export interface PrintTriggerButtonProps {
 export function PrintTriggerButton({
   label = "Print document",
   size = "sm",
-  variant = "default",
+  variant = "primary",
   className,
   primaryCta = false,
 }: PrintTriggerButtonProps) {

@@ -140,7 +140,7 @@ export default async function ItemPage({
           <Button
             render={<Link href={`/items/${itemId}?edit=true`} />}
             size="sm"
-            variant="outline"
+            variant="secondary"
             className="rounded-full px-3 text-xs"
           >
             <EditIcon className="size-3.5" />
@@ -149,7 +149,7 @@ export default async function ItemPage({
           <Button
             render={<Link href="/items" />}
             size="sm"
-            variant="outline"
+            variant="secondary"
             className="rounded-full px-3 text-xs"
           >
             All items
@@ -158,8 +158,8 @@ export default async function ItemPage({
           <div className="inline-flex items-center rounded-full border border-border bg-surface-secondary p-0.5">
             <Button
               type="button"
-              variant="ghost"
-              size="icon-xs"
+              variant="tertiary"
+              size="icon"
               aria-label="Print stock summary"
               render={<Link href="/reports/stock-summary" />}
               className="size-7 rounded-full text-foreground hover:bg-card"
@@ -168,8 +168,8 @@ export default async function ItemPage({
             </Button>
             <Button
               type="button"
-              variant="ghost"
-              size="icon-xs"
+              variant="tertiary"
+              size="icon"
               aria-label="More item options"
               render={<Link href={`/items/${itemId}?edit=true`} />}
               className="size-7 rounded-full text-foreground hover:bg-card"
@@ -181,8 +181,8 @@ export default async function ItemPage({
           <div className="inline-flex items-center rounded-full border border-border bg-surface-secondary p-0.5">
             <Button
               type="button"
-              variant="ghost"
-              size="icon-xs"
+              variant="tertiary"
+              size="icon"
               aria-label="Previous item"
               render={<Link href="/items" />}
               className="size-7 rounded-full text-foreground hover:bg-card"
@@ -191,8 +191,8 @@ export default async function ItemPage({
             </Button>
             <Button
               type="button"
-              variant="ghost"
-              size="icon-xs"
+              variant="tertiary"
+              size="icon"
               aria-label="Next item"
               render={<Link href="/items" />}
               className="size-7 rounded-full text-foreground hover:bg-card"
@@ -231,7 +231,7 @@ export default async function ItemPage({
               <Button
                 primaryCta
                 render={<Link href="/vouchers/new?type=sales" />}
-                size="xs"
+                size="sm"
                 className="h-9 rounded-full px-3.5 text-xs font-medium"
               >
                 Record sale

@@ -207,7 +207,7 @@ export function MessageScrollerButton({ className }: { className?: string }) {
     <Button
       type="button"
       variant="secondary"
-      size="xs"
+      size="sm"
       onClick={() => scrollToBottom(true)}
       className={cn(
         "absolute bottom-3 left-1/2 z-20 -translate-x-1/2 rounded-full shadow-container",

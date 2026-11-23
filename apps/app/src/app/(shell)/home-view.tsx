@@ -230,8 +230,8 @@ function HomeNavigationShortcuts() {
             <h2 className="text-sm font-semibold text-foreground">Shortcuts</h2>
             <Button
               type="button"
-              variant="ghost"
-              size="xs"
+              variant="tertiary"
+              size="sm"
               onClick={() => fav.setStarredManagerOpen(true)}
             >
               Manage
@@ -414,7 +414,7 @@ function CashFlowAnalyticsCard({
             <EmptyContent>
               <Button
                 size="sm"
-                variant="outline"
+                variant="secondary"
                 render={<Link href={hrefFor("/vouchers/new?type=receipt")} />}
               >
                 <PlusIcon className="size-4" />
@@ -538,7 +538,7 @@ function ReceivablesPayablesDonutCard({
           <FrameDescription>Open AR vs AP and aging buckets</FrameDescription>
         </div>
         <Button
-          variant="outline"
+          variant="secondary"
           size="sm"
           render={<Link href={hrefFor("/reminders")} />}
         >
@@ -562,7 +562,7 @@ function ReceivablesPayablesDonutCard({
             <EmptyContent>
               <Button
                 size="sm"
-                variant="outline"
+                variant="secondary"
                 render={<Link href={hrefFor("/vouchers/new?type=sales")} />}
               >
                 <PlusIcon className="size-4" />
@@ -686,7 +686,7 @@ function GstLiabilityChartCard({
           </FrameDescription>
         </div>
         <Button
-          variant="ghost"
+          variant="tertiary"
           size="sm"
           render={<Link href={hrefFor("/gst")} />}
         >
@@ -710,7 +710,7 @@ function GstLiabilityChartCard({
             <EmptyContent>
               <Button
                 size="sm"
-                variant="outline"
+                variant="secondary"
                 render={<Link href={hrefFor("/gst")} />}
               >
                 Open GST center
@@ -1094,8 +1094,8 @@ function VouchersCommandGrid({
         cell: ({ row }) => (
           <div className="text-right">
             <Button
-              size="xs"
-              variant="outline"
+              size="sm"
+              variant="secondary"
               render={<Link href={row.original.href} />}
             >
               Open
@@ -1142,7 +1142,7 @@ function VouchersCommandGrid({
             </TabsList>
           </Tabs>
           <Button
-            variant="ghost"
+            variant="tertiary"
             size="sm"
             render={<Link href={hrefFor("/vouchers")} />}
           >
@@ -1172,7 +1172,7 @@ function VouchersCommandGrid({
             <EmptyContent>
               <Button
                 size="sm"
-                variant="outline"
+                variant="secondary"
                 render={<Link href={hrefFor("/vouchers/new?type=sales")} />}
               >
                 <PlusIcon className="size-4" />
@@ -1700,8 +1700,8 @@ export function HomeView({
                   </FrameDescription>
                 </div>
                 <Button
-                  size="xs"
-                  variant="ghost"
+                  size="sm"
+                  variant="tertiary"
                   render={<Link href={hrefFor("/reports/receivables")} />}
                 >
                   Receivables
@@ -1745,8 +1745,8 @@ export function HomeView({
                   </FrameDescription>
                 </div>
                 <Button
-                  size="xs"
-                  variant="ghost"
+                  size="sm"
+                  variant="tertiary"
                   render={<Link href={hrefFor("/reports/profit-loss")} />}
                 >
                   P&amp;L
@@ -1797,8 +1797,8 @@ export function HomeView({
                   </FrameDescription>
                 </div>
                 <Button
-                  size="xs"
-                  variant="ghost"
+                  size="sm"
+                  variant="tertiary"
                   render={<Link href={hrefFor("/reports/receivables")} />}
                 >
                   Ageing
@@ -1853,8 +1853,8 @@ export function HomeView({
                   </FrameDescription>
                 </div>
                 <Button
-                  size="xs"
-                  variant="ghost"
+                  size="sm"
+                  variant="tertiary"
                   render={<Link href={hrefFor("/reports/pc-comparison")} />}
                 >
                   Compare branches
@@ -1906,8 +1906,8 @@ export function HomeView({
                   </FrameDescription>
                 </div>
                 <Button
-                  size="xs"
-                  variant="ghost"
+                  size="sm"
+                  variant="tertiary"
                   render={<Link href={hrefFor("/reports/cc-summary")} />}
                 >
                   Cost summary
@@ -1991,8 +1991,8 @@ export function HomeView({
         <div className="mt-3 flex items-center justify-between">
           <Button
             type="button"
-            variant="ghost"
-            size="icon-xs"
+            variant="tertiary"
+            size="icon"
             aria-label="Open Assistant"
             onClick={() =>
               ask(prompt.trim() || "How can you help with my books?")
@@ -2005,7 +2005,7 @@ export function HomeView({
           <div className="flex items-center gap-1">
             <Button
               type="button"
-              variant="ghost"
+              variant="tertiary"
               size="sm"
               onClick={() => ask("Show my recent questions")}
               className="h-7 gap-1.5 rounded-md border-transparent px-2.5 text-xs font-medium text-foreground hover:bg-surface-secondary"
@@ -2018,8 +2018,8 @@ export function HomeView({
 
             <Button
               type="button"
-              variant="ghost"
-              size="icon-xs"
+              variant="tertiary"
+              size="icon"
               aria-label="Attach file or bill"
               onClick={() => ask("Attach a supplier bill")}
               className="size-7 rounded-md border-transparent text-foreground hover:bg-surface-secondary"
@@ -2029,8 +2029,8 @@ export function HomeView({
 
             <Button
               type="button"
-              variant="ghost"
-              size="icon-xs"
+              variant="tertiary"
+              size="icon"
               aria-label="Voice input"
               onClick={toggleMic}
               className={cn(
@@ -2056,7 +2056,7 @@ export function HomeView({
             <Button
               key={item.label}
               type="button"
-              variant="ghost"
+              variant="tertiary"
               role="option"
               aria-selected={idx === 0}
               onMouseDown={(e) => {
@@ -2149,7 +2149,7 @@ export function HomeView({
             <AlertAction>
               <Button
                 size="sm"
-                variant="outline"
+                variant="secondary"
                 onClick={() => {
                   if (onRetry) onRetry();
                   else router.refresh();
@@ -2180,7 +2180,7 @@ export function HomeView({
             </div>
             <Button
               size="sm"
-              variant="outline"
+              variant="secondary"
               render={<Link href={hrefFor("/dashboard")} />}
             >
               <BarChart3Icon className="size-4" />
@@ -2207,7 +2207,7 @@ export function HomeView({
               <AlertAction>
                 <Button
                   size="sm"
-                  variant="outline"
+                  variant="secondary"
                   render={<Link href={hrefFor("/reports/needs-allocation")} />}
                 >
                   Assign now

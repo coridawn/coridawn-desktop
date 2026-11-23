@@ -349,8 +349,8 @@ export function ActivityGrid({ rows }: { rows: ActivityRow[] }) {
         <div className="flex items-center gap-2">
           <Button
             type="button"
-            size="xs"
-            variant="outline"
+            size="sm"
+            variant="secondary"
             disabled={isVerifying}
             onClick={handleVerifySequence}
             loading={isVerifying}

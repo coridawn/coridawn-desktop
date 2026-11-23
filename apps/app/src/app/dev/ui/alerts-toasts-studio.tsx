@@ -192,7 +192,7 @@ export function AlertsToastsStudio() {
                 <Button
                   type="button"
                   size="sm"
-                  variant="outline"
+                  variant="secondary"
                   onClick={handleReset}
                 >
                   <RefreshCwIcon className="size-3.5" aria-hidden="true" />
@@ -231,7 +231,7 @@ export function AlertsToastsStudio() {
                     <Button
                       key={key}
                       type="button"
-                      variant={selected ? "primary" : "outline"}
+                      variant={selected ? "primary" : "secondary"}
                       aria-pressed={selected}
                       onClick={() =>
                         setConfig((prev) => ({ ...prev, motionPreset: key }))
@@ -365,7 +365,7 @@ export function AlertsToastsStudio() {
                 <Button
                   type="button"
                   size="sm"
-                  variant="outline"
+                  variant="secondary"
                   onClick={() => handleTrigger("default")}
                 >
                   <BellIcon className="size-3.5" aria-hidden="true" />
@@ -374,7 +374,7 @@ export function AlertsToastsStudio() {
                 <Button
                   type="button"
                   size="sm"
-                  variant="outline"
+                  variant="secondary"
                   onClick={() => handleTrigger("success")}
                 >
                   <CheckCircle2Icon
@@ -386,7 +386,7 @@ export function AlertsToastsStudio() {
                 <Button
                   type="button"
                   size="sm"
-                  variant="outline"
+                  variant="secondary"
                   onClick={() => handleTrigger("info")}
                 >
                   <InfoIcon className="size-3.5 text-info" aria-hidden="true" />
@@ -395,7 +395,7 @@ export function AlertsToastsStudio() {
                 <Button
                   type="button"
                   size="sm"
-                  variant="outline"
+                  variant="secondary"
                   onClick={() => handleTrigger("warning")}
                 >
                   <TriangleAlertIcon
@@ -407,7 +407,7 @@ export function AlertsToastsStudio() {
                 <Button
                   type="button"
                   size="sm"
-                  variant="outline"
+                  variant="secondary"
                   onClick={() => handleTrigger("error")}
                 >
                   <TriangleAlertIcon
@@ -419,7 +419,7 @@ export function AlertsToastsStudio() {
                 <Button
                   type="button"
                   size="sm"
-                  variant="outline"
+                  variant="secondary"
                   onClick={handleLoadingToast}
                 >
                   Loading → Success
@@ -427,7 +427,7 @@ export function AlertsToastsStudio() {
                 <Button
                   type="button"
                   size="sm"
-                  variant="outline"
+                  variant="secondary"
                   onClick={() => handleTrigger("action")}
                 >
                   With CTA action
@@ -444,8 +444,8 @@ export function AlertsToastsStudio() {
                 {dismissedBanner && (
                   <Button
                     type="button"
-                    size="xs"
-                    variant="ghost"
+                    size="sm"
+                    variant="tertiary"
                     onClick={() => setDismissedBanner(false)}
                   >
                     Restore dismissed alert
@@ -475,7 +475,7 @@ export function AlertsToastsStudio() {
                     2 micro-supplier bills fall due within 5 days.
                   </AlertDescription>
                   <AlertAction>
-                    <Button type="button" size="xs" variant="outline">
+                    <Button type="button" size="sm" variant="secondary">
                       Review bills
                     </Button>
                   </AlertAction>

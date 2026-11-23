@@ -223,16 +223,16 @@ export function PurchaseOrdersGrid({
             <div className="flex items-center justify-end gap-1">
               {canReceive && (
                 <Button
-                  size="xs"
-                  variant="outline"
+                  size="sm"
+                  variant="secondary"
                   render={<Link href={`/purchases/grn/new?poId=${r.id}`} />}
                 >
                   Receive GRN
                 </Button>
               )}
               <Button
-                size="xs"
-                variant="ghost"
+                size="sm"
+                variant="tertiary"
                 render={<Link href={`/purchases/orders/${r.id}`} />}
               >
                 Open
@@ -297,7 +297,7 @@ export function PurchaseOrdersGrid({
         <div className="flex items-center gap-2">
           <Button
             size="sm"
-            variant="outline"
+            variant="secondary"
             render={<Link href="/vouchers?type=purchases" />}
           >
             Purchase bills
@@ -311,7 +311,7 @@ export function PurchaseOrdersGrid({
           </Button>
           <Button
             size="sm"
-            variant="outline"
+            variant="secondary"
             render={<Link href="/purchases/grn" />}
           >
             Goods receipts (GRN)

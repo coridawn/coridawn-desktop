@@ -272,7 +272,7 @@ export function ComplianceScreen({
           role="tab"
           aria-selected={activeTab === "msme"}
           size="sm"
-          variant={activeTab === "msme" ? "secondary" : "outline"}
+          variant={activeTab === "msme" ? "secondary" : "secondary"}
           onClick={() => setActiveTab("msme")}
         >
           <TriangleAlertIcon aria-hidden="true" className="size-3.5" />
@@ -282,7 +282,7 @@ export function ComplianceScreen({
           role="tab"
           aria-selected={activeTab === "calendar"}
           size="sm"
-          variant={activeTab === "calendar" ? "secondary" : "outline"}
+          variant={activeTab === "calendar" ? "secondary" : "secondary"}
           onClick={() => setActiveTab("calendar")}
         >
           <CalendarIcon aria-hidden="true" className="size-3.5" />
@@ -292,7 +292,7 @@ export function ComplianceScreen({
           role="tab"
           aria-selected={activeTab === "gstr2b"}
           size="sm"
-          variant={activeTab === "gstr2b" ? "secondary" : "outline"}
+          variant={activeTab === "gstr2b" ? "secondary" : "secondary"}
           onClick={() => setActiveTab("gstr2b")}
         >
           <UploadIcon aria-hidden="true" className="size-3.5" />
@@ -379,7 +379,7 @@ export function ComplianceScreen({
               <Button
                 disabled={calLoading}
                 size="sm"
-                variant="outline"
+                variant="secondary"
                 onClick={() => {
                   const prevMonth =
                     calendar.month === 1 ? 12 : calendar.month - 1;
@@ -393,7 +393,7 @@ export function ComplianceScreen({
               <Button
                 disabled={calLoading}
                 size="sm"
-                variant="outline"
+                variant="secondary"
                 onClick={() => {
                   const nextMonth =
                     calendar.month === 12 ? 1 : calendar.month + 1;
@@ -475,7 +475,7 @@ export function ComplianceScreen({
               {canWrite && (
                 <Button
                   size="sm"
-                  variant="outline"
+                  variant="secondary"
                   disabled={vendorBusy}
                   onClick={() => {
                     setVendorErr(null);

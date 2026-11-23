@@ -18,7 +18,9 @@ describe("Wave 4 — TallyPrime Crash-Safety, Sequential Queue, Date Chunking & 
     const cleaned = cleanTallyXml(dirtyXml);
     expect(cleaned).toContain("<PARENT>Primary</PARENT>");
     expect(cleaned).not.toContain("&#4;");
-    expect(cleaned).not.toMatch(/[\x07\x1f\x7f]/);
+    expect(cleaned).not.toContain(String.fromCharCode(7));
+    expect(cleaned).not.toContain(String.fromCharCode(0x1f));
+    expect(cleaned).not.toContain(String.fromCharCode(0x7f));
     expect(sanitizeTallyXml(dirtyXml)).toBe(cleaned);
   });
 

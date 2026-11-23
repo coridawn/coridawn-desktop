@@ -512,7 +512,7 @@ export function SidebarTrigger({
         toggleSidebar();
       }}
       size="icon"
-      variant="ghost"
+      variant="tertiary"
       {...props}
     >
       <PanelLeftIcon />

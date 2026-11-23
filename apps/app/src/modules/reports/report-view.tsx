@@ -172,7 +172,7 @@ function ExportMenu({ model }: { model: ReportModel }) {
     <Menu>
       <MenuTrigger
         render={
-          <Button size="sm" variant="outline">
+          <Button size="sm" variant="secondary">
             Export
           </Button>
         }
@@ -284,8 +284,8 @@ function ReportDataGrid({
           return (
             <Button
               type="button"
-              size="xs"
-              variant="ghost"
+              size="sm"
+              variant="tertiary"
               className={column.numeric ? "justify-end" : "justify-start"}
               onClick={(event) => onToggleSort(colIdx, event.shiftKey)}
             >
@@ -569,8 +569,8 @@ function GridTable({ grid }: { grid: ReportGrid }) {
                     : Object.fromEntries(groups.map((name) => [name, true])),
                 )
               }
-              size="xs"
-              variant="ghost"
+              size="sm"
+              variant="tertiary"
             >
               {allClosed ? "Expand all" : "Collapse all"}
             </Button>
@@ -595,8 +595,8 @@ function GridTable({ grid }: { grid: ReportGrid }) {
                     [name]: !isClosed,
                   }))
                 }
-                size="xs"
-                variant="ghost"
+                size="sm"
+                variant="tertiary"
               >
                 {isClosed ? (
                   <ChevronRightIcon aria-hidden="true" className="size-4" />
@@ -724,7 +724,7 @@ export function ReportView({
             <div className="flex items-center gap-2 print:hidden">
               <Button
                 size="sm"
-                variant="outline"
+                variant="secondary"
                 render={
                   <Link
                     href={`/assistant?q=${encodeURIComponent(`Explain the ${model.name} for ${range}`)}`}

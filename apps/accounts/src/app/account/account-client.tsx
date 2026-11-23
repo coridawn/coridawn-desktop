@@ -402,7 +402,7 @@ export function AccountSecurityClient({
               <span>Indisoftpro</span>
             </a>
             <Button
-              variant="ghost"
+              variant="tertiary"
               size="sm"
               render={<a href={appUrl} />}
               className="gap-1.5 text-muted-foreground"
@@ -417,7 +417,7 @@ export function AccountSecurityClient({
               render={
                 <Button
                   type="button"
-                  variant="ghost"
+                  variant="tertiary"
                   size="sm"
                   className="gap-2 rounded-full"
                 />
@@ -439,7 +439,7 @@ export function AccountSecurityClient({
             <PopoverContent align="end" className="w-56 p-1.5">
               <Button
                 type="button"
-                variant="ghost"
+                variant="tertiary"
                 size="sm"
                 className="w-full justify-start gap-2"
                 render={<a href={`${accountsUrl}/sign-in`} />}
@@ -449,7 +449,7 @@ export function AccountSecurityClient({
               </Button>
               <Button
                 type="button"
-                variant="ghost"
+                variant="tertiary"
                 size="sm"
                 onClick={handleLogout}
                 className="w-full justify-start gap-2"
@@ -460,7 +460,7 @@ export function AccountSecurityClient({
               <Separator className="my-1" />
               <Button
                 type="button"
-                variant="ghost"
+                variant="tertiary"
                 size="sm"
                 className="w-full justify-start gap-2"
                 render={<a href={appUrl} />}
@@ -499,8 +499,8 @@ export function AccountSecurityClient({
             <CardAction>
               <Button
                 type="button"
-                variant="ghost"
-                size="icon-xs"
+                variant="tertiary"
+                size="icon"
                 aria-label="Toggle security checklist"
                 onClick={() => setChecklistExpanded((v) => !v)}
               >
@@ -517,7 +517,7 @@ export function AccountSecurityClient({
               <div className="flex flex-col gap-1">
                 <Button
                   type="button"
-                  variant="ghost"
+                  variant="tertiary"
                   size="sm"
                   onClick={handleAddPasskey}
                   className="justify-start gap-2.5 px-1 font-normal"
@@ -531,7 +531,7 @@ export function AccountSecurityClient({
                 </Button>
                 <Button
                   type="button"
-                  variant="ghost"
+                  variant="tertiary"
                   size="sm"
                   onClick={() => setRecoveryOpen(true)}
                   className="justify-start gap-2.5 px-1 font-normal"
@@ -548,7 +548,7 @@ export function AccountSecurityClient({
                 </Button>
                 <Button
                   type="button"
-                  variant="ghost"
+                  variant="tertiary"
                   size="sm"
                   onClick={() => setTotpOpen(true)}
                   className="justify-start gap-2.5 px-1 font-normal"
@@ -639,8 +639,8 @@ export function AccountSecurityClient({
                   Numbers, dates, and currency are set to{" "}
                   <Button
                     type="button"
-                    variant="link"
-                    size="xs"
+                    variant="tertiary"
+                    size="sm"
                     onClick={() =>
                       void callAccountAction({
                         action: "update_profile",
@@ -729,7 +729,7 @@ export function AccountSecurityClient({
                   </div>
                   <Button
                     type="button"
-                    variant="ghost"
+                    variant="tertiary"
                     size="sm"
                     onClick={handleAddPasskey}
                     disabled={pending}
@@ -756,8 +756,8 @@ export function AccountSecurityClient({
                     </div>
                     <Button
                       type="button"
-                      variant="ghost"
-                      size="icon-xs"
+                      variant="tertiary"
+                      size="icon"
                       aria-label={`Remove passkey ${pk.name}`}
                       onClick={() =>
                         void callAccountAction({
@@ -779,7 +779,7 @@ export function AccountSecurityClient({
                 </div>
                 <Button
                   type="button"
-                  variant="ghost"
+                  variant="tertiary"
                   size="sm"
                   onClick={() => setPasswordOpen(true)}
                   className="gap-1.5 text-muted-foreground"
@@ -807,8 +807,8 @@ export function AccountSecurityClient({
                     </Badge>
                     <Button
                       type="button"
-                      variant="ghost"
-                      size="xs"
+                      variant="tertiary"
+                      size="sm"
                       onClick={() =>
                         void callAccountAction({ action: "disable_totp" })
                       }
@@ -819,7 +819,7 @@ export function AccountSecurityClient({
                 ) : (
                   <Button
                     type="button"
-                    variant="ghost"
+                    variant="tertiary"
                     size="sm"
                     onClick={() => {
                       setTotpOpen(true);
@@ -854,8 +854,8 @@ export function AccountSecurityClient({
                     </div>
                     <Button
                       type="button"
-                      variant="ghost"
-                      size="icon-xs"
+                      variant="tertiary"
+                      size="icon"
                       aria-label="Remove Google login"
                       onClick={() =>
                         void callAccountAction({
@@ -895,7 +895,7 @@ export function AccountSecurityClient({
               </div>
               <Button
                 type="button"
-                variant="ghost"
+                variant="tertiary"
                 size="sm"
                 onClick={() => setRecoveryOpen(true)}
                 className="gap-1.5 text-muted-foreground"
@@ -914,8 +914,8 @@ export function AccountSecurityClient({
             {data.devices.length > 1 && (
               <Button
                 type="button"
-                variant="outline"
-                size="xs"
+                variant="secondary"
+                size="sm"
                 onClick={() =>
                   void callAccountAction({ action: "revoke_other_sessions" })
                 }
@@ -948,8 +948,8 @@ export function AccountSecurityClient({
                     </span>
                     <Button
                       type="button"
-                      variant="ghost"
-                      size="icon-xs"
+                      variant="tertiary"
+                      size="icon"
                       aria-label={`Sign out ${dev.deviceName}`}
                       onClick={() =>
                         void callAccountAction({
@@ -996,7 +996,7 @@ export function AccountSecurityClient({
                 </div>
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="secondary"
                   size="sm"
                   onClick={handleExportPersonalData}
                   className="gap-1.5"
@@ -1018,7 +1018,7 @@ export function AccountSecurityClient({
                 </div>
                 <Button
                   type="button"
-                  variant="destructive-outline"
+                  variant="secondary" tone="critical"
                   size="sm"
                   onClick={() => setDeleteOpen(true)}
                 >
@@ -1061,7 +1061,7 @@ export function AccountSecurityClient({
             <DialogFooter>
               <Button
                 type="button"
-                variant="outline"
+                variant="secondary"
                 onClick={() => setManageOpen(false)}
               >
                 Cancel
@@ -1113,7 +1113,7 @@ export function AccountSecurityClient({
             <DialogFooter>
               <Button
                 type="button"
-                variant="outline"
+                variant="secondary"
                 onClick={() => setPasswordOpen(false)}
               >
                 Cancel
@@ -1164,7 +1164,7 @@ export function AccountSecurityClient({
             <DialogFooter>
               <Button
                 type="button"
-                variant="outline"
+                variant="secondary"
                 onClick={() => setRecoveryOpen(false)}
               >
                 Cancel
@@ -1227,7 +1227,7 @@ export function AccountSecurityClient({
             <DialogFooter>
               <Button
                 type="button"
-                variant="outline"
+                variant="secondary"
                 onClick={() => setTotpOpen(false)}
               >
                 Cancel
@@ -1254,14 +1254,14 @@ export function AccountSecurityClient({
           <DialogFooter>
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               onClick={() => setDeleteOpen(false)}
             >
               Cancel
             </Button>
             <Button
               type="button"
-              variant="destructive"
+              variant="primary" tone="critical"
               disabled={pending}
               onClick={() =>
                 void callAccountAction({ action: "request_deletion" }, () => {
@@ -1293,8 +1293,8 @@ export function AccountSecurityClient({
                 <Label htmlFor="stepup-otp">6-digit email code</Label>
                 <Button
                   type="button"
-                  variant="link"
-                  size="xs"
+                  variant="tertiary"
+                  size="sm"
                   onClick={() => void handleSendStepUpOtp()}
                 >
                   {stepUpSent ? "Code sent" : "Send code to email"}
@@ -1323,7 +1323,7 @@ export function AccountSecurityClient({
             <DialogFooter>
               <Button
                 type="button"
-                variant="outline"
+                variant="secondary"
                 onClick={() => setStepUpOpen(false)}
               >
                 Cancel

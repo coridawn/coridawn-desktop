@@ -59,7 +59,7 @@ export function ZoomPill({
           render={
             <Button
               type="button"
-              variant="ghost"
+              variant="tertiary"
               size="icon"
               className="size-6 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
               onClick={zoomOut}
@@ -85,7 +85,7 @@ export function ZoomPill({
           render={
             <Button
               type="button"
-              variant="ghost"
+              variant="tertiary"
               size="icon"
               className="size-6 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
               onClick={zoomIn}
@@ -106,8 +106,8 @@ export function ZoomPill({
           render={
             <Button
               type="button"
-              variant={isFitMode ? "secondary" : "ghost"}
-              size="xs"
+              variant={isFitMode ? "secondary" : "tertiary"}
+              size="sm"
               className={cn(
                 "h-6 rounded-full px-2 text-caption font-medium",
                 isFitMode
@@ -128,8 +128,8 @@ export function ZoomPill({
           render={
             <Button
               type="button"
-              variant={!isFitMode && percent === 100 ? "secondary" : "ghost"}
-              size="xs"
+              variant={!isFitMode && percent === 100 ? "secondary" : "tertiary"}
+              size="sm"
               className={cn(
                 "h-6 rounded-full px-2 text-caption font-medium",
                 !isFitMode && percent === 100

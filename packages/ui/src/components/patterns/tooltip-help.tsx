@@ -37,8 +37,8 @@ export function TooltipHelp({
       <PopoverTrigger
         render={
           <Button
-            size="icon-xs"
-            variant="ghost"
+            size="icon"
+            variant="tertiary"
             aria-label={`What is ${term}?`}
             className={cn(
               "inline-flex items-center justify-center text-muted-foreground hover:text-foreground",

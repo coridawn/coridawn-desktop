@@ -270,8 +270,8 @@ export function FooterBlocks({
               </span>
               <Button
                 type="button"
-                variant="ghost"
-                size="xs"
+                variant="tertiary"
+                size="sm"
                 onClick={() => onTermsChange(SUGGESTED_B2B_TERMS)}
                 className="h-6 gap-1 rounded-full border border-badge-ai-border bg-badge-ai px-2.5 text-badge font-medium text-badge-ai-foreground hover:bg-badge-ai/80 voucher-no-print"
               >
@@ -357,7 +357,7 @@ export function FooterBlocks({
             onOpenBusinessProfile && (
               <Button
                 type="button"
-                variant="outline"
+                variant="secondary"
                 size="sm"
                 onClick={onOpenBusinessProfile}
                 className="justify-start gap-2 border-solid text-caption text-paper-muted hover:text-paper-foreground voucher-no-print"
@@ -398,8 +398,8 @@ export function FooterBlocks({
                 {onOpenSignatureModal && (
                   <Button
                     type="button"
-                    variant="ghost"
-                    size="xs"
+                    variant="tertiary"
+                    size="sm"
                     onClick={onOpenSignatureModal}
                     className="h-6 gap-1 px-1.5 text-caption text-info-foreground voucher-no-print"
                   >

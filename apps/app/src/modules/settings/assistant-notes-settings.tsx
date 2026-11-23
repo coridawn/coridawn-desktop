@@ -152,15 +152,15 @@ export function AssistantNotesSettings({
                     />
                     <Button
                       type="button"
-                      size="xs"
-                      variant="solid"
+                      size="sm"
+                      variant="primary"
                       onClick={() => handleSaveEdit(note.id)}
                     >
                       Save
                     </Button>
                     <Button
                       type="button"
-                      size="xs"
+                      size="sm"
                       variant="secondary"
                       onClick={() => setEditingId(null)}
                     >
@@ -184,8 +184,8 @@ export function AssistantNotesSettings({
                       <div className="flex items-center gap-1.5">
                         <Button
                           type="button"
-                          size="icon-xs"
-                          variant="ghost"
+                          size="icon"
+                          variant="tertiary"
                           aria-label={`Edit note ${note.text}`}
                           onClick={() => {
                             setEditingId(note.id);
@@ -196,8 +196,8 @@ export function AssistantNotesSettings({
                         </Button>
                         <Button
                           type="button"
-                          size="icon-xs"
-                          variant="ghost"
+                          size="icon"
+                          variant="tertiary"
                           aria-label={`Delete note ${note.text}`}
                           onClick={() => handleDelete(note.id)}
                         >

@@ -660,8 +660,8 @@ export function EntriesGrid({
         size: 52,
         cell: ({ row }) => (
           <Button
-            variant="ghost"
-            size="icon-xs"
+            variant="tertiary"
+            size="icon"
             render={<Link href={`${detailBasePath}/${row.original.id}`} />}
             aria-label="View transaction"
           >
@@ -783,7 +783,7 @@ export function EntriesGrid({
           {isSectionScoped && pageCreateAction ? (
             <Button
               primaryCta
-              size="default"
+              size="md"
               className="gap-1.5"
               render={<Link href={pageCreateAction.href} />}
             >
@@ -802,8 +802,8 @@ export function EntriesGrid({
           <Button
             className="ms-2"
             onClick={() => startTransition(() => router.refresh())}
-            size="xs"
-            variant="ghost"
+            size="sm"
+            variant="tertiary"
           >
             Try again
           </Button>
@@ -909,8 +909,8 @@ export function EntriesGrid({
               <div className="flex items-center gap-2">
                 <Button
                   type="button"
-                  size="xs"
-                  variant="outline"
+                  size="sm"
+                  variant="secondary"
                   onClick={() =>
                     downloadExport(
                       filteredRows.filter((row) =>
@@ -926,7 +926,7 @@ export function EntriesGrid({
                 <Button
                   type="button"
                   size="sm"
-                  variant="ghost"
+                  variant="tertiary"
                   onClick={() => setSelectedIds([])}
                 >
                   Clear
@@ -946,8 +946,8 @@ export function EntriesGrid({
                   </p>
                   <Button
                     type="button"
-                    size="xs"
-                    variant="outline"
+                    size="sm"
+                    variant="secondary"
                     onClick={() => {
                       setSearch("");
                       setActiveFilters([]);
@@ -966,7 +966,7 @@ export function EntriesGrid({
                   primaryAction={
                     <Button
                       render={<Link href={emptyCreateHref} />}
-                      size="default"
+                      size="md"
                       variant="secondary"
                     >
                       {emptyCreateLabel}
@@ -1047,7 +1047,7 @@ function AddEntryMenu({ context }: { context: RouteContext }) {
     <Menu>
       <MenuTrigger
         render={
-          <Button primaryCta size="default" className="gap-1.5">
+          <Button primaryCta size="md" className="gap-1.5">
             <PlusIcon className="size-4" aria-hidden="true" />
             Add entry
           </Button>

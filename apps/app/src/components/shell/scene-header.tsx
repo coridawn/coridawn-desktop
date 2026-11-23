@@ -39,8 +39,8 @@ export function SceneHeader({
                   aria-label="AI assistant"
                   aria-pressed={open}
                   onClick={() => setOpen(!open)}
-                  size="icon-sm"
-                  variant="ghost"
+                  size="icon"
+                  variant="tertiary"
                 />
               }
             >

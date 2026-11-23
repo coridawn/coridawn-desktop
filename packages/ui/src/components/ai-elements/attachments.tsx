@@ -205,8 +205,8 @@ export const AttachmentRemove = ({
     <Button
       aria-label={label}
       type="button"
-      variant="ghost"
-      size="icon-xs"
+      variant="tertiary"
+      size="icon"
       onClick={handleClick}
       className={cn(
         "size-5 shrink-0 rounded-full text-muted-foreground hover:text-foreground",

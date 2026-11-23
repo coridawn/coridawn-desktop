@@ -217,8 +217,8 @@ export function GrnsGrid({
             <div className="flex items-center justify-end gap-1">
               {canBill && (
                 <Button
-                  size="xs"
-                  variant="outline"
+                  size="sm"
+                  variant="secondary"
                   render={
                     <Link href={`/vouchers/new?flow=purchase&grnId=${r.id}`} />
                   }
@@ -227,8 +227,8 @@ export function GrnsGrid({
                 </Button>
               )}
               <Button
-                size="xs"
-                variant="ghost"
+                size="sm"
+                variant="tertiary"
                 render={<Link href={`/purchases/grn/${r.id}`} />}
               >
                 Open
@@ -297,14 +297,14 @@ export function GrnsGrid({
         <div className="flex items-center gap-2">
           <Button
             size="sm"
-            variant="outline"
+            variant="secondary"
             render={<Link href="/vouchers?type=purchases" />}
           >
             Purchase bills
           </Button>
           <Button
             size="sm"
-            variant="outline"
+            variant="secondary"
             render={<Link href="/purchases/orders" />}
           >
             Purchase orders

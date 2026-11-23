@@ -983,7 +983,7 @@ function DataGridTableAddRow() {
       >
         <Button
           type="button"
-          variant="ghost"
+          variant="tertiary"
           size="sm"
           // Block-level flex: inline-flex would sit on the cell's text
           // baseline and push the icon and label off vertical center.
@@ -2641,8 +2641,8 @@ function DataGridTableRowPin<TData extends object>({
   return (
     <Button
       type="button"
-      variant="ghost"
-      size="icon-xs"
+      variant="tertiary"
+      size="icon"
       aria-label={isPinned ? i18n.labels.unpinRow : i18n.labels.pinRow}
       onClick={(event) => {
         // Pinning must not bubble into the row's onRowClick handler.
@@ -2769,8 +2769,8 @@ function DataGridTableRowExpand<TData extends object>({
       {row.getCanExpand() ? (
         <Button
           type="button"
-          variant="ghost"
-          size="icon-xs"
+          variant="tertiary"
+          size="icon"
           aria-expanded={isExpanded}
           aria-label={
             isExpanded ? i18n.labels.collapseRow : i18n.labels.expandRow

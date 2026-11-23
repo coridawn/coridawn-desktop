@@ -67,7 +67,7 @@ export function CreateMenuPopover({
                 render={
                   <Button
                     type="button"
-                    variant="ghost"
+                    variant="tertiary"
                     size="icon"
                     aria-label="New"
                     data-create-menu-trigger="rail"
@@ -91,7 +91,7 @@ export function CreateMenuPopover({
           render={
             <Button
               type="button"
-              variant="ghost"
+              variant="tertiary"
               data-create-menu-trigger="expanded"
               className="h-7.5 w-full text-shell-text"
             />

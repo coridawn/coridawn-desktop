@@ -322,7 +322,7 @@ export function InteractiveTableBlock({
           )}
           <Button
             type="button"
-            size="xs"
+            size="sm"
             variant="secondary"
             onClick={copyTable}
             aria-label="Copy table CSV"
@@ -336,7 +336,7 @@ export function InteractiveTableBlock({
           </Button>
           <Button
             type="button"
-            size="xs"
+            size="sm"
             variant="secondary"
             onClick={exportCsv}
             aria-label="Export table CSV"
@@ -345,7 +345,7 @@ export function InteractiveTableBlock({
             <span>Export CSV</span>
           </Button>
           <Button
-            size="xs"
+            size="sm"
             variant="secondary"
             render={<Link href={block.reportHref ?? "/reports"} />}
           >
@@ -467,7 +467,7 @@ export function InteractiveChartBlock({
         <div className="flex flex-wrap items-center gap-1.5">
           <Button
             type="button"
-            size="xs"
+            size="sm"
             variant="secondary"
             onClick={() => setShowTextAlt((prev) => !prev)}
             data-testid="toggle-chart-text-alt"
@@ -476,7 +476,7 @@ export function InteractiveChartBlock({
           </Button>
           <Button
             type="button"
-            size="xs"
+            size="sm"
             variant="secondary"
             onClick={exportChartCsv}
           >
@@ -485,7 +485,7 @@ export function InteractiveChartBlock({
           </Button>
           <Button
             type="button"
-            size="xs"
+            size="sm"
             variant="secondary"
             onClick={pinToHome}
             data-testid="pin-chart-home"
@@ -860,7 +860,7 @@ export function AnswerCard({
             <div className="flex items-center gap-2">
               <Button
                 type="button"
-                size="xs"
+                size="sm"
                 variant="secondary"
                 onClick={() => setNoteStatus("dismissed")}
               >
@@ -868,8 +868,8 @@ export function AnswerCard({
               </Button>
               <Button
                 type="button"
-                size="xs"
-                variant="solid"
+                size="sm"
+                variant="primary"
                 onClick={handleConfirmNote}
               >
                 Confirm & save
@@ -896,8 +896,8 @@ export function AnswerCard({
             render={
               <Button
                 type="button"
-                size="xs"
-                variant="ghost"
+                size="sm"
+                variant="tertiary"
                 className="h-7 text-xs text-muted-foreground hover:text-foreground"
               />
             }

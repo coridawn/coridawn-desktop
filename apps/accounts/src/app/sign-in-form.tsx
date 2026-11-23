@@ -391,8 +391,8 @@ export function SignInForm({
             </div>
 
             <Button
-              size="xl"
-              variant="solid"
+              size="md"
+              variant="primary"
               type="submit"
               disabled={isAnyPending}
               loading={pendingAction === "email-otp"}
@@ -417,7 +417,7 @@ export function SignInForm({
 
             <div className="flex flex-col items-center gap-1.5">
               <Button
-                size="xl"
+                size="md"
                 variant="secondary"
                 type="button"
                 disabled={isAnyPending}
@@ -438,7 +438,7 @@ export function SignInForm({
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:has-[>:only-child]:grid-cols-1">
               <div className="flex flex-col items-center">
                 <Button
-                  size="xl"
+                  size="md"
                   variant="secondary"
                   type="button"
                   disabled={isAnyPending}
@@ -496,7 +496,7 @@ export function SignInForm({
               </span>
               <Button
                 type="button"
-                variant="link-2"
+                variant="tertiary"
                 size="sm"
                 onClick={() => {
                   setIntent((m) => (m === "login" ? "signup" : "login"));
@@ -526,7 +526,7 @@ export function SignInForm({
                 </Label>
                 <Button
                   type="button"
-                  variant="link"
+                  variant="tertiary"
                   size="sm"
                   onClick={() => {
                     setStep("email");
@@ -563,8 +563,8 @@ export function SignInForm({
             </label>
 
             <Button
-              size="xl"
-              variant="solid"
+              size="md"
+              variant="primary"
               type="submit"
               disabled={otpCode.length !== 6 || isAnyPending}
               loading={pendingAction === "verify-otp"}
@@ -576,7 +576,7 @@ export function SignInForm({
             <div className="flex items-center justify-between text-xs">
               <Button
                 type="button"
-                variant="link"
+                variant="tertiary"
                 size="sm"
                 disabled={cooldown > 0 || isAnyPending}
                 loading={pendingAction === "resend-otp"}
@@ -591,7 +591,7 @@ export function SignInForm({
 
               <Button
                 type="button"
-                variant="link"
+                variant="tertiary"
                 size="sm"
                 onClick={() => {
                   setStep("password");
@@ -613,7 +613,7 @@ export function SignInForm({
                 <Label htmlFor="signin-password">Password</Label>
                 <Button
                   type="button"
-                  variant="link"
+                  variant="tertiary"
                   size="sm"
                   onClick={() => {
                     setStep("code");
@@ -634,8 +634,8 @@ export function SignInForm({
               />
             </div>
             <Button
-              size="xl"
-              variant="solid"
+              size="md"
+              variant="primary"
               type="submit"
               disabled={!password || isAnyPending}
               loading={pendingAction === "password"}
@@ -687,8 +687,8 @@ export function SignInForm({
 
             <Button
               type="submit"
-              size="lg"
-              variant="solid"
+              size="md"
+              variant="primary"
               disabled={
                 fullName.trim().length < 2 || !acceptTerms || isAnyPending
               }
@@ -707,7 +707,7 @@ export function SignInForm({
             </p>
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               disabled={isAnyPending}
               loading={demoLoading === "aranya-crafts"}
               onClick={() => handleEnterDemo("aranya-crafts")}
@@ -716,7 +716,7 @@ export function SignInForm({
             </Button>
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               disabled={isAnyPending}
               loading={demoLoading === "sharma-tiffin"}
               onClick={() => handleEnterDemo("sharma-tiffin")}

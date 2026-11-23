@@ -171,7 +171,7 @@ export function StepFileUpload({
       </div>
 
       <div className="flex items-center justify-between mt-auto">
-        <Button onClick={onBack} size="lg" variant="outline" className="gap-2">
+        <Button onClick={onBack} size="md" variant="secondary" className="gap-2">
           <ChevronLeftIcon className="size-4" />
           Back
         </Button>

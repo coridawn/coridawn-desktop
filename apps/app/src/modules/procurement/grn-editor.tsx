@@ -730,7 +730,7 @@ export function GrnEditor({
         <div className="flex items-center gap-3">
           <Button
             size="sm"
-            variant="ghost"
+            variant="tertiary"
             render={<Link href="/purchases/grn" />}
           >
             <ArrowLeftIcon className="size-4" aria-hidden="true" />
@@ -758,7 +758,7 @@ export function GrnEditor({
 
         <div className="flex items-center gap-2 print:hidden">
           {initialGrn && (
-            <Button size="sm" variant="outline" onClick={() => window.print()}>
+            <Button size="sm" variant="secondary" onClick={() => window.print()}>
               <PrinterIcon className="size-4" aria-hidden="true" />
               Print
             </Button>
@@ -781,7 +781,7 @@ export function GrnEditor({
           {initialGrn && initialGrn.status === "posted" && (
             <Button
               size="sm"
-              variant="destructive"
+              variant="primary" tone="critical"
               onClick={() => setCancelDialogOpen(true)}
             >
               Cancel GRN
@@ -913,8 +913,8 @@ export function GrnEditor({
                           <span>{label}</span>
                           <Button
                             type="button"
-                            variant="ghost"
-                            size="xs"
+                            variant="tertiary"
+                            size="sm"
                             className="h-auto px-0.5 py-0 text-xs"
                             aria-label={`Remove ${label}`}
                             onClick={() => handleRemovePo(pid)}
@@ -976,8 +976,8 @@ export function GrnEditor({
               {!isReadOnly && isMultiGodown && godownId && (
                 <Button
                   type="button"
-                  size="xs"
-                  variant="outline"
+                  size="sm"
+                  variant="secondary"
                   onClick={applyHeaderGodownToAllLines}
                 >
                   Set godown for all lines
@@ -1024,8 +1024,8 @@ export function GrnEditor({
           <div className="border-t border-border pt-3">
             <Button
               type="button"
-              variant="ghost"
-              size="xs"
+              variant="tertiary"
+              size="sm"
               onClick={() => setTransportOpen((v) => !v)}
               className="gap-1.5 px-1 text-xs font-medium text-muted-foreground hover:text-foreground"
             >
@@ -1147,7 +1147,7 @@ export function GrnEditor({
             </span>
           </div>
           {!isReadOnly && (
-            <Button type="button" size="xs" variant="outline" onClick={addLine}>
+            <Button type="button" size="sm" variant="secondary" onClick={addLine}>
               <PlusIcon className="size-3.5" aria-hidden="true" />
               Add line
             </Button>
@@ -1407,8 +1407,8 @@ export function GrnEditor({
                             !isReadOnly && (
                               <Button
                                 type="button"
-                                size="xs"
-                                variant="ghost"
+                                size="sm"
+                                variant="tertiary"
                                 onClick={() =>
                                   setLines((p) =>
                                     p.map((x, i) =>
@@ -1455,8 +1455,8 @@ export function GrnEditor({
                           {lines.length > 1 && (
                             <Button
                               type="button"
-                              size="icon-xs"
-                              variant="ghost"
+                              size="icon"
+                              variant="tertiary"
                               aria-label={`Remove row ${idx + 1}`}
                               onClick={() => {
                                 setIsDirty(true);
@@ -1598,14 +1598,14 @@ export function GrnEditor({
           <DialogFooter>
             <Button
               size="sm"
-              variant="outline"
+              variant="secondary"
               onClick={() => setCancelDialogOpen(false)}
             >
               Back
             </Button>
             <Button
               size="sm"
-              variant="destructive"
+              variant="primary" tone="critical"
               onClick={handleCancelGrn}
               disabled={isPending}
             >

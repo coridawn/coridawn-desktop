@@ -204,7 +204,7 @@ export function EntryStudio({
               <div className="flex flex-col items-center gap-3">
                 <Button
                   type="button"
-                  variant="ghost"
+                  variant="tertiary"
                   size="icon"
                   className="size-8 rounded-lg text-muted-foreground hover:text-foreground"
                   onClick={() => setRailCollapsed(false)}
@@ -230,7 +230,7 @@ export function EntryStudio({
         >
           <Button
             type="button"
-            variant="outline"
+            variant="secondary"
             size="sm"
             onClick={() => setMobileRailOpen(true)}
             className="h-8 gap-1.5 rounded-full bg-surface/90 px-3 text-xs shadow-sm backdrop-blur-md"

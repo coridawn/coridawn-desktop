@@ -299,8 +299,8 @@ export function SubscribeModal({
                   <div className="inline-flex p-0.5 rounded-control bg-surface-secondary border border-border-subdued text-label">
                     <Button
                       type="button"
-                      variant="ghost"
-                      size="xs"
+                      variant="tertiary"
+                      size="sm"
                       onClick={() => setBillingInterval("monthly")}
                       className={`text-label font-medium transition-colors ${
                         billingInterval === "monthly"
@@ -312,8 +312,8 @@ export function SubscribeModal({
                     </Button>
                     <Button
                       type="button"
-                      variant="ghost"
-                      size="xs"
+                      variant="tertiary"
+                      size="sm"
                       onClick={() => setBillingInterval("yearly")}
                       className={`text-label font-medium transition-colors flex items-center gap-1.5 ${
                         billingInterval === "yearly"
@@ -342,7 +342,7 @@ export function SubscribeModal({
                       <Button
                         key={plan.id}
                         type="button"
-                        variant="outline"
+                        variant="secondary"
                         data-testid={`modal-plan-${plan.id}`}
                         onClick={() => setSelectedPlanId(plan.id)}
                         className={`h-auto w-full flex-col items-start justify-start text-left p-3 rounded-card transition-shadow relative ${
@@ -428,8 +428,8 @@ export function SubscribeModal({
                       <Button
                         key={m.id}
                         type="button"
-                        variant="ghost"
-                        size="xs"
+                        variant="tertiary"
+                        size="sm"
                         onClick={() => setPaymentMethod(m.id)}
                         className={`text-label font-medium transition-colors text-center ${
                           paymentMethod === m.id
@@ -503,7 +503,7 @@ export function SubscribeModal({
                       <Button
                         key={bank}
                         type="button"
-                        variant="outline"
+                        variant="secondary"
                         size="sm"
                         onClick={() => setSelectedBank(bank)}
                         className={`rounded-lg border text-center font-medium ${
@@ -578,7 +578,7 @@ export function SubscribeModal({
                 <Button
                   type="submit"
                   variant="primary"
-                  size="lg"
+                  size="md"
                   data-testid="subscribe-submit-btn"
                   loading={loading}
                   disabled={loading || Boolean(successResult)}

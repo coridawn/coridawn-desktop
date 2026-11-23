@@ -129,8 +129,8 @@ export function RemindTab({
             {onOpenRemindersSheet && (
               <Button
                 type="button"
-                variant="outline"
-                size="xs"
+                variant="secondary"
+                size="sm"
                 onClick={onOpenRemindersSheet}
                 className="mt-2 h-7 w-full text-caption"
               >

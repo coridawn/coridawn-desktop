@@ -495,7 +495,7 @@ export function AccountGroupPicker({
           <Button
             id={id}
             type="button"
-            variant="outline"
+            variant="secondary"
             size="sm"
             aria-label={ariaLabel}
             disabled={disabled}
@@ -581,7 +581,7 @@ export function AccountGroupPicker({
           {allowAllOption && !search.trim() && (
             <Button
               type="button"
-              variant="ghost"
+              variant="tertiary"
               size="sm"
               onClick={() => {
                 onValueChange("", null);
@@ -641,8 +641,8 @@ export function AccountGroupPicker({
                     {!search.trim() && hasChildren ? (
                       <Button
                         type="button"
-                        variant="ghost"
-                        size="icon-xs"
+                        variant="tertiary"
+                        size="icon"
                         aria-label={
                           isExpanded
                             ? `Collapse ${group.name}`
@@ -694,7 +694,7 @@ export function AccountGroupPicker({
             {!creatingOpen ? (
               <Button
                 type="button"
-                variant="ghost"
+                variant="tertiary"
                 size="sm"
                 onClick={openInlineCreate}
                 className="w-full justify-start gap-1.5 text-primary"
@@ -771,8 +771,8 @@ export function AccountGroupPicker({
                       <Button
                         key={pg.id}
                         type="button"
-                        variant="ghost"
-                        size="xs"
+                        variant="tertiary"
+                        size="sm"
                         onClick={() => setNewParentId(pg.id)}
                         className={cn(
                           "w-full justify-between gap-2 px-2 text-left text-xs font-normal",
@@ -793,8 +793,8 @@ export function AccountGroupPicker({
                 <div className="flex justify-end gap-1.5">
                   <Button
                     type="button"
-                    size="xs"
-                    variant="outline"
+                    size="sm"
+                    variant="secondary"
                     disabled={isPending}
                     onClick={() => {
                       setCreatingOpen(false);
@@ -805,7 +805,7 @@ export function AccountGroupPicker({
                   </Button>
                   <Button
                     type="button"
-                    size="xs"
+                    size="sm"
                     disabled={
                       isPending ||
                       !newName.trim() ||

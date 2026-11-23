@@ -186,8 +186,8 @@ export function PartyBlock({
         {canRepeatLastSale && onRepeatLastSale && (
           <Button
             type="button"
-            variant="ghost"
-            size="xs"
+            variant="tertiary"
+            size="sm"
             onClick={onRepeatLastSale}
             className="h-6 gap-1 px-2 text-caption text-info-foreground hover:bg-info-soft/60 voucher-no-print"
           >
@@ -267,8 +267,8 @@ export function PartyBlock({
                 </span>
                 <Button
                   type="button"
-                  variant="ghost"
-                  size="icon-xs"
+                  variant="tertiary"
+                  size="icon"
                   onClick={() => onToggleShipTo(false)}
                   aria-label="Remove shipping address"
                   className="text-paper-muted hover:text-paper-foreground voucher-no-print"

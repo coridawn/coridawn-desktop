@@ -56,7 +56,7 @@ export function ReportActions({
             loading={pending}
             onClick={() => run(() => refreshAiReportAction(reportId))}
             size="sm"
-            variant="outline"
+            variant="secondary"
           >
             Refresh figures
           </Button>
@@ -72,19 +72,19 @@ export function ReportActions({
               })
             }
             size="sm"
-            variant="outline"
+            variant="secondary"
           >
             {token ? "Create a new link" : "Share read-only link"}
           </Button>
         )}
-        <Button onClick={() => window.print()} size="sm" variant="outline">
+        <Button onClick={() => window.print()} size="sm" variant="secondary">
           Print or save as PDF
         </Button>
         {canWrite && !confirmDelete && (
           <Button
             onClick={() => setConfirmDelete(true)}
             size="sm"
-            variant="ghost"
+            variant="tertiary"
           >
             Delete
           </Button>
@@ -101,14 +101,14 @@ export function ReportActions({
                 )
               }
               size="sm"
-              variant="destructive"
+              variant="primary" tone="critical"
             >
               Yes, delete
             </Button>
             <Button
               onClick={() => setConfirmDelete(false)}
               size="sm"
-              variant="ghost"
+              variant="tertiary"
             >
               Keep it
             </Button>

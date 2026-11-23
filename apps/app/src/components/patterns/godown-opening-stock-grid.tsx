@@ -181,7 +181,7 @@ export function GodownOpeningStockGrid({
           Opening stock by godown
         </span>
         {!disabled && effectiveRows.length < godowns.length && (
-          <Button type="button" size="xs" variant="outline" onClick={addRow}>
+          <Button type="button" size="sm" variant="secondary" onClick={addRow}>
             <PlusIcon className="size-3.5" aria-hidden="true" />
             Add godown
           </Button>
@@ -250,8 +250,8 @@ export function GodownOpeningStockGrid({
                 {!disabled && effectiveRows.length > 1 && (
                   <Button
                     type="button"
-                    size="xs"
-                    variant="ghost"
+                    size="sm"
+                    variant="tertiary"
                     aria-label={`Remove opening row ${idx + 1}`}
                     onClick={() => removeRow(idx)}
                   >

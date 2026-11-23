@@ -177,7 +177,7 @@ export function FiscalYearSettings({
                   disabled={pending}
                   onClick={() => setStatusChange(row.original)}
                   size="sm"
-                  variant={row.original.isClosed ? "outline" : "ghost"}
+                  variant={row.original.isClosed ? "secondary" : "tertiary"}
                 >
                   {row.original.isClosed ? "Reopen" : "Close"}
                 </Button>
@@ -300,7 +300,7 @@ export function FiscalYearSettings({
                 }
                 onClick={createYear}
                 size="sm"
-                variant="outline"
+                variant="secondary"
                 loading={pendingAction === "create"}
               >
                 Create financial year
@@ -337,7 +337,7 @@ export function FiscalYearSettings({
               disabled={pending}
               onClick={() => setStatusChange(null)}
               size="sm"
-              variant="outline"
+              variant="secondary"
             >
               Cancel
             </Button>
@@ -347,7 +347,7 @@ export function FiscalYearSettings({
                 disabled={pending}
                 onClick={() => updateYearStatus(true)}
                 size="sm"
-                variant="outline"
+                variant="secondary"
                 loading={pendingAction === "close-transfer"}
               >
                 Close & transfer P&L
@@ -358,7 +358,8 @@ export function FiscalYearSettings({
               disabled={pending}
               onClick={() => updateYearStatus(false)}
               size="sm"
-              variant={statusChange?.isClosed ? "default" : "destructive"}
+              variant="primary"
+              tone={statusChange?.isClosed ? "neutral" : "critical"}
               loading={pendingAction === "status"}
             >
               {statusChange?.isClosed

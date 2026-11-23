@@ -37,8 +37,8 @@ export function Suggestion({ children, className, ...props }: SuggestionProps) {
   return (
     <Button
       type="button"
-      size="xs"
-      variant="outline"
+      size="sm"
+      variant="secondary"
       className={cn(
         "shrink-0 rounded-full px-3 text-xs font-medium whitespace-nowrap",
         className,

@@ -92,7 +92,7 @@ export default async function VoucherPrintPage({
         <div className="flex items-center gap-2">
           <Button
             size="sm"
-            variant="ghost"
+            variant="tertiary"
             render={<Link href={`/vouchers/${id}`} />}
           >
             <ChevronLeftIcon aria-hidden className="mr-1.5 size-4" />
@@ -155,7 +155,7 @@ export default async function VoucherPrintPage({
         <div className="flex items-center gap-2">
           <Button
             size="sm"
-            variant="outline"
+            variant="secondary"
             render={
               <a
                 href={`/api/vouchers/${id}/pdf`}

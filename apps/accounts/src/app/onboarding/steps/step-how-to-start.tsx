@@ -134,8 +134,8 @@ export function StepHowToStart({
       <div className="flex justify-end mt-auto">
         <Button
           onClick={onContinue}
-          size="lg"
-          variant="solid"
+          size="md"
+          variant="primary"
           className="gap-2"
         >
           Continue

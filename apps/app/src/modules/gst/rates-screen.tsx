@@ -207,8 +207,8 @@ export function RatesScreen({
             <div className="flex items-center justify-end gap-1">
               <Button
                 type="button"
-                size="icon-xs"
-                variant="ghost"
+                size="icon"
+                variant="tertiary"
                 aria-label={`Edit tax rate ${row.original.label}`}
                 disabled={pending}
                 onClick={() => {
@@ -229,8 +229,8 @@ export function RatesScreen({
               </Button>
               <Button
                 type="button"
-                size="icon-xs"
-                variant="ghost"
+                size="icon"
+                variant="tertiary"
                 aria-label={`Delete tax rate ${row.original.label}`}
                 disabled={pending}
                 onClick={() => setDeleteTarget(row.original)}
@@ -340,7 +340,7 @@ export function RatesScreen({
           {canWrite && (
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               size="sm"
               onClick={() => {
                 setEditingRate(null);
@@ -465,7 +465,7 @@ export function RatesScreen({
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setOpen(false)}>
+            <Button variant="secondary" onClick={() => setOpen(false)}>
               Close
             </Button>
             <Button
@@ -498,7 +498,7 @@ export function RatesScreen({
           <AlertDialogFooter>
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               size="sm"
               disabled={pending}
               onClick={() => setDeleteTarget(null)}
@@ -507,7 +507,7 @@ export function RatesScreen({
             </Button>
             <Button
               type="button"
-              variant="destructive"
+              variant="primary" tone="critical"
               size="sm"
               disabled={pending}
               loading={pending}

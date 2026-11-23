@@ -28,7 +28,7 @@ export default function VouchersError({
           {error.digest}
         </code>
       )}
-      <Button onClick={reset} size="sm" variant="outline">
+      <Button onClick={reset} size="sm" variant="secondary">
         Reload
       </Button>
     </main>

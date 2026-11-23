@@ -284,7 +284,7 @@ export function VoucherDetailClient({
           </span>
           <Button
             type="button"
-            variant="outline"
+            variant="secondary"
             size="sm"
             onClick={() => setIsEditingDraft(false)}
           >
@@ -338,7 +338,7 @@ export function VoucherDetailClient({
           </span>
           <Button
             type="button"
-            variant="outline"
+            variant="secondary"
             size="sm"
             onClick={() => setIsAmending(false)}
           >
@@ -389,7 +389,7 @@ export function VoucherDetailClient({
             voucher.voucherType === "receipt_note") && (
             <Button
               size="sm"
-              variant="outline"
+              variant="secondary"
               render={
                 <Link
                   href={
@@ -408,8 +408,8 @@ export function VoucherDetailClient({
           <div className="inline-flex items-center rounded-full border border-border bg-surface-secondary p-0.5">
             <Button
               type="button"
-              variant="ghost"
-              size="icon-xs"
+              variant="tertiary"
+              size="icon"
               aria-label="Print"
               title="Print voucher"
               render={
@@ -432,8 +432,8 @@ export function VoucherDetailClient({
             </Button>
             <Button
               type="button"
-              variant="ghost"
-              size="icon-xs"
+              variant="tertiary"
+              size="icon"
               aria-label="Download PDF"
               title="Download PDF"
               render={
@@ -449,8 +449,8 @@ export function VoucherDetailClient({
             </Button>
             <Button
               type="button"
-              variant="ghost"
-              size="icon-xs"
+              variant="tertiary"
+              size="icon"
               aria-label="Share"
               title="Share voucher"
               onClick={() => setShareOpen(true)}
@@ -461,8 +461,8 @@ export function VoucherDetailClient({
             {voucher.status === "posted" && (
               <Button
                 type="button"
-                variant="ghost"
-                size="icon-xs"
+                variant="tertiary"
+                size="icon"
                 aria-label="Amend entry"
                 title="Amend entry"
                 onClick={() => setIsAmending(true)}
@@ -476,8 +476,8 @@ export function VoucherDetailClient({
           <div className="inline-flex items-center rounded-full border border-border bg-surface-secondary p-0.5">
             <Button
               type="button"
-              variant="ghost"
-              size="icon-xs"
+              variant="tertiary"
+              size="icon"
               aria-label="Previous entry"
               render={<Link href="/vouchers" />}
               className="size-7 rounded-full text-foreground hover:bg-card"
@@ -486,8 +486,8 @@ export function VoucherDetailClient({
             </Button>
             <Button
               type="button"
-              variant="ghost"
-              size="icon-xs"
+              variant="tertiary"
+              size="icon"
               aria-label="Next entry"
               render={<Link href="/vouchers" />}
               className="size-7 rounded-full text-foreground hover:bg-card"
@@ -541,8 +541,8 @@ export function VoucherDetailClient({
                   <>
                     <Button
                       type="button"
-                      variant="outline"
-                      size="xs"
+                      variant="secondary"
+                      size="sm"
                       onClick={() => setIsEditingDraft(true)}
                       disabled={isPending}
                       className="h-7 rounded-full px-3 text-xs font-medium"
@@ -552,7 +552,7 @@ export function VoucherDetailClient({
                     <Button
                       type="button"
                       variant="primary"
-                      size="xs"
+                      size="sm"
                       primaryCta
                       onClick={handlePostDraft}
                       disabled={isPending}
@@ -568,7 +568,7 @@ export function VoucherDetailClient({
                     <Button
                       type="button"
                       variant="secondary"
-                      size="xs"
+                      size="sm"
                       onClick={() => setReverseModalOpen(true)}
                       className="h-7 rounded-full border-0 bg-surface-secondary px-3 text-xs font-medium text-foreground hover:bg-border"
                     >
@@ -577,7 +577,7 @@ export function VoucherDetailClient({
                     <Button
                       type="button"
                       variant="primary"
-                      size="xs"
+                      size="sm"
                       primaryCta
                       onClick={() => setIsAmending(true)}
                       className="h-9 rounded-full px-3.5 text-xs font-medium gap-1.5"
@@ -900,8 +900,8 @@ export function VoucherDetailClient({
                                           .billRefId ? (
                                           <Button
                                             type="button"
-                                            size="xs"
-                                            variant="link"
+                                            size="sm"
+                                            variant="tertiary"
                                             onClick={() =>
                                               setDrawerBillId(
                                                 (
@@ -1164,8 +1164,8 @@ export function VoucherDetailClient({
               </span>
               <Button
                 type="button"
-                variant="ghost"
-                size="icon-xs"
+                variant="tertiary"
+                size="icon"
                 aria-label="Add tag"
                 onClick={() => {
                   if (!tags.includes("Reviewed")) {
@@ -1241,7 +1241,7 @@ export function VoucherDetailClient({
                       {event.voucherNumber &&
                         event.voucherId !== voucher.id && (
                           <Button
-                            variant="link"
+                            variant="tertiary"
                             size="sm"
                             className="h-auto p-0 text-xs font-medium"
                             render={
@@ -1307,7 +1307,7 @@ export function VoucherDetailClient({
           <DialogFooter className="flex justify-end gap-2">
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               size="sm"
               onClick={() => setReverseModalOpen(false)}
               disabled={isPending}
@@ -1317,7 +1317,7 @@ export function VoucherDetailClient({
             <Button
               type="button"
               size="sm"
-              variant="destructive"
+              variant="primary" tone="critical"
               onClick={handleReverse}
               disabled={isPending}
               loading={isPending}

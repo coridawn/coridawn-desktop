@@ -27,8 +27,8 @@ export function InfoBanner({
         <Button
           aria-label="Dismiss"
           onClick={() => setOpen(false)}
-          size="icon-xs"
-          variant="ghost"
+          size="icon"
+          variant="tertiary"
         >
           <XIcon aria-hidden="true" />
         </Button>

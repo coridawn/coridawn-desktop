@@ -96,8 +96,8 @@ export function PageHeader({
           <div className="flex items-center gap-1 text-muted-foreground">
             {onSearchClick && (
               <Button
-                size="icon-sm"
-                variant="ghost"
+                size="icon"
+                variant="tertiary"
                 onClick={onSearchClick}
                 title="Search (Ctrl+K)"
               >
@@ -107,7 +107,7 @@ export function PageHeader({
             {onAskAiClick && (
               <Button
                 size="sm"
-                variant="chunky"
+                variant="secondary"
                 onClick={onAskAiClick}
                 className="text-ai hover:text-ai"
                 title="Ask AI assistant"
@@ -118,8 +118,8 @@ export function PageHeader({
             )}
             {onNotificationsClick && (
               <Button
-                size="icon-sm"
-                variant="ghost"
+                size="icon"
+                variant="tertiary"
                 onClick={onNotificationsClick}
                 title="Notifications"
               >
@@ -128,8 +128,8 @@ export function PageHeader({
             )}
             {onHelpClick && (
               <Button
-                size="icon-sm"
-                variant="ghost"
+                size="icon"
+                variant="tertiary"
                 onClick={onHelpClick}
                 title="Help & guides"
               >

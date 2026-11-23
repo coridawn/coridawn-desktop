@@ -107,13 +107,13 @@ export function ErrorState({
       </p>
       <div className="flex flex-wrap items-center justify-center gap-3">
         {onRetry && (
-          <Button variant="chunky" onClick={onRetry}>
+          <Button variant="secondary" onClick={onRetry}>
             <RefreshCwIcon className="size-4" />
             <span>Try again</span>
           </Button>
         )}
         {details && (
-          <Button variant="ghost" onClick={handleCopy}>
+          <Button variant="tertiary" onClick={handleCopy}>
             {copied ? (
               <>
                 <CheckIcon className="size-4 text-success" />

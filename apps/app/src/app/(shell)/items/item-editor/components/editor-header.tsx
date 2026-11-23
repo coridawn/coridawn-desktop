@@ -132,7 +132,7 @@ export function EditorHeader() {
           {/* Toggle Assistant Sidebar */}
           <Button
             type="button"
-            variant={state.assistantOpen ? "secondary" : "ghost"}
+            variant={state.assistantOpen ? "secondary" : "tertiary"}
             size="sm"
             onClick={() => dispatch({ type: "TOGGLE_ASSISTANT" })}
             className="h-8 gap-1.5 px-2.5 text-xs"
@@ -145,7 +145,7 @@ export function EditorHeader() {
           {isNew && (
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               size="sm"
               onClick={() => saveForm({ addAnother: true })}
               disabled={state.isSaving}
@@ -177,11 +177,11 @@ export function EditorHeader() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogClose render={<Button variant="outline" size="sm" />}>
+            <AlertDialogClose render={<Button variant="secondary" size="sm" />}>
               Keep editing
             </AlertDialogClose>
             <Button
-              variant="destructive"
+              variant="primary" tone="critical"
               size="sm"
               onClick={() => {
                 setDiscardOpen(false);

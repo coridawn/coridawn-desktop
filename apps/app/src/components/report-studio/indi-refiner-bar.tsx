@@ -114,8 +114,8 @@ export function IndiRefinerBar({
             </div>
             <Button
               type="button"
-              size="xs"
-              variant="ghost"
+              size="sm"
+              variant="tertiary"
               aria-label="Close explanation"
               onClick={onRejectProposal}
             >
@@ -148,8 +148,8 @@ export function IndiRefinerBar({
             <div className="flex items-center gap-1.5">
               <Button
                 type="button"
-                size="xs"
-                variant="outline"
+                size="sm"
+                variant="secondary"
                 data-testid="indi-diff-retry"
                 disabled={loading}
                 onClick={onRetryProposal}
@@ -159,8 +159,8 @@ export function IndiRefinerBar({
               </Button>
               <Button
                 type="button"
-                size="xs"
-                variant="outline"
+                size="sm"
+                variant="secondary"
                 data-testid="indi-diff-reject"
                 disabled={loading}
                 onClick={onRejectProposal}
@@ -170,7 +170,7 @@ export function IndiRefinerBar({
               </Button>
               <Button
                 type="button"
-                size="xs"
+                size="sm"
                 variant="primary"
                 data-testid="indi-diff-accept"
                 disabled={loading}
@@ -234,8 +234,8 @@ export function IndiRefinerBar({
 
         <Button
           type="button"
-          size="icon-sm"
-          variant={instruction.trim() ? "primary" : "outline"}
+          size="icon"
+          variant={instruction.trim() ? "primary" : "secondary"}
           data-testid="indi-refine-submit"
           aria-label="Send refinement to Indi"
           disabled={disabled || loading || !instruction.trim()}
@@ -257,8 +257,8 @@ export function IndiRefinerBar({
               <Button
                 key={chip}
                 type="button"
-                size="xs"
-                variant="outline"
+                size="sm"
+                variant="secondary"
                 onMouseDown={(e) => {
                   e.preventDefault();
                   handleSend(chip);
@@ -274,8 +274,8 @@ export function IndiRefinerBar({
                 <Button
                   key={`${item}-${i}`}
                   type="button"
-                  size="xs"
-                  variant="ghost"
+                  size="sm"
+                  variant="tertiary"
                   onClick={() => setInstruction(item)}
                 >
                   {item}
@@ -283,8 +283,8 @@ export function IndiRefinerBar({
               ))}
               <Button
                 type="button"
-                size="xs"
-                variant="ghost"
+                size="sm"
+                variant="tertiary"
                 onClick={onClearHistory}
               >
                 Clear

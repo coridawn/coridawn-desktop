@@ -152,8 +152,8 @@ function RailFlyoutItem({
           {isCollapsedSecondary && onPinSecondary && (
             <Button
               type="button"
-              variant="ghost"
-              size="xs"
+              variant="tertiary"
+              size="sm"
               aria-label={`Show ${entry.title} menu`}
               onClick={() => {
                 setOpen(false);
@@ -284,7 +284,7 @@ function RailStarredFlyout({
         render={
           <Button
             type="button"
-            variant="ghost"
+            variant="tertiary"
             size="icon"
             aria-label="Starred"
             aria-expanded={open}
@@ -308,8 +308,8 @@ function RailStarredFlyout({
           <span className="text-xs font-semibold text-white">Starred</span>
           <Button
             type="button"
-            variant="ghost"
-            size="xs"
+            variant="tertiary"
+            size="sm"
             onClick={() => {
               setOpen(false);
               onManage();
@@ -748,7 +748,7 @@ export function PrimarySidebar({
           <Button
             key={entry.id}
             type="button"
-            variant="ghost"
+            variant="tertiary"
             onClick={() => setDrilldownSectionId(entry.id)}
             className={cn(
               "flex h-nav-row w-full items-center justify-between rounded-nav px-2.5 text-label font-normal transition-colors duration-fast focus-visible:outline-none",
@@ -864,8 +864,8 @@ export function PrimarySidebar({
             </Link>
             <Button
               type="button"
-              variant="ghost"
-              size="icon-xs"
+              variant="tertiary"
+              size="icon"
               aria-label={
                 isParentOpen
                   ? `Collapse ${entry.title}`
@@ -1056,7 +1056,7 @@ export function PrimarySidebar({
         <div className="flex shrink-0 items-center justify-between border-b border-shell-border px-3 py-2.5">
           <Button
             type="button"
-            variant="ghost"
+            variant="tertiary"
             size="sm"
             onClick={() => setDrilldownSectionId(null)}
             className="h-8 gap-1.5 px-2 text-xs font-medium text-shell-text hover:bg-shell-nav-hover-bg hover:text-white"
@@ -1105,8 +1105,8 @@ export function PrimarySidebar({
                       render={
                         <Button
                           type="button"
-                          variant="ghost"
-                          size="icon-xs"
+                          variant="tertiary"
+                          size="icon"
                           aria-label="Expand sidebar"
                           onClick={toggleCollapsed}
                           className={cn(
@@ -1152,8 +1152,8 @@ export function PrimarySidebar({
                       render={
                         <Button
                           type="button"
-                          variant="ghost"
-                          size="icon-xs"
+                          variant="tertiary"
+                          size="icon"
                           aria-label="Collapse sidebar"
                           onClick={toggleCollapsed}
                           className="size-7 rounded-lg text-shell-text-muted transition-colors duration-fast hover:bg-shell-hover-bg hover:text-white"
@@ -1181,7 +1181,7 @@ export function PrimarySidebar({
                 render={
                   <Button
                     type="button"
-                    variant="ghost"
+                    variant="tertiary"
                     size="icon"
                     aria-label="Search (Ctrl K)"
                     onClick={() => setCommandOpen(true)}
@@ -1206,7 +1206,7 @@ export function PrimarySidebar({
           ) : (
             <Button
               type="button"
-              variant="ghost"
+              variant="tertiary"
               onClick={() => setCommandOpen(true)}
               className="h-7.5 w-full justify-between rounded-nav bg-shell-search-bg pl-2.5 pr-1.5 text-sm font-normal text-shell-text-muted transition-colors duration-fast hover:bg-shell-search-hover-bg"
             >
@@ -1347,8 +1347,8 @@ export function PrimarySidebar({
                                 </span>
                                 <Button
                                   type="button"
-                                  variant="ghost"
-                                  size="xs"
+                                  variant="tertiary"
+                                  size="sm"
                                   aria-label="Manage Starred"
                                   onClick={() =>
                                     fav?.setStarredManagerOpen(true)
@@ -1505,8 +1505,8 @@ export function PrimarySidebar({
                   className="w-full"
                 >
                   <Button
-                    variant="destructive"
-                    size="lg"
+                    variant="primary" tone="critical"
+                    size="md"
                     className="w-full text-xs truncate"
                   >
                     Locked · Renew plan
@@ -1520,7 +1520,7 @@ export function PrimarySidebar({
                 >
                   <Button
                     variant="secondary"
-                    size="lg"
+                    size="md"
                     className="w-full text-xs truncate"
                   >
                     Payment past due · Fix
@@ -1557,7 +1557,7 @@ export function PrimarySidebar({
                   >
                     <Button
                       variant="secondary"
-                      size="lg"
+                      size="md"
                       className="w-full text-xs truncate"
                     >
                       Subscribe for ₹20

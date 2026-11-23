@@ -43,13 +43,13 @@ export function ItemEditorMain() {
           <div className="flex items-center gap-2">
             <Button
               type="button"
-              variant="outline"
-              size="xs"
+              variant="secondary"
+              size="sm"
               onClick={discardDraft}
             >
               Discard
             </Button>
-            <Button type="button" size="xs" onClick={restoreDraft}>
+            <Button type="button" size="sm" onClick={restoreDraft}>
               Restore draft
             </Button>
           </div>

@@ -15,7 +15,7 @@ export default async function GstSettingsPage() {
   const header = (
     <SceneHeader
       actions={
-        <Button variant="ghost" size="sm" render={<Link href="/gst" />}>
+        <Button variant="tertiary" size="sm" render={<Link href="/gst" />}>
           Back to summary
         </Button>
       }

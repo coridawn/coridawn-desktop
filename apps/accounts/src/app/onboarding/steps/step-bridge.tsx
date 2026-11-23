@@ -265,7 +265,7 @@ export function StepBridge({ onBack, onProfileReceived }: StepBridgeProps) {
 
               <Button
                 type="button"
-                variant="outline"
+                variant="secondary"
                 size="sm"
                 onClick={handleCopyCode}
                 disabled={!pairCode}
@@ -370,8 +370,8 @@ export function StepBridge({ onBack, onProfileReceived }: StepBridgeProps) {
                 <Button
                   key={comp}
                   type="button"
-                  size="xl"
-                  variant="outline"
+                  size="md"
+                  variant="secondary"
                   onClick={() => handleSelectCompany(comp)}
                   disabled={status === "fetching_profile"}
                   aria-pressed={isSelected}
@@ -415,8 +415,8 @@ export function StepBridge({ onBack, onProfileReceived }: StepBridgeProps) {
       <div className="flex items-center justify-between mt-auto">
         <Button
           onClick={onBack}
-          size="lg"
-          variant="outline"
+          size="md"
+          variant="secondary"
           className="gap-1.5"
         >
           <ChevronLeftIcon className="size-4" />

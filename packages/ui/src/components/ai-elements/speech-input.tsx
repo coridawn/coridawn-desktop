@@ -68,8 +68,8 @@ export const SpeechInput = ({
   onAudioRecorded,
   onListeningChange,
   lang = "en-IN",
-  size = "icon-sm",
-  variant = "ghost",
+  size = "icon",
+  variant = "tertiary",
   ...props
 }: SpeechInputProps) => {
   const [isListening, setIsListening] = useState(false);
@@ -227,7 +227,8 @@ export const SpeechInput = ({
     <Button
       type="button"
       size={size}
-      variant={isListening ? "destructive" : variant}
+      variant={isListening ? "primary" : variant}
+      tone={isListening ? "critical" : "auto"}
       aria-label={
         isListening ? "Stop voice dictation" : "Start voice dictation"
       }

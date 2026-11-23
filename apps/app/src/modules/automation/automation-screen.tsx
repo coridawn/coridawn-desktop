@@ -247,7 +247,7 @@ export function AutomationScreen({
               <Button
                 disabled={!canWrite || pending}
                 size="sm"
-                variant="ghost"
+                variant="tertiary"
                 className="h-7 px-2 text-xs text-destructive hover:text-destructive"
                 onClick={() =>
                   run(
@@ -347,7 +347,7 @@ export function AutomationScreen({
             <Button
               disabled={pending}
               size="sm"
-              variant="outline"
+              variant="secondary"
               className="h-7 text-xs"
               onClick={() =>
                 run(
@@ -451,7 +451,7 @@ export function AutomationScreen({
               <Button
                 disabled={!canWrite || pending}
                 size="sm"
-                variant="outline"
+                variant="secondary"
                 className="h-9"
                 onClick={() =>
                   run(async () => {
@@ -541,7 +541,7 @@ export function AutomationScreen({
                   </span>
                   <Button
                     size="sm"
-                    variant="outline"
+                    variant="secondary"
                     className="h-7 text-xs"
                     onClick={() => setCustomizingRecipe(recipe)}
                   >
@@ -604,7 +604,7 @@ export function AutomationScreen({
           <div className="flex items-center justify-end gap-2 w-full">
             <Button
               size="sm"
-              variant="outline"
+              variant="secondary"
               onClick={() => setCustomizingRecipe(null)}
             >
               Cancel
@@ -771,7 +771,7 @@ function CustomRuleDialog({
         <DialogFooter>
           <Button
             size="sm"
-            variant="outline"
+            variant="secondary"
             onClick={() => onOpenChange(false)}
           >
             Cancel

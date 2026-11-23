@@ -137,24 +137,24 @@ export function EmailPreviewStudio() {
           <div className="flex flex-wrap items-center gap-2">
             <Button
               type="button"
-              size="xs"
-              variant={viewport === "desktop" ? "primary" : "outline"}
+              size="sm"
+              variant={viewport === "desktop" ? "primary" : "secondary"}
               onClick={() => setViewport("desktop")}
             >
               Desktop
             </Button>
             <Button
               type="button"
-              size="xs"
-              variant={viewport === "mobile" ? "primary" : "outline"}
+              size="sm"
+              variant={viewport === "mobile" ? "primary" : "secondary"}
               onClick={() => setViewport("mobile")}
             >
               Mobile
             </Button>
             <Button
               type="button"
-              size="xs"
-              variant={viewMode === "rendered" ? "primary" : "outline"}
+              size="sm"
+              variant={viewMode === "rendered" ? "primary" : "secondary"}
               onClick={() =>
                 setViewMode((m) => (m === "rendered" ? "text" : "rendered"))
               }
@@ -170,8 +170,8 @@ export function EmailPreviewStudio() {
             <Button
               key={tmpl.id}
               type="button"
-              size="xs"
-              variant={selectedId === tmpl.id ? "primary" : "outline"}
+              size="sm"
+              variant={selectedId === tmpl.id ? "primary" : "secondary"}
               onClick={() => setSelectedId(tmpl.id)}
             >
               <MailIcon className="size-3.5" aria-hidden="true" />

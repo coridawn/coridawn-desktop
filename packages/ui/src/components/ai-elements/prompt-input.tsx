@@ -344,7 +344,7 @@ export function PromptInput({
               <Button
                 key={opt.id}
                 type="button"
-                variant="ghost"
+                variant="tertiary"
                 size="sm"
                 onClick={() => selectMention(opt)}
                 className="flex h-auto w-full items-center justify-between gap-2 rounded-control px-2 py-1.5 text-left text-xs"
@@ -368,7 +368,7 @@ export function PromptInput({
             <Button
               key={cmd.cmd}
               type="button"
-              variant="ghost"
+              variant="tertiary"
               size="sm"
               onClick={() => {
                 onChange(cmd.fill);
@@ -440,8 +440,8 @@ export function PromptInput({
                   render={
                     <Button
                       type="button"
-                      variant="outline"
-                      size="xs"
+                      variant="secondary"
+                      size="sm"
                       data-testid="ai-effort-selector"
                       aria-label="Select AI effort level"
                       className="rounded-full"
@@ -527,8 +527,8 @@ export function PromptInput({
                   render={
                     <Button
                       type="button"
-                      variant="outline"
-                      size="xs"
+                      variant="secondary"
+                      size="sm"
                       data-testid="ai-context-selector"
                       aria-label="Add software page or table record context"
                       className="rounded-full"
@@ -710,8 +710,8 @@ export function PromptInput({
             {onAttachClick && (
               <Button
                 type="button"
-                variant="ghost"
-                size="icon-sm"
+                variant="tertiary"
+                size="icon"
                 onClick={onAttachClick}
                 disabled={pending}
                 aria-label="Attach PDF, image, CSV, or Excel"
@@ -741,8 +741,8 @@ export function PromptInput({
             {pending ? (
               <Button
                 type="button"
-                variant="outline"
-                size="icon-sm"
+                variant="secondary"
+                size="icon"
                 onClick={onStop}
                 aria-label="Stop generating"
                 data-testid="ai-stop-btn"
@@ -753,8 +753,8 @@ export function PromptInput({
             ) : (
               <Button
                 type="submit"
-                variant={hasContent ? "solid" : "secondary"}
-                size="icon-sm"
+                variant={hasContent ? "primary" : "secondary"}
+                size="icon"
                 disabled={!hasContent || disabled}
                 aria-label="Send message"
                 data-testid="ai-send-btn"

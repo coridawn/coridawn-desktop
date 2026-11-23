@@ -238,8 +238,8 @@ export function PageHeader({
             {onEditBusinessProfile && (
               <Button
                 type="button"
-                variant="ghost"
-                size="xs"
+                variant="tertiary"
+                size="sm"
                 onClick={onEditBusinessProfile}
                 className="shrink-0 gap-1 text-caption text-paper-muted hover:text-paper-foreground voucher-no-print"
               >
@@ -331,8 +331,8 @@ export function PageHeader({
             {onEditBusinessProfile && (
               <Button
                 type="button"
-                variant="ghost"
-                size="xs"
+                variant="tertiary"
+                size="sm"
                 onClick={onEditBusinessProfile}
                 className="h-6 px-2 text-caption text-info-foreground hover:bg-info-soft/60 voucher-no-print"
               >
@@ -349,8 +349,8 @@ export function PageHeader({
             onEditBusinessProfile && (
               <Button
                 type="button"
-                variant="ghost"
-                size="xs"
+                variant="tertiary"
+                size="sm"
                 onClick={onEditBusinessProfile}
                 className="h-6 px-1.5 text-caption text-paper-muted hover:text-paper-foreground voucher-no-print"
               >

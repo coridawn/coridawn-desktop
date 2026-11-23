@@ -188,7 +188,7 @@ export function CpcSettingsPanel({
                 </FrameDescription>
               </div>
               <Button
-                variant="outline"
+                variant="secondary"
                 size="sm"
                 render={<Link href="/accounting/cost-centres/wizard" />}
               >
@@ -399,7 +399,7 @@ export function CpcSettingsPanel({
               </div>
               <Button
                 type="button"
-                variant="outline"
+                variant="secondary"
                 size="sm"
                 disabled={!canManage || saving}
                 onClick={handleSaveGroupModes}
@@ -547,8 +547,8 @@ export function CpcSettingsPanel({
                   <div className="flex items-center gap-1">
                     <Button
                       type="button"
-                      variant="ghost"
-                      size="xs"
+                      variant="tertiary"
+                      size="sm"
                       disabled={!canManage || index === 0}
                       onClick={() => moveOrder(index, -1)}
                     >
@@ -556,8 +556,8 @@ export function CpcSettingsPanel({
                     </Button>
                     <Button
                       type="button"
-                      variant="ghost"
-                      size="xs"
+                      variant="tertiary"
+                      size="sm"
                       disabled={
                         !canManage ||
                         index === settings.cpcDerivationOrder.length - 1
@@ -654,7 +654,7 @@ function GuidedBackfillCard({ canManage }: { canManage: boolean }) {
             <>
               <Button
                 type="button"
-                variant="outline"
+                variant="secondary"
                 size="sm"
                 onClick={() => void handlePreview()}
                 disabled={busy}

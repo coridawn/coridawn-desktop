@@ -273,7 +273,7 @@ export function PurchasingTab() {
                       <TableCell>
                         <Button
                           type="button"
-                          variant="ghost"
+                          variant="tertiary"
                           size="sm"
                           onClick={() =>
                             dispatch({ type: "REMOVE_SUPPLIER", index: idx })
@@ -354,7 +354,7 @@ export function PurchasingTab() {
             <div>
               <Button
                 type="button"
-                variant="outline"
+                variant="secondary"
                 size="sm"
                 onClick={handleAddSupplier}
                 disabled={!newSupplierPartyId}

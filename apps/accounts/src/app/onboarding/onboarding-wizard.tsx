@@ -686,7 +686,7 @@ export function OnboardingWizard() {
         {step < 4 && (
           <Button
             type="button"
-            variant="ghost"
+            variant="tertiary"
             aria-label="Previous step"
             onClick={() => {
               if (step > 0) handleBack();
@@ -717,7 +717,7 @@ export function OnboardingWizard() {
                       <Button
                         key={opt.id}
                         type="button"
-                        variant="ghost"
+                        variant="tertiary"
                         aria-pressed={isSelected}
                         onClick={() => toggleIndustry(opt.id)}
                         className={cn(
@@ -758,7 +758,7 @@ export function OnboardingWizard() {
                       <Button
                         key={opt.id}
                         type="button"
-                        variant="ghost"
+                        variant="tertiary"
                         aria-pressed={isSelected}
                         onClick={() => toggleGoal(opt.id)}
                         className={cn(
@@ -962,8 +962,8 @@ export function OnboardingWizard() {
                     </label>
                     <Button
                       type="button"
-                      size="xs"
-                      variant="outline"
+                      size="sm"
+                      variant="secondary"
                       loading={gstinLookupBusy}
                       disabled={gstinLookupBusy || gstin.trim().length !== 15}
                       onClick={handleFetchFromGstin}

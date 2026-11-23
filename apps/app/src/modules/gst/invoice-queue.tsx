@@ -111,7 +111,7 @@ export function InvoiceQueue({
         cell: ({ row }) => (
           <Button
             className="h-auto p-0 tabular-nums text-xs"
-            variant="link"
+            variant="tertiary"
             render={<Link href={`/vouchers/${row.original.voucherId}`} />}
           >
             {row.original.voucherNumber}
@@ -192,7 +192,7 @@ export function InvoiceQueue({
               disabled={pending && busyId === invoice.voucherId}
               onClick={() => generateOne(invoice)}
               size="sm"
-              variant="outline"
+              variant="secondary"
             >
               {invoice.status === "failed" ? "Retry" : "Generate"}
             </Button>
@@ -272,7 +272,7 @@ export function InvoiceQueue({
             disabled={pending}
             onClick={generateAll}
             size="sm"
-            variant="outline"
+            variant="secondary"
           >
             <RefreshCwIcon aria-hidden="true" className="size-3.5" />
             Generate all ready ({pendingRows.length})

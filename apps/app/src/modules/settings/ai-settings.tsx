@@ -62,7 +62,7 @@ export function AiSettings({
           <Button
             disabled={pending}
             onClick={() => updateConsent(!config.hostedEnabled)}
-            variant={config.hostedEnabled ? "outline" : "default"}
+            variant={config.hostedEnabled ? "secondary" : "primary"}
           >
             {pending
               ? "Saving…"

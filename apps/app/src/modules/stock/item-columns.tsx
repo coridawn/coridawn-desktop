@@ -443,8 +443,8 @@ export function buildItemColumns({
                 render={
                   <Button
                     aria-label={`Actions for ${item.name}`}
-                    size="icon-xs"
-                    variant="ghost"
+                    size="icon"
+                    variant="tertiary"
                     className="size-7 opacity-70 hover:opacity-100 group-hover/row:opacity-100 focus-visible:opacity-100 text-text-secondary hover:text-foreground"
                   />
                 }

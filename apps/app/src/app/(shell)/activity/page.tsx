@@ -36,7 +36,7 @@ export default async function ActivityPage({
       actions={
         <div className="flex items-center gap-1">
           <Button
-            variant="ghost"
+            variant="tertiary"
             size="sm"
             render={<Link href="/notifications" />}
           >
@@ -44,7 +44,7 @@ export default async function ActivityPage({
             Notices
           </Button>
           <Button
-            variant="ghost"
+            variant="tertiary"
             size="sm"
             render={<Link href="/automation" />}
           >
@@ -141,12 +141,12 @@ export default async function ActivityPage({
             placeholder="YYYY-MM-DD"
           />
         </div>
-        <Button size="sm" type="submit" variant="outline">
+        <Button size="sm" type="submit" variant="secondary">
           <FilterIcon aria-hidden="true" className="size-3.5" />
           Apply
         </Button>
         {(entityType || action || fromRaw || toRaw) && (
-          <Button size="sm" variant="ghost" render={<Link href="/activity" />}>
+          <Button size="sm" variant="tertiary" render={<Link href="/activity" />}>
             Clear
           </Button>
         )}

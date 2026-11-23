@@ -120,8 +120,8 @@ export function SchemaExplorerPanel({
                     render={
                       <Button
                         type="button"
-                        size="xs"
-                        variant="ghost"
+                        size="sm"
+                        variant="tertiary"
                         className="flex-1 justify-start gap-1.5 tabular-nums text-xs"
                       />
                     }
@@ -141,8 +141,8 @@ export function SchemaExplorerPanel({
                   </CollapsibleTrigger>
                   <Button
                     type="button"
-                    size="icon-xs"
-                    variant="ghost"
+                    size="icon"
+                    variant="tertiary"
                     aria-label={`Insert ${v.viewName}`}
                     data-testid={`schema-insert-${v.shortName}`}
                     onClick={() => onInsertText(v.viewName)}
@@ -159,8 +159,8 @@ export function SchemaExplorerPanel({
                     <Button
                       key={`${v.viewName}.${col.key}`}
                       type="button"
-                      size="xs"
-                      variant="ghost"
+                      size="sm"
+                      variant="tertiary"
                       data-testid={`schema-col-${v.shortName}-${col.key}`}
                       onClick={() => onInsertText(col.key)}
                       className="h-auto justify-between py-1 tabular-nums text-xs"
@@ -186,8 +186,8 @@ export function SchemaExplorerPanel({
               <Button
                 key={ex.id}
                 type="button"
-                size="xs"
-                variant="outline"
+                size="sm"
+                variant="secondary"
                 data-testid={`starter-example-${ex.id}`}
                 onClick={() => onSelectStarter(ex.sql)}
                 className="justify-start text-left"

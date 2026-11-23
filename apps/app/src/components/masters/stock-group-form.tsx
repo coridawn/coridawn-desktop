@@ -158,7 +158,7 @@ export function StockGroupForm({
         {onCancel && (
           <Button
             type="button"
-            variant="outline"
+            variant="secondary"
             size="sm"
             disabled={saving}
             onClick={onCancel}

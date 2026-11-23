@@ -60,7 +60,7 @@ export function ChartCard({
             aria-pressed={details}
             onClick={() => setDetails((d) => !d)}
             size="sm"
-            variant="chunky"
+            variant="secondary"
           >
             <TableIcon aria-hidden="true" />
             {details ? "Hide details" : "Show details"}

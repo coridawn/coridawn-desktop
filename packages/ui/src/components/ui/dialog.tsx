@@ -100,7 +100,7 @@ export function DialogPopup({
               aria-label="Close"
               className="absolute top-4 end-4 z-10 size-control-sm shadow-100 rounded-full bg-surface text-muted-foreground hover:bg-surface-hover hover:text-foreground"
               data-slot="dialog-close"
-              render={<Button size="icon-sm" variant="outline" />}
+              render={<Button size="icon" variant="secondary" />}
               {...closeProps}
             >
               <XIcon className="size-4" />

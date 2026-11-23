@@ -294,8 +294,8 @@ export function PurchaseBillMatchPanel({
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <Button
             type="button"
-            size="xs"
-            variant="outline"
+            size="sm"
+            variant="secondary"
             onClick={() => {
               setSelectedSourceKeys([]);
               loadSources();
@@ -334,8 +334,8 @@ export function PurchaseBillMatchPanel({
               </span>
               <Button
                 type="button"
-                size="xs"
-                variant="ghost"
+                size="sm"
+                variant="tertiary"
                 onClick={onClearLink}
               >
                 Unlink
@@ -562,8 +562,8 @@ export function PurchaseBillMatchPanel({
                 {hasActiveFilters && (
                   <Button
                     type="button"
-                    size="xs"
-                    variant="ghost"
+                    size="sm"
+                    variant="tertiary"
                     onClick={() => {
                       setSearchQuery("");
                       setSourceTypeFilter("all");
@@ -645,7 +645,7 @@ export function PurchaseBillMatchPanel({
             <Button
               type="button"
               size="sm"
-              variant="outline"
+              variant="secondary"
               onClick={() => setModalOpen(false)}
             >
               Cancel

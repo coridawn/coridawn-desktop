@@ -363,7 +363,7 @@ export function AssistantBar({
     return (
       <Button
         type="button"
-        variant="ghost"
+        variant="tertiary"
         size="sm"
         data-testid="ai-assistant-trigger"
         onClick={() => setIsOpen(true)}
@@ -418,8 +418,8 @@ export function AssistantBar({
           </div>
           <Button
             type="button"
-            variant="ghost"
-            size="icon-xs"
+            variant="tertiary"
+            size="icon"
             onClick={() => setIsOpen(false)}
             aria-label="Close Assistant"
             className="text-muted-foreground hover:text-foreground"
@@ -435,8 +435,8 @@ export function AssistantBar({
               <Button
                 key={sample}
                 type="button"
-                variant="ghost"
-                size="xs"
+                variant="tertiary"
+                size="sm"
                 onClick={() => {
                   setPrompt(sample);
                   void handleParse(sample);
@@ -470,8 +470,8 @@ export function AssistantBar({
             />
             <Button
               type="submit"
-              variant="default"
-              size="icon-sm"
+              variant="primary"
+              size="icon"
               data-testid="ai-assistant-submit"
               loading={isParsing}
               disabled={!prompt.trim() || isParsing}
@@ -543,8 +543,8 @@ export function AssistantBar({
                             </Badge>
                             <Button
                               type="button"
-                              variant="outline"
-                              size="xs"
+                              variant="secondary"
+                              size="sm"
                               loading={creatingParty}
                               onClick={async () => {
                                 setCreatingParty(true);
@@ -617,8 +617,8 @@ export function AssistantBar({
                           {!matchedItem && (
                             <Button
                               type="button"
-                              variant="outline"
-                              size="xs"
+                              variant="secondary"
+                              size="sm"
                               loading={creatingItemIdx === idx}
                               onClick={async () => {
                                 setCreatingItemIdx(idx);
@@ -673,7 +673,7 @@ export function AssistantBar({
             <div className="flex items-center justify-end gap-2 border-t border-border pt-2.5">
               <Button
                 type="button"
-                variant="outline"
+                variant="secondary"
                 size="sm"
                 onClick={() => setParsedResult(null)}
               >
@@ -681,7 +681,7 @@ export function AssistantBar({
               </Button>
               <Button
                 type="button"
-                variant="default"
+                variant="primary"
                 size="sm"
                 data-testid="ai-assistant-apply"
                 onClick={handleApply}

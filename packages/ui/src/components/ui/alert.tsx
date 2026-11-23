@@ -120,7 +120,7 @@ export function Alert({
         <button
           aria-label="Dismiss alert"
           className={cn(
-            buttonVariants({ size: "icon-xs", variant: "ghost" }),
+            buttonVariants({ size: "icon", variant: "tertiary" }),
             "justify-self-end sm:col-start-3 sm:row-start-1",
           )}
           data-slot="alert-dismiss"

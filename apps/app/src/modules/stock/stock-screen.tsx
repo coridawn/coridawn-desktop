@@ -460,8 +460,8 @@ export function StockScreen({
         size: 160,
         cell: ({ row }) => (
           <Button
-            size="xs"
-            variant="outline"
+            size="sm"
+            variant="secondary"
             render={
               <Link
                 href={`/vouchers/new?type=purchases&item=${row.original.stockItemId}`}
@@ -575,7 +575,7 @@ export function StockScreen({
           <Button
             type="button"
             size="sm"
-            variant="outline"
+            variant="secondary"
             className="h-9"
             onClick={() => window.print()}
           >
@@ -600,7 +600,7 @@ export function StockScreen({
               </Button>
               <Button
                 size="sm"
-                variant="outline"
+                variant="secondary"
                 className="h-9"
                 disabled={stockItems.length === 0}
                 onClick={() => setTransferOpen(true)}
@@ -717,8 +717,8 @@ export function StockScreen({
                   </p>
                   <Button
                     type="button"
-                    size="xs"
-                    variant="outline"
+                    size="sm"
+                    variant="secondary"
                     onClick={() => {
                       setSearch("");
                       setActiveFilters([]);
@@ -1105,7 +1105,7 @@ function MovementDialog({
         <DialogFooter>
           <Button
             size="sm"
-            variant="outline"
+            variant="secondary"
             onClick={() => onOpenChange(false)}
           >
             Cancel

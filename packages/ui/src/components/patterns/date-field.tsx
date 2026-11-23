@@ -315,8 +315,8 @@ export function DateField({
             render={
               <Button
                 type="button"
-                size="icon-xs"
-                variant="ghost"
+                size="icon"
+                variant="tertiary"
                 disabled={disabled || readOnly}
                 aria-label="Open calendar"
                 className="absolute inline-e-1 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
@@ -337,8 +337,8 @@ export function DateField({
                   <Button
                     key={preset.label}
                     type="button"
-                    size="xs"
-                    variant="ghost"
+                    size="sm"
+                    variant="tertiary"
                     onClick={() => {
                       const nextIso = preset.getDate();
                       if (!isOutOfRange(nextIso)) {
@@ -363,8 +363,8 @@ export function DateField({
             <div className="mt-1 flex items-center justify-between border-t border-border pt-1.5">
               <Button
                 type="button"
-                size="xs"
-                variant="ghost"
+                size="sm"
+                variant="tertiary"
                 disabled={todayDisabled}
                 onClick={handleSelectToday}
               >
@@ -373,8 +373,8 @@ export function DateField({
               {!required && isoValue && (
                 <Button
                   type="button"
-                  size="xs"
-                  variant="ghost"
+                  size="sm"
+                  variant="tertiary"
                   onClick={handleClear}
                 >
                   Clear

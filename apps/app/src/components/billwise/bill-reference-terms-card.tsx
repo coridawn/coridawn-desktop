@@ -137,8 +137,8 @@ export function BillReferenceTermsCard({
           <AlertAction>
             <Button
               type="button"
-              size="xs"
-              variant="outline"
+              size="sm"
+              variant="secondary"
               onClick={() => onApplyAdvanceBanner(advances[0]!)}
             >
               Apply advance
@@ -210,16 +210,16 @@ export function BillReferenceTermsCard({
                 <div className="flex items-center gap-1.5">
                   <Button
                     type="button"
-                    size="xs"
-                    variant="outline"
+                    size="sm"
+                    variant="secondary"
                     onClick={applyPreset503020}
                   >
                     30/60/90 preset
                   </Button>
                   <Button
                     type="button"
-                    size="xs"
-                    variant="ghost"
+                    size="sm"
+                    variant="tertiary"
                     onClick={() => {
                       const next = [
                         ...instalments,
@@ -269,8 +269,8 @@ export function BillReferenceTermsCard({
                   />
                   <Button
                     type="button"
-                    size="icon-xs"
-                    variant="ghost"
+                    size="icon"
+                    variant="tertiary"
                     aria-label="Remove instalment"
                     onClick={() => {
                       const next = instalments.filter((x) => x.id !== inst.id);

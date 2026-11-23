@@ -358,7 +358,7 @@ export function NotificationsScreen({
               key={entry.id}
               type="button"
               size="sm"
-              variant={filter === entry.id ? "primary" : "outline"}
+              variant={filter === entry.id ? "primary" : "secondary"}
               aria-pressed={filter === entry.id}
               onClick={() => handleFilterChange(entry.id)}
             >
@@ -371,7 +371,7 @@ export function NotificationsScreen({
           <Button
             type="button"
             size="sm"
-            variant="outline"
+            variant="secondary"
             onClick={() => setPrefsOpen(true)}
           >
             <SlidersIcon className="size-3.5" aria-hidden="true" />
@@ -381,7 +381,7 @@ export function NotificationsScreen({
             disabled={pending || counts.unread === 0}
             onClick={handleMarkAllRead}
             size="sm"
-            variant="outline"
+            variant="secondary"
           >
             <TickIcon className="size-3.5" aria-hidden="true" />
             Mark all read
@@ -393,8 +393,8 @@ export function NotificationsScreen({
       <div className="flex flex-wrap items-center gap-1.5">
         <Button
           type="button"
-          size="xs"
-          variant={category === "all" ? "secondary" : "ghost"}
+          size="sm"
+          variant={category === "all" ? "secondary" : "tertiary"}
           aria-pressed={category === "all"}
           onClick={() => handleCategoryChange("all")}
         >
@@ -404,8 +404,8 @@ export function NotificationsScreen({
           <Button
             key={cat}
             type="button"
-            size="xs"
-            variant={category === cat ? "secondary" : "ghost"}
+            size="sm"
+            variant={category === cat ? "secondary" : "tertiary"}
             aria-pressed={category === cat}
             onClick={() => handleCategoryChange(cat)}
           >
@@ -420,8 +420,8 @@ export function NotificationsScreen({
             <span>{error}</span>
             <Button
               type="button"
-              size="xs"
-              variant="outline"
+              size="sm"
+              variant="secondary"
               onClick={() => void refreshFeed()}
             >
               <RefreshCwIcon className="size-3.5" aria-hidden="true" />
@@ -457,7 +457,7 @@ export function NotificationsScreen({
               <Button
                 type="button"
                 size="sm"
-                variant="outline"
+                variant="secondary"
                 onClick={() => {
                   setFilter("all");
                   setCategory("all");
@@ -547,7 +547,7 @@ export function NotificationsScreen({
                           <>
                             <Button
                               type="button"
-                              size="xs"
+                              size="sm"
                               variant="primary"
                               disabled={pending}
                               onClick={() => handleApprove(notice)}
@@ -560,8 +560,8 @@ export function NotificationsScreen({
                             </Button>
                             <Button
                               type="button"
-                              size="xs"
-                              variant="outline"
+                              size="sm"
+                              variant="secondary"
                               disabled={pending}
                               onClick={() => {
                                 setReturnTarget(notice);
@@ -581,8 +581,8 @@ export function NotificationsScreen({
                           <Button
                             disabled={pending}
                             onClick={() => handleMarkRead(notice.id)}
-                            size="xs"
-                            variant="ghost"
+                            size="sm"
+                            variant="tertiary"
                           >
                             Mark read
                           </Button>
@@ -592,8 +592,8 @@ export function NotificationsScreen({
                           <Button
                             disabled={pending}
                             onClick={() => handleArchive(notice.id)}
-                            size="xs"
-                            variant="ghost"
+                            size="sm"
+                            variant="tertiary"
                             aria-label={`Archive ${notice.title}`}
                           >
                             <XIcon className="size-3.5" aria-hidden="true" />
@@ -638,7 +638,7 @@ export function NotificationsScreen({
             <DialogFooter>
               <Button
                 type="button"
-                variant="outline"
+                variant="secondary"
                 onClick={() => setReturnTarget(null)}
               >
                 Cancel

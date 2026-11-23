@@ -67,8 +67,8 @@ export function Tree({
             {hasChildren ? (
               <Button
                 type="button"
-                variant="ghost"
-                size="icon-xs"
+                variant="tertiary"
+                size="icon"
                 aria-label={
                   isExpanded ? `Collapse ${node.label}` : `Expand ${node.label}`
                 }
@@ -90,7 +90,7 @@ export function Tree({
             ) : null}
             <Button
               type="button"
-              variant="ghost"
+              variant="tertiary"
               size="sm"
               className="h-auto flex-1 justify-start truncate px-1 py-0.5 font-normal"
               onClick={() => onSelect?.(node)}

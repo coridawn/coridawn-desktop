@@ -286,8 +286,8 @@ export function MastersWorkspace({
             <div className="flex items-center justify-end gap-1">
               <Button
                 type="button"
-                size="icon-xs"
-                variant="ghost"
+                size="icon"
+                variant="tertiary"
                 aria-label={`Edit unit ${row.original.name}`}
                 onClick={() => {
                   setError(null);
@@ -299,8 +299,8 @@ export function MastersWorkspace({
               </Button>
               <Button
                 type="button"
-                size="icon-xs"
-                variant="ghost"
+                size="icon"
+                variant="tertiary"
                 aria-label={`Delete unit ${row.original.name}`}
                 disabled={pending}
                 onClick={() =>
@@ -365,8 +365,8 @@ export function MastersWorkspace({
             <div className="flex items-center justify-end gap-1">
               <Button
                 type="button"
-                size="icon-xs"
-                variant="ghost"
+                size="icon"
+                variant="tertiary"
                 aria-label={`Edit stock group ${row.original.name}`}
                 onClick={() => {
                   setError(null);
@@ -379,8 +379,8 @@ export function MastersWorkspace({
               {!row.original.isPrimary && (
                 <Button
                   type="button"
-                  size="icon-xs"
-                  variant="ghost"
+                  size="icon"
+                  variant="tertiary"
                   aria-label={`Delete stock group ${row.original.name}`}
                   disabled={pending}
                   onClick={() =>
@@ -444,8 +444,8 @@ export function MastersWorkspace({
             <div className="flex items-center justify-end gap-1">
               <Button
                 type="button"
-                size="icon-xs"
-                variant="ghost"
+                size="icon"
+                variant="tertiary"
                 aria-label={`Edit category ${row.original.name}`}
                 onClick={() => {
                   setError(null);
@@ -457,8 +457,8 @@ export function MastersWorkspace({
               </Button>
               <Button
                 type="button"
-                size="icon-xs"
-                variant="ghost"
+                size="icon"
+                variant="tertiary"
                 aria-label={`Delete category ${row.original.name}`}
                 disabled={pending}
                 onClick={() =>
@@ -531,8 +531,8 @@ export function MastersWorkspace({
             <div className="flex items-center justify-end gap-1">
               <Button
                 type="button"
-                size="icon-xs"
-                variant="ghost"
+                size="icon"
+                variant="tertiary"
                 aria-label={`Edit godown ${row.original.name}`}
                 onClick={() => {
                   setError(null);
@@ -544,8 +544,8 @@ export function MastersWorkspace({
               </Button>
               <Button
                 type="button"
-                size="icon-xs"
-                variant="ghost"
+                size="icon"
+                variant="tertiary"
                 aria-label={`Delete godown ${row.original.name}`}
                 disabled={pending}
                 onClick={() =>
@@ -736,7 +736,7 @@ export function MastersWorkspace({
             </Button>
           ) : activeTab === "batches" ? (
             <Button
-              variant="outline"
+              variant="secondary"
               size="sm"
               render={<Link href="/reports/batch-expiry" />}
             >
@@ -751,7 +751,7 @@ export function MastersWorkspace({
           <Button
             key={tab.id}
             size="sm"
-            variant={activeTab === tab.id ? "secondary" : "ghost"}
+            variant={activeTab === tab.id ? "secondary" : "tertiary"}
             render={
               <Link
                 href={tab.href}
@@ -920,7 +920,7 @@ export function MastersWorkspace({
             title="No batch stock recorded"
             description={metaByTab.empty}
             primaryAction={
-              <Button variant="outline" size="sm" render={<Link href="/items" />}>
+              <Button variant="secondary" size="sm" render={<Link href="/items" />}>
                 Configure batch items
               </Button>
             }
@@ -1097,7 +1097,7 @@ export function MastersWorkspace({
           <AlertDialogFooter>
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               size="sm"
               disabled={pending}
               onClick={() => setDeleteTarget(null)}
@@ -1106,7 +1106,7 @@ export function MastersWorkspace({
             </Button>
             <Button
               type="button"
-              variant="destructive"
+              variant="primary" tone="critical"
               size="sm"
               disabled={pending}
               loading={pending}

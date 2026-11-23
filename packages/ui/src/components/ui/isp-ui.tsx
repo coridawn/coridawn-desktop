@@ -176,7 +176,7 @@ export type IspButtonProps = ButtonProps;
 
 export function IspButton({
   variant = "secondary",
-  size = "default",
+  size = "md",
   primaryCta = false,
   ...props
 }: IspButtonProps): React.ReactElement {
@@ -311,8 +311,8 @@ export function IspPage({
         <div className="flex min-w-0 items-start gap-3">
           {backHref ? (
             <Button
-              variant="outline"
-              size="icon-sm"
+              variant="secondary"
+              size="icon"
               aria-label={backLabel}
               render={<a href={backHref} />}
               className="mt-0.5 rounded-lg"
@@ -322,8 +322,8 @@ export function IspPage({
           ) : onBack ? (
             <Button
               type="button"
-              variant="outline"
-              size="icon-sm"
+              variant="secondary"
+              size="icon"
               aria-label={backLabel}
               onClick={onBack}
               className="mt-0.5 rounded-lg"
@@ -562,8 +562,8 @@ export function IspBanner({
           {onDismiss && (
             <Button
               type="button"
-              variant="ghost"
-              size="icon-xs"
+              variant="tertiary"
+              size="icon"
               aria-label={i18n.dismissLabel}
               onClick={onDismiss}
             >
@@ -863,7 +863,7 @@ export function IspComboboxField({
             <Button
               id={fieldId}
               type="button"
-              variant="outline"
+              variant="secondary"
               disabled={disabled}
               aria-invalid={Boolean(error) || undefined}
               className={cn(
@@ -913,7 +913,7 @@ export function IspComboboxField({
                     <Button
                       key={opt.value}
                       type="button"
-                      variant="ghost"
+                      variant="tertiary"
                       size="sm"
                       onClick={() => {
                         onChange(opt.value);
@@ -948,7 +948,7 @@ export function IspComboboxField({
               <div className="border-t border-border/60 pt-1">
                 <Button
                   type="button"
-                  variant="ghost"
+                  variant="tertiary"
                   size="sm"
                   onClick={() => {
                     onCreateNew(query.trim());

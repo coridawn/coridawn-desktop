@@ -237,7 +237,7 @@ export function AlertsPopover({
         render={
           <Button
             type="button"
-            variant="ghost"
+            variant="tertiary"
             size="icon"
             aria-label={
               counts.unread > 0 ? `Alerts (${counts.unread} unread)` : "Alerts"
@@ -280,7 +280,7 @@ export function AlertsPopover({
           </div>
           <Button
             type="button"
-            variant="ghost"
+            variant="tertiary"
             size="sm"
             disabled={isActing || counts.unread === 0}
             onClick={() => void handleMarkAllRead()}
@@ -317,8 +317,8 @@ export function AlertsPopover({
             <Button
               key={entry.id}
               type="button"
-              size="xs"
-              variant={tab === entry.id ? "primary" : "ghost"}
+              size="sm"
+              variant={tab === entry.id ? "primary" : "tertiary"}
               aria-pressed={tab === entry.id}
               onClick={() => setTab(entry.id)}
             >
@@ -335,8 +335,8 @@ export function AlertsPopover({
                 <span>{error}</span>
                 <Button
                   type="button"
-                  size="xs"
-                  variant="outline"
+                  size="sm"
+                  variant="secondary"
                   onClick={() => void loadAlerts()}
                 >
                   <RefreshCwIcon className="size-3.5" aria-hidden="true" />
@@ -366,7 +366,7 @@ export function AlertsPopover({
                   <div className="flex items-start justify-between gap-2">
                     <Button
                       type="button"
-                      variant="ghost"
+                      variant="tertiary"
                       onClick={() => handleOpenLink(notice)}
                       className="flex h-auto min-w-0 flex-1 items-start justify-start gap-2.5 rounded-none p-0 text-left font-normal whitespace-normal hover:bg-transparent"
                     >
@@ -400,8 +400,8 @@ export function AlertsPopover({
 
                     <Button
                       type="button"
-                      size="icon-xs"
-                      variant="ghost"
+                      size="icon"
+                      variant="tertiary"
                       disabled={isActing}
                       aria-label={`Archive ${notice.title}`}
                       onClick={() => void handleArchive(notice.id)}
@@ -417,7 +417,7 @@ export function AlertsPopover({
                     <div className="flex items-center gap-1.5 pl-4">
                       <Button
                         type="button"
-                        size="xs"
+                        size="sm"
                         variant="primary"
                         disabled={isActing}
                         onClick={() => void handleResolvePo(notice, "approve")}
@@ -427,8 +427,8 @@ export function AlertsPopover({
                       </Button>
                       <Button
                         type="button"
-                        size="xs"
-                        variant="outline"
+                        size="sm"
+                        variant="secondary"
                         disabled={isActing}
                         onClick={() => void handleResolvePo(notice, "return")}
                       >

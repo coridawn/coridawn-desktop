@@ -522,7 +522,7 @@ export function PurchaseOrderEditor({
         <div className="flex items-center gap-3">
           <Button
             size="sm"
-            variant="ghost"
+            variant="tertiary"
             render={<Link href="/purchases/orders" />}
           >
             <ArrowLeftIcon className="size-4" aria-hidden="true" />
@@ -542,7 +542,7 @@ export function PurchaseOrderEditor({
 
         <div className="flex flex-wrap items-center gap-2 print:hidden">
           {initialPo && (
-            <Button size="sm" variant="outline" onClick={() => window.print()}>
+            <Button size="sm" variant="secondary" onClick={() => window.print()}>
               <PrinterIcon className="size-4" aria-hidden="true" />
               Print
             </Button>
@@ -574,7 +574,7 @@ export function PurchaseOrderEditor({
             ) && (
               <Button
                 size="sm"
-                variant="outline"
+                variant="secondary"
                 render={
                   <Link
                     href={`/vouchers/new?flow=purchase&poId=${initialPo.id}`}
@@ -591,7 +591,7 @@ export function PurchaseOrderEditor({
                 {initialPo.status === "partially_received" && (
                   <Button
                     size="sm"
-                    variant="outline"
+                    variant="secondary"
                     onClick={() => {
                       setCancelMode("close");
                       setCancelDialogOpen(true);
@@ -605,7 +605,7 @@ export function PurchaseOrderEditor({
                   initialPo.status === "approved") && (
                   <Button
                     size="sm"
-                    variant="destructive"
+                    variant="primary" tone="critical"
                     onClick={() => {
                       setCancelMode("cancel");
                       setCancelDialogOpen(true);
@@ -825,7 +825,7 @@ export function PurchaseOrderEditor({
             </span>
           </div>
           {!isLockedForEdit && (
-            <Button type="button" size="xs" variant="outline" onClick={addLine}>
+            <Button type="button" size="sm" variant="secondary" onClick={addLine}>
               <PlusIcon className="size-3.5" aria-hidden="true" />
               Add line
             </Button>
@@ -914,8 +914,8 @@ export function PurchaseOrderEditor({
                               {!isLockedForEdit && (
                                 <Button
                                   type="button"
-                                  size="xs"
-                                  variant="ghost"
+                                  size="sm"
+                                  variant="tertiary"
                                   onClick={() => handleResetLineToMaster(idx)}
                                   className="text-xs text-muted-foreground"
                                 >
@@ -1049,8 +1049,8 @@ export function PurchaseOrderEditor({
                           <div className="flex items-center justify-end gap-0.5">
                             <Button
                               type="button"
-                              size="icon-xs"
-                              variant="ghost"
+                              size="icon"
+                              variant="tertiary"
                               aria-label={`Duplicate row ${idx + 1}`}
                               onClick={() => duplicateLine(idx)}
                             >
@@ -1062,8 +1062,8 @@ export function PurchaseOrderEditor({
                             {lines.length > 1 && (
                               <Button
                                 type="button"
-                                size="icon-xs"
-                                variant="ghost"
+                                size="icon"
+                                variant="tertiary"
                                 aria-label={`Remove row ${idx + 1}`}
                                 onClick={() => {
                                   setIsDirty(true);
@@ -1236,7 +1236,7 @@ export function PurchaseOrderEditor({
             <Button
               type="button"
               size="sm"
-              variant="outline"
+              variant="secondary"
               onClick={() => submitPo(false)}
               disabled={isPending || Boolean(disabledSubmitReason)}
               loading={isPending}
@@ -1289,14 +1289,15 @@ export function PurchaseOrderEditor({
           <DialogFooter>
             <Button
               size="sm"
-              variant="outline"
+              variant="secondary"
               onClick={() => setCancelDialogOpen(false)}
             >
               Back
             </Button>
             <Button
               size="sm"
-              variant={cancelMode === "cancel" ? "destructive" : "default"}
+              variant="primary"
+              tone={cancelMode === "cancel" ? "critical" : "neutral"}
               onClick={handleConfirmCloseOrCancel}
               disabled={isPending}
             >

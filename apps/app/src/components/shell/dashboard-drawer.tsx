@@ -124,7 +124,7 @@ export function DashboardDrawer({
               <Button
                 render={<Link href={hrefFor(fullPageHref)} />}
                 size="sm"
-                variant="ghost"
+                variant="tertiary"
               >
                 {fullPageLabel}
               </Button>

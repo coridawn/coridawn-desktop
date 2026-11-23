@@ -437,8 +437,8 @@ export function TotalsStack({
                 <div className="inline-flex rounded-control border border-paper-border bg-paper p-0.5 voucher-no-print">
                   <Button
                     type="button"
-                    variant={discountMode === "percent" ? "secondary" : "ghost"}
-                    size="xs"
+                    variant={discountMode === "percent" ? "secondary" : "tertiary"}
+                    size="sm"
                     onClick={() => onDiscountModeChange("percent")}
                     className="h-5 px-1.5 text-caption"
                   >
@@ -446,8 +446,8 @@ export function TotalsStack({
                   </Button>
                   <Button
                     type="button"
-                    variant={discountMode === "amount" ? "secondary" : "ghost"}
-                    size="xs"
+                    variant={discountMode === "amount" ? "secondary" : "tertiary"}
+                    size="sm"
                     onClick={() => onDiscountModeChange("amount")}
                     className="h-5 px-1.5 text-caption"
                   >
@@ -457,8 +457,8 @@ export function TotalsStack({
               )}
               <Button
                 type="button"
-                variant="ghost"
-                size="icon-xs"
+                variant="tertiary"
+                size="icon"
                 onClick={() => {
                   onDiscountChange("0");
                   setShowDiscount(false);
@@ -503,8 +503,8 @@ export function TotalsStack({
           <div className="flex items-center justify-between voucher-no-print">
             <Button
               type="button"
-              variant="link"
-              size="xs"
+              variant="tertiary"
+              size="sm"
               id="add-discount-trigger"
               onClick={() => setShowDiscount(true)}
               className="h-auto px-0 text-caption font-medium text-info-foreground"
@@ -635,8 +635,8 @@ export function TotalsStack({
                     </Select>
                     <Button
                       type="button"
-                      variant="ghost"
-                      size="icon-xs"
+                      variant="tertiary"
+                      size="icon"
                       onClick={() => {
                         const next = charges.filter((_, i) => i !== idx);
                         onChargesChange(next);
@@ -724,8 +724,8 @@ export function TotalsStack({
                 </Select>
                 <Button
                   type="button"
-                  variant="ghost"
-                  size="icon-xs"
+                  variant="tertiary"
+                  size="icon"
                   onClick={() => {
                     onTdsSectionChange?.("");
                     onTdsRateChange("0");
@@ -792,8 +792,8 @@ export function TotalsStack({
                 </Select>
                 <Button
                   type="button"
-                  variant="ghost"
-                  size="icon-xs"
+                  variant="tertiary"
+                  size="icon"
                   onClick={() => {
                     onTcsSectionChange?.("");
                     onTcsRateChange("0");
@@ -947,7 +947,7 @@ export function TotalsStack({
             <DialogFooter>
               <Button
                 size="sm"
-                variant="outline"
+                variant="secondary"
                 onClick={() => setChargeDialogOpen(false)}
               >
                 Cancel
@@ -1125,8 +1125,8 @@ export function TotalsStack({
         <div className="flex justify-end voucher-no-print">
           <Button
             type="button"
-            variant="link"
-            size="xs"
+            variant="tertiary"
+            size="sm"
             onClick={handleRequestDeposit}
             className="h-auto px-0 text-caption font-medium text-info-foreground"
           >

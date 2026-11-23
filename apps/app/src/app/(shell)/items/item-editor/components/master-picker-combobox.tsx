@@ -237,8 +237,8 @@ export function MasterPickerCombobox({
                 <InputGroupAddon align="inline-end">
                   <Button
                     type="button"
-                    variant="ghost"
-                    size="icon-xs"
+                    variant="tertiary"
+                    size="icon"
                     onClick={() => setSearch("")}
                     aria-label="Clear search"
                   >
@@ -318,7 +318,7 @@ export function MasterPickerCombobox({
           {onCreate && (
             <div className="border-t border-border p-1 bg-muted/10">
               <Button
-                variant="ghost"
+                variant="tertiary"
                 onClick={() => openCreateDialog(search.trim())}
                 className="h-8 rounded-md w-full gap-2 px-2 text-label justify-start"
               >
@@ -431,13 +431,13 @@ export function MasterPickerCombobox({
               ))}
 
               <DialogFooter className="px-0 pb-0 pt-3">
-                <DialogClose render={<Button variant="outline" size="sm" />}>
+                <DialogClose render={<Button variant="secondary" size="sm" />}>
                   Cancel
                 </DialogClose>
                 <Button
                   type="submit"
                   size="sm"
-                  variant="solid"
+                  variant="primary"
                   loading={isSubmitting}
                   disabled={!createName.trim()}
                 >

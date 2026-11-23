@@ -147,7 +147,7 @@ export function GstinField({
         <Button
           type="button"
           size="sm"
-          variant="outline"
+          variant="secondary"
           loading={loading}
           disabled={
             disabled || loading || clean.length !== 15 || !validation?.valid
@@ -201,8 +201,8 @@ export function GstinField({
               </span>
               <Button
                 type="button"
-                size="xs"
-                variant="outline"
+                size="sm"
+                variant="secondary"
                 onClick={diff.onApply}
               >
                 Use GST value

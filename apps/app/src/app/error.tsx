@@ -51,7 +51,7 @@ export default function AppRootError({
         <Button onClick={reset} size="sm">
           Try again
         </Button>
-        <Button onClick={copyDetails} size="sm" variant="outline">
+        <Button onClick={copyDetails} size="sm" variant="secondary">
           {copied ? (
             <>
               <CheckIcon aria-hidden="true" className="mr-1.5 size-4" />

@@ -217,8 +217,8 @@ export function ApplyToBillsCard({
                 </div>
                 <Button
                   type="button"
-                  size="xs"
-                  variant="outline"
+                  size="sm"
+                  variant="secondary"
                   data-testid="billwise-apply-suggestion"
                   onClick={applySuggestion}
                 >

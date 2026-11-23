@@ -308,16 +308,16 @@ function GstRateDataGrid({
         {rows.length > 0 && (
           <div className="flex items-center gap-1">
             <Button
-              variant="ghost"
-              size="xs"
+              variant="tertiary"
+              size="sm"
               render={<a href={exportHref("csv", section, from, to)} />}
             >
               <DownloadIcon aria-hidden="true" className="size-3.5" />
               CSV
             </Button>
             <Button
-              variant="ghost"
-              size="xs"
+              variant="tertiary"
+              size="sm"
               render={<a href={exportHref("xls", section, from, to)} />}
             >
               <DownloadIcon aria-hidden="true" className="size-3.5" />
@@ -528,16 +528,16 @@ function HsnSummaryDataGrid({
         {rows.length > 0 && (
           <div className="flex items-center gap-1">
             <Button
-              variant="ghost"
-              size="xs"
+              variant="tertiary"
+              size="sm"
               render={<a href={exportHref("csv", "hsn", from, to)} />}
             >
               <DownloadIcon aria-hidden="true" className="size-3.5" />
               CSV
             </Button>
             <Button
-              variant="ghost"
-              size="xs"
+              variant="tertiary"
+              size="sm"
               render={<a href={exportHref("xls", "hsn", from, to)} />}
             >
               <DownloadIcon aria-hidden="true" className="size-3.5" />
@@ -738,7 +738,7 @@ export function GstWorkspace({
           <div className="flex flex-wrap items-center gap-1.5 print:hidden">
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               size="sm"
               onClick={() => window.print()}
             >
@@ -746,7 +746,7 @@ export function GstWorkspace({
               Print
             </Button>
             <Button
-              variant="outline"
+              variant="secondary"
               size="sm"
               render={<a href={exportHref("json", "gstr1", from, to)} />}
             >
@@ -754,7 +754,7 @@ export function GstWorkspace({
               GSTR-1 JSON
             </Button>
             <Button
-              variant="outline"
+              variant="secondary"
               size="sm"
               render={<a href={exportHref("json", "gstr3b", from, to)} />}
             >
@@ -763,14 +763,14 @@ export function GstWorkspace({
             </Button>
             <TallyXmlDownloadButton fromDate={from} toDate={to} />
             <Button
-              variant="outline"
+              variant="secondary"
               size="sm"
               render={<Link href="/gst/rates" />}
             >
               Tax rates
             </Button>
             <Button
-              variant="outline"
+              variant="secondary"
               size="sm"
               render={<Link href="/gst/tds-tcs" />}
             >
@@ -842,7 +842,7 @@ export function GstWorkspace({
           </div>
           <Button
             size="sm"
-            variant="outline"
+            variant="secondary"
             onClick={() => navigateWindow(customFrom, customTo)}
           >
             Show
@@ -861,7 +861,7 @@ export function GstWorkspace({
         <FramePanel className="p-4 transition-colors hover:bg-surface-hover">
           <Button
             type="button"
-            variant="ghost"
+            variant="tertiary"
             onClick={() => setActiveTab("sales")}
             className="h-auto w-full flex-col items-start gap-1 p-0 text-left font-normal hover:bg-transparent"
           >
@@ -880,7 +880,7 @@ export function GstWorkspace({
         <FramePanel className="p-4 transition-colors hover:bg-surface-hover">
           <Button
             type="button"
-            variant="ghost"
+            variant="tertiary"
             onClick={() => setActiveTab("itc")}
             className="h-auto w-full flex-col items-start gap-1 p-0 text-left font-normal hover:bg-transparent"
           >
@@ -899,7 +899,7 @@ export function GstWorkspace({
         <FramePanel className="p-4 transition-colors hover:bg-surface-hover">
           <Button
             type="button"
-            variant="ghost"
+            variant="tertiary"
             onClick={() => setActiveTab("summary")}
             className="h-auto w-full flex-col items-start gap-1 p-0 text-left font-normal hover:bg-transparent"
           >
@@ -920,7 +920,7 @@ export function GstWorkspace({
         <FramePanel className="p-4 transition-colors hover:bg-surface-hover">
           <Button
             type="button"
-            variant="ghost"
+            variant="tertiary"
             onClick={() => setActiveTab("itc")}
             className="h-auto w-full flex-col items-stretch gap-1 p-0 text-left font-normal hover:bg-transparent"
           >
@@ -992,8 +992,8 @@ export function GstWorkspace({
               verify them in Rates &amp; settings before filing.
             </span>
             <Button
-              size="xs"
-              variant="outline"
+              size="sm"
+              variant="secondary"
               onClick={() => setActiveTab("settings")}
             >
               Review rates
@@ -1047,8 +1047,8 @@ export function GstWorkspace({
               {(summary.b2b.count > 0 || summary.b2c.count > 0) && (
                 <div className="flex items-center gap-1">
                   <Button
-                    variant="ghost"
-                    size="xs"
+                    variant="tertiary"
+                    size="sm"
                     render={
                       <a href={exportHref("csv", "sections", from, to)} />
                     }
@@ -1057,8 +1057,8 @@ export function GstWorkspace({
                     CSV
                   </Button>
                   <Button
-                    variant="ghost"
-                    size="xs"
+                    variant="tertiary"
+                    size="sm"
                     render={
                       <a href={exportHref("xls", "sections", from, to)} />
                     }
@@ -1198,8 +1198,8 @@ export function GstWorkspace({
               .
             </p>
             <Button
-              size="xs"
-              variant="outline"
+              size="sm"
+              variant="secondary"
               render={<Link href={`/gst/e-invoices?from=${from}&to=${to}`} />}
             >
               Open standalone queue
@@ -1233,8 +1233,8 @@ export function GstWorkspace({
               </p>
             </div>
             <Button
-              size="xs"
-              variant="outline"
+              size="sm"
+              variant="secondary"
               render={<Link href="/gst/tds-tcs" />}
             >
               TDS &amp; TCS Register

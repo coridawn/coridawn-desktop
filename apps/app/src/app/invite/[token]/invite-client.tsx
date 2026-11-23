@@ -93,7 +93,7 @@ export function InviteAcceptClient({
           {!invitation ? (
             <Button
               render={<Link href="/" />}
-              variant="outline"
+              variant="secondary"
               className="w-full"
             >
               Go to Indisoftpro

@@ -121,7 +121,7 @@ export default async function DeliveryNotesPage() {
                     <TableCell className="text-sm">
                       {r.order_id && r.order_number ? (
                         <Button
-                          variant="link"
+                          variant="tertiary"
                           size="sm"
                           className="h-auto p-0 tabular-nums"
                           render={

@@ -120,7 +120,7 @@ export function QuickDialog({
           <div>
             {onMoreDetails && (
               <Button
-                variant="link"
+                variant="tertiary"
                 size="sm"
                 className="p-0 text-primary text-xs"
                 onClick={() => {
@@ -133,7 +133,7 @@ export function QuickDialog({
             )}
           </div>
           <div className="flex items-center gap-2">
-            <DialogClose render={<Button variant="ghost" size="sm" />}>
+            <DialogClose render={<Button variant="tertiary" size="sm" />}>
               Cancel
             </DialogClose>
             {primaryAction}

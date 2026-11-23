@@ -130,7 +130,7 @@ export function KeyboardShortcutsModal(): React.ReactElement | null {
         <DialogFooter>
           <Button
             type="button"
-            variant="outline"
+            variant="secondary"
             onClick={() => setShortcutsModalOpen(false)}
           >
             Close

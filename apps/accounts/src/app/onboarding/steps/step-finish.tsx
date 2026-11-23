@@ -198,7 +198,7 @@ export function StepFinish({
             </span>
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               size="sm"
               onClick={handleFinish}
               loading={submitting}
@@ -297,8 +297,8 @@ export function StepFinish({
       <div className="flex items-center justify-between mt-auto">
         <Button
           onClick={onBack}
-          size="lg"
-          variant="outline"
+          size="md"
+          variant="secondary"
           disabled={submitting}
           className="gap-2"
         >
@@ -308,8 +308,8 @@ export function StepFinish({
 
         <Button
           onClick={handleFinish}
-          size="lg"
-          variant="solid"
+          size="md"
+          variant="primary"
           loading={submitting}
           className="gap-2"
         >

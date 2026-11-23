@@ -543,23 +543,23 @@ export function BankScreen({
               <>
                 <Button
                   disabled={loadingRow === row.original.id}
-                  size="xs"
+                  size="sm"
                   onClick={() => openMatch(row.original)}
                 >
                   Match
                 </Button>
                 <Button
                   disabled={loadingRow === row.original.id}
-                  size="xs"
-                  variant="outline"
+                  size="sm"
+                  variant="secondary"
                   onClick={() => openCategory(row.original)}
                 >
                   Category
                 </Button>
                 <Button
                   disabled={loadingRow === row.original.id}
-                  size="xs"
-                  variant="ghost"
+                  size="sm"
+                  variant="tertiary"
                   onClick={() => {
                     startTransition(async () => {
                       await ignoreBankRowAction(row.original.id);
@@ -650,8 +650,8 @@ export function BankScreen({
                       <>
                         <Button
                           type="button"
-                          size="icon-xs"
-                          variant="ghost"
+                          size="icon"
+                          variant="tertiary"
                           aria-label={`Edit bank account ${item.accountName}`}
                           onClick={() => {
                             setEditingBank(fullAccount);
@@ -662,8 +662,8 @@ export function BankScreen({
                         </Button>
                         <Button
                           type="button"
-                          size="icon-xs"
-                          variant="ghost"
+                          size="icon"
+                          variant="tertiary"
                           aria-label={`Delete bank account ${item.accountName}`}
                           onClick={() => setDeleteBank(fullAccount)}
                         >
@@ -712,7 +712,7 @@ export function BankScreen({
             <Button
               type="button"
               size="sm"
-              variant="outline"
+              variant="secondary"
               className="h-9"
               onClick={() => {
                 setEditingBank(null);
@@ -787,8 +787,8 @@ export function BankScreen({
                   </p>
                   <Button
                     type="button"
-                    size="xs"
-                    variant="outline"
+                    size="sm"
+                    variant="secondary"
                     onClick={() => {
                       setSearch("");
                       setActiveFilters([]);
@@ -962,7 +962,7 @@ export function BankScreen({
                 <div className="flex items-center justify-between pt-2">
                   <Button
                     size="sm"
-                    variant="outline"
+                    variant="secondary"
                     disabled={reading}
                     onClick={reapplyMapping}
                   >
@@ -993,7 +993,7 @@ export function BankScreen({
           <DialogFooter>
             <Button
               size="sm"
-              variant="outline"
+              variant="secondary"
               onClick={() => setImportOpen(false)}
             >
               Cancel
@@ -1041,7 +1041,7 @@ export function BankScreen({
           <AlertDialogFooter>
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               size="sm"
               disabled={pending}
               onClick={() => setDeleteBank(null)}
@@ -1050,7 +1050,7 @@ export function BankScreen({
             </Button>
             <Button
               type="button"
-              variant="destructive"
+              variant="primary" tone="critical"
               size="sm"
               disabled={pending}
               loading={pending}
@@ -1310,13 +1310,14 @@ function AddAccountDialog({
             <div className="flex items-center justify-between gap-2">
               <Label className="text-xs">IFSC</Label>
               <Button
-                disabled={lookingUpIfsc || form.ifsc.trim().length !== 11}
+                disabled={form.ifsc.trim().length !== 11}
+                loading={lookingUpIfsc}
                 onClick={handleLookupIfsc}
-                size="xs"
+                size="sm"
                 type="button"
-                variant="outline"
+                variant="secondary"
               >
-                {lookingUpIfsc ? "Looking up..." : "Lookup"}
+                Lookup
               </Button>
             </div>
             <Input
@@ -1346,9 +1347,9 @@ function AddAccountDialog({
                   fullAccountNo.trim().length < 6
                 }
                 onClick={handleVerifyBankAccount}
-                size="xs"
+                size="sm"
                 type="button"
-                variant="outline"
+                variant="secondary"
                 loading={verifyingBank}
               >
                 Verify Account
@@ -1427,7 +1428,7 @@ function AddAccountDialog({
             onClick={onClose}
             size="sm"
             type="button"
-            variant="outline"
+            variant="secondary"
           >
             Cancel
           </Button>
@@ -1536,7 +1537,7 @@ function MatchDialog({
                       <div className="flex items-center gap-1">
                         <Button
                           disabled={pending}
-                          size="xs"
+                          size="sm"
                           onClick={() => confirm(s)}
                         >
                           Confirm
@@ -1544,7 +1545,7 @@ function MatchDialog({
                         <Button
                           disabled={pending}
                           size="sm"
-                          variant="ghost"
+                          variant="tertiary"
                           className="h-7 text-xs px-1.5"
                           onClick={() => reject(s)}
                         >
@@ -1559,7 +1560,7 @@ function MatchDialog({
           )}
         </div>
         <DialogFooter>
-          <Button onClick={onClose} size="sm" variant="outline">
+          <Button onClick={onClose} size="sm" variant="secondary">
             Close
           </Button>
         </DialogFooter>
@@ -1673,14 +1674,14 @@ function CategoryDialog({
           </div>
         </div>
         <DialogFooter className="flex justify-end gap-2 p-4 pt-0">
-          <Button onClick={onClose} size="sm" variant="ghost">
+          <Button onClick={onClose} size="sm" variant="tertiary">
             Cancel
           </Button>
           <Button
             disabled={pending}
             onClick={() => save("line")}
             size="sm"
-            variant="outline"
+            variant="secondary"
           >
             Just this line
           </Button>

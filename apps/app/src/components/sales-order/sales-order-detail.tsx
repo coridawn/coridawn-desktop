@@ -332,7 +332,7 @@ export function SalesOrderDetail({
         <div className="flex flex-col gap-1">
           <div className="flex items-center gap-2">
             <Button
-              variant="ghost"
+              variant="tertiary"
               size="sm"
               render={<Link href={hrefFor("/sales/orders")} />}
             >
@@ -356,7 +356,7 @@ export function SalesOrderDetail({
         <div className="flex flex-wrap items-center gap-2 print:hidden">
           <Button
             type="button"
-            variant="outline"
+            variant="secondary"
             size="sm"
             onClick={() => window.print()}
           >
@@ -379,7 +379,7 @@ export function SalesOrderDetail({
                     Approve
                   </Button>
                   <Button
-                    variant="destructive"
+                    variant="primary" tone="critical"
                     onClick={() => handleApproval("reject")}
                     disabled={busy}
                   >
@@ -390,7 +390,7 @@ export function SalesOrderDetail({
               {canFulfill ? (
                 <>
                   <Button
-                    variant="outline"
+                    variant="secondary"
                     onClick={() => setDeliveryOpen(true)}
                     disabled={busy}
                   >
@@ -400,7 +400,7 @@ export function SalesOrderDetail({
                     Create invoice
                   </Button>
                   <Button
-                    variant="outline"
+                    variant="secondary"
                     onClick={() => setAdvanceOpen(true)}
                     disabled={busy}
                   >
@@ -410,7 +410,7 @@ export function SalesOrderDetail({
               ) : null}
               {!["cancelled", "closed", "invoiced"].includes(order.status) ? (
                 <Button
-                  variant="destructive-outline"
+                  variant="secondary" tone="critical"
                   onClick={() => setCancelOpen(true)}
                   disabled={busy}
                 >
@@ -509,7 +509,7 @@ export function SalesOrderDetail({
               l.targetType === "invoice" || l.targetType === "receipt" ? (
                 <Button
                   key={l.id}
-                  variant="outline"
+                  variant="secondary"
                   size="sm"
                   render={<Link href={hrefFor(`/vouchers/${l.targetId}`)} />}
                 >
@@ -555,7 +555,7 @@ export function SalesOrderDetail({
             ))}
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setDeliveryOpen(false)}>
+            <Button variant="secondary" onClick={() => setDeliveryOpen(false)}>
               Cancel
             </Button>
             <Button onClick={handleDelivery} disabled={busy}>
@@ -595,7 +595,7 @@ export function SalesOrderDetail({
             ))}
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setInvoiceOpen(false)}>
+            <Button variant="secondary" onClick={() => setInvoiceOpen(false)}>
               Cancel
             </Button>
             <Button onClick={handleInvoice} disabled={busy}>
@@ -624,7 +624,7 @@ export function SalesOrderDetail({
             />
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setAdvanceOpen(false)}>
+            <Button variant="secondary" onClick={() => setAdvanceOpen(false)}>
               Cancel
             </Button>
             <Button onClick={handleAdvance} disabled={busy}>
@@ -653,11 +653,11 @@ export function SalesOrderDetail({
             />
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setCancelOpen(false)}>
+            <Button variant="secondary" onClick={() => setCancelOpen(false)}>
               Back
             </Button>
             <Button
-              variant="destructive"
+              variant="primary" tone="critical"
               onClick={handleCancel}
               disabled={busy}
             >

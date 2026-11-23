@@ -947,8 +947,8 @@ export function OverviewTab() {
               {isHsnAi && (
                 <Button
                   type="button"
-                  variant="ghost"
-                  size="icon-xs"
+                  variant="tertiary"
+                  size="icon"
                   onClick={() =>
                     dispatch({
                       type: "SET_FIELD",
@@ -979,8 +979,8 @@ export function OverviewTab() {
                     <Button
                       key={s.code}
                       type="button"
-                      size="xs"
-                      variant={isActive ? "solid" : "outline"}
+                      size="sm"
+                      variant={isActive ? "primary" : "secondary"}
                       onClick={() =>
                         dispatch({
                           type: "APPLY_SUGGESTION",
@@ -1096,7 +1096,7 @@ export function OverviewTab() {
                     key={rate}
                     type="button"
                     size="sm"
-                    variant={isSelected ? "solid" : "outline"}
+                    variant={isSelected ? "primary" : "secondary"}
                     onClick={() =>
                       dispatch({
                         type: "SET_FIELD",

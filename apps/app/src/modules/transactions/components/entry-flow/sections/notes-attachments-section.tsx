@@ -176,7 +176,7 @@ export function NotesAttachmentsSection({
             <div className="voucher-no-print flex items-center gap-1">
               <Button
                 type="button"
-                variant="ghost"
+                variant="tertiary"
                 size="sm"
                 onClick={() =>
                   onNarrationChange(narration ? `${narration}\n• ` : "• ")
@@ -188,7 +188,7 @@ export function NotesAttachmentsSection({
               </Button>
               <Button
                 type="button"
-                variant="ghost"
+                variant="tertiary"
                 size="sm"
                 onClick={() =>
                   onNarrationChange(
@@ -226,7 +226,7 @@ export function NotesAttachmentsSection({
                 <Button
                   key={s.label}
                   type="button"
-                  variant="ghost"
+                  variant="tertiary"
                   size="sm"
                   onClick={() => onTermsChange(s.text)}
                 >
@@ -314,7 +314,7 @@ export function NotesAttachmentsSection({
                   </div>
                   <Button
                     type="button"
-                    variant="ghost"
+                    variant="tertiary"
                     size="sm"
                     onClick={() =>
                       onAttachmentsChange(

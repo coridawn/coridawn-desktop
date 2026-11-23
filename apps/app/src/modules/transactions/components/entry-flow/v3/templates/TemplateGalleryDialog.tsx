@@ -84,8 +84,8 @@ export function TemplateGalleryDialog({
               <Button
                 key={cat.id}
                 type="button"
-                variant={categoryFilter === cat.id ? "default" : "outline"}
-                size="xs"
+                variant={categoryFilter === cat.id ? "primary" : "secondary"}
+                size="sm"
                 onClick={() => setCategoryFilter(cat.id)}
                 className="h-control-compact text-caption whitespace-nowrap"
               >
@@ -218,8 +218,8 @@ export function TemplateGalleryDialog({
 
                   <Button
                     type="button"
-                    variant={isSelected ? "secondary" : "ghost"}
-                    size="xs"
+                    variant={isSelected ? "secondary" : "tertiary"}
+                    size="sm"
                     className="h-control-compact text-caption font-medium"
                   >
                     {isSelected ? "Active Template" : "Use Template"}

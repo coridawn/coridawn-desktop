@@ -509,11 +509,11 @@
   --color-brand-accent-inverted: #ffffff;
   --color-brand-accent-hover: #115e59;
   --color-brand-accent-active: #042f2e;
-  --color-bg-surface-tertiary: #f1f2f4;
+  --color-bg-surface-tertiary: #ffffff;
   --color-bg-surface-tooltip: #0a0a0a;
   --color-bg-surface-tooltip-foreground: #eeeeee;
   --color-bg-surface-popover-inverse: #202223;
-  --color-bg-fill-tertiary: #f1f2f4;
+  --color-bg-fill-tertiary: #ffffff;
   --color-onboarding-from: #071416;
   --color-onboarding-to: #02090a;
   --color-auth-pill: #283133;
@@ -1155,13 +1155,13 @@
   --nav-active: rgba(255, 255, 255, 0.12);
   --nav-item-active: rgba(255, 255, 255, 0.12);
   --nav-item-hover: rgba(255, 255, 255, 0.06);
-  --background: #f1f2f4;
+  --background: #ffffff;
   --frame-gutter: 0.5rem; /* 8px */
 
-  /* Layer 1 (Polaris #f1f2f4 Admin Page Frame Canvas — ALWAYS LIGHT) */
-  --frame-bg: #f1f2f4;
+  /* Layer 1 (Polaris #ffffff Admin Page Frame Canvas — ALWAYS LIGHT) */
+  --frame-bg: #ffffff;
   --frame-text: #303030;
-  --page-bg: #f1f2f4;
+  --page-bg: #ffffff;
   --surface: #ffffff;
   --surface-secondary: #f7f7f7;
   --surface-subdued: #f7f7f7;
@@ -1180,7 +1180,7 @@
   --paper-label: var(--paper-foreground);
   --paper-border: #e3e1da;
   --paper-accent: #f4f2ec;
-  --desk: #f1f2f4;
+  --desk: #ffffff;
   --desk-foreground: #1a1a1a;
 
   /* Layer 2 (Cards, Tables, Surfaces) */
@@ -1304,13 +1304,13 @@
   --p-motion-keyframes-bounce: toast-success-odd;
   --p-motion-keyframes-pulse: fade-in;
 
-  --p-color-bg: #f1f2f4;
+  --p-color-bg: #ffffff;
   --p-color-bg-surface: #ffffff;
   --p-color-bg-surface-secondary: #f7f7f7;
   --p-color-bg-surface-secondary-hover: #efefef;
   --p-color-bg-surface-secondary-active: #e6e6e6;
   --p-color-bg-surface-secondary-selected: #ebebeb;
-  --p-color-bg-surface-tertiary: #f1f2f4;
+  --p-color-bg-surface-tertiary: #ffffff;
   --p-color-bg-surface-hover: #f7f7f7;
   --p-color-bg-surface-active: #ebebeb;
   --p-color-bg-surface-selected: #ebebeb;
@@ -1332,7 +1332,7 @@
   --p-color-bg-fill-disabled: rgba(0, 0, 0, 0.05);
   --p-color-bg-fill-secondary: #ebebeb;
   --p-color-bg-fill-secondary-active: #d6d6d6;
-  --p-color-bg-fill-tertiary: #f1f2f4;
+  --p-color-bg-fill-tertiary: #ffffff;
   --p-color-bg-fill-tertiary-hover: #e6e8ec;
   --p-color-bg-fill-tertiary-active: #dce0e6;
   --p-color-bg-fill-selected: #ebebeb;

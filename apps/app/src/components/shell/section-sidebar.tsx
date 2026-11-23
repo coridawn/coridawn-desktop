@@ -202,7 +202,7 @@ export function SectionSidebar(): React.ReactElement | null {
         <div className="flex items-center -mx-1">
           <Button
             type="button"
-            variant="ghost"
+            variant="tertiary"
             size="sm"
             onClick={leaveSection}
             aria-label={`${parent.title} — Back`}

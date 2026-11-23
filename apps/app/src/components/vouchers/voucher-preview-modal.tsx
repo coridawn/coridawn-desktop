@@ -175,7 +175,7 @@ export function VoucherPreviewModal({
         <DialogFooter className="flex justify-end gap-2">
           <Button
             type="button"
-            variant="outline"
+            variant="secondary"
             size="sm"
             onClick={() => onOpenChange(false)}
             disabled={isPosting}
@@ -184,13 +184,15 @@ export function VoucherPreviewModal({
           </Button>
           <Button
             type="button"
+            variant="primary"
             size="sm"
             onClick={onConfirmPost}
-            disabled={!preview.isBalanced || isPosting}
+            disabled={!preview.isBalanced}
+            loading={isPosting}
             className="gap-1.5"
           >
             <CheckIcon className="size-4" />
-            <span>{isPosting ? "Posting to Books..." : "Post to Books"}</span>
+            <span>Post to Books</span>
           </Button>
         </DialogFooter>
       </DialogPopup>

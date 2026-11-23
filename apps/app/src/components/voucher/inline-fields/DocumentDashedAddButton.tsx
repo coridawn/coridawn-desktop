@@ -24,7 +24,7 @@ export function DocumentDashedAddButton({
     <Button
       id={id}
       type="button"
-      variant="ghost-outline"
+      variant="tertiary"
       data-testid={dataTestId}
       onClick={onClick}
       className={cn(
@@ -63,8 +63,8 @@ export function PolarisActionPill({
     <Button
       id={id}
       type="button"
-      variant="ghost"
-      size="xs"
+      variant="tertiary"
+      size="sm"
       data-testid={dataTestId}
       onClick={onClick}
       className={cn(

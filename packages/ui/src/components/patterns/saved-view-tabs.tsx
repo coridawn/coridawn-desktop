@@ -172,7 +172,7 @@ export function SavedViewTabs({
                   autoFocus
                   aria-label="Rename view"
                 />
-                <Button type="submit" size="xs" variant="secondary">
+                <Button type="submit" size="sm" variant="secondary">
                   Save
                 </Button>
               </form>
@@ -187,7 +187,7 @@ export function SavedViewTabs({
                 aria-selected={isActive}
                 data-active={isActive ? "" : undefined}
                 size="sm"
-                variant={isActive ? "default" : "ghost"}
+                variant={isActive ? "primary" : "tertiary"}
                 onClick={() => onValueChange(tab.id)}
                 className={cn(
                   "px-2.5 font-medium shadow-none transition-colors",
@@ -210,8 +210,8 @@ export function SavedViewTabs({
                 <span role="none" className="inline-flex items-center gap-0.5">
                   <Button
                     type="button"
-                    size="icon-xs"
-                    variant="ghost"
+                    size="icon"
+                    variant="tertiary"
                     aria-label={`Rename view ${tab.label}`}
                     onClick={() => {
                       setRenamingId(tab.id);
@@ -222,8 +222,8 @@ export function SavedViewTabs({
                   </Button>
                   <Button
                     type="button"
-                    size="icon-xs"
-                    variant="ghost"
+                    size="icon"
+                    variant="tertiary"
                     aria-label={`Delete view ${tab.label}`}
                     onClick={(e) => handleDelete(tab.id, e)}
                   >
@@ -242,7 +242,7 @@ export function SavedViewTabs({
             <Button
               type="button"
               size="sm"
-              variant="ghost"
+              variant="tertiary"
               aria-label="Save view"
               title="Save current filters as a view"
               className="px-2.5 text-muted-foreground hover:text-foreground"
@@ -267,13 +267,13 @@ export function SavedViewTabs({
             <div className="flex items-center justify-end gap-1.5">
               <Button
                 type="button"
-                size="xs"
-                variant="ghost"
+                size="sm"
+                variant="tertiary"
                 onClick={() => setSaveOpen(false)}
               >
                 Cancel
               </Button>
-              <Button type="submit" size="xs" variant="secondary">
+              <Button type="submit" size="sm" variant="secondary">
                 Save view
               </Button>
             </div>

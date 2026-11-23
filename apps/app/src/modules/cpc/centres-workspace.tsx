@@ -731,8 +731,8 @@ export function CentresWorkspace({
             {hasChildren ? (
               <Button
                 type="button"
-                variant="ghost"
-                size="icon-xs"
+                variant="tertiary"
+                size="icon"
                 aria-label={isExpanded ? "Collapse" : "Expand"}
                 onClick={(e) => {
                   e.stopPropagation();
@@ -890,7 +890,7 @@ export function CentresWorkspace({
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button
-            variant="outline"
+            variant="secondary"
             size="sm"
             render={<Link href="/accounting/cost-centres/wizard" />}
           >
@@ -898,7 +898,7 @@ export function CentresWorkspace({
           </Button>
           <Button
             type="button"
-            variant="outline"
+            variant="secondary"
             size="sm"
             onClick={() => setImportOpen(true)}
           >
@@ -908,7 +908,7 @@ export function CentresWorkspace({
           {canManage && (
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               size="sm"
               onClick={() => void openAccessControl()}
             >
@@ -1001,7 +1001,7 @@ export function CentresWorkspace({
                       {canManage && (
                         <Button
                           type="button"
-                          variant="outline"
+                          variant="secondary"
                           size="sm"
                           onClick={() => setNewCatOpen(true)}
                         >
@@ -1016,7 +1016,7 @@ export function CentresWorkspace({
               <div className="flex items-center gap-2">
                 <Button
                   type="button"
-                  variant="ghost"
+                  variant="tertiary"
                   size="sm"
                   onClick={() => setExpandedIds(new Set(rows.map((r) => r.id)))}
                 >
@@ -1024,7 +1024,7 @@ export function CentresWorkspace({
                 </Button>
                 <Button
                   type="button"
-                  variant="ghost"
+                  variant="tertiary"
                   size="sm"
                   onClick={() => setExpandedIds(new Set())}
                 >
@@ -1033,7 +1033,7 @@ export function CentresWorkspace({
                 <Popover>
                   <PopoverTrigger
                     render={
-                      <Button type="button" variant="outline" size="sm" />
+                      <Button type="button" variant="secondary" size="sm" />
                     }
                   >
                     <SlidersIcon className="size-3.5" aria-hidden="true" />
@@ -1082,24 +1082,24 @@ export function CentresWorkspace({
                   </span>
                   <Button
                     type="button"
-                    size="xs"
-                    variant="outline"
+                    size="sm"
+                    variant="secondary"
                     onClick={() => handleBulkAction("block")}
                   >
                     Block
                   </Button>
                   <Button
                     type="button"
-                    size="xs"
-                    variant="outline"
+                    size="sm"
+                    variant="secondary"
                     onClick={() => handleBulkAction("close")}
                   >
                     Close
                   </Button>
                   <Button
                     type="button"
-                    size="xs"
-                    variant="outline"
+                    size="sm"
+                    variant="secondary"
                     onClick={() => setMoveOpen(true)}
                   >
                     Move under parent…
@@ -1253,7 +1253,7 @@ export function CentresWorkspace({
                     <Button
                       type="button"
                       size="sm"
-                      variant="outline"
+                      variant="secondary"
                       onClick={() => openCreate(detailRow.id)}
                     >
                       Add child
@@ -1262,7 +1262,7 @@ export function CentresWorkspace({
                   <Button
                     type="button"
                     size="sm"
-                    variant="outline"
+                    variant="secondary"
                     onClick={() => setArchiveTarget(detailRow)}
                   >
                     {impact?.canHardDelete ? "Delete" : "Close / Archive"}
@@ -1441,7 +1441,7 @@ export function CentresWorkspace({
             <div className="flex justify-end gap-2 pt-2">
               <Button
                 type="button"
-                variant="outline"
+                variant="secondary"
                 onClick={() => setEditOpen(false)}
               >
                 Cancel
@@ -1476,14 +1476,14 @@ export function CentresWorkspace({
           <AlertDialogFooter>
             <AlertDialogClose
               render={
-                <Button type="button" variant="outline" disabled={saving} />
+                <Button type="button" variant="secondary" disabled={saving} />
               }
             >
               Cancel
             </AlertDialogClose>
             <Button
               type="button"
-              variant="destructive"
+              variant="primary" tone="critical"
               disabled={saving}
               onClick={confirmArchiveOrDelete}
             >
@@ -1527,7 +1527,7 @@ export function CentresWorkspace({
             </SelectContent>
           </Select>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setMoveOpen(false)}>
+            <Button variant="secondary" onClick={() => setMoveOpen(false)}>
               Cancel
             </Button>
             <Button
@@ -1563,7 +1563,7 @@ export function CentresWorkspace({
                 <Button
                   type="button"
                   size="sm"
-                  variant="outline"
+                  variant="secondary"
                   onClick={handleDownloadTemplate}
                 >
                   <DownloadIcon className="size-3.5" aria-hidden="true" />
@@ -1572,7 +1572,7 @@ export function CentresWorkspace({
                 <Button
                   type="button"
                   size="sm"
-                  variant="outline"
+                  variant="secondary"
                   onClick={handleExportCsv}
                 >
                   <DownloadIcon className="size-3.5" aria-hidden="true" />
@@ -1607,8 +1607,8 @@ export function CentresWorkspace({
                       ))}
                       <Button
                         type="button"
-                        size="xs"
-                        variant="outline"
+                        size="sm"
+                        variant="secondary"
                         onClick={() =>
                           downloadTextFile(
                             "import-errors.csv",
@@ -1626,7 +1626,7 @@ export function CentresWorkspace({
               <DialogFooter>
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="secondary"
                   disabled={!csvText.trim()}
                   onClick={handleDryRunCsv}
                 >
@@ -1647,7 +1647,7 @@ export function CentresWorkspace({
                 <Button
                   type="button"
                   size="sm"
-                  variant="outline"
+                  variant="secondary"
                   className="self-start"
                   onClick={async () => {
                     const res = await exportTallyCostCentresXmlAction();
@@ -1728,7 +1728,7 @@ export function CentresWorkspace({
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setNewCatOpen(false)}>
+            <Button variant="secondary" onClick={() => setNewCatOpen(false)}>
               Cancel
             </Button>
             <Button
@@ -1899,7 +1899,7 @@ export function CentresWorkspace({
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setAccessOpen(false)}>
+            <Button variant="secondary" onClick={() => setAccessOpen(false)}>
               Cancel
             </Button>
             <Button

@@ -96,7 +96,7 @@ export function DraftConfirmationCard({
           <CheckIcon className="size-4 text-badge-success-foreground" />
           Draft confirmed and queued for posting.
         </span>
-        <Button size="xs" variant="outline" render={<Link href={reviewUrl} />}>
+        <Button size="sm" variant="secondary" render={<Link href={reviewUrl} />}>
           View Record
         </Button>
       </div>
@@ -259,8 +259,8 @@ export function DraftConfirmationCard({
         {actions.includes("discard") && (
           <Button
             type="button"
-            size="xs"
-            variant="ghost"
+            size="sm"
+            variant="tertiary"
             onClick={handleDiscard}
             className="text-muted-foreground hover:text-destructive"
           >
@@ -270,8 +270,8 @@ export function DraftConfirmationCard({
         )}
         {actions.includes("edit") && (
           <Button
-            size="xs"
-            variant="outline"
+            size="sm"
+            variant="secondary"
             render={<Link href={reviewUrl} />}
           >
             <ExternalLinkIcon className="size-3.5 mr-1" />
@@ -279,7 +279,7 @@ export function DraftConfirmationCard({
           </Button>
         )}
         {actions.includes("approve") && (
-          <Button type="button" size="xs" primaryCta onClick={handleApprove}>
+          <Button type="button" size="sm" primaryCta onClick={handleApprove}>
             <CheckIcon className="size-3.5 mr-1" />
             Approve and Post
           </Button>

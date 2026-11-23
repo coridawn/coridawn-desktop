@@ -722,10 +722,10 @@ export function AllocationEditorPopover({
             type="button"
             variant={
               triggerVariant === "button" || !hasAssignment
-                ? "outline"
+                ? "secondary"
                 : "secondary"
             }
-            size="xs"
+            size="sm"
             disabled={disabled}
             data-testid="line-allocation-trigger"
             className="gap-1.5 font-normal"
@@ -781,8 +781,8 @@ export function AllocationEditorPopover({
             {(suggestedCostCentreId || suggestedProfitCentreId) && (
               <Button
                 type="button"
-                size="xs"
-                variant="outline"
+                size="sm"
+                variant="secondary"
                 onClick={handleApplySuggestion}
                 title={suggestionLabel ?? undefined}
                 className="gap-1"
@@ -956,8 +956,8 @@ export function AllocationEditorPopover({
                           </span>
                           <Button
                             type="button"
-                            size="icon-xs"
-                            variant="ghost"
+                            size="icon"
+                            variant="tertiary"
                             disabled={currentCatState.rows.length <= 2}
                             onClick={() =>
                               setCatState((prev) => ({
@@ -980,8 +980,8 @@ export function AllocationEditorPopover({
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
                   <Button
                     type="button"
-                    size="xs"
-                    variant="ghost"
+                    size="sm"
+                    variant="tertiary"
                     onClick={() =>
                       setCatState((prev) => ({
                         ...prev,
@@ -1058,8 +1058,8 @@ export function AllocationEditorPopover({
                   {currentCatState.mode !== "single" && !saveTplOpen && (
                     <Button
                       type="button"
-                      size="xs"
-                      variant="ghost"
+                      size="sm"
+                      variant="tertiary"
                       onClick={() => setSaveTplOpen(true)}
                     >
                       Save as template
@@ -1079,8 +1079,8 @@ export function AllocationEditorPopover({
                   />
                   <Button
                     type="button"
-                    size="xs"
-                    variant="outline"
+                    size="sm"
+                    variant="secondary"
                     onClick={handleSaveTemplate}
                   >
                     Save
@@ -1114,8 +1114,8 @@ export function AllocationEditorPopover({
           <div className="flex items-center justify-between gap-2 border-t border-border pt-2">
             <Button
               type="button"
-              size="xs"
-              variant="ghost"
+              size="sm"
+              variant="tertiary"
               onClick={() => {
                 setDraftPcId(null);
                 setByCategoryRows({
@@ -1138,15 +1138,15 @@ export function AllocationEditorPopover({
             <div className="flex items-center gap-1.5">
               <Button
                 type="button"
-                size="xs"
-                variant="outline"
+                size="sm"
+                variant="secondary"
                 onClick={() => setOpen(false)}
               >
                 Cancel
               </Button>
               <Button
                 type="button"
-                size="xs"
+                size="sm"
                 disabled={saving}
                 onClick={handleSubmit}
                 data-testid="allocation-apply-btn"

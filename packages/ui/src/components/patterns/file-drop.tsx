@@ -109,8 +109,8 @@ export function FileDrop({
                 {file.name}
               </span>
               <Button
-                size="icon-xs"
-                variant="ghost"
+                size="icon"
+                variant="tertiary"
                 onClick={(e) => handleRemove(idx, e)}
                 aria-label={`Remove file ${file.name}`}
               >

@@ -353,7 +353,7 @@ export function CpcSetupWizard({ groups }: { groups: AccountGroupRow[] }) {
           </p>
         </div>
         <Button
-          variant="ghost"
+          variant="tertiary"
           size="sm"
           render={<Link href="/settings/cost-profit-centres" />}
         >
@@ -435,7 +435,7 @@ export function CpcSetupWizard({ groups }: { groups: AccountGroupRow[] }) {
                 <Button
                   key={t.id}
                   type="button"
-                  variant={templateId === t.id ? "secondary" : "outline"}
+                  variant={templateId === t.id ? "secondary" : "secondary"}
                   onClick={() => selectTemplate(t.id)}
                   className="flex h-auto flex-col items-start gap-1 whitespace-normal p-3 text-left"
                 >
@@ -456,8 +456,8 @@ export function CpcSetupWizard({ groups }: { groups: AccountGroupRow[] }) {
               <div className="flex items-center gap-2">
                 <Button
                   type="button"
-                  size="xs"
-                  variant="outline"
+                  size="sm"
+                  variant="secondary"
                   onClick={() => addCustomNode("cost_centre")}
                 >
                   <PlusIcon className="size-3.5" aria-hidden="true" />
@@ -465,8 +465,8 @@ export function CpcSetupWizard({ groups }: { groups: AccountGroupRow[] }) {
                 </Button>
                 <Button
                   type="button"
-                  size="xs"
-                  variant="outline"
+                  size="sm"
+                  variant="secondary"
                   onClick={() => addCustomNode("profit_centre")}
                 >
                   <PlusIcon className="size-3.5" aria-hidden="true" />
@@ -522,8 +522,8 @@ export function CpcSetupWizard({ groups }: { groups: AccountGroupRow[] }) {
                     <div className="col-span-1 flex justify-end">
                       <Button
                         type="button"
-                        variant="ghost"
-                        size="icon-xs"
+                        variant="tertiary"
+                        size="icon"
                         aria-label={`Remove ${node.name}`}
                         onClick={() =>
                           setNodes((prev) => prev.filter((_, i) => i !== idx))
@@ -603,7 +603,7 @@ export function CpcSetupWizard({ groups }: { groups: AccountGroupRow[] }) {
         <div className="flex items-center justify-between border-t border-border pt-4">
           <Button
             type="button"
-            variant="outline"
+            variant="secondary"
             disabled={step === 0}
             onClick={() => setStep((s) => Math.max(0, s - 1))}
           >

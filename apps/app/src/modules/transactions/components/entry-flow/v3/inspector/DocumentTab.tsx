@@ -166,7 +166,7 @@ export function DocumentTab({
               {voucherNumber && (
                 <Button
                   type="button"
-                  variant="ghost"
+                  variant="tertiary"
                   size="icon"
                   onClick={handleCopyNumber}
                   className="size-5 text-muted-foreground hover:text-foreground"
@@ -184,8 +184,8 @@ export function DocumentTab({
           {onChangeSeries && (
             <Button
               type="button"
-              variant="outline"
-              size="xs"
+              variant="secondary"
+              size="sm"
               onClick={onChangeSeries}
               className="h-7 text-caption"
             >
@@ -499,7 +499,7 @@ export function DocumentTab({
                 </div>
                 <Button
                   type="button"
-                  variant="ghost"
+                  variant="tertiary"
                   size="icon"
                   onClick={() => handleRemoveAttachment(att.id)}
                   className="size-6 text-muted-foreground hover:text-destructive shrink-0"

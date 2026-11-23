@@ -121,7 +121,7 @@ export function MobileForm({
           {onOpenSettings && (
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               size="sm"
               onClick={onOpenSettings}
               className="h-8 gap-1 text-xs text-foreground"
@@ -132,7 +132,7 @@ export function MobileForm({
           )}
           <Button
             type="button"
-            variant="outline"
+            variant="secondary"
             size="sm"
             onClick={handlePreviewClick}
             className="h-8 gap-1.5 text-xs text-info-foreground"
@@ -207,8 +207,8 @@ export function MobileForm({
                       {onLinesChange && (
                         <Button
                           type="button"
-                          variant="ghost"
-                          size="xs"
+                          variant="tertiary"
+                          size="sm"
                           onClick={() => {
                             const updated = items.filter((_, i) => i !== idx);
                             onLinesChange(updated);
@@ -229,7 +229,7 @@ export function MobileForm({
           {/* Add Item Action Button (44px min tap target) */}
           <Button
             type="button"
-            variant="outline"
+            variant="secondary"
             onClick={handleAddItem}
             className="h-11 min-h-[44px] w-full gap-2 border-solid border-border text-xs font-semibold text-info-foreground"
           >
@@ -263,7 +263,7 @@ export function MobileForm({
         <div className="flex items-center gap-2">
           <Button
             type="button"
-            variant="outline"
+            variant="secondary"
             size="sm"
             onClick={onSaveDraft}
             className="h-11 min-h-[44px] min-w-[44px] px-3.5 text-xs font-medium"
@@ -273,12 +273,14 @@ export function MobileForm({
 
           <Button
             type="button"
+            variant="primary"
             size="sm"
             onClick={onPost}
-            disabled={!canPost || isPosting}
+            disabled={!canPost}
+            loading={isPosting}
             className="h-11 min-h-[44px] min-w-[88px] px-5 bg-info text-primary-foreground hover:bg-info/90 text-xs font-semibold"
           >
-            {isPosting ? "Posting..." : "Post"}
+            Post
           </Button>
         </div>
       </div>

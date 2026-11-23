@@ -327,7 +327,7 @@ export function InlineEntityCombobox({
                     <Button
                       id={id}
                       type="button"
-                      variant="ghost"
+                      variant="tertiary"
                       data-testid="party-selector-trigger"
                       className={cn(
                         "h-auto min-h-0 max-w-full justify-start whitespace-normal rounded-control border-0 bg-transparent px-1.5 py-0.5 -mx-1.5 text-left text-heading-sm text-paper-foreground shadow-none transition-colors hover:bg-paper-accent/70 hover:ring-1 hover:ring-dashed hover:ring-border-strong",
@@ -450,8 +450,8 @@ export function InlineEntityCombobox({
           <div className="voucher-no-print flex flex-wrap items-center gap-x-3 gap-y-1 pl-9.5">
             <Button
               type="button"
-              variant="link"
-              size="xs"
+              variant="tertiary"
+              size="sm"
               onClick={() => setOpen(true)}
               className="h-auto p-0 text-caption font-medium text-info-foreground no-underline hover:underline"
             >
@@ -460,8 +460,8 @@ export function InlineEntityCombobox({
             {handleCreateParty && !isWalkIn && (
               <Button
                 type="button"
-                variant="link"
-                size="xs"
+                variant="tertiary"
+                size="sm"
                 onClick={() => handleCreateParty("")}
                 className="h-auto p-0 text-caption font-medium text-info-foreground no-underline hover:underline"
               >
@@ -470,8 +470,8 @@ export function InlineEntityCombobox({
             )}
             <Button
               type="button"
-              variant="link"
-              size="xs"
+              variant="tertiary"
+              size="sm"
               onClick={() => {
                 handleSelectId("");
                 onBillingAddressChange?.("");
@@ -483,8 +483,8 @@ export function InlineEntityCombobox({
             {showShipToControls && (
               <Button
                 type="button"
-                variant="link"
-                size="xs"
+                variant="tertiary"
+                size="sm"
                 onClick={() => onToggleShipTo?.(!hasShipTo)}
                 className="h-auto p-0 text-caption font-medium text-info-foreground no-underline hover:underline"
               >
@@ -515,7 +515,7 @@ export function InlineEntityCombobox({
                 <Button
                   id={id}
                   type="button"
-                  variant="ghost-outline"
+                  variant="tertiary"
                   data-testid="party-selector-trigger"
                   aria-invalid={resolvedInvalid || Boolean(error)}
                   className={cn(
@@ -580,8 +580,8 @@ export function InlineEntityCombobox({
             {canRepeatLastSale && onRepeatLastSale && (
               <Button
                 type="button"
-                variant="link"
-                size="xs"
+                variant="tertiary"
+                size="sm"
                 onClick={onRepeatLastSale}
                 className="h-auto p-0 text-caption font-medium text-info-foreground no-underline hover:underline"
               >
@@ -684,8 +684,8 @@ function PartyPopoverPopup({
             </span>
             <Button
               type="button"
-              variant="ghost"
-              size="icon-xs"
+              variant="tertiary"
+              size="icon"
               onClick={() => setGstinMode(false)}
               aria-label="Close GSTIN lookup"
             >
@@ -706,7 +706,7 @@ function PartyPopoverPopup({
             />
             <Button
               type="button"
-              variant="ai-solid"
+              variant="primary"
               size="sm"
               disabled={isLookingUp}
               onClick={() => onRunGstinLookup()}
@@ -732,7 +732,7 @@ function PartyPopoverPopup({
           {allowWalkIn && (
             <Button
               type="button"
-              variant="ghost"
+              variant="tertiary"
               onClick={onSelectWalkIn}
               className={cn(
                 "h-auto w-full justify-between rounded-control px-2.5 py-2 text-left font-normal hover:bg-surface-hover",
@@ -760,7 +760,7 @@ function PartyPopoverPopup({
           {allowOwner && (
             <Button
               type="button"
-              variant="ghost"
+              variant="tertiary"
               onClick={onSelectOwner}
               className={cn(
                 "h-auto w-full justify-between rounded-control px-2.5 py-2 text-left font-normal hover:bg-surface-hover",
@@ -813,7 +813,7 @@ function PartyPopoverPopup({
                 )}
                 <Button
                   type="button"
-                  variant="ghost"
+                  variant="tertiary"
                   onClick={() => onSelectParty(party)}
                   className={cn(
                     "h-auto w-full justify-between rounded-control px-2.5 py-2 text-left font-normal hover:bg-surface-hover",
@@ -858,8 +858,8 @@ function PartyPopoverPopup({
         {onOpenCreateParty && (
           <Button
             type="button"
-            variant="ghost"
-            size="xs"
+            variant="tertiary"
+            size="sm"
             onClick={onOpenCreateParty}
             className="h-control-compact rounded-control gap-1.5 text-caption font-semibold text-info-foreground hover:bg-surface"
           >

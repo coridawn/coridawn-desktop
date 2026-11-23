@@ -1485,7 +1485,7 @@ export type ColorPickerTriggerProps = ComponentProps<typeof Button> & {
 /** A shadcn Button that opens the picker. Children replace the swatch, value and chevron. */
 export function ColorPickerTrigger({
   className,
-  variant = "outline",
+  variant = "secondary",
   placeholder,
   children,
   ref,
@@ -1584,7 +1584,7 @@ export function ColorPickerInput({
   };
 
   const swatchProps = {
-    size: "icon-xs" as const,
+    size: "icon" as const,
     disabled: context.disabled,
     "aria-label": context.i18n.labels.openPicker,
     "data-slot": "color-picker-input-trigger",
@@ -2261,8 +2261,8 @@ export type ColorPickerActionProps = ComponentProps<typeof Button>;
  * Renders nothing where the browser has no EyeDropper (Firefox, Safari).
  */
 export function ColorPickerEyeDropper({
-  variant = "ghost",
-  size = "icon-sm",
+  variant = "tertiary",
+  size = "icon",
   onClick,
   children,
   ...props
@@ -2319,8 +2319,8 @@ export type ColorPickerCopyProps = ColorPickerActionProps & {
  */
 export function ColorPickerCopy({
   format,
-  variant = "ghost",
-  size = "icon-sm",
+  variant = "tertiary",
+  size = "icon",
   onClick,
   children,
   ...props
@@ -2363,7 +2363,7 @@ export function ColorPickerCopy({
  * disabling itself on click would drop keyboard focus to the page.
  */
 export function ColorPickerClear({
-  variant = "ghost",
+  variant = "tertiary",
   size = "sm",
   onClick,
   children,
@@ -2656,7 +2656,7 @@ export function ColorPickerFields({
     onFormatChange?.(next);
   };
   const menuProps = {
-    size: "xs" as const,
+    size: "sm" as const,
     disabled: context.disabled,
     "aria-label": `${context.i18n.labels.format}, ${FORMAT_LABELS[shown]}`,
     "data-slot": "color-picker-format-trigger",

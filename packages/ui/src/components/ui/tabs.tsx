@@ -85,7 +85,7 @@ export function TabsTab({
   return (
     <TabsPrimitive.Tab
       className={cn(
-        "relative flex shrink-0 in-data-[variant=default]:grow cursor-pointer items-center justify-center whitespace-nowrap rounded-full border-0 font-medium text-label outline-none transition-[color,background-color,box-shadow] hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-disabled:pointer-events-none data-[orientation=vertical]:w-full data-[orientation=vertical]:justify-start data-active:text-foreground in-data-[variant=underline]:data-active:text-primary data-disabled:opacity-50",
+        "relative flex shrink-0 in-data-[variant=default]:grow cursor-pointer items-center justify-center min-w-0 max-w-full overflow-hidden truncate whitespace-nowrap rounded-full border-0 font-medium text-label outline-none transition-[color,background-color,box-shadow] hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-disabled:pointer-events-none data-[orientation=vertical]:w-full data-[orientation=vertical]:justify-start data-active:text-foreground in-data-[variant=underline]:data-active:text-primary data-disabled:opacity-50",
         segmentedControlItemLayoutClassName,
         segmentedControlItemSizeClassNames[resolvedSize],
         className,

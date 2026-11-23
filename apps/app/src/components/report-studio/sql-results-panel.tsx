@@ -324,8 +324,8 @@ export function SqlResultsPanel({
 
           <Button
             type="button"
-            size="xs"
-            variant="outline"
+            size="sm"
+            variant="secondary"
             disabled={!result || result.rows.length === 0}
             onClick={handleExportCsv}
           >
@@ -334,8 +334,8 @@ export function SqlResultsPanel({
           </Button>
           <Button
             type="button"
-            size="xs"
-            variant="outline"
+            size="sm"
+            variant="secondary"
             disabled={!result || result.rows.length === 0}
             onClick={handleExportJson}
           >
@@ -353,8 +353,8 @@ export function SqlResultsPanel({
             <AlertAction>
               <Button
                 type="button"
-                size="xs"
-                variant="outline"
+                size="sm"
+                variant="secondary"
                 onClick={onRetry}
               >
                 <RefreshCwIcon className="size-3" aria-hidden="true" />
@@ -396,7 +396,7 @@ export function SqlResultsPanel({
               <Button
                 type="button"
                 size="sm"
-                variant="outline"
+                variant="secondary"
                 onClick={onLoadStarter}
               >
                 <BarChart3Icon className="size-3.5" aria-hidden="true" />

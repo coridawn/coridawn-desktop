@@ -342,8 +342,8 @@ export function LineTable({
                   />
                   <Button
                     type="button"
-                    variant="ghost"
-                    size="icon-xs"
+                    variant="tertiary"
+                    size="icon"
                     onClick={() => handleRemoveLine(idx)}
                     aria-label="Remove line"
                     className="opacity-0 group-hover:opacity-100 text-paper-muted hover:text-destructive voucher-no-print"
@@ -576,8 +576,8 @@ export function LineTable({
                         {selectedItem && (
                           <Button
                             type="button"
-                            variant="ghost"
-                            size="icon-xs"
+                            variant="tertiary"
+                            size="icon"
                             onClick={() => handleClearStockItem(idx)}
                             aria-label="Clear selected catalog item"
                             className="shrink-0 opacity-0 group-hover:opacity-100 text-paper-muted hover:text-paper-foreground voucher-no-print"
@@ -652,8 +652,8 @@ export function LineTable({
                         <div className="mt-1 voucher-no-print">
                           <Button
                             type="button"
-                            variant="ghost"
-                            size="xs"
+                            variant="tertiary"
+                            size="sm"
                             onClick={() =>
                               handleApplyAiHsnSuggestion(
                                 idx,
@@ -803,8 +803,8 @@ export function LineTable({
                     <div className="flex items-center justify-end gap-0.5 opacity-0 transition-opacity duration-150 group-hover:opacity-100 focus-within:opacity-100">
                       <Button
                         type="button"
-                        variant="ghost"
-                        size="icon-xs"
+                        variant="tertiary"
+                        size="icon"
                         onClick={() => handleDuplicateLine(idx)}
                         aria-label={`Duplicate line ${idx + 1}`}
                       >
@@ -812,8 +812,8 @@ export function LineTable({
                       </Button>
                       <Button
                         type="button"
-                        variant="ghost-destructive"
-                        size="icon-xs"
+                        variant="tertiary" tone="critical"
+                        size="icon"
                         onClick={() => handleRemoveLine(idx)}
                         aria-label={`Delete line ${idx + 1}`}
                       >
