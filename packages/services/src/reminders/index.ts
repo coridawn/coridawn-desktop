@@ -168,7 +168,7 @@ export async function processDueVoucherReminders(deps?: {
         SELECT DISTINCT company_id::text AS company_id
         FROM voucher_reminder_job
         WHERE status = 'queued'
-          AND scheduled_for <= ${now.toISOString()}::timestamp
+          AND scheduled_for <= ${now.toISOString()}::timestamptz
         LIMIT 50
       `.catch(() => [{ company_id: "00000000-0000-0000-0000-000000000000" }]);
 
@@ -206,7 +206,7 @@ export async function processDueVoucherReminders(deps?: {
       JOIN voucher v ON v.id = j.voucher_id
       JOIN company c ON c.id = j.company_id
       WHERE j.status = 'queued'
-        AND j.scheduled_for <= ${now.toISOString()}::timestamp
+        AND j.scheduled_for <= ${now.toISOString()}::timestamptz
       ORDER BY j.scheduled_for ASC
       FOR UPDATE OF j SKIP LOCKED
       LIMIT 50
@@ -233,14 +233,14 @@ export async function processDueVoucherReminders(deps?: {
         FROM voucher_reminder_job
         WHERE voucher_id = ${job.voucherId}::uuid
           AND status = 'sent'
-          AND sent_at > (${now.toISOString()}::timestamp - INTERVAL '24 hours')
+          AND sent_at > (${now.toISOString()}::timestamptz - INTERVAL '24 hours')
       `);
 
         if (Number(recentSent[0]?.count ?? "0") > 0) {
           // Reschedule for 24 hours later
           await tx.execute(sql`
           UPDATE voucher_reminder_job
-          SET scheduled_for = ${now.toISOString()}::timestamp + INTERVAL '24 hours'
+          SET scheduled_for = ${now.toISOString()}::timestamptz + INTERVAL '24 hours'
           WHERE id = ${job.id}::uuid
         `);
           skippedCount++;
@@ -260,7 +260,7 @@ export async function processDueVoucherReminders(deps?: {
           // Mark as sent
           await tx.execute(sql`
           UPDATE voucher_reminder_job
-          SET status = 'sent', sent_at = ${now.toISOString()}::timestamp, error = NULL
+          SET status = 'sent', sent_at = ${now.toISOString()}::timestamptz, error = NULL
           WHERE id = ${job.id}::uuid
         `);
           processedCount++;

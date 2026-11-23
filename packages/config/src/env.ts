@@ -20,6 +20,19 @@ export const PRODUCTION_AUTH_ENV_VARS = [
   "GOOGLE_CLIENT_SECRET",
 ] as const;
 
+export const BILLING_SUBSCRIPTION_ENV_VARS = [
+  "BILLING_ENABLED",
+  "BILLING_PROVIDER",
+  "CASHFREE_ENV",
+  "CASHFREE_APP_ID",
+  "CASHFREE_SECRET_KEY",
+  "CASHFREE_SUBSCRIPTIONS_ENV",
+  "CASHFREE_SUBSCRIPTIONS_CLIENT_ID",
+  "CASHFREE_SUBSCRIPTIONS_CLIENT_SECRET",
+  "CASHFREE_WEBHOOK_SECRET",
+  "CASHFREE_ALLOW_MOCK",
+] as const;
+
 export function validateBootEnv(
   env: Record<string, string | undefined> = process.env,
 ): EnvValidationResult {

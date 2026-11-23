@@ -1069,6 +1069,10 @@ export function createTransactionService(deps?: {
     const primaryCat = await ensurePrimaryCategoryInTx(tx, scope.companyId);
     const unassignedPcId = await ensureUnassignedPcInTx(tx, scope.companyId);
 
+    const referencedAccountIds = Array.from(
+      new Set(posting.lines.map((l) => l.accountId).filter(Boolean)),
+    );
+
     const [groupRows, accountRows, ccRows, pcRows, ccAccess, pcAccess] =
       await Promise.all([
         tx.execute<{
@@ -1087,26 +1091,32 @@ export function createTransactionService(deps?: {
           FROM account_group
           WHERE company_id = ${scope.companyId}::uuid
         `),
-        tx.execute<{
-          id: string;
-          name: string;
-          account_group_id: string;
-          nature: string;
-          is_party: boolean;
-          is_system: boolean;
-          cost_centre_mode_override: string | null;
-          profit_centre_mode_override: string | null;
-          default_cost_centre_id: string | null;
-          default_profit_centre_id: string | null;
-        }>(sql`
-          SELECT a.id::text, a.name, a.account_group_id::text, g.nature,
-            a.is_party, a.is_system,
-            a.cost_centre_mode_override, a.profit_centre_mode_override,
-            a.default_cost_centre_id::text, a.default_profit_centre_id::text
-          FROM account a
-          JOIN account_group g ON g.id = a.account_group_id
-          WHERE a.company_id = ${scope.companyId}::uuid
-        `),
+        referencedAccountIds.length === 0
+          ? Promise.resolve([])
+          : tx.execute<{
+              id: string;
+              name: string;
+              account_group_id: string;
+              nature: string;
+              is_party: boolean;
+              is_system: boolean;
+              cost_centre_mode_override: string | null;
+              profit_centre_mode_override: string | null;
+              default_cost_centre_id: string | null;
+              default_profit_centre_id: string | null;
+            }>(sql`
+              SELECT a.id::text, a.name, a.account_group_id::text, g.nature,
+                a.is_party, a.is_system,
+                a.cost_centre_mode_override, a.profit_centre_mode_override,
+                a.default_cost_centre_id::text, a.default_profit_centre_id::text
+              FROM account a
+              JOIN account_group g ON g.id = a.account_group_id
+              WHERE a.company_id = ${scope.companyId}::uuid
+                AND a.id IN (${sql.join(
+                  referencedAccountIds.map((id) => sql`${id}::uuid`),
+                  sql`, `,
+                )})
+            `),
         tx.execute<{
           id: string;
           name: string;

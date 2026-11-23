@@ -100,8 +100,11 @@ describe("Voucher Reminders Engine (Phase V6)", () => {
       }
       const testVoucher = voucherRows[0];
 
-      // Schedule reminders for this voucher
+      // Schedule reminders for this voucher (clear prior test runs first)
       await withTenantTx(pgSql, companyId, userId, async (tx) => {
+        await tx.execute(
+          sql`DELETE FROM voucher_reminder_job WHERE voucher_id = ${testVoucher.id}::uuid`,
+        );
         const result = await scheduleVoucherRemindersInTx(tx, scope, {
           voucherId: testVoucher.id,
           voucherNumber: testVoucher.voucher_number,

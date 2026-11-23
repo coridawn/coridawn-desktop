@@ -44,7 +44,10 @@ const payloadSchema = z.object({
 });
 
 export async function GET() {
-  if (process.env.NODE_ENV === "production") {
+  if (
+    process.env.NODE_ENV === "production" &&
+    process.env.ALLOW_DEV_ROUTES !== "true"
+  ) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
   try {
@@ -56,7 +59,10 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  if (process.env.NODE_ENV === "production") {
+  if (
+    process.env.NODE_ENV === "production" &&
+    process.env.ALLOW_DEV_ROUTES !== "true"
+  ) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
