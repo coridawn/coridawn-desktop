@@ -719,3 +719,4 @@ export * from "./universal-reader";
 export * from "./field-mapper";
 export * from "./google-sheets";
 export * from "./smart-template";
+export * from "./exceljs-templates";

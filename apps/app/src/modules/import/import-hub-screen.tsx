@@ -3,11 +3,6 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useTable, type ColumnDef } from "@tanstack/react-table";
-import type {
-  ImportTemplateKind,
-  NormalizedCsvRow,
-} from "@indisoftpro/importers";
 import {
   Alert,
   AlertDescription,
@@ -22,16 +17,6 @@ import {
   CardPanel,
   CardTitle,
 } from "@indisoftpro/ui/components/patterns";
-import {
-  DataGrid,
-  DataGridContainer,
-  dataGridFeatures,
-  type DataGridFeatures,
-} from "@indisoftpro/ui/components/reui/data-grid/data-grid";
-import { DataGridColumnHeader } from "@indisoftpro/ui/components/reui/data-grid/data-grid-column-header";
-import { DataGridPagination } from "@indisoftpro/ui/components/reui/data-grid/data-grid-pagination";
-import { DataGridScrollArea } from "@indisoftpro/ui/components/reui/data-grid/data-grid-scroll-area";
-import { DataGridTable } from "@indisoftpro/ui/components/reui/data-grid/data-grid-table";
 import { FileUpload } from "@indisoftpro/ui/components/ui/file-upload";
 import { DateField } from "@indisoftpro/ui/components/patterns/date-field";
 import { Input } from "@indisoftpro/ui/components/ui/input";
@@ -53,22 +38,19 @@ import {
 import {
   ArrowRightIcon,
   BoxesIcon,
-  DownloadIcon,
   FileTextIcon,
   RefreshCwIcon,
   SpreadsheetIcon,
+  UndoIcon,
   UploadIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { EmptyScene } from "@/components/patterns/empty-scene";
 import {
-  commitSpreadsheetImportAction,
-  downloadImportTemplateAction,
-  downloadSmartXlsxTemplateAction,
   exportTallyDayBookAction,
-  previewSpreadsheetImportAction,
+  rollbackImportJobAction,
   type ImportHubJobSummary,
 } from "@/app/(shell)/import/actions";
-import { UniversalImportDialog } from "@/components/import/universal-import-dialog";
+import { GuidedImportWizard } from "@/components/import/guided-import-wizard";
 import { Checkbox } from "@indisoftpro/ui/components/ui/checkbox";
 import { toastManager } from "@indisoftpro/ui/components/ui/toast";
 
@@ -76,14 +58,6 @@ interface ImportHubScreenProps {
   companyName: string;
   canWrite: boolean;
   recentJobs: ImportHubJobSummary[];
-}
-
-interface PreviewTableRow {
-  id: string;
-  name: string;
-  group: string;
-  detail: string;
-  amount: string;
 }
 
 function triggerDownload(filename: string, content: string, mimeType: string) {
@@ -96,34 +70,6 @@ function triggerDownload(filename: string, content: string, mimeType: string) {
   anchor.click();
   anchor.remove();
   URL.revokeObjectURL(url);
-}
-
-function toPreviewRow(row: NormalizedCsvRow, index: number): PreviewTableRow {
-  if (row.kind === "parties") {
-    return {
-      id: `party-${index}`,
-      name: row.name,
-      group: row.group,
-      detail: row.gstin || row.phone || row.email || "—",
-      amount: `${row.openingBalance} ${row.drCr}`,
-    };
-  }
-  if (row.kind === "items") {
-    return {
-      id: `item-${index}`,
-      name: row.name,
-      group: row.group,
-      detail: `${row.unit}${row.hsnSac ? ` · HSN ${row.hsnSac}` : ""} · GST ${row.gstRate}%`,
-      amount: `${row.openingQty} qty · Rate ${row.sellingPrice}`,
-    };
-  }
-  return {
-    id: `ob-${index}`,
-    name: row.accountName,
-    group: row.group,
-    detail: "Opening Balance",
-    amount: `${row.amount} ${row.drCr}`,
-  };
 }
 
 function statusVariant(
@@ -160,17 +106,33 @@ export function ImportHubScreen({
   const [erpBusy, setErpBusy] = React.useState(false);
   const [erpError, setErpError] = React.useState<string | null>(null);
 
-  const [csvKind, setCsvKind] = React.useState<ImportTemplateKind>("parties");
-  const [csvFile, setCsvFile] = React.useState<File | null>(null);
-  const [csvBusy, setCsvBusy] = React.useState(false);
-  const [csvCommitting, setCsvCommitting] = React.useState(false);
-  const [csvError, setCsvError] = React.useState<string | null>(null);
-  const [csvWarnings, setCsvWarnings] = React.useState<string[]>([]);
-  const [previewRows, setPreviewRows] = React.useState<PreviewTableRow[]>([]);
-
   const [exportBusy, setExportBusy] = React.useState(false);
   const [exportMessage, setExportMessage] = React.useState<string | null>(null);
   const [exportError, setExportError] = React.useState<string | null>(null);
+  const [undoingJobId, setUndoingJobId] = React.useState<string | null>(null);
+
+  async function handleUndoRecentJob(jobId: string) {
+    setUndoingJobId(jobId);
+    try {
+      const res = await rollbackImportJobAction(jobId);
+      if (!res.ok) {
+        toastManager.add({
+          type: "error",
+          title: "Undo failed",
+          description: res.error,
+        });
+        return;
+      }
+      toastManager.add({
+        type: "success",
+        title: "Import batch undone",
+        description: `Removed ${res.data.removedAccounts} ledgers, ${res.data.removedItems} items, reversed ${res.data.reversedVouchers} vouchers.`,
+      });
+      router.refresh();
+    } finally {
+      setUndoingJobId(null);
+    }
+  }
 
   const [bridgeHost, setBridgeHost] = React.useState("127.0.0.1");
   const [bridgePort, setBridgePort] = React.useState("9000");
@@ -411,104 +373,6 @@ export function ImportHubScreen({
     }
   }
 
-  async function handleDownloadTemplate(kind: ImportTemplateKind) {
-    const result = await downloadImportTemplateAction(kind);
-    if (!result.ok) {
-      setCsvError(result.error);
-      return;
-    }
-    triggerDownload(
-      result.data.filename,
-      result.data.csv,
-      "text/csv;charset=utf-8",
-    );
-  }
-
-  async function handleDownloadSmartXlsx(kind: ImportTemplateKind) {
-    const result = await downloadSmartXlsxTemplateAction(kind);
-    if (!result.ok) {
-      setCsvError(result.error);
-      return;
-    }
-    const binary = atob(result.data.base64);
-    const bytes = new Uint8Array(binary.length);
-    for (let i = 0; i < binary.length; i += 1) {
-      bytes[i] = binary.charCodeAt(i);
-    }
-    const blob = new Blob([bytes], {
-      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-    });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = result.data.filename;
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
-    URL.revokeObjectURL(url);
-  }
-
-  async function handleCommitCsv() {
-    if (!csvFile || !canWrite) return;
-    setCsvCommitting(true);
-    setCsvError(null);
-    try {
-      const content = await csvFile.text();
-      const res = await commitSpreadsheetImportAction({
-        content,
-        filename: csvFile.name,
-        templateKind: csvKind,
-      });
-      if (!res.ok) {
-        setCsvError(res.error);
-        return;
-      }
-      toastManager.add({
-        type: "success",
-        title: "CSV committed",
-        description: `Committed ${res.data.created} created, ${res.data.updated} updated, ${res.data.skipped} skipped.`,
-      });
-      router.refresh();
-    } catch (err) {
-      setCsvError(
-        err instanceof Error ? err.message : "Could not commit CSV rows.",
-      );
-    } finally {
-      setCsvCommitting(false);
-    }
-  }
-
-  async function handlePreviewCsv(
-    file: File | null,
-    templateKind: ImportTemplateKind,
-  ) {
-    if (!file) return;
-    setCsvBusy(true);
-    setCsvError(null);
-    setCsvWarnings([]);
-    try {
-      const content = await file.text();
-      const result = await previewSpreadsheetImportAction({
-        content,
-        filename: file.name,
-        templateKind,
-      });
-      if (!result.ok) {
-        setCsvError(result.error);
-        setPreviewRows([]);
-        return;
-      }
-      setCsvWarnings(result.data.warnings);
-      setPreviewRows(result.data.rows.map(toPreviewRow));
-    } catch (err) {
-      setCsvError(
-        err instanceof Error ? err.message : "Could not read CSV file.",
-      );
-    } finally {
-      setCsvBusy(false);
-    }
-  }
-
   async function handleExportTallyDayBook() {
     setExportBusy(true);
     setExportError(null);
@@ -538,69 +402,6 @@ export function ImportHubScreen({
     }
   }
 
-  const columns = React.useMemo<
-    ColumnDef<DataGridFeatures, PreviewTableRow, unknown>[]
-  >(
-    () => [
-      {
-        id: "name",
-        accessorKey: "name",
-        header: ({ column }) => (
-          <DataGridColumnHeader column={column} title="Name" />
-        ),
-        cell: ({ row }) => (
-          <span className="font-medium text-sm">{row.original.name}</span>
-        ),
-      },
-      {
-        id: "group",
-        accessorKey: "group",
-        header: ({ column }) => (
-          <DataGridColumnHeader column={column} title="Group" />
-        ),
-        cell: ({ row }) => (
-          <span className="text-sm text-muted-foreground">
-            {row.original.group}
-          </span>
-        ),
-      },
-      {
-        id: "detail",
-        accessorKey: "detail",
-        header: ({ column }) => (
-          <DataGridColumnHeader column={column} title="Identifiers" />
-        ),
-        cell: ({ row }) => (
-          <span className="text-xs text-muted-foreground">
-            {row.original.detail}
-          </span>
-        ),
-      },
-      {
-        id: "amount",
-        accessorKey: "amount",
-        header: ({ column }) => (
-          <DataGridColumnHeader column={column} title="Opening / Rate" />
-        ),
-        cell: ({ row }) => (
-          <span className="text-sm tabular-nums">{row.original.amount}</span>
-        ),
-        meta: {
-          headerClassName: "text-right",
-          cellClassName: "text-right",
-        },
-      },
-    ],
-    [],
-  );
-
-  const table = useTable({
-    features: dataGridFeatures,
-    data: previewRows,
-    columns,
-    getRowId: (row) => row.id,
-  });
-
   return (
     <div className="flex flex-col gap-6">
       {!canWrite && (
@@ -613,11 +414,11 @@ export function ImportHubScreen({
         </Alert>
       )}
 
-      <Tabs defaultValue="erp" className="flex flex-col gap-4">
+      <Tabs defaultValue="csv" className="flex flex-col gap-4">
         <TabsList className="max-w-full overflow-x-auto">
+          <TabsTrigger value="csv">Guided Excel / CSV Wizard</TabsTrigger>
           <TabsTrigger value="erp">Tally &amp; BUSY File</TabsTrigger>
           <TabsTrigger value="bridge">Live Tally Bridge</TabsTrigger>
-          <TabsTrigger value="csv">Excel / Vyapar CSV</TabsTrigger>
           <TabsTrigger value="export">Tally DayBook Export</TabsTrigger>
         </TabsList>
 
@@ -960,208 +761,16 @@ export function ImportHubScreen({
         <TabsContent value="csv" className="flex flex-col gap-4">
           <Card>
             <CardHeader>
-              <CardTitle>Download Sample CSV Templates</CardTitle>
+              <CardTitle>Guided Spreadsheet, Excel &amp; Google Sheets Import</CardTitle>
               <CardDescription>
-                Formula-safe templates formatted for Parties, Stock Items, and
-                Opening Balances. Busy and Vyapar header aliases are recognized
-                automatically.
+                Download workspace-aware Excel templates (.xlsx) with dropdowns and formulas, map columns automatically, edit flagged rows inline, and undo batches safely.
               </CardDescription>
             </CardHeader>
-            <CardPanel className="flex flex-wrap items-center gap-2">
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={() => handleDownloadSmartXlsx("parties")}
-              >
-                <DownloadIcon aria-hidden="true" className="size-3.5" />
-                Parties Smart Excel (.xlsx)
-              </Button>
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={() => handleDownloadSmartXlsx("items")}
-              >
-                <DownloadIcon aria-hidden="true" className="size-3.5" />
-                Stock Items Smart Excel (.xlsx)
-              </Button>
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={() => handleDownloadSmartXlsx("opening_balances")}
-              >
-                <DownloadIcon aria-hidden="true" className="size-3.5" />
-                Opening Balances Smart Excel (.xlsx)
-              </Button>
-              <Button
-                type="button"
-                variant="tertiary"
-                size="sm"
-                onClick={() => handleDownloadTemplate("parties")}
-              >
-                <DownloadIcon aria-hidden="true" className="size-3.5" />
-                Parties CSV
-              </Button>
-              <Button
-                type="button"
-                variant="tertiary"
-                size="sm"
-                onClick={() => handleDownloadTemplate("items")}
-              >
-                <DownloadIcon aria-hidden="true" className="size-3.5" />
-                Stock Items CSV
-              </Button>
-              <Button
-                type="button"
-                variant="tertiary"
-                size="sm"
-                onClick={() => handleDownloadTemplate("opening_balances")}
-              >
-                <DownloadIcon aria-hidden="true" className="size-3.5" />
-                Opening Balances CSV
-              </Button>
-            </CardPanel>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Validate Spreadsheet CSV</CardTitle>
-              <CardDescription>
-                Inspect GSTIN format, HSN/SAC codes, and Dr/Cr balances before
-                creating masters.
-              </CardDescription>
-            </CardHeader>
-            <CardPanel className="flex flex-col gap-4">
-              <div className="flex flex-col gap-1.5 max-w-xs">
-                <Label htmlFor="csv-template-kind">Template Type</Label>
-                <Select
-                  value={csvKind}
-                  items={[
-                    {
-                      value: "parties",
-                      label: "Parties (Debtors / Creditors)",
-                    },
-                    { value: "items", label: "Stock Items & HSN" },
-                    { value: "opening_balances", label: "Opening Balances" },
-                  ]}
-                  onValueChange={(value) =>
-                    setCsvKind(value as ImportTemplateKind)
-                  }
-                >
-                  <SelectTrigger id="csv-template-kind">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="parties">
-                      Parties (Debtors / Creditors)
-                    </SelectItem>
-                    <SelectItem value="items">Stock Items &amp; HSN</SelectItem>
-                    <SelectItem value="opening_balances">
-                      Opening Balances
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <FileUpload
-                accept=".csv,.tsv,.txt"
-                disabled={csvBusy}
-                label="Choose a Vyapar, BUSY, or Excel CSV file to preview"
-                helperText="Formula prefixes (=, +, @) are stripped automatically for spreadsheet safety."
-                onFilesChange={(files) => {
-                  const picked = files[0] ?? null;
-                  setCsvFile(picked);
-                  void handlePreviewCsv(picked, csvKind);
-                }}
+            <CardPanel>
+              <GuidedImportWizard
+                canWrite={canWrite}
+                companyName={companyName}
               />
-
-              {csvBusy && <Skeleton className="h-24 w-full" />}
-
-              {csvError && (
-                <Alert variant="error">
-                  <AlertTitle>CSV validation failed</AlertTitle>
-                  <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
-                    <span>{csvError}</span>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="secondary"
-                      onClick={() => void handlePreviewCsv(csvFile, csvKind)}
-                    >
-                      <RefreshCwIcon aria-hidden="true" className="size-3.5" />
-                      Retry
-                    </Button>
-                  </AlertDescription>
-                </Alert>
-              )}
-
-              {csvWarnings.length > 0 && (
-                <Alert variant="warning">
-                  <AlertTitle>
-                    {csvWarnings.length} validation warning(s)
-                  </AlertTitle>
-                  <AlertDescription>
-                    <ul className="list-disc pl-4 space-y-1 text-xs">
-                      {csvWarnings.slice(0, 5).map((warn, idx) => (
-                        <li key={idx}>{warn}</li>
-                      ))}
-                    </ul>
-                  </AlertDescription>
-                </Alert>
-              )}
-
-              {previewRows.length === 0 && !csvBusy ? (
-                <EmptyScene
-                  icon={SpreadsheetIcon}
-                  title="No CSV rows previewed yet"
-                  description="Download a sample CSV template above or drop a Vyapar / BUSY / Excel CSV file above to validate columns and GSTINs."
-                />
-              ) : (
-                <div className="flex flex-col gap-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs text-muted-foreground">
-                      {previewRows.length} validated row
-                      {previewRows.length === 1 ? "" : "s"} ready to commit
-                    </span>
-                    <div className="flex items-center gap-2">
-                      <UniversalImportDialog
-                        entityType={csvKind}
-                        triggerLabel="Open Universal Column Mapper"
-                        disabled={!canWrite}
-                      />
-                      <Button
-                        type="button"
-                        size="sm"
-                        disabled={!canWrite || csvCommitting || !csvFile}
-                        loading={csvCommitting}
-                        onClick={() => void handleCommitCsv()}
-                      >
-                        <UploadIcon aria-hidden="true" className="size-3.5" />
-                        Commit {previewRows.length} Row
-                        {previewRows.length === 1 ? "" : "s"} to Books
-                      </Button>
-                    </div>
-                  </div>
-                  <DataGridContainer>
-                    <DataGrid
-                      table={table}
-                      recordCount={previewRows.length}
-                      tableLayout={{
-                        rowBorder: true,
-                        headerBackground: true,
-                        headerBorder: true,
-                      }}
-                    >
-                      <DataGridScrollArea>
-                        <DataGridTable />
-                      </DataGridScrollArea>
-                      <DataGridPagination />
-                    </DataGrid>
-                  </DataGridContainer>
-                </div>
-              )}
             </CardPanel>
           </Card>
         </TabsContent>
@@ -1255,14 +864,28 @@ export function ImportHubScreen({
                       {job.totalVouchers} · Stage: {job.stage}
                     </p>
                   </div>
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    render={<Link href={`/import/${job.id}`} />}
-                  >
-                    Open Centre
-                    <ArrowRightIcon aria-hidden="true" className="size-3.5" />
-                  </Button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {canWrite && job.status === "done" && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="tertiary"
+                        loading={undoingJobId === job.id}
+                        onClick={() => void handleUndoRecentJob(job.id)}
+                      >
+                        <UndoIcon aria-hidden="true" className="size-3.5" />
+                        <span>Undo batch</span>
+                      </Button>
+                    )}
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      render={<Link href={`/import/${job.id}`} />}
+                    >
+                      Open Centre
+                      <ArrowRightIcon aria-hidden="true" className="size-3.5" />
+                    </Button>
+                  </div>
                 </div>
               ))}
             </div>

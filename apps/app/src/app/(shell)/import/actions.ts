@@ -1,7 +1,8 @@
 "use server";
 
+import crypto from "node:crypto";
 import Decimal from "decimal.js";
-import { and, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import { createSql, schema, withTenantTx, withUserTx } from "@indisoftpro/db";
 import {
   assignQuarantinedRowGroup,
@@ -15,12 +16,15 @@ import {
   UniversalFileReader,
   exportVouchersToTallyXml,
   fetchGoogleSheetCsv,
-  generateSmartTemplateXlsx,
+  generateImportErrorReportXlsx,
+  generateRichExcelTemplateXlsx,
   getImportTemplateCsv,
   type AutoMappingResult,
   type ImportTemplateKind,
   type MappableEntityType,
   type NormalizedCsvRow,
+  type TemplatePopulationMode,
+  type TransformRowsResult,
 } from "@indisoftpro/importers";
 import { normaliseHeader } from "@indisoftpro/services";
 import {
@@ -68,9 +72,17 @@ export async function listRecentImportJobsAction(): Promise<
           createdAt: schema.importJob.createdAt,
         })
         .from(schema.importJob)
-        .where(eq(schema.importJob.userId, gate.scope.userId))
+        .where(
+          or(
+            eq(schema.importJob.companyId, gate.scope.companyId),
+            and(
+              isNull(schema.importJob.companyId),
+              eq(schema.importJob.userId, gate.scope.userId),
+            ),
+          ),
+        )
         .orderBy(desc(schema.importJob.createdAt))
-        .limit(10),
+        .limit(15),
     );
 
     return {
@@ -399,6 +411,39 @@ export async function rollbackImportJobAction(jobId: string): Promise<
           RETURNING id
         `);
 
+        const [jobMetaRow] = await tx
+          .select({ tallyMeta: schema.importJob.tallyMeta })
+          .from(schema.importJob)
+          .where(eq(schema.importJob.id, jobId))
+          .limit(1);
+
+        const metaObj = (jobMetaRow?.tallyMeta ?? {}) as {
+          createdAccountIds?: string[];
+          createdItemIds?: string[];
+          restoredOpeningBalances?: Array<{
+            accountId: string;
+            amount: string;
+            type: "Dr" | "Cr";
+          }>;
+        };
+
+        if (
+          Array.isArray(metaObj.createdItemIds) &&
+          metaObj.createdItemIds.length > 0
+        ) {
+          await tx.execute(sql`
+            DELETE FROM stock_item si
+            WHERE si.company_id = ${gate.scope.companyId}::uuid
+              AND si.id = ANY(${metaObj.createdItemIds}::uuid[])
+              AND NOT EXISTS (
+                SELECT 1 FROM voucher_stock_line vsl WHERE vsl.stock_item_id = si.id
+              )
+              AND NOT EXISTS (
+                SELECT 1 FROM stock_movement sm WHERE sm.stock_item_id = si.id
+              )
+          `);
+        }
+
         const removedAccountsRes = await tx.execute<{ id: string }>(sql`
           DELETE FROM account a
           WHERE a.company_id = ${gate.scope.companyId}::uuid
@@ -410,6 +455,38 @@ export async function rollbackImportJobAction(jobId: string): Promise<
             )
           RETURNING id
         `);
+
+        let extraRemovedAccounts = 0;
+        if (
+          Array.isArray(metaObj.createdAccountIds) &&
+          metaObj.createdAccountIds.length > 0
+        ) {
+          const extraRes = await tx.execute<{ id: string }>(sql`
+            DELETE FROM account a
+            WHERE a.company_id = ${gate.scope.companyId}::uuid
+              AND a.id = ANY(${metaObj.createdAccountIds}::uuid[])
+              AND a.is_system = false
+              AND a.is_predefined = false
+              AND NOT EXISTS (
+                SELECT 1 FROM voucher_line vl WHERE vl.account_id = a.id
+              )
+            RETURNING id
+          `);
+          extraRemovedAccounts = extraRes.length;
+        }
+
+        if (Array.isArray(metaObj.restoredOpeningBalances)) {
+          for (const prev of metaObj.restoredOpeningBalances) {
+            await tx.execute(sql`
+              UPDATE account
+              SET opening_balance = ${prev.amount}::numeric(18,2),
+                  opening_balance_type = ${prev.type},
+                  updated_at = NOW()
+              WHERE id = ${prev.accountId}::uuid
+                AND company_id = ${gate.scope.companyId}::uuid
+            `);
+          }
+        }
 
         await tx
           .update(schema.importStaging)
@@ -440,7 +517,8 @@ export async function rollbackImportJobAction(jobId: string): Promise<
           changes: {
             reversedVouchers,
             deletedDrafts,
-            removedAccounts: removedAccountsRes.length,
+            removedAccounts:
+              removedAccountsRes.length + extraRemovedAccounts,
             removedItems: removedItemsRes.length,
           },
         });
@@ -448,7 +526,7 @@ export async function rollbackImportJobAction(jobId: string): Promise<
         return {
           reversedVouchers,
           deletedDrafts,
-          removedAccounts: removedAccountsRes.length,
+          removedAccounts: removedAccountsRes.length + extraRemovedAccounts,
           removedItems: removedItemsRes.length,
         };
       },
@@ -510,31 +588,97 @@ export interface UniversalImportPreviewData {
   sheets: string[];
   selectedSheet: string;
   headers: string[];
+  rows: string[][];
   sampleRows: string[][];
   totalRows: number;
   mapping: AutoMappingResult;
+  validation: TransformRowsResult;
+  existingNames: string[];
   presets: UniversalImportPresetRow[];
 }
 
 export async function downloadSmartXlsxTemplateAction(
   entityType: MappableEntityType,
+  mode: TemplatePopulationMode = "blank",
 ): Promise<ActionResult<{ filename: string; base64: string }>> {
   const gate = await readGate();
   if (!gate.ok) return { ok: false, error: gate.error };
 
   try {
     const stockMasters = createStockMasters();
+    const partyService = createPartyService();
     const [accountGroups, units, godowns] = await Promise.all([
       listAccountMasters(gate.scope).catch(() => []),
       stockMasters.listUnits(gate.scope).catch(() => []),
       stockMasters.listGodowns(gate.scope).catch(() => []),
     ]);
 
-    const { filename, buffer } = generateSmartTemplateXlsx(entityType, {
-      accountGroups: accountGroups.map((g) => g.name),
-      units: units.map((u) => u.symbol || u.name),
-      godowns: godowns.map((g) => g.name),
-    });
+    let existingRows: string[][] | undefined;
+    if (mode === "prefilled") {
+      if (entityType === "parties") {
+        const parties = await partyService
+          .listParties(gate.scope)
+          .catch(() => []);
+        existingRows = parties.slice(0, 500).map((p) => [
+          p.name,
+          p.side === "creditor" ? "Sundry Creditors" : "Sundry Debtors",
+          p.gstin ?? "",
+          p.pan ?? "",
+          p.phone ?? "",
+          p.email ?? "",
+          "",
+          p.openingBalance ?? "0.00",
+          p.openingBalanceType ?? "Dr",
+        ]);
+      } else if (entityType === "items") {
+        const items = await stockMasters.listItems(gate.scope).catch(() => []);
+        const unitNameById = new Map(units.map((u) => [u.id, u.symbol || u.name]));
+        const groupNameById = new Map(
+          (await stockMasters.listStockGroups(gate.scope).catch(() => [])).map(
+            (g) => [g.id, g.name],
+          ),
+        );
+        existingRows = items.slice(0, 500).map((it) => [
+          it.name,
+          it.alias ?? "",
+          (it.stockGroupId ? groupNameById.get(it.stockGroupId) : undefined) ??
+            "Primary",
+          (it.unitId ? unitNameById.get(it.unitId) : undefined) ?? "NOS",
+          it.hsnSac ?? "",
+          it.gstRate ?? "0",
+          it.openingQuantity ?? "0",
+          it.openingRate ?? "0.00",
+          it.sellingPrice ?? "0.00",
+        ]);
+      } else if (entityType === "opening_balances") {
+        existingRows = [];
+        for (const g of accountGroups) {
+          for (const l of g.ledgers) {
+            if (existingRows.length >= 500) break;
+            existingRows.push([
+              l.name,
+              g.name,
+              l.openingBalance ?? "0.00",
+              l.openingBalanceType ?? "Dr",
+            ]);
+          }
+        }
+      }
+    }
+
+    const companyName =
+      gate.tenant.tradeName || gate.tenant.legalName || "Your Company";
+    const { filename, buffer } = await generateRichExcelTemplateXlsx(
+      entityType,
+      {
+        companyName,
+        mode,
+        existingRows,
+        accountGroups: accountGroups.map((g) => g.name),
+        units: units.map((u) => u.symbol || u.name),
+        godowns: godowns.map((g) => g.name),
+      },
+    );
 
     return {
       ok: true,
@@ -550,6 +694,63 @@ export async function downloadSmartXlsxTemplateAction(
         err instanceof Error
           ? err.message
           : "Could not generate Smart Excel template.",
+    };
+  }
+}
+
+export async function downloadImportErrorReportAction(input: {
+  entityType: MappableEntityType;
+  headers: string[];
+  invalidRows: Array<{
+    rowNumber: number;
+    values: string[];
+    errors: string[];
+    warnings?: string[];
+  }>;
+}): Promise<ActionResult<{ filename: string; base64: string }>> {
+  const gate = await readGate();
+  if (!gate.ok) return { ok: false, error: gate.error };
+
+  try {
+    const { filename, buffer } = await generateImportErrorReportXlsx(input);
+    return {
+      ok: true,
+      data: {
+        filename,
+        base64: buffer.toString("base64"),
+      },
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      error:
+        err instanceof Error
+          ? err.message
+          : "Could not generate Excel error report.",
+    };
+  }
+}
+
+export async function validateImportRowsAction(input: {
+  entityType: MappableEntityType;
+  rows: string[][];
+  columnMap: Record<string, number>;
+}): Promise<ActionResult<TransformRowsResult>> {
+  const gate = await readGate();
+  if (!gate.ok) return { ok: false, error: gate.error };
+
+  try {
+    const transformed = FieldMappingEngine.transformRows({
+      entityType: input.entityType,
+      rows: input.rows,
+      columnMap: input.columnMap,
+    });
+    return { ok: true, data: transformed };
+  } catch (err) {
+    return {
+      ok: false,
+      error:
+        err instanceof Error ? err.message : "Could not validate import rows.",
     };
   }
 }
@@ -636,6 +837,31 @@ export async function previewUniversalImportAction(input: {
       presetMap: activePreset?.columnMap,
     });
 
+    const cappedRows = readResult.rows.slice(0, 2500);
+    const validation = FieldMappingEngine.transformRows({
+      entityType: input.entityType,
+      rows: cappedRows,
+      columnMap: mapping.columnMap,
+    });
+
+    let existingNames: string[] = [];
+    if (input.entityType === "parties") {
+      const parties = await createPartyService()
+        .listParties(gate.scope)
+        .catch(() => []);
+      existingNames = parties.map((p) => p.name.trim().toLowerCase());
+    } else if (input.entityType === "items") {
+      const items = await createStockMasters()
+        .listItems(gate.scope)
+        .catch(() => []);
+      existingNames = items.map((it) => it.name.trim().toLowerCase());
+    } else if (input.entityType === "opening_balances") {
+      const groups = await listAccountMasters(gate.scope).catch(() => []);
+      existingNames = groups.flatMap((g) =>
+        g.ledgers.map((l) => l.name.trim().toLowerCase()),
+      );
+    }
+
     return {
       ok: true,
       data: {
@@ -643,9 +869,12 @@ export async function previewUniversalImportAction(input: {
         sheets: readResult.sheets,
         selectedSheet: readResult.selectedSheet,
         headers: readResult.headers,
+        rows: cappedRows,
         sampleRows: readResult.sampleRows,
         totalRows: readResult.totalRows,
         mapping,
+        validation,
+        existingNames,
         presets,
       },
     };
@@ -667,40 +896,53 @@ export async function commitUniversalImportAction(input: {
   base64?: string;
   googleSheetUrl?: string;
   selectedSheet?: string;
+  headers?: string[];
+  rows?: string[][];
   columnMap: Record<string, number>;
   duplicateMode?: "skip" | "update" | "create";
   savePresetName?: string;
+  batchKey?: string;
+  existingJobId?: string;
+  finalizeJob?: boolean;
 }): Promise<
   ActionResult<{
+    jobId: string;
     created: number;
     updated: number;
     skipped: number;
     warnings: string[];
+    errorRows: Array<{ rowNumber: number; values: string[]; errors: string[] }>;
   }>
 > {
   const gate = await writeGate("master:write");
   if (!gate.ok) return { ok: false, error: gate.error };
 
   try {
-    let rawBuffer: Buffer;
+    let rawHeaders: string[] = input.headers ?? [];
+    let rawRows: string[][] = input.rows ?? [];
     let effectiveFilename = input.filename ?? "import.csv";
 
-    if (input.googleSheetUrl && input.googleSheetUrl.trim()) {
-      const sheetRes = await fetchGoogleSheetCsv(input.googleSheetUrl);
-      rawBuffer = Buffer.from(sheetRes.csvText, "utf8");
-      effectiveFilename = `google-sheet-${sheetRes.spreadsheetId}.csv`;
-    } else {
-      rawBuffer = decodeImportPayload(input);
-    }
+    if (rawRows.length === 0) {
+      let rawBuffer: Buffer;
+      if (input.googleSheetUrl && input.googleSheetUrl.trim()) {
+        const sheetRes = await fetchGoogleSheetCsv(input.googleSheetUrl);
+        rawBuffer = Buffer.from(sheetRes.csvText, "utf8");
+        effectiveFilename = `google-sheet-${sheetRes.spreadsheetId}.csv`;
+      } else {
+        rawBuffer = decodeImportPayload(input);
+      }
 
-    const readResult = UniversalFileReader.read(rawBuffer, {
-      filename: effectiveFilename,
-      selectedSheet: input.selectedSheet,
-    });
+      const readResult = UniversalFileReader.read(rawBuffer, {
+        filename: effectiveFilename,
+        selectedSheet: input.selectedSheet,
+      });
+      rawHeaders = readResult.headers;
+      rawRows = readResult.rows;
+    }
 
     const transformed = FieldMappingEngine.transformRows({
       entityType: input.entityType,
-      rows: readResult.rows,
+      rows: rawRows,
       columnMap: input.columnMap,
     });
 
@@ -711,16 +953,110 @@ export async function commitUniversalImportAction(input: {
       );
     }
 
+    const sourceHash = input.batchKey
+      ? crypto.createHash("sha256").update(input.batchKey).digest("hex")
+      : undefined;
+
+    // Idempotent batch key check on initial chunk
+    if (sourceHash && !input.existingJobId) {
+      const existingDone = await withTenantTx(
+        dbSql,
+        gate.scope.companyId,
+        gate.scope.userId,
+        (tx) =>
+          tx
+            .select({
+              id: schema.importJob.id,
+              status: schema.importJob.status,
+              tallyMeta: schema.importJob.tallyMeta,
+            })
+            .from(schema.importJob)
+            .where(
+              and(
+                eq(schema.importJob.companyId, gate.scope.companyId),
+                eq(schema.importJob.sourceHash, sourceHash),
+                eq(schema.importJob.status, "done"),
+              ),
+            )
+            .limit(1),
+      );
+      if (existingDone[0]) {
+        const meta = (existingDone[0].tallyMeta ?? {}) as {
+          summary?: { created?: number; updated?: number; skipped?: number };
+        };
+        return {
+          ok: true,
+          data: {
+            jobId: existingDone[0].id,
+            created: meta.summary?.created ?? 0,
+            updated: meta.summary?.updated ?? 0,
+            skipped: meta.summary?.skipped ?? 0,
+            warnings: ["Idempotent replay: returned previously committed batch."],
+            errorRows: [],
+          },
+        };
+      }
+    }
+
     const duplicateMode = input.duplicateMode ?? "skip";
     let created = 0;
     let updated = 0;
     let skipped = 0;
     const warnings = [...transformed.warnings];
+    const createdAccountIds: string[] = [];
+    const createdItemIds: string[] = [];
+    const createdVoucherIds: string[] = [];
+    const restoredOpeningBalances: Array<{
+      accountId: string;
+      amount: string;
+      type: "Dr" | "Cr";
+    }> = [];
+
+    // Ensure / create import_job batch record for audit & undo tracking
+    const sourceType = effectiveFilename.toLowerCase().endsWith(".xlsx")
+      ? "excel"
+      : input.googleSheetUrl
+        ? "gsheet"
+        : "csv";
+
+    const jobId =
+      input.existingJobId ||
+      (await withTenantTx(
+        dbSql,
+        gate.scope.companyId,
+        gate.scope.userId,
+        async (tx) => {
+          const [inserted] = await tx
+            .insert(schema.importJob)
+            .values({
+              userId: gate.scope.userId,
+              companyId: gate.scope.companyId,
+              sourceType,
+              sourceCompany: `${input.entityType} (${effectiveFilename})`,
+              sourceHash: sourceHash ?? null,
+              status: "running",
+              stage: "committing",
+              totalMasters:
+                input.entityType === "vouchers"
+                  ? "0"
+                  : String(rawRows.length),
+              totalVouchers:
+                input.entityType === "vouchers"
+                  ? String(rawRows.length)
+                  : "0",
+              expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+              startedAt: new Date(),
+              tallyMeta: { entityType: input.entityType },
+            })
+            .returning({ id: schema.importJob.id });
+          return inserted!.id;
+        },
+      ));
 
     if (input.savePresetName && input.savePresetName.trim()) {
       const presetMap: Record<string, string> = {};
       for (const [targetKey, colIdx] of Object.entries(input.columnMap)) {
-        const rawHeader = readResult.headers[colIdx];
+        const rawHeader = rawHeaders[colIdx];
         if (rawHeader) {
           presetMap[normaliseHeader(rawHeader)] = targetKey;
         }
@@ -800,7 +1136,7 @@ export async function commitUniversalImportAction(input: {
           existing && duplicateMode === "create"
             ? `${name} (${row.rowNumber})`
             : name;
-        await partyService.createParty(gate.scope, side, {
+        const createdParty = await partyService.createParty(gate.scope, side, {
           name: uniqueName,
           gstin: row.values["gstin"] || null,
           pan: row.values["pan"] || null,
@@ -810,6 +1146,7 @@ export async function commitUniversalImportAction(input: {
           openingBalance: row.values["openingBalance"] || "0.00",
           openingBalanceType: (row.values["drCr"] as "Dr" | "Cr") || "Dr",
         });
+        createdAccountIds.push(createdParty.accountId);
         created += 1;
       }
     } else if (input.entityType === "items") {
@@ -887,15 +1224,19 @@ export async function commitUniversalImportAction(input: {
           existing && duplicateMode === "create"
             ? `${name} (${row.rowNumber})`
             : name;
-        await stockMasters.createItem(gate.scope, {
+        const createdItem = await stockMasters.createItem(gate.scope, {
           ...itemInput,
           name: createName,
         });
+        createdItemIds.push(createdItem.id);
         created += 1;
       }
     } else if (input.entityType === "opening_balances") {
       const groups = await listAccountMasters(gate.scope);
-      const ledgerByName = new Map<string, { id: string; groupId: string }>();
+      const ledgerByName = new Map<
+        string,
+        { id: string; groupId: string; openingBalance: string; openingBalanceType: "Dr" | "Cr" }
+      >();
       const groupByName = new Map<string, string>();
       for (const g of groups) {
         groupByName.set(g.name.trim().toLowerCase(), g.id);
@@ -903,6 +1244,8 @@ export async function commitUniversalImportAction(input: {
           ledgerByName.set(l.name.trim().toLowerCase(), {
             id: l.id,
             groupId: g.id,
+            openingBalance: l.openingBalance ?? "0.00",
+            openingBalanceType: (l.openingBalanceType as "Dr" | "Cr") || "Dr",
           });
         }
       }
@@ -923,6 +1266,11 @@ export async function commitUniversalImportAction(input: {
             skipped += 1;
             continue;
           }
+          restoredOpeningBalances.push({
+            accountId: existing.id,
+            amount: existing.openingBalance,
+            type: existing.openingBalanceType,
+          });
           await setLedgerOpeningBalance(gate.scope, {
             accountId: existing.id,
             amount,
@@ -942,9 +1290,12 @@ export async function commitUniversalImportAction(input: {
             openingBalance: amount,
             openingBalanceType: type,
           });
+          createdAccountIds.push(createdLedger.id);
           ledgerByName.set(accountName.toLowerCase(), {
             id: createdLedger.id,
             groupId,
+            openingBalance: amount,
+            openingBalanceType: type,
           });
           created += 1;
         }
@@ -1045,19 +1396,138 @@ export async function commitUniversalImportAction(input: {
               gate.scope.userId,
               draft.voucher.id,
             );
+            createdVoucherIds.push(draft.voucher.id);
             created += 1;
           }
         },
       );
     }
 
+    // Stamp importJobId & merge tallyMeta for Undo batch traceability + finalize job
+    const finalize = input.finalizeJob !== false;
+    await withTenantTx(
+      dbSql,
+      gate.scope.companyId,
+      gate.scope.userId,
+      async (tx) => {
+        if (createdAccountIds.length > 0) {
+          await tx.execute(sql`
+            UPDATE account SET import_job_id = ${jobId}::uuid
+            WHERE company_id = ${gate.scope.companyId}::uuid
+              AND id = ANY(${createdAccountIds}::uuid[])
+          `);
+        }
+        if (createdItemIds.length > 0) {
+          await tx.execute(sql`
+            UPDATE stock_item SET import_job_id = ${jobId}::uuid
+            WHERE company_id = ${gate.scope.companyId}::uuid
+              AND id = ANY(${createdItemIds}::uuid[])
+          `);
+        }
+        if (createdVoucherIds.length > 0) {
+          await tx.execute(sql`
+            UPDATE voucher SET import_job_id = ${jobId}::uuid
+            WHERE company_id = ${gate.scope.companyId}::uuid
+              AND id = ANY(${createdVoucherIds}::uuid[])
+          `);
+        }
+
+        const [prevRow] = await tx
+          .select({ tallyMeta: schema.importJob.tallyMeta })
+          .from(schema.importJob)
+          .where(eq(schema.importJob.id, jobId))
+          .limit(1);
+
+        const prevMeta = (prevRow?.tallyMeta ?? {}) as {
+          createdAccountIds?: string[];
+          createdItemIds?: string[];
+          createdVoucherIds?: string[];
+          restoredOpeningBalances?: Array<{
+            accountId: string;
+            amount: string;
+            type: "Dr" | "Cr";
+          }>;
+          summary?: { created: number; updated: number; skipped: number };
+        };
+
+        const mergedCreatedAccounts = [
+          ...(prevMeta.createdAccountIds ?? []),
+          ...createdAccountIds,
+        ];
+        const mergedCreatedItems = [
+          ...(prevMeta.createdItemIds ?? []),
+          ...createdItemIds,
+        ];
+        const mergedCreatedVouchers = [
+          ...(prevMeta.createdVoucherIds ?? []),
+          ...createdVoucherIds,
+        ];
+        const mergedRestoredObs = [
+          ...(prevMeta.restoredOpeningBalances ?? []),
+          ...restoredOpeningBalances,
+        ];
+        const mergedSummary = {
+          created: (prevMeta.summary?.created ?? 0) + created,
+          updated: (prevMeta.summary?.updated ?? 0) + updated,
+          skipped: (prevMeta.summary?.skipped ?? 0) + skipped,
+        };
+
+        await tx
+          .update(schema.importJob)
+          .set({
+            status: finalize ? "done" : "running",
+            stage: finalize ? "completed" : "committing",
+            finishedAt: finalize ? new Date() : null,
+            importedMasters:
+              input.entityType === "vouchers"
+                ? "0"
+                : String(mergedSummary.created + mergedSummary.updated),
+            importedVouchers:
+              input.entityType === "vouchers"
+                ? String(mergedSummary.created)
+                : "0",
+            tallyMeta: {
+              entityType: input.entityType,
+              createdAccountIds: mergedCreatedAccounts,
+              createdItemIds: mergedCreatedItems,
+              createdVoucherIds: mergedCreatedVouchers,
+              restoredOpeningBalances: mergedRestoredObs,
+              summary: mergedSummary,
+            },
+            updatedAt: new Date(),
+          })
+          .where(eq(schema.importJob.id, jobId));
+
+        if (finalize) {
+          await tx.insert(schema.auditLog).values({
+            companyId: gate.scope.companyId,
+            userId: gate.scope.userId,
+            action: "IMPORT_BATCH_COMMITTED",
+            entityType: "import_job",
+            entityId: jobId,
+            changes: {
+              entityType: input.entityType,
+              filename: effectiveFilename,
+              ...mergedSummary,
+            },
+          });
+        }
+      },
+    );
+
     return {
       ok: true,
       data: {
+        jobId,
         created,
         updated,
         skipped,
         warnings,
+        errorRows: transformed.invalidRows.map((inv) => ({
+          rowNumber: inv.rowNumber,
+          values: rawRows[inv.rowNumber - 2] ?? [],
+          errors: inv.errors,
+        })),
       },
     };
   } catch (err) {
@@ -1075,10 +1545,12 @@ export async function commitSpreadsheetImportAction(input: {
   templateKind: ImportTemplateKind;
 }): Promise<
   ActionResult<{
+    jobId: string;
     created: number;
     updated: number;
     skipped: number;
     warnings: string[];
+    errorRows: Array<{ rowNumber: number; values: string[]; errors: string[] }>;
   }>
 > {
   const readRes = UniversalFileReader.read(input.content, {

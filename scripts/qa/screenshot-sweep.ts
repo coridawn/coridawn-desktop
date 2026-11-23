@@ -339,9 +339,13 @@ async function main() {
                   const importBtn = page
                     .getByRole("button", { name: /^Import/i })
                     .first();
-                  if (await importBtn.isVisible().catch(() => false)) {
+                  const appeared = await importBtn
+                    .waitFor({ state: "visible", timeout: 8000 })
+                    .then(() => true)
+                    .catch(() => false);
+                  if (appeared) {
                     await importBtn.click();
-                    await page.waitForTimeout(400);
+                    await page.waitForTimeout(450);
                   }
                 }
 

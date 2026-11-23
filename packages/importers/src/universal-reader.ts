@@ -196,16 +196,17 @@ function parseXlsxBuffer(
     }
   }
 
-  const sheetDefs: Array<{ name: string; path: string }> = [];
+  const sheetDefs: Array<{ name: string; path: string; state?: string }> = [];
   if (workbookXml) {
     const wbRoot = parseXml(workbookXml);
     const sheetNodes = findNodes(wbRoot, "SHEET");
     sheetNodes.forEach((node, idx) => {
       const name = node.attrs["name"] || `Sheet${idx + 1}`;
       const rId = node.attrs["r:id"] ?? node.attrs["id"] ?? "";
+      const state = node.attrs["state"] ?? "visible";
       const target =
         relTargetById.get(rId) ?? `xl/worksheets/sheet${idx + 1}.xml`;
-      sheetDefs.push({ name, path: target });
+      sheetDefs.push({ name, path: target, state });
     });
   }
 
@@ -214,7 +215,7 @@ function parseXlsxBuffer(
       .filter((k) => /^xl\/worksheets\/sheet\d+\.xml$/i.test(k))
       .sort();
     worksheetPaths.forEach((p, idx) => {
-      sheetDefs.push({ name: `Sheet${idx + 1}`, path: p });
+      sheetDefs.push({ name: `Sheet${idx + 1}`, path: p, state: "visible" });
     });
   }
 
@@ -222,11 +223,19 @@ function parseXlsxBuffer(
     throw new Error("No worksheets found inside .xlsx workbook.");
   }
 
-  const sheets = sheetDefs.map((s) => s.name);
+  const visibleDefs = sheetDefs.filter(
+    (s) => s.state !== "hidden" && s.state !== "veryHidden",
+  );
+  const selectableDefs = visibleDefs.length > 0 ? visibleDefs : sheetDefs;
+  const sheets = selectableDefs.map((s) => s.name);
+  const preferredDefault =
+    selectableDefs.find(
+      (s) => s.name.toLowerCase() !== "start here" && !s.name.startsWith("_"),
+    ) ?? selectableDefs[0]!;
   const activeDef =
     (options.selectedSheet
       ? sheetDefs.find((s) => s.name === options.selectedSheet)
-      : undefined) ?? sheetDefs[0]!;
+      : undefined) ?? preferredDefault;
 
   const sheetXml = zip.get(activeDef.path)?.toString("utf8") ?? "";
   if (!sheetXml) {
@@ -268,8 +277,10 @@ function parseXlsxBuffer(
       } else if (type === "b") {
         const vText = tagText(cNode, "V") ?? "";
         value = vText === "1" ? "TRUE" : "FALSE";
+      } else if (type === "str") {
+        value = tagText(cNode, "V") ?? "";
       } else {
-        value = tagText(cNode, "V") ?? extractNodePlainText(cNode);
+        value = tagText(cNode, "V") ?? "";
       }
 
       while (rowValues.length <= colIdx) {
