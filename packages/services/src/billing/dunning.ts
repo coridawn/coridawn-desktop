@@ -129,6 +129,18 @@ export function evaluateDunningState(params: {
     };
   }
 
+  if (params.status === "paused") {
+    return {
+      status: "paused",
+      graceEndsAt: params.graceEndsAt,
+      isReadOnly: true,
+      isLocked: false,
+      isWriteBlocked: true,
+      dunningNotice:
+        "Subscription AutoPay is paused. Resume AutoPay in Billing to re-enable voucher writes.",
+    };
+  }
+
   if (params.status === "locked") {
     return {
       status: "locked",

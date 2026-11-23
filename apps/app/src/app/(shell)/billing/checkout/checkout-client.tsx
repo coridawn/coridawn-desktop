@@ -12,8 +12,6 @@ import {
   DialogPopup,
   DialogTitle,
 } from "@indisoftpro/ui/components/ui/dialog";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Label } from "@indisoftpro/ui/components/ui/label";
 import {
   Tabs,
   TabsList,
@@ -23,7 +21,9 @@ import { Switch } from "@indisoftpro/ui/components/ui/switch";
 import {
   ArrowLeftIcon,
   CheckCircle2Icon,
+  CreditCardIcon,
   LockIcon,
+  WalletIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { useCompanyHref } from "@/lib/company-urls";
 import {
@@ -55,8 +55,6 @@ export function CheckoutClient({
   const hrefFor = useCompanyHref();
   const [interval, setInterval] = useState<BillingInterval>(initialInterval);
   const [paymentMethod, setPaymentMethod] = useState<"upi" | "card">("upi");
-  const [upiId, setUpiId] = useState("");
-  const [cardLast4, setCardLast4] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [gstDialogOpen, setGstDialogOpen] = useState(false);
@@ -79,7 +77,9 @@ export function CheckoutClient({
     : regularTotal;
 
   const renewalDate = new Date();
-  renewalDate.setDate(renewalDate.getDate() + (usePromo ? 14 : interval === "yearly" ? 365 : 30));
+  renewalDate.setDate(
+    renewalDate.getDate() + (usePromo ? 14 : interval === "yearly" ? 365 : 30),
+  );
   const renewalDateStr = renewalDate.toLocaleDateString("en-IN", {
     day: "2-digit",
     month: "short",
@@ -89,34 +89,52 @@ export function CheckoutClient({
   async function handleSubscribe(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-
-    if (paymentMethod === "upi" && !upiId.trim().includes("@")) {
-      setError("Enter a valid UPI ID (for example, name@okhdfcbank).");
-      return;
-    }
-
     setSubmitting(true);
+
     try {
+      const returnPath = hrefFor("/billing/checkout/return");
       const res = await startCheckoutAction({
         planName: plan.id,
         interval,
         paymentMethod,
-        upiId: paymentMethod === "upi" ? upiId.trim() : undefined,
-        cardLast4:
-          paymentMethod === "card"
-            ? cardLast4.replace(/\D/g, "").slice(-4) || "4444"
-            : undefined,
         usePromo,
         strictPromo: false,
-        returnUrl: hrefFor("/billing"),
+        returnUrl: returnPath,
       });
 
       if (!res.ok) {
-        setError(res.error || "Unable to initiate subscription.");
+        setError(res.error || "Unable to initiate Cashfree AutoPay session.");
         return;
       }
 
       const data = res.data;
+
+      if (data.providerMode === "cashfree" && data.authSessionId) {
+        const { load } = await import("@cashfreepayments/cashfree-js");
+        const cashfree = await load({
+          mode: data.providerEnv === "production" ? "production" : "sandbox",
+        });
+
+        if (cashfree) {
+          const checkoutRes = await cashfree.subscriptionsCheckout({
+            subsSessionId: data.authSessionId,
+            redirectTarget: "_self",
+          });
+          if (checkoutRes?.error?.message) {
+            setError(checkoutRes.error.message);
+            return;
+          }
+          if (checkoutRes?.redirect) {
+            return;
+          }
+        }
+
+        if (data.paymentUrl && /^https?:\/\//i.test(data.paymentUrl)) {
+          window.location.assign(data.paymentUrl);
+          return;
+        }
+      }
+
       if (
         data.paymentUrl &&
         /^https?:\/\//i.test(data.paymentUrl) &&
@@ -127,7 +145,8 @@ export function CheckoutClient({
       }
 
       setCompletedMessage(data.message);
-      router.push(hrefFor("/billing"));
+      const returnUrlWithParams = `${returnPath}?subscription_id=${encodeURIComponent(data.subscriptionId)}&status=SUCCESS&mode=${data.providerMode ?? "mock"}`;
+      router.push(returnUrlWithParams);
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Checkout failed.");
@@ -151,17 +170,18 @@ export function CheckoutClient({
       </div>
 
       <div className="grid gap-8 lg:grid-cols-12 items-start">
-        {/* Left Payment Card */}
+        {/* Left Hosted Cashfree AutoPay Card */}
         <form
           onSubmit={handleSubscribe}
           className="lg:col-span-7 rounded-2xl bg-surface p-6 shadow-container space-y-6"
         >
           <div className="space-y-1">
             <h1 className="text-xl font-semibold tracking-tight text-foreground">
-              Set up AutoPay
+              Authorize AutoPay on Cashfree
             </h1>
             <p className="text-xs text-muted-foreground">
-              Authorize via Cashfree Subscriptions. No hidden fees.
+              Choose your preferred AutoPay rail. Final authentication runs on
+              Cashfree&apos;s hosted RBI-compliant checkout.
             </p>
           </div>
 
@@ -172,50 +192,54 @@ export function CheckoutClient({
             }}
           >
             <TabsList>
-              <TabsTab value="upi">UPI Autopay</TabsTab>
-              <TabsTab value="card">Card / e-Mandate</TabsTab>
+              <TabsTab value="upi">UPI AutoPay</TabsTab>
+              <TabsTab value="card">Card / e-NACH</TabsTab>
             </TabsList>
           </Tabs>
 
-          {paymentMethod === "upi" ? (
-            <div className="space-y-2">
-              <Label htmlFor="checkout-upi-id">UPI ID / VPA</Label>
-              <Input
-                id="checkout-upi-id"
-                placeholder="finance@okhdfcbank"
-                value={upiId}
-                onChange={(e) => setUpiId(e.target.value)}
-                disabled={submitting}
-              />
-              <p className="text-xs text-muted-foreground">
-                You will approve the AutoPay mandate in your UPI app (GPay,
-                PhonePe, Paytm, BHIM).
-              </p>
+          <div className="rounded-xl bg-surface-subdued p-4 space-y-3">
+            <div className="flex items-start gap-3">
+              {paymentMethod === "upi" ? (
+                <WalletIcon
+                  className="size-5 text-primary shrink-0 mt-0.5"
+                  aria-hidden="true"
+                />
+              ) : (
+                <CreditCardIcon
+                  className="size-5 text-primary shrink-0 mt-0.5"
+                  aria-hidden="true"
+                />
+              )}
+              <div className="space-y-1">
+                <p className="text-sm font-medium text-foreground">
+                  {paymentMethod === "upi"
+                    ? "Approve mandate in GPay, PhonePe, Paytm or BHIM"
+                    : "Complete 3DS Card or Bank e-NACH verification"}
+                </p>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  {paymentMethod === "upi"
+                    ? "Clicking Continue launches Cashfree Subscriptions Checkout where you select your UPI app or VPA and approve the recurring mandate directly."
+                    : "Clicking Continue opens Cashfree's encrypted mandate flow supporting Visa, Mastercard, RuPay standing instructions and e-NACH."}
+                </p>
+              </div>
             </div>
-          ) : (
-            <div className="space-y-2">
-              <Label htmlFor="checkout-card-last4">
-                Card / e-Mandate reference (optional)
-              </Label>
-              <Input
-                id="checkout-card-last4"
-                placeholder="Last 4 digits (optional)"
-                maxLength={4}
-                value={cardLast4}
-                onChange={(e) => setCardLast4(e.target.value)}
-                disabled={submitting}
-              />
-              <p className="text-xs text-muted-foreground">
-                You will complete 3DS / e-Mandate verification on Cashfree&apos;s
-                secure checkout.
-              </p>
+
+            <div className="flex flex-wrap gap-2 pt-1 text-xs text-muted-foreground">
+              <span className="inline-flex items-center gap-1">
+                <CheckCircle2Icon className="size-3.5 text-success" aria-hidden="true" />
+                Zero card or VPA data stored on Indisoftpro
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <CheckCircle2Icon className="size-3.5 text-success" aria-hidden="true" />
+                Pause or cancel anytime in Billing
+              </span>
             </div>
-          )}
+          </div>
 
           {error && (
             <div
               role="alert"
-              className="rounded-lg bg-fill-critical-soft px-3.5 py-2.5 text-xs text-fill-critical-soft-foreground"
+              className="rounded-xl bg-fill-critical-soft px-4 py-3 text-xs text-fill-critical-soft-foreground"
             >
               {error}
             </div>
@@ -224,7 +248,7 @@ export function CheckoutClient({
           {completedMessage && (
             <div
               role="status"
-              className="rounded-lg bg-success/10 px-3.5 py-2.5 text-xs text-foreground flex items-center gap-2"
+              className="rounded-xl bg-success/10 px-4 py-3 text-xs text-foreground flex items-center gap-2"
             >
               <CheckCircle2Icon
                 className="size-4 shrink-0 text-success"
@@ -240,21 +264,21 @@ export function CheckoutClient({
               variant="primary"
               inlineSize="fill"
               loading={submitting}
+              data-testid="checkout-submit-btn"
             >
-              Subscribe
+              Continue to Cashfree Checkout · {formatINR(dueToday.toFixed(2))}
             </Button>
             <p className="text-xs text-muted-foreground flex items-center justify-center gap-1.5 text-center">
               <LockIcon className="size-3.5 shrink-0" aria-hidden="true" />
               <span>
-                Cancel anytime before {renewalDateStr} · Auto-renews at standard
-                rate after trial.
+                Cancel anytime before {renewalDateStr} · RBI-compliant AutoPay mandate.
               </span>
             </p>
           </div>
         </form>
 
-        {/* Right Borderless Summary Column */}
-        <aside className="lg:col-span-5 space-y-6 lg:pt-2">
+        {/* Right Summary Column */}
+        <aside className="lg:col-span-5 space-y-6 rounded-2xl bg-surface p-6 shadow-container">
           <div className="space-y-1.5">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-lg font-semibold tracking-tight text-foreground">
@@ -288,11 +312,10 @@ export function CheckoutClient({
             />
           </div>
 
-          {/* Vertical 2-Node Billing Timeline */}
           <div className="space-y-4">
-            <div className="relative ps-6 space-y-5 before:absolute before:left-[7px] before:top-2 before:bottom-2 before:w-px before:bg-border">
+            <div className="relative ps-6 space-y-5 before:absolute before:start-2 before:top-2 before:bottom-2 before:w-px before:bg-border">
               <div className="relative flex items-baseline justify-between gap-3">
-                <span className="absolute -left-6 top-1.5 size-3.5 rounded-full bg-primary ring-4 ring-background" />
+                <span className="absolute -start-6 top-1.5 size-3.5 rounded-full bg-primary ring-4 ring-surface" />
                 <div>
                   <p className="text-sm font-medium text-foreground">Today</p>
                   <p className="text-xs text-muted-foreground">
@@ -309,7 +332,7 @@ export function CheckoutClient({
               </div>
 
               <div className="relative flex items-baseline justify-between gap-3">
-                <span className="absolute -left-6 top-1.5 size-3.5 rounded-full border-2 border-border bg-background" />
+                <span className="absolute -start-6 top-1.5 size-3.5 rounded-full border-2 border-border bg-surface" />
                 <div>
                   <p className="text-sm font-medium text-foreground">
                     {renewalDateStr}

@@ -1,19 +1,21 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo } from "react";
 import { useTable, type ColumnDef } from "@tanstack/react-table";
 import { formatINR } from "@indisoftpro/i18n";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import {
-  SparklesIcon,
+  ArrowRightIcon,
   LockIcon,
   CheckCircle2Icon,
   ReceiptIcon,
   AlertTriangleIcon,
   CheckIcon,
+  PrinterIcon,
+  RefreshCwIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import {
   DataGrid,
@@ -30,12 +32,16 @@ import {
   DialogPopup,
   DialogTitle,
 } from "@indisoftpro/ui/components/ui/dialog";
-import { SubscribeModal } from "@/modules/billing/subscribe-modal";
-import { normalizePlanId } from "@indisoftpro/config/plans";
-import { cancelSubscriptionAction } from "./actions";
+import { useCompanyHref } from "@/lib/company-urls";
+import {
+  cancelSubscriptionAction,
+  getPlatformGstInvoiceAction,
+  manageSubscriptionAction,
+} from "./actions";
 import type {
   BillingInvoiceRecord,
   CompanyEntitlements,
+  PlatformGstInvoice,
   SubscriptionRecord,
 } from "@indisoftpro/services";
 import { compareDecimalValues } from "@/lib/data-grid-state";
@@ -56,15 +62,21 @@ export function BillingClient({
   reason,
 }: BillingClientProps) {
   const router = useRouter();
-  const [subscribeModalOpen, setSubscribeModalOpen] = useState(false);
+  const hrefFor = useCompanyHref();
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [cancelSuccess, setCancelSuccess] = useState(false);
+  const [mandateActionLoading, setMandateActionLoading] = useState<
+    "PAUSE" | "ACTIVATE" | null
+  >(null);
+  const [mandateNotice, setMandateNotice] = useState<string | null>(null);
   const [selectedInvoice, setSelectedInvoice] =
     useState<BillingInvoiceRecord | null>(null);
+  const [gstBreakup, setGstBreakup] = useState<PlatformGstInvoice | null>(null);
 
   const isTrial =
     subscription.status === "trialing" || subscription.status === "setup";
+  const isPaused = subscription.status === "paused";
   const isLocked =
     subscription.status === "locked" ||
     subscription.status === "expired" ||
@@ -149,8 +161,13 @@ export function BillingClient({
             type="button"
             variant="tertiary"
             size="sm"
-            onClick={() => setSelectedInvoice(row.original)}
-            className="gap-1 font-medium text-primary hover:text-primary"
+            onClick={() => {
+              setSelectedInvoice(row.original);
+              setGstBreakup(null);
+              void getPlatformGstInvoiceAction(row.original.id).then((res) => {
+                if (res.ok && res.data) setGstBreakup(res.data);
+              });
+            }}
           >
             <ReceiptIcon className="size-3.5" aria-hidden="true" />
             <span>Tax Invoice</span>
@@ -197,6 +214,30 @@ export function BillingClient({
     }
   }
 
+  async function handleMandateAction(action: "PAUSE" | "ACTIVATE") {
+    setMandateActionLoading(action);
+    setMandateNotice(null);
+    try {
+      const res = await manageSubscriptionAction(action);
+      if (!res.ok) {
+        setMandateNotice(res.error || "Unable to update AutoPay mandate.");
+        return;
+      }
+      if (res.data.manageUrl && /^https?:\/\//i.test(res.data.manageUrl)) {
+        window.location.assign(res.data.manageUrl);
+        return;
+      }
+      setMandateNotice(
+        action === "PAUSE"
+          ? "AutoPay paused. Resume anytime to re-enable voucher writes."
+          : "AutoPay resumed and subscription is active.",
+      );
+      router.refresh();
+    } finally {
+      setMandateActionLoading(null);
+    }
+  }
+
   return (
     <div className="space-y-6">
       {/* Alert Banner if redirected from a gated feature */}
@@ -229,12 +270,17 @@ export function BillingClient({
                     ? `Free Setup (${subscription.setupDaysLeft}d left)`
                     : `Trial (${trialDaysLeft} days remaining)`}
                 </Badge>
+              ) : isPaused ? (
+                <Badge variant="warning-light">Paused</Badge>
               ) : isLocked ? (
                 <Badge variant="destructive-light">Locked — Read-only</Badge>
               ) : isPastDue ? (
                 <Badge variant="warning-light">Past due (Grace period)</Badge>
               ) : (
                 <Badge variant="success-light">Active</Badge>
+              )}
+              {subscription.cancelAtPeriodEnd && (
+                <Badge variant="outline">Cancels at period end</Badge>
               )}
               {subscription.promoApplied && (
                 <Badge variant="outline">14-day promo applied</Badge>
@@ -251,29 +297,60 @@ export function BillingClient({
             </p>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
             <Button
               variant="secondary"
               size="sm"
-              onClick={() => setSubscribeModalOpen(true)}
-              className="gap-1.5 h-9 text-xs font-semibold rounded-lg"
+              render={<Link href={hrefFor("/billing/plans")} />}
             >
-              <SparklesIcon className="size-3.5" aria-hidden="true" />
               <span>Change plan</span>
+              <ArrowRightIcon className="size-3.5" aria-hidden="true" />
             </Button>
 
-            {!subscription.cancelAtPeriodEnd && (
+            {isPaused || subscription.cancelAtPeriodEnd ? (
               <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                loading={mandateActionLoading === "ACTIVATE"}
+                onClick={() => void handleMandateAction("ACTIVATE")}
+              >
+                <RefreshCwIcon className="size-3.5" aria-hidden="true" />
+                <span>Resume AutoPay</span>
+              </Button>
+            ) : subscription.status === "active" ? (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                loading={mandateActionLoading === "PAUSE"}
+                onClick={() => void handleMandateAction("PAUSE")}
+              >
+                Pause AutoPay
+              </Button>
+            ) : null}
+
+            {!subscription.cancelAtPeriodEnd && !isLocked && (
+              <Button
+                type="button"
                 variant="tertiary"
                 size="sm"
                 onClick={() => setCancelDialogOpen(true)}
-                className="text-xs text-muted-foreground hover:text-destructive h-9"
               >
                 Cancel subscription
               </Button>
             )}
           </div>
         </div>
+
+        {mandateNotice && (
+          <div
+            role="status"
+            className="rounded-xl bg-surface-subdued px-4 py-2.5 text-xs text-foreground"
+          >
+            {mandateNotice}
+          </div>
+        )}
 
         {/* Feature Entitlements Badges Grid */}
         <div className="space-y-2">
@@ -365,7 +442,7 @@ export function BillingClient({
               </span>
             </div>
             <span className="text-caption block">
-              Isolated `/c/handle` multi-company workspaces
+              Isolated multi-company GSTIN workspaces
             </span>
           </div>
 
@@ -440,14 +517,6 @@ export function BillingClient({
           </span>
         </div>
       </div>
-
-      {/* Subscribe Modal */}
-      <SubscribeModal
-        open={subscribeModalOpen}
-        onOpenChange={setSubscribeModalOpen}
-        initialPlanId={normalizePlanId(subscription.planName)}
-        trialDaysLeft={subscription.trialDaysLeft}
-      />
 
       {/* Cancel Confirmation Dialog */}
       <Dialog open={cancelDialogOpen} onOpenChange={setCancelDialogOpen}>
@@ -527,7 +596,7 @@ export function BillingClient({
 
           {selectedInvoice && (
             <div className="space-y-3 text-xs">
-              <div className="grid grid-cols-2 gap-3 rounded-lg bg-muted/40 p-3">
+              <div className="grid grid-cols-2 gap-3 rounded-xl bg-muted/40 p-3">
                 <div>
                   <p className="text-muted-foreground">Supplier</p>
                   <p className="font-medium text-foreground">
@@ -538,41 +607,78 @@ export function BillingClient({
                   </p>
                 </div>
                 <div>
-                  <p className="text-muted-foreground">Billing Period</p>
-                  <p className="font-medium text-foreground tabular-nums">
+                  <p className="text-muted-foreground">Recipient &amp; Period</p>
+                  <p className="font-medium text-foreground">
+                    {gstBreakup?.recipient.name ?? "Customer Workspace"}
+                  </p>
+                  <p className="text-muted-foreground tabular-nums">
+                    {gstBreakup?.recipient.gstin
+                      ? `GSTIN: ${gstBreakup.recipient.gstin} (B2B)`
+                      : "Unregistered (B2C)"}
+                  </p>
+                  <p className="text-muted-foreground tabular-nums">
                     {selectedInvoice.periodStart ?? "—"} to{" "}
                     {selectedInvoice.periodEnd ?? "—"}
-                  </p>
-                  <p className="text-muted-foreground">
-                    Plan:{" "}
-                    {(selectedInvoice.planName ?? subscription.planName).toUpperCase()}
                   </p>
                 </div>
               </div>
 
               <div className="space-y-1.5 border-t border-border pt-3">
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Taxable Value</span>
-                  <span className="font-medium tabular-nums">
-                    {formatINR(selectedInvoice.amount)}
-                  </span>
-                </div>
-                <div className="flex justify-between">
                   <span className="text-muted-foreground">
-                    GST (18% — CGST 9% + SGST 9% / IGST 18%)
+                    Taxable Value ({(selectedInvoice.planName ?? subscription.planName).toUpperCase()})
                   </span>
                   <span className="font-medium tabular-nums">
-                    {formatINR(selectedInvoice.taxAmount)}
+                    {formatINR(gstBreakup?.totalTaxable ?? selectedInvoice.amount)}
                   </span>
                 </div>
+                {gstBreakup && gstBreakup.lineItem.igstRate > 0 ? (
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">
+                      IGST ({gstBreakup.lineItem.igstRate}%)
+                    </span>
+                    <span className="font-medium tabular-nums">
+                      {formatINR(gstBreakup.lineItem.igstAmount)}
+                    </span>
+                  </div>
+                ) : gstBreakup ? (
+                  <>
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">
+                        CGST ({gstBreakup.lineItem.cgstRate}%)
+                      </span>
+                      <span className="font-medium tabular-nums">
+                        {formatINR(gstBreakup.lineItem.cgstAmount)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">
+                        SGST ({gstBreakup.lineItem.sgstRate}%)
+                      </span>
+                      <span className="font-medium tabular-nums">
+                        {formatINR(gstBreakup.lineItem.sgstAmount)}
+                      </span>
+                    </div>
+                  </>
+                ) : (
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">
+                      GST (18% — CGST 9% + SGST 9% / IGST 18%)
+                    </span>
+                    <span className="font-medium tabular-nums">
+                      {formatINR(selectedInvoice.taxAmount)}
+                    </span>
+                  </div>
+                )}
                 <div className="flex justify-between border-t border-border pt-2 text-sm font-semibold">
                   <span>Total Paid (INR)</span>
                   <span className="tabular-nums">
                     {formatINR(
-                      (
-                        Number(selectedInvoice.amount) +
-                        Number(selectedInvoice.taxAmount)
-                      ).toFixed(2),
+                      gstBreakup?.grandTotal ??
+                        (
+                          Number(selectedInvoice.amount) +
+                          Number(selectedInvoice.taxAmount)
+                        ).toFixed(2),
                     )}
                   </span>
                 </div>
@@ -595,7 +701,8 @@ export function BillingClient({
               size="sm"
               onClick={() => window.print()}
             >
-              Print / Save PDF
+              <PrinterIcon className="size-3.5" aria-hidden="true" />
+              <span>Print / Save PDF</span>
             </Button>
           </div>
         </DialogPopup>

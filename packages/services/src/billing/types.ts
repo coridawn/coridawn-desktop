@@ -4,6 +4,7 @@ export type SubscriptionStatus =
   | "setup"
   | "trialing"
   | "active"
+  | "paused"
   | "past_due"
   | "locked"
   | "canceled"
@@ -72,6 +73,8 @@ export interface CheckoutSessionOutput {
   subscriptionId: string;
   authSessionId?: string;
   paymentUrl?: string;
+  providerMode?: "mock" | "cashfree";
+  providerEnv?: "sandbox" | "production";
   status: SubscriptionStatus;
   promoApplied?: boolean;
   promoRejectedReason?: string;

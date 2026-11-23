@@ -94,9 +94,16 @@ export function resolveCashfreeBillingConfig(
     };
   }
 
-  if (envMap.NODE_ENV === "production" && !allowMock) {
+  const explicitDisallowMock = envMap.CASHFREE_ALLOW_MOCK === "false";
+  const explicitCashfree = explicitProvider === "cashfree";
+
+  if (
+    (envMap.NODE_ENV === "production" && !allowMock) ||
+    explicitDisallowMock ||
+    (explicitCashfree && !allowMock)
+  ) {
     throw new Error(
-      "Cashfree Subscriptions credentials missing in production (set CASHFREE_APP_ID + CASHFREE_SECRET_KEY or CASHFREE_ALLOW_MOCK=true).",
+      "Cashfree Subscriptions credentials missing (set CASHFREE_APP_ID + CASHFREE_SECRET_KEY or CASHFREE_ALLOW_MOCK=true).",
     );
   }
 
@@ -119,11 +126,14 @@ export class MockBillingProvider implements IBillingProvider {
     input: CheckoutSessionInput,
   ): Promise<CheckoutSessionOutput> {
     const mockSubId = `sub_mock_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+    const sep = input.returnUrl.includes("?") ? "&" : "?";
     return {
       ok: true,
       subscriptionId: mockSubId,
       authSessionId: `auth_${mockSubId}`,
-      paymentUrl: `${input.returnUrl}?subscription_id=${mockSubId}&status=SUCCESS`,
+      paymentUrl: `${input.returnUrl}${sep}subscription_id=${mockSubId}&status=SUCCESS`,
+      providerMode: "mock",
+      providerEnv: "sandbox",
       status: "active",
       message: `Mock authorization succeeded via ${input.paymentMethod.toUpperCase()}.`,
     };
@@ -203,6 +213,7 @@ export function resolveCashfreePlanId(
 
 export class CashfreeBillingProvider implements IBillingProvider {
   readonly mode = "cashfree" as const;
+  private env: "sandbox" | "production";
   private appId: string;
   private secretKey: string;
   private webhookSecret: string;
@@ -211,6 +222,7 @@ export class CashfreeBillingProvider implements IBillingProvider {
 
   constructor(config?: CashfreeBillingEnvConfig) {
     const resolved = config ?? resolveCashfreeBillingConfig();
+    this.env = resolved.env;
     this.appId = resolved.appId;
     this.secretKey = resolved.secretKey;
     this.webhookSecret = resolved.webhookSecret || resolved.secretKey;
@@ -279,7 +291,7 @@ export class CashfreeBillingProvider implements IBillingProvider {
       headers: {
         "x-client-id": this.appId,
         "x-client-secret": this.secretKey,
-        "x-api-version": "2023-08-01",
+        "x-api-version": "2025-01-01",
         "Content-Type": "application/json",
       },
       body: JSON.stringify(payload),
@@ -306,6 +318,8 @@ export class CashfreeBillingProvider implements IBillingProvider {
       paymentUrl:
         data.authorization_details?.payment_link ??
         data.subscription_payment_link,
+      providerMode: "cashfree",
+      providerEnv: this.env,
       status: "trialing",
       message: "Cashfree AutoPay mandate session created.",
     };
@@ -319,7 +333,7 @@ export class CashfreeBillingProvider implements IBillingProvider {
         headers: {
           "x-client-id": this.appId,
           "x-client-secret": this.secretKey,
-          "x-api-version": "2023-08-01",
+          "x-api-version": "2025-01-01",
         },
       },
     );
@@ -346,7 +360,7 @@ export class CashfreeBillingProvider implements IBillingProvider {
         headers: {
           "x-client-id": this.appId,
           "x-client-secret": this.secretKey,
-          "x-api-version": "2023-08-01",
+          "x-api-version": "2025-01-01",
           "Content-Type": "application/json",
         },
         body: JSON.stringify({ action }),
@@ -375,7 +389,7 @@ export class CashfreeBillingProvider implements IBillingProvider {
         headers: {
           "x-client-id": this.appId,
           "x-client-secret": this.secretKey,
-          "x-api-version": "2023-08-01",
+          "x-api-version": "2025-01-01",
         },
       },
     );

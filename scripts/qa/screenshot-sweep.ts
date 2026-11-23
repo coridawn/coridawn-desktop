@@ -29,6 +29,12 @@ process.env.ACCOUNTS_URL = ACCOUNTS_URL;
 process.env.NEXT_PUBLIC_ACCOUNTS_URL = ACCOUNTS_URL;
 process.env.BILLING_ENABLED = "true";
 process.env.NEXT_PUBLIC_BILLING_ENABLED = "true";
+if (
+  !process.env.CASHFREE_APP_ID &&
+  !process.env.CASHFREE_SUBSCRIPTIONS_CLIENT_ID
+) {
+  process.env.CASHFREE_ALLOW_MOCK = "true";
+}
 process.env.ENABLE_DEV_UI = "1";
 process.env.ALLOW_DEV_ROUTES = "true";
 
@@ -108,6 +114,10 @@ const ALL_TARGETS: SweepTarget[] = [
   {
     slug: "billing-checkout",
     path: `/c/${POPULATED_HANDLE}/billing/checkout?plan=starter&interval=monthly`,
+  },
+  {
+    slug: "billing-checkout-return",
+    path: `/c/${POPULATED_HANDLE}/billing/checkout/return?status=SUCCESS&mode=mock`,
   },
   {
     slug: "import-dialog-items",

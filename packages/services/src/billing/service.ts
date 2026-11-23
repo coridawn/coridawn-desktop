@@ -17,6 +17,10 @@ import type {
 } from "./types";
 import { getBillingProvider } from "./provider";
 import { evaluateDunningState } from "./dunning";
+import {
+  generatePlatformSubscriptionGstInvoice,
+  type PlatformGstInvoice,
+} from "./gst-invoice";
 
 const sql = createSql();
 
@@ -593,19 +597,168 @@ export function createBillingService() {
     const rows = await sql.begin(async (tx) => {
       await tx`SELECT set_config('app.company_id', ${companyId}, true)`;
       return (await tx`
-        SELECT cashfree_subscription_id
+        SELECT cashfree_subscription_id, status
         FROM subscription
         WHERE company_id = ${companyId}::uuid
         ORDER BY created_at DESC
         LIMIT 1
-      `) as Array<{ cashfree_subscription_id: string | null }>;
+      `) as Array<{ cashfree_subscription_id: string | null; status: string }>;
     });
     const cfSubId = rows[0]?.cashfree_subscription_id;
     const provider = getProvider();
-    if (!cfSubId || !provider.manageSubscription) {
-      return { ok: false };
+
+    let providerResult: { ok: boolean; manageUrl?: string; status?: string } = {
+      ok: true,
+      status: action,
+    };
+
+    if (provider.mode === "cashfree") {
+      if (!cfSubId || !provider.manageSubscription) {
+        return { ok: false };
+      }
+      providerResult = await provider.manageSubscription(cfSubId, action);
+      if (!providerResult.ok) {
+        return providerResult;
+      }
     }
-    return provider.manageSubscription(cfSubId, action);
+
+    await sql.begin(async (tx) => {
+      await tx`SELECT set_config('app.company_id', ${companyId}, true)`;
+      if (action === "PAUSE") {
+        await tx`
+          UPDATE subscription
+          SET status = 'paused',
+              updated_at = NOW()
+          WHERE company_id = ${companyId}::uuid
+        `;
+      } else if (action === "ACTIVATE") {
+        await tx`
+          UPDATE subscription
+          SET status = 'active',
+              cancel_at_period_end = FALSE,
+              cancelled_at = NULL,
+              locked_at = NULL,
+              grace_ends_at = NULL,
+              updated_at = NOW()
+          WHERE company_id = ${companyId}::uuid
+        `;
+      } else if (action === "CANCEL") {
+        await tx`
+          UPDATE subscription
+          SET cancel_at_period_end = TRUE,
+              updated_at = NOW()
+          WHERE company_id = ${companyId}::uuid
+        `;
+      }
+    });
+
+    return providerResult;
+  }
+
+  async function syncSubscriptionStatus(
+    companyId: string,
+    subscriptionId?: string,
+  ): Promise<{
+    subscription: SubscriptionRecord;
+    latestInvoice: BillingInvoiceRecord | null;
+  }> {
+    const existing = await getSubscription(companyId);
+    const targetSubId = subscriptionId || existing.cashfreeSubscriptionId;
+
+    if (targetSubId && !targetSubId.startsWith("sub_mock_")) {
+      const provider = getProvider();
+      if (provider.mode === "cashfree") {
+        const remote = await provider.getSubscription(targetSubId);
+        if (remote?.status) {
+          const normalized = remote.status.toUpperCase();
+          const nextStatus: SubscriptionStatus | null =
+            normalized === "ACTIVE"
+              ? "active"
+              : normalized === "PAUSED" || normalized === "ON_HOLD"
+                ? "paused"
+                : normalized === "CANCELLED" ||
+                    normalized === "CUSTOMER_CANCELLED"
+                  ? "cancelled"
+                  : normalized === "EXPIRED" || normalized === "COMPLETED"
+                    ? "expired"
+                    : null;
+
+          if (nextStatus) {
+            await sql.begin(async (tx) => {
+              await tx`SELECT set_config('app.company_id', ${companyId}, true)`;
+              await tx`
+                UPDATE subscription
+                SET status = ${nextStatus},
+                    current_period_end = COALESCE(${remote.currentPeriodEnd ?? null}::timestamptz, current_period_end),
+                    grace_ends_at = CASE WHEN ${nextStatus} = 'active' THEN NULL ELSE grace_ends_at END,
+                    locked_at = CASE WHEN ${nextStatus} = 'active' THEN NULL ELSE locked_at END,
+                    updated_at = NOW()
+                WHERE company_id = ${companyId}::uuid
+              `;
+            });
+          }
+        }
+      }
+    }
+
+    const [subscription, invoices] = await Promise.all([
+      getSubscription(companyId),
+      listInvoices(companyId),
+    ]);
+    return {
+      subscription,
+      latestInvoice: invoices[0] ?? null,
+    };
+  }
+
+  async function getGstInvoicePreview(
+    companyId: string,
+    invoiceId: string,
+  ): Promise<PlatformGstInvoice | null> {
+    return sql.begin(async (tx) => {
+      await tx`SELECT set_config('app.company_id', ${companyId}, true)`;
+      const invRows = (await tx`
+        SELECT i.id::text AS id, i.invoice_number, i.amount, i.tax_amount,
+               i.period_start, i.period_end, i.plan_name, i.gstin,
+               c.legal_name, c.gstin AS company_gstin, c.state_code
+        FROM billing_invoice i
+        JOIN company c ON c.id = i.company_id
+        WHERE i.company_id = ${companyId}::uuid
+          AND i.id = ${invoiceId}::uuid
+        LIMIT 1
+      `) as Array<{
+        id: string;
+        invoice_number: string;
+        amount: string;
+        tax_amount: string;
+        period_start: string | null;
+        period_end: string | null;
+        plan_name: string | null;
+        gstin: string | null;
+        legal_name: string;
+        company_gstin: string | null;
+        state_code: string | null;
+      }>;
+      const row = invRows[0];
+      if (!row) return null;
+
+      const generated = generatePlatformSubscriptionGstInvoice({
+        companyId,
+        customerName: row.legal_name,
+        customerGstin: row.gstin || row.company_gstin || null,
+        customerStateCode: row.state_code || "27",
+        planName: row.plan_name || "starter",
+        interval: "monthly",
+        baseAmount: row.amount,
+        invoiceSequence: 1,
+      });
+
+      return {
+        ...generated,
+        invoiceNumber: row.invoice_number,
+        date: row.period_start || generated.date,
+      };
+    });
   }
 
   async function setSubscriptionLifecycleState(params: {
@@ -710,8 +863,10 @@ export function createBillingService() {
     startCheckout,
     cancelSubscription,
     manageSubscription,
+    syncSubscriptionStatus,
     setSubscriptionLifecycleState,
     listInvoices,
+    getGstInvoicePreview,
     checkPromoEligibility,
   };
 }

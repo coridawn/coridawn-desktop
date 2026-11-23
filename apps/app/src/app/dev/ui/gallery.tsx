@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { formatINR } from "@indisoftpro/i18n";
 import {
   useTable,
@@ -77,7 +78,6 @@ import {
   IspSelectField,
   IspTextField,
 } from "@indisoftpro/ui/components/patterns";
-import { SubscribeModal } from "@/modules/billing/subscribe-modal";
 import {
   Combobox,
   ComboboxEmpty,
@@ -323,7 +323,6 @@ export function Gallery() {
   const [pressed, setPressed] = useState(true);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [subscribeModalOpen, setSubscribeModalOpen] = useState(false);
   const [tableSearch, setTableSearch] = useState("");
   const [tableTab, setTableTab] = useState("all");
   const [density, setDensity] = useState<"comfortable" | "compact">(
@@ -1896,13 +1895,13 @@ export function Gallery() {
                   trial.
                 </p>
               </div>
-              <Button
+        <Button
                 type="button"
                 variant="secondary"
-                onClick={() => setSubscribeModalOpen(true)}
-                className="rounded-md h-8 px-5 font-medium border border-border"
+                size="sm"
+                render={<Link href="/billing/plans" />}
               >
-                Open Subscribe Modal
+                Open Plans Page
               </Button>
             </div>
 
@@ -1929,10 +1928,9 @@ export function Gallery() {
 
                 <div className="space-y-6">
                   <Button
-                    type="button"
                     variant="primary"
-                    className="w-full"
-                    onClick={() => setSubscribeModalOpen(true)}
+                    inlineSize="fill"
+                    render={<Link href="/billing/checkout?plan=starter" />}
                   >
                     Try Basic
                   </Button>
@@ -1984,10 +1982,9 @@ export function Gallery() {
 
                 <div className="space-y-6">
                   <Button
-                    type="button"
                     variant="primary"
-                    className="w-full"
-                    onClick={() => setSubscribeModalOpen(true)}
+                    inlineSize="fill"
+                    render={<Link href="/billing/checkout?plan=growth" />}
                   >
                     Try Grow
                   </Button>
@@ -2040,10 +2037,9 @@ export function Gallery() {
 
                 <div className="space-y-6">
                   <Button
-                    type="button"
                     variant="primary"
-                    className="w-full"
-                    onClick={() => setSubscribeModalOpen(true)}
+                    inlineSize="fill"
+                    render={<Link href="/billing/checkout?plan=pro" />}
                   >
                     Try Advanced
                   </Button>
@@ -2095,10 +2091,9 @@ export function Gallery() {
 
                 <div className="space-y-6">
                   <Button
-                    type="button"
                     variant="primary"
-                    className="w-full"
-                    onClick={() => setSubscribeModalOpen(true)}
+                    inlineSize="fill"
+                    render={<Link href="/billing/checkout?plan=scale" />}
                   >
                     Contact sales
                   </Button>
@@ -2250,12 +2245,6 @@ export function Gallery() {
             </div>
           </div>
         </PatternSection>
-
-        {/* Two-Pane Subscribe Modal (Twin 09 Fixture) */}
-        <SubscribeModal
-          open={subscribeModalOpen}
-          onOpenChange={setSubscribeModalOpen}
-        />
 
         <DetailSheet
           open={sheetOpen}
