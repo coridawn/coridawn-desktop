@@ -143,6 +143,7 @@ export async function processDueVoucherReminders(deps?: {
   clock?: Clock;
   emailSink?: NotificationSink;
   pgSql?: ReturnType<typeof createSql>;
+  companyId?: string;
 }): Promise<{
   processed: number;
   skipped: number;
@@ -161,9 +162,20 @@ export async function processDueVoucherReminders(deps?: {
   let processedCount = 0;
   let skippedCount = 0;
 
+  const targetCompanies = deps?.companyId
+    ? [{ company_id: deps.companyId }]
+    : await pgSql<{ company_id: string }[]>`
+        SELECT DISTINCT company_id::text AS company_id
+        FROM voucher_reminder_job
+        WHERE status = 'queued'
+          AND scheduled_for <= ${now.toISOString()}::timestamp
+        LIMIT 50
+      `.catch(() => [{ company_id: "00000000-0000-0000-0000-000000000000" }]);
+
+  for (const co of targetCompanies) {
   await withTenantTx(
     pgSql,
-    "00000000-0000-0000-0000-000000000000",
+    co.company_id,
     "system:reminder-worker",
     async (tx) => {
       // 2. Concurrency-safe job claiming with SKIP LOCKED
@@ -263,6 +275,7 @@ export async function processDueVoucherReminders(deps?: {
       }
     },
   );
+  }
 
   return { processed: processedCount, skipped: skippedCount };
 }

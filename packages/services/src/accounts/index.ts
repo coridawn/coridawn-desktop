@@ -34,6 +34,7 @@ export type LedgerRow = {
   ledgerKind: "general" | "customer" | "supplier";
   isParty: boolean;
   partyType?: "debtor" | "creditor" | null;
+  billWiseEnabled?: boolean;
   isSystem: boolean;
   isPredefined: boolean;
   isUsed: boolean;
@@ -154,6 +155,7 @@ export const createLedgerInputSchema = z.object({
     .regex(/^\d{4}-\d{2}-\d{2}$/)
     .optional()
     .nullable(),
+  billWiseEnabled: z.boolean().optional(),
   costCentreModeOverride: z
     .enum(["none", "optional", "mandatory"])
     .optional()
@@ -197,6 +199,7 @@ type AccountMasterSqlRow = {
   ledger_kind: "general" | "customer" | "supplier" | null;
   is_party: boolean | null;
   party_type: "debtor" | "creditor" | null;
+  bill_wise_enabled: boolean | null;
   is_system: boolean | null;
   is_predefined: boolean | null;
   is_archived: boolean | null;
@@ -369,7 +372,7 @@ export async function listAccountMasters(
                COALESCE(ab.net_balance_type, a.opening_balance_type) AS net_balance_type,
                le.last_entry_date,
                a.gst_registration_type,
-               a.ledger_kind, a.is_party, a.party_type, a.is_system, a.is_predefined,
+               a.ledger_kind, a.is_party, a.party_type, a.bill_wise_enabled, a.is_system, a.is_predefined,
                a.is_archived, a.schedule_iii_head,
                a.cost_centre_mode_override, a.profit_centre_mode_override,
                a.default_cost_centre_id::text, a.default_profit_centre_id::text,
@@ -475,6 +478,7 @@ export async function listAccountMasters(
               : "general"),
         isParty: row.is_party ?? false,
         partyType: row.party_type ?? null,
+        billWiseEnabled: row.bill_wise_enabled ?? false,
         isSystem: row.is_system ?? false,
         isPredefined: row.is_predefined ?? false,
         isUsed: row.is_used ?? false,
@@ -1381,12 +1385,14 @@ export async function createLedger(
         INSERT INTO account
           (company_id, account_group_id, name, code, schedule_iii_head, opening_balance,
            opening_balance_type, is_system, is_predefined, ledger_kind, is_party, party_type,
+           bill_wise_enabled,
            cost_centre_mode_override, profit_centre_mode_override,
            default_cost_centre_id, default_profit_centre_id)
         VALUES
           (${scope.companyId}::uuid, ${input.groupId}::uuid, ${name},
            ${code}, ${scheduleIiiHead}, ${openingAmount}::numeric, ${openingType},
            false, false, ${derivedKind}, ${subtreePartyType !== null}, ${subtreePartyType},
+           ${input.billWiseEnabled ?? subtreePartyType !== null},
            ${input.costCentreModeOverride ?? null},
            ${input.profitCentreModeOverride ?? null},
            ${input.defaultCostCentreId ? sql`${input.defaultCostCentreId}::uuid` : sql`NULL`},
@@ -1428,6 +1434,7 @@ export async function updateLedger(
     groupId: string;
     code?: string | null;
     scheduleIiiHead?: string | null;
+    billWiseEnabled?: boolean;
     confirmReclassify?: boolean;
     costCentreModeOverride?: "none" | "optional" | "mandatory" | null;
     profitCentreModeOverride?: "none" | "optional" | "mandatory" | null;
@@ -1497,6 +1504,7 @@ export async function updateLedger(
           account_group_id = ${input.groupId}::uuid,
           ${code !== undefined ? sql`code = ${code},` : sql``}
           ${scheduleIiiHead !== undefined ? sql`schedule_iii_head = ${scheduleIiiHead},` : sql``}
+          ${input.billWiseEnabled !== undefined ? sql`bill_wise_enabled = ${input.billWiseEnabled},` : sql``}
           ${input.costCentreModeOverride !== undefined ? sql`cost_centre_mode_override = ${input.costCentreModeOverride},` : sql``}
           ${input.profitCentreModeOverride !== undefined ? sql`profit_centre_mode_override = ${input.profitCentreModeOverride},` : sql``}
           ${

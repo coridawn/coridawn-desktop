@@ -140,7 +140,10 @@ export function cleanTallyXml(raw: string): string {
       out += withoutNumeric[i]!;
     }
   }
-  const normalized = out.replace(/(?:&#0*4;|&#x0*4;|\u0004)\s*Primary\b/gi, "Primary");
+  const normalized = out.replace(
+    new RegExp("(?:&#0*4;|&#x0*4;|\\u0004)\\s*Primary\\b", "gi"),
+    "Primary",
+  );
   return normalized.charCodeAt(0) === 0xfeff ? normalized.slice(1) : normalized;
 }
 

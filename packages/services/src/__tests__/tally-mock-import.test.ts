@@ -141,7 +141,7 @@ describe("WS6: Tally Bridge Safety Guards, XML Sanitiser, Circuit Breaker & Mock
     expect(TALLY_SYNC_PHASES.find((p) => p.id === "units")?.required).toBe(
       false,
     );
-    expect(buildTallyHandshakeXml()).toContain("<ID>List of Companies</ID>");
+    expect(buildTallyHandshakeXml()).toContain("<ID>ISP_Companies</ID>");
 
     const lineErrorXml = `<RESPONSE><LINEERROR>'Collection:Missing' Could not find description!</LINEERROR></RESPONSE>`;
     expect(extractTallyLineError(lineErrorXml)).toBe(

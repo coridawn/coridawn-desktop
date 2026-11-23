@@ -21,6 +21,7 @@ const TemplateDefinitionSchema = z.object({
   id: z.enum([
     "modern-gst-a4",
     "thermal-pos-80mm",
+    "thermal-pos-58mm",
     "classic-tally-gst",
     "minimal-service-proforma",
   ]),

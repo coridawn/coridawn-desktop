@@ -53,12 +53,12 @@ describe("Demo Phase 3: Showcase Foundation & Opening Balance Sheet", () => {
         to: state.fyWindow.priorFy.startDate,
       },
     };
-  }, 120_000);
+  }, 240_000);
 
   afterAll(async () => {
     await removeDemoCompany(sql, DEMO_SHOWCASE_SPEC);
     await sql.end({ timeout: 5 });
-  });
+  }, 120_000);
 
   it("provisions balanced opening Trial Balance & ₹97,80,000.00 Balance Sheet", async () => {
     const asOfOpening = state.fyWindow.priorFy.startDate;

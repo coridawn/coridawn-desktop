@@ -672,6 +672,75 @@ export async function reconcileGstr2bJson(
       bookMap.set(`${b.supplier_gstin}:${normInv(b.voucher_number)}`, b);
     }
 
+    // Fallback lookup across prior open months of the FY when an invoice in GSTR-2B
+    // was recorded in books in an earlier return period (ITR/GSTR-2B cross-period matching).
+    const priorRows = periodBounds
+      ? await tx.execute<(typeof booksRows)[number]>(sql`
+          SELECT
+            v.id AS voucher_id,
+            v.voucher_number,
+            v.reference_no AS reference,
+            v.date::text AS date,
+            UPPER(COALESCE(
+              MAX(d.party_gstin),
+              MAX(CASE WHEN a.is_party AND a.party_type = 'creditor' THEN a.gstin END),
+              ''
+            )) AS supplier_gstin,
+            COALESCE(
+              MAX(d.party_name),
+              MAX(CASE WHEN a.is_party AND a.party_type = 'creditor' THEN a.name END)
+            ) AS supplier_name,
+            COALESCE(
+              MAX(d.taxable_value),
+              SUM(
+                CASE
+                  WHEN NOT a.is_party
+                    AND NOT (
+                      LOWER(a.name) ~ '(cgst|sgst|igst|utgst|cess|tds|tcs|rcm payable)'
+                    )
+                  THEN vl.debit - vl.credit
+                  ELSE 0
+                END
+              ),
+              0
+            )::text AS taxable_value,
+            COALESCE(
+              MAX(d.cgst + d.sgst + d.igst + d.cess),
+              SUM(
+                CASE
+                  WHEN LOWER(a.name) ~ '(input|output).*?(cgst|sgst|igst|utgst|cess)'
+                    AND LOWER(a.name) NOT LIKE '%rcm%'
+                  THEN vl.debit - vl.credit
+                  ELSE 0
+                END
+              ),
+              0
+            )::text AS total_tax
+          FROM voucher v
+          LEFT JOIN gst_document d ON d.voucher_id = v.id AND d.company_id = v.company_id
+          JOIN voucher_line vl ON vl.voucher_id = v.id AND vl.company_id = v.company_id
+          JOIN account a ON a.id = vl.account_id AND a.company_id = vl.company_id
+          WHERE v.company_id = ${scope.companyId}::uuid
+            AND v.voucher_type IN ('purchase', 'debit_note')
+            AND v.status = 'posted'
+            AND v.is_cancelled = false
+            AND v.date < ${periodBounds.from}::date
+          GROUP BY v.id, v.voucher_number, v.reference_no, v.date
+          HAVING COALESCE(
+            MAX(d.party_gstin),
+            MAX(CASE WHEN a.is_party AND a.party_type = 'creditor' THEN a.gstin END),
+            ''
+          ) <> ''
+        `)
+      : [];
+    const priorBookMap = new Map<string, (typeof booksRows)[number]>();
+    for (const b of priorRows) {
+      if (!b.supplier_gstin) continue;
+      if (b.reference)
+        priorBookMap.set(`${b.supplier_gstin}:${normInv(b.reference)}`, b);
+      priorBookMap.set(`${b.supplier_gstin}:${normInv(b.voucher_number)}`, b);
+    }
+
     const matchedBookIds = new Set<string>();
     const lines: Gstr2bReconciliationResult["lines"] = [];
     let matchedCount = 0;
@@ -690,7 +759,7 @@ export async function reconcileGstr2bJson(
         .times(sign);
       const total2b = new Decimal(d.taxableValue).times(sign).plus(tax2b);
       const key = `${d.supplierGstin}:${normInv(d.invoiceNo)}`;
-      const book = bookMap.get(key);
+      const book = bookMap.get(key) ?? priorBookMap.get(key);
       const docType = d.docType ?? "B2B";
 
       if (!book) {

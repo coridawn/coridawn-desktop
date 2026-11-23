@@ -52,6 +52,7 @@ import {
   getStockItemOptionState,
   getStockItemSelection,
 } from "./stock-item-options";
+import { DateField } from "@indisoftpro/ui/components/patterns/date-field";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 
 export interface LineTableProps {
@@ -633,14 +634,12 @@ export function LineTable({
                             }
                             className="h-7 text-xs tabular-nums"
                           />
-                          <Input
-                            size="sm"
-                            type="date"
+                          <DateField
                             aria-label={`Line ${idx + 1} expiry date`}
                             value={line.expiryDate ?? ""}
-                            onChange={(e) =>
+                            onChange={(val) =>
                               handleUpdateLine(idx, {
-                                expiryDate: e.target.value || null,
+                                expiryDate: val || null,
                               })
                             }
                             className="h-7 text-xs tabular-nums"

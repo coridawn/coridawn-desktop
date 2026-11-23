@@ -8,7 +8,7 @@ import {
   recordAuditLogInTx,
   withTenantTx,
 } from "@indisoftpro/db";
-import { createAndPostVoucher } from "@indisoftpro/kernel";
+import { createAndPostVoucher, currentIstIsoDate } from "@indisoftpro/kernel";
 import type {
   IsoDate,
   Money,
@@ -777,10 +777,14 @@ export async function revalueStockFromDateInTx(
         idempotencyKey: `reval:${r.id}:${nextSeq}`,
       });
       if (inserted) {
+        const todayIst = currentIstIsoDate();
+        const journalDate = (
+          r.occurred_on > todayIst ? todayIst : r.occurred_on
+        ) as IsoDate;
         await postStockJournal(
           tx,
           scope,
-          r.occurred_on as IsoDate,
+          journalDate,
           adjDir === "out" ? config.cogsAccountId : config.stockAccountId,
           adjDir === "out" ? config.stockAccountId : config.cogsAccountId,
           adjValStr,
@@ -928,7 +932,7 @@ export async function recordStockMovementInTx(
     `Stock received — ${label}`,
   );
 
-  // If this inward movement is backdated before already-posted outbound movements,
+  // If this inward movement is backdated strictly before already-posted outbound movements,
   // append revaluation adjustments so subsequent COGS reflects the new cost basis.
   if (!movement.idempotencyKey.startsWith("amend-rev:")) {
     const [laterOut] = await tx.execute<{ has_later: boolean }>(sql`
@@ -938,7 +942,7 @@ export async function recordStockMovementInTx(
           AND stock_item_id = ${movement.stockItemId}::uuid
           AND direction = 'out'
           AND quantity > 0
-          AND occurred_on >= ${movement.date}::date
+          AND occurred_on > ${movement.date}::date
           AND NOT idempotency_key LIKE 'reval:%'
       ) AS has_later
     `);

@@ -88,7 +88,11 @@ describe("Voucher Reminders Engine (Phase V6)", () => {
 
     it("schedules reminder jobs and processes them during active hours", async () => {
       const voucherRows = await pgSql<{ id: string; voucher_number: string }[]>`
-        SELECT id::text, voucher_number FROM voucher WHERE company_id = ${companyId}::uuid LIMIT 1
+        SELECT id::text, voucher_number FROM voucher
+        WHERE company_id = ${companyId}::uuid
+          AND status = 'posted'
+          AND is_cancelled = false
+        LIMIT 1
       `;
       if (!voucherRows[0]) {
         // If no voucher exists, skip DB integration part
@@ -161,6 +165,7 @@ describe("Voucher Reminders Engine (Phase V6)", () => {
         clock: mockDayClock,
         emailSink: mockEmailSink,
         pgSql,
+        companyId,
       });
 
       expect(dayResult.processed).toBeGreaterThanOrEqual(1);

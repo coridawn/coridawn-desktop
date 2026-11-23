@@ -94,6 +94,7 @@ export async function createLedgerAction(input: {
   groupId: string;
   code?: string | null;
   scheduleIiiHead?: string | null;
+  billWiseEnabled?: boolean;
   openingBalance?: string;
   openingBalanceType?: "Dr" | "Cr";
   asOfDate?: string | null;
@@ -114,6 +115,7 @@ export async function updateLedgerAction(input: {
   groupId: string;
   code?: string | null;
   scheduleIiiHead?: string | null;
+  billWiseEnabled?: boolean;
   confirmReclassify?: boolean;
   costCentreModeOverride?: "none" | "optional" | "mandatory" | null;
   profitCentreModeOverride?: "none" | "optional" | "mandatory" | null;

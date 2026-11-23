@@ -505,6 +505,7 @@ export function AccountsScreen({
     groupId: string;
     code?: string | null;
     scheduleIiiHead?: string | null;
+    billWiseEnabled?: boolean;
     openingBalance?: string;
     openingBalanceType?: "Dr" | "Cr";
     asOfDate?: string | null;
@@ -2040,6 +2041,7 @@ function LedgerDialog({
     groupId: string;
     code?: string | null;
     scheduleIiiHead?: string | null;
+    billWiseEnabled?: boolean;
     openingBalance?: string;
     openingBalanceType?: "Dr" | "Cr";
     asOfDate?: string | null;
@@ -2058,6 +2060,9 @@ function LedgerDialog({
   const [code, setCode] = useState(ledger?.code ?? "");
   const [scheduleIiiHead, setScheduleIiiHead] = useState(
     ledger?.scheduleIiiHead ?? "",
+  );
+  const [billWiseEnabled, setBillWiseEnabled] = useState<boolean>(
+    ledger?.billWiseEnabled ?? Boolean(ledger?.isParty),
   );
   const [costCentreModeOverride, setCostCentreModeOverride] =
     useState<AnalysisMode | null>(ledger?.costCentreModeOverride ?? null);
@@ -2094,6 +2099,7 @@ function LedgerDialog({
             ? "Dr"
             : "Cr"),
       );
+      setBillWiseEnabled(Boolean(selectedGroup.isPartyGroup));
     }
   }, [ledger, selectedGroup]);
 
@@ -2259,6 +2265,30 @@ function LedgerDialog({
             </div>
           )}
 
+          {!moveOnly && (
+            <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-muted/20 p-3">
+              <div className="flex flex-col gap-0.5">
+                <Label
+                  htmlFor="account-billwise-switch"
+                  className="text-xs font-medium"
+                >
+                  Maintain balances bill-by-bill
+                </Label>
+                <span className="text-xs text-muted-foreground">
+                  Track invoice-level ageing, New Ref / Against Ref settlements,
+                  and overdue alerts on this ledger.
+                </span>
+              </div>
+              <Switch
+                id="account-billwise-switch"
+                checked={billWiseEnabled}
+                onCheckedChange={(checked) =>
+                  setBillWiseEnabled(Boolean(checked))
+                }
+              />
+            </div>
+          )}
+
           {!moveOnly && !selectedGroup?.isPartyGroup && (
             <CpcAnalysisDefaultsSection
               showModes
@@ -2294,6 +2324,7 @@ function LedgerDialog({
                 groupId,
                 code: code.trim() || null,
                 scheduleIiiHead: scheduleIiiHead.trim() || null,
+                billWiseEnabled: moveOnly ? undefined : billWiseEnabled,
                 openingBalance:
                   !ledger && !selectedGroup?.isPartyGroup
                     ? openingBalance.trim() || undefined

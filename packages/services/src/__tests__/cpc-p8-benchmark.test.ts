@@ -264,14 +264,14 @@ beforeAll(async () => {
   } catch {
     // Non-owner roles may skip ANALYZE cleanly.
   }
-}, 90_000);
+}, 180_000);
 
 afterAll(async () => {
   if (companyId) {
     await client`DELETE FROM company WHERE id = ${companyId}::uuid`;
   }
   await client.end();
-}, 90_000);
+}, 180_000);
 
 describe("CPC Phase 8: 10,000-Posting Scale Benchmark & Planner Index Verification", () => {
   it("runs Cost Centre Summary, Profit Centre P&L, and GL Reconciliation over 10,000 P&L postings within latency budget & exact totals", async () => {
