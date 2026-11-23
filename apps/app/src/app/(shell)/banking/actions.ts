@@ -18,20 +18,13 @@ import {
   type BankAccountVerificationResult,
   type IfscLookupResult,
 } from "@indisoftpro/services/gst";
+import { authorize, type Permission } from "@indisoftpro/services/security";
 import type { Tenant } from "@/lib/tenant-context";
-import { reportScope, resolveTenant } from "@/lib/tenant-context";
+import { reportScope } from "@/lib/tenant-context";
+import { readGate, writeGate as sharedWriteGate } from "@/lib/tenant-gate";
 import type { ServerActionResult } from "../vouchers/actions";
 
 const bank = createBankService();
-
-const BLOCK_MESSAGES: Record<
-  "signed-out" | "no-company" | "not-a-member",
-  string
-> = {
-  "signed-out": "You are signed out. Sign in to continue.",
-  "no-company": "No company is attached to this account.",
-  "not-a-member": "You are not a member of this company.",
-};
 
 type Gate =
   | { ok: true; tenant: Tenant; scope: ReportScope }
@@ -42,26 +35,18 @@ function periodOf(): Period {
   return { key: "custom", from: today, to: today };
 }
 
-async function gate(write: boolean): Promise<Gate> {
-  const resolved = await resolveTenant();
-  if (!resolved.ok) {
-    return {
-      ok: false,
-      error: BLOCK_MESSAGES[resolved.block],
-      code: resolved.block.toUpperCase(),
-    };
-  }
-  if (write && resolved.tenant.role === "viewer") {
-    return {
-      ok: false,
-      error: "View-only role cannot change bank records.",
-      code: "ROLE_FORBIDDEN",
-    };
-  }
+async function gate(
+  write: boolean,
+  requiredPermission?: Permission,
+): Promise<Gate> {
+  const res = write
+    ? await sharedWriteGate(requiredPermission ?? "voucher:post")
+    : await readGate();
+  if (!res.ok) return res;
   return {
     ok: true,
-    tenant: resolved.tenant,
-    scope: reportScope(resolved.tenant, periodOf()),
+    tenant: res.tenant,
+    scope: reportScope(res.tenant, periodOf()),
   };
 }
 
@@ -97,7 +82,7 @@ export async function getBankOverviewAction(): Promise<
         accounts,
         rows,
         reconciliation,
-        canWrite: access.tenant.role !== "viewer",
+        canWrite: authorize(access.tenant.role, "voucher:post").allowed,
       },
     };
   } catch (error) {
@@ -108,7 +93,7 @@ export async function getBankOverviewAction(): Promise<
 export async function createBankAccountAction(
   input: BankAccountInput,
 ): Promise<ServerActionResult<{ id: string }>> {
-  const access = await gate(true);
+  const access = await gate(true, "master:write");
   if (!access.ok) return access;
   try {
     const data = await bank.createAccount(access.scope, input);

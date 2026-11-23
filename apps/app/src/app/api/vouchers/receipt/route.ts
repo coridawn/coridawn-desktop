@@ -26,35 +26,29 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     }>
   >`
     SELECT
-      l.company_id::text AS "companyId",
-      l.created_by AS "createdBy",
-      COALESCE(
-        l.voucher_id::text,
-        (
-          SELECT v.id::text FROM voucher v
-          WHERE v.company_id = l.company_id
-            AND v.voucher_number = l.voucher_number
-          LIMIT 1
-        )
-      ) AS "voucherId",
-      l.voucher_number AS "voucherNumber",
-      l.status
-    FROM voucher_payment_link l
-    WHERE l.external_link_id = ${token}
-       OR l.id::text = ${token}
-    LIMIT 1
+      company_id::text AS "companyId",
+      created_by AS "createdBy",
+      voucher_id::text AS "voucherId",
+      voucher_number AS "voucherNumber",
+      status
+    FROM resolve_payment_link_by_token(${token}::text)
   `;
 
   const link = links[0];
   if (!link?.voucherId) {
     return NextResponse.json({ error: "Receipt not found" }, { status: 404 });
   }
+  if (link.status !== "paid") {
+    return NextResponse.json(
+      { error: "Receipt is only available after full payment settlement." },
+      { status: 403 },
+    );
+  }
 
   const vm = await loadVoucherDocumentViewModel({
     companyId: link.companyId,
     userId: link.createdBy,
     voucherId: link.voucherId,
-    forceSettled: link.status === "paid",
   });
 
   if (!vm) {

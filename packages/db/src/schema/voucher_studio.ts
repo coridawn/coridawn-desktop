@@ -93,8 +93,11 @@ export const voucherPaymentLink = pgTable(
     externalLinkId: text("external_link_id").notNull(),
     paymentUrl: text("payment_url").notNull(),
     amount: numeric("amount", { precision: 18, scale: 2 }).notNull(),
+    paidAmount: numeric("paid_amount", { precision: 18, scale: 2 })
+      .notNull()
+      .default("0.00"),
     currency: text("currency").notNull().default("INR"),
-    status: text("status").notNull().default("active"), // 'active' | 'paid' | 'expired' | 'cancelled'
+    status: text("status").notNull().default("active"), // 'active' | 'partially_paid' | 'paid' | 'expired' | 'cancelled'
     allowUpi: boolean("allow_upi").notNull().default(true),
     allowCards: boolean("allow_cards").notNull().default(true),
     allowNetbanking: boolean("allow_netbanking").notNull().default(true),

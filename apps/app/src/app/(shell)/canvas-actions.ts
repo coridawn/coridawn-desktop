@@ -18,6 +18,7 @@ import {
 } from "@indisoftpro/services/dashboard";
 import { resolvePeriod } from "@indisoftpro/services";
 import { reportScope, resolveTenant } from "@/lib/tenant-context";
+import { writeGate } from "@/lib/tenant-gate";
 import type { ServerActionResult } from "./vouchers/actions";
 
 function activePeriod(): Period {
@@ -89,25 +90,18 @@ export async function createCustomDashboardCardAction(input: {
   colSpan: number;
   rowSpan: number;
 }): Promise<ServerActionResult<{ cardId: string; state: HomeCanvasState }>> {
-  const resolved = await resolveTenant();
-  if (!resolved.ok) {
+  const gate = await writeGate();
+  if (!gate.ok) {
     return {
       ok: false,
-      error: "Tenant not available.",
-      code: "TENANT_BLOCKED",
-    };
-  }
-  if (resolved.tenant.role === "viewer") {
-    return {
-      ok: false,
-      error: "Viewers cannot create custom cards.",
-      code: "ROLE_FORBIDDEN",
+      error: gate.error,
+      code: gate.code,
     };
   }
   try {
-    const scope = reportScope(resolved.tenant, activePeriod());
+    const scope = reportScope(gate.tenant, activePeriod());
     const { cardId } = await createCustomDashboardCard(scope, input);
-    const state = await getHomeCanvasState(scope, resolved.tenant.role);
+    const state = await getHomeCanvasState(scope, gate.tenant.role);
     revalidatePath("/");
     return { ok: true, data: { cardId, state } };
   } catch (error) {
@@ -125,25 +119,18 @@ export async function createCustomDashboardCardAction(input: {
 export async function deleteCustomDashboardCardAction(
   cardId: string,
 ): Promise<ServerActionResult<HomeCanvasState>> {
-  const resolved = await resolveTenant();
-  if (!resolved.ok) {
+  const gate = await writeGate();
+  if (!gate.ok) {
     return {
       ok: false,
-      error: "Tenant not available.",
-      code: "TENANT_BLOCKED",
-    };
-  }
-  if (resolved.tenant.role === "viewer") {
-    return {
-      ok: false,
-      error: "Viewers cannot delete custom cards.",
-      code: "ROLE_FORBIDDEN",
+      error: gate.error,
+      code: gate.code,
     };
   }
   try {
-    const scope = reportScope(resolved.tenant, activePeriod());
+    const scope = reportScope(gate.tenant, activePeriod());
     await deleteCustomDashboardCard(scope, cardId);
-    const state = await getHomeCanvasState(scope, resolved.tenant.role);
+    const state = await getHomeCanvasState(scope, gate.tenant.role);
     revalidatePath("/");
     return { ok: true, data: state };
   } catch (error) {

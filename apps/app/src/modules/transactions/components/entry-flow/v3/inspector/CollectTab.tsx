@@ -172,10 +172,15 @@ export function CollectTab({
       });
 
       if (res.ok) {
-        onOnlinePaymentChange({
-          ...onlinePayment,
-          paymentStatus: "paid",
-        });
+        if (
+          res.data.linkStatus === "paid" ||
+          res.data.linkStatus === "partially_paid"
+        ) {
+          onOnlinePaymentChange({
+            ...onlinePayment,
+            paymentStatus: res.data.linkStatus,
+          });
+        }
         setManualPayOpen(false);
       } else {
         setErrorMessage(res.error);

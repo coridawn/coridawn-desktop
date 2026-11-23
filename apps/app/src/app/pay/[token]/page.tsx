@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import Decimal from "decimal.js";
 import QRCode from "qrcode";
 import { createSql } from "@indisoftpro/db";
 import { buildUpiUri } from "@indisoftpro/services/transactions/document-viewmodel";
@@ -38,6 +39,7 @@ export default async function PayPage({ params }: PayPageProps) {
       companyId: string;
       voucherNumber: string;
       amount: string;
+      paidAmount: string;
       status: string;
       paymentUrl: string;
       allowUpi: boolean;
@@ -51,26 +53,22 @@ export default async function PayPage({ params }: PayPageProps) {
     }>
   >`
     SELECT
-      l.id::text AS "id",
-      l.company_id::text AS "companyId",
-      l.voucher_number AS "voucherNumber",
-      COALESCE(v.total_amount::text, l.amount::text) AS "amount",
-      l.status,
-      l.payment_url AS "paymentUrl",
-      l.allow_upi AS "allowUpi",
-      l.allow_cards AS "allowCards",
-      l.allow_netbanking AS "allowNetbanking",
-      l.paid_at::text AS "paidAt",
-      c.legal_name AS "companyName",
-      c.gstin AS "companyGstin",
-      c.logo_url AS "companyLogo",
-      c.upi_id AS "companyUpiId"
-    FROM voucher_payment_link l
-    JOIN company c ON c.id = l.company_id
-    LEFT JOIN voucher v ON (v.id = l.voucher_id OR (l.voucher_id IS NULL AND v.company_id = l.company_id AND v.voucher_number = l.voucher_number))
-    WHERE l.external_link_id = ${token}
-       OR l.id::text = ${token}
-    LIMIT 1
+      id::text AS "id",
+      company_id::text AS "companyId",
+      voucher_number AS "voucherNumber",
+      COALESCE(voucher_total_amount::text, amount::text) AS "amount",
+      paid_amount::text AS "paidAmount",
+      status,
+      payment_url AS "paymentUrl",
+      allow_upi AS "allowUpi",
+      allow_cards AS "allowCards",
+      allow_netbanking AS "allowNetbanking",
+      paid_at::text AS "paidAt",
+      company_name AS "companyName",
+      company_gstin AS "companyGstin",
+      company_logo AS "companyLogo",
+      company_upi_id AS "companyUpiId"
+    FROM resolve_payment_link_by_token(${token}::text)
   `;
 
   const record = rows[0];
@@ -78,19 +76,23 @@ export default async function PayPage({ params }: PayPageProps) {
     notFound();
   }
 
-  const formattedAmount = Number(record.amount).toLocaleString("en-IN", {
+  const isPaid = record.status === "paid";
+  const isPartiallyPaid = record.status === "partially_paid";
+  const totalDec = new Decimal(record.amount || "0");
+  const paidDec = new Decimal(record.paidAmount || "0");
+  const remainingDec = Decimal.max(0, totalDec.minus(paidDec));
+  const payableStr = (isPaid ? totalDec : remainingDec).toFixed(2);
+  const formattedAmount = Number(payableStr).toLocaleString("en-IN", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
-
-  const isPaid = record.status === "paid";
 
   // Real merchant UPI: strictly validated VPA from verified company settings
   const upiUri = !isPaid
     ? buildUpiUri({
         upiId: record.companyUpiId,
         merchantName: record.companyName,
-        outstandingAmount: record.amount,
+        outstandingAmount: remainingDec.toFixed(2),
         voucherNumber: `Invoice ${record.voucherNumber}`,
       })
     : null;
@@ -152,14 +154,22 @@ export default async function PayPage({ params }: PayPageProps) {
               </p>
             </div>
             <Badge variant={isPaid ? "success-light" : "secondary"}>
-              {isPaid ? "PAID" : "AWAITING PAYMENT"}
+              {isPaid
+                ? "PAID"
+                : isPartiallyPaid
+                  ? "PARTIALLY PAID"
+                  : "AWAITING PAYMENT"}
             </Badge>
           </div>
 
           {/* Amount Callout */}
           <div className="py-6 text-center">
             <span className="text-xs font-medium text-muted-foreground">
-              Amount to Pay
+              {isPaid
+                ? "Amount Paid"
+                : isPartiallyPaid
+                  ? `Balance Due (₹${paidDec.toFixed(2)} paid)`
+                  : "Amount to Pay"}
             </span>
             <div className="mt-1 flex items-baseline justify-center gap-1">
               <span className="text-2xl font-bold text-foreground">₹</span>

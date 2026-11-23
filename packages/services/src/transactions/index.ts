@@ -2714,6 +2714,12 @@ export function createTransactionService(deps?: {
                 "post",
               ),
             );
+            await syncBillWiseForPostedVoucherInTx(
+              tx,
+              scope.companyId,
+              settleVoucher.id,
+              scope.userId,
+            );
             receiptVoucherId = settleVoucher.id;
             receiptVoucherNumber = settleVoucher.voucherNumber;
             settledAmount = settleAmtStr;
@@ -3181,6 +3187,13 @@ const TIMELINE_LABELS: Record<string, string> = {
 };
 
 export * from "./document-engine";
+export {
+  recordVoucherPayment,
+  recordVoucherPaymentInTx,
+  type RecordVoucherPaymentInput,
+  type RecordVoucherPaymentResult,
+  type VoucherPaymentMode,
+} from "./voucher-payment";
 export {
   ENTRY_FLOWS,
   FLOW_IDS,

@@ -164,7 +164,7 @@ export interface OnlinePaymentConfig {
   cashfreeConfigured: boolean;
   paymentLinkUrl: string | null;
   paymentLinkId: string | null;
-  paymentStatus: "none" | "active" | "paid" | "expired";
+  paymentStatus: "none" | "active" | "partially_paid" | "paid" | "expired";
   cashfreeAppId?: string;
   environment?: "sandbox" | "production";
 }

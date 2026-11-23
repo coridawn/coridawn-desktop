@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@indisoftpro/auth";
 import { extractCompanyHandleFromUrlOrReferer } from "@indisoftpro/config/handles";
 import { asc, desc, eq, inArray } from "drizzle-orm";
-import { schema, createDb } from "@indisoftpro/db";
+import { createSql, schema, withUserTx } from "@indisoftpro/db";
 
 export async function GET(request: Request) {
   const session = await auth.api.getSession({
@@ -15,50 +15,56 @@ export async function GET(request: Request) {
     return NextResponse.json({ activeCompanyId: null, memberships: [] });
   }
 
-  const db = createDb();
+  const sqlClient = createSql();
+  const { rows, fyMap } = await withUserTx(
+    sqlClient,
+    session.user.id,
+    async (tx) => {
+      const membershipRows = await tx
+        .select({
+          companyId: schema.membership.companyId,
+          role: schema.membership.role,
+          isActive: schema.membership.isActive,
+          handle: schema.company.handle,
+          legalName: schema.company.legalName,
+          tradeName: schema.company.tradeName,
+          gstin: schema.company.gstin,
+          stateCode: schema.company.stateCode,
+          logoUrl: schema.company.logoUrl,
+          logoSeed: schema.company.logoSeed,
+          isDemo: schema.company.isDemo,
+        })
+        .from(schema.membership)
+        .innerJoin(
+          schema.company,
+          eq(schema.membership.companyId, schema.company.id),
+        )
+        .where(eq(schema.membership.userId, session.user.id))
+        .orderBy(asc(schema.company.isDemo), desc(schema.membership.createdAt));
 
-  const rows = await db
-    .select({
-      companyId: schema.membership.companyId,
-      role: schema.membership.role,
-      isActive: schema.membership.isActive,
-      handle: schema.company.handle,
-      legalName: schema.company.legalName,
-      tradeName: schema.company.tradeName,
-      gstin: schema.company.gstin,
-      stateCode: schema.company.stateCode,
-      logoUrl: schema.company.logoUrl,
-      logoSeed: schema.company.logoSeed,
-      isDemo: schema.company.isDemo,
-    })
-    .from(schema.membership)
-    .innerJoin(
-      schema.company,
-      eq(schema.membership.companyId, schema.company.id),
-    )
-    .where(eq(schema.membership.userId, session.user.id))
-    .orderBy(asc(schema.company.isDemo), desc(schema.membership.createdAt));
-
-  const companyIds = rows.map((r) => r.companyId);
-  const fyMap = new Map<string, string>();
-  if (companyIds.length > 0) {
-    const fyRows = await db
-      .select({
-        companyId: schema.fiscalYear.companyId,
-        name: schema.fiscalYear.name,
-      })
-      .from(schema.fiscalYear)
-      .where(inArray(schema.fiscalYear.companyId, companyIds))
-      .orderBy(
-        asc(schema.fiscalYear.isClosed),
-        desc(schema.fiscalYear.startDate),
-      );
-    for (const fy of fyRows) {
-      if (!fyMap.has(fy.companyId)) {
-        fyMap.set(fy.companyId, fy.name);
+      const companyIds = membershipRows.map((r) => r.companyId);
+      const fyByCompany = new Map<string, string>();
+      if (companyIds.length > 0) {
+        const fyRows = await tx
+          .select({
+            companyId: schema.fiscalYear.companyId,
+            name: schema.fiscalYear.name,
+          })
+          .from(schema.fiscalYear)
+          .where(inArray(schema.fiscalYear.companyId, companyIds))
+          .orderBy(
+            asc(schema.fiscalYear.isClosed),
+            desc(schema.fiscalYear.startDate),
+          );
+        for (const fy of fyRows) {
+          if (!fyByCompany.has(fy.companyId)) {
+            fyByCompany.set(fy.companyId, fy.name);
+          }
+        }
       }
-    }
-  }
+      return { rows: membershipRows, fyMap: fyByCompany };
+    },
+  );
 
   const memberships = rows.map((row) => ({
     ...row,

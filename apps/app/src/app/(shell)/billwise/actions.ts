@@ -32,6 +32,7 @@ import {
 } from "@indisoftpro/services/billwise/types";
 import { and, eq, ne } from "drizzle-orm";
 import { reportScope, resolveTenant } from "@/lib/tenant-context";
+import { readGate, writeGate } from "@/lib/tenant-gate";
 import type { ServerActionResult } from "../vouchers/actions";
 
 const { accountOpeningBill, billReference } = schema;
@@ -176,24 +177,17 @@ export async function settleBillsAction(input: {
   date?: string;
   narration?: string;
 }): Promise<ServerActionResult<{ voucherId: string }>> {
-  const resolved = await resolveTenant();
-  if (!resolved.ok) {
+  const gate = await writeGate("voucher:post");
+  if (!gate.ok) {
     return {
       ok: false,
-      error: "Tenant context is not available.",
-      code: "TENANT_BLOCKED",
-    };
-  }
-  if (resolved.tenant.role === "viewer") {
-    return {
-      ok: false,
-      error: "Viewers cannot settle bills.",
-      code: "ROLE_FORBIDDEN",
+      error: gate.error,
+      code: gate.code,
     };
   }
   try {
-    await requireFeature(resolved.tenant.companyId, "billwise_settlement");
-    const data = await settleBills(defaultScope(resolved.tenant), input);
+    await requireFeature(gate.tenant.companyId, "billwise_settlement");
+    const data = await settleBills(defaultScope(gate.tenant), input);
     revalidatePath("/sales");
     revalidatePath("/purchases");
     revalidatePath("/reports");
@@ -214,23 +208,16 @@ export async function applyAdvanceAction(input: {
   amountPaise: number;
   date?: string;
 }): Promise<ServerActionResult<{ voucherId: string }>> {
-  const resolved = await resolveTenant();
-  if (!resolved.ok) {
+  const gate = await writeGate("voucher:post");
+  if (!gate.ok) {
     return {
       ok: false,
-      error: "Tenant context is not available.",
-      code: "TENANT_BLOCKED",
-    };
-  }
-  if (resolved.tenant.role === "viewer") {
-    return {
-      ok: false,
-      error: "Viewers cannot apply advances.",
-      code: "ROLE_FORBIDDEN",
+      error: gate.error,
+      code: gate.code,
     };
   }
   try {
-    const data = await applyAdvance(defaultScope(resolved.tenant), input);
+    const data = await applyAdvance(defaultScope(gate.tenant), input);
     revalidatePath("/reports");
     return { ok: true, data };
   } catch (err) {
@@ -248,27 +235,20 @@ export async function setBillTermsAction(input: {
   creditDays?: number | null;
   instalments?: Array<{ dueDate: string; amountPaise: number }>;
 }): Promise<ServerActionResult<{ ok: true }>> {
-  const resolved = await resolveTenant();
-  if (!resolved.ok) {
+  const gate = await writeGate("voucher:post");
+  if (!gate.ok) {
     return {
       ok: false,
-      error: "Tenant context is not available.",
-      code: "TENANT_BLOCKED",
-    };
-  }
-  if (resolved.tenant.role === "viewer") {
-    return {
-      ok: false,
-      error: "Viewers cannot update bill terms.",
-      code: "ROLE_FORBIDDEN",
+      error: gate.error,
+      code: gate.code,
     };
   }
   try {
     if (input.instalments && input.instalments.length > 0) {
-      await requireFeature(resolved.tenant.companyId, "billwise_instalments");
+      await requireFeature(gate.tenant.companyId, "billwise_instalments");
     }
     const data = await setBillTerms(
-      defaultScope(resolved.tenant),
+      defaultScope(gate.tenant),
       input.billRefId,
       input,
     );
@@ -291,23 +271,16 @@ export async function writeOffBillAction(input: {
   reason: string;
   date?: string;
 }): Promise<ServerActionResult<{ voucherId: string }>> {
-  const resolved = await resolveTenant();
-  if (!resolved.ok) {
+  const gate = await writeGate("voucher:post");
+  if (!gate.ok) {
     return {
       ok: false,
-      error: "Tenant context is not available.",
-      code: "TENANT_BLOCKED",
-    };
-  }
-  if (resolved.tenant.role === "viewer") {
-    return {
-      ok: false,
-      error: "Viewers cannot write off balances.",
-      code: "ROLE_FORBIDDEN",
+      error: gate.error,
+      code: gate.code,
     };
   }
   try {
-    const data = await writeOffDifference(defaultScope(resolved.tenant), input);
+    const data = await writeOffDifference(defaultScope(gate.tenant), input);
     revalidatePath("/reports");
     return { ok: true, data };
   } catch (err) {
@@ -348,28 +321,17 @@ export async function getBillWiseSettingsAction(): Promise<
 export async function updateBillWiseSettingsAction(
   input: Partial<Omit<BillWiseSettingsDto, "companyId">>,
 ): Promise<ServerActionResult<BillWiseSettingsDto>> {
-  const resolved = await resolveTenant();
-  if (!resolved.ok) {
+  const gate = await writeGate("settings:manage");
+  if (!gate.ok) {
     return {
       ok: false,
-      error: "Tenant context is not available.",
-      code: "TENANT_BLOCKED",
-    };
-  }
-  if (
-    resolved.tenant.role !== "owner" &&
-    resolved.tenant.role !== "admin" &&
-    resolved.tenant.role !== "accountant"
-  ) {
-    return {
-      ok: false,
-      error: "Insufficient permissions to update bill-wise settings.",
-      code: "ROLE_FORBIDDEN",
+      error: gate.error,
+      code: gate.code,
     };
   }
   try {
     const data = await updateBillWiseSettings(
-      defaultScope(resolved.tenant),
+      defaultScope(gate.tenant),
       input,
     );
     revalidatePath("/settings");
@@ -390,24 +352,19 @@ export async function allocateHistoricalOnAccountAction(input: {
   ledgerId?: string;
   previewOnly: boolean;
 }) {
-  const resolved = await resolveTenant();
-  if (!resolved.ok) {
+  const gate = input.previewOnly
+    ? await readGate()
+    : await writeGate("voucher:post");
+  if (!gate.ok) {
     return {
       ok: false as const,
-      error: "Tenant context is not available.",
-      code: "TENANT_BLOCKED",
-    };
-  }
-  if (!input.previewOnly && resolved.tenant.role === "viewer") {
-    return {
-      ok: false as const,
-      error: "Viewers cannot allocate historical items.",
-      code: "ROLE_FORBIDDEN",
+      error: gate.error,
+      code: gate.code,
     };
   }
   try {
     const data = await allocateHistoricalOnAccountOldestFirst(
-      defaultScope(resolved.tenant),
+      defaultScope(gate.tenant),
       input,
     );
     if (!input.previewOnly) revalidatePath("/reports");
@@ -458,33 +415,26 @@ export async function saveOpeningBillsAction(input: {
     balanceType: "Dr" | "Cr";
   }>;
 }): Promise<ServerActionResult<{ count: number }>> {
-  const resolved = await resolveTenant();
-  if (!resolved.ok) {
+  const gate = await writeGate("master:write");
+  if (!gate.ok) {
     return {
       ok: false,
-      error: "Tenant context is not available.",
-      code: "TENANT_BLOCKED",
-    };
-  }
-  if (resolved.tenant.role === "viewer") {
-    return {
-      ok: false,
-      error: "Viewers cannot edit opening bills.",
-      code: "ROLE_FORBIDDEN",
+      error: gate.error,
+      code: gate.code,
     };
   }
   try {
     const client = createSql();
     await withTenantTx(
       client,
-      resolved.tenant.companyId,
-      resolved.tenant.userId,
+      gate.tenant.companyId,
+      gate.tenant.userId,
       async (tx) => {
         await tx
           .delete(accountOpeningBill)
           .where(
             and(
-              eq(accountOpeningBill.companyId, resolved.tenant.companyId),
+              eq(accountOpeningBill.companyId, gate.tenant.companyId),
               eq(accountOpeningBill.accountId, input.ledgerId),
             ),
           );
@@ -494,7 +444,7 @@ export async function saveOpeningBillsAction(input: {
           .set({ status: "cancelled", updatedAt: new Date() })
           .where(
             and(
-              eq(billReference.companyId, resolved.tenant.companyId),
+              eq(billReference.companyId, gate.tenant.companyId),
               eq(billReference.ledgerId, input.ledgerId),
               eq(billReference.kind, "opening"),
               ne(billReference.status, "cancelled"),
@@ -506,7 +456,7 @@ export async function saveOpeningBillsAction(input: {
           const [insOpening] = await tx
             .insert(accountOpeningBill)
             .values({
-              companyId: resolved.tenant.companyId,
+              companyId: gate.tenant.companyId,
               accountId: input.ledgerId,
               billName: b.billName.trim(),
               billType: "opening_balance",
@@ -518,7 +468,7 @@ export async function saveOpeningBillsAction(input: {
             .returning({ id: accountOpeningBill.id });
 
           await tx.insert(billReference).values({
-            companyId: resolved.tenant.companyId,
+            companyId: gate.tenant.companyId,
             ledgerId: input.ledgerId,
             refNo: b.billName.trim(),
             refDate: input.booksBeginDate,
@@ -660,25 +610,18 @@ export async function sendBillReminderAction(input: {
   billRefId: string;
   channel: "email" | "whatsapp";
 }) {
-  const resolved = await resolveTenant();
-  if (!resolved.ok) {
+  const gate = await writeGate("voucher:post");
+  if (!gate.ok) {
     return {
       ok: false as const,
-      error: "Tenant context is not available.",
-      code: "TENANT_BLOCKED",
-    };
-  }
-  if (resolved.tenant.role === "viewer") {
-    return {
-      ok: false as const,
-      error: "Viewers cannot send payment reminders.",
-      code: "ROLE_FORBIDDEN",
+      error: gate.error,
+      code: gate.code,
     };
   }
   try {
-    await requireFeature(resolved.tenant.companyId, "billwise_reminders");
+    await requireFeature(gate.tenant.companyId, "billwise_reminders");
     const data = await sendBillReminderDraft(
-      defaultScope(resolved.tenant),
+      defaultScope(gate.tenant),
       input,
     );
     return { ok: true as const, data };

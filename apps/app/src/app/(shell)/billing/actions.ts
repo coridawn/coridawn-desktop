@@ -61,7 +61,7 @@ export interface StartCheckoutInput {
 export async function startCheckoutAction(
   input: StartCheckoutInput,
 ): Promise<GateResult<CheckoutSessionOutput>> {
-  const gate = await writeGate(undefined, { allowWhenLocked: true });
+  const gate = await writeGate("settings:manage", { allowWhenLocked: true });
   return attempt(gate, "create checkout session", async (scope, tenant) => {
     const res = await billingService.startCheckout({
       companyId: scope.companyId,
@@ -89,7 +89,7 @@ export async function startCheckoutAction(
 export async function cancelSubscriptionAction(
   immediateLock = false,
 ): Promise<GateResult<{ cancelled: boolean }>> {
-  const gate = await writeGate(undefined, { allowWhenLocked: true });
+  const gate = await writeGate("settings:manage", { allowWhenLocked: true });
   return attempt(gate, "cancel subscription", async (scope, tenant) => {
     await billingService.cancelSubscription(scope.companyId, immediateLock);
     revalidatePath("/billing");

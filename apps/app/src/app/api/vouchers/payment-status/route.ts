@@ -20,6 +20,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
         status: string;
         paidAt: string | null;
         amount: string;
+        paidAmount: string;
         voucherNumber: string;
       }>
     >`
@@ -27,11 +28,9 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
         status,
         paid_at::text AS "paidAt",
         amount::text AS "amount",
+        paid_amount::text AS "paidAmount",
         voucher_number AS "voucherNumber"
-      FROM voucher_payment_link
-      WHERE external_link_id = ${token}
-         OR id::text = ${token}
-      LIMIT 1
+      FROM resolve_payment_link_by_token(${token}::text)
     `;
 
     const row = rows[0];
@@ -47,6 +46,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
       status: row.status,
       paidAt: row.paidAt,
       amount: row.amount,
+      paidAmount: row.paidAmount,
       voucherNumber: row.voucherNumber,
     });
   } catch (err) {

@@ -19,7 +19,8 @@ import {
   schema,
   withTenantTx,
 } from "@indisoftpro/db";
-import { resolveTenant } from "@/lib/tenant-context";
+import { type Permission } from "@indisoftpro/services/security";
+import { readGate, writeGate } from "@/lib/tenant-gate";
 import {
   createDraftVoucher,
   updateDraftVoucher,
@@ -126,48 +127,44 @@ interface TenantContext {
 }
 
 /**
- * Resolves session, active tenant company, and validates membership and permissions
- * via the shared `resolveTenant()` helper so every route shares one truth.
+ * Resolves session, active tenant company, and validates membership, RBAC, and subscription
+ * via the shared `readGate()` / `writeGate()` helpers.
  */
 async function getTenantContext(
-  requireWrite = false,
+  requireWrite: boolean | Permission = false,
 ): Promise<
   { ok: true; ctx: TenantContext } | { ok: false; error: string; code: string }
 > {
-  const resolved = await resolveTenant();
-  if (!resolved.ok) {
-    if (resolved.block === "signed-out") {
-      return {
-        ok: false,
-        error: "Please sign in to proceed",
-        code: "UNAUTHORIZED",
-      };
-    }
-    if (resolved.block === "not-a-member") {
-      return {
-        ok: false,
-        error: "You do not have active membership in this company.",
-        code: "FORBIDDEN",
-      };
-    }
+  const gate = requireWrite
+    ? await writeGate(
+        typeof requireWrite === "string" ? requireWrite : undefined,
+      )
+    : await readGate();
+  if (!gate.ok) {
     return {
       ok: false,
-      error:
-        "No active company selected. Please select a company from the menu.",
-      code: "NO_ACTIVE_COMPANY",
+      error: gate.error,
+      code:
+        gate.code === "SIGNED-OUT"
+          ? "UNAUTHORIZED"
+          : gate.code === "NOT-A-MEMBER"
+            ? "FORBIDDEN"
+            : gate.code === "NO-COMPANY"
+              ? "NO_ACTIVE_COMPANY"
+              : gate.code === "ROLE_FORBIDDEN"
+                ? "PERMISSION_DENIED"
+                : gate.code,
     };
   }
 
-  const { userId, companyId, role } = resolved.tenant;
-  if (requireWrite && role === "viewer") {
-    return {
-      ok: false,
-      error: "View-only role cannot record or modify vouchers.",
-      code: "PERMISSION_DENIED",
-    };
-  }
-
-  return { ok: true, ctx: { userId, companyId, role } };
+  return {
+    ok: true,
+    ctx: {
+      userId: gate.tenant.userId,
+      companyId: gate.tenant.companyId,
+      role: gate.tenant.role,
+    },
+  };
 }
 
 const ALLOWED_SORT_COLUMNS = {
@@ -632,7 +629,7 @@ export interface QuickCreateItemInput {
 export async function quickCreateItemAction(
   input: QuickCreateItemInput,
 ): Promise<ServerActionResult<StockItemOption>> {
-  const authRes = await getTenantContext(true);
+  const authRes = await getTenantContext("master:write");
   if (!authRes.ok)
     return { ok: false, error: authRes.error, code: authRes.code };
   const { companyId, userId } = authRes.ctx;
@@ -903,7 +900,7 @@ export async function previewVoucherEffectsAction(
 export async function createDraftVoucherAction(
   input: Omit<CreateVoucherInput, "companyId" | "userId">,
 ): Promise<ServerActionResult<DraftResult>> {
-  const authRes = await getTenantContext(true);
+  const authRes = await getTenantContext("voucher:draft");
   if (!authRes.ok)
     return { ok: false, error: authRes.error, code: authRes.code };
   const { companyId, userId } = authRes.ctx;
@@ -934,7 +931,7 @@ export async function updateDraftVoucherAction(
   voucherId: string,
   input: Omit<CreateVoucherInput, "companyId" | "userId">,
 ): Promise<ServerActionResult<DraftResult>> {
-  const authRes = await getTenantContext(true);
+  const authRes = await getTenantContext("voucher:draft");
   if (!authRes.ok)
     return { ok: false, error: authRes.error, code: authRes.code };
   const { companyId, userId } = authRes.ctx;
@@ -964,7 +961,7 @@ export async function updateDraftVoucherAction(
 export async function postVoucherAction(
   voucherId: string,
 ): Promise<ServerActionResult<PostResult>> {
-  const authRes = await getTenantContext(true);
+  const authRes = await getTenantContext("voucher:post");
   if (!authRes.ok)
     return { ok: false, error: authRes.error, code: authRes.code };
   const { companyId, userId } = authRes.ctx;
@@ -991,7 +988,7 @@ export async function reverseVoucherAction(
   voucherId: string,
   narration?: string,
 ): Promise<ServerActionResult<ReverseResult>> {
-  const authRes = await getTenantContext(true);
+  const authRes = await getTenantContext("voucher:reverse");
   if (!authRes.ok)
     return { ok: false, error: authRes.error, code: authRes.code };
   const { companyId, userId } = authRes.ctx;
@@ -1026,7 +1023,7 @@ export async function amendVoucherAction(
   voucherId: string,
   amendedInput: Omit<CreateVoucherInput, "companyId" | "userId">,
 ): Promise<ServerActionResult<AmendResult>> {
-  const authRes = await getTenantContext(true);
+  const authRes = await getTenantContext("voucher:reverse");
   if (!authRes.ok)
     return { ok: false, error: authRes.error, code: authRes.code };
   const { companyId, userId } = authRes.ctx;
@@ -1067,7 +1064,7 @@ export async function addVoucherCommentAction(
       code: "VALIDATION_ERROR",
     };
   }
-  const authRes = await getTenantContext(true);
+  const authRes = await getTenantContext("voucher:draft");
   if (!authRes.ok)
     return { ok: false, error: authRes.error, code: authRes.code };
   const { companyId, userId } = authRes.ctx;

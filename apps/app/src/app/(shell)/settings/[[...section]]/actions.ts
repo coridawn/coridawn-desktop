@@ -128,7 +128,7 @@ export async function createFiscalYearAction(input: {
   startDate: string;
   endDate: string;
 }): Promise<GateResult<FiscalYearRow>> {
-  const gate = await writeGate();
+  const gate = await writeGate("settings:manage");
   if (!gate.ok) return gate;
   if (gate.tenant.role !== "owner" && gate.tenant.role !== "admin") {
     return {
@@ -210,7 +210,7 @@ export async function setFiscalYearClosedAction(input: {
   id: string;
   isClosed: boolean;
 }): Promise<GateResult<FiscalYearRow>> {
-  const gate = await writeGate();
+  const gate = await writeGate("settings:manage");
   if (!gate.ok) return gate;
   if (gate.tenant.role !== "owner" && gate.tenant.role !== "admin") {
     return {

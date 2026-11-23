@@ -15,7 +15,9 @@ import {
   submitSalesOrder,
   type SalesLineInput,
 } from "@indisoftpro/services/sales-order";
-import { reportScope, resolveTenant } from "@/lib/tenant-context";
+import { type Permission } from "@indisoftpro/services/security";
+import { reportScope } from "@/lib/tenant-context";
+import { writeGate } from "@/lib/tenant-gate";
 
 function scopeFrom(tenant: Parameters<typeof reportScope>[0]) {
   return reportScope(tenant, resolvePeriod(systemClock, "this_fy"));
@@ -28,15 +30,12 @@ export async function createSalesQuotationAction(input: {
   notes?: string;
   lines: SalesLineInput[];
 }) {
-  const resolved = await resolveTenant();
-  if (!resolved.ok) {
-    return { ok: false as const, error: "Tenant context is not available." };
-  }
-  if (resolved.tenant.role === "viewer") {
-    return { ok: false as const, error: "Viewers cannot create quotations." };
+  const gate = await writeGate("voucher:draft");
+  if (!gate.ok) {
+    return { ok: false as const, error: gate.error };
   }
   try {
-    const data = await createSalesQuotation(scopeFrom(resolved.tenant), input);
+    const data = await createSalesQuotation(scopeFrom(gate.tenant), input);
     revalidatePath("/sales/quotations");
     return { ok: true as const, data };
   } catch (err) {
@@ -48,16 +47,13 @@ export async function createSalesQuotationAction(input: {
 }
 
 export async function convertQuotationToOrderAction(quotationId: string) {
-  const resolved = await resolveTenant();
-  if (!resolved.ok) {
-    return { ok: false as const, error: "Tenant context is not available." };
-  }
-  if (resolved.tenant.role === "viewer") {
-    return { ok: false as const, error: "Viewers cannot convert quotations." };
+  const gate = await writeGate("voucher:draft");
+  if (!gate.ok) {
+    return { ok: false as const, error: gate.error };
   }
   try {
     const data = await convertQuotationToOrder(
-      scopeFrom(resolved.tenant),
+      scopeFrom(gate.tenant),
       quotationId,
     );
     revalidatePath("/sales/quotations");
@@ -81,15 +77,12 @@ export async function createSalesOrderAction(input: {
   notes?: string;
   lines: SalesLineInput[];
 }) {
-  const resolved = await resolveTenant();
-  if (!resolved.ok) {
-    return { ok: false as const, error: "Tenant context is not available." };
-  }
-  if (resolved.tenant.role === "viewer") {
-    return { ok: false as const, error: "Viewers cannot create sales orders." };
+  const gate = await writeGate("voucher:draft");
+  if (!gate.ok) {
+    return { ok: false as const, error: gate.error };
   }
   try {
-    const data = await createSalesOrder(scopeFrom(resolved.tenant), input);
+    const data = await createSalesOrder(scopeFrom(gate.tenant), input);
     revalidatePath("/sales/orders");
     return { ok: true as const, data };
   } catch (err) {
@@ -102,15 +95,12 @@ export async function createSalesOrderAction(input: {
 }
 
 export async function submitSalesOrderAction(orderId: string) {
-  const resolved = await resolveTenant();
-  if (!resolved.ok) {
-    return { ok: false as const, error: "Tenant context is not available." };
-  }
-  if (resolved.tenant.role === "viewer") {
-    return { ok: false as const, error: "Viewers cannot submit sales orders." };
+  const gate = await writeGate("voucher:post");
+  if (!gate.ok) {
+    return { ok: false as const, error: gate.error };
   }
   try {
-    const data = await submitSalesOrder(scopeFrom(resolved.tenant), orderId);
+    const data = await submitSalesOrder(scopeFrom(gate.tenant), orderId);
     revalidatePath("/sales/orders");
     revalidatePath(`/sales/orders/${orderId}`);
     return { ok: true as const, data };
@@ -127,18 +117,12 @@ export async function actOnSalesOrderApprovalAction(input: {
   decision: "approve" | "reject";
   remarks?: string;
 }) {
-  const resolved = await resolveTenant();
-  if (!resolved.ok) {
-    return { ok: false as const, error: "Tenant context is not available." };
-  }
-  if (resolved.tenant.role === "viewer") {
-    return { ok: false as const, error: "Insufficient role for approval." };
+  const gate = await writeGate("voucher:post");
+  if (!gate.ok) {
+    return { ok: false as const, error: gate.error };
   }
   try {
-    const data = await actOnSalesOrderApproval(
-      scopeFrom(resolved.tenant),
-      input,
-    );
+    const data = await actOnSalesOrderApproval(scopeFrom(gate.tenant), input);
     revalidatePath("/sales/orders");
     revalidatePath(`/sales/orders/${input.orderId}`);
     return { ok: true as const, data };
@@ -154,15 +138,12 @@ export async function cancelSalesOrderAction(input: {
   orderId: string;
   reason: string;
 }) {
-  const resolved = await resolveTenant();
-  if (!resolved.ok) {
-    return { ok: false as const, error: "Tenant context is not available." };
-  }
-  if (resolved.tenant.role === "viewer") {
-    return { ok: false as const, error: "Viewers cannot cancel sales orders." };
+  const gate = await writeGate("voucher:reverse" satisfies Permission);
+  if (!gate.ok) {
+    return { ok: false as const, error: gate.error };
   }
   try {
-    const data = await cancelSalesOrder(scopeFrom(resolved.tenant), input);
+    const data = await cancelSalesOrder(scopeFrom(gate.tenant), input);
     revalidatePath("/sales/orders");
     revalidatePath(`/sales/orders/${input.orderId}`);
     return { ok: true as const, data };
@@ -185,15 +166,12 @@ export async function createDeliveryNoteAction(input: {
     godownId?: string | null;
   }>;
 }) {
-  const resolved = await resolveTenant();
-  if (!resolved.ok) {
-    return { ok: false as const, error: "Tenant context is not available." };
-  }
-  if (resolved.tenant.role === "viewer") {
-    return { ok: false as const, error: "Viewers cannot post delivery notes." };
+  const gate = await writeGate("voucher:post");
+  if (!gate.ok) {
+    return { ok: false as const, error: gate.error };
   }
   try {
-    const data = await createDeliveryNote(scopeFrom(resolved.tenant), input);
+    const data = await createDeliveryNote(scopeFrom(gate.tenant), input);
     revalidatePath("/sales/orders");
     revalidatePath("/sales/deliveries");
     return { ok: true as const, data };
@@ -216,16 +194,13 @@ export async function createInvoiceFromSoAction(input: {
     quantity: string;
   }>;
 }) {
-  const resolved = await resolveTenant();
-  if (!resolved.ok) {
-    return { ok: false as const, error: "Tenant context is not available." };
-  }
-  if (resolved.tenant.role === "viewer") {
-    return { ok: false as const, error: "Viewers cannot create invoices." };
+  const gate = await writeGate("voucher:post");
+  if (!gate.ok) {
+    return { ok: false as const, error: gate.error };
   }
   try {
     const data = await createInvoiceFromSalesOrders(
-      scopeFrom(resolved.tenant),
+      scopeFrom(gate.tenant),
       input,
     );
     revalidatePath("/sales/orders");
@@ -245,16 +220,13 @@ export async function receiveOrderAdvanceAction(input: {
   amountPaise: number;
   date: string;
 }) {
-  const resolved = await resolveTenant();
-  if (!resolved.ok) {
-    return { ok: false as const, error: "Tenant context is not available." };
-  }
-  if (resolved.tenant.role === "viewer") {
-    return { ok: false as const, error: "Viewers cannot receive advances." };
+  const gate = await writeGate("voucher:post");
+  if (!gate.ok) {
+    return { ok: false as const, error: gate.error };
   }
   try {
     const data = await receiveAdvanceForSalesOrder(
-      scopeFrom(resolved.tenant),
+      scopeFrom(gate.tenant),
       input,
     );
     revalidatePath(`/sales/orders/${input.orderId}`);

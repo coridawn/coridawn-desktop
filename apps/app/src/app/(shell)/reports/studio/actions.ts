@@ -32,6 +32,7 @@ import type {
   VisualReportSpec,
 } from "@indisoftpro/services/reports/studio-types";
 import { reportScope, resolveTenant } from "@/lib/tenant-context";
+import { writeGate } from "@/lib/tenant-gate";
 import type { ServerActionResult } from "../../vouchers/actions";
 
 function defaultStudioPeriod() {
@@ -107,24 +108,17 @@ export async function saveStudioReportAction(input: {
   sqlQuery?: string | null;
   isShared?: boolean;
 }): Promise<ServerActionResult<SavedReportRow>> {
-  const resolved = await resolveTenant();
-  if (!resolved.ok) {
+  const gate = await writeGate();
+  if (!gate.ok) {
     return {
       ok: false,
-      error: "Tenant context is not available.",
-      code: "TENANT_BLOCKED",
-    };
-  }
-  if (resolved.tenant.role === "viewer") {
-    return {
-      ok: false,
-      error: "Viewers cannot save reports in Report Studio.",
-      code: "ROLE_FORBIDDEN",
+      error: gate.error,
+      code: gate.code,
     };
   }
   try {
     const row = await saveStudioReport(
-      reportScope(resolved.tenant, defaultStudioPeriod()),
+      reportScope(gate.tenant, defaultStudioPeriod()),
       input,
     );
     revalidatePath("/reports/studio");
@@ -144,24 +138,17 @@ export async function saveStudioReportAction(input: {
 export async function deleteStudioReportAction(
   reportId: string,
 ): Promise<ServerActionResult<{ deletedId: string }>> {
-  const resolved = await resolveTenant();
-  if (!resolved.ok) {
+  const gate = await writeGate();
+  if (!gate.ok) {
     return {
       ok: false,
-      error: "Tenant context is not available.",
-      code: "TENANT_BLOCKED",
-    };
-  }
-  if (resolved.tenant.role === "viewer") {
-    return {
-      ok: false,
-      error: "Viewers cannot delete saved reports.",
-      code: "ROLE_FORBIDDEN",
+      error: gate.error,
+      code: gate.code,
     };
   }
   try {
     await deleteSavedStudioReport(
-      reportScope(resolved.tenant, defaultStudioPeriod()),
+      reportScope(gate.tenant, defaultStudioPeriod()),
       reportId,
     );
     revalidatePath("/reports/studio");

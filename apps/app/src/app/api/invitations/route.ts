@@ -45,11 +45,15 @@ export async function POST(request: Request) {
   }
 
   const { tenant } = resolution;
-  try {
-    authorize(tenant.role, "team:manage");
-  } catch {
+  const inviteCheck = authorize(tenant.role, "team:manage");
+  if (!inviteCheck.allowed) {
     return NextResponse.json(
-      { ok: false, error: "Only owners and admins can invite team members." },
+      {
+        ok: false,
+        error:
+          inviteCheck.reason ??
+          "Only owners and admins can invite team members.",
+      },
       { status: 403 },
     );
   }
@@ -114,11 +118,10 @@ export async function DELETE(request: Request) {
     );
   }
   const { tenant } = resolution;
-  try {
-    authorize(tenant.role, "team:manage");
-  } catch {
+  const revokeCheck = authorize(tenant.role, "team:manage");
+  if (!revokeCheck.allowed) {
     return NextResponse.json(
-      { ok: false, error: "Forbidden" },
+      { ok: false, error: revokeCheck.reason ?? "Forbidden" },
       { status: 403 },
     );
   }

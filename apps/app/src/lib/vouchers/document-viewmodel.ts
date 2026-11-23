@@ -24,9 +24,8 @@ export async function loadVoucherDocumentViewModel(params: {
   companyId: string;
   userId: string;
   voucherId: string;
-  forceSettled?: boolean;
 }): Promise<LoadedVoucherDocument | null> {
-  const { companyId, userId, voucherId, forceSettled = false } = params;
+  const { companyId, userId, voucherId } = params;
 
   const data = await withTenantTx(dbSql, companyId, userId, async (tx) => {
     const [voucher] = await tx
@@ -49,8 +48,7 @@ export async function loadVoucherDocumentViewModel(params: {
       stockItems,
       [comp],
       [eInv],
-      allocations,
-      paidLinks,
+      settledRows,
     ] = await Promise.all([
       tx
         .select()
@@ -124,48 +122,39 @@ export async function loadVoucherDocumentViewModel(params: {
         `,
         )
         .then((rows) => rows),
-      tx
-        .select({
-          voucherId: schema.billAllocation.voucherId,
-          billName: schema.billAllocation.billName,
-          billType: schema.billAllocation.billType,
-          amount: schema.billAllocation.amount,
-        })
-        .from(schema.billAllocation)
-        .where(
-          and(
-            eq(schema.billAllocation.companyId, companyId),
-            eq(schema.billAllocation.billName, voucher.voucherNumber),
-          ),
-        ),
-      tx
-        .select({
-          status: schema.voucherPaymentLink.status,
-          amount: schema.voucherPaymentLink.amount,
-        })
-        .from(schema.voucherPaymentLink)
-        .where(
-          and(
-            eq(schema.voucherPaymentLink.companyId, companyId),
-            eq(schema.voucherPaymentLink.voucherId, voucherId),
-          ),
-        ),
+      tx.execute<{ settled_amount: string }>(sql`
+        SELECT COALESCE(SUM(ba.amount), 0)::text AS settled_amount
+        FROM bill_allocation ba
+        JOIN voucher v
+          ON v.id = ba.voucher_id
+         AND v.company_id = ba.company_id
+        LEFT JOIN bill_references br
+          ON br.id = ba.bill_ref_id
+         AND br.company_id = ba.company_id
+        WHERE ba.company_id = ${companyId}::uuid
+          AND ba.voucher_id <> ${voucherId}::uuid
+          AND v.status = 'posted'
+          AND v.is_cancelled = false
+          AND ba.bill_type IN ('against_ref', 'against', 'Agst Ref')
+          AND (
+            br.source_voucher_id = ${voucherId}::uuid
+            OR (
+              ba.bill_ref_id IS NULL
+              AND (
+                ba.bill_name = ${voucher.voucherNumber}
+                OR (
+                  ${voucher.referenceNo ?? null}::text IS NOT NULL
+                  AND ba.bill_name = ${voucher.referenceNo ?? ""}
+                )
+              )
+            )
+          )
+      `),
     ]);
 
-    const againstPaid = allocations
-      .filter(
-        (a) =>
-          a.voucherId !== voucherId &&
-          (a.billType === "against" || a.billType === "Agst Ref"),
-      )
-      .reduce((acc, a) => acc.plus(a.amount || "0"), new Decimal(0));
-    const linkPaid = paidLinks
-      .filter((l) => l.status === "paid")
-      .reduce((acc, l) => acc.plus(l.amount || "0"), new Decimal(0));
-
-    const settledAmount = forceSettled
-      ? voucher.totalAmount || "0.00"
-      : Decimal.max(againstPaid, linkPaid).toFixed(2);
+    const settledAmount = new Decimal(
+      settledRows[0]?.settled_amount || "0",
+    ).toFixed(2);
 
     if (!comp) return null;
 

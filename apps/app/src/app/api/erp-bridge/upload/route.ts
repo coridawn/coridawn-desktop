@@ -16,6 +16,7 @@ import {
   stageTallyJson,
   stageTallyXml,
 } from "@indisoftpro/kernel";
+import { authorize } from "@indisoftpro/services/security";
 import { isTrustedAppOrigin } from "@/lib/request-security";
 import { resolveTenant } from "@/lib/tenant-context";
 
@@ -103,9 +104,24 @@ export async function POST(req: Request) {
   let linkedCompanyId: string | null = null;
   if (mode !== "onboarding") {
     const resolved = await resolveTenant();
-    if (resolved.ok) {
-      linkedCompanyId = resolved.tenant.companyId;
+    if (!resolved.ok) {
+      return NextResponse.json(
+        { error: "Active company membership required for ERP uploads." },
+        { status: 403 },
+      );
     }
+    const authz = authorize(resolved.tenant.role, "settings:manage");
+    if (!authz.allowed) {
+      return NextResponse.json(
+        {
+          error:
+            authz.reason ??
+            "Only owners and admins can upload company migration files.",
+        },
+        { status: 403 },
+      );
+    }
+    linkedCompanyId = resolved.tenant.companyId;
   }
 
   try {

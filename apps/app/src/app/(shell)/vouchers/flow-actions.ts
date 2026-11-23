@@ -1,10 +1,7 @@
 "use server";
 
 import {
-  financialYearOf,
   systemClock,
-  type IsoDate,
-  type Period,
   type ReportScope,
 } from "@indisoftpro/contracts";
 import { createSql, withTenantTx } from "@indisoftpro/db";
@@ -16,6 +13,7 @@ import { sql } from "drizzle-orm";
 import { z } from "zod";
 import {
   createTransactionService,
+  recordVoucherPaymentInTx,
   type FlowAccount,
   type FlowPreview,
   type FlowSubmission,
@@ -31,7 +29,7 @@ import {
   type EntryFlow,
   type FlowId,
 } from "@indisoftpro/services/transactions/flows";
-import { reportScope, resolveTenant, type Tenant } from "@/lib/tenant-context";
+import { readGate, writeGate } from "@/lib/tenant-gate";
 import type {
   CompanyInvoiceProfile,
   ReminderScheduleState,
@@ -47,62 +45,6 @@ const pgSql = createSql();
  * the scope, and the scope always comes from the session — never the body.
  */
 const service = createTransactionService();
-
-function fyPeriod(): Period {
-  const today = systemClock.today();
-  const fy = financialYearOf(today);
-  return {
-    key: "this_fy",
-    from: fy.from,
-    to: today as IsoDate,
-    compareFrom: null,
-    compareTo: null,
-  };
-}
-
-type Gate =
-  | { ok: true; tenant: Tenant; scope: ReportScope }
-  | { ok: false; error: string; code: string };
-
-/** Read gate: signed-in member of one company. */
-async function readGate(): Promise<Gate> {
-  const resolved = await resolveTenant();
-  if (!resolved.ok) {
-    return {
-      ok: false,
-      error: BLOCK_MESSAGES[resolved.block],
-      code: resolved.block.toUpperCase(),
-    };
-  }
-  return {
-    ok: true,
-    tenant: resolved.tenant,
-    scope: reportScope(resolved.tenant, fyPeriod()),
-  };
-}
-
-/** Write gate: viewers may look but never record. */
-async function writeGate(): Promise<Gate> {
-  const gate = await readGate();
-  if (!gate.ok) return gate;
-  if (gate.tenant.role === "viewer") {
-    return {
-      ok: false,
-      error: "View-only role cannot record or modify vouchers.",
-      code: "ROLE_FORBIDDEN",
-    };
-  }
-  return gate;
-}
-
-const BLOCK_MESSAGES: Record<
-  "signed-out" | "no-company" | "not-a-member",
-  string
-> = {
-  "signed-out": "You are signed out. Sign in to continue.",
-  "no-company": "No company is attached to this account.",
-  "not-a-member": "You are not a member of this company.",
-};
 
 /** The flow id arrives from the URL, so it is matched against the table, never trusted. */
 function flowFor(id: FlowId) {
@@ -148,7 +90,7 @@ export async function getOpenBillsAction(
 export async function createPartyAction(
   party: NewParty,
 ): Promise<ServerActionResult<{ id: string; name: string }>> {
-  const gate = await writeGate();
+  const gate = await writeGate("master:write");
   if (!gate.ok) return { ok: false, error: gate.error, code: gate.code };
   try {
     return { ok: true, data: await service.createParty(gate.scope, party) };
@@ -244,7 +186,7 @@ export async function postFlowAction(
   },
   options?: { draftVoucherId?: string },
 ): Promise<ServerActionResult<PostedFlow>> {
-  const gate = await writeGate();
+  const gate = await writeGate("voucher:post");
   if (!gate.ok) return { ok: false, error: gate.error, code: gate.code };
   const flow = flowFor(flowId);
   if (!flow) {
@@ -278,7 +220,7 @@ export async function amendFlowAction(
     reminders?: ReminderScheduleState;
   },
 ): Promise<ServerActionResult<PostedFlow>> {
-  const gate = await writeGate();
+  const gate = await writeGate("voucher:reverse");
   if (!gate.ok) return { ok: false, error: gate.error, code: gate.code };
   const flow = flowFor(flowId);
   if (!flow) {
@@ -309,7 +251,7 @@ export async function saveFlowDraftAction(
   submission: FlowSubmission,
   voucherId?: string,
 ): Promise<ServerActionResult<{ voucherId: string }>> {
-  const gate = await writeGate();
+  const gate = await writeGate("voucher:draft");
   if (!gate.ok) return { ok: false, error: gate.error, code: gate.code };
   const flow = flowFor(flowId);
   if (!flow) {
@@ -515,7 +457,7 @@ export type UpdateCompanyInvoiceProfileInput = z.infer<
 export async function saveCompanyInvoiceProfileAction(
   rawInput: UpdateCompanyInvoiceProfileInput,
 ): Promise<ServerActionResult<CompanyInvoiceProfile>> {
-  const gate = await writeGate();
+  const gate = await writeGate("settings:manage");
   if (!gate.ok) return { ok: false, error: gate.error, code: gate.code };
 
   const parsed = companyProfileInputSchema.safeParse(rawInput);
@@ -798,7 +740,7 @@ export type SaveEntryPresetInput = z.infer<typeof saveEntryPresetInputSchema>;
 export async function saveEntryPresetAction(
   rawInput: SaveEntryPresetInput,
 ): Promise<ServerActionResult<EntryPresetRow>> {
-  const gate = await writeGate();
+  const gate = await writeGate("voucher:draft");
   if (!gate.ok) return { ok: false, error: gate.error, code: gate.code };
   const parsed = saveEntryPresetInputSchema.safeParse(rawInput);
   if (!parsed.success) {
@@ -876,7 +818,7 @@ export async function saveEntryPresetAction(
 export async function deleteEntryPresetAction(
   presetId: string,
 ): Promise<ServerActionResult<{ deleted: boolean }>> {
-  const gate = await writeGate();
+  const gate = await writeGate("voucher:draft");
   if (!gate.ok) return { ok: false, error: gate.error, code: gate.code };
   try {
     await withTenantTx(
@@ -916,7 +858,7 @@ export async function testCashfreeConnectionAction(
     message: string;
   }>
 > {
-  const gate = await writeGate();
+  const gate = await writeGate("settings:manage");
   if (!gate.ok) return { ok: false, error: gate.error, code: gate.code };
 
   const parsed = testCashfreeConnectionSchema.safeParse(rawInput);
@@ -1008,8 +950,23 @@ const recordManualPaymentSchema = z.object({
 
 export async function recordManualPaymentAction(
   rawInput: z.infer<typeof recordManualPaymentSchema>,
-): Promise<ServerActionResult<{ recorded: boolean; message: string }>> {
-  const gate = await writeGate();
+): Promise<
+  ServerActionResult<{
+    recorded: boolean;
+    message: string;
+    receiptVoucherId: string;
+    receiptVoucherNumber: string;
+    linkStatus:
+      | "active"
+      | "partially_paid"
+      | "paid"
+      | "expired"
+      | "cancelled"
+      | null;
+    totalPaidOnLink: string | null;
+  }>
+> {
+  const gate = await writeGate("voucher:post");
   if (!gate.ok) return { ok: false, error: gate.error, code: gate.code };
 
   const parsed = recordManualPaymentSchema.safeParse(rawInput);
@@ -1022,37 +979,37 @@ export async function recordManualPaymentAction(
     };
   }
 
-  const { voucherId, voucherNumber, amount, mode, reference } = parsed.data;
+  const { voucherId, voucherNumber, amount, mode, date, reference, notes } =
+    parsed.data;
 
   try {
-    await withTenantTx(
+    const result = await withTenantTx(
       pgSql,
       gate.scope.companyId,
       gate.scope.userId,
-      async (tx) => {
-        if (voucherId) {
-          await tx.execute(sql`
-            UPDATE voucher_payment_link
-            SET status = 'paid', paid_at = NOW()
-            WHERE company_id = ${gate.scope.companyId}::uuid
-              AND voucher_id = ${voucherId}::uuid
-          `);
-        } else {
-          await tx.execute(sql`
-            UPDATE voucher_payment_link
-            SET status = 'paid', paid_at = NOW()
-            WHERE company_id = ${gate.scope.companyId}::uuid
-              AND voucher_number = ${voucherNumber}
-          `);
-        }
-      },
+      async (tx) =>
+        recordVoucherPaymentInTx(tx, {
+          companyId: gate.scope.companyId,
+          userId: gate.scope.userId,
+          voucherId,
+          voucherNumber,
+          amount,
+          mode,
+          date,
+          reference,
+          notes,
+        }),
     );
 
     return {
       ok: true,
       data: {
         recorded: true,
-        message: `Payment of ₹${amount} recorded via ${mode.toUpperCase()}${reference ? ` (Ref: ${reference})` : ""}.`,
+        receiptVoucherId: result.receiptVoucherId,
+        receiptVoucherNumber: result.receiptVoucherNumber,
+        linkStatus: result.linkStatus,
+        totalPaidOnLink: result.totalPaidOnLink,
+        message: `Payment of ₹${result.paidAmount} posted via ${mode.toUpperCase()} (${result.receiptVoucherNumber})${reference ? ` (Ref: ${reference})` : ""}.`,
       },
     };
   } catch (err) {
@@ -1086,7 +1043,7 @@ export async function createVoucherPaymentLinkAction(
     status: "active" | "paid";
   }>
 > {
-  const gate = await writeGate();
+  const gate = await writeGate("voucher:post");
   if (!gate.ok) return { ok: false, error: gate.error, code: gate.code };
   const parsed = createPaymentLinkSchema.safeParse(rawInput);
   if (!parsed.success) {
