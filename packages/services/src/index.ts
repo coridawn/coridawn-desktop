@@ -2,6 +2,7 @@ export * from "./csv";
 export * from "./cache";
 export * from "./period";
 export * from "./report-queries";
+export * from "./analytics";
 export * from "./reports/studio";
 export * from "./dashboard/canvas";
 export * from "./billing";

@@ -1,0 +1,199 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import type { LiveAnalyticsPulse } from "@indisoftpro/services";
+import {
+  HorizontalRankList,
+  KpiSparklineCard,
+  AnalyticsChartCard,
+  formatIndianMetric,
+} from "@indisoftpro/ui/components/analytics";
+import { Badge } from "@indisoftpro/ui/components/reui/badge";
+import { Button } from "@indisoftpro/ui/components/ui/button";
+import { Switch } from "@indisoftpro/ui/components/ui/switch";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@indisoftpro/ui/components/ui/table";
+import {
+  ArrowLeftIcon,
+  EyeIcon,
+  RefreshCwIcon,
+} from "@indisoftpro/ui/components/ui/icons";
+import { SceneHeader } from "@/components/shell/scene-header";
+import { useCompanyHref } from "@/lib/company-urls";
+
+export function LiveViewClient({
+  pulse,
+  companyName,
+}: {
+  pulse: LiveAnalyticsPulse;
+  companyName: string;
+}) {
+  const router = useRouter();
+  const hrefFor = useCompanyHref();
+  const [autoRefresh, setAutoRefresh] = React.useState(true);
+  const [compactFormat, setCompactFormat] = React.useState(false);
+
+  React.useEffect(() => {
+    if (!autoRefresh) return;
+    const id = window.setInterval(() => {
+      router.refresh();
+    }, 30_000);
+    return () => window.clearInterval(id);
+  }, [autoRefresh, router]);
+
+  return (
+    <div className="flex flex-col gap-6 pb-8">
+      <SceneHeader
+        title="Live View"
+        description={`Real-time operational pulse for ${companyName} on ${pulse.todayDate}.`}
+        icon={<EyeIcon aria-hidden="true" className="size-5 text-chart-1" />}
+        actions={
+          <div className="flex flex-wrap items-center gap-3">
+            <label className="flex items-center gap-2 text-xs cursor-pointer">
+              <Switch
+                checked={autoRefresh}
+                onCheckedChange={(v) => setAutoRefresh(Boolean(v))}
+              />
+              <span className="text-foreground font-medium">
+                Auto-refresh 30s
+              </span>
+            </label>
+            <label className="flex items-center gap-2 text-xs cursor-pointer">
+              <Switch
+                checked={compactFormat}
+                onCheckedChange={(v) => setCompactFormat(Boolean(v))}
+              />
+              <span className="text-foreground font-medium">Compact ₹Cr/L</span>
+            </label>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => router.refresh()}
+            >
+              <RefreshCwIcon className="size-3.5" aria-hidden="true" />
+              <span>Refresh</span>
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              render={<Link href={hrefFor("/analytics")} />}
+            >
+              <ArrowLeftIcon className="size-3.5" aria-hidden="true" />
+              <span>Analytics Overview</span>
+            </Button>
+          </div>
+        }
+      />
+
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        <KpiSparklineCard
+          title="Sales posted today"
+          value={pulse.todaySalesTotal}
+          kind="money"
+          compact={compactFormat}
+          subtitle={pulse.todayDate}
+          href={hrefFor("/sales/invoices")}
+        />
+        <KpiSparklineCard
+          title="Receipts collected today"
+          value={pulse.todayReceiptsTotal}
+          kind="money"
+          compact={compactFormat}
+          subtitle="Customer payments"
+          href={hrefFor("/sales/payments-received")}
+        />
+        <KpiSparklineCard
+          title="Vouchers today"
+          value={pulse.todayVouchersCount}
+          kind="count"
+          compact={compactFormat}
+          subtitle="Posted entries"
+          href={hrefFor("/vouchers")}
+        />
+        <KpiSparklineCard
+          title="Open drafts"
+          value={pulse.openDraftsCount}
+          kind="count"
+          subtitle="Awaiting post/approval"
+          href={hrefFor("/vouchers?status=draft")}
+        />
+        <KpiSparklineCard
+          title="Live cash & bank"
+          value={pulse.cashAndBankTotal}
+          kind="money"
+          compact={compactFormat}
+          subtitle="Closing balance"
+          href={hrefFor("/reports/cash-bank")}
+        />
+      </div>
+
+      <div className="grid gap-5 lg:grid-cols-12">
+        <div className="lg:col-span-7">
+          <AnalyticsChartCard
+            title="Live entry stream"
+            description="Most recent 15 vouchers across Sales, Purchases, Banking & Journals"
+            isEmpty={pulse.recentStream.length === 0}
+          >
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Voucher</TableHead>
+                  <TableHead>Party / Account</TableHead>
+                  <TableHead>Type</TableHead>
+                  <TableHead className="text-right">Amount</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {pulse.recentStream.map((entry) => (
+                  <TableRow key={entry.id}>
+                    <TableCell className="text-xs font-medium">
+                      <Link
+                        href={hrefFor(`/vouchers/${entry.id}`)}
+                        className="text-primary hover:underline tabular-nums"
+                      >
+                        {entry.voucherNumber}
+                      </Link>
+                    </TableCell>
+                    <TableCell className="text-xs text-foreground">
+                      {entry.partyName}
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant="outline">{entry.voucherType}</Badge>
+                    </TableCell>
+                    <TableCell className="text-right text-xs font-semibold tabular-nums text-foreground">
+                      {formatIndianMetric(entry.amount, {
+                        compact: compactFormat,
+                      })}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </AnalyticsChartCard>
+        </div>
+
+        <div className="lg:col-span-5">
+          <AnalyticsChartCard
+            title="Place of supply distribution"
+            description="Month-to-date sales concentration by state"
+            isEmpty={pulse.stateBreakdown.length === 0}
+          >
+            <HorizontalRankList
+              items={pulse.stateBreakdown}
+              compact={compactFormat}
+            />
+          </AnalyticsChartCard>
+        </div>
+      </div>
+    </div>
+  );
+}

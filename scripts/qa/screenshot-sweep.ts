@@ -108,6 +108,7 @@ const ALL_TARGETS: SweepTarget[] = [
   { slug: "accounting-audit", path: `/c/${POPULATED_HANDLE}/activity` },
   { slug: "reports", path: `/c/${POPULATED_HANDLE}/reports` },
   { slug: "analytics", path: `/c/${POPULATED_HANDLE}/analytics` },
+  { slug: "analytics-live", path: `/c/${POPULATED_HANDLE}/analytics/live` },
   { slug: "settings", path: `/c/${POPULATED_HANDLE}/settings` },
   { slug: "billing", path: `/c/${POPULATED_HANDLE}/billing` },
   { slug: "billing-plans", path: `/c/${POPULATED_HANDLE}/billing/plans` },

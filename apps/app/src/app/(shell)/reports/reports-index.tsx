@@ -196,6 +196,7 @@ export function ReportsIndex() {
   const shell = useOptionalShell();
   const cpcEnabled = shell?.cpcEnabled ?? false;
   const [query, setQuery] = useState("");
+  const [activeCategory, setActiveCategory] = useState<string>("All");
   const favourites = useStoredIds(FAVOURITES);
   const recent = useStoredIds(RECENT);
 
@@ -206,13 +207,15 @@ export function ReportsIndex() {
 
   const matches = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    if (!needle) return visibleCatalogue;
-    return visibleCatalogue.filter(
-      (r: ReportDefinition) =>
+    return visibleCatalogue.filter((r: ReportDefinition) => {
+      if (activeCategory !== "All" && r.group !== activeCategory) return false;
+      if (!needle) return true;
+      return (
         r.name.toLowerCase().includes(needle) ||
-        r.description.toLowerCase().includes(needle),
-    );
-  }, [query, visibleCatalogue]);
+        r.description.toLowerCase().includes(needle)
+      );
+    });
+  }, [activeCategory, query, visibleCatalogue]);
 
   const byId = useMemo(
     () => new Map(visibleCatalogue.map((r) => [r.id, r] as const)),
@@ -271,9 +274,23 @@ export function ReportsIndex() {
             <Button
               size="md"
               variant="secondary"
+              render={<Link href={hrefFor("/analytics")} />}
+            >
+              Analytics dashboard
+            </Button>
+            <Button
+              size="md"
+              variant="secondary"
+              render={<Link href={hrefFor("/analytics/live")} />}
+            >
+              Live view
+            </Button>
+            <Button
+              size="md"
+              variant="secondary"
               render={<Link href={hrefFor("/reports/studio")} />}
             >
-              Report Studio
+              Indi Query Explorer
             </Button>
             <Button
               variant="primary"
@@ -291,18 +308,39 @@ export function ReportsIndex() {
         }
         title="Reports"
       />
-      <div className="relative w-full max-w-xs">
-        <SearchIcon
-          aria-hidden="true"
-          className="pointer-events-none absolute start-2.5 top-1/2 z-10 size-4 -translate-y-1/2 text-muted-foreground"
-        />
-        <Input
-          aria-label="Search reports"
-          className="ps-8"
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search for reports"
-          value={query}
-        />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="relative w-full max-w-xs">
+          <SearchIcon
+            aria-hidden="true"
+            className="pointer-events-none absolute start-2.5 top-1/2 z-10 size-4 -translate-y-1/2 text-muted-foreground"
+          />
+          <Input
+            aria-label="Search reports"
+            className="ps-8"
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search for reports"
+            value={query}
+          />
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          {[
+            "All",
+            ...reportGroups.filter(
+              (g) => g !== "Cost & Profit Centres" || cpcEnabled,
+            ),
+          ].map((cat) => (
+            <Button
+              key={cat}
+              type="button"
+              size="sm"
+              variant={activeCategory === cat ? "primary" : "secondary"}
+              onClick={() => setActiveCategory(cat)}
+            >
+              {cat}
+            </Button>
+          ))}
+        </div>
       </div>
 
       {pinned.length > 0 && (

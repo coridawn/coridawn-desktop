@@ -7,6 +7,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./reports": "./src/report-queries.ts",
+    "./analytics": "./src/analytics/index.ts",
     "./reports/registers": "./src/reports/registers.ts",
     "./reports/studio": "./src/reports/studio.ts",
     "./reports/studio-types": "./src/reports/studio-types.ts",

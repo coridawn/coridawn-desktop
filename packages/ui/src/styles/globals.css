@@ -872,6 +872,8 @@
   --color-text-disabled: var(--text-disabled);
   --color-chart-neutral: var(--chart-neutral);
   --color-chart-neutral-strong: var(--chart-neutral-strong);
+  --color-chart-primary: var(--chart-2);
+  --color-chart-compare: var(--chart-neutral);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
