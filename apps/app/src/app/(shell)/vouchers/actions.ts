@@ -19,7 +19,14 @@ import {
   schema,
   withTenantTx,
 } from "@indisoftpro/db";
+import { type IsoDate, type ReportScope } from "@indisoftpro/contracts";
 import { type Permission } from "@indisoftpro/services/security";
+import {
+  reverseBillAllocationsInTx,
+  syncBillWiseForPostedVoucherInTx,
+} from "@indisoftpro/services/billwise";
+import { reversePurchaseBillProcurementInTx } from "@indisoftpro/services/procurement";
+import { reverseVoucherStockMovementsInTx } from "@indisoftpro/services/stock";
 import { readGate, writeGate } from "@/lib/tenant-gate";
 import {
   createDraftVoucher,
@@ -92,6 +99,27 @@ export type InventoryMasters = {
 /** Postgres and Better Auth throw differently; both must reach the user as text. */
 function messageOf(err: unknown, fallback: string): string {
   return err instanceof Error && err.message ? err.message : fallback;
+}
+
+async function releaseGstDocumentsForVoucher(
+  tx: ReturnType<typeof createDb>,
+  companyId: string,
+  voucherId: string,
+): Promise<void> {
+  await tx.execute(sql`
+    DELETE FROM gst_document_line
+    WHERE company_id = ${companyId}::uuid
+      AND document_id IN (
+        SELECT id FROM gst_document
+        WHERE company_id = ${companyId}::uuid
+          AND voucher_id = ${voucherId}::uuid
+      )
+  `);
+  await tx.execute(sql`
+    DELETE FROM gst_document
+    WHERE company_id = ${companyId}::uuid
+      AND voucher_id = ${voucherId}::uuid
+  `);
 }
 
 async function releaseBankMatchesForVoucher(
@@ -558,7 +586,10 @@ export async function getInventoryMastersAction(
           i.is_active AS "isActive",
           i.reorder_level::text AS "reorderLevel",
           (
-            COALESCE(i.opening_quantity, 0) + 
+            CASE
+              WHEN COALESCE(BOOL_OR(m.kind = 'opening'), false) THEN 0
+              ELSE COALESCE(i.opening_quantity, 0)
+            END +
             COALESCE(SUM(CASE WHEN m.direction = 'in' THEN m.quantity WHEN m.direction = 'out' THEN -m.quantity ELSE 0 END), 0)
           )::text AS "currentStock"
         FROM stock_item i
@@ -1002,7 +1033,23 @@ export async function reverseVoucherAction(
         voucherId,
         narration,
       );
+      await reverseBillAllocationsInTx(tx, companyId, voucherId, userId);
+      await reversePurchaseBillProcurementInTx(tx, companyId, voucherId);
       await releaseBankMatchesForVoucher(tx, companyId, voucherId);
+      const revDate = reversed.reversalVoucher.date as IsoDate;
+      const scope: ReportScope = {
+        companyId,
+        userId,
+        period: { key: "custom", from: revDate, to: revDate },
+      };
+      await reverseVoucherStockMovementsInTx(
+        tx,
+        scope,
+        voucherId,
+        reversed.reversalVoucher.id,
+        revDate,
+      );
+      await releaseGstDocumentsForVoucher(tx, companyId, voucherId);
       return reversed;
     });
 
@@ -1035,7 +1082,38 @@ export async function amendVoucherAction(
         companyId,
         userId,
       });
+      await reverseBillAllocationsInTx(tx, companyId, voucherId, userId);
+      await reversePurchaseBillProcurementInTx(tx, companyId, voucherId);
       await releaseBankMatchesForVoucher(tx, companyId, voucherId);
+      const [revVoucher] = await tx
+        .select({ id: schema.voucher.id, date: schema.voucher.date })
+        .from(schema.voucher)
+        .where(
+          and(
+            eq(schema.voucher.companyId, companyId),
+            eq(schema.voucher.referenceId, voucherId),
+            eq(schema.voucher.voucherType, "journal"),
+            eq(schema.voucher.status, "posted"),
+          ),
+        )
+        .orderBy(desc(schema.voucher.createdAt))
+        .limit(1);
+      if (revVoucher) {
+        const revDate = revVoucher.date as IsoDate;
+        await reverseVoucherStockMovementsInTx(
+          tx,
+          {
+            companyId,
+            userId,
+            period: { key: "custom", from: revDate, to: revDate },
+          },
+          voucherId,
+          revVoucher.id,
+          revDate,
+        );
+      }
+      await releaseGstDocumentsForVoucher(tx, companyId, voucherId);
+      await syncBillWiseForPostedVoucherInTx(tx, companyId, result.id, userId);
       return result;
     });
 

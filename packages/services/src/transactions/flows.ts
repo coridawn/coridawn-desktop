@@ -670,6 +670,16 @@ export function buildFlowLines(args: BuildFlowArgs): FlowPosting {
         ]
       : [];
 
+  const noteBillAllocations = (): BillAllocationInput[] => {
+    if (
+      (flow.id === "sale-return" || flow.id === "purchase-return") &&
+      allocations.length > 0
+    ) {
+      return allocations.map((a) => ({ ...a }));
+    }
+    return newBill();
+  };
+
   if (flow.id === "adjustment") {
     for (let jIdx = 0; jIdx < journal.length; jIdx++) {
       const row = journal[jIdx]!;
@@ -749,7 +759,7 @@ export function buildFlowLines(args: BuildFlowArgs): FlowPosting {
     new Decimal(args.documentDiscount || "0").gt(0);
   let grossTotal = new Decimal(0);
   let netTotal = new Decimal(0);
-  const bill = newBill();
+  const bill = noteBillAllocations();
   for (let itemIdx = 0; itemIdx < items.length; itemIdx++) {
     const item = items[itemIdx]!;
     const preDoc = lineAmount(item);
@@ -922,7 +932,26 @@ export function buildFlowLines(args: BuildFlowArgs): FlowPosting {
     );
   }
 
-  if (bill.length > 0) bill[0]!.amount = netPartyTotal.toFixed(2);
+  const allocTotal = bill.reduce(
+    (sum, b) => sum.plus(new Decimal(b.amount || "0")),
+    new Decimal(0),
+  );
+  if (bill.length === 1 && allocTotal.isZero()) {
+    bill[0]!.amount = netPartyTotal.toFixed(2);
+  } else if (
+    bill.length > 0 &&
+    allocTotal.lt(netPartyTotal) &&
+    flow.createsBill &&
+    args.billName
+  ) {
+    bill.push({
+      billType: "new_ref",
+      billName: args.billName,
+      amount: netPartyTotal.minus(allocTotal).toFixed(2),
+      dueDate: args.dueDate,
+      creditPeriodDays: args.creditPeriodDays,
+    });
+  }
   push(
     accounts.partyAccountId,
     partyDebit ? netPartyTotal : new Decimal(0),

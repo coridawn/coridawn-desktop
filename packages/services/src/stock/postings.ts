@@ -297,6 +297,10 @@ interface MovementSeed {
   value: Money;
   occurredOn: IsoDate;
   voucherId: string | null;
+  deliveryNoteId?: string | null;
+  batchName?: string | null;
+  serialNumber?: string | null;
+  expiryDate?: IsoDate | null;
   idempotencyKey: string;
   purchaseOrderId?: string | null;
   grnId?: string | null;
@@ -311,8 +315,9 @@ async function insertMovement(
   const inserted = await tx.execute<{ id: string }>(sql`
     INSERT INTO stock_movement (company_id, stock_item_id, godown_id, direction,
                                 kind, quantity, rate, value, occurred_on,
-                                voucher_id, purchase_order_id, grn_id, reference_note,
-                                idempotency_key)
+                                voucher_id, purchase_order_id, grn_id,
+                                delivery_note_id, batch_name, serial_number, expiry_date,
+                                reference_note, idempotency_key)
     VALUES (${companyId}::uuid, ${seed.stockItemId}::uuid,
             ${seed.godownId ? sql`${seed.godownId}::uuid` : sql`NULL`},
             ${seed.direction}, ${seed.kind}, ${seed.quantity}::numeric,
@@ -320,6 +325,10 @@ async function insertMovement(
             ${seed.voucherId ? sql`${seed.voucherId}::uuid` : sql`NULL`},
             ${seed.purchaseOrderId ? sql`${seed.purchaseOrderId}::uuid` : sql`NULL`},
             ${seed.grnId ? sql`${seed.grnId}::uuid` : sql`NULL`},
+            ${seed.deliveryNoteId ? sql`${seed.deliveryNoteId}::uuid` : sql`NULL`},
+            ${seed.batchName ?? null},
+            ${seed.serialNumber ?? null},
+            ${seed.expiryDate ? sql`${seed.expiryDate}::date` : sql`NULL`},
             ${seed.referenceNote ?? null},
             ${seed.idempotencyKey})
     ON CONFLICT (company_id, idempotency_key) DO NOTHING
@@ -363,17 +372,143 @@ async function resolveBestOutboundGodownId(
   return mainGodowns[0]?.id ?? null;
 }
 
-/**
- * Cost of an issue: the weighted-average rate of the godown being drawn from.
- * Falls back to company-wide moving weighted average, then opening/standard cost.
- */
-async function issueRate(
+async function computeFifoCostInTx(
   tx: Tx,
   companyId: string,
   stockItemId: string,
   godownId: string | null,
   occurredOn: IsoDate,
-): Promise<{ rate: Decimal; quantity: Decimal }> {
+  issueQty: Decimal,
+  fallbackRate: Decimal,
+): Promise<{ rate: Decimal; totalValue: Decimal }> {
+  const godownClause =
+    godownId === null
+      ? sql`AND godown_id IS NULL`
+      : sql`AND godown_id = ${godownId}::uuid`;
+  const rows = await tx.execute<{
+    direction: "in" | "out";
+    quantity: string;
+    value: string;
+  }>(sql`
+    SELECT direction, quantity::text, value::text
+    FROM stock_movement
+    WHERE company_id = ${companyId}::uuid
+      AND stock_item_id = ${stockItemId}::uuid
+      AND occurred_on <= ${occurredOn}
+      ${godownClause}
+    ORDER BY occurred_on ASC, created_at ASC, id ASC
+  `);
+
+  const layers: Array<{
+    remainingQty: Decimal;
+    unitRate: Decimal;
+    remainingVal: Decimal;
+  }> = [];
+
+  for (const r of rows) {
+    const q = new Decimal(r.quantity || "0");
+    const v = new Decimal(r.value || "0");
+    if (r.direction === "in") {
+      if (q.gt(0)) {
+        layers.push({
+          remainingQty: q,
+          unitRate: v.div(q),
+          remainingVal: v,
+        });
+      } else if (!v.isZero() && layers.length > 0) {
+        const openQty = layers.reduce(
+          (s, l) => s.plus(l.remainingQty),
+          new Decimal(0),
+        );
+        if (openQty.gt(0)) {
+          for (const layer of layers) {
+            if (layer.remainingQty.lte(0)) continue;
+            const addVal = v.times(layer.remainingQty).div(openQty);
+            layer.remainingVal = layer.remainingVal.plus(addVal);
+            layer.unitRate = layer.remainingVal.div(layer.remainingQty);
+          }
+        }
+      }
+    } else {
+      let rem = q;
+      for (const layer of layers) {
+        if (rem.lte(0)) break;
+        if (layer.remainingQty.lte(0)) continue;
+        const take = Decimal.min(rem, layer.remainingQty);
+        if (take.equals(layer.remainingQty)) {
+          layer.remainingQty = new Decimal(0);
+          layer.remainingVal = new Decimal(0);
+        } else {
+          const takenVal = layer.remainingVal.times(take).div(layer.remainingQty);
+          layer.remainingQty = layer.remainingQty.minus(take);
+          layer.remainingVal = layer.remainingVal.minus(takenVal);
+        }
+        rem = rem.minus(take);
+      }
+    }
+  }
+
+  let remToIssue = issueQty;
+  let totalVal = new Decimal(0);
+  for (const layer of layers) {
+    if (remToIssue.lte(0)) break;
+    if (layer.remainingQty.lte(0)) continue;
+    const take = Decimal.min(remToIssue, layer.remainingQty);
+    const takeVal = take.equals(layer.remainingQty)
+      ? layer.remainingVal
+      : layer.remainingVal.times(take).div(layer.remainingQty);
+    totalVal = totalVal.plus(takeVal);
+    remToIssue = remToIssue.minus(take);
+  }
+  if (remToIssue.gt(0)) {
+    const lastRate =
+      [...layers].reverse().find((l) => l.unitRate.gt(0))?.unitRate ??
+      fallbackRate;
+    totalVal = totalVal.plus(remToIssue.times(lastRate));
+  }
+  const roundedTotal = new Decimal(money(totalVal));
+  const avgRate = issueQty.gt(0) ? roundedTotal.div(issueQty) : fallbackRate;
+  return { rate: avgRate, totalValue: roundedTotal };
+}
+
+/**
+ * Cost of an issue: respects opt-in FIFO (`valuation_method === 'fifo'`) or defaults to
+ * moving weighted-average rate of the godown being drawn from, falling back to company-wide
+ * average then opening/standard cost.
+ */
+export async function issueRate(
+  tx: Tx,
+  companyId: string,
+  stockItemId: string,
+  godownId: string | null,
+  occurredOn: IsoDate,
+  requestedQty?: Decimal,
+): Promise<{
+  rate: Decimal;
+  quantity: Decimal;
+  totalValue?: Decimal;
+  allowNegativeStock: boolean;
+}> {
+  const itemMeta = await tx.execute<{
+    valuation_method: string | null;
+    allow_negative_stock: boolean | null;
+    standard_cost: string | null;
+    opening_rate: string | null;
+  }>(sql`
+    SELECT valuation_method, allow_negative_stock,
+           standard_cost::text, opening_rate::text
+    FROM stock_item
+    WHERE company_id = ${companyId}::uuid AND id = ${stockItemId}::uuid
+    LIMIT 1
+  `);
+  const valuationMethod = itemMeta[0]?.valuation_method ?? "weighted_average";
+  const allowNegativeStock = Boolean(itemMeta[0]?.allow_negative_stock);
+  const openingRateDec = new Decimal(itemMeta[0]?.opening_rate ?? "0");
+  const standardCostDec = new Decimal(itemMeta[0]?.standard_cost ?? "0");
+  const itemFallbackRate = openingRateDec.gt(0)
+    ? openingRateDec
+    : standardCostDec;
+
   const level = await levelAtInTx(
     tx,
     companyId,
@@ -381,8 +516,59 @@ async function issueRate(
     godownId,
     occurredOn,
   );
+
+  if (valuationMethod === "fifo") {
+    const qtyForCost =
+      requestedQty && requestedQty.gt(0) ? requestedQty : new Decimal(1);
+    if (level.quantity.gt(0)) {
+      const fifo = await computeFifoCostInTx(
+        tx,
+        companyId,
+        stockItemId,
+        godownId,
+        occurredOn,
+        qtyForCost,
+        itemFallbackRate,
+      );
+      return {
+        rate: fifo.rate,
+        totalValue: requestedQty ? fifo.totalValue : undefined,
+        quantity: level.quantity,
+        allowNegativeStock,
+      };
+    }
+    const companyRows = await tx.execute<{ qty: string; val: string }>(sql`
+      SELECT COALESCE(SUM(CASE WHEN direction = 'in' THEN quantity
+                               ELSE -quantity END), 0)::text AS qty,
+             COALESCE(SUM(CASE WHEN direction = 'in' THEN value
+                               ELSE -value END), 0)::text AS val
+      FROM stock_movement
+      WHERE company_id = ${companyId}::uuid
+        AND stock_item_id = ${stockItemId}::uuid
+        AND occurred_on <= ${occurredOn}
+    `);
+    const companyQty = new Decimal(companyRows[0]?.qty ?? "0");
+    const companyVal = new Decimal(companyRows[0]?.val ?? "0");
+    const fallback =
+      companyQty.gt(0) && companyVal.gt(0)
+        ? companyVal.div(companyQty)
+        : itemFallbackRate;
+    return {
+      rate: fallback,
+      totalValue: requestedQty
+        ? new Decimal(money(fallback.times(requestedQty)))
+        : undefined,
+      quantity: level.quantity,
+      allowNegativeStock,
+    };
+  }
+
   if (level.quantity.gt(0) && new Decimal(level.value).gte(0)) {
-    return { rate: level.value.div(level.quantity), quantity: level.quantity };
+    return {
+      rate: level.value.div(level.quantity),
+      quantity: level.quantity,
+      allowNegativeStock,
+    };
   }
   const companyRows = await tx.execute<{ qty: string; val: string }>(sql`
     SELECT COALESCE(SUM(CASE WHEN direction = 'in' THEN quantity
@@ -400,20 +586,217 @@ async function issueRate(
     return {
       rate: companyVal.div(companyQty),
       quantity: level.quantity,
+      allowNegativeStock,
     };
   }
-  const item = await tx.execute<{
+  return {
+    rate: itemFallbackRate,
+    quantity: level.quantity,
+    allowNegativeStock,
+  };
+}
+
+/**
+ * Append-only perpetual inventory revaluation from `fromDate` onward whenever
+ * a backdated receipt or landed-cost entry alters subsequent outbound COGS.
+ */
+export async function revalueStockFromDateInTx(
+  tx: Tx,
+  scope: ReportScope,
+  stockItemId: string,
+  fromDate: IsoDate,
+): Promise<number> {
+  await tx.execute(
+    sql`SELECT pg_advisory_xact_lock(hashtext(${scope.companyId} || ':stock:' || ${stockItemId}))`,
+  );
+
+  const config = await provision(tx, scope);
+  if (!config.stockAccountId || !config.cogsAccountId) return 0;
+
+  const [itemMeta] = await tx.execute<{
+    name: string;
+    valuation_method: string | null;
     standard_cost: string | null;
     opening_rate: string | null;
   }>(sql`
-    SELECT standard_cost::text, opening_rate::text FROM stock_item
-    WHERE company_id = ${companyId}::uuid AND id = ${stockItemId}::uuid
+    SELECT name, valuation_method, standard_cost::text, opening_rate::text
+    FROM stock_item
+    WHERE company_id = ${scope.companyId}::uuid
+      AND id = ${stockItemId}::uuid
     LIMIT 1
   `);
-  return {
-    rate: new Decimal(item[0]?.opening_rate ?? item[0]?.standard_cost ?? "0"),
-    quantity: level.quantity,
+  if (!itemMeta) return 0;
+
+  const isFifo = itemMeta.valuation_method === "fifo";
+  const fallbackRate = new Decimal(
+    itemMeta.opening_rate ?? itemMeta.standard_cost ?? "0",
+  );
+
+  const rows = await tx.execute<{
+    id: string;
+    godown_id: string | null;
+    direction: "in" | "out";
+    quantity: string;
+    value: string;
+    occurred_on: string;
+    idempotency_key: string;
+  }>(sql`
+    SELECT id::text, godown_id::text, direction, quantity::text,
+           value::text, occurred_on::text, idempotency_key
+    FROM stock_movement
+    WHERE company_id = ${scope.companyId}::uuid
+      AND stock_item_id = ${stockItemId}::uuid
+    ORDER BY occurred_on ASC, created_at ASC, id ASC
+  `);
+
+  const priorRevalNet = new Map<string, Decimal>();
+  const priorRevalCount = new Map<string, number>();
+  for (const r of rows) {
+    if (!r.idempotency_key.startsWith("reval:")) continue;
+    const parts = r.idempotency_key.split(":");
+    const targetId = parts[1];
+    if (!targetId) continue;
+    priorRevalCount.set(targetId, (priorRevalCount.get(targetId) ?? 0) + 1);
+    const signed =
+      r.direction === "out"
+        ? new Decimal(r.value || "0")
+        : new Decimal(r.value || "0").neg();
+    priorRevalNet.set(
+      targetId,
+      (priorRevalNet.get(targetId) ?? new Decimal(0)).plus(signed),
+    );
+  }
+
+  type PoolState = {
+    qty: Decimal;
+    val: Decimal;
+    layers: Array<{
+      remainingQty: Decimal;
+      remainingVal: Decimal;
+      unitRate: Decimal;
+    }>;
   };
+  const stateByGodown = new Map<string, PoolState>();
+  const getPool = (gid: string | null): PoolState => {
+    const key = gid ?? "__null__";
+    let pool = stateByGodown.get(key);
+    if (!pool) {
+      pool = { qty: new Decimal(0), val: new Decimal(0), layers: [] };
+      stateByGodown.set(key, pool);
+    }
+    return pool;
+  };
+
+  let adjustedCount = 0;
+  for (const r of rows) {
+    if (r.idempotency_key.startsWith("reval:")) continue;
+    const pool = getPool(r.godown_id);
+    const q = new Decimal(r.quantity || "0");
+    const v = new Decimal(r.value || "0");
+
+    if (r.direction === "in") {
+      pool.qty = pool.qty.plus(q);
+      pool.val = pool.val.plus(v);
+      if (q.gt(0)) {
+        pool.layers.push({
+          remainingQty: q,
+          remainingVal: v,
+          unitRate: v.div(q),
+        });
+      } else if (!v.isZero() && pool.layers.length > 0) {
+        const openQty = pool.layers.reduce(
+          (s, l) => s.plus(l.remainingQty),
+          new Decimal(0),
+        );
+        if (openQty.gt(0)) {
+          for (const layer of pool.layers) {
+            if (layer.remainingQty.lte(0)) continue;
+            const addVal = v.times(layer.remainingQty).div(openQty);
+            layer.remainingVal = layer.remainingVal.plus(addVal);
+            layer.unitRate = layer.remainingVal.div(layer.remainingQty);
+          }
+        }
+      }
+      continue;
+    }
+
+    if (q.lte(0)) {
+      pool.val = pool.val.minus(v);
+      continue;
+    }
+
+    let expectedOutVal: Decimal;
+    if (isFifo) {
+      let rem = q;
+      let valSum = new Decimal(0);
+      for (const layer of pool.layers) {
+        if (rem.lte(0)) break;
+        if (layer.remainingQty.lte(0)) continue;
+        const take = Decimal.min(rem, layer.remainingQty);
+        const takeVal = take.equals(layer.remainingQty)
+          ? layer.remainingVal
+          : layer.remainingVal.times(take).div(layer.remainingQty);
+        valSum = valSum.plus(takeVal);
+        layer.remainingQty = layer.remainingQty.minus(take);
+        layer.remainingVal = layer.remainingVal.minus(takeVal);
+        rem = rem.minus(take);
+      }
+      if (rem.gt(0)) {
+        const lastRate =
+          [...pool.layers].reverse().find((l) => l.unitRate.gt(0))?.unitRate ??
+          fallbackRate;
+        valSum = valSum.plus(rem.times(lastRate));
+      }
+      expectedOutVal = new Decimal(money(valSum));
+    } else {
+      const unitCost =
+        pool.qty.gt(0) && pool.val.gte(0) ? pool.val.div(pool.qty) : fallbackRate;
+      expectedOutVal = new Decimal(money(unitCost.times(q)));
+    }
+
+    const effectiveRecorded = v.plus(priorRevalNet.get(r.id) ?? new Decimal(0));
+    const diff = expectedOutVal
+      .minus(effectiveRecorded)
+      .toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
+
+    if (r.occurred_on >= fromDate && diff.abs().gte("0.01")) {
+      const nextSeq = (priorRevalCount.get(r.id) ?? 0) + 1;
+      const adjValStr = money(diff.abs());
+      const adjDir: "in" | "out" = diff.gt(0) ? "out" : "in";
+      const inserted = await insertMovement(tx, scope.companyId, {
+        stockItemId,
+        godownId: r.godown_id,
+        direction: adjDir,
+        kind: "count",
+        quantity: "0.0000" as Quantity,
+        rate: "0.0000",
+        value: adjValStr,
+        occurredOn: r.occurred_on as IsoDate,
+        voucherId: null,
+        referenceNote: `Backdated revaluation from ${fromDate}`,
+        idempotencyKey: `reval:${r.id}:${nextSeq}`,
+      });
+      if (inserted) {
+        await postStockJournal(
+          tx,
+          scope,
+          r.occurred_on as IsoDate,
+          adjDir === "out" ? config.cogsAccountId : config.stockAccountId,
+          adjDir === "out" ? config.stockAccountId : config.cogsAccountId,
+          adjValStr,
+          `Stock revaluation adjustment — ${itemMeta.name}`,
+        );
+        adjustedCount += 1;
+      }
+      pool.qty = pool.qty.minus(q);
+      pool.val = pool.val.minus(expectedOutVal);
+    } else {
+      pool.qty = pool.qty.minus(q);
+      pool.val = pool.val.minus(effectiveRecorded);
+    }
+  }
+
+  return adjustedCount;
 }
 
 /**
@@ -427,6 +810,8 @@ export async function recordStockMovementInTx(
   movement: StockMovement,
   options?: {
     inflowContraAccountId?: string | null;
+    outflowContraAccountId?: string | null;
+    outflowLabel?: string;
     itemLabel?: string;
     confirmNegativeStock?: boolean;
     cogsAnalysis?: {
@@ -435,6 +820,10 @@ export async function recordStockMovementInTx(
     };
   },
 ): Promise<void> {
+  await tx.execute(
+    sql`SELECT pg_advisory_xact_lock(hashtext(${scope.companyId} || ':stock:' || ${movement.stockItemId}))`,
+  );
+
   const config = await provision(tx, scope);
   const quantity = new Decimal(movement.quantity);
   const label = options?.itemLabel ?? "item";
@@ -447,23 +836,26 @@ export async function recordStockMovementInTx(
       movement.godownId,
       movement.date,
     );
-    const { rate, quantity: available } = await issueRate(
-      tx,
-      scope.companyId,
-      movement.stockItemId,
-      effectiveGodownId,
-      movement.date,
-    );
+    const { rate, quantity: available, totalValue, allowNegativeStock } =
+      await issueRate(
+        tx,
+        scope.companyId,
+        movement.stockItemId,
+        effectiveGodownId,
+        movement.date,
+        quantity,
+      );
     if (
       config.negativeStock === "block" &&
       available.lt(quantity) &&
-      !options?.confirmNegativeStock
+      !options?.confirmNegativeStock &&
+      !allowNegativeStock
     ) {
       throw new Error(
         `Only ${available.toFixed(4)} in stock and negative stock is blocked for this company.`,
       );
     }
-    const value = money(rate.times(quantity));
+    const value = totalValue ? money(totalValue) : money(rate.times(quantity));
     const inserted = await insertMovement(tx, scope.companyId, {
       stockItemId: movement.stockItemId,
       godownId: effectiveGodownId,
@@ -474,17 +866,26 @@ export async function recordStockMovementInTx(
       value,
       occurredOn: movement.date,
       voucherId: movement.voucherId,
+      deliveryNoteId: movement.deliveryNoteId ?? null,
+      batchName: movement.batchName ?? null,
+      serialNumber: movement.serialNumber ?? null,
+      expiryDate: movement.expiryDate ?? null,
       idempotencyKey: movement.idempotencyKey,
     });
     if (!inserted) return;
+    const outflowDebitAccountId =
+      options?.outflowContraAccountId || config.cogsAccountId;
+    const outflowNarration = options?.outflowContraAccountId
+      ? options.outflowLabel ?? `Purchase return — ${label}`
+      : `Cost of goods sold — ${label}`;
     await postStockJournal(
       tx,
       scope,
       movement.date,
-      config.cogsAccountId,
+      outflowDebitAccountId,
       config.stockAccountId,
       value,
-      `Cost of goods sold — ${label}`,
+      outflowNarration,
       options?.cogsAnalysis,
     );
     return;
@@ -504,6 +905,10 @@ export async function recordStockMovementInTx(
     value,
     occurredOn: movement.date,
     voucherId: movement.voucherId,
+    deliveryNoteId: movement.deliveryNoteId ?? null,
+    batchName: movement.batchName ?? null,
+    serialNumber: movement.serialNumber ?? null,
+    expiryDate: movement.expiryDate ?? null,
     idempotencyKey: movement.idempotencyKey,
   });
   if (!inserted) return;
@@ -522,6 +927,30 @@ export async function recordStockMovementInTx(
     value,
     `Stock received — ${label}`,
   );
+
+  // If this inward movement is backdated before already-posted outbound movements,
+  // append revaluation adjustments so subsequent COGS reflects the new cost basis.
+  if (!movement.idempotencyKey.startsWith("amend-rev:")) {
+    const [laterOut] = await tx.execute<{ has_later: boolean }>(sql`
+      SELECT EXISTS (
+        SELECT 1 FROM stock_movement
+        WHERE company_id = ${scope.companyId}::uuid
+          AND stock_item_id = ${movement.stockItemId}::uuid
+          AND direction = 'out'
+          AND quantity > 0
+          AND occurred_on >= ${movement.date}::date
+          AND NOT idempotency_key LIKE 'reval:%'
+      ) AS has_later
+    `);
+    if (laterOut?.has_later) {
+      await revalueStockFromDateInTx(
+        tx,
+        scope,
+        movement.stockItemId,
+        movement.date,
+      );
+    }
+  }
 }
 
 /**
@@ -571,7 +1000,7 @@ export async function capitalizeLandedCostInTx(
     }
   }
 
-  if (totalCapitalized.gt(0)) {
+    if (totalCapitalized.gt(0)) {
     await postStockJournal(
       tx,
       scope,
@@ -581,6 +1010,25 @@ export async function capitalizeLandedCostInTx(
       money(totalCapitalized),
       `Landed cost capitalized — ${input.chargeLabel}`,
     );
+    const uniqueItems = Array.from(
+      new Set(input.allocations.map((a) => a.stockItemId)),
+    );
+    for (const itemId of uniqueItems) {
+      const [laterOut] = await tx.execute<{ has_later: boolean }>(sql`
+        SELECT EXISTS (
+          SELECT 1 FROM stock_movement
+          WHERE company_id = ${scope.companyId}::uuid
+            AND stock_item_id = ${itemId}::uuid
+            AND direction = 'out'
+            AND quantity > 0
+            AND occurred_on >= ${input.date}::date
+            AND NOT idempotency_key LIKE 'reval:%'
+        ) AS has_later
+      `);
+      if (laterOut?.has_later) {
+        await revalueStockFromDateInTx(tx, scope, itemId, input.date);
+      }
+    }
   }
 }
 
@@ -601,7 +1049,7 @@ export async function purchaseContraInTx(
     WHERE vl.company_id = ${companyId}::uuid
       AND vl.voucher_id = ${voucherId}::uuid
       AND g.reserved_key = 'purchase_accounts'
-    ORDER BY vl.debit DESC
+    ORDER BY GREATEST(vl.debit, vl.credit) DESC
     LIMIT 1
   `);
   return rows[0]?.account_id ?? null;

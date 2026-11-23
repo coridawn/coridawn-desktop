@@ -1,12 +1,23 @@
 import Decimal from "decimal.js";
-import type { IsoDate, Money, ReportScope } from "@indisoftpro/contracts";
-import { createSql, schema, withTenantTx } from "@indisoftpro/db";
-import { createAndPostVoucher } from "@indisoftpro/kernel";
+import type {
+  IsoDate,
+  Money,
+  ReportScope,
+  TaxResult,
+} from "@indisoftpro/contracts";
+import {
+  createSql,
+  ensureCompanyMasters,
+  schema,
+  withTenantTx,
+} from "@indisoftpro/db";
+import { createAndPostVoucher, type VoucherLineInput } from "@indisoftpro/kernel";
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { allocateOnPostInTx } from "../billwise/engine";
 import { checkCustomerCreditControl } from "../billwise/reports";
 import { decimalToPaise, paiseToDecimalString } from "../billwise/types";
 import { requireFeature } from "../billing/entitlements";
+import { recordGstDocument } from "../gst/documents";
 import { recordStockMovementInTx } from "../stock/postings";
 
 type Sql = ReturnType<typeof createSql>;
@@ -22,6 +33,7 @@ const {
   salesOrderLine,
   salesQuotation,
   salesQuotationLine,
+  stockItem,
   stockReservation,
   voucherLine,
 } = schema;
@@ -45,14 +57,107 @@ async function nextSequenceNoInTx(
   table: "sales_quotation" | "sales_order" | "delivery_note",
   prefix: string,
   companyId: string,
+  docDate: string,
 ): Promise<string> {
-  const [cntRow] = await tx.execute<{ cnt: string | number }>(
-    sql.raw(
-      `SELECT COUNT(*)::int AS cnt FROM ${table} WHERE company_id = '${companyId}'::uuid`,
-    ),
+  await tx.execute(
+    sql`SELECT pg_advisory_xact_lock(hashtext(${companyId} || ':' || ${table}))`,
   );
-  const next = Number(cntRow?.cnt ?? 0) + 1;
-  return `${prefix}-${String(next).padStart(4, "0")}`;
+
+  const fyRows = await tx.execute<{ id: string }>(sql`
+    SELECT id::text
+    FROM fiscal_year
+    WHERE company_id = ${companyId}::uuid
+      AND start_date <= ${docDate}::date
+      AND end_date >= ${docDate}::date
+    LIMIT 1
+  `);
+  const fyId = fyRows[0]?.id ?? null;
+
+  const seqRows = fyId
+    ? await tx.execute<{
+        id: string;
+        prefix: string;
+        current_value: number;
+        padding: number;
+      }>(sql`
+        SELECT id::text, prefix, current_value, padding
+        FROM numbering_sequence
+        WHERE company_id = ${companyId}::uuid
+          AND voucher_type = ${table}
+          AND fiscal_year_id = ${fyId}::uuid
+        FOR UPDATE
+        LIMIT 1
+      `)
+    : await tx.execute<{
+        id: string;
+        prefix: string;
+        current_value: number;
+        padding: number;
+      }>(sql`
+        SELECT id::text, prefix, current_value, padding
+        FROM numbering_sequence
+        WHERE company_id = ${companyId}::uuid
+          AND voucher_type = ${table}
+          AND fiscal_year_id IS NULL
+        ORDER BY id ASC
+        FOR UPDATE
+        LIMIT 1
+      `);
+
+  const seqPrefix = seqRows[0]?.prefix || `${prefix}-`;
+  const seqPadding = seqRows[0]?.padding || 4;
+  let nextVal = (seqRows[0]?.current_value ?? 0) + 1;
+  let seqId = seqRows[0]?.id ?? null;
+
+  if (!seqId) {
+    const [existingMaxRow] =
+      table === "sales_quotation"
+        ? await tx.execute<{ cnt: number }>(
+            sql`SELECT COUNT(*)::int AS cnt FROM sales_quotation WHERE company_id = ${companyId}::uuid`,
+          )
+        : table === "sales_order"
+          ? await tx.execute<{ cnt: number }>(
+              sql`SELECT COUNT(*)::int AS cnt FROM sales_order WHERE company_id = ${companyId}::uuid`,
+            )
+          : await tx.execute<{ cnt: number }>(
+              sql`SELECT COUNT(*)::int AS cnt FROM delivery_note WHERE company_id = ${companyId}::uuid`,
+            );
+    nextVal = Math.max(nextVal, Number(existingMaxRow?.cnt ?? 0) + 1);
+    const inserted = await tx.execute<{ id: string }>(sql`
+      INSERT INTO numbering_sequence (company_id, fiscal_year_id, voucher_type, prefix, current_value, padding)
+      VALUES (${companyId}::uuid, ${fyId ? sql`${fyId}::uuid` : sql`NULL`}, ${table}, ${seqPrefix}, ${nextVal}, ${seqPadding})
+      RETURNING id::text
+    `);
+    seqId = inserted[0]?.id ?? null;
+  }
+
+  for (let attempt = 0; attempt < 100; attempt++) {
+    const candidateVal = nextVal + attempt;
+    const candidate = `${seqPrefix}${String(candidateVal).padStart(seqPadding, "0")}`;
+    const clash =
+      table === "sales_quotation"
+        ? await tx.execute<{ id: string }>(
+            sql`SELECT id::text FROM sales_quotation WHERE company_id = ${companyId}::uuid AND quotation_number = ${candidate} AND status <> 'cancelled' LIMIT 1`,
+          )
+        : table === "sales_order"
+          ? await tx.execute<{ id: string }>(
+              sql`SELECT id::text FROM sales_order WHERE company_id = ${companyId}::uuid AND order_number = ${candidate} AND status <> 'cancelled' LIMIT 1`,
+            )
+          : await tx.execute<{ id: string }>(
+              sql`SELECT id::text FROM delivery_note WHERE company_id = ${companyId}::uuid AND delivery_number = ${candidate} AND status <> 'cancelled' LIMIT 1`,
+            );
+    if (!clash[0]) {
+      if (seqId) {
+        await tx.execute(sql`
+          UPDATE numbering_sequence
+          SET current_value = ${candidateVal}, updated_at = NOW()
+          WHERE id = ${seqId}::uuid
+        `);
+      }
+      return candidate;
+    }
+  }
+  throw new Error(`Unable to allocate unique sequence number for ${table}.`);
 }
 
 export interface SalesLineInput {
@@ -90,6 +195,7 @@ export async function createSalesQuotation(
       "sales_quotation",
       "QT",
       scope.companyId,
+      input.quoteDate,
     );
     let total = new Decimal(0);
     const computedLines = input.lines.map((l, idx) => {
@@ -214,6 +320,7 @@ export async function convertQuotationToOrder(
       "sales_order",
       "SO",
       scope.companyId,
+      new Date().toISOString().slice(0, 10),
     );
 
     const [so] = await tx
@@ -305,6 +412,7 @@ export async function createSalesOrder(
       "sales_order",
       "SO",
       scope.companyId,
+      new Date().toISOString().slice(0, 10),
     );
     let total = new Decimal(0);
     const computedLines = input.lines.map((l, idx) => {
@@ -573,6 +681,48 @@ export async function cancelSalesOrder(
   }
   const client = customClient ?? createSql();
   return withTenantTx(client, scope.companyId, scope.userId, async (tx) => {
+    const [existingSo] = await tx
+      .select()
+      .from(salesOrder)
+      .where(
+        and(
+          eq(salesOrder.id, input.orderId),
+          eq(salesOrder.companyId, scope.companyId),
+        ),
+      )
+      .for("update");
+    if (!existingSo) throw new Error("Sales order not found.");
+    if (existingSo.status === "cancelled") {
+      throw new Error("Sales order is already cancelled.");
+    }
+    if (existingSo.status === "fulfilled" || existingSo.status === "closed") {
+      throw new Error(
+        `Cannot cancel a sales order in status '${existingSo.status}'.`,
+      );
+    }
+
+    const orderLines = await tx
+      .select()
+      .from(salesOrderLine)
+      .where(
+        and(
+          eq(salesOrderLine.orderId, input.orderId),
+          eq(salesOrderLine.companyId, scope.companyId),
+        ),
+      )
+      .for("update");
+
+    for (const line of orderLines) {
+      if (
+        new Decimal(line.deliveredQty).gt(0) ||
+        new Decimal(line.invoicedQty).gt(0)
+      ) {
+        throw new Error(
+          "Cannot cancel a sales order that already has deliveries or invoices.",
+        );
+      }
+    }
+
     await tx
       .update(stockReservation)
       .set({ status: "released", updatedAt: new Date() })
@@ -631,7 +781,6 @@ async function recomputeOrderStatusInTx(tx: DbTx, orderId: string) {
 
   let status = "confirmed";
   if (allInvoiced && allDelivered) status = "fulfilled";
-  else if (allInvoiced && !anyDelivered) status = "fulfilled";
   else if (anyInvoiced) status = "partially_invoiced";
   else if (anyDelivered) status = "partially_delivered";
 
@@ -651,6 +800,7 @@ export async function createDeliveryNote(
     vehicleNo?: string | null;
     ewayBillNo?: string | null;
     notes?: string | null;
+    confirmNegativeStock?: boolean;
     lines: Array<{
       salesOrderId: string;
       salesOrderLineId: string;
@@ -670,7 +820,37 @@ export async function createDeliveryNote(
       "delivery_note",
       "DN",
       scope.companyId,
+      input.deliveryDate,
     );
+
+    const uniqueOrderIds = [...new Set(input.lines.map((l) => l.salesOrderId))];
+    for (const orderId of uniqueOrderIds) {
+      const [so] = await tx
+        .select()
+        .from(salesOrder)
+        .where(
+          and(
+            eq(salesOrder.id, orderId),
+            eq(salesOrder.companyId, scope.companyId),
+          ),
+        )
+        .for("update");
+      if (!so) throw new Error("Sales order not found.");
+      if (so.customerAccountId !== input.customerAccountId) {
+        throw new Error(
+          `Sales order ${so.orderNumber} belongs to a different customer.`,
+        );
+      }
+      if (
+        so.status !== "confirmed" &&
+        so.status !== "partially_delivered" &&
+        so.status !== "partially_invoiced"
+      ) {
+        throw new Error(
+          `Sales order ${so.orderNumber} is not eligible for delivery (status: ${so.status}).`,
+        );
+      }
+    }
 
     const [dn] = await tx
       .insert(deliveryNote)
@@ -701,8 +881,13 @@ export async function createDeliveryNote(
             eq(salesOrderLine.companyId, scope.companyId),
           ),
         )
-        .limit(1);
+        .for("update");
       if (!sol) throw new Error("Sales order line not found.");
+      if (sol.orderId !== reqLine.salesOrderId) {
+        throw new Error(
+          "Sales order line does not belong to specified sales order.",
+        );
+      }
 
       const qtyDec = new Decimal(reqLine.quantity);
       const remaining = new Decimal(sol.orderedQty).minus(sol.deliveredQty);
@@ -773,8 +958,11 @@ export async function createDeliveryNote(
             stockItemId: sol.stockItemId,
             godownId:
               reqLine.godownId ?? sol.godownId ?? input.godownId ?? null,
-            voucherId: "",
+            voucherId: null,
             voucherLineId: null,
+            deliveryNoteId: dn!.id,
+            batchName: reqLine.batchName ?? null,
+            serialNumber: reqLine.serialNumber ?? null,
             direction: "out",
             quantity: qtyDec.toFixed(4),
             rate: sol.rate,
@@ -782,7 +970,7 @@ export async function createDeliveryNote(
             date: input.deliveryDate as IsoDate,
             idempotencyKey: `dn:${dn!.id}:${sol.id}`,
           },
-          { confirmNegativeStock: true },
+          { confirmNegativeStock: input.confirmNegativeStock ?? false },
         );
       }
 
@@ -825,15 +1013,128 @@ export async function createInvoiceFromSalesOrders(
 ) {
   const client = customClient ?? createSql();
   return withTenantTx(client, scope.companyId, scope.userId, async (tx) => {
-    let total = new Decimal(0);
+    const [custRow] = await tx
+      .select({
+        gstin: account.gstin,
+        stateCode: account.stateCode,
+      })
+      .from(account)
+      .where(
+        and(
+          eq(account.id, input.customerAccountId),
+          eq(account.companyId, scope.companyId),
+        ),
+      )
+      .limit(1);
+    if (!custRow) throw new Error("Customer account not found.");
+
+    const companyRows = await tx.execute<{
+      state_code: string | null;
+      gstin: string | null;
+    }>(sql`
+      SELECT state_code, gstin FROM company WHERE id = ${scope.companyId}::uuid LIMIT 1
+    `);
+    const companyState =
+      companyRows[0]?.state_code ?? companyRows[0]?.gstin?.slice(0, 2) ?? null;
+
+    const uniqueOrderIds = [...new Set(input.lines.map((l) => l.salesOrderId))];
+    const orderById = new Map<
+      string,
+      {
+        id: string;
+        orderNumber: string;
+        customerAccountId: string;
+        placeOfSupply: string | null;
+        deliveryGodownId: string | null;
+        creditDays: number | null;
+        status: string;
+      }
+    >();
+    for (const orderId of uniqueOrderIds) {
+      const [so] = await tx
+        .select({
+          id: salesOrder.id,
+          orderNumber: salesOrder.orderNumber,
+          customerAccountId: salesOrder.customerAccountId,
+          placeOfSupply: salesOrder.placeOfSupply,
+          deliveryGodownId: salesOrder.deliveryGodownId,
+          creditDays: salesOrder.creditDays,
+          status: salesOrder.status,
+        })
+        .from(salesOrder)
+        .where(
+          and(
+            eq(salesOrder.id, orderId),
+            eq(salesOrder.companyId, scope.companyId),
+          ),
+        )
+        .for("update");
+      if (!so) throw new Error("Sales order not found.");
+      if (so.customerAccountId !== input.customerAccountId) {
+        throw new Error(
+          `Sales order ${so.orderNumber} belongs to a different customer.`,
+        );
+      }
+      if (
+        so.status === "draft" ||
+        so.status === "pending_approval" ||
+        so.status === "cancelled"
+      ) {
+        throw new Error(
+          `Sales order ${so.orderNumber} cannot be invoiced in status '${so.status}'.`,
+        );
+      }
+      orderById.set(so.id, so);
+    }
+
+    const firstOrder = orderById.get(input.lines[0]?.salesOrderId ?? "");
+    const posCodeMatch = firstOrder?.placeOfSupply?.match(/\b(\d{2})\b/)?.[1];
+    const partyState =
+      posCodeMatch ?? custRow.stateCode ?? custRow.gstin?.slice(0, 2) ?? null;
+    const isInterState = Boolean(
+      companyState && partyState && companyState !== partyState,
+    );
+
+    let totalTaxable = new Decimal(0);
+    let totalCgst = new Decimal(0);
+    let totalSgst = new Decimal(0);
+    let totalIgst = new Decimal(0);
     const touchedOrders = new Set<string>();
+    const taxResultLines: TaxResult["lines"] = [];
+    const gstItems: Array<{
+      key: string;
+      stockItemId: string | null;
+      quantity: string;
+      hsnSac?: string | null;
+    }> = [];
+    const stockLinesPayload: Array<{
+      stockItemId: string;
+      stockItemName: string;
+      godownId: string | null;
+      quantity: string;
+      billedQuantity: string;
+      unitSymbol: string | null;
+      rate: string;
+      amount: string;
+      discount: string;
+      hsnSac: string | null;
+      gstRate: string;
+      isDeemedPositive: boolean;
+    }> = [];
     const lineMeta: Array<{
       solId: string;
       orderId: string;
+      stockItemId: string;
+      itemName: string;
+      itemType: string;
+      godownId: string | null;
+      rate: string;
       qty: Decimal;
+      stockOutQty: Decimal;
+      curReserved: Decimal;
     }> = [];
 
-    for (const l of input.lines) {
+    for (const [idx, l] of input.lines.entries()) {
       const [sol] = await tx
         .select()
         .from(salesOrderLine)
@@ -843,8 +1144,33 @@ export async function createInvoiceFromSalesOrders(
             eq(salesOrderLine.companyId, scope.companyId),
           ),
         )
-        .limit(1);
+        .for("update");
       if (!sol) throw new Error("Sales order line not found.");
+      if (sol.orderId !== l.salesOrderId) {
+        throw new Error(
+          "Sales order line does not belong to specified sales order.",
+        );
+      }
+
+      const [itemMeta] = await tx
+        .select({
+          name: stockItem.name,
+          itemType: stockItem.itemType,
+          baseUnit: stockItem.baseUnit,
+          hsnSac: stockItem.hsnSac,
+          gstRate: stockItem.gstRate,
+          isNonGst: stockItem.isNonGst,
+          isNilRated: stockItem.isNilRated,
+          isExempt: stockItem.isExempt,
+        })
+        .from(stockItem)
+        .where(
+          and(
+            eq(stockItem.id, sol.stockItemId),
+            eq(stockItem.companyId, scope.companyId),
+          ),
+        )
+        .limit(1);
 
       const qtyDec = new Decimal(l.quantity);
       const remainingToInvoice = new Decimal(sol.orderedQty).minus(
@@ -856,29 +1182,256 @@ export async function createInvoiceFromSalesOrders(
         );
       }
 
-      const lt = computeLineTotal(
-        qtyDec.toFixed(4),
-        sol.rate,
-        sol.discountPct,
-        sol.gstRate,
-      );
-      total = total.plus(lt);
-      lineMeta.push({ solId: sol.id, orderId: l.salesOrderId, qty: qtyDec });
+      const rateDec = new Decimal(sol.rate || "0");
+      const gross = qtyDec.times(rateDec);
+      const discPct = new Decimal(sol.discountPct || "0").div(100);
+      const discAmt = gross.times(discPct).toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
+      const taxable = gross
+        .times(new Decimal(1).minus(discPct))
+        .toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
+
+      const isTaxFree =
+        itemMeta?.isNonGst || itemMeta?.isNilRated || itemMeta?.isExempt;
+      const effGstRate = isTaxFree
+        ? new Decimal(0)
+        : new Decimal(sol.gstRate || itemMeta?.gstRate || "0");
+
+      let cgst = new Decimal(0);
+      let sgst = new Decimal(0);
+      let igst = new Decimal(0);
+      if (effGstRate.gt(0) && taxable.gt(0)) {
+        if (isInterState) {
+          igst = taxable
+            .times(effGstRate.div(100))
+            .toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
+        } else {
+          const halfTax = taxable
+            .times(effGstRate.div(200))
+            .toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
+          cgst = halfTax;
+          sgst = halfTax;
+        }
+      }
+
+      const lineTotal = taxable.plus(cgst).plus(sgst).plus(igst);
+      totalTaxable = totalTaxable.plus(taxable);
+      totalCgst = totalCgst.plus(cgst);
+      totalSgst = totalSgst.plus(sgst);
+      totalIgst = totalIgst.plus(igst);
+
+      const lineKey = sol.id ?? `line-${idx}`;
+      taxResultLines.push({
+        lineId: lineKey,
+        taxRateId: null,
+        ratePercent: effGstRate.toFixed(2),
+        rateVerified: true,
+        taxableValue: taxable.toFixed(2) as Money,
+        cgst: cgst.toFixed(2) as Money,
+        sgst: sgst.toFixed(2) as Money,
+        igst: igst.toFixed(2) as Money,
+        cess: "0.00" as Money,
+        total: lineTotal.toFixed(2) as Money,
+      });
+      gstItems.push({
+        key: lineKey,
+        stockItemId: sol.stockItemId,
+        quantity: qtyDec.toFixed(4),
+        hsnSac: sol.hsnCode ?? itemMeta?.hsnSac ?? null,
+      });
+
+      const resolvedGodownId =
+        sol.godownId ?? orderById.get(l.salesOrderId)?.deliveryGodownId ?? null;
+      stockLinesPayload.push({
+        stockItemId: sol.stockItemId,
+        stockItemName: sol.description?.trim() || itemMeta?.name || "Item",
+        godownId: resolvedGodownId,
+        quantity: qtyDec.toFixed(4),
+        billedQuantity: qtyDec.toFixed(4),
+        unitSymbol: sol.unitName ?? itemMeta?.baseUnit ?? null,
+        rate: rateDec.toFixed(2),
+        amount: taxable.toFixed(2),
+        discount: discAmt.toFixed(2),
+        hsnSac: sol.hsnCode ?? itemMeta?.hsnSac ?? null,
+        gstRate: effGstRate.toFixed(2),
+        isDeemedPositive: false,
+      });
+
+      // Reconcile against delivered-but-uninvoiced delivery_note_line rows so already-dispatched
+      // quantities are not deducted from stock a second time.
+      let remainingUndelivered = qtyDec;
+      const dnLines = await tx.execute<{
+        id: string;
+        quantity: string;
+        invoiced_qty: string;
+      }>(sql`
+        SELECT dnl.id::text, dnl.quantity::text, dnl.invoiced_qty::text
+        FROM delivery_note_line dnl
+        JOIN delivery_note dn ON dn.id = dnl.delivery_note_id
+        WHERE dnl.company_id = ${scope.companyId}::uuid
+          AND dnl.sales_order_line_id = ${sol.id}::uuid
+          AND dn.status <> 'cancelled'
+          AND dnl.quantity > dnl.invoiced_qty
+        ORDER BY dn.delivery_date ASC, dn.created_at ASC, dnl.id ASC
+        FOR UPDATE OF dnl
+      `);
+      for (const dnl of dnLines) {
+        if (remainingUndelivered.lte(0)) break;
+        const openDnQty = new Decimal(dnl.quantity).minus(dnl.invoiced_qty);
+        const absorb = Decimal.min(remainingUndelivered, openDnQty);
+        if (absorb.gt(0)) {
+          await tx
+            .update(deliveryNoteLine)
+            .set({
+              invoicedQty: sql`${deliveryNoteLine.invoicedQty} + ${absorb.toFixed(4)}::numeric`,
+            })
+            .where(eq(deliveryNoteLine.id, dnl.id));
+          remainingUndelivered = remainingUndelivered.minus(absorb);
+        }
+      }
+
+      lineMeta.push({
+        solId: sol.id,
+        orderId: l.salesOrderId,
+        stockItemId: sol.stockItemId,
+        itemName: itemMeta?.name ?? sol.description ?? "Item",
+        itemType: itemMeta?.itemType ?? "stock",
+        godownId: resolvedGodownId,
+        rate: rateDec.toFixed(2),
+        qty: qtyDec,
+        stockOutQty: remainingUndelivered,
+        curReserved: new Decimal(sol.reservedQty || "0"),
+      });
       touchedOrders.add(l.salesOrderId);
     }
 
-    const amtStr = total.toFixed(2);
+    const grandTotal = totalTaxable.plus(totalCgst).plus(totalSgst).plus(totalIgst);
+    const amtStr = grandTotal.toFixed(2);
+    const voucherLines: VoucherLineInput[] = [
+      {
+        accountId: input.customerAccountId,
+        debit: amtStr,
+        credit: "0.00",
+        isParty: true,
+      },
+      {
+        accountId: input.salesAccountId,
+        debit: "0.00",
+        credit: totalTaxable.toFixed(2),
+      },
+    ];
+
+    if (totalCgst.gt(0) || totalSgst.gt(0) || totalIgst.gt(0)) {
+      const loadTaxAccounts = async () =>
+        tx
+          .select({ id: account.id, name: account.name })
+          .from(account)
+          .where(
+            and(
+              eq(account.companyId, scope.companyId),
+              eq(account.isArchived, false),
+            ),
+          );
+      let accList = await loadTaxAccounts();
+      const findTaxAccId = (name: string) =>
+        accList.find((a) => a.name.trim().toLowerCase() === name.toLowerCase())
+          ?.id;
+
+      if (
+        (totalCgst.gt(0) && !findTaxAccId("Output CGST")) ||
+        (totalSgst.gt(0) && !findTaxAccId("Output SGST")) ||
+        (totalIgst.gt(0) && !findTaxAccId("Output IGST"))
+      ) {
+        await ensureCompanyMasters({
+          tx,
+          companyId: scope.companyId,
+          userId: scope.userId,
+        });
+        accList = await loadTaxAccounts();
+      }
+
+      if (totalCgst.gt(0)) {
+        const cgstAccId = findTaxAccId("Output CGST");
+        if (!cgstAccId) throw new Error("Output CGST ledger not found.");
+        voucherLines.push({
+          accountId: cgstAccId,
+          debit: "0.00",
+          credit: totalCgst.toFixed(2),
+          ledgerName: "Output CGST",
+        });
+      }
+      if (totalSgst.gt(0)) {
+        const sgstAccId = findTaxAccId("Output SGST");
+        if (!sgstAccId) throw new Error("Output SGST ledger not found.");
+        voucherLines.push({
+          accountId: sgstAccId,
+          debit: "0.00",
+          credit: totalSgst.toFixed(2),
+          ledgerName: "Output SGST",
+        });
+      }
+      if (totalIgst.gt(0)) {
+        const igstAccId = findTaxAccId("Output IGST");
+        if (!igstAccId) throw new Error("Output IGST ledger not found.");
+        voucherLines.push({
+          accountId: igstAccId,
+          debit: "0.00",
+          credit: totalIgst.toFixed(2),
+          ledgerName: "Output IGST",
+        });
+      }
+    }
+
     const v = await createAndPostVoucher(tx, {
       companyId: scope.companyId,
       userId: scope.userId,
       voucherType: "sales",
       date: input.invoiceDate,
+      isInvoice: true,
+      placeOfSupply: firstOrder?.placeOfSupply ?? null,
       narration: `Sales invoice from SO`,
-      lines: [
-        { accountId: input.customerAccountId, debit: amtStr, credit: "0.00" },
-        { accountId: input.salesAccountId, debit: "0.00", credit: amtStr },
-      ],
+      lines: voucherLines,
+      stockLines: stockLinesPayload,
     });
+
+    if (
+      totalCgst.gt(0) ||
+      totalSgst.gt(0) ||
+      totalIgst.gt(0) ||
+      Boolean(companyRows[0]?.gstin)
+    ) {
+      await recordGstDocument(
+        tx,
+        {
+          companyId: scope.companyId,
+          userId: scope.userId,
+          period: {
+            key: "custom",
+            from: input.invoiceDate as IsoDate,
+            to: input.invoiceDate as IsoDate,
+          },
+        },
+        {
+          voucherId: v.id,
+          documentType: "sales",
+          date: input.invoiceDate,
+          partyAccountId: input.customerAccountId,
+          isTaxInclusive: false,
+          items: gstItems,
+          tax: {
+            lines: taxResultLines,
+            taxableValue: totalTaxable.toFixed(2) as Money,
+            cgst: totalCgst.toFixed(2) as Money,
+            sgst: totalSgst.toFixed(2) as Money,
+            igst: totalIgst.toFixed(2) as Money,
+            cess: "0.00" as Money,
+            roundOff: "0.00" as Money,
+            grandTotal: amtStr as Money,
+            hasUnverifiedRates: false,
+            unresolved: [],
+          },
+        },
+      );
+    }
 
     const [custLine] = await tx
       .select()
@@ -891,7 +1444,7 @@ export async function createInvoiceFromSalesOrders(
       )
       .limit(1);
 
-    const creditDays = input.creditDays ?? 30;
+    const creditDays = input.creditDays ?? firstOrder?.creditDays ?? 30;
     const dueDt = new Date(Date.parse(`${input.invoiceDate}T00:00:00Z`));
     dueDt.setUTCDate(dueDt.getUTCDate() + creditDays);
     const dueDateIso = dueDt.toISOString().slice(0, 10);
@@ -916,12 +1469,63 @@ export async function createInvoiceFromSalesOrders(
     });
 
     for (const m of lineMeta) {
+      const releasedRes = Decimal.min(m.curReserved, m.stockOutQty);
+      const nextReserved = Decimal.max(0, m.curReserved.minus(releasedRes));
       await tx
         .update(salesOrderLine)
         .set({
           invoicedQty: sql`${salesOrderLine.invoicedQty} + ${m.qty.toFixed(4)}::numeric`,
+          ...(releasedRes.gt(0)
+            ? { reservedQty: nextReserved.toFixed(4) }
+            : {}),
         })
         .where(eq(salesOrderLine.id, m.solId));
+
+      if (releasedRes.gt(0)) {
+        await tx
+          .update(stockReservation)
+          .set({
+            reservedQty: nextReserved.toFixed(4),
+            releasedQty: sql`${stockReservation.releasedQty} + ${releasedRes.toFixed(4)}::numeric`,
+            status: nextReserved.lte(0) ? "fulfilled" : "active",
+            updatedAt: new Date(),
+          })
+          .where(
+            and(
+              eq(stockReservation.salesOrderLineId, m.solId),
+              eq(stockReservation.status, "active"),
+            ),
+          );
+      }
+
+      if (m.stockOutQty.gt(0) && m.itemType !== "service") {
+        await recordStockMovementInTx(
+          tx,
+          {
+            companyId: scope.companyId,
+            userId: scope.userId,
+            period: {
+              key: "custom",
+              from: input.invoiceDate as IsoDate,
+              to: input.invoiceDate as IsoDate,
+            },
+          },
+          {
+            companyId: scope.companyId,
+            stockItemId: m.stockItemId,
+            godownId: m.godownId,
+            voucherId: v.id,
+            voucherLineId: custLine?.id ?? null,
+            direction: "out",
+            quantity: m.stockOutQty.toFixed(4),
+            rate: m.rate,
+            amount: m.stockOutQty.times(m.rate).toFixed(2) as Money,
+            date: input.invoiceDate as IsoDate,
+            idempotencyKey: `so-inv:${v.id}:${m.solId}`,
+          },
+          { itemLabel: m.itemName },
+        );
+      }
 
       await tx.insert(documentLinks).values({
         companyId: scope.companyId,
@@ -1159,21 +1763,26 @@ export async function getPendingSalesOrdersReport(
 
     return openOrders.map((o) => {
       const a = aggMap.get(o.id);
-      const ordered = Number(a?.ordered_qty ?? 0);
-      const delivered = Number(a?.delivered_qty ?? 0);
-      const invoiced = Number(a?.invoiced_qty ?? 0);
+      const orderedDec = new Decimal(a?.ordered_qty ?? "0");
+      const deliveredDec = new Decimal(a?.delivered_qty ?? "0");
+      const invoicedDec = new Decimal(a?.invoiced_qty ?? "0");
+      const reservedDec = new Decimal(a?.reserved_qty ?? "0");
       return {
         orderId: o.id,
         orderNumber: o.orderNumber,
         orderDate: o.orderDate,
         status: o.status,
         totalAmount: o.totalAmount,
-        orderedQty: ordered,
-        deliveredQty: delivered,
-        invoicedQty: invoiced,
-        openToDeliverQty: Math.max(0, ordered - delivered),
-        openToInvoiceQty: Math.max(0, ordered - invoiced),
-        reservedQty: Number(a?.reserved_qty ?? 0),
+        orderedQty: orderedDec.toDecimalPlaces(4).toNumber(),
+        deliveredQty: deliveredDec.toDecimalPlaces(4).toNumber(),
+        invoicedQty: invoicedDec.toDecimalPlaces(4).toNumber(),
+        openToDeliverQty: Decimal.max(0, orderedDec.minus(deliveredDec))
+          .toDecimalPlaces(4)
+          .toNumber(),
+        openToInvoiceQty: Decimal.max(0, orderedDec.minus(invoicedDec))
+          .toDecimalPlaces(4)
+          .toNumber(),
+        reservedQty: reservedDec.toDecimalPlaces(4).toNumber(),
       };
     });
   });

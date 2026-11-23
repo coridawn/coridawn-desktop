@@ -118,11 +118,35 @@ export function validateGstVoucherNumber(voucherNumber: string): boolean {
   );
 }
 
+const DECIMAL_STRING_RE = /^[+-]?(?:\d+\.?\d*|\.\d+)$/;
+
+function isPositiveDecimalString(val: string): boolean {
+  const trimmed = val.trim();
+  if (!DECIMAL_STRING_RE.test(trimmed)) return false;
+  try {
+    const d = new Decimal(trimmed);
+    return d.isFinite() && d.gt(0);
+  } catch {
+    return false;
+  }
+}
+
+function isNonNegativeDecimalString(val: string): boolean {
+  const trimmed = val.trim();
+  if (!DECIMAL_STRING_RE.test(trimmed)) return false;
+  try {
+    const d = new Decimal(trimmed);
+    return d.isFinite() && d.gte(0);
+  } catch {
+    return false;
+  }
+}
+
 export const billAllocationSchema = z.object({
   id: z.string().uuid().optional(),
   billType: z.enum(["new_ref", "against_ref", "advance", "on_account"]),
   billName: z.string().min(1, "Bill name is required"),
-  amount: z.string().refine((val) => !isNaN(Number(val)) && Number(val) > 0, {
+  amount: z.string().refine(isPositiveDecimalString, {
     message: "Allocation amount must be a positive number string",
   }),
   dueDate: z
@@ -139,7 +163,7 @@ export const costCentreAllocationSchema = z.object({
   id: z.string().uuid().optional(),
   costCentreId: z.string().uuid().optional().nullable(),
   costCentreName: z.string().min(1, "Cost centre name is required"),
-  amount: z.string().refine((val) => !isNaN(Number(val)) && Number(val) > 0, {
+  amount: z.string().refine(isPositiveDecimalString, {
     message: "Cost centre amount must be a positive number string",
   }),
 });
@@ -156,15 +180,15 @@ export const voucherStockLineSchema = z.object({
   godownName: z.string().optional().nullable(),
   batchName: z.string().optional().nullable(),
   serialNumber: z.string().optional().nullable(),
-  quantity: z.string().refine((val) => !isNaN(Number(val)) && Number(val) > 0, {
+  quantity: z.string().refine(isPositiveDecimalString, {
     message: "Quantity must be a positive number string",
   }),
   billedQuantity: z.string().optional().nullable(),
   unitSymbol: z.string().optional().nullable(),
-  rate: z.string().refine((val) => !isNaN(Number(val)) && Number(val) >= 0, {
+  rate: z.string().refine(isNonNegativeDecimalString, {
     message: "Rate must be a non-negative number string",
   }),
-  amount: z.string().refine((val) => !isNaN(Number(val)) && Number(val) >= 0, {
+  amount: z.string().refine(isNonNegativeDecimalString, {
     message: "Amount must be a non-negative number string",
   }),
   discount: z.string().optional().default("0.00"),
@@ -179,10 +203,10 @@ export type VoucherStockLineInput = z.input<typeof voucherStockLineSchema>;
 export const voucherLineSchema = z.object({
   id: z.string().uuid().optional(),
   accountId: z.string().uuid(),
-  debit: z.string().refine((val) => !isNaN(Number(val)) && Number(val) >= 0, {
+  debit: z.string().refine(isNonNegativeDecimalString, {
     message: "Debit must be a valid non-negative number string",
   }),
-  credit: z.string().refine((val) => !isNaN(Number(val)) && Number(val) >= 0, {
+  credit: z.string().refine(isNonNegativeDecimalString, {
     message: "Credit must be a valid non-negative number string",
   }),
   narration: z.string().optional().nullable(),
@@ -314,6 +338,16 @@ export function fromSingleEntry(
     costCentreAllocations?: CostCentreAllocationInput[];
   }>,
 ): VoucherLineInput[] {
+  if (
+    voucherType !== "payment" &&
+    voucherType !== "receipt" &&
+    voucherType !== "contra"
+  ) {
+    throw new Error(
+      `Single-entry mode is only supported for payment, receipt, and contra vouchers (got '${voucherType}')`,
+    );
+  }
+
   let totalAmount = new Decimal(0);
   const lines: VoucherLineInput[] = [];
 

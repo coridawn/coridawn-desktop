@@ -448,7 +448,7 @@ export function createStockValuation(): StockValuation {
         scope.userId,
         (tx) =>
           tx.execute<{ balance: string }>(sql`
-            SELECT (a.opening_balance
+            SELECT ((CASE WHEN a.opening_balance_type = 'Cr' THEN -a.opening_balance ELSE a.opening_balance END)
                     + COALESCE((
                         SELECT SUM(vl.debit - vl.credit)
                         FROM voucher_line vl
@@ -456,6 +456,7 @@ export function createStockValuation(): StockValuation {
                         WHERE vl.account_id = a.id
                           AND vl.company_id = a.company_id
                           AND v.status IN ('posted', 'reversed', 'amended')
+                          AND NOT v.is_cancelled
                           AND v.date <= ${asOf}
                       ), 0))::text AS balance
             FROM account a

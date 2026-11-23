@@ -517,7 +517,7 @@ function mapItem(row: ItemSqlRow): StockItemRow {
     mpn: row.mpn,
     brand: row.brand,
     countryOfOrigin: row.country_of_origin,
-    valuationMethod: row.valuation_method ?? "fifo",
+    valuationMethod: row.valuation_method ?? "weighted_average",
     incomeAccountId: row.income_account_id,
     expenseAccountId: row.expense_account_id,
     assetAccountId: row.asset_account_id,
@@ -953,7 +953,7 @@ export function createStockMasters(): StockMasters {
               ${input.mpn ?? null},
               ${input.brand ?? null},
               ${input.countryOfOrigin ?? null},
-              ${input.valuationMethod ?? "fifo"},
+              ${input.valuationMethod ?? "weighted_average"},
               ${input.incomeAccountId ? sql`${input.incomeAccountId}::uuid` : sql`NULL`},
               ${input.expenseAccountId ? sql`${input.expenseAccountId}::uuid` : sql`NULL`},
               ${input.assetAccountId ? sql`${input.assetAccountId}::uuid` : sql`NULL`},
@@ -1196,7 +1196,7 @@ export function createStockMasters(): StockMasters {
             mpn = ${input.mpn ?? null},
             brand = ${input.brand ?? null},
             country_of_origin = ${input.countryOfOrigin ?? null},
-            valuation_method = ${input.valuationMethod ?? "fifo"},
+            valuation_method = ${input.valuationMethod ?? "weighted_average"},
             income_account_id = ${input.incomeAccountId ? sql`${input.incomeAccountId}::uuid` : sql`NULL`},
             expense_account_id = ${input.expenseAccountId ? sql`${input.expenseAccountId}::uuid` : sql`NULL`},
             asset_account_id = ${input.assetAccountId ? sql`${input.assetAccountId}::uuid` : sql`NULL`},
@@ -1451,79 +1451,119 @@ export function createStockMasters(): StockMasters {
     },
 
     async deleteItem(scope, stockItemId) {
-      const item = await this.getItem(scope, stockItemId);
-      if (!item) return { blocked: false };
-      if (item.usageCount > 0) {
-        return {
-          blocked: true,
-          reason: "This item is on entries already. Make it inactive instead.",
-        };
-      }
-      const bomUsage = await withTenantTx(
-        pgClient,
-        scope.companyId,
-        scope.userId,
-        (tx) =>
-          tx.execute<{ count: number }>(sql`
-          SELECT COUNT(*)::int AS count FROM item_bom_line
-          WHERE company_id = ${scope.companyId}::uuid AND component_item_id = ${stockItemId}::uuid
-        `),
-      );
-      if ((bomUsage[0]?.count ?? 0) > 0) {
-        return {
-          blocked: true,
-          reason:
-            "This item is used as a component in a Bill of Materials. Remove it from the BOM first or make it inactive.",
-        };
-      }
-      await withTenantTx(
+      return withTenantTx(
         pgClient,
         scope.companyId,
         scope.userId,
         async (tx) => {
-          // If an opening journal voucher was posted for this item, reverse it cleanly through kernel
-          if (item.openingValue && new Decimal(item.openingValue).gt(0)) {
-            const vouchers = await tx.execute<{ id: string }>(sql`
-            SELECT id FROM voucher
+          const [lockedItem] = await tx.execute<{
+            id: string;
+            name: string;
+            opening_value: string | null;
+          }>(sql`
+            SELECT id::text, name, opening_value::text
+            FROM stock_item
             WHERE company_id = ${scope.companyId}::uuid
-              AND voucher_type = 'journal'
-              AND narration = ${`Opening stock - ${item.name}`}
-            LIMIT 1
+              AND id = ${stockItemId}::uuid
+            FOR UPDATE
           `);
+          if (!lockedItem) return { blocked: false };
+
+          const [usage] = await tx.execute<{
+            vsl_count: number;
+            move_count: number;
+            bom_count: number;
+            po_count: number;
+            grn_count: number;
+            qt_count: number;
+            so_count: number;
+            dn_count: number;
+            pl_count: number;
+          }>(sql`
+            SELECT
+              (SELECT COUNT(*) FROM voucher_stock_line WHERE company_id = ${scope.companyId}::uuid AND stock_item_id = ${stockItemId}::uuid)::int AS vsl_count,
+              (SELECT COUNT(*) FROM stock_movement WHERE company_id = ${scope.companyId}::uuid AND stock_item_id = ${stockItemId}::uuid AND kind <> 'opening')::int AS move_count,
+              (SELECT COUNT(*) FROM item_bom_line WHERE company_id = ${scope.companyId}::uuid AND component_item_id = ${stockItemId}::uuid)::int AS bom_count,
+              (SELECT COUNT(*) FROM purchase_order_line WHERE company_id = ${scope.companyId}::uuid AND stock_item_id = ${stockItemId}::uuid)::int AS po_count,
+              (SELECT COUNT(*) FROM grn_line WHERE company_id = ${scope.companyId}::uuid AND stock_item_id = ${stockItemId}::uuid)::int AS grn_count,
+              (SELECT COUNT(*) FROM sales_quotation_line WHERE company_id = ${scope.companyId}::uuid AND stock_item_id = ${stockItemId}::uuid)::int AS qt_count,
+              (SELECT COUNT(*) FROM sales_order_line WHERE company_id = ${scope.companyId}::uuid AND stock_item_id = ${stockItemId}::uuid)::int AS so_count,
+              (SELECT COUNT(*) FROM delivery_note_line WHERE company_id = ${scope.companyId}::uuid AND stock_item_id = ${stockItemId}::uuid)::int AS dn_count,
+              (SELECT COUNT(*) FROM price_list_line WHERE company_id = ${scope.companyId}::uuid AND stock_item_id = ${stockItemId}::uuid)::int AS pl_count
+          `);
+          if ((usage?.bom_count ?? 0) > 0) {
+            return {
+              blocked: true,
+              reason:
+                "This item is referenced in a Bill of Materials. Remove BOM links first or make it inactive.",
+            };
+          }
+          if (
+            (usage?.vsl_count ?? 0) > 0 ||
+            (usage?.move_count ?? 0) > 0 ||
+            (usage?.po_count ?? 0) > 0 ||
+            (usage?.grn_count ?? 0) > 0 ||
+            (usage?.qt_count ?? 0) > 0 ||
+            (usage?.so_count ?? 0) > 0 ||
+            (usage?.dn_count ?? 0) > 0 ||
+            (usage?.pl_count ?? 0) > 0
+          ) {
+            return {
+              blocked: true,
+              reason:
+                "This item is used in entries, orders, or price lists. Make it inactive instead.",
+            };
+          }
+
+          if (
+            lockedItem.opening_value &&
+            new Decimal(lockedItem.opening_value).gt(0)
+          ) {
+            const vouchers = await tx.execute<{ id: string }>(sql`
+              SELECT id FROM voucher
+              WHERE company_id = ${scope.companyId}::uuid
+                AND voucher_type = 'journal'
+                AND status = 'posted'
+                AND NOT is_cancelled
+                AND narration IN (
+                  ${`Opening stock - ${lockedItem.name}`},
+                  ${`Opening stock — ${lockedItem.name}`}
+                )
+              LIMIT 1
+            `);
             if (vouchers[0]?.id) {
               await reverseVoucher(
                 tx,
                 scope.companyId,
                 scope.userId,
                 vouchers[0].id,
-                `Reversal on deleting item ${item.name}`,
+                `Reversal on deleting item ${lockedItem.name}`,
               );
             }
           }
 
-          // Delete opening stock movement(s) before deleting the item
           await tx.execute(sql`
-          DELETE FROM stock_movement WHERE company_id = ${scope.companyId}::uuid
-            AND stock_item_id = ${stockItemId}::uuid
-            AND kind = 'opening'
-        `);
+            DELETE FROM stock_movement WHERE company_id = ${scope.companyId}::uuid
+              AND stock_item_id = ${stockItemId}::uuid
+              AND kind = 'opening'
+          `);
           await tx.execute(sql`
-          DELETE FROM stock_opening WHERE company_id = ${scope.companyId}::uuid
-            AND stock_item_id = ${stockItemId}::uuid
-        `);
+            DELETE FROM stock_opening WHERE company_id = ${scope.companyId}::uuid
+              AND stock_item_id = ${stockItemId}::uuid
+          `);
           await tx.execute(sql`
-          DELETE FROM stock_item WHERE company_id = ${scope.companyId}::uuid
-            AND id = ${stockItemId}::uuid
-        `);
+            DELETE FROM stock_item WHERE company_id = ${scope.companyId}::uuid
+              AND id = ${stockItemId}::uuid
+          `);
           await writeAudit(tx, scope, {
             action: "delete",
             entityType: "stock_item",
             entityId: stockItemId,
-            changes: { before: { name: item.name } },
+            changes: { before: { name: lockedItem.name } },
           });
+          return { blocked: false };
         },
       );
-      return { blocked: false };
     },
 
     async listUnits(scope) {
@@ -1559,7 +1599,8 @@ export function createStockMasters(): StockMasters {
       const dp = input.decimalPlaces ?? 0;
       if (dp < 0 || dp > 4)
         throw new Error("Decimal places must be between 0 and 4.");
-      const conversion = input.isSimple
+      const isSimple = input.isSimple ?? true;
+      const conversion = isSimple
         ? null
         : input.conversion
           ? new Decimal(input.conversion).toFixed(6)
@@ -1587,9 +1628,9 @@ export function createStockMasters(): StockMasters {
             )
             VALUES (
               ${scope.companyId}::uuid, ${name}, ${symbol},
-              ${input.isSimple}, ${dp},
-              ${input.isSimple ? null : (input.baseUnit ?? null)},
-              ${input.isSimple ? null : (input.additionalUnit ?? null)},
+              ${isSimple}, ${dp},
+              ${isSimple ? null : (input.baseUnit ?? null)},
+              ${isSimple ? null : (input.additionalUnit ?? null)},
               ${conversion ? sql`${conversion}::numeric` : sql`NULL`}
             )
             RETURNING id, name, symbol, is_simple AS "isSimple",
@@ -1649,46 +1690,59 @@ export function createStockMasters(): StockMasters {
     },
 
     async deleteUnit(scope, unitId) {
-      const usage = await withTenantTx(
-        pgClient,
-        scope.companyId,
-        scope.userId,
-        (tx) =>
-          tx.execute<{ items: number; movements: number }>(sql`
-            SELECT (SELECT COUNT(*) FROM stock_item
-                     WHERE company_id = ${scope.companyId}::uuid
-                       AND unit_id = ${unitId}::uuid)::int AS items,
-                   (SELECT COUNT(*) FROM voucher_stock_line vsl
-                     JOIN stock_item i ON i.id = vsl.stock_item_id
-                     WHERE i.company_id = ${scope.companyId}::uuid
-                       AND i.unit_id = ${unitId}::uuid)::int AS movements
-          `),
-      );
-      const row = usage[0];
-      if ((row?.items ?? 0) > 0 || (row?.movements ?? 0) > 0) {
-        return {
-          blocked: true,
-          reason: "Items or entries already use this unit.",
-        };
-      }
-      await withTenantTx(
+      return withTenantTx(
         pgClient,
         scope.companyId,
         scope.userId,
         async (tx) => {
+          const [lockedUnit] = await tx.execute<{ id: string; name: string }>(
+            sql`
+              SELECT id::text, name FROM unit
+              WHERE company_id = ${scope.companyId}::uuid
+                AND id = ${unitId}::uuid
+              FOR UPDATE
+            `,
+          );
+          if (!lockedUnit) return { blocked: false };
+
+          const [usage] = await tx.execute<{
+            items: number;
+            movements: number;
+          }>(sql`
+            SELECT (SELECT COUNT(*) FROM stock_item
+                     WHERE company_id = ${scope.companyId}::uuid
+                       AND unit_id = ${unitId}::uuid)::int AS items,
+                   (SELECT COUNT(*) FROM voucher_stock_line vsl
+                     WHERE vsl.company_id = ${scope.companyId}::uuid
+                       AND (
+                         vsl.unit_symbol = ${lockedUnit.name}
+                         OR EXISTS (
+                           SELECT 1 FROM stock_item i
+                           WHERE i.id = vsl.stock_item_id
+                             AND i.company_id = ${scope.companyId}::uuid
+                             AND i.unit_id = ${unitId}::uuid
+                         )
+                       ))::int AS movements
+          `);
+          if ((usage?.items ?? 0) > 0 || (usage?.movements ?? 0) > 0) {
+            return {
+              blocked: true,
+              reason: "Items or entries already use this unit.",
+            };
+          }
           await tx.execute(sql`
-          DELETE FROM unit WHERE company_id = ${scope.companyId}::uuid
-            AND id = ${unitId}::uuid
-        `);
+            DELETE FROM unit WHERE company_id = ${scope.companyId}::uuid
+              AND id = ${unitId}::uuid
+          `);
           await writeAudit(tx, scope, {
             action: "delete",
             entityType: "unit",
             entityId: unitId,
-            changes: {},
+            changes: { before: { name: lockedUnit.name } },
           });
+          return { blocked: false };
         },
       );
-      return { blocked: false };
     },
 
     async listGodowns(scope) {
@@ -1759,37 +1813,55 @@ export function createStockMasters(): StockMasters {
     },
 
     async deleteGodown(scope, godownId) {
-      const usage = await withTenantTx(
-        pgClient,
-        scope.companyId,
-        scope.userId,
-        (tx) =>
-          tx.execute<{ count: number }>(sql`
-            SELECT COUNT(*)::int AS count FROM stock_movement
-            WHERE company_id = ${scope.companyId}::uuid AND godown_id = ${godownId}::uuid
-          `),
-      );
-      if ((usage[0]?.count ?? 0) > 0) {
-        return { blocked: true, reason: "This godown already holds stock." };
-      }
-      await withTenantTx(
+      return withTenantTx(
         pgClient,
         scope.companyId,
         scope.userId,
         async (tx) => {
+          const [locked] = await tx.execute<{ id: string; name: string }>(sql`
+            SELECT id::text, name FROM godown
+            WHERE company_id = ${scope.companyId}::uuid
+              AND id = ${godownId}::uuid
+            FOR UPDATE
+          `);
+          if (!locked) return { blocked: false };
+
+          const [usage] = await tx.execute<{ is_used: boolean }>(sql`
+            SELECT (
+              EXISTS (SELECT 1 FROM stock_movement WHERE company_id = ${scope.companyId}::uuid AND godown_id = ${godownId}::uuid)
+              OR EXISTS (SELECT 1 FROM stock_opening WHERE company_id = ${scope.companyId}::uuid AND godown_id = ${godownId}::uuid)
+              OR EXISTS (SELECT 1 FROM voucher_stock_line WHERE company_id = ${scope.companyId}::uuid AND godown_id = ${godownId}::uuid)
+              OR EXISTS (SELECT 1 FROM purchase_order WHERE company_id = ${scope.companyId}::uuid AND delivery_godown_id = ${godownId}::uuid)
+              OR EXISTS (SELECT 1 FROM purchase_order_line WHERE company_id = ${scope.companyId}::uuid AND godown_id = ${godownId}::uuid)
+              OR EXISTS (SELECT 1 FROM goods_receipt_note WHERE company_id = ${scope.companyId}::uuid AND godown_id = ${godownId}::uuid)
+              OR EXISTS (SELECT 1 FROM grn_line WHERE company_id = ${scope.companyId}::uuid AND godown_id = ${godownId}::uuid)
+              OR EXISTS (SELECT 1 FROM sales_quotation_line WHERE company_id = ${scope.companyId}::uuid AND godown_id = ${godownId}::uuid)
+              OR EXISTS (SELECT 1 FROM sales_order WHERE company_id = ${scope.companyId}::uuid AND delivery_godown_id = ${godownId}::uuid)
+              OR EXISTS (SELECT 1 FROM sales_order_line WHERE company_id = ${scope.companyId}::uuid AND godown_id = ${godownId}::uuid)
+              OR EXISTS (SELECT 1 FROM delivery_note WHERE company_id = ${scope.companyId}::uuid AND godown_id = ${godownId}::uuid)
+              OR EXISTS (SELECT 1 FROM delivery_note_line WHERE company_id = ${scope.companyId}::uuid AND godown_id = ${godownId}::uuid)
+              OR EXISTS (SELECT 1 FROM stock_reservation WHERE company_id = ${scope.companyId}::uuid AND godown_id = ${godownId}::uuid)
+            ) AS is_used
+          `);
+          if (usage?.is_used) {
+            return {
+              blocked: true,
+              reason: "This godown is referenced by stock, orders, or vouchers.",
+            };
+          }
           await tx.execute(sql`
-          DELETE FROM godown WHERE company_id = ${scope.companyId}::uuid
-            AND id = ${godownId}::uuid
-        `);
+            DELETE FROM godown WHERE company_id = ${scope.companyId}::uuid
+              AND id = ${godownId}::uuid
+          `);
           await writeAudit(tx, scope, {
             action: "delete",
             entityType: "godown",
             entityId: godownId,
-            changes: {},
+            changes: { before: { name: locked.name } },
           });
+          return { blocked: false };
         },
       );
-      return { blocked: false };
     },
 
     async listStockGroups(scope) {
@@ -1909,40 +1981,61 @@ export function createStockMasters(): StockMasters {
     },
 
     async deleteStockGroup(scope, groupId) {
-      const usage = await withTenantTx(
-        pgClient,
-        scope.companyId,
-        scope.userId,
-        (tx) =>
-          tx.execute<{ count: number }>(sql`
-            SELECT COUNT(*)::int AS count FROM stock_item
-            WHERE company_id = ${scope.companyId}::uuid AND stock_group_id = ${groupId}::uuid
-          `),
-      );
-      if ((usage[0]?.count ?? 0) > 0) {
-        return {
-          blocked: true,
-          reason: "Items are still filed under this group.",
-        };
-      }
-      await withTenantTx(
+      return withTenantTx(
         pgClient,
         scope.companyId,
         scope.userId,
         async (tx) => {
+          const [locked] = await tx.execute<{
+            id: string;
+            name: string;
+            is_primary: boolean;
+          }>(sql`
+            SELECT id::text, name, is_primary FROM stock_group
+            WHERE company_id = ${scope.companyId}::uuid
+              AND id = ${groupId}::uuid
+            FOR UPDATE
+          `);
+          if (!locked) return { blocked: false };
+          if (locked.is_primary) {
+            return {
+              blocked: true,
+              reason: "Primary stock group cannot be deleted.",
+            };
+          }
+          const [usage] = await tx.execute<{
+            item_count: number;
+            child_count: number;
+          }>(sql`
+            SELECT
+              (SELECT COUNT(*) FROM stock_item WHERE company_id = ${scope.companyId}::uuid AND stock_group_id = ${groupId}::uuid)::int AS item_count,
+              (SELECT COUNT(*) FROM stock_group WHERE company_id = ${scope.companyId}::uuid AND parent_id = ${groupId}::uuid)::int AS child_count
+          `);
+          if ((usage?.child_count ?? 0) > 0) {
+            return {
+              blocked: true,
+              reason: "Child stock groups exist under this group.",
+            };
+          }
+          if ((usage?.item_count ?? 0) > 0) {
+            return {
+              blocked: true,
+              reason: "Items are still filed under this group.",
+            };
+          }
           await tx.execute(sql`
-          DELETE FROM stock_group WHERE company_id = ${scope.companyId}::uuid
-            AND id = ${groupId}::uuid
-        `);
+            DELETE FROM stock_group WHERE company_id = ${scope.companyId}::uuid
+              AND id = ${groupId}::uuid
+          `);
           await writeAudit(tx, scope, {
             action: "delete",
             entityType: "stock_group",
             entityId: groupId,
-            changes: {},
+            changes: { before: { name: locked.name } },
           });
+          return { blocked: false };
         },
       );
-      return { blocked: false };
     },
 
     async listStockCategories(scope) {
@@ -1989,40 +2082,42 @@ export function createStockMasters(): StockMasters {
     },
 
     async deleteStockCategory(scope, categoryId) {
-      const usage = await withTenantTx(
-        pgClient,
-        scope.companyId,
-        scope.userId,
-        (tx) =>
-          tx.execute<{ count: number }>(sql`
-            SELECT COUNT(*)::int AS count FROM stock_item
-            WHERE company_id = ${scope.companyId}::uuid AND stock_category_id = ${categoryId}::uuid
-          `),
-      );
-      if ((usage[0]?.count ?? 0) > 0) {
-        return {
-          blocked: true,
-          reason: "Items are still filed under this category.",
-        };
-      }
-      await withTenantTx(
+      return withTenantTx(
         pgClient,
         scope.companyId,
         scope.userId,
         async (tx) => {
+          const [locked] = await tx.execute<{ id: string; name: string }>(sql`
+            SELECT id::text, name FROM stock_category
+            WHERE company_id = ${scope.companyId}::uuid
+              AND id = ${categoryId}::uuid
+            FOR UPDATE
+          `);
+          if (!locked) return { blocked: false };
+
+          const [usage] = await tx.execute<{ count: number }>(sql`
+            SELECT COUNT(*)::int AS count FROM stock_item
+            WHERE company_id = ${scope.companyId}::uuid AND stock_category_id = ${categoryId}::uuid
+          `);
+          if ((usage?.count ?? 0) > 0) {
+            return {
+              blocked: true,
+              reason: "Items are still filed under this category.",
+            };
+          }
           await tx.execute(sql`
-          DELETE FROM stock_category WHERE company_id = ${scope.companyId}::uuid
-            AND id = ${categoryId}::uuid
-        `);
+            DELETE FROM stock_category WHERE company_id = ${scope.companyId}::uuid
+              AND id = ${categoryId}::uuid
+          `);
           await writeAudit(tx, scope, {
             action: "delete",
             entityType: "stock_category",
             entityId: categoryId,
-            changes: {},
+            changes: { before: { name: locked.name } },
           });
+          return { blocked: false };
         },
       );
-      return { blocked: false };
     },
 
     async listSuppliers(scope) {

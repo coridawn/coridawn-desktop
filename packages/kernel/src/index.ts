@@ -34,11 +34,35 @@ export function validateGstVoucherNumber(voucherNumber: string): boolean {
   );
 }
 
+const DECIMAL_STRING_RE = /^[+-]?(?:\d+\.?\d*|\.\d+)$/;
+
+function isPositiveDecimalString(val: string): boolean {
+  const trimmed = val.trim();
+  if (!DECIMAL_STRING_RE.test(trimmed)) return false;
+  try {
+    const d = new Decimal(trimmed);
+    return d.isFinite() && d.gt(0);
+  } catch {
+    return false;
+  }
+}
+
+function isNonNegativeDecimalString(val: string): boolean {
+  const trimmed = val.trim();
+  if (!DECIMAL_STRING_RE.test(trimmed)) return false;
+  try {
+    const d = new Decimal(trimmed);
+    return d.isFinite() && d.gte(0);
+  } catch {
+    return false;
+  }
+}
+
 export const billAllocationSchema = z.object({
   id: z.string().uuid().optional(),
   billType: z.enum(["new_ref", "against_ref", "advance", "on_account"]),
   billName: z.string().min(1, "Bill name is required"),
-  amount: z.string().refine((val) => !isNaN(Number(val)) && Number(val) > 0, {
+  amount: z.string().refine(isPositiveDecimalString, {
     message: "Allocation amount must be a positive number string",
   }),
   dueDate: z
@@ -56,7 +80,7 @@ export const costCentreAllocationSchema = z.object({
   costCategoryId: z.string().uuid().optional().nullable(),
   costCentreId: z.string().uuid().optional().nullable(),
   costCentreName: z.string().min(1, "Cost centre name is required"),
-  amount: z.string().refine((val) => !isNaN(Number(val)) && Number(val) > 0, {
+  amount: z.string().refine(isPositiveDecimalString, {
     message: "Cost centre amount must be a positive number string",
   }),
   amountPaise: z.number().int().nonnegative().optional(),
@@ -84,15 +108,15 @@ export const voucherStockLineSchema = z.object({
   godownName: z.string().optional().nullable(),
   batchName: z.string().optional().nullable(),
   serialNumber: z.string().optional().nullable(),
-  quantity: z.string().refine((val) => !isNaN(Number(val)) && Number(val) > 0, {
+  quantity: z.string().refine(isPositiveDecimalString, {
     message: "Quantity must be a positive number string",
   }),
   billedQuantity: z.string().optional().nullable(),
   unitSymbol: z.string().optional().nullable(),
-  rate: z.string().refine((val) => !isNaN(Number(val)) && Number(val) >= 0, {
+  rate: z.string().refine(isNonNegativeDecimalString, {
     message: "Rate must be a non-negative number string",
   }),
-  amount: z.string().refine((val) => !isNaN(Number(val)) && Number(val) >= 0, {
+  amount: z.string().refine(isNonNegativeDecimalString, {
     message: "Amount must be a non-negative number string",
   }),
   discount: z.string().optional().default("0.00"),
@@ -107,10 +131,10 @@ export type VoucherStockLineInput = z.input<typeof voucherStockLineSchema>;
 export const voucherLineSchema = z.object({
   id: z.string().uuid().optional(),
   accountId: z.string().uuid(),
-  debit: z.string().refine((val) => !isNaN(Number(val)) && Number(val) >= 0, {
+  debit: z.string().refine(isNonNegativeDecimalString, {
     message: "Debit must be a valid non-negative number string",
   }),
-  credit: z.string().refine((val) => !isNaN(Number(val)) && Number(val) >= 0, {
+  credit: z.string().refine(isNonNegativeDecimalString, {
     message: "Credit must be a valid non-negative number string",
   }),
   narration: z.string().optional().nullable(),
@@ -527,6 +551,30 @@ export async function getNextVoucherNumber(
     );
     nextVal = currentValue + 1;
 
+    const postedAllInSeries = await tx
+      .select({ voucherNumber: schema.voucher.voucherNumber })
+      .from(schema.voucher)
+      .where(
+        and(
+          eq(schema.voucher.companyId, companyId),
+          eq(schema.voucher.voucherType, voucherType),
+          eq(schema.voucher.status, "posted"),
+          eq(schema.voucher.isCancelled, false),
+        ),
+      );
+    const taken = new Set(
+      postedAllInSeries.map((r: { voucherNumber: string }) =>
+        String(r.voucherNumber).toUpperCase(),
+      ),
+    );
+    while (
+      taken.has(
+        `${prefix}${String(nextVal).padStart(padding, "0")}${suffix || ""}`.toUpperCase(),
+      )
+    ) {
+      nextVal += 1;
+    }
+
     await tx.insert(schema.numberingSequence).values({
       companyId,
       fiscalYearId: fiscalYear.id,
@@ -811,12 +859,19 @@ export async function createDraftVoucher(tx: any, input: CreateVoucherInput) {
   await assertNotPeriodLocked(tx, parsed.companyId, parsed.date);
 
   const now = getActiveClockNow();
+  const trimmedVoucherNumber = parsed.voucherNumber?.trim();
+  const hasCustomVoucherNumber = Boolean(
+    parsed.customVoucherNumber && trimmedVoucherNumber,
+  );
   const [newVoucher] = await tx
     .insert(schema.voucher)
     .values({
       companyId: parsed.companyId,
       voucherType: parsed.voucherType,
-      voucherNumber: parsed.voucherNumber || "DRAFT",
+      voucherNumber: hasCustomVoucherNumber
+        ? trimmedVoucherNumber!
+        : parsed.voucherNumber || "DRAFT",
+      customVoucherNumber: hasCustomVoucherNumber,
       date: parsed.date,
       narration: parsed.narration,
       partyName: parsed.partyName,
@@ -995,14 +1050,17 @@ export async function updateDraftVoucher(
   await assertNotPeriodLocked(tx, parsed.companyId, parsed.date);
 
   // Update voucher header
+  const hasCustomVoucherNumber = Boolean(
+    parsed.customVoucherNumber && parsed.voucherNumber?.trim(),
+  );
   const [updatedVoucher] = await tx
     .update(schema.voucher)
     .set({
       voucherType: parsed.voucherType,
-      voucherNumber:
-        parsed.customVoucherNumber && parsed.voucherNumber?.trim()
-          ? parsed.voucherNumber.trim().toUpperCase()
-          : "DRAFT",
+      voucherNumber: hasCustomVoucherNumber
+        ? parsed.voucherNumber!.trim().toUpperCase()
+        : "DRAFT",
+      customVoucherNumber: hasCustomVoucherNumber,
       date: parsed.date,
       narration: parsed.narration,
       partyName: parsed.partyName,
@@ -1218,9 +1276,10 @@ export async function postVoucher(
   // Allocate gapless voucher number or honor explicit non-colliding custom series number
   let voucherNumber: string;
   if (
+    v.customVoucherNumber &&
     v.voucherNumber &&
-    v.voucherNumber !== "DRAFT" &&
-    !v.voucherNumber.startsWith("SLS/")
+    v.voucherNumber.trim() !== "" &&
+    v.voucherNumber !== "DRAFT"
   ) {
     voucherNumber = v.voucherNumber.trim();
     const [collision] = await tx
@@ -1355,7 +1414,8 @@ export async function reverseVoucher(
         eq(schema.voucher.id, voucherId),
         eq(schema.voucher.companyId, companyId),
       ),
-    );
+    )
+    .for("update");
 
   if (!v) throw new Error("Voucher not found");
   if (v.status !== "posted")
@@ -1369,10 +1429,7 @@ export async function reverseVoucher(
     await assertNotPeriodLocked(tx, companyId, revDate);
   }
 
-  const lines = await tx
-    .select()
-    .from(schema.voucherLine)
-    .where(eq(schema.voucherLine.voucherId, voucherId));
+  const lines = await lockVoucherAccounts(tx, companyId, voucherId);
 
   // Create reversal voucher with gapless journal sequence
   const voucherNumber = await getNextVoucherNumber(
@@ -1560,7 +1617,8 @@ export async function amendVoucher(
         eq(schema.voucher.id, voucherId),
         eq(schema.voucher.companyId, companyId),
       ),
-    );
+    )
+    .for("update");
 
   if (!original) throw new Error("Voucher not found");
 
@@ -1572,6 +1630,8 @@ export async function amendVoucher(
   if (original.status !== "posted") {
     throw new Error(`Cannot amend a voucher in status '${original.status}'`);
   }
+
+  await lockVoucherAccounts(tx, companyId, voucherId);
 
   // 1. Reverse the original
   await reverseVoucher(
@@ -1638,6 +1698,16 @@ export function fromSingleEntry(
     costCentreAllocations?: CostCentreAllocationInput[];
   }>,
 ): VoucherLineInput[] {
+  if (
+    voucherType !== "payment" &&
+    voucherType !== "receipt" &&
+    voucherType !== "contra"
+  ) {
+    throw new Error(
+      `Single-entry mode is only supported for payment, receipt, and contra vouchers (got '${voucherType}')`,
+    );
+  }
+
   let totalAmount = new Decimal(0);
   const lines: VoucherLineInput[] = [];
 

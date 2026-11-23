@@ -161,6 +161,7 @@ function baseVoucherDetail(
       dueDateSource: null,
       voucherType: "sales",
       voucherNumber: "INV/0004",
+      customVoucherNumber: false,
       date: "2026-11-15",
       narration: "Walk-in sale",
       status: "posted",

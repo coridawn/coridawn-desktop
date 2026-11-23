@@ -41,6 +41,7 @@ import {
 import {
   capitalizeLandedCostInTx,
   cogsContraInTx,
+  issueRate,
   purchaseContraInTx,
   recordStockMovementInTx,
   resolveCompanyGodownPolicy,
@@ -51,6 +52,7 @@ import { assertCompanyWriteAllowed } from "../billing/entitlements";
 import { loadTaxRates } from "../gst/rates";
 import {
   finalizePurchaseBillProcurementInTx,
+  reversePurchaseBillProcurementInTx,
   type PurchaseBillProcurementLink,
 } from "../procurement";
 import { loadOpenBills } from "../report-queries";
@@ -1716,7 +1718,10 @@ export function createTransactionService(deps?: {
                 percent:
                   a.share_percent ??
                   (totalPaise > 0
-                    ? ((a.amount_paise / totalPaise) * 100).toFixed(4)
+                    ? new Decimal(a.amount_paise)
+                        .div(totalPaise)
+                        .times(100)
+                        .toFixed(4)
                     : "100.0000"),
                 shareBasis: "percent",
                 source: "default",
@@ -1811,7 +1816,10 @@ export function createTransactionService(deps?: {
     const rest = submission.allocations
       .filter((a) => a.billType !== "against_ref")
       .reduce((sum, a) => sum.plus(a.amount || "0"), new Decimal(0));
-    if (!total.plus(rest).equals(new Decimal(submission.amount || "0"))) {
+    if (
+      submission.flow.settlesBills &&
+      !total.plus(rest).equals(new Decimal(submission.amount || "0"))
+    ) {
       throw new Error(
         "The allocations must add up to the amount received or paid.",
       );
@@ -1931,6 +1939,28 @@ export function createTransactionService(deps?: {
         ? effectiveQty.times(new Decimal(source.rate || "0")).toFixed(2)
         : source.amount;
 
+      let movementRate = source.rate;
+      let movementAmount = effectiveAmount;
+      if (
+        submission.flow.id === "sale-return" &&
+        source.direction === "in"
+      ) {
+        const costInfo = await issueRate(
+          tx,
+          scope.companyId,
+          row.stock_item_id,
+          source.godownId,
+          submission.date,
+        );
+        if (costInfo.rate.gt(0)) {
+          movementRate = costInfo.rate.toFixed(4);
+          movementAmount = effectiveQty
+            .times(costInfo.rate)
+            .toDecimalPlaces(2, Decimal.ROUND_HALF_UP)
+            .toFixed(2);
+        }
+      }
+
       const movement: StockMovement = {
         companyId: scope.companyId,
         stockItemId: row.stock_item_id,
@@ -1939,11 +1969,16 @@ export function createTransactionService(deps?: {
         voucherLineId: null,
         direction: source.direction,
         quantity: effectiveQty.toFixed(4) as StockMovement["quantity"],
-        rate: source.rate,
-        amount: effectiveAmount as StockMovement["amount"],
+        rate: movementRate,
+        amount: movementAmount as StockMovement["amount"],
         date: submission.date,
         idempotencyKey: `${voucherId}:${row.id}`,
       };
+      const outflowContraAccountId =
+        movement.direction === "out" &&
+        submission.flow.id === "purchase-return"
+          ? await purchaseContraInTx(tx, scope.companyId, voucherId)
+          : null;
       await recordStockMovementInTx(tx, scope, movement, {
         inflowContraAccountId:
           movement.direction === "in"
@@ -1951,6 +1986,10 @@ export function createTransactionService(deps?: {
               ? await cogsContraInTx(tx, scope)
               : await purchaseContraInTx(tx, scope.companyId, voucherId)
             : null,
+        outflowContraAccountId,
+        outflowLabel: outflowContraAccountId
+          ? `Purchase return — ${source.stockItemName}`
+          : undefined,
         itemLabel: source.stockItemName,
         confirmNegativeStock: submission.confirmNegativeStock,
         cogsAnalysis:
@@ -2969,6 +3008,12 @@ export function createTransactionService(deps?: {
             scope.companyId,
             originalVoucherId,
             scope.userId,
+          );
+
+          await reversePurchaseBillProcurementInTx(
+            tx,
+            scope.companyId,
+            originalVoucherId,
           );
 
           await tx.execute(sql`

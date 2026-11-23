@@ -7,8 +7,10 @@ import {
   pgTable,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 import { company } from "./company";
 import { godown, stockItem } from "./inventory";
 import { account, voucher } from "./kernel";
@@ -39,6 +41,9 @@ export const salesQuotation = pgTable(
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
   },
   (t) => [
+    uniqueIndex("uq_sales_quotation_company_number_active")
+      .on(t.companyId, t.quotationNumber)
+      .where(sql`"status" <> 'cancelled'`),
     index("idx_sales_quotation_company_status").on(t.companyId, t.status),
   ],
 );
@@ -113,6 +118,9 @@ export const salesOrder = pgTable(
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
   },
   (t) => [
+    uniqueIndex("uq_sales_order_company_number_active")
+      .on(t.companyId, t.orderNumber)
+      .where(sql`"status" <> 'cancelled'`),
     index("idx_sales_order_company_status").on(t.companyId, t.status),
     index("idx_sales_order_customer").on(t.companyId, t.customerAccountId),
   ],
@@ -243,7 +251,12 @@ export const deliveryNote = pgTable(
     createdBy: text("created_by").notNull(),
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
-  (t) => [index("idx_delivery_note_company").on(t.companyId, t.deliveryDate)],
+  (t) => [
+    uniqueIndex("uq_delivery_note_company_number_active")
+      .on(t.companyId, t.deliveryNumber)
+      .where(sql`"status" <> 'cancelled'`),
+    index("idx_delivery_note_company").on(t.companyId, t.deliveryDate),
+  ],
 );
 
 export const deliveryNoteLine = pgTable(

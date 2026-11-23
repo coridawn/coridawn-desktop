@@ -171,6 +171,9 @@ export const goodsReceiptNote = pgTable(
     uniqueIndex("uq_grn_company_number_active")
       .on(t.companyId, t.grnNumber)
       .where(sql`"status" <> 'cancelled'`),
+    uniqueIndex("uq_grn_company_idempotency")
+      .on(t.companyId, t.idempotencyKey)
+      .where(sql`"idempotency_key" IS NOT NULL`),
     index("grn_company_status_date_idx").on(t.companyId, t.status, t.grnDate),
     index("grn_company_po_idx").on(t.companyId, t.purchaseOrderId),
     index("grn_company_supplier_idx").on(t.companyId, t.supplierAccountId),

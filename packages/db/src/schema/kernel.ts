@@ -184,6 +184,9 @@ export const voucher = pgTable(
       .references(() => company.id, { onDelete: "cascade" }),
     voucherType: text("voucher_type").notNull(), // 'sales', 'purchase', 'receipt', 'payment', 'journal', 'contra', 'credit_note', 'debit_note'
     voucherNumber: text("voucher_number").notNull(),
+    customVoucherNumber: boolean("custom_voucher_number")
+      .notNull()
+      .default(false),
     date: date("date").notNull(),
     narration: text("narration"),
     status: text("status").notNull().default("draft"), // 'draft', 'posted', 'reversed', 'amended'

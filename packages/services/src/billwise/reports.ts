@@ -1,8 +1,9 @@
+import Decimal from "decimal.js";
 import type { ReportScope } from "@indisoftpro/contracts";
 import { createSql, schema, withTenantTx } from "@indisoftpro/db";
 import { and, eq, sql } from "drizzle-orm";
 import { getBillWiseSettingsInTx, listOpenBillsInTx } from "./engine";
-import { decimalToPaise, type OpenBillSummary } from "./types";
+import { decimalToPaise, paiseToDecimalString, type OpenBillSummary } from "./types";
 
 type Sql = ReturnType<typeof createSql>;
 const { account, billAuditLog, billReference, notificationEvent } = schema;
@@ -460,13 +461,13 @@ export async function checkCustomerCreditControl(
 
     if (creditLimitPaise > 0 && projected > creditLimitPaise) {
       status = "over_limit";
-      message = `${party?.name ?? "Customer"} exceeds credit limit (₹${(projected / 100).toLocaleString("en-IN")} / ₹${(creditLimitPaise / 100).toLocaleString("en-IN")}).`;
+      message = `${party?.name ?? "Customer"} exceeds credit limit (₹${Number(paiseToDecimalString(projected)).toLocaleString("en-IN")} / ₹${Number(paiseToDecimalString(creditLimitPaise)).toLocaleString("en-IN")}).`;
     } else if (overduePaise > 0) {
       status = "overdue";
-      message = `${party?.name ?? "Customer"} has ₹${(overduePaise / 100).toLocaleString("en-IN")} overdue.`;
+      message = `${party?.name ?? "Customer"} has ₹${Number(paiseToDecimalString(overduePaise)).toLocaleString("en-IN")} overdue.`;
     } else if (
       creditLimitPaise > 0 &&
-      projected >= Math.round(creditLimitPaise * 0.8)
+      new Decimal(projected).gte(new Decimal(creditLimitPaise).times("0.8"))
     ) {
       status = "near_limit";
       message = `${party?.name ?? "Customer"} is above 80% of credit limit.`;

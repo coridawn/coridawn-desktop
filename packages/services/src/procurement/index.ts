@@ -82,12 +82,12 @@ function buildPoBudgetEntries(
       const pctItems: Array<{
         costCentreId: string;
         costCentreName: string;
-        percent: number;
+        percent: string;
       }> = [];
       const amtItems: Array<{
         costCentreId: string;
         costCentreName: string;
-        weight: number;
+        weight: string;
       }> = [];
       for (const raw of line.allocationsJson) {
         const obj = raw as {
@@ -97,17 +97,17 @@ function buildPoBudgetEntries(
           amount?: number | string;
         };
         if (!obj.costCentreId) continue;
-        if (obj.percent !== undefined && Number(obj.percent) > 0) {
+        if (obj.percent !== undefined && dec(obj.percent).gt(0)) {
           pctItems.push({
             costCentreId: obj.costCentreId,
             costCentreName: obj.costCentreName ?? "",
-            percent: Number(obj.percent),
+            percent: dec(obj.percent).toFixed(4),
           });
         } else if (obj.amount !== undefined && moneyToPaise(obj.amount) > 0) {
           amtItems.push({
             costCentreId: obj.costCentreId,
             costCentreName: obj.costCentreName ?? "",
-            weight: moneyToPaise(obj.amount),
+            weight: moneyToPaise(obj.amount).toString(),
           });
         }
       }
@@ -1765,6 +1765,7 @@ export async function createGrn(
       }
 
       const validatedLines = [];
+      const grnAcceptedByPoLineId = new Map<string, Decimal>();
       let subtotal = ZERO;
 
       for (const [idx, line] of input.lines.entries()) {
@@ -1850,6 +1851,19 @@ export async function createGrn(
               profitCentreId: po.profitCentreId ?? null,
             });
           }
+          const priorAccepted = grnAcceptedByPoLineId.get(poLine.id) ?? ZERO;
+          const remainingReceivable = Decimal.max(
+            ZERO,
+            dec(poLine.orderedQty)
+              .minus(dec(poLine.receivedQty))
+              .minus(priorAccepted),
+          );
+          if (accepted.gt(remainingReceivable)) {
+            throw new Error(
+              `Accepted quantity (${accepted.toFixed(4)}) for "${line.itemName}" exceeds remaining unreceived PO quantity (${remainingReceivable.toFixed(4)}).`,
+            );
+          }
+          grnAcceptedByPoLineId.set(poLine.id, priorAccepted.plus(accepted));
           poLineGodownId =
             poLine.godownId ??
             poDeliveryGodownMap.get(poLine.purchaseOrderId) ??
@@ -1990,6 +2004,10 @@ export async function createGrn(
         rate: Decimal;
         amount: Decimal;
         poLineId: string | null;
+        purchaseOrderId: string | null;
+        batchName: string | null;
+        serialNumber: string | null;
+        expiryDate: string | null;
       }> = [];
 
       for (const item of validatedLines) {
@@ -2029,6 +2047,10 @@ export async function createGrn(
           rate: item.rate,
           amount: item.lineAmount,
           poLineId: item.raw.purchaseOrderLineId || null,
+          purchaseOrderId: item.resolvedLinePoId || input.purchaseOrderId || null,
+          batchName: item.raw.batchName?.trim() || null,
+          serialNumber: item.raw.serialNumber?.trim() || null,
+          expiryDate: item.raw.expiryDate || null,
         });
       }
 
@@ -2064,7 +2086,8 @@ export async function createGrn(
           INSERT INTO stock_movement (
             company_id, stock_item_id, godown_id, direction, kind,
             quantity, rate, value, occurred_on, voucher_id,
-            purchase_order_id, grn_id, reference_note, idempotency_key
+            purchase_order_id, grn_id, batch_name, serial_number, expiry_date,
+            reference_note, idempotency_key
           )
           VALUES (
             ${scope.companyId}::uuid,
@@ -2077,8 +2100,11 @@ export async function createGrn(
             ${lineValue}::numeric,
             ${grnDate}::date,
             NULL,
-            ${input.purchaseOrderId ? sql`${input.purchaseOrderId}::uuid` : sql`NULL`},
+            ${gl.purchaseOrderId ? sql`${gl.purchaseOrderId}::uuid` : sql`NULL`},
             ${createdGrn!.id}::uuid,
+            ${gl.batchName ?? null},
+            ${gl.serialNumber ?? null},
+            ${gl.expiryDate ? sql`${gl.expiryDate}::date` : sql`NULL`},
             ${`GRN ${grnNumber}${input.supplierChallanNo ? ` · Challan ${input.supplierChallanNo}` : ""}`},
             ${`grn:${gl.id}`}
           )
@@ -2750,6 +2776,8 @@ export async function finalizePurchaseBillProcurementInTx(
     const srcLine = procurement.lines[idx]!;
     const currentBilled = dec(srcLine.billedQty);
     const billedRate = dec(srcLine.billedRate);
+    let lineGrnId: string | null = null;
+    let linePoId: string | null = null;
 
     if (lineEval.grnLineId) {
       const [gl] = await tx
@@ -2763,6 +2791,8 @@ export async function finalizePurchaseBillProcurementInTx(
         )
         .for("update");
       if (gl) {
+        lineGrnId = gl.grnId;
+        if (gl.purchaseOrderId) linePoId = gl.purchaseOrderId;
         touchedGrnIds.add(gl.grnId);
         const unbilledOnGrn = Decimal.max(
           ZERO,
@@ -2808,7 +2838,7 @@ export async function finalizePurchaseBillProcurementInTx(
                   ${moneyStr(rateDiff.abs())}::numeric,
                   ${voucherDate}::date,
                   ${voucherId}::uuid,
-                  ${procurement.purchaseOrderId ? sql`${procurement.purchaseOrderId}::uuid` : sql`NULL`},
+                  ${(linePoId || procurement.purchaseOrderId) ? sql`${linePoId || procurement.purchaseOrderId}::uuid` : sql`NULL`},
                   ${gl.grnId}::uuid,
                   ${`Bill ${voucherNumber} rate variance vs GRN`},
                   ${`bill-rate-adj:${voucherId}:${gl.id}`}
@@ -2838,6 +2868,7 @@ export async function finalizePurchaseBillProcurementInTx(
         )
         .for("update");
       if (pol) {
+        linePoId = pol.purchaseOrderId;
         touchedPoIds.add(pol.purchaseOrderId);
         await tx
           .update(schema.purchaseOrderLine)
@@ -2855,9 +2886,10 @@ export async function finalizePurchaseBillProcurementInTx(
       companyId: scope.companyId,
       purchaseVoucherId: voucherId,
       purchaseOrderId:
-        procurement.purchaseOrderId || [...touchedPoIds][0] || null,
+        linePoId || procurement.purchaseOrderId || [...touchedPoIds][0] || null,
       purchaseOrderLineId: lineEval.purchaseOrderLineId,
       grnId:
+        lineGrnId ||
         (lineEval.grnLineId && [...touchedGrnIds][0]) ||
         procurement.grnIds?.[0] ||
         null,
@@ -2987,6 +3019,136 @@ export async function finalizePurchaseBillProcurementInTx(
   });
 
   return { grnCoveredByItemIndex };
+}
+
+/**
+ * Rolls back PO/GRN billed quantities and 3-way match links when a Purchase Bill
+ * is reversed or amended, then recomputes GRN & PO statuses inside the same tx.
+ */
+export async function reversePurchaseBillProcurementInTx(
+  tx: Tx,
+  companyId: string,
+  voucherId: string,
+): Promise<void> {
+  const matches = await tx
+    .select()
+    .from(schema.purchaseBillMatch)
+    .where(
+      and(
+        eq(schema.purchaseBillMatch.companyId, companyId),
+        eq(schema.purchaseBillMatch.purchaseVoucherId, voucherId),
+      ),
+    )
+    .for("update");
+
+  if (matches.length === 0) return;
+
+  const touchedGrnIds = new Set<string>();
+  const touchedPoIds = new Set<string>();
+
+  for (const match of matches) {
+    const matchedQty = dec(match.billedQty);
+    if (match.grnLineId && matchedQty.gt(0)) {
+      const [gl] = await tx
+        .select()
+        .from(schema.grnLine)
+        .where(
+          and(
+            eq(schema.grnLine.companyId, companyId),
+            eq(schema.grnLine.id, match.grnLineId),
+          ),
+        )
+        .for("update");
+      if (gl) {
+        touchedGrnIds.add(gl.grnId);
+        await tx
+          .update(schema.grnLine)
+          .set({
+            billedQty: qtyStr(
+              Decimal.max(ZERO, dec(gl.billedQty).minus(matchedQty)),
+            ),
+          })
+          .where(eq(schema.grnLine.id, gl.id));
+      }
+    }
+    if (match.grnId) touchedGrnIds.add(match.grnId);
+
+    if (match.purchaseOrderLineId && matchedQty.gt(0)) {
+      const [pol] = await tx
+        .select()
+        .from(schema.purchaseOrderLine)
+        .where(
+          and(
+            eq(schema.purchaseOrderLine.companyId, companyId),
+            eq(schema.purchaseOrderLine.id, match.purchaseOrderLineId),
+          ),
+        )
+        .for("update");
+      if (pol) {
+        touchedPoIds.add(pol.purchaseOrderId);
+        await tx
+          .update(schema.purchaseOrderLine)
+          .set({
+            billedQty: qtyStr(
+              Decimal.max(ZERO, dec(pol.billedQty).minus(matchedQty)),
+            ),
+          })
+          .where(eq(schema.purchaseOrderLine.id, pol.id));
+      }
+    }
+    if (match.purchaseOrderId) touchedPoIds.add(match.purchaseOrderId);
+  }
+
+  await tx
+    .delete(schema.purchaseBillMatch)
+    .where(
+      and(
+        eq(schema.purchaseBillMatch.companyId, companyId),
+        eq(schema.purchaseBillMatch.purchaseVoucherId, voucherId),
+      ),
+    );
+
+  for (const grnId of touchedGrnIds) {
+    const [grn] = await tx
+      .select({ status: schema.goodsReceiptNote.status })
+      .from(schema.goodsReceiptNote)
+      .where(
+        and(
+          eq(schema.goodsReceiptNote.companyId, companyId),
+          eq(schema.goodsReceiptNote.id, grnId),
+        ),
+      )
+      .for("update");
+    if (!grn || grn.status === "cancelled") continue;
+
+    const grnLines = await tx
+      .select({
+        acceptedQty: schema.grnLine.acceptedQty,
+        billedQty: schema.grnLine.billedQty,
+      })
+      .from(schema.grnLine)
+      .where(eq(schema.grnLine.grnId, grnId));
+
+    if (grnLines.length > 0) {
+      const anyBilled = grnLines.some((l) => dec(l.billedQty).gt(0));
+      const allBilled = grnLines.every((l) =>
+        dec(l.billedQty).gte(dec(l.acceptedQty)),
+      );
+      const nextStatus: GrnStatus = allBilled
+        ? "fully_billed"
+        : anyBilled
+          ? "partially_billed"
+          : "posted";
+      await tx
+        .update(schema.goodsReceiptNote)
+        .set({ status: nextStatus, updatedAt: getActiveClockNow() })
+        .where(eq(schema.goodsReceiptNote.id, grnId));
+    }
+  }
+
+  for (const poId of touchedPoIds) {
+    await refreshPurchaseOrderStatusInTx(tx, companyId, poId);
+  }
 }
 
 export * from "./release-strategy";

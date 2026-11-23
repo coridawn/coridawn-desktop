@@ -1066,6 +1066,67 @@ export async function archiveAccountGroup(
 ): Promise<void> {
   assertUuid(input.groupId, "account group");
   await withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
+    const [group] = await tx.execute<{
+      id: string;
+      name: string;
+      is_predefined: boolean;
+      is_primary: boolean;
+      reserved_key: string | null;
+    }>(sql`
+      SELECT id::text, name, is_predefined, is_primary, reserved_key
+      FROM account_group
+      WHERE company_id = ${scope.companyId}::uuid
+        AND id = ${input.groupId}::uuid
+      FOR UPDATE
+    `);
+    if (!group) throw new Error("Account group not found.");
+
+    if (input.archive) {
+      if (group.is_predefined || group.is_primary || group.reserved_key) {
+        throw new Error(
+          `System/primary account group "${group.name}" cannot be archived.`,
+        );
+      }
+      const [childUsage] = await tx.execute<{ has_children: boolean }>(sql`
+        SELECT EXISTS (
+          SELECT 1 FROM account_group
+          WHERE company_id = ${scope.companyId}::uuid
+            AND parent_id = ${input.groupId}::uuid
+            AND archived_at IS NULL
+        ) AS has_children
+      `);
+      if (childUsage?.has_children) {
+        throw new Error(
+          `Account group "${group.name}" has active child groups. Archive or move them first.`,
+        );
+      }
+      const [ledgerUsage] = await tx.execute<{
+        active_ledgers: number;
+        nonzero_balances: number;
+      }>(sql`
+        SELECT
+          COUNT(*) FILTER (WHERE COALESCE(a.is_archived, false) = false)::int AS active_ledgers,
+          COUNT(*) FILTER (
+            WHERE COALESCE(ab.net_balance, a.opening_balance, 0) <> 0
+          )::int AS nonzero_balances
+        FROM account a
+        LEFT JOIN account_balance ab
+          ON ab.account_id = a.id AND ab.company_id = a.company_id
+        WHERE a.company_id = ${scope.companyId}::uuid
+          AND a.account_group_id = ${input.groupId}::uuid
+      `);
+      if ((ledgerUsage?.active_ledgers ?? 0) > 0) {
+        throw new Error(
+          `Account group "${group.name}" still has active ledgers. Archive or reclassify them first.`,
+        );
+      }
+      if ((ledgerUsage?.nonzero_balances ?? 0) > 0) {
+        throw new Error(
+          `Account group "${group.name}" has ledgers with non-zero balances.`,
+        );
+      }
+    }
+
     await tx.execute(sql`
       UPDATE account_group
       SET archived_at = ${input.archive ? sql`NOW()` : sql`NULL`},
@@ -1594,6 +1655,48 @@ export async function deleteLedger(
           WHERE bill.company_id = ${scope.companyId}::uuid
             AND bill.account_id = ${accountId}::uuid
         ) OR EXISTS (
+          SELECT 1 FROM bill_references brf
+          WHERE brf.company_id = ${scope.companyId}::uuid
+            AND brf.ledger_id = ${accountId}::uuid
+        ) OR EXISTS (
+          SELECT 1 FROM purchase_order po
+          WHERE po.company_id = ${scope.companyId}::uuid
+            AND po.supplier_account_id = ${accountId}::uuid
+        ) OR EXISTS (
+          SELECT 1 FROM goods_receipt_note grn
+          WHERE grn.company_id = ${scope.companyId}::uuid
+            AND grn.supplier_account_id = ${accountId}::uuid
+        ) OR EXISTS (
+          SELECT 1 FROM sales_quotation sq
+          WHERE sq.company_id = ${scope.companyId}::uuid
+            AND sq.customer_account_id = ${accountId}::uuid
+        ) OR EXISTS (
+          SELECT 1 FROM sales_order so
+          WHERE so.company_id = ${scope.companyId}::uuid
+            AND so.customer_account_id = ${accountId}::uuid
+        ) OR EXISTS (
+          SELECT 1 FROM delivery_note dn
+          WHERE dn.company_id = ${scope.companyId}::uuid
+            AND dn.customer_account_id = ${accountId}::uuid
+        ) OR EXISTS (
+          SELECT 1 FROM stock_item si
+          WHERE si.company_id = ${scope.companyId}::uuid
+            AND (
+              si.income_account_id = ${accountId}::uuid
+              OR si.expense_account_id = ${accountId}::uuid
+              OR si.asset_account_id = ${accountId}::uuid
+              OR si.preferred_supplier_id = ${accountId}::uuid
+            )
+        ) OR EXISTS (
+          SELECT 1 FROM stock_config sc
+          WHERE sc.company_id = ${scope.companyId}::uuid
+            AND (
+              sc.stock_account_id = ${accountId}::uuid
+              OR sc.cogs_account_id = ${accountId}::uuid
+              OR sc.opening_account_id = ${accountId}::uuid
+              OR sc.difference_account_id = ${accountId}::uuid
+            )
+        ) OR EXISTS (
           SELECT 1 FROM account_balance ab
           WHERE ab.company_id = ${scope.companyId}::uuid
             AND ab.account_id = ${accountId}::uuid
@@ -1927,24 +2030,50 @@ export async function archiveLedger(
       is_system: boolean;
       is_predefined: boolean;
       opening_balance: string;
+      opening_balance_type: string | null;
       net_balance: string | null;
+      debit_total: string | null;
+      credit_total: string | null;
     }>(sql`
       SELECT a.id, a.name, a.is_system, a.is_predefined,
-             a.opening_balance::text, ab.net_balance::text
+             a.opening_balance::text, a.opening_balance_type,
+             ab.net_balance::text, ab.debit_total::text, ab.credit_total::text
       FROM account a
       LEFT JOIN account_balance ab ON ab.account_id = a.id AND ab.company_id = a.company_id
       WHERE a.company_id = ${scope.companyId}::uuid AND a.id = ${accountId}::uuid
-      LIMIT 1
+      FOR UPDATE OF a
     `);
     if (!acc) throw new Error("Account not found.");
     if (archived && (acc.is_system || acc.is_predefined)) {
       throw new Error("Protected system accounts cannot be archived.");
     }
-    const closing = new Decimal(acc.net_balance ?? acc.opening_balance ?? "0");
+    const signedOpening =
+      acc.opening_balance_type === "Cr"
+        ? new Decimal(acc.opening_balance ?? "0").neg()
+        : new Decimal(acc.opening_balance ?? "0");
+    const movementNet = new Decimal(acc.debit_total ?? "0").minus(
+      acc.credit_total ?? "0",
+    );
+    const closing = signedOpening.plus(movementNet).abs();
     if (archived && !closing.isZero()) {
       throw new Error(
         `"${acc.name}" still has a closing balance of ₹${closing.toFixed(2)}. Clear it before archiving.`,
       );
+    }
+    if (archived) {
+      const [openBillsRow] = await tx.execute<{ has_open: boolean }>(sql`
+        SELECT EXISTS (
+          SELECT 1 FROM bill_references
+          WHERE company_id = ${scope.companyId}::uuid
+            AND ledger_id = ${accountId}::uuid
+            AND status = 'open'
+        ) AS has_open
+      `);
+      if (openBillsRow?.has_open) {
+        throw new Error(
+          `"${acc.name}" has open bill references. Settle them before archiving.`,
+        );
+      }
     }
     await tx.execute(sql`
       UPDATE account SET is_archived = ${archived}, updated_at = NOW()

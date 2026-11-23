@@ -166,16 +166,16 @@ export function detectTdsDeduction(
   if (received.gte(expected) || received.isZero()) return null;
 
   const diff = expected.minus(received);
-  const ratioPct = diff.dividedBy(expected).times(100).toNumber();
+  const ratioPct = diff.dividedBy(expected).times(100);
 
   for (const rule of TDS_TCS_RULES) {
     if (rule.kind !== "tds" || rule.isRepealed) continue;
-    const targetPct = Number(rule.ratePercent);
-    const tol = targetPct < 1 ? 0.01 : 0.1;
-    if (Math.abs(ratioPct - targetPct) < tol) {
+    const targetPct = new Decimal(rule.ratePercent);
+    const tol = targetPct.lt(1) ? new Decimal("0.01") : new Decimal("0.1");
+    if (ratioPct.minus(targetPct).abs().lt(tol)) {
       return {
         section: rule.legacySection.replace(/\(.*\)/, ""),
-        ratePercent: targetPct,
+        ratePercent: targetPct.toDecimalPlaces(2).toNumber(),
         tdsAmount: diff.toFixed(2),
         grossAmount: expected.toFixed(2),
       };

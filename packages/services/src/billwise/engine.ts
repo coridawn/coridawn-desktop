@@ -1,6 +1,6 @@
 import type { ReportScope } from "@indisoftpro/contracts";
 import { createSql, schema, withTenantTx } from "@indisoftpro/db";
-import { createAndPostVoucher } from "@indisoftpro/kernel";
+import { createAndPostVoucher, reverseVoucher } from "@indisoftpro/kernel";
 import { and, asc, desc, eq, ne, sql } from "drizzle-orm";
 
 type Sql = ReturnType<typeof createSql>;
@@ -895,6 +895,138 @@ export async function reverseBillAllocationsInTx(
   voucherId: string,
   actorUserId: string,
 ): Promise<void> {
+  const [origVoucherRow] = await tx.execute<{
+    id: string;
+    voucher_number: string;
+    voucher_type: string;
+  }>(sql`
+    SELECT id::text, voucher_number, voucher_type
+    FROM voucher
+    WHERE company_id = ${companyId}::uuid
+      AND id = ${voucherId}::uuid
+    FOR UPDATE
+  `);
+
+  const activeOrigRefs = await tx.execute<{ id: string }>(sql`
+    SELECT id::text
+    FROM bill_references
+    WHERE company_id = ${companyId}::uuid
+      AND source_voucher_id = ${voucherId}::uuid
+      AND status <> 'cancelled'
+    FOR UPDATE
+  `);
+
+  if (activeOrigRefs.length > 0) {
+    const refIdSet = new Set(activeOrigRefs.map((r) => r.id));
+    const rawSettlingVouchers = await tx.execute<{
+      voucher_id: string;
+      voucher_number: string;
+      voucher_type: string;
+      narration: string | null;
+    }>(sql`
+      SELECT
+        v.id::text AS voucher_id,
+        v.voucher_number,
+        v.voucher_type,
+        v.narration
+      FROM bill_allocation ba
+      JOIN voucher v ON v.id = ba.voucher_id
+      WHERE ba.company_id = ${companyId}::uuid
+        AND ba.bill_type = 'against_ref'
+        AND ba.bill_ref_id IN (${sql.join(
+          activeOrigRefs.map((r) => sql`${r.id}::uuid`),
+          sql`, `,
+        )})
+        AND ba.voucher_id <> ${voucherId}::uuid
+        AND v.status = 'posted'
+        AND NOT v.is_cancelled
+      ORDER BY v.id ASC
+      FOR UPDATE OF v
+    `);
+    const seenSettlerIds = new Set<string>();
+    const settlingVouchers = rawSettlingVouchers.filter((sv) => {
+      if (seenSettlerIds.has(sv.voucher_id)) return false;
+      seenSettlerIds.add(sv.voucher_id);
+      return true;
+    });
+
+    if (settlingVouchers.length > 0) {
+      const origNum = origVoucherRow?.voucher_number ?? voucherId;
+      const autoSettlePrefixes = [
+        `Payment received for ${origNum}`,
+        `Payment paid for ${origNum}`,
+      ];
+      const blockingNumbers: string[] = [];
+      const autoSettleIds: string[] = [];
+
+      for (const sv of settlingVouchers) {
+        const matchesAutoNarration =
+          (sv.voucher_type === "receipt" || sv.voucher_type === "payment") &&
+          Boolean(sv.narration && autoSettlePrefixes.includes(sv.narration));
+
+        let touchesOnlyThisVoucher = false;
+        if (matchesAutoNarration) {
+          const allTargets = await tx.execute<{
+            bill_ref_id: string | null;
+          }>(sql`
+            SELECT bill_ref_id::text
+            FROM bill_allocation
+            WHERE company_id = ${companyId}::uuid
+              AND voucher_id = ${sv.voucher_id}::uuid
+              AND bill_type = 'against_ref'
+          `);
+          touchesOnlyThisVoucher =
+            allTargets.length > 0 &&
+            allTargets.every((t) => t.bill_ref_id && refIdSet.has(t.bill_ref_id));
+        }
+
+        if (matchesAutoNarration && touchesOnlyThisVoucher) {
+          autoSettleIds.push(sv.voucher_id);
+        } else {
+          blockingNumbers.push(sv.voucher_number);
+        }
+      }
+
+      if (blockingNumbers.length > 0) {
+        throw new Error(
+          `Cannot reverse voucher ${origNum}: it has active settlement(s) from ${blockingNumbers.join(", ")}. Reverse those settlement voucher(s) first.`,
+        );
+      }
+
+      // Auto-reverse linked cash/bank auto-settlement receipt/payment (paid_full flow) cleanly
+      for (const settleVoucherId of autoSettleIds) {
+        await tx.execute(sql`
+          WITH released_rows AS (
+            UPDATE bank_statement_row
+            SET status = 'unmatched', voucher_id = NULL
+            WHERE company_id = ${companyId}::uuid
+              AND voucher_id = ${settleVoucherId}::uuid
+              AND status = 'matched'
+            RETURNING id
+          )
+          UPDATE bank_match
+          SET state = 'reversed'
+          WHERE company_id = ${companyId}::uuid
+            AND state = 'confirmed'
+            AND row_id IN (SELECT id FROM released_rows)
+        `);
+        await reverseVoucher(
+          tx,
+          companyId,
+          actorUserId,
+          settleVoucherId,
+          `Auto-reversal of linked settlement for ${origNum}`,
+        );
+        await reverseBillAllocationsInTx(
+          tx,
+          companyId,
+          settleVoucherId,
+          actorUserId,
+        );
+      }
+    }
+  }
+
   // 1. Mark bill_references originated by this voucher as cancelled
   const createdRefs = await tx
     .update(billReference)
@@ -1981,19 +2113,23 @@ export async function settleBills(
       }
     }
 
-    if (
-      creditTargets.some((c) => c.allocType === "against_ref") &&
-      creditTargets.every((c) => c.allocType === "against_ref")
-    ) {
+    const againstCreditTargets = creditTargets.filter(
+      (c) => c.allocType === "against_ref",
+    );
+    if (againstCreditTargets.length > 0) {
+      const againstTotalPaise = againstCreditTargets.reduce(
+        (s, c) => s + c.amountPaise,
+        0,
+      );
       await allocateOnPostInTx(tx, scope.companyId, {
         voucherId: v.id,
         voucherLineId: settleCreditLine.id,
         ledgerId: input.ledgerId,
         lineSide: billNaturalDr ? "Dr" : "Cr",
-        lineAmountPaise: creditTotal,
+        lineAmountPaise: againstTotalPaise,
         allocDate: dateIso,
         actorUserId: scope.userId,
-        allocations: creditTargets,
+        allocations: againstCreditTargets,
       });
     }
 
