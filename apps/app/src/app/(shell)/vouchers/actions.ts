@@ -54,6 +54,7 @@ export type StockItemOption = {
   id: string;
   name: string;
   itemType: "stock" | "service";
+  unitId?: string | null;
   baseUnit: string | null;
   hsnSac: string | null;
   gstRate: string | null;
@@ -62,11 +63,19 @@ export type StockItemOption = {
   incomeAccountId: string | null;
   expenseAccountId: string | null;
   allowNegativeStock: boolean;
+  isBatchWise?: boolean;
+  isSerialWise?: boolean;
   currentStock: string;
   isActive: boolean;
   reorderLevel: string | null;
 };
 type GodownOption = { id: string; name: string };
+export type UnitOption = {
+  id: string;
+  name: string;
+  symbol: string | null;
+  uqc: string | null;
+};
 
 export type VoucherLineCostAllocationRow = {
   id: string;
@@ -94,6 +103,8 @@ export type VoucherDetail = {
 export type InventoryMasters = {
   stockItems: StockItemOption[];
   godowns: GodownOption[];
+  units?: UnitOption[];
+  multiGodownEnabled?: boolean;
 };
 
 /** Postgres and Better Auth throw differently; both must reach the user as text. */
@@ -559,6 +570,7 @@ export async function getInventoryMastersAction(
         id: string;
         name: string;
         itemType: string;
+        unitId: string | null;
         baseUnit: string | null;
         hsnSac: string | null;
         gstRate: string | null;
@@ -567,6 +579,8 @@ export async function getInventoryMastersAction(
         incomeAccountId: string | null;
         expenseAccountId: string | null;
         allowNegativeStock: boolean;
+        isBatchWise: boolean;
+        isSerialWise: boolean;
         currentStock: string;
         isActive: boolean;
         reorderLevel: string | null;
@@ -575,7 +589,8 @@ export async function getInventoryMastersAction(
           i.id,
           i.name,
           COALESCE(i.item_type, 'stock') AS "itemType",
-          i.base_unit AS "baseUnit",
+          i.unit_id::text AS "unitId",
+          COALESCE(u.symbol, i.base_unit) AS "baseUnit",
           i.hsn_sac AS "hsnSac",
           COALESCE(i.gst_rate::text, '0.00') AS "gstRate",
           i.standard_selling_price::text AS "standardSellingPrice",
@@ -583,6 +598,8 @@ export async function getInventoryMastersAction(
           i.income_account_id AS "incomeAccountId",
           i.expense_account_id AS "expenseAccountId",
           COALESCE(i.allow_negative_stock, false) AS "allowNegativeStock",
+          COALESCE(i.is_batch_wise, false) AS "isBatchWise",
+          COALESCE(i.is_serial_wise, false) AS "isSerialWise",
           i.is_active AS "isActive",
           i.reorder_level::text AS "reorderLevel",
           (
@@ -593,10 +610,11 @@ export async function getInventoryMastersAction(
             COALESCE(SUM(CASE WHEN m.direction = 'in' THEN m.quantity WHEN m.direction = 'out' THEN -m.quantity ELSE 0 END), 0)
           )::text AS "currentStock"
         FROM stock_item i
+        LEFT JOIN unit u ON u.id = i.unit_id
         LEFT JOIN stock_movement m ON m.stock_item_id = i.id AND m.company_id = i.company_id
         WHERE i.company_id = ${companyId}::uuid
           AND (${options.includeInactive ?? false}::boolean OR i.is_active = true)
-        GROUP BY i.id
+        GROUP BY i.id, u.symbol
         ORDER BY i.name
       `);
 
@@ -605,6 +623,7 @@ export async function getInventoryMastersAction(
         name: r.name,
         itemType: (r.itemType === "service" ? "service" : "stock") as
           "stock" | "service",
+        unitId: r.unitId,
         baseUnit: r.baseUnit,
         hsnSac: r.hsnSac,
         gstRate: r.gstRate,
@@ -613,21 +632,46 @@ export async function getInventoryMastersAction(
         incomeAccountId: r.incomeAccountId,
         expenseAccountId: r.expenseAccountId,
         allowNegativeStock: r.allowNegativeStock,
+        isBatchWise: r.isBatchWise,
+        isSerialWise: r.isSerialWise,
         currentStock:
           r.itemType === "service" ? "0.0000" : r.currentStock || "0.0000",
         isActive: r.isActive,
         reorderLevel: r.reorderLevel,
       }));
 
-      const godowns = await tx
-        .select({
-          id: schema.godown.id,
-          name: schema.godown.name,
-        })
-        .from(schema.godown)
-        .where(eq(schema.godown.companyId, companyId));
+      const [godowns, units, companyFlags] = await Promise.all([
+        tx
+          .select({
+            id: schema.godown.id,
+            name: schema.godown.name,
+          })
+          .from(schema.godown)
+          .where(eq(schema.godown.companyId, companyId)),
+        tx
+          .select({
+            id: schema.unit.id,
+            name: schema.unit.name,
+            symbol: schema.unit.symbol,
+            uqc: schema.unit.uqc,
+          })
+          .from(schema.unit)
+          .where(eq(schema.unit.companyId, companyId)),
+        tx
+          .select({
+            multiGodownEnabled: schema.company.multiGodownEnabled,
+          })
+          .from(schema.company)
+          .where(eq(schema.company.id, companyId))
+          .limit(1),
+      ]);
 
-      return { stockItems: items, godowns };
+      return {
+        stockItems: items,
+        godowns,
+        units,
+        multiGodownEnabled: Boolean(companyFlags[0]?.multiGodownEnabled),
+      };
     });
 
     return { ok: true, data };
@@ -643,11 +687,15 @@ export async function getInventoryMastersAction(
 export interface QuickCreateItemInput {
   name: string;
   itemType: "stock" | "service";
+  unitId?: string | null;
   baseUnit: string;
   sellingPrice?: string;
   standardCost?: string;
   gstRate?: string;
   hsnSac?: string;
+  allowNegativeStock?: boolean;
+  isBatchWise?: boolean;
+  isSerialWise?: boolean;
   openingQuantity?: string;
   godownId?: string | null;
   openingBalances?: Array<{
@@ -674,12 +722,7 @@ export async function quickCreateItemAction(
     };
   }
 
-  let resolvedHsnSac = input.hsnSac?.trim() || "";
-  if (!resolvedHsnSac) {
-    if (trimmedName.toLowerCase().includes("pump")) {
-      resolvedHsnSac = input.itemType === "stock" ? "8413" : "9987";
-    }
-  }
+  const resolvedHsnSac = input.hsnSac?.trim() || "";
 
   // Statutory Indian GST validation:
   // - Goods (itemType = 'stock') fall under Chapters 01 through 97 and cannot have SAC (99xxxx)
@@ -721,17 +764,42 @@ export async function quickCreateItemAction(
 
   try {
     const newItem = await withTenantTx(dbSql, companyId, userId, async (tx) => {
-      // 1. Resolve or create unit
-      const unitSymbol = (
+      // 1. Resolve unit by unitId first, or fallback to matching/creating by symbol
+      let unitSymbol = (
         input.baseUnit || (input.itemType === "service" ? "Hrs" : "Nos")
       ).trim();
-      const existingUnits = await tx.execute<{ id: string; name: string }>(sql`
-        SELECT id, name FROM unit
-        WHERE company_id = ${companyId}::uuid
-          AND (lower(btrim(name)) = lower(${unitSymbol}) OR lower(btrim(symbol)) = lower(${unitSymbol}))
-        LIMIT 1
-      `);
-      let unitId = existingUnits[0]?.id;
+      let unitId: string | undefined;
+      if (input.unitId) {
+        const byId = await tx.execute<{
+          id: string;
+          name: string;
+          symbol: string | null;
+        }>(sql`
+          SELECT id, name, symbol FROM unit
+          WHERE company_id = ${companyId}::uuid AND id = ${input.unitId}::uuid
+          LIMIT 1
+        `);
+        if (byId[0]) {
+          unitId = byId[0].id;
+          unitSymbol = byId[0].symbol ?? byId[0].name;
+        }
+      }
+      if (!unitId) {
+        const existingUnits = await tx.execute<{
+          id: string;
+          name: string;
+          symbol: string | null;
+        }>(sql`
+          SELECT id, name, symbol FROM unit
+          WHERE company_id = ${companyId}::uuid
+            AND (lower(btrim(name)) = lower(${unitSymbol}) OR lower(btrim(symbol)) = lower(${unitSymbol}))
+          LIMIT 1
+        `);
+        unitId = existingUnits[0]?.id;
+        if (existingUnits[0]?.symbol) {
+          unitSymbol = existingUnits[0].symbol;
+        }
+      }
       if (!unitId) {
         const createdUnit = await tx.execute<{ id: string }>(sql`
           INSERT INTO unit (company_id, name, symbol, is_simple, decimal_places)
@@ -780,6 +848,8 @@ export async function quickCreateItemAction(
         income_account_id: string | null;
         expense_account_id: string | null;
         allow_negative_stock: boolean | null;
+        is_batch_wise: boolean | null;
+        is_serial_wise: boolean | null;
         opening_quantity: string | null;
       }>(sql`
         INSERT INTO stock_item (
@@ -795,6 +865,9 @@ export async function quickCreateItemAction(
           opening_quantity,
           income_account_id,
           expense_account_id,
+          allow_negative_stock,
+          is_batch_wise,
+          is_serial_wise,
           status,
           is_active
         ) VALUES (
@@ -810,6 +883,9 @@ export async function quickCreateItemAction(
           ${openingQty}::numeric,
           ${incomeAccountId ? sql`${incomeAccountId}::uuid` : sql`NULL`},
           ${expenseAccountId ? sql`${expenseAccountId}::uuid` : sql`NULL`},
+          ${Boolean(input.allowNegativeStock)},
+          ${Boolean(input.isBatchWise)},
+          ${Boolean(input.isSerialWise)},
           'active',
           true
         )
@@ -817,6 +893,7 @@ export async function quickCreateItemAction(
           id,
           name,
           item_type,
+          unit_id::text,
           base_unit,
           hsn_sac,
           gst_rate::text,
@@ -825,6 +902,8 @@ export async function quickCreateItemAction(
           income_account_id,
           expense_account_id,
           allow_negative_stock,
+          is_batch_wise,
+          is_serial_wise,
           opening_quantity::text
       `);
 
@@ -834,6 +913,7 @@ export async function quickCreateItemAction(
         name: r.name,
         itemType: (r.item_type === "service" ? "service" : "stock") as
           "stock" | "service",
+        unitId: unitId ?? null,
         baseUnit: r.base_unit,
         hsnSac: r.hsn_sac,
         gstRate: r.gst_rate ?? "0.00",
@@ -842,6 +922,8 @@ export async function quickCreateItemAction(
         incomeAccountId: r.income_account_id,
         expenseAccountId: r.expense_account_id,
         allowNegativeStock: r.allow_negative_stock ?? false,
+        isBatchWise: r.is_batch_wise ?? false,
+        isSerialWise: r.is_serial_wise ?? false,
         currentStock:
           r.item_type === "service"
             ? "0.0000"

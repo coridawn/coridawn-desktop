@@ -163,6 +163,7 @@ export interface NewParty {
   phone?: string | null;
   email?: string | null;
   creditPeriodDays?: number | null;
+  billWiseEnabled?: boolean;
 }
 
 /** Everything the guided form sends. The tenant comes from the scope, never the body. */
@@ -255,6 +256,9 @@ export interface FlowSubmission {
     rate: string;
     amount: string;
     direction: "in" | "out";
+    batchName?: string | null;
+    expiryDate?: string | null;
+    serialNumber?: string | null;
   }>;
   procurement?: PurchaseBillProcurementLink | null;
 }
@@ -1038,6 +1042,8 @@ export function createTransactionService(deps?: {
         stockItemName: s.stockItemName,
         godownId: s.godownId,
         godownName: s.godownName,
+        batchName: s.batchName ?? null,
+        serialNumber: s.serialNumber ?? null,
         quantity: s.quantity,
         billedQuantity: s.quantity,
         unitSymbol: s.unitSymbol,
@@ -2022,6 +2028,9 @@ export function createTransactionService(deps?: {
         rate: movementRate,
         amount: movementAmount as StockMovement["amount"],
         date: submission.date,
+        batchName: source.batchName ?? null,
+        serialNumber: source.serialNumber ?? null,
+        expiryDate: (source.expiryDate as IsoDate | null | undefined) ?? null,
         idempotencyKey: `${voucherId}:${row.id}`,
       };
       const outflowContraAccountId =
@@ -2944,7 +2953,7 @@ export function createTransactionService(deps?: {
             ${party.gstConstitution ?? null},
             ${regType},
             ${party.phone ?? null}, ${party.email ?? null},
-            ${party.creditPeriodDays ?? null}, true
+            ${party.creditPeriodDays ?? null}, ${party.billWiseEnabled ?? true}
           )
           RETURNING id
         `);

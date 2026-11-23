@@ -1292,6 +1292,7 @@ export function EditPartyDialog({
     creditPeriodDays: party?.creditPeriodDays ?? null,
     defaultCostCentreId: party?.defaultCostCentreId ?? null,
     defaultProfitCentreId: party?.defaultProfitCentreId ?? null,
+    billWiseEnabled: party?.billWiseEnabled ?? true,
     notes: party?.notes ?? "",
   }));
   const [error, setError] = useState<string | null>(null);
@@ -1342,6 +1343,7 @@ export function EditPartyDialog({
       creditPeriodDays: party?.creditPeriodDays ?? null,
       defaultCostCentreId: party?.defaultCostCentreId ?? null,
       defaultProfitCentreId: party?.defaultProfitCentreId ?? null,
+      billWiseEnabled: party?.billWiseEnabled ?? true,
       notes: party?.notes ?? "",
     });
     setFormSide(party?.side ?? "debtor");
@@ -2115,6 +2117,21 @@ export function EditPartyDialog({
                 </SelectPopup>
               </Select>
             </Row>
+          </div>
+          <div className="flex items-center justify-between gap-3 rounded-lg border border-border p-3">
+            <div className="flex flex-col gap-0.5">
+              <Label htmlFor="party-billwise-enabled" className="cursor-pointer">
+                Bill-wise tracking (maintain balances bill by bill)
+              </Label>
+              <span className="text-xs text-muted-foreground">
+                Track due dates, ageing buckets, and against-reference settlements.
+              </span>
+            </div>
+            <Switch
+              id="party-billwise-enabled"
+              checked={form.billWiseEnabled ?? true}
+              onCheckedChange={(checked) => set({ billWiseEnabled: checked })}
+            />
           </div>
           <CpcAnalysisDefaultsSection
             defaultCostCentreId={form.defaultCostCentreId ?? null}

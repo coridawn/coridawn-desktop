@@ -304,6 +304,10 @@ export type SettingsCompanyProfile = {
   stateCode: string | null;
   gstRegistrationType: string | null;
   businessType: string | null;
+  constitutionOther: string | null;
+  multiGodownEnabled: boolean;
+  numberFormat: string;
+  currency: string;
   address: string | null;
   city: string | null;
   pincode: string | null;
@@ -372,6 +376,10 @@ export async function getSettingsBundleAction(): Promise<
           stateCode: schema.company.stateCode,
           gstRegistrationType: schema.company.gstRegistrationType,
           businessType: schema.company.businessType,
+          constitutionOther: schema.company.constitutionOther,
+          multiGodownEnabled: schema.company.multiGodownEnabled,
+          numberFormat: schema.company.numberFormat,
+          currency: schema.company.currency,
           address: schema.company.address,
           city: schema.company.city,
           pincode: schema.company.pincode,
@@ -472,6 +480,11 @@ export async function updateBusinessProfileAction(input: {
   legalName: string;
   tradeName?: string;
   gstin?: string;
+  gstRegistrationType?: string | null;
+  businessType?: string | null;
+  constitutionOther?: string | null;
+  multiGodownEnabled?: boolean;
+  numberFormat?: "indian" | "international";
   phone?: string;
   email?: string;
   address?: string;
@@ -497,6 +510,19 @@ export async function updateBusinessProfileAction(input: {
       derivedStateCode = check.stateCode;
     }
 
+    const nextBizType = input.businessType?.trim() || undefined;
+    const nextConstOther =
+      nextBizType === "others"
+        ? input.constitutionOther?.trim() || null
+        : nextBizType
+          ? null
+          : undefined;
+    if (nextBizType === "others" && !nextConstOther) {
+      throw new Error(
+        "Specify the business constitution when selecting Others.",
+      );
+    }
+
     await withTenantTx(dbSql, scope.companyId, scope.userId, async (tx) => {
       await tx
         .update(schema.company)
@@ -504,6 +530,27 @@ export async function updateBusinessProfileAction(input: {
           legalName,
           tradeName: input.tradeName?.trim() || null,
           gstin: cleanGstin,
+          ...(input.gstRegistrationType !== undefined
+            ? {
+                gstRegistrationType:
+                  input.gstRegistrationType?.trim() || null,
+              }
+            : {}),
+          ...(nextBizType !== undefined ? { businessType: nextBizType } : {}),
+          ...(nextConstOther !== undefined
+            ? { constitutionOther: nextConstOther }
+            : {}),
+          ...(input.multiGodownEnabled !== undefined
+            ? { multiGodownEnabled: Boolean(input.multiGodownEnabled) }
+            : {}),
+          ...(input.numberFormat !== undefined
+            ? {
+                numberFormat:
+                  input.numberFormat === "international"
+                    ? "international"
+                    : "indian",
+              }
+            : {}),
           ...(derivedPan ? { pan: derivedPan } : {}),
           ...(derivedStateCode ? { stateCode: derivedStateCode } : {}),
           phone: input.phone?.trim() || null,
@@ -521,7 +568,16 @@ export async function updateBusinessProfileAction(input: {
         action: "update",
         entityType: "company",
         entityId: scope.companyId,
-        changes: { after: { legalName, gstin: cleanGstin } },
+        changes: {
+          after: {
+            legalName,
+            gstin: cleanGstin,
+            gstRegistrationType: input.gstRegistrationType,
+            businessType: nextBizType,
+            multiGodownEnabled: input.multiGodownEnabled,
+            numberFormat: input.numberFormat,
+          },
+        },
       });
     });
 

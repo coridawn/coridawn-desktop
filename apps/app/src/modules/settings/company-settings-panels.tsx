@@ -3,6 +3,7 @@
 import * as React from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMemo, useTransition } from "react";
 import { validateSettingsCandidate } from "@indisoftpro/validation";
 import { FormIssue } from "@/components/patterns/form-issue";
@@ -118,6 +119,23 @@ function CopyReadonlyField({
   );
 }
 
+const BUSINESS_CONSTITUTIONS = [
+  { value: "proprietorship", label: "Proprietorship" },
+  { value: "partnership", label: "Partnership Firm" },
+  { value: "llp", label: "Limited Liability Partnership (LLP)" },
+  { value: "pvt_ltd", label: "Private Limited Company" },
+  { value: "public_ltd", label: "Public Limited Company" },
+  { value: "opc", label: "One Person Company (OPC)" },
+  { value: "huf", label: "Hindu Undivided Family (HUF)" },
+  { value: "others", label: "Others" },
+] as const;
+
+const GST_REG_TYPES = [
+  { value: "regular", label: "Regular Taxpayer" },
+  { value: "composition", label: "Composition Scheme" },
+  { value: "unregistered", label: "Unregistered" },
+] as const;
+
 export function ProfileSettingsPanel({
   bundle,
   role,
@@ -127,12 +145,32 @@ export function ProfileSettingsPanel({
   role: string;
   checklist?: SetupChecklistData | null;
 }) {
+  const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [legalName, setLegalName] = React.useState(bundle.company.legalName);
   const [tradeName, setTradeName] = React.useState(
     bundle.company.tradeName ?? "",
   );
   const [gstin, setGstin] = React.useState(bundle.company.gstin ?? "");
+  const [gstRegistrationType, setGstRegistrationType] = React.useState(
+    bundle.company.gstRegistrationType ?? "regular",
+  );
+  const [businessType, setBusinessType] = React.useState(
+    bundle.company.businessType ?? "proprietorship",
+  );
+  const [constitutionOther, setConstitutionOther] = React.useState(
+    bundle.company.constitutionOther ?? "",
+  );
+  const [multiGodownEnabled, setMultiGodownEnabled] = React.useState(
+    Boolean(bundle.company.multiGodownEnabled),
+  );
+  const [numberFormat, setNumberFormat] = React.useState<
+    "indian" | "international"
+  >(
+    bundle.company.numberFormat === "international"
+      ? "international"
+      : "indian",
+  );
   const [phone, setPhone] = React.useState(bundle.company.phone ?? "");
   const [email, setEmail] = React.useState(bundle.company.email ?? "");
   const [address, setAddress] = React.useState(bundle.company.address ?? "");
@@ -202,11 +240,24 @@ export function ProfileSettingsPanel({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setStatus(null);
+    if (businessType === "others" && !constitutionOther.trim()) {
+      setStatus({
+        type: "err",
+        text: "Specify the business constitution when selecting Others.",
+      });
+      return;
+    }
     startTransition(async () => {
       const res = await updateBusinessProfileAction({
         legalName,
         tradeName,
         gstin,
+        gstRegistrationType,
+        businessType,
+        constitutionOther:
+          businessType === "others" ? constitutionOther.trim() || null : null,
+        multiGodownEnabled,
+        numberFormat,
         phone,
         email,
         address,
@@ -218,6 +269,7 @@ export function ProfileSettingsPanel({
         return;
       }
       setStatus({ type: "ok", text: "Business profile updated." });
+      router.refresh();
     });
   };
 
@@ -429,6 +481,98 @@ export function ProfileSettingsPanel({
               onChange={(e) => setPincode(e.target.value)}
               placeholder="400001"
               className="tabular-nums"
+            />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="company-constitution">Business constitution</Label>
+            <Select
+              disabled={!bundle.canManage}
+              value={businessType}
+              onValueChange={(val) => {
+                if (val) setBusinessType(val);
+              }}
+            >
+              <SelectTrigger id="company-constitution">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectPopup>
+                {BUSINESS_CONSTITUTIONS.map((c) => (
+                  <SelectItem key={c.value} value={c.value}>
+                    {c.label}
+                  </SelectItem>
+                ))}
+              </SelectPopup>
+            </Select>
+            {businessType === "others" && (
+              <Input
+                id="company-constitution-other"
+                disabled={!bundle.canManage}
+                value={constitutionOther}
+                onChange={(e) => setConstitutionOther(e.target.value)}
+                placeholder="Specify constitution (e.g. Trust, Society)"
+              />
+            )}
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="company-gst-reg">GST registration type</Label>
+            <Select
+              disabled={!bundle.canManage}
+              value={gstRegistrationType}
+              onValueChange={(val) => {
+                if (val) setGstRegistrationType(val);
+              }}
+            >
+              <SelectTrigger id="company-gst-reg">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectPopup>
+                {GST_REG_TYPES.map((t) => (
+                  <SelectItem key={t.value} value={t.value}>
+                    {t.label}
+                  </SelectItem>
+                ))}
+              </SelectPopup>
+            </Select>
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="company-number-format">Number format</Label>
+            <Select
+              disabled={!bundle.canManage}
+              value={numberFormat}
+              onValueChange={(val) => {
+                if (val === "indian" || val === "international") {
+                  setNumberFormat(val);
+                }
+              }}
+            >
+              <SelectTrigger id="company-number-format">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectPopup>
+                <SelectItem value="indian">
+                  Indian Lakhs / Crores (12,34,567.00)
+                </SelectItem>
+                <SelectItem value="international">
+                  International Millions (1,234,567.00)
+                </SelectItem>
+              </SelectPopup>
+            </Select>
+          </div>
+          <div className="flex items-center justify-between gap-3 rounded-lg border border-border p-3">
+            <div className="flex flex-col gap-0.5">
+              <Label htmlFor="company-multi-godown" className="cursor-pointer">
+                Multi-godown inventory tracking
+              </Label>
+              <span className="text-xs text-muted-foreground">
+                Require explicit warehouse selection across invoices and stock
+                moves.
+              </span>
+            </div>
+            <Switch
+              id="company-multi-godown"
+              disabled={!bundle.canManage}
+              checked={multiGodownEnabled}
+              onCheckedChange={setMultiGodownEnabled}
             />
           </div>
         </div>

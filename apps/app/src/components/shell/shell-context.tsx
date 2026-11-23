@@ -74,6 +74,13 @@ export interface ShellContextValue {
   setGotoShortcutsEnabled: (enabled: boolean) => void;
   /** Tenant feature flag for Cost & profit centres */
   cpcEnabled: boolean;
+  /** Tenant feature flags & company defaults */
+  multiGodownEnabled: boolean;
+  gstRegistrationType: string | null;
+  businessType: string | null;
+  constitutionOther: string | null;
+  numberFormat: "indian" | "international";
+  currency: string;
   /** Active URL company handle (/c/{handle}/...) */
   companyHandle: string | null;
   hrefFor: (path: string) => string;
@@ -86,6 +93,12 @@ export function ShellProvider({
   initialPrefs = DEFAULT_SHELL_PREFS,
   initialGotoShortcutsEnabled = true,
   cpcEnabled = false,
+  multiGodownEnabled = false,
+  gstRegistrationType = null,
+  businessType = null,
+  constitutionOther = null,
+  numberFormat = "indian",
+  currency = "INR",
   companyHandle: propCompanyHandle = null,
   onOpenShortcutsModal,
   children,
@@ -93,6 +106,12 @@ export function ShellProvider({
   initialPrefs?: ShellPrefs;
   initialGotoShortcutsEnabled?: boolean;
   cpcEnabled?: boolean;
+  multiGodownEnabled?: boolean;
+  gstRegistrationType?: string | null;
+  businessType?: string | null;
+  constitutionOther?: string | null;
+  numberFormat?: "indian" | "international";
+  currency?: string;
   companyHandle?: string | null;
   onOpenShortcutsModal?: () => void;
   children: React.ReactNode;
@@ -471,6 +490,12 @@ export function ShellProvider({
       gotoShortcutsEnabled,
       setGotoShortcutsEnabled,
       cpcEnabled,
+      multiGodownEnabled,
+      gstRegistrationType,
+      businessType,
+      constitutionOther,
+      numberFormat,
+      currency,
       companyHandle,
       hrefFor,
       onOpenShortcutsModal,
@@ -502,6 +527,12 @@ export function ShellProvider({
       notifyNavigationStart,
       gotoShortcutsEnabled,
       cpcEnabled,
+      multiGodownEnabled,
+      gstRegistrationType,
+      businessType,
+      constitutionOther,
+      numberFormat,
+      currency,
       companyHandle,
       hrefFor,
       onOpenShortcutsModal,

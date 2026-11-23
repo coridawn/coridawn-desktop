@@ -116,6 +116,7 @@ export type UnitRow = {
   id: string;
   name: string;
   symbol: string | null;
+  uqc: string | null;
   isSimple: boolean;
   decimalPlaces: number;
   baseUnit: string | null;
@@ -127,6 +128,9 @@ export type UnitRow = {
 export type GodownRow = {
   id: string;
   name: string;
+  code: string | null;
+  address: string | null;
+  stateCode: string | null;
   parentName: string | null;
   usageCount: number;
 };
@@ -136,6 +140,7 @@ export type StockGroupRow = {
   name: string;
   parentId: string | null;
   parentName: string | null;
+  alias: string | null;
   isPrimary: boolean;
   defaultCostCentreId?: string | null;
   defaultProfitCentreId?: string | null;
@@ -144,6 +149,8 @@ export type StockGroupRow = {
 export type StockCategoryRow = {
   id: string;
   name: string;
+  parentName: string | null;
+  alias: string | null;
   itemCount: number;
 };
 
@@ -581,6 +588,7 @@ export interface StockMasters {
     input: {
       name: string;
       symbol?: string | null;
+      uqc?: string | null;
       isSimple: boolean;
       decimalPlaces?: number;
       baseUnit?: string | null;
@@ -591,7 +599,12 @@ export interface StockMasters {
   updateUnit(
     scope: ReportScope,
     unitId: string,
-    input: { symbol?: string | null; name?: string },
+    input: {
+      symbol?: string | null;
+      name?: string;
+      uqc?: string | null;
+      decimalPlaces?: number;
+    },
   ): Promise<void>;
   deleteUnit(
     scope: ReportScope,
@@ -601,7 +614,24 @@ export interface StockMasters {
   listGodowns(scope: ReportScope): Promise<GodownRow[]>;
   createGodown(
     scope: ReportScope,
-    input: { name: string; parentName?: string | null },
+    input: {
+      name: string;
+      parentName?: string | null;
+      code?: string | null;
+      address?: string | null;
+      stateCode?: string | null;
+    },
+  ): Promise<GodownRow>;
+  updateGodown(
+    scope: ReportScope,
+    godownId: string,
+    input: {
+      name?: string;
+      parentName?: string | null;
+      code?: string | null;
+      address?: string | null;
+      stateCode?: string | null;
+    },
   ): Promise<GodownRow>;
   deleteGodown(
     scope: ReportScope,
@@ -614,6 +644,7 @@ export interface StockMasters {
     input: {
       name: string;
       parentId?: string | null;
+      alias?: string | null;
       defaultCostCentreId?: string | null;
       defaultProfitCentreId?: string | null;
     },
@@ -622,6 +653,9 @@ export interface StockMasters {
     scope: ReportScope,
     groupId: string,
     input: {
+      name?: string;
+      parentId?: string | null;
+      alias?: string | null;
       defaultCostCentreId?: string | null;
       defaultProfitCentreId?: string | null;
     },
@@ -634,7 +668,20 @@ export interface StockMasters {
   listStockCategories(scope: ReportScope): Promise<StockCategoryRow[]>;
   createStockCategory(
     scope: ReportScope,
-    input: { name: string },
+    input: {
+      name: string;
+      parentName?: string | null;
+      alias?: string | null;
+    },
+  ): Promise<StockCategoryRow>;
+  updateStockCategory(
+    scope: ReportScope,
+    categoryId: string,
+    input: {
+      name?: string;
+      parentName?: string | null;
+      alias?: string | null;
+    },
   ): Promise<StockCategoryRow>;
   deleteStockCategory(
     scope: ReportScope,
@@ -673,6 +720,7 @@ type UnitSqlRow = {
   id: string;
   name: string;
   symbol: string | null;
+  uqc: string | null;
   is_simple: boolean;
   decimal_places: number;
   base_unit: string | null;
@@ -686,6 +734,7 @@ function mapUnit(row: UnitSqlRow): UnitRow {
     id: row.id,
     name: row.name,
     symbol: row.symbol,
+    uqc: row.uqc,
     isSimple: row.is_simple,
     decimalPlaces: row.decimal_places,
     baseUnit: row.base_unit,
@@ -1573,7 +1622,7 @@ export function createStockMasters(): StockMasters {
         scope.userId,
         (tx) =>
           tx.execute<UnitSqlRow>(sql`
-            SELECT u.id, u.name, u.symbol, u.is_simple, u.decimal_places,
+            SELECT u.id, u.name, u.symbol, u.uqc, u.is_simple, u.decimal_places,
                    u.base_unit, u.additional_unit, u.conversion::text,
                    (SELECT COUNT(*) FROM stock_item i
                      WHERE i.company_id = u.company_id AND i.unit_id = u.id)::int
@@ -1596,6 +1645,10 @@ export function createStockMasters(): StockMasters {
       if (!name) throw new Error("Give the unit a name.");
       /** Tally derives a simple unit's symbol from its name when none is given. */
       const symbol = input.symbol?.trim() || name;
+      const rawUqc = input.uqc?.trim().toUpperCase() || null;
+      if (rawUqc && !/^[A-Z]{3}$/.test(rawUqc)) {
+        throw new Error("GST UQC must be a 3-letter GST code (e.g. NOS, KGS).");
+      }
       const dp = input.decimalPlaces ?? 0;
       if (dp < 0 || dp > 4)
         throw new Error("Decimal places must be between 0 and 4.");
@@ -1611,29 +1664,19 @@ export function createStockMasters(): StockMasters {
         scope.companyId,
         scope.userId,
         async (tx) => {
-          const created = await tx.execute<{
-            id: string;
-            name: string;
-            symbol: string | null;
-            isSimple: boolean;
-            decimalPlaces: number;
-            baseUnit: string | null;
-            additionalUnit: string | null;
-            conversion: string | null;
-            usageCount: number;
-          }>(sql`
+          const created = await tx.execute<UnitRow>(sql`
             INSERT INTO unit (
-              company_id, name, symbol, is_simple, decimal_places,
+              company_id, name, symbol, uqc, is_simple, decimal_places,
               base_unit, additional_unit, conversion
             )
             VALUES (
-              ${scope.companyId}::uuid, ${name}, ${symbol},
+              ${scope.companyId}::uuid, ${name}, ${symbol}, ${rawUqc},
               ${isSimple}, ${dp},
               ${isSimple ? null : (input.baseUnit ?? null)},
               ${isSimple ? null : (input.additionalUnit ?? null)},
               ${conversion ? sql`${conversion}::numeric` : sql`NULL`}
             )
-            RETURNING id, name, symbol, is_simple AS "isSimple",
+            RETURNING id, name, symbol, uqc, is_simple AS "isSimple",
                       decimal_places AS "decimalPlaces", base_unit AS "baseUnit",
                       additional_unit AS "additionalUnit", conversion::text,
                       0 AS "usageCount"
@@ -1642,7 +1685,7 @@ export function createStockMasters(): StockMasters {
             action: "create",
             entityType: "unit",
             entityId: one(created, "The unit").id,
-            changes: { after: { name, symbol } },
+            changes: { after: { name, symbol, uqc: rawUqc } },
           });
           return one(created, "The unit");
         },
@@ -1651,34 +1694,63 @@ export function createStockMasters(): StockMasters {
     },
 
     async updateUnit(scope, unitId, input) {
-      const used = await withTenantTx(
-        pgClient,
-        scope.companyId,
-        scope.userId,
-        (tx) =>
-          tx.execute<{ count: number }>(sql`
-            SELECT (SELECT COUNT(*) FROM stock_item WHERE company_id = ${scope.companyId}::uuid
-                      AND unit_id = ${unitId}::uuid)::int AS count
-          `),
-      );
-      if ((used[0]?.count ?? 0) > 0 && input.name) {
-        /** CAS-007: a unit in use keeps its name; only the symbol may change. */
-        throw new Error(
-          "Items already use this unit, so only its symbol can be changed.",
-        );
+      const nextUqc =
+        input.uqc === undefined
+          ? undefined
+          : input.uqc?.trim().toUpperCase() || null;
+      if (nextUqc && !/^[A-Z]{3}$/.test(nextUqc)) {
+        throw new Error("GST UQC must be a 3-letter GST code (e.g. NOS, KGS).");
       }
+      if (
+        input.decimalPlaces !== undefined &&
+        (input.decimalPlaces < 0 || input.decimalPlaces > 4)
+      ) {
+        throw new Error("Decimal places must be between 0 and 4.");
+      }
+
       await withTenantTx(
         pgClient,
         scope.companyId,
         scope.userId,
         async (tx) => {
+          const [lockedUnit] = await tx.execute<{
+            id: string;
+            name: string;
+            decimal_places: number;
+          }>(sql`
+            SELECT id::text, name, decimal_places
+            FROM unit
+            WHERE company_id = ${scope.companyId}::uuid AND id = ${unitId}::uuid
+            FOR UPDATE
+          `);
+          if (!lockedUnit) throw new Error("Unit not found.");
+
+          const used = await tx.execute<{ count: number }>(sql`
+            SELECT (SELECT COUNT(*) FROM stock_item WHERE company_id = ${scope.companyId}::uuid
+                      AND unit_id = ${unitId}::uuid)::int AS count
+          `);
+          const isUsed = (used[0]?.count ?? 0) > 0;
+          const nextName = input.name?.trim();
+          if (isUsed && nextName && nextName !== lockedUnit.name) {
+            /** CAS-007: a unit in use keeps its name; only symbol/UQC may change. */
+            throw new Error(
+              "Items already use this unit, so only its symbol or UQC can be changed.",
+            );
+          }
+
           await tx.execute(sql`
-          UPDATE unit
-          SET symbol = COALESCE(${input.symbol ?? null}, symbol),
-              name = COALESCE(${input.name ?? null}, name),
-              updated_at = NOW()
-          WHERE company_id = ${scope.companyId}::uuid AND id = ${unitId}::uuid
-        `);
+            UPDATE unit
+            SET symbol = ${input.symbol !== undefined ? input.symbol?.trim() || null : sql`symbol`},
+                name = ${nextName ? nextName : sql`name`},
+                uqc = ${nextUqc !== undefined ? sql`${nextUqc}` : sql`uqc`},
+                decimal_places = ${
+                  input.decimalPlaces !== undefined && !isUsed
+                    ? input.decimalPlaces
+                    : sql`decimal_places`
+                },
+                updated_at = NOW()
+            WHERE company_id = ${scope.companyId}::uuid AND id = ${unitId}::uuid
+          `);
           await writeAudit(tx, scope, {
             action: "update",
             entityType: "unit",
@@ -1748,7 +1820,8 @@ export function createStockMasters(): StockMasters {
     async listGodowns(scope) {
       return withTenantTx(pgClient, scope.companyId, scope.userId, (tx) =>
         tx.execute<GodownRow>(sql`
-          SELECT g.id, g.name, g.parent_name AS "parentName",
+          SELECT g.id, g.name, g.code, g.address, g.state_code AS "stateCode",
+                 g.parent_name AS "parentName",
                  (SELECT COUNT(*) FROM stock_movement m
                    WHERE m.company_id = g.company_id AND m.godown_id = g.id)::int
                  AS "usageCount"
@@ -1762,20 +1835,24 @@ export function createStockMasters(): StockMasters {
     async createGodown(scope, input) {
       const name = input.name.trim();
       if (!name) throw new Error("Give the godown a name.");
+      const code = input.code?.trim() || null;
+      const address = input.address?.trim() || null;
+      const stateCode = input.stateCode?.trim() || null;
+      if (stateCode && !/^\d{2}$/.test(stateCode)) {
+        throw new Error("Godown state code must be a valid 2-digit GST code.");
+      }
+      const parentName = input.parentName?.trim() || null;
+
       const row = await withTenantTx(
         pgClient,
         scope.companyId,
         scope.userId,
         async (tx) => {
-          const created = await tx.execute<{
-            id: string;
-            name: string;
-            parentName: string | null;
-            usageCount: number;
-          }>(sql`
-            INSERT INTO godown (company_id, name, parent_name)
-            VALUES (${scope.companyId}::uuid, ${name}, ${input.parentName ?? null})
-            RETURNING id, name, parent_name AS "parentName", 0 AS "usageCount"
+          const created = await tx.execute<GodownRow>(sql`
+            INSERT INTO godown (company_id, name, code, address, state_code, parent_name)
+            VALUES (${scope.companyId}::uuid, ${name}, ${code}, ${address}, ${stateCode}, ${parentName})
+            RETURNING id, name, code, address, state_code AS "stateCode",
+                      parent_name AS "parentName", 0 AS "usageCount"
           `);
           // Auto-enable multi_godown_enabled when a company creates its 2nd+ godown
           const gdCount = await tx.execute<{ cnt: number }>(sql`
@@ -1804,12 +1881,62 @@ export function createStockMasters(): StockMasters {
             action: "create",
             entityType: "godown",
             entityId: one(created, "The record").id,
-            changes: { after: { name } },
+            changes: { after: { name, code, stateCode } },
           });
           return one(created, "The record");
         },
       );
       return row;
+    },
+
+    async updateGodown(scope, godownId, input) {
+      if (input.name !== undefined && !input.name.trim()) {
+        throw new Error("Give the godown a name.");
+      }
+      const nextState =
+        input.stateCode === undefined
+          ? undefined
+          : input.stateCode?.trim() || null;
+      if (nextState && !/^\d{2}$/.test(nextState)) {
+        throw new Error("Godown state code must be a valid 2-digit GST code.");
+      }
+      return withTenantTx(
+        pgClient,
+        scope.companyId,
+        scope.userId,
+        async (tx) => {
+          const [locked] = await tx.execute<{ id: string }>(sql`
+            SELECT id::text FROM godown
+            WHERE company_id = ${scope.companyId}::uuid AND id = ${godownId}::uuid
+            FOR UPDATE
+          `);
+          if (!locked) throw new Error("Godown not found.");
+
+          const updated = await tx.execute<GodownRow>(sql`
+            UPDATE godown
+            SET
+              name = ${input.name !== undefined ? input.name.trim() : sql`name`},
+              parent_name = ${input.parentName !== undefined ? input.parentName?.trim() || null : sql`parent_name`},
+              code = ${input.code !== undefined ? input.code?.trim() || null : sql`code`},
+              address = ${input.address !== undefined ? input.address?.trim() || null : sql`address`},
+              state_code = ${nextState !== undefined ? sql`${nextState}` : sql`state_code`},
+              updated_at = NOW()
+            WHERE company_id = ${scope.companyId}::uuid AND id = ${godownId}::uuid
+            RETURNING id, name, code, address, state_code AS "stateCode",
+                      parent_name AS "parentName",
+                      (SELECT COUNT(*) FROM stock_movement m
+                        WHERE m.company_id = godown.company_id AND m.godown_id = godown.id)::int
+                      AS "usageCount"
+          `);
+          await writeAudit(tx, scope, {
+            action: "update",
+            entityType: "godown",
+            entityId: godownId,
+            changes: { after: input },
+          });
+          return one(updated, "Godown");
+        },
+      );
     },
 
     async deleteGodown(scope, godownId) {
@@ -1868,7 +1995,8 @@ export function createStockMasters(): StockMasters {
       return withTenantTx(pgClient, scope.companyId, scope.userId, (tx) =>
         tx.execute<StockGroupRow>(sql`
           SELECT gr.id, gr.name, gr.parent_id AS "parentId",
-                 gr.parent_name AS "parentName", gr.is_primary AS "isPrimary",
+                 gr.parent_name AS "parentName", gr.alias,
+                 gr.is_primary AS "isPrimary",
                  gr.default_cost_centre_id::text AS "defaultCostCentreId",
                  gr.default_profit_centre_id::text AS "defaultProfitCentreId",
                  (SELECT COUNT(*) FROM stock_item i
@@ -1884,6 +2012,7 @@ export function createStockMasters(): StockMasters {
     async createStockGroup(scope, input) {
       const name = input.name.trim();
       if (!name) throw new Error("Give the group a name.");
+      const alias = input.alias?.trim() || null;
       const parent = input.parentId
         ? await withTenantTx(pgClient, scope.companyId, scope.userId, (tx) =>
             tx.execute<{ name: string }>(sql`
@@ -1899,27 +2028,19 @@ export function createStockMasters(): StockMasters {
         scope.companyId,
         scope.userId,
         async (tx) => {
-          const created = await tx.execute<{
-            id: string;
-            name: string;
-            parentId: string | null;
-            parentName: string | null;
-            isPrimary: boolean;
-            defaultCostCentreId: string | null;
-            defaultProfitCentreId: string | null;
-            itemCount: number;
-          }>(sql`
+          const created = await tx.execute<StockGroupRow>(sql`
             INSERT INTO stock_group (
-              company_id, name, parent_id, parent_name,
+              company_id, name, parent_id, parent_name, alias,
               default_cost_centre_id, default_profit_centre_id
             )
             VALUES (${scope.companyId}::uuid, ${name},
                     ${input.parentId ? sql`${input.parentId}::uuid` : sql`NULL`},
                     ${parent[0]?.name ?? null},
+                    ${alias},
                     ${input.defaultCostCentreId ? sql`${input.defaultCostCentreId}::uuid` : sql`NULL`},
                     ${input.defaultProfitCentreId ? sql`${input.defaultProfitCentreId}::uuid` : sql`NULL`})
             RETURNING id, name, parent_id AS "parentId",
-                      parent_name AS "parentName", false AS "isPrimary",
+                      parent_name AS "parentName", alias, false AS "isPrimary",
                       default_cost_centre_id::text AS "defaultCostCentreId",
                       default_profit_centre_id::text AS "defaultProfitCentreId",
                       0 AS "itemCount"
@@ -1928,7 +2049,7 @@ export function createStockMasters(): StockMasters {
             action: "create",
             entityType: "stock_group",
             entityId: one(created, "The record").id,
-            changes: { after: { name } },
+            changes: { after: { name, alias } },
           });
           return one(created, "The record");
         },
@@ -1937,14 +2058,66 @@ export function createStockMasters(): StockMasters {
     },
 
     async updateStockGroup(scope, groupId, input) {
+      if (input.name !== undefined && !input.name.trim()) {
+        throw new Error("Give the group a name.");
+      }
+      if (input.parentId && input.parentId === groupId) {
+        throw new Error("A stock group cannot be its own parent.");
+      }
       return withTenantTx(
         pgClient,
         scope.companyId,
         scope.userId,
         async (tx) => {
+          const [locked] = await tx.execute<{
+            id: string;
+            name: string;
+            is_primary: boolean;
+          }>(sql`
+            SELECT id::text, name, is_primary FROM stock_group
+            WHERE company_id = ${scope.companyId}::uuid AND id = ${groupId}::uuid
+            FOR UPDATE
+          `);
+          if (!locked) throw new Error("Stock group not found.");
+          if (locked.is_primary && input.name && input.name.trim() !== locked.name) {
+            throw new Error("Primary stock group cannot be renamed.");
+          }
+
+          let nextParentName: string | null | undefined;
+          if (input.parentId !== undefined) {
+            if (input.parentId) {
+              const [parentRow] = await tx.execute<{ name: string }>(sql`
+                SELECT name FROM stock_group
+                WHERE company_id = ${scope.companyId}::uuid
+                  AND id = ${input.parentId}::uuid
+                LIMIT 1
+              `);
+              if (!parentRow) throw new Error("Parent stock group not found.");
+              nextParentName = parentRow.name;
+            } else {
+              nextParentName = null;
+            }
+          }
+
           const updated = await tx.execute<StockGroupRow>(sql`
             UPDATE stock_group
             SET
+              name = ${input.name !== undefined ? input.name.trim() : sql`name`},
+              parent_id = ${
+                input.parentId !== undefined
+                  ? input.parentId
+                    ? sql`${input.parentId}::uuid`
+                    : sql`NULL`
+                  : sql`parent_id`
+              },
+              parent_name = ${
+                nextParentName !== undefined ? sql`${nextParentName}` : sql`parent_name`
+              },
+              alias = ${
+                input.alias !== undefined
+                  ? input.alias?.trim() || null
+                  : sql`alias`
+              },
               default_cost_centre_id = ${
                 input.defaultCostCentreId !== undefined
                   ? input.defaultCostCentreId
@@ -1958,11 +2131,12 @@ export function createStockMasters(): StockMasters {
                     ? sql`${input.defaultProfitCentreId}::uuid`
                     : sql`NULL`
                   : sql`default_profit_centre_id`
-              }
+              },
+              updated_at = NOW()
             WHERE company_id = ${scope.companyId}::uuid
               AND id = ${groupId}::uuid
             RETURNING id, name, parent_id AS "parentId",
-                      parent_name AS "parentName", is_primary AS "isPrimary",
+                      parent_name AS "parentName", alias, is_primary AS "isPrimary",
                       default_cost_centre_id::text AS "defaultCostCentreId",
                       default_profit_centre_id::text AS "defaultProfitCentreId",
                       (SELECT COUNT(*) FROM stock_item i
@@ -2041,7 +2215,7 @@ export function createStockMasters(): StockMasters {
     async listStockCategories(scope) {
       return withTenantTx(pgClient, scope.companyId, scope.userId, (tx) =>
         tx.execute<StockCategoryRow>(sql`
-          SELECT sc.id, sc.name,
+          SELECT sc.id, sc.name, sc.parent_name AS "parentName", sc.alias,
                  (SELECT COUNT(*) FROM stock_item i
                    WHERE i.company_id = sc.company_id
                      AND i.stock_category_id = sc.id)::int AS "itemCount"
@@ -2055,30 +2229,70 @@ export function createStockMasters(): StockMasters {
     async createStockCategory(scope, input) {
       const name = input.name.trim();
       if (!name) throw new Error("Give the category a name.");
+      const parentName = input.parentName?.trim() || null;
+      const alias = input.alias?.trim() || null;
       const row = await withTenantTx(
         pgClient,
         scope.companyId,
         scope.userId,
         async (tx) => {
-          const created = await tx.execute<{
-            id: string;
-            name: string;
-          }>(sql`
-            INSERT INTO stock_category (company_id, name)
-            VALUES (${scope.companyId}::uuid, ${name})
-            RETURNING id, name
+          const created = await tx.execute<StockCategoryRow>(sql`
+            INSERT INTO stock_category (company_id, name, parent_name, alias)
+            VALUES (${scope.companyId}::uuid, ${name}, ${parentName}, ${alias})
+            RETURNING id, name, parent_name AS "parentName", alias, 0 AS "itemCount"
           `);
           const item = one(created, "The category");
           await writeAudit(tx, scope, {
             action: "create",
             entityType: "stock_category",
             entityId: item.id,
-            changes: { after: { name } },
+            changes: { after: { name, parentName, alias } },
           });
-          return { id: item.id, name: item.name, itemCount: 0 };
+          return item;
         },
       );
       return row;
+    },
+
+    async updateStockCategory(scope, categoryId, input) {
+      if (input.name !== undefined && !input.name.trim()) {
+        throw new Error("Give the category a name.");
+      }
+      return withTenantTx(
+        pgClient,
+        scope.companyId,
+        scope.userId,
+        async (tx) => {
+          const [locked] = await tx.execute<{ id: string }>(sql`
+            SELECT id::text FROM stock_category
+            WHERE company_id = ${scope.companyId}::uuid AND id = ${categoryId}::uuid
+            FOR UPDATE
+          `);
+          if (!locked) throw new Error("Stock category not found.");
+
+          const updated = await tx.execute<StockCategoryRow>(sql`
+            UPDATE stock_category
+            SET
+              name = ${input.name !== undefined ? input.name.trim() : sql`name`},
+              parent_name = ${input.parentName !== undefined ? input.parentName?.trim() || null : sql`parent_name`},
+              alias = ${input.alias !== undefined ? input.alias?.trim() || null : sql`alias`},
+              updated_at = NOW()
+            WHERE company_id = ${scope.companyId}::uuid
+              AND id = ${categoryId}::uuid
+            RETURNING id, name, parent_name AS "parentName", alias,
+                      (SELECT COUNT(*) FROM stock_item i
+                       WHERE i.company_id = stock_category.company_id
+                         AND i.stock_category_id = stock_category.id)::int AS "itemCount"
+          `);
+          await writeAudit(tx, scope, {
+            action: "update",
+            entityType: "stock_category",
+            entityId: categoryId,
+            changes: { after: input },
+          });
+          return one(updated, "Stock category");
+        },
+      );
     },
 
     async deleteStockCategory(scope, categoryId) {

@@ -72,6 +72,12 @@ export function AppFrame({
         initialNavFavorites?.preferences.gotoShortcutsEnabled ?? true
       }
       cpcEnabled={initialTenant?.costProfitCentresEnabled ?? false}
+      multiGodownEnabled={initialTenant?.multiGodownEnabled ?? false}
+      gstRegistrationType={initialTenant?.gstRegistrationType ?? null}
+      businessType={initialTenant?.businessType ?? null}
+      constitutionOther={initialTenant?.constitutionOther ?? null}
+      numberFormat={initialTenant?.numberFormat ?? "indian"}
+      currency={initialTenant?.currency ?? "INR"}
       companyHandle={initialTenant?.handle ?? null}
     >
       <DashboardDrawerProvider>

@@ -5,6 +5,14 @@ import { useRouter } from "next/navigation";
 import { useTable, type ColumnDef } from "@tanstack/react-table";
 import { formatDate } from "@indisoftpro/i18n";
 import type { TaxRateRecord } from "@indisoftpro/services/gst";
+import {
+  AlertDialog,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogPopup,
+  AlertDialogTitle,
+} from "@indisoftpro/ui/components/ui/alert-dialog";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import {
   DataGrid,
@@ -30,10 +38,14 @@ import { Switch } from "@indisoftpro/ui/components/ui/switch";
 import {
   AlertTriangleIcon,
   CheckCircle2Icon,
+  EditIcon,
   PlusIcon,
+  TrashIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import {
   addTaxRateAction,
+  deleteTaxRateAction,
+  updateTaxRateAction,
   verifyTaxRateAction,
 } from "@/app/(shell)/gst/actions";
 
@@ -56,6 +68,8 @@ export function RatesScreen({
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [form, setForm] = useState(EMPTY);
+  const [editingRate, setEditingRate] = useState<TaxRateRecord | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<TaxRateRecord | null>(null);
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -183,6 +197,49 @@ export function RatesScreen({
         ),
         enableSorting: false,
       },
+      {
+        id: "actions",
+        header: "",
+        meta: { headerClassName: "text-right", cellClassName: "text-right" },
+        enableSorting: false,
+        cell: ({ row }) =>
+          canWrite ? (
+            <div className="flex items-center justify-end gap-1">
+              <Button
+                type="button"
+                size="icon-xs"
+                variant="ghost"
+                aria-label={`Edit tax rate ${row.original.label}`}
+                disabled={pending}
+                onClick={() => {
+                  setError(null);
+                  setEditingRate(row.original);
+                  setForm({
+                    label: row.original.label,
+                    rate: row.original.rate,
+                    cess: row.original.cess,
+                    hsnSac: row.original.hsnSac ?? "",
+                    sourceUrl: row.original.sourceUrl ?? "",
+                    effectiveFrom: row.original.effectiveFrom,
+                  });
+                  setOpen(true);
+                }}
+              >
+                <EditIcon aria-hidden="true" className="size-3.5" />
+              </Button>
+              <Button
+                type="button"
+                size="icon-xs"
+                variant="ghost"
+                aria-label={`Delete tax rate ${row.original.label}`}
+                disabled={pending}
+                onClick={() => setDeleteTarget(row.original)}
+              >
+                <TrashIcon aria-hidden="true" className="size-3.5" />
+              </Button>
+            </div>
+          ) : null,
+      },
     ],
     [canWrite, pending, toggle],
   );
@@ -196,24 +253,51 @@ export function RatesScreen({
   function save() {
     setError(null);
     startTransition(async () => {
-      const result = await addTaxRateAction({
+      const payload = {
         label: form.label.trim(),
         rate: form.rate.trim(),
         cess: form.cess.trim() || "0.00",
         hsnSac: form.hsnSac.trim() || null,
         sourceUrl: form.sourceUrl.trim() || null,
         effectiveFrom: form.effectiveFrom,
-      });
+      };
+      const result = editingRate
+        ? await updateTaxRateAction(editingRate.id, payload)
+        : await addTaxRateAction(payload);
       if (result.ok) {
         setOpen(false);
+        setEditingRate(null);
         setForm(EMPTY);
         setNotice(
-          "The rate was added. Mark it verified once you have checked it.",
+          editingRate
+            ? "Tax rate updated."
+            : "The rate was added. Mark it verified once you have checked it.",
         );
         router.refresh();
       } else {
         setError(result.error);
       }
+    });
+  }
+
+  function confirmDeleteRate() {
+    if (!deleteTarget) return;
+    setError(null);
+    startTransition(async () => {
+      const res = await deleteTaxRateAction(deleteTarget.id);
+      if (!res.ok) {
+        setError(res.error);
+        setDeleteTarget(null);
+        return;
+      }
+      if (res.data.blocked) {
+        setError(res.data.reason ?? "This tax rate is currently in use.");
+        setDeleteTarget(null);
+        return;
+      }
+      setNotice(`Removed "${deleteTarget.label}".`);
+      setDeleteTarget(null);
+      router.refresh();
     });
   }
 
@@ -254,7 +338,16 @@ export function RatesScreen({
             </p>
           </div>
           {canWrite && (
-            <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setEditingRate(null);
+                setForm(EMPTY);
+                setOpen(true);
+              }}
+            >
               <PlusIcon aria-hidden="true" className="size-3.5" />
               Add rate
             </Button>
@@ -280,10 +373,20 @@ export function RatesScreen({
         its effective date on the CBIC notification, then mark it verified.
       </p>
 
-      <Dialog open={open} onOpenChange={setOpen}>
+      <Dialog
+        open={open}
+        onOpenChange={(next) => {
+          if (!pending && !next) {
+            setOpen(false);
+            setEditingRate(null);
+          }
+        }}
+      >
         <DialogPopup className="max-w-md">
           <DialogHeader>
-            <DialogTitle>Add a tax rate</DialogTitle>
+            <DialogTitle>
+              {editingRate ? "Edit tax rate" : "Add a tax rate"}
+            </DialogTitle>
             <DialogDescription>
               Record the rate as it appears in the notification. Leave the
               source blank only when you cannot find it.
@@ -366,16 +469,55 @@ export function RatesScreen({
               Close
             </Button>
             <Button
+              type="button"
               disabled={
                 pending || form.label.trim() === "" || form.rate.trim() === ""
               }
               onClick={save}
             >
-              Save rate
+              {editingRate ? "Save changes" : "Save rate"}
             </Button>
           </DialogFooter>
         </DialogPopup>
       </Dialog>
+
+      <AlertDialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(next) => {
+          if (!pending && !next) setDeleteTarget(null);
+        }}
+      >
+        <AlertDialogPopup>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete {deleteTarget?.label}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Unused tax rates are deleted permanently. Rates referenced by
+              items, vouchers, or GST documents cannot be deleted.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={pending}
+              onClick={() => setDeleteTarget(null)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              size="sm"
+              disabled={pending}
+              loading={pending}
+              onClick={confirmDeleteRate}
+            >
+              Delete rate
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogPopup>
+      </AlertDialog>
     </div>
   );
 }

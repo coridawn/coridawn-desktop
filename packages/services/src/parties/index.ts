@@ -107,6 +107,7 @@ export type PartyRow = {
   creditPeriodDays: number | null;
   defaultCostCentreId?: string | null;
   defaultProfitCentreId?: string | null;
+  billWiseEnabled: boolean;
   notes: string | null;
   /** What is still owed (debtor) or owing (creditor) at the query date. */
   outstanding: Money;
@@ -159,6 +160,7 @@ export interface PartyInput {
   creditPeriodDays?: number | null;
   defaultCostCentreId?: string | null;
   defaultProfitCentreId?: string | null;
+  billWiseEnabled?: boolean;
   notes?: string | null;
 }
 
@@ -226,6 +228,7 @@ type PartySqlRow = {
   credit_period_days: number | null;
   default_cost_centre_id: string | null;
   default_profit_centre_id: string | null;
+  bill_wise_enabled: boolean | null;
   description: string | null;
 };
 
@@ -436,6 +439,7 @@ export function createPartyService(): PartyService {
                a.credit_period_days,
                a.default_cost_centre_id::text,
                a.default_profit_centre_id::text,
+               a.bill_wise_enabled,
                a.description
         FROM account a
         JOIN account_group g ON g.id = a.account_group_id AND g.company_id = a.company_id
@@ -544,6 +548,7 @@ export function createPartyService(): PartyService {
       creditPeriodDays: row.credit_period_days,
       defaultCostCentreId: row.default_cost_centre_id ?? null,
       defaultProfitCentreId: row.default_profit_centre_id ?? null,
+      billWiseEnabled: row.bill_wise_enabled ?? true,
       notes: row.description,
       outstanding: seen?.totalDue ?? ("0.00" as Money),
       overdue: seen?.overdue ?? ("0.00" as Money),
@@ -841,7 +846,7 @@ export function createPartyService(): PartyService {
               ${input.defaultCostCentreId ? sql`${input.defaultCostCentreId}::uuid` : sql`NULL`},
               ${input.defaultProfitCentreId ? sql`${input.defaultProfitCentreId}::uuid` : sql`NULL`},
               ${input.notes?.trim() || null},
-              true
+              ${input.billWiseEnabled ?? true}
             )
             RETURNING id
           `);
@@ -995,6 +1000,7 @@ export function createPartyService(): PartyService {
                   : sql`NULL`
             },
             description = ${input.notes ?? row.description},
+            bill_wise_enabled = ${input.billWiseEnabled ?? row.bill_wise_enabled ?? true},
             updated_at = NOW()
           WHERE company_id = ${scope.companyId}::uuid AND id = ${accountId}::uuid
         `);

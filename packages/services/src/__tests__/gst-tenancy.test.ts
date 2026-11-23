@@ -146,6 +146,8 @@ describe("cross-company denial on the GST tables", () => {
       ewayApplicable: false,
       ewayThreshold: null,
       thresholdSource: null,
+      tdsDeductorTan: null,
+      tcsCollectorPan: null,
     });
   });
 

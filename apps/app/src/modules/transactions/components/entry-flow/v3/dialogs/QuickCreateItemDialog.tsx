@@ -18,6 +18,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@indisoftpro/ui/components/ui/select";
+import { Switch } from "@indisoftpro/ui/components/ui/switch";
 import {
   PackageIcon,
   FileTextIcon,
@@ -32,7 +33,10 @@ import {
   createEmptyOpeningRow,
   type GodownOpeningRow,
 } from "@/components/patterns/godown-opening-stock-grid";
-import type { StockItemOption } from "@/app/(shell)/vouchers/actions";
+import type {
+  StockItemOption,
+  UnitOption,
+} from "@/app/(shell)/vouchers/actions";
 import { quickCreateItemAction } from "@/app/(shell)/vouchers/actions";
 
 export interface QuickCreateItemDialogProps {
@@ -40,6 +44,8 @@ export interface QuickCreateItemDialogProps {
   onOpenChange: (open: boolean) => void;
   initialName?: string;
   godowns?: ReadonlyArray<{ id: string; name: string }>;
+  units?: ReadonlyArray<UnitOption>;
+  multiGodownEnabled?: boolean;
   onItemCreated: (item: StockItemOption) => void;
 }
 
@@ -86,12 +92,19 @@ export function QuickCreateItemDialog({
   onOpenChange,
   initialName = "",
   godowns = [],
+  units = [],
+  multiGodownEnabled,
   onItemCreated,
 }: QuickCreateItemDialogProps) {
-  const isMultiGodown = godowns.length > 1;
+  const isMultiGodown = multiGodownEnabled ?? godowns.length > 1;
   const [itemType, setItemType] = React.useState<"stock" | "service">("stock");
   const [name, setName] = React.useState(initialName);
   const [unit, setUnit] = React.useState("Nos");
+  const [selectedUnitId, setSelectedUnitId] = React.useState<string | null>(
+    null,
+  );
+  const [allowNegativeStock, setAllowNegativeStock] = React.useState(false);
+  const [isBatchWise, setIsBatchWise] = React.useState(false);
   const [sellingPrice, setSellingPrice] = React.useState("");
   const [standardCost, setStandardCost] = React.useState("");
   const [gstRate, setGstRate] = React.useState("18");
@@ -105,13 +118,41 @@ export function QuickCreateItemDialog({
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
 
+  const availableUnits = React.useMemo(() => {
+    const fallback =
+      itemType === "stock" ? COMMON_UNITS_GOODS : COMMON_UNITS_SERVICE;
+    if (units.length === 0) {
+      return fallback.map((u) => ({
+        value: u.value,
+        label: u.label,
+        unitId: null as string | null,
+        symbol: u.value,
+      }));
+    }
+    return units.map((u) => {
+      const sym = (u.symbol ?? u.name).trim();
+      return {
+        value: sym,
+        label: u.uqc ? `${sym} (${u.name} · ${u.uqc})` : `${sym} (${u.name})`,
+        unitId: u.id,
+        symbol: sym,
+      };
+    });
+  }, [units, itemType]);
+
   React.useEffect(() => {
     if (open) {
       setName(initialName);
       setHasCustomHsn(false);
       const isServ = itemType === "service";
-      const nextUnit = isServ ? "Hrs" : "Nos";
+      const preferredSymbol = isServ ? "Hrs" : "Nos";
+      const matched =
+        availableUnits.find(
+          (u) => u.symbol.toLowerCase() === preferredSymbol.toLowerCase(),
+        ) ?? availableUnits[0];
+      const nextUnit = matched?.symbol ?? preferredSymbol;
       setUnit(nextUnit);
+      setSelectedUnitId(matched?.unitId ?? null);
       const suggested = getTopHsnSuggestion(initialName, nextUnit, isServ);
       if (suggested) {
         setHsnSac(suggested.code);
@@ -119,7 +160,7 @@ export function QuickCreateItemDialog({
       }
       setErrorMessage(null);
     }
-  }, [open, initialName, itemType]);
+  }, [open, initialName, itemType, availableUnits]);
 
   const handleNameChange = (nextName: string) => {
     setName(nextName);
@@ -201,11 +242,15 @@ export function QuickCreateItemDialog({
       const res = await quickCreateItemAction({
         name: name.trim(),
         itemType,
+        unitId: selectedUnitId,
         baseUnit: unit,
         sellingPrice: sellingPrice.trim() || undefined,
         standardCost: standardCost.trim() || undefined,
         gstRate,
         hsnSac: hsnSac.trim() || undefined,
+        allowNegativeStock:
+          itemType === "stock" ? allowNegativeStock : false,
+        isBatchWise: itemType === "stock" ? isBatchWise : false,
         openingBalances:
           positiveOpeningRows.length > 0
             ? positiveOpeningRows.map((r) => ({
@@ -312,21 +357,25 @@ export function QuickCreateItemDialog({
                   Unit of measurement
                 </Label>
                 <Select
-                  items={(itemType === "stock"
-                    ? COMMON_UNITS_GOODS
-                    : COMMON_UNITS_SERVICE
-                  ).map((u) => ({ value: u.value, label: u.label }))}
+                  items={availableUnits.map((u) => ({
+                    value: u.value,
+                    label: u.label,
+                  }))}
                   value={unit}
-                  onValueChange={(val) => setUnit(val ?? "Nos")}
+                  onValueChange={(val) => {
+                    const nextVal = val ?? "Nos";
+                    setUnit(nextVal);
+                    const found = availableUnits.find(
+                      (u) => u.value === nextVal,
+                    );
+                    setSelectedUnitId(found?.unitId ?? null);
+                  }}
                 >
                   <SelectTrigger id="item-unit" className="h-9 text-xs">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {(itemType === "stock"
-                      ? COMMON_UNITS_GOODS
-                      : COMMON_UNITS_SERVICE
-                    ).map((u) => (
+                    {availableUnits.map((u) => (
                       <SelectItem key={u.value} value={u.value}>
                         {u.label}
                       </SelectItem>
@@ -440,17 +489,47 @@ export function QuickCreateItemDialog({
               </div>
             </div>
 
-            {/* Opening stock (goods only) */}
+            {/* Opening stock & tracking flags (goods only) */}
             {itemType === "stock" && (
-              <div className="rounded-lg border border-border/70 p-3 bg-muted/20">
-                <GodownOpeningStockGrid
-                  godowns={godowns}
-                  rows={openingRows}
-                  onChange={setOpeningRows}
-                  defaultRate={standardCost.trim()}
-                  unitLabel={unit}
-                  compact
-                />
+              <div className="flex flex-col gap-3">
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <div className="flex items-center justify-between gap-2 rounded-lg border border-border/70 px-3 py-2">
+                    <Label
+                      htmlFor="quick-item-batch"
+                      className="cursor-pointer text-xs font-medium"
+                    >
+                      Track batches &amp; expiry
+                    </Label>
+                    <Switch
+                      id="quick-item-batch"
+                      checked={isBatchWise}
+                      onCheckedChange={setIsBatchWise}
+                    />
+                  </div>
+                  <div className="flex items-center justify-between gap-2 rounded-lg border border-border/70 px-3 py-2">
+                    <Label
+                      htmlFor="quick-item-neg-stock"
+                      className="cursor-pointer text-xs font-medium"
+                    >
+                      Allow negative stock
+                    </Label>
+                    <Switch
+                      id="quick-item-neg-stock"
+                      checked={allowNegativeStock}
+                      onCheckedChange={setAllowNegativeStock}
+                    />
+                  </div>
+                </div>
+                <div className="rounded-lg border border-border/70 p-3 bg-muted/20">
+                  <GodownOpeningStockGrid
+                    godowns={godowns}
+                    rows={openingRows}
+                    onChange={setOpeningRows}
+                    defaultRate={standardCost.trim()}
+                    unitLabel={unit}
+                    compact
+                  />
+                </div>
               </div>
             )}
 

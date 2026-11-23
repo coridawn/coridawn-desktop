@@ -207,6 +207,53 @@ export function BillWiseSettingsCard({
             }
           />
         </div>
+
+        <div className="flex items-center justify-between gap-2 rounded-lg border border-border p-3 sm:col-span-2">
+          <div className="flex flex-col gap-1">
+            <Label htmlFor="bw-reminder-enabled" className="cursor-pointer">
+              Payment due reminders
+            </Label>
+            <span className="text-xs text-muted-foreground">
+              Prepare reminder drafts for upcoming or overdue invoices.
+            </span>
+          </div>
+          <div className="flex items-center gap-3">
+            {form.reminderEnabled && (
+              <div className="flex items-center gap-1.5">
+                <Label
+                  htmlFor="bw-reminder-days"
+                  className="text-xs text-muted-foreground whitespace-nowrap"
+                >
+                  Days before due
+                </Label>
+                <Input
+                  id="bw-reminder-days"
+                  type="number"
+                  min={0}
+                  max={60}
+                  className="w-20 tabular-nums"
+                  value={String(form.reminderDaysBeforeDue)}
+                  onChange={(e) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      reminderDaysBeforeDue: Math.max(
+                        0,
+                        Number(e.target.value) || 0,
+                      ),
+                    }))
+                  }
+                />
+              </div>
+            )}
+            <Switch
+              id="bw-reminder-enabled"
+              checked={form.reminderEnabled}
+              onCheckedChange={(chk) =>
+                setForm((prev) => ({ ...prev, reminderEnabled: chk }))
+              }
+            />
+          </div>
+        </div>
       </FramePanel>
     </Frame>
   );

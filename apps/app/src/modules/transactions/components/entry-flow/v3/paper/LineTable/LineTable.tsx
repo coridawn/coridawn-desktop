@@ -52,6 +52,7 @@ import {
   getStockItemOptionState,
   getStockItemSelection,
 } from "./stock-item-options";
+import { Input } from "@indisoftpro/ui/components/ui/input";
 
 export interface LineTableProps {
   lines: FlowLine[];
@@ -613,6 +614,37 @@ export function LineTable({
                               <span>Service Item</span>
                             </>
                           )}
+                        </div>
+                      )}
+
+                      {(selectedItem?.isBatchWise ||
+                        Boolean(line.batchName) ||
+                        Boolean(line.expiryDate)) && (
+                        <div className="mt-1 grid grid-cols-2 gap-1.5 voucher-no-print">
+                          <Input
+                            size="sm"
+                            aria-label={`Line ${idx + 1} batch number`}
+                            placeholder="Batch / Lot #"
+                            value={line.batchName ?? ""}
+                            onChange={(e) =>
+                              handleUpdateLine(idx, {
+                                batchName: e.target.value || null,
+                              })
+                            }
+                            className="h-7 text-xs tabular-nums"
+                          />
+                          <Input
+                            size="sm"
+                            type="date"
+                            aria-label={`Line ${idx + 1} expiry date`}
+                            value={line.expiryDate ?? ""}
+                            onChange={(e) =>
+                              handleUpdateLine(idx, {
+                                expiryDate: e.target.value || null,
+                              })
+                            }
+                            className="h-7 text-xs tabular-nums"
+                          />
                         </div>
                       )}
 

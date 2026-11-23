@@ -52,8 +52,43 @@ export interface MovementRow {
   poNumber?: string | null;
   grnId?: string | null;
   grnNumber?: string | null;
+  batchName?: string | null;
+  expiryDate?: string | null;
+  serialNumber?: string | null;
   referenceNote?: string | null;
   displayLabel?: string;
+}
+
+export interface BatchExpiryRow {
+  stockItemId: string;
+  stockItemName: string;
+  unitSymbol: string | null;
+  godownId: string | null;
+  godownName: string | null;
+  batchName: string | null;
+  expiryDate: string | null;
+  quantity: Quantity;
+  value: Money;
+  daysToExpiry: number | null;
+  status: "expired" | "expiring_soon" | "active" | "no_expiry";
+}
+
+export interface StockAgingRow {
+  stockItemId: string;
+  stockItemName: string;
+  unitSymbol: string | null;
+  godownId: string | null;
+  godownName: string | null;
+  totalQuantity: Quantity;
+  totalValue: Money;
+  bucket0To30Qty: Quantity;
+  bucket0To30Val: Money;
+  bucket31To60Qty: Quantity;
+  bucket31To60Val: Money;
+  bucket61To90Qty: Quantity;
+  bucket61To90Val: Money;
+  bucketOver90Qty: Quantity;
+  bucketOver90Val: Money;
 }
 
 export interface ItemMovementRow extends MovementRow {
@@ -110,6 +145,29 @@ export interface StockValuation {
     stockItemId: string,
     options?: { from?: IsoDate; to?: IsoDate },
   ): Promise<ItemMovementRow[]>;
+  listStockMovements(
+    scope: ReportScope,
+    options?: {
+      from?: IsoDate;
+      to?: IsoDate;
+      stockItemId?: string;
+      godownId?: string | null;
+      limit?: number;
+    },
+  ): Promise<MovementRow[]>;
+  listBatchExpirySummary(
+    scope: ReportScope,
+    options?: {
+      asOf?: IsoDate;
+      stockItemId?: string;
+      godownId?: string | null;
+      expiringWithinDays?: number;
+    },
+  ): Promise<BatchExpiryRow[]>;
+  listStockAging(
+    scope: ReportScope,
+    options?: { asOf?: IsoDate; godownId?: string | null; splitByGodown?: boolean },
+  ): Promise<StockAgingRow[]>;
   /** Stock value against the stock-in-hand ledger balance at the same date. */
   reconcile(
     scope: ReportScope,
@@ -243,6 +301,9 @@ type RawMovement = {
   po_number: string | null;
   grn_id: string | null;
   grn_number: string | null;
+  batch_name?: string | null;
+  expiry_date?: string | null;
+  serial_number?: string | null;
   reference_note: string | null;
 };
 
@@ -349,7 +410,9 @@ export function createStockValuation(): StockValuation {
                    m.value::text, m.occurred_on::text, m.voucher_id,
                    v.voucher_number,
                    m.purchase_order_id::text, po.po_number,
-                   m.grn_id::text, grn.grn_number, m.reference_note
+                   m.grn_id::text, grn.grn_number,
+                   m.batch_name, m.expiry_date::text, m.serial_number,
+                   m.reference_note
             FROM stock_movement m
               JOIN stock_item i ON i.id = m.stock_item_id
               LEFT JOIN godown g ON g.id = m.godown_id
@@ -415,6 +478,9 @@ export function createStockValuation(): StockValuation {
           poNumber: row.po_number,
           grnId: row.grn_id,
           grnNumber: row.grn_number,
+          batchName: row.batch_name ?? null,
+          expiryDate: row.expiry_date ?? null,
+          serialNumber: row.serial_number ?? null,
           referenceNote: row.reference_note,
           displayLabel,
           unitSymbol: row.unit_symbol,
@@ -423,6 +489,282 @@ export function createStockValuation(): StockValuation {
         });
       }
       return history;
+    },
+
+    async listStockMovements(scope, options) {
+      const from = options?.from;
+      const to = options?.to ?? scope.period.to;
+      const limit = Math.min(Math.max(options?.limit ?? 500, 1), 2000);
+      const itemFilter = options?.stockItemId
+        ? sql`AND m.stock_item_id = ${options.stockItemId}::uuid`
+        : sql``;
+      const godownFilter =
+        options?.godownId === undefined
+          ? sql``
+          : options.godownId === null
+            ? sql`AND m.godown_id IS NULL`
+            : sql`AND m.godown_id = ${options.godownId}::uuid`;
+      const rows = await withTenantTx(
+        pgClient,
+        scope.companyId,
+        scope.userId,
+        (tx) =>
+          tx.execute<RawMovement & { unit_symbol: string | null }>(sql`
+            SELECT m.id, m.stock_item_id, i.name AS stock_item_name,
+                   m.godown_id, g.name AS godown_name, u.symbol AS unit_symbol,
+                   m.direction, m.kind, m.quantity::text, m.rate::text,
+                   m.value::text, m.occurred_on::text, m.voucher_id,
+                   v.voucher_number,
+                   m.purchase_order_id::text, po.po_number,
+                   m.grn_id::text, grn.grn_number,
+                   m.batch_name, m.expiry_date::text, m.serial_number,
+                   m.reference_note
+            FROM stock_movement m
+              JOIN stock_item i ON i.id = m.stock_item_id
+              LEFT JOIN godown g ON g.id = m.godown_id
+              LEFT JOIN unit u ON u.id = i.unit_id
+              LEFT JOIN voucher v ON v.id = m.voucher_id
+              LEFT JOIN purchase_order po ON po.id = m.purchase_order_id
+              LEFT JOIN goods_receipt_note grn ON grn.id = m.grn_id
+            WHERE m.company_id = ${scope.companyId}::uuid
+              ${from ? sql`AND m.occurred_on >= ${from}` : sql``}
+              AND m.occurred_on <= ${to}
+              ${itemFilter}
+              ${godownFilter}
+            ORDER BY m.occurred_on DESC, m.created_at DESC, m.id DESC
+            LIMIT ${limit}
+          `),
+      );
+      return rows.map((row) => ({
+        id: row.id,
+        stockItemId: row.stock_item_id,
+        stockItemName: row.stock_item_name,
+        godownId: row.godown_id,
+        godownName: row.godown_name,
+        direction: row.direction,
+        kind: row.kind,
+        quantity: asQuantity(new Decimal(row.quantity)),
+        rate: row.rate,
+        value: asMoney(new Decimal(row.value)),
+        occurredOn: row.occurred_on as IsoDate,
+        voucherId: row.voucher_id,
+        voucherNumber: row.voucher_number,
+        purchaseOrderId: row.purchase_order_id,
+        poNumber: row.po_number,
+        grnId: row.grn_id,
+        grnNumber: row.grn_number,
+        batchName: row.batch_name ?? null,
+        expiryDate: row.expiry_date ?? null,
+        serialNumber: row.serial_number ?? null,
+        referenceNote: row.reference_note,
+      }));
+    },
+
+    async listBatchExpirySummary(scope, options) {
+      const asOf = options?.asOf ?? scope.period.to;
+      const soonDays = options?.expiringWithinDays ?? 30;
+      const itemFilter = options?.stockItemId
+        ? sql`AND m.stock_item_id = ${options.stockItemId}::uuid`
+        : sql``;
+      const godownFilter =
+        options?.godownId === undefined
+          ? sql``
+          : options.godownId === null
+            ? sql`AND m.godown_id IS NULL`
+            : sql`AND m.godown_id = ${options.godownId}::uuid`;
+      const rows = await withTenantTx(
+        pgClient,
+        scope.companyId,
+        scope.userId,
+        (tx) =>
+          tx.execute<{
+            stock_item_id: string;
+            stock_item_name: string;
+            unit_symbol: string | null;
+            godown_id: string | null;
+            godown_name: string | null;
+            batch_name: string | null;
+            expiry_date: string | null;
+            qty: string;
+            val: string;
+            days_to_expiry: number | null;
+          }>(sql`
+            SELECT m.stock_item_id,
+                   i.name AS stock_item_name,
+                   u.symbol AS unit_symbol,
+                   m.godown_id,
+                   g.name AS godown_name,
+                   m.batch_name,
+                   m.expiry_date::text AS expiry_date,
+                   SUM(CASE WHEN m.direction = 'in' THEN m.quantity ELSE -m.quantity END)::text AS qty,
+                   SUM(CASE WHEN m.direction = 'in' THEN m.value ELSE -m.value END)::text AS val,
+                   CASE
+                     WHEN m.expiry_date IS NULL THEN NULL
+                     ELSE (m.expiry_date - ${asOf}::date)::int
+                   END AS days_to_expiry
+            FROM stock_movement m
+              JOIN stock_item i ON i.id = m.stock_item_id
+              LEFT JOIN godown g ON g.id = m.godown_id
+              LEFT JOIN unit u ON u.id = i.unit_id
+            WHERE m.company_id = ${scope.companyId}::uuid
+              AND m.occurred_on <= ${asOf}::date
+              AND (i.is_batch_wise = true OR m.batch_name IS NOT NULL OR m.expiry_date IS NOT NULL)
+              ${itemFilter}
+              ${godownFilter}
+            GROUP BY m.stock_item_id, i.name, u.symbol, m.godown_id, g.name,
+                     m.batch_name, m.expiry_date
+            HAVING SUM(CASE WHEN m.direction = 'in' THEN m.quantity ELSE -m.quantity END) <> 0
+            ORDER BY m.expiry_date ASC NULLS LAST, i.name, m.batch_name NULLS LAST
+          `),
+      );
+      return rows.map((row) => {
+        const dte = row.days_to_expiry;
+        const status: BatchExpiryRow["status"] =
+          dte === null
+            ? "no_expiry"
+            : dte < 0
+              ? "expired"
+              : dte <= soonDays
+                ? "expiring_soon"
+                : "active";
+        return {
+          stockItemId: row.stock_item_id,
+          stockItemName: row.stock_item_name,
+          unitSymbol: row.unit_symbol,
+          godownId: row.godown_id,
+          godownName: row.godown_name,
+          batchName: row.batch_name,
+          expiryDate: row.expiry_date,
+          quantity: asQuantity(new Decimal(row.qty)),
+          value: asMoney(new Decimal(row.val)),
+          daysToExpiry: dte,
+          status,
+        };
+      });
+    },
+
+    async listStockAging(scope, options) {
+      const asOf = options?.asOf ?? scope.period.to;
+      const levels = await this.getLevels(scope, {
+        asOf,
+        godownId: options?.godownId,
+        splitByGodown: options?.splitByGodown ?? false,
+      });
+      const positiveLevels = levels.filter((lvl) =>
+        new Decimal(lvl.quantity).gt(0),
+      );
+      if (positiveLevels.length === 0) return [];
+
+      const godownFilter =
+        options?.godownId === undefined
+          ? sql``
+          : options.godownId === null
+            ? sql`AND m.godown_id IS NULL`
+            : sql`AND m.godown_id = ${options.godownId}::uuid`;
+
+      type InflowLayer = {
+        stock_item_id: string;
+        godown_id: string | null;
+        quantity: string;
+        value: string;
+        age_days: number;
+      };
+      const inflows = await withTenantTx(
+        pgClient,
+        scope.companyId,
+        scope.userId,
+        (tx) =>
+          tx.execute<InflowLayer>(sql`
+            SELECT m.stock_item_id,
+                   m.godown_id,
+                   m.quantity::text,
+                   m.value::text,
+                   GREATEST(0, (${asOf}::date - m.occurred_on)::int) AS age_days
+            FROM stock_movement m
+            WHERE m.company_id = ${scope.companyId}::uuid
+              AND m.direction = 'in'
+              AND m.occurred_on <= ${asOf}::date
+              ${godownFilter}
+            ORDER BY m.occurred_on DESC, m.created_at DESC, m.id DESC
+          `),
+      );
+
+      const splitByGodown = Boolean(options?.splitByGodown);
+      const flowsByKey = new Map<string, InflowLayer[]>();
+      for (const flow of inflows) {
+        const key = splitByGodown
+          ? `${flow.stock_item_id}::${flow.godown_id ?? ""}`
+          : flow.stock_item_id;
+        const list = flowsByKey.get(key) ?? [];
+        list.push(flow);
+        flowsByKey.set(key, list);
+      }
+
+      return positiveLevels.map((lvl) => {
+        const key = splitByGodown
+          ? `${lvl.stockItemId}::${lvl.godownId ?? ""}`
+          : lvl.stockItemId;
+        const layers = flowsByKey.get(key) ?? [];
+        let remainingQty = new Decimal(lvl.quantity);
+        let b0Qty = new Decimal(0);
+        let b0Val = new Decimal(0);
+        let b31Qty = new Decimal(0);
+        let b31Val = new Decimal(0);
+        let b61Qty = new Decimal(0);
+        let b61Val = new Decimal(0);
+        let b90Qty = new Decimal(0);
+        let b90Val = new Decimal(0);
+
+        for (const layer of layers) {
+          if (remainingQty.lte(0)) break;
+          const layerQty = new Decimal(layer.quantity);
+          if (layerQty.lte(0)) continue;
+          const takeQty = Decimal.min(remainingQty, layerQty);
+          const layerVal = new Decimal(layer.value);
+          const takeVal = layerQty.eq(takeQty)
+            ? layerVal
+            : layerVal.times(takeQty).div(layerQty);
+          remainingQty = remainingQty.minus(takeQty);
+
+          if (layer.age_days <= 30) {
+            b0Qty = b0Qty.plus(takeQty);
+            b0Val = b0Val.plus(takeVal);
+          } else if (layer.age_days <= 60) {
+            b31Qty = b31Qty.plus(takeQty);
+            b31Val = b31Val.plus(takeVal);
+          } else if (layer.age_days <= 90) {
+            b61Qty = b61Qty.plus(takeQty);
+            b61Val = b61Val.plus(takeVal);
+          } else {
+            b90Qty = b90Qty.plus(takeQty);
+            b90Val = b90Val.plus(takeVal);
+          }
+        }
+
+        if (remainingQty.gt(0)) {
+          const avgRate = new Decimal(lvl.valuationRate);
+          b90Qty = b90Qty.plus(remainingQty);
+          b90Val = b90Val.plus(remainingQty.times(avgRate));
+        }
+
+        return {
+          stockItemId: lvl.stockItemId,
+          stockItemName: lvl.stockItemName,
+          unitSymbol: lvl.unitSymbol,
+          godownId: lvl.godownId,
+          godownName: lvl.godownName,
+          totalQuantity: lvl.quantity,
+          totalValue: lvl.value,
+          bucket0To30Qty: asQuantity(b0Qty),
+          bucket0To30Val: asMoney(b0Val),
+          bucket31To60Qty: asQuantity(b31Qty),
+          bucket31To60Val: asMoney(b31Val),
+          bucket61To90Qty: asQuantity(b61Qty),
+          bucket61To90Val: asMoney(b61Val),
+          bucketOver90Qty: asQuantity(b90Qty),
+          bucketOver90Val: asMoney(b90Val),
+        };
+      });
     },
 
     async reconcile(scope, options) {

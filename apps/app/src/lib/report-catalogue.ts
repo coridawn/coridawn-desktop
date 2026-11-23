@@ -115,6 +115,34 @@ export const reportCatalogue: ReportDefinition[] = [
     group: "Registers",
   },
   {
+    id: "stock-by-godown",
+    name: "Stock by godown",
+    description: "Closing inventory quantities and value split per warehouse.",
+    kind: "table",
+    group: "Registers",
+  },
+  {
+    id: "stock-aging",
+    name: "Stock aging",
+    description: "On-hand stock age buckets (0-30, 31-60, 61-90, 90+ days).",
+    kind: "table",
+    group: "Registers",
+  },
+  {
+    id: "stock-movement-register",
+    name: "Stock movements",
+    description: "Chronological inventory inflows and outflows across godowns.",
+    kind: "table",
+    group: "Registers",
+  },
+  {
+    id: "batch-expiry",
+    name: "Batch & expiry",
+    description: "Batch-wise stock balance, expiry dates, and near-expiry alerts.",
+    kind: "table",
+    group: "Registers",
+  },
+  {
     id: "pending-pos",
     name: "Pending purchase orders",
     description:

@@ -1,0 +1,1122 @@
+"use client";
+
+import { useMemo, useState, useTransition } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useTable, type ColumnDef } from "@tanstack/react-table";
+import { formatDate } from "@indisoftpro/i18n";
+import type {
+  BatchExpiryRow,
+  GodownRow,
+  StockCategoryRow,
+  StockGroupRow,
+  UnitRow,
+} from "@indisoftpro/services/stock";
+import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
+import {
+  AlertDialog,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogPopup,
+  AlertDialogTitle,
+} from "@indisoftpro/ui/components/ui/alert-dialog";
+import { Badge } from "@indisoftpro/ui/components/reui/badge";
+import { Button } from "@indisoftpro/ui/components/ui/button";
+import {
+  Dialog,
+  DialogHeader,
+  DialogPopup,
+  DialogTitle,
+} from "@indisoftpro/ui/components/ui/dialog";
+import {
+  EditIcon,
+  PlusIcon,
+  TrashIcon,
+  WarehouseIcon,
+} from "@indisoftpro/ui/components/ui/icons";
+import { Money } from "@indisoftpro/ui/components/ui/money";
+import { Quantity } from "@indisoftpro/ui/components/ui/quantity";
+import { DataToolbar } from "@indisoftpro/ui/components/patterns/data-toolbar";
+import { SavedViewTabs } from "@indisoftpro/ui/components/patterns/saved-view-tabs";
+import { EmptyState } from "@indisoftpro/ui/components/patterns/states";
+import {
+  DataGrid,
+  DataGridContainer,
+  dataGridFeatures,
+  type DataGridFeatures,
+} from "@indisoftpro/ui/components/reui/data-grid/data-grid";
+import { DataGridScrollArea } from "@indisoftpro/ui/components/reui/data-grid/data-grid-scroll-area";
+import { DataGridTable } from "@indisoftpro/ui/components/reui/data-grid/data-grid-table";
+import { SceneHeader } from "@/components/shell/scene-header";
+import {
+  deleteGodownAction,
+  deleteStockCategoryAction,
+  deleteStockGroupAction,
+  deleteUnitAction,
+  saveGodownAction,
+  saveStockCategoryAction,
+  saveStockGroupAction,
+  saveUnitAction,
+} from "@/app/(shell)/items/actions";
+import { GodownForm } from "@/components/masters/godown-form";
+import { StockCategoryForm } from "@/components/masters/stock-category-form";
+import { StockGroupForm } from "@/components/masters/stock-group-form";
+import { StockUnitForm } from "@/components/masters/stock-unit-form";
+import { RECORD_TABLE_LAYOUT } from "@/lib/record-table-layout";
+
+export type InventoryMasterTab =
+  | "units"
+  | "groups"
+  | "categories"
+  | "godowns"
+  | "batches";
+
+const NAV_TABS: Array<{ id: InventoryMasterTab; label: string; href: string }> = [
+  { id: "units", label: "Units", href: "/inventory/units" },
+  { id: "groups", label: "Stock groups", href: "/inventory/groups" },
+  { id: "categories", label: "Categories", href: "/inventory/categories" },
+  { id: "godowns", label: "Godowns", href: "/inventory/godowns" },
+  { id: "batches", label: "Batch & expiry", href: "/inventory/batches" },
+];
+
+export interface MastersWorkspaceProps {
+  activeTab: InventoryMasterTab;
+  canWrite: boolean;
+  companyStateCode?: string | null;
+  units?: UnitRow[];
+  groups?: StockGroupRow[];
+  categories?: StockCategoryRow[];
+  godowns?: GodownRow[];
+  batches?: BatchExpiryRow[];
+  asOf?: string;
+}
+
+export function MastersWorkspace({
+  activeTab,
+  canWrite,
+  companyStateCode,
+  units = [],
+  groups = [],
+  categories = [],
+  godowns = [],
+  batches = [],
+  asOf,
+}: MastersWorkspaceProps) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [search, setSearch] = useState("");
+  const [batchFilter, setBatchFilter] = useState<string>("all");
+  const [error, setError] = useState<string | null>(null);
+  const [formOpen, setFormOpen] = useState(false);
+  const [editingUnit, setEditingUnit] = useState<UnitRow | null>(null);
+  const [editingGroup, setEditingGroup] = useState<StockGroupRow | null>(null);
+  const [editingCategory, setEditingCategory] =
+    useState<StockCategoryRow | null>(null);
+  const [editingGodown, setEditingGodown] = useState<GodownRow | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<{
+    id: string;
+    name: string;
+  } | null>(null);
+
+  const openCreate = () => {
+    setError(null);
+    setEditingUnit(null);
+    setEditingGroup(null);
+    setEditingCategory(null);
+    setEditingGodown(null);
+    setFormOpen(true);
+  };
+
+  const confirmDelete = () => {
+    if (!deleteTarget) return;
+    setError(null);
+    startTransition(async () => {
+      const actionMap = {
+        units: () => deleteUnitAction(deleteTarget.id),
+        groups: () => deleteStockGroupAction(deleteTarget.id),
+        categories: () => deleteStockCategoryAction(deleteTarget.id),
+        godowns: () => deleteGodownAction(deleteTarget.id),
+      };
+      const fn =
+        activeTab === "batches"
+          ? null
+          : actionMap[activeTab];
+      if (!fn) return;
+      const res = await fn();
+      if (!res.ok) {
+        setError(res.error);
+        setDeleteTarget(null);
+        return;
+      }
+      if (res.data.blocked) {
+        setError(res.data.reason ?? "This master is currently in use.");
+        setDeleteTarget(null);
+        return;
+      }
+      setDeleteTarget(null);
+      router.refresh();
+    });
+  };
+
+  const query = search.trim().toLowerCase();
+
+  const filteredUnits = useMemo(
+    () =>
+      units.filter(
+        (u) =>
+          !query ||
+          u.name.toLowerCase().includes(query) ||
+          (u.symbol ?? "").toLowerCase().includes(query) ||
+          (u.uqc ?? "").toLowerCase().includes(query),
+      ),
+    [units, query],
+  );
+
+  const filteredGroups = useMemo(
+    () =>
+      groups.filter(
+        (g) =>
+          !query ||
+          g.name.toLowerCase().includes(query) ||
+          (g.parentName ?? "").toLowerCase().includes(query) ||
+          (g.alias ?? "").toLowerCase().includes(query),
+      ),
+    [groups, query],
+  );
+
+  const filteredCategories = useMemo(
+    () =>
+      categories.filter(
+        (c) =>
+          !query ||
+          c.name.toLowerCase().includes(query) ||
+          (c.parentName ?? "").toLowerCase().includes(query) ||
+          (c.alias ?? "").toLowerCase().includes(query),
+      ),
+    [categories, query],
+  );
+
+  const filteredGodowns = useMemo(
+    () =>
+      godowns.filter(
+        (g) =>
+          !query ||
+          g.name.toLowerCase().includes(query) ||
+          (g.code ?? "").toLowerCase().includes(query) ||
+          (g.address ?? "").toLowerCase().includes(query),
+      ),
+    [godowns, query],
+  );
+
+  const filteredBatches = useMemo(
+    () =>
+      batches.filter((b) => {
+        if (batchFilter === "expired" && b.status !== "expired") return false;
+        if (batchFilter === "expiring" && b.status !== "expiring_soon")
+          return false;
+        if (!query) return true;
+        return (
+          b.stockItemName.toLowerCase().includes(query) ||
+          (b.batchName ?? "").toLowerCase().includes(query) ||
+          (b.godownName ?? "").toLowerCase().includes(query)
+        );
+      }),
+    [batches, batchFilter, query],
+  );
+
+  const unitColumns = useMemo<ColumnDef<DataGridFeatures, UnitRow, unknown>[]>(
+    () => [
+      {
+        id: "name",
+        accessorFn: (u) => u.name,
+        header: "Unit name",
+        cell: ({ row }) => (
+          <span className="font-medium text-foreground">{row.original.name}</span>
+        ),
+      },
+      {
+        id: "symbol",
+        accessorFn: (u) => u.symbol ?? "",
+        header: "Symbol",
+        cell: ({ row }) => <span>{row.original.symbol ?? "—"}</span>,
+      },
+      {
+        id: "uqc",
+        accessorFn: (u) => u.uqc ?? "",
+        header: "GST UQC",
+        cell: ({ row }) => (
+          <Badge variant="outline">{row.original.uqc ?? "OTH"}</Badge>
+        ),
+      },
+      {
+        id: "type",
+        accessorFn: (u) => (u.isSimple ? "Simple" : "Compound"),
+        header: "Type",
+        cell: ({ row }) =>
+          row.original.isSimple ? (
+            <span className="text-muted-foreground">Simple</span>
+          ) : (
+            <span className="text-foreground">
+              1 {row.original.baseUnit} = {row.original.conversion}{" "}
+              {row.original.additionalUnit}
+            </span>
+          ),
+      },
+      {
+        id: "dp",
+        accessorFn: (u) => u.decimalPlaces,
+        header: "Decimals",
+        meta: { headerClassName: "text-right", cellClassName: "text-right tabular-nums" },
+        cell: ({ row }) => <span>{row.original.decimalPlaces}</span>,
+      },
+      {
+        id: "usage",
+        accessorFn: (u) => u.usageCount,
+        header: "Used by",
+        meta: { headerClassName: "text-right", cellClassName: "text-right tabular-nums" },
+        cell: ({ row }) => <span>{row.original.usageCount}</span>,
+      },
+      {
+        id: "actions",
+        header: "",
+        meta: { headerClassName: "text-right", cellClassName: "text-right" },
+        cell: ({ row }) =>
+          canWrite ? (
+            <div className="flex items-center justify-end gap-1">
+              <Button
+                type="button"
+                size="icon-xs"
+                variant="ghost"
+                aria-label={`Edit unit ${row.original.name}`}
+                onClick={() => {
+                  setError(null);
+                  setEditingUnit(row.original);
+                  setFormOpen(true);
+                }}
+              >
+                <EditIcon aria-hidden="true" className="size-3.5" />
+              </Button>
+              <Button
+                type="button"
+                size="icon-xs"
+                variant="ghost"
+                aria-label={`Delete unit ${row.original.name}`}
+                disabled={pending}
+                onClick={() =>
+                  setDeleteTarget({ id: row.original.id, name: row.original.name })
+                }
+              >
+                <TrashIcon aria-hidden="true" className="size-3.5" />
+              </Button>
+            </div>
+          ) : null,
+      },
+    ],
+    [canWrite, pending],
+  );
+
+  const groupColumns = useMemo<
+    ColumnDef<DataGridFeatures, StockGroupRow, unknown>[]
+  >(
+    () => [
+      {
+        id: "name",
+        accessorFn: (g) => g.name,
+        header: "Stock group",
+        cell: ({ row }) => (
+          <div className="flex items-center gap-2">
+            <span className="font-medium text-foreground">
+              {row.original.name}
+            </span>
+            {row.original.isPrimary && <Badge variant="secondary">Primary</Badge>}
+          </div>
+        ),
+      },
+      {
+        id: "parent",
+        accessorFn: (g) => g.parentName ?? "",
+        header: "Under parent",
+        cell: ({ row }) => (
+          <span className="text-muted-foreground">
+            {row.original.parentName ?? "Primary"}
+          </span>
+        ),
+      },
+      {
+        id: "alias",
+        accessorFn: (g) => g.alias ?? "",
+        header: "Alias",
+        cell: ({ row }) => <span>{row.original.alias ?? "—"}</span>,
+      },
+      {
+        id: "items",
+        accessorFn: (g) => g.itemCount,
+        header: "Items",
+        meta: { headerClassName: "text-right", cellClassName: "text-right tabular-nums" },
+        cell: ({ row }) => <span>{row.original.itemCount}</span>,
+      },
+      {
+        id: "actions",
+        header: "",
+        meta: { headerClassName: "text-right", cellClassName: "text-right" },
+        cell: ({ row }) =>
+          canWrite ? (
+            <div className="flex items-center justify-end gap-1">
+              <Button
+                type="button"
+                size="icon-xs"
+                variant="ghost"
+                aria-label={`Edit stock group ${row.original.name}`}
+                onClick={() => {
+                  setError(null);
+                  setEditingGroup(row.original);
+                  setFormOpen(true);
+                }}
+              >
+                <EditIcon aria-hidden="true" className="size-3.5" />
+              </Button>
+              {!row.original.isPrimary && (
+                <Button
+                  type="button"
+                  size="icon-xs"
+                  variant="ghost"
+                  aria-label={`Delete stock group ${row.original.name}`}
+                  disabled={pending}
+                  onClick={() =>
+                    setDeleteTarget({
+                      id: row.original.id,
+                      name: row.original.name,
+                    })
+                  }
+                >
+                  <TrashIcon aria-hidden="true" className="size-3.5" />
+                </Button>
+              )}
+            </div>
+          ) : null,
+      },
+    ],
+    [canWrite, pending],
+  );
+
+  const categoryColumns = useMemo<
+    ColumnDef<DataGridFeatures, StockCategoryRow, unknown>[]
+  >(
+    () => [
+      {
+        id: "name",
+        accessorFn: (c) => c.name,
+        header: "Category",
+        cell: ({ row }) => (
+          <span className="font-medium text-foreground">{row.original.name}</span>
+        ),
+      },
+      {
+        id: "parentName",
+        accessorFn: (c) => c.parentName ?? "",
+        header: "Parent category",
+        cell: ({ row }) => (
+          <span className="text-muted-foreground">
+            {row.original.parentName ?? "Primary"}
+          </span>
+        ),
+      },
+      {
+        id: "alias",
+        accessorFn: (c) => c.alias ?? "",
+        header: "Alias",
+        cell: ({ row }) => <span>{row.original.alias ?? "—"}</span>,
+      },
+      {
+        id: "items",
+        accessorFn: (c) => c.itemCount,
+        header: "Items",
+        meta: { headerClassName: "text-right", cellClassName: "text-right tabular-nums" },
+        cell: ({ row }) => <span>{row.original.itemCount}</span>,
+      },
+      {
+        id: "actions",
+        header: "",
+        meta: { headerClassName: "text-right", cellClassName: "text-right" },
+        cell: ({ row }) =>
+          canWrite ? (
+            <div className="flex items-center justify-end gap-1">
+              <Button
+                type="button"
+                size="icon-xs"
+                variant="ghost"
+                aria-label={`Edit category ${row.original.name}`}
+                onClick={() => {
+                  setError(null);
+                  setEditingCategory(row.original);
+                  setFormOpen(true);
+                }}
+              >
+                <EditIcon aria-hidden="true" className="size-3.5" />
+              </Button>
+              <Button
+                type="button"
+                size="icon-xs"
+                variant="ghost"
+                aria-label={`Delete category ${row.original.name}`}
+                disabled={pending}
+                onClick={() =>
+                  setDeleteTarget({ id: row.original.id, name: row.original.name })
+                }
+              >
+                <TrashIcon aria-hidden="true" className="size-3.5" />
+              </Button>
+            </div>
+          ) : null,
+      },
+    ],
+    [canWrite, pending],
+  );
+
+  const godownColumns = useMemo<
+    ColumnDef<DataGridFeatures, GodownRow, unknown>[]
+  >(
+    () => [
+      {
+        id: "name",
+        accessorFn: (g) => g.name,
+        header: "Godown / Warehouse",
+        cell: ({ row }) => (
+          <span className="font-medium text-foreground">{row.original.name}</span>
+        ),
+      },
+      {
+        id: "code",
+        accessorFn: (g) => g.code ?? "",
+        header: "Code",
+        cell: ({ row }) => (
+          <span className="tabular-nums">{row.original.code ?? "—"}</span>
+        ),
+      },
+      {
+        id: "stateCode",
+        accessorFn: (g) => g.stateCode ?? "",
+        header: "State code",
+        cell: ({ row }) =>
+          row.original.stateCode ? (
+            <Badge variant="outline">{row.original.stateCode}</Badge>
+          ) : (
+            <span>—</span>
+          ),
+      },
+      {
+        id: "address",
+        accessorFn: (g) => g.address ?? "",
+        header: "Address",
+        cell: ({ row }) => (
+          <span className="text-muted-foreground">
+            {row.original.address ?? "—"}
+          </span>
+        ),
+      },
+      {
+        id: "usage",
+        accessorFn: (g) => g.usageCount,
+        header: "Movements",
+        meta: { headerClassName: "text-right", cellClassName: "text-right tabular-nums" },
+        cell: ({ row }) => <span>{row.original.usageCount}</span>,
+      },
+      {
+        id: "actions",
+        header: "",
+        meta: { headerClassName: "text-right", cellClassName: "text-right" },
+        cell: ({ row }) =>
+          canWrite ? (
+            <div className="flex items-center justify-end gap-1">
+              <Button
+                type="button"
+                size="icon-xs"
+                variant="ghost"
+                aria-label={`Edit godown ${row.original.name}`}
+                onClick={() => {
+                  setError(null);
+                  setEditingGodown(row.original);
+                  setFormOpen(true);
+                }}
+              >
+                <EditIcon aria-hidden="true" className="size-3.5" />
+              </Button>
+              <Button
+                type="button"
+                size="icon-xs"
+                variant="ghost"
+                aria-label={`Delete godown ${row.original.name}`}
+                disabled={pending}
+                onClick={() =>
+                  setDeleteTarget({ id: row.original.id, name: row.original.name })
+                }
+              >
+                <TrashIcon aria-hidden="true" className="size-3.5" />
+              </Button>
+            </div>
+          ) : null,
+      },
+    ],
+    [canWrite, pending],
+  );
+
+  const batchColumns = useMemo<
+    ColumnDef<DataGridFeatures, BatchExpiryRow, unknown>[]
+  >(
+    () => [
+      {
+        id: "item",
+        accessorFn: (b) => b.stockItemName,
+        header: "Item",
+        cell: ({ row }) => (
+          <Link
+            href={`/items/${row.original.stockItemId}`}
+            className="font-medium text-foreground hover:underline"
+          >
+            {row.original.stockItemName}
+          </Link>
+        ),
+      },
+      {
+        id: "batch",
+        accessorFn: (b) => b.batchName ?? "",
+        header: "Batch / Lot",
+        cell: ({ row }) => (
+          <span className="tabular-nums">
+            {row.original.batchName ?? "Unassigned"}
+          </span>
+        ),
+      },
+      {
+        id: "godown",
+        accessorFn: (b) => b.godownName ?? "Main Location",
+        header: "Godown",
+        cell: ({ row }) => (
+          <span>{row.original.godownName ?? "Main Location"}</span>
+        ),
+      },
+      {
+        id: "expiry",
+        accessorFn: (b) => b.expiryDate ?? "",
+        header: "Expiry date",
+        cell: ({ row }) => (
+          <span className="tabular-nums">
+            {row.original.expiryDate ? formatDate(row.original.expiryDate) : "—"}
+          </span>
+        ),
+      },
+      {
+        id: "status",
+        accessorFn: (b) => b.status,
+        header: "Status",
+        cell: ({ row }) => {
+          const s = row.original.status;
+          if (s === "expired") {
+            return <Badge variant="destructive-light">Expired</Badge>;
+          }
+          if (s === "expiring_soon") {
+            return (
+              <Badge variant="warning-light">
+                Expiring in {row.original.daysToExpiry}d
+              </Badge>
+            );
+          }
+          if (s === "active") {
+            return <Badge variant="success-light">Active</Badge>;
+          }
+          return <Badge variant="secondary">No expiry</Badge>;
+        },
+      },
+      {
+        id: "quantity",
+        accessorFn: (b) => b.quantity,
+        header: "Quantity",
+        meta: { headerClassName: "text-right", cellClassName: "text-right tabular-nums" },
+        cell: ({ row }) => (
+          <Quantity
+            decimals={4}
+            showUnit
+            unit={row.original.unitSymbol ?? undefined}
+            value={row.original.quantity}
+          />
+        ),
+      },
+      {
+        id: "value",
+        accessorFn: (b) => b.value,
+        header: "Value",
+        meta: { headerClassName: "text-right", cellClassName: "text-right tabular-nums" },
+        cell: ({ row }) => <Money value={row.original.value} tabular />,
+      },
+    ],
+    [],
+  );
+
+  const unitTable = useTable({
+    features: dataGridFeatures,
+    data: filteredUnits,
+    columns: unitColumns,
+    getRowId: (r) => r.id,
+  });
+  const groupTable = useTable({
+    features: dataGridFeatures,
+    data: filteredGroups,
+    columns: groupColumns,
+    getRowId: (r) => r.id,
+  });
+  const categoryTable = useTable({
+    features: dataGridFeatures,
+    data: filteredCategories,
+    columns: categoryColumns,
+    getRowId: (r) => r.id,
+  });
+  const godownTable = useTable({
+    features: dataGridFeatures,
+    data: filteredGodowns,
+    columns: godownColumns,
+    getRowId: (r) => r.id,
+  });
+  const batchTable = useTable({
+    features: dataGridFeatures,
+    data: filteredBatches,
+    columns: batchColumns,
+    getRowId: (b, idx) =>
+      `${b.stockItemId}-${b.batchName ?? "none"}-${b.godownId ?? "none"}-${idx}`,
+  });
+
+  const metaByTab = {
+    units: {
+      title: "Units of measure",
+      description:
+        "Manage measurement units, decimal precision, and GST UQC codes.",
+      cta: "Add unit",
+      empty: "No measurement units match your filter.",
+    },
+    groups: {
+      title: "Stock groups",
+      description:
+        "Organize items into nested inventory groups with default centres.",
+      cta: "Add stock group",
+      empty: "No stock groups found.",
+    },
+    categories: {
+      title: "Stock categories",
+      description:
+        "Classify products across parallel categories or brands independently of groups.",
+      cta: "Add category",
+      empty: "No stock categories defined yet.",
+    },
+    godowns: {
+      title: "Godowns & warehouses",
+      description:
+        "Configure physical warehouse locations, GST state codes, and addresses.",
+      cta: "Add godown",
+      empty: "No godowns defined yet.",
+    },
+    batches: {
+      title: "Batch & expiry tracking",
+      description: `Active lot balances and expiry readiness${asOf ? ` as of ${formatDate(asOf)}` : ""}.`,
+      cta: "",
+      empty: "No batch-tracked stock movements found.",
+    },
+  }[activeTab];
+
+  return (
+    <div className="flex flex-col gap-6">
+      <SceneHeader
+        title={metaByTab.title}
+        description={metaByTab.description}
+        icon={<WarehouseIcon aria-hidden="true" className="size-5 text-chart-1" />}
+        actions={
+          canWrite && activeTab !== "batches" ? (
+            <Button type="button" size="sm" onClick={openCreate}>
+              <PlusIcon aria-hidden="true" className="size-3.5" />
+              {metaByTab.cta}
+            </Button>
+          ) : activeTab === "batches" ? (
+            <Button
+              variant="outline"
+              size="sm"
+              render={<Link href="/reports/batch-expiry" />}
+            >
+              Open batch report
+            </Button>
+          ) : undefined
+        }
+      />
+
+      <nav aria-label="Inventory masters" className="flex flex-wrap gap-2">
+        {NAV_TABS.map((tab) => (
+          <Button
+            key={tab.id}
+            size="sm"
+            variant={activeTab === tab.id ? "secondary" : "ghost"}
+            render={
+              <Link
+                href={tab.href}
+                aria-current={activeTab === tab.id ? "page" : undefined}
+              />
+            }
+          >
+            {tab.label}
+          </Button>
+        ))}
+      </nav>
+
+      {error && (
+        <Alert variant="error">
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      )}
+
+      {activeTab === "batches" && (
+        <SavedViewTabs
+          value={batchFilter}
+          onValueChange={setBatchFilter}
+          storageKey="inventory-batches"
+          tabs={[
+            { id: "all", label: "All batches", count: batches.length },
+            {
+              id: "expired",
+              label: "Expired",
+              count: batches.filter((b) => b.status === "expired").length,
+            },
+            {
+              id: "expiring",
+              label: "Expiring <= 30d",
+              count: batches.filter((b) => b.status === "expiring_soon").length,
+            },
+          ]}
+        />
+      )}
+
+      <DataToolbar
+        search={search}
+        onSearchChange={setSearch}
+        searchPlaceholder={`Search ${metaByTab.title.toLowerCase()}...`}
+      />
+
+      {activeTab === "units" &&
+        (filteredUnits.length === 0 ? (
+          <EmptyState
+            icon={WarehouseIcon}
+            title="No units found"
+            description={metaByTab.empty}
+            primaryAction={
+              canWrite ? (
+                <Button type="button" size="sm" onClick={openCreate}>
+                  <PlusIcon aria-hidden="true" className="size-3.5" />
+                  {metaByTab.cta}
+                </Button>
+              ) : undefined
+            }
+          />
+        ) : (
+          <DataGridContainer>
+            <DataGrid
+              table={unitTable}
+              recordCount={filteredUnits.length}
+              tableLayout={RECORD_TABLE_LAYOUT}
+            >
+              <DataGridScrollArea>
+                <DataGridTable />
+              </DataGridScrollArea>
+            </DataGrid>
+          </DataGridContainer>
+        ))}
+
+      {activeTab === "groups" &&
+        (filteredGroups.length === 0 ? (
+          <EmptyState
+            icon={WarehouseIcon}
+            title="No stock groups found"
+            description={metaByTab.empty}
+            primaryAction={
+              canWrite ? (
+                <Button type="button" size="sm" onClick={openCreate}>
+                  <PlusIcon aria-hidden="true" className="size-3.5" />
+                  {metaByTab.cta}
+                </Button>
+              ) : undefined
+            }
+          />
+        ) : (
+          <DataGridContainer>
+            <DataGrid
+              table={groupTable}
+              recordCount={filteredGroups.length}
+              tableLayout={RECORD_TABLE_LAYOUT}
+            >
+              <DataGridScrollArea>
+                <DataGridTable />
+              </DataGridScrollArea>
+            </DataGrid>
+          </DataGridContainer>
+        ))}
+
+      {activeTab === "categories" &&
+        (filteredCategories.length === 0 ? (
+          <EmptyState
+            icon={WarehouseIcon}
+            title="No categories found"
+            description={metaByTab.empty}
+            primaryAction={
+              canWrite ? (
+                <Button type="button" size="sm" onClick={openCreate}>
+                  <PlusIcon aria-hidden="true" className="size-3.5" />
+                  {metaByTab.cta}
+                </Button>
+              ) : undefined
+            }
+          />
+        ) : (
+          <DataGridContainer>
+            <DataGrid
+              table={categoryTable}
+              recordCount={filteredCategories.length}
+              tableLayout={RECORD_TABLE_LAYOUT}
+            >
+              <DataGridScrollArea>
+                <DataGridTable />
+              </DataGridScrollArea>
+            </DataGrid>
+          </DataGridContainer>
+        ))}
+
+      {activeTab === "godowns" &&
+        (filteredGodowns.length === 0 ? (
+          <EmptyState
+            icon={WarehouseIcon}
+            title="No godowns found"
+            description={metaByTab.empty}
+            primaryAction={
+              canWrite ? (
+                <Button type="button" size="sm" onClick={openCreate}>
+                  <PlusIcon aria-hidden="true" className="size-3.5" />
+                  {metaByTab.cta}
+                </Button>
+              ) : undefined
+            }
+          />
+        ) : (
+          <DataGridContainer>
+            <DataGrid
+              table={godownTable}
+              recordCount={filteredGodowns.length}
+              tableLayout={RECORD_TABLE_LAYOUT}
+            >
+              <DataGridScrollArea>
+                <DataGridTable />
+              </DataGridScrollArea>
+            </DataGrid>
+          </DataGridContainer>
+        ))}
+
+      {activeTab === "batches" &&
+        (filteredBatches.length === 0 ? (
+          <EmptyState
+            icon={WarehouseIcon}
+            title="No batch stock recorded"
+            description={metaByTab.empty}
+            primaryAction={
+              <Button variant="outline" size="sm" render={<Link href="/items" />}>
+                Configure batch items
+              </Button>
+            }
+          />
+        ) : (
+          <DataGridContainer>
+            <DataGrid
+              table={batchTable}
+              recordCount={filteredBatches.length}
+              tableLayout={RECORD_TABLE_LAYOUT}
+            >
+              <DataGridScrollArea>
+                <DataGridTable />
+              </DataGridScrollArea>
+            </DataGrid>
+          </DataGridContainer>
+        ))}
+
+      {/* Create / Edit Dialog */}
+      <Dialog
+        open={formOpen}
+        onOpenChange={(next) => {
+          if (!pending && !next) setFormOpen(false);
+        }}
+      >
+        <DialogPopup className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>
+              {editingUnit || editingGroup || editingCategory || editingGodown
+                ? `Edit ${activeTab === "units" ? "unit" : activeTab === "groups" ? "stock group" : activeTab === "categories" ? "category" : "godown"}`
+                : metaByTab.cta}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="p-6 pt-2">
+            {activeTab === "units" && (
+              <StockUnitForm
+                initial={editingUnit}
+                saving={pending}
+                serverError={error}
+                onCancel={() => setFormOpen(false)}
+                onSubmit={async (vals) => {
+                  setError(null);
+                  startTransition(async () => {
+                    const res = await saveUnitAction(
+                      {
+                        name: vals.name,
+                        symbol: vals.symbol,
+                        uqc: vals.uqc,
+                        isSimple: vals.isSimple,
+                        decimalPlaces: vals.decimalPlaces,
+                        baseUnit: vals.baseUnit,
+                        additionalUnit: vals.additionalUnit,
+                        conversion: vals.conversion,
+                      },
+                      editingUnit?.id,
+                    );
+                    if (!res.ok) {
+                      setError(res.error);
+                      return;
+                    }
+                    setFormOpen(false);
+                    router.refresh();
+                  });
+                }}
+              />
+            )}
+
+            {activeTab === "groups" && (
+              <StockGroupForm
+                initial={editingGroup}
+                groups={groups}
+                saving={pending}
+                serverError={error}
+                onCancel={() => setFormOpen(false)}
+                onSubmit={async (vals) => {
+                  setError(null);
+                  startTransition(async () => {
+                    const res = await saveStockGroupAction(
+                      {
+                        name: vals.name,
+                        parentId: vals.parentId,
+                        alias: vals.alias,
+                      },
+                      editingGroup?.id,
+                    );
+                    if (!res.ok) {
+                      setError(res.error);
+                      return;
+                    }
+                    setFormOpen(false);
+                    router.refresh();
+                  });
+                }}
+              />
+            )}
+
+            {activeTab === "categories" && (
+              <StockCategoryForm
+                initial={editingCategory}
+                saving={pending}
+                serverError={error}
+                onCancel={() => setFormOpen(false)}
+                onSubmit={async (vals) => {
+                  setError(null);
+                  startTransition(async () => {
+                    const res = await saveStockCategoryAction(
+                      {
+                        name: vals.name,
+                        parentName: vals.parentName,
+                        alias: vals.alias,
+                      },
+                      editingCategory?.id,
+                    );
+                    if (!res.ok) {
+                      setError(res.error);
+                      return;
+                    }
+                    setFormOpen(false);
+                    router.refresh();
+                  });
+                }}
+              />
+            )}
+
+            {activeTab === "godowns" && (
+              <GodownForm
+                initial={editingGodown}
+                companyStateCode={companyStateCode}
+                saving={pending}
+                serverError={error}
+                onCancel={() => setFormOpen(false)}
+                onSubmit={async (vals) => {
+                  setError(null);
+                  startTransition(async () => {
+                    const res = await saveGodownAction(
+                      {
+                        name: vals.name,
+                        code: vals.code,
+                        parentName: vals.parentName,
+                        address: vals.address,
+                        stateCode: vals.stateCode,
+                      },
+                      editingGodown?.id,
+                    );
+                    if (!res.ok) {
+                      setError(res.error);
+                      return;
+                    }
+                    setFormOpen(false);
+                    router.refresh();
+                  });
+                }}
+              />
+            )}
+          </div>
+        </DialogPopup>
+      </Dialog>
+
+      {/* Delete confirmation */}
+      <AlertDialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(next) => {
+          if (!pending && !next) setDeleteTarget(null);
+        }}
+      >
+        <AlertDialogPopup>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete {deleteTarget?.name}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This permanently removes the record if no items, entries, or stock
+              movements depend on it.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={pending}
+              onClick={() => setDeleteTarget(null)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              size="sm"
+              disabled={pending}
+              loading={pending}
+              onClick={confirmDelete}
+            >
+              Delete
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogPopup>
+      </AlertDialog>
+    </div>
+  );
+}

@@ -116,6 +116,10 @@ export default async function NewVoucherPage({
       accounts={accountsRes.data}
       stockItems={inventoryRes.ok ? inventoryRes.data.stockItems : []}
       godowns={inventoryRes.ok ? inventoryRes.data.godowns : []}
+      units={inventoryRes.ok ? (inventoryRes.data.units ?? []) : []}
+      multiGodownEnabled={
+        inventoryRes.ok ? inventoryRes.data.multiGodownEnabled : undefined
+      }
       stockItemsError={inventoryRes.ok ? undefined : inventoryRes.error}
       taxRates={ratesRes.ok ? ratesRes.data : []}
       companyProfile={companyRes.ok ? companyRes.data : undefined}

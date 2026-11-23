@@ -44,6 +44,8 @@ export type GstSettings = {
   ewayPasswordSet?: boolean;
   sandboxMode?: "auto" | "sandbox" | "mock";
   sandboxPlatformConfigured?: boolean;
+  tdsDeductorTan?: string | null;
+  tcsCollectorPan?: string | null;
 };
 
 export type SaveGstSettingsInput = GstSettings & {
@@ -117,6 +119,8 @@ type SettingsRow = {
   eway_username: string | null;
   eway_password_enc: string | null;
   sandbox_mode: string | null;
+  tds_deductor_tan?: string | null;
+  tcs_collector_pan?: string | null;
 };
 
 export function createGstService() {
@@ -227,6 +231,160 @@ export function createGstService() {
       });
     },
 
+    async updateRate(
+      scope: ReportScope,
+      id: string,
+      input: {
+        label?: string;
+        hsnSac?: string | null;
+        rate?: string;
+        cess?: string;
+        effectiveFrom?: string;
+        sourceUrl?: string | null;
+        isReverseCharge?: boolean;
+        isActive?: boolean;
+      },
+    ): Promise<void> {
+      const nextRate =
+        input.rate !== undefined ? new Decimal(input.rate) : null;
+      const nextCess =
+        input.cess !== undefined ? new Decimal(input.cess || "0") : null;
+      if (nextRate && (nextRate.isNegative() || nextRate.greaterThan(100))) {
+        throw new Error("A tax rate must be between 0 and 100.");
+      }
+      if (nextCess && (nextCess.isNegative() || nextCess.greaterThan(100))) {
+        throw new Error("Cess rate must be between 0 and 100.");
+      }
+      await withTenantTx(client, scope.companyId, scope.userId, async (tx) => {
+        const [locked] = (await tx.execute<{ id: string }>(sql`
+          SELECT id::text FROM tax_rate
+          WHERE id = ${id}::uuid AND company_id = ${scope.companyId}::uuid
+          FOR UPDATE
+        `)) as { id: string }[];
+        if (!locked) throw new Error("GST tax rate not found.");
+
+        await tx.execute(sql`
+          UPDATE tax_rate
+          SET
+            label = ${input.label !== undefined ? input.label.trim().slice(0, 80) : sql`label`},
+            hsn_sac = ${input.hsnSac !== undefined ? input.hsnSac?.trim() || null : sql`hsn_sac`},
+            rate = ${nextRate ? sql`${nextRate.toFixed(2)}::numeric` : sql`rate`},
+            cess = ${nextCess ? sql`${nextCess.toFixed(2)}::numeric` : sql`cess`},
+            effective_from = ${input.effectiveFrom ? sql`${input.effectiveFrom}::date` : sql`effective_from`},
+            source_url = ${input.sourceUrl !== undefined ? input.sourceUrl?.trim() || null : sql`source_url`},
+            is_reverse_charge = ${input.isReverseCharge !== undefined ? input.isReverseCharge : sql`is_reverse_charge`},
+            is_active = ${input.isActive !== undefined ? input.isActive : sql`is_active`},
+            updated_at = NOW()
+          WHERE id = ${id}::uuid AND company_id = ${scope.companyId}::uuid
+        `);
+      });
+    },
+
+    async deleteRate(
+      scope: ReportScope,
+      id: string,
+    ): Promise<{ blocked: true; reason: string } | { blocked: false }> {
+      return withTenantTx(client, scope.companyId, scope.userId, async (tx) => {
+        const [locked] = (await tx.execute<{
+          id: string;
+          label: string;
+          rate: string;
+          cess: string;
+          hsn_sac: string | null;
+        }>(sql`
+          SELECT id::text, label, rate::text, cess::text, hsn_sac
+          FROM tax_rate
+          WHERE id = ${id}::uuid AND company_id = ${scope.companyId}::uuid
+          FOR UPDATE
+        `)) as Array<{
+          id: string;
+          label: string;
+          rate: string;
+          cess: string;
+          hsn_sac: string | null;
+        }>;
+        if (!locked) return { blocked: false };
+
+        const [sibling] = (await tx.execute<{ has_other: boolean }>(sql`
+          SELECT EXISTS (
+            SELECT 1 FROM tax_rate
+            WHERE company_id = ${scope.companyId}::uuid
+              AND id <> ${id}::uuid
+              AND rate = ${locked.rate}::numeric
+              AND COALESCE(cess, 0) = COALESCE(${locked.cess}::numeric, 0)
+              AND is_active = true
+          ) AS has_other
+        `)) as { has_other: boolean }[];
+
+        const [usage] = (await tx.execute<{ is_used: boolean }>(sql`
+          SELECT (
+            ${
+              locked.hsn_sac
+                ? sql`EXISTS (
+                    SELECT 1 FROM gst_document_line
+                    WHERE company_id = ${scope.companyId}::uuid
+                      AND rate = ${locked.rate}::numeric
+                      AND hsn_sac = ${locked.hsn_sac}
+                  ) OR EXISTS (
+                    SELECT 1 FROM stock_item
+                    WHERE company_id = ${scope.companyId}::uuid
+                      AND gst_rate = ${locked.rate}::numeric
+                      AND hsn_sac = ${locked.hsn_sac}
+                  )`
+                : sql`false`
+            }
+            OR (
+              NOT ${Boolean(sibling?.has_other)}
+              AND (
+                EXISTS (
+                  SELECT 1 FROM gst_document_line
+                  WHERE company_id = ${scope.companyId}::uuid
+                    AND rate = ${locked.rate}::numeric
+                )
+                OR EXISTS (
+                  SELECT 1 FROM voucher_tax_line
+                  WHERE company_id = ${scope.companyId}::uuid
+                    AND rate = ${locked.rate}::numeric
+                )
+                OR EXISTS (
+                  SELECT 1 FROM voucher_stock_line
+                  WHERE company_id = ${scope.companyId}::uuid
+                    AND gst_rate = ${locked.rate}::numeric
+                )
+                OR EXISTS (
+                  SELECT 1 FROM stock_item
+                  WHERE company_id = ${scope.companyId}::uuid
+                    AND gst_rate = ${locked.rate}::numeric
+                )
+              )
+            )
+          ) AS is_used
+        `)) as { is_used: boolean }[];
+
+        if (usage?.is_used) {
+          return {
+            blocked: true,
+            reason:
+              "GST documents, vouchers, or stock items still use this tax rate.",
+          };
+        }
+
+        await tx.execute(sql`
+          DELETE FROM tax_rate
+          WHERE id = ${id}::uuid AND company_id = ${scope.companyId}::uuid
+        `);
+        await recordAuditLogInTx(tx, {
+          companyId: scope.companyId,
+          userId: scope.userId,
+          action: "delete",
+          entityType: "tax_rate",
+          entityId: id,
+          changes: { before: { label: locked.label, rate: locked.rate } },
+        });
+        return { blocked: false };
+      });
+    },
+
     async getSettings(scope: ReportScope): Promise<GstSettings> {
       const rows = await withTenantTx(
         client,
@@ -235,7 +393,8 @@ export function createGstService() {
         async (tx) =>
           (await tx.execute<SettingsRow>(sql`
           SELECT einvoice_applicable, einvoice_threshold::text, eway_applicable,
-                 eway_threshold::text, threshold_source
+                 eway_threshold::text, threshold_source,
+                 tds_deductor_tan, tcs_collector_pan
           FROM gst_settings WHERE company_id = ${scope.companyId}::uuid`)) as SettingsRow[],
       );
       const row = rows[0];
@@ -245,6 +404,8 @@ export function createGstService() {
         ewayApplicable: row?.eway_applicable ?? false,
         ewayThreshold: row?.eway_threshold ?? null,
         thresholdSource: row?.threshold_source ?? null,
+        tdsDeductorTan: row?.tds_deductor_tan ?? null,
+        tcsCollectorPan: row?.tcs_collector_pan ?? null,
       };
     },
 
@@ -258,7 +419,8 @@ export function createGstService() {
           SELECT einvoice_applicable, einvoice_threshold::text, eway_applicable,
                  eway_threshold::text, threshold_source,
                  irp_username, irp_password_enc, irp_gstin,
-                 eway_username, eway_password_enc, sandbox_mode
+                 eway_username, eway_password_enc, sandbox_mode,
+                 tds_deductor_tan, tcs_collector_pan
           FROM gst_settings WHERE company_id = ${scope.companyId}::uuid`)) as SettingsRow[],
       );
       const row = rows[0];
@@ -278,6 +440,8 @@ export function createGstService() {
         ewayPasswordSet: Boolean(row?.eway_password_enc),
         sandboxMode,
         sandboxPlatformConfigured: isSandboxConfigured(),
+        tdsDeductorTan: row?.tds_deductor_tan ?? null,
+        tcsCollectorPan: row?.tcs_collector_pan ?? null,
       };
     },
 
@@ -301,20 +465,48 @@ export function createGstService() {
       const irpUsername = input.irpUsername?.trim() || null;
       const ewayUsername = input.ewayUsername?.trim() || null;
 
+      const tdsDeductorTan =
+        input.tdsDeductorTan !== undefined
+          ? input.tdsDeductorTan?.trim().toUpperCase() || null
+          : undefined;
+      if (
+        tdsDeductorTan &&
+        !/^[A-Z]{4}[0-9]{5}[A-Z]$/.test(tdsDeductorTan)
+      ) {
+        throw new Error(
+          "TDS Deductor TAN must follow the 10-character AAAA99999A format.",
+        );
+      }
+
+      const tcsCollectorPan =
+        input.tcsCollectorPan !== undefined
+          ? input.tcsCollectorPan?.trim().toUpperCase() || null
+          : undefined;
+      if (
+        tcsCollectorPan &&
+        !/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(tcsCollectorPan)
+      ) {
+        throw new Error(
+          "TCS Collector PAN must follow the 10-character AAAAA9999A format.",
+        );
+      }
+
       await withTenantTx(client, scope.companyId, scope.userId, async (tx) => {
         await tx.execute(sql`
           INSERT INTO gst_settings (
             company_id, einvoice_applicable, einvoice_threshold,
             eway_applicable, eway_threshold, threshold_source,
             irp_username, irp_password_enc, irp_gstin,
-            eway_username, eway_password_enc, sandbox_mode
+            eway_username, eway_password_enc, sandbox_mode,
+            tds_deductor_tan, tcs_collector_pan
           )
           VALUES (
             ${scope.companyId}::uuid, ${input.einvoiceApplicable},
             ${input.einvoiceThreshold}, ${input.ewayApplicable},
             ${input.ewayThreshold}, ${input.thresholdSource},
             ${irpUsername}, ${irpEnc}, ${irpGstin},
-            ${ewayUsername}, ${ewayEnc}, ${sandboxMode}
+            ${ewayUsername}, ${ewayEnc}, ${sandboxMode},
+            ${tdsDeductorTan ?? null}, ${tcsCollectorPan ?? null}
           )
           ON CONFLICT ("company_id") DO UPDATE SET
             einvoice_applicable = EXCLUDED.einvoice_applicable,
@@ -326,6 +518,16 @@ export function createGstService() {
             irp_gstin = COALESCE(${irpGstin}, gst_settings.irp_gstin),
             eway_username = COALESCE(${ewayUsername}, gst_settings.eway_username),
             sandbox_mode = ${sandboxMode},
+            tds_deductor_tan = ${
+              tdsDeductorTan !== undefined
+                ? sql`${tdsDeductorTan}`
+                : sql`gst_settings.tds_deductor_tan`
+            },
+            tcs_collector_pan = ${
+              tcsCollectorPan !== undefined
+                ? sql`${tcsCollectorPan}`
+                : sql`gst_settings.tcs_collector_pan`
+            },
             irp_password_enc = CASE
               WHEN ${Boolean(input.clearIrpPassword)} THEN NULL
               WHEN ${irpEnc !== null} THEN ${irpEnc}

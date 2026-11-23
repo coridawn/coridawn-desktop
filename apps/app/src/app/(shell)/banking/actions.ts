@@ -108,6 +108,48 @@ export async function createBankAccountAction(
   }
 }
 
+export async function updateBankAccountAction(
+  accountId: string,
+  input: Partial<BankAccountInput>,
+): Promise<ServerActionResult<BankAccountRow>> {
+  const access = await gate(true, "master:write");
+  if (!access.ok) return access;
+  try {
+    const data = await bank.updateAccount(access.scope, accountId, input);
+    revalidatePath("/banking");
+    return { ok: true, data };
+  } catch (error) {
+    return failure(
+      error,
+      "The bank account could not be updated.",
+      "UPDATE_FAILED",
+    );
+  }
+}
+
+export async function deleteBankAccountAction(
+  accountId: string,
+): Promise<ServerActionResult<{ blocked: boolean; reason?: string }>> {
+  const access = await gate(true, "master:write");
+  if (!access.ok) return access;
+  try {
+    const res = await bank.deleteAccount(access.scope, accountId);
+    revalidatePath("/banking");
+    return {
+      ok: true,
+      data: res.blocked
+        ? { blocked: true, reason: res.reason }
+        : { blocked: false },
+    };
+  } catch (error) {
+    return failure(
+      error,
+      "The bank account could not be deleted.",
+      "DELETE_FAILED",
+    );
+  }
+}
+
 type UploadInput = { name: string; text?: string; base64?: string };
 
 function fileData(file: UploadInput): string | Buffer {

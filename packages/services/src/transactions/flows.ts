@@ -354,6 +354,8 @@ export interface FlowLine {
   profitCentreSource?: "user" | "rule" | "default" | "suggestion" | null;
   costCentreAllocations?: FlowCostCentreAllocationInput[];
   templateId?: string | null;
+  batchName?: string | null;
+  expiryDate?: string | null;
 }
 
 export function emptyLine(accountId: string, key: string): FlowLine {

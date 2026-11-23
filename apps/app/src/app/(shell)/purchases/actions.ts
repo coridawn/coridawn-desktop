@@ -52,6 +52,7 @@ const txService = createTransactionService();
 
 export type ProcurementMastersBundle = {
   companyStateCode: string | null;
+  multiGodownEnabled?: boolean;
   suppliers: Array<{
     id: string;
     name: string;
@@ -96,6 +97,7 @@ export async function getProcurementMastersAction(): Promise<
       }));
     return {
       companyStateCode: tenant.stateCode ?? null,
+      multiGodownEnabled: tenant.multiGodownEnabled,
       suppliers,
       stockItems: items.map((i) => ({
         id: i.id,

@@ -32,6 +32,7 @@ export interface BankAccountRow extends Record<string, unknown> {
   ledgerAccountId: string | null;
   ledgerAccountName: string | null;
   openingBalance: string;
+  openingOn?: string | null;
   rowCount: number;
   unmatched: number;
 }
@@ -98,6 +99,15 @@ export interface BankService {
     scope: ReportScope,
     input: BankAccountInput,
   ): Promise<{ id: string }>;
+  updateAccount(
+    scope: ReportScope,
+    accountId: string,
+    input: Partial<BankAccountInput>,
+  ): Promise<BankAccountRow>;
+  deleteAccount(
+    scope: ReportScope,
+    accountId: string,
+  ): Promise<{ blocked: true; reason: string } | { blocked: false }>;
   getMapping(
     scope: ReportScope,
     accountId: string,
@@ -179,7 +189,7 @@ async function table(file: {
 async function audit(
   tx: Tx,
   scope: ReportScope,
-  action: "create" | "update",
+  action: "create" | "update" | "delete",
   entityType: string,
   entityId: string,
   changes: Record<string, unknown>,
@@ -203,6 +213,7 @@ export function createBankService(): BankService {
                b.ledger_account_id::text AS "ledgerAccountId",
                a.name AS "ledgerAccountName",
                b.opening_balance::text AS "openingBalance",
+               b.opening_on::text AS "openingOn",
                (SELECT COUNT(*)::int FROM bank_statement_row r
                  WHERE r.bank_account_id = b.id) AS "rowCount",
                (SELECT COUNT(*)::int FROM bank_statement_row r
@@ -237,6 +248,155 @@ export function createBankService(): BankService {
         after: { name: input.name },
       });
       return { id };
+    });
+  }
+
+  async function updateAccount(
+    scope: ReportScope,
+    accountId: string,
+    input: Partial<BankAccountInput>,
+  ): Promise<BankAccountRow> {
+    return withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
+      const [locked] = await tx.execute<{
+        id: string;
+        name: string;
+        bank_name: string | null;
+        account_last4: string | null;
+        ifsc: string | null;
+        ledger_account_id: string | null;
+        opening_balance: string;
+        opening_on: string | null;
+      }>(sql`
+        SELECT id::text, name, bank_name, account_last4, ifsc,
+               ledger_account_id::text, opening_balance::text, opening_on::text
+        FROM bank_account
+        WHERE id = ${accountId}::uuid AND company_id = ${scope.companyId}::uuid
+        FOR UPDATE
+      `);
+      if (!locked) throw new Error("That bank account was not found.");
+
+      const nextName =
+        input.name !== undefined ? input.name.trim() : locked.name;
+      if (!nextName) throw new Error("Give the account a name.");
+      const nextLedgerId =
+        input.ledgerAccountId !== undefined
+          ? input.ledgerAccountId
+          : locked.ledger_account_id;
+      if (!nextLedgerId) throw new Error("Choose the bank ledger.");
+
+      const nextIfsc =
+        input.ifsc === undefined
+          ? locked.ifsc
+          : input.ifsc?.trim().toUpperCase() || null;
+      if (nextIfsc && !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(nextIfsc)) {
+        throw new Error("Enter a valid 11-character IFSC code.");
+      }
+
+      const nextLast4 =
+        input.accountLast4 === undefined
+          ? locked.account_last4
+          : input.accountLast4?.trim().slice(-4) || null;
+      const nextOpeningBal =
+        input.openingBalance === undefined
+          ? locked.opening_balance
+          : new Decimal(input.openingBalance || "0").toFixed(2);
+      const nextOpeningOn =
+        input.openingOn === undefined ? locked.opening_on : input.openingOn;
+
+      await tx.execute(sql`
+        UPDATE bank_account
+        SET name = ${nextName},
+            bank_name = ${input.bankName === undefined ? locked.bank_name : input.bankName?.trim() || null},
+            account_last4 = ${nextLast4},
+            ifsc = ${nextIfsc},
+            ledger_account_id = ${nextLedgerId}::uuid,
+            opening_balance = ${nextOpeningBal}::numeric,
+            opening_on = ${nextOpeningOn ? sql`${nextOpeningOn}::date` : sql`NULL`},
+            updated_at = NOW()
+        WHERE id = ${accountId}::uuid AND company_id = ${scope.companyId}::uuid
+      `);
+
+      await audit(tx, scope, "update", "bank_account", accountId, {
+        before: { name: locked.name },
+        after: { name: nextName },
+      });
+
+      const updated = await tx.execute<BankAccountRow>(sql`
+        SELECT b.id, b.name, b.bank_name AS "bankName",
+               b.account_last4 AS "accountLast4", b.ifsc,
+               b.ledger_account_id::text AS "ledgerAccountId",
+               a.name AS "ledgerAccountName",
+               b.opening_balance::text AS "openingBalance",
+               b.opening_on::text AS "openingOn",
+               (SELECT COUNT(*)::int FROM bank_statement_row r
+                 WHERE r.bank_account_id = b.id) AS "rowCount",
+               (SELECT COUNT(*)::int FROM bank_statement_row r
+                 WHERE r.bank_account_id = b.id AND r.status = 'unmatched') AS unmatched
+        FROM bank_account b LEFT JOIN account a ON a.id = b.ledger_account_id
+        WHERE b.company_id = ${scope.companyId}::uuid AND b.id = ${accountId}::uuid
+        LIMIT 1
+      `);
+      if (!updated[0]) throw new Error("The bank account could not be loaded.");
+      return updated[0];
+    });
+  }
+
+  async function deleteAccount(
+    scope: ReportScope,
+    accountId: string,
+  ): Promise<{ blocked: true; reason: string } | { blocked: false }> {
+    return withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
+      const [locked] = await tx.execute<{
+        id: string;
+        name: string;
+        ledger_account_id: string | null;
+      }>(sql`
+        SELECT id::text, name, ledger_account_id::text
+        FROM bank_account
+        WHERE id = ${accountId}::uuid AND company_id = ${scope.companyId}::uuid
+        FOR UPDATE
+      `);
+      if (!locked) return { blocked: false };
+
+      const [usage] = await tx.execute<{
+        has_statements: boolean;
+        has_vouchers: boolean;
+      }>(sql`
+        SELECT
+          EXISTS (
+            SELECT 1 FROM bank_statement_row
+            WHERE company_id = ${scope.companyId}::uuid
+              AND bank_account_id = ${accountId}::uuid
+          ) AS has_statements,
+          ${
+            locked.ledger_account_id
+              ? sql`EXISTS (
+                  SELECT 1 FROM voucher_line vl
+                  JOIN voucher v ON v.id = vl.voucher_id
+                  WHERE vl.company_id = ${scope.companyId}::uuid
+                    AND vl.account_id = ${locked.ledger_account_id}::uuid
+                    AND NOT v.is_cancelled
+                )`
+              : sql`false`
+          } AS has_vouchers
+      `);
+
+      if (usage?.has_statements || usage?.has_vouchers) {
+        return {
+          blocked: true,
+          reason:
+            "Imported statements or active vouchers reference this bank account.",
+        };
+      }
+
+      await tx.execute(sql`
+        DELETE FROM bank_account
+        WHERE id = ${accountId}::uuid AND company_id = ${scope.companyId}::uuid
+      `);
+      await audit(tx, scope, "delete", "bank_account", accountId, {
+        before: { name: locked.name },
+      });
+      return { blocked: false };
     });
   }
 
@@ -691,6 +851,8 @@ export function createBankService(): BankService {
   return {
     listAccounts,
     createAccount,
+    updateAccount,
+    deleteAccount,
     getMapping,
     preview,
     importStatement,

@@ -190,7 +190,8 @@ export function GrnEditor({
     [itemsList],
   );
 
-  const isMultiGodown = masters.godowns.length > 1;
+  const isMultiGodown =
+    masters.multiGodownEnabled ?? masters.godowns.length > 1;
   const singleGodownId = isMultiGodown ? "" : (masters.godowns[0]?.id ?? "");
   const godownNameById = useMemo(
     () => new Map(masters.godowns.map((g) => [g.id, g.name])),
@@ -833,6 +834,7 @@ export function GrnEditor({
                 kind="supplier"
                 parties={suppliersList}
                 value={supplierAccountId}
+                companyStateCode={masters.companyStateCode}
                 onValueChange={(nextId) => handleSelectSupplier(nextId)}
                 onPartyCreated={(created) =>
                   setSuppliersList((prev) =>

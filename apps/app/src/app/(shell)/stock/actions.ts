@@ -5,6 +5,7 @@ import {
   createStockValuation,
   postStockCount,
   transferStock,
+  type BatchExpiryRow,
   type GodownRow,
   type NegativeStockPolicy,
   type StockConfig,
@@ -74,6 +75,17 @@ export async function getStockViewAction(
       })),
       asOf,
     };
+  });
+}
+
+export async function getBatchExpiryViewAction(): Promise<
+  GateResult<{ rows: BatchExpiryRow[]; asOf: IsoDate }>
+> {
+  const gate = await readGate();
+  return attempt(gate, "read batch expiry stock", async (scope) => {
+    const asOf = scope.period.to;
+    const rows = await valuation.listBatchExpirySummary(scope, { asOf });
+    return { rows, asOf };
   });
 }
 

@@ -50,6 +50,19 @@ const optionalMoney = z.preprocess(
     .optional(),
 );
 
+const BUSINESS_CONSTITUTIONS = [
+  "proprietorship",
+  "partnership",
+  "llp",
+  "pvt_ltd",
+  "public_ltd",
+  "opc",
+  "huf",
+  "others",
+] as const;
+
+const CONSTITUTION_SET = new Set<string>(BUSINESS_CONSTITUTIONS);
+
 export const onboardCompanySchema = z.object({
   idempotencyKey: optionalTrimmed(120),
   legalName: z
@@ -58,9 +71,8 @@ export const onboardCompanySchema = z.object({
     .min(2, "Business / Legal name must be at least 2 characters")
     .max(200),
   tradeName: optionalTrimmed(200),
-  businessConstitution: z
-    .enum(["proprietorship", "partnership", "llp", "pvt_ltd", "opc"])
-    .default("proprietorship"),
+  businessConstitution: z.enum(BUSINESS_CONSTITUTIONS).optional(),
+  constitutionOther: optionalTrimmed(120),
   businessType: z.string().trim().min(1).max(60).default("retail"),
   handle: optionalTrimmed(60),
   selectedIndustries: z.array(z.string().trim().max(60)).max(20).optional(),
@@ -136,6 +148,17 @@ export const onboardCompanySchema = z.object({
   upiId: optionalTrimmed(120),
   openingBankBalance: optionalMoney,
   openingCashBalance: optionalMoney,
+}).superRefine((val, ctx) => {
+  if (
+    val.businessConstitution === "others" &&
+    (!val.constitutionOther || val.constitutionOther.trim().length === 0)
+  ) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["constitutionOther"],
+      message: "Specify the business constitution when selecting Others.",
+    });
+  }
 });
 
 export type OnboardCompanyInput = z.input<typeof onboardCompanySchema>;
@@ -217,6 +240,23 @@ export async function provisionOnboardedCompany(params: {
   if (resolvedPan && !/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(resolvedPan)) {
     throw new Error("PAN must be 10 characters in AAAAA0000A format.");
   }
+
+  const resolvedConstitution =
+    input.businessConstitution ??
+    (CONSTITUTION_SET.has(input.businessType)
+      ? input.businessType
+      : undefined) ??
+    "proprietorship";
+  const resolvedConstitutionOther =
+    resolvedConstitution === "others"
+      ? input.constitutionOther?.trim() || null
+      : null;
+  if (input.businessConstitution === "others" && !resolvedConstitutionOther) {
+    throw new Error(
+      "Specify the business constitution when selecting Others.",
+    );
+  }
+  const storedBusinessType = input.businessConstitution ?? input.businessType;
 
   const openingBankDec = new Decimal(input.openingBankBalance ?? "0");
   const openingCashDec = new Decimal(input.openingCashBalance ?? "0");
@@ -331,7 +371,9 @@ export async function provisionOnboardedCompany(params: {
         handle: candidateHandle,
         onboardingCompletedAt: new Date(),
         ownerUserId: userId,
-        businessType: input.businessType,
+        businessType: storedBusinessType,
+        constitutionOther: resolvedConstitutionOther,
+        multiGodownEnabled: input.enableGodowns,
         gstRegistrationType: input.gstRegistrationType,
         gstin: normalizedGstin ?? null,
         pan: resolvedPan ?? null,
@@ -623,8 +665,9 @@ export async function provisionOnboardedCompany(params: {
       entityId: companyId,
       changes: {
         legalName: input.legalName,
-        businessConstitution: input.businessConstitution,
-        businessType: input.businessType,
+        businessConstitution: resolvedConstitution,
+        constitutionOther: resolvedConstitutionOther,
+        businessType: storedBusinessType,
         gstRegistrationType: input.gstRegistrationType,
         stateCode: finalStateCode,
         enableGodowns: input.enableGodowns,

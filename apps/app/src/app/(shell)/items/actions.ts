@@ -177,6 +177,7 @@ export async function saveUnitAction(
   input: {
     name: string;
     symbol?: string | null;
+    uqc?: string | null;
     isSimple: boolean;
     decimalPlaces?: number;
     baseUnit?: string | null;
@@ -204,13 +205,21 @@ export async function deleteUnitAction(
   );
 }
 
-export async function saveGodownAction(input: {
-  name: string;
-  parentName?: string | null;
-}): Promise<GateResult<GodownRow>> {
+export async function saveGodownAction(
+  input: {
+    name: string;
+    parentName?: string | null;
+    code?: string | null;
+    address?: string | null;
+    stateCode?: string | null;
+  },
+  godownId?: string,
+): Promise<GateResult<GodownRow>> {
   const gate = await writeGate();
   return attempt(gate, "save that godown", (scope) =>
-    masters.createGodown(scope, input),
+    godownId
+      ? masters.updateGodown(scope, godownId, input)
+      : masters.createGodown(scope, input),
   );
 }
 
@@ -223,13 +232,21 @@ export async function deleteGodownAction(
   );
 }
 
-export async function saveStockGroupAction(input: {
-  name: string;
-  parentId?: string | null;
-}): Promise<GateResult<StockGroupRow>> {
+export async function saveStockGroupAction(
+  input: {
+    name: string;
+    parentId?: string | null;
+    alias?: string | null;
+    defaultCostCentreId?: string | null;
+    defaultProfitCentreId?: string | null;
+  },
+  groupId?: string,
+): Promise<GateResult<StockGroupRow>> {
   const gate = await writeGate();
   return attempt(gate, "save that group", (scope) =>
-    masters.createStockGroup(scope, input),
+    groupId
+      ? masters.updateStockGroup(scope, groupId, input)
+      : masters.createStockGroup(scope, input),
   );
 }
 
@@ -242,12 +259,19 @@ export async function deleteStockGroupAction(
   );
 }
 
-export async function saveStockCategoryAction(input: {
-  name: string;
-}): Promise<GateResult<StockCategoryRow>> {
+export async function saveStockCategoryAction(
+  input: {
+    name: string;
+    parentName?: string | null;
+    alias?: string | null;
+  },
+  categoryId?: string,
+): Promise<GateResult<StockCategoryRow>> {
   const gate = await writeGate();
   return attempt(gate, "save that category", (scope) =>
-    masters.createStockCategory(scope, input),
+    categoryId
+      ? masters.updateStockCategory(scope, categoryId, input)
+      : masters.createStockCategory(scope, input),
   );
 }
 

@@ -46,6 +46,8 @@ export function SettingsScreen({
     irpPassword: "",
     ewayUsername: settings.ewayUsername ?? "",
     ewayPassword: "",
+    tdsDeductorTan: settings.tdsDeductorTan ?? "",
+    tcsCollectorPan: settings.tcsCollectorPan ?? "",
   });
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -61,6 +63,16 @@ export function SettingsScreen({
       setError("A threshold must be an amount such as 500000 or 500000.00.");
       return;
     }
+    const tan = form.tdsDeductorTan.trim().toUpperCase();
+    if (tan && !/^[A-Z]{4}[0-9]{5}[A-Z]$/.test(tan)) {
+      setError("TDS Deductor TAN must follow the 10-character AAAA99999A format.");
+      return;
+    }
+    const pan = form.tcsCollectorPan.trim().toUpperCase();
+    if (pan && !/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(pan)) {
+      setError("TCS Collector PAN must follow the 10-character AAAAA9999A format.");
+      return;
+    }
     startTransition(async () => {
       const result = await saveGstSettingsAction({
         einvoiceApplicable: form.einvoiceApplicable,
@@ -74,6 +86,8 @@ export function SettingsScreen({
         irpPassword: form.irpPassword.trim() || undefined,
         ewayUsername: clean(form.ewayUsername),
         ewayPassword: form.ewayPassword.trim() || undefined,
+        tdsDeductorTan: tan || null,
+        tcsCollectorPan: pan || null,
       });
       if (result.ok) {
         setSaved(true);
@@ -321,6 +335,56 @@ export function SettingsScreen({
               }
               value={form.ewayPassword}
             />
+          </div>
+        </div>
+      </section>
+
+      <section className="rounded-lg border bg-card">
+        <div className="px-4 py-2.5 bg-muted/40 border-b">
+          <h2 className="text-xs font-semibold uppercase tracking-wider">
+            TDS &amp; TCS Statutory Numbers
+          </h2>
+        </div>
+        <div className="grid gap-4 p-4 sm:grid-cols-2">
+          <div className="grid gap-1.5">
+            <Label htmlFor="gst-tds-tan">TDS Deductor TAN</Label>
+            <Input
+              disabled={!canWrite}
+              id="gst-tds-tan"
+              maxLength={10}
+              className="uppercase tabular-nums"
+              placeholder="e.g. MUMA12345B"
+              value={form.tdsDeductorTan}
+              onChange={(event) =>
+                setForm({
+                  ...form,
+                  tdsDeductorTan: event.target.value.toUpperCase(),
+                })
+              }
+            />
+            <span className="text-xs text-muted-foreground">
+              10-character TAN for Form 26Q/27Q filings and certificates.
+            </span>
+          </div>
+          <div className="grid gap-1.5">
+            <Label htmlFor="gst-tcs-pan">TCS Collector PAN</Label>
+            <Input
+              disabled={!canWrite}
+              id="gst-tcs-pan"
+              maxLength={10}
+              className="uppercase tabular-nums"
+              placeholder="e.g. AAAAA0000A"
+              value={form.tcsCollectorPan}
+              onChange={(event) =>
+                setForm({
+                  ...form,
+                  tcsCollectorPan: event.target.value.toUpperCase(),
+                })
+              }
+            />
+            <span className="text-xs text-muted-foreground">
+              Collector PAN printed on TCS returns and statements.
+            </span>
           </div>
         </div>
       </section>

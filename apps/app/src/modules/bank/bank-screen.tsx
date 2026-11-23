@@ -8,6 +8,7 @@ import {
   bankCategorySuggestionAction,
   confirmMatchAction,
   createBankAccountAction,
+  deleteBankAccountAction,
   ignoreBankRowAction,
   importStatementAction,
   lookupIfscAction,
@@ -16,15 +17,25 @@ import {
   setBankCategoryAction,
   suggestMatchesAction,
   teachBankRuleAction,
+  updateBankAccountAction,
   verifyBankAccountAction,
 } from "@/app/(shell)/banking/actions";
 import type { VoucherAccountOption } from "@/app/(shell)/vouchers/actions";
 import type {
+  BankAccountRow,
   BankMapping,
   BankRow,
   MatchSuggestion,
   PreviewResult,
 } from "@indisoftpro/services/bank";
+import {
+  AlertDialog,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogPopup,
+  AlertDialogTitle,
+} from "@indisoftpro/ui/components/ui/alert-dialog";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { formatINR } from "@indisoftpro/i18n";
 import { Button } from "@indisoftpro/ui/components/ui/button";
@@ -48,8 +59,10 @@ import {
   SelectValue,
 } from "@indisoftpro/ui/components/ui/select";
 import {
+  EditIcon,
   LandmarkIcon,
   PaperclipIcon,
+  TrashIcon,
   XIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { SavedViewTabs } from "@indisoftpro/ui/components/patterns/saved-view-tabs";
@@ -166,6 +179,8 @@ export function BankScreen({
   const [pending, startTransition] = useTransition();
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [addOpen, setAddOpen] = useState(false);
+  const [editingBank, setEditingBank] = useState<BankAccountRow | null>(null);
+  const [deleteBank, setDeleteBank] = useState<BankAccountRow | null>(null);
   const [importOpen, setImportOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<string>("all");
   const [matchState, setMatchState] = useState<{
@@ -604,27 +619,60 @@ export function BankScreen({
       {/* Account Cards Row directly on L1 */}
       {overview.reconciliation.length > 0 && (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {overview.reconciliation.map((item) => (
-            <div
-              key={item.accountId}
-              className="flex flex-col justify-between rounded-xl bg-card p-4 gap-3 shadow-(--p-shadow-container)"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2.5">
-                  <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-chart-1/10 text-chart-1">
-                    <LandmarkIcon aria-hidden="true" className="size-4" />
+          {overview.reconciliation.map((item) => {
+            const fullAccount = overview.accounts.find(
+              (acc) => acc.id === item.accountId,
+            );
+            return (
+              <div
+                key={item.accountId}
+                className="flex flex-col justify-between rounded-xl bg-card p-4 gap-3 shadow-(--p-shadow-container)"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5">
+                    <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-chart-1/10 text-chart-1">
+                      <LandmarkIcon aria-hidden="true" className="size-4" />
+                    </div>
+                    <span className="font-semibold text-sm text-foreground">
+                      {item.accountName}
+                    </span>
                   </div>
-                  <span className="font-semibold text-sm text-foreground">
-                    {item.accountName}
-                  </span>
+                  <div className="flex items-center gap-1">
+                    <Badge
+                      size="sm"
+                      variant={item.unmatched > 0 ? "warning" : "success"}
+                    >
+                      {item.unmatched > 0
+                        ? `${item.unmatched} open`
+                        : "Reconciled"}
+                    </Badge>
+                    {canWrite && fullAccount && (
+                      <>
+                        <Button
+                          type="button"
+                          size="icon-xs"
+                          variant="ghost"
+                          aria-label={`Edit bank account ${item.accountName}`}
+                          onClick={() => {
+                            setEditingBank(fullAccount);
+                            setAddOpen(true);
+                          }}
+                        >
+                          <EditIcon aria-hidden="true" className="size-3.5" />
+                        </Button>
+                        <Button
+                          type="button"
+                          size="icon-xs"
+                          variant="ghost"
+                          aria-label={`Delete bank account ${item.accountName}`}
+                          onClick={() => setDeleteBank(fullAccount)}
+                        >
+                          <TrashIcon aria-hidden="true" className="size-3.5" />
+                        </Button>
+                      </>
+                    )}
+                  </div>
                 </div>
-                <Badge
-                  size="sm"
-                  variant={item.unmatched > 0 ? "warning" : "success"}
-                >
-                  {item.unmatched > 0 ? `${item.unmatched} open` : "Reconciled"}
-                </Badge>
-              </div>
 
               <dl className="grid grid-cols-2 gap-x-2 gap-y-1 text-xs border-t border-border pt-2.5">
                 <dt className="text-muted-foreground text-xs">Book balance</dt>
@@ -642,8 +690,9 @@ export function BankScreen({
                   {item.difference === null ? "—" : formatINR(item.difference)}
                 </dd>
               </dl>
-            </div>
-          ))}
+              </div>
+            );
+          })}
         </div>
       )}
 
@@ -661,10 +710,14 @@ export function BankScreen({
         <div className="flex items-center gap-2">
           {canWrite && (
             <Button
+              type="button"
               size="sm"
               variant="outline"
               className="h-9"
-              onClick={() => setAddOpen(true)}
+              onClick={() => {
+                setEditingBank(null);
+                setAddOpen(true);
+              }}
             >
               Add bank account
             </Button>
@@ -949,17 +1002,92 @@ export function BankScreen({
         </DialogPopup>
       </Dialog>
 
-      {/* Add Bank Account Dialog */}
+      {/* Add / Edit Bank Account Dialog */}
       <AddAccountDialog
+        key={editingBank?.id ?? "new-bank-account"}
         open={addOpen}
-        onClose={() => setAddOpen(false)}
-        onSaved={(name) => {
+        editing={editingBank}
+        onClose={() => {
           setAddOpen(false);
-          setFeedback({ kind: "ok", text: `Bank account "${name}" created.` });
+          setEditingBank(null);
+        }}
+        onSaved={(name, isEdit) => {
+          setAddOpen(false);
+          setEditingBank(null);
+          setFeedback({
+            kind: "ok",
+            text: `Bank account "${name}" ${isEdit ? "updated" : "created"}.`,
+          });
           router.refresh();
         }}
         accounts={accounts}
       />
+
+      {/* Delete Bank Account AlertDialog */}
+      <AlertDialog
+        open={Boolean(deleteBank)}
+        onOpenChange={(next) => {
+          if (!pending && !next) setDeleteBank(null);
+        }}
+      >
+        <AlertDialogPopup>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete {deleteBank?.name}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This removes the bank account link permanently if no imported
+              statement rows or ledger vouchers reference it.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={pending}
+              onClick={() => setDeleteBank(null)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              size="sm"
+              disabled={pending}
+              loading={pending}
+              onClick={() => {
+                if (!deleteBank) return;
+                const target = deleteBank;
+                startTransition(async () => {
+                  const res = await deleteBankAccountAction(target.id);
+                  if (!res.ok) {
+                    setFeedback({ kind: "error", text: res.error });
+                    setDeleteBank(null);
+                    return;
+                  }
+                  if (res.data.blocked) {
+                    setFeedback({
+                      kind: "error",
+                      text:
+                        res.data.reason ??
+                        "Bank account has statements or vouchers.",
+                    });
+                    setDeleteBank(null);
+                    return;
+                  }
+                  setFeedback({
+                    kind: "ok",
+                    text: `Removed bank account "${target.name}".`,
+                  });
+                  setDeleteBank(null);
+                  router.refresh();
+                });
+              }}
+            >
+              Delete account
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogPopup>
+      </AlertDialog>
 
       {/* Match Suggestion Dialog */}
       {matchState && (
@@ -998,13 +1126,15 @@ export function BankScreen({
 
 function AddAccountDialog({
   open,
+  editing,
   onClose,
   onSaved,
   accounts,
 }: {
   open: boolean;
+  editing: BankAccountRow | null;
   onClose: () => void;
-  onSaved: (name: string) => void;
+  onSaved: (name: string, isEdit: boolean) => void;
   accounts: VoucherAccountOption[];
 }) {
   const [error, setError] = useState<string | null>(null);
@@ -1028,14 +1158,16 @@ function AddAccountDialog({
     nameAtBank: string | null;
   } | null>(null);
   const [form, setForm] = useState({
-    name: "",
-    bankName: "",
-    accountLast4: "",
-    ifsc: "",
+    name: editing?.name ?? "",
+    bankName: editing?.bankName ?? "",
+    accountLast4: editing?.accountLast4 ?? "",
+    ifsc: editing?.ifsc ?? "",
     ledgerAccountId:
-      accounts.find((account) => /bank/i.test(account.name))?.id ?? "",
-    openingBalance: "",
-    openingOn: "",
+      editing?.ledgerAccountId ??
+      accounts.find((account) => /bank/i.test(account.name))?.id ??
+      "",
+    openingBalance: editing?.openingBalance ?? "",
+    openingOn: editing?.openingOn ?? "",
   });
 
   async function handleLookupIfsc() {
@@ -1115,7 +1247,7 @@ function AddAccountDialog({
       return;
     }
     setSaving(true);
-    void createBankAccountAction({
+    const payload = {
       name: form.name.trim(),
       bankName: form.bankName.trim() || null,
       accountLast4: form.accountLast4.trim() || null,
@@ -1123,9 +1255,13 @@ function AddAccountDialog({
       ledgerAccountId: form.ledgerAccountId,
       openingBalance: form.openingBalance.trim() || undefined,
       openingOn: form.openingOn || null,
-    })
+    };
+    const op = editing
+      ? updateBankAccountAction(editing.id, payload)
+      : createBankAccountAction(payload);
+    void op
       .then((result) => {
-        if (result.ok) onSaved(form.name.trim());
+        if (result.ok) onSaved(form.name.trim(), Boolean(editing));
         else setError(result.error);
       })
       .finally(() => setSaving(false));
@@ -1135,7 +1271,9 @@ function AddAccountDialog({
     <Dialog onOpenChange={(next) => !next && onClose()} open={open}>
       <DialogPopup className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>Add a bank account</DialogTitle>
+          <DialogTitle>
+            {editing ? "Edit bank account" : "Add a bank account"}
+          </DialogTitle>
         </DialogHeader>
         <div className="grid gap-3 p-6 pt-2 sm:grid-cols-2">
           <div className="flex flex-col gap-1 sm:col-span-2">
@@ -1285,11 +1423,16 @@ function AddAccountDialog({
           )}
         </div>
         <DialogFooter className="flex justify-end gap-2 p-4 pt-0">
-          <Button onClick={onClose} size="sm" variant="outline">
+          <Button
+            onClick={onClose}
+            size="sm"
+            type="button"
+            variant="outline"
+          >
             Cancel
           </Button>
-          <Button disabled={saving} onClick={save} size="sm">
-            Save account
+          <Button disabled={saving} onClick={save} size="sm" type="button">
+            {editing ? "Save changes" : "Save account"}
           </Button>
         </DialogFooter>
       </DialogPopup>

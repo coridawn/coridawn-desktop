@@ -1,6 +1,7 @@
 "use client";
 "use no memo";
 
+import Link from "next/link";
 import { useState, useTransition, useMemo, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import Decimal from "decimal.js";
@@ -14,6 +15,7 @@ import type { IsoDate } from "@indisoftpro/contracts";
 import type {
   GodownRow,
   ItemInput,
+  StockCategoryRow,
   StockGroupRow,
   StockItemRow,
   UnitRow,
@@ -84,10 +86,12 @@ import {
   bulkUpdateHsnGstAction,
   deleteGodownAction,
   deleteItemAction,
+  deleteStockCategoryAction,
   deleteStockGroupAction,
   deleteUnitAction,
   saveGodownAction,
   saveItemAction,
+  saveStockCategoryAction,
   saveStockGroupAction,
   saveUnitAction,
   setItemActiveAction,
@@ -1245,8 +1249,10 @@ function MastersDialog({
 }) {
   const router = useRouter();
   const [unitName, setUnitName] = useState("");
+  const [unitUqc, setUnitUqc] = useState("NOS");
   const [godownName, setGodownName] = useState("");
   const [groupName, setGroupName] = useState("");
+  const [categoryName, setCategoryName] = useState("");
 
   /** Creates or updates a master; the screen re-reads everything after it. */
   function add(call: () => Promise<GateResult<unknown>>, onSaved: () => void) {
@@ -1283,8 +1289,12 @@ function MastersDialog({
         <div className="flex max-h-[60vh] flex-col gap-6 overflow-y-auto p-6 pt-2">
           <MasterSection title="Units">
             {bundle.units.map((unit: UnitRow) => (
-              <MasterRow key={unit.id} label={unit.symbol ?? unit.name}>
+              <MasterRow
+                key={unit.id}
+                label={`${unit.symbol ?? unit.name}${unit.uqc ? ` (${unit.uqc})` : ""}`}
+              >
                 <Button
+                  type="button"
                   aria-label={`Delete unit ${unit.name}`}
                   disabled={isPending}
                   size="icon-xs"
@@ -1295,24 +1305,52 @@ function MastersDialog({
                 </Button>
               </MasterRow>
             ))}
-            <AddRow
-              placeholder="New unit, e.g. Kg"
-              value={unitName}
-              onValueChange={setUnitName}
-              onAdd={() =>
-                add(
-                  () =>
-                    saveUnitAction({ isSimple: true, name: unitName.trim() }),
-                  () => setUnitName(""),
-                )
-              }
-            />
+            <div className="flex items-center gap-2">
+              <Input
+                aria-label="New unit name"
+                className="grow"
+                placeholder="New unit, e.g. Kg"
+                value={unitName}
+                onChange={(event) => setUnitName(event.target.value)}
+              />
+              <Input
+                aria-label="GST UQC code"
+                className="w-20 uppercase tabular-nums"
+                maxLength={3}
+                placeholder="NOS"
+                value={unitUqc}
+                onChange={(event) =>
+                  setUnitUqc(event.target.value.toUpperCase())
+                }
+              />
+              <Button
+                type="button"
+                disabled={!unitName.trim()}
+                size="sm"
+                variant="outline"
+                onClick={() =>
+                  add(
+                    () =>
+                      saveUnitAction({
+                        isSimple: true,
+                        name: unitName.trim(),
+                        uqc: unitUqc.trim() || "OTH",
+                      }),
+                    () => setUnitName(""),
+                  )
+                }
+              >
+                <PlusIcon aria-hidden="true" />
+                Add
+              </Button>
+            </div>
           </MasterSection>
 
           <MasterSection title="Godowns">
             {bundle.godowns.map((godown: GodownRow) => (
               <MasterRow key={godown.id} label={godown.name}>
                 <Button
+                  type="button"
                   aria-label={`Delete godown ${godown.name}`}
                   disabled={isPending}
                   size="icon-xs"
@@ -1340,6 +1378,7 @@ function MastersDialog({
             {bundle.groups.map((group: StockGroupRow) => (
               <MasterRow key={group.id} label={group.name}>
                 <Button
+                  type="button"
                   aria-label={`Delete group ${group.name}`}
                   disabled={isPending}
                   size="icon-xs"
@@ -1362,9 +1401,54 @@ function MastersDialog({
               }
             />
           </MasterSection>
+
+          <MasterSection title="Categories">
+            {bundle.categories.map((category: StockCategoryRow) => (
+              <MasterRow key={category.id} label={category.name}>
+                <Button
+                  type="button"
+                  aria-label={`Delete category ${category.name}`}
+                  disabled={isPending}
+                  size="icon-xs"
+                  variant="ghost"
+                  onClick={() =>
+                    remove(() => deleteStockCategoryAction(category.id))
+                  }
+                >
+                  <TrashIcon aria-hidden="true" />
+                </Button>
+              </MasterRow>
+            ))}
+            <AddRow
+              placeholder="New category, e.g. Electronics"
+              value={categoryName}
+              onValueChange={setCategoryName}
+              onAdd={() =>
+                add(
+                  () => saveStockCategoryAction({ name: categoryName.trim() }),
+                  () => setCategoryName(""),
+                )
+              }
+            />
+          </MasterSection>
         </div>
-        <DialogFooter>
+        <DialogFooter className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap gap-1.5">
+            <Button size="xs" variant="ghost" render={<Link href="/inventory/units" />}>
+              Full Units
+            </Button>
+            <Button size="xs" variant="ghost" render={<Link href="/inventory/groups" />}>
+              Groups
+            </Button>
+            <Button size="xs" variant="ghost" render={<Link href="/inventory/categories" />}>
+              Categories
+            </Button>
+            <Button size="xs" variant="ghost" render={<Link href="/inventory/godowns" />}>
+              Godowns
+            </Button>
+          </div>
           <Button
+            type="button"
             size="sm"
             variant="outline"
             onClick={() => onOpenChange(false)}

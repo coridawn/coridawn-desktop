@@ -24,6 +24,7 @@ export const unit = pgTable("unit", {
     .references(() => company.id, { onDelete: "cascade" }),
   name: text("name").notNull(),
   symbol: text("symbol"),
+  uqc: text("uqc"),
   originalName: text("original_name"),
   isSimple: boolean("is_simple").notNull().default(true),
   decimalPlaces: integer("decimal_places").notNull().default(0),
@@ -75,6 +76,9 @@ export const godown = pgTable("godown", {
     .notNull()
     .references(() => company.id, { onDelete: "cascade" }),
   name: text("name").notNull(),
+  code: text("code"),
+  address: text("address"),
+  stateCode: text("state_code"),
   parentName: text("parent_name"),
   alias: text("alias"),
   tallyGuid: text("tally_guid"),

@@ -85,6 +85,8 @@ interface VoucherDetailClientProps extends VoucherDetail {
   flowAccounts?: FlowAccount[];
   stockItems: InventoryMasters["stockItems"];
   godowns: InventoryMasters["godowns"];
+  units?: InventoryMasters["units"];
+  multiGodownEnabled?: boolean;
   taxRates?: TaxRateOption[];
   companyProfile?: CompanyInvoiceProfile;
   initialMode?: "amend" | "edit";
@@ -126,6 +128,8 @@ export function VoucherDetailClient({
   flowAccounts = [],
   stockItems,
   godowns,
+  units = [],
+  multiGodownEnabled,
   taxRates = [],
   companyProfile,
   initialMode,
@@ -262,6 +266,8 @@ export function VoucherDetailClient({
             accounts={flowAccounts}
             stockItems={stockItems}
             godowns={godowns}
+            units={units}
+            multiGodownEnabled={multiGodownEnabled}
             taxRates={taxRates}
             companyProfile={companyProfile}
             onCancelMode={() => setIsEditingDraft(false)}
@@ -313,6 +319,8 @@ export function VoucherDetailClient({
             accounts={flowAccounts}
             stockItems={stockItems}
             godowns={godowns}
+            units={units}
+            multiGodownEnabled={multiGodownEnabled}
             taxRates={taxRates}
             companyProfile={companyProfile}
             onCancelMode={() => setIsAmending(false)}

@@ -5,7 +5,8 @@
   "type": "module",
   "description": "Shared client and server validation rules for Indian GST, statutory formats, and accounting vouchers with EN+HI plain messages and AutoFix suggestions.",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./masters": "./src/masters/index.ts"
   },
   "scripts": {
     "lint": "eslint .",

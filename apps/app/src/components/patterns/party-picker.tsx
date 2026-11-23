@@ -25,6 +25,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@indisoftpro/ui/components/ui/select";
+import { Switch } from "@indisoftpro/ui/components/ui/switch";
 import { EntityCombobox, type ComboboxOption } from "./entity-combobox";
 
 export interface PartyOption {
@@ -43,6 +44,7 @@ export interface PartyPickerProps {
   kind: "customer" | "supplier" | "any";
   parties: readonly PartyOption[];
   value: string | null | undefined;
+  companyStateCode?: string | null;
   onValueChange: (partyId: string, party: PartyOption | null) => void;
   onPartyCreated?: (created: PartyOption) => void;
   placeholder?: string;
@@ -59,6 +61,7 @@ export function PartyPicker({
   kind,
   parties,
   value,
+  companyStateCode = null,
   onValueChange,
   onPartyCreated,
   placeholder,
@@ -76,8 +79,11 @@ export function PartyPicker({
   const [createOpen, setCreateOpen] = React.useState(false);
   const [newName, setNewName] = React.useState("");
   const [newGstin, setNewGstin] = React.useState("");
-  const [newStateCode, setNewStateCode] = React.useState("27");
+  const [newStateCode, setNewStateCode] = React.useState(
+    companyStateCode ?? "",
+  );
   const [newCreditDays, setNewCreditDays] = React.useState("30");
+  const [newBillWiseEnabled, setNewBillWiseEnabled] = React.useState(true);
   const [newSide, setNewSide] = React.useState<"debtor" | "creditor">(
     kind === "supplier" ? "creditor" : "debtor",
   );
@@ -135,7 +141,9 @@ export function PartyPicker({
     setCreateError(null);
     setNewName(initialText);
     setNewGstin("");
+    setNewStateCode(companyStateCode ?? "");
     setNewCreditDays("30");
+    setNewBillWiseEnabled(true);
     setNewSide(kind === "supplier" ? "creditor" : "debtor");
     setCreateOpen(true);
   };
@@ -164,6 +172,7 @@ export function PartyPicker({
           Number.isFinite(creditDaysNum) && creditDaysNum >= 0
             ? creditDaysNum
             : 30,
+        billWiseEnabled: newBillWiseEnabled,
       });
       if (!res.ok) {
         setCreateError(res.error);
@@ -359,6 +368,20 @@ export function PartyPicker({
                   onChange={(e) =>
                     setNewCreditDays(e.target.value.replace(/\D/g, ""))
                   }
+                />
+              </div>
+
+              <div className="flex items-center justify-between gap-2 rounded-lg border border-border p-2.5">
+                <Label
+                  htmlFor="quick-party-billwise"
+                  className="cursor-pointer text-xs font-medium"
+                >
+                  Enable bill-wise tracking
+                </Label>
+                <Switch
+                  id="quick-party-billwise"
+                  checked={newBillWiseEnabled}
+                  onCheckedChange={setNewBillWiseEnabled}
                 />
               </div>
             </div>

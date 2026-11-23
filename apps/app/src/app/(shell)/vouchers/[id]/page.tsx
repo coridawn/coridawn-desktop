@@ -61,6 +61,10 @@ async function VoucherDetailContent({
   const accounts = accRes.ok ? accRes.data : [];
   const stockItems = invRes.ok ? invRes.data.stockItems : [];
   const godowns = invRes.ok ? invRes.data.godowns : [];
+  const units = invRes.ok ? (invRes.data.units ?? []) : [];
+  const multiGodownEnabled = invRes.ok
+    ? invRes.data.multiGodownEnabled
+    : undefined;
   const timeline = timelineRes.ok ? timelineRes.data : [];
   const flowAccounts = flowAccountsRes.ok ? flowAccountsRes.data : [];
   const taxRates = taxRatesRes.ok ? taxRatesRes.data : [];
@@ -116,6 +120,8 @@ async function VoucherDetailContent({
       flowAccounts={flowAccounts}
       stockItems={stockItems}
       godowns={godowns}
+      units={units}
+      multiGodownEnabled={multiGodownEnabled}
       taxRates={taxRates}
       companyProfile={companyProfile}
       initialMode={initialMode}

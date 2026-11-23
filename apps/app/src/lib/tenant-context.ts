@@ -24,6 +24,12 @@ type MembershipRow = {
   ui_locale?: string | null;
   ai_language?: string | null;
   cost_profit_centres_enabled?: boolean | null;
+  multi_godown_enabled?: boolean | null;
+  gst_registration_type?: string | null;
+  business_type?: string | null;
+  constitution_other?: string | null;
+  number_format?: string | null;
+  currency?: string | null;
 };
 
 export type Tenant = {
@@ -42,6 +48,12 @@ export type Tenant = {
   uiLocale: "en" | "hi";
   aiLanguage: "en" | "hinglish" | "hi";
   costProfitCentresEnabled: boolean;
+  multiGodownEnabled: boolean;
+  gstRegistrationType: string | null;
+  businessType: string | null;
+  constitutionOther: string | null;
+  numberFormat: "indian" | "international";
+  currency: string;
 };
 
 /**
@@ -76,6 +88,13 @@ function toTenant(userId: string, row: MembershipRow): Tenant {
     costProfitCentresEnabled:
       process.env.NEXT_PUBLIC_CPC !== "off" &&
       Boolean(row.cost_profit_centres_enabled),
+    multiGodownEnabled: Boolean(row.multi_godown_enabled),
+    gstRegistrationType: row.gst_registration_type ?? null,
+    businessType: row.business_type ?? null,
+    constitutionOther: row.constitution_other ?? null,
+    numberFormat:
+      row.number_format === "international" ? "international" : "indian",
+    currency: row.currency ?? "INR",
   };
 }
 
@@ -123,6 +142,12 @@ export async function resolveTenant(): Promise<TenantResolution> {
           c.ui_locale,
           c.ai_language,
           c.cost_profit_centres_enabled,
+          c.multi_godown_enabled,
+          c.gst_registration_type,
+          c.business_type,
+          c.constitution_other,
+          c.number_format,
+          c.currency,
           c.owner_user_id,
           (
             SELECT fy.name
@@ -174,6 +199,12 @@ export async function resolveTenant(): Promise<TenantResolution> {
             c.ui_locale,
             c.ai_language,
             c.cost_profit_centres_enabled,
+            c.multi_godown_enabled,
+            c.gst_registration_type,
+            c.business_type,
+            c.constitution_other,
+            c.number_format,
+            c.currency,
             (
               SELECT fy.name
               FROM fiscal_year fy
@@ -201,6 +232,12 @@ export async function resolveTenant(): Promise<TenantResolution> {
             c.ui_locale,
             c.ai_language,
             c.cost_profit_centres_enabled,
+            c.multi_godown_enabled,
+            c.gst_registration_type,
+            c.business_type,
+            c.constitution_other,
+            c.number_format,
+            c.currency,
             (
               SELECT fy.name
               FROM fiscal_year fy
@@ -241,6 +278,12 @@ export async function resolveTenant(): Promise<TenantResolution> {
         c.ui_locale,
         c.ai_language,
         c.cost_profit_centres_enabled,
+        c.multi_godown_enabled,
+        c.gst_registration_type,
+        c.business_type,
+        c.constitution_other,
+        c.number_format,
+        c.currency,
         (
           SELECT fy.name
           FROM fiscal_year fy
@@ -278,6 +321,12 @@ export async function resolveTenant(): Promise<TenantResolution> {
       c.ui_locale,
       c.ai_language,
       c.cost_profit_centres_enabled,
+      c.multi_godown_enabled,
+      c.gst_registration_type,
+      c.business_type,
+      c.constitution_other,
+      c.number_format,
+      c.currency,
       (
         SELECT fy.name
         FROM fiscal_year fy

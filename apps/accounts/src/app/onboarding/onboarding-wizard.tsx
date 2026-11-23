@@ -297,6 +297,9 @@ export function OnboardingWizard() {
             if (typeof d.businessConstitution === "string") {
               setBusinessConstitution(d.businessConstitution);
             }
+            if (typeof d.constitutionOther === "string") {
+              setConstitutionOther(d.constitutionOther);
+            }
             if (typeof d.gstRegistrationType === "string") {
               setGstRegistrationType(d.gstRegistrationType);
             }
@@ -342,6 +345,7 @@ export function OnboardingWizard() {
         handle,
         handleTouched,
         businessConstitution,
+        constitutionOther,
         gstRegistrationType,
         gstin,
         stateCode,
@@ -360,6 +364,7 @@ export function OnboardingWizard() {
       address,
       businessConstitution,
       city,
+      constitutionOther,
       dataSource,
       defaultInvoicePrefix,
       email,
@@ -428,6 +433,10 @@ export function OnboardingWizard() {
     if (step === 2) {
       if (!legalName.trim()) {
         setError("Business legal name is required.");
+        return;
+      }
+      if (businessConstitution === "others" && !constitutionOther.trim()) {
+        setError("Specify the business constitution when selecting Others.");
         return;
       }
       const resolvedHandle =
@@ -526,6 +535,10 @@ export function OnboardingWizard() {
           selectedGoals,
           seedSampleData: dataSource === "sample",
           businessConstitution,
+          constitutionOther:
+            businessConstitution === "others"
+              ? constitutionOther.trim() || undefined
+              : undefined,
           gstRegistrationType,
           businessType: selectedIndustries[0] ?? "retail",
           stateCode: stateCode || "27",

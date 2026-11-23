@@ -162,7 +162,8 @@ export function PurchaseOrderEditor({
     masters.stockItems,
   );
 
-  const isMultiGodown = masters.godowns.length > 1;
+  const isMultiGodown =
+    masters.multiGodownEnabled ?? masters.godowns.length > 1;
   const singleGodownId = isMultiGodown ? "" : (masters.godowns[0]?.id ?? "");
 
   const [supplierAccountId, setSupplierAccountId] = useState(
@@ -667,6 +668,7 @@ export function PurchaseOrderEditor({
               kind="supplier"
               parties={suppliersList}
               value={supplierAccountId}
+              companyStateCode={masters.companyStateCode}
               onValueChange={handleSelectSupplier}
               onPartyCreated={(created) =>
                 setSuppliersList((prev) =>

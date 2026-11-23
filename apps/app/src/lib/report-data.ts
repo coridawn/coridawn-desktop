@@ -335,6 +335,256 @@ async function build(
     };
   }
 
+  if (report === "stock-by-godown") {
+    const levels = await stock.getLevels(scope, {
+      asOf: scope.period.to,
+      splitByGodown: true,
+    });
+    const totalVal = levels.reduce(
+      (sum, row) => sum.plus(row.value),
+      new Decimal(0),
+    );
+    const distinctGodowns = new Set(
+      levels.map((l) => l.godownName ?? "Main Location"),
+    ).size;
+    return {
+      grids: [
+        {
+          caption: `Godown-wise stock as at ${formatDate(scope.period.to)}`,
+          columns: [
+            col("Godown"),
+            col("Item"),
+            col("Unit"),
+            num("Quantity"),
+            num("Avg rate"),
+            num("Value"),
+          ],
+          rows: levels.map((row, i) => ({
+            id: `${row.stockItemId}-${row.godownId ?? "none"}-${i}`,
+            group: row.godownName ?? "Main Location",
+            cells: [
+              { text: row.godownName ?? "Main Location" },
+              { text: row.stockItemName, href: `/items/${row.stockItemId}` },
+              { text: row.unitSymbol ?? "", muted: !row.unitSymbol },
+              { text: row.quantity, value: row.quantity },
+              amount(row.valuationRate),
+              amount(row.value),
+            ],
+          })),
+          footer: [
+            { text: `${distinctGodowns} godowns`, strong: true },
+            { text: `${levels.length} rows` },
+            { text: "" },
+            { text: "" },
+            { text: "" },
+            total(totalVal.toFixed(2)),
+          ],
+        },
+      ],
+      stats: [
+        { label: "Godowns", value: String(distinctGodowns) },
+        { label: "Stock lines", value: String(levels.length) },
+        { label: "Stock value", value: money(totalVal.toFixed(2)) },
+      ],
+      notice: null,
+      total: totalVal,
+    };
+  }
+
+  if (report === "stock-aging") {
+    const aging = await stock.listStockAging(scope, {
+      asOf: scope.period.to,
+    });
+    const totalVal = aging.reduce(
+      (sum, row) => sum.plus(row.totalValue),
+      new Decimal(0),
+    );
+    const over90Val = aging.reduce(
+      (sum, row) => sum.plus(row.bucketOver90Val),
+      new Decimal(0),
+    );
+    return {
+      grids: [
+        {
+          caption: `Stock aging as at ${formatDate(scope.period.to)}`,
+          columns: [
+            col("Item"),
+            num("Total Qty"),
+            num("0–30d Qty"),
+            num("31–60d Qty"),
+            num("61–90d Qty"),
+            num("90+d Qty"),
+            num("Total Value"),
+          ],
+          rows: aging.map((row) => ({
+            id: row.stockItemId,
+            cells: [
+              { text: row.stockItemName, href: `/items/${row.stockItemId}` },
+              { text: row.totalQuantity, value: row.totalQuantity },
+              { text: row.bucket0To30Qty, value: row.bucket0To30Qty },
+              { text: row.bucket31To60Qty, value: row.bucket31To60Qty },
+              { text: row.bucket61To90Qty, value: row.bucket61To90Qty },
+              { text: row.bucketOver90Qty, value: row.bucketOver90Qty },
+              amount(row.totalValue),
+            ],
+          })),
+          footer: [
+            { text: `${aging.length} items`, strong: true },
+            { text: "" },
+            { text: "" },
+            { text: "" },
+            { text: "" },
+            { text: "" },
+            total(totalVal.toFixed(2)),
+          ],
+        },
+      ],
+      stats: [
+        { label: "Items held", value: String(aging.length) },
+        { label: "Total value", value: money(totalVal.toFixed(2)) },
+        { label: "90+ days value", value: money(over90Val.toFixed(2)) },
+      ],
+      notice: null,
+      total: totalVal,
+    };
+  }
+
+  if (report === "stock-movement-register") {
+    const movements = await stock.listStockMovements(scope, {
+      from: scope.period.from,
+      to: scope.period.to,
+    });
+    const inVal = movements
+      .filter((m) => m.direction === "in")
+      .reduce((sum, m) => sum.plus(m.value), new Decimal(0));
+    const outVal = movements
+      .filter((m) => m.direction === "out")
+      .reduce((sum, m) => sum.plus(m.value), new Decimal(0));
+    return {
+      grids: [
+        {
+          caption: `Movements ${formatDate(scope.period.from)}–${formatDate(scope.period.to)}`,
+          columns: [
+            col("Date"),
+            col("Item"),
+            col("Godown"),
+            col("Batch"),
+            col("Direction"),
+            num("Quantity"),
+            num("Rate"),
+            num("Value"),
+          ],
+          rows: movements.map((row) => ({
+            id: row.id,
+            cells: [
+              {
+                text: formatDate(row.occurredOn),
+                href: row.voucherId ? entryHref(row.voucherId) : undefined,
+              },
+              { text: row.stockItemName, href: `/items/${row.stockItemId}` },
+              { text: row.godownName ?? "Main Location" },
+              { text: row.batchName ?? DASH, muted: !row.batchName },
+              {
+                text:
+                  row.direction === "in" ? `IN (${row.kind})` : `OUT (${row.kind})`,
+              },
+              { text: row.quantity, value: row.quantity },
+              amount(row.rate),
+              amount(row.value),
+            ],
+          })),
+          footer: [
+            { text: `${movements.length} movements`, strong: true },
+            { text: "" },
+            { text: "" },
+            { text: "" },
+            { text: "" },
+            { text: "" },
+            { text: "" },
+            total(inVal.minus(outVal).toFixed(2)),
+          ],
+        },
+      ],
+      stats: [
+        { label: "Movements", value: String(movements.length) },
+        { label: "Inward value", value: money(inVal.toFixed(2)) },
+        { label: "Outward value", value: money(outVal.toFixed(2)) },
+      ],
+      notice: null,
+      total: null,
+    };
+  }
+
+  if (report === "batch-expiry") {
+    const batches = await stock.listBatchExpirySummary(scope, {
+      asOf: scope.period.to,
+    });
+    const totalVal = batches.reduce(
+      (sum, row) => sum.plus(row.value),
+      new Decimal(0),
+    );
+    const expiredCount = batches.filter((b) => b.status === "expired").length;
+    const expiringSoonCount = batches.filter(
+      (b) => b.status === "expiring_soon",
+    ).length;
+    return {
+      grids: [
+        {
+          caption: `Batch & expiry summary as at ${formatDate(scope.period.to)}`,
+          columns: [
+            col("Item"),
+            col("Batch"),
+            col("Godown"),
+            col("Expiry date"),
+            col("Status"),
+            num("Quantity"),
+            num("Value"),
+          ],
+          rows: batches.map((row, i) => ({
+            id: `${row.stockItemId}-${row.batchName ?? "none"}-${row.godownId ?? "none"}-${i}`,
+            cells: [
+              { text: row.stockItemName, href: `/items/${row.stockItemId}` },
+              { text: row.batchName ?? "Unassigned", muted: !row.batchName },
+              { text: row.godownName ?? "Main Location" },
+              {
+                text: row.expiryDate ? formatDate(row.expiryDate) : DASH,
+                muted: !row.expiryDate,
+              },
+              {
+                text:
+                  row.status === "expired"
+                    ? "Expired"
+                    : row.status === "expiring_soon"
+                      ? `Expiring (${row.daysToExpiry}d)`
+                      : row.status === "active"
+                        ? "Active"
+                        : "No expiry",
+              },
+              { text: row.quantity, value: row.quantity },
+              amount(row.value),
+            ],
+          })),
+          footer: [
+            { text: `${batches.length} batches`, strong: true },
+            { text: "" },
+            { text: "" },
+            { text: "" },
+            { text: "" },
+            { text: "" },
+            total(totalVal.toFixed(2)),
+          ],
+        },
+      ],
+      stats: [
+        { label: "Active batches", value: String(batches.length) },
+        { label: "Expired", value: String(expiredCount) },
+        { label: "Expiring <= 30d", value: String(expiringSoonCount) },
+      ],
+      notice: null,
+      total: totalVal,
+    };
+  }
+
   if (report === "trial-balance") {
     const tb = await reports.getTrialBalance(scope, scope.period.to);
     const filteredTbRows = allowedGroupIds

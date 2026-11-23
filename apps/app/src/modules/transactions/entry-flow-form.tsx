@@ -183,6 +183,8 @@ export interface EntryFlowFormProps {
   accounts: FlowAccount[];
   stockItems: InventoryMasters["stockItems"];
   godowns?: InventoryMasters["godowns"];
+  units?: InventoryMasters["units"];
+  multiGodownEnabled?: boolean;
   stockItemsError?: string;
   taxRates: TaxRateOption[];
   companyProfile?: CompanyInvoiceProfile;
@@ -234,6 +236,8 @@ export function EntryFlowForm({
   accounts,
   stockItems,
   godowns = [],
+  units = [],
+  multiGodownEnabled,
   stockItemsError,
   taxRates,
   companyProfile: initialCompanyProfile,
@@ -275,7 +279,7 @@ export function EntryFlowForm({
             stockItems,
             taxRates,
             defaultLedger,
-            companyStateCode: initialCompanyProfile?.stateCode ?? "27",
+            companyStateCode: initialCompanyProfile?.stateCode ?? "",
           })
         : null,
     // Hydrate once per initialVoucher / mode mount so live edits are never overwritten
@@ -457,7 +461,7 @@ export function EntryFlowForm({
   >(hydrated?.settlementMode ?? "on_credit");
   const [settlementUserTouched, setSettlementUserTouched] = useState(false);
   const [amountPaidNow, setAmountPaidNow] = useState("0.00");
-  const isMultiGodown = godowns.length > 1;
+  const isMultiGodown = multiGodownEnabled ?? godowns.length > 1;
   const defaultGodown = useMemo(
     () => (isMultiGodown ? null : (godowns[0] ?? null)),
     [godowns, isMultiGodown],
@@ -1338,6 +1342,8 @@ export function EntryFlowForm({
               rate: new Decimal(line.rate || "0").toFixed(2),
               amount: lineAmount(line).toFixed(2),
               direction,
+              batchName: line.batchName?.trim() || null,
+              expiryDate: line.expiryDate?.trim() || null,
             };
           })
           .filter((s): s is NonNullable<typeof s> => s !== null);
@@ -2360,7 +2366,7 @@ export function EntryFlowForm({
               setPlaceOfSupplyStateCode(c);
               setSaveStatus("dirty");
             }}
-            companyStateCode={companyProfile.stateCode ?? "27"}
+            companyStateCode={companyProfile.stateCode ?? ""}
             lines={items}
             onLinesChange={(newLines) => {
               setItems(newLines);
@@ -2601,7 +2607,7 @@ export function EntryFlowForm({
                       setAiFilledFields((prev) => ({ ...prev, pos: false }));
                       setSaveStatus("dirty");
                     }}
-                    companyStateCode={companyProfile.stateCode ?? "27"}
+                    companyStateCode={companyProfile.stateCode ?? ""}
                     error={fieldErrors["partyAccountId"]}
                     isInvalid={Boolean(
                       fieldErrors["partyAccountId"] ||
@@ -3516,7 +3522,7 @@ export function EntryFlowForm({
                           }));
                           setSaveStatus("dirty");
                         }}
-                        companyStateCode={companyProfile.stateCode ?? "27"}
+                        companyStateCode={companyProfile.stateCode ?? ""}
                         error={fieldErrors["partyAccountId"]}
                         isInvalid={Boolean(
                           fieldErrors["partyAccountId"] ||
@@ -3831,6 +3837,8 @@ export function EntryFlowForm({
         onOpenChange={setQuickItemOpen}
         initialName={quickItemInitialName}
         godowns={godowns}
+        units={units}
+        multiGodownEnabled={isMultiGodown}
         onItemCreated={handleItemCreated}
       />
 

@@ -106,9 +106,13 @@ export function PartyBlock({
     return null;
   }
 
-  const effectiveCompanyState = companyStateCode || "27";
+  const effectiveCompanyState = companyStateCode || "";
   const effectivePoS = placeOfSupplyStateCode || effectiveCompanyState;
-  const isInterState = effectivePoS !== effectiveCompanyState;
+  const isInterState = Boolean(
+    effectivePoS &&
+      effectiveCompanyState &&
+      effectivePoS !== effectiveCompanyState,
+  );
 
   const blockTitle =
     canonicalTemplate === "minimal-service-proforma"

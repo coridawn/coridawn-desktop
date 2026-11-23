@@ -751,6 +751,13 @@ export function GstWorkspace({
             <Button
               variant="outline"
               size="sm"
+              render={<Link href="/gst/rates" />}
+            >
+              Tax rates
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
               render={<Link href="/gst/tds-tcs" />}
             >
               TDS &amp; TCS

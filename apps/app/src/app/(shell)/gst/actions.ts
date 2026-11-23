@@ -186,6 +186,59 @@ export async function verifyTaxRateAction(
   }
 }
 
+export async function updateTaxRateAction(
+  id: string,
+  input: {
+    label?: string;
+    rate?: string;
+    cess?: string;
+    hsnSac?: string | null;
+    sourceUrl?: string | null;
+    effectiveFrom?: string;
+    isReverseCharge?: boolean;
+    isActive?: boolean;
+  },
+): Promise<ServerActionResult<null>> {
+  const checked = await gate(true, "2000-04-01", "2099-03-31");
+  if (!checked.ok) return checked;
+  try {
+    await gst.updateRate(checked.scope, id, input);
+    revalidatePath("/gst/rates");
+    revalidatePath("/gst");
+    return { ok: true, data: null };
+  } catch (error) {
+    return failure(
+      error,
+      "The tax rate could not be updated.",
+      "RATE_UPDATE_FAILED",
+    );
+  }
+}
+
+export async function deleteTaxRateAction(
+  id: string,
+): Promise<ServerActionResult<{ blocked: boolean; reason?: string }>> {
+  const checked = await gate(true, "2000-04-01", "2099-03-31");
+  if (!checked.ok) return checked;
+  try {
+    const res = await gst.deleteRate(checked.scope, id);
+    revalidatePath("/gst/rates");
+    revalidatePath("/gst");
+    return {
+      ok: true,
+      data: res.blocked
+        ? { blocked: true, reason: res.reason }
+        : { blocked: false },
+    };
+  } catch (error) {
+    return failure(
+      error,
+      "The tax rate could not be deleted.",
+      "RATE_DELETE_FAILED",
+    );
+  }
+}
+
 export async function getGstSettingsAction(): Promise<
   ServerActionResult<GstSettings>
 > {
