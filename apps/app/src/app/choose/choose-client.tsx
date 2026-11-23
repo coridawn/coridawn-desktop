@@ -252,11 +252,12 @@ export function ChooseCompanyClient({
                     key={company.id}
                     type="button"
                     variant="ghost"
+                    size="xl"
                     disabled={openingId !== null}
                     onMouseEnter={() => setSelectedIndex(idx)}
                     onClick={() => void openCompany(company)}
                     className={cn(
-                      "h-auto w-full justify-between gap-3 rounded-lg px-3 py-3 text-left transition-colors",
+                      "h-auto w-full justify-between gap-3 rounded-lg text-left",
                       highlighted && "bg-muted/60",
                     )}
                   >

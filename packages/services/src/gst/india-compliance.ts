@@ -53,6 +53,19 @@ export async function getMsme43BhTracker(
       bill_amount: string;
       settled_amount: string;
     }>(sql`
+      WITH settled_by_bill AS (
+        SELECT ba.company_id,
+               ba.account_id,
+               ba.bill_name,
+               COALESCE(SUM(ba.amount), 0) AS settled_total
+        FROM bill_allocation ba
+        JOIN voucher pv ON pv.id = ba.voucher_id AND pv.company_id = ba.company_id
+        WHERE ba.company_id = ${scope.companyId}::uuid
+          AND ba.bill_type = 'against_ref'
+          AND pv.status = 'posted'
+          AND pv.is_cancelled = false
+        GROUP BY ba.company_id, ba.account_id, ba.bill_name
+      )
       SELECT
         v.id AS voucher_id,
         v.voucher_number,
@@ -63,20 +76,14 @@ export async function getMsme43BhTracker(
         a.msme_category,
         a.credit_period_days,
         COALESCE(SUM(vl.credit), 0)::text AS bill_amount,
-        COALESCE((
-          SELECT SUM(ba.amount)
-          FROM bill_allocation ba
-          JOIN voucher pv ON pv.id = ba.voucher_id
-          WHERE ba.company_id = v.company_id
-            AND ba.account_id = a.id
-            AND ba.bill_name = v.voucher_number
-            AND ba.bill_type = 'against_ref'
-            AND pv.status = 'posted'
-            AND pv.is_cancelled = false
-        ), 0)::text AS settled_amount
+        COALESCE(MAX(sbb.settled_total), 0)::text AS settled_amount
       FROM voucher v
       JOIN voucher_line vl ON vl.voucher_id = v.id AND vl.company_id = v.company_id
       JOIN account a ON a.id = vl.account_id AND a.company_id = vl.company_id
+      LEFT JOIN settled_by_bill sbb
+        ON sbb.company_id = v.company_id
+       AND sbb.account_id = a.id
+       AND sbb.bill_name = v.voucher_number
       WHERE v.company_id = ${scope.companyId}::uuid
         AND v.voucher_type = 'purchase'
         AND v.status = 'posted'

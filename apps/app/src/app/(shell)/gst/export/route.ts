@@ -182,8 +182,9 @@ export async function GET(request: Request) {
         section === "gstr1"
           ? await gst.exportGstr1Json(scope, from, to)
           : await gst.exportGstr3bJson(scope, from, to);
+      const { meta: _meta, ...portalCleanPayload } = payload;
       const fileName = `${section}-${from}-to-${to}.json`;
-      return new Response(JSON.stringify(payload, null, 2), {
+      return new Response(JSON.stringify(portalCleanPayload, null, 2), {
         headers: {
           "Content-Type": "application/json; charset=utf-8",
           "Content-Disposition": `attachment; filename="${fileName}"`,

@@ -3,11 +3,18 @@ import {
   isDemoPersonaSwitcherEnabled,
   switchDemoPersonaSession,
 } from "@indisoftpro/auth";
+import { isTrustedAppOrigin } from "@/lib/request-security";
 import { resolveTenant } from "@/lib/tenant-context";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
+  if (!isTrustedAppOrigin(request)) {
+    return NextResponse.json(
+      { ok: false, error: "Invalid request origin." },
+      { status: 403 },
+    );
+  }
   if (!isDemoPersonaSwitcherEnabled()) {
     return NextResponse.json(
       { ok: false, error: "Demo persona switcher is disabled." },

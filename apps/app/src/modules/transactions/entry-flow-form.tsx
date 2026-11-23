@@ -1982,6 +1982,11 @@ export function EntryFlowForm({
   ]);
 
   const postInFlightRef = useRef(false);
+  const idempotencyKeyRef = useRef<string>(
+    typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+  );
   const autosaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const handleSaveDraft = useCallback(() => {
@@ -2054,21 +2059,33 @@ export function EntryFlowForm({
         try {
           const res =
             mode === "amend" && initialVoucher?.voucher.id
-              ? await amendFlowAction(flow.id, initialVoucher.voucher.id, {
-                  ...submission,
-                  reminders,
-                })
+              ? await amendFlowAction(
+                  flow.id,
+                  initialVoucher.voucher.id,
+                  {
+                    ...submission,
+                    reminders,
+                  },
+                  { idempotencyKey: idempotencyKeyRef.current },
+                )
               : await postFlowAction(
                   flow.id,
                   {
                     ...submission,
                     reminders,
                   },
-                  mode === "edit-draft"
-                    ? { draftVoucherId: savedVoucherId }
-                    : undefined,
+                  {
+                    draftVoucherId:
+                      mode === "edit-draft" ? savedVoucherId : undefined,
+                    idempotencyKey: idempotencyKeyRef.current,
+                  },
                 );
           if (!res.ok) {
+            idempotencyKeyRef.current =
+              typeof crypto !== "undefined" &&
+              typeof crypto.randomUUID === "function"
+                ? crypto.randomUUID()
+                : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
             const mapped = mapRawErrorToHuman(res.error);
             setServerErrors(mapped);
             setError(mapped.map((m) => m.plainMessage).join(" "));

@@ -382,6 +382,23 @@ type ItemSqlRow = {
 };
 
 const ITEM_SELECT = sql`
+  WITH sm_agg AS (
+    SELECT m.company_id,
+           m.stock_item_id,
+           COUNT(*)::int AS total_movements,
+           COUNT(*) FILTER (WHERE m.kind != 'opening')::int AS non_opening_movements,
+           COALESCE(SUM(CASE WHEN m.direction = 'in' THEN m.quantity ELSE -m.quantity END), 0) AS net_qty,
+           COALESCE(SUM(CASE WHEN m.direction = 'in' THEN COALESCE(m.value, 0) ELSE -COALESCE(m.value, 0) END), 0) AS net_val
+    FROM stock_movement m
+    GROUP BY m.company_id, m.stock_item_id
+  ),
+  vsl_agg AS (
+    SELECT vsl.company_id,
+           vsl.stock_item_id,
+           COUNT(*)::int AS line_count
+    FROM voucher_stock_line vsl
+    GROUP BY vsl.company_id, vsl.stock_item_id
+  )
   SELECT i.id, i.name, i.alias, i.description, i.stock_group_id,
          COALESCE(sg.name, i.stock_group_name) AS stock_group_name,
          i.stock_category_id,
@@ -397,16 +414,8 @@ const ITEM_SELECT = sql`
            CASE
              WHEN (COALESCE(i.item_type, 'stock') = 'service' OR i.unit_id IS NULL OR COALESCE(i.hsn_sac, '') LIKE '99%')
                THEN 0::numeric
-             WHEN EXISTS (
-               SELECT 1 FROM stock_movement m
-               WHERE m.company_id = i.company_id AND m.stock_item_id = i.id
-             )
-               THEN COALESCE(
-                 (SELECT SUM(CASE WHEN m.direction = 'in' THEN m.quantity ELSE -m.quantity END)
-                  FROM stock_movement m
-                  WHERE m.company_id = i.company_id AND m.stock_item_id = i.id),
-                 0
-               )
+             WHEN COALESCE(sm.total_movements, 0) > 0
+               THEN COALESCE(sm.net_qty, 0)
              ELSE COALESCE(i.opening_quantity, 0)
            END,
            4
@@ -415,16 +424,8 @@ const ITEM_SELECT = sql`
            CASE
              WHEN (COALESCE(i.item_type, 'stock') = 'service' OR i.unit_id IS NULL OR COALESCE(i.hsn_sac, '') LIKE '99%')
                THEN 0::numeric
-             WHEN EXISTS (
-               SELECT 1 FROM stock_movement m
-               WHERE m.company_id = i.company_id AND m.stock_item_id = i.id
-             )
-               THEN COALESCE(
-                 (SELECT SUM(CASE WHEN m.direction = 'in' THEN COALESCE(m.value, 0) ELSE -COALESCE(m.value, 0) END)
-                  FROM stock_movement m
-                  WHERE m.company_id = i.company_id AND m.stock_item_id = i.id),
-                 0
-               )
+             WHEN COALESCE(sm.total_movements, 0) > 0
+               THEN COALESCE(sm.net_val, 0)
              ELSE COALESCE(
                i.opening_value,
                COALESCE(i.opening_quantity, 0) * COALESCE(NULLIF(i.opening_rate, 0), NULLIF(i.standard_cost, 0), 0),
@@ -453,17 +454,13 @@ const ITEM_SELECT = sql`
          i.default_sales_unit, i.default_purchase_unit, i.custom_fields, i.notes,
          i.opening_po_id::text, i.opening_grn_id::text,
          i.default_cost_centre_id::text, i.default_profit_centre_id::text,
-         (SELECT COUNT(*) FROM voucher_stock_line vsl
-           WHERE vsl.company_id = i.company_id AND vsl.stock_item_id = i.id)::int
-         +
-         (SELECT COUNT(*) FROM stock_movement m
-           WHERE m.company_id = i.company_id AND m.stock_item_id = i.id
-             AND m.kind != 'opening')::int
-         AS usage_count
+         (COALESCE(vsl.line_count, 0) + COALESCE(sm.non_opening_movements, 0))::int AS usage_count
   FROM stock_item i
     LEFT JOIN unit u ON u.id = i.unit_id
     LEFT JOIN stock_group sg ON sg.id = i.stock_group_id
     LEFT JOIN stock_category sc ON sc.id = i.stock_category_id
+    LEFT JOIN sm_agg sm ON sm.company_id = i.company_id AND sm.stock_item_id = i.id
+    LEFT JOIN vsl_agg vsl ON vsl.company_id = i.company_id AND vsl.stock_item_id = i.id
 `;
 
 function mapItem(row: ItemSqlRow): StockItemRow {
@@ -547,8 +544,22 @@ function mapItem(row: ItemSqlRow): StockItemRow {
   };
 }
 
+export interface ListItemsOptions {
+  search?: string;
+  limit?: number;
+  offset?: number;
+}
+
 export interface StockMasters {
-  listItems(scope: ReportScope, search?: string): Promise<StockItemRow[]>;
+  listItems(
+    scope: ReportScope,
+    searchOrOptions?: string | ListItemsOptions,
+  ): Promise<StockItemRow[]>;
+  searchItemsForPicker(
+    scope: ReportScope,
+    query?: string,
+    limit?: number,
+  ): Promise<StockItemRow[]>;
   getItem(
     scope: ReportScope,
     stockItemId: string,
@@ -849,7 +860,20 @@ export function createStockMasters(): StockMasters {
   }
 
   return {
-    async listItems(scope, search) {
+    async listItems(scope, searchOrOptions) {
+      const opts: ListItemsOptions =
+        typeof searchOrOptions === "string"
+          ? { search: searchOrOptions }
+          : (searchOrOptions ?? {});
+      const search = opts.search?.trim();
+      const limitClause =
+        typeof opts.limit === "number" && opts.limit > 0
+          ? sql`LIMIT ${Math.min(opts.limit, 5000)}`
+          : sql``;
+      const offsetClause =
+        typeof opts.offset === "number" && opts.offset > 0
+          ? sql`OFFSET ${opts.offset}`
+          : sql``;
       const rows = await withTenantTx(
         pgClient,
         scope.companyId,
@@ -859,13 +883,22 @@ export function createStockMasters(): StockMasters {
             WHERE i.company_id = ${scope.companyId}::uuid
               ${
                 search
-                  ? sql`AND LOWER(i.name) LIKE ${`%${search.toLowerCase()}%`}`
+                  ? sql`AND (LOWER(i.name) LIKE ${`%${search.toLowerCase()}%`} OR LOWER(COALESCE(i.alias, '')) LIKE ${`%${search.toLowerCase()}%`})`
                   : sql``
               }
             ORDER BY i.name
+            ${limitClause}
+            ${offsetClause}
           `),
       );
       return rows.map(mapItem);
+    },
+
+    async searchItemsForPicker(scope, query, limit = 50) {
+      return this.listItems(scope, {
+        search: query,
+        limit: Math.max(1, Math.min(limit, 200)),
+      });
     },
 
     async getItem(scope, stockItemId) {

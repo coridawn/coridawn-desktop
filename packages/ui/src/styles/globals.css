@@ -1554,8 +1554,8 @@
   --control-h-xs: 1.5rem; /* 24px */
   --control-h-sm: 1.75rem; /* 28px */
   --control-h-md: 2rem; /* 32px */
-  --control-h-lg: 2.25rem; /* 36px */
-  --control-h-xl: 2.5rem; /* 40px */
+  --control-h-lg: 2.5rem; /* 40px */
+  --control-h-xl: 4rem; /* 64px */
   --control-h-micro: var(--control-h-xs);
   --control-h-compact: var(--control-h-sm);
   --control-h: var(--control-h-md);
