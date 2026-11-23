@@ -15,6 +15,7 @@ import {
   ArrowRightIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { cn } from "@indisoftpro/ui/lib/utils";
+import { useCompanyHref } from "@/lib/company-urls";
 
 export interface SetupTask {
   id: string;
@@ -43,6 +44,7 @@ interface SetupGuideProps {
 const STORAGE_COLLAPSED_KEY = "indisoftpro_setup_guide_collapsed";
 
 export function SetupGuide({ companyName, initialTasks }: SetupGuideProps) {
+  const hrefFor = useCompanyHref();
   // Track open accordion step (default: 0)
   const [activeStep, setActiveStep] = React.useState<number | null>(0);
   const [isCollapsed, setIsCollapsed] = React.useState(false);
@@ -79,7 +81,7 @@ export function SetupGuide({ companyName, initialTasks }: SetupGuideProps) {
         },
         secondaryAction: {
           label: "Import from spreadsheet",
-          href: "/imports",
+          href: "/import",
         },
         icon: PackageIcon,
         accentColor: "text-foreground",
@@ -116,7 +118,7 @@ export function SetupGuide({ companyName, initialTasks }: SetupGuideProps) {
         },
         secondaryAction: {
           label: "Import contacts",
-          href: "/imports",
+          href: "/import",
         },
         icon: UsersIcon,
         accentColor: "text-ai",
@@ -192,7 +194,7 @@ export function SetupGuide({ companyName, initialTasks }: SetupGuideProps) {
   return (
     <div
       data-slot="card"
-      className="w-full max-w-[860px] rounded-card border-0 bg-card p-card-pad sm:p-gutter shadow-container"
+      className="w-full max-w-4xl rounded-card border-0 bg-card p-card-pad sm:p-gutter shadow-container"
     >
       {/* Setup Guide Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between pb-4 border-b border-border/80">
@@ -349,7 +351,7 @@ export function SetupGuide({ companyName, initialTasks }: SetupGuideProps) {
                           <Button
                             variant="primary"
                             size="md"
-                            render={<Link href={task.primaryAction.href} />}
+                            render={<Link href={hrefFor(task.primaryAction.href)} />}
                           >
                             <span>{task.primaryAction.label}</span>
                             <ArrowRightIcon className="size-3.5 ml-1" />
@@ -359,7 +361,9 @@ export function SetupGuide({ companyName, initialTasks }: SetupGuideProps) {
                             <Button
                               variant="secondary"
                               size="md"
-                              render={<Link href={task.secondaryAction.href} />}
+                              render={
+                                <Link href={hrefFor(task.secondaryAction.href)} />
+                              }
                             >
                               {task.secondaryAction.label}
                             </Button>

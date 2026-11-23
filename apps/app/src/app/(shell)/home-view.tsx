@@ -133,6 +133,7 @@ interface HomeViewProps {
   isDemo?: boolean;
   userRole?: string;
   subscriptionStatus?: string;
+  subscriptionPlanName?: string;
   trialDaysLeft?: number;
   dashboardData: DashboardData;
   checklist?: ChecklistItem[];
@@ -1215,6 +1216,7 @@ export function HomeView({
   isDemo = false,
   userRole,
   subscriptionStatus,
+  subscriptionPlanName,
   trialDaysLeft,
   dashboardData,
   checklist = [],
@@ -1257,16 +1259,6 @@ export function HomeView({
       cancelled = true;
     };
   }, [cpcEnabled]);
-  useAssistantPageContext({
-    pathname: "/",
-    pageTitle: "Home",
-    module: "home",
-    activeEntity: { kind: "business", name: companyName },
-    visibleSummary: {
-      checklistDone: `${checklist.filter((c) => c.done).length}/${checklist.length || 5}`,
-      recentEntries: dashboardData.recent.length,
-    },
-  });
   const [prompt, setPrompt] = React.useState("");
   const [isFocused, setIsFocused] = React.useState(false);
   const [isListening, setIsListening] = React.useState(false);
@@ -1276,9 +1268,6 @@ export function HomeView({
     return Boolean(win.SpeechRecognition || win.webkitSpeechRecognition);
   });
   const recognitionRef = React.useRef<SpeechRecognitionInstance | null>(null);
-
-  const completedChecklist = checklist.filter((c) => c.done).length;
-  const totalChecklist = checklist.length || 5;
 
   React.useEffect(() => {
     if (typeof window !== "undefined") {
@@ -1370,7 +1359,9 @@ export function HomeView({
     const partiesCheck =
       checklist.find((c) => c.key === "parties")?.done ??
       dashboardData.topCustomers.length > 0;
-    const saleCheck = checklist.find((c) => c.key === "sale")?.done ?? false;
+    const saleCheck =
+      (checklist.find((c) => c.key === "sale")?.done ?? false) ||
+      dashboardData.recent.some((r) => r.voucherType === "sales");
     const bankCheck = checklist.find((c) => c.key === "bank")?.done ?? false;
     const gstCheck = checklist.find((c) => c.key === "gst")?.done ?? false;
 
@@ -1387,7 +1378,7 @@ export function HomeView({
         },
         secondaryAction: {
           label: "Import from spreadsheet",
-          href: "/imports",
+          href: "/import",
         },
         icon: PackageIcon,
         accentColor: "text-foreground",
@@ -1424,7 +1415,7 @@ export function HomeView({
         },
         secondaryAction: {
           label: "Import contacts",
-          href: "/imports",
+          href: "/import",
         },
         icon: UsersIcon,
         accentColor: "text-ai",
@@ -1467,8 +1458,27 @@ export function HomeView({
         serverDone: bankCheck,
       },
     ];
-  }, [checklist, dashboardData]);
+  }, [checklist, dashboardData.topCustomers.length, dashboardData.recent]);
 
+  const completedSetupCount = setupTasks.filter((t) => t.serverDone).length;
+  const totalSetupCount = setupTasks.length;
+  const taskDoneById = React.useMemo(
+    () => new Map(setupTasks.map((t) => [t.id, t.serverDone])),
+    [setupTasks],
+  );
+
+  useAssistantPageContext({
+    pathname: "/",
+    pageTitle: "Home",
+    module: "home",
+    activeEntity: { kind: "business", name: companyName },
+    visibleSummary: {
+      checklistDone: `${completedSetupCount}/${totalSetupCount}`,
+      recentEntries: dashboardData.recent.length,
+    },
+  });
+
+  const [setupExpanded, setSetupExpanded] = React.useState(false);
   const setupCards: SetupCardItem[] = [
     {
       id: "item",
@@ -1477,7 +1487,7 @@ export function HomeView({
         "Start with a name, HSN/SAC code, unit, and sale price. You can always add batch or godown details later.",
       href: "/items/new",
       actionText: "Add item",
-      done: checklist?.find((c) => c.key === "items")?.done ?? false,
+      done: taskDoneById.get("item") ?? false,
       icon: PlusIcon,
       accentClass: "text-foreground",
     },
@@ -1488,9 +1498,7 @@ export function HomeView({
         "Issue a GST-compliant sales invoice with automatic CGST, SGST, or IGST calculation and print layout.",
       href: "/vouchers/new?type=sales",
       actionText: "Create invoice",
-      done:
-        checklist?.find((c) => c.key === "sale")?.done ??
-        dashboardData.recent.length > 0,
+      done: taskDoneById.get("sale") ?? false,
       icon: SalesIcon,
       accentClass: "text-brand",
     },
@@ -1501,7 +1509,7 @@ export function HomeView({
         "Connect your current account or add a UPI ID so customers can pay you directly from shared invoices.",
       href: "/banking",
       actionText: "Configure banking",
-      done: checklist?.find((c) => c.key === "bank")?.done ?? false,
+      done: taskDoneById.get("banking") ?? false,
       icon: LandmarkIcon,
       accentClass: "text-interactive",
     },
@@ -1512,10 +1520,8 @@ export function HomeView({
         "Verify your state code, GSTIN, default tax slabs, and e-invoice credentials before filing returns.",
       href: "/gst/settings",
       actionText: "Review GST setup",
-      done: checklist?.find((c) => c.key === "gst")?.done ?? false,
-      badge: checklist?.find((c) => c.key === "gst")?.done
-        ? "GST ready"
-        : "Action needed",
+      done: taskDoneById.get("gst") ?? false,
+      badge: taskDoneById.get("gst") ? "GST ready" : "Action needed",
       icon: TaxesIcon,
       accentClass: "text-success",
     },
@@ -1526,9 +1532,7 @@ export function HomeView({
         "Maintain party GSTINs, billing addresses, credit limits, and opening receivable or payable balances.",
       href: "/parties",
       actionText: "Add party",
-      done:
-        checklist?.find((c) => c.key === "parties")?.done ??
-        dashboardData.topCustomers.length > 0,
+      done: taskDoneById.get("parties") ?? false,
       icon: UsersIcon,
       accentClass: "text-ai",
     },
@@ -1537,14 +1541,19 @@ export function HomeView({
       title: "Import existing records",
       description:
         "Bring your chart of accounts, stock items, and party balances from XML or spreadsheet backups.",
-      href: "/imports",
+      href: "/import",
       actionText: "Import data",
       done: false,
-      badge: `${completedChecklist}/${totalChecklist} tasks completed`,
+      badge: `${completedSetupCount}/${totalSetupCount} tasks completed`,
       icon: UploadIcon,
       accentClass: "text-warning",
     },
   ];
+  const hasLiveActivity =
+    dashboardData.recent.length > 0 ||
+    new Decimal(dashboardData.payablesSummary.total || "0").gt(0) ||
+    new Decimal(dashboardData.receivablesSummary.total || "0").gt(0) ||
+    completedSetupCount >= totalSetupCount;
 
   const salesKpi = dashboardData.kpis.find((k) => k.key === "sales");
   const expensesKpi = dashboardData.kpis.find((k) => k.key === "expenses");
@@ -1974,6 +1983,7 @@ export function HomeView({
       <div className="w-full flex justify-start pb-2">
         <TrialStatusPill
           status={subscriptionStatus}
+          planName={subscriptionPlanName}
           trialDaysLeft={trialDaysLeft}
           isDemo={isDemo}
         />
@@ -2131,62 +2141,66 @@ export function HomeView({
         />
       </div>
 
-      {/* Setup Guide */}
-      <div className="mt-8 flex w-full justify-center">
-        <SetupGuide companyName={companyName} initialTasks={setupTasks} />
-      </div>
+      {/* Onboarding front-and-center on new/empty workspaces */}
+      {!hasLiveActivity && (
+        <>
+          <div className="mt-8 flex w-full justify-center">
+            <SetupGuide companyName={companyName} initialTasks={setupTasks} />
+          </div>
 
-      {/* Starred Shortcuts & Jump Back In (Part B §B5.3 & §B7.3) */}
-      <HomeNavigationShortcuts />
+          <HomeNavigationShortcuts />
 
-      {/* 3-Column Setup Cards Grid */}
-      <div
-        data-home-setup-grid=""
-        className="mt-8 grid w-full grid-cols-1 gap-4 @lg/main:grid-cols-2 @4xl/main:grid-cols-3"
-      >
-        {setupCards.map((card) => (
-            <div
-              key={card.id}
-              data-slot="card"
-              className="flex flex-col justify-between rounded-card border-0 bg-card p-3 shadow-container"
-            >
-              <div>
-                <div className="relative mb-3.5 flex h-36 w-full items-center justify-center overflow-hidden rounded-card bg-surface-secondary">
-                  {card.badge && (
-                    <Badge
-                      variant={card.done ? "success-light" : "secondary"}
-                      className="absolute top-2.5 left-2.5"
-                    >
-                      {card.done && <CheckIcon className="size-3" />}
-                      <span>{card.badge}</span>
-                    </Badge>
-                  )}
-                  <VisualSetupCardPreview cardId={card.id} />
+          <div
+            data-home-setup-grid=""
+            className="mt-8 grid w-full grid-cols-1 gap-4 @lg/main:grid-cols-2 @4xl/main:grid-cols-3"
+          >
+            {setupCards.map((card) => (
+              <div
+                key={card.id}
+                data-slot="card"
+                className="flex flex-col justify-between rounded-card border-0 bg-card p-3 shadow-container"
+              >
+                <div>
+                  <div className="relative mb-3.5 flex h-36 w-full items-center justify-center overflow-hidden rounded-card bg-surface-secondary">
+                    {card.badge && (
+                      <Badge
+                        variant={card.done ? "success-light" : "secondary"}
+                        className="absolute top-2.5 left-2.5"
+                      >
+                        {card.done && <CheckIcon className="size-3" />}
+                        <span>{card.badge}</span>
+                      </Badge>
+                    )}
+                    <VisualSetupCardPreview cardId={card.id} />
+                  </div>
+
+                  <div className="px-1.5">
+                    <h2 className="text-sm font-semibold leading-snug text-foreground">
+                      {card.title}
+                    </h2>
+                    <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                      {card.description}
+                    </p>
+                  </div>
                 </div>
 
-                <div className="px-1.5">
-                  <h2 className="text-sm font-semibold leading-snug text-foreground">
-                    {card.title}
-                  </h2>
-                  <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                    {card.description}
-                  </p>
+                <div className="mt-4 px-1.5 pt-2 pb-1">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    render={<Link href={hrefFor(card.href)} />}
+                    className="rounded-md px-3.5 text-xs font-semibold"
+                  >
+                    {card.actionText}
+                  </Button>
                 </div>
               </div>
+            ))}
+          </div>
+        </>
+      )}
 
-              <div className="mt-4 px-1.5 pt-2 pb-1">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  render={<Link href={hrefFor(card.href)} />}
-                  className="rounded-md px-3.5 text-xs font-semibold"
-                >
-                  {card.actionText}
-                </Button>
-              </div>
-            </div>
-        ))}
-      </div>
+      {hasLiveActivity && <HomeNavigationShortcuts />}
 
       {/* Executive Financial Command Center */}
       {loadError ? (
@@ -2229,7 +2243,7 @@ export function HomeView({
             <Button
               size="sm"
               variant="secondary"
-              render={<Link href={hrefFor("/dashboard")} />}
+              render={<Link href={hrefFor("/analytics")} />}
             >
               <BarChart3Icon className="size-4" />
               Full analytics view
@@ -2275,6 +2289,41 @@ export function HomeView({
             renderBuiltinSlot={renderBuiltinSlot}
           />
         </section>
+      )}
+
+      {/* Collapsible Setup Checklist on populated workspaces */}
+      {hasLiveActivity && (
+        <div className="mt-8 w-full space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card px-4 py-3 shadow-container">
+            <div className="flex items-center gap-2.5">
+              <Badge
+                variant={
+                  completedSetupCount === totalSetupCount
+                    ? "success-light"
+                    : "secondary"
+                }
+              >
+                {completedSetupCount}/{totalSetupCount} tasks completed
+              </Badge>
+              <span className="text-xs text-muted-foreground">
+                Workspace setup &amp; data import checklist
+              </span>
+            </div>
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              onClick={() => setSetupExpanded((v) => !v)}
+            >
+              {setupExpanded ? "Hide setup checklist" : "Show setup checklist"}
+            </Button>
+          </div>
+          {setupExpanded && (
+            <div className="flex w-full justify-center">
+              <SetupGuide companyName={companyName} initialTasks={setupTasks} />
+            </div>
+          )}
+        </div>
       )}
     </div>
   );

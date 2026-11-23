@@ -4,6 +4,11 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Decimal from "decimal.js";
+import {
+  formatIndianMetric,
+  KpiSparklineCard,
+  type SparklinePoint,
+} from "@indisoftpro/ui/components/analytics";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import {
@@ -32,14 +37,12 @@ import {
 } from "@indisoftpro/ui/components/ui/icons";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
-import { Money } from "@indisoftpro/ui/components/ui/money";
 import {
   Tabs,
   TabsList,
   TabsTab,
 } from "@indisoftpro/ui/components/ui/tabs";
 import { toastManager } from "@indisoftpro/ui/components/ui/toast";
-import { cn } from "@indisoftpro/ui/lib/utils";
 import { useCompanyHref } from "@/lib/company-urls";
 import { updateBusinessProfileAction } from "@/app/(shell)/settings/[[...section]]/actions";
 import type { DashboardData } from "@/lib/dashboard-data";
@@ -47,10 +50,12 @@ import type { CpcDashboardWidgets } from "@indisoftpro/services/cpc";
 
 export function TrialStatusPill({
   status,
+  planName,
   trialDaysLeft,
   isDemo,
 }: {
   status?: string;
+  planName?: string;
   trialDaysLeft?: number;
   isDemo?: boolean;
 }) {
@@ -65,18 +70,51 @@ export function TrialStatusPill({
     );
   }
 
-  const isTrial = status === "trialing" || status === "setup" || !status;
-  const days = trialDaysLeft ?? 14;
+  const label = planName?.trim() || "Starter";
 
-  if (!isTrial && status === "active") {
+  if (status === "active") {
     return (
       <div className="self-start">
         <Link href={hrefFor("/billing")}>
-          <Badge variant="success-light">GST Ready · Active plan</Badge>
+          <Badge variant="success-light">{label} plan · Active</Badge>
         </Link>
       </div>
     );
   }
+
+  if (status === "paused") {
+    return (
+      <div className="self-start">
+        <Link href={hrefFor("/billing")}>
+          <Badge variant="warning-light">{label} plan · Paused</Badge>
+        </Link>
+      </div>
+    );
+  }
+
+  if (status === "grace" || status === "past_due") {
+    return (
+      <div className="self-start">
+        <Link href={hrefFor("/billing")}>
+          <Badge variant="destructive-light">
+            {label} plan · Payment due
+          </Badge>
+        </Link>
+      </div>
+    );
+  }
+
+  if (status === "cancelled" || status === "locked") {
+    return (
+      <div className="self-start">
+        <Link href={hrefFor("/billing/plans")}>
+          <Badge variant="outline">{label} plan · Inactive</Badge>
+        </Link>
+      </div>
+    );
+  }
+
+  const days = trialDaysLeft ?? 14;
 
   return (
     <div className="self-start relative">
@@ -238,56 +276,32 @@ export function RenameCompanyTitle({
   );
 }
 
-function MiniSparkline({
-  points,
-  strokeClass = "text-primary",
-}: {
-  points: number[];
-  strokeClass?: string;
-}) {
-  const safe = points.length >= 2 ? points : [0, 0];
-  const min = Math.min(...safe);
-  const max = Math.max(...safe);
-  const span = max - min || 1;
-  const coords = safe
-    .map((v, idx) => {
-      const x = (idx / (safe.length - 1)) * 64;
-      const y = 18 - ((v - min) / span) * 14;
-      return `${x.toFixed(1)},${y.toFixed(1)}`;
-    })
-    .join(" ");
-
-  return (
-    <svg
-      viewBox="0 0 64 20"
-      className={cn("h-5 w-16 shrink-0", strokeClass)}
-      aria-hidden="true"
-    >
-      <polyline
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.75"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        points={coords}
-      />
-    </svg>
-  );
-}
-
 export function LiveBusinessOverviewStrip({
   dashboardData,
 }: {
   dashboardData: DashboardData;
 }) {
+  const router = useRouter();
   const hrefFor = useCompanyHref();
+  const initialPeriod =
+    dashboardData.period.key === "this_quarter" ||
+    dashboardData.period.key === "this_fy"
+      ? dashboardData.period.key
+      : "this_month";
   const [periodTab, setPeriodTab] = React.useState<
     "this_month" | "this_quarter" | "this_fy"
-  >("this_month");
+  >(initialPeriod);
+
+  React.useEffect(() => {
+    setPeriodTab(initialPeriod);
+  }, [initialPeriod]);
 
   const salesKpi = dashboardData.kpis.find((k) => k.key === "sales");
   const cashKpi = dashboardData.kpis.find(
-    (k) => k.key === "cash_balance" || k.key === "cash",
+    (k) =>
+      k.key === "cash_and_bank" ||
+      k.key === "cash_balance" ||
+      k.key === "cash",
   );
   const netCash = React.useMemo(() => {
     if (cashKpi) return cashKpi.value;
@@ -310,54 +324,81 @@ export function LiveBusinessOverviewStrip({
     dashboardData.gstLiability[dashboardData.gstLiability.length - 1];
   const netGstPayable = latestGst?.netPayable ?? "0.00";
 
-  const salesSpark = dashboardData.trend
+  const salesSpark: SparklinePoint[] = dashboardData.trend
     .slice(-6)
-    .map((p) => Number(p.sales || 0));
-  const cashSpark = dashboardData.cashFlow
+    .map((p) => ({
+      label: p.label,
+      current: Number(p.sales || 0),
+    }));
+  const cashSpark: SparklinePoint[] = dashboardData.cashFlow
     .slice(-6)
-    .map((p) => Number(p.net || 0));
+    .map((p) => ({
+      label: p.label,
+      current: Number(p.net || 0),
+    }));
+  const gstSpark: SparklinePoint[] = dashboardData.gstLiability
+    .slice(-6)
+    .map((g) => ({
+      label: g.label,
+      current: Number(g.netPayable || 0),
+    }));
 
   const cards = [
     {
-      label: "Total Sales",
+      title: "Total Sales",
       value: salesKpi?.value ?? "0.00",
-      delta:
+      previousValue: salesKpi?.previousValue ?? null,
+      changePercent: salesKpi?.changePercent ?? null,
+      subtitle:
         dashboardData.recent.length > 0
-          ? `${dashboardData.recent.length} recent`
-          : null,
+          ? `${dashboardData.recent.length} recent entries`
+          : "No invoices yet",
       href: "/sales/invoices",
-      spark: salesSpark,
+      sparkline: salesSpark,
     },
     {
-      label: "Cash & Bank",
+      title: "Cash & Bank",
       value: netCash,
-      delta: null,
+      previousValue: cashKpi?.previousValue ?? null,
+      changePercent: cashKpi?.changePercent ?? null,
+      subtitle: "Closing cash & bank",
       href: "/banking",
-      spark: cashSpark,
+      sparkline: cashSpark,
     },
     {
-      label: "Receivables Overdue",
-      value: overdueTotal,
-      delta:
-        dashboardData.overdue.length > 0
-          ? `${dashboardData.overdue.length} bills`
-          : null,
+      title: "Receivables Due",
+      value: dashboardData.receivablesSummary.total || "0.00",
+      previousValue: null,
+      changePercent: null,
+      subtitle:
+        new Decimal(overdueTotal).gt(0)
+          ? `${dashboardData.overdue.length} overdue`
+          : "All within terms",
       href: "/reports/receivables",
-      spark: [],
+      sparkline: [] as SparklinePoint[],
     },
     {
-      label: "Payables Due",
+      title: "Payables Due",
       value: dashboardData.payablesSummary.total || "0.00",
-      delta: null,
+      previousValue: null,
+      changePercent: null,
+      subtitle:
+        new Decimal(
+          dashboardData.catchUpMetrics?.overduePayablesTotal ?? "0",
+        ).gt(0)
+          ? "Includes overdue bills"
+          : "Open supplier balance",
       href: "/reports/payables",
-      spark: [],
+      sparkline: [] as SparklinePoint[],
     },
     {
-      label: "Net GST Payable",
+      title: "Net GST Payable",
       value: netGstPayable,
-      delta: latestGst?.label ?? null,
+      previousValue: null,
+      changePercent: null,
+      subtitle: latestGst?.label ? `${latestGst.label} return` : "Current period",
       href: "/gst",
-      spark: [],
+      sparkline: gstSpark,
     },
   ];
 
@@ -377,6 +418,9 @@ export function LiveBusinessOverviewStrip({
           onValueChange={(v) => {
             if (v === "this_month" || v === "this_quarter" || v === "this_fy") {
               setPeriodTab(v);
+              router.push(
+                hrefFor(v === "this_month" ? "/" : `/?period=${v}`),
+              );
             }
           }}
         >
@@ -388,32 +432,19 @@ export function LiveBusinessOverviewStrip({
         </Tabs>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 @lg/main:grid-cols-3 @4xl/main:grid-cols-5">
+      <div className="grid grid-cols-1 gap-3 @md/main:grid-cols-2 @2xl/main:grid-cols-3 @5xl/main:grid-cols-5">
         {cards.map((card) => (
-          <Link
-            key={card.label}
+          <KpiSparklineCard
+            key={card.title}
+            title={card.title}
+            value={card.value}
+            previousValue={card.previousValue}
+            changePercent={card.changePercent}
+            compact
+            subtitle={card.subtitle}
+            sparkline={card.sparkline}
             href={hrefFor(card.href)}
-            className="rounded-card bg-card p-3.5 shadow-container flex flex-col justify-between gap-2 transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <div className="flex items-center justify-between gap-1.5">
-              <span className="text-xs font-medium text-muted-foreground truncate">
-                {card.label}
-              </span>
-              {card.delta && (
-                <Badge variant="secondary" size="xs">
-                  {card.delta}
-                </Badge>
-              )}
-            </div>
-            <div className="flex items-end justify-between gap-2">
-              <span className="text-base font-semibold text-foreground tabular-nums truncate">
-                <Money value={card.value} alignRight={false} />
-              </span>
-              {card.spark.length >= 2 && (
-                <MiniSparkline points={card.spark} />
-              )}
-            </div>
-          </Link>
+          />
         ))}
       </div>
     </section>
@@ -442,9 +473,32 @@ export function CatchUpRecommendedActions({
     prompt?: string;
   }> = [];
 
+  const metrics = dashboardData.catchUpMetrics;
+
+  if (metrics && metrics.draftVouchersCount > 0) {
+    actions.push({
+      id: "drafts",
+      title: `${metrics.draftVouchersCount} unposted draft ${metrics.draftVouchersCount === 1 ? "voucher" : "vouchers"}`,
+      detail:
+        "Review and post pending drafts so they reflect in ledger and GST returns.",
+      ctaLabel: "Review drafts",
+      href: "/vouchers?status=draft",
+    });
+  }
+
+  if (metrics && metrics.unreconciledBankCount > 0) {
+    actions.push({
+      id: "bank-feed",
+      title: `${metrics.unreconciledBankCount} unmatched bank ${metrics.unreconciledBankCount === 1 ? "transaction" : "transactions"}`,
+      detail: "Match imported bank statement entries with vouchers.",
+      ctaLabel: "Reconcile bank",
+      href: "/banking",
+    });
+  }
+
   if (dashboardData.overdue.length > 0) {
     actions.push({
-      id: "overdue",
+      id: "overdue-receivables",
       title: `${dashboardData.overdue.length} overdue customer ${dashboardData.overdue.length === 1 ? "invoice" : "invoices"}`,
       detail: "Send polite WhatsApp or email payment reminders.",
       ctaLabel: "Draft reminders",
@@ -452,13 +506,45 @@ export function CatchUpRecommendedActions({
     });
   }
 
+  const payablesTotal = new Decimal(dashboardData.payablesSummary.total || "0");
+  const overduePayables = new Decimal(metrics?.overduePayablesTotal || "0");
+  if (payablesTotal.gt(0)) {
+    const formattedPayable = formatIndianMetric(payablesTotal.toFixed(2), {
+      compact: false,
+      kind: "money",
+    });
+    actions.push({
+      id: "payables",
+      title: `${formattedPayable} supplier payables due`,
+      detail: overduePayables.gt(0)
+        ? `${formatIndianMetric(overduePayables.toFixed(2), { compact: false, kind: "money" })} is past due date.`
+        : "Schedule NEFT/UPI supplier settlements from bill-wise ageing.",
+      ctaLabel: "View payables",
+      href: "/reports/payables",
+    });
+  }
+
+  if (metrics && metrics.lowStockCount > 0) {
+    actions.push({
+      id: "low-stock",
+      title: `${metrics.lowStockCount} low-stock ${metrics.lowStockCount === 1 ? "item" : "items"} below reorder level`,
+      detail: "Raise purchase orders to replenish fast-moving stock.",
+      ctaLabel: "Check inventory",
+      href: "/items",
+    });
+  }
+
   const latestGst =
     dashboardData.gstLiability[dashboardData.gstLiability.length - 1];
   if (latestGst && new Decimal(latestGst.netPayable || "0").gt(0)) {
+    const formattedGst = formatIndianMetric(latestGst.netPayable, {
+      compact: false,
+      kind: "money",
+    });
     actions.push({
       id: "gst",
       title: "GST return summary ready for review",
-      detail: `Net payable ${latestGst.netPayable} for ${latestGst.label}.`,
+      detail: `Net payable ${formattedGst} for ${latestGst.label}.`,
       ctaLabel: "Preview GSTR",
       href: "/gst",
     });
@@ -493,7 +579,8 @@ export function CatchUpRecommendedActions({
               aria-hidden="true"
             />
             <span className="font-medium text-foreground">
-              You&apos;re all caught up — books are balanced!
+              You&apos;re all caught up — no pending drafts, dues, or
+              unreconciled items.
             </span>
           </div>
         ) : (

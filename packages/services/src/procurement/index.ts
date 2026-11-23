@@ -2923,6 +2923,7 @@ export async function finalizePurchaseBillProcurementInTx(
       purchaseContraAccountId,
       moneyStr(totalGrnClearingValue),
       `Clear GRN Accrual on Purchase Bill ${voucherNumber}`,
+      { referenceId: voucherId, voucherSubtype: "procurement_stock_journal" },
     );
   }
   if (totalStockAccrualCatchup.gt(0)) {
@@ -2934,6 +2935,7 @@ export async function finalizePurchaseBillProcurementInTx(
       purchaseContraAccountId,
       moneyStr(totalStockAccrualCatchup),
       `Book stock against GRN on Purchase Bill ${voucherNumber}`,
+      { referenceId: voucherId, voucherSubtype: "procurement_stock_journal" },
     );
   }
   if (!totalRateDiffAdjustment.isZero()) {
@@ -2947,6 +2949,7 @@ export async function finalizePurchaseBillProcurementInTx(
         purchaseContraAccountId,
         absDiff,
         `Purchase price variance (+) on ${voucherNumber}`,
+        { referenceId: voucherId, voucherSubtype: "procurement_stock_journal" },
       );
     } else {
       await postStockJournal(
@@ -2957,6 +2960,7 @@ export async function finalizePurchaseBillProcurementInTx(
         ledgers.stockAccountId,
         absDiff,
         `Purchase price variance (-) on ${voucherNumber}`,
+        { referenceId: voucherId, voucherSubtype: "procurement_stock_journal" },
       );
     }
   }
@@ -3029,7 +3033,84 @@ export async function reversePurchaseBillProcurementInTx(
   tx: Tx,
   companyId: string,
   voucherId: string,
+  options?: {
+    userId?: string;
+    reason?: string;
+    reversalDate?: string;
+  },
 ): Promise<void> {
+  // Reverse any procurement clearing, stock-booking, or PPV journals linked to this Purchase Bill
+  const [billVoucher] = await tx
+    .select({
+      id: schema.voucher.id,
+      voucherNumber: schema.voucher.voucherNumber,
+      createdBy: schema.voucher.createdBy,
+    })
+    .from(schema.voucher)
+    .where(
+      and(
+        eq(schema.voucher.companyId, companyId),
+        eq(schema.voucher.id, voucherId),
+      ),
+    )
+    .limit(1);
+
+  if (billVoucher) {
+    const actorUserId = options?.userId ?? billVoucher.createdBy;
+    const clearNarration = `Clear GRN Accrual on Purchase Bill ${billVoucher.voucherNumber}`;
+    const bookNarration = `Book stock against GRN on Purchase Bill ${billVoucher.voucherNumber}`;
+    const ppvPlusNarration = `Purchase price variance (+) on ${billVoucher.voucherNumber}`;
+    const ppvMinusNarration = `Purchase price variance (-) on ${billVoucher.voucherNumber}`;
+
+    const linkedJournals = await tx.execute<{
+      id: string;
+      voucher_number: string;
+      date: string;
+    }>(sql`
+      SELECT v.id::text, v.voucher_number, v.date::text
+      FROM voucher v
+      WHERE v.company_id = ${companyId}::uuid
+        AND v.id <> ${voucherId}::uuid
+        AND v.voucher_type = 'journal'
+        AND v.status = 'posted'
+        AND NOT EXISTS (
+          SELECT 1
+          FROM voucher r
+          WHERE r.company_id = v.company_id
+            AND r.reference_id = v.id
+            AND r.voucher_type = 'journal'
+        )
+        AND (
+          (
+            v.reference_id = ${voucherId}::uuid
+            AND v.voucher_subtype = 'procurement_stock_journal'
+          )
+          OR (
+            v.voucher_subtype IS NULL
+            AND v.narration IN (
+              ${clearNarration},
+              ${bookNarration},
+              ${ppvPlusNarration},
+              ${ppvMinusNarration}
+            )
+          )
+        )
+      ORDER BY v.created_at ASC
+    `);
+
+    for (const j of linkedJournals) {
+      await reverseVoucher(
+        tx,
+        companyId,
+        actorUserId,
+        j.id,
+        options?.reason ??
+          `Reversal of procurement stock journal ${j.voucher_number} for ${billVoucher.voucherNumber}`,
+        { date: options?.reversalDate ?? j.date },
+      );
+    }
+  }
+
   const matches = await tx
     .select()
     .from(schema.purchaseBillMatch)

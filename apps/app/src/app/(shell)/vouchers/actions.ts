@@ -1116,9 +1116,12 @@ export async function reverseVoucherAction(
         narration,
       );
       await reverseBillAllocationsInTx(tx, companyId, voucherId, userId);
-      await reversePurchaseBillProcurementInTx(tx, companyId, voucherId);
-      await releaseBankMatchesForVoucher(tx, companyId, voucherId);
       const revDate = reversed.reversalVoucher.date as IsoDate;
+      await reversePurchaseBillProcurementInTx(tx, companyId, voucherId, {
+        userId,
+        reversalDate: revDate,
+      });
+      await releaseBankMatchesForVoucher(tx, companyId, voucherId);
       const scope: ReportScope = {
         companyId,
         userId,
@@ -1165,8 +1168,6 @@ export async function amendVoucherAction(
         userId,
       });
       await reverseBillAllocationsInTx(tx, companyId, voucherId, userId);
-      await reversePurchaseBillProcurementInTx(tx, companyId, voucherId);
-      await releaseBankMatchesForVoucher(tx, companyId, voucherId);
       const [revVoucher] = await tx
         .select({ id: schema.voucher.id, date: schema.voucher.date })
         .from(schema.voucher)
@@ -1180,6 +1181,11 @@ export async function amendVoucherAction(
         )
         .orderBy(desc(schema.voucher.createdAt))
         .limit(1);
+      await reversePurchaseBillProcurementInTx(tx, companyId, voucherId, {
+        userId,
+        reversalDate: revVoucher?.date as string | undefined,
+      });
+      await releaseBankMatchesForVoucher(tx, companyId, voucherId);
       if (revVoucher) {
         const revDate = revVoucher.date as IsoDate;
         await reverseVoucherStockMovementsInTx(

@@ -57,6 +57,13 @@ export type HealthRatios = {
   itcCoveragePercent: string;
 };
 
+export type CatchUpMetrics = {
+  draftVouchersCount: number;
+  unreconciledBankCount: number;
+  lowStockCount: number;
+  overduePayablesTotal: string;
+};
+
 export type DashboardData = {
   period: Period;
   kpis: Kpi[];
@@ -72,6 +79,7 @@ export type DashboardData = {
   gstLiability: GstLiabilityPoint[];
   profitFlow: ProfitFlowSummary;
   healthRatios: HealthRatios;
+  catchUpMetrics: CatchUpMetrics;
   overdue: OverdueInvoiceRow[];
   recent: RecentEntryRow[];
 };
@@ -223,8 +231,15 @@ export async function loadDashboard(
     reports.getPayables(scope),
     reports.getProfitAndLoss(scope),
     withTenantTx(dbSql, tenant.companyId, tenant.userId, async (tx) => {
-      const [weeklyRows, monthlyRows, gstRows, directCostRows] =
-        await Promise.all([
+      const [
+        weeklyRows,
+        monthlyRows,
+        gstRows,
+        directCostRows,
+        draftRows,
+        bankRows,
+        lowStockRows,
+      ] = await Promise.all([
           tx.execute<CashBucketRow>(sql`
             SELECT date_trunc('week', v.date)::date::text AS bucket,
                    SUM(vl.debit)::text AS inflow,
@@ -291,6 +306,33 @@ export async function loadDashboard(
               AND v.status IN ('posted', 'reversed', 'amended')
               AND g.reserved_key IN ('purchase_accounts', 'direct_expenses')
               AND v.date BETWEEN ${period.from} AND ${period.to}`),
+          tx.execute<{ cnt: number }>(sql`
+            SELECT COUNT(*)::int AS cnt
+            FROM voucher
+            WHERE company_id = ${tenant.companyId}
+              AND status = 'draft'
+              AND is_cancelled = false`),
+          tx.execute<{ cnt: number }>(sql`
+            SELECT COUNT(*)::int AS cnt
+            FROM bank_statement_row
+            WHERE company_id = ${tenant.companyId}
+              AND status = 'unmatched'`),
+          tx.execute<{ cnt: number }>(sql`
+            SELECT COUNT(*)::int AS cnt
+            FROM (
+              SELECT si.id, si.reorder_level
+              FROM stock_item si
+              LEFT JOIN stock_movement sm
+                ON sm.company_id = si.company_id AND sm.stock_item_id = si.id
+              WHERE si.company_id = ${tenant.companyId}
+                AND si.is_active = true
+                AND COALESCE(si.reorder_level, 0) > 0
+              GROUP BY si.id, si.reorder_level
+              HAVING COALESCE(
+                SUM(CASE WHEN sm.direction = 'in' THEN sm.quantity ELSE -sm.quantity END),
+                0
+              ) <= si.reorder_level
+            ) low_items`),
         ]);
 
       return {
@@ -299,6 +341,15 @@ export async function loadDashboard(
         gstRows: gstRows as GstBucketRow[],
         directCostRaw:
           (directCostRows as DirectCostRow[])[0]?.direct_costs ?? "0",
+        draftVouchersCount: Number(
+          (draftRows as Array<{ cnt: number }>)[0]?.cnt ?? 0,
+        ),
+        unreconciledBankCount: Number(
+          (bankRows as Array<{ cnt: number }>)[0]?.cnt ?? 0,
+        ),
+        lowStockCount: Number(
+          (lowStockRows as Array<{ cnt: number }>)[0]?.cnt ?? 0,
+        ),
       };
     }),
   ]);
@@ -381,6 +432,11 @@ export async function loadDashboard(
       : "0.0",
   };
 
+  const overduePayablesTotal = payablesReport.ageing
+    .filter((b) => b.bucket !== "current")
+    .reduce((sum, b) => sum.plus(new Decimal(b.amount || "0")), new Decimal(0))
+    .toFixed(2);
+
   return {
     period,
     kpis: summary.kpis,
@@ -402,6 +458,12 @@ export async function loadDashboard(
     gstLiability,
     profitFlow,
     healthRatios,
+    catchUpMetrics: {
+      draftVouchersCount: analytics.draftVouchersCount,
+      unreconciledBankCount: analytics.unreconciledBankCount,
+      lowStockCount: analytics.lowStockCount,
+      overduePayablesTotal,
+    },
     overdue,
     recent,
   };

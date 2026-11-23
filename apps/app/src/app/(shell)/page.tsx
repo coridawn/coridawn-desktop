@@ -14,8 +14,16 @@ export const metadata: Metadata = {
 
 const ACCOUNTS_URL = process.env.ACCOUNTS_URL ?? "http://localhost:3001";
 
-export default async function HomePage(): Promise<React.ReactElement> {
-  const [user, tenantRes] = await Promise.all([resolveUser(), resolveTenant()]);
+export default async function HomePage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ period?: string }>;
+}): Promise<React.ReactElement> {
+  const [user, tenantRes, resolvedSearch] = await Promise.all([
+    resolveUser(),
+    resolveTenant(),
+    searchParams ?? Promise.resolve({} as { period?: string }),
+  ]);
 
   if (!tenantRes.ok) {
     if (tenantRes.block === "signed-out") {
@@ -24,11 +32,12 @@ export default async function HomePage(): Promise<React.ReactElement> {
     redirect("/onboarding");
   }
 
+  const period = parsePeriodSelection({
+    period: resolvedSearch?.period ?? "this_month",
+  });
+
   const [dashboardData, checklistRes, canvasRes, subRes] = await Promise.all([
-    loadDashboard(
-      tenantRes.tenant,
-      parsePeriodSelection({ period: "this_month" }),
-    ),
+    loadDashboard(tenantRes.tenant, period),
     getSetupChecklistAction(),
     getHomeCanvasStateAction(),
     createBillingService()
@@ -48,6 +57,7 @@ export default async function HomePage(): Promise<React.ReactElement> {
         isDemo={isDemo}
         userRole={tenantRes.tenant.role}
         subscriptionStatus={subRes?.status}
+        subscriptionPlanName={subRes?.planDisplayName}
         trialDaysLeft={subRes?.trialDaysLeft}
         dashboardData={dashboardData}
         checklist={checklistRes.ok ? checklistRes.data : undefined}

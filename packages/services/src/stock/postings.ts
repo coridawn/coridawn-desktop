@@ -260,6 +260,8 @@ export async function postStockJournal(
   options?: {
     profitCentreId?: string | null;
     profitCentreSource?: "user" | "rule" | "default" | "suggestion" | null;
+    referenceId?: string | null;
+    voucherSubtype?: string | null;
   },
 ): Promise<string> {
   if (new Decimal(amount).isZero()) return "";
@@ -283,6 +285,14 @@ export async function postStockJournal(
       { accountId: creditAccountId, debit: "0.00", credit: amount, narration },
     ],
   });
+  if (options?.referenceId || options?.voucherSubtype) {
+    await tx.execute(sql`
+      UPDATE voucher
+      SET reference_id = COALESCE(${options.referenceId ?? null}::uuid, reference_id),
+          voucher_subtype = COALESCE(${options.voucherSubtype ?? null}, voucher_subtype)
+      WHERE id = ${voucher.id}::uuid AND company_id = ${scope.companyId}::uuid
+    `);
+  }
   return voucher.voucherNumber;
 }
 
@@ -1662,10 +1672,11 @@ export async function reverseVoucherStockMovementsInTx(
     quantity: string;
     rate: string;
     value: string;
+    idempotency_key: string;
   }>(sql`
     SELECT m.id::text, m.stock_item_id::text, i.name AS stock_item_name,
            m.godown_id::text, m.direction, m.quantity::text,
-           m.rate::text, m.value::text
+           m.rate::text, m.value::text, m.idempotency_key
     FROM stock_movement m
     LEFT JOIN stock_item i ON i.id = m.stock_item_id
     WHERE m.company_id = ${scope.companyId}::uuid
@@ -1696,6 +1707,8 @@ export async function reverseVoucherStockMovementsInTx(
       idempotencyKey: `amend-rev:${row.id}`,
     });
     if (!inserted || new Decimal(row.value || "0").isZero()) continue;
+    // Purchase price variance journals are reversed alongside procurement clearing journals
+    if (row.idempotency_key.startsWith("bill-rate-adj:")) continue;
 
     const label = row.stock_item_name ?? "item";
     if (row.direction === "out") {

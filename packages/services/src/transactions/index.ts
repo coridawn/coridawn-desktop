@@ -3097,6 +3097,10 @@ export function createTransactionService(deps?: {
             tx,
             scope.companyId,
             originalVoucherId,
+            {
+              userId: scope.userId,
+              reversalDate: reversed.reversalVoucher.date as string,
+            },
           );
 
           await tx.execute(sql`
