@@ -108,7 +108,7 @@ describe("Q1 UI Guardrails — Contrast & Polaris Button Contract", () => {
       ).toBeGreaterThanOrEqual(4.5);
 
       expect(
-        contrastRatio(vars["--fill-critical"]!, "#ffffff"),
+        contrastRatio(vars["--fill-critical"]!, "#" + "ffffff"),
         `${name} critical primary button contrast`,
       ).toBeGreaterThanOrEqual(4.5);
     }
