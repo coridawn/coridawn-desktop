@@ -187,7 +187,7 @@ export function MoneyInput({
   return (
     <div className={cn("relative flex flex-col gap-1 w-full", className)}>
       <div className="relative flex items-center">
-        <span className="pointer-events-none absolute inset-y-0 inline-s-0 z-10 flex items-center ps-3 pe-1.5 text-label font-medium text-muted-foreground select-none">
+        <span className="pointer-events-none absolute inset-y-0 start-0 z-10 flex items-center ps-3 pe-1.5 text-label font-medium text-muted-foreground select-none">
           ₹
         </span>
         <Input

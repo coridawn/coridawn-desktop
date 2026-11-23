@@ -81,10 +81,10 @@ function SectionSidebarRow({
         className={cn(
           "flex h-nav-row items-center justify-between gap-1 rounded-nav px-2.5 text-label whitespace-nowrap overflow-hidden transition-colors duration-fast",
           isCurrent
-            ? "shell-nav-active font-semibold text-white"
+            ? "shell-nav-active font-semibold text-chrome-fg"
             : isPending
-              ? "bg-white/10 font-medium text-white"
-              : "font-medium text-shell-text hover:bg-shell-nav-hover-bg hover:text-white",
+              ? "bg-chrome-hover font-medium text-chrome-fg"
+              : "font-medium text-shell-text hover:bg-shell-nav-hover-bg hover:text-chrome-fg",
         )}
       >
         <Link
@@ -94,12 +94,12 @@ function SectionSidebarRow({
           onMouseEnter={handlePrefetch}
           onFocus={handlePrefetch}
           onClick={() => onNavigate(href)}
-          className="flex min-w-0 flex-1 items-center gap-2 h-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 rounded-nav"
+          className="flex min-w-0 flex-1 items-center gap-2 h-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chrome-ring rounded-nav"
         >
           <Icon
             className={cn(
               "size-4 shrink-0",
-              isCurrent ? "text-white" : "text-shell-text",
+              isCurrent ? "text-chrome-fg" : "text-shell-text",
             )}
             aria-hidden={true}
           />
@@ -111,7 +111,7 @@ function SectionSidebarRow({
             <span
               data-slot="badge"
               data-badge-key={item.badgeKey}
-              className="rounded-full bg-white/14 px-1.5 py-0.5 text-xs font-medium leading-none tabular-nums text-white"
+              className="rounded-full bg-chrome-active px-1.5 py-0.5 text-xs font-medium leading-none tabular-nums text-chrome-fg"
             >
               {badgeCount > 99 ? "99+" : badgeCount}
             </span>

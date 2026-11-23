@@ -92,7 +92,7 @@ export function SettingsSidebar({
             size="sm"
             onClick={leaveSettings}
             aria-label="Settings — Back to app"
-            className="group h-8 w-fit justify-start gap-2 rounded-lg px-1.5 pr-3 text-sm font-semibold text-white bg-transparent! hover:bg-transparent! hover:text-white focus-visible:ring-2 focus-visible:ring-white/40"
+            className="group h-8 w-fit justify-start gap-2 rounded-lg px-1.5 pr-3 text-sm font-semibold text-chrome-fg bg-transparent! hover:bg-transparent! hover:text-chrome-fg focus-visible:ring-2 focus-visible:ring-chrome-ring"
           >
             <ChevronLeftIcon className="size-4 shrink-0" aria-hidden="true" />
             <span
@@ -121,7 +121,7 @@ export function SettingsSidebar({
               }}
               placeholder="Search settings"
               aria-label="Search settings"
-              className="h-7.5 w-full rounded-nav bg-shell-search-bg pl-8 pr-7 text-sm font-normal text-white placeholder:text-shell-text-muted hover:bg-shell-search-hover-bg focus-within:ring-2 focus-within:ring-white/40"
+              className="h-7.5 w-full rounded-nav bg-shell-search-bg pl-8 pr-7 text-sm font-normal text-chrome-fg placeholder:text-shell-text-muted hover:bg-shell-search-hover-bg focus-within:ring-2 focus-within:ring-chrome-ring"
             />
             {query && (
               <Button
@@ -130,7 +130,7 @@ export function SettingsSidebar({
                 size="icon"
                 onClick={() => setQuery("")}
                 aria-label="Clear search"
-                className="absolute right-2 size-4 rounded-full p-0 text-shell-text-muted hover:bg-transparent hover:text-white z-10"
+                className="absolute right-2 size-4 rounded-full p-0 text-shell-text-muted hover:bg-transparent hover:text-chrome-fg z-10"
               >
                 <XIcon className="size-3" aria-hidden="true" />
               </Button>
@@ -186,16 +186,16 @@ export function SettingsSidebar({
                             href={hrefFor(item.href ?? "/settings/profile")}
                             aria-current={isActive ? "page" : undefined}
                             className={cn(
-                              "flex h-nav-row items-center gap-2 rounded-nav px-2.5 text-label whitespace-nowrap overflow-hidden transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40",
+                              "flex h-nav-row items-center gap-2 rounded-nav px-2.5 text-label whitespace-nowrap overflow-hidden transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chrome-ring",
                               isActive
-                                ? "shell-nav-active font-semibold text-white"
-                                : "font-medium text-shell-text hover:bg-shell-nav-hover-bg hover:text-white",
+                                ? "shell-nav-active font-semibold text-chrome-fg"
+                                : "font-medium text-shell-text hover:bg-shell-nav-hover-bg hover:text-chrome-fg",
                             )}
                           >
                             <Icon
                               className={cn(
                                 "size-4 shrink-0",
-                                isActive ? "text-white" : "text-shell-text",
+                                isActive ? "text-chrome-fg" : "text-shell-text",
                               )}
                               aria-hidden={true}
                             />
@@ -221,16 +221,16 @@ export function SettingsSidebar({
                 href={hrefFor(item.href ?? "/settings/profile")}
                 aria-current={isActive ? "page" : undefined}
                 className={cn(
-                  "flex h-nav-row items-center gap-2 rounded-nav px-2.5 text-label whitespace-nowrap overflow-hidden transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40",
+                  "flex h-nav-row items-center gap-2 rounded-nav px-2.5 text-label whitespace-nowrap overflow-hidden transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chrome-ring",
                   isActive
-                    ? "shell-nav-active font-semibold text-white"
-                    : "font-medium text-shell-text hover:bg-shell-nav-hover-bg hover:text-white",
+                    ? "shell-nav-active font-semibold text-chrome-fg"
+                    : "font-medium text-shell-text hover:bg-shell-nav-hover-bg hover:text-chrome-fg",
                 )}
               >
                 <Icon
                   className={cn(
                     "size-4 shrink-0",
-                    isActive ? "text-white" : "text-shell-text",
+                    isActive ? "text-chrome-fg" : "text-shell-text",
                   )}
                   aria-hidden={true}
                 />

@@ -243,7 +243,7 @@ export function AlertsPopover({
               counts.unread > 0 ? `Alerts (${counts.unread} unread)` : "Alerts"
             }
             className={cn(
-              "relative h-7.5 w-8 rounded-nav text-shell-text transition-colors duration-fast hover:bg-shell-nav-hover-bg hover:text-shell-text-hover focus-visible:ring-2 focus-visible:ring-white/40",
+              "relative h-7.5 w-8 rounded-nav text-shell-text transition-colors duration-fast hover:bg-shell-nav-hover-bg hover:text-shell-text-hover focus-visible:ring-2 focus-visible:ring-chrome-ring",
               triggerClassName,
             )}
           />
@@ -253,7 +253,7 @@ export function AlertsPopover({
         {counts.unread > 0 && (
           <span
             aria-hidden="true"
-            className="absolute top-1 right-1 flex size-3.5 aspect-square items-center justify-center rounded-full bg-product-activity-light text-3xs font-semibold leading-none text-white tabular-nums"
+            className="absolute top-1 right-1 flex size-3.5 aspect-square items-center justify-center rounded-full bg-product-activity-light text-3xs font-semibold leading-none text-chrome-fg tabular-nums"
           >
             {counts.unread > 99 ? "99+" : counts.unread}
           </span>
@@ -264,7 +264,7 @@ export function AlertsPopover({
         align="end"
         side={side}
         sideOffset={8}
-        className="w-95 max-w-[calc(100vw-1rem)] rounded-2xl border border-border bg-surface p-0 text-foreground shadow-dialog"
+        className="w-95 max-w-popover-mobile rounded-2xl border border-border bg-surface p-0 text-foreground shadow-dialog"
       >
         {/* Header */}
         <div className="flex items-center justify-between gap-2 border-b border-border px-3 py-2">

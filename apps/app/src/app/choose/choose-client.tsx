@@ -11,7 +11,6 @@ import {
   AvatarImage,
 } from "@indisoftpro/ui/components/ui/avatar";
 import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Spinner } from "@indisoftpro/ui/components/ui/spinner";
 import {
   Card,
   CardContent,
@@ -249,17 +248,28 @@ export function ChooseCompanyClient({
                 );
                 const highlighted = idx === selectedIndex;
                 return (
-                  <Button
+                  <div
                     key={company.id}
-                    type="button"
-                    variant="tertiary"
-                    size="md"
-                    disabled={openingId !== null}
+                    role="button"
+                    tabIndex={0}
+                    aria-disabled={openingId !== null}
                     onMouseEnter={() => setSelectedIndex(idx)}
-                    onClick={() => void openCompany(company)}
+                    onClick={() => {
+                      if (openingId === null) void openCompany(company);
+                    }}
+                    onKeyDown={(e) => {
+                      if (
+                        (e.key === "Enter" || e.key === " ") &&
+                        openingId === null
+                      ) {
+                        e.preventDefault();
+                        void openCompany(company);
+                      }
+                    }}
                     className={cn(
-                      "h-auto w-full justify-between gap-3 rounded-lg text-left",
-                      highlighted && "bg-muted/60",
+                      "flex w-full cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-left transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      highlighted && "bg-surface-hover",
+                      openingId !== null && "pointer-events-none opacity-75",
                     )}
                   >
                     <div className="flex min-w-0 items-center gap-3">
@@ -268,7 +278,7 @@ export function ChooseCompanyClient({
                           src={getCompanyAvatar(company)}
                           alt={company.name}
                         />
-                        <AvatarFallback className="rounded-lg bg-amber-200 text-xs font-semibold text-foreground">
+                        <AvatarFallback className="rounded-lg bg-brand-avatar text-xs font-semibold text-brand-avatar-foreground">
                           {company.name.slice(0, 2).toUpperCase()}
                         </AvatarFallback>
                       </Avatar>
@@ -311,15 +321,21 @@ export function ChooseCompanyClient({
                       </div>
                     </div>
 
-                    <div className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      loading={openingId === company.id}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (openingId === null) void openCompany(company);
+                      }}
+                      className="shrink-0"
+                    >
                       <span>Open</span>
-                      {openingId === company.id ? (
-                        <Spinner className="size-4 text-muted-foreground" />
-                      ) : (
-                        <ArrowRightIcon className="size-4" aria-hidden="true" />
-                      )}
-                    </div>
-                  </Button>
+                      <ArrowRightIcon className="size-3.5" aria-hidden="true" />
+                    </Button>
+                  </div>
                 );
               })
             )}

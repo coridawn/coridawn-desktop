@@ -133,13 +133,13 @@ export function Input({
       {loading && (
         <Loader2Icon
           aria-hidden="true"
-          className="pointer-events-none absolute inline-e-2.5 size-3.5 animate-spin text-muted-foreground"
+          className="pointer-events-none absolute end-2.5 size-3.5 animate-spin text-muted-foreground"
         />
       )}
       {!loading && clearable && Boolean(props.value) && !props.disabled && !props.readOnly && (
         <button
           aria-label="Clear input"
-          className="absolute inline-e-1.5 inline-flex size-5 items-center justify-center rounded-option text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground"
+          className="absolute end-1.5 inline-flex size-5 items-center justify-center rounded-option text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground"
           onClick={onClear}
           type="button"
         >

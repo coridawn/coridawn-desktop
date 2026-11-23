@@ -184,7 +184,7 @@ function SortableStarredRow({
         <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
           {item.parentLabel && <span>{item.parentLabel}</span>}
           {item.status === "hidden_simple_mode" && (
-            <span className="rounded bg-amber-500/10 px-1.5 py-0.5 text-amber-600 dark:text-amber-400">
+            <span className="rounded bg-warning-tint px-1.5 py-0.5 text-warning-tint-foreground">
               Hidden in Simple mode
             </span>
           )}
@@ -302,7 +302,7 @@ export function StarredManagerModal(): React.ReactElement | null {
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <StarFilledIcon
-              className="size-4 text-amber-500"
+              className="size-4 text-star-active"
               aria-hidden="true"
             />
             <span>Manage Starred</span>

@@ -100,10 +100,10 @@ export function StarToggle({
               popping && "scale-110 motion-reduce:scale-100",
               surface === "dark"
                 ? starred
-                  ? "text-amber-400 hover:bg-white/10 hover:text-amber-300"
-                  : "text-shell-text-muted hover:bg-white/10 hover:text-white"
+                  ? "text-star-active hover:bg-chrome-hover hover:text-star-active-hover"
+                  : "text-shell-text-muted hover:bg-chrome-hover hover:text-chrome-fg"
                 : starred
-                  ? "text-amber-500 hover:bg-surface-secondary hover:text-amber-600"
+                  ? "text-star-active hover:bg-surface-secondary hover:text-star-active-hover"
                   : "text-muted-foreground hover:bg-surface-secondary hover:text-foreground",
               className,
             )}

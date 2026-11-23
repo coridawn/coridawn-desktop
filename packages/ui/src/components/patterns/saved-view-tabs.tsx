@@ -190,17 +190,22 @@ export function SavedViewTabs({
                 variant={isActive ? "primary" : "tertiary"}
                 onClick={() => onValueChange(tab.id)}
                 className={cn(
-                  "px-2.5 font-medium shadow-none transition-colors",
+                  "px-3 font-medium shadow-none transition-colors",
                   isActive
-                    ? "border-transparent bg-surface-selected text-foreground font-semibold"
-                    : "border-transparent text-muted-foreground hover:text-foreground hover:bg-surface-hover",
+                    ? "bg-primary text-primary-foreground font-semibold hover:bg-primary-hover"
+                    : "text-muted-foreground hover:text-foreground hover:bg-fill-tertiary",
                 )}
               >
                 <span>{tab.label}</span>
                 {typeof tab.count === "number" && tab.count > 0 && (
                   <span
                     data-qty=""
-                    className="ml-1 inline-flex items-center justify-center rounded-full bg-surface-secondary px-1.5 text-badge font-semibold tabular-nums text-foreground"
+                    className={cn(
+                      "ml-1 inline-flex items-center justify-center rounded-full px-1.5 text-badge font-semibold tabular-nums",
+                      isActive
+                        ? "bg-primary-foreground/20 text-primary-foreground"
+                        : "bg-fill-secondary text-fill-secondary-foreground",
+                    )}
                   >
                     {tab.count}
                   </span>

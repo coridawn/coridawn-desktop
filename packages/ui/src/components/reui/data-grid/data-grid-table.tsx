@@ -1552,7 +1552,7 @@ function DataGridTableHeadRowCell<TData extends object>({
           data-slot="data-grid-table-head-divider"
           className={cn(
             "bg-border pointer-events-none absolute inset-y-0 w-px",
-            groupLineEdge === "end" ? "inline-e-0" : "inline-s-0",
+            groupLineEdge === "end" ? "end-0" : "start-0",
           )}
         />
       ) : null}
@@ -1681,19 +1681,19 @@ function DataGridTableHeadRowCellResize<TData extends object>({
                 // An end-pinned column grows from its START edge (its end is
                 // anchored), so the handle lives there, inside the sticky
                 // cell.
-                "inline-s-0 w-5 justify-start",
+                "start-0 w-5 justify-start",
                 props.tableLayout?.columnsPinnable
                   ? "before:hidden"
-                  : "before:absolute before:inset-y-0 before:inline-s-0 before:w-px before:bg-border",
+                  : "before:absolute before:inset-y-0 before:start-0 before:w-px before:bg-border",
               )
             : isLastVisibleColumn
-              ? "inline-e-0 w-5 justify-end before:hidden"
+              ? "end-0 w-5 justify-end before:hidden"
               : isPinned
                 ? cn(
                     // A pinned column is sticky, so the handle sits inside the
                     // cell instead of straddling the boundary, where the next
                     // sticky cell would paint over it.
-                    "inline-e-0 w-5 justify-end",
+                    "end-0 w-5 justify-end",
                     // With the pin affordance on, the pinned edge already draws
                     // its own separator and a resize line would double it. But
                     // pinning is also usable purely as an ordering lock, with no
@@ -1702,10 +1702,10 @@ function DataGridTableHeadRowCellResize<TData extends object>({
                     // column showing a resize cursor and no indicator at all.
                     props.tableLayout?.columnsPinnable
                       ? "before:hidden"
-                      : "before:absolute before:inset-y-0 before:inline-e-0 before:w-px before:bg-border",
+                      : "before:absolute before:inset-y-0 before:end-0 before:w-px before:bg-border",
                   )
                 : cn(
-                    "-inline-e-2 w-5 justify-center",
+                    "-end-2 w-5 justify-center",
                     // With cell borders on, the th border-e already marks every
                     // boundary and this always-on line would double it; the wide
                     // hit area and resize cursor stay. end-2 cancels the
@@ -1713,13 +1713,13 @@ function DataGridTableHeadRowCellResize<TData extends object>({
                     // cell's last pixel column, where a th border-e paints.
                     props.tableLayout?.cellBorder || hidesLastCenterLine
                       ? "before:hidden"
-                      : "before:absolute before:inset-y-0 before:inline-e-2 before:w-px before:bg-border",
+                      : "before:absolute before:inset-y-0 before:end-2 before:w-px before:bg-border",
                   ),
           column.getIsResizing() &&
             (isResizeModeOnEnd
               ? "opacity-100"
               : isLastVisibleColumn && isPinned !== "end"
-                ? "before:absolute before:inline-e-0 before:block before:inset-y-0 before:w-0.5 before:bg-primary opacity-100"
+                ? "before:absolute before:end-0 before:block before:inset-y-0 before:w-0.5 before:bg-primary opacity-100"
                 : isPinned
                   ? "before:block before:bg-primary before:w-0.5 opacity-100"
                   : cn(
@@ -1729,8 +1729,8 @@ function DataGridTableHeadRowCellResize<TData extends object>({
                       // A th border-e ends the padding box 1px inside the
                       // cell edge, so the line moves out by that pixel.
                       props.tableLayout?.cellBorder && !hidesLastCenterLine
-                        ? "before:inline-e-[calc(--spacing(2)-1px)]"
-                        : "before:inline-e-2",
+                        ? "before:end-[calc(--spacing(2)-1px)]"
+                        : "before:end-2",
                     )),
         ),
       }}
@@ -2374,7 +2374,7 @@ function DataGridTableBodyRowCell<TData extends object>({
         // getCellStatus is wired: amber for "dirty", destructive for
         // "invalid".
         props.getCellStatus &&
-          "data-[cell-status=invalid]:after:border-t-destructive data-[cell-status]:relative data-[cell-status]:after:absolute data-[cell-status]:after:inline-e-0 data-[cell-status]:after:top-0 data-[cell-status]:after:size-0 data-[cell-status]:after:border-s-[5px] data-[cell-status]:after:border-t-[5px] data-[cell-status]:after:border-s-transparent data-[cell-status]:after:content-[''] data-[cell-status=dirty]:after:border-t-amber-500",
+          "data-[cell-status=invalid]:after:border-t-destructive data-[cell-status]:relative data-[cell-status]:after:absolute data-[cell-status]:after:end-0 data-[cell-status]:after:top-0 data-[cell-status]:after:size-0 data-[cell-status]:after:border-s-[5px] data-[cell-status]:after:border-t-[5px] data-[cell-status]:after:border-s-transparent data-[cell-status]:after:content-[''] data-[cell-status=dirty]:after:border-t-amber-500",
         props.tableLayout?.cellBorder && "border-e border-grid-border",
         // Mirror of the head cell rule: no floating border against the
         // resize filler strip.
@@ -2437,14 +2437,14 @@ function DataGridTableBodyRowCell<TData extends object>({
             className={cn(
               "absolute z-10 cursor-crosshair in-data-[cell-editing]:hidden in-data-[cell-selecting]:hidden",
               props.tableLayout?.cellFillHandleVariant === "ring"
-                ? "border-primary bg-background -inline-e-[5px] -bottom-[5px] size-[11px] rounded-full border-2 in-[td:has(+[data-slot=data-grid-table-fill-body-cell]+td[data-pinned])]:inline-e-0 in-[td:has(+[data-slot=data-grid-table-fill-body-cell]:last-child)]:inline-e-0 in-[td:has(+td[data-pinned])]:inline-e-0 in-[td:last-child]:inline-e-0 in-[tr:last-child]:bottom-0"
+                ? "border-primary bg-background -end-[5px] -bottom-[5px] size-[11px] rounded-full border-2 in-[td:has(+[data-slot=data-grid-table-fill-body-cell]+td[data-pinned])]:end-0 in-[td:has(+[data-slot=data-grid-table-fill-body-cell]:last-child)]:end-0 in-[td:has(+td[data-pinned])]:end-0 in-[td:last-child]:end-0 in-[tr:last-child]:bottom-0"
                 : props.tableLayout?.cellFillHandleVariant === "square"
                   ? /* Abutting the cell borders from inside: no gap and no
                        overlap, so the square cannot merge with a gridline
                        into a wider-than-tall blob, and it can never leave
                        the grid, which is why it needs no boundary clamps. */
-                    "bg-primary inline-e-0 bottom-0 size-[5px]"
-                  : "bg-primary border-background inline-e-0 bottom-0 size-[9px] rounded-full border",
+                    "bg-primary end-0 bottom-0 size-[5px]"
+                  : "bg-primary border-background end-0 bottom-0 size-[9px] rounded-full border",
               props.tableClassNames?.cellFillHandle,
             )}
           />
@@ -2608,7 +2608,7 @@ function DataGridTableEmpty() {
         <div
           ref={handleMessageRef}
           data-slot="data-grid-table-empty"
-          className="sticky inline-s-0"
+          className="sticky start-0"
         >
           {props.emptyMessage || i18n.labels.empty}
         </div>

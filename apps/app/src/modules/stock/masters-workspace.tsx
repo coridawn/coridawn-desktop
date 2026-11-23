@@ -751,7 +751,7 @@ export function MastersWorkspace({
           <Button
             key={tab.id}
             size="sm"
-            variant={activeTab === tab.id ? "secondary" : "tertiary"}
+            variant={activeTab === tab.id ? "primary" : "tertiary"}
             render={
               <Link
                 href={tab.href}

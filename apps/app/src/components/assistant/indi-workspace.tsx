@@ -543,7 +543,7 @@ export function IndiWorkspace({
 
   return (
     <div
-      className="relative flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-white text-frame-text"
+      className="relative flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-page-bg text-frame-text"
       onDragOver={(e) => {
         e.preventDefault();
         setIsDragging(true);
@@ -884,7 +884,7 @@ export function IndiWorkspace({
 
       {/* Composer */}
       {!showHistory && (
-        <div className="flex shrink-0 flex-col gap-2 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <div className="flex shrink-0 flex-col gap-2 p-3 pb-safe-bottom">
           {followUpSuggestions.length > 0 && (
             <Suggestions>
               {followUpSuggestions.map((s) => (

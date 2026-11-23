@@ -118,7 +118,7 @@ export function UserMenuPopover() {
             <Button
               type="button"
               variant="tertiary"
-              className="h-auto w-full justify-start gap-2.5 rounded-nav px-2.5 py-2 text-left font-normal transition-colors duration-fast hover:bg-shell-nav-hover-bg focus-visible:ring-2 focus-visible:ring-white/40"
+              className="h-auto w-full justify-start gap-2.5 rounded-nav px-2.5 py-2 text-left font-normal transition-colors duration-fast hover:bg-shell-nav-hover-bg focus-visible:ring-2 focus-visible:ring-chrome-ring"
             />
           }
         >
@@ -126,13 +126,13 @@ export function UserMenuPopover() {
             {user?.image && <AvatarImage src={user.image} alt="" />}
             <AvatarFallback
               aria-hidden="true"
-              className="bg-fuchsia-500 text-xs font-medium text-white"
+              className="bg-user-avatar text-xs font-medium text-user-avatar-foreground"
             >
               {initials}
             </AvatarFallback>
           </Avatar>
           <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span className="truncate capitalize text-xs font-semibold leading-tight text-white">
+            <span className="truncate capitalize text-xs font-semibold leading-tight text-chrome-fg">
               {displayName}
             </span>
             {user?.email && (
@@ -154,7 +154,7 @@ export function UserMenuPopover() {
               {user?.image && (
                 <AvatarImage src={user.image} alt={displayName} />
               )}
-              <AvatarFallback className="bg-fuchsia-500 text-xs font-medium text-white">
+              <AvatarFallback className="bg-user-avatar text-xs font-medium text-user-avatar-foreground">
                 {initials}
               </AvatarFallback>
             </Avatar>

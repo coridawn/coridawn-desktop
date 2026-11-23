@@ -71,7 +71,7 @@ export function CreateMenuPopover({
                     size="icon"
                     aria-label="New"
                     data-create-menu-trigger="rail"
-                    className="h-7.5 w-8 rounded-nav bg-white/8 text-shell-text transition-colors duration-fast hover:bg-shell-nav-hover-bg hover:text-white"
+                    className="h-7.5 w-8 rounded-nav bg-chrome-hover text-shell-text transition-colors duration-fast hover:bg-shell-nav-hover-bg hover:text-chrome-fg"
                   />
                 }
               >
@@ -126,7 +126,7 @@ export function CreateMenuPopover({
                       setOpen(false);
                       onSelect?.();
                     }}
-                    className="flex h-8 items-center gap-2 rounded-lg px-2.5 text-sm font-medium text-shell-text transition-colors duration-fast hover:bg-shell-nav-hover-bg hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+                    className="flex h-8 items-center gap-2 rounded-lg px-2.5 text-sm font-medium text-shell-text transition-colors duration-fast hover:bg-shell-nav-hover-bg hover:text-chrome-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chrome-ring"
                   >
                     <Icon
                       className="size-4 shrink-0 text-shell-text-muted"

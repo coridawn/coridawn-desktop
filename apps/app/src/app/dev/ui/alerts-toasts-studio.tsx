@@ -228,15 +228,25 @@ export function AlertsToastsStudio() {
                   const spec = config.presets[key];
                   const selected = config.motionPreset === key;
                   return (
-                    <Button
+                    <div
                       key={key}
-                      type="button"
-                      variant={selected ? "primary" : "secondary"}
+                      role="button"
+                      tabIndex={0}
                       aria-pressed={selected}
                       onClick={() =>
                         setConfig((prev) => ({ ...prev, motionPreset: key }))
                       }
-                      className="h-auto flex-col items-start justify-start gap-1 rounded-xl p-3 text-left whitespace-normal"
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          setConfig((prev) => ({ ...prev, motionPreset: key }));
+                        }
+                      }}
+                      className={
+                        selected
+                          ? "flex cursor-pointer flex-col items-start justify-start gap-1 rounded-xl border border-primary bg-primary p-3 text-left text-primary-foreground shadow-button-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                          : "flex cursor-pointer flex-col items-start justify-start gap-1 rounded-xl border border-border bg-card p-3 text-left text-foreground transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                      }
                     >
                       <div className="flex w-full items-center justify-between gap-2">
                         <span className="text-sm font-semibold">
@@ -249,13 +259,13 @@ export function AlertsToastsStudio() {
                       <span
                         className={
                           selected
-                            ? "text-xs opacity-90"
+                            ? "text-xs text-primary-foreground/85"
                             : "text-xs text-muted-foreground"
                         }
                       >
                         {spec.description}
                       </span>
-                    </Button>
+                    </div>
                   );
                 })}
               </div>

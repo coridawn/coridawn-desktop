@@ -511,7 +511,8 @@ export function EntriesGrid({
         enableSorting: false,
         enableHiding: false,
         enablePinning: false,
-        size: 36,
+        enableResizing: false,
+        size: 44,
       },
       {
         id: "voucherNumber",

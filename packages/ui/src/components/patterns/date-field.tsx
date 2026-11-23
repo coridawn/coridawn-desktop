@@ -319,7 +319,7 @@ export function DateField({
                 variant="tertiary"
                 disabled={disabled || readOnly}
                 aria-label="Open calendar"
-                className="absolute inline-e-1 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                className="size-7 absolute end-1 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
               >
                 <CalendarIcon className="size-4" />
               </Button>

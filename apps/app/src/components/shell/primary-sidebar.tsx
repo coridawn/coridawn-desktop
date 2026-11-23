@@ -123,8 +123,8 @@ function RailFlyoutItem({
             className={cn(
               "relative mx-auto flex h-7.5 w-8 items-center justify-center rounded-nav transition-colors duration-fast focus-visible:outline-none",
               isActive
-                ? "shell-nav-active text-white"
-                : "text-shell-text hover:bg-shell-nav-hover-bg hover:text-white",
+                ? "shell-nav-active text-chrome-fg"
+                : "text-shell-text hover:bg-shell-nav-hover-bg hover:text-chrome-fg",
             )}
           />
         }
@@ -133,7 +133,7 @@ function RailFlyoutItem({
         {hasBadgeDot && (
           <span
             data-slot="parent-badge-dot"
-            className="absolute top-1 right-1 size-1.5 rounded-full bg-amber-400"
+            className="absolute top-1 right-1 size-1.5 rounded-full bg-star-active"
           />
         )}
       </PopoverTrigger>
@@ -146,7 +146,7 @@ function RailFlyoutItem({
         className="w-56 rounded-xl border border-shell-border bg-shell-bg p-1.5 text-shell-text shadow-dialog"
       >
         <div className="flex items-center justify-between px-2.5 py-1.5">
-          <span className="text-xs font-semibold text-white">
+          <span className="text-xs font-semibold text-chrome-fg">
             {entry.title}
           </span>
           {isCollapsedSecondary && onPinSecondary && (
@@ -159,7 +159,7 @@ function RailFlyoutItem({
                 setOpen(false);
                 onPinSecondary();
               }}
-              className="h-6 rounded-md px-2 text-xs text-shell-text-muted hover:bg-shell-nav-hover-bg hover:text-white"
+              className="h-6 rounded-md px-2 text-xs text-shell-text-muted hover:bg-shell-nav-hover-bg hover:text-chrome-fg"
             >
               Pin menu
             </Button>
@@ -181,8 +181,8 @@ function RailFlyoutItem({
                 className={cn(
                   "flex h-8 items-center rounded-lg px-2.5 text-sm transition-colors duration-fast focus-visible:outline-none",
                   childActive
-                    ? "shell-nav-active font-semibold text-white"
-                    : "text-shell-text hover:bg-shell-nav-hover-bg hover:text-white",
+                    ? "shell-nav-active font-semibold text-chrome-fg"
+                    : "text-shell-text hover:bg-shell-nav-hover-bg hover:text-chrome-fg",
                 )}
               >
                 {child.title}
@@ -222,8 +222,8 @@ function RailTooltipLink({
             className={cn(
               "relative mx-auto flex h-7.5 w-8 items-center justify-center rounded-nav transition-colors duration-fast focus-visible:outline-none",
               isActive
-                ? "shell-nav-active text-white"
-                : "text-shell-text hover:bg-shell-nav-hover-bg hover:text-white",
+                ? "shell-nav-active text-chrome-fg"
+                : "text-shell-text hover:bg-shell-nav-hover-bg hover:text-chrome-fg",
             )}
           />
         }
@@ -232,7 +232,7 @@ function RailTooltipLink({
         {hasBadgeDot && (
           <span
             data-slot="parent-badge-dot"
-            className="absolute top-1 right-1 size-1.5 rounded-full bg-amber-400"
+            className="absolute top-1 right-1 size-1.5 rounded-full bg-star-active"
           />
         )}
       </TooltipTrigger>
@@ -290,7 +290,7 @@ function RailStarredFlyout({
             aria-expanded={open}
             onMouseEnter={handleEnter}
             onMouseLeave={handleLeave}
-            className="mx-auto flex h-7.5 w-8 items-center justify-center rounded-nav text-amber-400 transition-colors duration-fast hover:bg-shell-nav-hover-bg hover:text-amber-300 focus-visible:outline-none"
+            className="mx-auto flex h-7.5 w-8 items-center justify-center rounded-nav text-star-active transition-colors duration-fast hover:bg-shell-nav-hover-bg hover:text-star-active-hover focus-visible:outline-none"
           />
         }
       >
@@ -305,7 +305,7 @@ function RailStarredFlyout({
         className="w-60 rounded-xl border border-shell-border bg-shell-bg p-1.5 text-shell-text shadow-dialog"
       >
         <div className="flex items-center justify-between px-2.5 py-1.5">
-          <span className="text-xs font-semibold text-white">Starred</span>
+          <span className="text-xs font-semibold text-chrome-fg">Starred</span>
           <Button
             type="button"
             variant="tertiary"
@@ -314,7 +314,7 @@ function RailStarredFlyout({
               setOpen(false);
               onManage();
             }}
-            className="h-6 rounded-md px-2 text-xs text-shell-text-muted hover:bg-shell-nav-hover-bg hover:text-white"
+            className="h-6 rounded-md px-2 text-xs text-shell-text-muted hover:bg-shell-nav-hover-bg hover:text-chrome-fg"
           >
             Edit
           </Button>
@@ -336,14 +336,14 @@ function RailStarredFlyout({
                 className={cn(
                   "flex h-8 items-center gap-2 rounded-lg px-2.5 text-sm transition-colors duration-fast focus-visible:outline-none",
                   isCurrent
-                    ? "font-semibold text-white"
-                    : "text-shell-text hover:bg-shell-nav-hover-bg hover:text-white",
+                    ? "font-semibold text-chrome-fg"
+                    : "text-shell-text hover:bg-shell-nav-hover-bg hover:text-chrome-fg",
                 )}
               >
                 {isCurrent && (
                   <span
                     aria-hidden="true"
-                    className="size-1.5 shrink-0 rounded-full bg-white"
+                    className="size-1.5 shrink-0 rounded-full bg-chrome-fg"
                   />
                 )}
                 <Icon
@@ -410,8 +410,8 @@ function ExpandedStarredRow({
         className={cn(
           "flex h-nav-row items-center justify-between gap-1 rounded-nav px-2.5 text-label whitespace-nowrap overflow-hidden transition-colors duration-fast",
           isCurrent
-            ? "font-semibold text-white"
-            : "font-medium text-shell-text hover:bg-shell-nav-hover-bg hover:text-white",
+            ? "font-semibold text-chrome-fg"
+            : "font-medium text-shell-text hover:bg-shell-nav-hover-bg hover:text-chrome-fg",
         )}
       >
         <Link
@@ -431,13 +431,13 @@ function ExpandedStarredRow({
             <span
               data-slot="starred-current-dot"
               aria-hidden="true"
-              className="size-1.5 shrink-0 rounded-full bg-white"
+              className="size-1.5 shrink-0 rounded-full bg-chrome-fg"
             />
           )}
           <Icon
             className={cn(
               "size-4 shrink-0",
-              isCurrent ? "text-white" : "text-shell-text",
+              isCurrent ? "text-chrome-fg" : "text-shell-text",
             )}
             aria-hidden={true}
           />
@@ -517,10 +517,10 @@ function ExpandedLeafRow({
         className={cn(
           "flex h-nav-row items-center justify-between gap-1 rounded-nav px-2.5 text-label whitespace-nowrap overflow-hidden transition-colors duration-fast",
           isActive
-            ? "shell-nav-active font-semibold text-white"
+            ? "shell-nav-active font-semibold text-chrome-fg"
             : isPending
-              ? "bg-white/10 font-medium text-white"
-              : "font-medium text-shell-text hover:bg-shell-nav-hover-bg hover:text-white",
+              ? "bg-chrome-hover font-medium text-chrome-fg"
+              : "font-medium text-shell-text hover:bg-shell-nav-hover-bg hover:text-chrome-fg",
         )}
       >
         <Link
@@ -538,7 +538,7 @@ function ExpandedLeafRow({
           <Icon
             className={cn(
               "size-4 shrink-0",
-              isActive ? "text-white" : "text-shell-text",
+              isActive ? "text-chrome-fg" : "text-shell-text",
             )}
             aria-hidden={true}
           />
@@ -753,15 +753,15 @@ export function PrimarySidebar({
             className={cn(
               "flex h-nav-row w-full items-center justify-between rounded-nav px-2.5 text-label font-normal transition-colors duration-fast focus-visible:outline-none",
               isActive
-                ? "shell-nav-active font-semibold text-white"
-                : "font-medium text-shell-text hover:bg-shell-nav-hover-bg hover:text-white",
+                ? "shell-nav-active font-semibold text-chrome-fg"
+                : "font-medium text-shell-text hover:bg-shell-nav-hover-bg hover:text-chrome-fg",
             )}
           >
             <div className="flex min-w-0 items-center gap-2">
               <Icon
                 className={cn(
                   "size-4 shrink-0",
-                  isActive ? "text-white" : "text-shell-text",
+                  isActive ? "text-chrome-fg" : "text-shell-text",
                 )}
                 aria-hidden={true}
               />
@@ -791,14 +791,14 @@ export function PrimarySidebar({
           className={cn(
             "flex h-nav-row items-center gap-2 rounded-nav px-2.5 text-label whitespace-nowrap overflow-hidden transition-colors duration-fast focus-visible:outline-none",
             isActive
-              ? "shell-nav-active font-semibold text-white"
-              : "font-medium text-shell-text hover:bg-shell-nav-hover-bg hover:text-white",
+              ? "shell-nav-active font-semibold text-chrome-fg"
+              : "font-medium text-shell-text hover:bg-shell-nav-hover-bg hover:text-chrome-fg",
           )}
         >
           <Icon
             className={cn(
               "size-4 shrink-0",
-              isActive ? "text-white" : "text-shell-text",
+              isActive ? "text-chrome-fg" : "text-shell-text",
             )}
             aria-hidden={true}
           />
@@ -806,7 +806,7 @@ export function PrimarySidebar({
           {hasDot && (
             <span
               data-slot="parent-badge-dot"
-              className="size-1.5 shrink-0 rounded-full bg-amber-400"
+              className="size-1.5 shrink-0 rounded-full bg-star-active"
             />
           )}
         </Link>
@@ -824,8 +824,8 @@ export function PrimarySidebar({
             className={cn(
               "group/parent flex h-nav-row items-center rounded-nav pr-1.5 transition-colors duration-fast",
               parentIsActive
-                ? "shell-nav-active text-white"
-                : "text-shell-text hover:bg-shell-nav-hover-bg hover:text-white",
+                ? "shell-nav-active text-chrome-fg"
+                : "text-shell-text hover:bg-shell-nav-hover-bg hover:text-chrome-fg",
             )}
           >
             <Link
@@ -849,14 +849,14 @@ export function PrimarySidebar({
               <Icon
                 className={cn(
                   "size-4 shrink-0",
-                  parentIsActive ? "text-white" : "text-shell-text",
+                  parentIsActive ? "text-chrome-fg" : "text-shell-text",
                 )}
                 aria-hidden={true}
               />
               <span
                 className={cn(
                   "truncate",
-                  parentIsActive ? "font-semibold text-white" : "font-medium",
+                  parentIsActive ? "font-semibold text-chrome-fg" : "font-medium",
                 )}
               >
                 {entry.title}
@@ -879,8 +879,8 @@ export function PrimarySidebar({
                 toggleParent(entry.id);
               }}
               className={cn(
-                "size-6 shrink-0 rounded-full bg-transparent! p-0 text-shell-text-muted duration-fast hover:text-white",
-                isParentOpen && "text-white",
+                "size-6 shrink-0 rounded-full bg-transparent! p-0 text-shell-text-muted duration-fast hover:text-chrome-fg",
+                isParentOpen && "text-chrome-fg",
               )}
             >
               <ChevronRightIcon
@@ -920,8 +920,8 @@ export function PrimarySidebar({
                           ? "translate-y-0 opacity-100"
                           : "-translate-y-0.5 opacity-0",
                         isChildActive
-                          ? "bg-white/10 font-semibold text-white"
-                          : "font-normal text-shell-text hover:bg-shell-nav-hover-bg hover:text-white",
+                          ? "bg-chrome-hover font-semibold text-chrome-fg"
+                          : "font-normal text-shell-text hover:bg-shell-nav-hover-bg hover:text-chrome-fg",
                       )}
                     >
                       <Link
@@ -1059,7 +1059,7 @@ export function PrimarySidebar({
             variant="tertiary"
             size="sm"
             onClick={() => setDrilldownSectionId(null)}
-            className="h-8 gap-1.5 px-2 text-xs font-medium text-shell-text hover:bg-shell-nav-hover-bg hover:text-white"
+            className="h-8 gap-1.5 px-2 text-xs font-medium text-shell-text hover:bg-shell-nav-hover-bg hover:text-chrome-fg"
           >
             <ChevronLeftIcon className="size-3.5" aria-hidden="true" />
             <span>{drilldownParent?.title ?? "Back"}</span>
@@ -1092,7 +1092,7 @@ export function PrimarySidebar({
                 >
                   <span
                     aria-hidden="true"
-                    className="flex size-6 shrink-0 items-center justify-center rounded-md bg-lime-400 text-xs font-bold tracking-tight text-neutral-950"
+                    className="flex size-6 shrink-0 items-center justify-center rounded-md bg-chrome-brand text-xs font-bold tracking-tight text-chrome-brand-foreground"
                   >
                     IS
                   </span>
@@ -1111,7 +1111,7 @@ export function PrimarySidebar({
                           onClick={toggleCollapsed}
                           className={cn(
                             "pointer-events-none absolute inset-0 m-auto size-7 scale-75 rounded-lg opacity-0",
-                            "text-shell-text-muted hover:bg-shell-hover-bg hover:text-white",
+                            "text-shell-text-muted hover:bg-shell-hover-bg hover:text-chrome-fg",
                             "transition-[transform,opacity,background-color,color] duration-fast ease-standard",
                             "group-hover/rail-brand:pointer-events-auto group-hover/rail-brand:scale-100 group-hover/rail-brand:opacity-100",
                             "group-focus-within/rail-brand:pointer-events-auto group-focus-within/rail-brand:scale-100 group-focus-within/rail-brand:opacity-100",
@@ -1139,7 +1139,7 @@ export function PrimarySidebar({
                 >
                   <span
                     aria-hidden="true"
-                    className="flex size-6 shrink-0 items-center justify-center rounded-md bg-lime-400 text-xs font-bold tracking-tight text-neutral-950"
+                    className="flex size-6 shrink-0 items-center justify-center rounded-md bg-chrome-brand text-xs font-bold tracking-tight text-chrome-brand-foreground"
                   >
                     IS
                   </span>
@@ -1156,7 +1156,7 @@ export function PrimarySidebar({
                           size="icon"
                           aria-label="Collapse sidebar"
                           onClick={toggleCollapsed}
-                          className="size-7 rounded-lg text-shell-text-muted transition-colors duration-fast hover:bg-shell-hover-bg hover:text-white"
+                          className="size-7 rounded-lg text-shell-text-muted transition-colors duration-fast hover:bg-shell-hover-bg hover:text-chrome-fg"
                         />
                       }
                     >
@@ -1185,7 +1185,7 @@ export function PrimarySidebar({
                     size="icon"
                     aria-label="Search (Ctrl K)"
                     onClick={() => setCommandOpen(true)}
-                    className="h-7.5 w-8 rounded-nav text-shell-text transition-colors duration-fast hover:bg-shell-nav-hover-bg hover:text-white"
+                    className="h-7.5 w-8 rounded-nav text-shell-text transition-colors duration-fast hover:bg-shell-nav-hover-bg hover:text-chrome-fg"
                   />
                 }
               >
@@ -1292,8 +1292,8 @@ export function PrimarySidebar({
                         className={cn(
                           "flex h-nav-row items-center gap-2 rounded-nav px-2.5 text-label transition-colors duration-fast focus-visible:outline-none",
                           childActive
-                            ? "shell-nav-active font-semibold text-white"
-                            : "font-medium text-shell-text hover:bg-shell-nav-hover-bg hover:text-white",
+                            ? "shell-nav-active font-semibold text-chrome-fg"
+                            : "font-medium text-shell-text hover:bg-shell-nav-hover-bg hover:text-chrome-fg",
                         )}
                       >
                         <span className="truncate">{child.title}</span>
@@ -1353,7 +1353,7 @@ export function PrimarySidebar({
                                   onClick={() =>
                                     fav?.setStarredManagerOpen(true)
                                   }
-                                  className="h-5 rounded px-1.5 text-xs text-shell-text-muted opacity-0 transition-opacity group-hover/starred-hdr:opacity-100 focus-visible:opacity-100 hover:bg-white/10 hover:text-white"
+                                  className="h-5 rounded px-1.5 text-xs text-shell-text-muted opacity-0 transition-opacity group-hover/starred-hdr:opacity-100 focus-visible:opacity-100 hover:bg-chrome-hover hover:text-chrome-fg"
                                 >
                                   Edit
                                 </Button>
@@ -1449,8 +1449,8 @@ export function PrimarySidebar({
                     className={cn(
                       "flex h-7.5 w-8 items-center justify-center transition-colors duration-fast focus-visible:outline-none",
                       isSettingsMode
-                        ? "rounded-full bg-white/18 text-white"
-                        : "rounded-nav text-shell-text hover:bg-shell-nav-hover-bg hover:text-white",
+                        ? "rounded-full bg-chrome-active text-chrome-fg"
+                        : "rounded-nav text-shell-text hover:bg-shell-nav-hover-bg hover:text-chrome-fg",
                     )}
                   />
                 }
@@ -1478,8 +1478,8 @@ export function PrimarySidebar({
               className={cn(
                 "flex h-full flex-1 items-center gap-2 rounded-nav px-2.5 text-label font-medium transition-colors duration-fast focus-visible:outline-none",
                 isSettingsMode
-                  ? "shell-nav-active font-semibold text-white"
-                  : "text-shell-text hover:bg-shell-nav-hover-bg hover:text-white",
+                  ? "shell-nav-active font-semibold text-chrome-fg"
+                  : "text-shell-text hover:bg-shell-nav-hover-bg hover:text-chrome-fg",
               )}
             >
               <SettingsIcon className="size-4 shrink-0" aria-hidden="true" />
@@ -1497,7 +1497,7 @@ export function PrimarySidebar({
           </div>
 
           {isBillingEnabled() && (
-            <div className="flex flex-col gap-1.5 w-full border-t border-white/20 pt-3 mt-2">
+            <div className="flex flex-col gap-1.5 w-full border-t border-chrome-border pt-3 mt-2">
               {initialBillingSummary?.isWriteBlocked ? (
                 <Link
                   href={hrefFor("/billing/plans")}
@@ -1530,7 +1530,7 @@ export function PrimarySidebar({
                 <Link
                   href={hrefFor("/billing")}
                   data-testid="sidebar-billing-pill"
-                  className="flex items-center justify-between rounded-nav px-2.5 py-1.5 text-xs text-shell-text transition-colors hover:bg-shell-nav-hover-bg hover:text-white"
+                  className="flex items-center justify-between rounded-nav px-2.5 py-1.5 text-xs text-shell-text transition-colors hover:bg-shell-nav-hover-bg hover:text-chrome-fg"
                 >
                   <span className="truncate font-medium">
                     {initialBillingSummary.planDisplayName} Plan

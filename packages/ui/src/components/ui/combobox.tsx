@@ -124,14 +124,14 @@ export function ComboboxInput({
   const adornmentClassName = cn(
     "absolute top-1/2 inline-flex shrink-0 -translate-y-1/2 cursor-pointer items-center justify-center rounded-control border-0 opacity-80 outline-none transition-opacity hover:opacity-100 has-[+[data-slot=combobox-clear]]:hidden [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
     sizeKey === "xs"
-      ? "size-control-xs inline-e-0"
+      ? "size-control-xs end-0"
       : sizeKey === "sm"
-        ? "size-control-sm inline-e-0"
+        ? "size-control-sm end-0"
         : sizeKey === "lg"
-          ? "size-control-lg inline-e-0.5"
+          ? "size-control-lg end-0.5"
           : sizeKey === "xl"
-            ? "size-control-xl inline-e-0.5"
-            : "size-control-md inline-e-0.5",
+            ? "size-control-xl end-0.5"
+            : "size-control-md end-0.5",
   );
 
   return (
@@ -142,7 +142,7 @@ export function ComboboxInput({
       {addon && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 inline-s-px z-10 flex items-center ps-[calc(--spacing(3)-1px)] opacity-80 has-[+[data-size=sm]]:ps-[calc(--spacing(2.5)-1px)] has-[+[data-size=xs]]:ps-[calc(--spacing(2)-1px)] [&_svg:not([class*='size-'])]:size-4.5 sm:[&_svg:not([class*='size-'])]:size-4 [&_svg]:-mx-0.5"
+          className="pointer-events-none absolute inset-y-0 start-px z-10 flex items-center ps-[calc(--spacing(3)-1px)] opacity-80 has-[+[data-size=sm]]:ps-[calc(--spacing(2.5)-1px)] has-[+[data-size=xs]]:ps-[calc(--spacing(2)-1px)] [&_svg:not([class*='size-'])]:size-4.5 sm:[&_svg:not([class*='size-'])]:size-4 [&_svg]:-mx-0.5"
           data-slot="combobox-start-addon"
         >
           {addon}
@@ -287,7 +287,7 @@ export function ComboboxSearch({
       className="relative -mx-1 -mt-1 mb-1 flex shrink-0 items-center border-b border-border"
       data-slot="combobox-search"
     >
-      <SearchIcon className="pointer-events-none absolute inline-s-3 size-4 text-muted-foreground" />
+      <SearchIcon className="pointer-events-none absolute start-3 size-4 text-muted-foreground" />
       <ComboboxPrimitive.Input
         className={cn(
           "h-control-default w-full min-w-0 bg-transparent ps-9 pe-9 text-label text-foreground outline-none focus-visible:outline-none placeholder:text-text-disabled",
@@ -300,7 +300,7 @@ export function ComboboxSearch({
       {showClear && (
         <ComboboxPrimitive.Clear
           aria-label="Clear search"
-          className="absolute inline-e-2 inline-flex size-6 cursor-pointer items-center justify-center rounded-control text-muted-foreground opacity-80 outline-none hover:opacity-100 focus-visible:ring-2 focus-visible:ring-interactive/40"
+          className="absolute end-2 inline-flex size-6 cursor-pointer items-center justify-center rounded-control text-muted-foreground opacity-80 outline-none hover:opacity-100 focus-visible:ring-2 focus-visible:ring-interactive/40"
           data-slot="combobox-search-clear"
         >
           <XIcon className="size-4" />

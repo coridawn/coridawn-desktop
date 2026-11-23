@@ -286,13 +286,13 @@ export function CompanySwitcherPopover({
         aria-label={
           current ? `Switch company (${current.name})` : "Switch company"
         }
-        className="size-9 rounded-nav p-0 text-shell-text hover:bg-shell-nav-hover-bg hover:text-shell-text-hover focus-visible:ring-2 focus-visible:ring-white/40"
+        className="size-9 rounded-nav p-0 text-shell-text hover:bg-shell-nav-hover-bg hover:text-shell-text-hover focus-visible:ring-2 focus-visible:ring-chrome-ring"
       >
         <Avatar className="size-5 rounded-md border border-shell-border">
           {current && (
             <AvatarImage src={companyIconSrc(current)} alt={current.name} />
           )}
-          <AvatarFallback className="rounded-md bg-amber-300 text-2xs font-bold text-black">
+          <AvatarFallback className="rounded-md bg-brand-avatar text-2xs font-bold text-brand-avatar-foreground">
             {(current?.name ?? "IN").slice(0, 2).toUpperCase()}
           </AvatarFallback>
         </Avatar>
@@ -303,7 +303,7 @@ export function CompanySwitcherPopover({
         variant="tertiary"
         data-testid="company-switcher-trigger"
         className={cn(
-          "h-auto w-auto max-w-40 justify-between gap-2 rounded-nav px-2 py-1.5 text-left font-normal transition-colors duration-fast hover:bg-shell-nav-hover-bg focus-visible:ring-2 focus-visible:ring-white/40",
+          "h-auto w-auto max-w-40 justify-between gap-2 rounded-nav px-2 py-1.5 text-left font-normal transition-colors duration-fast hover:bg-shell-nav-hover-bg focus-visible:ring-2 focus-visible:ring-chrome-ring",
           open && "bg-shell-hover-bg",
           className,
         )}
@@ -311,7 +311,7 @@ export function CompanySwitcherPopover({
         <div className="flex min-w-0 items-center gap-2.5">
           <Avatar className="size-5 shrink-0 rounded-md">
             {current && <AvatarImage src={companyIconSrc(current)} alt="" />}
-            <AvatarFallback className="rounded-md bg-amber-300 text-2xs font-medium">
+            <AvatarFallback className="rounded-md bg-brand-avatar text-2xs font-medium text-brand-avatar-foreground">
               {(current?.name ?? "IN").slice(0, 2).toUpperCase()}
             </AvatarFallback>
           </Avatar>
@@ -337,7 +337,7 @@ export function CompanySwitcherPopover({
         align="start"
         side={mode === "rail" ? "right" : "bottom"}
         sideOffset={8}
-        className="w-72 max-w-[calc(100vw-16px)] rounded-2xl border border-border bg-surface p-1 gap-y-0 text-foreground shadow-dialog"
+        className="w-72 max-w-popover-mobile rounded-2xl border border-border bg-surface p-1 gap-y-0 text-foreground shadow-dialog"
       >
         {/* Company rows */}
         <div className="overflow-y-auto space-y-0.5">
@@ -357,7 +357,7 @@ export function CompanySwitcherPopover({
               <div className="flex min-w-0 items-center gap-2.5">
                 <Avatar className="size-5 shrink-0 rounded-md">
                   <AvatarImage src={companyIconSrc(c)} alt="" />
-                  <AvatarFallback className="rounded-md bg-amber-200 text-xs font-semibold text-foreground">
+                  <AvatarFallback className="rounded-md bg-brand-avatar text-xs font-semibold text-brand-avatar-foreground">
                     {c.name.slice(0, 2).toUpperCase()}
                   </AvatarFallback>
                 </Avatar>

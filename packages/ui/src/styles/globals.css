@@ -759,6 +759,23 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-border: var(--border);
   --color-border-subdued: var(--border-subdued);
+  --color-chrome-fg: var(--chrome-fg);
+  --color-chrome-fg-muted: var(--chrome-fg-muted);
+  --color-chrome-hover: var(--chrome-hover);
+  --color-chrome-active: var(--chrome-active);
+  --color-chrome-ring: var(--chrome-ring);
+  --color-chrome-border: var(--chrome-border);
+  --color-chrome-brand: var(--chrome-brand-bg);
+  --color-chrome-brand-foreground: var(--chrome-brand-fg);
+  --color-star-active: var(--star-active);
+  --color-star-active-hover: var(--star-active-hover);
+  --color-brand-avatar: var(--brand-avatar-bg);
+  --color-brand-avatar-foreground: var(--brand-avatar-fg);
+  --color-user-avatar: var(--user-avatar-bg);
+  --color-user-avatar-foreground: var(--user-avatar-fg);
+  --color-print-surface: var(--print-surface);
+  --color-warning-tint: var(--warning-tint-bg);
+  --color-warning-tint-foreground: var(--warning-tint-fg);
   --color-border-strong: var(--border-strong);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -1158,10 +1175,31 @@
   --background: #ffffff;
   --frame-gutter: 0.5rem; /* 8px */
 
-  /* Layer 1 (Polaris #ffffff Admin Page Frame Canvas — ALWAYS LIGHT) */
+  /* Layer 1 (Polaris #ffffff Admin Page Frame Canvas) */
   --frame-bg: #ffffff;
   --frame-text: #303030;
   --page-bg: #ffffff;
+  --chrome-fg: #f4f4f5;
+  --chrome-fg-muted: rgba(255, 255, 255, 0.72);
+  --chrome-hover: rgba(255, 255, 255, 0.1);
+  --chrome-active: rgba(255, 255, 255, 0.14);
+  --chrome-ring: rgba(255, 255, 255, 0.4);
+  --chrome-border: rgba(255, 255, 255, 0.2);
+  --chrome-brand-bg: #a3e635;
+  --chrome-brand-fg: #0a0a0a;
+  --btn-primary-gradient: linear-gradient(180deg, #3a3a3e 0%, #1d1d20 100%);
+  --btn-primary-gradient-hover: linear-gradient(180deg, #2b2b2f 0%, #141416 100%);
+  --btn-critical-gradient: linear-gradient(180deg, #f02810 0%, #c91800 100%);
+  --btn-critical-gradient-hover: linear-gradient(180deg, #db220c 0%, #b01500 100%);
+  --star-active: #fabc00;
+  --star-active-hover: #da7700;
+  --brand-avatar-bg: #fee685;
+  --brand-avatar-fg: #1a1a1a;
+  --user-avatar-bg: #d946ef;
+  --user-avatar-fg: #ffffff;
+  --print-surface: #ffffff;
+  --warning-tint-bg: rgba(245, 158, 11, 0.12);
+  --warning-tint-fg: #b45309;
   --surface: #ffffff;
   --surface-secondary: #f7f7f7;
   --surface-subdued: #f7f7f7;
@@ -2041,6 +2079,19 @@
 
 .dark {
   --background: #0f1013;
+  --frame-bg: #0f1013;
+  --frame-text: #f4f4f5;
+  --page-bg: #0f1013;
+  --btn-primary-gradient: linear-gradient(180deg, #ffffff 0%, #e4e4e7 100%);
+  --btn-primary-gradient-hover: linear-gradient(180deg, #f4f4f5 0%, #d4d4d8 100%);
+  --btn-critical-gradient: linear-gradient(180deg, #ff3b2f 0%, #d91c0b 100%);
+  --btn-critical-gradient-hover: linear-gradient(180deg, #ff5147 0%, #e5200e 100%);
+  --star-active: #ffd237;
+  --star-active-hover: #fee685;
+  --brand-avatar-bg: #fee685;
+  --brand-avatar-fg: #18181b;
+  --warning-tint-bg: rgba(251, 191, 36, 0.14);
+  --warning-tint-fg: #fbbf24;
   --surface: #18181b;
   --surface-secondary: #202024;
   --surface-subdued: #141417;
@@ -2097,6 +2148,21 @@
   --success-foreground: #a4f4cf;
   --info: #2f80fa;
   --info-foreground: #bedbff;
+  --ai: #c4b5fd;
+  --ai-surface: rgba(167, 139, 250, 0.16);
+  --p-color-text-ai: #ddd6fe;
+  --p-color-text-info-secondary: #bae6fd;
+  --p-color-text-success-secondary: #bbf7d0;
+  --p-color-text-warning-secondary: #fed7aa;
+  --p-color-text-caution-secondary: #fef08a;
+  --p-color-text-critical-secondary: #fecdd3;
+  --p-color-bg-fill-info-secondary: #38bdf8;
+  --p-color-bg-fill-success-secondary: #34d399;
+  --p-color-bg-fill-warning-secondary: #fb923c;
+  --p-color-bg-fill-caution-secondary: #facc15;
+  --p-color-bg-fill-critical-secondary: #f87171;
+  --p-color-badge-bg-fill-warning: #fb923c;
+  --p-color-bg-surface-ai: rgba(167, 139, 250, 0.16);
   --focus: #3b82f6;
   --focus-foreground: #93c5fd;
   --invert: #27272a;
@@ -2599,4 +2665,36 @@
   text-decoration-color: var(--info);
   text-decoration-thickness: 1.5px;
   text-underline-offset: 2px;
+}
+
+.bg-btn-primary {
+  background-image: var(--btn-primary-gradient);
+}
+
+.hover\:bg-btn-primary-hover:hover {
+  background-image: var(--btn-primary-gradient-hover);
+}
+
+.bg-btn-critical {
+  background-image: var(--btn-critical-gradient);
+}
+
+.hover\:bg-btn-critical-hover:hover {
+  background-image: var(--btn-critical-gradient-hover);
+}
+
+.pb-safe-bottom {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+.max-w-drawer-mobile {
+  max-width: 85vw;
+}
+
+.w-palette-mobile {
+  width: calc(100vw - 16px);
+}
+
+.max-w-popover-mobile {
+  max-width: calc(100vw - 1rem);
 }

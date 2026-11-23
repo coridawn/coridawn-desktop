@@ -436,7 +436,8 @@ export function PartiesScreen({
         enableSorting: false,
         enableHiding: false,
         enablePinning: false,
-        size: 40,
+        enableResizing: false,
+        size: 44,
       },
       {
         id: "name",

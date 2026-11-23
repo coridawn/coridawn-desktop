@@ -899,7 +899,7 @@ export function CommandPalette({
     <Dialog open={commandOpen} onOpenChange={setCommandOpen}>
       <DialogPopup
         showCloseButton={false}
-        className="top-[12vh] w-[calc(100vw-16px)] max-w-160 translate-y-0 overflow-hidden rounded-2xl border border-border bg-surface p-0 text-foreground shadow-dialog"
+        className="top-[12vh] w-palette-mobile max-w-160 translate-y-0 overflow-hidden rounded-2xl border border-border bg-surface p-0 text-foreground shadow-dialog"
       >
         {/* Header search input */}
         <div className="flex items-center gap-2 border-b border-border px-3.5 py-2.5">

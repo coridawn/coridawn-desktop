@@ -8,7 +8,7 @@ import { cn } from "@indisoftpro/ui/lib/utils";
 import { Spinner } from "@indisoftpro/ui/components/ui/spinner";
 
 export const buttonVariants = cva(
-  "relative inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 min-w-0 max-w-full whitespace-nowrap overflow-hidden rounded-full border-0 font-medium text-label outline-none transition-[background-color,border-color,box-shadow,color,opacity,scale,transform] duration-fast ease-standard select-none disabled:pointer-events-none disabled:bg-fill-disabled disabled:text-text-disabled disabled:shadow-none disabled:opacity-100 data-loading:select-none [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg]:transition-transform [&_svg]:duration-fast [&_svg]:ease-standard",
+  "relative inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 min-w-0 max-w-full whitespace-nowrap overflow-hidden rounded-full border-0 font-medium text-label outline-none transition-[background-color,border-color,box-shadow,color,opacity] duration-fast ease-standard select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:bg-fill-disabled disabled:bg-none disabled:text-text-disabled disabled:shadow-none disabled:opacity-100 data-loading:select-none [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
   {
     defaultVariants: {
       inlineSize: "auto",
@@ -29,9 +29,9 @@ export const buttonVariants = cva(
         critical: "",
       },
       size: {
-        sm: "h-control-sm max-h-control-sm gap-1 px-3 text-label has-[>svg:first-child]:ps-2.5 has-[>svg:last-child]:pe-2",
-        md: "h-control-md max-h-control-md gap-1.5 px-3.5 text-label font-medium has-[>svg:first-child]:ps-2.5 has-[>svg:last-child]:pe-2",
-        icon: "size-control-default max-h-control-default p-0",
+        sm: "h-control-sm gap-1 px-3 text-label has-[>svg:first-child]:ps-2.5 has-[>svg:last-child]:pe-2",
+        md: "h-control-md gap-1.5 px-3.5 text-label font-medium has-[>svg:first-child]:ps-2.5 has-[>svg:last-child]:pe-2",
+        icon: "size-control-default p-0",
       },
       inlineSize: {
         auto: "",
@@ -40,42 +40,42 @@ export const buttonVariants = cva(
       },
     },
     compoundVariants: [
-      // Primary + Neutral / Auto
+      // Primary + Neutral / Auto: near-black Polaris gradient pill with inner highlight
       {
         tone: ["auto", "neutral"],
         variant: "primary",
         className:
-          "bg-primary text-primary-foreground font-semibold shadow-button-primary hover:bg-primary-hover hover:shadow-button-primary-hover active:bg-primary-active active:shadow-button-primary-inset data-pressed:bg-primary-active data-pressed:shadow-button-primary-inset",
+          "bg-primary bg-btn-primary text-primary-foreground font-semibold shadow-button-primary hover:bg-primary-hover hover:bg-btn-primary-hover hover:shadow-button-primary-hover active:bg-primary-active active:shadow-button-primary-inset data-pressed:bg-primary-active data-pressed:shadow-button-primary-inset",
       },
-      // Primary + Critical
+      // Primary + Critical: saturated red Polaris gradient pill with soft red glow
       {
         tone: "critical",
         variant: "primary",
         className:
-          "bg-fill-critical text-primary-foreground font-semibold shadow-button-critical hover:bg-fill-critical-hover hover:shadow-button-critical-hover active:bg-fill-critical-active active:shadow-button-critical-inset data-pressed:bg-fill-critical-active data-pressed:shadow-button-critical-inset",
+          "bg-fill-critical bg-btn-critical text-primary-foreground font-semibold shadow-button-critical hover:bg-fill-critical-hover hover:bg-btn-critical-hover hover:shadow-button-critical-hover active:bg-fill-critical-active active:shadow-button-critical-inset data-pressed:bg-fill-critical-active data-pressed:shadow-button-critical-inset",
       },
-      // Secondary (and Auto default) + Neutral / Auto
+      // Secondary (and Auto default) + Neutral / Auto: light-grey filled pill (never transparent white)
       {
         tone: ["auto", "neutral"],
         variant: ["auto", "secondary"],
         className:
-          "bg-surface text-foreground font-medium shadow-button hover:bg-surface-hover hover:shadow-button-hover active:bg-surface-selected active:shadow-button-inset data-[popup-open]:bg-surface-selected data-[popup-open]:shadow-button-inset data-pressed:bg-surface-selected data-pressed:shadow-button-inset",
+          "bg-fill-secondary text-fill-secondary-foreground font-medium shadow-border-inset hover:bg-fill-secondary-hover active:bg-fill-secondary-active active:shadow-button-inset data-[popup-open]:bg-fill-secondary-active data-pressed:bg-fill-secondary-active",
       },
-      // Secondary (and Auto default) + Critical
+      // Secondary + Critical: soft red-tinted pill, crimson text
       {
         tone: "critical",
         variant: ["auto", "secondary"],
         className:
           "bg-fill-critical-soft text-fill-critical-soft-foreground font-medium shadow-none hover:bg-fill-critical-soft-hover active:bg-fill-critical-soft-active data-pressed:bg-fill-critical-soft-active",
       },
-      // Tertiary + Neutral / Auto
+      // Tertiary + Neutral / Auto: transparent text-only, hover soft surface fill
       {
         tone: ["auto", "neutral"],
         variant: "tertiary",
         className:
-          "bg-transparent text-foreground font-medium shadow-none hover:bg-surface-hover active:bg-surface-selected data-pressed:bg-surface-selected",
+          "bg-transparent text-foreground font-medium shadow-none hover:bg-fill-tertiary active:bg-fill-tertiary-active data-pressed:bg-fill-tertiary-active",
       },
-      // Tertiary + Critical
+      // Tertiary + Critical: transparent crimson text, hover soft critical fill
       {
         tone: "critical",
         variant: "tertiary",

@@ -332,7 +332,7 @@ function AppFrameContent({
             <SidebarProvider
               data-layer="L0"
               data-slot="app-frame"
-              className="flex h-dvh w-full overflow-hidden bg-shell-bg text-shell-text print:block print:h-auto print:overflow-visible print:bg-white"
+              className="flex h-dvh w-full overflow-hidden bg-shell-bg text-shell-text print:block print:h-auto print:overflow-visible print:bg-print-surface"
               open={!isRail}
               onOpenChange={handleSidebarOpenChange}
             >
@@ -359,7 +359,7 @@ function AppFrameContent({
                 <SheetPopup
                   side="left"
                   showCloseButton={false}
-                  className="w-nav max-w-[85vw] border-r border-shell-border bg-shell-bg p-0 text-shell-text lg:hidden"
+                  className="w-nav max-w-drawer-mobile border-r border-shell-border bg-shell-bg p-0 text-shell-text lg:hidden"
                 >
                   <Suspense fallback={null}>
                     {isSettingsMode ? (
@@ -376,11 +376,11 @@ function AppFrameContent({
               </Sheet>
 
               {/* White rounded content card + AI side panel */}
-              <div className="flex h-dvh min-w-0 flex-1 flex-row gap-1 overflow-hidden bg-shell-bg py-shell-gutter pr-shell-gutter pb-shell-gutter pl-0 max-lg:p-0 print:block print:h-auto print:overflow-visible print:bg-white print:p-0">
+              <div className="flex h-dvh min-w-0 flex-1 flex-row gap-1 overflow-hidden bg-shell-bg py-shell-gutter pr-shell-gutter pb-shell-gutter pl-0 max-lg:p-0 print:block print:h-auto print:overflow-visible print:bg-print-surface print:p-0">
                 <div
                   data-layer="L1"
                   data-drawer-open={dashboardDrawerOpen ? "true" : undefined}
-                  className="z-10 flex h-full min-w-0 flex-1 flex-col overflow-hidden rounded-shell-card bg-page-bg text-frame-text transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] origin-[50%_100%] max-lg:rounded-none data-[drawer-open=true]:-translate-y-1 data-[drawer-open=true]:scale-[0.98] motion-reduce:transition-opacity motion-reduce:duration-100 motion-reduce:data-[drawer-open=true]:translate-y-0 motion-reduce:data-[drawer-open=true]:scale-100 motion-reduce:data-[drawer-open=true]:opacity-95 print:block print:h-auto print:overflow-visible print:rounded-none print:bg-white"
+                  className="z-10 flex h-full min-w-0 flex-1 flex-col overflow-hidden rounded-shell-card bg-page-bg text-frame-text transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] origin-[50%_100%] max-lg:rounded-none data-[drawer-open=true]:-translate-y-1 data-[drawer-open=true]:scale-[0.98] motion-reduce:transition-opacity motion-reduce:duration-100 motion-reduce:data-[drawer-open=true]:translate-y-0 motion-reduce:data-[drawer-open=true]:scale-100 motion-reduce:data-[drawer-open=true]:opacity-95 print:block print:h-auto print:overflow-visible print:rounded-none print:bg-print-surface"
                 >
                   <div className="flex min-w-0 flex-1 flex-col overflow-hidden print:block print:h-auto print:overflow-visible">
                     <Suspense fallback={<div className="h-12 shrink-0" />}>
@@ -459,7 +459,7 @@ function AppFrameContent({
                     <div
                       data-slot="app-frame-main"
                       data-ai-panel-open={open ? "true" : undefined}
-                      className="@container/main min-w-0 flex-1 overflow-y-auto bg-page-bg print:h-auto print:overflow-visible print:bg-white"
+                      className="@container/main min-w-0 flex-1 overflow-y-auto bg-page-bg print:h-auto print:overflow-visible print:bg-print-surface"
                     >
                       {children}
                     </div>

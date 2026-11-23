@@ -372,7 +372,8 @@ export function Gallery() {
       enableSorting: false,
       enableHiding: false,
       enablePinning: false,
-      size: 40,
+      enableResizing: false,
+      size: 44,
     },
     {
       id: "no",
@@ -476,7 +477,8 @@ export function Gallery() {
       enableSorting: false,
       enableHiding: false,
       enablePinning: false,
-      size: 40,
+      enableResizing: false,
+      size: 44,
       meta: { headerTitle: "Actions" },
     },
   ] satisfies ColumnDef<DataGridFeatures, (typeof vouchers)[number], unknown>[];
@@ -554,42 +556,101 @@ export function Gallery() {
         </div>
       </Section>
 
-      <Section id="buttons" title="Buttons">
-        <div className="flex flex-wrap items-center gap-2">
-          <Button variant="primary">Solid</Button>
-          <Button variant="secondary">Outline</Button>
-          <Button variant="secondary">Secondary</Button>
-          <Button variant="tertiary">Ghost</Button>
-          <Button variant="primary" tone="critical">Delete</Button>
-          <Button variant="tertiary">Link</Button>
-          <Button loading>Saving</Button>
-          <Button
-            disabled
-            disabledReason="Select at least one customer first"
-            variant="secondary"
-          >
-            Disabled
-          </Button>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button size="sm" variant="secondary">
-            <CalendarIcon aria-hidden="true" />
-            Last 90 days
-            <ChevronDownIcon aria-hidden="true" />
-          </Button>
-          <Button
-            aria-pressed={pressed}
-            onClick={() => setPressed((p) => !p)}
-            size="sm"
-            variant="secondary"
-          >
-            <FilterIcon aria-hidden="true" />
-            Unpaid only
-          </Button>
-          <Button size="sm" variant="secondary">
-            <PlusIcon aria-hidden="true" />
-            Add filter
-          </Button>
+      <Section id="buttons" title="Polaris v2 Button Matrix">
+        <div className="grid gap-4 rounded-xl border border-border bg-surface p-4">
+          <div className="space-y-2">
+            <span className="text-xs font-semibold text-muted-foreground">
+              Variants × Tones (md)
+            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button variant="primary">Primary</Button>
+              <Button variant="secondary">Secondary</Button>
+              <Button variant="tertiary">Tertiary</Button>
+              <Button variant="primary" tone="critical">
+                Delete
+              </Button>
+              <Button variant="secondary" tone="critical">
+                Remove bill
+              </Button>
+              <Button variant="tertiary" tone="critical">
+                Discard
+              </Button>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <span className="text-xs font-semibold text-muted-foreground">
+              Sizes, Icons &amp; Loading States
+            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button variant="primary" size="sm">
+                Small primary
+              </Button>
+              <Button variant="secondary" size="sm">
+                Small secondary
+              </Button>
+              <Button variant="tertiary" size="sm">
+                Small tertiary
+              </Button>
+              <Button variant="primary" loading>
+                Saving
+              </Button>
+              <Button variant="secondary" loading>
+                Opening
+              </Button>
+              <Button variant="primary" tone="critical" loading>
+                Deleting
+              </Button>
+              <Button
+                variant="secondary"
+                disabled
+                disabledReason="Select at least one customer first"
+              >
+                Disabled
+              </Button>
+              <Button variant="secondary" size="icon" aria-label="Edit item">
+                <PlusIcon aria-hidden="true" />
+              </Button>
+              <Button variant="primary" size="icon" aria-label="Add entry">
+                <PlusIcon aria-hidden="true" />
+              </Button>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <span className="text-xs font-semibold text-muted-foreground">
+              Single-Line Truncation &amp; Button Groups
+            </span>
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="w-36">
+                <Button variant="primary" inlineSize="fill">
+                  Very long action label that truncates cleanly
+                </Button>
+              </div>
+              <div className="inline-flex items-center gap-1 rounded-full bg-surface-secondary p-1">
+                <Button variant="primary" size="sm">
+                  Save &amp; Post
+                </Button>
+                <Button variant="secondary" size="sm">
+                  <ChevronDownIcon aria-hidden="true" />
+                </Button>
+              </div>
+              <Button size="sm" variant="secondary">
+                <CalendarIcon aria-hidden="true" />
+                Last 90 days
+                <ChevronDownIcon aria-hidden="true" />
+              </Button>
+              <Button
+                aria-pressed={pressed}
+                onClick={() => setPressed((p) => !p)}
+                size="sm"
+                variant="secondary"
+              >
+                <FilterIcon aria-hidden="true" />
+                Unpaid only
+              </Button>
+            </div>
+          </div>
         </div>
       </Section>
 

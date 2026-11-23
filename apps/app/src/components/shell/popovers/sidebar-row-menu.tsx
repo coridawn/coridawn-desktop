@@ -96,7 +96,7 @@ export function SidebarRowMenu({
               e.stopPropagation();
             }}
             className={cn(
-              "size-5 shrink-0 rounded-md text-shell-text-muted transition-opacity duration-fast hover:bg-white/10 hover:text-white focus-visible:opacity-100",
+              "size-5 shrink-0 rounded-md text-shell-text-muted transition-opacity duration-fast hover:bg-chrome-hover hover:text-chrome-fg focus-visible:opacity-100",
               open
                 ? "opacity-100"
                 : "opacity-0 group-hover/row:opacity-100 group-focus-within/row:opacity-100",
@@ -125,7 +125,7 @@ export function SidebarRowMenu({
             {starred ? (
               <>
                 <StarFilledIcon
-                  className="size-3.5 text-amber-500"
+                  className="size-3.5 text-star-active"
                   aria-hidden="true"
                 />
                 <span>Remove from Starred</span>
