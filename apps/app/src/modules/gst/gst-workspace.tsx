@@ -38,12 +38,21 @@ import { DateField } from "@indisoftpro/ui/components/ui/date-field";
 import { FramePanel } from "@indisoftpro/ui/components/ui/frame";
 import {
   CalendarIcon,
+  ChevronDownIcon,
   DownloadIcon,
   PrinterIcon,
   SettingsIcon,
   TaxesIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { Label } from "@indisoftpro/ui/components/ui/label";
+import {
+  Menu,
+  MenuItem,
+  MenuPopup,
+  MenuSeparator,
+  MenuTrigger,
+} from "@indisoftpro/ui/components/ui/menu";
+import { useCompanyHref } from "@/lib/company-urls";
 import {
   Select,
   SelectItem,
@@ -618,6 +627,7 @@ export function GstWorkspace({
   irpConfigured: boolean;
 }) {
   const router = useRouter();
+  const hrefFor = useCompanyHref();
   const [activeTab, setActiveTab] = useState<TabKey>("summary");
   const [preset, setPreset] = useState<
     "this_month" | "last_month" | "this_quarter" | "this_fy" | "custom"
@@ -735,46 +745,50 @@ export function GstWorkspace({
         }
         title="GST"
         actions={
-          <div className="flex flex-wrap items-center gap-1.5 print:hidden">
+          <div className="flex flex-wrap items-center gap-2 print:hidden">
+            <TallyXmlDownloadButton fromDate={from} toDate={to} />
+            <Menu>
+              <MenuTrigger
+                render={
+                  <Button type="button" variant="secondary" size="md">
+                    <span>More tools</span>
+                    <ChevronDownIcon className="size-3.5" aria-hidden="true" />
+                  </Button>
+                }
+              />
+              <MenuPopup align="end" className="w-52">
+                <MenuItem
+                  onClick={() => {
+                    window.location.href = exportHref("json", "gstr1", from, to);
+                  }}
+                >
+                  <DownloadIcon className="size-3.5" aria-hidden="true" />
+                  <span>GSTR-1 JSON</span>
+                </MenuItem>
+                <MenuItem onClick={() => window.print()}>
+                  <PrinterIcon className="size-3.5" aria-hidden="true" />
+                  <span>Print summary</span>
+                </MenuItem>
+                <MenuSeparator />
+                <MenuItem
+                  onClick={() => router.push(hrefFor("/gst/rates"))}
+                >
+                  <span>Tax rates</span>
+                </MenuItem>
+                <MenuItem
+                  onClick={() => router.push(hrefFor("/gst/tds-tcs"))}
+                >
+                  <span>TDS &amp; TCS</span>
+                </MenuItem>
+              </MenuPopup>
+            </Menu>
             <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={() => window.print()}
-            >
-              <PrinterIcon aria-hidden="true" className="size-3.5" />
-              Print
-            </Button>
-            <Button
-              variant="secondary"
-              size="sm"
-              render={<a href={exportHref("json", "gstr1", from, to)} />}
-            >
-              <DownloadIcon aria-hidden="true" className="size-3.5" />
-              GSTR-1 JSON
-            </Button>
-            <Button
-              variant="secondary"
-              size="sm"
+              variant="primary"
+              size="md"
               render={<a href={exportHref("json", "gstr3b", from, to)} />}
             >
               <DownloadIcon aria-hidden="true" className="size-3.5" />
-              GSTR-3B JSON
-            </Button>
-            <TallyXmlDownloadButton fromDate={from} toDate={to} />
-            <Button
-              variant="secondary"
-              size="sm"
-              render={<Link href="/gst/rates" />}
-            >
-              Tax rates
-            </Button>
-            <Button
-              variant="secondary"
-              size="sm"
-              render={<Link href="/gst/tds-tcs" />}
-            >
-              TDS &amp; TCS
+              Export GSTR-3B JSON
             </Button>
           </div>
         }

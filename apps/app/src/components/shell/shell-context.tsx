@@ -33,6 +33,8 @@ export interface ShellContextValue {
   prefs: ShellPrefs;
   /** True when pathname starts with /settings */
   isSettingsMode: boolean;
+  /** True on distraction-free focus flows (/billing/plans, /billing/checkout, /import) */
+  isFocusLayout: boolean;
   /** Active primary group ID ("home" | "business" | "books" | null) */
   activeGroupId: PrimaryGroupId | null;
   /** Active primary section ID (e.g. "sales", "purchases", "accounting", "inventory") */
@@ -89,6 +91,17 @@ export interface ShellContextValue {
 
 const ShellContext = React.createContext<ShellContextValue | null>(null);
 
+export function isFocusLayoutRoute(pathname: string): boolean {
+  return (
+    pathname === "/billing/plans" ||
+    pathname === "/billing/checkout" ||
+    pathname.startsWith("/billing/checkout/") ||
+    pathname === "/import" ||
+    pathname.startsWith("/import/") ||
+    pathname === "/imports"
+  );
+}
+
 export function ShellProvider({
   initialPrefs = DEFAULT_SHELL_PREFS,
   initialGotoShortcutsEnabled = true,
@@ -126,6 +139,7 @@ export function ShellProvider({
   );
   const router = useRouter();
   const isSettingsMode = pathname.startsWith("/settings");
+  const isFocusLayout = isFocusLayoutRoute(pathname);
 
   const [prefs, setPrefs] = React.useState<ShellPrefs>(initialPrefs);
   const [mobileDrawerOpen, setMobileDrawerOpen] = React.useState(false);
@@ -163,12 +177,14 @@ export function ShellProvider({
     [prefs.secondaryCollapsed],
   );
 
-  // Secondary sidebar automatically opens whenever a secondary section is active (and not in settings)
-  const isSecondaryVisible = !isSettingsMode && isSectionSecondary;
+  // Secondary sidebar automatically opens whenever a secondary section is active (and not in settings or focus layout)
+  const isSecondaryVisible =
+    !isSettingsMode && !isFocusLayout && isSectionSecondary;
 
-  const primaryRailForced = isSettingsMode || isSecondaryVisible;
+  const primaryRailForced =
+    isSettingsMode || isSecondaryVisible || isFocusLayout;
 
-  // Auto-rail: primary turns into rail if settings mode, secondary is visible, or explicit preference
+  // Auto-rail: primary turns into rail if settings mode, secondary is visible, focus flow is active, or explicit preference
   const isRail = primaryRailForced || prefs.collapsed;
 
   // Clear pendingHref & progress bar whenever pathname updates
@@ -461,6 +477,7 @@ export function ShellProvider({
     () => ({
       prefs,
       isSettingsMode,
+      isFocusLayout,
       activeGroupId,
       activeSectionId,
       activeChildId,
@@ -503,6 +520,7 @@ export function ShellProvider({
     [
       prefs,
       isSettingsMode,
+      isFocusLayout,
       activeGroupId,
       activeSectionId,
       activeChildId,

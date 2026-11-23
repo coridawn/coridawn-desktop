@@ -276,6 +276,7 @@ export function ReportsIndex() {
               Report Studio
             </Button>
             <Button
+              variant="primary"
               size="md"
               data-primary-cta=""
               render={<Link href={hrefFor("/reports/profit-loss")} />}

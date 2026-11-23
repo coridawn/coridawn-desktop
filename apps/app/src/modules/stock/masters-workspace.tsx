@@ -64,24 +64,16 @@ import { StockCategoryForm } from "@/components/masters/stock-category-form";
 import { StockGroupForm } from "@/components/masters/stock-group-form";
 import { StockUnitForm } from "@/components/masters/stock-unit-form";
 import { RECORD_TABLE_LAYOUT } from "@/lib/record-table-layout";
+import { useCompanyHref } from "@/lib/company-urls";
+import {
+  InventoryNavTabs,
+  type InventoryMasterTab,
+} from "./inventory-nav-tabs";
 
-export type InventoryMasterTab =
-  | "units"
-  | "groups"
-  | "categories"
-  | "godowns"
-  | "batches";
-
-const NAV_TABS: Array<{ id: InventoryMasterTab; label: string; href: string }> = [
-  { id: "units", label: "Units", href: "/inventory/units" },
-  { id: "groups", label: "Stock groups", href: "/inventory/groups" },
-  { id: "categories", label: "Categories", href: "/inventory/categories" },
-  { id: "godowns", label: "Godowns", href: "/inventory/godowns" },
-  { id: "batches", label: "Batch & expiry", href: "/inventory/batches" },
-];
+export type { InventoryMasterTab };
 
 export interface MastersWorkspaceProps {
-  activeTab: InventoryMasterTab;
+  activeTab: Exclude<InventoryMasterTab, "items">;
   canWrite: boolean;
   companyStateCode?: string | null;
   units?: UnitRow[];
@@ -104,6 +96,7 @@ export function MastersWorkspace({
   asOf,
 }: MastersWorkspaceProps) {
   const router = useRouter();
+  const hrefFor = useCompanyHref();
   const [pending, startTransition] = useTransition();
   const [search, setSearch] = useState("");
   const [batchFilter, setBatchFilter] = useState<string>("all");
@@ -571,7 +564,7 @@ export function MastersWorkspace({
         header: "Item",
         cell: ({ row }) => (
           <Link
-            href={`/items/${row.original.stockItemId}`}
+            href={hrefFor(`/items/${row.original.stockItemId}`)}
             className="font-medium text-foreground hover:underline"
           >
             {row.original.stockItemName}
@@ -650,7 +643,7 @@ export function MastersWorkspace({
         cell: ({ row }) => <Money value={row.original.value} tabular />,
       },
     ],
-    [],
+    [hrefFor],
   );
 
   const unitTable = useTable({
@@ -730,15 +723,15 @@ export function MastersWorkspace({
         icon={<WarehouseIcon aria-hidden="true" className="size-5 text-chart-1" />}
         actions={
           canWrite && activeTab !== "batches" ? (
-            <Button type="button" size="sm" onClick={openCreate}>
+            <Button type="button" variant="primary" size="md" onClick={openCreate}>
               <PlusIcon aria-hidden="true" className="size-3.5" />
               {metaByTab.cta}
             </Button>
           ) : activeTab === "batches" ? (
             <Button
               variant="secondary"
-              size="sm"
-              render={<Link href="/reports/batch-expiry" />}
+              size="md"
+              render={<Link href={hrefFor("/reports/batch-expiry")} />}
             >
               Open batch report
             </Button>
@@ -746,23 +739,7 @@ export function MastersWorkspace({
         }
       />
 
-      <nav aria-label="Inventory masters" className="flex flex-wrap gap-2">
-        {NAV_TABS.map((tab) => (
-          <Button
-            key={tab.id}
-            size="sm"
-            variant={activeTab === tab.id ? "primary" : "tertiary"}
-            render={
-              <Link
-                href={tab.href}
-                aria-current={activeTab === tab.id ? "page" : undefined}
-              />
-            }
-          >
-            {tab.label}
-          </Button>
-        ))}
-      </nav>
+      <InventoryNavTabs activeTab={activeTab} />
 
       {error && (
         <Alert variant="error">
@@ -804,8 +781,12 @@ export function MastersWorkspace({
             title="No units found"
             description={metaByTab.empty}
             primaryAction={
-              canWrite ? (
-                <Button type="button" size="sm" onClick={openCreate}>
+              query ? (
+                <Button type="button" size="sm" variant="secondary" onClick={() => setSearch("")}>
+                  Clear search
+                </Button>
+              ) : canWrite ? (
+                <Button type="button" variant="primary" size="md" onClick={openCreate}>
                   <PlusIcon aria-hidden="true" className="size-3.5" />
                   {metaByTab.cta}
                 </Button>
@@ -833,8 +814,12 @@ export function MastersWorkspace({
             title="No stock groups found"
             description={metaByTab.empty}
             primaryAction={
-              canWrite ? (
-                <Button type="button" size="sm" onClick={openCreate}>
+              query ? (
+                <Button type="button" size="sm" variant="secondary" onClick={() => setSearch("")}>
+                  Clear search
+                </Button>
+              ) : canWrite ? (
+                <Button type="button" variant="primary" size="md" onClick={openCreate}>
                   <PlusIcon aria-hidden="true" className="size-3.5" />
                   {metaByTab.cta}
                 </Button>
@@ -862,8 +847,12 @@ export function MastersWorkspace({
             title="No categories found"
             description={metaByTab.empty}
             primaryAction={
-              canWrite ? (
-                <Button type="button" size="sm" onClick={openCreate}>
+              query ? (
+                <Button type="button" size="sm" variant="secondary" onClick={() => setSearch("")}>
+                  Clear search
+                </Button>
+              ) : canWrite ? (
+                <Button type="button" variant="primary" size="md" onClick={openCreate}>
                   <PlusIcon aria-hidden="true" className="size-3.5" />
                   {metaByTab.cta}
                 </Button>
@@ -891,8 +880,12 @@ export function MastersWorkspace({
             title="No godowns found"
             description={metaByTab.empty}
             primaryAction={
-              canWrite ? (
-                <Button type="button" size="sm" onClick={openCreate}>
+              query ? (
+                <Button type="button" size="sm" variant="secondary" onClick={() => setSearch("")}>
+                  Clear search
+                </Button>
+              ) : canWrite ? (
+                <Button type="button" variant="primary" size="md" onClick={openCreate}>
                   <PlusIcon aria-hidden="true" className="size-3.5" />
                   {metaByTab.cta}
                 </Button>
@@ -920,7 +913,7 @@ export function MastersWorkspace({
             title="No batch stock recorded"
             description={metaByTab.empty}
             primaryAction={
-              <Button variant="secondary" size="sm" render={<Link href="/items" />}>
+              <Button variant="primary" size="md" render={<Link href={hrefFor("/items")} />}>
                 Configure batch items
               </Button>
             }

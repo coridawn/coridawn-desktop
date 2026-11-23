@@ -52,7 +52,8 @@ export default async function BillingPage({
           billingOn ? (
             <Button
               render={<Link href={plansHref} />}
-              size="sm"
+              variant="primary"
+              size="md"
               primaryCta
               className="gap-1.5"
             >

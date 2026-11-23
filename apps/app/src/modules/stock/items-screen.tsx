@@ -1,7 +1,6 @@
 "use client";
 "use no memo";
 
-import Link from "next/link";
 import { useState, useTransition, useMemo, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import Decimal from "decimal.js";
@@ -13,12 +12,8 @@ import {
 } from "@tanstack/react-table";
 import type { IsoDate } from "@indisoftpro/contracts";
 import type {
-  GodownRow,
   ItemInput,
-  StockCategoryRow,
-  StockGroupRow,
   StockItemRow,
-  UnitRow,
 } from "@indisoftpro/services/stock";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import {
@@ -31,8 +26,6 @@ import {
 } from "@indisoftpro/ui/components/ui/dialog";
 import {
   PlusIcon,
-  SettingsIcon,
-  TrashIcon,
   PackageIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { Input } from "@indisoftpro/ui/components/ui/input";
@@ -80,25 +73,16 @@ import { HsnSacCombobox } from "@/components/patterns/hsn-sac-combobox";
 import { CpcAnalysisDefaultsSection } from "@/components/patterns/cpc-defaults-fields";
 import { UniversalImportDialog } from "@/components/import/universal-import-dialog";
 import { ItemChooserDialog } from "./item-chooser-dialog";
-import type { GateResult } from "@/lib/tenant-gate";
 import { RECORD_TABLE_LAYOUT } from "@/lib/record-table-layout";
 import { useAssistantPageContext } from "@/components/shell/ai-panel-context";
 import {
   bulkUpdateHsnGstAction,
-  deleteGodownAction,
   deleteItemAction,
-  deleteStockCategoryAction,
-  deleteStockGroupAction,
-  deleteUnitAction,
-  saveGodownAction,
   saveItemAction,
-  saveStockCategoryAction,
-  saveStockGroupAction,
-  saveUnitAction,
   setItemActiveAction,
-  type DeleteOutcome,
   type MastersBundle,
 } from "@/app/(shell)/items/actions";
+import { InventoryNavTabs } from "./inventory-nav-tabs";
 import { isServiceItem, isLowStock, isOutOfStock } from "./item-predicates";
 import {
   ColumnManager,
@@ -237,7 +221,6 @@ export function ItemsScreen({
   const [form, setForm] = useState<ItemForm>(EMPTY_ITEM);
   const [chooserOpen, setChooserOpen] = useState(false);
   const [itemOpen, setItemOpen] = useState(false);
-  const [mastersOpen, setMastersOpen] = useState(false);
   const [confirm, setConfirm] = useState<StockItemRow | null>(null);
   const [bulkTaxOpen, setBulkTaxOpen] = useState(false);
   const [bulkHsn, setBulkHsn] = useState("");
@@ -692,15 +675,7 @@ export function ItemsScreen({
                 triggerLabel="Import"
                 onSuccess={() => router.refresh()}
               />
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={() => setMastersOpen(true)}
-              >
-                <SettingsIcon aria-hidden="true" />
-                Units, godowns and groups
-              </Button>
-              <Button variant="primary" onClick={openNew}>
+              <Button variant="primary" size="md" onClick={openNew}>
                 <PlusIcon aria-hidden="true" />
                 New item
               </Button>
@@ -708,6 +683,8 @@ export function ItemsScreen({
           )
         }
       />
+
+      <InventoryNavTabs activeTab="items" />
 
       {error && !itemOpen && (
         <p role="alert" className="text-sm text-destructive">
@@ -1169,15 +1146,6 @@ export function ItemsScreen({
           </DialogFooter>
         </DialogPopup>
       </Dialog>
-
-      <MastersDialog
-        bundle={bundle}
-        isPending={isPending}
-        open={mastersOpen}
-        onOpenChange={setMastersOpen}
-        startTransition={startTransition}
-        onError={setError}
-      />
     </div>
   );
 }
@@ -1235,298 +1203,5 @@ function Picker({
         ))}
       </SelectPopup>
     </Select>
-  );
-}
-
-/** Units, godowns and groups: three small masters in one dialog. */
-function MastersDialog({
-  bundle,
-  isPending,
-  open,
-  onOpenChange,
-  startTransition,
-  onError,
-}: {
-  bundle: MastersBundle;
-  isPending: boolean;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  startTransition: (fn: () => void) => void;
-  onError: (message: string | null) => void;
-}) {
-  const router = useRouter();
-  const [unitName, setUnitName] = useState("");
-  const [unitUqc, setUnitUqc] = useState("NOS");
-  const [godownName, setGodownName] = useState("");
-  const [groupName, setGroupName] = useState("");
-  const [categoryName, setCategoryName] = useState("");
-
-  /** Creates or updates a master; the screen re-reads everything after it. */
-  function add(call: () => Promise<GateResult<unknown>>, onSaved: () => void) {
-    startTransition(async () => {
-      const result = await call();
-      if (!result.ok) onError(result.error);
-      else {
-        onSaved();
-        router.refresh();
-      }
-    });
-  }
-
-  /** Deletes a master, surfacing the reason when the books refuse it. */
-  function remove(call: () => Promise<GateResult<DeleteOutcome>>) {
-    startTransition(async () => {
-      const result = await call();
-      if (!result.ok) onError(result.error);
-      else if (result.data.blocked) onError(result.data.reason ?? "Blocked.");
-      else router.refresh();
-    });
-  }
-
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogPopup className="max-w-2xl">
-        <DialogHeader>
-          <DialogTitle>Item masters</DialogTitle>
-          <DialogDescription>
-            A unit already used by an item or an entry cannot be renamed or
-            deleted.
-          </DialogDescription>
-        </DialogHeader>
-        <div className="flex max-h-[60vh] flex-col gap-6 overflow-y-auto p-6 pt-2">
-          <MasterSection title="Units">
-            {bundle.units.map((unit: UnitRow) => (
-              <MasterRow
-                key={unit.id}
-                label={`${unit.symbol ?? unit.name}${unit.uqc ? ` (${unit.uqc})` : ""}`}
-              >
-                <Button
-                  type="button"
-                  aria-label={`Delete unit ${unit.name}`}
-                  disabled={isPending}
-                  size="icon"
-                  variant="tertiary"
-                  onClick={() => remove(() => deleteUnitAction(unit.id))}
-                >
-                  <TrashIcon aria-hidden="true" />
-                </Button>
-              </MasterRow>
-            ))}
-            <div className="flex items-center gap-2">
-              <Input
-                aria-label="New unit name"
-                className="grow"
-                placeholder="New unit, e.g. Kg"
-                value={unitName}
-                onChange={(event) => setUnitName(event.target.value)}
-              />
-              <Input
-                aria-label="GST UQC code"
-                className="w-20 uppercase tabular-nums"
-                maxLength={3}
-                placeholder="NOS"
-                value={unitUqc}
-                onChange={(event) =>
-                  setUnitUqc(event.target.value.toUpperCase())
-                }
-              />
-              <Button
-                type="button"
-                disabled={!unitName.trim()}
-                size="sm"
-                variant="secondary"
-                onClick={() =>
-                  add(
-                    () =>
-                      saveUnitAction({
-                        isSimple: true,
-                        name: unitName.trim(),
-                        uqc: unitUqc.trim() || "OTH",
-                      }),
-                    () => setUnitName(""),
-                  )
-                }
-              >
-                <PlusIcon aria-hidden="true" />
-                Add
-              </Button>
-            </div>
-          </MasterSection>
-
-          <MasterSection title="Godowns">
-            {bundle.godowns.map((godown: GodownRow) => (
-              <MasterRow key={godown.id} label={godown.name}>
-                <Button
-                  type="button"
-                  aria-label={`Delete godown ${godown.name}`}
-                  disabled={isPending}
-                  size="icon"
-                  variant="tertiary"
-                  onClick={() => remove(() => deleteGodownAction(godown.id))}
-                >
-                  <TrashIcon aria-hidden="true" />
-                </Button>
-              </MasterRow>
-            ))}
-            <AddRow
-              placeholder="New godown, e.g. Warehouse 2"
-              value={godownName}
-              onValueChange={setGodownName}
-              onAdd={() =>
-                add(
-                  () => saveGodownAction({ name: godownName.trim() }),
-                  () => setGodownName(""),
-                )
-              }
-            />
-          </MasterSection>
-
-          <MasterSection title="Item groups">
-            {bundle.groups.map((group: StockGroupRow) => (
-              <MasterRow key={group.id} label={group.name}>
-                <Button
-                  type="button"
-                  aria-label={`Delete group ${group.name}`}
-                  disabled={isPending}
-                  size="icon"
-                  variant="tertiary"
-                  onClick={() => remove(() => deleteStockGroupAction(group.id))}
-                >
-                  <TrashIcon aria-hidden="true" />
-                </Button>
-              </MasterRow>
-            ))}
-            <AddRow
-              placeholder="New group, e.g. Fast-moving"
-              value={groupName}
-              onValueChange={setGroupName}
-              onAdd={() =>
-                add(
-                  () => saveStockGroupAction({ name: groupName.trim() }),
-                  () => setGroupName(""),
-                )
-              }
-            />
-          </MasterSection>
-
-          <MasterSection title="Categories">
-            {bundle.categories.map((category: StockCategoryRow) => (
-              <MasterRow key={category.id} label={category.name}>
-                <Button
-                  type="button"
-                  aria-label={`Delete category ${category.name}`}
-                  disabled={isPending}
-                  size="icon"
-                  variant="tertiary"
-                  onClick={() =>
-                    remove(() => deleteStockCategoryAction(category.id))
-                  }
-                >
-                  <TrashIcon aria-hidden="true" />
-                </Button>
-              </MasterRow>
-            ))}
-            <AddRow
-              placeholder="New category, e.g. Electronics"
-              value={categoryName}
-              onValueChange={setCategoryName}
-              onAdd={() =>
-                add(
-                  () => saveStockCategoryAction({ name: categoryName.trim() }),
-                  () => setCategoryName(""),
-                )
-              }
-            />
-          </MasterSection>
-        </div>
-        <DialogFooter className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap gap-1.5">
-            <Button size="sm" variant="tertiary" render={<Link href="/inventory/units" />}>
-              Full Units
-            </Button>
-            <Button size="sm" variant="tertiary" render={<Link href="/inventory/groups" />}>
-              Groups
-            </Button>
-            <Button size="sm" variant="tertiary" render={<Link href="/inventory/categories" />}>
-              Categories
-            </Button>
-            <Button size="sm" variant="tertiary" render={<Link href="/inventory/godowns" />}>
-              Godowns
-            </Button>
-          </div>
-          <Button
-            type="button"
-            size="sm"
-            variant="secondary"
-            onClick={() => onOpenChange(false)}
-          >
-            Close
-          </Button>
-        </DialogFooter>
-      </DialogPopup>
-    </Dialog>
-  );
-}
-
-function MasterSection({
-  title,
-  children,
-}: {
-  title: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <section className="flex flex-col gap-2">
-      <h3 className="text-sm font-medium">{title}</h3>
-      {children}
-    </section>
-  );
-}
-
-function MasterRow({
-  label,
-  children,
-}: {
-  label: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="flex items-center gap-2">
-      <span className="grow text-sm">{label}</span>
-      {children}
-    </div>
-  );
-}
-
-function AddRow({
-  onAdd,
-  placeholder,
-  value,
-  onValueChange,
-}: {
-  onAdd: () => void;
-  placeholder: string;
-  value: string;
-  onValueChange: (value: string) => void;
-}) {
-  return (
-    <div className="flex items-center gap-2">
-      <Input
-        aria-label={placeholder}
-        className="grow"
-        placeholder={placeholder}
-        value={value}
-        onChange={(event) => onValueChange(event.target.value)}
-      />
-      <Button
-        disabled={!value.trim()}
-        size="sm"
-        variant="secondary"
-        onClick={onAdd}
-      >
-        <PlusIcon aria-hidden="true" />
-        Add
-      </Button>
-    </div>
   );
 }

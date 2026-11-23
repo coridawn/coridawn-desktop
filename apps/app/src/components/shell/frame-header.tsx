@@ -26,6 +26,8 @@ import {
   PanelLeftIcon,
   SettingsIcon,
   SparklesIcon,
+  UploadIcon,
+  WalletIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { cn } from "@indisoftpro/ui/lib/utils";
 import {
@@ -81,9 +83,33 @@ function resolveBreadcrumbs(
   }
   if (norm === "/billing/plans") {
     return {
-      parent: { label: "Settings", href: "/settings/billing" },
-      title: "Subscription plans",
-      icon: <SettingsIcon className="size-4" aria-hidden="true" />,
+      parent: { label: "Billing", href: "/billing" },
+      title: "Plans & pricing",
+      icon: <WalletIcon className="size-4" aria-hidden="true" />,
+      isNested: true,
+    };
+  }
+  if (norm === "/billing/checkout") {
+    return {
+      parent: { label: "Plans", href: "/billing/plans" },
+      title: "Checkout",
+      icon: <WalletIcon className="size-4" aria-hidden="true" />,
+      isNested: true,
+    };
+  }
+  if (norm.startsWith("/billing/checkout/")) {
+    return {
+      parent: { label: "Billing", href: "/billing" },
+      title: "Payment status",
+      icon: <WalletIcon className="size-4" aria-hidden="true" />,
+      isNested: true,
+    };
+  }
+  if (norm === "/import" || norm.startsWith("/import/") || norm === "/imports") {
+    return {
+      parent: { label: "All transactions", href: "/vouchers" },
+      title: "Import data",
+      icon: <UploadIcon className="size-4" aria-hidden="true" />,
       isNested: true,
     };
   }
@@ -182,6 +208,7 @@ export function FrameHeader({
   const router = useRouter();
   const { open, setOpen } = useAiPanel();
   const {
+    isFocusLayout,
     setMobileDrawerOpen,
     hideAdvanced,
     activeChildId,
@@ -225,23 +252,38 @@ export function FrameHeader({
           <PanelLeftIcon className="size-4" />
         </Button>
 
-        {isNested && (
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <Button
-                  aria-label="Go back"
-                  size="icon"
-                  variant="tertiary"
-                  onClick={() => router.back()}
-                  className="size-7 rounded-md text-muted-foreground hover:text-foreground border border-border bg-card hover:bg-page-bg"
-                >
-                  <ChevronLeftIcon className="size-4" />
-                </Button>
-              }
-            />
-            <TooltipPopup>Go back</TooltipPopup>
-          </Tooltip>
+        {isFocusLayout && parent ? (
+          <Button
+            size="sm"
+            variant="secondary"
+            render={<Link href={hrefFor(parent.href)} />}
+            className="gap-1.5 shrink-0"
+          >
+            <ChevronLeftIcon className="size-3.5" aria-hidden="true" />
+            <span>
+              Back
+              <span className="max-sm:hidden"> to {parent.label}</span>
+            </span>
+          </Button>
+        ) : (
+          isNested && (
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    aria-label="Go back"
+                    size="icon"
+                    variant="tertiary"
+                    onClick={() => router.back()}
+                    className="size-7 rounded-md text-muted-foreground hover:text-foreground border border-border bg-card hover:bg-page-bg"
+                  >
+                    <ChevronLeftIcon className="size-4" />
+                  </Button>
+                }
+              />
+              <TooltipPopup>Go back</TooltipPopup>
+            </Tooltip>
+          )
         )}
 
         <nav
@@ -252,7 +294,7 @@ export function FrameHeader({
             <div className="size-4 shrink-0 text-muted-foreground">{icon}</div>
           )}
 
-          {parent && (
+          {parent && !isFocusLayout && (
             <>
               {parent.siblings && parent.siblings.length > 1 ? (
                 <Menu>
