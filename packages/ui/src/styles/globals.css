@@ -751,6 +751,7 @@
   --color-card-foreground: var(--card-foreground);
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
+  --color-backdrop: var(--backdrop);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
@@ -1187,6 +1188,7 @@
   --card-foreground: #303030;
   --popover: #ffffff;
   --popover-foreground: #303030;
+  --backdrop: rgba(0, 0, 0, 0.45);
   --muted: #f1f1f1;
   --muted-foreground: #616161;
   --tint: #f7f7f7;
@@ -1794,7 +1796,12 @@
     var(--p-shadow-input-focus);
   --p-shadow-input-ai-focus: var(
     --s-token-shadow-input-ai-focus-when-prefers-contrast-p1s0,
-    initial
+    0rem 0.125rem 0.1875rem -0.0625rem rgba(0, 0, 0, 0.04),
+    0rem 0.1875rem 0.25rem -0.09375rem #0000000a,
+    0rem 0.25rem 0.3125rem -0.125rem #0000000a,
+    0rem 0rem 0rem 0.0625rem var(--p-color-border-ai-secondary),
+    0rem 0rem 0rem 0.1875rem rgba(126, 92, 255, 0.16),
+    inset 0rem 0rem 0.5rem 0.0625rem rgba(126, 92, 255, 0.06)
   );
   --s-token-shadow-input-disabled-when-mobile-p1s0: var(--p-when-mobile) inset
     0rem 0rem 0rem 0.125rem #d0d0d0;
@@ -2043,6 +2050,7 @@
   --card-foreground: #f4f4f5;
   --popover: #18181b;
   --popover-foreground: #f4f4f5;
+  --backdrop: rgba(0, 0, 0, 0.65);
   --foreground: #f4f4f5;
   --muted: #27272a;
   --muted-foreground: #a1a1aa;
@@ -2117,6 +2125,34 @@
     0rem 1.5rem 3.5rem -0.5rem rgba(0, 0, 0, 0.75),
     0rem 0.5rem 1rem -0.25rem rgba(0, 0, 0, 0.5),
     0rem 0rem 0rem 0.0625rem rgba(255, 255, 255, 0.12);
+
+  /* Dark-surface input & control border/focus shadows */
+  --p-shadow-input:
+    0rem 0.0625rem 0.125rem 0rem rgba(0, 0, 0, 0.35),
+    0rem 0rem 0rem 0.0625rem rgba(255, 255, 255, 0.14);
+  --p-shadow-input-strong:
+    0rem 0.0625rem 0.125rem 0rem rgba(0, 0, 0, 0.35),
+    0rem 0rem 0rem 0.0625rem rgba(255, 255, 255, 0.24);
+  --p-shadow-input-focus:
+    0rem 0.0625rem 0.125rem 0rem rgba(0, 0, 0, 0.35),
+    0rem 0rem 0rem 0.0625rem var(--p-color-border-focus),
+    0rem 0rem 0rem 0.1875rem rgba(59, 130, 246, 0.22);
+  --p-shadow-input-disabled: 0rem 0rem 0rem 0.0625rem rgba(255, 255, 255, 0.08);
+  --p-shadow-input-critical:
+    0rem 0rem 0rem 0.0625rem var(--critical),
+    inset 0rem 0rem 0.5rem 0.0625rem rgba(251, 44, 54, 0.12);
+  --p-shadow-input-critical-focus:
+    0rem 0rem 0rem 0.0625rem var(--critical),
+    0rem 0rem 0rem 0.1875rem rgba(251, 44, 54, 0.24),
+    inset 0rem 0rem 0.5rem 0.0625rem rgba(251, 44, 54, 0.12);
+  --p-shadow-input-ai:
+    0rem 0rem 0.5rem 0.0625rem rgba(126, 92, 255, 0.14) inset,
+    0rem 0.0625rem 0.125rem 0rem rgba(0, 0, 0, 0.35),
+    0rem 0rem 0rem 0.0625rem var(--p-color-border-ai-secondary);
+  --p-shadow-input-ai-focus:
+    0rem 0rem 0.5rem 0.0625rem rgba(126, 92, 255, 0.16) inset,
+    0rem 0rem 0rem 0.0625rem var(--p-color-border-ai-secondary),
+    0rem 0rem 0rem 0.1875rem rgba(126, 92, 255, 0.24);
 
   /* Voucher Entry Studio & Paper Canvas Tokens in Dark Mode */
   --paper: #fcfbf9;

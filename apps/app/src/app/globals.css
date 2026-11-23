@@ -41,10 +41,18 @@ html[data-reduced-motion="reduce"] *::after {
 }
 
 html[data-contrast="high"] {
-  --border: #525252;
-  --input: #404040;
-  --muted-foreground: #262626;
-  --ring: #0a0a0a;
+  --border: var(--border-strong);
+  --input: var(--border-strong);
+  --muted-foreground: var(--foreground);
+  --ring: var(--focus);
+}
+
+html.dark[data-contrast="high"],
+html[data-contrast="high"] .dark {
+  --border: var(--p-color-border-hover);
+  --input: var(--p-color-input-border-hover);
+  --muted-foreground: var(--foreground);
+  --ring: var(--focus);
 }
 
 html[data-density="compact"] [data-slot="data-grid"] td,
