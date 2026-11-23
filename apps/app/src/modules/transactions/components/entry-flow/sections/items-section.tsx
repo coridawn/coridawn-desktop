@@ -23,6 +23,7 @@ import {
   DialogTitle,
 } from "@indisoftpro/ui/components/ui/dialog";
 import {
+  GripVerticalIcon,
   MoreHorizontalIcon,
   PasteIcon,
   PlusIcon,
@@ -444,18 +445,10 @@ export function ItemsSection({
                   {/* Drag handle */}
                   <TableCell className="w-8 p-0 text-center print:hidden">
                     <span className="opacity-0 group-hover:opacity-60 cursor-grab transition-opacity inline-flex items-center justify-center">
-                      <svg
+                      <GripVerticalIcon
+                        aria-hidden="true"
                         className="size-3.5 text-muted-foreground"
-                        viewBox="0 0 24 24"
-                        fill="currentColor"
-                      >
-                        <circle cx="9" cy="6" r="1.5" />
-                        <circle cx="15" cy="6" r="1.5" />
-                        <circle cx="9" cy="12" r="1.5" />
-                        <circle cx="15" cy="12" r="1.5" />
-                        <circle cx="9" cy="18" r="1.5" />
-                        <circle cx="15" cy="18" r="1.5" />
-                      </svg>
+                      />
                     </span>
                   </TableCell>
 

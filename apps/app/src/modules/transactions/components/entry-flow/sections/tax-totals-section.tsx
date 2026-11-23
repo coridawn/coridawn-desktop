@@ -241,7 +241,7 @@ export function TaxTotalsSection({
                   onClick={onDraftAiNotes}
                   className="h-5 gap-1 text-caption text-primary hover:text-primary/80 print:hidden"
                 >
-                  <SparklesIcon className="size-2.5" />
+                  <SparklesIcon className="size-3" />
                   <span>Draft notes ✦</span>
                 </Button>
               )}

@@ -284,7 +284,7 @@ export function StepFinish({
 
         <div className="rounded-lg bg-surface p-3 text-xs text-muted-foreground">
           <div className="flex items-center gap-1.5 font-medium text-foreground">
-            <CheckIcon className="size-4.5 text-success" />
+            <CheckIcon className="size-4 text-success" />
             <span>
               {sourceType === "fresh"
                 ? "Standard Indian Chart of Accounts (COA) will be provisioned automatically"

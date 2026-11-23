@@ -77,6 +77,7 @@ import {
   RefreshCwIcon,
   TrashIcon,
 } from "@indisoftpro/ui/components/ui/icons";
+import { PurchaseOrderPrint } from "@/components/print/purchase-order-print";
 
 type LineState = {
   key: string;
@@ -1304,6 +1305,37 @@ export function PurchaseOrderEditor({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <PurchaseOrderPrint
+        poNumber={initialPo?.poNumber ?? "DRAFT"}
+        poDate={poDate}
+        expectedDeliveryDate={expectedDeliveryDate || null}
+        supplierName={selectedSupplier?.name ?? initialPo?.supplierName ?? "Vendor"}
+        supplierGstin={selectedSupplier?.gstin ?? null}
+        deliveryGodownName={
+          masters.godowns.find((g) => g.id === deliveryGodownId)?.name ?? null
+        }
+        referenceNo={referenceNo || null}
+        paymentTerms={paymentTerms || null}
+        notes={notes || null}
+        lines={lines
+          .filter((l) => l.itemName.trim().length > 0)
+          .map((l) => ({
+            key: l.key,
+            itemName: l.itemName,
+            hsnSac: l.hsnSac || null,
+            orderedQty: l.orderedQty,
+            unitSymbol: l.unitSymbol || null,
+            rate: l.rate,
+            gstRate: l.gstRate,
+            amount: new Decimal(l.orderedQty || "0")
+              .times(new Decimal(l.rate || "0"))
+              .toFixed(2),
+          }))}
+        subtotal={totals.subtotal}
+        taxTotal={totals.taxTotal}
+        grandTotal={totals.grandTotal}
+      />
     </div>
   );
 }

@@ -82,6 +82,7 @@ import {
   PrinterIcon,
   TrashIcon,
 } from "@indisoftpro/ui/components/ui/icons";
+import { GrnPrint } from "@/components/print/grn-print";
 
 type GrnLineState = {
   key: string;
@@ -1613,6 +1614,32 @@ export function GrnEditor({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <GrnPrint
+        grnNumber={initialGrn?.grnNumber ?? "DRAFT"}
+        grnDate={grnDate}
+        supplierName={
+          suppliersList.find((s) => s.id === supplierAccountId)?.name ??
+          initialGrn?.supplierName ??
+          "Supplier"
+        }
+        poNumber={initialGrn?.poNumber ?? initialPo?.poNumber ?? null}
+        godownName={godownNameById.get(godownId) ?? null}
+        challanNumber={initialGrn?.supplierChallanNo ?? null}
+        vehicleNumber={initialGrn?.vehicleNo ?? null}
+        notes={initialGrn?.notes ?? null}
+        lines={lines
+          .filter((l) => l.itemName.trim().length > 0)
+          .map((l) => ({
+            key: l.key,
+            itemName: l.itemName,
+            unitSymbol: l.unitSymbol || null,
+            receivedQty: l.receivedQty,
+            acceptedQty: l.acceptedQty,
+            rejectedQty: l.rejectedQty,
+            batchNo: l.batchName || null,
+          }))}
+      />
     </div>
   );
 }

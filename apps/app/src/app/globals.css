@@ -2,34 +2,6 @@
 @source "../..";
 @source "../../../../packages/ui/src";
 
-/*
- * Print. An entry must come out as a plain A4 document: no app chrome, no
- * clipped scroll containers, no row split across two pages.
- */
-@media print {
-  @page {
-    size: A4;
-    margin: 14mm;
-  }
-
-  html,
-  body {
-    height: auto;
-    overflow: visible;
-    background: var(--background);
-    color: var(--foreground);
-  }
-
-  aside {
-    display: none !important;
-  }
-
-  tr,
-  section {
-    break-inside: avoid;
-  }
-}
-
 /* WS-H: User accessibility & display density overrides */
 html[data-reduced-motion="reduce"] *,
 html[data-reduced-motion="reduce"] *::before,

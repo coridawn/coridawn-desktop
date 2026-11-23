@@ -30,7 +30,7 @@ export function Table({
       />
     ),
     className:
-      "relative w-full overflow-x-auto overflow-hidden rounded-card border-0 bg-card shadow-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+      "relative w-full overflow-x-auto overflow-hidden rounded-card border-0 bg-card shadow-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring print:overflow-visible print:shadow-none",
     "data-slot": "table-container",
     "data-variant": variant,
     tabIndex: 0,
@@ -130,7 +130,7 @@ export function TableCell({
   return (
     <td
       className={cn(
-        "whitespace-nowrap bg-clip-padding px-3 py-2 text-table in-data-[slot=table-footer]:py-3 align-middle has-[[role=checkbox]]:w-px last:has-[[role=checkbox]]:ps-0 first:has-[[role=checkbox]]:pe-0",
+        "whitespace-nowrap bg-clip-padding px-3 py-2 text-table in-data-[slot=table-footer]:py-3 align-middle has-[[role=checkbox]]:w-px last:has-[[role=checkbox]]:ps-0 first:has-[[role=checkbox]]:pe-0 print:whitespace-normal",
         className,
       )}
       data-slot="table-cell"

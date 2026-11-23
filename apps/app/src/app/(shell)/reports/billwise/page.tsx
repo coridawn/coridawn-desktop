@@ -6,7 +6,7 @@ import {
   getBillWiseOutstandingReport,
   getMsmePaymentsDueReport,
 } from "@indisoftpro/services/billwise";
-import { HistogramIcon } from "@indisoftpro/ui/components/ui/icons";
+import { ClockIcon } from "@indisoftpro/ui/components/ui/icons";
 import { BillWiseReportsView } from "@/components/billwise/billwise-reports-view";
 import { SceneHeader } from "@/components/shell/scene-header";
 import { reportScope, resolveTenant } from "@/lib/tenant-context";
@@ -41,7 +41,7 @@ export default async function BillWiseReportsPage() {
     <main className="flex flex-col gap-6 px-4 py-4 @3xl/main:px-6">
       <SceneHeader
         icon={
-          <HistogramIcon className="size-5 text-chart-1" aria-hidden="true" />
+          <ClockIcon className="size-5 text-chart-1" aria-hidden="true" />
         }
         title="Bill-wise outstanding & ageing"
         description="Receivables & payables ageing by due date, unallocated items, and MSME Sec 43B(h) tracker."

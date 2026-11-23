@@ -414,7 +414,16 @@ export function VoucherDetailClient({
               title="Print voucher"
               render={
                 <Link
-                  href={`/vouchers/${voucher.id}/print?format=tax-invoice`}
+                  href={`/vouchers/${voucher.id}/print?format=${
+                    voucher.voucherType === "delivery_note"
+                      ? "challan"
+                      : voucher.voucherType === "receipt" ||
+                          voucher.voucherType === "payment" ||
+                          voucher.voucherType === "contra" ||
+                          voucher.voucherType === "journal"
+                        ? "voucher"
+                        : "tax-invoice"
+                  }`}
                 />
               }
               className="size-7 rounded-full text-foreground hover:bg-card"

@@ -885,7 +885,7 @@ export function OverviewTab() {
                 <span>HSN / SAC code</span>
                 {isHsnAi && (
                   <span className="text-xs text-ai font-semibold flex items-center gap-0.5">
-                    <SparklesIcon className="size-2.5" /> AI
+                    <SparklesIcon className="size-3" /> AI
                   </span>
                 )}
               </Label>

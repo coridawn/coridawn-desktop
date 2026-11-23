@@ -256,7 +256,7 @@ export function BusinessProfileDialog({
           <DialogHeader>
             <div className="flex items-center gap-2">
               <div className="flex size-9 items-center justify-center rounded-lg border border-border/80 bg-muted/30">
-                <BuildingIcon className="size-4.5 text-foreground" />
+                <BuildingIcon className="size-4 text-foreground" />
               </div>
               <div>
                 <DialogTitle className="text-base font-semibold">

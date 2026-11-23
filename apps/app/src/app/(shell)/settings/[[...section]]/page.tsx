@@ -229,7 +229,7 @@ export default async function SettingsPage({
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2.5">
                     <div className="flex size-9 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400">
-                      <MessageSquareIcon className="size-4.5" />
+                      <MessageSquareIcon className="size-4" />
                     </div>
                     <div>
                       <h3 className="text-sm font-semibold text-foreground">
@@ -259,7 +259,7 @@ export default async function SettingsPage({
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2.5">
                     <div className="flex size-9 items-center justify-center rounded-lg bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400">
-                      <MailIcon className="size-4.5" />
+                      <MailIcon className="size-4" />
                     </div>
                     <div>
                       <h3 className="text-sm font-semibold text-foreground">
@@ -307,7 +307,7 @@ export default async function SettingsPage({
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2.5">
                         <div className="flex size-9 items-center justify-center rounded-lg bg-info text-info-foreground">
-                          <CreditCardIcon className="size-4.5" />
+                          <CreditCardIcon className="size-4" />
                         </div>
                         <div>
                           <h3 className="text-sm font-semibold text-foreground">
@@ -347,7 +347,7 @@ export default async function SettingsPage({
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2.5">
                     <div className="flex size-9 items-center justify-center rounded-lg bg-success text-success-foreground">
-                      <MessageSquareIcon className="size-4.5" />
+                      <MessageSquareIcon className="size-4" />
                     </div>
                     <div>
                       <h3 className="text-sm font-semibold text-foreground">
@@ -377,7 +377,7 @@ export default async function SettingsPage({
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2.5">
                     <div className="flex size-9 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-                      <MessageSquareIcon className="size-4.5" />
+                      <MessageSquareIcon className="size-4" />
                     </div>
                     <div>
                       <h3 className="text-sm font-semibold text-foreground">

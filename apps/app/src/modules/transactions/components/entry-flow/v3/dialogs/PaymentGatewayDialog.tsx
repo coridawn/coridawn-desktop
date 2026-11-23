@@ -178,7 +178,7 @@ export function PaymentGatewayDialog({
           <div className="flex items-center justify-between gap-4">
             <div className="flex items-center gap-2.5">
               <div className="flex size-9 items-center justify-center rounded-lg bg-info/10 text-info-foreground">
-                <CreditCardIcon className="size-4.5" />
+                <CreditCardIcon className="size-4" />
               </div>
               <div>
                 <DialogTitle className="text-base font-semibold">

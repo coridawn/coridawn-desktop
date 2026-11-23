@@ -4,7 +4,7 @@ import * as Phosphor from "@phosphor-icons/react";
 import type { ComponentProps } from "react";
 
 export function SparkleIcon(
-  props: ComponentProps<typeof Phosphor.BuildingApartmentIcon>,
+  props: ComponentProps<typeof Phosphor.SparkleIcon>,
 ) {
   return <Phosphor.SparkleIcon weight="fill" {...props} />;
 }

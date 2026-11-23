@@ -665,7 +665,7 @@ export function OnboardingWizard() {
       <header className="absolute top-6 inset-x-6 flex items-center justify-between sm:top-8 sm:inset-x-8">
         <div className="flex items-center gap-2.5">
           <div className="flex size-8 items-center justify-center rounded-lg bg-brand text-white shadow-(--p-shadow-100)">
-            <WalletIcon aria-hidden="true" className="size-4.5 text-white" />
+            <WalletIcon aria-hidden="true" className="size-4 text-white" />
           </div>
           <span className="font-semibold text-xl text-white tracking-tight">
             Indisoftpro

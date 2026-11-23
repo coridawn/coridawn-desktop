@@ -1252,7 +1252,8 @@ function DataGrid<TFeatures extends TableFeatures, TData extends object>({
       // z-40 keeps the sticky header above pinned body cells (zIndex 30 in
       // getPinningStyles), which would otherwise paint over it while
       // scrolling vertically with columnsPinnable enabled.
-      headerSticky: "sticky top-0 z-10 bg-grid-header-bg/95 backdrop-blur-xs",
+      headerSticky:
+        "sticky top-0 z-10 bg-grid-header-bg/95 backdrop-blur-xs print:static",
       body: "",
       bodyRow: "",
       footer: "",
@@ -1307,7 +1308,7 @@ function DataGridContainer({
       // relative: anchors floating chrome composed inside the container,
       // like the fill-drag preview outline.
       className={cn(
-        "relative w-full overflow-hidden rounded-card border-0 bg-card shadow-container",
+        "relative w-full overflow-hidden rounded-card border-0 bg-card shadow-container print:overflow-visible print:shadow-none",
         className,
       )}
     >

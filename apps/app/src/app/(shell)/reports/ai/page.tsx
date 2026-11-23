@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { FileTextIcon } from "@indisoftpro/ui/components/ui/icons";
+import { SparklesIcon } from "@indisoftpro/ui/components/ui/icons";
 import { TenantBlocked } from "@/components/patterns/tenant-blocked";
 import { SceneHeader } from "@/components/shell/scene-header";
 import { createAiReportStore } from "@indisoftpro/services/ai";
@@ -13,7 +13,7 @@ export default async function AiReportsPage() {
   const header = (
     <SceneHeader
       description="Saved reports keep the figures they were built with. Refresh when the books have moved on."
-      icon={<FileTextIcon aria-hidden="true" />}
+      icon={<SparklesIcon aria-hidden="true" className="size-5 text-ai" />}
       title="Saved reports"
     />
   );

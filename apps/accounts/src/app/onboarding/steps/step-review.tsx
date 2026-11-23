@@ -87,7 +87,7 @@ function FieldHeader({
           variant="secondary"
           className="gap-1 font-medium bg-ai-surface text-ai"
         >
-          <SparkleIcon className="size-2.5" />
+          <SparkleIcon className="size-3" />
           From Tally
         </Badge>
       )}

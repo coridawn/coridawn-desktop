@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: "All companies — Indisoftpro" };
 const header = (
   <SceneHeader
     description="Every company you belong to, side by side. Each card reads that company's own books."
-    icon={<BuildingIcon aria-hidden="true" />}
+    icon={<BuildingIcon aria-hidden="true" className="size-5 text-chart-1" />}
     title="All companies"
   />
 );

@@ -30,7 +30,6 @@ import {
   PlusIcon,
   TrashIcon,
   UserIcon,
-  ViewIcon,
   SparklesIcon,
   UndoIcon,
 } from "@indisoftpro/ui/components/ui/icons";
@@ -1162,7 +1161,7 @@ export function FormView({
                 className="size-8 text-muted-foreground hover:text-foreground"
                 aria-label="Expand document preview"
               >
-                <ViewIcon className="size-4" />
+                <EyeIcon className="size-4" />
               </Button>
               <span className="text-caption font-semibold uppercase tracking-wider text-muted-foreground rotate-90 mt-8 whitespace-nowrap">
                 Live Preview

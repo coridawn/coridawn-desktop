@@ -290,13 +290,15 @@ function ReportDataGrid({
               onClick={(event) => onToggleSort(colIdx, event.shiftKey)}
             >
               <span>{column.header}</span>
-              {sortEntry?.direction === "asc" ? (
-                <ArrowUpIcon className="size-3 text-foreground" />
-              ) : sortEntry?.direction === "desc" ? (
-                <ArrowDownIcon className="size-3 text-foreground" />
-              ) : (
-                <ArrowUpDownIcon className="size-3 opacity-35" />
-              )}
+              <span className="print:hidden">
+                {sortEntry?.direction === "asc" ? (
+                  <ArrowUpIcon className="size-3 text-foreground" />
+                ) : sortEntry?.direction === "desc" ? (
+                  <ArrowDownIcon className="size-3 text-foreground" />
+                ) : (
+                  <ArrowUpDownIcon className="size-3 opacity-35" />
+                )}
+              </span>
             </Button>
           );
         },
@@ -576,7 +578,7 @@ function GridTable({ grid }: { grid: ReportGrid }) {
         </div>
       </div>
       {groups && (
-        <div className="flex flex-wrap gap-1">
+        <div className="flex flex-wrap gap-1 print:hidden">
           {groups.map((name) => {
             const rows = filteredAndSortedRows.filter(
               (row) => (row.group ?? "") === name,
@@ -705,9 +707,17 @@ export function ReportView({
   };
 
   const range = `${formatDate(model.period.from)} to ${formatDate(model.period.to)}`;
+  const isWideReport =
+    model.id === "trial-balance" ||
+    model.id === "stock-summary" ||
+    model.grids.some((g) => g.columns.length >= 6);
 
   return (
-    <main className="flex flex-col gap-4 p-6 print:max-w-none print:p-0">
+    <main
+      data-print-root
+      data-print-paper={isWideReport ? "a4-landscape" : "a4-portrait"}
+      className="flex flex-col gap-4 p-6 print:max-w-none print:p-0"
+    >
       <SceneHeader
         actions={
           <div className="print:hidden">
@@ -913,7 +923,7 @@ export function ReportView({
       ) : (
         <div className="flex flex-col gap-4">
           {model.stats.length > 0 && (
-            <div className="flex flex-wrap gap-2 print:hidden">
+            <div data-print-keep className="flex flex-wrap gap-2">
               {model.stats.map((stat) => (
                 <div
                   key={stat.label}

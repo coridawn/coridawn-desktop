@@ -199,7 +199,10 @@ export function FrameHeader({
   );
 
   return (
-    <header className="sticky top-0 z-20 flex h-12 w-full shrink-0 items-center justify-between bg-page-bg px-4 text-frame-text">
+    <header
+      data-print-hide
+      className="sticky top-0 z-20 flex h-12 w-full shrink-0 items-center justify-between bg-page-bg px-4 text-frame-text print:hidden"
+    >
       {/* Thin top progress bar on slow transitions (>150ms, Part B §B7.7) */}
       {showNavProgress && (
         <div
@@ -233,7 +236,7 @@ export function FrameHeader({
                   onClick={() => router.back()}
                   className="size-7 rounded-md text-muted-foreground hover:text-foreground border border-border bg-card hover:bg-page-bg"
                 >
-                  <ChevronLeftIcon className="size-4.5" />
+                  <ChevronLeftIcon className="size-4" />
                 </Button>
               }
             />

@@ -32,6 +32,7 @@ import {
 import {
   CheckCircle2Icon,
   AlertTriangleIcon,
+  PrinterIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import {
   StatStrip,
@@ -536,7 +537,11 @@ export function StockScreen({
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div
+      data-print-root
+      data-print-paper="a4-landscape"
+      className="flex flex-col gap-6"
+    >
       {/* 4-metric StatStrip */}
       <StatStrip items={stats} />
 
@@ -565,28 +570,40 @@ export function StockScreen({
           </span>
         </div>
 
-        {canWrite && (
-          <div className="flex items-center gap-2">
-            <Button
-              size="sm"
-              data-primary-cta=""
-              className="h-9"
-              disabled={stockItems.length === 0}
-              onClick={() => setCountOpen(true)}
-            >
-              Count stock
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              className="h-9"
-              disabled={stockItems.length === 0}
-              onClick={() => setTransferOpen(true)}
-            >
-              Transfer
-            </Button>
-          </div>
-        )}
+        <div className="flex items-center gap-2 print:hidden">
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="h-9"
+            onClick={() => window.print()}
+          >
+            <PrinterIcon aria-hidden="true" className="size-4" />
+            Print
+          </Button>
+          {canWrite && (
+            <>
+              <Button
+                size="sm"
+                data-primary-cta=""
+                className="h-9"
+                disabled={stockItems.length === 0}
+                onClick={() => setCountOpen(true)}
+              >
+                Count stock
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-9"
+                disabled={stockItems.length === 0}
+                onClick={() => setTransferOpen(true)}
+              >
+                Transfer
+              </Button>
+            </>
+          )}
+        </div>
       </div>
 
       {error && (

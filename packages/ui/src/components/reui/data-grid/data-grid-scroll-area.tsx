@@ -479,13 +479,13 @@ function DataGridScrollArea({
           data-overflow-vertical={
             hasCustomVerticalOverflow ? "true" : undefined
           }
-          className={cn("relative", className)}
+          className={cn("relative print:h-auto print:overflow-visible", className)}
           {...props}
         >
           <ScrollAreaPrimitive.Viewport
             ref={viewportRef}
             data-slot="scroll-area-viewport"
-            className="size-full"
+            className="size-full print:h-auto print:overflow-visible"
           >
             <ScrollAreaPrimitive.Content data-slot="scroll-area-content">
               {children}
@@ -533,7 +533,7 @@ function DataGridScrollArea({
           <div
             ref={setOverlayRef}
             aria-hidden="true"
-            className="pointer-events-none absolute inset-e-px top-(--data-grid-scrollbar-header-height) z-20 h-(--data-grid-scrollbar-track-height)"
+            className="pointer-events-none absolute inset-e-px top-(--data-grid-scrollbar-header-height) z-20 h-(--data-grid-scrollbar-track-height) print:hidden"
           >
             <div
               className="pointer-events-auto relative h-full w-[var(--data-grid-scrollbar-size,0.625rem)] touch-none p-px"

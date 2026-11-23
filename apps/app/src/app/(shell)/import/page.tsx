@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { BoxesIcon } from "@indisoftpro/ui/components/ui/icons";
+import { UploadIcon } from "@indisoftpro/ui/components/ui/icons";
 import { EmptyScene } from "@/components/patterns/empty-scene";
 import { TenantBlocked } from "@/components/patterns/tenant-blocked";
 import { SceneHeader } from "@/components/shell/scene-header";
@@ -17,7 +17,7 @@ export default async function ImportHubPage() {
   const header = (
     <SceneHeader
       description="Migrate from Tally Prime, BUSY, or Vyapar/Excel CSV, validate master columns, and export Tally DayBook XML."
-      icon={<BoxesIcon aria-hidden="true" className="size-5 text-chart-1" />}
+      icon={<UploadIcon aria-hidden="true" className="size-5 text-chart-1" />}
       title="Import data"
     />
   );
@@ -39,7 +39,7 @@ export default async function ImportHubPage() {
         {header}
         <EmptyScene
           description={jobsResult.error}
-          icon={BoxesIcon}
+          icon={UploadIcon}
           title="Import history could not be loaded"
         />
       </main>

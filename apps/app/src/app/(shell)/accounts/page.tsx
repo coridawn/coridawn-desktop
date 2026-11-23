@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { LandmarkIcon } from "@indisoftpro/ui/components/ui/icons";
+import { ListTreeIcon } from "@indisoftpro/ui/components/ui/icons";
 import { EmptyScene } from "@/components/patterns/empty-scene";
 import { TenantBlocked } from "@/components/patterns/tenant-blocked";
 import { SceneHeader } from "@/components/shell/scene-header";
@@ -16,7 +16,7 @@ export default async function AccountsPage() {
   const header = (
     <SceneHeader
       description="Account groups and the accounts used to record your business activity."
-      icon={<LandmarkIcon aria-hidden="true" className="size-5 text-chart-1" />}
+      icon={<ListTreeIcon aria-hidden="true" className="size-5 text-chart-1" />}
       title="Chart of accounts"
     />
   );
@@ -47,7 +47,7 @@ export default async function AccountsPage() {
                 ? openingBalanceResult.error
                 : "Opening balances could not be read."
           }
-          icon={LandmarkIcon}
+          icon={ListTreeIcon}
           title="Accounts and opening balances could not be read"
         />
       </main>

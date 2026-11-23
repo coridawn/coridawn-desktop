@@ -32,6 +32,8 @@ import {
   TableRow,
 } from "@indisoftpro/ui/components/ui/table";
 import { toastManager } from "@indisoftpro/ui/components/ui/toast";
+import { PrinterIcon } from "@indisoftpro/ui/components/ui/icons";
+import { SalesOrderPrint } from "@/components/print/sales-order-print";
 import {
   actOnSalesOrderApprovalAction,
   cancelSalesOrderAction,
@@ -351,62 +353,73 @@ export function SalesOrderDetail({
           </p>
         </div>
 
-        {canEdit ? (
-          <div className="flex flex-wrap items-center gap-2">
-            {order.status === "draft" ? (
-              <Button onClick={handleSubmit} disabled={busy}>
-                Submit order
-              </Button>
-            ) : null}
-            {order.status === "pending_approval" ? (
-              <>
+        <div className="flex flex-wrap items-center gap-2 print:hidden">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => window.print()}
+          >
+            <PrinterIcon aria-hidden="true" className="mr-1.5 size-4" />
+            Print
+          </Button>
+          {canEdit ? (
+            <>
+              {order.status === "draft" ? (
+                <Button onClick={handleSubmit} disabled={busy}>
+                  Submit order
+                </Button>
+              ) : null}
+              {order.status === "pending_approval" ? (
+                <>
+                  <Button
+                    onClick={() => handleApproval("approve")}
+                    disabled={busy}
+                  >
+                    Approve
+                  </Button>
+                  <Button
+                    variant="destructive"
+                    onClick={() => handleApproval("reject")}
+                    disabled={busy}
+                  >
+                    Reject
+                  </Button>
+                </>
+              ) : null}
+              {canFulfill ? (
+                <>
+                  <Button
+                    variant="outline"
+                    onClick={() => setDeliveryOpen(true)}
+                    disabled={busy}
+                  >
+                    Create delivery
+                  </Button>
+                  <Button onClick={() => setInvoiceOpen(true)} disabled={busy}>
+                    Create invoice
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={() => setAdvanceOpen(true)}
+                    disabled={busy}
+                  >
+                    Receive advance
+                  </Button>
+                </>
+              ) : null}
+              {!["cancelled", "closed", "invoiced"].includes(order.status) ? (
                 <Button
-                  onClick={() => handleApproval("approve")}
+                  variant="destructive-outline"
+                  onClick={() => setCancelOpen(true)}
                   disabled={busy}
                 >
-                  Approve
+                  Cancel order
                 </Button>
-                <Button
-                  variant="destructive"
-                  onClick={() => handleApproval("reject")}
-                  disabled={busy}
-                >
-                  Reject
-                </Button>
-              </>
-            ) : null}
-            {canFulfill ? (
-              <>
-                <Button
-                  variant="outline"
-                  onClick={() => setDeliveryOpen(true)}
-                  disabled={busy}
-                >
-                  Create delivery
-                </Button>
-                <Button onClick={() => setInvoiceOpen(true)} disabled={busy}>
-                  Create invoice
-                </Button>
-                <Button
-                  variant="outline"
-                  onClick={() => setAdvanceOpen(true)}
-                  disabled={busy}
-                >
-                  Receive advance
-                </Button>
-              </>
-            ) : null}
-            {!["cancelled", "closed", "invoiced"].includes(order.status) ? (
-              <Button
-                variant="destructive-outline"
-                onClick={() => setCancelOpen(true)}
-                disabled={busy}
-              >
-                Cancel order
-              </Button>
-            ) : null}
-          </div>
-        ) : null}
+              ) : null}
+            </>
+          ) : null}
+        </div>
       </div>
 
       {order.cancellationReason ? (
@@ -653,6 +666,25 @@ export function SalesOrderDetail({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <SalesOrderPrint
+        orderNumber={order.orderNumber}
+        orderDate={order.orderDate}
+        expectedDeliveryDate={order.expectedDeliveryDate}
+        customerName={customer.name}
+        notes={order.notes}
+        lines={lines.map((l) => ({
+          id: l.id,
+          description: l.description,
+          orderedQty: l.orderedQty,
+          rate: l.rate,
+          taxRate: "0",
+          lineTotal: l.lineTotal,
+        }))}
+        subtotal={order.totalAmount}
+        taxTotal="0.00"
+        grandTotal={order.totalAmount}
+      />
     </div>
   );
 }

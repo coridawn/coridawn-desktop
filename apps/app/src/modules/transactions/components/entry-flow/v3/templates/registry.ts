@@ -23,6 +23,16 @@ export const THERMAL_80_PAPER_SPEC: PaperSpec = {
   marginsMm: { top: 4, right: 4, bottom: 4, left: 4 },
 };
 
+export const THERMAL_58_PAPER_SPEC: PaperSpec = {
+  size: "Thermal58",
+  orientation: "portrait",
+  widthMm: 58,
+  heightMm: null, // continuous roll
+  widthPx: 276,
+  heightPx: null,
+  marginsMm: { top: 2, right: 2, bottom: 2, left: 2 },
+};
+
 export const BUILTIN_TEMPLATES: Record<
   CanonicalTemplateId,
   TemplateDefinition
@@ -274,10 +284,50 @@ export const BUILTIN_TEMPLATES: Record<
     showNotes: true,
     accentToken: "slate",
   },
+  "thermal-pos-58mm": {
+    version: 1,
+    id: "thermal-pos-58mm",
+    name: "58mm Thermal POS Receipt",
+    category: "pos",
+    description:
+      "Ultra-compact 58mm handheld POS roll receipt with stacked item lines and compact totals.",
+    paperSpec: THERMAL_58_PAPER_SPEC,
+    headerVariant: "compact",
+    partyLayout: "minimal",
+    tableStyle: "lines",
+    density: "compact",
+    columns: [
+      { id: "description", label: "Item", visible: true, align: "left" },
+      {
+        id: "quantity",
+        label: "Qty",
+        visible: true,
+        width: "36px",
+        align: "right",
+      },
+      {
+        id: "amount",
+        label: "Amt",
+        visible: true,
+        width: "64px",
+        align: "right",
+      },
+    ],
+    showHsnSummary: false,
+    showBankDetails: false,
+    showUpiQr: true,
+    showSignature: false,
+    showTerms: false,
+    showNotes: true,
+    accentToken: "slate",
+  },
 };
 
 export function normalizeTemplateId(templateId?: string): CanonicalTemplateId {
   switch (templateId) {
+    case "thermal-pos-58mm":
+    case "thermal58":
+      return "thermal-pos-58mm";
     case "thermal-pos-80mm":
     case "thermal80":
     case "thermal":

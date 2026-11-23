@@ -1,7 +1,7 @@
 /**
  * Indisoftpro icon wrapper (ADR-006 / U6):
- *  - Stroke icons  → Hugeicons  (@hugeicons/react + @hugeicons/core-free-icons, Stroke Rounded style, strokeWidth 2)
- *  - Filled / duotone → Phosphor (@phosphor-icons/react, fill/duotone weights)
+ *  - UI chrome & stroke icons → 100% Hugeicons (@hugeicons/react + @hugeicons/core-free-icons, Stroke Rounded style, strokeWidth 2)
+ *  - Non-chrome filled / duotone illustrations → isolated in icons/fill.tsx & icons/duotone.tsx
  *
  * All icons MUST be imported from @indisoftpro/ui/components/ui/icons.
  * Direct imports from @hugeicons/* or @phosphor-icons/* are prohibited by lint rule M1.no-direct-icon-imports.
@@ -12,15 +12,17 @@
 
 import * as React from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
-import * as Phosphor from "@phosphor-icons/react";
 
 import {
   Activity,
   AlarmClockIcon as AlarmClockData,
+  AlertCircleIcon as AlertCircleData,
   Analytics01Icon as BarChartData,
+  ArrowDown01Icon as ArrowDownData,
   ArrowLeft02Icon as ArrowLeft2,
   ArrowLeftDoubleIcon as ArrowLeftDoubleData,
   ArrowRight02Icon as ArrowRight2,
+  ArrowUp01Icon as ArrowUpData,
   ArrowUpDownIcon as ArrowUpDownData,
   AttachmentIcon as PaperclipData,
   BankIcon as BankData,
@@ -28,6 +30,7 @@ import {
   Bold,
   BookOpen01Icon as BookOpenData,
   Boxes,
+  BulbIcon as BulbData,
   Building06Icon as BuildingData,
   CalculatorIcon as CalculatorData,
   Calendar,
@@ -35,6 +38,8 @@ import {
   ChartHistogramIcon as HistogramData,
   HistoryIcon as HistoryData,
   CheckIcon as CheckData,
+  CheckmarkCircle01Icon as CheckCircleData,
+  CheckmarkCircle02Icon as CheckCircle2Data,
   ChevronDoubleCloseIcon as ChevronsUpDownData,
   ChevronDown,
   ChevronLeft,
@@ -57,6 +62,7 @@ import {
   DeliveryTruck01Icon as TruckData,
   DiscountTag01Icon as TagData,
   Download01Icon as DownloadData,
+  DragDropVerticalIcon as GripVerticalData,
   Edit01Icon as EditData,
   EyeIcon as EyeData,
   FileText,
@@ -64,12 +70,13 @@ import {
   FlashIcon as FlashData,
   Heart,
   HelpCircleIcon as HelpCircleData,
-  Home04Icon as HomeData,
+  Home09Icon as HomeData,
   Info,
   Invoice01Icon as SalesInvoiceData,
   Invoice02Icon as SaleReturnData,
   Italic,
   Key01Icon as KeyData,
+  KeyboardIcon as KeyboardData,
   LayoutGrid,
   LifebuoyIcon as LifebuoyData,
   Link,
@@ -79,6 +86,7 @@ import {
   Logout05Icon as LogOut,
   Mail01Icon as MailData,
   MessageSquare,
+  Mic01Icon as MicData,
   Minus,
   MoneyReceive01Icon as MoneyInData,
   MoneySend01Icon as MoneyOutData,
@@ -108,6 +116,7 @@ import {
   ShoppingCart02Icon as ShoppingCartData,
   SlidersHorizontalIcon as SlidersData,
   SortByDown01Icon as SortData,
+  SparklesIcon as SparklesData,
   SquareArrowUpRightIcon as ExternalLinkData,
   Star,
   StartUp02Icon as RocketData,
@@ -137,15 +146,22 @@ import {
   Xls01Icon as XlsData,
 } from "@hugeicons/core-free-icons";
 
+export type IconProps = React.SVGAttributes<SVGElement> & {
+  size?: number | string;
+  weight?: "thin" | "light" | "regular" | "bold" | "fill" | "duotone";
+};
+
 function HugeIcon({
   icon,
   size = 20,
   className = "",
+  weight: _weight,
   ...props
 }: {
   icon: typeof Activity;
-  size?: number;
+  size?: number | string;
   className?: string;
+  weight?: "thin" | "light" | "regular" | "bold" | "fill" | "duotone";
   [key: string]: unknown;
 }) {
   return (
@@ -363,7 +379,7 @@ export const SearchIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={Search} data-icon-name="Search" {...props} />
 );
 export const SearchAIIcon = (props: React.SVGAttributes<SVGElement>) => (
-  <HugeIcon icon={AiSearch01Icon} data-icon-name="Search" {...props} />
+  <HugeIcon icon={AiSearch01Icon} data-icon-name="AiSearch01Icon" {...props} />
 );
 export const FilterIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={Filter} data-icon-name="Filter" {...props} />
@@ -402,19 +418,19 @@ export const CopyIcon = (props: React.SVGAttributes<SVGElement>) => (
 export const RocketIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={RocketData} data-icon-name="StartUp02Icon" {...props} />
 );
-export const TriangleAlertIcon = (props: React.SVGAttributes<SVGElement>) => (
+export const TriangleAlertIcon = (props: IconProps) => (
   <HugeIcon
     icon={TriangleAlertData}
     data-icon-name="TriangleAlertIcon"
     {...props}
   />
 );
-export const InfoIcon = (props: React.SVGAttributes<SVGElement>) => (
+export const InfoIcon = (props: IconProps) => (
   <HugeIcon icon={Info} data-icon-name="Info" {...props} />
 );
-export const MicIcon = (
-  props: React.ComponentProps<typeof Phosphor.Microphone>,
-) => <Phosphor.Microphone data-icon-name="Microphone" {...props} />;
+export const MicIcon = (props: IconProps) => (
+  <HugeIcon icon={MicData} data-icon-name="Mic01Icon" {...props} />
+);
 
 // UI chrome & helper icons
 export const ArrowLeftIcon = (props: React.SVGAttributes<SVGElement>) => (
@@ -447,8 +463,12 @@ export const ChevronUpIcon = (props: React.SVGAttributes<SVGElement>) => (
 export const CornerDownRightIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={CornerDownRightData} {...props} />
 );
-export const ArrowUpIcon = ChevronUpIcon;
-export const ArrowDownIcon = ChevronDownIcon;
+export const ArrowUpIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={ArrowUpData} data-icon-name="ArrowUp01Icon" {...props} />
+);
+export const ArrowDownIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={ArrowDownData} data-icon-name="ArrowDown01Icon" {...props} />
+);
 export const ChevronsUpDownIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon
     icon={ChevronsUpDownData}
@@ -605,27 +625,62 @@ export const GoogleIcon = (props: React.SVGAttributes<SVGElement>) => (
   </svg>
 );
 
-// Phosphor icons for filled/duotone styles
-export const CheckCircle2Icon = Phosphor.SealCheckIcon;
-export const CircleDashed2Icon = Phosphor.CircleDashedIcon;
-export const SparklesIcon = Phosphor.SparkleIcon;
-export const Loader2Icon = Phosphor.SpinnerIcon;
-export const LightbulbIcon = Phosphor.LightbulbIcon;
-export const StarFilledIcon = (
-  props: React.ComponentProps<typeof Phosphor.StarIcon>,
-) => <Phosphor.StarIcon weight="fill" data-icon-name="StarFilled" {...props} />;
-export const GripVerticalIcon = (
-  props: React.ComponentProps<typeof Phosphor.DotsSixVerticalIcon>,
-) => <Phosphor.DotsSixVerticalIcon data-icon-name="GripVertical" {...props} />;
-export const KeyboardIcon = (
-  props: React.ComponentProps<typeof Phosphor.KeyboardIcon>,
-) => <Phosphor.KeyboardIcon data-icon-name="Keyboard" {...props} />;
-export { PasteIcon as ClipboardIcon };
+// 100% Hugeicons equivalents for formerly Phosphor UI chrome exports
+export const CheckCircle2Icon = (props: IconProps) => (
+  <HugeIcon
+    icon={CheckCircle2Data}
+    data-icon-name="CheckmarkCircle02Icon"
+    {...props}
+  />
+);
+export const CircleDashed2Icon = (props: IconProps) => (
+  <CircleDashedIcon {...props} />
+);
+export const SparklesIcon = (props: IconProps) => (
+  <HugeIcon icon={SparklesData} data-icon-name="SparklesIcon" {...props} />
+);
+export const Loader2Icon = (props: IconProps) => <LoaderIcon {...props} />;
+export const LightbulbIcon = (props: IconProps) => (
+  <HugeIcon icon={BulbData} data-icon-name="BulbIcon" {...props} />
+);
+export const StarFilledIcon = (props: IconProps) => (
+  <HugeIcon
+    icon={Star}
+    data-icon-name="StarFilled"
+    fill="currentColor"
+    {...props}
+  />
+);
+export const GripVerticalIcon = (props: IconProps) => (
+  <HugeIcon
+    icon={GripVerticalData}
+    data-icon-name="DragDropVerticalIcon"
+    {...props}
+  />
+);
+export const KeyboardIcon = (props: IconProps) => (
+  <HugeIcon icon={KeyboardData} data-icon-name="KeyboardIcon" {...props} />
+);
+export const ClipboardIcon = PasteIcon;
 
-// Phosphor icons for toasts
-export const CheckCircleIcon = Phosphor.CheckCircleIcon;
-export const WarningCircleIcon = Phosphor.WarningCircleIcon;
-export const AlertTriangleIcon = Phosphor.WarningIcon;
+// Hugeicons status/toast icons
+export const CheckCircleIcon = (props: IconProps) => (
+  <HugeIcon
+    icon={CheckCircleData}
+    data-icon-name="CheckmarkCircle01Icon"
+    {...props}
+  />
+);
+export const WarningCircleIcon = (props: IconProps) => (
+  <HugeIcon
+    icon={AlertCircleData}
+    data-icon-name="AlertCircleIcon"
+    {...props}
+  />
+);
+export const AlertTriangleIcon = (props: IconProps) => (
+  <TriangleAlertIcon {...props} />
+);
 
 export const Stroke = {
   ArrowDown: ArrowDownIcon,
@@ -871,7 +926,7 @@ export const CONCEPT_ICONS: ConceptIconEntry[] = [
     id: "ask-ai",
     concept: "Ask AI",
     exportName: "SparklesIcon",
-    libraryIcon: "Phosphor.SparkleIcon",
+    libraryIcon: "SparklesIcon",
     group: "ai",
     Component: SparklesIcon,
   },
@@ -927,7 +982,7 @@ export const CONCEPT_ICONS: ConceptIconEntry[] = [
     id: "approved",
     concept: "Approved status",
     exportName: "CheckCircle2Icon",
-    libraryIcon: "Phosphor.SealCheckIcon",
+    libraryIcon: "CheckmarkCircle02Icon",
     group: "status",
     Component: CheckCircle2Icon,
   },
@@ -1228,3 +1283,104 @@ export const CONCEPT_ICONS: ConceptIconEntry[] = [
     Component: RocketIcon,
   },
 ];
+
+export const ENTITY_ICONS = {
+  home: HomeIcon,
+  dashboard: GaugeIcon,
+  salesInvoice: SalesIcon,
+  salesOrder: ShoppingCartIcon,
+  deliveryNote: TruckIcon,
+  creditNote: ReceiptIcon,
+  purchaseBill: PurchasesIcon,
+  purchaseOrder: ClipboardIcon,
+  goodsReceiptGrn: DeliveryBoxIcon,
+  debitNote: ReceiptIcon,
+  paymentReceived: MoneyInIcon,
+  paymentMade: MoneyOutIcon,
+  settleBills: RepeatIcon,
+  banking: LandmarkIcon,
+  parties: UsersIcon,
+  items: PackageIcon,
+  stockGodown: WarehouseIcon,
+  reports: BarChart3Icon,
+  billwiseAgeing: ClockIcon,
+  aiAssistant: SparklesIcon,
+  automation: ZapIcon,
+  allTransactions: BookOpenIcon,
+  chartOfAccounts: ListTreeIcon,
+  gstTax: TaxesIcon,
+  importData: UploadIcon,
+  costAllocation: ArrowUpDownIcon,
+  settings: SettingsIcon,
+  booksSettings: BookOpenIcon,
+  themeSettings: PaletteIcon,
+} as const;
+
+export const ACTION_ICONS = {
+  view: EyeIcon,
+  confirm: CheckIcon,
+  warning: TriangleAlertIcon,
+  search: SearchIcon,
+  searchAi: SearchAIIcon,
+  create: PlusIcon,
+  edit: EditIcon,
+  delete: TrashIcon,
+  print: PrinterIcon,
+  download: DownloadIcon,
+  upload: UploadIcon,
+  share: ShareIcon,
+  pin: PinIcon,
+  unpin: UnpinIcon,
+  dragHandle: GripVerticalIcon,
+} as const;
+
+export const NAV_ICONS = {
+  home: HomeIcon,
+  sales: SalesIcon,
+  purchases: PurchasesIcon,
+  banking: LandmarkIcon,
+  parties: UsersIcon,
+  items: PackageIcon,
+  stock: WarehouseIcon,
+  inventory: WarehouseIcon,
+  reports: BarChart3Icon,
+  automation: ZapIcon,
+  dashboard: GaugeIcon,
+  entries: BookOpenIcon,
+  accounts: ListTreeIcon,
+  gst: TaxesIcon,
+  imports: UploadIcon,
+  activity: ActivityIcon,
+  settings: SettingsIcon,
+  building: BuildingIcon,
+  books: BookOpenIcon,
+  printer: PrinterIcon,
+  message: MessageSquareIcon,
+  users: UsersIcon,
+  wallet: WalletIcon,
+  download: DownloadIcon,
+  sparkles: SparklesIcon,
+  sliders: SlidersIcon,
+  code: TerminalIcon,
+  plus: PlusIcon,
+  bell: BellIcon,
+  briefcase: BuildingIcon,
+  "file-text": FileTextIcon,
+  package: PackageIcon,
+  receipt: ReceiptIcon,
+  "credit-card": CreditCardIcon,
+  "arrow-left-right": ArrowUpDownIcon,
+  moon: PaletteIcon,
+  "panel-left": PanelLeftIcon,
+  "money-in": MoneyInIcon,
+  "money-out": MoneyOutIcon,
+  bill: ShoppingCartIcon,
+  store: StoreIcon,
+  clipboard: ClipboardIcon,
+  truck: TruckIcon,
+  table: TableIcon,
+  "delivery-box": DeliveryBoxIcon,
+  repeat: RepeatIcon,
+  clock: ClockIcon,
+} as const;
+

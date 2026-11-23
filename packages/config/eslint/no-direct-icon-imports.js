@@ -45,7 +45,7 @@ const rule = {
         const source = node.source.value;
 
         // Prohibited import patterns
-        if (source === "lucide-react") {
+        if (source === "lucide-react" || source === "hugeicons-react") {
           context.report({
             node,
             message: `Direct import from "${source}" is prohibited. Import icons from "@indisoftpro/ui/components/ui/icons" instead.`,

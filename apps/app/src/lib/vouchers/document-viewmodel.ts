@@ -12,6 +12,14 @@ const dbSql = createSql();
 
 export type LoadedVoucherDocument = VoucherDocumentViewModel & {
   upiQrDataUrl: string | null;
+  referenceNo?: string | null;
+  ledgerLines: Array<{
+    id: string;
+    accountName: string;
+    debit: string;
+    credit: string;
+    narration: string | null;
+  }>;
 };
 
 export { renderVoucherPdfBuffer };
@@ -158,6 +166,15 @@ export async function loadVoucherDocumentViewModel(params: {
 
     if (!comp) return null;
 
+    const accountNameById = new Map(accounts.map((a) => [a.id, a.name]));
+    const ledgerLines = lines.map((l) => ({
+      id: l.id,
+      accountName: accountNameById.get(l.accountId) ?? l.narration ?? "Ledger",
+      debit: new Decimal(l.debit || "0").toFixed(2),
+      credit: new Decimal(l.credit || "0").toFixed(2),
+      narration: l.narration ?? null,
+    }));
+
     const vm = buildVoucherDocumentViewModel({
       voucher,
       lines,
@@ -174,9 +191,15 @@ export async function loadVoucherDocumentViewModel(params: {
       ? accounts.find((a) => a.id === vm.party.accountId)
       : undefined;
 
-    if (!partyAcc) return vm;
+    if (!partyAcc) {
+      return {
+        ...vm,
+        referenceNo: voucher.referenceNo ?? null,
+        ledgerLines,
+      };
+    }
 
-    return buildVoucherDocumentViewModel({
+    const detailed = buildVoucherDocumentViewModel({
       voucher,
       lines,
       stockLines,
@@ -193,6 +216,11 @@ export async function loadVoucherDocumentViewModel(params: {
       eInvoice: eInv ?? null,
       settledAmount,
     });
+    return {
+      ...detailed,
+      referenceNo: voucher.referenceNo ?? null,
+      ledgerLines,
+    };
   });
 
   if (!data) return null;

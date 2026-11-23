@@ -31,7 +31,10 @@ function Insight({ block }: { block: InsightBlock }) {
 
   if (block.kind === "figures") {
     return (
-      <div className="rounded-lg bg-card p-4 shadow-(--p-shadow-100)">
+      <div
+        data-print-keep
+        className="rounded-lg bg-card p-4 shadow-(--p-shadow-100)"
+      >
         <p className="font-medium text-sm text-foreground mb-3">
           {block.caption}
         </p>
@@ -126,7 +129,11 @@ export function ReportDocument({
   const [isEditingTitle, setIsEditingTitle] = useState(false);
 
   return (
-    <article className="flex flex-col gap-5 max-w-5xl mx-auto w-full">
+    <article
+      data-print-root
+      data-print-paper="a4-portrait"
+      className="flex flex-col gap-5 max-w-5xl mx-auto w-full"
+    >
       <header className="flex flex-wrap items-baseline justify-between gap-3 border-b border-border/40 pb-4">
         <div className="min-w-0 flex-1">
           {isEditingTitle && !shared ? (

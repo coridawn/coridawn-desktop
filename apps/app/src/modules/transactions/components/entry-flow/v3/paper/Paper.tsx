@@ -70,13 +70,21 @@ function getTemplateFrameClasses(
   hasCustomAccent: boolean,
 ) {
   switch (canonical) {
+    case "thermal-pos-58mm":
+      return {
+        sheetClass:
+          "w-[276px] max-w-[276px] min-h-[420px] h-auto overflow-visible mx-auto tabular-nums rounded-sm shadow-(--p-shadow-paper)",
+        bodyClass: "px-3 py-4 flex flex-col gap-2.5",
+        showTopBar: false,
+        pageSizeRule: "thermal-58" as const,
+      };
     case "thermal-pos-80mm":
       return {
         sheetClass:
           "w-[380px] max-w-[380px] min-h-[560px] h-auto overflow-visible mx-auto tabular-nums rounded-sm shadow-(--p-shadow-paper)",
         bodyClass: "px-5 py-6 flex flex-col gap-3",
         showTopBar: false,
-        pageSizeRule: "thermal",
+        pageSizeRule: "thermal-80" as const,
       };
     case "classic-tally-gst":
       return {
@@ -86,7 +94,7 @@ function getTemplateFrameClasses(
         ),
         bodyClass: "p-6 flex flex-col gap-4",
         showTopBar: false,
-        pageSizeRule: "a4",
+        pageSizeRule: "a4-portrait" as const,
       };
     case "minimal-service-proforma":
       return {
@@ -94,7 +102,7 @@ function getTemplateFrameClasses(
           "w-[794px] min-h-[1123px] h-auto overflow-visible rounded-sm shadow-(--p-shadow-paper)",
         bodyClass: "px-12 py-11 flex flex-col gap-6",
         showTopBar: true,
-        pageSizeRule: "a4",
+        pageSizeRule: "a4-portrait" as const,
       };
     case "modern-gst-a4":
     default:
@@ -103,7 +111,7 @@ function getTemplateFrameClasses(
           "w-[794px] min-h-[1123px] h-auto overflow-visible rounded-sm shadow-(--p-shadow-paper)",
         bodyClass: "px-11 py-9 flex flex-col gap-5",
         showTopBar: true,
-        pageSizeRule: "a4",
+        pageSizeRule: "a4-portrait" as const,
       };
   }
 }
@@ -150,6 +158,8 @@ export function Paper({
   return (
     <article
       data-testid="voucher-paper"
+      data-print-root
+      data-print-paper={frame.pageSizeRule}
       data-template-id={canonicalTemplate}
       data-accent={customAccent?.color ?? builtInAccent}
       data-posted={isPosted ? "true" : "false"}

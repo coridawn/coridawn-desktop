@@ -1120,7 +1120,7 @@ export function PrimarySidebar({
                         />
                       }
                     >
-                      <PanelLeftIcon className="size-4.5" aria-hidden="true" />
+                      <PanelLeftIcon className="size-4" aria-hidden="true" />
                     </TooltipTrigger>
                     <TooltipPopup side="right" sideOffset={16}>
                       Expand sidebar{" "}
@@ -1160,7 +1160,7 @@ export function PrimarySidebar({
                         />
                       }
                     >
-                      <PanelLeftIcon className="size-4.5" aria-hidden="true" />
+                      <PanelLeftIcon className="size-4" aria-hidden="true" />
                     </TooltipTrigger>
                     <TooltipPopup side="right" sideOffset={16}>
                       Collapse sidebar{" "}

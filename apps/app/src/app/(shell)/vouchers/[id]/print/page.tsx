@@ -13,10 +13,11 @@ import {
   TableRow,
 } from "@indisoftpro/ui/components/ui/table";
 import {
-  PrinterIcon,
   ChevronLeftIcon,
   DownloadIcon,
 } from "@indisoftpro/ui/components/ui/icons";
+import { PrintTriggerButton } from "@/components/print/print-trigger-button";
+import { VoucherSlipPrint } from "@/components/print/voucher-slip-print";
 import { resolveTenant } from "@/lib/tenant-context";
 import { loadVoucherDocumentViewModel } from "@/lib/vouchers/document-viewmodel";
 
@@ -34,8 +35,7 @@ export default async function VoucherPrintPage({
   searchParams,
 }: PrintPageProps) {
   const { id } = await params;
-  const { format: rawFormat = "tax-invoice" } = await searchParams;
-  const format = rawFormat === "thermal" ? "thermal-80" : rawFormat;
+  const { format: rawFormat } = await searchParams;
 
   const tenantRes = await resolveTenant();
   if (!tenantRes.ok) notFound();
@@ -49,6 +49,31 @@ export default async function VoucherPrintPage({
 
   if (!vm) notFound();
 
+  const isNonItemAccountingVoucher =
+    vm.voucherType === "receipt" ||
+    vm.voucherType === "payment" ||
+    vm.voucherType === "contra" ||
+    vm.voucherType === "journal";
+  const defaultFormat =
+    vm.voucherType === "delivery_note"
+      ? "challan"
+      : isNonItemAccountingVoucher
+        ? "voucher"
+        : "tax-invoice";
+  const format =
+    rawFormat === "thermal"
+      ? "thermal-80"
+      : rawFormat ?? defaultFormat;
+
+  const docNumberLabel =
+    vm.voucherType === "credit_note"
+      ? "Credit Note No:"
+      : vm.voucherType === "debit_note"
+        ? "Debit Note No:"
+        : vm.voucherType === "purchase"
+          ? "Bill No:"
+          : "Invoice No:";
+
   const hasDiscount = !new Decimal(vm.totals.discountTotal).isZero();
   const hasCgst = !new Decimal(vm.totals.cgstTotal).isZero();
   const hasSgst = !new Decimal(vm.totals.sgstTotal).isZero();
@@ -60,7 +85,10 @@ export default async function VoucherPrintPage({
   return (
     <div className="min-h-screen bg-muted p-4 font-sans text-foreground print:bg-white print:p-0">
       {/* Print Controls Bar - Hidden on print */}
-      <div className="mx-auto mb-6 flex max-w-4xl items-center justify-between rounded-lg bg-card p-3 shadow-xs border border-border print:hidden">
+      <div
+        data-print-hide
+        className="mx-auto mb-6 flex max-w-4xl items-center justify-between rounded-lg bg-card p-3 shadow-xs border border-border print:hidden"
+      >
         <div className="flex items-center gap-2">
           <Button
             size="sm"
@@ -71,7 +99,7 @@ export default async function VoucherPrintPage({
             Back to entry
           </Button>
           <div className="h-4 w-px bg-border" />
-          <div className="flex items-center gap-1">
+          <div className="flex flex-wrap items-center gap-1">
             <Link
               href={`/vouchers/${id}/print?format=tax-invoice`}
               className={`rounded px-2.5 py-1 text-xs font-medium ${
@@ -83,6 +111,16 @@ export default async function VoucherPrintPage({
               Tax Invoice (A4)
             </Link>
             <Link
+              href={`/vouchers/${id}/print?format=voucher`}
+              className={`rounded px-2.5 py-1 text-xs font-medium ${
+                format === "voucher"
+                  ? "bg-primary text-primary-foreground"
+                  : "text-muted-foreground hover:bg-muted"
+              }`}
+            >
+              Voucher Slip
+            </Link>
+            <Link
               href={`/vouchers/${id}/print?format=thermal-80`}
               className={`rounded px-2.5 py-1 text-xs font-medium ${
                 format === "thermal-80"
@@ -91,6 +129,16 @@ export default async function VoucherPrintPage({
               }`}
             >
               Thermal 80mm
+            </Link>
+            <Link
+              href={`/vouchers/${id}/print?format=thermal-58`}
+              className={`rounded px-2.5 py-1 text-xs font-medium ${
+                format === "thermal-58"
+                  ? "bg-primary text-primary-foreground"
+                  : "text-muted-foreground hover:bg-muted"
+              }`}
+            >
+              Thermal 58mm
             </Link>
             <Link
               href={`/vouchers/${id}/print?format=challan`}
@@ -119,21 +167,17 @@ export default async function VoucherPrintPage({
             <DownloadIcon aria-hidden className="mr-1.5 size-4" />
             Download PDF
           </Button>
-          <Button
-            className="h-9"
-            data-primary-cta
-            size="sm"
-            render={<a href="javascript:window.print()" />}
-          >
-            <PrinterIcon aria-hidden className="mr-1.5 size-4" />
-            Print document
-          </Button>
+          <PrintTriggerButton className="h-9" primaryCta />
         </div>
       </div>
 
       {/* FORMAT 1: TAX INVOICE (A4) */}
       {format === "tax-invoice" && (
-        <article className="mx-auto max-w-[210mm] bg-white text-neutral-900 p-8 shadow-xs print:max-w-none print:p-0 print:shadow-none">
+        <article
+          data-print-root
+          data-print-paper="a4-portrait"
+          className="mx-auto max-w-[210mm] bg-white text-neutral-900 p-8 shadow-xs print:max-w-none print:p-0 print:shadow-none"
+        >
           {/* Header */}
           <div className="border-b-2 border-neutral-900 pb-4">
             <div className="flex items-start justify-between">
@@ -171,11 +215,17 @@ export default async function VoucherPrintPage({
                   {vm.documentTitle}
                 </div>
                 <div className="mt-2 text-xs">
-                  <span className="text-neutral-500">Invoice No:</span>{" "}
+                  <span className="text-neutral-500">{docNumberLabel}</span>{" "}
                   <span className="font-bold tabular-nums">
                     {vm.voucherNumber}
                   </span>
                 </div>
+                {vm.referenceNo && (
+                  <div className="text-xs">
+                    <span className="text-neutral-500">Original Ref:</span>{" "}
+                    <span className="font-semibold">{vm.referenceNo}</span>
+                  </div>
+                )}
                 <div className="text-xs">
                   <span className="text-neutral-500">Date:</span>{" "}
                   <span className="font-semibold tabular-nums">{vm.date}</span>
@@ -384,7 +434,10 @@ export default async function VoucherPrintPage({
           </div>
 
           {/* Real UPI QR (only when valid UPI ID exists & balance > 0) & Signatory */}
-          <div className="mt-8 flex items-end justify-between border-t border-neutral-300 pt-4 text-xs">
+          <div
+            data-print-keep
+            className="mt-8 flex items-end justify-between border-t border-neutral-300 pt-4 text-xs"
+          >
             <div>
               {vm.showUpiQr && vm.upiQrDataUrl ? (
                 <div
@@ -440,9 +493,17 @@ export default async function VoucherPrintPage({
         </article>
       )}
 
-      {/* FORMAT 2: THERMAL 80MM */}
-      {format === "thermal-80" && (
-        <article className="mx-auto w-[80mm] max-w-[80mm] bg-white text-neutral-900 p-4 tabular-nums text-xs leading-tight shadow-xs print:p-0 print:shadow-none">
+      {/* FORMAT 2: THERMAL 80MM / 58MM */}
+      {(format === "thermal-80" || format === "thermal-58") && (
+        <article
+          data-print-root
+          data-print-paper={format === "thermal-58" ? "thermal-58" : "thermal-80"}
+          className={`mx-auto ${
+            format === "thermal-58"
+              ? "w-[58mm] max-w-[58mm] p-2.5"
+              : "w-[80mm] max-w-[80mm] p-4"
+          } bg-white text-neutral-900 tabular-nums text-xs leading-tight shadow-xs print:p-0 print:shadow-none`}
+        >
           <div className="text-center">
             <p className="text-sm font-bold uppercase">
               {vm.company.legalName}
@@ -557,7 +618,11 @@ export default async function VoucherPrintPage({
 
       {/* FORMAT 3: DELIVERY CHALLAN */}
       {format === "challan" && (
-        <article className="mx-auto max-w-[210mm] bg-white text-neutral-900 p-8 shadow-xs print:max-w-none print:p-0 print:shadow-none">
+        <article
+          data-print-root
+          data-print-paper="a4-portrait"
+          className="mx-auto max-w-[210mm] bg-white text-neutral-900 p-8 shadow-xs print:max-w-none print:p-0 print:shadow-none"
+        >
           <div className="border-b-2 border-neutral-900 pb-4">
             <div className="flex items-start justify-between">
               <div>
@@ -670,6 +735,22 @@ export default async function VoucherPrintPage({
             </div>
           </div>
         </article>
+      )}
+
+      {/* FORMAT 4: ACCOUNTING VOUCHER SLIP (Payment / Receipt / Contra / Journal) */}
+      {format === "voucher" && (
+        <VoucherSlipPrint
+          company={vm.company}
+          documentTitle={vm.documentTitle}
+          voucherNumber={vm.voucherNumber}
+          date={vm.date}
+          partyName={vm.party.accountId ? vm.party.name : null}
+          reference={vm.referenceNo}
+          narration={vm.narration}
+          totalAmount={vm.totals.grandTotal}
+          amountInWords={vm.totals.amountInWords}
+          lines={vm.ledgerLines}
+        />
       )}
     </div>
   );

@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { systemClock } from "@indisoftpro/contracts";
 import { resolvePeriod } from "@indisoftpro/services";
 import { createPartyService } from "@indisoftpro/services/parties";
-import { ScaleIcon } from "@indisoftpro/ui/components/ui/icons";
+import { RepeatIcon } from "@indisoftpro/ui/components/ui/icons";
 import { SettlementWorkspace } from "@/components/billwise/settlement-workspace";
 import { SceneHeader } from "@/components/shell/scene-header";
 import { reportScope, resolveTenant } from "@/lib/tenant-context";
@@ -33,7 +33,7 @@ export default async function SettlePayablesPage() {
   return (
     <main className="flex flex-col gap-6 px-4 py-4 @3xl/main:px-6">
       <SceneHeader
-        icon={<ScaleIcon className="size-5 text-chart-2" aria-hidden="true" />}
+        icon={<RepeatIcon className="size-5 text-chart-1" aria-hidden="true" />}
         title="Settle supplier bills"
         description="Match open purchase bills against supplier advances, on-account payments, and debit notes."
       />

@@ -39,8 +39,9 @@ import { FramePanel } from "@indisoftpro/ui/components/ui/frame";
 import {
   CalendarIcon,
   DownloadIcon,
-  FileTextIcon,
+  PrinterIcon,
   SettingsIcon,
+  TaxesIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { Label } from "@indisoftpro/ui/components/ui/label";
 import {
@@ -722,15 +723,28 @@ export function GstWorkspace({
   };
 
   return (
-    <main className="flex flex-col gap-6 px-6 py-4">
+    <main
+      data-print-root
+      data-print-paper="a4-landscape"
+      className="flex flex-col gap-6 px-6 py-4"
+    >
       <SceneHeader
         description="Output GST, eligible Input Tax Credit, return preparation and e-invoicing for the selected return period."
         icon={
-          <FileTextIcon aria-hidden="true" className="size-5 text-chart-1" />
+          <TaxesIcon aria-hidden="true" className="size-5 text-chart-1" />
         }
         title="GST"
         actions={
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5 print:hidden">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => window.print()}
+            >
+              <PrinterIcon aria-hidden="true" className="size-3.5" />
+              Print
+            </Button>
             <Button
               variant="outline"
               size="sm"

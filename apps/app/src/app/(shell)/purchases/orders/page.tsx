@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { SceneHeader } from "@/components/shell/scene-header";
-import { FileTextIcon } from "@indisoftpro/ui/components/ui/icons";
+import { ClipboardIcon } from "@indisoftpro/ui/components/ui/icons";
 import { listPurchaseOrdersAction } from "../actions";
 import { PurchaseOrdersGrid } from "@/modules/procurement/purchase-orders-grid";
 
@@ -16,7 +16,7 @@ export default async function PurchaseOrdersPage() {
         title="Purchase orders"
         description="Approve supplier orders, track partial receipts, and prevent unapproved billing."
         icon={
-          <FileTextIcon aria-hidden="true" className="size-5 text-primary" />
+          <ClipboardIcon aria-hidden="true" className="size-5 text-chart-1" />
         }
       />
       <PurchaseOrdersGrid

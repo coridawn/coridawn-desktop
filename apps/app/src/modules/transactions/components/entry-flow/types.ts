@@ -21,6 +21,7 @@ export type SupplyCategory =
 export type CanonicalTemplateId =
   | "modern-gst-a4"
   | "thermal-pos-80mm"
+  | "thermal-pos-58mm"
   | "classic-tally-gst"
   | "minimal-service-proforma";
 
@@ -31,6 +32,7 @@ export type LayoutTemplateId =
   | "minimal"
   | "thermal"
   | "thermal80"
+  | "thermal58"
   | "detailed"
   | "retail";
 

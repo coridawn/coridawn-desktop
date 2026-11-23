@@ -41,7 +41,13 @@ import { cn } from "@indisoftpro/ui/lib/utils";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Checkbox } from "@indisoftpro/ui/components/ui/checkbox";
 import { Spinner } from "@indisoftpro/ui/components/ui/spinner";
-import { PlusIcon } from "@indisoftpro/ui/components/ui/icons";
+import {
+  ChevronDownIcon,
+  LoaderIcon,
+  PinIcon,
+  PlusIcon,
+  UnpinIcon,
+} from "@indisoftpro/ui/components/ui/icons";
 
 // Static spacing lookups; called once per cell, so they stay plain string
 // picks instead of runtime variant machinery.
@@ -2654,31 +2660,9 @@ function DataGridTableRowPin<TData extends object>({
       )}
     >
       {isPinned ? (
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          width="16"
-          height="16"
-          viewBox="0 0 24 24"
-          fill="currentColor"
-          stroke="none"
-        >
-          <path d="M16 2l4.585 4.586-2.122 2.121L17.05 7.293l-3.535 3.536 1.413 5.658-2.12 2.121-4.244-4.243L4.322 18.6l-1.414-1.41 4.242-4.244-4.243-4.243 2.122-2.121 5.656 1.414 3.536-3.536-1.414-1.414z" />
-        </svg>
+        <UnpinIcon aria-hidden="true" className="size-4" />
       ) : (
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          width="16"
-          height="16"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth="2"
-        >
-          <line x1="12" y1="17" x2="12" y2="22" />
-          <path d="M5 17h14v-1.76a2 2 0 00-1.11-1.79l-1.78-.9A2 2 0 0115 10.76V6h1a2 2 0 000-4H8a2 2 0 000 4h1v4.76a2 2 0 01-1.11 1.79l-1.78.9A2 2 0 005 15.24z" />
-        </svg>
+        <PinIcon aria-hidden="true" className="size-4" />
       )}
     </Button>
   );
@@ -2802,21 +2786,10 @@ function DataGridTableRowExpand<TData extends object>({
           )}
         >
           {children ?? (
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth="2"
+            <ChevronDownIcon
               aria-hidden="true"
-              className="transition-transform duration-200 in-aria-[expanded=false]:-rotate-90 rtl:in-aria-[expanded=false]:rotate-90"
-            >
-              <path d="m6 9 6 6 6-6" />
-            </svg>
+              className="size-4 transition-transform duration-200 in-aria-[expanded=false]:-rotate-90 rtl:in-aria-[expanded=false]:rotate-90"
+            />
           )}
         </Button>
       ) : (
@@ -2880,26 +2853,10 @@ function DataGridTableBodyRows<TData extends object>({
           className="p-8"
         >
           <div className="flex items-center justify-center">
-            <svg
-              className="text-muted-foreground mr-3 -ml-1 h-5 w-5 animate-spin"
-              xmlns="http://www.w3.org/2000/svg"
-              fill="none"
-              viewBox="0 0 24 24"
-            >
-              <circle
-                className="opacity-25"
-                cx="12"
-                cy="12"
-                r="10"
-                stroke="currentColor"
-                strokeWidth="4"
-              ></circle>
-              <path
-                className="opacity-75"
-                fill="currentColor"
-                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-              ></path>
-            </svg>
+            <LoaderIcon
+              aria-hidden="true"
+              className="text-muted-foreground mr-3 -ml-1 size-5 animate-spin"
+            />
             {props.loadingMessage || i18n.labels.loading}
           </div>
         </td>

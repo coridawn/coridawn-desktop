@@ -368,7 +368,7 @@ export function PartySection({
               onClick={() => setShowReference(true)}
               className="h-6 gap-1 rounded-full px-2 text-caption text-muted-foreground hover:text-foreground"
             >
-              <PlusIcon className="size-2.5" />
+              <PlusIcon className="size-3" />
               <span>Reference</span>
             </Button>
           )}
@@ -381,7 +381,7 @@ export function PartySection({
               onClick={() => setShowPoNumber(true)}
               className="h-6 gap-1 rounded-full px-2 text-caption text-muted-foreground hover:text-foreground"
             >
-              <PlusIcon className="size-2.5" />
+              <PlusIcon className="size-3" />
               <span>PO number</span>
             </Button>
           )}
@@ -394,7 +394,7 @@ export function PartySection({
               onClick={() => setShowShipping(true)}
               className="h-6 gap-1 rounded-full px-2 text-caption text-muted-foreground hover:text-foreground"
             >
-              <PlusIcon className="size-2.5" />
+              <PlusIcon className="size-3" />
               <span>Shipping address</span>
             </Button>
           )}

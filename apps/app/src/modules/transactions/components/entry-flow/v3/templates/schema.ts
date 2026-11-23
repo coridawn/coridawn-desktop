@@ -33,6 +33,7 @@ export const TemplateDefinitionSchema = z.object({
   id: z.enum([
     "modern-gst-a4",
     "thermal-pos-80mm",
+    "thermal-pos-58mm",
     "classic-tally-gst",
     "minimal-service-proforma",
     "classic",
@@ -41,6 +42,7 @@ export const TemplateDefinitionSchema = z.object({
     "minimal",
     "retail",
     "thermal80",
+    "thermal58",
     "thermal",
   ]),
   name: z.string().min(1),

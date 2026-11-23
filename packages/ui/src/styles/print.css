@@ -1,0 +1,181 @@
+/*
+ * Unified Print Engine (Domain 6 — P6-01..P6-09):
+ *  - Never hides [data-print-root] via ancestor rules inside AppFrame.
+ *  - Hides only explicit UI chrome ([data-print-hide], sidebars, FrameHeader, AI panel, .print:hidden).
+ *  - Named @page paper presets: a4-portrait, a4-landscape, thermal-80, thermal-58.
+ *  - Expands AppFrame, DataGrid, Table, and ScrollArea containers for multi-page print pagination.
+ *  - Repeats <thead> on every printed page (display: table-header-group).
+ *  - Forces light-paper semantic variables regardless of active dark theme.
+ */
+
+@page {
+  size: A4 portrait;
+  margin: 10mm;
+}
+
+@page a4-portrait {
+  size: A4 portrait;
+  margin: 10mm;
+}
+
+@page a4-landscape {
+  size: A4 landscape;
+  margin: 10mm;
+}
+
+@page thermal-80 {
+  size: 80mm auto;
+  margin: 2mm;
+}
+
+@page thermal-58 {
+  size: 58mm auto;
+  margin: 2mm;
+}
+
+@media print {
+  :root,
+  html,
+  body,
+  .dark,
+  [data-theme="dark"] {
+    --background: #ffffff !important;
+    --foreground: #09090b !important;
+    --card: #ffffff !important;
+    --card-foreground: #09090b !important;
+    --popover: #ffffff !important;
+    --popover-foreground: #09090b !important;
+    --muted: #f4f4f5 !important;
+    --muted-foreground: #52525b !important;
+    --border: #d4d4d8 !important;
+    --input: #d4d4d8 !important;
+    color-scheme: light !important;
+    print-color-adjust: exact !important;
+    -webkit-print-color-adjust: exact !important;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    color: #09090b !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  /* Explicit UI chrome removal — never hide [data-print-root] or its ancestors */
+  [data-print-hide],
+  .voucher-no-print,
+  aside,
+  nav[aria-label="Primary"],
+  nav[aria-label="Secondary"],
+  [data-slot="scroll-area-scrollbar"],
+  [data-slot="data-grid-scrollbar"] {
+    display: none !important;
+  }
+
+  /* Expand shell & scroll containers so multi-page documents paginate cleanly */
+  [data-slot="app-frame"],
+  [data-slot="app-frame-main"],
+  [data-slot="table-container"],
+  [data-slot="data-grid"],
+  [data-slot="data-grid-container"],
+  [data-slot="data-grid-scroll-area"],
+  [data-slot="scroll-area"],
+  [data-slot="scroll-area-viewport"],
+  [data-testid="voucher-desk-paper-stage"],
+  [data-testid="voucher-desk"] {
+    position: static !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    zoom: 1 !important;
+    transform: none !important;
+  }
+
+  /* Paper size routing via named @page rules */
+  [data-print-root] {
+    display: block !important;
+    visibility: visible !important;
+    position: static !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    color: #09090b !important;
+    box-shadow: none !important;
+  }
+
+  [data-print-paper="a4-portrait"] {
+    page: a4-portrait;
+    width: 100% !important;
+    max-width: 190mm !important;
+    margin: 0 auto !important;
+  }
+
+  [data-print-paper="a4-landscape"] {
+    page: a4-landscape;
+    width: 100% !important;
+    max-width: 277mm !important;
+    margin: 0 auto !important;
+  }
+
+  [data-print-paper="thermal-80"] {
+    page: thermal-80;
+    width: 76mm !important;
+    max-width: 76mm !important;
+    margin: 0 !important;
+  }
+
+  [data-print-paper="thermal-58"] {
+    page: thermal-58;
+    width: 54mm !important;
+    max-width: 54mm !important;
+    margin: 0 !important;
+  }
+
+  /* Legacy .voucher-a4-sheet compatibility without fixed-position clipping */
+  .voucher-a4-sheet {
+    position: static !important;
+    inset: auto !important;
+    width: 100% !important;
+    min-height: 0 !important;
+    max-width: none !important;
+    margin: 0 auto !important;
+    transform: none !important;
+    scale: 1 !important;
+    zoom: 1 !important;
+    box-shadow: none !important;
+    border: none !important;
+    border-radius: 0 !important;
+    background: #ffffff !important;
+    overflow: visible !important;
+  }
+
+  /* Table pagination & repeating headers */
+  table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+  }
+
+  thead {
+    display: table-header-group !important;
+    position: static !important;
+  }
+
+  tfoot {
+    display: table-footer-group !important;
+  }
+
+  tr,
+  [data-print-keep] {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+}

@@ -60,7 +60,7 @@ export function TemplateEditorSheet({
       >
         <SheetHeader className="pb-2 border-b border-border/70">
           <div className="flex items-center gap-2">
-            <SlidersIcon className="size-4.5 text-primary" />
+            <SlidersIcon className="size-4 text-primary" />
             <SheetTitle className="text-base font-semibold">
               Customize Template Style
             </SheetTitle>
