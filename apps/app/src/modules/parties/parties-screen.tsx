@@ -22,6 +22,8 @@ import type {
   PartySide,
 } from "@indisoftpro/services/parties";
 import { AccountGroupPicker } from "@/components/patterns/account-group-picker";
+import { EntityCombobox } from "@/components/patterns/entity-combobox";
+import { IndianStateCombobox } from "@/components/patterns/indian-state-combobox";
 import {
   ColumnManager,
   usePersistedTableColumns,
@@ -1908,12 +1910,13 @@ export function EditPartyDialog({
                 )}
               </div>
             </Row>
-            <Row label="State code" id="party-state-code">
-              <Input
+            <Row label="State / UT" id="party-state-code">
+              <IndianStateCombobox
                 id="party-state-code"
-                ai={aiAutofill.isAiField("stateCode")}
                 value={form.stateCode ?? ""}
-                onChange={(e) => set({ stateCode: e.target.value })}
+                allowClear
+                aiSuggested={aiAutofill.isAiField("stateCode")}
+                onValueChange={(code) => set({ stateCode: code })}
               />
             </Row>
             <Row label="Email" id="party-email">
@@ -2179,59 +2182,45 @@ export function EditPartyDialog({
               </Select>
             </Row>
             <Row label="Default TDS section">
-              <Select
-                items={[
-                  { value: "", label: "None" },
-                  ...TDS_TCS_RULES.filter(
-                    (r) => r.kind === "tds" && !r.isRepealed,
-                  ).map((r) => ({ value: r.code, label: r.label })),
-                ]}
+              <EntityCombobox
+                ariaLabel="Default TDS section"
+                options={TDS_TCS_RULES.filter(
+                  (r) => r.kind === "tds" && !r.isRepealed,
+                ).map((r) => ({
+                  id: r.code,
+                  label: r.label,
+                  keywords: `${r.code} ${r.label}`,
+                }))}
                 value={form.defaultTdsSection ?? ""}
                 onValueChange={(val) => set({ defaultTdsSection: val || null })}
-              >
-                <SelectTrigger
-                  ai={aiAutofill.isAiField("defaultTdsSection")}
-                  className="w-full"
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectPopup>
-                  <SelectItem value="">None</SelectItem>
-                  {TDS_TCS_RULES.filter(
-                    (r) => r.kind === "tds" && !r.isRepealed,
-                  ).map((r) => (
-                    <SelectItem key={r.code} value={r.code}>
-                      {r.label}
-                    </SelectItem>
-                  ))}
-                </SelectPopup>
-              </Select>
+                placeholder="None (no default TDS)"
+                searchPlaceholder="Search TDS section (e.g. 194C, 194J)…"
+                entityNoun="TDS section"
+                entityPlural="TDS sections"
+                allowClear
+                clearLabel="None"
+                aiSuggested={aiAutofill.isAiField("defaultTdsSection")}
+              />
             </Row>
             <Row label="Default TCS section">
-              <Select
-                items={[
-                  { value: "", label: "None" },
-                  ...TDS_TCS_RULES.filter(
-                    (r) => r.kind === "tcs" && !r.isRepealed,
-                  ).map((r) => ({ value: r.code, label: r.label })),
-                ]}
+              <EntityCombobox
+                ariaLabel="Default TCS section"
+                options={TDS_TCS_RULES.filter(
+                  (r) => r.kind === "tcs" && !r.isRepealed,
+                ).map((r) => ({
+                  id: r.code,
+                  label: r.label,
+                  keywords: `${r.code} ${r.label}`,
+                }))}
                 value={form.defaultTcsSection ?? ""}
                 onValueChange={(val) => set({ defaultTcsSection: val || null })}
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectPopup>
-                  <SelectItem value="">None</SelectItem>
-                  {TDS_TCS_RULES.filter(
-                    (r) => r.kind === "tcs" && !r.isRepealed,
-                  ).map((r) => (
-                    <SelectItem key={r.code} value={r.code}>
-                      {r.label}
-                    </SelectItem>
-                  ))}
-                </SelectPopup>
-              </Select>
+                placeholder="None (no default TCS)"
+                searchPlaceholder="Search TCS section (e.g. 206C)…"
+                entityNoun="TCS section"
+                entityPlural="TCS sections"
+                allowClear
+                clearLabel="None"
+              />
             </Row>
           </div>
           <div className="flex items-center justify-between gap-3 rounded-lg border border-border p-3">

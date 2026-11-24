@@ -15,6 +15,7 @@ import {
   CheckIcon,
   PlusIcon,
   SearchIcon,
+  XIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { cn } from "@indisoftpro/ui/lib/utils";
 
@@ -62,6 +63,7 @@ export interface EntityComboboxProps<TMeta = unknown> {
   loading?: boolean;
   disabled?: boolean;
   invalid?: boolean;
+  aiSuggested?: boolean;
   className?: string;
   popupClassName?: string;
 }
@@ -118,6 +120,7 @@ export function EntityCombobox<TMeta = unknown>({
   loading = false,
   disabled = false,
   invalid = false,
+  aiSuggested = false,
   className,
   popupClassName,
 }: EntityComboboxProps<TMeta>): React.ReactElement {
@@ -276,6 +279,14 @@ export function EntityCombobox<TMeta = unknown>({
 
   const listboxId = id ? `${id}-listbox` : "entity-combobox-listbox";
   const activeOption = flatItems[focusedIndex];
+  const activeOptionId = activeOption?.id;
+
+  React.useEffect(() => {
+    if (!open || !activeOptionId) return;
+    const el = document.getElementById(`${listboxId}-opt-${activeOptionId}`);
+    el?.scrollIntoView({ block: "nearest" });
+  }, [open, listboxId, activeOptionId]);
+
   const trimmedSearch = search.trim();
   const resolvedCreateLabel =
     trimmedSearch && onCreateNew
@@ -295,9 +306,11 @@ export function EntityCombobox<TMeta = unknown>({
             size="sm"
             aria-label={ariaLabel ?? placeholder}
             aria-invalid={invalid || undefined}
+            data-ai={aiSuggested ? "true" : undefined}
             disabled={disabled}
             className={cn(
               "w-full justify-between gap-2 font-normal text-left shadow-input hover:shadow-input-strong aria-invalid:shadow-input-critical",
+              aiSuggested && "bg-ai-field-bg shadow-input-ai",
               className,
             )}
           >
@@ -355,8 +368,23 @@ export function EntityCombobox<TMeta = unknown>({
               setFocusedIndex(0);
               setVisibleLimit(INITIAL_WINDOW);
             }}
-            className="border-0 bg-transparent px-0 shadow-none focus-visible:ring-0"
+            className="flex-1 border-0 bg-transparent px-0 shadow-none focus-visible:ring-0"
           />
+          {search && (
+            <Button
+              type="button"
+              variant="tertiary"
+              size="icon"
+              aria-label="Clear search"
+              onClick={() => {
+                setSearch("");
+                setFocusedIndex(0);
+                searchRef.current?.focus();
+              }}
+            >
+              <XIcon aria-hidden="true" className="size-3.5" />
+            </Button>
+          )}
         </div>
 
         <div

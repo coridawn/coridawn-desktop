@@ -54,10 +54,10 @@ import {
   WarehouseIcon,
   ZapIcon,
 } from "@indisoftpro/ui/components/ui/icons";
+import { IndianStateCombobox } from "@/components/patterns/indian-state-combobox";
 import {
   derivePanFromGstin,
   GST_STATE_MAP,
-  GST_STATES,
   validateGstin,
 } from "@indisoftpro/tax";
 import {
@@ -1100,27 +1100,14 @@ export function DualPathOnboardingWizard({
 
                 <div className="flex flex-col gap-1.5">
                   <Label htmlFor="onb-state">Indian State / UT *</Label>
-                  <Select
-                    items={GST_STATES.map((st) => ({
-                      value: st.code,
-                      label: `${st.name} (${st.code})`,
-                    }))}
+                  <IndianStateCombobox
+                    id="onb-state"
                     value={stateCode}
                     onValueChange={(v) => {
                       if (v) setStateCode(v);
                     }}
-                  >
-                    <SelectTrigger id="onb-state" className="w-full">
-                      <SelectValue placeholder="Select state / UT" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {GST_STATES.map((st) => (
-                        <SelectItem key={st.code} value={st.code}>
-                          {st.name} ({st.code})
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                    placeholder="Select state / UT"
+                  />
                 </div>
 
                 <div className="flex flex-col gap-1.5">
@@ -1931,27 +1918,14 @@ export function DualPathOnboardingWizard({
                     </div>
                     <div className="flex flex-col gap-1.5">
                       <Label htmlFor="erp-state">State / UT *</Label>
-                      <Select
-                        items={GST_STATES.map((st) => ({
-                          value: st.code,
-                          label: `${st.name} (${st.code})`,
-                        }))}
+                      <IndianStateCombobox
+                        id="erp-state"
                         value={stateCode || ""}
                         onValueChange={(v) => {
                           if (v) setStateCode(v);
                         }}
-                      >
-                        <SelectTrigger id="erp-state" className="w-full">
-                          <SelectValue placeholder="Select State / UT" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {GST_STATES.map((st) => (
-                            <SelectItem key={st.code} value={st.code}>
-                              {st.name} ({st.code})
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                        placeholder="Select State / UT"
+                      />
                     </div>
                     <div className="flex flex-col gap-1.5">
                       <Label htmlFor="erp-fy">Financial Year Start</Label>

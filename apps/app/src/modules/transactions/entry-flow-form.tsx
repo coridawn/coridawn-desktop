@@ -141,10 +141,10 @@ import { TemplatePickerDialog } from "./components/entry-flow/template-picker-di
 import { AiDescribeDialog } from "./components/entry-flow/ai-describe-dialog";
 import { ShortcutsDialog } from "./components/entry-flow/shortcuts-dialog";
 import { SendVoucherDialog } from "./components/entry-flow/send-voucher-dialog";
+import { IndianStateCombobox } from "@/components/patterns/indian-state-combobox";
 import {
   formatInr,
   formatStateLabel,
-  INDIAN_STATES,
   validateGstinChecksum,
 } from "./components/entry-flow/indian-states";
 import {
@@ -4241,27 +4241,14 @@ function CreatePartyDialog({
             </div>
             <div className="grid gap-1.5">
               <Label htmlFor="new-party-state">State (Place of Supply)</Label>
-              <Select
-                items={INDIAN_STATES.map((st) => ({
-                  value: st.code,
-                  label: `${st.code} — ${st.name}`,
-                }))}
+              <IndianStateCombobox
+                id="new-party-state"
                 value={stateCode}
                 onValueChange={(val) => {
                   if (val) setStateCode(val);
                 }}
-              >
-                <SelectTrigger id="new-party-state">
-                  <SelectValue placeholder="Select state" />
-                </SelectTrigger>
-                <SelectContent>
-                  {INDIAN_STATES.map((st) => (
-                    <SelectItem key={st.code} value={st.code}>
-                      {st.code} — {st.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                placeholder="Select state"
+              />
             </div>
           </div>
           <div className="grid gap-3 sm:grid-cols-3">

@@ -19,6 +19,8 @@ export interface GodownPickerProps {
   loading?: boolean;
   disabled?: boolean;
   invalid?: boolean;
+  aiSuggested?: boolean;
+  onCreateNew?: (initialText: string) => void;
   className?: string;
 }
 
@@ -32,6 +34,8 @@ export function GodownPicker({
   loading = false,
   disabled = false,
   invalid = false,
+  aiSuggested = false,
+  onCreateNew,
   className,
 }: GodownPickerProps): React.ReactElement {
   const options = React.useMemo<ComboboxOption<GodownOption>[]>(
@@ -57,10 +61,12 @@ export function GodownPicker({
       entityNoun="godown"
       entityPlural="godowns"
       recentsKey="godown"
+      onCreateNew={onCreateNew}
       allowClear={allowClear}
       loading={loading}
       disabled={disabled}
       invalid={invalid}
+      aiSuggested={aiSuggested}
       className={className}
     />
   );

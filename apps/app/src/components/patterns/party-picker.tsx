@@ -3,10 +3,8 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { createPartyAction } from "@/app/(shell)/vouchers/flow-actions";
-import {
-  INDIAN_STATES,
-  formatStateLabel,
-} from "@/modules/transactions/components/entry-flow/indian-states";
+import { formatStateLabel } from "@/modules/transactions/components/entry-flow/indian-states";
+import { IndianStateCombobox } from "./indian-state-combobox";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import {
   Dialog,
@@ -53,6 +51,7 @@ export interface PartyPickerProps {
   loading?: boolean;
   disabled?: boolean;
   invalid?: boolean;
+  aiSuggested?: boolean;
   className?: string;
 }
 
@@ -70,6 +69,7 @@ export function PartyPicker({
   loading = false,
   disabled = false,
   invalid = false,
+  aiSuggested = false,
   className,
 }: PartyPickerProps): React.ReactElement {
   const router = useRouter();
@@ -217,6 +217,7 @@ export function PartyPicker({
         loading={loading}
         disabled={disabled}
         invalid={invalid}
+        aiSuggested={aiSuggested}
         className={className}
       />
 
@@ -330,25 +331,11 @@ export function PartyPicker({
                   >
                     State / UT
                   </Label>
-                  <Select
-                    items={INDIAN_STATES.map((s) => ({
-                      value: s.code,
-                      label: `${s.name} (${s.code})`,
-                    }))}
+                  <IndianStateCombobox
+                    id="quick-party-state"
                     value={newStateCode}
-                    onValueChange={(v) => v && setNewStateCode(v)}
-                  >
-                    <SelectTrigger id="quick-party-state" size="sm">
-                      <SelectValue placeholder="Choose state" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {INDIAN_STATES.map((s) => (
-                        <SelectItem key={s.code} value={s.code}>
-                          {s.name} ({s.code})
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                    onValueChange={(code) => code && setNewStateCode(code)}
+                  />
                 </div>
               </div>
 

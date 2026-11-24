@@ -138,6 +138,7 @@ interface SharedCentrePickerProps {
   categoryId?: string | null;
   ariaLabel?: string;
   excludeIds?: Set<string>;
+  aiSuggested?: boolean;
 }
 
 function SharedCentrePicker({
@@ -156,6 +157,7 @@ function SharedCentrePicker({
   categoryId,
   ariaLabel,
   excludeIds,
+  aiSuggested = false,
 }: SharedCentrePickerProps) {
   const [open, setOpen] = React.useState(false);
   const [query, setQuery] = React.useState("");
@@ -300,13 +302,17 @@ function SharedCentrePicker({
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger
           disabled={disabled}
+          data-ai={aiSuggested ? "true" : undefined}
           aria-label={
             ariaLabel ??
             (dimension === "cost_centre"
               ? "Select cost centre"
               : "Select profit centre")
           }
-          className={selectTriggerVariants({ size })}
+          className={cn(
+            selectTriggerVariants({ size }),
+            aiSuggested && "bg-ai-field-bg shadow-input-ai",
+          )}
         >
           <span className="flex min-w-0 flex-1 items-center gap-1.5">
             <Icon

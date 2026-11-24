@@ -278,6 +278,7 @@ export function ComboboxSearch({
   className,
   showClear = true,
   placeholder = "Search…",
+  autoFocus = true,
   ...props
 }: Omit<ComboboxPrimitive.Input.Props, "size"> & {
   showClear?: boolean;
@@ -289,6 +290,7 @@ export function ComboboxSearch({
     >
       <SearchIcon className="pointer-events-none absolute start-3 size-4 text-muted-foreground" />
       <ComboboxPrimitive.Input
+        autoFocus={autoFocus}
         className={cn(
           "h-control-default w-full min-w-0 bg-transparent ps-9 pe-9 text-label text-foreground outline-none focus-visible:outline-none placeholder:text-text-disabled",
           className,

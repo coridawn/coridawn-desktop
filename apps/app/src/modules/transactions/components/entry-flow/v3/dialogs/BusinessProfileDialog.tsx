@@ -13,13 +13,6 @@ import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
 import { Label } from "@indisoftpro/ui/components/ui/label";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
-import {
   BuildingIcon,
   CheckIcon,
   CreditCardIcon,
@@ -28,6 +21,7 @@ import {
   UploadIcon,
   TrashIcon,
 } from "@indisoftpro/ui/components/ui/icons";
+import { IndianStateCombobox } from "@/components/patterns/indian-state-combobox";
 import { INDIAN_STATES } from "../../indian-states";
 import type { CompanyInvoiceProfile } from "../../types";
 import { saveCompanyInvoiceProfileAction } from "@/app/(shell)/vouchers/flow-actions";
@@ -465,40 +459,15 @@ export function BusinessProfileDialog({
                     <Label htmlFor="bp-state" className="text-xs font-medium">
                       State / Place of Supply
                     </Label>
-                    <Select
+                    <IndianStateCombobox
+                      id="bp-state"
                       value={stateCode}
+                      aiSuggested={bpAiFields.has("stateCode")}
                       onValueChange={(val) => {
                         markBpEdited("stateCode");
-                        setStateCode(val ?? "27");
+                        setStateCode(val || "27");
                       }}
-                    >
-                      <SelectTrigger
-                        id="bp-state"
-                        size="sm"
-                        ai={bpAiFields.has("stateCode")}
-                      >
-                        <SelectValue placeholder="Select state">
-                          {(() => {
-                            const matched = INDIAN_STATES.find(
-                              (s: { code: string; name: string }) =>
-                                s.code === stateCode,
-                            );
-                            return matched
-                              ? `${matched.code} — ${matched.name}`
-                              : stateCode;
-                          })()}
-                        </SelectValue>
-                      </SelectTrigger>
-                      <SelectContent className="max-h-56">
-                        {INDIAN_STATES.map(
-                          (s: { code: string; name: string }) => (
-                            <SelectItem key={s.code} value={s.code}>
-                              {s.code} — {s.name}
-                            </SelectItem>
-                          ),
-                        )}
-                      </SelectContent>
-                    </Select>
+                    />
                   </div>
 
                   <div className="space-y-1">

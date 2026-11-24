@@ -30,6 +30,7 @@ export interface ItemPickerProps {
   loading?: boolean;
   disabled?: boolean;
   invalid?: boolean;
+  aiSuggested?: boolean;
   className?: string;
 }
 
@@ -45,6 +46,7 @@ export function ItemPicker({
   loading = false,
   disabled = false,
   invalid = false,
+  aiSuggested = false,
   className,
 }: ItemPickerProps): React.ReactElement {
   const [optimisticItems, setOptimisticItems] = React.useState<
@@ -127,6 +129,7 @@ export function ItemPicker({
         loading={loading}
         disabled={disabled}
         invalid={invalid}
+        aiSuggested={aiSuggested}
         className={className}
       />
 

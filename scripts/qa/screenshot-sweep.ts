@@ -171,6 +171,7 @@ const VIEWPORTS = viewportArg
   ? ALL_VIEWPORTS.filter((v) => viewportArg.split(/[,\s]+/).includes(v.label))
   : ALL_VIEWPORTS.filter((v) => v.label !== "1280x800");
 const assertTableOverlap = process.argv.includes("--assert-table-overlap");
+const assertNoErrors = process.argv.includes("--assert-no-errors");
 const debugWidths = process.argv.includes("--debug-widths");
 
 const THEMES = ["light", "dark"] as const;
@@ -328,6 +329,7 @@ async function main() {
     : ALL_TARGETS;
 
   const sessionCookie = await createSweepSessionCookie();
+  const failures: string[] = [];
 
   try {
     await withSweepServer(async () => {
@@ -351,6 +353,16 @@ async function main() {
             ]);
 
             const page = await context.newPage();
+            let routePageErrors: string[] = [];
+            let routeConsoleErrors: string[] = [];
+            page.on("pageerror", (err) => {
+              routePageErrors.push(err instanceof Error ? err.message : String(err));
+            });
+            page.on("console", (msg) => {
+              if (msg.type() === "error") {
+                routeConsoleErrors.push(msg.text());
+              }
+            });
             await page.addInitScript((t) => {
               try {
                 localStorage.setItem("indisoftpro-theme", t);
@@ -362,6 +374,8 @@ async function main() {
 
             for (const target of targets) {
               const url = `${APP_URL}${target.path}`;
+              routePageErrors = [];
+              routeConsoleErrors = [];
               try {
                 const res = await page.goto(url, {
                   waitUntil: "domcontentloaded",
@@ -530,10 +544,56 @@ async function main() {
                     );
                   }
                 }
+                if (assertNoErrors) {
+                  const status = res?.status() ?? 0;
+                  const overlayText = await page.evaluate(() => {
+                    const nextErr = document.querySelector("#__next-error__");
+                    if (nextErr?.textContent?.trim()) {
+                      return nextErr.textContent.trim().slice(0, 200);
+                    }
+                    const portals = Array.from(
+                      document.querySelectorAll("nextjs-portal"),
+                    );
+                    for (const portal of portals) {
+                      const srText = portal.shadowRoot?.textContent?.trim();
+                      if (
+                        srText &&
+                        /error|exception|unhandled|hydration/i.test(srText)
+                      ) {
+                        return srText.slice(0, 200);
+                      }
+                    }
+                    return null;
+                  });
+                  const errReasons: string[] = [];
+                  if (status === 0 || status >= 400) {
+                    errReasons.push(`HTTP ${status}`);
+                  }
+                  if (overlayText) {
+                    errReasons.push(`Next overlay: ${overlayText}`);
+                  }
+                  if (routePageErrors.length > 0) {
+                    errReasons.push(
+                      `pageerror(${routePageErrors.length}): ${routePageErrors[0]?.slice(0, 200)}`,
+                    );
+                  }
+                  if (routeConsoleErrors.length > 0) {
+                    errReasons.push(
+                      `console.error(${routeConsoleErrors.length}): ${routeConsoleErrors[0]?.slice(0, 200)}`,
+                    );
+                  }
+                  if (errReasons.length > 0) {
+                    throw new Error(
+                      `Runtime errors on ${target.slug} (${theme} ${vp.label}): ${errReasons.join(" | ")}`,
+                    );
+                  }
+                }
               } catch (err) {
+                const msg = err instanceof Error ? err.message : String(err);
+                failures.push(msg);
                 console.error(
                   `[sweep:${phase}] FAILED ${target.slug} (${theme} ${vp.label}):`,
-                  err instanceof Error ? err.message : String(err),
+                  msg,
                 );
               }
             }
@@ -547,6 +607,11 @@ async function main() {
     });
   } finally {
     await cleanupSweepSession(sessionCookie.sessionId);
+  }
+  if (failures.length > 0 && (assertNoErrors || assertTableOverlap)) {
+    throw new Error(
+      `[sweep:${phase}] ${failures.length} route failure(s):\n${failures.join("\n")}`,
+    );
   }
 }
 

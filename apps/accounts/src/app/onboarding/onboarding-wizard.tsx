@@ -269,13 +269,18 @@ export function OnboardingWizard() {
     difference: string;
     differenceType: string;
   } | null>(null);
+  const userInteractedRef = React.useRef(false);
 
   React.useEffect(() => {
+    const controller = new AbortController();
     async function loadDraft() {
       try {
-        const res = await fetch("/api/onboarding/draft");
-        if (res.ok) {
+        const res = await fetch("/api/onboarding/draft", {
+          signal: controller.signal,
+        });
+        if (res.ok && !userInteractedRef.current) {
           const json = await res.json();
+          if (userInteractedRef.current) return;
           const d = json.onboardingState?.data ?? json.draft?.data;
           if (d) {
             if (
@@ -327,6 +332,9 @@ export function OnboardingWizard() {
       }
     }
     void loadDraft();
+    return () => {
+      controller.abort();
+    };
   }, []);
 
   const buildDraftPayload = React.useCallback(
@@ -401,6 +409,7 @@ export function OnboardingWizard() {
   }, [step, buildDraftPayload]);
 
   const toggleIndustry = (id: string) => {
+    userInteractedRef.current = true;
     setSelectedIndustries((prev) =>
       prev.includes(id)
         ? prev.length > 1
@@ -411,6 +420,7 @@ export function OnboardingWizard() {
   };
 
   const toggleGoal = (id: string) => {
+    userInteractedRef.current = true;
     setSelectedGoals((prev) =>
       prev.includes(id) ? prev.filter((g) => g !== id) : [...prev, id],
     );
@@ -429,6 +439,7 @@ export function OnboardingWizard() {
   };
 
   const handleNext = () => {
+    userInteractedRef.current = true;
     setError(null);
     if (step === 2) {
       if (!legalName.trim()) {
@@ -462,6 +473,7 @@ export function OnboardingWizard() {
   };
 
   const handleBack = () => {
+    userInteractedRef.current = true;
     setError(null);
     if (step > 0 && !submitting) {
       const prevStep = step - 1;

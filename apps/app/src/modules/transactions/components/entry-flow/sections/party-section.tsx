@@ -26,7 +26,8 @@ import {
 } from "@indisoftpro/ui/components/ui/select";
 import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
 import { DateField } from "@indisoftpro/ui/components/patterns/date-field";
-import { formatInr, formatStateLabel, INDIAN_STATES } from "../indian-states";
+import { IndianStateCombobox } from "@/components/patterns/indian-state-combobox";
+import { formatInr, formatStateLabel } from "../indian-states";
 import type { SupplyCategory } from "../types";
 
 export interface PartySectionProps {
@@ -334,27 +335,14 @@ export function PartySection({
           </Button>
 
           {showChangeSupply && (
-            <Select
-              items={INDIAN_STATES.map((s) => ({
-                value: s.code,
-                label: `${s.code} — ${s.name}`,
-              }))}
+            <IndianStateCombobox
               value={placeOfSupplyStateCode}
-              onValueChange={(val: string | null) => {
+              onValueChange={(val) => {
                 if (val) onPlaceOfSupplyChange(val);
               }}
-            >
-              <SelectTrigger size="sm" className="w-44 print:hidden">
-                <SelectValue placeholder="Select state" />
-              </SelectTrigger>
-              <SelectContent className="max-h-48">
-                {INDIAN_STATES.map((s) => (
-                  <SelectItem key={s.code} value={s.code}>
-                    {s.code} — {s.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+              placeholder="Select state"
+              className="w-44 print:hidden"
+            />
           )}
         </div>
 

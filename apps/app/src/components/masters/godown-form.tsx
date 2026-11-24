@@ -7,18 +7,11 @@ import {
   godownFormSchema,
   type GodownFormValues,
 } from "@indisoftpro/validation/masters";
-import { INDIAN_STATES } from "@/modules/transactions/components/entry-flow/indian-states";
+import { IndianStateCombobox } from "@/components/patterns/indian-state-combobox";
 import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
-import {
-  Select,
-  SelectItem,
-  SelectPopup,
-  SelectTrigger,
-  SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
 import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
 
 export interface GodownFormProps {
@@ -30,8 +23,6 @@ export interface GodownFormProps {
   onSubmit: (values: GodownFormValues) => Promise<void> | void;
   onCancel?: () => void;
 }
-
-const NONE_STATE = "__none__";
 
 export function GodownForm({
   initial,
@@ -136,28 +127,19 @@ export function GodownForm({
 
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="godown-state">State / UT</Label>
-          <Select
+          <IndianStateCombobox
+            id="godown-state"
+            allowClear
             disabled={saving}
-            value={values.stateCode ?? NONE_STATE}
-            onValueChange={(val) =>
+            value={values.stateCode ?? ""}
+            onValueChange={(code) =>
               setValues({
                 ...values,
-                stateCode: !val || val === NONE_STATE ? null : val,
+                stateCode: code || null,
               })
             }
-          >
-            <SelectTrigger id="godown-state">
-              <SelectValue placeholder="Same as company" />
-            </SelectTrigger>
-            <SelectPopup>
-              <SelectItem value={NONE_STATE}>Not specified</SelectItem>
-              {INDIAN_STATES.map((st) => (
-                <SelectItem key={st.code} value={st.code}>
-                  {st.code} — {st.name}
-                </SelectItem>
-              ))}
-            </SelectPopup>
-          </Select>
+            placeholder="Same as company"
+          />
           {fieldErrors.stateCode && (
             <span className="text-xs text-destructive">
               {fieldErrors.stateCode}

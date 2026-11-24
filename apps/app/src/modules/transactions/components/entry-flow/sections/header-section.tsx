@@ -21,21 +21,14 @@ import {
 } from "@indisoftpro/ui/components/ui/icons";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
 import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
 import {
   checkVoucherNumberAction,
   saveCompanyInvoiceProfileAction,
 } from "@/app/(shell)/vouchers/flow-actions";
+import { IndianStateCombobox } from "@/components/patterns/indian-state-combobox";
 import {
   formatStateLabel,
-  INDIAN_STATES,
   validateGstinChecksum,
 } from "../indian-states";
 import {
@@ -415,32 +408,15 @@ export function HeaderSection({
 
               <div className="space-y-1">
                 <Label htmlFor="biz-state">State / UT</Label>
-                <Select
-                  items={INDIAN_STATES.map((s) => ({
-                    value: s.code,
-                    label: `${s.code} — ${s.name}`,
-                  }))}
+                <IndianStateCombobox
+                  id="biz-state"
                   value={draftState}
-                  onValueChange={(val: string | null) => {
+                  aiSuggested={profileAiFields.has("stateCode")}
+                  onValueChange={(val) => {
                     markProfileEdited("stateCode");
-                    setDraftState(val ?? "");
+                    setDraftState(val);
                   }}
-                >
-                  <SelectTrigger
-                    id="biz-state"
-                    ai={profileAiFields.has("stateCode")}
-                    className="w-full text-xs"
-                  >
-                    <SelectValue placeholder="Select state" />
-                  </SelectTrigger>
-                  <SelectContent className="max-h-56">
-                    {INDIAN_STATES.map((s) => (
-                      <SelectItem key={s.code} value={s.code}>
-                        {s.code} — {s.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                />
               </div>
             </div>
 

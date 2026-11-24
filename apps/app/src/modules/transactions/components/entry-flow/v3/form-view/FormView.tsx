@@ -50,7 +50,8 @@ import {
   SelectValue,
 } from "@indisoftpro/ui/components/ui/select";
 import { cn } from "@indisoftpro/ui/lib/utils";
-import { formatInr, INDIAN_STATES } from "../../indian-states";
+import { IndianStateCombobox } from "@/components/patterns/indian-state-combobox";
+import { formatInr } from "../../indian-states";
 import { DateField } from "@indisoftpro/ui/components/patterns/date-field";
 import type { VoucherBlueprint } from "../blueprints/types";
 import type { TaxRateOption } from "../../types";
@@ -470,38 +471,14 @@ export function FormView({
                     <label className="text-xs font-medium text-muted-foreground shrink-0">
                       PoS:
                     </label>
-                    <Select
+                    <IndianStateCombobox
                       value={placeOfSupplyStateCode || companyStateCode}
                       onValueChange={(val) => {
                         if (val) onPlaceOfSupplyChange(val);
                       }}
-                    >
-                      <SelectTrigger
-                        size="sm"
-                        className="w-full"
-                        aria-label="Place of Supply"
-                      >
-                        <SelectValue placeholder="Place of Supply">
-                          {(() => {
-                            const code =
-                              placeOfSupplyStateCode || companyStateCode;
-                            const matched = INDIAN_STATES.find(
-                              (s) => s.code === code,
-                            );
-                            return matched
-                              ? `${matched.code} — ${matched.name}`
-                              : code;
-                          })()}
-                        </SelectValue>
-                      </SelectTrigger>
-                      <SelectContent>
-                        {INDIAN_STATES.map((s) => (
-                          <SelectItem key={s.code} value={s.code}>
-                            {s.code} - {s.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                      placeholder="Place of Supply"
+                      className="w-full"
+                    />
                   </div>
                   <span className="text-caption text-muted-foreground">
                     This decides if GST splits into CGST+SGST or IGST.
