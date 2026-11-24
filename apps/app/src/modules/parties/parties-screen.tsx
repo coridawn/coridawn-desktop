@@ -85,7 +85,6 @@ import {
 import {
   createPartyAction,
   importPartiesAction,
-  lookupPartyBankIfscAction,
   mergePartiesAction,
   previewPartiesAction,
   savePartyAction,
@@ -99,6 +98,10 @@ import {
   normalizeGstinInput,
   useGstinAutofill,
 } from "@/hooks/use-gstin-autofill";
+import {
+  normalizeIfscInput,
+  useIfscAutofill,
+} from "@/hooks/use-ifsc-autofill";
 import { bulkVerifyPartyGstinsAction } from "@/app/(shell)/gst/actions";
 import {
   Alert,
@@ -1364,7 +1367,6 @@ export function EditPartyDialog({
   } | null>(null);
   const [udyamVerifyBusy, setUdyamVerifyBusy] = useState(false);
   const [udyamNote, setUdyamNote] = useState<string | null>(null);
-  const [ifscBusy, setIfscBusy] = useState(false);
   const [bankVerifyBusy, setBankVerifyBusy] = useState(false);
   const [bankVerifyNote, setBankVerifyNote] = useState<{
     text: string;
@@ -1423,7 +1425,7 @@ export function EditPartyDialog({
         };
         fillEmpty("pan", res.pan);
         fillEmpty("stateCode", res.stateCode);
-        fillEmpty("name", res.tradeName ?? res.legalName);
+        fillEmpty("name", res.displayTradeName || res.tradeName || res.displayLegalName || res.legalName);
         fillEmpty("address", res.address);
         return next;
       });
@@ -1438,10 +1440,43 @@ export function EditPartyDialog({
       setGstinLookupNote(
         res.isMock
           ? `Sandbox Mock: ${res.entityType ?? "Verified"} (${res.stateName ?? ""})`
-          : res.requiresManualEntry
-            ? `Mod-36 & PAN derived (${res.entityType ?? "Verified"}). Enter business legal name manually or connect GSP.`
-            : `${res.status}${res.taxpayerType ? ` · ${res.taxpayerType}` : ""}${res.constitution ? ` · ${res.constitution}` : ""}: ${res.legalName ?? res.stateName ?? ""}`,
+          : res.providerNotice
+            ? res.providerNotice
+            : res.requiresManualEntry
+              ? `Mod-36 & PAN derived (${res.entityType ?? "Verified"}). Enter business legal name manually or connect GSP.`
+              : `${res.status}${res.taxpayerType ? ` · ${res.taxpayerType}` : ""}${res.constitution ? ` · ${res.constitution}` : ""}: ${res.displayLegalName ?? res.legalName ?? res.stateName ?? ""}`,
       );
+    },
+  });
+
+  const ifscAutofill = useIfscAutofill({
+    value: form.bankIfsc ?? "",
+    disabled: !open,
+    onResolved: (res) => {
+      const appliedKeys: string[] = [];
+      setForm((prev) => {
+        const next = { ...prev, bankIfsc: res.ifsc };
+        const fill = (key: "bankName" | "bankBranch", val: string) => {
+          const cur = prev[key] ?? "";
+          if (
+            val &&
+            !aiAutofill.manuallyEdited.has(key) &&
+            (!cur.trim() || aiAutofill.isAiField(key))
+          ) {
+            next[key] = val;
+            appliedKeys.push(key);
+          }
+        };
+        fill("bankName", res.bank);
+        fill(
+          "bankBranch",
+          [res.branch, res.city].filter(Boolean).join(", "),
+        );
+        return next;
+      });
+      if (appliedKeys.length > 0) {
+        aiAutofill.markAiApplied(appliedKeys);
+      }
     },
   });
 
@@ -1558,28 +1593,6 @@ export function EditPartyDialog({
       setUdyamNote(res.data.note);
     } finally {
       setUdyamVerifyBusy(false);
-    }
-  }
-
-  async function lookupIfscLive() {
-    const value = (form.bankIfsc ?? "").trim().toUpperCase();
-    if (value.length !== 11 || ifscBusy) return;
-    setError(null);
-    setIfscBusy(true);
-    try {
-      const res = await lookupPartyBankIfscAction({ ifsc: value });
-      if (!res.ok) {
-        setError(res.error);
-        return;
-      }
-      setForm((prev) => ({
-        ...prev,
-        bankIfsc: res.data.ifsc,
-        bankName: res.data.bank || prev.bankName,
-        bankBranch: `${res.data.branch}, ${res.data.city}`,
-      }));
-    } finally {
-      setIfscBusy(false);
     }
   }
 
@@ -1963,6 +1976,7 @@ export function EditPartyDialog({
             <Row label="Bank name" id="party-bank-name">
               <Input
                 id="party-bank-name"
+                ai={aiAutofill.isAiField("bankName")}
                 value={form.bankName ?? ""}
                 onChange={(e) => set({ bankName: e.target.value })}
               />
@@ -2005,28 +2019,18 @@ export function EditPartyDialog({
             </Row>
             <Row label="IFSC" id="party-ifsc">
               <div className="flex flex-col gap-1 w-full">
-                <div className="flex gap-2">
-                  <Input
-                    id="party-ifsc"
-                    maxLength={11}
-                    value={form.bankIfsc ?? ""}
-                    onChange={(e) =>
-                      set({ bankIfsc: e.target.value.toUpperCase() })
-                    }
-                  />
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="secondary"
-                    disabled={
-                      ifscBusy || (form.bankIfsc ?? "").trim().length !== 11
-                    }
-                    onClick={lookupIfscLive}
-                    loading={ifscBusy}
-                  >
-                    Lookup
-                  </Button>
-                </div>
+                <Input
+                  id="party-ifsc"
+                  maxLength={11}
+                  loading={ifscAutofill.loading}
+                  invalid={ifscAutofill.validFormat === false}
+                  value={form.bankIfsc ?? ""}
+                  onChange={(e) =>
+                    set({ bankIfsc: normalizeIfscInput(e.target.value) })
+                  }
+                  placeholder="e.g. HDFC0000001"
+                  className="uppercase tabular-nums"
+                />
                 {form.bankBranch && (
                   <p className="text-xs text-muted-foreground">
                     {form.bankBranch}

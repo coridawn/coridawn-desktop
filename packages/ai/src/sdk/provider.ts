@@ -88,20 +88,20 @@ export function getIndiModelConfig(
   const privateKey = (env.GOOGLE_PRIVATE_KEY ?? "").trim();
   const nvidiaKey = (env.NVIDIA_API_KEY ?? "").trim();
 
-  const fastModel = (env.INDI_MODEL_FAST ?? "gemini-3-flash-preview").trim();
-  const smartModel = (env.INDI_MODEL_SMART ?? "gemini-3.1-pro-preview").trim();
+  const fastModel = (env.INDI_MODEL_FAST ?? "gemini-3.5-flash-lite").trim();
+  const smartModel = (env.INDI_MODEL_SMART ?? "gemini-4-hydrogen").trim();
   const fallbackModel = (
-    env.INDI_MODEL_FALLBACK ?? "nvidia/nemotron-3.5-bolt-e4b"
+    env.INDI_MODEL_FALLBACK ?? "nvidia/nemotron-3.5-super-vl:free"
   ).trim();
   const embeddingModel = (
-    env.INDI_EMBEDDING_MODEL ?? "text-embedding-005"
+    env.INDI_EMBEDDING_MODEL ?? "gemini-embedding-2"
   ).trim();
 
-  // Gemini 3 preview endpoints live at location=global on indisoftpro-erp; embeddings use asia-south1 (Mumbai)
+  // Gemini 3/4 endpoints live at location=global on indisoftpro-erp; embeddings use asia-south1 (Mumbai)
   const configuredLoc = (env.GOOGLE_VERTEX_LOCATION ?? "asia-south1").trim();
   const chatLocation =
     env.INDI_VERTEX_CHAT_LOCATION?.trim() ||
-    (/gemini-3/i.test(fastModel) ? "global" : configuredLoc || "asia-south1");
+    (/gemini-[34]/i.test(fastModel) ? "global" : configuredLoc || "asia-south1");
   const embeddingLocation =
     env.INDI_VERTEX_EMBEDDING_LOCATION?.trim() || "asia-south1";
 

@@ -11,6 +11,7 @@ import {
   normalizeGstinInput,
   useGstinAutofill,
 } from "@/hooks/use-gstin-autofill";
+import { usePincodeAutofill } from "@/hooks/use-pincode-autofill";
 import { useTable, type ColumnDef } from "@tanstack/react-table";
 import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
@@ -225,8 +226,18 @@ export function ProfileSettingsPanel({
           nextAi.add(field);
         }
       };
-      applyIfEmpty("legalName", legalName, d.legalName, setLegalName);
-      applyIfEmpty("tradeName", tradeName, d.tradeName, setTradeName);
+      applyIfEmpty(
+        "legalName",
+        legalName,
+        d.displayLegalName || d.legalName,
+        setLegalName,
+      );
+      applyIfEmpty(
+        "tradeName",
+        tradeName,
+        d.displayTradeName || d.tradeName,
+        setTradeName,
+      );
       applyIfEmpty("address", address, d.address, setAddress);
       applyIfEmpty("city", city, d.city, setCity);
       applyIfEmpty("pincode", pincode, d.pincode, setPincode);
@@ -241,8 +252,26 @@ export function ProfileSettingsPanel({
       });
       setStatus({
         type: "ok",
-        text: `Verified GSTN details (${d.status}). Review and save changes.`,
+        text: d.providerNotice
+          ? d.providerNotice
+          : `Verified GSTN details (${d.status}). Review and save changes.`,
       });
+    },
+  });
+
+  const pinAutofill = usePincodeAutofill({
+    value: pincode,
+    disabled: !bundle.canManage,
+    skipInitial: Boolean(bundle.company.pincode?.trim()),
+    onResolved: (pinRes) => {
+      if (
+        pinRes.city &&
+        !manuallyEditedRef.current.has("city") &&
+        (!city.trim() || aiFields.has("city"))
+      ) {
+        setCity(pinRes.city);
+        setAiFields((prev) => new Set(prev).add("city"));
+      }
     },
   });
 
@@ -520,6 +549,7 @@ export function ProfileSettingsPanel({
               id="company-pincode"
               value={pincode}
               maxLength={6}
+              loading={pinAutofill.loading}
               ai={aiFields.has("pincode")}
               onChange={(e) => {
                 markEdited("pincode");

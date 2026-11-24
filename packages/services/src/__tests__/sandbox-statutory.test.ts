@@ -309,7 +309,7 @@ describe("Sandbox.co.in Statutory Verification, Caching, RLS & Guardrails", () =
           },
         });
       }
-      if (path === "/bank/HDFC0000001") {
+      if (String(input).startsWith("https://ifsc.razorpay.com/HDFC0000001")) {
         return jsonResponse({
           IFSC: "HDFC0000001",
           BANK: "HDFC Bank",

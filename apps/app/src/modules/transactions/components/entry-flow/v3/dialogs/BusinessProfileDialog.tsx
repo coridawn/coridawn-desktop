@@ -29,6 +29,10 @@ import {
   normalizeGstinInput,
   useGstinAutofill,
 } from "@/hooks/use-gstin-autofill";
+import {
+  normalizeIfscInput,
+  useIfscAutofill,
+} from "@/hooks/use-ifsc-autofill";
 import { DigitalSignatureDialog } from "./DigitalSignatureDialog";
 
 export interface BusinessProfileDialogProps {
@@ -37,22 +41,6 @@ export interface BusinessProfileDialogProps {
   profile: CompanyInvoiceProfile;
   onProfileUpdated: (updated: CompanyInvoiceProfile) => void;
 }
-
-const KNOWN_BANK_PREFIXES: Record<string, string> = {
-  HDFC: "HDFC Bank",
-  SBIN: "State Bank of India",
-  ICIC: "ICICI Bank",
-  UTIB: "Axis Bank",
-  KKBK: "Kotak Mahindra Bank",
-  PUNB: "Punjab National Bank",
-  BARB: "Bank of Baroda",
-  CNRB: "Canara Bank",
-  UBIN: "Union Bank of India",
-  IDIB: "Indian Bank",
-  YESB: "Yes Bank",
-  IDFB: "IDFC First Bank",
-  INDB: "IndusInd Bank",
-};
 
 export function BusinessProfileDialog({
   open,
@@ -161,11 +149,47 @@ export function BusinessProfileDialog({
           nextAi.add(field);
         }
       };
-      applyEmpty("legalName", legalName, d.legalName, setLegalName);
-      applyEmpty("tradeName", tradeName, d.tradeName, setTradeName);
+      applyEmpty(
+        "legalName",
+        legalName,
+        d.displayLegalName || d.legalName,
+        setLegalName,
+      );
+      applyEmpty(
+        "tradeName",
+        tradeName,
+        d.displayTradeName || d.tradeName,
+        setTradeName,
+      );
       applyEmpty("address", address, d.address, setAddress);
       applyEmpty("pan", pan, d.pan, setPan);
       applyEmpty("stateCode", stateCode, d.stateCode, setStateCode);
+      setBpAiFields(nextAi);
+    },
+  });
+
+  const ifscAutofill = useIfscAutofill({
+    value: bankIfsc,
+    disabled: !open,
+    onResolved: (res) => {
+      const nextAi = new Set(bpAiFields);
+      if (
+        res.bank &&
+        !bpEditedRef.current.has("bankName") &&
+        (!bankName.trim() || nextAi.has("bankName"))
+      ) {
+        setBankName(res.bank);
+        nextAi.add("bankName");
+      }
+      const br = [res.branch, res.city].filter(Boolean).join(", ");
+      if (
+        br &&
+        !bpEditedRef.current.has("bankBranch") &&
+        (!bankBranch.trim() || nextAi.has("bankBranch"))
+      ) {
+        setBankBranch(br);
+        nextAi.add("bankBranch");
+      }
       setBpAiFields(nextAi);
     },
   });
@@ -191,16 +215,9 @@ export function BusinessProfileDialog({
     }
   };
 
-  // Auto-lookup bank name from IFSC
+  // Normalize IFSC on type (useIfscAutofill runs zero-click lookup on 11 chars)
   const handleIfscChange = (value: string) => {
-    const upper = value.toUpperCase().trim();
-    setBankIfsc(upper);
-    if (upper.length >= 4) {
-      const prefix = upper.slice(0, 4);
-      if (KNOWN_BANK_PREFIXES[prefix] && !bankName) {
-        setBankName(KNOWN_BANK_PREFIXES[prefix]);
-      }
-    }
+    setBankIfsc(normalizeIfscInput(value));
   };
 
   const handleLogoFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -556,8 +573,18 @@ export function BusinessProfileDialog({
                     <Input
                       size="sm"
                       id="bp-bank-name"
+                      ai={bpAiFields.has("bankName")}
                       value={bankName}
-                      onChange={(e) => setBankName(e.target.value)}
+                      onChange={(e) => {
+                        bpEditedRef.current.add("bankName");
+                        setBpAiFields((prev) => {
+                          if (!prev.has("bankName")) return prev;
+                          const next = new Set(prev);
+                          next.delete("bankName");
+                          return next;
+                        });
+                        setBankName(e.target.value);
+                      }}
                       placeholder="Bank Name"
                     />
                   </div>
@@ -588,6 +615,8 @@ export function BusinessProfileDialog({
                     <Input
                       size="sm"
                       id="bp-ifsc"
+                      loading={ifscAutofill.loading}
+                      invalid={ifscAutofill.validFormat === false}
                       value={bankIfsc}
                       maxLength={11}
                       onChange={(e) => handleIfscChange(e.target.value)}
@@ -603,8 +632,18 @@ export function BusinessProfileDialog({
                     <Input
                       size="sm"
                       id="bp-branch"
+                      ai={bpAiFields.has("bankBranch")}
                       value={bankBranch}
-                      onChange={(e) => setBankBranch(e.target.value)}
+                      onChange={(e) => {
+                        bpEditedRef.current.add("bankBranch");
+                        setBpAiFields((prev) => {
+                          if (!prev.has("bankBranch")) return prev;
+                          const next = new Set(prev);
+                          next.delete("bankBranch");
+                          return next;
+                        });
+                        setBankBranch(e.target.value);
+                      }}
                       placeholder="Branch Name, City"
                     />
                   </div>

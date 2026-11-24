@@ -21,6 +21,7 @@ export * from "./eway";
 export * from "./einvoice-schema";
 export * from "./gsp-adapter";
 export * from "./portal-json";
+export * from "./public-lookups";
 export * from "./sandbox-client";
 export * from "./statutory-verification";
 

@@ -61,7 +61,7 @@ async function tryFastLlmAutofill(
 
     let rawText = "";
     if (geminiKey) {
-      const model = cfg.fastModel || "gemini-2.0-flash-lite";
+      const model = cfg.fastModel || "gemini-3.5-flash-lite";
       const res = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(geminiKey)}`,
         {
@@ -74,6 +74,7 @@ async function tryFastLlmAutofill(
               temperature: 0,
               maxOutputTokens: 280,
               responseMimeType: "application/json",
+              thinkingConfig: { thinkingBudget: 0 },
             },
           }),
         },

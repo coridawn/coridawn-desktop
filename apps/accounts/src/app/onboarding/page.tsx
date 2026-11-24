@@ -49,5 +49,5 @@ export default async function OnboardingPage() {
     );
   }
 
-  return <OnboardingWizard />;
+  return <OnboardingWizard userEmail={session.user.email ?? ""} />;
 }

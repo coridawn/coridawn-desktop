@@ -1,4 +1,5 @@
 import { sql } from "drizzle-orm";
+import { slugifyCompanyHandle } from "@indisoftpro/config/handles";
 import {
   createSql,
   getActiveClockNow,
@@ -12,6 +13,19 @@ import {
 } from "@indisoftpro/contracts";
 import { GST_STATE_MAP, validateGstin } from "@indisoftpro/tax";
 import {
+  GSTIN_CACHE_TTL_DAYS,
+  coalesceInFlight,
+  deriveInvoicePrefixFromName,
+  getMemoryCachedLookup,
+  inferRegistrationTypeFromDty,
+  inferSupplyTypeFromNba,
+  readPublicLookupDbCache,
+  setMemoryCachedLookup,
+  smartTitleCaseCompanyName,
+  writePublicLookupDbCache,
+} from "./public-lookups";
+import {
+  SandboxApiError,
   SandboxClient,
   isSandboxConfigured,
   shouldUseLiveSandbox,
@@ -31,8 +45,17 @@ export interface GstinLookupResult {
   entityType: string | null;
   legalName: string | null;
   tradeName: string | null;
+  displayLegalName?: string | null;
+  displayTradeName?: string | null;
   status: string;
   taxpayerType: string | null;
+  registrationType?:
+    | "regular"
+    | "composition"
+    | "sez"
+    | "casual"
+    | "isd"
+    | "unregistered";
   constitution?: string | null;
   canonicalConstitution?: BusinessConstitution | null;
   constitutionOther?: string | null;
@@ -41,9 +64,17 @@ export interface GstinLookupResult {
   city?: string | null;
   pincode?: string | null;
   natureOfBusiness?: string[];
+  einvoiceEnabled?: boolean;
+  additionalPlacesCount?: number;
+  suggestMultiGodown?: boolean;
+  suggestedHandle?: string | null;
+  suggestedInvoicePrefix?: string | null;
+  suggestedSupplyType?: "goods" | "services" | "both" | null;
   isComposition?: boolean;
   isInactive?: boolean;
   provider: "sandbox_gsp" | "mock" | "manual";
+  source?: "cache" | "sandbox" | "gsp" | "mock" | "deterministic";
+  providerNotice?: string | null;
   isMock: boolean;
   cached: boolean;
   fetchedAt: string;
@@ -128,6 +159,105 @@ function inferEntityTypeFromPan(pan: string | null): string | null {
   if (!pan || pan.length < 4) return null;
   return PAN_ENTITY_MAP[pan[3]!.toUpperCase()] ?? "Other Registered Entity";
 }
+
+function inferFallbackConstitutionFromPan(pan: string | null): string | null {
+  if (!pan || pan.length < 4) return null;
+  switch (pan[3]!.toUpperCase()) {
+    case "P":
+      return "Proprietorship";
+    case "C":
+      return "Private Limited Company";
+    case "F":
+      return "Partnership Firm";
+    case "H":
+      return "Hindu Undivided Family";
+    case "T":
+      return "Trust";
+    case "A":
+      return "Association of Persons (AOP)";
+    case "B":
+      return "Body of Individuals (BOI)";
+    case "G":
+      return "Government Department";
+    case "L":
+      return "Local Authority";
+    default:
+      return inferEntityTypeFromPan(pan);
+  }
+}
+
+function isGracefullyRecoverableGstinError(err: unknown): boolean {
+  if (err instanceof SandboxApiError) {
+    if (
+      err.status === 401 ||
+      err.status === 403 ||
+      err.status === 429 ||
+      err.status >= 500 ||
+      err.status === 408
+    ) {
+      return true;
+    }
+    const apiKey = (process.env.SANDBOX_API_KEY ?? "").trim();
+    if (err.status === 404 && apiKey.startsWith("key_test_")) {
+      return true;
+    }
+    const msg = err.message.toLowerCase();
+    if (
+      msg.includes("invalid api key") ||
+      msg.includes("wallet") ||
+      msg.includes("credit") ||
+      msg.includes("restricted") ||
+      msg.includes("unauthorized") ||
+      msg.includes("forbidden")
+    ) {
+      return true;
+    }
+    return false;
+  }
+  return true;
+}
+
+function deriveEnrichedGstinFields(params: {
+  legalName: string | null;
+  tradeName: string | null;
+  taxpayerType: string | null;
+  constitution: string | null;
+  entityType: string | null;
+  natureOfBusiness?: readonly string[];
+  additionalPlacesCount?: number;
+}) {
+  const displayLegalName = smartTitleCaseCompanyName(params.legalName);
+  const displayTradeName = smartTitleCaseCompanyName(
+    params.tradeName || params.legalName,
+  );
+  const primaryDisplayName = displayTradeName || displayLegalName;
+  const resolvedConstitution =
+    (params.constitution ?? "").trim() || params.entityType || null;
+  const mappedConst = mapGstinConstitutionToCanonical(resolvedConstitution);
+  const additionalPlacesCount = params.additionalPlacesCount ?? 0;
+
+  return {
+    displayLegalName,
+    displayTradeName,
+    constitution: resolvedConstitution,
+    canonicalConstitution: mappedConst?.constitution ?? null,
+    constitutionOther: mappedConst?.constitutionOther ?? null,
+    registrationType: inferRegistrationTypeFromDty(params.taxpayerType),
+    einvoiceEnabled: undefined as boolean | undefined,
+    additionalPlacesCount,
+    suggestMultiGodown: additionalPlacesCount > 0,
+    suggestedHandle: primaryDisplayName
+      ? slugifyCompanyHandle(primaryDisplayName)
+      : null,
+    suggestedInvoicePrefix: primaryDisplayName
+      ? deriveInvoicePrefixFromName(primaryDisplayName)
+      : null,
+    suggestedSupplyType: inferSupplyTypeFromNba(params.natureOfBusiness),
+  };
+}
+
+const DETERMINISTIC_FALLBACK_NOTICE =
+  "GSTIN format verified · State, PAN & Constitution filled automatically (live directory lookup unavailable — enter business name & address below)";
 
 async function fetchLiveOrSandboxGsp(cleanGstin: string): Promise<{
   legalName: string | null;
@@ -245,110 +375,263 @@ export async function lookupPublicGstinForOnboarding(
   const pan = check.pan!;
   const entityType = inferEntityTypeFromPan(pan);
   const mode = resolveGstinProviderMode();
+  const hasCustomFetch = Boolean(options?.fetchFn);
 
-  if (
-    mode !== "manual" &&
-    mode !== "mock" &&
-    shouldUseLiveSandbox({ hasCustomFetch: Boolean(options?.fetchFn) })
-  ) {
-    const sandbox = new SandboxClient({ fetchFn: options?.fetchFn });
-    const live = await sandbox.searchGstin(clean);
-    const flags = deriveGstinFlags(live.status, live.taxpayerType);
+  if (!hasCustomFetch && mode !== "mock" && mode !== "manual") {
+    const memHit = getMemoryCachedLookup<GstinLookupResult>("gstin", clean);
+    if (memHit && !memHit.isMock) {
+      return { ...memHit, cached: true, source: "cache" };
+    }
+    const dbHit = await readPublicLookupDbCache<GstinLookupResult>(
+      "gstin",
+      clean,
+    );
+    if (dbHit && !dbHit.isMock) {
+      const result: GstinLookupResult = {
+        ...dbHit.payload,
+        gstin: clean,
+        cached: true,
+        source: "cache",
+        fetchedAt: dbHit.fetchedAt,
+      };
+      setMemoryCachedLookup("gstin", clean, result);
+      return result;
+    }
+  }
+
+  return coalesceInFlight(`gstin:public:${clean}:${hasCustomFetch}`, async () => {
+    const hasLegacyGspCreds = Boolean(
+      process.env.GSP_BASE_URL?.trim() &&
+        process.env.GSP_CLIENT_ID?.trim() &&
+        process.env.GSP_CLIENT_SECRET?.trim(),
+    );
+
+    if (
+      mode !== "manual" &&
+      mode !== "mock" &&
+      shouldUseLiveSandbox({ hasCustomFetch })
+    ) {
+      try {
+        const sandbox = new SandboxClient({ fetchFn: options?.fetchFn });
+        const live = await sandbox.searchGstin(clean);
+        const flags = deriveGstinFlags(live.status, live.taxpayerType);
+        const enriched = deriveEnrichedGstinFields({
+          legalName: live.legalName,
+          tradeName: live.tradeName,
+          taxpayerType: live.taxpayerType,
+          constitution: live.constitution,
+          entityType,
+          natureOfBusiness: live.natureOfBusiness,
+          additionalPlacesCount: live.additionalPlacesCount,
+        });
+        const nowIso = new Date().toISOString();
+        const result: GstinLookupResult = {
+          gstin: live.gstin,
+          valid: true,
+          stateCode,
+          stateName,
+          pan,
+          entityType,
+          legalName: live.legalName,
+          tradeName: live.tradeName,
+          ...enriched,
+          einvoiceEnabled: live.einvoiceEnabled,
+          status: live.status,
+          taxpayerType: live.taxpayerType,
+          registrationDate: live.registrationDate,
+          address: live.address || null,
+          city: live.city,
+          pincode: live.pincode,
+          natureOfBusiness: live.natureOfBusiness,
+          ...flags,
+          provider: "sandbox_gsp",
+          source: "sandbox",
+          providerNotice: null,
+          isMock: false,
+          cached: false,
+          fetchedAt: nowIso,
+          requiresManualEntry: false,
+        };
+        if (!hasCustomFetch) {
+          await writePublicLookupDbCache({
+            entityType: "gstin",
+            identifier: clean,
+            status: live.status,
+            provider: "sandbox_gsp",
+            isMock: false,
+            normalizedPayload: result as unknown as Record<string, unknown>,
+            rawResponse: live.raw,
+            ttlDays: GSTIN_CACHE_TTL_DAYS,
+          });
+          setMemoryCachedLookup("gstin", clean, result);
+        }
+        return result;
+      } catch (err) {
+        if (!isGracefullyRecoverableGstinError(err)) {
+          throw err;
+        }
+        const reason =
+          err instanceof Error ? err.message.slice(0, 120) : "unknown error";
+        console.warn(
+          `[GSTIN] Sandbox lookup unavailable (${reason}) — trying secondary GSP or deterministic fallback`,
+        );
+      }
+    }
+
+    if (mode !== "manual" && mode !== "mock" && hasLegacyGspCreds) {
+      try {
+        const live = await fetchLiveOrSandboxGsp(clean);
+        const flags = deriveGstinFlags(live.status, live.taxpayerType);
+        const enriched = deriveEnrichedGstinFields({
+          legalName: live.legalName,
+          tradeName: live.tradeName,
+          taxpayerType: live.taxpayerType,
+          constitution: null,
+          entityType,
+        });
+        const nowIso = new Date().toISOString();
+        const result: GstinLookupResult = {
+          gstin: clean,
+          valid: true,
+          stateCode,
+          stateName,
+          pan,
+          entityType,
+          legalName: live.legalName,
+          tradeName: live.tradeName,
+          ...enriched,
+          status: live.status,
+          taxpayerType: live.taxpayerType,
+          registrationDate: live.registrationDate,
+          address: live.address,
+          city: null,
+          pincode: null,
+          natureOfBusiness: [],
+          ...flags,
+          provider: "sandbox_gsp",
+          source: "gsp",
+          providerNotice: null,
+          isMock: false,
+          cached: false,
+          fetchedAt: nowIso,
+          requiresManualEntry: false,
+        };
+        if (!hasCustomFetch) {
+          await writePublicLookupDbCache({
+            entityType: "gstin",
+            identifier: clean,
+            status: live.status,
+            provider: "sandbox_gsp",
+            isMock: false,
+            normalizedPayload: result as unknown as Record<string, unknown>,
+            rawResponse: live.raw,
+            ttlDays: GSTIN_CACHE_TTL_DAYS,
+          });
+          setMemoryCachedLookup("gstin", clean, result);
+        }
+        return result;
+      } catch (err) {
+        const reason =
+          err instanceof Error ? err.message.slice(0, 120) : "unknown error";
+        console.warn(
+          `[GSTIN] Secondary GSP lookup unavailable (${reason}) — using deterministic fallback`,
+        );
+      }
+    }
+
+    const fixture = mode === "mock" ? MOCK_GSTIN_FIXTURES[clean] : undefined;
+    if (fixture?.notFound) {
+      return {
+        gstin: clean,
+        valid: false,
+        error: "GSTIN record not found on GSTN registry (mock).",
+        stateCode,
+        stateName,
+        pan,
+        entityType,
+        legalName: null,
+        tradeName: null,
+        displayLegalName: null,
+        displayTradeName: null,
+        status: fixture.status || "Not Found",
+        taxpayerType: null,
+        registrationType: "regular",
+        constitution: null,
+        canonicalConstitution: null,
+        constitutionOther: null,
+        registrationDate: null,
+        address: null,
+        city: null,
+        pincode: null,
+        natureOfBusiness: [],
+        einvoiceEnabled: false,
+        additionalPlacesCount: 0,
+        suggestMultiGodown: false,
+        suggestedHandle: null,
+        suggestedInvoicePrefix: null,
+        suggestedSupplyType: null,
+        isComposition: false,
+        isInactive: true,
+        provider: "mock",
+        source: "mock",
+        providerNotice: null,
+        isMock: true,
+        cached: false,
+        fetchedAt: getActiveClockNow().toISOString(),
+        requiresManualEntry: true,
+      };
+    }
+
+    const resolvedLegalName =
+      fixture?.legalName ??
+      (mode === "mock" ? `${entityType ?? "Enterprise"} (${pan})` : null);
+    const resolvedTradeName =
+      fixture?.tradeName ??
+      (mode === "mock" ? `Sandbox GSTIN ${clean.slice(-4)}` : null);
+    const panFallbackConstitution = inferFallbackConstitutionFromPan(pan);
+    const enriched = deriveEnrichedGstinFields({
+      legalName: resolvedLegalName,
+      tradeName: resolvedTradeName,
+      taxpayerType: fixture?.taxpayerType ?? "Regular",
+      constitution: fixture?.constitution ?? panFallbackConstitution,
+      entityType,
+    });
+    const isDeterministic = mode !== "mock";
+
     return {
-      gstin: live.gstin,
+      gstin: clean,
       valid: true,
       stateCode,
       stateName,
       pan,
       entityType,
-      legalName: live.legalName,
-      tradeName: live.tradeName,
-      status: live.status,
-      taxpayerType: live.taxpayerType,
-      constitution: live.constitution,
-      registrationDate: live.registrationDate,
-      address: live.address || null,
-      city: live.city,
-      pincode: live.pincode,
-      natureOfBusiness: live.natureOfBusiness,
-      ...flags,
-      provider: "sandbox_gsp",
-      isMock: false,
-      cached: false,
-      fetchedAt: new Date().toISOString(),
-      requiresManualEntry: false,
-    };
-  }
-
-  const fixture = mode === "mock" ? MOCK_GSTIN_FIXTURES[clean] : undefined;
-  if (fixture?.notFound) {
-    return {
-      gstin: clean,
-      valid: false,
-      error: "GSTIN record not found on GSTN registry (mock).",
-      stateCode,
-      stateName,
-      pan,
-      entityType,
-      legalName: null,
-      tradeName: null,
-      status: fixture.status || "Not Found",
-      taxpayerType: null,
-      constitution: null,
-      canonicalConstitution: null,
-      constitutionOther: null,
-      registrationDate: null,
-      address: null,
-      city: null,
-      pincode: null,
+      legalName: resolvedLegalName,
+      tradeName: resolvedTradeName,
+      ...enriched,
+      status:
+        fixture?.status ??
+        (mode === "mock" ? "Active" : "Format Verified"),
+      taxpayerType: fixture?.taxpayerType ?? "Regular",
+      registrationDate: fixture?.registrationDate ?? null,
+      address:
+        fixture?.address ??
+        (mode === "mock" && stateName
+          ? `${stateName} (${stateCode}), India`
+          : null),
+      city: fixture?.city ?? null,
+      pincode: fixture?.pincode ?? null,
       natureOfBusiness: [],
       isComposition: false,
-      isInactive: true,
-      provider: "mock",
-      isMock: true,
+      isInactive: false,
+      provider: mode === "mock" ? "mock" : "manual",
+      source: isDeterministic ? "deterministic" : "mock",
+      providerNotice: isDeterministic ? DETERMINISTIC_FALLBACK_NOTICE : null,
+      isMock: mode === "mock",
       cached: false,
       fetchedAt: getActiveClockNow().toISOString(),
-      requiresManualEntry: true,
+      requiresManualEntry: mode !== "mock",
     };
-  }
-  const resolvedConstitution = fixture?.constitution ?? entityType;
-  const mappedConst = mapGstinConstitutionToCanonical(resolvedConstitution);
-
-  return {
-    gstin: clean,
-    valid: true,
-    stateCode,
-    stateName,
-    pan,
-    entityType,
-    legalName:
-      fixture?.legalName ??
-      (mode === "mock" ? `${entityType ?? "Enterprise"} (${pan})` : null),
-    tradeName:
-      fixture?.tradeName ??
-      (mode === "mock" ? `Sandbox GSTIN ${clean.slice(-4)}` : null),
-    status:
-      fixture?.status ??
-      (mode === "mock" ? "Active" : "Checksum Verified (Offline)"),
-    taxpayerType: fixture?.taxpayerType ?? "Regular",
-    constitution: resolvedConstitution,
-    canonicalConstitution: mappedConst?.constitution ?? null,
-    constitutionOther: mappedConst?.constitutionOther ?? null,
-    registrationDate: fixture?.registrationDate ?? null,
-    address:
-      fixture?.address ??
-      (stateName ? `${stateName} (${stateCode}), India` : null),
-    city: fixture?.city ?? null,
-    pincode: fixture?.pincode ?? null,
-    natureOfBusiness: [],
-    isComposition: false,
-    isInactive: false,
-    provider: mode === "mock" ? "mock" : "manual",
-    isMock: mode === "mock",
-    cached: false,
-    fetchedAt: getActiveClockNow().toISOString(),
-    requiresManualEntry: mode !== "mock",
-  };
+  });
 }
 
 export async function lookupGstin(
@@ -409,7 +692,7 @@ export async function lookupGstin(
     const nowIso = nowInstant.toISOString();
 
     if (!options.forceRefresh) {
-      // Check 7-day statutory_verification_cache first
+      // Check 30-day tenant statutory_verification_cache first
       const statutoryRows = await tx.execute<{
         normalized_payload: Record<string, unknown> | null;
         provider: string;
@@ -421,7 +704,7 @@ export async function lookupGstin(
         WHERE company_id = ${scope.companyId}::uuid
           AND entity_type = 'gstin'
           AND identifier = ${clean}
-          AND verified_at > ${nowIso}::timestamptz - INTERVAL '7 days'
+          AND verified_at > ${nowIso}::timestamptz - INTERVAL '30 days'
         LIMIT 1
       `);
       const sc = statutoryRows[0];
@@ -429,6 +712,15 @@ export async function lookupGstin(
         const p = sc.normalized_payload as Partial<GstinLookupResult>;
         const statusVal = p.status ?? "Active";
         const flags = deriveGstinFlags(statusVal, p.taxpayerType);
+        const enriched = deriveEnrichedGstinFields({
+          legalName: p.legalName ?? null,
+          tradeName: p.tradeName ?? null,
+          taxpayerType: p.taxpayerType ?? null,
+          constitution: p.constitution ?? null,
+          entityType: p.entityType ?? entityType,
+          natureOfBusiness: p.natureOfBusiness,
+          additionalPlacesCount: p.additionalPlacesCount,
+        });
         return {
           gstin: clean,
           valid: true,
@@ -438,9 +730,10 @@ export async function lookupGstin(
           entityType: p.entityType ?? entityType,
           legalName: p.legalName ?? null,
           tradeName: p.tradeName ?? null,
+          ...enriched,
+          einvoiceEnabled: p.einvoiceEnabled,
           status: statusVal,
           taxpayerType: p.taxpayerType ?? null,
-          constitution: p.constitution ?? null,
           registrationDate: p.registrationDate ?? null,
           address: p.address ?? null,
           city: p.city ?? null,
@@ -453,6 +746,8 @@ export async function lookupGstin(
               : sc.provider === "mock"
                 ? "mock"
                 : "manual",
+          source: "cache",
+          providerNotice: p.providerNotice ?? null,
           isMock: Boolean(sc.is_mock),
           cached: true,
           fetchedAt: sc.verified_at,
@@ -482,12 +777,20 @@ export async function lookupGstin(
         FROM gstin_lookup_cache
         WHERE company_id = ${scope.companyId}::uuid
           AND gstin = ${clean}
-          AND fetched_at > ${nowIso}::timestamptz - INTERVAL '7 days'
+          AND fetched_at > ${nowIso}::timestamptz - INTERVAL '30 days'
         LIMIT 1
       `);
       const c = cachedRows[0];
       if (c) {
         const flags = deriveGstinFlags(c.status, c.taxpayer_type);
+        const enriched = deriveEnrichedGstinFields({
+          legalName: c.legal_name,
+          tradeName: c.trade_name,
+          taxpayerType: c.taxpayer_type,
+          constitution: c.address_json?.constitution ?? null,
+          entityType,
+          natureOfBusiness: c.address_json?.natureOfBusiness,
+        });
         return {
           gstin: clean,
           valid: true,
@@ -497,9 +800,10 @@ export async function lookupGstin(
           entityType,
           legalName: c.legal_name,
           tradeName: c.trade_name,
+          ...enriched,
           status: c.status,
+          taxpayer_type: undefined,
           taxpayerType: c.taxpayer_type,
-          constitution: c.address_json?.constitution ?? null,
           registrationDate: c.registration_date,
           address: c.address_json?.formatted ?? null,
           city: c.address_json?.city ?? null,
@@ -507,11 +811,50 @@ export async function lookupGstin(
           natureOfBusiness: c.address_json?.natureOfBusiness ?? [],
           ...flags,
           provider: c.provider,
+          source: "cache",
           isMock: Boolean(c.is_mock),
           cached: true,
           fetchedAt: c.fetched_at,
           requiresManualEntry: c.provider === "manual",
-        };
+        } as GstinLookupResult;
+      }
+
+      if (
+        !options.fetchFn &&
+        effectiveMode !== "mock" &&
+        effectiveMode !== "manual"
+      ) {
+        const publicHit = await readPublicLookupDbCache<GstinLookupResult>(
+          "gstin",
+          clean,
+        );
+        if (publicHit && !publicHit.isMock) {
+          const p = publicHit.payload;
+          const flags = deriveGstinFlags(p.status ?? "Active", p.taxpayerType);
+          const enriched = deriveEnrichedGstinFields({
+            legalName: p.legalName ?? null,
+            tradeName: p.tradeName ?? null,
+            taxpayerType: p.taxpayerType ?? null,
+            constitution: p.constitution ?? null,
+            entityType: p.entityType ?? entityType,
+            natureOfBusiness: p.natureOfBusiness,
+            additionalPlacesCount: p.additionalPlacesCount,
+          });
+          return {
+            ...p,
+            gstin: clean,
+            valid: true,
+            stateCode,
+            stateName,
+            pan,
+            entityType: p.entityType ?? entityType,
+            ...enriched,
+            ...flags,
+            source: "cache",
+            cached: true,
+            fetchedAt: publicHit.fetchedAt,
+          };
+        }
       }
     }
 
@@ -525,10 +868,12 @@ export async function lookupGstin(
     });
 
     let provider: "sandbox_gsp" | "mock" | "manual" = "manual";
+    let source: "sandbox" | "gsp" | "mock" | "deterministic" = "deterministic";
+    let providerNotice: string | null = null;
     let isMock = false;
     let legalName: string | null = null;
     let tradeName: string | null = null;
-    let status = "Checksum Verified (Offline)";
+    let status = "Format Verified";
     let taxpayerType: string | null = "Regular";
     let constitution: string | null = entityType;
     let registrationDate: string | null = null;
@@ -538,44 +883,77 @@ export async function lookupGstin(
     let city: string | null = null;
     let pincode: string | null = null;
     let natureOfBusiness: string[] = [];
+    let einvoiceEnabled: boolean | undefined;
+    let additionalPlacesCount = 0;
     let rawPayload: Record<string, unknown> = {
       checksumValid: true,
       pan,
       stateCode,
     };
 
+    let resolvedFromUpstream = false;
     if (effectiveMode !== "mock" && effectiveMode !== "manual" && useSandbox) {
-      const sandbox = new SandboxClient({ fetchFn: options.fetchFn });
-      const live = await sandbox.searchGstin(clean);
-      provider = "sandbox_gsp";
-      legalName = live.legalName;
-      tradeName = live.tradeName;
-      status = live.status;
-      taxpayerType = live.taxpayerType;
-      constitution = live.constitution;
-      registrationDate = live.registrationDate;
-      address = live.address || null;
-      city = live.city;
-      pincode = live.pincode;
-      natureOfBusiness = live.natureOfBusiness;
-      rawPayload = live.raw;
-    } else if (
-      (effectiveMode === "sandbox" ||
-        (effectiveMode === "auto" && hasLegacyGspCreds)) &&
+      try {
+        const sandbox = new SandboxClient({ fetchFn: options.fetchFn });
+        const live = await sandbox.searchGstin(clean);
+        provider = "sandbox_gsp";
+        source = "sandbox";
+        legalName = live.legalName;
+        tradeName = live.tradeName;
+        status = live.status;
+        taxpayerType = live.taxpayerType;
+        constitution = live.constitution || entityType;
+        registrationDate = live.registrationDate;
+        address = live.address || null;
+        city = live.city;
+        pincode = live.pincode;
+        natureOfBusiness = live.natureOfBusiness;
+        einvoiceEnabled = live.einvoiceEnabled;
+        additionalPlacesCount = live.additionalPlacesCount;
+        rawPayload = live.raw;
+        resolvedFromUpstream = true;
+      } catch (err) {
+        if (!isGracefullyRecoverableGstinError(err)) {
+          throw err;
+        }
+        const reason =
+          err instanceof Error ? err.message.slice(0, 120) : "unknown error";
+        console.warn(
+          `[GSTIN] Sandbox lookup unavailable (${reason}) — trying secondary GSP or deterministic fallback`,
+        );
+      }
+    }
+
+    if (
+      !resolvedFromUpstream &&
+      effectiveMode !== "mock" &&
+      effectiveMode !== "manual" &&
       hasLegacyGspCreds
     ) {
-      const live = await fetchLiveOrSandboxGsp(clean);
-      provider = "sandbox_gsp";
-      legalName = live.legalName;
-      tradeName = live.tradeName;
-      status = live.status;
-      taxpayerType = live.taxpayerType;
-      registrationDate = live.registrationDate;
-      address = live.address;
-      rawPayload = live.raw;
-    } else if (
-      effectiveMode === "mock" ||
-      (isSandboxConfigured() && !useSandbox)
+      try {
+        const live = await fetchLiveOrSandboxGsp(clean);
+        provider = "sandbox_gsp";
+        source = "gsp";
+        legalName = live.legalName;
+        tradeName = live.tradeName;
+        status = live.status;
+        taxpayerType = live.taxpayerType;
+        registrationDate = live.registrationDate;
+        address = live.address;
+        rawPayload = live.raw;
+        resolvedFromUpstream = true;
+      } catch (err) {
+        const reason =
+          err instanceof Error ? err.message.slice(0, 120) : "unknown error";
+        console.warn(
+          `[GSTIN] Secondary GSP lookup unavailable (${reason}) — using deterministic fallback`,
+        );
+      }
+    }
+
+    if (
+      !resolvedFromUpstream &&
+      (effectiveMode === "mock" || (isSandboxConfigured() && !useSandbox))
     ) {
       // Deterministic mock fallback when running automated test suites, demo companies, or explicit mock mode
       const fixture = MOCK_GSTIN_FIXTURES[clean];
@@ -603,6 +981,8 @@ export async function lookupGstin(
           entityType,
           legalName: null,
           tradeName: null,
+          displayLegalName: null,
+          displayTradeName: null,
           status: fixture.status || "Not Found",
           taxpayerType: null,
           constitution: null,
@@ -616,6 +996,7 @@ export async function lookupGstin(
           isComposition: false,
           isInactive: true,
           provider: "mock",
+          source: "mock",
           isMock: true,
           cached: false,
           fetchedAt: nowIso,
@@ -623,6 +1004,7 @@ export async function lookupGstin(
         };
       }
       provider = "mock";
+      source = "mock";
       isMock = true;
       legalName =
         fixture?.legalName ?? `${entityType ?? "Enterprise"} (${pan})`;
@@ -638,10 +1020,28 @@ export async function lookupGstin(
         isMock: true,
         note: "Synthetic preview generated locally; not live GSTN data.",
       };
+    } else if (!resolvedFromUpstream) {
+      provider = "manual";
+      source = "deterministic";
+      providerNotice = DETERMINISTIC_FALLBACK_NOTICE;
     }
 
     const flags = deriveGstinFlags(status, taxpayerType);
-    const mappedConst = mapGstinConstitutionToCanonical(constitution);
+    const panFallbackConstitution = inferFallbackConstitutionFromPan(pan);
+    const enriched = deriveEnrichedGstinFields({
+      legalName,
+      tradeName,
+      taxpayerType,
+      constitution: resolvedFromUpstream
+        ? constitution || panFallbackConstitution
+        : panFallbackConstitution,
+      entityType,
+      natureOfBusiness,
+      additionalPlacesCount,
+    });
+    const mappedConst = mapGstinConstitutionToCanonical(
+      enriched.constitution ?? constitution,
+    );
 
     await tx.execute(sql`
       INSERT INTO gstin_lookup_cache (
@@ -684,11 +1084,13 @@ export async function lookupGstin(
       entityType,
       legalName,
       tradeName,
-      status,
-      taxpayerType,
-      constitution,
+      ...enriched,
+      einvoiceEnabled,
+      constitution: enriched.constitution ?? constitution,
       canonicalConstitution: mappedConst?.constitution ?? null,
       constitutionOther: mappedConst?.constitutionOther ?? null,
+      status,
+      taxpayerType,
       registrationDate,
       address,
       city,
@@ -696,11 +1098,32 @@ export async function lookupGstin(
       natureOfBusiness,
       ...flags,
       provider,
+      source,
+      providerNotice,
       isMock,
       cached: false,
       fetchedAt: nowIso,
       requiresManualEntry: provider === "manual",
     };
+
+    if (
+      !isMock &&
+      resolvedFromUpstream &&
+      !options.fetchFn &&
+      provider === "sandbox_gsp"
+    ) {
+      await writePublicLookupDbCache({
+        entityType: "gstin",
+        identifier: clean,
+        status,
+        provider,
+        isMock: false,
+        normalizedPayload:
+          normalizedForStatutory as unknown as Record<string, unknown>,
+        rawResponse: rawPayload,
+        ttlDays: GSTIN_CACHE_TTL_DAYS,
+      });
+    }
 
     const statutoryProvider = provider === "sandbox_gsp" ? "sandbox" : provider;
     await tx.execute(sql`

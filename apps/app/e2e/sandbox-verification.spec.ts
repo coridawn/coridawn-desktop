@@ -49,14 +49,13 @@ test.describe("Sandbox.co.in Statutory Verification Flows (Offline Deterministic
     await expect(page.locator("#irp-username")).toHaveValue("SIDDHI_IRP_API");
     await expect(page.locator("#irp-password")).toHaveValue("");
 
-    // 2. /parties: IFSC Lookup, Verify PAN, Verify Udyam, Verify Beneficiary
+    // 2. /parties: Zero-click IFSC Auto-fill, Verify PAN, Verify Udyam, Verify Beneficiary
     await page.goto(`${app}/parties`, { waitUntil: "networkidle" });
     await page.getByRole("button", { name: "New party" }).click();
     const dlg = page.getByRole("dialog");
     await expect(dlg).toBeVisible();
     await dlg.locator("#party-name").fill("Kaveri Steel Castings Pvt Ltd");
     await dlg.locator("#party-ifsc").fill("HDFC0000001");
-    await dlg.getByRole("button", { name: "Lookup" }).click();
     await expect(dlg.locator("#party-bank-name")).toHaveValue(/HDFC/i, {
       timeout: 10_000,
     });

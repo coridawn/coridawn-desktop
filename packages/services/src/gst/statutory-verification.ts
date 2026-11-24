@@ -13,6 +13,7 @@ import {
 } from "@indisoftpro/db";
 import type { ReportScope } from "@indisoftpro/contracts";
 import { GST_STATE_MAP, validateGstin } from "@indisoftpro/tax";
+import { lookupPublicIfsc } from "./public-lookups";
 import {
   SandboxApiError,
   SandboxClient,
@@ -21,7 +22,6 @@ import {
   shouldUseLiveSandbox,
   type SandboxBankAccountVerifyResult,
   type SandboxGstrTrackResult,
-  type SandboxIfscResult,
   type SandboxPanVerifyResult,
 } from "./sandbox-client";
 
@@ -84,84 +84,6 @@ const UDYAM_STATE_PREFIXES = new Set([
   "UP",
   "WB",
 ]);
-
-const IFSC_BANK_NAMES: Record<
-  string,
-  { bank: string; branch: string; city: string; state: string }
-> = {
-  HDFC: {
-    bank: "HDFC Bank",
-    branch: "Fort Mumbai Branch",
-    city: "Mumbai",
-    state: "Maharashtra",
-  },
-  ICIC: {
-    bank: "ICICI Bank",
-    branch: "Nariman Point Branch",
-    city: "Mumbai",
-    state: "Maharashtra",
-  },
-  SBIN: {
-    bank: "State Bank of India",
-    branch: "Main Branch",
-    city: "Mumbai",
-    state: "Maharashtra",
-  },
-  AXIS: {
-    bank: "Axis Bank",
-    branch: "Corporate Office Branch",
-    city: "Mumbai",
-    state: "Maharashtra",
-  },
-  KKBK: {
-    bank: "Kotak Mahindra Bank",
-    branch: "BKC Branch",
-    city: "Mumbai",
-    state: "Maharashtra",
-  },
-  UTIB: {
-    bank: "Axis Bank",
-    branch: "Treasury Branch",
-    city: "Mumbai",
-    state: "Maharashtra",
-  },
-  PUNB: {
-    bank: "Punjab National Bank",
-    branch: "Sansad Marg",
-    city: "New Delhi",
-    state: "Delhi",
-  },
-  BARB: {
-    bank: "Bank of Baroda",
-    branch: "Mandvi Main",
-    city: "Vadodara",
-    state: "Gujarat",
-  },
-  CNRB: {
-    bank: "Canara Bank",
-    branch: "Town Hall Branch",
-    city: "Bengaluru",
-    state: "Karnataka",
-  },
-  IDFB: {
-    bank: "IDFC FIRST Bank",
-    branch: "Naman Chambers BKC",
-    city: "Mumbai",
-    state: "Maharashtra",
-  },
-  YESB: {
-    bank: "Yes Bank",
-    branch: "Worli Branch",
-    city: "Mumbai",
-    state: "Maharashtra",
-  },
-  INDB: {
-    bank: "IndusInd Bank",
-    branch: "Opera House",
-    city: "Mumbai",
-    state: "Maharashtra",
-  },
-};
 
 function deriveSecretKey(): Buffer {
   const raw =
@@ -267,7 +189,7 @@ async function writeVerificationCache(
     entityType: StatutoryEntityType;
     identifier: string;
     status: string;
-    provider: "sandbox" | "mock" | "manual";
+    provider: "sandbox" | "razorpay" | "mock" | "manual";
     isMock: boolean;
     normalizedPayload: Record<string, unknown>;
     rawResponse?: Record<string, unknown> | null;
@@ -805,12 +727,13 @@ export interface IfscLookupResult {
   city: string;
   district: string | null;
   state: string;
+  stateCode?: string | null;
   micr: string | null;
   neft: boolean;
   rtgs: boolean;
   imps: boolean;
   upi: boolean;
-  provider: "sandbox" | "mock" | "manual";
+  provider: "razorpay" | "sandbox" | "mock" | "manual";
   isMock: boolean;
   cached: boolean;
   verifiedAt: string;
@@ -826,7 +749,7 @@ export async function lookupBankIfsc(
     throw new Error("IFSC must match 11-character format AAAA0BBBBBB.");
   }
 
-  if (!options?.forceRefresh) {
+  if (!options?.forceRefresh && !options?.fetchFn) {
     const cached = await readVerificationCache<
       Omit<IfscLookupResult, "cached">
     >(scope, "ifsc", ifsc);
@@ -839,52 +762,30 @@ export async function lookupBankIfsc(
     }
   }
 
-  let live: SandboxIfscResult;
-  let provider: "sandbox" | "mock" | "manual" = "mock";
-  let isMock = true;
-
-  if (shouldUseLiveSandbox({ hasCustomFetch: Boolean(options?.fetchFn) })) {
-    const sandbox = new SandboxClient({ fetchFn: options?.fetchFn });
-    live = await sandbox.lookupIfsc(ifsc);
-    provider = "sandbox";
-    isMock = false;
-  } else {
-    const prefix = ifsc.slice(0, 4);
-    const preset = IFSC_BANK_NAMES[prefix];
-    live = {
-      ifsc,
-      bank: preset?.bank ?? `${prefix} Bank`,
-      branch: preset?.branch ?? `Branch ${ifsc.slice(5)}`,
-      address: preset
-        ? `${preset.branch}, ${preset.city}, ${preset.state}`
-        : "India",
-      city: preset?.city ?? "Mumbai",
-      district: preset?.city ?? "Mumbai",
-      state: preset?.state ?? "Maharashtra",
-      micr: "400240001",
-      neft: true,
-      rtgs: true,
-      imps: true,
-      upi: true,
-      raw: {},
-    };
-  }
+  // Strictly route ALL IFSC lookups via Razorpay's free public API (`https://ifsc.razorpay.com/<IFSC>`)
+  // or local test fixture in isolated QA/VITEST mode — zero paid Sandbox calls.
+  const pub = await lookupPublicIfsc(ifsc, {
+    forceRefresh: options?.forceRefresh,
+    fetchFn: options?.fetchFn,
+  });
+  const provider: IfscLookupResult["provider"] = pub.isMock ? "mock" : "razorpay";
 
   const normalized: Omit<IfscLookupResult, "cached" | "verifiedAt"> = {
-    ifsc: live.ifsc,
-    bank: live.bank,
-    branch: live.branch,
-    address: live.address,
-    city: live.city,
-    district: live.district,
-    state: live.state,
-    micr: live.micr,
-    neft: live.neft,
-    rtgs: live.rtgs,
-    imps: live.imps,
-    upi: live.upi,
+    ifsc: pub.ifsc,
+    bank: pub.bank,
+    branch: pub.branch,
+    address: pub.address,
+    city: pub.city,
+    district: pub.district,
+    state: pub.state,
+    stateCode: pub.stateCode,
+    micr: pub.micr,
+    neft: pub.neft,
+    rtgs: pub.rtgs,
+    imps: pub.imps,
+    upi: pub.upi,
     provider,
-    isMock,
+    isMock: pub.isMock,
   };
 
   const verifiedAt = await writeVerificationCache(scope, {
@@ -892,15 +793,15 @@ export async function lookupBankIfsc(
     identifier: ifsc,
     status: "valid",
     provider,
-    isMock,
+    isMock: pub.isMock,
     normalizedPayload: normalized as unknown as Record<string, unknown>,
-    rawResponse: isMock ? null : live.raw,
+    rawResponse: null,
     auditTargetId: ifsc,
   });
 
   return {
     ...normalized,
-    cached: false,
+    cached: pub.cached,
     verifiedAt,
   };
 }

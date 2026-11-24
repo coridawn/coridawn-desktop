@@ -20,6 +20,8 @@ import {
 } from "@indisoftpro/ui/components/patterns";
 import { FileUpload } from "@indisoftpro/ui/components/ui/file-upload";
 import { DateField } from "@indisoftpro/ui/components/patterns/date-field";
+import { useIfscAutofill } from "@/hooks/use-ifsc-autofill";
+import { usePincodeAutofill } from "@/hooks/use-pincode-autofill";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
 import {
@@ -326,6 +328,25 @@ export function DualPathOnboardingWizard({
     if (!clean) return null;
     return validateGstin(clean);
   }, [gstin]);
+
+  const pinAutofill = usePincodeAutofill({
+    value: pincode,
+    onResolved: (res) => {
+      if (res.stateCode && !stateCode) {
+        setStateCode(res.stateCode);
+      }
+    },
+  });
+
+  const ifscAutofill = useIfscAutofill({
+    value: bankIfsc,
+    onResolved: (res) => {
+      const label = [res.bank, res.branch].filter(Boolean).join(" — ");
+      if (label && !bankName.trim()) {
+        setBankName(label);
+      }
+    },
+  });
 
   const handleGstinChange = (raw: string) => {
     const upper = raw
@@ -1070,11 +1091,13 @@ export function DualPathOnboardingWizard({
                     disabled={gstStatus === "unregistered"}
                     onChange={(nextVal) => handleGstinChange(nextVal)}
                     onLookupSuccess={(res) => {
-                      if (res.legalName && !legalName.trim()) {
-                        setLegalName(res.legalName);
+                      const nextLegal = res.displayLegalName || res.legalName;
+                      const nextTrade = res.displayTradeName || res.tradeName;
+                      if (nextLegal && !legalName.trim()) {
+                        setLegalName(nextLegal);
                       }
-                      if (res.tradeName && !tradeName.trim()) {
-                        setTradeName(res.tradeName);
+                      if (nextTrade && !tradeName.trim()) {
+                        setTradeName(nextTrade);
                       }
                       if (res.stateCode && !stateCode) {
                         setStateCode(res.stateCode);
@@ -1087,6 +1110,16 @@ export function DualPathOnboardingWizard({
                       }
                       if (res.pincode && !pincode.trim()) {
                         setPincode(res.pincode);
+                      }
+                      if (
+                        res.suggestedInvoicePrefix &&
+                        (!defaultInvoicePrefix.trim() ||
+                          defaultInvoicePrefix === "INV/26-27/")
+                      ) {
+                        setDefaultInvoicePrefix(res.suggestedInvoicePrefix);
+                      }
+                      if (res.suggestMultiGodown) {
+                        setEnableGodowns(true);
                       }
                       if (res.canonicalConstitution) {
                         setConstitution(res.canonicalConstitution);
@@ -1144,6 +1177,7 @@ export function DualPathOnboardingWizard({
                   <Label htmlFor="onb-pincode">Pin Code</Label>
                   <Input
                     id="onb-pincode"
+                    loading={pinAutofill.loading}
                     value={pincode}
                     onChange={(e) =>
                       setPincode(e.target.value.replace(/\D/g, "").slice(0, 6))
@@ -1152,6 +1186,13 @@ export function DualPathOnboardingWizard({
                     maxLength={6}
                     className="tabular-nums"
                   />
+                  {pinAutofill.result?.city && (
+                    <span className="text-xs text-muted-foreground">
+                      {[pinAutofill.result.city, pinAutofill.result.state]
+                        .filter(Boolean)
+                        .join(", ")}
+                    </span>
+                  )}
                 </div>
 
                 <div className="flex flex-col gap-1.5">
@@ -1322,6 +1363,7 @@ export function DualPathOnboardingWizard({
                     </div>
                     <Input
                       id="onb-bank-ifsc"
+                      loading={ifscAutofill.loading}
                       value={bankIfsc}
                       onChange={(e) =>
                         setBankIfsc(e.target.value.toUpperCase().slice(0, 11))
@@ -1330,6 +1372,11 @@ export function DualPathOnboardingWizard({
                       maxLength={11}
                       className="uppercase tabular-nums"
                     />
+                    {ifscAutofill.result?.branch && (
+                      <span className="text-xs text-muted-foreground">
+                        {ifscAutofill.result.branch}, {ifscAutofill.result.city}
+                      </span>
+                    )}
                   </div>
 
                   <div className="flex flex-col gap-1.5">

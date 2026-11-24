@@ -11,7 +11,6 @@ import {
   deleteBankAccountAction,
   ignoreBankRowAction,
   importStatementAction,
-  lookupIfscAction,
   previewStatementAction,
   rejectMatchAction,
   setBankCategoryAction,
@@ -20,6 +19,10 @@ import {
   updateBankAccountAction,
   verifyBankAccountAction,
 } from "@/app/(shell)/banking/actions";
+import {
+  normalizeIfscInput,
+  useIfscAutofill,
+} from "@/hooks/use-ifsc-autofill";
 import type { VoucherAccountOption } from "@/app/(shell)/vouchers/actions";
 import type {
   BankAccountRow,
@@ -1156,20 +1159,9 @@ function AddAccountDialog({
 }) {
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const [lookingUpIfsc, setLookingUpIfsc] = useState(false);
-  const [ifscMeta, setIfscMeta] = useState<{
-    bank: string;
-    branch: string;
-    city: string;
-    state: string;
-    micr: string | null;
-    neft: boolean;
-    rtgs: boolean;
-    imps: boolean;
-    upi: boolean;
-  } | null>(null);
   const [fullAccountNo, setFullAccountNo] = useState("");
   const [verifyingBank, setVerifyingBank] = useState(false);
+  const [bankAi, setBankAi] = useState(false);
   const [verifyMeta, setVerifyMeta] = useState<{
     accountExists: boolean;
     nameAtBank: string | null;
@@ -1187,30 +1179,23 @@ function AddAccountDialog({
     openingOn: editing?.openingOn ?? "",
   });
 
-  async function handleLookupIfsc() {
-    const clean = form.ifsc.trim().toUpperCase();
-    if (clean.length !== 11) {
-      setError("Enter a valid 11-character IFSC before lookup.");
-      return;
-    }
-    setError(null);
-    setLookingUpIfsc(true);
-    try {
-      const res = await lookupIfscAction({ ifsc: clean });
-      if (!res.ok) {
-        setError(res.error);
-        return;
-      }
-      setIfscMeta(res.data);
-      setForm((prev) => ({
-        ...prev,
-        ifsc: res.data.ifsc,
-        bankName: res.data.bank || prev.bankName,
-      }));
-    } finally {
-      setLookingUpIfsc(false);
-    }
-  }
+  const ifscAutofill = useIfscAutofill({
+    value: form.ifsc,
+    disabled: !open,
+    onResolved: (data) => {
+      setForm((prev) => {
+        const nextBank = [data.bank, data.branch].filter(Boolean).join(" — ");
+        const shouldFill =
+          Boolean(nextBank) && (!prev.bankName.trim() || bankAi);
+        if (shouldFill) setBankAi(true);
+        return {
+          ...prev,
+          ifsc: data.ifsc,
+          bankName: shouldFill ? nextBank : prev.bankName,
+        };
+      });
+    },
+  });
 
   async function handleVerifyBankAccount() {
     const cleanIfsc = form.ifsc.trim().toUpperCase();
@@ -1306,9 +1291,11 @@ function AddAccountDialog({
           <div className="flex flex-col gap-1">
             <Label className="text-xs">Bank</Label>
             <Input
-              onChange={(event) =>
-                setForm({ ...form, bankName: event.target.value })
-              }
+              ai={bankAi}
+              onChange={(event) => {
+                setBankAi(false);
+                setForm({ ...form, bankName: event.target.value });
+              }}
               value={form.bankName}
             />
           </div>
@@ -1324,31 +1311,28 @@ function AddAccountDialog({
             />
           </div>
           <div className="flex flex-col gap-1">
-            <div className="flex items-center justify-between gap-2">
-              <Label className="text-xs">IFSC</Label>
-              <Button
-                disabled={form.ifsc.trim().length !== 11}
-                loading={lookingUpIfsc}
-                onClick={handleLookupIfsc}
-                size="sm"
-                type="button"
-                variant="secondary"
-              >
-                Lookup
-              </Button>
-            </div>
+            <Label className="text-xs">IFSC</Label>
             <Input
               maxLength={11}
+              loading={ifscAutofill.loading}
+              invalid={ifscAutofill.validFormat === false}
               onChange={(event) =>
-                setForm({ ...form, ifsc: event.target.value.toUpperCase() })
+                setForm({
+                  ...form,
+                  ifsc: normalizeIfscInput(event.target.value),
+                })
               }
               placeholder="e.g. HDFC0000001"
               value={form.ifsc}
+              className="uppercase tabular-nums"
             />
-            {ifscMeta && (
+            {ifscAutofill.result && (
               <p className="text-xs text-muted-foreground">
-                {ifscMeta.branch}, {ifscMeta.city}, {ifscMeta.state}
-                {ifscMeta.micr ? ` · MICR ${ifscMeta.micr}` : ""}
+                {ifscAutofill.result.branch}, {ifscAutofill.result.city},{" "}
+                {ifscAutofill.result.state}
+                {ifscAutofill.result.micr
+                  ? ` · MICR ${ifscAutofill.result.micr}`
+                  : ""}
               </p>
             )}
           </div>
