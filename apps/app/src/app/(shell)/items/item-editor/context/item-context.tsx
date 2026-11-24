@@ -12,6 +12,7 @@ import React, {
 import { useRouter } from "next/navigation";
 import {
   createDefaultItemFormData,
+  findHsnEntry,
   formatZodItemErrors,
   itemFormSchema,
   suggestHsnMatches,
@@ -204,22 +205,47 @@ export function ItemContextProvider({
   item = null,
   isNew,
   initialType = "stock",
+  initialHsn,
+  initialName,
 }: {
   children: React.ReactNode;
   bundle: ItemEditorBundle;
   item?: StockItemRow | null;
   isNew: boolean;
   initialType?: string;
+  initialHsn?: string;
+  initialName?: string;
 }) {
   const router = useRouter();
   const draftKey = `item-form-draft-${item?.id || "new"}`;
 
+  const cleanInitialHsn = initialHsn?.trim() || "";
+  const curatedHsn = cleanInitialHsn ? findHsnEntry(cleanInitialHsn) : null;
+  const effectiveInitialType =
+    curatedHsn?.isService || cleanInitialHsn.startsWith("99")
+      ? "service"
+      : initialType;
+
   const initialData: ItemFormData = item
     ? itemToFormData(item, bundle)
-    : createDefaultItemFormData({
-        initialType:
-          (initialType as "stock" | "service" | "non-stock") || "stock",
-      });
+    : {
+        ...createDefaultItemFormData({
+          initialType:
+            (effectiveInitialType as "stock" | "service" | "non-stock") ||
+            "stock",
+        }),
+        ...(initialName?.trim() ? { name: initialName.trim() } : {}),
+        ...(cleanInitialHsn
+          ? {
+              hsnSac: cleanInitialHsn,
+              gstRate: curatedHsn?.gstRate ?? "18",
+              gstSupplyType:
+                curatedHsn?.isService || cleanInitialHsn.startsWith("99")
+                  ? ("services" as const)
+                  : ("goods" as const),
+            }
+          : {}),
+      };
 
   const initialProvenance: Record<string, FieldProvenance> = {};
   for (const key of Object.keys(initialData)) {

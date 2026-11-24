@@ -77,7 +77,7 @@ const EMPTY_HANDLE = "co-ed0b7b19";
 interface SweepTarget {
   slug: string;
   path: string;
-  action?: "open-import-dialog";
+  action?: "open-import-dialog" | "open-palette-search" | "open-palette-gstin";
 }
 
 const ALL_TARGETS: SweepTarget[] = [
@@ -130,6 +130,16 @@ const ALL_TARGETS: SweepTarget[] = [
     slug: "import-dialog-items",
     path: `/c/${POPULATED_HANDLE}/items`,
     action: "open-import-dialog",
+  },
+  {
+    slug: "command-palette-search",
+    path: `/c/${POPULATED_HANDLE}`,
+    action: "open-palette-search",
+  },
+  {
+    slug: "command-palette-gstin",
+    path: `/c/${POPULATED_HANDLE}`,
+    action: "open-palette-gstin",
   },
   { slug: "company-switcher", path: "/choose" },
   { slug: "ui-gallery", path: "/dev/ui" },
@@ -364,6 +374,25 @@ async function main() {
                   if (appeared) {
                     await importBtn.click();
                     await page.waitForTimeout(450);
+                  }
+                } else if (
+                  target.action === "open-palette-search" ||
+                  target.action === "open-palette-gstin"
+                ) {
+                  await page.locator("main").click({ position: { x: 10, y: 10 } }).catch(() => {});
+                  await page.keyboard.press("/");
+                  const combobox = page.getByRole("combobox");
+                  const appeared = await combobox
+                    .waitFor({ state: "visible", timeout: 6000 })
+                    .then(() => true)
+                    .catch(() => false);
+                  if (appeared) {
+                    const qText =
+                      target.action === "open-palette-gstin"
+                        ? "27AAACP2997H1Z3"
+                        : "sales";
+                    await combobox.fill(qText);
+                    await page.waitForTimeout(600);
                   }
                 }
 

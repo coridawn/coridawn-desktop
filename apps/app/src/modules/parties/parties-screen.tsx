@@ -240,6 +240,7 @@ export function PartiesScreen({
   asOf: _asOf,
   canWrite,
   initialCreateOpen = false,
+  initialGstin,
 }: {
   rows: PartyRow[];
   accountGroups?: AccountGroupRow[];
@@ -248,6 +249,7 @@ export function PartiesScreen({
   asOf: string;
   canWrite: boolean;
   initialCreateOpen?: boolean;
+  initialGstin?: string;
 }) {
   const router = useRouter();
   const [editing, setEditing] = useState<PartyRow | null>(null);
@@ -1256,6 +1258,8 @@ export function PartiesScreen({
         open={createOpen}
         party={null}
         accountGroups={accountGroups}
+        defaultSide={side === "all" ? "debtor" : side}
+        initialGstin={initialGstin}
         onOpenChange={setCreateOpen}
       />
 
@@ -1288,16 +1292,22 @@ export function EditPartyDialog({
   open,
   party,
   accountGroups = [],
+  defaultSide = "debtor",
+  initialGstin,
   onOpenChange,
 }: {
   open: boolean;
   party: PartyRow | null;
   accountGroups?: AccountGroupRow[];
+  defaultSide?: PartySide;
+  initialGstin?: string;
   onOpenChange: (open: boolean) => void;
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
-  const [formSide, setFormSide] = useState<PartySide>(party?.side ?? "debtor");
+  const resolvedDefaultSide = party?.side ?? defaultSide;
+  const cleanInitialGstin = !party && initialGstin ? initialGstin.trim().toUpperCase() : "";
+  const [formSide, setFormSide] = useState<PartySide>(resolvedDefaultSide);
   const [typeMismatchNote, setTypeMismatchNote] = useState<string | null>(null);
   const defaultGroupForSide = (s: PartySide) =>
     accountGroups.find(
@@ -1307,19 +1317,19 @@ export function EditPartyDialog({
     )?.id ?? "";
   const [form, setForm] = useState<Partial<PartyInput>>(() => ({
     name: party?.name ?? "",
-    groupId: party?.groupId ?? defaultGroupForSide(party?.side ?? "debtor"),
+    groupId: party?.groupId ?? defaultGroupForSide(resolvedDefaultSide),
     openingBalance: party?.openingBalance ?? "0.00",
     openingBalanceType:
       party?.openingBalanceType ??
-      ((party?.side ?? "debtor") === "creditor" ? "Cr" : "Dr"),
-    gstin: party?.gstin ?? "",
-    pan: party?.pan ?? "",
+      (resolvedDefaultSide === "creditor" ? "Cr" : "Dr"),
+    gstin: party?.gstin ?? cleanInitialGstin,
+    pan: party?.pan ?? (cleanInitialGstin.length === 15 ? cleanInitialGstin.slice(2, 12) : ""),
     msmeNumber: party?.msmeNumber ?? "",
     msmeCategory: party?.msmeCategory ?? null,
     entityStatus: party?.entityStatus ?? null,
     defaultTdsSection: party?.defaultTdsSection ?? "",
     defaultTcsSection: party?.defaultTcsSection ?? "",
-    stateCode: party?.stateCode ?? "",
+    stateCode: party?.stateCode ?? (cleanInitialGstin.length >= 2 ? cleanInitialGstin.slice(0, 2) : ""),
     email: party?.email ?? "",
     phone: party?.phone ?? "",
     address: party?.address ?? "",

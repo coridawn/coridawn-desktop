@@ -67,11 +67,12 @@ export async function GET(request: Request) {
               ),
             )
             .orderBy(desc(schema.voucher.date))
-            .limit(5),
+            .limit(6),
           tx
             .select({
               id: schema.account.id,
               name: schema.account.name,
+              code: schema.account.code,
               gstin: schema.account.gstin,
             })
             .from(schema.account)
@@ -81,17 +82,23 @@ export async function GET(request: Request) {
                 eq(schema.account.isParty, false),
                 or(
                   ilike(schema.account.name, pattern),
+                  ilike(schema.account.code, pattern),
+                  ilike(schema.account.alias, pattern),
                   ilike(schema.account.gstin, pattern),
+                  ilike(schema.account.pan, pattern),
                 ),
               ),
             )
             .orderBy(schema.account.name)
-            .limit(5),
+            .limit(6),
           tx
             .select({
               id: schema.account.id,
               name: schema.account.name,
               gstin: schema.account.gstin,
+              partyType: schema.account.partyType,
+              phone: schema.account.phone,
+              stateCode: schema.account.stateCode,
             })
             .from(schema.account)
             .where(
@@ -100,18 +107,24 @@ export async function GET(request: Request) {
                 eq(schema.account.isParty, true),
                 or(
                   ilike(schema.account.name, pattern),
+                  ilike(schema.account.code, pattern),
+                  ilike(schema.account.alias, pattern),
                   ilike(schema.account.gstin, pattern),
+                  ilike(schema.account.pan, pattern),
+                  ilike(schema.account.phone, pattern),
                 ),
               ),
             )
             .orderBy(schema.account.name)
-            .limit(5),
+            .limit(6),
           tx
             .select({
               id: schema.stockItem.id,
               name: schema.stockItem.name,
               hsnSac: schema.stockItem.hsnSac,
               gstRate: schema.stockItem.gstRate,
+              baseUnit: schema.stockItem.baseUnit,
+              standardSellingPrice: schema.stockItem.standardSellingPrice,
             })
             .from(schema.stockItem)
             .where(
@@ -119,12 +132,16 @@ export async function GET(request: Request) {
                 eq(schema.stockItem.companyId, gate.scope.companyId),
                 or(
                   ilike(schema.stockItem.name, pattern),
+                  ilike(schema.stockItem.alias, pattern),
+                  ilike(schema.stockItem.description, pattern),
                   ilike(schema.stockItem.hsnSac, pattern),
+                  ilike(schema.stockItem.barcode, pattern),
+                  ilike(schema.stockItem.mpn, pattern),
                 ),
               ),
             )
             .orderBy(schema.stockItem.name)
-            .limit(5),
+            .limit(6),
         ]);
 
         return { vouchers, accounts, parties, items };

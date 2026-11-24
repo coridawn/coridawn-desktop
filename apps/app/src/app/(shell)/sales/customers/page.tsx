@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 export default function SalesCustomersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; new?: string }>;
+  searchParams: Promise<{ q?: string; new?: string; gstin?: string }>;
 }) {
   return (
     <PartiesListView

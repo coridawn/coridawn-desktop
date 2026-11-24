@@ -11,6 +11,8 @@ export interface ItemFormClientProps {
   item?: StockItemRow | null;
   isNew: boolean;
   initialType?: string;
+  initialHsn?: string;
+  initialName?: string;
 }
 
 export function ItemFormClient({
@@ -18,10 +20,14 @@ export function ItemFormClient({
   item = null,
   isNew,
   initialType = "stock",
+  initialHsn,
+  initialName,
 }: ItemFormClientProps) {
   return (
     <ItemContextProvider
       bundle={bundle}
+      initialHsn={initialHsn}
+      initialName={initialName}
       item={item}
       isNew={isNew}
       initialType={initialType}

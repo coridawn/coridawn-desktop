@@ -16,9 +16,9 @@ export async function PartiesListView({
 }: {
   navId: "sales.customers" | "purchases.suppliers";
   side: PartySide;
-  searchParams: Promise<{ q?: string; new?: string }>;
+  searchParams: Promise<{ q?: string; new?: string; gstin?: string }>;
 }) {
-  const { q, new: isNew } = await searchParams;
+  const { q, new: isNew, gstin } = await searchParams;
   const meta = getNavEntryMeta(navId);
 
   const header = (
@@ -66,7 +66,8 @@ export async function PartiesListView({
         rows={result.data.rows}
         search={q ?? ""}
         side={side}
-        initialCreateOpen={isNew === "1"}
+        initialCreateOpen={isNew === "1" || Boolean(gstin?.trim())}
+        initialGstin={gstin}
       />
     </main>
   );

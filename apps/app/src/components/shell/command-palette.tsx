@@ -2,6 +2,8 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
+import { suggestHsnMatches } from "@indisoftpro/contracts";
+import { validateGstin } from "@indisoftpro/tax";
 import { useCompanyHref, useCompanyPathname } from "@/lib/company-urls";
 import {
   NAV_BY_ID,
@@ -29,6 +31,8 @@ import {
 } from "@indisoftpro/ui/components/ui/popover";
 import {
   BookOpenIcon,
+  BuildingIcon,
+  CalculatorIcon,
   FileTextIcon,
   PackageIcon,
   SearchIcon,
@@ -36,6 +40,7 @@ import {
   SparklesIcon,
   StarFilledIcon,
   StarIcon,
+  TagIcon,
   UsersIcon,
   XIcon,
 } from "@indisoftpro/ui/components/ui/icons";
@@ -99,18 +104,24 @@ interface RemoteSearchResponse {
   accounts: Array<{
     id: string;
     name: string;
+    code?: string | null;
     gstin: string | null;
   }>;
   parties: Array<{
     id: string;
     name: string;
     gstin: string | null;
+    partyType?: string | null;
+    phone?: string | null;
+    stateCode?: string | null;
   }>;
   items: Array<{
     id: string;
     name: string;
     hsnSac: string | null;
     gstRate?: string | null;
+    baseUnit?: string | null;
+    standardSellingPrice?: string | null;
   }>;
 }
 
@@ -555,6 +566,93 @@ export function CommandPalette({
       );
     }
 
+    // Smart GSTIN & HSN/SAC intent recognition (instant client-side recognition)
+    const cleanQueryUpper = effectiveQuery.trim().replace(/\s+/g, "").toUpperCase();
+    const isGstinCandidate = /^[0-9]{2}[A-Z0-9]{13}$/.test(cleanQueryUpper);
+    if (isGstinCandidate) {
+      const gstCheck = validateGstin(cleanQueryUpper);
+      const exactPartyMatch = remoteData?.parties?.some(
+        (p) => (p.gstin ?? "").toUpperCase() === cleanQueryUpper,
+      );
+      if (gstCheck.valid) {
+        if (!exactPartyMatch) {
+          items.push({
+            id: `intent:gstin-customer:${cleanQueryUpper}`,
+            category: "actions",
+            title: `Add customer with GSTIN ${cleanQueryUpper}`,
+            description: `${gstCheck.stateName} (${gstCheck.stateCode}) · PAN ${gstCheck.pan} · Auto-fetch details`,
+            kindTag: "GSTIN",
+            href: `/sales/customers?new=1&gstin=${encodeURIComponent(cleanQueryUpper)}`,
+            icon: BuildingIcon,
+          });
+          items.push({
+            id: `intent:gstin-supplier:${cleanQueryUpper}`,
+            category: "actions",
+            title: `Add supplier with GSTIN ${cleanQueryUpper}`,
+            description: `${gstCheck.stateName} (${gstCheck.stateCode}) · PAN ${gstCheck.pan} · Auto-fetch details`,
+            kindTag: "GSTIN",
+            href: `/purchases/suppliers?new=1&gstin=${encodeURIComponent(cleanQueryUpper)}`,
+            icon: BuildingIcon,
+          });
+        }
+        items.push({
+          id: `intent:gstin-compliance:${cleanQueryUpper}`,
+          category: "settings",
+          title: `Check GST compliance for ${cleanQueryUpper}`,
+          description: `${gstCheck.stateName} (${gstCheck.stateCode}) · Open GST compliance hub`,
+          kindTag: "GST",
+          href: "/gst/compliance",
+          icon: CalculatorIcon,
+        });
+      } else {
+        items.push({
+          id: `intent:gstin-invalid:${cleanQueryUpper}`,
+          category: "actions",
+          title: `Invalid GSTIN ${cleanQueryUpper}`,
+          description:
+            gstCheck.reason ?? "Check the 15-character GSTIN format and checksum.",
+          kindTag: "Check",
+          actionId: "ai.ask.query",
+          icon: BuildingIcon,
+        });
+      }
+    } else if (/^\d{4,8}$/.test(effectiveQuery.trim())) {
+      const hsnCode = effectiveQuery.trim();
+      const hsnMatches = suggestHsnMatches({ searchQuery: hsnCode, limit: 3 });
+      for (const hsn of hsnMatches) {
+        items.push({
+          id: `intent:hsn:${hsn.code}`,
+          category: "items",
+          title: `${hsn.isService ? "SAC" : "HSN"} ${hsn.code} · ${hsn.gstRate}% GST`,
+          description: `${hsn.description} · Create item or check rate`,
+          kindTag: hsn.isService ? "SAC" : "HSN",
+          href: `/items/new?hsn=${encodeURIComponent(hsn.code)}`,
+          icon: TagIcon,
+        });
+      }
+      if (!hsnMatches.some((h) => h.code === hsnCode)) {
+        const isSac = hsnCode.startsWith("99");
+        items.push({
+          id: `intent:hsn-custom:${hsnCode}`,
+          category: "actions",
+          title: `Create ${isSac ? "service" : "item"} with ${isSac ? "SAC" : "HSN"} ${hsnCode}`,
+          description: "Prefills HSN/SAC code on a new catalog item.",
+          kindTag: isSac ? "SAC" : "HSN",
+          href: `/items/new?hsn=${encodeURIComponent(hsnCode)}`,
+          icon: TagIcon,
+        });
+      }
+      items.push({
+        id: `intent:hsn-rates:${hsnCode}`,
+        category: "settings",
+        title: `Open GST tax rates for ${hsnCode}`,
+        description: "Review CGST, SGST, IGST & Cess slabs in GST settings.",
+        kindTag: "GST",
+        href: "/gst/rates",
+        icon: CalculatorIcon,
+      });
+    }
+
     // Tier 2 remote entity results
     if (remoteData) {
       for (const acc of remoteData.accounts) {
@@ -562,24 +660,45 @@ export function CommandPalette({
           id: `account:${acc.id}`,
           category: "accounts",
           title: acc.name,
-          description: acc.gstin
-            ? `Ledger · GSTIN ${acc.gstin}`
-            : "Ledger account",
+          description:
+            [
+              acc.code ? `Code ${acc.code}` : null,
+              acc.gstin ? `GSTIN ${acc.gstin}` : null,
+            ]
+              .filter(Boolean)
+              .join(" · ") || "Ledger account",
           kindTag: "Account",
           href: `/reports/ledger?account=${acc.id}`,
           icon: BookOpenIcon,
         });
       }
       for (const party of remoteData.parties) {
+        const partyKindLabel =
+          party.partyType === "debtor"
+            ? "Customer"
+            : party.partyType === "creditor"
+              ? "Supplier"
+              : "Party";
+        const partyHref =
+          party.partyType === "debtor"
+            ? `/sales/customers/${party.id}`
+            : party.partyType === "creditor"
+              ? `/purchases/suppliers/${party.id}`
+              : `/parties/${party.id}`;
         items.push({
           id: `party:${party.id}`,
           category: "parties",
           title: party.name,
-          description: party.gstin
-            ? `Party · GSTIN ${party.gstin}`
-            : "Customer / Supplier",
-          kindTag: "Party",
-          href: `/parties/${party.id}`,
+          description:
+            [
+              partyKindLabel,
+              party.gstin ? `GSTIN ${party.gstin}` : null,
+              party.phone ?? null,
+            ]
+              .filter(Boolean)
+              .join(" · ") || partyKindLabel,
+          kindTag: partyKindLabel,
+          href: partyHref,
           icon: UsersIcon,
         });
       }
@@ -592,11 +711,12 @@ export function CommandPalette({
             [
               item.hsnSac ? `HSN/SAC ${item.hsnSac}` : null,
               item.gstRate ? `GST ${item.gstRate}%` : null,
+              item.standardSellingPrice ? `₹${item.standardSellingPrice}` : null,
             ]
               .filter(Boolean)
               .join(" · ") || "Catalog item",
           kindTag: "Item",
-          href: `/items?q=${encodeURIComponent(item.name)}`,
+          href: `/items/${item.id}`,
           icon: PackageIcon,
         });
       }
@@ -629,14 +749,16 @@ export function CommandPalette({
     fav,
   ]);
 
-  // Empty-query state: Starred -> Recent -> Suggested actions (Part B §B7.2)
+  // Empty-query state: Starred -> Recent -> Suggested actions (no raw paths)
   const emptyStateItems = React.useMemo(() => {
     const starred: UnifiedSearchItem[] = (fav?.visibleFavorites ?? []).map(
       (f) => ({
         id: `starred:${f.targetKey}`,
         category: f.targetType === "report" ? "reports" : "pages",
         title: f.parentLabel ? `${f.parentLabel} › ${f.label}` : f.label,
-        description: `Starred shortcut · ${f.href}`,
+        description: f.parentLabel
+          ? `${f.parentLabel} · Starred shortcut`
+          : "Starred shortcut",
         kindTag: "Starred",
         href: f.href,
         targetKey: f.targetKey,
@@ -655,7 +777,9 @@ export function CommandPalette({
         id: `recent:${r.targetKey}`,
         category: "pages",
         title: r.parentTitle ? `${r.parentTitle} › ${r.title}` : r.title,
-        description: `Recently visited · ${r.href}`,
+        description: r.parentTitle
+          ? `${r.parentTitle} · Recently visited`
+          : "Recently visited",
         kindTag: "Recent",
         href: r.href,
         targetKey: r.targetKey,
@@ -766,6 +890,12 @@ export function CommandPalette({
         setAiOpen(true);
         return;
       }
+      if (item.actionId === "ai.ask.query") {
+        const q = effectiveQuery.trim();
+        if (q) ask(q);
+        else setAiOpen(true);
+        return;
+      }
       if (item.actionId === "sidebar.toggle") {
         toggleCollapsed();
         return;
@@ -789,6 +919,8 @@ export function CommandPalette({
       }
     },
     [
+      ask,
+      effectiveQuery,
       fav,
       hrefFor,
       notifyNavigationStart,
@@ -895,14 +1027,21 @@ export function CommandPalette({
 
   const activeItemId = filteredItems[activeIndex]?.id;
 
+  React.useEffect(() => {
+    if (!commandOpen || !activeItemId) return;
+    const el = document.getElementById(`cmd-opt-${activeItemId}`);
+    el?.scrollIntoView({ block: "nearest" });
+  }, [commandOpen, activeItemId]);
+
   return (
     <Dialog open={commandOpen} onOpenChange={setCommandOpen}>
       <DialogPopup
         showCloseButton={false}
-        className="top-[12vh] w-palette-mobile max-w-160 translate-y-0 overflow-hidden rounded-2xl border border-border bg-surface p-0 text-foreground shadow-dialog"
+        bottomStickOnMobile={false}
+        className="fixed top-[12vh] left-1/2 flex max-h-palette w-palette-mobile max-w-160 -translate-x-1/2 translate-y-0 flex-col overflow-hidden rounded-2xl border border-border bg-surface p-0 text-foreground shadow-dialog"
       >
         {/* Header search input */}
-        <div className="flex items-center gap-2 border-b border-border px-3.5 py-2.5">
+        <div className="flex min-h-11 shrink-0 items-center gap-2.5 border-b border-border px-3.5 py-2">
           <SearchIcon
             aria-hidden="true"
             className="size-4 shrink-0 text-muted-foreground"
@@ -919,6 +1058,7 @@ export function CommandPalette({
           )}
           <Input
             ref={inputRef}
+            unstyled
             role="combobox"
             aria-expanded="true"
             aria-controls="command-search-listbox"
@@ -926,11 +1066,11 @@ export function CommandPalette({
               activeItemId ? `cmd-opt-${activeItemId}` : undefined
             }
             aria-label="Search pages, reports, settings, accounts, parties, items"
-            placeholder="Search pages, reports, entries — / routes, > actions…"
+            placeholder="Search pages, GSTIN, HSN, entries — / routes, > actions…"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={handleKeyDown}
-            className="h-9 flex-1 border-0 bg-transparent px-0 text-sm shadow-none ring-0 focus-within:ring-0 focus-visible:ring-0 [&>input]:focus-visible:ring-0"
+            className="flex-1 text-sm"
           />
           {!query && (
             <Button
@@ -1023,7 +1163,7 @@ export function CommandPalette({
         {query.trim().length > 0 &&
           categoryCounts.all > 0 &&
           !isActionPrefix && (
-            <div className="flex flex-wrap items-center gap-1.5 border-b border-border/60 px-3.5 py-2">
+            <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-border/60 px-3.5 py-2">
               {(Object.keys(CATEGORY_LABELS) as ResultCategory[]).map((cat) => {
                 const count = categoryCounts[cat];
                 if (cat !== "all" && count === 0) return null;
@@ -1036,7 +1176,7 @@ export function CommandPalette({
                     aria-pressed={isSelected}
                     variant={isSelected ? "primary" : "secondary"}
                     onClick={() => setActiveCategory(cat)}
-                    className="h-6 rounded-full px-2.5 text-xs font-medium tabular-nums"
+                    className="tabular-nums"
                   >
                     {CATEGORY_LABELS[cat]}{" "}
                     <span className="opacity-75">{count}</span>
@@ -1050,23 +1190,8 @@ export function CommandPalette({
         <div
           id="command-search-listbox"
           role="listbox"
-          className="max-h-105 overflow-y-auto px-2 py-2"
+          className="min-h-0 max-h-105 flex-1 overflow-y-auto px-2 py-2"
         >
-          {/* Tip when user has 0 stars and query is empty (Part B §B7.2) */}
-          {!query.trim() &&
-            fav?.favoritesEnabled &&
-            emptyStateItems.starred.length === 0 && (
-              <div className="mx-2 mb-2 flex items-center gap-2 rounded-lg border border-dashed border-border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
-                <StarIcon
-                  className="size-3.5 shrink-0 text-warning"
-                  aria-hidden="true"
-                />
-                <span>
-                  Tip: Star any page (<Kbd>Alt+Shift+S</Kbd>) to pin it here.
-                </span>
-              </div>
-            )}
-
           {groupedSections.map((section) => (
             <div key={section.label} className="mb-2 last:mb-0">
               <div className="px-2.5 py-1 text-xs font-semibold text-muted-foreground">
@@ -1085,10 +1210,11 @@ export function CommandPalette({
                       aria-selected={isActive}
                       type="button"
                       variant="tertiary"
+                      inlineSize="fill"
                       onMouseEnter={() => setActiveIndex(idx)}
                       onClick={(e) => executeItem(item, e.ctrlKey || e.metaKey)}
                       className={cn(
-                        "flex h-auto w-full items-center justify-between gap-3 rounded-xl px-2.5 py-2 text-left font-normal transition-colors",
+                        "flex h-auto w-full items-center justify-between gap-3 rounded-xl px-2.5 py-2 text-left font-normal transition-colors [&>span]:w-full [&>span]:justify-between",
                         isActive ? "bg-muted" : "hover:bg-muted/60",
                       )}
                     >
@@ -1145,7 +1271,7 @@ export function CommandPalette({
 
           {/* Tier 2 loading row */}
           {remoteLoading && (
-            <div className="flex items-center gap-2 px-3 py-2 text-xs text-muted-foreground animate-pulse">
+            <div className="flex items-center gap-2 px-3 py-2 text-xs text-muted-foreground animate-pulse motion-reduce:animate-none">
               <SearchIcon className="size-3.5" aria-hidden="true" />
               <span>Searching your books…</span>
             </div>
@@ -1153,7 +1279,7 @@ export function CommandPalette({
 
           {/* Tier 3 AI thinking row */}
           {aiLoading && (
-            <div className="flex items-center gap-2 px-3 py-2 text-xs text-muted-foreground animate-pulse">
+            <div className="flex items-center gap-2 px-3 py-2 text-xs text-muted-foreground animate-pulse motion-reduce:animate-none">
               <SparklesIcon
                 className="size-3.5 text-primary"
                 aria-hidden="true"
@@ -1182,7 +1308,6 @@ export function CommandPalette({
                   size="sm"
                   variant="secondary"
                   onClick={handleAskIndi}
-                  className="gap-1.5"
                 >
                   <SparklesIcon
                     className="size-3.5 text-primary"
@@ -1195,7 +1320,7 @@ export function CommandPalette({
         </div>
 
         {/* Footer hints bar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-muted/30 px-3.5 py-2 text-xs text-muted-foreground">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-border bg-muted/30 px-3.5 py-2 text-xs text-muted-foreground">
           <div className="flex flex-wrap items-center gap-3">
             <Button
               type="button"
