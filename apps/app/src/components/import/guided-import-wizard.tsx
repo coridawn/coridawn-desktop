@@ -72,13 +72,21 @@ import { useCompanyHref } from "@/lib/company-urls";
 type WizardStep = 1 | 2 | 3 | 4 | 5 | 6;
 type ReviewFilter = "all" | "valid" | "errors" | "duplicates";
 
-const STEP_LABELS: Array<{ step: WizardStep; title: string }> = [
-  { step: 1, title: "Source & template" },
-  { step: 2, title: "Upload & sheet" },
-  { step: 3, title: "Map columns" },
-  { step: 4, title: "Review & fix" },
-  { step: 5, title: "Import" },
-  { step: 6, title: "Summary" },
+const HUB_STEP_LABELS: Array<{ step: WizardStep; num: number; title: string }> = [
+  { step: 1, num: 1, title: "Source & template" },
+  { step: 2, num: 2, title: "Upload & sheet" },
+  { step: 3, num: 3, title: "Map columns" },
+  { step: 4, num: 4, title: "Review & fix" },
+  { step: 5, num: 5, title: "Import" },
+  { step: 6, num: 6, title: "Summary" },
+];
+
+const LOCKED_STEP_LABELS: Array<{ step: WizardStep; num: number; title: string }> = [
+  { step: 1, num: 1, title: "Upload & template" },
+  { step: 3, num: 2, title: "Map columns" },
+  { step: 4, num: 3, title: "Review & fix" },
+  { step: 5, num: 4, title: "Import" },
+  { step: 6, num: 5, title: "Summary" },
 ];
 
 const ENTITY_OPTIONS: Array<{
@@ -170,6 +178,8 @@ function tierBadgeVariant(
 
 export interface GuidedImportWizardProps {
   initialEntityType?: MappableEntityType;
+  /** Locks the wizard to a single master (hides the 4-card entity chooser and merges upload into Step 1). */
+  lockedEntity?: MappableEntityType;
   canWrite: boolean;
   companyName: string;
   embedded?: boolean;
@@ -179,6 +189,7 @@ export interface GuidedImportWizardProps {
 
 export function GuidedImportWizard({
   initialEntityType = "parties",
+  lockedEntity,
   canWrite,
   companyName,
   embedded = false,
@@ -187,10 +198,14 @@ export function GuidedImportWizard({
 }: GuidedImportWizardProps) {
   const router = useRouter();
   const hrefFor = useCompanyHref();
+  const isEntityLocked = Boolean(lockedEntity);
 
   const [step, setStep] = React.useState<WizardStep>(1);
-  const [entityType, setEntityType] =
-    React.useState<MappableEntityType>(initialEntityType);
+  const [selectedEntityType, setSelectedEntityType] =
+    React.useState<MappableEntityType>(lockedEntity ?? initialEntityType);
+  const entityType = lockedEntity ?? selectedEntityType;
+  const stepLabels = isEntityLocked ? LOCKED_STEP_LABELS : HUB_STEP_LABELS;
+  const activeStepOrdinal = stepLabels.findIndex((s) => s.step === step);
   const [sourceMode, setSourceMode] = React.useState<"file" | "gsheet">("file");
 
   const [file, setFile] = React.useState<File | null>(null);
@@ -601,15 +616,15 @@ export function GuidedImportWizard({
 
   return (
     <div className="flex flex-col gap-6">
-      {/* 6-Step Polaris Stepper Header */}
+      {/* 5-Step (contextual) or 6-Step (hub) Progress Header */}
       <nav
         aria-label="Import progress"
         className="rounded-card bg-card p-3 shadow-container overflow-x-auto"
       >
         <ol className="flex items-center gap-2 min-w-max">
-          {STEP_LABELS.map((item, idx) => {
+          {stepLabels.map((item, idx) => {
             const isCurrent = step === item.step;
-            const isDone = step > item.step;
+            const isDone = activeStepOrdinal > idx;
             return (
               <li key={item.step} className="flex items-center gap-2">
                 <div className="flex items-center gap-2">
@@ -625,7 +640,7 @@ export function GuidedImportWizard({
                     {isDone ? (
                       <CheckIcon className="size-3" aria-hidden="true" />
                     ) : (
-                      item.step
+                      item.num
                     )}
                   </Badge>
                   <span
@@ -640,7 +655,7 @@ export function GuidedImportWizard({
                     {item.title}
                   </span>
                 </div>
-                {idx < STEP_LABELS.length - 1 && (
+                {idx < stepLabels.length - 1 && (
                   <ArrowRightIcon
                     className="size-3.5 text-muted-foreground shrink-0"
                     aria-hidden="true"
@@ -660,8 +675,184 @@ export function GuidedImportWizard({
         </Alert>
       )}
 
-      {/* Step 1: Choose Source, Entity & Download Smart Excel Workbook */}
-      {step === 1 && (
+      {/* Step 1 (Locked Mode): Direct Template + Upload & Sheet Selection */}
+      {step === 1 && isEntityLocked && (
+        <div className="flex flex-col gap-5">
+          <div className="rounded-card bg-surface-subdued p-4 flex flex-col gap-3 border border-border/60">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-col gap-0.5">
+                <h3 className="text-sm font-semibold text-foreground">
+                  Bulk import {activeEntityMeta.label} via spreadsheet
+                </h3>
+                <p className="text-xs text-muted-foreground">
+                  Download a pre-configured workbook with live dropdowns and Check formulas, or upload your own file below.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  loading={downloading === "blank"}
+                  onClick={() => void handleDownloadTemplate("blank")}
+                >
+                  <SpreadsheetIcon className="size-3.5" aria-hidden="true" />
+                  <span>Blank template (.xlsx)</span>
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  loading={downloading === "prefilled"}
+                  onClick={() => void handleDownloadTemplate("prefilled")}
+                >
+                  <DownloadIcon className="size-3.5" aria-hidden="true" />
+                  <span>Prefilled (.xlsx)</span>
+                </Button>
+                {entityType !== "vouchers" && (
+                  <Button
+                    type="button"
+                    variant="tertiary"
+                    size="sm"
+                    loading={downloading === "csv"}
+                    onClick={() => void handleDownloadTemplate("csv")}
+                  >
+                    <span>CSV sample</span>
+                  </Button>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <Tabs
+            value={sourceMode}
+            onValueChange={(v) => {
+              if (v === "file" || v === "gsheet") {
+                setSourceMode(v);
+                setError(null);
+              }
+            }}
+          >
+            <TabsList>
+              <TabsTrigger value="file">Upload Excel / CSV / XML</TabsTrigger>
+              <TabsTrigger value="gsheet">Google Sheets URL</TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="file" className="pt-3 flex flex-col gap-3">
+              <FileUpload
+                accept=".xlsx,.xls,.csv,.tsv,.xml,.txt"
+                disabled={busy}
+                label="Drop your Excel (.xlsx / .xls), CSV, TSV, or XML export"
+                helperText="Supports UTF-8/UTF-16 files and Smart Workbooks. Raw binary backups (.900, .tsf, .sav, .bds) are blocked."
+                onFilesChange={(files) => {
+                  const chosen = files[0] ?? null;
+                  setFile(chosen);
+                  setFileBase64("");
+                  setSelectedSheet("");
+                  if (chosen) {
+                    void runPreview({ nextFile: chosen, nextBase64: "" });
+                  }
+                }}
+              />
+            </TabsContent>
+
+            <TabsContent value="gsheet" className="pt-3 flex flex-col gap-2">
+              <Label htmlFor="wizard-gsheet-url" className="text-xs">
+                Google Sheet link (viewer access enabled)
+              </Label>
+              <div className="flex flex-wrap gap-2">
+                <Input
+                  id="wizard-gsheet-url"
+                  placeholder="https://docs.google.com/spreadsheets/d/..."
+                  value={googleSheetUrl}
+                  onChange={(e) => setGoogleSheetUrl(e.target.value)}
+                  className="flex-1"
+                />
+                <Button
+                  type="button"
+                  variant="secondary"
+                  loading={busy}
+                  disabled={!googleSheetUrl.trim()}
+                  onClick={() => void runPreview({ nextUrl: googleSheetUrl })}
+                >
+                  Load Sheet
+                </Button>
+              </div>
+            </TabsContent>
+          </Tabs>
+
+          {preview && (
+            <div className="rounded-card bg-surface-subdued p-4 flex flex-wrap items-center justify-between gap-3 border border-border/60">
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <Badge variant="success-light">
+                  {preview.format.toUpperCase()}
+                </Badge>
+                <span className="font-medium text-foreground">
+                  {preview.totalRows} row{preview.totalRows === 1 ? "" : "s"} detected
+                </span>
+                <span className="text-muted-foreground">
+                  · {preview.headers.length} columns
+                </span>
+              </div>
+
+              {preview.sheets.length > 1 && (
+                <div className="flex items-center gap-2">
+                  <Label htmlFor="wizard-sheet-select" className="text-xs">
+                    Worksheet
+                  </Label>
+                  <Select
+                    value={selectedSheet}
+                    items={preview.sheets.map((s) => ({ value: s, label: s }))}
+                    onValueChange={(val) => {
+                      if (typeof val === "string") {
+                        setSelectedSheet(val);
+                        void runPreview({ nextSheet: val });
+                      }
+                    }}
+                  >
+                    <SelectTrigger id="wizard-sheet-select">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {preview.sheets.map((s) => (
+                        <SelectItem key={s} value={s}>
+                          {s}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+            </div>
+          )}
+
+          <div className="flex items-center justify-between pt-2">
+            {embedded && onClose ? (
+              <Button type="button" variant="secondary" onClick={onClose}>
+                Cancel
+              </Button>
+            ) : (
+              <span className="text-xs text-muted-foreground">
+                Company: {companyName}
+              </span>
+            )}
+            <Button
+              type="button"
+              variant="primary"
+              disabled={!preview || busy}
+              loading={busy}
+              onClick={() => setStep(3)}
+              data-testid="import-next-step3"
+            >
+              <span>Map columns</span>
+              <ArrowRightIcon className="size-4" aria-hidden="true" />
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* Step 1 (Hub Mode): Choose Source, Entity & Download Smart Excel Workbook */}
+      {step === 1 && !isEntityLocked && (
         <div className="flex flex-col gap-5">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {ENTITY_OPTIONS.map((opt) => {
@@ -671,11 +862,11 @@ export function GuidedImportWizard({
                   key={opt.id}
                   role="button"
                   tabIndex={0}
-                  onClick={() => setEntityType(opt.id)}
+                  onClick={() => setSelectedEntityType(opt.id)}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" || e.key === " ") {
                       e.preventDefault();
-                      setEntityType(opt.id);
+                      setSelectedEntityType(opt.id);
                     }
                   }}
                   className={`rounded-card p-4 text-left transition-colors cursor-pointer space-y-1.5 border ${
@@ -1042,7 +1233,7 @@ export function GuidedImportWizard({
             <Button
               type="button"
               variant="secondary"
-              onClick={() => setStep(2)}
+              onClick={() => setStep(isEntityLocked ? 1 : 2)}
             >
               <ArrowLeftIcon className="size-4" aria-hidden="true" />
               <span>Back</span>

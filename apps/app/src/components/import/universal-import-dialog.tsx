@@ -42,28 +42,27 @@ export function UniversalImportDialog({
       <Button
         type="button"
         variant="secondary"
-        size="sm"
         disabled={disabled}
         onClick={() => setOpen(true)}
       >
-        <UploadIcon aria-hidden="true" className="size-3.5" />
+        <UploadIcon aria-hidden="true" />
         <span>{triggerLabel}</span>
       </Button>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogPopup className="max-w-5xl max-h-dvh flex flex-col">
+        <DialogPopup className="max-w-4xl max-h-dvh flex flex-col">
           <DialogHeader>
             <DialogTitle>Import {ENTITY_LABELS[entityType]}</DialogTitle>
             <DialogDescription>
-              Follow the 6-step guided import flow: download smart Excel
-              templates, map columns automatically, fix flagged rows inline, and
-              undo anytime.
+              Upload your spreadsheet or Google Sheet, verify mapped columns,
+              fix flagged rows inline, and undo any batch safely.
             </DialogDescription>
           </DialogHeader>
 
           <div className="flex-1 overflow-y-auto px-6 py-4">
             <GuidedImportWizard
               embedded
+              lockedEntity={entityType}
               initialEntityType={entityType}
               canWrite={!disabled}
               companyName="Your Company"

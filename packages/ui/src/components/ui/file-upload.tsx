@@ -54,7 +54,7 @@ export function FileUpload({
   return (
     <div
       data-slot="file-upload"
-      className={cn("flex flex-col gap-2", className)}
+      className={cn("w-full flex flex-col gap-2", className)}
     >
       <div
         onClick={() => !disabled && inputRef.current?.click()}
@@ -66,13 +66,13 @@ export function FileUpload({
           if (!disabled) handleSelect(e.dataTransfer.files);
         }}
         className={cn(
-          "flex items-center justify-between gap-3 rounded-md border border-border bg-card px-3 py-2.5 text-sm transition-colors hover:bg-muted/40 cursor-pointer",
+          "w-full flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-3 py-2.5 text-sm transition-colors hover:bg-muted/40 cursor-pointer",
           disabled && "pointer-events-none opacity-50",
         )}
       >
         <div className="flex items-center gap-2">
           <PaperclipIcon
-            className="size-4 text-muted-foreground"
+            className="size-4 shrink-0 text-muted-foreground"
             aria-hidden="true"
           />
           <div className="flex flex-col">
@@ -105,7 +105,7 @@ export function FileUpload({
           disabled={disabled}
           tabIndex={-1}
           aria-hidden="true"
-          className="sr-only"
+          className="sr-only absolute left-0"
           onChange={(e) => handleSelect(e.target.files)}
         />
       </div>
