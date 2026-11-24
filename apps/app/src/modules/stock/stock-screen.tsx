@@ -51,6 +51,7 @@ import {
   DataGridTableFootRow,
   DataGridTableFootRowCell,
 } from "@indisoftpro/ui/components/reui/data-grid/data-grid-table";
+import { DataGridScrollArea } from "@indisoftpro/ui/components/reui/data-grid/data-grid-scroll-area";
 import { DataGridColumnHeader } from "@indisoftpro/ui/components/reui/data-grid/data-grid-column-header";
 import {
   matchesFilterValue,
@@ -211,14 +212,17 @@ export function StockScreen({
         ),
         cell: ({ row }) => (
           <Link
-            className="font-medium text-foreground hover:underline"
+            className="block min-w-0 truncate font-medium text-foreground hover:underline"
             href={`/items/${row.original.stockItemId}`}
+            title={row.original.stockItemName}
           >
             {row.original.stockItemName}
           </Link>
         ),
         sortFn: "alphanumeric",
         enablePinning: true,
+        size: 260,
+        minSize: 180,
         meta: { headerTitle: "Item" },
       },
     ];
@@ -230,11 +234,16 @@ export function StockScreen({
           <DataGridColumnHeader column={column} title="Godown" visibility />
         ),
         cell: ({ row }) => (
-          <span className="text-muted-foreground">
+          <span
+            className="block min-w-0 truncate text-muted-foreground"
+            title={row.original.godownName ?? "Primary"}
+          >
             {row.original.godownName ?? "Primary"}
           </span>
         ),
         sortFn: "alphanumeric",
+        size: 160,
+        minSize: 120,
         meta: { headerTitle: "Godown" },
       });
     }
@@ -701,7 +710,9 @@ export function StockScreen({
               columnsResizable: true,
             }}
           >
-            <DataGridTable />
+            <DataGridScrollArea>
+              <DataGridTable />
+            </DataGridScrollArea>
           </DataGrid>
         </DataGridContainer>
       ) : (
@@ -741,34 +752,36 @@ export function StockScreen({
               cellSelection: true,
             }}
           >
-            <DataGridTable
-              footerContent={
-                visibleLevels.length > 0 ? (
-                  <DataGridTableFootRow>
-                    {levelsTable
-                      .getVisibleLeafColumns()
-                      .map((column, index) => (
-                        <DataGridTableFootRowCell
-                          key={column.id}
-                          className={
-                            column.id === "value"
-                              ? "text-right tabular-nums"
-                              : undefined
-                          }
-                        >
-                          {column.id === "value" ? (
-                            <Money value={visibleStockValue.toFixed(2)} />
-                          ) : index === 0 ? (
-                            `Total (${visibleLevels.length} ${
-                              visibleLevels.length === 1 ? "row" : "rows"
-                            })`
-                          ) : null}
-                        </DataGridTableFootRowCell>
-                      ))}
-                  </DataGridTableFootRow>
-                ) : undefined
-              }
-            />
+            <DataGridScrollArea>
+              <DataGridTable
+                footerContent={
+                  visibleLevels.length > 0 ? (
+                    <DataGridTableFootRow>
+                      {levelsTable
+                        .getVisibleLeafColumns()
+                        .map((column, index) => (
+                          <DataGridTableFootRowCell
+                            key={column.id}
+                            className={
+                              column.id === "value"
+                                ? "text-right tabular-nums"
+                                : undefined
+                            }
+                          >
+                            {column.id === "value" ? (
+                              <Money value={visibleStockValue.toFixed(2)} />
+                            ) : index === 0 ? (
+                              `Total (${visibleLevels.length} ${
+                                visibleLevels.length === 1 ? "row" : "rows"
+                              })`
+                            ) : null}
+                          </DataGridTableFootRowCell>
+                        ))}
+                    </DataGridTableFootRow>
+                  ) : undefined
+                }
+              />
+            </DataGridScrollArea>
           </DataGrid>
         </DataGridContainer>
       )}

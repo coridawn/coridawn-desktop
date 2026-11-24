@@ -84,8 +84,14 @@ const ALL_TARGETS: SweepTarget[] = [
   { slug: "home-populated", path: `/c/${POPULATED_HANDLE}` },
   { slug: "home-empty", path: `/c/${EMPTY_HANDLE}` },
   { slug: "sales-invoices", path: `/c/${POPULATED_HANDLE}/sales/invoices` },
+  { slug: "sales-customers", path: `/c/${POPULATED_HANDLE}/sales/customers` },
   { slug: "purchases-bills", path: `/c/${POPULATED_HANDLE}/purchases/bills` },
+  {
+    slug: "purchases-suppliers",
+    path: `/c/${POPULATED_HANDLE}/purchases/suppliers`,
+  },
   { slug: "inventory-items", path: `/c/${POPULATED_HANDLE}/items` },
+  { slug: "inventory-stock", path: `/c/${POPULATED_HANDLE}/stock` },
   { slug: "inventory-units", path: `/c/${POPULATED_HANDLE}/inventory/units` },
   { slug: "inventory-groups", path: `/c/${POPULATED_HANDLE}/inventory/groups` },
   {
@@ -129,10 +135,18 @@ const ALL_TARGETS: SweepTarget[] = [
   { slug: "ui-gallery", path: "/dev/ui" },
 ];
 
-const VIEWPORTS = [
+const ALL_VIEWPORTS = [
   { label: "1440x900", width: 1440, height: 900 },
+  { label: "1280x800", width: 1280, height: 800 },
   { label: "390x844", width: 390, height: 844 },
 ] as const;
+
+const viewportArg = parseArg("--viewports");
+const VIEWPORTS = viewportArg
+  ? ALL_VIEWPORTS.filter((v) => viewportArg.split(/[,\s]+/).includes(v.label))
+  : ALL_VIEWPORTS.filter((v) => v.label !== "1280x800");
+const assertTableOverlap = process.argv.includes("--assert-table-overlap");
+const debugWidths = process.argv.includes("--debug-widths");
 
 const THEMES = ["light", "dark"] as const;
 
@@ -334,6 +348,9 @@ async function main() {
                   html.classList.toggle("light", t === "light");
                   html.style.colorScheme = t;
                 }, theme);
+                await page
+                  .waitForLoadState("networkidle", { timeout: 5000 })
+                  .catch(() => {});
                 await page.waitForTimeout(700);
 
                 if (target.action === "open-import-dialog") {
@@ -358,6 +375,105 @@ async function main() {
                 console.log(
                   `[sweep:${phase}] ${res?.status() ?? "?"} ${fileName}`,
                 );
+
+                if (debugWidths) {
+                  const widths = await page.evaluate(() => {
+                    const table = document.querySelector("table");
+                    const scrollVp = table?.closest('[data-slot="scroll-area-viewport"]');
+                    const ths = Array.from(document.querySelectorAll("thead th"));
+                    return {
+                      scrollVp: scrollVp
+                        ? { client: scrollVp.clientWidth, scroll: scrollVp.scrollWidth }
+                        : null,
+                      tableWidth: table?.getBoundingClientRect().width,
+                      cols: ths.map((th) => ({
+                        id: (th as HTMLElement).dataset.colId,
+                        pin: (th as HTMLElement).dataset.pinned,
+                        w: Math.round(th.getBoundingClientRect().width),
+                        l: Math.round(th.getBoundingClientRect().left),
+                      })),
+                    };
+                  });
+                  console.log(`[debug-widths:${target.slug}:${theme}:${vp.label}]`, JSON.stringify(widths));
+                }
+
+                if (assertTableOverlap) {
+                  const violations = await page.evaluate(() => {
+                    const issues: string[] = [];
+                    const tables = Array.from(document.querySelectorAll("table"));
+                    for (const table of tables) {
+                      const trs = Array.from(table.querySelectorAll("tr"));
+                      for (let rIdx = 0; rIdx < trs.length; rIdx++) {
+                        const row = trs[rIdx]!;
+                        const cells = Array.from(row.children).filter(
+                          (el): el is HTMLElement =>
+                            (el.tagName === "TD" || el.tagName === "TH") &&
+                            el.getBoundingClientRect().width > 0 &&
+                            el.getBoundingClientRect().height > 0,
+                        );
+                        const scroller =
+                          table.closest('[data-slot="scroll-area-viewport"]') ??
+                          table.closest('[data-slot="data-grid-table-viewport"]');
+                        const tableScrolls =
+                          !!scroller &&
+                          scroller.scrollWidth > scroller.clientWidth + 2;
+                        const sorted = [...cells].sort(
+                          (a, b) =>
+                            a.getBoundingClientRect().left -
+                            b.getBoundingClientRect().left,
+                        );
+                        for (let i = 0; i < sorted.length - 1; i++) {
+                          const left = sorted[i]!;
+                          const right = sorted[i + 1]!;
+                          const leftPin = left.dataset.pinned ?? "center";
+                          const rightPin = right.dataset.pinned ?? "center";
+                          if (tableScrolls && leftPin !== rightPin) continue;
+                          const lr = left.getBoundingClientRect();
+                          const rr = right.getBoundingClientRect();
+                          if (lr.right - rr.left > 1.5) {
+                            issues.push(
+                              `Row ${rIdx} sibling cells overlap by ${(lr.right - rr.left).toFixed(1)}px (${left.dataset.colId ?? left.textContent?.slice(0, 20)} vs ${right.dataset.colId ?? right.textContent?.slice(0, 20)})`,
+                            );
+                          }
+                        }
+                        for (const cell of cells) {
+                          const cs = getComputedStyle(cell);
+                          const cellRect = cell.getBoundingClientRect();
+                          if (
+                            cell.tagName === "TD" &&
+                            cs.overflowX === "visible" &&
+                            cell.scrollWidth > cell.clientWidth + 2
+                          ) {
+                            issues.push(
+                              `Row ${rIdx} TD visible horizontal overflow (${cell.scrollWidth} > ${cell.clientWidth}): ${cell.textContent?.slice(0, 30)}`,
+                            );
+                          }
+                          const interactive = Array.from(
+                            cell.querySelectorAll("a, button, [data-slot=badge]"),
+                          );
+                          for (const child of interactive) {
+                            const cr = (child as HTMLElement).getBoundingClientRect();
+                            if (cr.width === 0) continue;
+                            if (
+                              cr.left < cellRect.left - 2 ||
+                              cr.right > cellRect.right + 2
+                            ) {
+                              issues.push(
+                                `Row ${rIdx} child "${child.textContent?.trim().slice(0, 24)}" escapes cell bounds (${cr.left.toFixed(0)}..${cr.right.toFixed(0)} outside ${cellRect.left.toFixed(0)}..${cellRect.right.toFixed(0)})`,
+                              );
+                            }
+                          }
+                        }
+                      }
+                    }
+                    return issues;
+                  });
+                  if (violations.length > 0) {
+                    throw new Error(
+                      `Table overlap violations on ${target.slug} (${theme} ${vp.label}):\n${violations.slice(0, 10).join("\n")}`,
+                    );
+                  }
+                }
               } catch (err) {
                 console.error(
                   `[sweep:${phase}] FAILED ${target.slug} (${theme} ${vp.label}):`,

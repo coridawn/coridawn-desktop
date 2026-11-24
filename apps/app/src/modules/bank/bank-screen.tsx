@@ -78,6 +78,7 @@ import {
   DataGridTableFootRow,
   DataGridTableFootRowCell,
 } from "@indisoftpro/ui/components/reui/data-grid/data-grid-table";
+import { DataGridScrollArea } from "@indisoftpro/ui/components/reui/data-grid/data-grid-scroll-area";
 import { DataGridColumnHeader } from "@indisoftpro/ui/components/reui/data-grid/data-grid-column-header";
 import {
   matchesFilterValue,
@@ -429,6 +430,8 @@ export function BankScreen({
         ),
         cell: ({ row }) => <DateText value={row.original.txnDate} />,
         sortFn: "datetime",
+        size: 112,
+        minSize: 100,
         meta: { headerTitle: "Date" },
       },
       {
@@ -442,11 +445,16 @@ export function BankScreen({
           />
         ),
         cell: ({ row }) => (
-          <span className="max-w-xs truncate font-medium block">
+          <span
+            className="block min-w-0 truncate font-medium"
+            title={row.original.description}
+          >
             {row.original.description}
           </span>
         ),
         sortFn: "alphanumeric",
+        size: 260,
+        minSize: 180,
         meta: { headerTitle: "Description" },
       },
       {
@@ -456,11 +464,16 @@ export function BankScreen({
           <DataGridColumnHeader column={column} title="Reference" visibility />
         ),
         cell: ({ row }) => (
-          <span className="text-xs text-muted-foreground">
+          <span
+            className="block min-w-0 truncate text-xs text-muted-foreground"
+            title={row.original.reference ?? undefined}
+          >
             {row.original.reference || "—"}
           </span>
         ),
         sortFn: "alphanumeric",
+        size: 145,
+        minSize: 110,
         meta: { headerTitle: "Reference" },
       },
       {
@@ -536,7 +549,9 @@ export function BankScreen({
         header: () => null,
         enableSorting: false,
         enableHiding: false,
-        size: 96,
+        enableResizing: false,
+        size: 236,
+        minSize: 220,
         cell: ({ row }) => (
           <div className="flex items-center justify-end gap-1.5">
             {row.original.status === "unmatched" && (
@@ -812,34 +827,36 @@ export function BankScreen({
               cellSelection: true,
             }}
           >
-            <DataGridTable
-              footerContent={
-                visibleRows.length > 0 ? (
-                  <DataGridTableFootRow>
-                    {table.getVisibleLeafColumns().map((column, index) => (
-                      <DataGridTableFootRowCell
-                        key={column.id}
-                        className={
-                          column.id === "credit" || column.id === "debit"
-                            ? "text-right tabular-nums"
-                            : undefined
-                        }
-                      >
-                        {column.id === "credit" ? (
-                          <Money value={creditTotal.toFixed(2)} />
-                        ) : column.id === "debit" ? (
-                          <Money value={debitTotal.toFixed(2)} />
-                        ) : index === 0 ? (
-                          `Total (${visibleRows.length} ${
-                            visibleRows.length === 1 ? "row" : "rows"
-                          })`
-                        ) : null}
-                      </DataGridTableFootRowCell>
-                    ))}
-                  </DataGridTableFootRow>
-                ) : undefined
-              }
-            />
+            <DataGridScrollArea>
+              <DataGridTable
+                footerContent={
+                  visibleRows.length > 0 ? (
+                    <DataGridTableFootRow>
+                      {table.getVisibleLeafColumns().map((column, index) => (
+                        <DataGridTableFootRowCell
+                          key={column.id}
+                          className={
+                            column.id === "credit" || column.id === "debit"
+                              ? "text-right tabular-nums"
+                              : undefined
+                          }
+                        >
+                          {column.id === "credit" ? (
+                            <Money value={creditTotal.toFixed(2)} />
+                          ) : column.id === "debit" ? (
+                            <Money value={debitTotal.toFixed(2)} />
+                          ) : index === 0 ? (
+                            `Total (${visibleRows.length} ${
+                              visibleRows.length === 1 ? "row" : "rows"
+                            })`
+                          ) : null}
+                        </DataGridTableFootRowCell>
+                      ))}
+                    </DataGridTableFootRow>
+                  ) : undefined
+                }
+              />
+            </DataGridScrollArea>
           </DataGrid>
         </DataGridContainer>
       )}

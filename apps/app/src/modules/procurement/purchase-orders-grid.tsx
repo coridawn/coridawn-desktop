@@ -161,8 +161,13 @@ export function PurchaseOrdersGrid({
         header: ({ column }) => (
           <DataGridColumnHeader column={column} title="Supplier" />
         ),
+        size: 210,
+        minSize: 150,
         cell: ({ row }) => (
-          <span className="truncate font-medium text-foreground">
+          <span
+            className="block min-w-0 truncate font-medium text-foreground"
+            title={row.original.supplierName}
+          >
             {row.original.supplierName}
           </span>
         ),
@@ -215,6 +220,9 @@ export function PurchaseOrdersGrid({
       {
         id: "actions",
         header: "",
+        size: 190,
+        minSize: 175,
+        enableResizing: false,
         cell: ({ row }) => {
           const r = row.original;
           const canReceive =

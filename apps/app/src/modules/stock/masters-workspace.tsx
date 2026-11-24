@@ -221,20 +221,33 @@ export function MastersWorkspace({
         id: "name",
         accessorFn: (u) => u.name,
         header: "Unit name",
+        size: 200,
+        minSize: 150,
         cell: ({ row }) => (
-          <span className="font-medium text-foreground">{row.original.name}</span>
+          <span
+            className="block min-w-0 truncate font-medium text-foreground"
+            title={row.original.name}
+          >
+            {row.original.name}
+          </span>
         ),
       },
       {
         id: "symbol",
         accessorFn: (u) => u.symbol ?? "",
         header: "Symbol",
-        cell: ({ row }) => <span>{row.original.symbol ?? "—"}</span>,
+        size: 110,
+        minSize: 80,
+        cell: ({ row }) => (
+          <span className="block truncate">{row.original.symbol ?? "—"}</span>
+        ),
       },
       {
         id: "uqc",
         accessorFn: (u) => u.uqc ?? "",
         header: "GST UQC",
+        size: 120,
+        minSize: 96,
         cell: ({ row }) => (
           <Badge variant="outline">{row.original.uqc ?? "OTH"}</Badge>
         ),
@@ -243,11 +256,13 @@ export function MastersWorkspace({
         id: "type",
         accessorFn: (u) => (u.isSimple ? "Simple" : "Compound"),
         header: "Type",
+        size: 200,
+        minSize: 130,
         cell: ({ row }) =>
           row.original.isSimple ? (
             <span className="text-muted-foreground">Simple</span>
           ) : (
-            <span className="text-foreground">
+            <span className="block truncate text-foreground">
               1 {row.original.baseUnit} = {row.original.conversion}{" "}
               {row.original.additionalUnit}
             </span>
@@ -257,6 +272,8 @@ export function MastersWorkspace({
         id: "dp",
         accessorFn: (u) => u.decimalPlaces,
         header: "Decimals",
+        size: 96,
+        minSize: 80,
         meta: { headerClassName: "text-right", cellClassName: "text-right tabular-nums" },
         cell: ({ row }) => <span>{row.original.decimalPlaces}</span>,
       },
@@ -264,12 +281,17 @@ export function MastersWorkspace({
         id: "usage",
         accessorFn: (u) => u.usageCount,
         header: "Used by",
+        size: 96,
+        minSize: 80,
         meta: { headerClassName: "text-right", cellClassName: "text-right tabular-nums" },
         cell: ({ row }) => <span>{row.original.usageCount}</span>,
       },
       {
         id: "actions",
         header: "",
+        size: 96,
+        minSize: 92,
+        enableResizing: false,
         meta: { headerClassName: "text-right", cellClassName: "text-right" },
         cell: ({ row }) =>
           canWrite ? (
@@ -314,12 +336,21 @@ export function MastersWorkspace({
         id: "name",
         accessorFn: (g) => g.name,
         header: "Stock group",
+        size: 240,
+        minSize: 180,
         cell: ({ row }) => (
-          <div className="flex items-center gap-2">
-            <span className="font-medium text-foreground">
+          <div className="flex min-w-0 items-center gap-2">
+            <span
+              className="min-w-0 truncate font-medium text-foreground"
+              title={row.original.name}
+            >
               {row.original.name}
             </span>
-            {row.original.isPrimary && <Badge variant="secondary">Primary</Badge>}
+            {row.original.isPrimary && (
+              <Badge variant="secondary" className="shrink-0">
+                Primary
+              </Badge>
+            )}
           </div>
         ),
       },
@@ -327,8 +358,10 @@ export function MastersWorkspace({
         id: "parent",
         accessorFn: (g) => g.parentName ?? "",
         header: "Under parent",
+        size: 180,
+        minSize: 130,
         cell: ({ row }) => (
-          <span className="text-muted-foreground">
+          <span className="block truncate text-muted-foreground">
             {row.original.parentName ?? "Primary"}
           </span>
         ),
@@ -337,18 +370,27 @@ export function MastersWorkspace({
         id: "alias",
         accessorFn: (g) => g.alias ?? "",
         header: "Alias",
-        cell: ({ row }) => <span>{row.original.alias ?? "—"}</span>,
+        size: 140,
+        minSize: 100,
+        cell: ({ row }) => (
+          <span className="block truncate">{row.original.alias ?? "—"}</span>
+        ),
       },
       {
         id: "items",
         accessorFn: (g) => g.itemCount,
         header: "Items",
+        size: 96,
+        minSize: 80,
         meta: { headerClassName: "text-right", cellClassName: "text-right tabular-nums" },
         cell: ({ row }) => <span>{row.original.itemCount}</span>,
       },
       {
         id: "actions",
         header: "",
+        size: 96,
+        minSize: 92,
+        enableResizing: false,
         meta: { headerClassName: "text-right", cellClassName: "text-right" },
         cell: ({ row }) =>
           canWrite ? (
@@ -398,16 +440,25 @@ export function MastersWorkspace({
         id: "name",
         accessorFn: (c) => c.name,
         header: "Category",
+        size: 220,
+        minSize: 160,
         cell: ({ row }) => (
-          <span className="font-medium text-foreground">{row.original.name}</span>
+          <span
+            className="block min-w-0 truncate font-medium text-foreground"
+            title={row.original.name}
+          >
+            {row.original.name}
+          </span>
         ),
       },
       {
         id: "parentName",
         accessorFn: (c) => c.parentName ?? "",
         header: "Parent category",
+        size: 180,
+        minSize: 130,
         cell: ({ row }) => (
-          <span className="text-muted-foreground">
+          <span className="block truncate text-muted-foreground">
             {row.original.parentName ?? "Primary"}
           </span>
         ),
@@ -416,18 +467,27 @@ export function MastersWorkspace({
         id: "alias",
         accessorFn: (c) => c.alias ?? "",
         header: "Alias",
-        cell: ({ row }) => <span>{row.original.alias ?? "—"}</span>,
+        size: 140,
+        minSize: 100,
+        cell: ({ row }) => (
+          <span className="block truncate">{row.original.alias ?? "—"}</span>
+        ),
       },
       {
         id: "items",
         accessorFn: (c) => c.itemCount,
         header: "Items",
+        size: 96,
+        minSize: 80,
         meta: { headerClassName: "text-right", cellClassName: "text-right tabular-nums" },
         cell: ({ row }) => <span>{row.original.itemCount}</span>,
       },
       {
         id: "actions",
         header: "",
+        size: 96,
+        minSize: 92,
+        enableResizing: false,
         meta: { headerClassName: "text-right", cellClassName: "text-right" },
         cell: ({ row }) =>
           canWrite ? (
@@ -472,22 +532,35 @@ export function MastersWorkspace({
         id: "name",
         accessorFn: (g) => g.name,
         header: "Godown / Warehouse",
+        size: 220,
+        minSize: 160,
         cell: ({ row }) => (
-          <span className="font-medium text-foreground">{row.original.name}</span>
+          <span
+            className="block min-w-0 truncate font-medium text-foreground"
+            title={row.original.name}
+          >
+            {row.original.name}
+          </span>
         ),
       },
       {
         id: "code",
         accessorFn: (g) => g.code ?? "",
         header: "Code",
+        size: 110,
+        minSize: 80,
         cell: ({ row }) => (
-          <span className="tabular-nums">{row.original.code ?? "—"}</span>
+          <span className="block truncate tabular-nums">
+            {row.original.code ?? "—"}
+          </span>
         ),
       },
       {
         id: "stateCode",
         accessorFn: (g) => g.stateCode ?? "",
         header: "State code",
+        size: 110,
+        minSize: 90,
         cell: ({ row }) =>
           row.original.stateCode ? (
             <Badge variant="outline">{row.original.stateCode}</Badge>
@@ -499,8 +572,13 @@ export function MastersWorkspace({
         id: "address",
         accessorFn: (g) => g.address ?? "",
         header: "Address",
+        size: 240,
+        minSize: 160,
         cell: ({ row }) => (
-          <span className="text-muted-foreground">
+          <span
+            className="block min-w-0 truncate text-muted-foreground"
+            title={row.original.address ?? undefined}
+          >
             {row.original.address ?? "—"}
           </span>
         ),
@@ -509,12 +587,17 @@ export function MastersWorkspace({
         id: "usage",
         accessorFn: (g) => g.usageCount,
         header: "Movements",
+        size: 110,
+        minSize: 90,
         meta: { headerClassName: "text-right", cellClassName: "text-right tabular-nums" },
         cell: ({ row }) => <span>{row.original.usageCount}</span>,
       },
       {
         id: "actions",
         header: "",
+        size: 96,
+        minSize: 92,
+        enableResizing: false,
         meta: { headerClassName: "text-right", cellClassName: "text-right" },
         cell: ({ row }) =>
           canWrite ? (
@@ -559,10 +642,13 @@ export function MastersWorkspace({
         id: "item",
         accessorFn: (b) => b.stockItemName,
         header: "Item",
+        size: 260,
+        minSize: 200,
         cell: ({ row }) => (
           <Link
             href={hrefFor(`/items/${row.original.stockItemId}`)}
-            className="font-medium text-foreground hover:underline"
+            title={row.original.stockItemName}
+            className="block min-w-0 truncate font-medium text-foreground hover:underline"
           >
             {row.original.stockItemName}
           </Link>
@@ -572,8 +658,13 @@ export function MastersWorkspace({
         id: "batch",
         accessorFn: (b) => b.batchName ?? "",
         header: "Batch / Lot",
+        size: 145,
+        minSize: 110,
         cell: ({ row }) => (
-          <span className="tabular-nums">
+          <span
+            className="block min-w-0 truncate tabular-nums"
+            title={row.original.batchName ?? "Unassigned"}
+          >
             {row.original.batchName ?? "Unassigned"}
           </span>
         ),
@@ -582,14 +673,23 @@ export function MastersWorkspace({
         id: "godown",
         accessorFn: (b) => b.godownName ?? "Main Location",
         header: "Godown",
+        size: 160,
+        minSize: 120,
         cell: ({ row }) => (
-          <span>{row.original.godownName ?? "Main Location"}</span>
+          <span
+            className="block min-w-0 truncate"
+            title={row.original.godownName ?? "Main Location"}
+          >
+            {row.original.godownName ?? "Main Location"}
+          </span>
         ),
       },
       {
         id: "expiry",
         accessorFn: (b) => b.expiryDate ?? "",
         header: "Expiry date",
+        size: 125,
+        minSize: 110,
         cell: ({ row }) => (
           <span className="tabular-nums">
             {row.original.expiryDate ? formatDate(row.original.expiryDate) : "—"}
@@ -600,6 +700,8 @@ export function MastersWorkspace({
         id: "status",
         accessorFn: (b) => b.status,
         header: "Status",
+        size: 145,
+        minSize: 120,
         cell: ({ row }) => {
           const s = row.original.status;
           if (s === "expired") {
@@ -622,6 +724,8 @@ export function MastersWorkspace({
         id: "quantity",
         accessorFn: (b) => b.quantity,
         header: "Quantity",
+        size: 130,
+        minSize: 110,
         meta: { headerClassName: "text-right", cellClassName: "text-right tabular-nums" },
         cell: ({ row }) => (
           <Quantity
@@ -636,6 +740,8 @@ export function MastersWorkspace({
         id: "value",
         accessorFn: (b) => b.value,
         header: "Value",
+        size: 130,
+        minSize: 110,
         meta: { headerClassName: "text-right", cellClassName: "text-right tabular-nums" },
         cell: ({ row }) => <Money value={row.original.value} tabular />,
       },

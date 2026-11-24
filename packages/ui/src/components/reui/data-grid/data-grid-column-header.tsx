@@ -178,12 +178,12 @@ function DataGridColumnHeaderInner<TData extends object, TValue>({
   };
 
   const headerLabelClassName = cn(
-    "text-secondary-foreground/80 inline-flex h-full items-center gap-1.5 font-normal [&_svg]:opacity-60 text-[0.8125rem] leading-[calc(1.125/0.8125)] [&_svg]:size-3.5",
+    "text-secondary-foreground/80 inline-flex h-full min-w-0 max-w-full items-center gap-1.5 overflow-hidden text-ellipsis font-normal [&_svg]:shrink-0 [&_svg]:opacity-60 text-[0.8125rem] leading-[calc(1.125/0.8125)] [&_svg]:size-3.5",
     className,
   );
 
   const headerButtonClassName = cn(
-    "text-th hover:bg-surface-hover data-[state=open]:bg-surface-hover hover:text-foreground data-[state=open]:text-foreground px-2 font-medium h-7 rounded-control",
+    "text-th hover:bg-surface-hover data-[state=open]:bg-surface-hover hover:text-foreground data-[state=open]:text-foreground min-w-0 max-w-full px-2 font-medium h-7 rounded-control",
     className,
   );
 
@@ -396,7 +396,7 @@ function DataGridColumnHeaderInner<TData extends object, TValue>({
 
   if (hasControls) {
     return (
-      <div className="-ms-2 flex h-full items-center justify-between gap-1.5">
+      <div className="-ms-2 flex h-full min-w-0 items-center justify-between gap-1.5 overflow-hidden">
         <DropdownMenu>
           <DropdownMenuTrigger
             ref={menuTriggerRef}
@@ -407,7 +407,7 @@ function DataGridColumnHeaderInner<TData extends object, TValue>({
                 disabled={isLoading}
               >
                 {icon && icon}
-                {resolvedTitle}
+                <span className="min-w-0 truncate">{resolvedTitle}</span>
                 {sortIcon}
               </Button>
             }
@@ -455,7 +455,7 @@ function DataGridColumnHeaderInner<TData extends object, TValue>({
 
   if (canSort || (props.tableLayout?.columnsResizable && canResize)) {
     return (
-      <div className="-ms-2 flex h-full items-center">
+      <div className="-ms-2 flex h-full min-w-0 items-center overflow-hidden">
         <Button
           variant="tertiary"
           className={headerButtonClassName}
@@ -463,7 +463,7 @@ function DataGridColumnHeaderInner<TData extends object, TValue>({
           onClick={handleSort}
         >
           {icon && icon}
-          {resolvedTitle}
+          <span className="min-w-0 truncate">{resolvedTitle}</span>
           {sortIcon}
         </Button>
       </div>
@@ -473,7 +473,7 @@ function DataGridColumnHeaderInner<TData extends object, TValue>({
   return (
     <div className={headerLabelClassName}>
       {icon && icon}
-      {resolvedTitle}
+      <span className="min-w-0 truncate">{resolvedTitle}</span>
     </div>
   );
 }

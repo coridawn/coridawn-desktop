@@ -63,6 +63,7 @@ import {
   DataGridTableRowSelect,
   DataGridTableRowSelectAll,
 } from "@indisoftpro/ui/components/reui/data-grid/data-grid-table";
+import { DataGridScrollArea } from "@indisoftpro/ui/components/reui/data-grid/data-grid-scroll-area";
 import { DataGridColumnHeader } from "@indisoftpro/ui/components/reui/data-grid/data-grid-column-header";
 import { SavedViewTabs } from "@indisoftpro/ui/components/patterns/saved-view-tabs";
 import { DataToolbar } from "@indisoftpro/ui/components/patterns/data-toolbar";
@@ -141,81 +142,93 @@ const PARTIES_TABLE_COLUMNS: ManagedColumnMeta[] = [
     label: "Party",
     defaultVisible: true,
     canHide: false,
-    defaultWidth: 230,
+    defaultWidth: 226,
+    minWidth: 190,
   },
   {
     id: "classification",
     label: "Account classification",
     defaultVisible: true,
-    defaultWidth: 210,
+    defaultWidth: 175,
+    minWidth: 145,
   },
-  { id: "side", label: "Type", defaultVisible: false, defaultWidth: 110 },
-  { id: "gstin", label: "GSTIN", defaultVisible: false, defaultWidth: 160 },
-  { id: "stateCode", label: "State", defaultVisible: false, defaultWidth: 90 },
-  { id: "pan", label: "PAN", defaultVisible: false, defaultWidth: 120 },
-  { id: "phone", label: "Phone", defaultVisible: true, defaultWidth: 140 },
-  { id: "email", label: "Email", defaultVisible: false, defaultWidth: 180 },
+  { id: "side", label: "Type", defaultVisible: false, defaultWidth: 110, minWidth: 96 },
+  { id: "gstin", label: "GSTIN", defaultVisible: false, defaultWidth: 170, minWidth: 155 },
+  { id: "stateCode", label: "State", defaultVisible: false, defaultWidth: 90, minWidth: 76 },
+  { id: "pan", label: "PAN", defaultVisible: false, defaultWidth: 125, minWidth: 115 },
+  { id: "phone", label: "Phone", defaultVisible: true, defaultWidth: 120, minWidth: 105 },
+  { id: "email", label: "Email", defaultVisible: false, defaultWidth: 190, minWidth: 140 },
   {
     id: "creditLimit",
     label: "Credit limit",
     defaultVisible: false,
     defaultWidth: 130,
+    minWidth: 110,
   },
   {
     id: "creditPeriodDays",
     label: "Credit days",
     defaultVisible: false,
     defaultWidth: 110,
+    minWidth: 95,
   },
   {
     id: "msmeCategory",
     label: "MSME category",
     defaultVisible: false,
     defaultWidth: 130,
+    minWidth: 110,
   },
   {
     id: "defaultTaxSection",
     label: "Default TDS/TCS",
     defaultVisible: false,
     defaultWidth: 130,
+    minWidth: 110,
   },
   {
     id: "openingBalance",
     label: "Opening balance",
     defaultVisible: false,
     defaultWidth: 150,
+    minWidth: 130,
   },
   {
     id: "outstanding",
     label: "Balance",
     defaultVisible: true,
-    defaultWidth: 150,
+    defaultWidth: 125,
+    minWidth: 115,
   },
-  { id: "overdue", label: "Overdue", defaultVisible: true, defaultWidth: 130 },
+  { id: "overdue", label: "Overdue", defaultVisible: true, defaultWidth: 105, minWidth: 95 },
   {
     id: "lastEntryDate",
     label: "Last entry",
     defaultVisible: true,
-    defaultWidth: 130,
+    defaultWidth: 109,
+    minWidth: 100,
   },
   {
     id: "gstStatus",
     label: "Tags / Status",
     defaultVisible: false,
     defaultWidth: 140,
+    minWidth: 110,
   },
   {
     id: "createdAt",
     label: "Created date",
     defaultVisible: false,
     defaultWidth: 130,
+    minWidth: 110,
   },
   {
     id: "actions",
     label: "Actions",
     defaultVisible: true,
     canHide: false,
-    defaultWidth: 120,
+    defaultWidth: 160,
+    minWidth: 156,
   },
 ];
 
@@ -455,14 +468,20 @@ export function PartiesScreen({
               .slice(0, 2)
               .join("")
               .toUpperCase() || "PA";
+          const secondaryMeta = party.gstin
+            ? `${party.side === "debtor" ? "Customer" : "Supplier"} • ${party.gstin}`
+            : party.side === "debtor"
+              ? "Customer"
+              : "Supplier";
           return (
-            <div className="flex items-center gap-2.5">
+            <div className="flex min-w-0 items-center gap-2.5">
               <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-foreground">
                 {initials}
               </div>
-              <div className="flex flex-col min-w-0">
+              <div className="flex min-w-0 flex-1 flex-col">
                 <Link
                   className="font-medium text-foreground hover:underline truncate"
+                  title={party.name}
                   href={
                     party.side === "creditor"
                       ? `/purchases/suppliers/${party.accountId}`
@@ -472,18 +491,20 @@ export function PartiesScreen({
                 >
                   {party.name}
                 </Link>
-                <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                  <span className="capitalize">
-                    {party.side === "debtor" ? "Customer" : "Supplier"}
-                  </span>
-                  {party.gstin && <span>• {party.gstin}</span>}
-                </div>
+                <span
+                  className="truncate text-xs text-muted-foreground"
+                  title={secondaryMeta}
+                >
+                  {secondaryMeta}
+                </span>
               </div>
             </div>
           );
         },
         sortFn: "alphanumeric",
         enablePinning: true,
+        size: colMgr.columnSizing.name ?? 250,
+        minSize: 210,
         meta: { headerTitle: "Party" },
       },
       {
@@ -493,12 +514,16 @@ export function PartiesScreen({
           <DataGridColumnHeader column={column} title="Classification" />
         ),
         cell: ({ row }) => (
-          <span className="text-xs text-muted-foreground">
+          <span
+            className="block min-w-0 truncate text-xs text-muted-foreground"
+            title={row.original.groupPath}
+          >
             {row.original.groupPath}
           </span>
         ),
         sortFn: "alphanumeric",
         size: colMgr.columnSizing.classification ?? 210,
+        minSize: 160,
       },
       {
         id: "side",
@@ -688,6 +713,8 @@ export function PartiesScreen({
           );
         },
         sortFn: compareDecimalValues,
+        size: colMgr.columnSizing.outstanding ?? 150,
+        minSize: 130,
         meta: {
           headerTitle: "Balance",
           headerClassName: "text-right tabular-nums",
@@ -715,6 +742,8 @@ export function PartiesScreen({
           );
         },
         sortFn: compareDecimalValues,
+        size: colMgr.columnSizing.overdue ?? 130,
+        minSize: 115,
         meta: {
           headerTitle: "Overdue",
           headerClassName: "text-right tabular-nums",
@@ -734,10 +763,11 @@ export function PartiesScreen({
             "—"
           ),
         sortFn: "datetime",
+        minSize: 115,
         meta: {
           headerTitle: "Last entry",
           headerClassName: "text-right",
-          cellClassName: "text-right",
+          cellClassName: "text-right tabular-nums",
         },
         size: colMgr.columnSizing.lastEntryDate ?? 130,
       },
@@ -776,8 +806,10 @@ export function PartiesScreen({
         header: () => null,
         enableSorting: false,
         enableHiding: false,
+        enableResizing: false,
         enablePinning: true,
-        size: 120,
+        size: Math.max(colMgr.columnSizing.actions ?? 168, 160),
+        minSize: 160,
         cell: ({ row }) => (
           <div
             className="flex items-center justify-end gap-1"
@@ -1155,52 +1187,59 @@ export function PartiesScreen({
             cellSelection: true,
           }}
         >
-          <DataGridTable
-            footerContent={
-              visibleRows.length > 0 ? (
-                <DataGridTableFootRow>
-                  {table.getVisibleLeafColumns().map((column, index) => (
-                    <DataGridTableFootRowCell
-                      key={column.id}
-                      className={
-                        column.id === "outstanding" || column.id === "overdue"
-                          ? "text-right tabular-nums"
-                          : undefined
-                      }
-                    >
-                      {column.id === "outstanding" ? (
-                        activeTab === "customers" ? (
-                          <Money value={toReceiveTotal.toFixed(2)} tabular />
-                        ) : activeTab === "suppliers" ? (
-                          <Money value={toPayTotal.toFixed(2)} tabular />
-                        ) : (
-                          <span className="tabular-nums">
-                            Net{" "}
-                            <Money
-                              value={netBalance.abs().toFixed(2)}
-                              tabular
-                            />{" "}
-                            {netBalance.isZero()
-                              ? ""
-                              : netBalance.isNegative()
-                                ? "(Pay)"
-                                : "(Recv)"}
-                          </span>
-                        )
-                      ) : column.id === "overdue" ? (
-                        <Money value={overdueTotal.toFixed(2)} tabular />
-                      ) : column.id === "name" ||
-                        (index === 0 && column.id !== "__select") ? (
-                        `Total (${visibleRows.length} ${
-                          visibleRows.length === 1 ? "row" : "rows"
-                        })`
-                      ) : null}
-                    </DataGridTableFootRowCell>
-                  ))}
-                </DataGridTableFootRow>
-              ) : undefined
-            }
-          />
+          <DataGridScrollArea>
+            <DataGridTable
+              footerContent={
+                visibleRows.length > 0 ? (
+                  <DataGridTableFootRow>
+                    {[
+                      ...table.getStartVisibleLeafColumns(),
+                      ...table.getCenterVisibleLeafColumns(),
+                      ...table.getEndVisibleLeafColumns(),
+                    ].map((column, index) => (
+                      <DataGridTableFootRowCell
+                        key={column.id}
+                        column={column}
+                        className={
+                          column.id === "outstanding" || column.id === "overdue"
+                            ? "text-right tabular-nums"
+                            : undefined
+                        }
+                      >
+                        {column.id === "outstanding" ? (
+                          activeTab === "customers" ? (
+                            <Money value={toReceiveTotal.toFixed(2)} tabular />
+                          ) : activeTab === "suppliers" ? (
+                            <Money value={toPayTotal.toFixed(2)} tabular />
+                          ) : (
+                            <span className="tabular-nums">
+                              Net{" "}
+                              <Money
+                                value={netBalance.abs().toFixed(2)}
+                                tabular
+                              />{" "}
+                              {netBalance.isZero()
+                                ? ""
+                                : netBalance.isNegative()
+                                  ? "(Pay)"
+                                  : "(Recv)"}
+                            </span>
+                          )
+                        ) : column.id === "overdue" ? (
+                          <Money value={overdueTotal.toFixed(2)} tabular />
+                        ) : column.id === "name" ||
+                          (index === 0 && column.id !== "__select") ? (
+                          `Total (${visibleRows.length} ${
+                            visibleRows.length === 1 ? "row" : "rows"
+                          })`
+                        ) : null}
+                      </DataGridTableFootRowCell>
+                    ))}
+                  </DataGridTableFootRow>
+                ) : undefined
+              }
+            />
+          </DataGridScrollArea>
         </DataGrid>
       </DataGridContainer>
 

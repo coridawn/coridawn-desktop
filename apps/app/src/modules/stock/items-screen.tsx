@@ -107,7 +107,8 @@ const ITEMS_TABLE_COLUMNS: ManagedColumnMeta[] = [
     label: "Actions",
     defaultVisible: true,
     canHide: false,
-    defaultWidth: 72,
+    defaultWidth: 56,
+    minWidth: 56,
   },
 ];
 
@@ -585,7 +586,11 @@ export function ItemsScreen({
     }, new Decimal(0));
   }, [displayedRows]);
 
-  const visibleColumns = table.getVisibleLeafColumns();
+  const visibleColumns = [
+    ...table.getStartVisibleLeafColumns(),
+    ...table.getCenterVisibleLeafColumns(),
+    ...table.getEndVisibleLeafColumns(),
+  ];
   const labelColumnId =
     visibleColumns.find((c) => c.id === "name")?.id ??
     visibleColumns[0]?.id ??
@@ -599,6 +604,7 @@ export function ItemsScreen({
             return (
               <DataGridTableFootRowCell
                 key={column.id}
+                column={column}
                 className="whitespace-nowrap font-medium text-foreground text-xs"
               >
                 Total · {displayedRows.length}{" "}
@@ -610,13 +616,14 @@ export function ItemsScreen({
             return (
               <DataGridTableFootRowCell
                 key={column.id}
+                column={column}
                 className="text-right tabular-nums font-semibold text-foreground text-xs"
               >
                 <Money tabular value={stockValueTotal.toFixed(2)} />
               </DataGridTableFootRowCell>
             );
           }
-          return <DataGridTableFootRowCell key={column.id} />;
+          return <DataGridTableFootRowCell key={column.id} column={column} />;
         })}
       </DataGridTableFootRow>
     ) : undefined;
@@ -801,7 +808,7 @@ export function ItemsScreen({
               width: "fixed",
               columnsResizable: true,
               columnsMovable: false,
-              columnsPinnable: false,
+              columnsPinnable: true,
               columnsVisibility: false,
               cellSelection: false,
             }}

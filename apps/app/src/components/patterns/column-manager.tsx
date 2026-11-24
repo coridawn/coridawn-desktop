@@ -39,6 +39,7 @@ export interface ManagedColumnMeta {
   defaultVisible?: boolean;
   canHide?: boolean;
   defaultWidth?: number;
+  minWidth?: number;
 }
 
 export interface ColumnManagerState {
@@ -265,6 +266,19 @@ export function usePersistedTableColumns({
     return { start: firstVisible ? [firstVisible] : [], end: [] as string[] };
   }, [state.pinFirstColumn, state.columnOrder, columnVisibility]);
 
+  const columnSizing = useMemo(() => {
+    const next = { ...state.columnWidths };
+    for (const col of columns) {
+      if (col.minWidth !== undefined) {
+        const current = next[col.id] ?? col.defaultWidth ?? 0;
+        if (current < col.minWidth) {
+          next[col.id] = col.minWidth;
+        }
+      }
+    }
+    return next;
+  }, [columns, state.columnWidths]);
+
   return {
     state,
     savedViews,
@@ -272,7 +286,7 @@ export function usePersistedTableColumns({
     isSaving,
     columnVisibility,
     columnOrder: state.columnOrder,
-    columnSizing: state.columnWidths,
+    columnSizing,
     columnPinning,
     setState: persist,
     resetToDefault,

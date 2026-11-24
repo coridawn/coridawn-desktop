@@ -70,52 +70,60 @@ export const ACCOUNTS_TABLE_COLUMNS: ManagedColumnMeta[] = [
     label: "Ledger",
     defaultVisible: true,
     canHide: false,
-    defaultWidth: 240,
+    defaultWidth: 250,
+    minWidth: 200,
   },
-  { id: "code", label: "Code", defaultVisible: true, defaultWidth: 110 },
+  { id: "code", label: "Code", defaultVisible: true, defaultWidth: 110, minWidth: 90 },
   {
     id: "groupPath",
     label: "Group path",
     defaultVisible: true,
     defaultWidth: 220,
+    minWidth: 160,
   },
-  { id: "nature", label: "Nature", defaultVisible: true, defaultWidth: 110 },
+  { id: "nature", label: "Nature", defaultVisible: true, defaultWidth: 110, minWidth: 96 },
   {
     id: "ledgerKind",
     label: "Type",
     defaultVisible: true,
     defaultWidth: 110,
+    minWidth: 96,
   },
   {
     id: "openingBalance",
     label: "Opening balance",
     defaultVisible: true,
     defaultWidth: 150,
+    minWidth: 130,
   },
   {
     id: "netBalance",
     label: "Net balance",
     defaultVisible: true,
     defaultWidth: 150,
+    minWidth: 130,
   },
   {
     id: "lastEntryDate",
     label: "Last entry",
     defaultVisible: false,
     defaultWidth: 130,
+    minWidth: 110,
   },
   {
     id: "gstType",
     label: "GST type",
     defaultVisible: false,
     defaultWidth: 140,
+    minWidth: 110,
   },
   {
     id: "actions",
     label: "Actions",
     defaultVisible: true,
     canHide: false,
-    defaultWidth: 150,
+    defaultWidth: 220,
+    minWidth: 205,
   },
 ];
 
@@ -329,35 +337,37 @@ export function FlatLedgerGrid({
         cell: ({ row }) => {
           const { ledger } = row.original;
           return (
-            <div className="flex flex-wrap items-center gap-2 py-1">
+            <div className="flex min-w-0 items-center gap-2 py-1">
               <Button
                 type="button"
                 variant="tertiary"
                 size="sm"
+                title={ledger.name}
                 onClick={() =>
                   onViewVouchers({
                     ledger,
                     groupName: row.original.groupName,
                   })
                 }
-                className="h-auto px-0 text-left text-sm font-medium text-foreground hover:bg-transparent hover:underline"
+                className="h-auto min-w-0 truncate px-0 text-left text-sm font-medium text-foreground hover:bg-transparent hover:underline"
               >
                 {ledger.name}
               </Button>
               {ledger.isParty && (
-                <Badge variant="info-light" size="xs">
+                <Badge variant="info-light" size="xs" className="shrink-0">
                   Party
                 </Badge>
               )}
               {ledger.isArchived && (
-                <Badge variant="warning-outline" size="xs">
+                <Badge variant="warning-outline" size="xs" className="shrink-0">
                   Archived
                 </Badge>
               )}
             </div>
           );
         },
-        size: colMgr.columnSizing.name ?? 240,
+        size: colMgr.columnSizing.name ?? 250,
+        minSize: 200,
       },
       {
         id: "code",
@@ -379,11 +389,15 @@ export function FlatLedgerGrid({
           <DataGridColumnHeader column={column} title="Group path" />
         ),
         cell: ({ row }) => (
-          <span className="text-xs text-muted-foreground">
+          <span
+            className="block min-w-0 truncate text-xs text-muted-foreground"
+            title={row.original.groupPath}
+          >
             {row.original.groupPath}
           </span>
         ),
         size: colMgr.columnSizing.groupPath ?? 220,
+        minSize: 160,
       },
       {
         id: "nature",
@@ -544,7 +558,9 @@ export function FlatLedgerGrid({
             />
           );
         },
-        size: colMgr.columnSizing.actions ?? 150,
+        enableResizing: false,
+        size: Math.max(colMgr.columnSizing.actions ?? 220, 205),
+        minSize: 205,
       },
     ],
     [

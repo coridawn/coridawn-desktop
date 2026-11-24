@@ -114,7 +114,7 @@ export function TableHead({
   return (
     <th
       className={cn(
-        "h-9 whitespace-nowrap bg-grid-header-bg px-3 text-left align-middle font-medium text-th has-[[role=checkbox]]:w-px last:has-[[role=checkbox]]:ps-0 first:has-[[role=checkbox]]:pe-0",
+        "h-9 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap bg-grid-header-bg px-3 text-left align-middle font-medium text-th has-[[role=checkbox]]:w-px last:has-[[role=checkbox]]:ps-0 first:has-[[role=checkbox]]:pe-0",
         className,
       )}
       data-slot="table-head"
@@ -130,7 +130,7 @@ export function TableCell({
   return (
     <td
       className={cn(
-        "whitespace-nowrap bg-clip-padding px-3 py-2 text-table in-data-[slot=table-footer]:py-3 align-middle has-[[role=checkbox]]:w-px last:has-[[role=checkbox]]:ps-0 first:has-[[role=checkbox]]:pe-0 print:whitespace-normal",
+        "min-w-0 overflow-hidden text-ellipsis whitespace-nowrap bg-clip-padding px-3 py-2 text-table in-data-[slot=table-footer]:py-3 align-middle has-[[role=checkbox]]:w-px has-[[role=checkbox]]:overflow-visible last:has-[[role=checkbox]]:ps-0 first:has-[[role=checkbox]]:pe-0 print:overflow-visible print:whitespace-normal",
         className,
       )}
       data-slot="table-cell"

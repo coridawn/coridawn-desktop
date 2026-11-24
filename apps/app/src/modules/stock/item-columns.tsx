@@ -42,8 +42,8 @@ export const ITEM_COLUMN_CONFIG: readonly ItemColumnConfig[] = [
   {
     id: "name",
     label: "Item",
-    size: 320,
-    minSize: 220,
+    size: 220,
+    minSize: 180,
     sortable: true,
     hideable: false,
     fillWidth: true,
@@ -51,27 +51,27 @@ export const ITEM_COLUMN_CONFIG: readonly ItemColumnConfig[] = [
   {
     id: "type",
     label: "Type",
-    size: 110,
-    minSize: 90,
-    maxSize: 140,
+    size: 82,
+    minSize: 76,
+    maxSize: 110,
     sortable: true,
     hideable: true,
   },
   {
     id: "stock",
     label: "In stock",
-    size: 190,
-    minSize: 160,
-    maxSize: 240,
+    size: 158,
+    minSize: 145,
+    maxSize: 200,
     sortable: true,
     hideable: true,
   },
   {
     id: "selling",
     label: "Sale price",
-    size: 120,
-    minSize: 100,
-    maxSize: 160,
+    size: 108,
+    minSize: 96,
+    maxSize: 130,
     align: "right",
     sortable: true,
     hideable: true,
@@ -79,9 +79,9 @@ export const ITEM_COLUMN_CONFIG: readonly ItemColumnConfig[] = [
   {
     id: "opening",
     label: "Stock value",
-    size: 130,
-    minSize: 110,
-    maxSize: 170,
+    size: 118,
+    minSize: 104,
+    maxSize: 140,
     align: "right",
     sortable: true,
     hideable: true,
@@ -89,18 +89,18 @@ export const ITEM_COLUMN_CONFIG: readonly ItemColumnConfig[] = [
   {
     id: "hsn",
     label: "Tax / HSN",
-    size: 130,
-    minSize: 100,
-    maxSize: 180,
+    size: 112,
+    minSize: 96,
+    maxSize: 140,
     sortable: true,
     hideable: true,
   },
   {
     id: "status",
     label: "Status",
-    size: 110,
-    minSize: 90,
-    maxSize: 140,
+    size: 88,
+    minSize: 80,
+    maxSize: 110,
     sortable: true,
     hideable: true,
   },
@@ -178,8 +178,8 @@ export function buildItemColumns({
       sortFn: "alphanumeric",
       sortUndefined: "last",
       enablePinning: true,
-      size: 320,
-      minSize: 220,
+      size: 220,
+      minSize: 180,
       meta: {
         fillWidth: true,
         headerTitle: "Item",
@@ -206,9 +206,9 @@ export function buildItemColumns({
       sortFn: "alphanumeric",
       sortUndefined: "last",
       enablePinning: true,
-      size: 110,
-      minSize: 90,
-      maxSize: 140,
+      size: 82,
+      minSize: 76,
+      maxSize: 110,
       meta: {
         headerTitle: "Type",
         skeleton: <Skeleton className="h-5 w-14 rounded-full" />,
@@ -233,9 +233,9 @@ export function buildItemColumns({
         const displayQty = item.currentStock ?? item.openingQuantity ?? "0";
 
         return (
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 items-center gap-2 overflow-hidden">
             <Quantity
-              className="text-sm font-medium text-foreground tabular-nums"
+              className="min-w-0 truncate text-sm font-medium text-foreground tabular-nums"
               decimals={item.decimalPlaces}
               showUnit
               unit={item.unitSymbol ?? item.unitName ?? undefined}
@@ -243,11 +243,17 @@ export function buildItemColumns({
               alignRight={false}
             />
             {isOut ? (
-              <Badge variant="destructive-light">Out of stock</Badge>
+              <Badge variant="destructive-light" className="shrink-0">
+                Out of stock
+              </Badge>
             ) : isLow ? (
-              <Badge variant="warning-light">Low stock</Badge>
+              <Badge variant="warning-light" className="shrink-0">
+                Low stock
+              </Badge>
             ) : (
-              <Badge variant="success-light">In stock</Badge>
+              <Badge variant="success-light" className="shrink-0">
+                In stock
+              </Badge>
             )}
           </div>
         );
@@ -259,9 +265,9 @@ export function buildItemColumns({
       },
       sortUndefined: "last",
       enablePinning: true,
-      size: 190,
-      minSize: 160,
-      maxSize: 240,
+      size: 158,
+      minSize: 145,
+      maxSize: 200,
       meta: {
         headerTitle: "In stock",
         skeleton: (
@@ -302,9 +308,9 @@ export function buildItemColumns({
       },
       sortUndefined: "last",
       enablePinning: true,
-      size: 120,
-      minSize: 100,
-      maxSize: 160,
+      size: 108,
+      minSize: 96,
+      maxSize: 130,
       meta: {
         headerTitle: "Sale price",
         headerClassName: "justify-end text-right tabular-nums",
@@ -365,9 +371,9 @@ export function buildItemColumns({
         ),
       sortUndefined: "last",
       enablePinning: true,
-      size: 130,
-      minSize: 110,
-      maxSize: 170,
+      size: 118,
+      minSize: 104,
+      maxSize: 140,
       meta: {
         headerTitle: "Stock value",
         headerClassName: "justify-end text-right tabular-nums",
@@ -388,7 +394,10 @@ export function buildItemColumns({
       cell: ({ row }) => {
         const hsn = row.original.hsnSac?.trim();
         return (
-          <span className="text-xs text-text-secondary tabular-nums">
+          <span
+            className="block min-w-0 truncate text-xs text-text-secondary tabular-nums"
+            title={hsn ? `HSN ${hsn}` : undefined}
+          >
             {hsn ? `HSN ${hsn}` : "—"}
           </span>
         );
@@ -396,9 +405,9 @@ export function buildItemColumns({
       sortFn: "alphanumeric",
       sortUndefined: "last",
       enablePinning: true,
-      size: 130,
-      minSize: 100,
-      maxSize: 180,
+      size: 112,
+      minSize: 96,
+      maxSize: 140,
       meta: {
         headerTitle: "Tax / HSN",
         skeleton: <Skeleton className="h-4 w-16" />,
@@ -418,9 +427,9 @@ export function buildItemColumns({
       sortFn: "alphanumeric",
       sortUndefined: "last",
       enablePinning: true,
-      size: 110,
-      minSize: 90,
-      maxSize: 140,
+      size: 82,
+      minSize: 76,
+      maxSize: 110,
       meta: {
         headerTitle: "Status",
         skeleton: <Skeleton className="h-5 w-14 rounded-full" />,

@@ -1186,6 +1186,18 @@ function DataGridTableViewport({
     latestRef.current = { table, autoSize };
   });
 
+  const syncScrollEdges = useCallback(() => {
+    const node = viewportNodeRef.current;
+    if (!node) return;
+    const scroller = getDataGridScrollAreaViewport(node) ?? node;
+    const maxScroll = Math.max(0, scroller.scrollWidth - scroller.clientWidth);
+    const offset = Math.abs(scroller.scrollLeft);
+    const canScrollStart = maxScroll > 1 && offset > 1;
+    const canScrollEnd = maxScroll > 1 && offset < maxScroll - 1;
+    node.toggleAttribute("data-scroll-start", canScrollStart);
+    node.toggleAttribute("data-scroll-end", canScrollEnd);
+  }, []);
+
   // Free space is written as a CSS variable directly on the viewport node
   // instead of React state, so container resizes and column-size commits
   // reach the fill column without re-rendering the grid.
@@ -1210,7 +1222,8 @@ function DataGridTableViewport({
     // NEGATIVE, which is exactly what tells a meta.autoSize column to hand
     // its absorbed width back.
     latest.autoSize?.apply(freeSpace);
-  }, []);
+    syncScrollEdges();
+  }, [syncScrollEdges]);
 
   const handleViewportRef = useCallback(
     (node: HTMLDivElement | null) => {
@@ -1221,10 +1234,25 @@ function DataGridTableViewport({
 
       if (!node) return;
 
+      const scroller = getDataGridScrollAreaViewport(node) ?? node;
+      const onScroll = () => syncScrollEdges();
+      scroller.addEventListener("scroll", onScroll, { passive: true });
+
       if (!isColumnsResizable) {
         fillStateRef.current.appliedFill = -1;
         node.style.removeProperty("--data-grid-fill-size");
         node.style.removeProperty("--data-grid-fill");
+        syncScrollEdges();
+        const resizeObserver =
+          typeof ResizeObserver !== "undefined"
+            ? new ResizeObserver(onScroll)
+            : null;
+        resizeObserver?.observe(scroller);
+        resizeObserver?.observe(node);
+        stopContainerObserverRef.current = () => {
+          scroller.removeEventListener("scroll", onScroll);
+          resizeObserver?.disconnect();
+        };
         return;
       }
 
@@ -1239,20 +1267,28 @@ function DataGridTableViewport({
       // column and any meta.autoSize growth land in the first painted frame.
       measure();
 
-      if (typeof ResizeObserver !== "undefined") {
-        const observer = new ResizeObserver(measure);
-        observer.observe(measurementTarget);
-        stopContainerObserverRef.current = () => observer.disconnect();
-      }
+      const observer =
+        typeof ResizeObserver !== "undefined"
+          ? new ResizeObserver(measure)
+          : null;
+      observer?.observe(measurementTarget);
+      observer?.observe(scroller);
+      stopContainerObserverRef.current = () => {
+        scroller.removeEventListener("scroll", onScroll);
+        observer?.disconnect();
+      };
     },
-    [isColumnsResizable, syncFillWidth, viewportRef],
+    [isColumnsResizable, syncFillWidth, syncScrollEdges, viewportRef],
   );
 
   // Column sizing commits and visibility changes alter the table's total size
   // without moving the container, so the fill var must re-sync after renders
   // the ResizeObserver never sees. No-ops when the value is unchanged.
   useLayoutEffect(() => {
-    if (!isColumnsResizable) return;
+    if (!isColumnsResizable) {
+      syncScrollEdges();
+      return;
+    }
     syncFillWidth();
   });
 
@@ -1260,7 +1296,10 @@ function DataGridTableViewport({
     <div
       data-slot="data-grid-table-viewport"
       ref={handleViewportRef}
-      className={cn("relative min-w-full align-top", className)}
+      className={cn(
+        "relative min-w-full align-top in-data-[slot=data-grid-scroll-area]:overflow-visible overflow-x-auto",
+        className,
+      )}
       style={{
         ...(isColumnsResizable
           ? {
@@ -1484,9 +1523,11 @@ function DataGridTableHeadRowCell<TData extends object>({
         // leaves, drawn whatever headerBorder says. With no column lines it
         // would fuse with the next group's, so an inset rule replaces it.
         isGroup && (hasColumnDividers ? "border-b" : "border-b-transparent"),
-        props.tableLayout?.columnsResizable &&
-          resizeColumn.getCanResize() &&
-          (isPinned ? "overflow-hidden" : "overflow-visible"),
+        props.tableLayout?.columnsResizable && resizeColumn.getCanResize()
+          ? isPinned
+            ? "overflow-hidden"
+            : "overflow-visible"
+          : props.tableLayout?.width !== "auto" && "overflow-hidden text-ellipsis",
         /* Clears the last column's end-edge resize handle. An end-pinned
            column's handle sits at its start edge instead, and the padding
            would only push a centred label off-centre and clip it. */
@@ -1502,10 +1543,8 @@ function DataGridTableHeadRowCell<TData extends object>({
               ? "data-pinned:bg-grid-header-bg"
               : "data-pinned:bg-card",
             "data-outer-pinned-col:bg-clip-padding data-pinned:isolate",
-            /* No rule here may reach the resize handle: it sits outside the
-               handle's own cn(), so the onChange resize line could not undo
-               it. The handle decides its own line. */
-            "[&[data-pinned=end][data-last-col=end]]:shadow-[inset_calc(1px*var(--data-grid-dir,1))_0_0_0_var(--grid-border),_-4px_0_8px_-2px_rgba(0,0,0,0.06)] [&[data-pinned=start][data-last-col=start]]:shadow-[inset_calc(-1px*var(--data-grid-dir,1))_0_0_0_var(--grid-border),_4px_0_8px_-2px_rgba(0,0,0,0.06)]",
+            /* Border seam always stays crisp; directional scroll shadow only renders when scrolled away from that edge. */
+            "[&[data-pinned=end][data-last-col=end]]:shadow-[inset_calc(1px*var(--data-grid-dir,1))_0_0_0_var(--grid-border)] in-data-[scroll-end]:[&[data-pinned=end][data-last-col=end]]:shadow-[inset_calc(1px*var(--data-grid-dir,1))_0_0_0_var(--grid-border),_-4px_0_8px_-2px_rgba(0,0,0,0.06)] [&[data-pinned=start][data-last-col=start]]:shadow-[inset_calc(-1px*var(--data-grid-dir,1))_0_0_0_var(--grid-border)] in-data-[scroll-start]:[&[data-pinned=start][data-last-col=start]]:shadow-[inset_calc(-1px*var(--data-grid-dir,1))_0_0_0_var(--grid-border),_4px_0_8px_-2px_rgba(0,0,0,0.06)]",
           ),
         header.column.columnDef.meta?.headerClassName,
         edges.isFirst || edges.isLast ? props.tableClassNames?.edgeCell : "",
@@ -1927,6 +1966,16 @@ function DataGridTableFoot({ children }: { children: ReactNode }) {
 function DataGridTableFootRow({ children }: { children: ReactNode }) {
   const { props, table } = useDataGrid();
   const footRowBottomBorderClasses = "[&:not(:last-child)>td]:border-b";
+  const hasRightPinned = hasDataGridTableRightPinnedColumns(table);
+  const childArray = Array.isArray(children) ? children : [children];
+  const endCount =
+    hasRightPinned && props.tableLayout?.columnsResizable
+      ? table.getEndVisibleLeafColumns().length
+      : 0;
+  const splitIndex =
+    endCount > 0 && childArray.length > endCount
+      ? childArray.length - endCount
+      : -1;
 
   return (
     <tr
@@ -1936,45 +1985,92 @@ function DataGridTableFootRow({ children }: { children: ReactNode }) {
           "bg-grid-header-bg dark:bg-[color:var(--data-grid-surface,var(--data-grid-card-surface,var(--background)))]",
         props.tableLayout?.rowBorder && footRowBottomBorderClasses,
         props.tableLayout?.cellBorder && "*:last:border-e-0",
-        // The fill foot cell is the :last child, so the rule above only
-        // strips the filler; the real last cell needs the same treatment or
-        // its border floats into the strip while thead and tbody suppress
-        // theirs. Same pin-affordance gate as the cell-level suppressors.
+        // The fill foot cell is the :last child when there are no end-pinned
+        // columns, so strip the border on the real last center cell too.
         props.tableLayout?.cellBorder &&
           props.tableLayout?.columnsResizable &&
-          (props.tableLayout?.columnsPinnable ||
-            !hasDataGridTableRightPinnedColumns(table)) &&
+          (props.tableLayout?.columnsPinnable || !hasRightPinned) &&
           "[&>td:has(+td[data-slot=data-grid-table-fill-foot-cell])]:border-e-0",
       )}
     >
-      {children}
-      <DataGridTableFillFootCell />
+      {splitIndex >= 0 ? (
+        <>
+          {childArray.slice(0, splitIndex)}
+          <DataGridTableFillFootCell />
+          {childArray.slice(splitIndex)}
+        </>
+      ) : (
+        <>
+          {children}
+          <DataGridTableFillFootCell />
+        </>
+      )}
     </tr>
   );
 }
 
-function DataGridTableFootRowCell({
+function DataGridTableFootRowCell<TData extends object = Record<string, unknown>>({
   children,
   colSpan,
   className,
+  column,
 }: {
   children?: ReactNode;
   colSpan?: number;
   className?: string;
+  column?: Column<DataGridFeatures, TData, unknown>;
 }) {
-  const { props } = useDataGrid();
+  const { props } = useDataGrid<TData>();
   const spacing = footerCellSpacingVariants({
     size: props.tableLayout?.dense ? "dense" : "default",
   });
+  const isPinned = column ? column.getIsPinned() : false;
+  const isLastStartPinned =
+    Boolean(column) && isPinned === "start" && column!.getIsLastColumn("start");
+  const isFirstEndPinned =
+    Boolean(column) && isPinned === "end" && column!.getIsFirstColumn("end");
+  const canPin = Boolean(
+    column && props.tableLayout?.columnsPinnable && column.getCanPin(),
+  );
+
   return (
     <td
       colSpan={colSpan}
+      style={
+        canPin && column
+          ? {
+              ...getPinningStyles(column),
+              ...(props.tableLayout?.columnsResizable && {
+                width: `calc(var(--col-${column.id}-size) * 1px)`,
+              }),
+            }
+          : undefined
+      }
+      data-pinned={canPin && isPinned ? isPinned : undefined}
+      data-last-col={
+        canPin
+          ? isLastStartPinned
+            ? "start"
+            : isFirstEndPinned
+              ? "end"
+              : undefined
+          : undefined
+      }
       className={cn(
-        "text-secondary-foreground/80 align-middle font-medium",
+        "text-secondary-foreground/80 overflow-hidden text-ellipsis whitespace-nowrap align-middle font-medium bg-card",
         spacing,
         props.tableLayout?.footerBackground &&
-          "bg-muted/40 dark:bg-[color:var(--data-grid-surface,var(--data-grid-card-surface,var(--background)))]",
-        props.tableLayout?.cellBorder && "border-e",
+          "bg-grid-header-bg dark:bg-[color:var(--data-grid-surface,var(--data-grid-card-surface,var(--background)))]",
+        props.tableLayout?.cellBorder && "border-e border-grid-border",
+        canPin &&
+          cn(
+            "data-pinned:isolate",
+            props.tableLayout?.footerBackground
+              ? "data-pinned:bg-grid-header-bg dark:data-pinned:bg-[color:var(--data-grid-surface,var(--data-grid-card-surface,var(--background)))]"
+              : "data-pinned:bg-card",
+            "[&[data-pinned=start][data-last-col=start]]:shadow-[inset_calc(-1px*var(--data-grid-dir,1))_0_0_0_var(--grid-border)] in-data-[scroll-start]:[&[data-pinned=start][data-last-col=start]]:shadow-[inset_calc(-1px*var(--data-grid-dir,1))_0_0_0_var(--grid-border),_4px_0_8px_-2px_rgba(0,0,0,0.06)]",
+            "[&[data-pinned=end][data-last-col=end]]:shadow-[inset_calc(1px*var(--data-grid-dir,1))_0_0_0_var(--grid-border)] in-data-[scroll-end]:[&[data-pinned=end][data-last-col=end]]:shadow-[inset_calc(1px*var(--data-grid-dir,1))_0_0_0_var(--grid-border),_-4px_0_8px_-2px_rgba(0,0,0,0.06)]",
+          ),
         className,
       )}
     >
@@ -2049,13 +2145,11 @@ function DataGridTableBodyRowSkeletonCell<TData extends object>({
           !column.getIsPinned() &&
           column.getIsLastColumn("center") &&
           "border-e-0",
-        props.tableLayout?.columnsResizable &&
-          column.getCanResize() &&
-          "truncate",
+        props.tableLayout?.width !== "auto" && "truncate",
         column.columnDef.meta?.cellClassName,
         props.tableLayout?.columnsPinnable &&
           column.getCanPin() &&
-          "data-pinned:isolate data-pinned:bg-[color:var(--data-grid-surface,var(--data-grid-card-surface,var(--background)))] [&[data-pinned=end][data-last-col=end]]:shadow-[inset_calc(1px*var(--data-grid-dir,1))_0_0_0_var(--grid-border),_-4px_0_8px_-2px_rgba(0,0,0,0.06)] [&[data-pinned=start][data-last-col=start]]:shadow-[inset_calc(-1px*var(--data-grid-dir,1))_0_0_0_var(--grid-border),_4px_0_8px_-2px_rgba(0,0,0,0.06)]",
+          "data-pinned:isolate data-pinned:bg-[color:var(--data-grid-surface,var(--data-grid-card-surface,var(--card)))] [&[data-pinned=end][data-last-col=end]]:shadow-[inset_calc(1px*var(--data-grid-dir,1))_0_0_0_var(--grid-border)] in-data-[scroll-end]:[&[data-pinned=end][data-last-col=end]]:shadow-[inset_calc(1px*var(--data-grid-dir,1))_0_0_0_var(--grid-border),_-4px_0_8px_-2px_rgba(0,0,0,0.06)] [&[data-pinned=start][data-last-col=start]]:shadow-[inset_calc(-1px*var(--data-grid-dir,1))_0_0_0_var(--grid-border)] in-data-[scroll-start]:[&[data-pinned=start][data-last-col=start]]:shadow-[inset_calc(-1px*var(--data-grid-dir,1))_0_0_0_var(--grid-border),_4px_0_8px_-2px_rgba(0,0,0,0.06)]",
         edges.isFirst || edges.isLast ? props.tableClassNames?.edgeCell : "",
       )}
     >
@@ -2387,33 +2481,32 @@ function DataGridTableBodyRowCell<TData extends object>({
           !isPinned &&
           column.getIsLastColumn("center") &&
           "border-e-0",
-        props.tableLayout?.columnsResizable &&
-          column.getCanResize() &&
+        props.tableLayout?.width !== "auto" &&
           !cellSelectionOn &&
-          "truncate",
+          "[&:not(:has([role=checkbox]))]:truncate",
         cell.column.columnDef.meta?.cellClassName,
         props.tableLayout?.columnsPinnable &&
           column.getCanPin() &&
           cn(
             "data-pinned:isolate data-pinned:bg-[color:var(--data-grid-surface,var(--data-grid-card-surface,var(--card)))]",
-            "[&[data-pinned=start][data-last-col=start]]:shadow-[inset_calc(-1px*var(--data-grid-dir,1))_0_0_0_var(--grid-border),_4px_0_8px_-2px_rgba(0,0,0,0.06)]",
-            "[&[data-pinned=end][data-last-col=end]]:shadow-[inset_calc(1px*var(--data-grid-dir,1))_0_0_0_var(--grid-border),_-4px_0_8px_-2px_rgba(0,0,0,0.06)]",
+            "[&[data-pinned=start][data-last-col=start]]:shadow-[inset_calc(-1px*var(--data-grid-dir,1))_0_0_0_var(--grid-border)] in-data-[scroll-start]:[&[data-pinned=start][data-last-col=start]]:shadow-[inset_calc(-1px*var(--data-grid-dir,1))_0_0_0_var(--grid-border),_4px_0_8px_-2px_rgba(0,0,0,0.06)]",
+            "[&[data-pinned=end][data-last-col=end]]:shadow-[inset_calc(1px*var(--data-grid-dir,1))_0_0_0_var(--grid-border)] in-data-[scroll-end]:[&[data-pinned=end][data-last-col=end]]:shadow-[inset_calc(1px*var(--data-grid-dir,1))_0_0_0_var(--grid-border),_-4px_0_8px_-2px_rgba(0,0,0,0.06)]",
           ),
         edges.isFirst || edges.isLast ? props.tableClassNames?.edgeCell : "",
         selection && dataGridCellSelectionCellClasses,
       )}
     >
       {/* With cell selection on, the td must not clip (its ::before paints
-          the selection chrome 1px outside the cell), so the resize
-          truncation moves to an inner wrapper that clips at the same
-          boundary the td used to. */}
-      {cellSelectionOn &&
-      props.tableLayout?.columnsResizable &&
-      column.getCanResize() ? (
+          the selection chrome 1px outside the cell), so the truncation moves
+          to an inner wrapper that clips at the same boundary the td used to. */}
+      {cellSelectionOn && props.tableLayout?.width !== "auto" ? (
         <div
-          className={bodyCellTruncateWrapVariants({
-            size: props.tableLayout?.dense ? "dense" : "default",
-          })}
+          className={cn(
+            "min-w-0",
+            bodyCellTruncateWrapVariants({
+              size: props.tableLayout?.dense ? "dense" : "default",
+            }),
+          )}
         >
           {children}
         </div>
