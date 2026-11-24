@@ -71,6 +71,7 @@ import { Skeleton } from "@indisoftpro/ui/components/ui/skeleton";
 import { Switch } from "@indisoftpro/ui/components/ui/switch";
 import type { AnalysisMode } from "@indisoftpro/services/cpc";
 import { DuplicateNameWarning } from "@/components/patterns/duplicate-name-warning";
+import { useAiFormAutofill } from "@/hooks/use-ai-form-autofill";
 import { CpcAnalysisDefaultsSection } from "@/components/patterns/cpc-defaults-fields";
 import {
   AccountGroupPicker,
@@ -2090,6 +2091,37 @@ function LedgerDialog({
   );
   const [asOfDate, setAsOfDate] = useState(fyStart);
 
+  const accountAi = useAiFormAutofill({
+    formType: "account",
+    triggerKey: name,
+    values: { name, groupId, scheduleIiiHead },
+    context: {
+      availableAccountGroups: groups.map((g) => ({
+        id: g.id,
+        name: g.name,
+        nature: g.nature,
+        normalBalance: g.normalBalance,
+        isPartyGroup: g.isPartyGroup,
+        path: g.path,
+      })),
+    },
+    enabled: open && !ledger && !moveOnly,
+    onApplyFields: (fields) => {
+      if (typeof fields.groupId === "string" && fields.groupId) {
+        setGroupId(fields.groupId);
+      }
+      if (
+        fields.openingBalanceType === "Dr" ||
+        fields.openingBalanceType === "Cr"
+      ) {
+        setOpeningBalanceType(fields.openingBalanceType);
+      }
+      if (typeof fields.scheduleIiiHead === "string") {
+        setScheduleIiiHead(fields.scheduleIiiHead);
+      }
+    },
+  });
+
   useEffect(() => {
     if (!ledger && selectedGroup) {
       setOpeningBalanceType(
@@ -2148,8 +2180,12 @@ function LedgerDialog({
               id="ledger-group-picker"
               groups={groups}
               value={groupId}
+              ai={accountAi.isAiField("groupId")}
               placeholder="Choose account group…"
-              onValueChange={(nextId) => setGroupId(nextId)}
+              onValueChange={(nextId) => {
+                accountAi.markUserEdited("groupId");
+                setGroupId(nextId);
+              }}
             />
             {selectedGroup && (
               <p className="text-xs text-muted-foreground">
@@ -2211,6 +2247,7 @@ function LedgerDialog({
                     <SelectTrigger
                       aria-label="Opening Dr or Cr"
                       size="sm"
+                      ai={accountAi.isAiField("openingBalanceType")}
                       className="w-full"
                     >
                       <SelectValue />
@@ -2257,9 +2294,13 @@ function LedgerDialog({
                 <Input
                   id="account-schedule-iii"
                   maxLength={120}
+                  ai={accountAi.isAiField("scheduleIiiHead")}
                   placeholder="e.g. Other Expenses"
                   value={scheduleIiiHead}
-                  onChange={(event) => setScheduleIiiHead(event.target.value)}
+                  onChange={(event) => {
+                    accountAi.markUserEdited("scheduleIiiHead");
+                    setScheduleIiiHead(event.target.value);
+                  }}
                 />
               </div>
             </div>

@@ -227,6 +227,31 @@ export type ItemInput = {
   suppliers?: ItemSupplierRow[];
 };
 
+export type MissingMasterCreateInput =
+  | {
+      kind: "unit";
+      name: string;
+      symbol?: string | null;
+      uqc?: string | null;
+      decimalPlaces?: number;
+    }
+  | {
+      kind: "stock_group";
+      name: string;
+      parentName?: string | null;
+    }
+  | {
+      kind: "godown";
+      name: string;
+    };
+
+export type CreateItemWithMissingMastersResult = {
+  item: StockItemRow;
+  createdUnits: UnitRow[];
+  createdGroups: StockGroupRow[];
+  createdGodowns: GodownRow[];
+};
+
 /**
  * CAS-007: the opening value of an item must equal quantity times rate within
  * the rounding policy (half-up to 2 dp), so it is derived rather than trusted.
@@ -569,6 +594,13 @@ export interface StockMasters {
     stockItemId: string,
   ): Promise<GodownOpeningBalanceRow[]>;
   createItem(scope: ReportScope, input: ItemInput): Promise<StockItemRow>;
+  createItemWithMissingMasters(
+    scope: ReportScope,
+    input: {
+      item: ItemInput;
+      missingMasters: MissingMasterCreateInput[];
+    },
+  ): Promise<CreateItemWithMissingMastersResult>;
   updateItem(
     scope: ReportScope,
     stockItemId: string,
@@ -859,6 +891,211 @@ export function createStockMasters(): StockMasters {
     return base;
   }
 
+  async function insertItemInTx(
+    tx: Tx,
+    scope: ReportScope,
+    input: ItemInput,
+    qty: Decimal,
+    rate: Decimal,
+  ): Promise<string> {
+    const name = input.name.trim();
+    const openingValue = openingFrom(qty, rate);
+    const group = input.stockGroupId
+      ? await tx.execute<{ name: string }>(sql`
+          SELECT name FROM stock_group
+          WHERE company_id = ${scope.companyId}::uuid
+            AND id = ${input.stockGroupId}::uuid
+          LIMIT 1
+        `)
+      : [];
+    const category = input.stockCategoryId
+      ? await tx.execute<{ name: string }>(sql`
+          SELECT name FROM stock_category
+          WHERE company_id = ${scope.companyId}::uuid
+            AND id = ${input.stockCategoryId}::uuid
+          LIMIT 1
+        `)
+      : [];
+
+    const existingItems = await tx.execute<{
+      id: string;
+      name: string;
+    }>(sql`
+      SELECT id, name FROM stock_item WHERE company_id = ${scope.companyId}::uuid
+    `);
+    const dup = checkDuplicateName(name, existingItems);
+    if (dup.exact) {
+      throw new Error(
+        `An item named "${dup.exact.name}" already exists in your catalog.`,
+      );
+    }
+    const alias = await reserveItemAlias(tx, scope.companyId, input.alias);
+    const rows = await tx.execute<{ id: string }>(sql`
+      INSERT INTO stock_item (
+        company_id, name, alias, description,
+        stock_group_id, stock_group_name,
+        stock_category_id, stock_category_name,
+        unit_id, base_unit, alt_unit, alt_conversion,
+        hsn_sac, mrp, reorder_level, minimum_order_qty,
+        opening_quantity, opening_rate, opening_value,
+        standard_cost, standard_selling_price, is_active,
+        gst_rate, gst_supply_type, tax_inclusive,
+        is_non_gst, is_nil_rated, is_exempt, taxability,
+        reverse_charge, itc_eligibility, cess_rate, status, item_type,
+        vendor, preferred_supplier_id, supplier_part_number,
+        salesperson_id, sales_group_id, purchasing_group_id,
+        version, attachments,
+        invoice_template, tags, media, barcode, mpn, brand, country_of_origin,
+        valuation_method, income_account_id, expense_account_id, asset_account_id,
+        allow_negative_stock, sell_out_of_stock,
+        is_batch_wise, is_serial_wise,
+        min_sales_qty, max_sales_qty,
+        sales_description, purchase_description,
+        lead_time_days, default_sales_unit, default_purchase_unit,
+        custom_fields, notes, opening_po_id, opening_grn_id,
+        default_cost_centre_id, default_profit_centre_id
+      )
+      VALUES (
+        ${scope.companyId}::uuid, ${name}, ${alias}, ${input.description ?? null},
+        ${input.stockGroupId ? sql`${input.stockGroupId}::uuid` : sql`NULL`},
+        ${group[0]?.name ?? null},
+        ${input.stockCategoryId ? sql`${input.stockCategoryId}::uuid` : sql`NULL`},
+        ${category[0]?.name ?? null},
+        ${input.unitId ? sql`${input.unitId}::uuid` : sql`NULL`},
+        ${
+          input.unitId
+            ? sql`(SELECT COALESCE(u.symbol, u.name) FROM unit u
+                   WHERE u.id = ${input.unitId}::uuid)`
+            : sql`NULL`
+        },
+        ${input.altUnit ?? null},
+        ${input.altConversion ? sql`${input.altConversion}::numeric` : sql`NULL`},
+        ${input.hsnSac ?? null},
+        ${input.mrp ? sql`${input.mrp}::numeric` : sql`NULL`},
+        ${input.reorderLevel ? sql`${input.reorderLevel}::numeric` : sql`NULL`},
+        ${input.minimumOrderQty ? sql`${input.minimumOrderQty}::numeric` : sql`NULL`},
+        ${qty.toFixed(4)}::numeric, ${rate.toFixed(2)}::numeric,
+        ${openingValue}::numeric,
+        ${input.buyingPrice ? sql`${input.buyingPrice}::numeric` : sql`NULL`},
+        ${input.sellingPrice ? sql`${input.sellingPrice}::numeric` : sql`NULL`},
+        true,
+        ${input.gstRate ? sql`${input.gstRate}::numeric` : sql`NULL`},
+        ${input.gstSupplyType ?? (input.itemType === "service" ? "services" : "goods")},
+        ${input.taxInclusive ?? false},
+        ${input.isNonGst ?? false},
+        ${input.isNilRated ?? false},
+        ${input.isExempt ?? false},
+        ${input.taxability ?? "taxable"},
+        ${input.reverseCharge ?? false},
+        ${input.itcEligibility ?? "eligible"},
+        ${input.cessRate ? sql`${input.cessRate}::numeric` : sql`0.00`},
+        ${input.status ?? "active"},
+        ${input.itemType ?? "stock"},
+        ${input.vendor ?? null},
+        ${input.preferredSupplierId ? sql`${input.preferredSupplierId}::uuid` : sql`NULL`},
+        ${input.supplierPartNumber ?? null},
+        ${input.salespersonId ? sql`${input.salespersonId}::uuid` : sql`NULL`},
+        ${input.salesGroupId ? sql`${input.salesGroupId}::uuid` : sql`NULL`},
+        ${input.purchasingGroupId ? sql`${input.purchasingGroupId}::uuid` : sql`NULL`},
+        1,
+        ${toPgArray(input.attachments)},
+        ${input.invoiceTemplate ?? "standard"},
+        ${toPgArray(input.tags)},
+        ${toPgArray(input.media)},
+        ${input.barcode ?? null},
+        ${input.mpn ?? null},
+        ${input.brand ?? null},
+        ${input.countryOfOrigin ?? null},
+        ${input.valuationMethod ?? "weighted_average"},
+        ${input.incomeAccountId ? sql`${input.incomeAccountId}::uuid` : sql`NULL`},
+        ${input.expenseAccountId ? sql`${input.expenseAccountId}::uuid` : sql`NULL`},
+        ${input.assetAccountId ? sql`${input.assetAccountId}::uuid` : sql`NULL`},
+        ${input.allowNegativeStock ?? false},
+        ${input.sellOutOfStock ?? false},
+        ${input.isBatchWise ?? false},
+        ${input.isSerialWise ?? false},
+        ${input.minSalesQty ? sql`${input.minSalesQty}::numeric` : sql`NULL`},
+        ${input.maxSalesQty ? sql`${input.maxSalesQty}::numeric` : sql`NULL`},
+        ${input.salesDescription ?? null},
+        ${input.purchaseDescription ?? null},
+        ${input.leadTimeDays ?? null},
+        ${input.defaultSalesUnit ?? null},
+        ${input.defaultPurchaseUnit ?? null},
+        ${input.customFields ?? null},
+        ${input.notes ?? null},
+        ${input.openingPoId ? sql`${input.openingPoId}::uuid` : sql`NULL`},
+        ${input.openingGrnId ? sql`${input.openingGrnId}::uuid` : sql`NULL`},
+        ${input.defaultCostCentreId ? sql`${input.defaultCostCentreId}::uuid` : sql`NULL`},
+        ${input.defaultProfitCentreId ? sql`${input.defaultProfitCentreId}::uuid` : sql`NULL`}
+      )
+      RETURNING id
+    `);
+    const id = one(rows, "The item").id;
+
+    if (input.variants && input.variants.length > 0) {
+      for (const v of input.variants) {
+        await tx.execute(sql`
+          INSERT INTO item_variant (
+            company_id, stock_item_id, title, option_values,
+            sku, barcode, selling_price, buying_price, opening_quantity, is_active
+          ) VALUES (
+            ${scope.companyId}::uuid, ${id}::uuid, ${v.title}, ${JSON.stringify(v.optionValues)},
+            ${v.sku ?? null}, ${v.barcode ?? null},
+            ${v.sellingPrice ? sql`${v.sellingPrice}::numeric` : sql`NULL`},
+            ${v.buyingPrice ? sql`${v.buyingPrice}::numeric` : sql`NULL`},
+            ${v.openingQuantity ? sql`${v.openingQuantity}::numeric` : sql`0.0000`},
+            ${v.isActive ?? true}
+          )
+        `);
+      }
+    }
+
+    if (input.bomComponents && input.bomComponents.length > 0) {
+      for (const b of input.bomComponents) {
+        if (b.componentItemId === id) {
+          throw new Error(
+            "A Bill of Materials cannot reference the parent item itself as a component.",
+          );
+        }
+        await tx.execute(sql`
+          INSERT INTO item_bom_line (
+            company_id, parent_item_id, component_item_id,
+            quantity, scrap_percent, unit_name, notes
+          ) VALUES (
+            ${scope.companyId}::uuid, ${id}::uuid, ${b.componentItemId}::uuid,
+            ${b.quantity}::numeric,
+            ${b.scrapPercent ? sql`${b.scrapPercent}::numeric` : sql`0.00`},
+            ${b.unitName ?? null}, ${b.notes ?? null}
+          )
+        `);
+      }
+    }
+
+    if (input.suppliers && input.suppliers.length > 0) {
+      for (const s of input.suppliers) {
+        await tx.execute(sql`
+          INSERT INTO item_supplier (
+            company_id, stock_item_id, supplier_party_id,
+            supplier_part_number, lead_time_days, purchase_cost, is_preferred
+          ) VALUES (
+            ${scope.companyId}::uuid, ${id}::uuid, ${s.supplierPartyId}::uuid,
+            ${s.supplierPartNumber ?? null}, ${s.leadTimeDays ?? null},
+            ${s.purchaseCost ? sql`${s.purchaseCost}::numeric` : sql`NULL`},
+            ${s.isPreferred ?? false}
+          )
+        `);
+      }
+    }
+
+    await writeAudit(tx, scope, {
+      action: "create",
+      entityType: "stock_item",
+      entityId: id,
+      changes: { after: { name, openingQuantity: qty.toFixed(4) } },
+    });
+    return id;
+  }
+
   return {
     async listItems(scope, searchOrOptions) {
       const opts: ListItemsOptions =
@@ -915,218 +1152,12 @@ export function createStockMasters(): StockMasters {
       if (qty.lt(0) || rate.lt(0)) {
         throw new Error("Opening stock cannot be negative.");
       }
-      const openingValue = openingFrom(qty, rate);
-      const group = input.stockGroupId
-        ? await withTenantTx(pgClient, scope.companyId, scope.userId, (tx) =>
-            tx.execute<{ name: string }>(sql`
-              SELECT name FROM stock_group
-              WHERE company_id = ${scope.companyId}::uuid
-                AND id = ${input.stockGroupId}::uuid
-              LIMIT 1
-            `),
-          )
-        : [];
-      const category = input.stockCategoryId
-        ? await withTenantTx(pgClient, scope.companyId, scope.userId, (tx) =>
-            tx.execute<{ name: string }>(sql`
-              SELECT name FROM stock_category
-              WHERE company_id = ${scope.companyId}::uuid
-                AND id = ${input.stockCategoryId}::uuid
-              LIMIT 1
-            `),
-          )
-        : [];
 
       const created = await withTenantTx(
         pgClient,
         scope.companyId,
         scope.userId,
-        async (tx) => {
-          const existingItems = await tx.execute<{
-            id: string;
-            name: string;
-          }>(sql`
-            SELECT id, name FROM stock_item WHERE company_id = ${scope.companyId}::uuid
-          `);
-          const dup = checkDuplicateName(name, existingItems);
-          if (dup.exact) {
-            throw new Error(
-              `An item named "${dup.exact.name}" already exists in your catalog.`,
-            );
-          }
-          const alias = await reserveItemAlias(
-            tx,
-            scope.companyId,
-            input.alias,
-          );
-          const rows = await tx.execute<{ id: string }>(sql`
-            INSERT INTO stock_item (
-              company_id, name, alias, description,
-              stock_group_id, stock_group_name,
-              stock_category_id, stock_category_name,
-              unit_id, base_unit, alt_unit, alt_conversion,
-              hsn_sac, mrp, reorder_level, minimum_order_qty,
-              opening_quantity, opening_rate, opening_value,
-              standard_cost, standard_selling_price, is_active,
-              gst_rate, gst_supply_type, tax_inclusive,
-              is_non_gst, is_nil_rated, is_exempt, taxability,
-              reverse_charge, itc_eligibility, cess_rate, status, item_type,
-              vendor, preferred_supplier_id, supplier_part_number,
-              salesperson_id, sales_group_id, purchasing_group_id,
-              version, attachments,
-              invoice_template, tags, media, barcode, mpn, brand, country_of_origin,
-              valuation_method, income_account_id, expense_account_id, asset_account_id,
-              allow_negative_stock, sell_out_of_stock,
-              is_batch_wise, is_serial_wise,
-              min_sales_qty, max_sales_qty,
-              sales_description, purchase_description,
-              lead_time_days, default_sales_unit, default_purchase_unit,
-              custom_fields, notes, opening_po_id, opening_grn_id,
-              default_cost_centre_id, default_profit_centre_id
-            )
-            VALUES (
-              ${scope.companyId}::uuid, ${name}, ${alias}, ${input.description ?? null},
-              ${input.stockGroupId ? sql`${input.stockGroupId}::uuid` : sql`NULL`},
-              ${group[0]?.name ?? null},
-              ${input.stockCategoryId ? sql`${input.stockCategoryId}::uuid` : sql`NULL`},
-              ${category[0]?.name ?? null},
-              ${input.unitId ? sql`${input.unitId}::uuid` : sql`NULL`},
-              ${
-                input.unitId
-                  ? sql`(SELECT COALESCE(u.symbol, u.name) FROM unit u
-                         WHERE u.id = ${input.unitId}::uuid)`
-                  : sql`NULL`
-              },
-              ${input.altUnit ?? null},
-              ${input.altConversion ? sql`${input.altConversion}::numeric` : sql`NULL`},
-              ${input.hsnSac ?? null},
-              ${input.mrp ? sql`${input.mrp}::numeric` : sql`NULL`},
-              ${input.reorderLevel ? sql`${input.reorderLevel}::numeric` : sql`NULL`},
-              ${input.minimumOrderQty ? sql`${input.minimumOrderQty}::numeric` : sql`NULL`},
-              ${qty.toFixed(4)}::numeric, ${rate.toFixed(2)}::numeric,
-              ${openingValue}::numeric,
-              ${input.buyingPrice ? sql`${input.buyingPrice}::numeric` : sql`NULL`},
-              ${input.sellingPrice ? sql`${input.sellingPrice}::numeric` : sql`NULL`},
-              true,
-              ${input.gstRate ? sql`${input.gstRate}::numeric` : sql`NULL`},
-              ${input.gstSupplyType ?? (input.itemType === "service" ? "services" : "goods")},
-              ${input.taxInclusive ?? false},
-              ${input.isNonGst ?? false},
-              ${input.isNilRated ?? false},
-              ${input.isExempt ?? false},
-              ${input.taxability ?? "taxable"},
-              ${input.reverseCharge ?? false},
-              ${input.itcEligibility ?? "eligible"},
-              ${input.cessRate ? sql`${input.cessRate}::numeric` : sql`0.00`},
-              ${input.status ?? "active"},
-              ${input.itemType ?? "stock"},
-              ${input.vendor ?? null},
-              ${input.preferredSupplierId ? sql`${input.preferredSupplierId}::uuid` : sql`NULL`},
-              ${input.supplierPartNumber ?? null},
-              ${input.salespersonId ? sql`${input.salespersonId}::uuid` : sql`NULL`},
-              ${input.salesGroupId ? sql`${input.salesGroupId}::uuid` : sql`NULL`},
-              ${input.purchasingGroupId ? sql`${input.purchasingGroupId}::uuid` : sql`NULL`},
-              1,
-              ${toPgArray(input.attachments)},
-              ${input.invoiceTemplate ?? "standard"},
-              ${toPgArray(input.tags)},
-              ${toPgArray(input.media)},
-              ${input.barcode ?? null},
-              ${input.mpn ?? null},
-              ${input.brand ?? null},
-              ${input.countryOfOrigin ?? null},
-              ${input.valuationMethod ?? "weighted_average"},
-              ${input.incomeAccountId ? sql`${input.incomeAccountId}::uuid` : sql`NULL`},
-              ${input.expenseAccountId ? sql`${input.expenseAccountId}::uuid` : sql`NULL`},
-              ${input.assetAccountId ? sql`${input.assetAccountId}::uuid` : sql`NULL`},
-              ${input.allowNegativeStock ?? false},
-              ${input.sellOutOfStock ?? false},
-              ${input.isBatchWise ?? false},
-              ${input.isSerialWise ?? false},
-              ${input.minSalesQty ? sql`${input.minSalesQty}::numeric` : sql`NULL`},
-              ${input.maxSalesQty ? sql`${input.maxSalesQty}::numeric` : sql`NULL`},
-              ${input.salesDescription ?? null},
-              ${input.purchaseDescription ?? null},
-              ${input.leadTimeDays ?? null},
-              ${input.defaultSalesUnit ?? null},
-              ${input.defaultPurchaseUnit ?? null},
-              ${input.customFields ?? null},
-              ${input.notes ?? null},
-              ${input.openingPoId ? sql`${input.openingPoId}::uuid` : sql`NULL`},
-              ${input.openingGrnId ? sql`${input.openingGrnId}::uuid` : sql`NULL`},
-              ${input.defaultCostCentreId ? sql`${input.defaultCostCentreId}::uuid` : sql`NULL`},
-              ${input.defaultProfitCentreId ? sql`${input.defaultProfitCentreId}::uuid` : sql`NULL`}
-            )
-            RETURNING id
-          `);
-          const id = one(rows, "The item").id;
-
-          // Variants
-          if (input.variants && input.variants.length > 0) {
-            for (const v of input.variants) {
-              await tx.execute(sql`
-                INSERT INTO item_variant (
-                  company_id, stock_item_id, title, option_values,
-                  sku, barcode, selling_price, buying_price, opening_quantity, is_active
-                ) VALUES (
-                  ${scope.companyId}::uuid, ${id}::uuid, ${v.title}, ${JSON.stringify(v.optionValues)},
-                  ${v.sku ?? null}, ${v.barcode ?? null},
-                  ${v.sellingPrice ? sql`${v.sellingPrice}::numeric` : sql`NULL`},
-                  ${v.buyingPrice ? sql`${v.buyingPrice}::numeric` : sql`NULL`},
-                  ${v.openingQuantity ? sql`${v.openingQuantity}::numeric` : sql`0.0000`},
-                  ${v.isActive ?? true}
-                )
-              `);
-            }
-          }
-
-          // BOM components (validate no self-reference)
-          if (input.bomComponents && input.bomComponents.length > 0) {
-            for (const b of input.bomComponents) {
-              if (b.componentItemId === id) {
-                throw new Error(
-                  "A Bill of Materials cannot reference the parent item itself as a component.",
-                );
-              }
-              await tx.execute(sql`
-                INSERT INTO item_bom_line (
-                  company_id, parent_item_id, component_item_id,
-                  quantity, scrap_percent, unit_name, notes
-                ) VALUES (
-                  ${scope.companyId}::uuid, ${id}::uuid, ${b.componentItemId}::uuid,
-                  ${b.quantity}::numeric,
-                  ${b.scrapPercent ? sql`${b.scrapPercent}::numeric` : sql`0.00`},
-                  ${b.unitName ?? null}, ${b.notes ?? null}
-                )
-              `);
-            }
-          }
-
-          // Multi-suppliers
-          if (input.suppliers && input.suppliers.length > 0) {
-            for (const s of input.suppliers) {
-              await tx.execute(sql`
-                INSERT INTO item_supplier (
-                  company_id, stock_item_id, supplier_party_id,
-                  supplier_part_number, lead_time_days, purchase_cost, is_preferred
-                ) VALUES (
-                  ${scope.companyId}::uuid, ${id}::uuid, ${s.supplierPartyId}::uuid,
-                  ${s.supplierPartNumber ?? null}, ${s.leadTimeDays ?? null},
-                  ${s.purchaseCost ? sql`${s.purchaseCost}::numeric` : sql`NULL`},
-                  ${s.isPreferred ?? false}
-                )
-              `);
-            }
-          }
-
-          await writeAudit(tx, scope, {
-            action: "create",
-            entityType: "stock_item",
-            entityId: id,
-            changes: { after: { name, openingQuantity: qty.toFixed(4) } },
-          });
-          return id;
-        },
+        (tx) => insertItemInTx(tx, scope, input, qty, rate),
       );
 
       const openingRows: GodownOpeningBalanceInput[] =
@@ -1157,6 +1188,250 @@ export function createStockMasters(): StockMasters {
       const saved = await this.getItem(scope, created);
       if (!saved) throw new Error("The item could not be read back.");
       return saved;
+    },
+
+    async createItemWithMissingMasters(scope, params) {
+      const { item: rawItem, missingMasters } = params;
+      const name = rawItem.name.trim();
+      if (!name) throw new Error("Give the item a name.");
+      const qty = new Decimal(rawItem.openingQuantity ?? "0");
+      const rate = new Decimal(rawItem.openingRate ?? "0");
+      if (qty.lt(0) || rate.lt(0)) {
+        throw new Error("Opening stock cannot be negative.");
+      }
+
+      const txResult = await withTenantTx(
+        pgClient,
+        scope.companyId,
+        scope.userId,
+        async (tx) => {
+          const createdUnits: UnitRow[] = [];
+          const createdGroups: StockGroupRow[] = [];
+          const createdGodowns: GodownRow[] = [];
+          let resolvedItem: ItemInput = { ...rawItem };
+
+          for (const candidate of missingMasters) {
+            if (candidate.kind === "unit" && !resolvedItem.unitId) {
+              const uName = candidate.name.trim();
+              if (!uName) continue;
+              const uSymbol = candidate.symbol?.trim() || uName;
+              const rawUqc = candidate.uqc?.trim().toUpperCase() || null;
+              if (rawUqc && !/^[A-Z]{3}$/.test(rawUqc)) {
+                throw new Error(
+                  "GST UQC must be a 3-letter GST code (e.g. NOS, KGS).",
+                );
+              }
+              const dp = candidate.decimalPlaces ?? 0;
+              if (dp < 0 || dp > 4) {
+                throw new Error("Decimal places must be between 0 and 4.");
+              }
+              const existingUnit = await tx.execute<UnitRow>(sql`
+                SELECT id, name, symbol, uqc, is_simple AS "isSimple",
+                       decimal_places AS "decimalPlaces", base_unit AS "baseUnit",
+                       additional_unit AS "additionalUnit", conversion::text,
+                       0 AS "usageCount"
+                FROM unit
+                WHERE company_id = ${scope.companyId}::uuid
+                  AND (LOWER(btrim(name)) = LOWER(${uName})
+                    OR (${rawUqc ? sql`UPPER(COALESCE(uqc, '')) = ${rawUqc}` : sql`FALSE`}))
+                LIMIT 1
+              `);
+              if (existingUnit[0]) {
+                resolvedItem = { ...resolvedItem, unitId: existingUnit[0].id };
+              } else {
+                const insertedUnit = await tx.execute<UnitRow>(sql`
+                  INSERT INTO unit (
+                    company_id, name, symbol, uqc, is_simple, decimal_places
+                  )
+                  VALUES (
+                    ${scope.companyId}::uuid, ${uName}, ${uSymbol}, ${rawUqc}, true, ${dp}
+                  )
+                  RETURNING id, name, symbol, uqc, is_simple AS "isSimple",
+                            decimal_places AS "decimalPlaces", base_unit AS "baseUnit",
+                            additional_unit AS "additionalUnit", conversion::text,
+                            0 AS "usageCount"
+                `);
+                const unitRow = one(insertedUnit, "The unit");
+                await writeAudit(tx, scope, {
+                  action: "create",
+                  entityType: "unit",
+                  entityId: unitRow.id,
+                  changes: { after: { name: uName, symbol: uSymbol, uqc: rawUqc } },
+                });
+                createdUnits.push(unitRow);
+                resolvedItem = { ...resolvedItem, unitId: unitRow.id };
+              }
+            } else if (
+              candidate.kind === "stock_group" &&
+              !resolvedItem.stockGroupId
+            ) {
+              const gName = candidate.name.trim();
+              if (!gName) continue;
+              let parentId: string | null = null;
+              let parentName: string | null = null;
+              if (candidate.parentName?.trim()) {
+                const pName = candidate.parentName.trim();
+                const existingParent = await tx.execute<StockGroupRow>(sql`
+                  SELECT id, name, parent_id AS "parentId", parent_name AS "parentName",
+                         alias, COALESCE(is_primary, false) AS "isPrimary",
+                         default_cost_centre_id::text AS "defaultCostCentreId",
+                         default_profit_centre_id::text AS "defaultProfitCentreId",
+                         0 AS "itemCount"
+                  FROM stock_group
+                  WHERE company_id = ${scope.companyId}::uuid
+                    AND LOWER(btrim(name)) = LOWER(${pName})
+                  LIMIT 1
+                `);
+                if (existingParent[0]) {
+                  parentId = existingParent[0].id;
+                  parentName = existingParent[0].name;
+                } else {
+                  const insertedParent = await tx.execute<StockGroupRow>(sql`
+                    INSERT INTO stock_group (company_id, name, parent_id, parent_name)
+                    VALUES (${scope.companyId}::uuid, ${pName}, NULL, NULL)
+                    RETURNING id, name, parent_id AS "parentId", parent_name AS "parentName",
+                              alias, false AS "isPrimary",
+                              default_cost_centre_id::text AS "defaultCostCentreId",
+                              default_profit_centre_id::text AS "defaultProfitCentreId",
+                              0 AS "itemCount"
+                  `);
+                  const pRow = one(insertedParent, "Parent stock group");
+                  await writeAudit(tx, scope, {
+                    action: "create",
+                    entityType: "stock_group",
+                    entityId: pRow.id,
+                    changes: { after: { name: pName } },
+                  });
+                  createdGroups.push(pRow);
+                  parentId = pRow.id;
+                  parentName = pRow.name;
+                }
+              }
+
+              const existingGroup = await tx.execute<StockGroupRow>(sql`
+                SELECT id, name, parent_id AS "parentId", parent_name AS "parentName",
+                       alias, COALESCE(is_primary, false) AS "isPrimary",
+                       default_cost_centre_id::text AS "defaultCostCentreId",
+                       default_profit_centre_id::text AS "defaultProfitCentreId",
+                       0 AS "itemCount"
+                FROM stock_group
+                WHERE company_id = ${scope.companyId}::uuid
+                  AND LOWER(btrim(name)) = LOWER(${gName})
+                LIMIT 1
+              `);
+              if (existingGroup[0]) {
+                resolvedItem = {
+                  ...resolvedItem,
+                  stockGroupId: existingGroup[0].id,
+                };
+              } else {
+                const insertedGroup = await tx.execute<StockGroupRow>(sql`
+                  INSERT INTO stock_group (company_id, name, parent_id, parent_name)
+                  VALUES (
+                    ${scope.companyId}::uuid, ${gName},
+                    ${parentId ? sql`${parentId}::uuid` : sql`NULL`},
+                    ${parentName}
+                  )
+                  RETURNING id, name, parent_id AS "parentId", parent_name AS "parentName",
+                            alias, false AS "isPrimary",
+                            default_cost_centre_id::text AS "defaultCostCentreId",
+                            default_profit_centre_id::text AS "defaultProfitCentreId",
+                            0 AS "itemCount"
+                `);
+                const gRow = one(insertedGroup, "Stock group");
+                await writeAudit(tx, scope, {
+                  action: "create",
+                  entityType: "stock_group",
+                  entityId: gRow.id,
+                  changes: { after: { name: gName, parentId, parentName } },
+                });
+                createdGroups.push(gRow);
+                resolvedItem = { ...resolvedItem, stockGroupId: gRow.id };
+              }
+            } else if (candidate.kind === "godown" && !resolvedItem.godownId) {
+              const gdName = candidate.name.trim();
+              if (!gdName) continue;
+              const existingGd = await tx.execute<GodownRow>(sql`
+                SELECT id, name, code, address, state_code AS "stateCode",
+                       parent_name AS "parentName", 0 AS "usageCount"
+                FROM godown
+                WHERE company_id = ${scope.companyId}::uuid
+                  AND LOWER(btrim(name)) = LOWER(${gdName})
+                LIMIT 1
+              `);
+              if (existingGd[0]) {
+                resolvedItem = { ...resolvedItem, godownId: existingGd[0].id };
+              } else {
+                const insertedGd = await tx.execute<GodownRow>(sql`
+                  INSERT INTO godown (company_id, name)
+                  VALUES (${scope.companyId}::uuid, ${gdName})
+                  RETURNING id, name, code, address, state_code AS "stateCode",
+                            parent_name AS "parentName", 0 AS "usageCount"
+                `);
+                const gdRow = one(insertedGd, "Godown");
+                await writeAudit(tx, scope, {
+                  action: "create",
+                  entityType: "godown",
+                  entityId: gdRow.id,
+                  changes: { after: { name: gdName } },
+                });
+                createdGodowns.push(gdRow);
+                resolvedItem = { ...resolvedItem, godownId: gdRow.id };
+              }
+            }
+          }
+
+          const createdId = await insertItemInTx(
+            tx,
+            scope,
+            resolvedItem,
+            qty,
+            rate,
+          );
+          return {
+            createdId,
+            resolvedItem,
+            createdUnits,
+            createdGroups,
+            createdGodowns,
+          };
+        },
+      );
+
+      const openingRows: GodownOpeningBalanceInput[] =
+        txResult.resolvedItem.openingBalances &&
+        txResult.resolvedItem.openingBalances.length > 0
+          ? txResult.resolvedItem.openingBalances
+          : qty.gt(0)
+            ? [
+                {
+                  godownId: txResult.resolvedItem.godownId ?? null,
+                  quantity: qty.toFixed(4),
+                  rate: rate.toFixed(2),
+                },
+              ]
+            : [];
+
+      if (openingRows.length > 0) {
+        await syncOpeningStockByGodown(scope, {
+          stockItemId: txResult.createdId,
+          itemLabel: name,
+          defaultRate: rate.toFixed(2),
+          date: rawItem.openingDate ?? scope.period.from,
+          rows: openingRows,
+          purchaseOrderId: rawItem.openingPoId ?? null,
+          grnId: rawItem.openingGrnId ?? null,
+        });
+      }
+
+      const saved = await this.getItem(scope, txResult.createdId);
+      if (!saved) throw new Error("The item could not be read back.");
+      return {
+        item: saved,
+        createdUnits: txResult.createdUnits,
+        createdGroups: txResult.createdGroups,
+        createdGodowns: txResult.createdGodowns,
+      };
     },
 
     async updateItem(scope, stockItemId, input) {

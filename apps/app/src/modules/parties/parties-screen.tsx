@@ -39,7 +39,7 @@ import {
   DialogPopup,
   DialogTitle,
 } from "@indisoftpro/ui/components/ui/dialog";
-import { EditIcon } from "@indisoftpro/ui/components/ui/icons";
+import { EditIcon, RefreshCwIcon } from "@indisoftpro/ui/components/ui/icons";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
 import { Money } from "@indisoftpro/ui/components/ui/money";
@@ -81,7 +81,6 @@ import {
   type SortSpec,
 } from "@indisoftpro/ui/lib/table-query";
 import {
-  checkGstinAction,
   createPartyAction,
   importPartiesAction,
   lookupPartyBankIfscAction,
@@ -89,11 +88,15 @@ import {
   previewPartiesAction,
   savePartyAction,
   verifyPartyBankAccountAction,
-  verifyPartyGstinLiveAction,
   verifyPartyPanLiveAction,
   verifyPartyUdyamLiveAction,
   type GstinCheck,
 } from "@/app/(shell)/parties/actions";
+import { useAiFormAutofill } from "@/hooks/use-ai-form-autofill";
+import {
+  normalizeGstinInput,
+  useGstinAutofill,
+} from "@/hooks/use-gstin-autofill";
 import { bulkVerifyPartyGstinsAction } from "@/app/(shell)/gst/actions";
 import {
   Alert,
@@ -1250,6 +1253,7 @@ export function PartiesScreen({
         open={Boolean(editing)}
         party={editing}
         accountGroups={accountGroups}
+        existingParties={rows}
         onOpenChange={(open) => !open && setEditing(null)}
       />
 
@@ -1258,6 +1262,7 @@ export function PartiesScreen({
         open={createOpen}
         party={null}
         accountGroups={accountGroups}
+        existingParties={rows}
         defaultSide={side === "all" ? "debtor" : side}
         initialGstin={initialGstin}
         onOpenChange={setCreateOpen}
@@ -1292,6 +1297,7 @@ export function EditPartyDialog({
   open,
   party,
   accountGroups = [],
+  existingParties = [],
   defaultSide = "debtor",
   initialGstin,
   onOpenChange,
@@ -1299,6 +1305,7 @@ export function EditPartyDialog({
   open: boolean;
   party: PartyRow | null;
   accountGroups?: AccountGroupRow[];
+  existingParties?: PartyRow[];
   defaultSide?: PartySide;
   initialGstin?: string;
   onOpenChange: (open: boolean) => void;
@@ -1346,7 +1353,6 @@ export function EditPartyDialog({
     notes: party?.notes ?? "",
   }));
   const [error, setError] = useState<string | null>(null);
-  const [lookingUp, setLookingUp] = useState(false);
   const [gstinCheck, setGstinCheck] = useState<GstinCheck | null>(null);
   const [gstinLookupNote, setGstinLookupNote] = useState<string | null>(null);
   const [panVerifyBusy, setPanVerifyBusy] = useState(false);
@@ -1362,6 +1368,80 @@ export function EditPartyDialog({
     text: string;
     ok: boolean;
   } | null>(null);
+
+  const aiAutofill = useAiFormAutofill({
+    formType: "party",
+    triggerKey: `${form.name ?? ""}|${form.gstin ?? ""}|${form.pan ?? ""}`,
+    values: form as Record<string, unknown>,
+    context: { side: formSide },
+    enabled: open && !party,
+    onApplyFields: (fields) => {
+      setForm((prev) => ({
+        ...prev,
+        ...(fields as Partial<PartyInput>),
+      }));
+    },
+  });
+
+  const gstinAutofill = useGstinAutofill({
+    value: form.gstin ?? "",
+    excludeAccountId: party?.accountId,
+    disabled: !open,
+    findLocalDuplicate: (clean) => {
+      const hit = existingParties.find(
+        (p) =>
+          p.accountId !== party?.accountId &&
+          (p.gstin ?? "").trim().toUpperCase() === clean,
+      );
+      return hit
+        ? { id: hit.accountId, name: hit.name, side: hit.side }
+        : null;
+    },
+    onResolved: (res) => {
+      const appliedKeys: string[] = [];
+      setForm((prev) => {
+        const next = { ...prev, gstin: res.gstin };
+        const fillEmpty = (
+          key: keyof PartyInput,
+          val: string | null | undefined,
+        ) => {
+          const cur = prev[key];
+          const isEmpty =
+            cur === null ||
+            cur === undefined ||
+            (typeof cur === "string" && cur.trim() === "");
+          if (
+            val &&
+            !aiAutofill.manuallyEdited.has(String(key)) &&
+            (isEmpty || aiAutofill.isAiField(String(key)))
+          ) {
+            (next as Record<string, unknown>)[String(key)] = val;
+            appliedKeys.push(String(key));
+          }
+        };
+        fillEmpty("pan", res.pan);
+        fillEmpty("stateCode", res.stateCode);
+        fillEmpty("name", res.tradeName ?? res.legalName);
+        fillEmpty("address", res.address);
+        return next;
+      });
+      if (appliedKeys.length > 0) {
+        aiAutofill.markAiApplied(appliedKeys);
+      }
+      setGstinCheck({
+        valid: true,
+        stateName: res.stateName ?? undefined,
+        stateCode: res.stateCode ?? undefined,
+      } as GstinCheck);
+      setGstinLookupNote(
+        res.isMock
+          ? `Sandbox Mock: ${res.entityType ?? "Verified"} (${res.stateName ?? ""})`
+          : res.requiresManualEntry
+            ? `Mod-36 & PAN derived (${res.entityType ?? "Verified"}). Enter business legal name manually or connect GSP.`
+            : `${res.status}${res.taxpayerType ? ` · ${res.taxpayerType}` : ""}${res.constitution ? ` · ${res.constitution}` : ""}: ${res.legalName ?? res.stateName ?? ""}`,
+      );
+    },
+  });
 
   const [prevParty, setPrevParty] = useState(party);
   if (party !== prevParty) {
@@ -1405,66 +1485,12 @@ export function EditPartyDialog({
     setBankVerifyNote(null);
   }
 
-  const set = (patch: Partial<PartyInput>) =>
-    setForm((prev) => ({ ...prev, ...patch }));
-
-  function checkGstin() {
-    const value = (form.gstin ?? "").trim();
-    if (!value) return;
-    void checkGstinAction(value).then((result) => {
-      if (!result.ok) setError(result.error);
-      else setGstinCheck(result.data);
-    });
-  }
-
-  async function autoFetchGstin(forceRefresh = false) {
-    const value = (form.gstin ?? "").trim();
-    if (!value || lookingUp) return;
-    setError(null);
-    setGstinLookupNote(null);
-    setLookingUp(true);
-    try {
-      const res = await verifyPartyGstinLiveAction({
-        gstin: value,
-        accountId: party?.accountId,
-        forceRefresh,
-      });
-      if (!res.ok) {
-        setError(res.error);
-        return;
-      }
-      if (!res.data.valid) {
-        setError(res.data.error ?? "Invalid GSTIN format or checksum.");
-        return;
-      }
-      setForm((prev) => ({
-        ...prev,
-        gstin: res.data.gstin,
-        pan: res.data.pan ?? prev.pan,
-        stateCode: res.data.stateCode ?? prev.stateCode,
-        name: prev.name?.trim()
-          ? prev.name
-          : (res.data.tradeName ?? res.data.legalName ?? prev.name),
-        address: prev.address?.trim()
-          ? prev.address
-          : (res.data.address ?? prev.address),
-      }));
-      setGstinCheck({
-        valid: true,
-        stateName: res.data.stateName ?? undefined,
-        stateCode: res.data.stateCode ?? undefined,
-      } as GstinCheck);
-      setGstinLookupNote(
-        res.data.isMock
-          ? `Sandbox Mock: ${res.data.entityType ?? "Verified"} (${res.data.stateName ?? ""})`
-          : res.data.requiresManualEntry
-            ? `Mod-36 & PAN derived (${res.data.entityType ?? "Verified"}). Enter business legal name manually or connect GSP.`
-            : `${res.data.status}${res.data.taxpayerType ? ` · ${res.data.taxpayerType}` : ""}${res.data.constitution ? ` · ${res.data.constitution}` : ""}: ${res.data.legalName ?? res.data.stateName ?? ""}`,
-      );
-    } finally {
-      setLookingUp(false);
+  const set = (patch: Partial<PartyInput>) => {
+    for (const k of Object.keys(patch)) {
+      aiAutofill.markUserEdited(k);
     }
-  }
+    setForm((prev) => ({ ...prev, ...patch }));
+  };
 
   async function verifyPanLive() {
     const value = (form.pan ?? "").trim().toUpperCase();
@@ -1778,6 +1804,7 @@ export function EditPartyDialog({
               <div className="flex flex-col gap-1.5 w-full">
                 <Input
                   id="party-name"
+                  ai={aiAutofill.isAiField("name")}
                   value={form.name ?? ""}
                   onChange={(e) => set({ name: e.target.value })}
                 />
@@ -1798,56 +1825,85 @@ export function EditPartyDialog({
               />
             </Row>
             <Row label="GSTIN" id="party-gstin">
-              <div className="flex flex-col gap-1 w-full">
-                <div className="flex gap-2">
+              <div className="flex flex-col gap-1.5 w-full">
+                <div className="flex items-center gap-1.5">
                   <Input
                     id="party-gstin"
+                    maxLength={15}
+                    loading={gstinAutofill.loading}
+                    invalid={gstinAutofill.status === "invalid"}
+                    className="uppercase tracking-wide tabular-nums"
+                    placeholder="e.g. 27AAACP2997H1Z3"
                     value={form.gstin ?? ""}
-                    onChange={(e) => set({ gstin: e.target.value })}
-                    onBlur={checkGstin}
+                    onChange={(e) =>
+                      set({ gstin: normalizeGstinInput(e.target.value) })
+                    }
                   />
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="secondary"
-                    disabled={lookingUp || !(form.gstin ?? "").trim()}
-                    onClick={() => autoFetchGstin(false)}
-                  >
-                    {lookingUp ? "Fetching…" : "Auto-fetch"}
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="tertiary"
-                    disabled={lookingUp || !(form.gstin ?? "").trim()}
-                    onClick={() => autoFetchGstin(true)}
-                  >
-                    Refresh Live
-                  </Button>
-                  {gstinCheck && (
-                    <Badge
-                      variant={
-                        gstinCheck.valid ? "success-light" : "destructive-light"
-                      }
-                    >
-                      {gstinCheck.valid
-                        ? (gstinCheck.stateName ?? "Valid")
-                        : "Invalid"}
+                  {gstinAutofill.clean.length === 15 &&
+                    gstinAutofill.validation?.valid && (
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="tertiary"
+                        disabled={gstinAutofill.loading}
+                        aria-label="Refresh GSTIN details"
+                        title="Refresh Live GSTIN"
+                        onClick={() => gstinAutofill.refresh(true)}
+                      >
+                        <RefreshCwIcon aria-hidden="true" className="size-3.5" />
+                      </Button>
+                    )}
+                  {gstinAutofill.status === "verified" && (
+                    <Badge variant="success-light" size="xs">
+                      {gstinAutofill.lookupResult?.stateName ?? "Verified"}
+                    </Badge>
+                  )}
+                  {gstinAutofill.status === "error" &&
+                    gstinAutofill.validation?.valid && (
+                      <Badge variant="success-light" size="xs">
+                        {gstinAutofill.validation.stateName ?? "Valid checksum"}
+                      </Badge>
+                    )}
+                  {gstinAutofill.status === "inactive" && (
+                    <Badge variant="destructive-light" size="xs">
+                      {gstinAutofill.lookupResult?.status ?? "Inactive"}
+                    </Badge>
+                  )}
+                  {gstinAutofill.status === "invalid" && (
+                    <Badge variant="destructive-light" size="xs">
+                      Invalid
                     </Badge>
                   )}
                 </div>
+                {gstinAutofill.duplicateParty && (
+                  <Alert variant="warning">
+                    <AlertDescription>
+                      Duplicate GSTIN already linked to{" "}
+                      <strong>{gstinAutofill.duplicateParty.name}</strong>.
+                    </AlertDescription>
+                  </Alert>
+                )}
                 {gstinLookupNote && (
                   <p className="text-xs text-muted-foreground">
                     {gstinLookupNote}
                   </p>
                 )}
-                {gstinCheck && !gstinCheck.valid && gstinCheck.reason && (
+                {gstinAutofill.error && gstinAutofill.validation?.valid && (
+                  <p className="text-xs text-muted-foreground">
+                    Checksum verified ({gstinAutofill.validation.stateName}). Live
+                    portal unreachable ({gstinAutofill.error}) — click refresh to
+                    retry.
+                  </p>
+                )}
+                {((gstinAutofill.status === "invalid" &&
+                  gstinAutofill.validation?.reason) ||
+                  (gstinCheck && !gstinCheck.valid && gstinCheck.reason)) && (
                   <p
                     aria-live="polite"
                     className="text-xs text-destructive"
                     role="status"
                   >
-                    {gstinCheck.reason}
+                    {gstinAutofill.validation?.reason ?? gstinCheck?.reason}
                   </p>
                 )}
               </div>
@@ -1855,6 +1911,7 @@ export function EditPartyDialog({
             <Row label="State code" id="party-state-code">
               <Input
                 id="party-state-code"
+                ai={aiAutofill.isAiField("stateCode")}
                 value={form.stateCode ?? ""}
                 onChange={(e) => set({ stateCode: e.target.value })}
               />
@@ -1885,6 +1942,7 @@ export function EditPartyDialog({
               <Input
                 id="party-credit-days"
                 inputMode="numeric"
+                ai={aiAutofill.isAiField("creditPeriodDays")}
                 value={
                   form.creditPeriodDays === null
                     ? ""
@@ -1976,6 +2034,7 @@ export function EditPartyDialog({
             <Row label="Address" id="party-address">
               <Input
                 id="party-address"
+                ai={aiAutofill.isAiField("address")}
                 value={form.address ?? ""}
                 onChange={(e) => set({ address: e.target.value })}
               />
@@ -1986,6 +2045,7 @@ export function EditPartyDialog({
                   <Input
                     id="party-pan"
                     maxLength={10}
+                    ai={aiAutofill.isAiField("pan")}
                     placeholder="AAAAA0000A (or auto from GSTIN)"
                     value={form.pan ?? ""}
                     onChange={(e) => set({ pan: e.target.value.toUpperCase() })}
@@ -2101,7 +2161,10 @@ export function EditPartyDialog({
                   })
                 }
               >
-                <SelectTrigger className="w-full">
+                <SelectTrigger
+                  ai={aiAutofill.isAiField("entityStatus")}
+                  className="w-full"
+                >
                   <SelectValue />
                 </SelectTrigger>
                 <SelectPopup>
@@ -2126,7 +2189,10 @@ export function EditPartyDialog({
                 value={form.defaultTdsSection ?? ""}
                 onValueChange={(val) => set({ defaultTdsSection: val || null })}
               >
-                <SelectTrigger className="w-full">
+                <SelectTrigger
+                  ai={aiAutofill.isAiField("defaultTdsSection")}
+                  className="w-full"
+                >
                   <SelectValue />
                 </SelectTrigger>
                 <SelectPopup>

@@ -884,6 +884,9 @@
   --color-chart-8: var(--chart-8);
   --color-ai: var(--ai);
   --color-ai-surface: var(--ai-surface);
+  --color-ai-field-bg: var(--ai-field-bg);
+  --color-ai-field-border: var(--ai-field-border);
+  --color-ai-field-accent: var(--ai-field-accent);
   --color-accent-purple: var(--ai);
 
   --color-tooltip-background: var(--color-bg-surface-tooltip);
@@ -1586,6 +1589,10 @@
   --code-highlight: rgba(0, 0, 0, 0.05);
   --ai: #4308a7;
   --ai-surface: #ede6fe;
+  --ai-field-bg: #faf5ff;
+  --ai-field-border: #d8b4fe;
+  --ai-field-accent: #7854f6;
+  --ai-field-glow: rgba(126, 92, 255, 0.16);
   --panel-ai-w: 23.5%;
   --highlight: #fffbed;
   --avatar: #1a1a1a;
@@ -2152,6 +2159,10 @@
   --info-foreground: #bedbff;
   --ai: #c4b5fd;
   --ai-surface: rgba(167, 139, 250, 0.16);
+  --ai-field-bg: rgba(88, 28, 135, 0.16);
+  --ai-field-border: rgba(167, 139, 250, 0.48);
+  --ai-field-accent: #c4b5fd;
+  --ai-field-glow: rgba(167, 139, 250, 0.24);
   --p-color-text-ai: #ddd6fe;
   --p-color-text-info-secondary: #bae6fd;
   --p-color-text-success-secondary: #bbf7d0;

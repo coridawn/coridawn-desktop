@@ -72,6 +72,7 @@ export interface MasterPickerComboboxProps {
   required?: boolean;
   disabled?: boolean;
   variant?: "pill" | "input";
+  ai?: boolean;
   className?: string;
 }
 
@@ -91,6 +92,7 @@ export function MasterPickerCombobox({
   required = false,
   disabled = false,
   variant = "input",
+  ai = false,
   className,
 }: MasterPickerComboboxProps) {
   const [open, setOpen] = React.useState(false);
@@ -183,6 +185,7 @@ export function MasterPickerCombobox({
               <Button
                 id={id}
                 disabled={disabled}
+                data-ai={ai ? "true" : undefined}
                 className={cn(
                   "relative inline-flex h-9 w-full min-w-0 select-none items-center justify-between gap-2 rounded-lg border border-input bg-card px-3 text-left text-sm text-foreground outline-none transition-colors",
                   // focus: 2px focus border (1px border + 1px inset ring) + 3px halo
@@ -192,6 +195,7 @@ export function MasterPickerCombobox({
                   "has-aria-invalid:border-destructive/36",
                   "has-focus-visible:has-aria-invalid:border-destructive/64 has-focus-visible:has-aria-invalid:inset-ring-destructive/64 has-focus-visible:has-aria-invalid:ring-destructive/16",
                   "disabled:pointer-events-none disabled:opacity-50",
+                  ai && "bg-ai-field-bg shadow-input-ai",
                   error &&
                     "border-destructive focus-visible:border-destructive focus-visible:ring-destructive/20",
                   className,

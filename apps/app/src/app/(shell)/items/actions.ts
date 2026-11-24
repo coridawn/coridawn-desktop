@@ -5,8 +5,10 @@ import {
   createStockValuation,
   suggestHsnAndTax,
   validateHsnCode,
+  type CreateItemWithMissingMastersResult,
   type GodownRow,
   type ItemInput,
+  type MissingMasterCreateInput,
   type StockCategoryRow,
   type StockGroupRow,
   type StockItemRow,
@@ -134,6 +136,16 @@ export async function saveItemAction(
     itemId
       ? masters.updateItem(scope, itemId, input)
       : masters.createItem(scope, input),
+  );
+}
+
+export async function saveItemWithMissingMastersAction(params: {
+  item: ItemInput;
+  missingMasters: MissingMasterCreateInput[];
+}): Promise<GateResult<CreateItemWithMissingMastersResult>> {
+  const gate = await writeGate();
+  return attempt(gate, "save item and missing masters", (scope) =>
+    masters.createItemWithMissingMasters(scope, params),
   );
 }
 

@@ -34,6 +34,7 @@ export interface HsnSacComboboxProps {
   size?: "xs" | "sm" | "default";
   className?: string;
   disabled?: boolean;
+  ai?: boolean;
   "aria-label"?: string;
 }
 
@@ -48,6 +49,7 @@ export function HsnSacCombobox({
   size = "default",
   className,
   disabled,
+  ai = false,
   "aria-label": ariaLabel = "HSN or SAC code",
 }: HsnSacComboboxProps) {
   const [draftText, setDraftText] = React.useState(value);
@@ -179,6 +181,7 @@ export function HsnSacCombobox({
         id={id}
         name={name}
         size={size}
+        ai={ai}
         showClear={Boolean(draftText)}
         aria-label={ariaLabel}
         placeholder={placeholder}

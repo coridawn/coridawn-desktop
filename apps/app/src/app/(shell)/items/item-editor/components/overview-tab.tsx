@@ -47,7 +47,8 @@ import {
   SelectValue,
 } from "@indisoftpro/ui/components/ui/select";
 import type { StockGroupRow } from "@indisoftpro/services/stock";
-import { useItemEditor } from "../context/item-context";
+import { useItemEditor, missingMasterKey } from "../context/item-context";
+import { Checkbox } from "@indisoftpro/ui/components/ui/checkbox";
 import { CurrencyInput } from "@indisoftpro/ui/components/patterns/currency-input";
 import { NumericInput } from "@indisoftpro/ui/components/patterns/numeric-input";
 import { MasterPickerCombobox } from "./master-picker-combobox";
@@ -120,7 +121,14 @@ function buildStockGroupOptions(
 }
 
 export function OverviewTab() {
-  const { state, dispatch, bundle } = useItemEditor();
+  const {
+    state,
+    dispatch,
+    bundle,
+    missingMasters,
+    skippedMissingKeys,
+    toggleMissingMaster,
+  } = useItemEditor();
   const { data, errors, provenance, activeGuideStepId } = state;
   const [createdGroups, setCreatedGroups] = React.useState<
     typeof bundle.groups
@@ -407,6 +415,10 @@ export function OverviewTab() {
                 aria-required="true"
                 id="item-group"
                 invalid={!!errors.stockGroupId}
+                ai={
+                  provenance.stockGroupId?.source === "ai_suggested" ||
+                  provenance.stockGroupId?.source === "verified_reference"
+                }
                 onCreate={(name) => {
                   setGroupCreateError(null);
                   void handleCreateGroup(name).catch((error: unknown) => {
@@ -500,6 +512,52 @@ export function OverviewTab() {
               )}
             </div>
           </div>
+
+          {missingMasters.filter(
+            (m) =>
+              (m.kind === "unit" && !data.unitId) ||
+              (m.kind === "stock_group" && !data.stockGroupId) ||
+              m.kind === "godown",
+          ).length > 0 && (
+            <Alert variant="info">
+              <AlertDescription className="flex flex-col gap-2">
+                <span className="text-xs font-medium text-foreground">
+                  Missing masters queued to create atomically on save:
+                </span>
+                <div className="flex flex-wrap gap-3">
+                  {missingMasters
+                    .filter(
+                      (m) =>
+                        (m.kind === "unit" && !data.unitId) ||
+                        (m.kind === "stock_group" && !data.stockGroupId) ||
+                        m.kind === "godown",
+                    )
+                    .map((m) => {
+                      const k = missingMasterKey(m);
+                      const checked = !skippedMissingKeys.has(k);
+                      const labelText =
+                        m.kind === "unit"
+                          ? `Unit: ${m.name} (${m.symbol})`
+                          : m.kind === "stock_group"
+                            ? `Stock group: ${m.parentName ? `${m.parentName} › ` : ""}${m.name}`
+                            : `Godown: ${m.name}`;
+                      return (
+                        <label
+                          key={k}
+                          className="flex cursor-pointer items-center gap-1.5 text-xs"
+                        >
+                          <Checkbox
+                            checked={checked}
+                            onCheckedChange={() => toggleMissingMaster(k)}
+                          />
+                          <span>{labelText}</span>
+                        </label>
+                      );
+                    })}
+                </div>
+              </AlertDescription>
+            </Alert>
+          )}
         </CardContent>
       </Card>
 
@@ -529,6 +587,10 @@ export function OverviewTab() {
               id="item-unit"
               label="Unit"
               value={data.unitId}
+              ai={
+                provenance.unitId?.source === "ai_suggested" ||
+                provenance.unitId?.source === "verified_reference"
+              }
               options={bundle.units.map((u) => ({
                 id: u.id,
                 name: u.name,
@@ -897,6 +959,10 @@ export function OverviewTab() {
               <HsnSacCombobox
                 id="item-hsn"
                 name="hsnSac"
+                ai={
+                  isHsnAi ||
+                  provenance.hsnSac?.source === "verified_reference"
+                }
                 placeholder="Search HSN / SAC (e.g. 4802, copier paper)"
                 value={data.hsnSac || ""}
                 contextHint={{

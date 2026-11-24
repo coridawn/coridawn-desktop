@@ -89,6 +89,7 @@ export const controlSurfaceVariants = cva(
     "aria-invalid:shadow-input-critical aria-invalid:focus-visible:shadow-input-critical-focus",
     "has-aria-invalid:shadow-input-critical has-aria-invalid:has-focus:shadow-input-critical-focus has-aria-invalid:focus-within:shadow-input-critical-focus",
     // AI-assisted
+    "data-[ai=true]:bg-ai-field-bg has-[[data-ai=true]]:bg-ai-field-bg",
     "data-[ai=true]:shadow-input-ai has-[[data-ai=true]]:shadow-input-ai",
     "data-[ai=true]:focus-visible:shadow-input-ai-focus data-[ai=true]:has-focus:shadow-input-ai-focus has-[[data-ai=true]]:focus-within:shadow-input-ai-focus",
     // Icons

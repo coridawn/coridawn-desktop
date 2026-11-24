@@ -31,6 +31,10 @@ import {
 import { INDIAN_STATES } from "../../indian-states";
 import type { CompanyInvoiceProfile } from "../../types";
 import { saveCompanyInvoiceProfileAction } from "@/app/(shell)/vouchers/flow-actions";
+import {
+  normalizeGstinInput,
+  useGstinAutofill,
+} from "@/hooks/use-gstin-autofill";
 import { DigitalSignatureDialog } from "./DigitalSignatureDialog";
 
 export interface BusinessProfileDialogProps {
@@ -131,21 +135,63 @@ export function BusinessProfileDialog({
     }
   }, [open, profile]);
 
+  const [bpAiFields, setBpAiFields] = React.useState<Set<string>>(() => new Set());
+  const bpEditedRef = React.useRef<Set<string>>(new Set());
+  const markBpEdited = (field: string) => {
+    bpEditedRef.current.add(field);
+    setBpAiFields((prev) => {
+      if (!prev.has(field)) return prev;
+      const next = new Set(prev);
+      next.delete(field);
+      return next;
+    });
+  };
+
+  const bpGstinAutofill = useGstinAutofill({
+    value: gstin,
+    disabled: !open,
+    onResolved: (d) => {
+      const nextAi = new Set(bpAiFields);
+      const applyEmpty = (
+        field: string,
+        current: string,
+        next: string | null | undefined,
+        setter: (v: string) => void,
+      ) => {
+        if (
+          next &&
+          !bpEditedRef.current.has(field) &&
+          (!current.trim() || nextAi.has(field))
+        ) {
+          setter(next);
+          nextAi.add(field);
+        }
+      };
+      applyEmpty("legalName", legalName, d.legalName, setLegalName);
+      applyEmpty("tradeName", tradeName, d.tradeName, setTradeName);
+      applyEmpty("address", address, d.address, setAddress);
+      applyEmpty("pan", pan, d.pan, setPan);
+      applyEmpty("stateCode", stateCode, d.stateCode, setStateCode);
+      setBpAiFields(nextAi);
+    },
+  });
+
   // Auto-derive state code and PAN from GSTIN if 15 chars
   const handleGstinChange = (value: string) => {
-    const upper = value.toUpperCase().trim();
+    const upper = normalizeGstinInput(value);
     setGstin(upper);
     if (upper.length >= 2) {
       const derivedState = upper.slice(0, 2);
       if (
         INDIAN_STATES.some(
           (s: { code: string; name: string }) => s.code === derivedState,
-        )
+        ) &&
+        !bpEditedRef.current.has("stateCode")
       ) {
         setStateCode(derivedState);
       }
     }
-    if (upper.length >= 12) {
+    if (upper.length >= 12 && !bpEditedRef.current.has("pan")) {
       const derivedPan = upper.slice(2, 12);
       setPan(derivedPan);
     }
@@ -354,8 +400,12 @@ export function BusinessProfileDialog({
                     <Input
                       size="sm"
                       id="bp-legal-name"
+                      ai={bpAiFields.has("legalName")}
                       value={legalName}
-                      onChange={(e) => setLegalName(e.target.value)}
+                      onChange={(e) => {
+                        markBpEdited("legalName");
+                        setLegalName(e.target.value);
+                      }}
                       placeholder="e.g. Indisoftpro Technologies Pvt Ltd"
                       required
                     />
@@ -371,8 +421,12 @@ export function BusinessProfileDialog({
                     <Input
                       size="sm"
                       id="bp-trade-name"
+                      ai={bpAiFields.has("tradeName")}
                       value={tradeName}
-                      onChange={(e) => setTradeName(e.target.value)}
+                      onChange={(e) => {
+                        markBpEdited("tradeName");
+                        setTradeName(e.target.value);
+                      }}
                       placeholder="e.g. Indisoftpro Solutions"
                     />
                   </div>
@@ -386,12 +440,25 @@ export function BusinessProfileDialog({
                     <Input
                       size="sm"
                       id="bp-gstin"
+                      loading={bpGstinAutofill.loading}
+                      invalid={bpGstinAutofill.status === "invalid"}
                       value={gstin}
                       maxLength={15}
                       onChange={(e) => handleGstinChange(e.target.value)}
                       placeholder="22AAAAA0000A1Z5"
                       className="tabular-nums lining-nums uppercase"
                     />
+                    {bpGstinAutofill.status === "verified" && (
+                      <p className="text-xs text-success">
+                        Verified{bpGstinAutofill.lookupResult?.stateName ? ` · ${bpGstinAutofill.lookupResult.stateName}` : ""}
+                      </p>
+                    )}
+                    {bpGstinAutofill.status === "invalid" &&
+                      bpGstinAutofill.validation?.reason && (
+                        <p className="text-xs text-destructive">
+                          {bpGstinAutofill.validation.reason}
+                        </p>
+                      )}
                   </div>
 
                   <div className="space-y-1">
@@ -400,9 +467,16 @@ export function BusinessProfileDialog({
                     </Label>
                     <Select
                       value={stateCode}
-                      onValueChange={(val) => setStateCode(val ?? "27")}
+                      onValueChange={(val) => {
+                        markBpEdited("stateCode");
+                        setStateCode(val ?? "27");
+                      }}
                     >
-                      <SelectTrigger id="bp-state" size="sm">
+                      <SelectTrigger
+                        id="bp-state"
+                        size="sm"
+                        ai={bpAiFields.has("stateCode")}
+                      >
                         <SelectValue placeholder="Select state">
                           {(() => {
                             const matched = INDIAN_STATES.find(
@@ -434,9 +508,13 @@ export function BusinessProfileDialog({
                     <Input
                       size="sm"
                       id="bp-pan"
+                      ai={bpAiFields.has("pan")}
                       value={pan}
                       maxLength={10}
-                      onChange={(e) => setPan(e.target.value.toUpperCase())}
+                      onChange={(e) => {
+                        markBpEdited("pan");
+                        setPan(e.target.value.toUpperCase());
+                      }}
                       placeholder="AABCU9603R"
                       className="tabular-nums lining-nums uppercase"
                     />
@@ -450,8 +528,12 @@ export function BusinessProfileDialog({
                   <Input
                     size="sm"
                     id="bp-address"
+                    ai={bpAiFields.has("address")}
                     value={address}
-                    onChange={(e) => setAddress(e.target.value)}
+                    onChange={(e) => {
+                      markBpEdited("address");
+                      setAddress(e.target.value);
+                    }}
                     placeholder="Building, street, area, city, PIN code…"
                   />
                 </div>

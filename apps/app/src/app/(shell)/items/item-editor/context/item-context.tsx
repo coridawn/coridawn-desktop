@@ -25,10 +25,13 @@ import {
 } from "@indisoftpro/contracts";
 import type { HsnSuggestion, StockItemRow } from "@indisoftpro/services/stock";
 import { useAssistantPageContext } from "@/components/shell/ai-panel-context";
+import { useAiFormAutofill } from "@/hooks/use-ai-form-autofill";
+import type { MissingMasterCandidate } from "@/lib/ai/form-autofill-engine";
 import {
   clearDraftAction,
   saveDraftAction,
   saveItemAction,
+  saveItemWithMissingMastersAction,
   suggestHsnAction,
 } from "../../actions";
 import { itemEditorReducer } from "../state/item-reducer";
@@ -44,6 +47,10 @@ interface ItemContextValue {
   bundle: ItemEditorBundle;
   item: StockItemRow | null;
   isNew: boolean;
+  missingMasters: MissingMasterCandidate[];
+  skippedMissingKeys: Set<string>;
+  toggleMissingMaster: (key: string) => void;
+  aiAutofillLoading: boolean;
   saveForm: (options?: {
     stayOnPage?: boolean;
     addAnother?: boolean;
@@ -52,6 +59,10 @@ interface ItemContextValue {
   restoreDraft: () => void;
   autosaveStatus: "idle" | "saving" | "saved";
   lastSavedAt: string | null;
+}
+
+export function missingMasterKey(m: MissingMasterCandidate): string {
+  return `${m.kind}:${m.name.toLowerCase()}`;
 }
 
 const ItemContext = createContext<ItemContextValue | null>(null);
@@ -589,6 +600,111 @@ export function ItemContextProvider({
     resolvedSupplyTypeHint,
   ]);
 
+  const [skippedMissingKeys, setSkippedMissingKeys] = useState<Set<string>>(
+    () => new Set(),
+  );
+  const toggleMissingMaster = useCallback((key: string) => {
+    setSkippedMissingKeys((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  }, []);
+
+  const itemAi = useAiFormAutofill({
+    formType: "item",
+    triggerKey: `${state.data.name}|${state.data.description ?? ""}`,
+    values: state.data as unknown as Record<string, unknown>,
+    context: {
+      availableUnits: bundle.units.map((u) => ({
+        id: u.id,
+        name: u.name,
+        symbol: u.symbol,
+        uqc: u.uqc,
+      })),
+      availableStockGroups: bundle.groups.map((g) => ({
+        id: g.id,
+        name: g.name,
+        parentId: g.parentId,
+      })),
+    },
+    enabled: isNew && state.data.name.trim().length >= 3,
+    onApplyFields: (fields, res) => {
+      const patch: Partial<ItemFormData> = {};
+      if (typeof fields.unitId === "string" && fields.unitId) {
+        patch.unitId = fields.unitId;
+      }
+      if (typeof fields.stockGroupId === "string" && fields.stockGroupId) {
+        patch.stockGroupId = fields.stockGroupId;
+      }
+      if (typeof fields.hsnSac === "string" && fields.hsnSac) {
+        patch.hsnSac = fields.hsnSac;
+      }
+      if (typeof fields.gstRate === "string" && fields.gstRate) {
+        patch.gstRate = fields.gstRate;
+      }
+      if (
+        fields.gstSupplyType === "goods" ||
+        fields.gstSupplyType === "services"
+      ) {
+        patch.gstSupplyType = fields.gstSupplyType;
+      }
+      if (
+        fields.taxability === "taxable" ||
+        fields.taxability === "exempt" ||
+        fields.taxability === "nil_rated" ||
+        fields.taxability === "non_gst"
+      ) {
+        patch.taxability = fields.taxability;
+      }
+      if (Object.keys(patch).length > 0) {
+        dispatch({
+          type: "APPLY_SUGGESTION",
+          suggestion: {
+            code:
+              typeof patch.hsnSac === "string"
+                ? patch.hsnSac
+                : state.data.hsnSac || "AUTO",
+            description: res.reasoning || "Auto-filled from Indi Autopilot",
+            unit: null,
+            isService: patch.gstSupplyType === "services",
+            gstRate:
+              typeof patch.gstRate === "string"
+                ? patch.gstRate
+                : state.data.gstRate || "18",
+            cgstRate: "9.00",
+            sgstRate: "9.00",
+            igstRate: "18.00",
+            cessRate: "0.00",
+            category: "Autopilot",
+            reason: res.reasoning || "Indi Autopilot",
+            confidence: res.confidence || 0.8,
+            source: res.tierUsed === "tier1_fast" ? "ai" : "retrieval",
+          },
+          appliedFields: patch,
+        });
+      }
+    },
+  });
+
+  const dispatchWithLock = useCallback<React.Dispatch<ItemEditorAction>>(
+    (action) => {
+      if (action.type === "SET_FIELD") {
+        itemAi.markUserEdited(String(action.field));
+      }
+      dispatch(action);
+    },
+    [itemAi],
+  );
+
+  // Filter out missing masters if the user already chose an existing unit/group or skipped them
+  const activeMissingMasters = itemAi.missingMasters.filter((m) => {
+    if (m.kind === "unit" && state.data.unitId) return false;
+    if (m.kind === "stock_group" && state.data.stockGroupId) return false;
+    return !skippedMissingKeys.has(missingMasterKey(m));
+  });
+
   // Discard draft
   const discardDraft = useCallback(async () => {
     try {
@@ -753,10 +869,36 @@ export function ItemContextProvider({
           suppliers: validData.suppliers || [],
         };
 
-        const res = await saveItemAction(payload, item?.id);
-        if (!res.ok) {
-          dispatch({ type: "SET_SAVE_ERROR", error: res.error });
-          return false;
+        const stockMissingMasters = activeMissingMasters.filter(
+          (
+            m,
+          ): m is Extract<
+            MissingMasterCandidate,
+            { kind: "unit" | "stock_group" | "godown" }
+          > =>
+            m.kind === "unit" ||
+            m.kind === "stock_group" ||
+            m.kind === "godown",
+        );
+
+        let savedId: string | null = null;
+        if (isNew && stockMissingMasters.length > 0) {
+          const res = await saveItemWithMissingMastersAction({
+            item: payload,
+            missingMasters: stockMissingMasters,
+          });
+          if (!res.ok) {
+            dispatch({ type: "SET_SAVE_ERROR", error: res.error });
+            return false;
+          }
+          savedId = res.data.item.id;
+        } else {
+          const res = await saveItemAction(payload, item?.id);
+          if (!res.ok) {
+            dispatch({ type: "SET_SAVE_ERROR", error: res.error });
+            return false;
+          }
+          savedId = res.data.id;
         }
 
         // A draft cleanup failure must not make a committed item look unsaved.
@@ -777,11 +919,11 @@ export function ItemContextProvider({
 
         if (options?.addAnother) {
           const type = encodeURIComponent(validData.itemType);
-          router.push(`/items/new?type=${type}&fresh=${res.data.id}`);
+          router.push(`/items/new?type=${type}&fresh=${savedId}`);
         } else if (options?.stayOnPage && isNew) {
-          router.push(`/items/${res.data.id}?edit=true`);
+          router.push(`/items/${savedId}?edit=true`);
         } else if (!options?.stayOnPage) {
-          router.push(`/items/${res.data.id}`);
+          router.push(`/items/${savedId}`);
         }
         if (options?.addAnother || options?.stayOnPage || !isNew) {
           router.refresh();
@@ -799,17 +941,21 @@ export function ItemContextProvider({
         }
       }
     },
-    [state.data, item, isNew, draftKey, router],
+    [state.data, item, isNew, draftKey, router, activeMissingMasters],
   );
 
   return (
     <ItemContext.Provider
       value={{
         state,
-        dispatch,
+        dispatch: dispatchWithLock,
         bundle,
         item,
         isNew,
+        missingMasters: itemAi.missingMasters,
+        skippedMissingKeys,
+        toggleMissingMaster,
+        aiAutofillLoading: itemAi.loading,
         saveForm,
         discardDraft,
         restoreDraft,

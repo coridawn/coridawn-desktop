@@ -38,6 +38,10 @@ import {
   INDIAN_STATES,
   validateGstinChecksum,
 } from "../indian-states";
+import {
+  normalizeGstinInput,
+  useGstinAutofill,
+} from "@/hooks/use-gstin-autofill";
 import { InlineEditable } from "../inline-editable";
 import type { CompanyInvoiceProfile, InvoiceStyleConfig } from "../types";
 
@@ -137,6 +141,51 @@ export function HeaderSection({
   const [draftAddress, setDraftAddress] = React.useState(
     companyProfile.address ?? "",
   );
+  const [profileAiFields, setProfileAiFields] = React.useState<Set<string>>(
+    () => new Set(),
+  );
+  const profileEditedRef = React.useRef<Set<string>>(new Set());
+  const markProfileEdited = (field: string) => {
+    profileEditedRef.current.add(field);
+    setProfileAiFields((prev) => {
+      if (!prev.has(field)) return prev;
+      const next = new Set(prev);
+      next.delete(field);
+      return next;
+    });
+  };
+  const gstinAutofill = useGstinAutofill({
+    value: draftGstin,
+    disabled: !editBusinessOpen,
+    onResolved: (d) => {
+      const nextAi = new Set(profileAiFields);
+      if (
+        d.legalName &&
+        !profileEditedRef.current.has("legalName") &&
+        (!draftName.trim() || nextAi.has("legalName"))
+      ) {
+        setDraftName(d.legalName);
+        nextAi.add("legalName");
+      }
+      if (
+        d.stateCode &&
+        !profileEditedRef.current.has("stateCode") &&
+        (!draftState || nextAi.has("stateCode"))
+      ) {
+        setDraftState(d.stateCode);
+        nextAi.add("stateCode");
+      }
+      if (
+        d.address &&
+        !profileEditedRef.current.has("address") &&
+        (!draftAddress.trim() || nextAi.has("address"))
+      ) {
+        setDraftAddress(d.address);
+        nextAi.add("address");
+      }
+      setProfileAiFields(nextAi);
+    },
+  });
   const [savingProfile, startSavingProfile] = React.useTransition();
   const [profileSaveError, setProfileSaveError] = React.useState<string | null>(
     null,
@@ -321,8 +370,12 @@ export function HeaderSection({
               <Label htmlFor="biz-name">Legal business name</Label>
               <Input
                 id="biz-name"
+                ai={profileAiFields.has("legalName")}
                 value={draftName}
-                onChange={(e) => setDraftName(e.target.value)}
+                onChange={(e) => {
+                  markProfileEdited("legalName");
+                  setDraftName(e.target.value);
+                }}
                 placeholder="e.g. Acme Enterprises"
               />
             </div>
@@ -332,9 +385,12 @@ export function HeaderSection({
                 <Label htmlFor="biz-gstin">GSTIN (15 characters)</Label>
                 <Input
                   id="biz-gstin"
+                  maxLength={15}
+                  loading={gstinAutofill.loading}
+                  invalid={gstinAutofill.status === "invalid"}
                   value={draftGstin}
                   onChange={(e) => {
-                    const up = e.target.value.toUpperCase().slice(0, 15);
+                    const up = normalizeGstinInput(e.target.value);
                     setDraftGstin(up);
                     const check = validateGstinChecksum(up);
                     if (check.valid && check.stateCode && !draftState) {
@@ -344,6 +400,17 @@ export function HeaderSection({
                   placeholder="22AAAAA0000A1Z5"
                   className="tabular-nums uppercase"
                 />
+                {gstinAutofill.status === "verified" && (
+                  <p className="text-xs text-success">
+                    Verified · {gstinAutofill.lookupResult?.stateName ?? "Active"}
+                  </p>
+                )}
+                {gstinAutofill.status === "invalid" &&
+                  gstinAutofill.validation?.reason && (
+                    <p className="text-xs text-destructive">
+                      {gstinAutofill.validation.reason}
+                    </p>
+                  )}
               </div>
 
               <div className="space-y-1">
@@ -354,11 +421,16 @@ export function HeaderSection({
                     label: `${s.code} — ${s.name}`,
                   }))}
                   value={draftState}
-                  onValueChange={(val: string | null) =>
-                    setDraftState(val ?? "")
-                  }
+                  onValueChange={(val: string | null) => {
+                    markProfileEdited("stateCode");
+                    setDraftState(val ?? "");
+                  }}
                 >
-                  <SelectTrigger id="biz-state" className="w-full text-xs">
+                  <SelectTrigger
+                    id="biz-state"
+                    ai={profileAiFields.has("stateCode")}
+                    className="w-full text-xs"
+                  >
                     <SelectValue placeholder="Select state" />
                   </SelectTrigger>
                   <SelectContent className="max-h-56">
@@ -376,8 +448,12 @@ export function HeaderSection({
               <Label htmlFor="biz-addr">Complete business address</Label>
               <Textarea
                 id="biz-addr"
+                ai={profileAiFields.has("address")}
                 value={draftAddress}
-                onChange={(e) => setDraftAddress(e.target.value)}
+                onChange={(e) => {
+                  markProfileEdited("address");
+                  setDraftAddress(e.target.value);
+                }}
                 placeholder="Shop 4, Market Complex, City, Pincode"
                 className="h-16 text-xs resize-none"
               />

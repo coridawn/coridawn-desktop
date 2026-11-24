@@ -88,6 +88,7 @@ export interface HierarchicalComboboxProps<T = unknown> extends VariantProps<
   icon?: SelectIconMode;
   disabled?: boolean;
   invalid?: boolean;
+  ai?: boolean;
   id?: string;
   name?: string;
   "aria-label"?: string;
@@ -207,6 +208,7 @@ export function HierarchicalCombobox<T = unknown>({
   icon,
   disabled,
   invalid,
+  ai = false,
   id,
   name,
   className,
@@ -486,6 +488,7 @@ export function HierarchicalCombobox<T = unknown>({
             showClearButton && "pe-14",
             className,
           )}
+          data-ai={ai ? "true" : undefined}
           data-disabled={disabled ? "" : undefined}
           data-slot="hierarchical-combobox-trigger"
           disabled={disabled}

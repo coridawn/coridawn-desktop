@@ -111,6 +111,7 @@ export interface AccountGroupPickerProps {
     nature: string;
     path: string;
   }) => void;
+  ai?: boolean;
   className?: string;
 }
 
@@ -138,6 +139,7 @@ export function AccountGroupPicker({
   id,
   ariaLabel = "Account group",
   onGroupCreated,
+  ai = false,
   className,
 }: AccountGroupPickerProps) {
   const router = useRouter();
@@ -499,9 +501,11 @@ export function AccountGroupPicker({
             size="sm"
             aria-label={ariaLabel}
             disabled={disabled}
+            data-ai={ai ? "true" : undefined}
             data-testid={id ? `${id}-trigger` : "account-group-picker"}
             className={cn(
               "w-full justify-between gap-2 font-normal text-left",
+              ai && "bg-ai-field-bg shadow-input-ai",
               className,
             )}
           >

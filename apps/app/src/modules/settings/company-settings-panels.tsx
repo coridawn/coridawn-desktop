@@ -7,6 +7,10 @@ import { useRouter } from "next/navigation";
 import { useMemo, useTransition } from "react";
 import { validateSettingsCandidate } from "@indisoftpro/validation";
 import { FormIssue } from "@/components/patterns/form-issue";
+import {
+  normalizeGstinInput,
+  useGstinAutofill,
+} from "@/hooks/use-gstin-autofill";
 import { useTable, type ColumnDef } from "@tanstack/react-table";
 import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
@@ -176,6 +180,18 @@ export function ProfileSettingsPanel({
   const [address, setAddress] = React.useState(bundle.company.address ?? "");
   const [city, setCity] = React.useState(bundle.company.city ?? "");
   const [pincode, setPincode] = React.useState(bundle.company.pincode ?? "");
+  const [aiFields, setAiFields] = React.useState<Set<string>>(() => new Set());
+  const manuallyEditedRef = React.useRef<Set<string>>(new Set());
+  const markEdited = (field: string) => {
+    manuallyEditedRef.current.add(field);
+    setAiFields((prev) => {
+      if (!prev.has(field)) return prev;
+      const next = new Set(prev);
+      next.delete(field);
+      return next;
+    });
+  };
+
   const [gstinMeta, setGstinMeta] = React.useState<{
     status: string;
     taxpayerType: string | null;
@@ -184,42 +200,37 @@ export function ProfileSettingsPanel({
     fetchedAt: string;
     cached: boolean;
   } | null>(null);
-  const [lookingUpGstin, setLookingUpGstin] = React.useState(false);
   const [status, setStatus] = React.useState<{
     type: "ok" | "err";
     text: string;
   } | null>(null);
 
-  const handleLookupCompanyGstin = async (forceRefresh = false) => {
-    const clean = gstin.trim().toUpperCase();
-    if (clean.length !== 15) {
-      setStatus({
-        type: "err",
-        text: "Enter a 15-character GSTIN to fetch details.",
-      });
-      return;
-    }
-    setStatus(null);
-    setLookingUpGstin(true);
-    try {
-      const res = await lookupCompanyGstinAction({
-        gstin: clean,
-        forceRefresh,
-      });
-      if (!res.ok) {
-        setStatus({ type: "err", text: res.error });
-        return;
-      }
-      const d = res.data;
-      if (!d.valid) {
-        setStatus({ type: "err", text: d.error || "GSTIN validation failed." });
-        return;
-      }
-      if (d.legalName) setLegalName(d.legalName);
-      if (d.tradeName) setTradeName(d.tradeName);
-      if (d.address) setAddress(d.address);
-      if (d.city) setCity(d.city);
-      if (d.pincode) setPincode(d.pincode);
+  const gstinAutofill = useGstinAutofill({
+    value: gstin,
+    disabled: !bundle.canManage,
+    onResolved: (d) => {
+      const nextAi = new Set(aiFields);
+      const applyIfEmpty = (
+        field: string,
+        current: string,
+        next: string | null | undefined,
+        setter: (v: string) => void,
+      ) => {
+        if (
+          next &&
+          !manuallyEditedRef.current.has(field) &&
+          (!current.trim() || nextAi.has(field))
+        ) {
+          setter(next);
+          nextAi.add(field);
+        }
+      };
+      applyIfEmpty("legalName", legalName, d.legalName, setLegalName);
+      applyIfEmpty("tradeName", tradeName, d.tradeName, setTradeName);
+      applyIfEmpty("address", address, d.address, setAddress);
+      applyIfEmpty("city", city, d.city, setCity);
+      applyIfEmpty("pincode", pincode, d.pincode, setPincode);
+      setAiFields(nextAi);
       setGstinMeta({
         status: d.status,
         taxpayerType: d.taxpayerType,
@@ -230,10 +241,17 @@ export function ProfileSettingsPanel({
       });
       setStatus({
         type: "ok",
-        text: `Fetched GSTN details (${d.status}). Review and save changes.`,
+        text: `Verified GSTN details (${d.status}). Review and save changes.`,
       });
-    } finally {
-      setLookingUpGstin(false);
+    },
+  });
+
+  // Preserve manual action symbol check if user clicks retry
+  const handleLookupCompanyGstin = (forceRefresh = true) => {
+    if (forceRefresh) {
+      gstinAutofill.refresh(true);
+    } else {
+      void lookupCompanyGstinAction({ gstin: gstin.trim().toUpperCase() });
     }
   };
 
@@ -348,7 +366,11 @@ export function ProfileSettingsPanel({
             <Input
               id="company-name"
               value={legalName}
-              onChange={(e) => setLegalName(e.target.value)}
+              ai={aiFields.has("legalName")}
+              onChange={(e) => {
+                markEdited("legalName");
+                setLegalName(e.target.value);
+              }}
               placeholder="Registered business legal name"
               required
             />
@@ -358,46 +380,57 @@ export function ProfileSettingsPanel({
             <Input
               id="company-trade-name"
               value={tradeName}
-              onChange={(e) => setTradeName(e.target.value)}
+              ai={aiFields.has("tradeName")}
+              onChange={(e) => {
+                markEdited("tradeName");
+                setTradeName(e.target.value);
+              }}
               placeholder="Optional trading or brand name"
             />
           </div>
           <div className="flex flex-col gap-1.5">
             <div className="flex items-center justify-between gap-2">
               <Label htmlFor="company-gstin">GSTIN</Label>
-              <div className="flex items-center gap-1">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="secondary"
-                  disabled={gstin.trim().length !== 15}
-                  loading={lookingUpGstin}
-                  onClick={() => handleLookupCompanyGstin(false)}
-                >
-                  <RefreshCwIcon aria-hidden="true" className="size-3" />
-                  Auto-fill
-                </Button>
-                {gstinMeta && (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="tertiary"
-                    disabled={lookingUpGstin}
-                    onClick={() => handleLookupCompanyGstin(true)}
-                  >
-                    Refresh Live
-                  </Button>
+              <div className="flex items-center gap-1.5">
+                {gstinAutofill.status === "verified" && (
+                  <Badge variant="success-light" size="xs">
+                    Verified{gstinAutofill.lookupResult?.stateName ? ` · ${gstinAutofill.lookupResult.stateName}` : ""}
+                  </Badge>
                 )}
+                {gstinAutofill.status === "invalid" && (
+                  <Badge variant="destructive-light" size="xs">
+                    Invalid
+                  </Badge>
+                )}
+                {gstinAutofill.clean.length === 15 &&
+                  gstinAutofill.validation?.valid && (
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant="tertiary"
+                      disabled={gstinAutofill.loading}
+                      aria-label="Refresh GSTIN details"
+                      title="Refresh Live GSTIN"
+                      onClick={() => handleLookupCompanyGstin(true)}
+                    >
+                      <RefreshCwIcon aria-hidden="true" className="size-3.5" />
+                    </Button>
+                  )}
               </div>
             </div>
             <Input
               id="company-gstin"
               value={gstin}
               maxLength={15}
-              onChange={(e) => setGstin(e.target.value.toUpperCase())}
+              loading={gstinAutofill.loading}
+              invalid={gstinAutofill.status === "invalid"}
+              onChange={(e) => setGstin(normalizeGstinInput(e.target.value))}
               placeholder="22AAAAA0000A1Z5"
               className="uppercase tabular-nums"
             />
+            {gstinAutofill.error && (
+              <p className="text-xs text-destructive">{gstinAutofill.error}</p>
+            )}
             {gstinMeta && (
               <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
                 <Badge
@@ -459,7 +492,11 @@ export function ProfileSettingsPanel({
             <Textarea
               id="company-address"
               value={address}
-              onChange={(e) => setAddress(e.target.value)}
+              ai={aiFields.has("address")}
+              onChange={(e) => {
+                markEdited("address");
+                setAddress(e.target.value);
+              }}
               rows={2}
               placeholder="Building, street, industrial area"
             />
@@ -469,7 +506,11 @@ export function ProfileSettingsPanel({
             <Input
               id="company-city"
               value={city}
-              onChange={(e) => setCity(e.target.value)}
+              ai={aiFields.has("city")}
+              onChange={(e) => {
+                markEdited("city");
+                setCity(e.target.value);
+              }}
               placeholder="City"
             />
           </div>
@@ -479,7 +520,11 @@ export function ProfileSettingsPanel({
               id="company-pincode"
               value={pincode}
               maxLength={6}
-              onChange={(e) => setPincode(e.target.value)}
+              ai={aiFields.has("pincode")}
+              onChange={(e) => {
+                markEdited("pincode");
+                setPincode(e.target.value);
+              }}
               placeholder="400001"
               className="tabular-nums"
             />

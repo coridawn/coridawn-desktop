@@ -1,8 +1,7 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React from "react";
 import type { GstinLookupResult } from "@indisoftpro/services/gst";
-import { validateGstin } from "@indisoftpro/tax";
 import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
@@ -13,6 +12,11 @@ import {
   CheckCircle2Icon,
   RefreshCwIcon,
 } from "@indisoftpro/ui/components/ui/icons";
+import {
+  normalizeGstinInput,
+  useGstinAutofill,
+  type GstinAutofillResponse,
+} from "@/hooks/use-gstin-autofill";
 
 export interface GstinFieldDiffItem {
   key: string;
@@ -27,10 +31,12 @@ export interface GstinFieldProps {
   label?: string;
   value: string;
   onChange: (nextValue: string) => void;
-  onLookupSuccess?: (result: GstinLookupResult) => void;
+  onLookupSuccess?: (result: GstinAutofillResponse) => void;
   endpoint?: string;
+  excludeAccountId?: string;
   disabled?: boolean;
   required?: boolean;
+  ai?: boolean;
   duplicateWarning?: string | null;
   fieldDiffs?: GstinFieldDiffItem[];
 }
@@ -42,58 +48,37 @@ export function GstinField({
   onChange,
   onLookupSuccess,
   endpoint = "/api/gstin/lookup",
+  excludeAccountId,
   disabled = false,
   required = false,
+  ai = false,
   duplicateWarning = null,
   fieldDiffs = [],
 }: GstinFieldProps) {
-  const [loading, setLoading] = useState(false);
-  const [lookupResult, setLookupResult] = useState<GstinLookupResult | null>(
-    null,
-  );
-  const [fetchError, setFetchError] = useState<string | null>(null);
+  const {
+    clean,
+    validation,
+    status,
+    loading,
+    error: fetchError,
+    lookupResult,
+    duplicateParty,
+    refresh,
+  } = useGstinAutofill({
+    value,
+    endpoint,
+    excludeAccountId,
+    disabled,
+    onResolved: (res: GstinLookupResult & GstinAutofillResponse) => {
+      onLookupSuccess?.(res);
+    },
+  });
 
-  const clean = value.trim().toUpperCase().replace(/\s+/g, "");
-  const validation = useMemo(() => {
-    if (!clean) return null;
-    if (clean.length < 15) {
-      return { valid: false, reason: `${clean.length}/15 characters` };
-    }
-    return validateGstin(clean);
-  }, [clean]);
-
-  const handleFetch = async (forceRefresh = false) => {
-    if (loading || disabled) return;
-    const check = validateGstin(clean);
-    if (!check.valid) {
-      setFetchError(check.reason ?? "Enter a valid 15-character GSTIN.");
-      return;
-    }
-    setLoading(true);
-    setFetchError(null);
-    try {
-      const res = await fetch(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ gstin: clean, forceRefresh }),
-      });
-      const body = (await res.json()) as GstinLookupResult & {
-        error?: string;
-      };
-      if (!res.ok) {
-        setFetchError(body.error ?? "Unable to fetch GSTIN details.");
-        return;
-      }
-      setLookupResult(body);
-      onLookupSuccess?.(body);
-    } catch (err) {
-      setFetchError(
-        err instanceof Error ? err.message : "Failed to look up GSTIN.",
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
+  const resolvedDupWarning =
+    duplicateWarning ??
+    (duplicateParty
+      ? `GSTIN already linked to ${duplicateParty.name}${duplicateParty.side ? ` (${duplicateParty.side === "creditor" ? "Supplier" : "Customer"})` : ""}.`
+      : null);
 
   return (
     <div className="flex flex-col gap-2">
@@ -101,28 +86,43 @@ export function GstinField({
         <Label htmlFor={id} className="text-xs font-medium">
           {label} {required ? "*" : ""}
         </Label>
-        {lookupResult?.valid && (
-          <div className="flex items-center gap-1.5">
-            <Badge
-              variant={
-                lookupResult.isInactive ? "destructive-light" : "success-light"
-              }
-              size="xs"
-            >
-              {lookupResult.isInactive ? (
-                <AlertTriangleIcon className="size-3" aria-hidden="true" />
-              ) : (
-                <CheckCircle2Icon className="size-3" aria-hidden="true" />
-              )}
-              <span>{lookupResult.status}</span>
-            </Badge>
-            {lookupResult.isMock && (
-              <Badge variant="neutral" size="xs">
-                Mock
+        <div className="flex items-center gap-1.5">
+          {lookupResult?.valid && (
+            <>
+              <Badge
+                variant={
+                  lookupResult.isInactive ? "destructive-light" : "success-light"
+                }
+                size="xs"
+              >
+                {lookupResult.isInactive ? (
+                  <AlertTriangleIcon className="size-3" aria-hidden="true" />
+                ) : (
+                  <CheckCircle2Icon className="size-3" aria-hidden="true" />
+                )}
+                <span>
+                  {lookupResult.status}
+                  {lookupResult.stateName ? ` · ${lookupResult.stateName}` : ""}
+                </span>
               </Badge>
-            )}
-          </div>
-        )}
+              {lookupResult.taxpayerType && (
+                <Badge variant="neutral" size="xs">
+                  {lookupResult.taxpayerType}
+                </Badge>
+              )}
+              {lookupResult.isMock && (
+                <Badge variant="neutral" size="xs">
+                  Mock
+                </Badge>
+              )}
+            </>
+          )}
+          {!lookupResult && status === "invalid" && (
+            <Badge variant="destructive-light" size="xs">
+              Invalid
+            </Badge>
+          )}
+        </div>
       </div>
 
       <div className="flex items-center gap-2">
@@ -132,31 +132,28 @@ export function GstinField({
           maxLength={15}
           value={value}
           disabled={disabled}
-          invalid={(Boolean(validation) && !validation?.valid) || Boolean(fetchError)}
+          loading={loading}
+          ai={ai}
+          invalid={status === "invalid"}
           placeholder="e.g. 06AAJCT1081G1ZF"
-          className="uppercase tracking-wide"
+          className="uppercase tracking-wide tabular-nums"
           onChange={(e) => {
-            const next = e.target.value.toUpperCase().replace(/[^0-9A-Z]/g, "");
-            onChange(next);
-            setFetchError(null);
-            if (lookupResult && lookupResult.gstin !== next) {
-              setLookupResult(null);
-            }
+            onChange(normalizeGstinInput(e.target.value));
           }}
         />
-        <Button
-          type="button"
-          size="sm"
-          variant="secondary"
-          loading={loading}
-          disabled={
-            disabled || loading || clean.length !== 15 || !validation?.valid
-          }
-          onClick={() => void handleFetch(false)}
-        >
-          <RefreshCwIcon className="size-3.5" aria-hidden="true" />
-          Fetch details
-        </Button>
+        {clean.length === 15 && validation?.valid && (lookupResult || fetchError) && (
+          <Button
+            type="button"
+            size="icon"
+            variant="tertiary"
+            disabled={disabled || loading}
+            aria-label="Refresh GSTIN details"
+            title="Refresh GSTIN details"
+            onClick={() => refresh(true)}
+          >
+            <RefreshCwIcon className="size-3.5" aria-hidden="true" />
+          </Button>
+        )}
       </div>
 
       {clean.length > 0 && validation && !validation.valid && (
@@ -165,13 +162,24 @@ export function GstinField({
 
       {fetchError && (
         <Alert variant="error">
-          <AlertDescription>{fetchError}</AlertDescription>
+          <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
+            <span>{fetchError}</span>
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              disabled={loading}
+              onClick={() => refresh(true)}
+            >
+              Retry lookup
+            </Button>
+          </AlertDescription>
         </Alert>
       )}
 
-      {duplicateWarning && (
+      {resolvedDupWarning && (
         <Alert variant="warning">
-          <AlertDescription>{duplicateWarning}</AlertDescription>
+          <AlertDescription>{resolvedDupWarning}</AlertDescription>
         </Alert>
       )}
 

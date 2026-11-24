@@ -77,7 +77,12 @@ const EMPTY_HANDLE = "co-ed0b7b19";
 interface SweepTarget {
   slug: string;
   path: string;
-  action?: "open-import-dialog" | "open-palette-search" | "open-palette-gstin";
+  action?:
+    | "open-import-dialog"
+    | "open-palette-search"
+    | "open-palette-gstin"
+    | "new-item-ai"
+    | "new-party-gstin";
 }
 
 const ALL_TARGETS: SweepTarget[] = [
@@ -140,6 +145,16 @@ const ALL_TARGETS: SweepTarget[] = [
     slug: "command-palette-gstin",
     path: `/c/${POPULATED_HANDLE}`,
     action: "open-palette-gstin",
+  },
+  {
+    slug: "new-item-ai-autofill",
+    path: `/c/${POPULATED_HANDLE}/items/new`,
+    action: "new-item-ai",
+  },
+  {
+    slug: "new-party-gstin-autofill",
+    path: `/c/${POPULATED_HANDLE}/sales/customers?new=1&gstin=27AAACP2997H1Z3`,
+    action: "new-party-gstin",
   },
   { slug: "company-switcher", path: "/choose" },
   { slug: "ui-gallery", path: "/dev/ui" },
@@ -394,6 +409,18 @@ async function main() {
                     await combobox.fill(qText);
                     await page.waitForTimeout(600);
                   }
+                } else if (target.action === "new-item-ai") {
+                  const titleInput = page.locator("#item-name").first();
+                  const appeared = await titleInput
+                    .waitFor({ state: "visible", timeout: 8000 })
+                    .then(() => true)
+                    .catch(() => false);
+                  if (appeared) {
+                    await titleInput.fill("Fresh milk cream");
+                    await page.waitForTimeout(700);
+                  }
+                } else if (target.action === "new-party-gstin") {
+                  await page.waitForTimeout(800);
                 }
 
                 const fileName = `${target.slug}-${theme}-${vp.label}.png`;

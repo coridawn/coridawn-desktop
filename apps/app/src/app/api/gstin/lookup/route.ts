@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
+import { and, eq, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import { APP_URL, isAllowedOrigin } from "@indisoftpro/config/urls";
+import { createSql, schema, withTenantTx } from "@indisoftpro/db";
 import {
   lookupGstin,
   lookupPublicGstinForOnboarding,
@@ -8,10 +10,13 @@ import {
 } from "@indisoftpro/services/gst";
 import { reportScope, resolveTenant } from "@/lib/tenant-context";
 
+const dbSql = createSql();
+
 const requestSchema = z.object({
   gstin: z.string().trim().min(15).max(15),
   forceRefresh: z.boolean().optional(),
   includeTrack: z.boolean().optional(),
+  excludeAccountId: z.string().uuid().optional(),
 });
 
 export async function POST(req: Request) {
@@ -60,9 +65,49 @@ export async function POST(req: Request) {
   });
 
   try {
-    const lookup = await lookupGstin(scope, parsed.data.gstin, {
-      forceRefresh: parsed.data.forceRefresh,
-    });
+    const [lookup, duplicateParty] = await Promise.all([
+      lookupGstin(scope, parsed.data.gstin, {
+        forceRefresh: parsed.data.forceRefresh,
+      }),
+      withTenantTx(
+        dbSql,
+        resolution.tenant.companyId,
+        resolution.tenant.userId,
+        async (tx) => {
+          const cleanUpper = parsed.data.gstin.trim().toUpperCase();
+          const conditions = [
+            eq(schema.account.companyId, resolution.tenant.companyId),
+            eq(schema.account.isParty, true),
+            eq(schema.account.isArchived, false),
+            sql`UPPER(COALESCE(${schema.account.gstin}, '')) = ${cleanUpper}`,
+          ];
+          if (parsed.data.excludeAccountId) {
+            conditions.push(
+              ne(schema.account.id, parsed.data.excludeAccountId),
+            );
+          }
+          const rows = await tx
+            .select({
+              id: schema.account.id,
+              name: schema.account.name,
+              partyType: schema.account.partyType,
+            })
+            .from(schema.account)
+            .where(and(...conditions))
+            .limit(1);
+          const hit = rows[0];
+          if (!hit) return null;
+          return {
+            id: hit.id,
+            name: hit.name,
+            side:
+              hit.partyType === "debtor" || hit.partyType === "creditor"
+                ? hit.partyType
+                : null,
+          };
+        },
+      ).catch(() => null),
+    ]);
     const track =
       lookup.valid && parsed.data.includeTrack
         ? await trackVendorGstrCompliance(scope, lookup.gstin, {
@@ -71,7 +116,7 @@ export async function POST(req: Request) {
         : null;
 
     return NextResponse.json(
-      { ...lookup, gstrTrack: track },
+      { ...lookup, gstrTrack: track, duplicateParty },
       { status: lookup.valid ? 200 : 422 },
     );
   } catch (error) {
