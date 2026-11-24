@@ -70,7 +70,7 @@ import {
   FlashIcon as FlashData,
   Heart,
   HelpCircleIcon as HelpCircleData,
-  Home09Icon as HomeData,
+  Home12Icon as HomeData,
   Info,
   Invoice01Icon as SalesInvoiceData,
   Invoice02Icon as SaleReturnData,
@@ -1382,5 +1382,10 @@ export const NAV_ICONS = {
   "delivery-box": DeliveryBoxIcon,
   repeat: RepeatIcon,
   clock: ClockIcon,
+  tag: TagIcon,
+  user: UserIcon,
+  cart: ShoppingCartIcon,
+  calculator: CalculatorIcon,
+  undo: UndoIcon,
+  boxes: BoxesIcon,
 } as const;
-

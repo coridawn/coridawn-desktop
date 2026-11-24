@@ -14,6 +14,9 @@ import {
   getPrimaryGroups,
   getSecondaryNav,
   resolveParentRenderMode,
+  getSidebarChildren,
+  CREATE_ACTIONS,
+  resolveCreateActionIcon,
   SECONDARY_NAV_MIN_CHILDREN,
   type NavEntry,
 } from "../nav-manifest";
@@ -199,7 +202,7 @@ describe("nav-manifest integrity & 5-item secondary threshold", () => {
     );
   });
 
-  it("verifies presentation rules: Sales, Purchases, Accounting -> secondary, Inventory -> inline", () => {
+  it("verifies presentation rules: Sales, Purchases, Accounting, Inventory (>=5 children) -> secondary", () => {
     const sales = NAV_BY_ID.get("sales")!;
     const purchases = NAV_BY_ID.get("purchases")!;
     const accounting = NAV_BY_ID.get("accounting")!;
@@ -214,8 +217,66 @@ describe("nav-manifest integrity & 5-item secondary threshold", () => {
     assert.equal(resolvePresentation(accounting), "secondary");
     assert.equal(isSecondaryParent(accounting), true);
 
-    assert.equal(resolvePresentation(inventory), "inline");
-    assert.equal(isSecondaryParent(inventory), false);
+    assert.equal(resolvePresentation(inventory), "secondary");
+    assert.equal(isSecondaryParent(inventory), true);
+
+    // Hard global invariant: ANY visible primary parent with >= 5 declared children MUST open Secondary Sidebar
+    for (const group of getPrimaryGroups()) {
+      for (const parent of group.entries) {
+        const children = getSidebarChildren(parent.id);
+        if (children.length >= SECONDARY_NAV_MIN_CHILDREN) {
+          assert.equal(
+            resolvePresentation(parent),
+            "secondary",
+            `Expected parent ${parent.id} (${children.length} children >= ${SECONDARY_NAV_MIN_CHILDREN}) to use secondary sidebar`,
+          );
+          assert.equal(
+            resolveParentRenderMode(parent, { hideAdvanced: false, cpcEnabled: false }).mode,
+            "secondary",
+          );
+        }
+      }
+    }
+  });
+
+  it("enforces 100% icon parity between Quick Create actions, nav-manifest entries, and Command Palette actions", () => {
+    const actionPairs: Array<[string, string]> = [
+      ["create.invoice", "action.new.sale"],
+      ["create.payment-received", "action.new.receipt"],
+      ["create.bill", "action.new.purchase"],
+      ["create.payment-made", "action.new.payment"],
+      ["create.purchase-order", "action.new.po"],
+      ["create.grn", "action.new.grn"],
+      ["create.item", "action.new.item"],
+      ["create.journal", "action.new.journal"],
+    ];
+
+    for (const action of CREATE_ACTIONS) {
+      const target = NAV_BY_ID.get(action.entryId);
+      assert.ok(target, `Missing target nav entry ${action.entryId} for ${action.id}`);
+      assert.equal(
+        action.icon,
+        target.icon,
+        `Quick Create action ${action.id} icon "${action.icon}" must match nav-manifest entry ${target.id} icon "${target.icon}"`,
+      );
+      assert.equal(resolveCreateActionIcon(action), target.icon);
+    }
+
+    for (const [createId, cmdActionId] of actionPairs) {
+      const createDef = CREATE_ACTIONS.find((a) => a.id === createId)!;
+      const cmdDef = NAV_BY_ID.get(cmdActionId)!;
+      assert.equal(
+        resolveCreateActionIcon(createDef),
+        cmdDef.icon,
+        `Command palette action ${cmdActionId} icon "${cmdDef.icon}" must match Quick Create ${createId} icon`,
+      );
+    }
+
+    // Distinctness checks for sibling concepts
+    assert.notEqual(NAV_BY_ID.get("sales.credit-notes")!.icon, NAV_BY_ID.get("purchases.debit-notes")!.icon);
+    assert.notEqual(NAV_BY_ID.get("sales.customers")!.icon, NAV_BY_ID.get("purchases.suppliers")!.icon);
+    assert.notEqual(NAV_BY_ID.get("purchases.bills")!.icon, NAV_BY_ID.get("purchases")!.icon);
+    assert.notEqual(NAV_BY_ID.get("accounting.entries")!.icon, NAV_BY_ID.get("accounting")!.icon);
   });
 
   it("tests threshold boundary with simulated 4 vs 5 declared children", () => {
@@ -465,17 +526,18 @@ describe("nav-manifest integrity & 5-item secondary threshold", () => {
     const salesNav = getSecondaryNav("sales");
     assert.ok(salesNav);
     assert.equal(salesNav.parent.id, "sales");
-    assert.equal(salesNav.groups.length, 2);
-    assert.equal(salesNav.groups[0]?.heading, "Transactions");
-    assert.equal(salesNav.groups[0]?.items.length, 3);
-    assert.deepEqual(
-      salesNav.groups[0]?.items.map((i) => i.id),
-      ["sales.invoices", "sales.receipts", "sales.credit-notes"],
-    );
-    assert.equal(salesNav.groups[1]?.heading, "Customers & records");
-    assert.equal(salesNav.groups[1]?.items.length, 2);
+    assert.equal(salesNav.groups.length, 3);
+    assert.equal(salesNav.groups[0]?.heading, "Orders & quotes");
+    assert.equal(salesNav.groups[1]?.heading, "Transactions");
+    assert.equal(salesNav.groups[1]?.items.length, 4);
     assert.deepEqual(
       salesNav.groups[1]?.items.map((i) => i.id),
+      ["sales.invoices", "sales.settle", "sales.receipts", "sales.credit-notes"],
+    );
+    assert.equal(salesNav.groups[2]?.heading, "Customers & records");
+    assert.equal(salesNav.groups[2]?.items.length, 2);
+    assert.deepEqual(
+      salesNav.groups[2]?.items.map((i) => i.id),
       ["sales.customers", "sales.register"],
     );
 

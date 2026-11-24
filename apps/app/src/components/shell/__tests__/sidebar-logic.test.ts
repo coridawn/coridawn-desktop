@@ -20,12 +20,12 @@ describe("Sidebar Navigation & SectionSidebar Logic", () => {
     assert.equal(resolvePresentation(sales), "secondary");
     assert.equal(resolvePresentation(purchases), "secondary");
     assert.equal(resolvePresentation(accounting), "secondary");
-    assert.equal(resolvePresentation(inventory), "inline");
+    assert.equal(resolvePresentation(inventory), "secondary");
 
     assert.equal(isSecondaryParent(sales), true);
     assert.equal(isSecondaryParent(purchases), true);
     assert.equal(isSecondaryParent(accounting), true);
-    assert.equal(isSecondaryParent(inventory), false);
+    assert.equal(isSecondaryParent(inventory), true);
     assert.equal(isSecondaryParent(banking), false);
   });
 
@@ -33,15 +33,20 @@ describe("Sidebar Navigation & SectionSidebar Logic", () => {
     const nav = getSecondaryNav("sales");
     assert.ok(nav);
     assert.equal(nav.parent.title, "Sales");
-    assert.equal(nav.groups.length, 2);
+    assert.equal(nav.groups.length, 3);
 
     const groupNames = nav.groups.map((g) => g.heading);
-    assert.deepEqual(groupNames, ["Transactions", "Customers & records"]);
+    assert.deepEqual(groupNames, [
+      "Orders & quotes",
+      "Transactions",
+      "Customers & records",
+    ]);
 
     const txGroup = nav.groups.find((g) => g.heading === "Transactions")!;
     const txTitles = txGroup.items.map((i) => i.title);
     assert.deepEqual(txTitles, [
       "Invoices",
+      "Settle bills",
       "Payments received",
       "Credit notes",
     ]);

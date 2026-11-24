@@ -82,7 +82,6 @@ import {
   setItemActiveAction,
   type MastersBundle,
 } from "@/app/(shell)/items/actions";
-import { InventoryNavTabs } from "./inventory-nav-tabs";
 import { isServiceItem, isLowStock, isOutOfStock } from "./item-predicates";
 import {
   ColumnManager,
@@ -683,8 +682,6 @@ export function ItemsScreen({
           )
         }
       />
-
-      <InventoryNavTabs activeTab="items" />
 
       {error && !itemOpen && (
         <p role="alert" className="text-sm text-destructive">

@@ -50,6 +50,12 @@ export const NAV_ICON_NAMES = [
   "delivery-box",
   "repeat",
   "clock",
+  "tag",
+  "user",
+  "cart",
+  "calculator",
+  "undo",
+  "boxes",
 ] as const;
 
 export type NavIconName = (typeof NAV_ICON_NAMES)[number];
@@ -219,7 +225,7 @@ const RAW_MANIFEST: NavEntry[] = [
     description:
       "Customer orders with approval workflow, stock reservation, and partial billing.",
     href: "/sales/orders",
-    icon: "bill",
+    icon: "cart",
     parentId: "sales",
     section: "main",
     group: "Orders & quotes",
@@ -314,7 +320,7 @@ const RAW_MANIFEST: NavEntry[] = [
     title: "Customers",
     description: "Customer directory, GSTINs, credit limits, and receivables.",
     href: "/sales/customers",
-    icon: "parties",
+    icon: "user",
     parentId: "sales",
     section: "main",
     group: "Customers & records",
@@ -445,7 +451,7 @@ const RAW_MANIFEST: NavEntry[] = [
     title: "Debit notes",
     description: "Purchase returns and supplier debit note adjustments.",
     href: "/purchases/debit-notes",
-    icon: "receipt",
+    icon: "undo",
     parentId: "purchases",
     section: "main",
     group: "Transactions",
@@ -504,7 +510,7 @@ const RAW_MANIFEST: NavEntry[] = [
     ],
   },
 
-  // 5. Inventory — parent, inline accordion (2 children)
+  // 5. Inventory — parent, secondary (7 children)
   {
     id: "inventory",
     kind: "page",
@@ -513,7 +519,7 @@ const RAW_MANIFEST: NavEntry[] = [
     icon: "inventory",
     section: "main",
     group: "business",
-    presentation: "inline",
+    presentation: "secondary",
     landingChildId: "inventory.items",
     keywords: [
       "inventory",
@@ -534,6 +540,7 @@ const RAW_MANIFEST: NavEntry[] = [
     icon: "items",
     parentId: "inventory",
     section: "main",
+    group: "Catalog & stock",
     shortcut: "G E",
     aliases: ["products", "services", "catalogue", "sku"],
     keywords: ["items", "products", "services", "sku", "hsn", "sac", "catalog"],
@@ -548,6 +555,7 @@ const RAW_MANIFEST: NavEntry[] = [
     icon: "store",
     parentId: "inventory",
     section: "main",
+    group: "Catalog & stock",
     aliases: ["godown", "warehouse", "stock levels"],
     keywords: [
       "stock",
@@ -559,6 +567,19 @@ const RAW_MANIFEST: NavEntry[] = [
     ],
   },
   {
+    id: "inventory.batches",
+    kind: "page",
+    title: "Batch & expiry",
+    description: "Batch-wise stock quantities and expiry status tracking.",
+    href: "/inventory/batches",
+    icon: "clock",
+    parentId: "inventory",
+    section: "main",
+    group: "Catalog & stock",
+    aliases: ["batches", "expiry"],
+    keywords: ["batch", "expiry", "lot", "shelf life"],
+  },
+  {
     id: "inventory.units",
     kind: "page",
     title: "Units",
@@ -567,6 +588,7 @@ const RAW_MANIFEST: NavEntry[] = [
     icon: "sliders",
     parentId: "inventory",
     section: "main",
+    group: "Masters & locations",
     aliases: ["uqc", "uom", "units of measure"],
     keywords: ["unit", "uqc", "nos", "kgs", "compound unit"],
   },
@@ -576,9 +598,10 @@ const RAW_MANIFEST: NavEntry[] = [
     title: "Stock groups",
     description: "Hierarchical item groups and cost/profit defaults.",
     href: "/inventory/groups",
-    icon: "package",
+    icon: "boxes",
     parentId: "inventory",
     section: "main",
+    group: "Masters & locations",
     aliases: ["item groups"],
     keywords: ["stock group", "group", "hierarchy"],
   },
@@ -588,9 +611,10 @@ const RAW_MANIFEST: NavEntry[] = [
     title: "Categories",
     description: "Parallel item classification categories and brands.",
     href: "/inventory/categories",
-    icon: "clipboard",
+    icon: "tag",
     parentId: "inventory",
     section: "main",
+    group: "Masters & locations",
     aliases: ["stock categories"],
     keywords: ["category", "stock category", "classification"],
   },
@@ -603,20 +627,9 @@ const RAW_MANIFEST: NavEntry[] = [
     icon: "building",
     parentId: "inventory",
     section: "main",
+    group: "Masters & locations",
     aliases: ["warehouses", "locations"],
     keywords: ["godown", "warehouse", "location", "branch"],
-  },
-  {
-    id: "inventory.batches",
-    kind: "page",
-    title: "Batch & expiry",
-    description: "Batch-wise stock quantities and expiry status tracking.",
-    href: "/inventory/batches",
-    icon: "table",
-    parentId: "inventory",
-    section: "main",
-    aliases: ["batches", "expiry"],
-    keywords: ["batch", "expiry", "lot", "shelf life"],
   },
 
   // 6. Accounting — replaces the "Books" group; parent, secondary (5 children)
@@ -648,7 +661,7 @@ const RAW_MANIFEST: NavEntry[] = [
     description:
       "Complete voucher daybook across sales, purchases, receipts, and journals.",
     href: "/vouchers",
-    icon: "file-text",
+    icon: "calculator",
     parentId: "accounting",
     section: "main",
     group: "Everyday",
@@ -893,7 +906,7 @@ const RAW_MANIFEST: NavEntry[] = [
     description:
       "KPI sparklines, revenue trends, GST ITC vs output, and collection cohorts.",
     href: "/analytics",
-    icon: "reports",
+    icon: "dashboard",
     parentId: "reports",
     section: "main",
     group: "Insights & Live",
@@ -906,7 +919,7 @@ const RAW_MANIFEST: NavEntry[] = [
     title: "Live view",
     description: "Real-time today's vouchers, collections, and cash position.",
     href: "/analytics/live",
-    icon: "reports",
+    icon: "activity",
     parentId: "reports",
     section: "main",
     group: "Insights & Live",
@@ -1072,6 +1085,26 @@ const RAW_MANIFEST: NavEntry[] = [
     href: "/billing/plans",
     icon: "wallet",
     keywords: ["plans", "pricing", "upgrade", "subscribe"],
+    sidebarHidden: true,
+  },
+  {
+    id: "billing.checkout",
+    kind: "page",
+    title: "Billing Checkout",
+    description: "Complete subscription checkout with Cashfree UPI or Card.",
+    href: "/billing/checkout",
+    icon: "credit-card",
+    keywords: ["checkout", "subscribe", "payment", "cashfree"],
+    sidebarHidden: true,
+  },
+  {
+    id: "billing.checkout.return",
+    kind: "page",
+    title: "Payment Status",
+    description: "Subscription checkout confirmation and mandate status.",
+    href: "/billing/checkout/return",
+    icon: "wallet",
+    keywords: ["checkout return", "payment status", "mandate"],
     sidebarHidden: true,
   },
   {
@@ -1447,7 +1480,7 @@ const RAW_MANIFEST: NavEntry[] = [
     description: "Create a GST-compliant tax invoice for a customer.",
     href: "/sales/invoices/new",
     actionId: "entry.new.sale",
-    icon: "plus",
+    icon: "file-text",
     keywords: ["new invoice", "create sale", "bill customer"],
     shortcut: "N S",
   },
@@ -1458,7 +1491,7 @@ const RAW_MANIFEST: NavEntry[] = [
     description: "Record a vendor purchase bill or expense.",
     href: "/purchases/bills/new",
     actionId: "entry.new.purchase",
-    icon: "plus",
+    icon: "file-text",
     keywords: ["new bill", "record purchase", "vendor invoice"],
     shortcut: "N P",
   },
@@ -1490,7 +1523,7 @@ const RAW_MANIFEST: NavEntry[] = [
     description: "Post a manual double-entry journal adjustment.",
     href: "/vouchers/new?flow=journal",
     actionId: "entry.new.journal",
-    icon: "entries",
+    icon: "calculator",
     keywords: ["journal", "adjustment", "double entry"],
   },
   {
@@ -1510,7 +1543,7 @@ const RAW_MANIFEST: NavEntry[] = [
     description: "Create a purchase order for a supplier.",
     href: "/purchases/orders/new",
     actionId: "procurement.new.po",
-    icon: "plus",
+    icon: "clipboard",
     keywords: ["new po", "purchase order"],
   },
   {
@@ -1520,7 +1553,7 @@ const RAW_MANIFEST: NavEntry[] = [
     description: "Receive goods against one or more purchase orders.",
     href: "/purchases/grn/new",
     actionId: "procurement.new.grn",
-    icon: "plus",
+    icon: "delivery-box",
     keywords: ["new grn", "goods receipt", "challan"],
   },
   {
@@ -1530,7 +1563,7 @@ const RAW_MANIFEST: NavEntry[] = [
     description: "Create a new product or service with HSN/SAC and GST rate.",
     href: "/items/new",
     actionId: "master.new.item",
-    icon: "plus",
+    icon: "items",
     keywords: ["add item", "new product", "create sku"],
   },
   {
@@ -1540,7 +1573,7 @@ const RAW_MANIFEST: NavEntry[] = [
     description: "Create a new customer or supplier ledger.",
     href: "/parties",
     actionId: "master.new.party",
-    icon: "plus",
+    icon: "parties",
     keywords: ["add party", "new customer", "new supplier", "gstin"],
   },
   {
@@ -1550,7 +1583,7 @@ const RAW_MANIFEST: NavEntry[] = [
     description: "Create a new ledger account in the chart of accounts.",
     href: "/accounts",
     actionId: "master.new.account",
-    icon: "plus",
+    icon: "accounts",
     keywords: ["add account", "new ledger", "chart of accounts"],
   },
   {
@@ -1746,9 +1779,6 @@ export function resolvePresentation(
   allEntries: readonly NavEntry[] = NAV_MANIFEST,
 ): "inline" | "secondary" {
   if (process.env.NEXT_PUBLIC_SECTION_SIDEBAR === "off") return "inline";
-  if (parent.presentation === "inline" || parent.presentation === "secondary") {
-    return parent.presentation;
-  }
   const billingEnabled = isBillingFlagEnabled();
 
   const declaredChildren = allEntries.filter((e) => {
@@ -1757,9 +1787,13 @@ export function resolvePresentation(
     return true;
   });
 
-  return declaredChildren.length >= SECONDARY_NAV_MIN_CHILDREN
-    ? "secondary"
-    : "inline";
+  if (declaredChildren.length >= SECONDARY_NAV_MIN_CHILDREN) {
+    return "secondary";
+  }
+  if (parent.presentation === "inline" || parent.presentation === "secondary") {
+    return parent.presentation;
+  }
+  return "inline";
 }
 
 /**
@@ -2179,7 +2213,7 @@ export const CREATE_ACTIONS: readonly CreateActionDef[] = [
     pageButtonLabel: "New bill",
     entryId: "purchases.bills",
     href: "/purchases/bills/new",
-    icon: "purchases",
+    icon: "file-text",
     description: "Record a supplier purchase bill or expense.",
     requires: "company.write",
   },
@@ -2201,7 +2235,7 @@ export const CREATE_ACTIONS: readonly CreateActionDef[] = [
     pageButtonLabel: "New debit note",
     entryId: "purchases.debit-notes",
     href: "/purchases/debit-notes/new",
-    icon: "receipt",
+    icon: "undo",
     description: "Issue a purchase return or supplier debit note.",
     requires: "company.write",
   },
@@ -2213,7 +2247,7 @@ export const CREATE_ACTIONS: readonly CreateActionDef[] = [
     pageButtonLabel: "Add customer",
     entryId: "sales.customers",
     href: "/sales/customers?new=1",
-    icon: "parties",
+    icon: "user",
     description: "Add a customer ledger with GSTIN and credit terms.",
     requires: "company.write",
   },
@@ -2247,12 +2281,50 @@ export const CREATE_ACTIONS: readonly CreateActionDef[] = [
     pageButtonLabel: "New journal entry",
     entryId: "accounting.entries",
     href: "/vouchers/new?flow=adjustment",
-    icon: "entries",
+    icon: "calculator",
     description: "Post a manual double-entry journal adjustment.",
     requires: "company.write",
     advanced: true,
   },
 ];
+
+/** Canonical entity/action icon lookup backed by NAV_MANIFEST + CREATE_ACTIONS. */
+export const ENTITY_ICON_MAP: Record<string, NavIconName> = {
+  invoice: "file-text",
+  sales_invoice: "file-text",
+  sales_order: "cart",
+  quotation: "clipboard",
+  delivery_note: "truck",
+  credit_note: "receipt",
+  payment_received: "money-in",
+  receipt: "money-in",
+  purchase_order: "clipboard",
+  grn: "delivery-box",
+  bill: "file-text",
+  purchase_bill: "file-text",
+  payment_made: "money-out",
+  payment: "money-out",
+  debit_note: "undo",
+  customer: "user",
+  supplier: "parties",
+  party: "parties",
+  item: "items",
+  stock: "store",
+  unit: "sliders",
+  stock_group: "boxes",
+  category: "tag",
+  godown: "building",
+  batch: "clock",
+  journal: "calculator",
+  journal_entry: "calculator",
+  contra: "arrow-left-right",
+  bank_account: "banking",
+  account: "accounts",
+};
+
+export function resolveCreateActionIcon(action: CreateActionDef): NavIconName {
+  return NAV_BY_ID.get(action.entryId)?.icon ?? action.icon;
+}
 
 export function getVisibleCreateActions(options?: {
   hideAdvanced?: boolean;

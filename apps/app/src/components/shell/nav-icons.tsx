@@ -58,6 +58,12 @@ const ICON_MAP: Record<NavIconName, NavIconComponent> = {
   "delivery-box": NAV_ICONS["delivery-box"],
   repeat: NAV_ICONS.repeat,
   clock: NAV_ICONS.clock,
+  tag: NAV_ICONS.tag,
+  user: NAV_ICONS.user,
+  cart: NAV_ICONS.cart,
+  calculator: NAV_ICONS.calculator,
+  undo: NAV_ICONS.undo,
+  boxes: NAV_ICONS.boxes,
 };
 
 export function getNavIcon(name: NavIconName): NavIconComponent {

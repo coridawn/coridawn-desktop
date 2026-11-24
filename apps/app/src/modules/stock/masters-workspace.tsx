@@ -65,10 +65,7 @@ import { StockGroupForm } from "@/components/masters/stock-group-form";
 import { StockUnitForm } from "@/components/masters/stock-unit-form";
 import { RECORD_TABLE_LAYOUT } from "@/lib/record-table-layout";
 import { useCompanyHref } from "@/lib/company-urls";
-import {
-  InventoryNavTabs,
-  type InventoryMasterTab,
-} from "./inventory-nav-tabs";
+import { type InventoryMasterTab } from "./inventory-nav-tabs";
 
 export type { InventoryMasterTab };
 
@@ -738,8 +735,6 @@ export function MastersWorkspace({
           ) : undefined
         }
       />
-
-      <InventoryNavTabs activeTab={activeTab} />
 
       {error && (
         <Alert variant="error">

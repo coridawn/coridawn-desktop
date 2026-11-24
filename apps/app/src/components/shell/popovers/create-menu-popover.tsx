@@ -17,6 +17,7 @@ import {
 import { PlusCircleIcon } from "@indisoftpro/ui/components/ui/icons";
 import {
   getVisibleCreateActions,
+  resolveCreateActionIcon,
   type CreateActionDef,
   type CreateActionGroup,
 } from "@/config/nav-manifest";
@@ -108,7 +109,8 @@ export function CreateMenuPopover({
         side="right"
         align="start"
         sideOffset={16}
-        className="w-60 rounded-xl border border-shell-border bg-shell-bg p-1.5 text-shell-text shadow-dialog"
+        collisionPadding={12}
+        className="w-60 max-h-96 overflow-y-auto rounded-xl border border-shell-border bg-shell-bg p-1.5 text-shell-text shadow-dialog"
       >
         <div className="flex flex-col gap-2">
           {grouped.map(([groupName, items]) => (
@@ -117,7 +119,7 @@ export function CreateMenuPopover({
                 {groupName}
               </div>
               {items.map((item) => {
-                const Icon = getNavIcon(item.icon);
+                const Icon = getNavIcon(resolveCreateActionIcon(item));
                 return (
                   <Link
                     key={item.id}

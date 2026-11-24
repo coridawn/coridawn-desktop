@@ -444,7 +444,14 @@ function ExpandedStarredRow({
           <span className="truncate">{item.label}</span>
         </Link>
 
-        <div className="flex items-center gap-0.5 shrink-0">
+        <div
+          className={cn(
+            "shrink-0 items-center gap-0.5",
+            menuOpen
+              ? "flex w-auto overflow-visible"
+              : "hidden w-0 overflow-hidden group-hover/row:flex group-hover/row:w-auto group-hover/row:overflow-visible group-focus-within/row:flex group-focus-within/row:w-auto group-focus-within/row:overflow-visible",
+          )}
+        >
           <StarToggle
             targetKey={item.targetKey}
             label={item.defaultLabel}
@@ -452,7 +459,7 @@ function ExpandedStarredRow({
             icon={item.icon}
             parentLabel={item.parentLabel}
             surface="dark"
-            className="size-5 opacity-0 group-hover/row:opacity-100 group-focus-within/row:opacity-100"
+            className="size-5"
           />
           <SidebarRowMenu
             targetKey={item.targetKey}
@@ -525,6 +532,7 @@ function ExpandedLeafRow({
       >
         <Link
           href={href}
+          title={entry.title}
           data-nav-parent={entry.id}
           aria-current={isActive ? "page" : undefined}
           onMouseEnter={handlePrefetch}
@@ -546,14 +554,21 @@ function ExpandedLeafRow({
         </Link>
 
         {starrable && (
-          <div className="flex items-center gap-0.5 shrink-0">
+          <div
+            className={cn(
+              "shrink-0 items-center gap-0.5",
+              menuOpen
+                ? "flex w-auto overflow-visible"
+                : "hidden w-0 overflow-hidden group-hover/row:flex group-hover/row:w-auto group-hover/row:overflow-visible group-focus-within/row:flex group-focus-within/row:w-auto group-focus-within/row:overflow-visible",
+            )}
+          >
             <StarToggle
               targetKey={targetKey}
               label={entry.title}
               href={href}
               icon={entry.icon}
               surface="dark"
-              className="size-5 opacity-0 group-hover/row:opacity-100 group-focus-within/row:opacity-100 data-[pressed=true]:opacity-100"
+              className="size-5"
             />
             <SidebarRowMenu
               targetKey={targetKey}
@@ -926,6 +941,7 @@ export function PrimarySidebar({
                     >
                       <Link
                         href={childHref}
+                        title={child.title}
                         onClick={() => {
                           notifyNavigationStart(childHref);
                           if (forceExpanded) setMobileDrawerOpen(false);
@@ -936,15 +952,17 @@ export function PrimarySidebar({
                         <CornerDownRightIcon className="size-3.5 mr-1.5 shrink-0 text-shell-text-muted/60" />
                         <span className="truncate">{child.title}</span>
                       </Link>
-                      <StarToggle
-                        targetKey={targetKey}
-                        label={child.title}
-                        href={childHref}
-                        icon={child.icon}
-                        parentLabel={entry.title}
-                        surface="dark"
-                        className="size-5 opacity-0 group-hover/row:opacity-100 group-focus-within/row:opacity-100"
-                      />
+                      <div className="hidden w-0 overflow-hidden shrink-0 items-center group-hover/row:flex group-hover/row:w-auto group-hover/row:overflow-visible group-focus-within/row:flex group-focus-within/row:w-auto group-focus-within/row:overflow-visible">
+                        <StarToggle
+                          targetKey={targetKey}
+                          label={child.title}
+                          href={childHref}
+                          icon={child.icon}
+                          parentLabel={entry.title}
+                          surface="dark"
+                          className="size-5"
+                        />
+                      </div>
                     </div>
                   );
                 })}

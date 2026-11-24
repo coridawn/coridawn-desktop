@@ -106,17 +106,24 @@ function SectionSidebarRow({
           <span className="truncate">{item.title}</span>
         </Link>
 
-        <div className="flex items-center gap-0.5 shrink-0">
-          {badgeCount > 0 && (
-            <span
-              data-slot="badge"
-              data-badge-key={item.badgeKey}
-              className="rounded-full bg-chrome-active px-1.5 py-0.5 text-xs font-medium leading-none tabular-nums text-chrome-fg"
-            >
-              {badgeCount > 99 ? "99+" : badgeCount}
-            </span>
-          )}
+        {badgeCount > 0 && (
+          <span
+            data-slot="badge"
+            data-badge-key={item.badgeKey}
+            className="shrink-0 rounded-full bg-chrome-active px-1.5 py-0.5 text-xs font-medium leading-none tabular-nums text-chrome-fg"
+          >
+            {badgeCount > 99 ? "99+" : badgeCount}
+          </span>
+        )}
 
+        <div
+          className={cn(
+            "shrink-0 items-center gap-0.5",
+            menuOpen
+              ? "flex w-auto overflow-visible"
+              : "hidden w-0 overflow-hidden group-hover/row:flex group-hover/row:w-auto group-hover/row:overflow-visible group-focus-within/row:flex group-focus-within/row:w-auto group-focus-within/row:overflow-visible",
+          )}
+        >
           {starrable && (
             <StarToggle
               targetKey={targetKey}
@@ -125,10 +132,7 @@ function SectionSidebarRow({
               icon={item.icon}
               parentLabel={parentTitle}
               surface="dark"
-              className={cn(
-                "size-5",
-                "opacity-0 group-hover/row:opacity-100 group-focus-within/row:opacity-100 data-[pressed=true]:opacity-100",
-              )}
+              className="size-5"
             />
           )}
 
