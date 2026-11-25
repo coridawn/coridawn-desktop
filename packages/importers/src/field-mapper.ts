@@ -5,7 +5,20 @@ import { sanitizeImportedCell } from "./index";
 export type MappableEntityType =
   | "parties"
   | "items"
+  | "goods"
+  | "services"
+  | "units"
+  | "stock_groups"
+  | "stock_categories"
+  | "godowns"
+  | "account_groups"
+  | "ledgers"
   | "opening_balances"
+  | "tax_hsn"
+  | "price_lists"
+  | "cost_centres"
+  | "profit_centres"
+  | "opening_stock"
   | "vouchers";
 
 export type MappingConfidenceTier =
@@ -219,6 +232,30 @@ export const ENTITY_TARGET_FIELDS: Record<
       required: false,
       aliases: ["creditdays", "paymentterms", "duedays", "creditperiod"],
     },
+    {
+      key: "partyType",
+      label: "Party Type",
+      required: false,
+      aliases: ["partytype", "role", "relation"],
+    },
+    {
+      key: "registrationType",
+      label: "GST Registration Type",
+      required: false,
+      aliases: ["gstregistration", "registrationtype", "dealerstatus", "gsttype"],
+    },
+    {
+      key: "city",
+      label: "City",
+      required: false,
+      aliases: ["city", "town", "place"],
+    },
+    {
+      key: "pincode",
+      label: "PIN Code",
+      required: false,
+      aliases: ["pincode", "pin", "postalcode", "zip"],
+    },
   ],
   items: [
     {
@@ -345,13 +382,48 @@ export const ENTITY_TARGET_FIELDS: Record<
       aliases: [
         "sellingprice",
         "saleprice",
-        "mrp",
         "salesrate",
         "rate",
         "price",
         "unitprice",
         "listprice",
       ],
+    },
+    {
+      key: "itemType",
+      label: "Type (Goods / Service)",
+      required: false,
+      aliases: ["type", "itemtype", "supplytype"],
+    },
+    {
+      key: "category",
+      label: "Stock Category",
+      required: false,
+      aliases: ["stockcategory", "brand", "grade"],
+    },
+    {
+      key: "taxability",
+      label: "Taxability",
+      required: false,
+      aliases: ["taxability", "gstapplicability", "applicability"],
+    },
+    {
+      key: "cessRate",
+      label: "Cess %",
+      required: false,
+      aliases: ["cess", "cessrate", "cess%"],
+    },
+    {
+      key: "taxInclusive",
+      label: "Sales Incl. Tax",
+      required: false,
+      aliases: ["salesincltax", "taxinclusive", "inclusiveoftax"],
+    },
+    {
+      key: "godown",
+      label: "Godown",
+      required: false,
+      aliases: ["godown", "warehouse", "location", "store"],
     },
   ],
   opening_balances: [
@@ -511,6 +583,163 @@ export const ENTITY_TARGET_FIELDS: Record<
         "comment",
       ],
     },
+  ],
+  units: [
+    { key: "name", label: "Unit Name", required: true, aliases: ["unitname", "name", "formalname"] },
+    { key: "symbol", label: "Symbol", required: true, aliases: ["symbol", "code", "unitsymbol", "uom"] },
+    { key: "uqc", label: "GST UQC", required: false, aliases: ["gstuqc", "uqc", "uqccode"] },
+    { key: "unitType", label: "Unit Type", required: false, aliases: ["unittype", "type"] },
+    { key: "decimalPlaces", label: "Decimal Places", required: false, aliases: ["decimalplaces", "decimals", "precision"] },
+    { key: "baseUnit", label: "Base Unit Symbol", required: false, aliases: ["baseunitsymbol", "baseunit", "primaryunit"] },
+    { key: "conversion", label: "Conversion Factor", required: false, aliases: ["conversionfactor", "conversion", "multiplier"] },
+    { key: "secondaryUnit", label: "Secondary Unit Symbol", required: false, aliases: ["secondaryunitsymbol", "secondaryunit", "additionalunit"] },
+    { key: "isActive", label: "Active", required: false, aliases: ["active", "isactive"] },
+  ],
+  account_groups: [
+    { key: "name", label: "Group Name", required: true, aliases: ["groupname", "name", "accountgroup"] },
+    { key: "parentName", label: "Parent Group", required: false, aliases: ["parentgroup", "parent", "under", "parentname"] },
+    { key: "nature", label: "Nature", required: false, aliases: ["nature", "accountnature", "rootnature"] },
+    { key: "code", label: "Group Code", required: false, aliases: ["groupcode", "code"] },
+    { key: "affectsGrossProfit", label: "Affects Gross Profit", required: false, aliases: ["affectsgrossprofit", "grossprofit"] },
+    { key: "isActive", label: "Active", required: false, aliases: ["active", "isactive"] },
+  ],
+  stock_groups: [
+    { key: "name", label: "Group Name", required: true, aliases: ["groupname", "name", "stockgroup"] },
+    { key: "parentName", label: "Parent Group", required: false, aliases: ["parentgroup", "parent", "under", "parentname"] },
+    { key: "alias", label: "Alias", required: false, aliases: ["alias", "code"] },
+    { key: "shouldQuantitiesBeAdded", label: "Qty Added", required: false, aliases: ["qtyadded", "shouldquantitiesbeadded", "addquantities"] },
+    { key: "defaultHsnSac", label: "Default HSN/SAC", required: false, aliases: ["defaulthsnsac", "hsn", "sac", "hsnsac"] },
+    { key: "defaultGstTaxability", label: "Default Taxability", required: false, aliases: ["defaulttaxability", "defaultgsttaxability", "taxability"] },
+    { key: "defaultGstRate", label: "Default GST %", required: false, aliases: ["defaultgst", "defaultgstrate", "gst%"] },
+    { key: "defaultValuationMethod", label: "Valuation Method", required: false, aliases: ["valuationmethod", "defaultvaluationmethod"] },
+    { key: "isActive", label: "Active", required: false, aliases: ["active", "isactive"] },
+  ],
+  stock_categories: [
+    { key: "name", label: "Category Name", required: true, aliases: ["categoryname", "name", "stockcategory"] },
+    { key: "parentName", label: "Parent Category", required: false, aliases: ["parentcategory", "parent", "under", "parentname"] },
+    { key: "alias", label: "Alias", required: false, aliases: ["alias", "code"] },
+    { key: "description", label: "Description", required: false, aliases: ["description", "notes"] },
+    { key: "isActive", label: "Active", required: false, aliases: ["active", "isactive"] },
+  ],
+  godowns: [
+    { key: "name", label: "Godown Name", required: true, aliases: ["godownname", "warehousename", "name", "location"] },
+    { key: "code", label: "Code", required: false, aliases: ["code", "godowncode", "warehousecode"] },
+    { key: "alias", label: "Alias", required: false, aliases: ["alias"] },
+    { key: "parentName", label: "Parent Godown", required: false, aliases: ["parentgodown", "parent", "under", "parentname"] },
+    { key: "godownType", label: "Godown Type", required: false, aliases: ["godowntype", "type", "classification"] },
+    { key: "allowDirectStock", label: "Allow Direct Stock", required: false, aliases: ["allowdirectstock", "directstock"] },
+    { key: "includeInStockReports", label: "Include in Reports", required: false, aliases: ["includeinreports", "includeinstockreports"] },
+    { key: "includeInAvailableStock", label: "Sellable Stock", required: false, aliases: ["sellablestock", "includeinavailablestock"] },
+    { key: "rollupToParentReports", label: "Rollup to Parent", required: false, aliases: ["rolluptoparent", "rolluptoparentreports"] },
+    { key: "isDefault", label: "Default Godown", required: false, aliases: ["defaultgodown", "isdefault"] },
+    { key: "branchGstin", label: "Branch GSTIN", required: false, aliases: ["branchgstin", "gstin"] },
+    { key: "address", label: "Address", required: false, aliases: ["address", "street"] },
+    { key: "city", label: "City", required: false, aliases: ["city", "town"] },
+    { key: "stateCode", label: "State Code", required: false, aliases: ["statecode", "gststatecode"] },
+    { key: "pincode", label: "PIN Code", required: false, aliases: ["pincode", "pin"] },
+    { key: "managerName", label: "Manager Name", required: false, aliases: ["managername", "manager", "incharge"] },
+    { key: "contactPhone", label: "Contact Phone", required: false, aliases: ["contactphone", "phone", "mobile"] },
+    { key: "isActive", label: "Active", required: false, aliases: ["active", "isactive"] },
+  ],
+  ledgers: [
+    { key: "name", label: "Ledger Name", required: true, aliases: ["ledgername", "accountname", "name"] },
+    { key: "group", label: "Account Group", required: true, aliases: ["accountgroup", "group", "parentgroup", "under"] },
+    { key: "code", label: "Ledger Code", required: false, aliases: ["ledgercode", "code"] },
+    { key: "openingBalance", label: "Opening Balance", required: false, aliases: ["openingbalance", "opbal", "balance", "amount"] },
+    { key: "drCr", label: "Dr/Cr", required: false, aliases: ["drcr", "side", "balancetype"] },
+    { key: "gstin", label: "GSTIN", required: false, aliases: ["gstin", "gstno"] },
+    { key: "state", label: "State", required: false, aliases: ["state", "placeofsupply"] },
+    { key: "isActive", label: "Active", required: false, aliases: ["active", "isactive"] },
+  ],
+  tax_hsn: [
+    { key: "code", label: "HSN / SAC Code", required: true, aliases: ["hsnsaccode", "hsnsac", "hsn", "sac", "code"] },
+    { key: "description", label: "Description", required: true, aliases: ["description", "tariffdescription", "particulars"] },
+    { key: "supplyType", label: "Supply Type", required: true, aliases: ["supplytype", "type"] },
+    { key: "gstRate", label: "GST Rate %", required: true, aliases: ["gstrate", "gst%", "rate", "taxrate"] },
+    { key: "cessRate", label: "Cess %", required: false, aliases: ["cess%", "cessrate", "cess"] },
+    { key: "effectiveFrom", label: "Effective From", required: false, aliases: ["effectivefrom", "date"] },
+    { key: "isExempt", label: "Exempt", required: false, aliases: ["exempt", "isexempt"] },
+    { key: "isNilRated", label: "Nil Rated", required: false, aliases: ["nilrated", "isnilrated"] },
+  ],
+  cost_centres: [
+    { key: "name", label: "Cost Centre Name", required: true, aliases: ["costcentrename", "name", "costcentre"] },
+    { key: "categoryName", label: "Cost Category", required: false, aliases: ["costcategory", "categoryname", "category"] },
+    { key: "parentName", label: "Parent Cost Centre", required: false, aliases: ["parentcostcentre", "parent", "parentname"] },
+    { key: "code", label: "Code", required: false, aliases: ["code"] },
+    { key: "isActive", label: "Active", required: false, aliases: ["active", "isactive"] },
+  ],
+  profit_centres: [
+    { key: "name", label: "Profit Centre Name", required: true, aliases: ["profitcentrename", "name", "profitcentre"] },
+    { key: "parentName", label: "Parent Profit Centre", required: false, aliases: ["parentprofitcentre", "parent", "parentname"] },
+    { key: "code", label: "Code", required: false, aliases: ["code"] },
+    { key: "isActive", label: "Active", required: false, aliases: ["active", "isactive"] },
+  ],
+  goods: [
+    { key: "name", label: "Item Name", required: true, aliases: ["itemname", "name", "productname", "stockitem"] },
+    { key: "sku", label: "SKU / Part No", required: false, aliases: ["sku", "skupartno", "partno", "itemcode"] },
+    { key: "alias", label: "Alias", required: false, aliases: ["alias"] },
+    { key: "group", label: "Stock Group", required: false, aliases: ["stockgroup", "group", "under"] },
+    { key: "category", label: "Stock Category", required: false, aliases: ["stockcategory", "category", "brand"] },
+    { key: "unit", label: "Primary Unit", required: true, aliases: ["primaryunit", "unit", "uom", "baseunit"] },
+    { key: "alternateUnit", label: "Alternate Unit", required: false, aliases: ["alternateunit", "altunit"] },
+    { key: "altUnitNumerator", label: "Alt Numerator", required: false, aliases: ["altnumerator", "altnumeratorprimaryqty"] },
+    { key: "altUnitDenominator", label: "Alt Denominator", required: false, aliases: ["altdenominator", "altdenominatoraltqty"] },
+    { key: "hsnSac", label: "HSN Code", required: false, aliases: ["hsncode", "hsn", "hsnsac"] },
+    { key: "taxability", label: "GST Applicability", required: false, aliases: ["gstapplicability", "taxability"] },
+    { key: "gstRate", label: "GST Rate %", required: false, aliases: ["gstrate", "gst%", "gst"] },
+    { key: "cessRate", label: "Cess %", required: false, aliases: ["cess%", "cessrate", "cess"] },
+    { key: "cessPerUnitRupees", label: "Cess / Unit (₹)", required: false, aliases: ["cessunit", "cessperunit"] },
+    { key: "taxInclusive", label: "Sales Incl. Tax", required: false, aliases: ["salesincltax", "taxinclusive"] },
+    { key: "isTaxInclusivePurchase", label: "Purchase Incl. Tax", required: false, aliases: ["purchaseincltax", "istaxinclusivepurchase"] },
+    { key: "reverseCharge", label: "Reverse Charge (RCM)", required: false, aliases: ["reversechargercm", "reversecharge", "rcm"] },
+    { key: "itcEligibility", label: "ITC Eligibility", required: false, aliases: ["itceligibility", "itc"] },
+    { key: "sellingPrice", label: "Selling Price", required: false, aliases: ["sellingprice", "salesrate", "saleprice"] },
+    { key: "openingRate", label: "Purchase / Cost", required: false, aliases: ["purchasecost", "purchasecostrate", "openingrate", "cost"] },
+    { key: "mrp", label: "MRP (₹)", required: false, aliases: ["mrp"] },
+    { key: "barcode", label: "Barcode", required: false, aliases: ["barcode", "ean"] },
+    { key: "valuationMethod", label: "Valuation Method", required: false, aliases: ["valuationmethod", "valuation"] },
+    { key: "godown", label: "Godown", required: false, aliases: ["godown", "warehouse", "location"] },
+    { key: "openingQty", label: "Opening Qty", required: false, aliases: ["openingqty", "qty", "openingquantity"] },
+    { key: "reorderLevel", label: "Reorder Level", required: false, aliases: ["reorderlevel"] },
+    { key: "isBatchWise", label: "Track Batches", required: false, aliases: ["trackbatches", "isbatchwise"] },
+    { key: "trackExpiry", label: "Track Expiry", required: false, aliases: ["trackexpiry"] },
+    { key: "isSerialWise", label: "Track Serials", required: false, aliases: ["trackserials", "isserialwise"] },
+    { key: "allowNegativeStock", label: "Allow Negative", required: false, aliases: ["allownegative", "allownegativestock"] },
+  ],
+  services: [
+    { key: "name", label: "Service Name", required: true, aliases: ["servicename", "name", "description"] },
+    { key: "alias", label: "Alias", required: false, aliases: ["alias", "code"] },
+    { key: "group", label: "Group", required: false, aliases: ["group", "stockgroup"] },
+    { key: "category", label: "Category", required: false, aliases: ["category", "stockcategory"] },
+    { key: "unit", label: "Billing Unit", required: false, aliases: ["billingunit", "unit", "uom"] },
+    { key: "hsnSac", label: "SAC Code", required: true, aliases: ["saccode", "sac", "hsnsac"] },
+    { key: "taxability", label: "GST Applicability", required: false, aliases: ["gstapplicability", "taxability"] },
+    { key: "gstRate", label: "GST Rate %", required: true, aliases: ["gstrate", "gst%", "gst"] },
+    { key: "cessRate", label: "Cess %", required: false, aliases: ["cess%", "cessrate"] },
+    { key: "taxInclusive", label: "Fee Tax Inclusive", required: false, aliases: ["feetaxinclusive", "taxinclusive"] },
+    { key: "reverseCharge", label: "Reverse Charge (RCM)", required: false, aliases: ["reversechargercm", "reversecharge", "rcm"] },
+    { key: "itcEligibility", label: "ITC Eligibility", required: false, aliases: ["itceligibility", "itc"] },
+    { key: "sellingPrice", label: "Standard Fee (₹)", required: false, aliases: ["standardfee", "sellingprice", "rate", "fee"] },
+    { key: "openingRate", label: "Cost / Subcontract Rate", required: false, aliases: ["costsubcontractrate", "openingrate", "cost"] },
+    { key: "description", label: "Invoice Description", required: false, aliases: ["invoicedescription", "description", "notes"] },
+  ],
+  price_lists: [
+    { key: "priceLevel", label: "Price List Name", required: true, aliases: ["pricelistname", "pricelevel", "tier"] },
+    { key: "itemName", label: "Item Name", required: true, aliases: ["itemname", "sku", "productname"] },
+    { key: "rate", label: "Rate (₹)", required: true, aliases: ["rate", "price", "sellingrate"] },
+    { key: "discountPercent", label: "Discount %", required: false, aliases: ["discount%", "discountpercent", "discount"] },
+    { key: "minQty", label: "From Qty", required: false, aliases: ["fromqty", "minqty"] },
+    { key: "maxQty", label: "Less Than Qty", required: false, aliases: ["lessthanqty", "maxqty"] },
+    { key: "effectiveFrom", label: "Effective From", required: false, aliases: ["effectivefrom", "date"] },
+  ],
+  opening_stock: [
+    { key: "itemName", label: "Item Name", required: true, aliases: ["itemname", "stockitem", "productname"] },
+    { key: "godownName", label: "Godown Name", required: true, aliases: ["godownname", "godown", "warehouse"] },
+    { key: "quantity", label: "Opening Qty", required: true, aliases: ["openingqty", "quantity", "qty"] },
+    { key: "rate", label: "Opening Rate (₹)", required: true, aliases: ["openingrate", "rate", "costrate"] },
+    { key: "batchName", label: "Batch / Lot No", required: false, aliases: ["batchlotno", "batchname", "batch"] },
+    { key: "mfgDate", label: "Mfg Date", required: false, aliases: ["mfgdate", "manufacturedate"] },
+    { key: "expiryDate", label: "Expiry Date", required: false, aliases: ["expirydate", "expdate"] },
   ],
 };
 
@@ -860,8 +1089,11 @@ export class FieldMappingEngine {
         values[field.key] = sanitizeImportedCell(rawCell);
       }
 
-      // Skip completely empty rows
-      if (Object.values(values).every((v) => v === "")) {
+      // Skip completely empty rows or residual template format hint rows
+      if (
+        Object.values(values).every((v) => v === "") ||
+        row.some((cell) => cell.trim().startsWith("↳ "))
+      ) {
         continue;
       }
 
@@ -893,17 +1125,32 @@ export class FieldMappingEngine {
         if (values["pan"]) {
           values["pan"] = values["pan"].toUpperCase();
         }
-      } else if (params.entityType === "items") {
+      } else if (
+        params.entityType === "items" ||
+        params.entityType === "goods" ||
+        params.entityType === "services"
+      ) {
+        const isServiceEntity =
+          params.entityType === "services" ||
+          (values["itemType"] ?? "").toLowerCase() === "service";
+        values["itemType"] = isServiceEntity ? "service" : "stock";
         values["group"] = values["group"] || "Primary";
-        values["unit"] = (values["unit"] || "NOS").toUpperCase();
+        values["unit"] = (
+          values["unit"] || (isServiceEntity ? "HRS" : "NOS")
+        ).toUpperCase();
         values["gstRate"] = normalizeDecimal(
           (values["gstRate"] ?? "0").replace(/%/g, ""),
           2,
         );
-        values["openingQty"] = normalizeDecimal(
-          values["openingQty"] ?? "0",
-          4,
-        );
+        if (values["cessRate"] !== undefined) {
+          values["cessRate"] = normalizeDecimal(
+            (values["cessRate"] ?? "0").replace(/%/g, ""),
+            2,
+          );
+        }
+        values["openingQty"] = isServiceEntity
+          ? "0.0000"
+          : normalizeDecimal(values["openingQty"] ?? "0", 4);
         values["openingRate"] = normalizeDecimal(
           values["openingRate"] ?? "0",
           2,
@@ -912,6 +1159,82 @@ export class FieldMappingEngine {
           values["sellingPrice"] ?? "0",
           2,
         );
+        const hsn = (values["hsnSac"] ?? "").trim();
+        if (!isServiceEntity && hsn.startsWith("99")) {
+          rowErrors.push(
+            `Row ${rowNumber}: Goods cannot use Services SAC code "${hsn}" starting with 99.`,
+          );
+        }
+        if (isServiceEntity && hsn && !hsn.startsWith("99")) {
+          rowErrors.push(
+            `Row ${rowNumber}: Service SAC code "${hsn}" must start with 99.`,
+          );
+        }
+      } else if (params.entityType === "units") {
+        values["symbol"] = (values["symbol"] || values["name"] || "").toUpperCase();
+        const rawUqc = (values["uqc"] || "OTH").trim().toUpperCase();
+        values["uqc"] = (rawUqc.split(/[-\s]/)[0] || "OTH").slice(0, 8);
+        values["unitType"] =
+          (values["unitType"] ?? "simple").toLowerCase() === "compound"
+            ? "compound"
+            : "simple";
+        const dp = Number.parseInt(values["decimalPlaces"] || "2", 10);
+        if (Number.isNaN(dp) || dp < 0 || dp > 4) {
+          rowErrors.push(`Row ${rowNumber}: Decimal Places must be an integer 0..4.`);
+        } else {
+          values["decimalPlaces"] = String(dp);
+        }
+        if (values["unitType"] === "compound") {
+          const conv = Number(values["conversion"] || "0");
+          if (!values["baseUnit"] || !values["secondaryUnit"] || !(conv > 0)) {
+            rowErrors.push(
+              `Row ${rowNumber}: Compound unit requires Base Unit Symbol, Conversion > 0, and Secondary Unit Symbol.`,
+            );
+          }
+        }
+      } else if (params.entityType === "godowns") {
+        const gType = (values["godownType"] || "standard").toLowerCase();
+        values["godownType"] = gType;
+        if (gType === "sub_godown_group") {
+          values["allowDirectStock"] = "No";
+        }
+        if (values["stateCode"] && !/^\d{2}$/.test(values["stateCode"].trim())) {
+          rowWarnings.push(
+            `Row ${rowNumber}: State Code "${values["stateCode"]}" should be a 2-digit Indian GST state code.`,
+          );
+        }
+        if (values["pincode"] && !/^\d{6}$/.test(values["pincode"].trim())) {
+          rowWarnings.push(
+            `Row ${rowNumber}: PIN Code "${values["pincode"]}" is not 6 digits.`,
+          );
+        }
+      } else if (params.entityType === "ledgers") {
+        const rawBal = values["openingBalance"] ?? "0";
+        values["openingBalance"] = normalizeDecimal(rawBal, 2);
+        values["drCr"] = inferSide(values["drCr"] ?? "", rawBal);
+      } else if (params.entityType === "tax_hsn") {
+        const code = (values["code"] ?? "").trim();
+        const isServ = (values["supplyType"] ?? "").toLowerCase().startsWith("serv");
+        values["supplyType"] = isServ ? "services" : "goods";
+        values["gstRate"] = normalizeDecimal(
+          (values["gstRate"] ?? "0").replace(/%/g, ""),
+          2,
+        );
+        if (isServ && !code.startsWith("99")) {
+          rowErrors.push(`Row ${rowNumber}: Service SAC code "${code}" must start with 99.`);
+        }
+        if (!isServ && code.startsWith("99")) {
+          rowErrors.push(`Row ${rowNumber}: Goods HSN code "${code}" cannot start with 99.`);
+        }
+      } else if (params.entityType === "price_lists") {
+        values["rate"] = normalizeDecimal(values["rate"] ?? "0", 2);
+        values["discountPercent"] = normalizeDecimal(values["discountPercent"] ?? "0", 2);
+      } else if (params.entityType === "opening_stock") {
+        values["quantity"] = normalizeDecimal(values["quantity"] ?? "0", 4);
+        values["rate"] = normalizeDecimal(values["rate"] ?? "0", 2);
+        if (new Decimal(values["quantity"]!).lte(0)) {
+          rowErrors.push(`Row ${rowNumber}: Opening Qty must be greater than 0.`);
+        }
       } else if (params.entityType === "opening_balances") {
         const rawAmtCol = params.columnMap["amount"];
         const rawAmt =

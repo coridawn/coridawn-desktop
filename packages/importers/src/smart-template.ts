@@ -1,11 +1,17 @@
 import { deflateRawSync } from "node:zlib";
 import type { MappableEntityType } from "./field-mapper";
+import { MASTER_IMPORT_CATALOG } from "./master-catalog";
 
 export interface SmartTemplateContext {
   companyName?: string;
   accountGroups?: string[];
+  stockGroups?: string[];
+  stockCategories?: string[];
   units?: string[];
   godowns?: string[];
+  costCentres?: string[];
+  profitCentres?: string[];
+  ledgers?: string[];
   states?: string[];
 }
 
@@ -207,24 +213,35 @@ export function buildSmartTemplateSpec(
     };
   }
 
-  const groups =
-    ctx.accountGroups && ctx.accountGroups.length > 0
-      ? ctx.accountGroups
-      : DEFAULT_ACCOUNT_GROUPS;
+  if (entityType === "opening_balances") {
+    const groups =
+      ctx.accountGroups && ctx.accountGroups.length > 0
+        ? ctx.accountGroups
+        : DEFAULT_ACCOUNT_GROUPS;
 
+    return {
+      sheetName: "Opening Balances",
+      filename: "indisoftpro-opening-balances-smart-template.xlsx",
+      headers: ["Account Name", "Account Group", "Opening Balance", "Dr/Cr"],
+      exampleRows: [
+        ["HDFC Current A/c", "Bank Accounts", "250000.00", "Dr"],
+        ["Petty Cash", "Cash-in-hand", "15000.00", "Dr"],
+        ["Proprietor Capital", "Capital Account", "265000.00", "Cr"],
+      ],
+      dropdownsByColumnIndex: {
+        1: groups.slice(0, 20),
+        3: ["Dr", "Cr"],
+      },
+    };
+  }
+
+  const catalog = MASTER_IMPORT_CATALOG[entityType];
   return {
-    sheetName: "Opening Balances",
-    filename: "indisoftpro-opening-balances-smart-template.xlsx",
-    headers: ["Account Name", "Account Group", "Opening Balance", "Dr/Cr"],
-    exampleRows: [
-      ["HDFC Current A/c", "Bank Accounts", "250000.00", "Dr"],
-      ["Petty Cash", "Cash-in-hand", "15000.00", "Dr"],
-      ["Proprietor Capital", "Capital Account", "265000.00", "Cr"],
-    ],
-    dropdownsByColumnIndex: {
-      1: groups.slice(0, 20),
-      3: ["Dr", "Cr"],
-    },
+    sheetName: "Data Entry",
+    filename: `indisoftpro-${entityType.replaceAll("_", "-")}-smart-template.xlsx`,
+    headers: catalog.basicColumns.map((c) => c.header.replace(/\s*\*$/, "")),
+    exampleRows: catalog.basicSamples,
+    dropdownsByColumnIndex: {},
   };
 }
 

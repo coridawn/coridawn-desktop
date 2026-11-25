@@ -717,6 +717,7 @@ export type { EntityKind, ExtractedEntity, ParsedBusyBundle, VoucherRecord };
 
 export * from "./universal-reader";
 export * from "./field-mapper";
+export * from "./master-catalog";
 export * from "./google-sheets";
 export * from "./smart-template";
 export * from "./exceljs-templates";

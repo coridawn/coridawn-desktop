@@ -57,6 +57,38 @@ interface ZipEntry {
   compressedData: Buffer;
 }
 
+function stripTemplateBannerAndHintRows(matrix: string[][]): {
+  headers: string[];
+  rows: string[][];
+} {
+  if (matrix.length === 0) return { headers: [], rows: [] };
+  let headerIdx = 0;
+  const firstNonEmptyCount = matrix[0]!.filter((c) => c !== "").length;
+  const secondNonEmptyCount =
+    matrix.length >= 2 ? matrix[1]!.filter((c) => c !== "").length : 0;
+  if (
+    matrix.length >= 2 &&
+    firstNonEmptyCount === 1 &&
+    secondNonEmptyCount >= 2 &&
+    /indisoftpro|import/i.test(matrix[0]![0] ?? "")
+  ) {
+    headerIdx = 1;
+  }
+  const headers = matrix[headerIdx] ?? [];
+  let dataStartIdx = headerIdx + 1;
+  const candidateHint = matrix[dataStartIdx] ?? [];
+  if (
+    candidateHint.length > 0 &&
+    candidateHint.some((cell) => cell.startsWith("↳ "))
+  ) {
+    dataStartIdx += 1;
+  }
+  return {
+    headers,
+    rows: matrix.slice(dataStartIdx),
+  };
+}
+
 /**
  * Minimal pure-Node ZIP central-directory / local-file reader for OpenXML `.xlsx` workbooks.
  */
@@ -229,9 +261,15 @@ function parseXlsxBuffer(
   const selectableDefs = visibleDefs.length > 0 ? visibleDefs : sheetDefs;
   const sheets = selectableDefs.map((s) => s.name);
   const preferredDefault =
+    selectableDefs.find((s) => s.name.toLowerCase() === "data entry") ??
     selectableDefs.find(
-      (s) => s.name.toLowerCase() !== "start here" && !s.name.startsWith("_"),
-    ) ?? selectableDefs[0]!;
+      (s) =>
+        s.name.toLowerCase() !== "start here" &&
+        s.name.toLowerCase() !== "field guide & rules" &&
+        s.name.toLowerCase() !== "reference lists" &&
+        !s.name.startsWith("_"),
+    ) ??
+    selectableDefs[0]!;
   const activeDef =
     (options.selectedSheet
       ? sheetDefs.find((s) => s.name === options.selectedSheet)
@@ -299,8 +337,9 @@ function parseXlsxBuffer(
     while (r.length < maxCols) r.push("");
   }
 
-  const headers = rawMatrix[0] ?? [];
-  const rows = rawMatrix.slice(1);
+  const normalized = stripTemplateBannerAndHintRows(rawMatrix);
+  const headers = normalized.headers;
+  const rows = normalized.rows;
   const sampleLimit = options.sampleLimit ?? 20;
 
   return {
@@ -557,14 +596,18 @@ export class UniversalFileReader {
         : "csv";
 
     const table = parseDelimitedText(decodedText);
+    const stripped = stripTemplateBannerAndHintRows([
+      table.headers,
+      ...table.rows,
+    ]);
     return {
       format,
       sheets: ["Sheet1"],
       selectedSheet: "Sheet1",
-      headers: table.headers,
-      rows: table.rows,
-      sampleRows: table.rows.slice(0, sampleLimit),
-      totalRows: table.rows.length,
+      headers: stripped.headers,
+      rows: stripped.rows,
+      sampleRows: stripped.rows.slice(0, sampleLimit),
+      totalRows: stripped.rows.length,
     };
   }
 }
