@@ -10,6 +10,7 @@ import {
   type StockUnitParsed,
 } from "@indisoftpro/validation/masters";
 import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
+import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
@@ -24,6 +25,7 @@ import { Switch } from "@indisoftpro/ui/components/ui/switch";
 
 export interface StockUnitFormProps {
   initial?: UnitRow | null;
+  units?: UnitRow[];
   saving?: boolean;
   serverError?: string | null;
   submitLabel?: string;
@@ -33,6 +35,7 @@ export interface StockUnitFormProps {
 
 export function StockUnitForm({
   initial,
+  units = [],
   saving = false,
   serverError,
   submitLabel,
@@ -48,9 +51,12 @@ export function StockUnitForm({
           uqc: initial.uqc ?? "OTH",
           isSimple: initial.isSimple,
           decimalPlaces: initial.decimalPlaces,
+          baseUnitId: initial.baseUnitId,
+          secondaryUnitId: initial.secondaryUnitId,
           baseUnit: initial.baseUnit,
           additionalUnit: initial.additionalUnit,
           conversion: initial.conversion,
+          isActive: initial.isActive,
         })
       : defaultStockUnitValues(),
   );
@@ -67,20 +73,44 @@ export function StockUnitForm({
             uqc: initial.uqc ?? "OTH",
             isSimple: initial.isSimple,
             decimalPlaces: initial.decimalPlaces,
+            baseUnitId: initial.baseUnitId,
+            secondaryUnitId: initial.secondaryUnitId,
             baseUnit: initial.baseUnit,
             additionalUnit: initial.additionalUnit,
             conversion: initial.conversion,
+            isActive: initial.isActive,
           })
         : defaultStockUnitValues(),
     );
     setFieldErrors({});
   }, [initial]);
 
+  const simpleUnits = React.useMemo(
+    () =>
+      units.filter(
+        (u) => u.isSimple && u.isActive && (!initial || u.id !== initial.id),
+      ),
+    [units, initial],
+  );
+
+  const secondaryCandidates = React.useMemo(
+    () =>
+      units.filter(
+        (u) =>
+          u.isActive &&
+          (!initial || u.id !== initial.id) &&
+          (!values.baseUnitId || u.id !== values.baseUnitId),
+      ),
+    [units, initial, values.baseUnitId],
+  );
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const parsed = stockUnitFormSchema.safeParse({
       ...values,
       symbol: values.symbol?.trim() || null,
+      baseUnitId: values.isSimple ? null : values.baseUnitId || null,
+      secondaryUnitId: values.isSimple ? null : values.secondaryUnitId || null,
       baseUnit: values.isSimple ? null : values.baseUnit?.trim() || null,
       additionalUnit: values.isSimple
         ? null
@@ -100,6 +130,9 @@ export function StockUnitForm({
     await onSubmit(parsed.data);
   };
 
+  const baseLabel = values.baseUnit || values.symbol || "Primary";
+  const addlLabel = values.additionalUnit || "Secondary";
+
   return (
     <form onSubmit={(e) => void handleSubmit(e)} className="flex flex-col gap-4">
       {serverError && (
@@ -108,10 +141,11 @@ export function StockUnitForm({
         </Alert>
       )}
       {inUse && (
-        <Alert>
+        <Alert variant="info">
           <AlertDescription>
-            This unit is used by items or entries, so its name is locked. You
-            can still update its symbol and GST UQC.
+            This unit is used by items or entries ({initial?.usageCount} links),
+            so its name and decimal precision are protected. You can update its
+            symbol, GST UQC, or active status.
           </AlertDescription>
         </Alert>
       )}
@@ -124,7 +158,7 @@ export function StockUnitForm({
             disabled={saving || inUse}
             value={values.name}
             onChange={(e) => setValues({ ...values, name: e.target.value })}
-            placeholder="e.g. Pieces"
+            placeholder="e.g. Pieces or Box of 12 Pcs"
           />
           {fieldErrors.name && (
             <span className="text-xs text-destructive">{fieldErrors.name}</span>
@@ -138,7 +172,7 @@ export function StockUnitForm({
             disabled={saving}
             value={values.symbol ?? ""}
             onChange={(e) => setValues({ ...values, symbol: e.target.value })}
-            placeholder="e.g. Pcs"
+            placeholder="e.g. PCS or BOX"
           />
         </div>
 
@@ -148,7 +182,15 @@ export function StockUnitForm({
             disabled={saving}
             value={values.uqc ?? "NOS"}
             onValueChange={(val) => {
-              if (val) setValues({ ...values, uqc: val });
+              if (val) {
+                const entry = GST_UQC_CODES.find((c) => c.code === val);
+                setValues((prev) => ({
+                  ...prev,
+                  uqc: val,
+                  decimalPlaces:
+                    !initial && entry ? entry.defaultDecimals : prev.decimalPlaces,
+                }));
+              }
             }}
           >
             <SelectTrigger id="unit-uqc">
@@ -168,7 +210,7 @@ export function StockUnitForm({
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="unit-dp">Decimal places</Label>
+          <Label htmlFor="unit-dp">Decimal places (0–4)</Label>
           <Select
             disabled={saving || inUse}
             value={String(values.decimalPlaces ?? 2)}
@@ -193,14 +235,14 @@ export function StockUnitForm({
       </div>
 
       {!initial && (
-        <div className="flex items-center justify-between gap-3 rounded-lg border border-border p-3">
+        <div className="flex items-center justify-between gap-3">
           <div className="flex flex-col gap-0.5">
             <Label htmlFor="unit-compound" className="cursor-pointer">
               Compound unit
             </Label>
             <span className="text-xs text-muted-foreground">
-              Express one pack or box as a fixed ratio of another unit (e.g. Box
-              of 12 Nos).
+              Express one pack or box as a fixed ratio of another unit (e.g. 1
+              BOX = 12 PCS).
             </span>
           </div>
           <Switch
@@ -215,50 +257,131 @@ export function StockUnitForm({
       )}
 
       {!values.isSimple && !initial && (
-        <div className="grid gap-3 rounded-lg border border-border p-3 sm:grid-cols-3">
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="unit-base">Base unit *</Label>
-            <Input
-              id="unit-base"
-              disabled={saving}
-              value={values.baseUnit ?? ""}
-              onChange={(e) =>
-                setValues({ ...values, baseUnit: e.target.value })
-              }
-              placeholder="e.g. Box"
-            />
+        <div className="flex flex-col gap-3">
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="unit-base">Primary unit *</Label>
+              {simpleUnits.length > 0 ? (
+                <Select
+                  disabled={saving}
+                  value={values.baseUnitId ?? ""}
+                  onValueChange={(val) => {
+                    const matched = simpleUnits.find((u) => u.id === val);
+                    setValues({
+                      ...values,
+                      baseUnitId: val || null,
+                      baseUnit: matched ? (matched.symbol ?? matched.name) : null,
+                    });
+                  }}
+                >
+                  <SelectTrigger id="unit-base">
+                    <SelectValue placeholder="Select simple unit" />
+                  </SelectTrigger>
+                  <SelectPopup>
+                    {simpleUnits.map((u) => (
+                      <SelectItem key={u.id} value={u.id}>
+                        {u.symbol ?? u.name} ({u.name})
+                      </SelectItem>
+                    ))}
+                  </SelectPopup>
+                </Select>
+              ) : (
+                <Input
+                  id="unit-base"
+                  disabled={saving}
+                  value={values.baseUnit ?? ""}
+                  onChange={(e) =>
+                    setValues({ ...values, baseUnit: e.target.value })
+                  }
+                  placeholder="e.g. BOX"
+                />
+              )}
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="unit-conv">Conversion *</Label>
+              <Input
+                id="unit-conv"
+                inputMode="decimal"
+                disabled={saving}
+                value={values.conversion ?? ""}
+                onChange={(e) =>
+                  setValues({ ...values, conversion: e.target.value })
+                }
+                placeholder="e.g. 12"
+                className="tabular-nums"
+              />
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="unit-addl">Secondary unit *</Label>
+              {secondaryCandidates.length > 0 ? (
+                <Select
+                  disabled={saving}
+                  value={values.secondaryUnitId ?? ""}
+                  onValueChange={(val) => {
+                    const matched = secondaryCandidates.find((u) => u.id === val);
+                    setValues({
+                      ...values,
+                      secondaryUnitId: val || null,
+                      additionalUnit: matched
+                        ? (matched.symbol ?? matched.name)
+                        : null,
+                    });
+                  }}
+                >
+                  <SelectTrigger id="unit-addl">
+                    <SelectValue placeholder="Select unit" />
+                  </SelectTrigger>
+                  <SelectPopup>
+                    {secondaryCandidates.map((u) => (
+                      <SelectItem key={u.id} value={u.id}>
+                        {u.symbol ?? u.name} ({u.name})
+                      </SelectItem>
+                    ))}
+                  </SelectPopup>
+                </Select>
+              ) : (
+                <Input
+                  id="unit-addl"
+                  disabled={saving}
+                  value={values.additionalUnit ?? ""}
+                  onChange={(e) =>
+                    setValues({ ...values, additionalUnit: e.target.value })
+                  }
+                  placeholder="e.g. PCS"
+                />
+              )}
+            </div>
           </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="unit-conv">Conversion *</Label>
-            <Input
-              id="unit-conv"
-              inputMode="decimal"
-              disabled={saving}
-              value={values.conversion ?? ""}
-              onChange={(e) =>
-                setValues({ ...values, conversion: e.target.value })
-              }
-              placeholder="e.g. 12"
-              className="tabular-nums"
-            />
+
+          <div className="flex items-center gap-2">
+            <Badge variant="info-light" className="tabular-nums">
+              1 {baseLabel} = {values.conversion || "?"} {addlLabel}
+            </Badge>
           </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="unit-addl">Secondary unit *</Label>
-            <Input
-              id="unit-addl"
-              disabled={saving}
-              value={values.additionalUnit ?? ""}
-              onChange={(e) =>
-                setValues({ ...values, additionalUnit: e.target.value })
-              }
-              placeholder="e.g. Nos"
-            />
-          </div>
-          {fieldErrors.conversion && (
-            <span className="text-xs text-destructive sm:col-span-3">
-              {fieldErrors.conversion}
+
+          {(fieldErrors.conversion || fieldErrors.additionalUnit) && (
+            <span className="text-xs text-destructive">
+              {fieldErrors.conversion || fieldErrors.additionalUnit}
             </span>
           )}
+        </div>
+      )}
+
+      {initial && (
+        <div className="flex items-center justify-between gap-2">
+          <Label htmlFor="unit-active" className="cursor-pointer">
+            Active
+          </Label>
+          <Switch
+            id="unit-active"
+            disabled={saving}
+            checked={values.isActive ?? true}
+            onCheckedChange={(checked) =>
+              setValues({ ...values, isActive: checked })
+            }
+          />
         </div>
       )}
 

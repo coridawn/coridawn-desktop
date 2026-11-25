@@ -43,13 +43,18 @@ export type StockView = {
 
 export async function getStockViewAction(
   splitByGodown: boolean,
+  includeExcludedGodowns = false,
 ): Promise<GateResult<StockView>> {
   const gate = await readGate();
   return attempt(gate, "read your stock", async (scope) => {
     const asOf = scope.period.to;
     const [levels, lowStock, reconcile, config, godowns, items, pos, grns] =
       await Promise.all([
-        valuation.getLevels(scope, { asOf, splitByGodown }),
+        valuation.getLevels(scope, {
+          asOf,
+          splitByGodown,
+          includeExcludedGodowns,
+        }),
         valuation.getLowStock(scope, { asOf }),
         valuation.reconcile(scope, { asOf }),
         valuation.getConfig(scope),

@@ -22,6 +22,7 @@ import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
 import { Money } from "@indisoftpro/ui/components/ui/money";
 import { Quantity } from "@indisoftpro/ui/components/ui/quantity";
+import { Switch } from "@indisoftpro/ui/components/ui/switch";
 import {
   Select,
   SelectItem,
@@ -86,10 +87,12 @@ export function StockScreen({
   view,
   canWrite,
   splitByGodown,
+  includeExcludedGodowns = false,
 }: {
   view: StockView;
   canWrite: boolean;
   splitByGodown: boolean;
+  includeExcludedGodowns?: boolean;
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -539,11 +542,19 @@ export function StockScreen({
 
   function handleTabChange(id: string) {
     setActiveTab(id);
+    const suffix = includeExcludedGodowns ? "&excluded=1" : "";
     if (id === "godowns") {
-      router.push("/stock?split=1");
+      router.push(`/stock?split=1${suffix}`);
     } else if (id === "overview") {
-      router.push("/stock?split=0");
+      router.push(`/stock?split=0${suffix}`);
     }
+  }
+
+  function handleExcludedToggle(checked: boolean) {
+    const params = new URLSearchParams();
+    params.set("split", splitByGodown || activeTab === "godowns" ? "1" : "0");
+    if (checked) params.set("excluded", "1");
+    router.push(`/stock?${params.toString()}`);
   }
 
   return (
@@ -580,7 +591,15 @@ export function StockScreen({
           </span>
         </div>
 
-        <div className="flex items-center gap-2 print:hidden">
+        <div className="flex flex-wrap items-center gap-2 print:hidden">
+          <label className="flex cursor-pointer items-center gap-2 px-2 text-xs text-muted-foreground">
+            <Switch
+              aria-label="Include excluded or quarantine godowns"
+              checked={includeExcludedGodowns}
+              onCheckedChange={handleExcludedToggle}
+            />
+            <span>Include quarantine / third-party</span>
+          </label>
           <Button
             type="button"
             size="sm"

@@ -5,12 +5,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTable, type ColumnDef } from "@tanstack/react-table";
 import { formatDate } from "@indisoftpro/i18n";
-import type {
-  BatchExpiryRow,
-  GodownRow,
-  StockCategoryRow,
-  StockGroupRow,
-  UnitRow,
+import {
+  resolveInheritedGroupDefaults,
+  type BatchExpiryRow,
+  type GodownRow,
+  type StockCategoryRow,
+  type StockGroupRow,
+  type UnitRow,
 } from "@indisoftpro/services/stock";
 import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
 import {
@@ -31,7 +32,9 @@ import {
 } from "@indisoftpro/ui/components/ui/dialog";
 import {
   EditIcon,
+  ListTreeIcon,
   PlusIcon,
+  TableIcon,
   TrashIcon,
   WarehouseIcon,
 } from "@indisoftpro/ui/components/ui/icons";
@@ -60,6 +63,12 @@ import {
   saveUnitAction,
 } from "@/app/(shell)/items/actions";
 import { GodownForm } from "@/components/masters/godown-form";
+import {
+  GodownHierarchyTree,
+  StockCategoryHierarchyTree,
+  StockGroupHierarchyTree,
+  type GodownDirectStockMap,
+} from "@/components/masters/hierarchy-tree-view";
 import { StockCategoryForm } from "@/components/masters/stock-category-form";
 import { StockGroupForm } from "@/components/masters/stock-group-form";
 import { StockUnitForm } from "@/components/masters/stock-unit-form";
@@ -77,6 +86,7 @@ export interface MastersWorkspaceProps {
   groups?: StockGroupRow[];
   categories?: StockCategoryRow[];
   godowns?: GodownRow[];
+  directStockByGodown?: GodownDirectStockMap;
   batches?: BatchExpiryRow[];
   asOf?: string;
 }
@@ -89,6 +99,7 @@ export function MastersWorkspace({
   groups = [],
   categories = [],
   godowns = [],
+  directStockByGodown = {},
   batches = [],
   asOf,
 }: MastersWorkspaceProps) {
@@ -96,6 +107,8 @@ export function MastersWorkspace({
   const hrefFor = useCompanyHref();
   const [pending, startTransition] = useTransition();
   const [search, setSearch] = useState("");
+  const [viewMode, setViewMode] = useState<"tree" | "table">("tree");
+  const [unitFilter, setUnitFilter] = useState<string>("all");
   const [batchFilter, setBatchFilter] = useState<string>("all");
   const [error, setError] = useState<string | null>(null);
   const [formOpen, setFormOpen] = useState(false);
@@ -153,14 +166,17 @@ export function MastersWorkspace({
 
   const filteredUnits = useMemo(
     () =>
-      units.filter(
-        (u) =>
+      units.filter((u) => {
+        if (unitFilter === "simple" && !u.isSimple) return false;
+        if (unitFilter === "compound" && u.isSimple) return false;
+        return (
           !query ||
           u.name.toLowerCase().includes(query) ||
           (u.symbol ?? "").toLowerCase().includes(query) ||
-          (u.uqc ?? "").toLowerCase().includes(query),
-      ),
-    [units, query],
+          (u.uqc ?? "").toLowerCase().includes(query)
+        );
+      }),
+    [units, query, unitFilter],
   );
 
   const filteredGroups = useMemo(
@@ -370,11 +386,52 @@ export function MastersWorkspace({
         id: "alias",
         accessorFn: (g) => g.alias ?? "",
         header: "Alias",
-        size: 140,
-        minSize: 100,
+        size: 120,
+        minSize: 90,
         cell: ({ row }) => (
           <span className="block truncate">{row.original.alias ?? "—"}</span>
         ),
+      },
+      {
+        id: "qtyRule",
+        accessorFn: (g) => (g.shouldQuantitiesBeAdded ? "Yes" : "No"),
+        header: "Qty added",
+        size: 110,
+        minSize: 95,
+        cell: ({ row }) =>
+          row.original.shouldQuantitiesBeAdded ? (
+            <Badge variant="success-light">Summed</Badge>
+          ) : (
+            <Badge variant="warning-light">Separate</Badge>
+          ),
+      },
+      {
+        id: "gstDefault",
+        accessorFn: (g) =>
+          resolveInheritedGroupDefaults(groups, g.id).gstRate ?? "",
+        header: "Default GST / HSN",
+        size: 165,
+        minSize: 130,
+        cell: ({ row }) => {
+          const resolved = resolveInheritedGroupDefaults(groups, row.original.id);
+          if (!resolved.gstRate && !resolved.hsnSac) {
+            return <span className="text-muted-foreground">—</span>;
+          }
+          return (
+            <div className="flex items-center gap-1.5">
+              {resolved.gstRate && (
+                <Badge variant="info-light" className="tabular-nums">
+                  {resolved.gstRate}%
+                </Badge>
+              )}
+              {resolved.hsnSac && (
+                <span className="text-xs text-muted-foreground tabular-nums">
+                  {resolved.hsnSac}
+                </span>
+              )}
+            </div>
+          );
+        },
       },
       {
         id: "items",
@@ -429,7 +486,7 @@ export function MastersWorkspace({
           ) : null,
       },
     ],
-    [canWrite, pending],
+    [canWrite, groups, pending],
   );
 
   const categoryColumns = useMemo<
@@ -532,55 +589,77 @@ export function MastersWorkspace({
         id: "name",
         accessorFn: (g) => g.name,
         header: "Godown / Warehouse",
-        size: 220,
-        minSize: 160,
+        size: 240,
+        minSize: 170,
         cell: ({ row }) => (
-          <span
-            className="block min-w-0 truncate font-medium text-foreground"
-            title={row.original.name}
-          >
-            {row.original.name}
+          <div className="flex min-w-0 items-center gap-2">
+            <span
+              className="min-w-0 truncate font-medium text-foreground"
+              title={row.original.name}
+            >
+              {row.original.name}
+            </span>
+            {row.original.isDefault && (
+              <Badge variant="success-light" className="shrink-0">
+                Default
+              </Badge>
+            )}
+            {!row.original.allowDirectStock && (
+              <Badge variant="info-light" className="shrink-0">
+                Container
+              </Badge>
+            )}
+          </div>
+        ),
+      },
+      {
+        id: "parent",
+        accessorFn: (g) => g.parentName ?? "",
+        header: "Parent",
+        size: 150,
+        minSize: 110,
+        cell: ({ row }) => (
+          <span className="block truncate text-muted-foreground">
+            {row.original.parentName ?? "Primary"}
           </span>
         ),
       },
       {
-        id: "code",
-        accessorFn: (g) => g.code ?? "",
-        header: "Code",
-        size: 110,
-        minSize: 80,
-        cell: ({ row }) => (
-          <span className="block truncate tabular-nums">
-            {row.original.code ?? "—"}
-          </span>
-        ),
+        id: "type",
+        accessorFn: (g) => g.godownType,
+        header: "Classification & Rules",
+        size: 210,
+        minSize: 160,
+        cell: ({ row }) => {
+          const g = row.original;
+          return (
+            <div className="flex flex-wrap items-center gap-1">
+              <Badge variant="outline">{g.godownType.replaceAll("_", " ")}</Badge>
+              {!g.includeInStockReports && (
+                <Badge variant="warning-light">Excluded</Badge>
+              )}
+              {!g.includeInAvailableStock && (
+                <Badge variant="warning-light">Not sellable</Badge>
+              )}
+            </div>
+          );
+        },
       },
       {
         id: "stateCode",
         accessorFn: (g) => g.stateCode ?? "",
-        header: "State code",
-        size: 110,
-        minSize: 90,
-        cell: ({ row }) =>
-          row.original.stateCode ? (
-            <Badge variant="outline">{row.original.stateCode}</Badge>
-          ) : (
-            <span>—</span>
-          ),
-      },
-      {
-        id: "address",
-        accessorFn: (g) => g.address ?? "",
-        header: "Address",
-        size: 240,
-        minSize: 160,
+        header: "State / City",
+        size: 140,
+        minSize: 100,
         cell: ({ row }) => (
-          <span
-            className="block min-w-0 truncate text-muted-foreground"
-            title={row.original.address ?? undefined}
-          >
-            {row.original.address ?? "—"}
-          </span>
+          <div className="flex items-center gap-1.5">
+            {row.original.stateCode ? (
+              <Badge variant="outline">{row.original.stateCode}</Badge>
+            ) : null}
+            <span className="truncate text-muted-foreground">
+              {row.original.city ?? (row.original.stateCode ? "" : "—")}
+            </span>
+          </div>
         ),
       },
       {
@@ -869,11 +948,60 @@ export function MastersWorkspace({
         />
       )}
 
-      <DataToolbar
-        search={search}
-        onSearchChange={setSearch}
-        searchPlaceholder={`Search ${metaByTab.title.toLowerCase()}...`}
-      />
+      {activeTab === "units" && (
+        <SavedViewTabs
+          value={unitFilter}
+          onValueChange={setUnitFilter}
+          storageKey="inventory-units"
+          tabs={[
+            { id: "all", label: "All units", count: units.length },
+            {
+              id: "simple",
+              label: "Simple units",
+              count: units.filter((u) => u.isSimple).length,
+            },
+            {
+              id: "compound",
+              label: "Compound units",
+              count: units.filter((u) => !u.isSimple).length,
+            },
+          ]}
+        />
+      )}
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          <DataToolbar
+            search={search}
+            onSearchChange={setSearch}
+            searchPlaceholder={`Search ${metaByTab.title.toLowerCase()}...`}
+          />
+        </div>
+        {(activeTab === "godowns" ||
+          activeTab === "groups" ||
+          activeTab === "categories") && (
+          <div className="flex items-center gap-1" role="group" aria-label="View mode">
+            <Button
+              type="button"
+              size="sm"
+              variant={viewMode === "tree" ? "secondary" : "tertiary"}
+              onClick={() => setViewMode("tree")}
+            >
+              <ListTreeIcon aria-hidden="true" className="size-3.5" />
+              Tree
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant={viewMode === "table" ? "secondary" : "tertiary"}
+              onClick={() => setViewMode("table")}
+            >
+              <TableIcon aria-hidden="true" className="size-3.5" />
+              Table
+            </Button>
+          </div>
+        )}
+      </div>
 
       {activeTab === "units" &&
         (filteredUnits.length === 0 ? (
@@ -909,7 +1037,22 @@ export function MastersWorkspace({
         ))}
 
       {activeTab === "groups" &&
-        (filteredGroups.length === 0 ? (
+        (viewMode === "tree" ? (
+          <StockGroupHierarchyTree
+            groups={groups}
+            canWrite={canWrite}
+            pending={pending}
+            query={search}
+            createLabel={metaByTab.cta}
+            onCreate={openCreate}
+            onEdit={(g) => {
+              setError(null);
+              setEditingGroup(g);
+              setFormOpen(true);
+            }}
+            onDelete={(g) => setDeleteTarget({ id: g.id, name: g.name })}
+          />
+        ) : filteredGroups.length === 0 ? (
           <EmptyState
             icon={WarehouseIcon}
             title="No stock groups found"
@@ -942,7 +1085,22 @@ export function MastersWorkspace({
         ))}
 
       {activeTab === "categories" &&
-        (filteredCategories.length === 0 ? (
+        (viewMode === "tree" ? (
+          <StockCategoryHierarchyTree
+            categories={categories}
+            canWrite={canWrite}
+            pending={pending}
+            query={search}
+            createLabel={metaByTab.cta}
+            onCreate={openCreate}
+            onEdit={(c) => {
+              setError(null);
+              setEditingCategory(c);
+              setFormOpen(true);
+            }}
+            onDelete={(c) => setDeleteTarget({ id: c.id, name: c.name })}
+          />
+        ) : filteredCategories.length === 0 ? (
           <EmptyState
             icon={WarehouseIcon}
             title="No categories found"
@@ -975,7 +1133,23 @@ export function MastersWorkspace({
         ))}
 
       {activeTab === "godowns" &&
-        (filteredGodowns.length === 0 ? (
+        (viewMode === "tree" ? (
+          <GodownHierarchyTree
+            godowns={godowns}
+            directStockByGodown={directStockByGodown}
+            canWrite={canWrite}
+            pending={pending}
+            query={search}
+            createLabel={metaByTab.cta}
+            onCreate={openCreate}
+            onEdit={(g) => {
+              setError(null);
+              setEditingGodown(g);
+              setFormOpen(true);
+            }}
+            onDelete={(g) => setDeleteTarget({ id: g.id, name: g.name })}
+          />
+        ) : filteredGodowns.length === 0 ? (
           <EmptyState
             icon={WarehouseIcon}
             title="No godowns found"
@@ -1052,6 +1226,7 @@ export function MastersWorkspace({
             {activeTab === "units" && (
               <StockUnitForm
                 initial={editingUnit}
+                units={units}
                 saving={pending}
                 serverError={error}
                 onCancel={() => setFormOpen(false)}
@@ -1065,9 +1240,12 @@ export function MastersWorkspace({
                         uqc: vals.uqc,
                         isSimple: vals.isSimple,
                         decimalPlaces: vals.decimalPlaces,
+                        baseUnitId: vals.baseUnitId,
+                        secondaryUnitId: vals.secondaryUnitId,
                         baseUnit: vals.baseUnit,
                         additionalUnit: vals.additionalUnit,
                         conversion: vals.conversion,
+                        isActive: vals.isActive,
                       },
                       editingUnit?.id,
                     );
@@ -1097,6 +1275,12 @@ export function MastersWorkspace({
                         name: vals.name,
                         parentId: vals.parentId,
                         alias: vals.alias,
+                        shouldQuantitiesBeAdded: vals.shouldQuantitiesBeAdded,
+                        defaultHsnSac: vals.defaultHsnSac,
+                        defaultGstTaxability: vals.defaultGstTaxability,
+                        defaultGstRate: vals.defaultGstRate,
+                        defaultValuationMethod: vals.defaultValuationMethod,
+                        isActive: vals.isActive,
                       },
                       editingGroup?.id,
                     );
@@ -1114,6 +1298,7 @@ export function MastersWorkspace({
             {activeTab === "categories" && (
               <StockCategoryForm
                 initial={editingCategory}
+                categories={categories}
                 saving={pending}
                 serverError={error}
                 onCancel={() => setFormOpen(false)}
@@ -1123,8 +1308,11 @@ export function MastersWorkspace({
                     const res = await saveStockCategoryAction(
                       {
                         name: vals.name,
+                        parentId: vals.parentId,
                         parentName: vals.parentName,
                         alias: vals.alias,
+                        description: vals.description,
+                        isActive: vals.isActive,
                       },
                       editingCategory?.id,
                     );
@@ -1142,6 +1330,7 @@ export function MastersWorkspace({
             {activeTab === "godowns" && (
               <GodownForm
                 initial={editingGodown}
+                godowns={godowns}
                 companyStateCode={companyStateCode}
                 saving={pending}
                 serverError={error}
@@ -1153,9 +1342,23 @@ export function MastersWorkspace({
                       {
                         name: vals.name,
                         code: vals.code,
+                        alias: vals.alias,
+                        parentId: vals.parentId,
                         parentName: vals.parentName,
+                        isDefault: vals.isDefault,
+                        godownType: vals.godownType,
+                        allowDirectStock: vals.allowDirectStock,
+                        includeInStockReports: vals.includeInStockReports,
+                        includeInAvailableStock: vals.includeInAvailableStock,
+                        rollupToParentReports: vals.rollupToParentReports,
+                        branchGstin: vals.branchGstin,
                         address: vals.address,
+                        city: vals.city,
                         stateCode: vals.stateCode,
+                        pincode: vals.pincode,
+                        managerName: vals.managerName,
+                        contactPhone: vals.contactPhone,
+                        isActive: vals.isActive,
                       },
                       editingGodown?.id,
                     );

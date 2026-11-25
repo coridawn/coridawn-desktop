@@ -77,6 +77,8 @@ export type ReportModel = {
   allocationMode?: "post_allocation" | "pre_allocation";
   costCentreId?: string | null;
   profitCentreId?: string | null;
+  hasGodownExclusionToggle?: boolean;
+  includeExcludedGodowns?: boolean;
   /** Set while the report depends on a lane that has not landed yet. */
   pending: string | null;
   csvName: string;
@@ -115,7 +117,16 @@ export type ReportParams = {
   alloc?: string;
   costCentreId?: string;
   profitCentreId?: string;
+  excluded?: string;
 };
+
+const STOCK_GODOWN_TOGGLE_IDS = new Set<string>([
+  "stock-summary",
+  "stock-by-godown",
+  "stock-aging",
+  "stock-movement-register",
+  "batch-expiry",
+]);
 
 const CPC_REPORT_IDS = new Set<string>([
   "cc-summary",
@@ -278,6 +289,7 @@ async function build(
   allowedGroupIds: Set<string> | null,
   ledgerHref: (id: string) => string,
   entryHref: (id: string) => string,
+  includeExcludedGodowns: boolean,
 ): Promise<{
   grids: ReportGrid[];
   stats: ReportStat[];
@@ -287,6 +299,7 @@ async function build(
   if (report === "stock-summary") {
     const values = await stock.listStockValues(scope, {
       asOf: scope.period.to,
+      includeExcludedGodowns,
     });
     const value = values.reduce(
       (sum, row) => sum.plus(row.value),
@@ -339,6 +352,7 @@ async function build(
     const levels = await stock.getLevels(scope, {
       asOf: scope.period.to,
       splitByGodown: true,
+      includeExcludedGodowns,
     });
     const totalVal = levels.reduce(
       (sum, row) => sum.plus(row.value),
@@ -394,6 +408,7 @@ async function build(
   if (report === "stock-aging") {
     const aging = await stock.listStockAging(scope, {
       asOf: scope.period.to,
+      includeExcludedGodowns,
     });
     const totalVal = aging.reduce(
       (sum, row) => sum.plus(row.totalValue),
@@ -453,6 +468,7 @@ async function build(
     const movements = await stock.listStockMovements(scope, {
       from: scope.period.from,
       to: scope.period.to,
+      includeExcludedGodowns,
     });
     const inVal = movements
       .filter((m) => m.direction === "in")
@@ -518,6 +534,7 @@ async function build(
   if (report === "batch-expiry") {
     const batches = await stock.listBatchExpirySummary(scope, {
       asOf: scope.period.to,
+      includeExcludedGodowns,
     });
     const totalVal = batches.reduce(
       (sum, row) => sum.plus(row.value),
@@ -1738,6 +1755,7 @@ export async function loadReport(
   const ledgerHref = (id: string) => `/reports/ledger?${suffix}&account=${id}`;
   const entryHref = (id: string) => `/vouchers/${id}`;
 
+  const includeExcludedGodowns = params.excluded === "1";
   const accountId = selectedLedgerId ?? "";
   const built = await build(
     params.report,
@@ -1749,6 +1767,7 @@ export async function loadReport(
     allowedGroupIds,
     ledgerHref,
     entryHref,
+    includeExcludedGodowns,
   );
 
   const stats = built.stats;
@@ -1765,6 +1784,7 @@ export async function loadReport(
         allowedGroupIds,
         ledgerHref,
         entryHref,
+        includeExcludedGodowns,
       );
       const before = earlier.total ?? new Decimal(0);
       const change = before.isZero()
@@ -1797,6 +1817,8 @@ export async function loadReport(
     notice: built.notice,
     hasAccountingView: ACCOUNTING_VIEWS.has(params.report),
     accountingView,
+    hasGodownExclusionToggle: STOCK_GODOWN_TOGGLE_IDS.has(params.report),
+    includeExcludedGodowns,
     pending: null,
     csvName: `${params.report}-${period.from}_${period.to}`,
     empty: rowsTotal === 0,

@@ -1,5 +1,6 @@
 "use server";
 
+import Decimal from "decimal.js";
 import {
   createStockMasters,
   createStockValuation,
@@ -16,6 +17,7 @@ import {
   type HsnContextHints,
   type HsnSuggestion,
 } from "@indisoftpro/services/stock";
+import type { GodownType } from "@indisoftpro/contracts";
 import {
   listGrns,
   listPurchaseOrders,
@@ -192,9 +194,12 @@ export async function saveUnitAction(
     uqc?: string | null;
     isSimple: boolean;
     decimalPlaces?: number;
+    baseUnitId?: string | null;
+    secondaryUnitId?: string | null;
     baseUnit?: string | null;
     additionalUnit?: string | null;
     conversion?: string | null;
+    isActive?: boolean;
   },
   unitId?: string,
 ): Promise<GateResult<UnitRow | null>> {
@@ -220,10 +225,25 @@ export async function deleteUnitAction(
 export async function saveGodownAction(
   input: {
     name: string;
+    parentId?: string | null;
     parentName?: string | null;
+    alias?: string | null;
     code?: string | null;
+    isDefault?: boolean;
+    isPrimary?: boolean;
+    godownType?: GodownType;
+    allowDirectStock?: boolean;
+    includeInStockReports?: boolean;
+    includeInAvailableStock?: boolean;
+    rollupToParentReports?: boolean;
+    branchGstin?: string | null;
     address?: string | null;
+    city?: string | null;
     stateCode?: string | null;
+    pincode?: string | null;
+    managerName?: string | null;
+    contactPhone?: string | null;
+    isActive?: boolean;
   },
   godownId?: string,
 ): Promise<GateResult<GodownRow>> {
@@ -249,6 +269,12 @@ export async function saveStockGroupAction(
     name: string;
     parentId?: string | null;
     alias?: string | null;
+    shouldQuantitiesBeAdded?: boolean;
+    defaultHsnSac?: string | null;
+    defaultGstTaxability?: string | null;
+    defaultGstRate?: string | null;
+    defaultValuationMethod?: string | null;
+    isActive?: boolean;
     defaultCostCentreId?: string | null;
     defaultProfitCentreId?: string | null;
   },
@@ -274,8 +300,11 @@ export async function deleteStockGroupAction(
 export async function saveStockCategoryAction(
   input: {
     name: string;
+    parentId?: string | null;
     parentName?: string | null;
     alias?: string | null;
+    description?: string | null;
+    isActive?: boolean;
   },
   categoryId?: string,
 ): Promise<GateResult<StockCategoryRow>> {
@@ -449,5 +478,37 @@ export async function duplicateItemAction(
       suppliers: original.suppliers?.map((s) => ({ ...s, id: undefined })),
     };
     return masters.createItem(scope, duplicateInput);
+  });
+}
+
+export async function getGodownStockSummaryAction(): Promise<
+  GateResult<Record<string, { qty: string; value: string }>>
+> {
+  const gate = await readGate();
+  return attempt(gate, "read godown stock summary", async (scope) => {
+    const levels = await valuation.getLevels(scope, {
+      asOf: scope.period.to,
+      splitByGodown: true,
+      includeExcludedGodowns: true,
+    });
+    const map = new Map<string, { qty: Decimal; value: Decimal }>();
+    for (const row of levels) {
+      if (!row.godownId) continue;
+      const existing = map.get(row.godownId) ?? {
+        qty: new Decimal(0),
+        value: new Decimal(0),
+      };
+      existing.qty = existing.qty.plus(row.quantity || "0");
+      existing.value = existing.value.plus(row.value || "0");
+      map.set(row.godownId, existing);
+    }
+    const out: Record<string, { qty: string; value: string }> = {};
+    for (const [id, v] of map) {
+      out[id] = {
+        qty: v.qty.toFixed(4),
+        value: v.value.toFixed(2),
+      };
+    }
+    return out;
   });
 }

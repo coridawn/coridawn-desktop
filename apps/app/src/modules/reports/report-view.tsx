@@ -659,6 +659,7 @@ export function ReportView({
         groupId: string | null;
         subgroups: boolean;
         alloc: "pre" | "post";
+        excluded: boolean;
       }
     >,
   ) => {
@@ -676,6 +677,7 @@ export function ReportView({
         model.allocationMode === "pre_allocation"
           ? ("pre" as const)
           : ("post" as const),
+      excluded: Boolean(model.includeExcludedGodowns),
       ...next,
     };
     const params = new URLSearchParams({
@@ -702,6 +704,9 @@ export function ReportView({
     }
     if (model.profitCentreId) {
       params.set("profitCentreId", model.profitCentreId);
+    }
+    if (model.hasGodownExclusionToggle && merged.excluded) {
+      params.set("excluded", "1");
     }
     router.replace(`${pathname}?${params.toString()}`);
   };
@@ -762,6 +767,18 @@ export function ReportView({
                   />
                   <Label className="text-muted-foreground text-xs">
                     Accounting view
+                  </Label>
+                </div>
+              )}
+              {model.hasGodownExclusionToggle && (
+                <div className="flex items-center gap-2">
+                  <Switch
+                    aria-label="Include excluded or quarantine godowns"
+                    checked={Boolean(model.includeExcludedGodowns)}
+                    onCheckedChange={(value) => push({ excluded: Boolean(value) })}
+                  />
+                  <Label className="text-muted-foreground text-xs">
+                    Include quarantine / third-party
                   </Label>
                 </div>
               )}

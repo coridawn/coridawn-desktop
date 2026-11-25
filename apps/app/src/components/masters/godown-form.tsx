@@ -1,31 +1,50 @@
 "use client";
 
 import * as React from "react";
+import {
+  GODOWN_TYPES,
+  GODOWN_TYPE_PRESETS,
+  type GodownType,
+} from "@indisoftpro/contracts";
 import type { GodownRow } from "@indisoftpro/services/stock";
 import {
   defaultGodownValues,
   godownFormSchema,
+  type GodownFormParsed,
   type GodownFormValues,
 } from "@indisoftpro/validation/masters";
 import { IndianStateCombobox } from "@/components/patterns/indian-state-combobox";
 import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
 import { Button } from "@indisoftpro/ui/components/ui/button";
+import { Card, CardPanel } from "@indisoftpro/ui/components/patterns";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
+import {
+  Select,
+  SelectItem,
+  SelectPopup,
+  SelectTrigger,
+  SelectValue,
+} from "@indisoftpro/ui/components/ui/select";
+import { Switch } from "@indisoftpro/ui/components/ui/switch";
 import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
 
 export interface GodownFormProps {
   initial?: GodownRow | null;
+  godowns?: GodownRow[];
   companyStateCode?: string | null;
   saving?: boolean;
   serverError?: string | null;
   submitLabel?: string;
-  onSubmit: (values: GodownFormValues) => Promise<void> | void;
+  onSubmit: (values: GodownFormParsed) => Promise<void> | void;
   onCancel?: () => void;
 }
 
+const NONE_VALUE = "__none__";
+
 export function GodownForm({
   initial,
+  godowns = [],
   companyStateCode,
   saving = false,
   serverError,
@@ -40,9 +59,24 @@ export function GodownForm({
           {
             name: initial.name,
             code: initial.code,
+            parentId: initial.parentId,
             parentName: initial.parentName,
+            alias: initial.alias,
+            isDefault: initial.isDefault,
+            isPrimary: initial.isPrimary,
+            godownType: initial.godownType,
+            allowDirectStock: initial.allowDirectStock,
+            includeInStockReports: initial.includeInStockReports,
+            includeInAvailableStock: initial.includeInAvailableStock,
+            rollupToParentReports: initial.rollupToParentReports,
+            branchGstin: initial.branchGstin ?? null,
             address: initial.address,
+            city: initial.city,
             stateCode: initial.stateCode ?? companyStateCode ?? null,
+            pincode: initial.pincode,
+            managerName: initial.managerName,
+            contactPhone: initial.contactPhone,
+            isActive: initial.isActive,
           },
         )
       : defaultGodownValues({ stateCode: companyStateCode }),
@@ -59,9 +93,24 @@ export function GodownForm({
             {
               name: initial.name,
               code: initial.code,
+              parentId: initial.parentId,
               parentName: initial.parentName,
+              alias: initial.alias,
+              isDefault: initial.isDefault,
+              isPrimary: initial.isPrimary,
+              godownType: initial.godownType,
+              allowDirectStock: initial.allowDirectStock,
+              includeInStockReports: initial.includeInStockReports,
+              includeInAvailableStock: initial.includeInAvailableStock,
+              rollupToParentReports: initial.rollupToParentReports,
+              branchGstin: initial.branchGstin ?? null,
               address: initial.address,
+              city: initial.city,
               stateCode: initial.stateCode ?? companyStateCode ?? null,
+              pincode: initial.pincode,
+              managerName: initial.managerName,
+              contactPhone: initial.contactPhone,
+              isActive: initial.isActive,
             },
           )
         : defaultGodownValues({ stateCode: companyStateCode }),
@@ -69,14 +118,49 @@ export function GodownForm({
     setFieldErrors({});
   }, [initial, companyStateCode]);
 
+  // Cycle-safe parent options: exclude self & any descendant whose hierarchyPath contains initial.id
+  const parentCandidates = React.useMemo(
+    () =>
+      godowns.filter((g) => {
+        if (!initial) return true;
+        if (g.id === initial.id) return false;
+        const segments = (g.hierarchyPath || "").split("/");
+        return !segments.includes(initial.id);
+      }),
+    [godowns, initial],
+  );
+
+  const selectedType = (values.godownType ?? "standard") as GodownType;
+  const activePreset = GODOWN_TYPE_PRESETS[selectedType];
+
+  const handleTypeChange = (nextType: GodownType) => {
+    const preset = GODOWN_TYPE_PRESETS[nextType];
+    setValues((prev) => ({
+      ...prev,
+      godownType: nextType,
+      allowDirectStock: preset.allowDirectStock,
+      includeInStockReports: preset.includeInStockReports,
+      includeInAvailableStock: preset.includeInAvailableStock,
+      rollupToParentReports: preset.rollupToParentReports,
+      isDefault: preset.allowDirectStock ? prev.isDefault : false,
+    }));
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const parsed = godownFormSchema.safeParse({
       ...values,
       code: values.code?.trim() || null,
+      parentId: values.parentId || null,
       parentName: values.parentName?.trim() || null,
+      alias: values.alias?.trim() || null,
+      branchGstin: values.branchGstin?.trim().toUpperCase() || null,
       address: values.address?.trim() || null,
+      city: values.city?.trim() || null,
       stateCode: values.stateCode?.trim() || null,
+      pincode: values.pincode?.trim() || null,
+      managerName: values.managerName?.trim() || null,
+      contactPhone: values.contactPhone?.trim() || null,
     });
     if (!parsed.success) {
       const next: Record<string, string> = {};
@@ -99,7 +183,7 @@ export function GodownForm({
         </Alert>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-2">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="godown-name">Godown name *</Label>
           <Input
@@ -115,7 +199,7 @@ export function GodownForm({
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="godown-code">Short code (optional)</Label>
+          <Label htmlFor="godown-code">Short code</Label>
           <Input
             id="godown-code"
             disabled={saving}
@@ -126,17 +210,200 @@ export function GodownForm({
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="godown-state">State / UT</Label>
+          <Label htmlFor="godown-parent">Parent godown</Label>
+          <Select
+            disabled={saving}
+            value={values.parentId ?? NONE_VALUE}
+            onValueChange={(val) => {
+              const nextId = !val || val === NONE_VALUE ? null : val;
+              const parentObj = parentCandidates.find((g) => g.id === nextId);
+              setValues({
+                ...values,
+                parentId: nextId,
+                parentName: parentObj?.name ?? null,
+              });
+            }}
+          >
+            <SelectTrigger id="godown-parent">
+              <SelectValue placeholder="Top-level (Primary)" />
+            </SelectTrigger>
+            <SelectPopup>
+              <SelectItem value={NONE_VALUE}>Top-level (Primary)</SelectItem>
+              {parentCandidates.map((g) => (
+                <SelectItem key={g.id} value={g.id}>
+                  {"— ".repeat(Math.max(0, (g.depth ?? 1) - 1))}
+                  {g.name}
+                </SelectItem>
+              ))}
+            </SelectPopup>
+          </Select>
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="godown-type">Godown classification</Label>
+          <Select
+            disabled={saving}
+            value={selectedType}
+            onValueChange={(val) => {
+              if (val) handleTypeChange(val as GodownType);
+            }}
+          >
+            <SelectTrigger id="godown-type">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectPopup>
+              {GODOWN_TYPES.map((t) => (
+                <SelectItem key={t} value={t}>
+                  {GODOWN_TYPE_PRESETS[t].label}
+                </SelectItem>
+              ))}
+            </SelectPopup>
+          </Select>
+        </div>
+      </div>
+
+      <Alert variant={selectedType === "standard" ? "info" : "warning"}>
+        <AlertDescription>{activePreset.description}</AlertDescription>
+      </Alert>
+
+      <Card>
+        <CardPanel className="flex flex-col gap-3">
+          <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            Reporting & Inventory Rules
+          </span>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-col gap-0.5">
+                <Label htmlFor="gd-direct" className="cursor-pointer">
+                  Allow direct stock
+                </Label>
+                <span className="text-xs text-muted-foreground">
+                  Off for pure container/grouping folders
+                </span>
+              </div>
+              <Switch
+                id="gd-direct"
+                disabled={saving || selectedType === "sub_godown_group"}
+                checked={Boolean(values.allowDirectStock)}
+                onCheckedChange={(checked) =>
+                  setValues({
+                    ...values,
+                    allowDirectStock: checked,
+                    isDefault: checked ? values.isDefault : false,
+                  })
+                }
+              />
+            </div>
+
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-col gap-0.5">
+                <Label htmlFor="gd-default" className="cursor-pointer">
+                  Default godown
+                </Label>
+                <span className="text-xs text-muted-foreground">
+                  Pre-selected on new invoices & GRNs
+                </span>
+              </div>
+              <Switch
+                id="gd-default"
+                disabled={saving || !values.allowDirectStock}
+                checked={Boolean(values.isDefault)}
+                onCheckedChange={(checked) =>
+                  setValues({ ...values, isDefault: checked })
+                }
+              />
+            </div>
+
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-col gap-0.5">
+                <Label htmlFor="gd-reports" className="cursor-pointer">
+                  Include in Stock Reports
+                </Label>
+                <span className="text-xs text-muted-foreground">
+                  Off for third-party stock held with us
+                </span>
+              </div>
+              <Switch
+                id="gd-reports"
+                disabled={saving}
+                checked={Boolean(values.includeInStockReports)}
+                onCheckedChange={(checked) =>
+                  setValues({ ...values, includeInStockReports: checked })
+                }
+              />
+            </div>
+
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-col gap-0.5">
+                <Label htmlFor="gd-available" className="cursor-pointer">
+                  Include in Sellable Stock
+                </Label>
+                <span className="text-xs text-muted-foreground">
+                  Off for damaged/quarantine & reorder checks
+                </span>
+              </div>
+              <Switch
+                id="gd-available"
+                disabled={saving}
+                checked={Boolean(values.includeInAvailableStock)}
+                onCheckedChange={(checked) =>
+                  setValues({ ...values, includeInAvailableStock: checked })
+                }
+              />
+            </div>
+
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-col gap-0.5">
+                <Label htmlFor="gd-rollup" className="cursor-pointer">
+                  Roll up to parent godown
+                </Label>
+                <span className="text-xs text-muted-foreground">
+                  Aggregate stock totals upward in hierarchy
+                </span>
+              </div>
+              <Switch
+                id="gd-rollup"
+                disabled={saving}
+                checked={Boolean(values.rollupToParentReports)}
+                onCheckedChange={(checked) =>
+                  setValues({ ...values, rollupToParentReports: checked })
+                }
+              />
+            </div>
+
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-col gap-0.5">
+                <Label htmlFor="gd-active" className="cursor-pointer">
+                  Active
+                </Label>
+                <span className="text-xs text-muted-foreground">
+                  Inactive godowns cannot post new movements
+                </span>
+              </div>
+              <Switch
+                id="gd-active"
+                disabled={saving}
+                checked={values.isActive ?? true}
+                onCheckedChange={(checked) =>
+                  setValues({ ...values, isActive: checked })
+                }
+              />
+            </div>
+          </div>
+        </CardPanel>
+      </Card>
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="godown-state">Dispatch State / UT</Label>
           <IndianStateCombobox
             id="godown-state"
             allowClear
             disabled={saving}
             value={values.stateCode ?? ""}
             onValueChange={(code) =>
-              setValues({
-                ...values,
-                stateCode: code || null,
-              })
+              setValues({ ...values, stateCode: code || null })
             }
             placeholder="Same as company"
           />
@@ -148,28 +415,90 @@ export function GodownForm({
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="godown-parent">Parent godown (optional)</Label>
+          <Label htmlFor="godown-gstin">Branch GSTIN (optional)</Label>
           <Input
-            id="godown-parent"
+            id="godown-gstin"
             disabled={saving}
-            value={values.parentName ?? ""}
+            maxLength={15}
+            value={values.branchGstin ?? ""}
             onChange={(e) =>
-              setValues({ ...values, parentName: e.target.value })
+              setValues({ ...values, branchGstin: e.target.value.toUpperCase() })
             }
-            placeholder="e.g. Primary"
+            placeholder="15-char GSTIN if separate branch"
+          />
+          {fieldErrors.branchGstin && (
+            <span className="text-xs text-destructive">
+              {fieldErrors.branchGstin}
+            </span>
+          )}
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="godown-city">City</Label>
+          <Input
+            id="godown-city"
+            disabled={saving}
+            value={values.city ?? ""}
+            onChange={(e) => setValues({ ...values, city: e.target.value })}
+            placeholder="e.g. Bhiwandi"
+          />
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="godown-pincode">PIN code (for E-Way Bill)</Label>
+          <Input
+            id="godown-pincode"
+            disabled={saving}
+            maxLength={6}
+            inputMode="numeric"
+            className="tabular-nums"
+            value={values.pincode ?? ""}
+            onChange={(e) => setValues({ ...values, pincode: e.target.value })}
+            placeholder="e.g. 421302"
+          />
+          {fieldErrors.pincode && (
+            <span className="text-xs text-destructive">
+              {fieldErrors.pincode}
+            </span>
+          )}
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="godown-manager">Manager / In-charge</Label>
+          <Input
+            id="godown-manager"
+            disabled={saving}
+            value={values.managerName ?? ""}
+            onChange={(e) =>
+              setValues({ ...values, managerName: e.target.value })
+            }
+            placeholder="Optional contact person"
+          />
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="godown-phone">Contact phone</Label>
+          <Input
+            id="godown-phone"
+            disabled={saving}
+            value={values.contactPhone ?? ""}
+            onChange={(e) =>
+              setValues({ ...values, contactPhone: e.target.value })
+            }
+            placeholder="Optional phone"
           />
         </div>
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="godown-address">Warehouse address</Label>
+        <Label htmlFor="godown-address">Warehouse street address</Label>
         <Textarea
           id="godown-address"
           disabled={saving}
           rows={2}
           value={values.address ?? ""}
           onChange={(e) => setValues({ ...values, address: e.target.value })}
-          placeholder="Plot, industrial area, city, PIN"
+          placeholder="Plot, industrial estate, landmark"
         />
       </div>
 

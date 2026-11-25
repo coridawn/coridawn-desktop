@@ -1,14 +1,21 @@
 "use client";
 
 import * as React from "react";
-import type { StockGroupRow } from "@indisoftpro/services/stock";
+import { VALUATION_METHODS } from "@indisoftpro/contracts";
+import {
+  resolveInheritedGroupDefaults,
+  type StockGroupRow,
+} from "@indisoftpro/services/stock";
 import {
   defaultStockGroupValues,
   stockGroupFormSchema,
+  type StockGroupFormParsed,
   type StockGroupFormValues,
 } from "@indisoftpro/validation/masters";
 import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
+import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
+import { Card, CardPanel } from "@indisoftpro/ui/components/patterns";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
 import {
@@ -18,6 +25,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@indisoftpro/ui/components/ui/select";
+import { Switch } from "@indisoftpro/ui/components/ui/switch";
 
 export interface StockGroupFormProps {
   initial?: StockGroupRow | null;
@@ -25,11 +33,12 @@ export interface StockGroupFormProps {
   saving?: boolean;
   serverError?: string | null;
   submitLabel?: string;
-  onSubmit: (values: StockGroupFormValues) => Promise<void> | void;
+  onSubmit: (values: StockGroupFormParsed) => Promise<void> | void;
   onCancel?: () => void;
 }
 
 const NONE_VALUE = "__none__";
+const INHERIT_VALUE = "__inherit__";
 
 export function StockGroupForm({
   initial,
@@ -47,6 +56,16 @@ export function StockGroupForm({
           parentId: initial.parentId,
           parentName: initial.parentName,
           alias: initial.alias,
+          shouldQuantitiesBeAdded: initial.shouldQuantitiesBeAdded,
+          defaultHsnSac: initial.defaultHsnSac,
+          defaultGstTaxability:
+            (initial.defaultGstTaxability as StockGroupFormValues["defaultGstTaxability"]) ??
+            null,
+          defaultGstRate: initial.defaultGstRate,
+          defaultValuationMethod:
+            (initial.defaultValuationMethod as StockGroupFormValues["defaultValuationMethod"]) ??
+            null,
+          isActive: initial.isActive,
         })
       : defaultStockGroupValues(),
   );
@@ -62,15 +81,37 @@ export function StockGroupForm({
             parentId: initial.parentId,
             parentName: initial.parentName,
             alias: initial.alias,
+            shouldQuantitiesBeAdded: initial.shouldQuantitiesBeAdded,
+            defaultHsnSac: initial.defaultHsnSac,
+            defaultGstTaxability:
+              (initial.defaultGstTaxability as StockGroupFormValues["defaultGstTaxability"]) ??
+              null,
+            defaultGstRate: initial.defaultGstRate,
+            defaultValuationMethod:
+              (initial.defaultValuationMethod as StockGroupFormValues["defaultValuationMethod"]) ??
+              null,
+            isActive: initial.isActive,
           })
         : defaultStockGroupValues(),
     );
     setFieldErrors({});
   }, [initial]);
 
+  // Exclude self & descendants to prevent cycles
   const parentCandidates = React.useMemo(
-    () => groups.filter((g) => !initial || g.id !== initial.id),
+    () =>
+      groups.filter((g) => {
+        if (!initial) return true;
+        if (g.id === initial.id) return false;
+        const segments = (g.hierarchyPath || "").split("/");
+        return !segments.includes(initial.id);
+      }),
     [groups, initial],
+  );
+
+  const inherited = React.useMemo(
+    () => resolveInheritedGroupDefaults(groups, values.parentId ?? null),
+    [groups, values.parentId],
   );
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -79,6 +120,8 @@ export function StockGroupForm({
       ...values,
       parentId: values.parentId || null,
       alias: values.alias?.trim() || null,
+      defaultHsnSac: values.defaultHsnSac?.trim() || null,
+      defaultGstRate: values.defaultGstRate?.trim() || null,
     });
     if (!parsed.success) {
       const next: Record<string, string> = {};
@@ -92,6 +135,14 @@ export function StockGroupForm({
     setFieldErrors({});
     await onSubmit(parsed.data);
   };
+
+  const effectiveHsn = values.defaultHsnSac?.trim() || inherited.hsnSac;
+  const effectiveTaxability =
+    values.defaultGstTaxability || inherited.gstTaxability;
+  const effectiveGstRate =
+    values.defaultGstRate?.trim() || inherited.gstRate;
+  const effectiveValuation =
+    values.defaultValuationMethod || inherited.valuationMethod;
 
   return (
     <form onSubmit={(e) => void handleSubmit(e)} className="flex flex-col gap-4">
@@ -115,7 +166,7 @@ export function StockGroupForm({
         )}
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-2">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="group-parent">Under parent group</Label>
           <Select
@@ -135,6 +186,7 @@ export function StockGroupForm({
               <SelectItem value={NONE_VALUE}>Primary (top-level)</SelectItem>
               {parentCandidates.map((g) => (
                 <SelectItem key={g.id} value={g.id}>
+                  {"— ".repeat(Math.max(0, (g.depth ?? 1) - 1))}
                   {g.name}
                 </SelectItem>
               ))}
@@ -153,6 +205,182 @@ export function StockGroupForm({
           />
         </div>
       </div>
+
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-col gap-0.5">
+          <Label htmlFor="group-add-qty" className="cursor-pointer">
+            Should quantities of items be added?
+          </Label>
+          <span className="text-xs text-muted-foreground">
+            Turn on when items in this group share comparable units (e.g., all in
+            PCS or KGS) so Stock Summary shows a group total quantity.
+          </span>
+        </div>
+        <Switch
+          id="group-add-qty"
+          disabled={saving}
+          checked={values.shouldQuantitiesBeAdded ?? true}
+          onCheckedChange={(checked) =>
+            setValues({ ...values, shouldQuantitiesBeAdded: checked })
+          }
+        />
+      </div>
+
+      <Card>
+        <CardPanel className="flex flex-col gap-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              GST & Valuation Defaults (Inherited by child items)
+            </span>
+            {inherited.sourceGroupName && (
+              <Badge variant="info-light">
+                Inherits from {inherited.sourceGroupName}
+              </Badge>
+            )}
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="group-hsn">Default HSN / SAC</Label>
+              <Input
+                id="group-hsn"
+                disabled={saving}
+                value={values.defaultHsnSac ?? ""}
+                onChange={(e) =>
+                  setValues({ ...values, defaultHsnSac: e.target.value })
+                }
+                placeholder={
+                  inherited.hsnSac
+                    ? `Inherited: ${inherited.hsnSac}`
+                    : "e.g. 8517 or 9983"
+                }
+              />
+              {fieldErrors.defaultHsnSac && (
+                <span className="text-xs text-destructive">
+                  {fieldErrors.defaultHsnSac}
+                </span>
+              )}
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="group-gst-rate">Default GST Rate (%)</Label>
+              <Select
+                disabled={saving}
+                value={values.defaultGstRate ?? INHERIT_VALUE}
+                onValueChange={(val) =>
+                  setValues({
+                    ...values,
+                    defaultGstRate: !val || val === INHERIT_VALUE ? null : val,
+                  })
+                }
+              >
+                <SelectTrigger id="group-gst-rate">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectPopup>
+                  <SelectItem value={INHERIT_VALUE}>
+                    {inherited.gstRate
+                      ? `Inherit (${inherited.gstRate}%)`
+                      : "Not set"}
+                  </SelectItem>
+                  {["0", "0.25", "3", "5", "12", "18", "28"].map((r) => (
+                    <SelectItem key={r} value={r}>
+                      {r}%
+                    </SelectItem>
+                  ))}
+                </SelectPopup>
+              </Select>
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="group-taxability">Default Taxability</Label>
+              <Select
+                disabled={saving}
+                value={values.defaultGstTaxability ?? INHERIT_VALUE}
+                onValueChange={(val) =>
+                  setValues({
+                    ...values,
+                    defaultGstTaxability:
+                      !val || val === INHERIT_VALUE
+                        ? null
+                        : (val as StockGroupFormValues["defaultGstTaxability"]),
+                  })
+                }
+              >
+                <SelectTrigger id="group-taxability">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectPopup>
+                  <SelectItem value={INHERIT_VALUE}>
+                    {inherited.gstTaxability
+                      ? `Inherit (${inherited.gstTaxability})`
+                      : "Not set"}
+                  </SelectItem>
+                  <SelectItem value="taxable">Taxable</SelectItem>
+                  <SelectItem value="exempt">Exempt</SelectItem>
+                  <SelectItem value="nil_rated">Nil-Rated</SelectItem>
+                  <SelectItem value="non_gst">Non-GST</SelectItem>
+                </SelectPopup>
+              </Select>
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="group-valuation">Default Valuation Method</Label>
+              <Select
+                disabled={saving}
+                value={values.defaultValuationMethod ?? INHERIT_VALUE}
+                onValueChange={(val) =>
+                  setValues({
+                    ...values,
+                    defaultValuationMethod:
+                      !val || val === INHERIT_VALUE
+                        ? null
+                        : (val as StockGroupFormValues["defaultValuationMethod"]),
+                  })
+                }
+              >
+                <SelectTrigger id="group-valuation">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectPopup>
+                  <SelectItem value={INHERIT_VALUE}>
+                    {inherited.valuationMethod
+                      ? `Inherit (${inherited.valuationMethod})`
+                      : "Company default (Weighted Avg)"}
+                  </SelectItem>
+                  {VALUATION_METHODS.map((m) => (
+                    <SelectItem key={m} value={m}>
+                      {m === "weighted_average"
+                        ? "Weighted Average"
+                        : m === "fifo"
+                          ? "FIFO"
+                          : m === "lifo"
+                            ? "LIFO"
+                            : "Standard Cost"}
+                    </SelectItem>
+                  ))}
+                </SelectPopup>
+              </Select>
+            </div>
+          </div>
+
+          {(effectiveHsn || effectiveGstRate || effectiveTaxability || effectiveValuation) && (
+            <div className="flex flex-wrap items-center gap-2 pt-1 text-xs text-muted-foreground">
+              <span>Effective defaults for items in this group:</span>
+              {effectiveHsn && <Badge variant="outline">HSN {effectiveHsn}</Badge>}
+              {effectiveGstRate && (
+                <Badge variant="info-light">{effectiveGstRate}% GST</Badge>
+              )}
+              {effectiveTaxability && (
+                <Badge variant="secondary">{effectiveTaxability}</Badge>
+              )}
+              {effectiveValuation && (
+                <Badge variant="outline">{effectiveValuation}</Badge>
+              )}
+            </div>
+          )}
+        </CardPanel>
+      </Card>
 
       <div className="flex justify-end gap-2 pt-2">
         {onCancel && (

@@ -14,10 +14,11 @@ export const metadata: Metadata = {
 export default async function StockPage({
   searchParams,
 }: {
-  searchParams: Promise<{ split?: string; tab?: string }>;
+  searchParams: Promise<{ split?: string; tab?: string; excluded?: string }>;
 }) {
-  const { split } = await searchParams;
+  const { split, excluded } = await searchParams;
   const splitByGodown = split === "1";
+  const includeExcludedGodowns = excluded === "1";
   const header = (
     <SceneHeader
       description="What you hold in each godown, what it is worth, and whether stock accounts agree."
@@ -38,7 +39,7 @@ export default async function StockPage({
     );
   }
 
-  const result = await getStockViewAction(splitByGodown);
+  const result = await getStockViewAction(splitByGodown, includeExcludedGodowns);
   if (!result.ok) {
     return (
       <main className="flex flex-col gap-6 px-6 py-4">
@@ -58,6 +59,7 @@ export default async function StockPage({
       <StockScreen
         canWrite={resolution.tenant.role !== "viewer"}
         splitByGodown={splitByGodown}
+        includeExcludedGodowns={includeExcludedGodowns}
         view={result.data}
       />
     </main>

@@ -59,6 +59,7 @@ export default async function ReportPage({
     alloc: first(query.alloc),
     costCentreId: first(query.costCentreId),
     profitCentreId: first(query.profitCentreId),
+    excluded: first(query.excluded),
   });
 
   if (!load.ok) {
