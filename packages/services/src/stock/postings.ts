@@ -347,6 +347,42 @@ async function insertMovement(
   return inserted.length > 0;
 }
 
+async function assertGodownAllowsDirectPostingInTx(
+  tx: Tx,
+  companyId: string,
+  godownId: string | null | undefined,
+): Promise<void> {
+  if (!godownId) return;
+  const rows = await tx.execute<{
+    id: string;
+    name: string;
+    allow_direct_stock: boolean;
+    is_active: boolean;
+  }>(sql`
+    SELECT id::text, name,
+           COALESCE(allow_direct_stock, true) AS allow_direct_stock,
+           COALESCE(is_active, true) AS is_active
+    FROM godown
+    WHERE company_id = ${companyId}::uuid
+      AND id = ${godownId}::uuid
+    LIMIT 1
+  `);
+  const gd = rows[0];
+  if (!gd) {
+    throw new Error("Selected godown does not belong to this company.");
+  }
+  if (!gd.is_active) {
+    throw new Error(
+      `Godown "${gd.name}" is inactive/archived and cannot accept stock movements.`,
+    );
+  }
+  if (!gd.allow_direct_stock) {
+    throw new Error(
+      `Godown "${gd.name}" is a container/grouping godown (allow_direct_stock = false). Select a child sub-godown instead.`,
+    );
+  }
+}
+
 async function resolveBestOutboundGodownId(
   tx: Tx,
   companyId: string,
@@ -362,10 +398,14 @@ async function resolveBestOutboundGodownId(
     SELECT m.godown_id::text,
            SUM(CASE WHEN m.direction = 'in' THEN m.quantity ELSE -m.quantity END)::text AS net_qty
     FROM stock_movement m
+    JOIN godown g ON g.id = m.godown_id AND g.company_id = m.company_id
     WHERE m.company_id = ${companyId}::uuid
       AND m.stock_item_id = ${stockItemId}::uuid
       AND m.occurred_on <= ${occurredOn}
       AND m.godown_id IS NOT NULL
+      AND COALESCE(g.allow_direct_stock, true) = true
+      AND COALESCE(g.is_active, true) = true
+      AND COALESCE(g.include_in_available_stock, true) = true
     GROUP BY m.godown_id
     HAVING SUM(CASE WHEN m.direction = 'in' THEN m.quantity ELSE -m.quantity END) > 0
     ORDER BY SUM(CASE WHEN m.direction = 'in' THEN m.quantity ELSE -m.quantity END) DESC
@@ -376,7 +416,11 @@ async function resolveBestOutboundGodownId(
   const mainGodowns = await tx.execute<{ id: string }>(sql`
     SELECT id::text FROM godown
     WHERE company_id = ${companyId}::uuid
-    ORDER BY CASE WHEN lower(name) LIKE '%main%' THEN 0 ELSE 1 END, created_at ASC
+      AND COALESCE(allow_direct_stock, true) = true
+      AND COALESCE(is_active, true) = true
+    ORDER BY COALESCE(is_default, false) DESC,
+             CASE WHEN lower(name) LIKE '%main%' THEN 0 ELSE 1 END,
+             created_at ASC
     LIMIT 1
   `);
   return mainGodowns[0]?.id ?? null;
@@ -850,6 +894,11 @@ export async function recordStockMovementInTx(
       movement.godownId,
       movement.date,
     );
+    await assertGodownAllowsDirectPostingInTx(
+      tx,
+      scope.companyId,
+      effectiveGodownId,
+    );
     const { rate, quantity: available, totalValue, allowNegativeStock } =
       await issueRate(
         tx,
@@ -905,6 +954,11 @@ export async function recordStockMovementInTx(
     return;
   }
 
+  await assertGodownAllowsDirectPostingInTx(
+    tx,
+    scope.companyId,
+    movement.godownId,
+  );
   const value = money(new Decimal(movement.amount));
   const rate = quantity.isZero()
     ? new Decimal(0)
@@ -1147,20 +1201,44 @@ export async function resolveCompanyGodownPolicy(
   companyId: string,
 ): Promise<{
   isMultiGodown: boolean;
-  godowns: Array<{ id: string; name: string }>;
+  godowns: Array<{
+    id: string;
+    name: string;
+    allowDirectStock: boolean;
+    isActive: boolean;
+    isDefault: boolean;
+  }>;
 }> {
   const [coRows, gdRows] = await Promise.all([
     tx.execute<{ multi_godown_enabled: boolean }>(sql`
       SELECT multi_godown_enabled FROM company WHERE id = ${companyId}::uuid LIMIT 1
     `),
-    tx.execute<{ id: string; name: string }>(sql`
-      SELECT id::text, name FROM godown WHERE company_id = ${companyId}::uuid ORDER BY created_at ASC, name ASC
+    tx.execute<{
+      id: string;
+      name: string;
+      allow_direct_stock: boolean;
+      is_active: boolean;
+      is_default: boolean;
+    }>(sql`
+      SELECT id::text, name,
+             COALESCE(allow_direct_stock, true) AS allow_direct_stock,
+             COALESCE(is_active, true) AS is_active,
+             COALESCE(is_default, false) AS is_default
+      FROM godown
+      WHERE company_id = ${companyId}::uuid
+      ORDER BY COALESCE(is_default, false) DESC, created_at ASC, name ASC
     `),
   ]);
   const flag = Boolean(coRows[0]?.multi_godown_enabled);
   return {
     isMultiGodown: flag || gdRows.length > 1,
-    godowns: gdRows,
+    godowns: gdRows.map((g) => ({
+      id: g.id,
+      name: g.name,
+      allowDirectStock: g.allow_direct_stock,
+      isActive: g.is_active,
+      isDefault: g.is_default,
+    })),
   };
 }
 
@@ -1227,8 +1305,24 @@ export async function syncOpeningStockByGodown(
         if (!validGodownIds.has(resolvedGodownId)) {
           throw new Error("Selected godown does not belong to this company.");
         }
-      } else if (!resolvedGodownId && policy.godowns.length === 1) {
-        resolvedGodownId = policy.godowns[0]!.id;
+        await assertGodownAllowsDirectPostingInTx(
+          tx,
+          scope.companyId,
+          resolvedGodownId,
+        );
+      } else if (resolvedGodownId) {
+        await assertGodownAllowsDirectPostingInTx(
+          tx,
+          scope.companyId,
+          resolvedGodownId,
+        );
+      } else if (policy.godowns.length > 0) {
+        const defaultDirect = policy.godowns.find(
+          (g) => g.isActive && g.allowDirectStock,
+        );
+        if (defaultDirect) {
+          resolvedGodownId = defaultDirect.id;
+        }
       }
 
       const key = resolvedGodownId ?? "__primary__";
@@ -1475,6 +1569,16 @@ export async function transferStock(
     throw new Error("Pick two different godowns.");
   }
   return withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
+    await assertGodownAllowsDirectPostingInTx(
+      tx,
+      scope.companyId,
+      input.fromGodownId,
+    );
+    await assertGodownAllowsDirectPostingInTx(
+      tx,
+      scope.companyId,
+      input.toGodownId,
+    );
     const { rate, quantity: available } = await issueRate(
       tx,
       scope.companyId,
@@ -1544,6 +1648,11 @@ export async function postStockCount(
 ): Promise<{ booked: Quantity; difference: Quantity; postedValue: Money }> {
   const counted = new Decimal(input.countedQuantity);
   return withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
+    await assertGodownAllowsDirectPostingInTx(
+      tx,
+      scope.companyId,
+      input.godownId,
+    );
     const level = await levelAtInTx(
       tx,
       scope.companyId,

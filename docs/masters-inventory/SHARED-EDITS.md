@@ -42,4 +42,7 @@ Command: `git diff --name-only main...feat/gamification` (70 files total on `fea
 
 | # | File | Phase | Change Summary | Risk |
 | :--- | :--- | :---: | :--- | :--- |
-| — | *(None yet — Phase 0 is documentation-only under `docs/masters-inventory/`)* | P0 | — | — |
+| 1 | `packages/contracts/src/index.ts` | P1 | Append `export * from "./masters-hierarchy";` (+1 line) | Low |
+| 2 | `packages/db/src/index.ts` | P1 | No extra export needed (kept `uqc` in `@indisoftpro/contracts`) | None |
+| 3 | `packages/db/src/schema/inventory.ts` | P1 | Additive hierarchy/tax columns + `itemTaxSlab` table | None (gamify untouched) |
+| 4 | `packages/services/src/transactions/document-engine.ts` | P1 | Additive `cessPerUnitPaise` + `rateSlabs` support | None (gamify untouched) |

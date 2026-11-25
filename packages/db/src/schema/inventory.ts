@@ -30,7 +30,10 @@ export const unit = pgTable("unit", {
   decimalPlaces: integer("decimal_places").notNull().default(0),
   baseUnit: text("base_unit"),
   additionalUnit: text("additional_unit"),
+  baseUnitId: uuid("base_unit_id"),
+  secondaryUnitId: uuid("secondary_unit_id"),
   conversion: numeric("conversion", { precision: 18, scale: 6 }),
+  isActive: boolean("is_active").notNull().default(true),
   tallyGuid: text("tally_guid"),
   importJobId: uuid("import_job_id"),
   seedSource: text("seed_source"), // 'product_default' for seeded units; null for user/imported units
@@ -46,9 +49,19 @@ export const stockGroup = pgTable("stock_group", {
   name: text("name").notNull(),
   parentId: uuid("parent_id"),
   parentName: text("parent_name"),
+  hierarchyPath: text("hierarchy_path").notNull().default(""),
+  depth: integer("depth").notNull().default(1),
   alias: text("alias"),
   tallyGuid: text("tally_guid"),
   isPrimary: boolean("is_primary").notNull().default(false),
+  shouldQuantitiesBeAdded: boolean("should_quantities_be_added")
+    .notNull()
+    .default(true),
+  defaultHsnSac: text("default_hsn_sac"),
+  defaultGstTaxability: text("default_gst_taxability"),
+  defaultGstRate: numeric("default_gst_rate", { precision: 5, scale: 2 }),
+  defaultValuationMethod: text("default_valuation_method"),
+  isActive: boolean("is_active").notNull().default(true),
   defaultCostCentreId: uuid("default_cost_centre_id"),
   defaultProfitCentreId: uuid("default_profit_centre_id"),
   importJobId: uuid("import_job_id"),
@@ -62,8 +75,13 @@ export const stockCategory = pgTable("stock_category", {
     .notNull()
     .references(() => company.id, { onDelete: "cascade" }),
   name: text("name").notNull(),
+  parentId: uuid("parent_id"),
   parentName: text("parent_name"),
+  hierarchyPath: text("hierarchy_path").notNull().default(""),
+  depth: integer("depth").notNull().default(1),
+  description: text("description"),
   alias: text("alias"),
+  isActive: boolean("is_active").notNull().default(true),
   tallyGuid: text("tally_guid"),
   importJobId: uuid("import_job_id"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
@@ -77,8 +95,31 @@ export const godown = pgTable("godown", {
     .references(() => company.id, { onDelete: "cascade" }),
   name: text("name").notNull(),
   code: text("code"),
+  parentId: uuid("parent_id"),
+  hierarchyPath: text("hierarchy_path").notNull().default(""),
+  depth: integer("depth").notNull().default(1),
+  isDefault: boolean("is_default").notNull().default(false),
+  isPrimary: boolean("is_primary").notNull().default(false),
+  godownType: text("godown_type").notNull().default("standard"),
+  allowDirectStock: boolean("allow_direct_stock").notNull().default(true),
+  includeInStockReports: boolean("include_in_stock_reports")
+    .notNull()
+    .default(true),
+  includeInAvailableStock: boolean("include_in_available_stock")
+    .notNull()
+    .default(true),
+  rollupToParentReports: boolean("rollup_to_parent_reports")
+    .notNull()
+    .default(true),
+  branchGstinId: uuid("branch_gstin_id"),
+  branchGstin: text("branch_gstin"),
   address: text("address"),
+  city: text("city"),
   stateCode: text("state_code"),
+  pincode: text("pincode"),
+  managerName: text("manager_name"),
+  contactPhone: text("contact_phone"),
+  isActive: boolean("is_active").notNull().default(true),
   parentName: text("parent_name"),
   alias: text("alias"),
   tallyGuid: text("tally_guid"),
@@ -95,21 +136,36 @@ export const stockItem = pgTable("stock_item", {
     .notNull()
     .references(() => company.id, { onDelete: "cascade" }),
   name: text("name").notNull(),
+  sku: text("sku"),
   alias: text("alias"),
   description: text("description"),
   stockGroupId: uuid("stock_group_id").references(() => stockGroup.id),
   stockGroupName: text("stock_group_name"),
   stockCategoryId: uuid("stock_category_id").references(() => stockCategory.id),
   stockCategoryName: text("stock_category_name"),
+  defaultGodownId: uuid("default_godown_id").references(() => godown.id),
   unitId: uuid("unit_id").references(() => unit.id),
   baseUnit: text("base_unit"),
   altUnit: text("alt_unit"),
+  alternateUnitId: uuid("alternate_unit_id").references(() => unit.id),
   altConversion: numeric("alt_conversion", { precision: 18, scale: 6 }),
+  altUnitNumerator: numeric("alt_unit_numerator", { precision: 18, scale: 6 }),
+  altUnitDenominator: numeric("alt_unit_denominator", {
+    precision: 18,
+    scale: 6,
+  }),
   hsnSac: text("hsn_sac"),
+  hsnDescription: text("hsn_description"),
+  taxCalculationType: text("tax_calculation_type")
+    .notNull()
+    .default("on_value"),
   gstRate: numeric("gst_rate", { precision: 5, scale: 2 }),
   gstSupplyType: text("gst_supply_type"),
   mrp: numeric("mrp", { precision: 18, scale: 2 }),
   reorderLevel: numeric("reorder_level", { precision: 18, scale: 4 }),
+  reorderQty: numeric("reorder_qty", { precision: 18, scale: 4 }),
+  minStockLevel: numeric("min_stock_level", { precision: 18, scale: 4 }),
+  maxStockLevel: numeric("max_stock_level", { precision: 18, scale: 4 }),
   minimumOrderQty: numeric("minimum_order_qty", { precision: 18, scale: 4 }),
   openingQuantity: numeric("opening_quantity", { precision: 18, scale: 4 })
     .notNull()
@@ -121,6 +177,7 @@ export const stockItem = pgTable("stock_item", {
     .notNull()
     .default("0.00"),
   isBatchWise: boolean("is_batch_wise").notNull().default(false),
+  trackExpiry: boolean("track_expiry").notNull().default(false),
   isSerialWise: boolean("is_serial_wise").notNull().default(false),
   isActive: boolean("is_active").notNull().default(true),
   standardCost: numeric("standard_cost", { precision: 18, scale: 2 }),
@@ -129,6 +186,9 @@ export const stockItem = pgTable("stock_item", {
     scale: 2,
   }),
   taxInclusive: boolean("tax_inclusive").notNull().default(false),
+  isTaxInclusivePurchase: boolean("is_tax_inclusive_purchase")
+    .notNull()
+    .default(false),
   isNonGst: boolean("is_non_gst").notNull().default(false),
   isNilRated: boolean("is_nil_rated").notNull().default(false),
   isExempt: boolean("is_exempt").notNull().default(false),
@@ -137,6 +197,10 @@ export const stockItem = pgTable("stock_item", {
   cessRate: numeric("cess_rate", { precision: 5, scale: 2 })
     .notNull()
     .default("0.00"),
+  cessPerUnitPaise: bigint("cess_per_unit_paise", { mode: "number" })
+    .notNull()
+    .default(0),
+  taxEffectiveFrom: date("tax_effective_from"),
   status: text("status").notNull().default("active"),
   itemType: text("item_type").notNull().default("stock"),
   vendor: text("vendor"),
@@ -579,6 +643,38 @@ export const itemSupplier = pgTable(
   },
   (table) => [
     index("item_supplier_company_stock_idx").on(
+      table.companyId,
+      table.stockItemId,
+    ),
+  ],
+);
+
+/** Value/rate-slab GST schedule for items priced on MRP or unit rate slabs. */
+export const itemTaxSlab = pgTable(
+  "item_tax_slab",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => company.id, { onDelete: "cascade" }),
+    stockItemId: uuid("stock_item_id")
+      .notNull()
+      .references(() => stockItem.id, { onDelete: "cascade" }),
+    minRatePaise: bigint("min_rate_paise", { mode: "number" })
+      .notNull()
+      .default(0),
+    maxRatePaise: bigint("max_rate_paise", { mode: "number" }),
+    gstRate: numeric("gst_rate", { precision: 5, scale: 2 })
+      .notNull()
+      .default("0.00"),
+    cessRate: numeric("cess_rate", { precision: 5, scale: 2 })
+      .notNull()
+      .default("0.00"),
+    effectiveFrom: date("effective_from"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (table) => [
+    index("idx_item_tax_slab_company_item").on(
       table.companyId,
       table.stockItemId,
     ),

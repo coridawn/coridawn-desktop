@@ -2,7 +2,9 @@ import Decimal from "decimal.js";
 import type {
   GstRegistrationType,
   GstSupplyType,
+  ItemTaxSlabInput,
 } from "@indisoftpro/contracts";
+import { resolveRateSlabForUnitPrice } from "../stock/hierarchy";
 
 // Configure Decimal.js precision and half-up rounding
 Decimal.set({ precision: 28, rounding: Decimal.ROUND_HALF_UP });
@@ -20,6 +22,9 @@ export interface DocumentComputeLineInput {
   taxRateId?: string | null;
   taxRatePct?: string | number;
   cessRatePct?: string | number;
+  cessPerUnitPaise?: number;
+  taxCalculationType?: "on_value" | "on_item_rate_slab";
+  rateSlabs?: ItemTaxSlabInput[];
   taxRateLabel?: string;
   isTaxInclusive?: boolean;
   accountId?: string;
@@ -299,6 +304,7 @@ export function computeDocument(
     netBeforeDocDisc: Decimal;
     taxRatePct: Decimal;
     cessRatePct: Decimal;
+    cessPerUnitRupees: Decimal;
     taxRateLabel: string;
     isTaxInclusive: boolean;
   }
@@ -328,30 +334,52 @@ export function computeDocument(
 
     const netBeforeDocDisc = gross.minus(lineDiscount);
 
-    // Resolve tax rate
+    // Resolve tax rate (supports rate-slab GST when configured)
     let taxRatePct = new Decimal(0);
     let taxRateLabel = "0% (Nil)";
+    let slabCessPct: Decimal | null = null;
 
-    if (line.taxRatePct !== undefined && line.taxRatePct !== "") {
-      taxRatePct = toD(line.taxRatePct);
-      taxRateLabel = taxRatePct.isZero()
-        ? "0% (Nil)"
-        : `${fmt(taxRatePct, 0)}% GST`;
-    } else if (line.taxRateId && input.availableTaxRates) {
-      const found = input.availableTaxRates.find(
-        (t) => t.id === line.taxRateId,
+    if (
+      line.taxCalculationType === "on_item_rate_slab" &&
+      line.rateSlabs &&
+      line.rateSlabs.length > 0
+    ) {
+      const unitRatePaise = Math.round(rate.times(100).toNumber());
+      const matchedSlab = resolveRateSlabForUnitPrice(
+        line.rateSlabs,
+        unitRatePaise,
       );
-      if (found) {
-        taxRatePct = toD(found.rate);
-        taxRateLabel =
-          found.label ||
-          (taxRatePct.isZero() ? "0% (Nil)" : `${fmt(taxRatePct, 0)}% GST`);
+      if (matchedSlab) {
+        taxRatePct = toD(matchedSlab.gstRate);
+        slabCessPct = toD(matchedSlab.cessRate);
+        taxRateLabel = taxRatePct.isZero()
+          ? "0% (Slab)"
+          : `${fmt(taxRatePct, 0)}% GST (Slab)`;
       }
-    } else if (line.taxRateLabel) {
-      taxRateLabel = line.taxRateLabel;
-      const numMatch = line.taxRateLabel.match(/(\d+(\.\d+)?)/);
-      if (numMatch && numMatch[1]) {
-        taxRatePct = toD(numMatch[1]);
+    }
+
+    if (slabCessPct === null) {
+      if (line.taxRatePct !== undefined && line.taxRatePct !== "") {
+        taxRatePct = toD(line.taxRatePct);
+        taxRateLabel = taxRatePct.isZero()
+          ? "0% (Nil)"
+          : `${fmt(taxRatePct, 0)}% GST`;
+      } else if (line.taxRateId && input.availableTaxRates) {
+        const found = input.availableTaxRates.find(
+          (t) => t.id === line.taxRateId,
+        );
+        if (found) {
+          taxRatePct = toD(found.rate);
+          taxRateLabel =
+            found.label ||
+            (taxRatePct.isZero() ? "0% (Nil)" : `${fmt(taxRatePct, 0)}% GST`);
+        }
+      } else if (line.taxRateLabel) {
+        taxRateLabel = line.taxRateLabel;
+        const numMatch = line.taxRateLabel.match(/(\d+(\.\d+)?)/);
+        if (numMatch && numMatch[1]) {
+          taxRatePct = toD(numMatch[1]);
+        }
       }
     }
 
@@ -365,7 +393,11 @@ export function computeDocument(
     const effCessPct =
       taxDisabledByReg || isZeroRatedLut
         ? new Decimal(0)
-        : toD(line.cessRatePct ?? 0);
+        : (slabCessPct ?? toD(line.cessRatePct ?? 0));
+    const effCessPerUnit =
+      taxDisabledByReg || isZeroRatedLut
+        ? new Decimal(0)
+        : new Decimal(line.cessPerUnitPaise ?? 0).dividedBy(100);
 
     sumGross = sumGross.plus(gross);
     sumNetBeforeDocDisc = sumNetBeforeDocDisc.plus(netBeforeDocDisc);
@@ -379,6 +411,7 @@ export function computeDocument(
       netBeforeDocDisc,
       taxRatePct: effRatePct,
       cessRatePct: effCessPct,
+      cessPerUnitRupees: effCessPerUnit,
       taxRateLabel:
         effRatePct.isZero() && !taxRatePct.isZero()
           ? "0% (Bill of Supply / LUT)"
@@ -432,13 +465,23 @@ export function computeDocument(
 
     const netAfterAllDisc = item.netBeforeDocDisc.minus(allocatedDocDisc);
 
-    // Tax calculation
-    let taxable = netAfterAllDisc;
+    // Tax calculation (supports ad-valorem Cess % + specific Cess per unit)
+    const perUnitCess = item.cessPerUnitRupees.gt(0)
+      ? item.qty
+          .times(item.cessPerUnitRupees)
+          .toDecimalPlaces(2, Decimal.ROUND_HALF_UP)
+      : new Decimal(0);
+    const netExPerUnitCess =
+      item.isTaxInclusive && perUnitCess.gt(0)
+        ? Decimal.max(0, netAfterAllDisc.minus(perUnitCess))
+        : netAfterAllDisc;
+
+    let taxable = netExPerUnitCess;
     const totalLinePct = item.taxRatePct.plus(item.cessRatePct);
     if (item.isTaxInclusive && !totalLinePct.isZero()) {
       // taxable = netAfterAllDisc / (1 + (gstRate + cessRate) / 100)
       const factor = new Decimal(1).plus(totalLinePct.dividedBy(100));
-      taxable = netAfterAllDisc
+      taxable = netExPerUnitCess
         .dividedBy(factor)
         .toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
     } else {
@@ -471,12 +514,13 @@ export function computeDocument(
       }
     }
 
-    const cess = item.cessRatePct.isZero()
+    const adValoremCess = item.cessRatePct.isZero()
       ? new Decimal(0)
       : taxable
           .times(item.cessRatePct)
           .dividedBy(100)
           .toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
+    const cess = adValoremCess.plus(perUnitCess);
     const lineTax = cgst.plus(sgst).plus(igst).plus(cess);
     const lineTotal = isReverseCharge ? taxable : taxable.plus(lineTax);
 

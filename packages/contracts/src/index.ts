@@ -8,3 +8,4 @@ export * from "./labels";
 export * from "./constitution";
 export * from "./credit-terms";
 export * from "./voucher-visibility";
+export * from "./masters-hierarchy";

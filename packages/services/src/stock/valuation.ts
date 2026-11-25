@@ -127,17 +127,25 @@ export interface StockValuation {
       godownId?: string | null;
       /** Keep one row per godown instead of folding them into the item. */
       splitByGodown?: boolean;
+      /** Include godowns marked include_in_stock_reports = false (e.g. third-party stock). */
+      includeExcludedGodowns?: boolean;
+      /** Restrict to godowns marked include_in_available_stock = true (excludes quarantine/third-party). */
+      availableOnly?: boolean;
     },
   ): Promise<StockLevel[]>;
   /** One row per item for the overview screen, including items at zero. */
   listStockValues(
     scope: ReportScope,
-    options?: { asOf?: IsoDate },
+    options?: {
+      asOf?: IsoDate;
+      includeExcludedGodowns?: boolean;
+      availableOnly?: boolean;
+    },
   ): Promise<StockValueRow[]>;
   /** Items at or below their reorder level. */
   getLowStock(
     scope: ReportScope,
-    options?: { asOf?: IsoDate },
+    options?: { asOf?: IsoDate; includeExcludedGodowns?: boolean },
   ): Promise<StockValueRow[]>;
   /** Movement history for one item with running quantity and value. */
   getItemMovements(
@@ -152,6 +160,7 @@ export interface StockValuation {
       to?: IsoDate;
       stockItemId?: string;
       godownId?: string | null;
+      includeExcludedGodowns?: boolean;
       limit?: number;
     },
   ): Promise<MovementRow[]>;
@@ -162,16 +171,22 @@ export interface StockValuation {
       stockItemId?: string;
       godownId?: string | null;
       expiringWithinDays?: number;
+      includeExcludedGodowns?: boolean;
     },
   ): Promise<BatchExpiryRow[]>;
   listStockAging(
     scope: ReportScope,
-    options?: { asOf?: IsoDate; godownId?: string | null; splitByGodown?: boolean },
+    options?: {
+      asOf?: IsoDate;
+      godownId?: string | null;
+      splitByGodown?: boolean;
+      includeExcludedGodowns?: boolean;
+    },
   ): Promise<StockAgingRow[]>;
   /** Stock value against the stock-in-hand ledger balance at the same date. */
   reconcile(
     scope: ReportScope,
-    options?: { asOf?: IsoDate },
+    options?: { asOf?: IsoDate; includeExcludedGodowns?: boolean },
   ): Promise<StockReconcile>;
   getConfig(scope: ReportScope): Promise<StockConfig>;
   setNegativeStockPolicy(
@@ -194,7 +209,12 @@ type RawLevel = {
 function levelsAt(
   scope: ReportScope,
   asOf: IsoDate,
-  options?: { stockItemIds?: string[]; godownId?: string | null },
+  options?: {
+    stockItemIds?: string[];
+    godownId?: string | null;
+    includeExcludedGodowns?: boolean;
+    availableOnly?: boolean;
+  },
 ): Promise<RawLevel[]> {
   const itemFilter = options?.stockItemIds?.length
     ? sql`AND m.stock_item_id IN (${sql.join(
@@ -208,6 +228,14 @@ function levelsAt(
       : options.godownId === null
         ? sql`AND m.godown_id IS NULL`
         : sql`AND m.godown_id = ${options.godownId}::uuid`;
+  // Respect godown visibility flags unless caller explicitly asks for excluded godowns or queries a specific godownId
+  const reportVisibilityFilter =
+    options?.includeExcludedGodowns || options?.godownId !== undefined
+      ? sql``
+      : sql`AND (m.godown_id IS NULL OR COALESCE(g.include_in_stock_reports, true) = true)`;
+  const availabilityFilter = options?.availableOnly
+    ? sql`AND (m.godown_id IS NULL OR COALESCE(g.include_in_available_stock, true) = true)`
+    : sql``;
   return withTenantTx(pgClient, scope.companyId, scope.userId, (tx) =>
     tx.execute<RawLevel>(sql`
       SELECT m.stock_item_id,
@@ -228,6 +256,8 @@ function levelsAt(
         AND m.occurred_on <= ${asOf}
         ${itemFilter}
         ${godownFilter}
+        ${reportVisibilityFilter}
+        ${availabilityFilter}
       GROUP BY m.stock_item_id, i.name, m.godown_id, g.name, u.symbol,
                i.reorder_level
       ORDER BY i.name, g.name NULLS FIRST
@@ -343,7 +373,12 @@ export function createStockValuation(): StockValuation {
 
     async listStockValues(scope, options) {
       const asOf = options?.asOf ?? scope.period.to;
-      const rows = foldByItem(await levelsAt(scope, asOf));
+      const rows = foldByItem(
+        await levelsAt(scope, asOf, {
+          includeExcludedGodowns: options?.includeExcludedGodowns,
+          availableOnly: options?.availableOnly,
+        }),
+      );
       const items = await withTenantTx(
         pgClient,
         scope.companyId,
@@ -374,7 +409,11 @@ export function createStockValuation(): StockValuation {
     },
 
     async getLowStock(scope, options) {
-      const values = await this.listStockValues(scope, options);
+      const values = await this.listStockValues(scope, {
+        asOf: options?.asOf,
+        includeExcludedGodowns: options?.includeExcludedGodowns,
+        availableOnly: !options?.includeExcludedGodowns,
+      });
       return values.filter(
         (row) => row.reorderLevel !== null && row.isLowStock,
       );
@@ -504,6 +543,10 @@ export function createStockValuation(): StockValuation {
           : options.godownId === null
             ? sql`AND m.godown_id IS NULL`
             : sql`AND m.godown_id = ${options.godownId}::uuid`;
+      const reportVisibilityFilter =
+        options?.includeExcludedGodowns || options?.godownId !== undefined
+          ? sql``
+          : sql`AND (m.godown_id IS NULL OR COALESCE(g.include_in_stock_reports, true) = true)`;
       const rows = await withTenantTx(
         pgClient,
         scope.companyId,
@@ -531,6 +574,7 @@ export function createStockValuation(): StockValuation {
               AND m.occurred_on <= ${to}
               ${itemFilter}
               ${godownFilter}
+              ${reportVisibilityFilter}
             ORDER BY m.occurred_on DESC, m.created_at DESC, m.id DESC
             LIMIT ${limit}
           `),
@@ -572,6 +616,10 @@ export function createStockValuation(): StockValuation {
           : options.godownId === null
             ? sql`AND m.godown_id IS NULL`
             : sql`AND m.godown_id = ${options.godownId}::uuid`;
+      const reportVisibilityFilter =
+        options?.includeExcludedGodowns || options?.godownId !== undefined
+          ? sql``
+          : sql`AND (m.godown_id IS NULL OR COALESCE(g.include_in_stock_reports, true) = true)`;
       const rows = await withTenantTx(
         pgClient,
         scope.companyId,
@@ -611,6 +659,7 @@ export function createStockValuation(): StockValuation {
               AND (i.is_batch_wise = true OR m.batch_name IS NOT NULL OR m.expiry_date IS NOT NULL)
               ${itemFilter}
               ${godownFilter}
+              ${reportVisibilityFilter}
             GROUP BY m.stock_item_id, i.name, u.symbol, m.godown_id, g.name,
                      m.batch_name, m.expiry_date
             HAVING SUM(CASE WHEN m.direction = 'in' THEN m.quantity ELSE -m.quantity END) <> 0
@@ -649,6 +698,7 @@ export function createStockValuation(): StockValuation {
         asOf,
         godownId: options?.godownId,
         splitByGodown: options?.splitByGodown ?? false,
+        includeExcludedGodowns: options?.includeExcludedGodowns,
       });
       const positiveLevels = levels.filter((lvl) =>
         new Decimal(lvl.quantity).gt(0),
@@ -770,7 +820,11 @@ export function createStockValuation(): StockValuation {
     async reconcile(scope, options) {
       const asOf = options?.asOf ?? scope.period.to;
       const config = await this.getConfig(scope);
-      const rows = foldByItem(await levelsAt(scope, asOf));
+      const rows = foldByItem(
+        await levelsAt(scope, asOf, {
+          includeExcludedGodowns: options?.includeExcludedGodowns,
+        }),
+      );
       const stockValue = rows.reduce(
         (sum, row) => sum.plus(row.val),
         new Decimal(0),
