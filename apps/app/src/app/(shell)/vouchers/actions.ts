@@ -19,7 +19,15 @@ import {
   schema,
   withTenantTx,
 } from "@indisoftpro/db";
-import { type IsoDate, type ReportScope } from "@indisoftpro/contracts";
+import {
+  VALUATION_METHODS,
+  type ItemGstApplicability,
+  type ItemItcEligibility,
+  type ItemTaxSlabInput,
+  type IsoDate,
+  type ReportScope,
+  type TaxCalculationType,
+} from "@indisoftpro/contracts";
 import { type Permission } from "@indisoftpro/services/security";
 import {
   reverseBillAllocationsInTx,
@@ -69,12 +77,36 @@ export type StockItemOption = {
   isActive: boolean;
   reorderLevel: string | null;
 };
-type GodownOption = { id: string; name: string };
+type GodownOption = {
+  id: string;
+  name: string;
+  allowDirectStock?: boolean;
+  isActive?: boolean;
+};
 export type UnitOption = {
   id: string;
   name: string;
   symbol: string | null;
   uqc: string | null;
+};
+export type QuickStockGroupOption = {
+  id: string;
+  name: string;
+  parentId: string | null;
+  defaultHsnSac: string | null;
+  defaultGstTaxability: string | null;
+  defaultGstRate: string | null;
+  defaultValuationMethod: string | null;
+};
+export type QuickStockCategoryOption = {
+  id: string;
+  name: string;
+  parentId: string | null;
+};
+export type QuickLedgerOption = {
+  id: string;
+  name: string;
+  code: string | null;
 };
 
 export type VoucherLineCostAllocationRow = {
@@ -104,6 +136,10 @@ export type InventoryMasters = {
   stockItems: StockItemOption[];
   godowns: GodownOption[];
   units?: UnitOption[];
+  stockGroups?: QuickStockGroupOption[];
+  stockCategories?: QuickStockCategoryOption[];
+  incomeLedgers?: QuickLedgerOption[];
+  expenseLedgers?: QuickLedgerOption[];
   multiGodownEnabled?: boolean;
 };
 
@@ -640,11 +676,21 @@ export async function getInventoryMastersAction(
         reorderLevel: r.reorderLevel,
       }));
 
-      const [godowns, units, companyFlags] = await Promise.all([
+      const [
+        godowns,
+        units,
+        stockGroups,
+        stockCategories,
+        incomeLedgers,
+        expenseLedgers,
+        companyFlags,
+      ] = await Promise.all([
         tx
           .select({
             id: schema.godown.id,
             name: schema.godown.name,
+            allowDirectStock: schema.godown.allowDirectStock,
+            isActive: schema.godown.isActive,
           })
           .from(schema.godown)
           .where(eq(schema.godown.companyId, companyId)),
@@ -659,6 +705,62 @@ export async function getInventoryMastersAction(
           .where(eq(schema.unit.companyId, companyId)),
         tx
           .select({
+            id: schema.stockGroup.id,
+            name: schema.stockGroup.name,
+            parentId: schema.stockGroup.parentId,
+            defaultHsnSac: schema.stockGroup.defaultHsnSac,
+            defaultGstTaxability: schema.stockGroup.defaultGstTaxability,
+            defaultGstRate: schema.stockGroup.defaultGstRate,
+            defaultValuationMethod: schema.stockGroup.defaultValuationMethod,
+          })
+          .from(schema.stockGroup)
+          .where(eq(schema.stockGroup.companyId, companyId)),
+        tx
+          .select({
+            id: schema.stockCategory.id,
+            name: schema.stockCategory.name,
+            parentId: schema.stockCategory.parentId,
+          })
+          .from(schema.stockCategory)
+          .where(eq(schema.stockCategory.companyId, companyId)),
+        tx
+          .select({
+            id: schema.account.id,
+            name: schema.account.name,
+            code: schema.account.code,
+          })
+          .from(schema.account)
+          .innerJoin(
+            schema.accountGroup,
+            eq(schema.account.accountGroupId, schema.accountGroup.id),
+          )
+          .where(
+            and(
+              eq(schema.account.companyId, companyId),
+              eq(schema.accountGroup.nature, "income"),
+            ),
+          )
+          .orderBy(asc(schema.account.name)),
+        tx
+          .select({
+            id: schema.account.id,
+            name: schema.account.name,
+            code: schema.account.code,
+          })
+          .from(schema.account)
+          .innerJoin(
+            schema.accountGroup,
+            eq(schema.account.accountGroupId, schema.accountGroup.id),
+          )
+          .where(
+            and(
+              eq(schema.account.companyId, companyId),
+              eq(schema.accountGroup.nature, "expense"),
+            ),
+          )
+          .orderBy(asc(schema.account.name)),
+        tx
+          .select({
             multiGodownEnabled: schema.company.multiGodownEnabled,
           })
           .from(schema.company)
@@ -670,6 +772,10 @@ export async function getInventoryMastersAction(
         stockItems: items,
         godowns,
         units,
+        stockGroups,
+        stockCategories,
+        incomeLedgers,
+        expenseLedgers,
         multiGodownEnabled: Boolean(companyFlags[0]?.multiGodownEnabled),
       };
     });
@@ -686,16 +792,47 @@ export async function getInventoryMastersAction(
 
 export interface QuickCreateItemInput {
   name: string;
+  sku?: string | null;
+  alias?: string | null;
+  description?: string | null;
   itemType: "stock" | "service";
+  stockGroupId?: string | null;
+  stockCategoryId?: string | null;
+  defaultGodownId?: string | null;
   unitId?: string | null;
   baseUnit: string;
+  alternateUnitId?: string | null;
+  altUnit?: string | null;
+  altUnitNumerator?: string | null;
+  altUnitDenominator?: string | null;
   sellingPrice?: string;
   standardCost?: string;
+  mrp?: string | null;
+  barcode?: string | null;
   gstRate?: string;
   hsnSac?: string;
+  hsnDescription?: string | null;
+  taxCalculationType?: TaxCalculationType;
+  taxability?: ItemGstApplicability;
+  taxInclusive?: boolean;
+  isTaxInclusivePurchase?: boolean;
+  cessRate?: string | null;
+  cessPerUnitPaise?: number;
+  reverseCharge?: boolean;
+  itcEligibility?: ItemItcEligibility;
+  taxEffectiveFrom?: string | null;
+  taxSlabs?: ItemTaxSlabInput[];
+  valuationMethod?: (typeof VALUATION_METHODS)[number];
+  incomeAccountId?: string | null;
+  expenseAccountId?: string | null;
   allowNegativeStock?: boolean;
   isBatchWise?: boolean;
+  trackExpiry?: boolean;
   isSerialWise?: boolean;
+  reorderLevel?: string | null;
+  reorderQty?: string | null;
+  minStockLevel?: string | null;
+  maxStockLevel?: string | null;
   openingQuantity?: string;
   godownId?: string | null;
   openingBalances?: Array<{
@@ -809,23 +946,66 @@ export async function quickCreateItemAction(
         unitId = createdUnit[0]?.id;
       }
 
-      // 2. Resolve default sales and purchase ledgers for income/expense
-      const salesAccount = await tx.execute<{ id: string }>(sql`
-        SELECT a.id FROM account a
-        JOIN account_group g ON g.id = a.account_group_id
-        WHERE a.company_id = ${companyId}::uuid
-          AND (g.reserved_key = 'sales_accounts' OR g.nature = 'income' OR lower(btrim(a.name)) = 'sales')
-        ORDER BY CASE WHEN g.reserved_key = 'sales_accounts' THEN 0 WHEN lower(btrim(a.name)) = 'sales' THEN 1 ELSE 2 END
-        LIMIT 1
-      `);
-      const purchaseAccount = await tx.execute<{ id: string }>(sql`
-        SELECT a.id FROM account a
-        JOIN account_group g ON g.id = a.account_group_id
-        WHERE a.company_id = ${companyId}::uuid
-          AND (g.reserved_key = 'purchase_accounts' OR g.nature = 'expense' OR lower(btrim(a.name)) = 'purchase')
-        ORDER BY CASE WHEN g.reserved_key = 'purchase_accounts' THEN 0 WHEN lower(btrim(a.name)) = 'purchase' THEN 1 ELSE 2 END
-        LIMIT 1
-      `);
+      // 1b. Guard container / inactive godowns before creating item or posting opening stock
+      const candidateGodownIds = new Set<string>();
+      if (input.defaultGodownId) candidateGodownIds.add(input.defaultGodownId);
+      if (input.godownId) candidateGodownIds.add(input.godownId);
+      for (const row of input.openingBalances ?? []) {
+        if (row.godownId && Number(row.quantity || "0") > 0) {
+          candidateGodownIds.add(row.godownId);
+        }
+      }
+      if (candidateGodownIds.size > 0) {
+        const gRows = await tx
+          .select({
+            id: schema.godown.id,
+            name: schema.godown.name,
+            allowDirectStock: schema.godown.allowDirectStock,
+            isActive: schema.godown.isActive,
+          })
+          .from(schema.godown)
+          .where(
+            and(
+              eq(schema.godown.companyId, companyId),
+              inArray(schema.godown.id, [...candidateGodownIds]),
+            ),
+          );
+        const byGid = new Map(gRows.map((g) => [g.id, g]));
+        for (const gid of candidateGodownIds) {
+          const g = byGid.get(gid);
+          if (!g) throw new Error("Selected godown was not found.");
+          if (!g.isActive) {
+            throw new Error(`Godown "${g.name}" is inactive.`);
+          }
+          if (!g.allowDirectStock) {
+            throw new Error(
+              `Godown "${g.name}" is a container-only group and cannot hold direct stock.`,
+            );
+          }
+        }
+      }
+
+      // 2. Resolve default sales and purchase ledgers for income/expense (respect explicit overrides)
+      const salesAccount = input.incomeAccountId
+        ? [{ id: input.incomeAccountId }]
+        : await tx.execute<{ id: string }>(sql`
+            SELECT a.id FROM account a
+            JOIN account_group g ON g.id = a.account_group_id
+            WHERE a.company_id = ${companyId}::uuid
+              AND (g.reserved_key = 'sales_accounts' OR g.nature = 'income' OR lower(btrim(a.name)) = 'sales')
+            ORDER BY CASE WHEN g.reserved_key = 'sales_accounts' THEN 0 WHEN lower(btrim(a.name)) = 'sales' THEN 1 ELSE 2 END
+            LIMIT 1
+          `);
+      const purchaseAccount = input.expenseAccountId
+        ? [{ id: input.expenseAccountId }]
+        : await tx.execute<{ id: string }>(sql`
+            SELECT a.id FROM account a
+            JOIN account_group g ON g.id = a.account_group_id
+            WHERE a.company_id = ${companyId}::uuid
+              AND (g.reserved_key = 'purchase_accounts' OR g.nature = 'expense' OR lower(btrim(a.name)) = 'purchase')
+            ORDER BY CASE WHEN g.reserved_key = 'purchase_accounts' THEN 0 WHEN lower(btrim(a.name)) = 'purchase' THEN 1 ELSE 2 END
+            LIMIT 1
+          `);
 
       const incomeAccountId = salesAccount[0]?.id || null;
       const expenseAccountId = purchaseAccount[0]?.id || null;
@@ -834,6 +1014,41 @@ export async function quickCreateItemAction(
         input.itemType === "stock" && input.openingQuantity
           ? input.openingQuantity.trim()
           : "0.0000";
+
+      const taxability: ItemGstApplicability =
+        input.taxability ?? "applicable";
+      const isTaxable = taxability === "applicable";
+      const effectiveGstRate = isTaxable
+        ? (input.gstRate?.trim() || "0.00")
+        : "0.00";
+      const taxCalculationType: TaxCalculationType =
+        input.taxCalculationType ?? "on_value";
+      const legacyTaxability =
+        taxability === "applicable" ? "taxable" : taxability;
+
+      // Resolve alternate unit symbol & multiplier if alternateUnitId is provided
+      let altUnitSymbol = input.altUnit?.trim() || null;
+      if (input.alternateUnitId && !altUnitSymbol) {
+        const altRows = await tx
+          .select({ symbol: schema.unit.symbol, name: schema.unit.name })
+          .from(schema.unit)
+          .where(
+            and(
+              eq(schema.unit.companyId, companyId),
+              eq(schema.unit.id, input.alternateUnitId),
+            ),
+          )
+          .limit(1);
+        altUnitSymbol = altRows[0]?.symbol ?? altRows[0]?.name ?? null;
+      }
+      const altConversion =
+        input.altUnitNumerator &&
+        input.altUnitDenominator &&
+        Number(input.altUnitDenominator) > 0
+          ? (
+              Number(input.altUnitNumerator) / Number(input.altUnitDenominator)
+            ).toFixed(4)
+          : null;
 
       // 3. Insert stock_item
       const inserted = await tx.execute<{
@@ -851,40 +1066,105 @@ export async function quickCreateItemAction(
         is_batch_wise: boolean | null;
         is_serial_wise: boolean | null;
         opening_quantity: string | null;
+        reorder_level: string | null;
       }>(sql`
         INSERT INTO stock_item (
           company_id,
           name,
+          sku,
+          alias,
+          description,
           item_type,
+          stock_group_id,
+          stock_category_id,
+          default_godown_id,
           unit_id,
           base_unit,
+          alternate_unit_id,
+          alt_unit,
+          alt_conversion,
+          alt_unit_numerator,
+          alt_unit_denominator,
           standard_selling_price,
           standard_cost,
+          mrp,
+          barcode,
           gst_rate,
           hsn_sac,
+          hsn_description,
+          tax_calculation_type,
+          taxability,
+          tax_inclusive,
+          is_tax_inclusive_purchase,
+          is_exempt,
+          is_nil_rated,
+          is_non_gst,
+          cess_rate,
+          cess_per_unit_paise,
+          reverse_charge,
+          itc_eligibility,
+          tax_effective_from,
+          valuation_method,
           opening_quantity,
+          reorder_level,
+          reorder_qty,
+          min_stock_level,
+          max_stock_level,
           income_account_id,
           expense_account_id,
           allow_negative_stock,
           is_batch_wise,
+          track_expiry,
           is_serial_wise,
           status,
           is_active
         ) VALUES (
           ${companyId}::uuid,
           ${trimmedName},
+          ${input.sku?.trim() || null},
+          ${input.alias?.trim() || null},
+          ${input.description?.trim() || null},
           ${input.itemType},
+          ${input.stockGroupId ? sql`${input.stockGroupId}::uuid` : sql`NULL`},
+          ${input.stockCategoryId ? sql`${input.stockCategoryId}::uuid` : sql`NULL`},
+          ${input.defaultGodownId ? sql`${input.defaultGodownId}::uuid` : sql`NULL`},
           ${unitId ? sql`${unitId}::uuid` : sql`NULL`},
           ${unitSymbol},
+          ${input.alternateUnitId ? sql`${input.alternateUnitId}::uuid` : sql`NULL`},
+          ${altUnitSymbol},
+          ${altConversion ? sql`${altConversion}::numeric` : sql`NULL`},
+          ${input.altUnitNumerator ? sql`${input.altUnitNumerator}::numeric` : sql`NULL`},
+          ${input.altUnitDenominator ? sql`${input.altUnitDenominator}::numeric` : sql`NULL`},
           ${input.sellingPrice ? sql`${input.sellingPrice}::numeric` : sql`NULL`},
           ${input.standardCost ? sql`${input.standardCost}::numeric` : sql`NULL`},
-          ${input.gstRate ? sql`${input.gstRate}::numeric` : sql`'0.00'::numeric`},
+          ${input.mrp ? sql`${input.mrp}::numeric` : sql`NULL`},
+          ${input.barcode?.trim() || null},
+          ${effectiveGstRate}::numeric,
           ${resolvedHsnSac || null},
+          ${input.hsnDescription?.trim() || null},
+          ${taxCalculationType},
+          ${legacyTaxability},
+          ${Boolean(input.taxInclusive)},
+          ${Boolean(input.isTaxInclusivePurchase)},
+          ${taxability === "exempt"},
+          ${taxability === "nil_rated"},
+          ${taxability === "non_gst"},
+          ${input.cessRate?.trim() ? sql`${input.cessRate.trim()}::numeric` : sql`'0.00'::numeric`},
+          ${Math.max(0, Math.round(input.cessPerUnitPaise ?? 0))},
+          ${Boolean(input.reverseCharge)},
+          ${input.itcEligibility ?? "eligible"},
+          ${input.taxEffectiveFrom ? sql`${input.taxEffectiveFrom}::date` : sql`NULL`},
+          ${input.valuationMethod ?? "weighted_average"},
           ${openingQty}::numeric,
+          ${input.reorderLevel ? sql`${input.reorderLevel}::numeric` : sql`NULL`},
+          ${input.reorderQty ? sql`${input.reorderQty}::numeric` : sql`NULL`},
+          ${input.minStockLevel ? sql`${input.minStockLevel}::numeric` : sql`NULL`},
+          ${input.maxStockLevel ? sql`${input.maxStockLevel}::numeric` : sql`NULL`},
           ${incomeAccountId ? sql`${incomeAccountId}::uuid` : sql`NULL`},
           ${expenseAccountId ? sql`${expenseAccountId}::uuid` : sql`NULL`},
           ${Boolean(input.allowNegativeStock)},
           ${Boolean(input.isBatchWise)},
+          ${Boolean(input.trackExpiry)},
           ${Boolean(input.isSerialWise)},
           'active',
           true
@@ -904,10 +1184,33 @@ export async function quickCreateItemAction(
           allow_negative_stock,
           is_batch_wise,
           is_serial_wise,
-          opening_quantity::text
+          opening_quantity::text,
+          reorder_level::text
       `);
 
       const r = inserted[0]!;
+
+      if (
+        taxCalculationType === "on_item_rate_slab" &&
+        input.taxSlabs &&
+        input.taxSlabs.length > 0
+      ) {
+        await tx.insert(schema.itemTaxSlab).values(
+          input.taxSlabs.map((s) => ({
+            companyId,
+            stockItemId: r.id,
+            minRatePaise: Math.max(0, Math.round(s.minRatePaise)),
+            maxRatePaise:
+              s.maxRatePaise !== null && s.maxRatePaise !== undefined
+                ? Math.round(s.maxRatePaise)
+                : null,
+            gstRate: s.gstRate,
+            cessRate: s.cessRate || "0.00",
+            effectiveFrom: s.effectiveFrom || null,
+          })),
+        );
+      }
+
       return {
         id: r.id,
         name: r.name,
@@ -929,7 +1232,7 @@ export async function quickCreateItemAction(
             ? "0.0000"
             : (r.opening_quantity ?? "0.0000"),
         isActive: true,
-        reorderLevel: null,
+        reorderLevel: r.reorder_level ?? null,
       };
     });
 

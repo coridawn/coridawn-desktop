@@ -72,6 +72,7 @@ import { EmptyState } from "@indisoftpro/ui/components/patterns/states";
 import { HsnSacCombobox } from "@/components/patterns/hsn-sac-combobox";
 import { CpcAnalysisDefaultsSection } from "@/components/patterns/cpc-defaults-fields";
 import { UniversalImportDialog } from "@/components/import/universal-import-dialog";
+import { QuickItemServiceDialog } from "@/components/masters/quick-item-service-dialog";
 import { ItemChooserDialog } from "./item-chooser-dialog";
 import { RECORD_TABLE_LAYOUT } from "@/lib/record-table-layout";
 import { useAssistantPageContext } from "@/components/shell/ai-panel-context";
@@ -220,6 +221,7 @@ export function ItemsScreen({
   const [editing, setEditing] = useState<StockItemRow | null>(null);
   const [form, setForm] = useState<ItemForm>(EMPTY_ITEM);
   const [chooserOpen, setChooserOpen] = useState(false);
+  const [quickCreateOpen, setQuickCreateOpen] = useState(false);
   const [itemOpen, setItemOpen] = useState(false);
   const [confirm, setConfirm] = useState<StockItemRow | null>(null);
   const [bulkTaxOpen, setBulkTaxOpen] = useState(false);
@@ -681,6 +683,14 @@ export function ItemsScreen({
                 triggerLabel="Import"
                 onSuccess={() => router.refresh()}
               />
+              <Button
+                variant="secondary"
+                size="md"
+                onClick={() => setQuickCreateOpen(true)}
+              >
+                <PlusIcon aria-hidden="true" />
+                Quick add
+              </Button>
               <Button variant="primary" size="md" onClick={openNew}>
                 <PlusIcon aria-hidden="true" />
                 New item
@@ -833,6 +843,19 @@ export function ItemsScreen({
         godowns={bundle.godowns}
         groups={bundle.groups}
         onItemSaved={() => router.refresh()}
+      />
+
+      <QuickItemServiceDialog
+        open={quickCreateOpen}
+        onOpenChange={setQuickCreateOpen}
+        godowns={bundle.godowns}
+        units={bundle.units}
+        groups={bundle.groups}
+        categories={bundle.categories}
+        incomeLedgers={bundle.ledgers.income}
+        expenseLedgers={bundle.ledgers.expense}
+        enableSaveAndAnother
+        onItemCreated={() => router.refresh()}
       />
 
       <DashboardDrawer

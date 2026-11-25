@@ -184,6 +184,10 @@ export interface EntryFlowFormProps {
   stockItems: InventoryMasters["stockItems"];
   godowns?: InventoryMasters["godowns"];
   units?: InventoryMasters["units"];
+  stockGroups?: InventoryMasters["stockGroups"];
+  stockCategories?: InventoryMasters["stockCategories"];
+  incomeLedgers?: InventoryMasters["incomeLedgers"];
+  expenseLedgers?: InventoryMasters["expenseLedgers"];
   multiGodownEnabled?: boolean;
   stockItemsError?: string;
   taxRates: TaxRateOption[];
@@ -237,6 +241,10 @@ export function EntryFlowForm({
   stockItems,
   godowns = [],
   units = [],
+  stockGroups,
+  stockCategories,
+  incomeLedgers,
+  expenseLedgers,
   multiGodownEnabled,
   stockItemsError,
   taxRates,
@@ -3855,6 +3863,10 @@ export function EntryFlowForm({
         initialName={quickItemInitialName}
         godowns={godowns}
         units={units}
+        groups={stockGroups}
+        categories={stockCategories}
+        incomeLedgers={incomeLedgers}
+        expenseLedgers={expenseLedgers}
         multiGodownEnabled={isMultiGodown}
         onItemCreated={handleItemCreated}
       />
