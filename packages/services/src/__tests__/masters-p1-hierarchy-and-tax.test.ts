@@ -425,5 +425,9 @@ describe("Phase 1 DB Integration: Godown Hierarchy, Container Blocks, Report Vis
     expect(cat2.depth).toBe(2);
     const delCat1 = await stockMasters.deleteStockCategory(scopeA(), cat1.id);
     expect(delCat1.blocked).toBe(true);
+
+    // Tenant isolation via service API
+    const groupsInCoB = await stockMasters.listStockGroups(scopeB());
+    expect(groupsInCoB.some((g) => g.id === gRoot.id || g.id === gSub.id)).toBe(false);
   });
 });

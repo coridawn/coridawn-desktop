@@ -46,3 +46,13 @@ Command: `git diff --name-only main...feat/gamification` (70 files total on `fea
 | 2 | `packages/db/src/index.ts` | P1 | No extra export needed (kept `uqc` in `@indisoftpro/contracts`) | None |
 | 3 | `packages/db/src/schema/inventory.ts` | P1 | Additive hierarchy/tax columns + `itemTaxSlab` table | None (gamify untouched) |
 | 4 | `packages/services/src/transactions/document-engine.ts` | P1 | Additive `cessPerUnitPaise` + `rateSlabs` support | None (gamify untouched) |
+| 5 | `apps/app/src/lib/report-data.ts` & `report-view.tsx` | P2 | Added `includeExcludedGodowns` stock report toggle | None |
+| 6 | `apps/app/src/app/(shell)/vouchers/actions.ts` | P3 | Extended `InventoryMasters` & `quickCreateItemAction` (tax slabs, cess, container godown guard) | None |
+| 7 | `packages/importers/src/{field-mapper,smart-template,exceljs-templates,universal-reader,master-catalog,topological-sort}.ts` | P4–P5 | Basic/Advanced multi-tab `.xlsx` templates & 17-entity topological importer | None |
+| 8 | `packages/i18n/src/messages/{en,hi}.ts` | P5 | Appended `mastersImport` namespace at bottom of `en`/`hi` message objects | Low (trivial append) |
+| 9 | `apps/app/src/app/(shell)/import/{actions,universal-master-commits}.ts` & `apps/app/src/components/import/*` | P5 | Wired all 17 masters/vouchers template download, dry-run preview & transactional commit | None |
+| 5 | `packages/services/src/stock/hierarchy.ts` | P4 | Re-export CBIC UQC & hierarchy constants cleanly | None |
+| 6 | `packages/i18n/src/messages/en.ts` | P5 | Appended `mastersImport` namespace at bottom of `en` | Low (disjoint namespace) |
+| 7 | `packages/i18n/src/messages/hi.ts` | P5 | Appended `mastersImport` namespace at bottom of `hi` | Low (disjoint namespace) |
+| 8 | `apps/app/src/app/(shell)/stock/**`, `items/**`, `reports/**`, `vouchers/actions.ts`, `import/actions.ts` | P2–P5 | UI hierarchy views, report exclusion toggle, quick item dialog, universal master import | None (no gamify overlap) |
+| 9 | `apps/app/src/modules/accounts/accounts-screen.tsx`, `parties-screen.tsx`, `cpc/centres-workspace.tsx` | P5 | Contextual `<UniversalImportDialog>` triggers | None (no gamify overlap) |

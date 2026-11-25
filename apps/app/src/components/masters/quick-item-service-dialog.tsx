@@ -6,13 +6,13 @@ import {
   ITEM_GST_APPLICABILITY,
   ITEM_ITC_ELIGIBILITY,
   VALUATION_METHODS,
+  resolveInheritedGroupDefaults,
   suggestHsnMatches,
   type ItemGstApplicability,
   type ItemItcEligibility,
   type ItemTaxSlabInput,
   type TaxCalculationType,
 } from "@indisoftpro/contracts";
-import { resolveInheritedGroupDefaults } from "@indisoftpro/services/stock";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
 import { Button } from "@indisoftpro/ui/components/ui/button";

@@ -10,7 +10,7 @@ import {
   buildHierarchyTree,
   computeGodownRollupTotals,
   resolveInheritedGroupDefaults,
-} from "@indisoftpro/services/stock";
+} from "@indisoftpro/contracts";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Card, CardPanel } from "@indisoftpro/ui/components/patterns";

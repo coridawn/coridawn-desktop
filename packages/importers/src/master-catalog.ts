@@ -1,5 +1,49 @@
-import { OFFICIAL_GST_UQC_LIST, GODOWN_TYPES, VALUATION_METHODS, ITEM_GST_APPLICABILITY, ITEM_ITC_ELIGIBILITY, TAX_CALCULATION_TYPES } from "@indisoftpro/services/stock";
 import type { MappableEntityType } from "./field-mapper";
+
+const GODOWN_TYPES = [
+  "standard",
+  "sub_godown_group",
+  "third_party_with_us",
+  "our_stock_with_third_party",
+  "in_transit",
+  "damaged_quarantine",
+] as const;
+
+const TAX_CALCULATION_TYPES = ["on_value", "on_item_rate_slab"] as const;
+
+const ITEM_GST_APPLICABILITY = [
+  "applicable",
+  "exempt",
+  "nil_rated",
+  "non_gst",
+  "not_applicable",
+] as const;
+
+const ITEM_ITC_ELIGIBILITY = [
+  "eligible",
+  "ineligible_17_5",
+  "exempt_supply",
+] as const;
+
+const VALUATION_METHODS = [
+  "weighted_average",
+  "fifo",
+  "lifo",
+  "std_cost",
+] as const;
+
+const OFFICIAL_GST_UQC_LABELS: readonly string[] = [
+  "BAG-BAGS", "BAL-BALE", "BDL-BUNDLES", "BKL-BUCKLES", "BOU-BILLION OF UNITS",
+  "BOX-BOX", "BTL-BOTTLES", "BUN-BUNCHES", "CAN-CANS", "CBM-CUBIC METERS",
+  "CCM-CUBIC CENTIMETERS", "CMS-CENTIMETERS", "CTN-CARTONS", "DOZ-DOZENS",
+  "DRM-DRUMS", "GGK-GREAT GROSS", "GMS-GRAMMES", "GRS-GROSS", "GYD-GROSS YARDS",
+  "KGS-KILOGRAMS", "KLR-KILOLITRE", "KME-KILOMETRE", "LTR-LITRES", "MLT-MILILITRE",
+  "MTR-METERS", "MTS-METRIC TON", "NOS-NUMBERS", "OTH-OTHERS", "PAC-PACKS",
+  "PCS-PIECES", "PRS-PAIRS", "QTL-QUINTAL", "ROL-ROLLS", "SET-SETS",
+  "SQF-SQUARE FEET", "SQM-SQUARE METERS", "SQY-SQUARE YARDS", "TBS-TABLETS",
+  "TGM-TEN GROSS", "THD-THOUSANDS", "TON-TONNES", "TUB-TUBES",
+  "UGS-US GALLONS", "UNT-UNITS", "YDS-YARDS",
+];
 
 export type TemplateDepth = "basic" | "advanced";
 export type ColumnTier = "required" | "recommended" | "optional";
@@ -111,7 +155,7 @@ export const STATIC_LOOKUP_LISTS: Record<
   >,
   readonly string[]
 > = {
-  uqc: OFFICIAL_GST_UQC_LIST.map((u) => u.label),
+  uqc: OFFICIAL_GST_UQC_LABELS,
   godownTypes: [...GODOWN_TYPES],
   states: [
     "Maharashtra",

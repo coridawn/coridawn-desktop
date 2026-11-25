@@ -1,11 +1,11 @@
 "use client";
 
 import * as React from "react";
-import { VALUATION_METHODS } from "@indisoftpro/contracts";
 import {
   resolveInheritedGroupDefaults,
-  type StockGroupRow,
-} from "@indisoftpro/services/stock";
+  VALUATION_METHODS,
+} from "@indisoftpro/contracts";
+import type { StockGroupRow } from "@indisoftpro/services/stock";
 import {
   defaultStockGroupValues,
   stockGroupFormSchema,

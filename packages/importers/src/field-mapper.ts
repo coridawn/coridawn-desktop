@@ -533,6 +533,9 @@ export const ENTITY_TARGET_FIELDS: Record<
       aliases: [
         "partyname",
         "party",
+        "partyledger",
+        "partydebitledger",
+        "partyaccount",
         "customername",
         "vendorname",
         "ledgername",
@@ -548,6 +551,8 @@ export const ENTITY_TARGET_FIELDS: Record<
       aliases: [
         "counteraccount",
         "counterledger",
+        "countertaxledger",
+        "countercreditledger",
         "salesledger",
         "purchaseledger",
         "creditaccount",

@@ -5,13 +5,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTable, type ColumnDef } from "@tanstack/react-table";
 import { formatDate } from "@indisoftpro/i18n";
-import {
-  resolveInheritedGroupDefaults,
-  type BatchExpiryRow,
-  type GodownRow,
-  type StockCategoryRow,
-  type StockGroupRow,
-  type UnitRow,
+import { resolveInheritedGroupDefaults } from "@indisoftpro/contracts";
+import type {
+  BatchExpiryRow,
+  GodownRow,
+  StockCategoryRow,
+  StockGroupRow,
+  UnitRow,
 } from "@indisoftpro/services/stock";
 import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
 import {

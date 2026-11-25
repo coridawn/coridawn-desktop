@@ -5,7 +5,8 @@
   "type": "module",
   "description": "Pluggable accounting importers (Tally XML, BUSY backup, Excel/CSV) and Tally DayBook round-trip XML exporter.",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./catalog": "./src/master-catalog.ts"
   },
   "scripts": {
     "lint": "eslint .",

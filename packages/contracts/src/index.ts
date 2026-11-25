@@ -9,3 +9,4 @@ export * from "./constitution";
 export * from "./credit-terms";
 export * from "./voucher-visibility";
 export * from "./masters-hierarchy";
+export * from "./hierarchy-utils";

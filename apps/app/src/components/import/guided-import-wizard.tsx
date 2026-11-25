@@ -6,10 +6,12 @@ import { useRouter } from "next/navigation";
 import {
   listOrderedMasterCatalog,
   MASTER_IMPORT_CATALOG,
-  type MappableEntityType,
-  type MappingConfidenceTier,
   type TemplateDepth,
-  type TransformRowsResult,
+} from "@indisoftpro/importers/catalog";
+import type {
+  MappableEntityType,
+  MappingConfidenceTier,
+  TransformRowsResult,
 } from "@indisoftpro/importers";
 import {
   Alert,
@@ -1093,7 +1095,7 @@ export function GuidedImportWizard({
               <TabsTrigger value="gsheet">Google Sheets URL</TabsTrigger>
             </TabsList>
 
-            <TabsContent value="file" className="pt-3 space-y-3">
+            <TabsContent value="file" className="pt-3 flex flex-col gap-3">
               <FileUpload
                 accept=".xlsx,.xls,.csv,.tsv,.xml,.txt"
                 disabled={busy}
@@ -1111,7 +1113,7 @@ export function GuidedImportWizard({
               />
             </TabsContent>
 
-            <TabsContent value="gsheet" className="pt-3 space-y-2">
+            <TabsContent value="gsheet" className="pt-3 flex flex-col gap-2">
               <Label htmlFor="wizard-gsheet-url" className="text-xs">
                 Google Sheet link (viewer access enabled)
               </Label>
@@ -1481,7 +1483,7 @@ export function GuidedImportWizard({
                     </TableCell>
                     <TableCell>
                       {rowErrors.length > 0 ? (
-                        <div className="space-y-1">
+                        <div className="flex flex-col gap-1">
                           <Badge variant="destructive-light">Needs fix</Badge>
                           <p className="text-xs text-destructive">
                             {rowErrors[0]}
@@ -1577,7 +1579,7 @@ export function GuidedImportWizard({
 
       {/* Step 5: Chunked Import Progress */}
       {step === 5 && (
-        <div className="rounded-card bg-surface p-8 shadow-container space-y-4 text-center">
+        <div className="rounded-card bg-surface p-8 shadow-container flex flex-col gap-4 text-center">
           <h3 className="text-base font-semibold text-foreground">
             Committing {activeEntityMeta.label} to {companyName}…
           </h3>
@@ -1600,13 +1602,13 @@ export function GuidedImportWizard({
 
       {/* Step 6: Summary & One-Click Undo */}
       {step === 6 && importResult && (
-        <div className="rounded-card bg-surface p-6 shadow-container space-y-5">
+        <div className="rounded-card bg-surface p-6 shadow-container flex flex-col gap-5">
           <div className="flex items-start gap-3">
             <CheckCircle2Icon
               className="size-6 text-success shrink-0 mt-0.5"
               aria-hidden="true"
             />
-            <div className="space-y-1">
+            <div className="flex flex-col gap-1">
               <div className="flex flex-wrap items-center gap-2">
                 <h3 className="text-base font-semibold text-foreground">
                   {importResult.rolledBack
