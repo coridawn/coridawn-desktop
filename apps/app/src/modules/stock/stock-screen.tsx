@@ -614,7 +614,12 @@ export function StockScreen({
             <>
               <UniversalImportDialog
                 entityType="items"
-                triggerLabel="Import"
+                triggerLabel="Import items"
+                onSuccess={() => router.refresh()}
+              />
+              <UniversalImportDialog
+                entityType="opening_stock"
+                triggerLabel="Import opening stock"
                 onSuccess={() => router.refresh()}
               />
               <Button

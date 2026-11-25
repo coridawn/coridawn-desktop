@@ -63,6 +63,7 @@ import {
   saveUnitAction,
 } from "@/app/(shell)/items/actions";
 import { GodownForm } from "@/components/masters/godown-form";
+import { UniversalImportDialog } from "@/components/import/universal-import-dialog";
 import {
   GodownHierarchyTree,
   StockCategoryHierarchyTree,
@@ -905,10 +906,25 @@ export function MastersWorkspace({
         icon={<WarehouseIcon aria-hidden="true" className="size-5 text-chart-1" />}
         actions={
           canWrite && activeTab !== "batches" ? (
-            <Button type="button" variant="primary" size="md" onClick={openCreate}>
-              <PlusIcon aria-hidden="true" className="size-3.5" />
-              {metaByTab.cta}
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              <UniversalImportDialog
+                entityType={
+                  activeTab === "units"
+                    ? "units"
+                    : activeTab === "groups"
+                      ? "stock_groups"
+                      : activeTab === "categories"
+                        ? "stock_categories"
+                        : "godowns"
+                }
+                triggerLabel="Import"
+                onSuccess={() => router.refresh()}
+              />
+              <Button type="button" variant="primary" size="md" onClick={openCreate}>
+                <PlusIcon aria-hidden="true" className="size-3.5" />
+                {metaByTab.cta}
+              </Button>
+            </div>
           ) : activeTab === "batches" ? (
             <Button
               variant="secondary"

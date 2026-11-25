@@ -3,10 +3,13 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import type {
-  MappableEntityType,
-  MappingConfidenceTier,
-  TransformRowsResult,
+import {
+  listOrderedMasterCatalog,
+  MASTER_IMPORT_CATALOG,
+  type MappableEntityType,
+  type MappingConfidenceTier,
+  type TemplateDepth,
+  type TransformRowsResult,
 } from "@indisoftpro/importers";
 import {
   Alert,
@@ -89,37 +92,41 @@ const LOCKED_STEP_LABELS: Array<{ step: WizardStep; num: number; title: string }
   { step: 6, num: 5, title: "Summary" },
 ];
 
+const ENTITY_TARGET_PATHS: Partial<Record<MappableEntityType, string>> = {
+  parties: "/parties",
+  items: "/items",
+  goods: "/items",
+  services: "/items",
+  units: "/inventory/units",
+  stock_groups: "/inventory/groups",
+  stock_categories: "/inventory/categories",
+  godowns: "/inventory/godowns",
+  account_groups: "/books/accounts",
+  ledgers: "/books/accounts",
+  opening_balances: "/books/accounts",
+  tax_hsn: "/tax/rates",
+  price_lists: "/items",
+  cost_centres: "/cpc",
+  profit_centres: "/cpc",
+  opening_stock: "/stock",
+  vouchers: "/vouchers",
+};
+
 const ENTITY_OPTIONS: Array<{
   id: MappableEntityType;
+  dependencyOrder: number;
+  category: string;
   label: string;
   description: string;
   targetPath: string;
-}> = [
-  {
-    id: "parties",
-    label: "Parties (Customers & Suppliers)",
-    description: "GSTINs, PANs, state codes, contact details & opening balances",
-    targetPath: "/parties",
-  },
-  {
-    id: "items",
-    label: "Stock Items & Services",
-    description: "HSN/SAC, units, GST slabs, opening stock & prices",
-    targetPath: "/items",
-  },
-  {
-    id: "opening_balances",
-    label: "Opening Balances",
-    description: "Ledger opening Dr/Cr balances across account groups",
-    targetPath: "/books/accounts",
-  },
-  {
-    id: "vouchers",
-    label: "Vouchers & Entries",
-    description: "Sales, purchase, receipt, payment & journal entries",
-    targetPath: "/vouchers",
-  },
-];
+}> = listOrderedMasterCatalog().map((spec) => ({
+  id: spec.entityType,
+  dependencyOrder: spec.dependencyOrder,
+  category: spec.category,
+  label: spec.titleEn,
+  description: spec.descriptionEn,
+  targetPath: ENTITY_TARGET_PATHS[spec.entityType] ?? "/import",
+}));
 
 function downloadBase64File(filename: string, base64: string, mimeType: string) {
   const binary = atob(base64);
@@ -227,6 +234,12 @@ export function GuidedImportWizard({
   const [reviewFilter, setReviewFilter] = React.useState<ReviewFilter>("all");
   const [reviewPage, setReviewPage] = React.useState(0);
 
+  const [templateDepth, setTemplateDepth] =
+    React.useState<TemplateDepth>("basic");
+  const [includeSampleRows, setIncludeSampleRows] = React.useState(true);
+  const [catalogFilter, setCatalogFilter] = React.useState<
+    "all" | "inventory_foundation" | "accounting_foundation" | "catalog_pricing" | "balances_vouchers"
+  >("all");
   const [busy, setBusy] = React.useState(false);
   const [downloading, setDownloading] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
@@ -247,17 +260,26 @@ export function GuidedImportWizard({
 
   const activeEntityMeta =
     ENTITY_OPTIONS.find((e) => e.id === entityType) ?? ENTITY_OPTIONS[0]!;
+  const activeCatalogSpec = MASTER_IMPORT_CATALOG[entityType];
+  const canDownloadCsv =
+    entityType === "parties" ||
+    entityType === "items" ||
+    entityType === "opening_balances";
 
   async function handleDownloadTemplate(mode: "blank" | "prefilled" | "csv") {
     setError(null);
     setDownloading(mode);
     try {
       if (mode === "csv") {
-        if (entityType === "vouchers") {
-          setError("Use the Smart Excel Workbook (.xlsx) for Voucher imports.");
+        if (!canDownloadCsv) {
+          setError(
+            `Use the Smart Excel Workbook (.xlsx) for ${activeCatalogSpec.titleEn}.`,
+          );
           return;
         }
-        const res = await downloadImportTemplateAction(entityType);
+        const res = await downloadImportTemplateAction(
+          entityType as "parties" | "items" | "opening_balances",
+        );
         if (!res.ok) {
           setError(res.error);
           return;
@@ -270,7 +292,12 @@ export function GuidedImportWizard({
         return;
       }
 
-      const res = await downloadSmartXlsxTemplateAction(entityType, mode);
+      const res = await downloadSmartXlsxTemplateAction(
+        entityType,
+        mode,
+        templateDepth,
+        includeSampleRows,
+      );
       if (!res.ok) {
         setError(res.error);
         return;
@@ -282,8 +309,8 @@ export function GuidedImportWizard({
       );
       toastManager.add({
         type: "success",
-        title: "Workbook downloaded",
-        description: `Saved ${res.data.filename} with dropdowns & Check formulas.`,
+        title: `${templateDepth === "advanced" ? "Advanced" : "Basic"} workbook downloaded`,
+        description: `Saved ${res.data.filename} with Data Entry, Field Guide & Reference Lists.`,
       });
     } finally {
       setDownloading(null);
@@ -679,15 +706,36 @@ export function GuidedImportWizard({
       {step === 1 && isEntityLocked && (
         <div className="flex flex-col gap-5">
           <div className="rounded-card bg-surface-subdued p-4 flex flex-col gap-3 border border-border/60">
-            <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-col gap-0.5">
                 <h3 className="text-sm font-semibold text-foreground">
                   Bulk import {activeEntityMeta.label} via spreadsheet
                 </h3>
                 <p className="text-xs text-muted-foreground">
-                  Download a pre-configured workbook with live dropdowns and Check formulas, or upload your own file below.
+                  Choose Basic ({activeCatalogSpec.basicColumns.length} fields) or Advanced ({activeCatalogSpec.advancedColumns.length} fields) workbook with Field Guide, Reference Lists, and dropdowns.
                 </p>
               </div>
+              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Template depth">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={templateDepth === "basic" ? "primary" : "secondary"}
+                  onClick={() => setTemplateDepth("basic")}
+                >
+                  Basic ({activeCatalogSpec.basicColumns.length} cols)
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={templateDepth === "advanced" ? "primary" : "secondary"}
+                  onClick={() => setTemplateDepth("advanced")}
+                >
+                  Advanced ({activeCatalogSpec.advancedColumns.length} cols)
+                </Button>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-border/50">
               <div className="flex flex-wrap items-center gap-2">
                 <Button
                   type="button"
@@ -709,7 +757,7 @@ export function GuidedImportWizard({
                   <DownloadIcon className="size-3.5" aria-hidden="true" />
                   <span>Prefilled (.xlsx)</span>
                 </Button>
-                {entityType !== "vouchers" && (
+                {canDownloadCsv && (
                   <Button
                     type="button"
                     variant="tertiary"
@@ -721,6 +769,14 @@ export function GuidedImportWizard({
                   </Button>
                 )}
               </div>
+              <Button
+                type="button"
+                variant="tertiary"
+                size="sm"
+                onClick={() => setIncludeSampleRows((v) => !v)}
+              >
+                {includeSampleRows ? "Samples: Included" : "Samples: Blank"}
+              </Button>
             </div>
           </div>
 
@@ -854,8 +910,37 @@ export function GuidedImportWizard({
       {/* Step 1 (Hub Mode): Choose Source, Entity & Download Smart Excel Workbook */}
       {step === 1 && !isEntityLocked && (
         <div className="flex flex-col gap-5">
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {ENTITY_OPTIONS.map((opt) => {
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  { id: "all", label: "All masters (17)" },
+                  { id: "inventory_foundation", label: "1. Inventory Hierarchy" },
+                  { id: "accounting_foundation", label: "2. Accounts & Parties" },
+                  { id: "catalog_pricing", label: "3. Goods, Services & GST" },
+                  { id: "balances_vouchers", label: "4. Balances & Vouchers" },
+                ] as const
+              ).map((tab) => (
+                <Button
+                  key={tab.id}
+                  type="button"
+                  size="sm"
+                  variant={catalogFilter === tab.id ? "primary" : "secondary"}
+                  onClick={() => setCatalogFilter(tab.id)}
+                >
+                  {tab.label}
+                </Button>
+              ))}
+            </div>
+            <span className="text-xs text-muted-foreground">
+              Numbered by recommended import order
+            </span>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {ENTITY_OPTIONS.filter(
+              (o) => catalogFilter === "all" || o.category === catalogFilter,
+            ).map((opt) => {
               const selected = entityType === opt.id;
               return (
                 <div
@@ -869,16 +954,21 @@ export function GuidedImportWizard({
                       setSelectedEntityType(opt.id);
                     }
                   }}
-                  className={`rounded-card p-4 text-left transition-colors cursor-pointer space-y-1.5 border ${
+                  className={`rounded-card p-3.5 text-left transition-colors cursor-pointer flex flex-col gap-1.5 border ${
                     selected
                       ? "bg-surface border-primary shadow-container"
                       : "bg-surface-subdued border-border/60 hover:bg-surface"
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-semibold text-foreground">
-                      {opt.label}
-                    </span>
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <Badge variant="outline" className="tabular-nums shrink-0">
+                        #{opt.dependencyOrder}
+                      </Badge>
+                      <span className="text-sm font-semibold text-foreground truncate">
+                        {opt.label}
+                      </span>
+                    </div>
                     {selected && <Badge variant="primary-light">Selected</Badge>}
                   </div>
                   <p className="text-xs text-muted-foreground">
@@ -889,50 +979,77 @@ export function GuidedImportWizard({
             })}
           </div>
 
-          <div className="rounded-card bg-surface-subdued p-4 space-y-3 border border-border/60">
+          <div className="rounded-card bg-surface-subdued p-4 flex flex-col gap-3 border border-border/60">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="space-y-0.5">
+              <div className="flex flex-col gap-0.5">
                 <h3 className="text-sm font-semibold text-foreground">
                   Smart Excel Workbook &amp; Template Kit ({activeEntityMeta.label})
                 </h3>
                 <p className="text-xs text-muted-foreground">
-                  Includes a protected &ldquo;Start here&rdquo; guide, live workspace dropdowns
-                  (Groups, Units, States, GST %), and automatic Check formulas.
+                  4-tab Excel workbook with Field Guide, Reference Lists (UQC, State Codes &amp; workspace dropdowns), and auto-validation formulas.
                 </p>
               </div>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                loading={downloading === "blank"}
-                onClick={() => void handleDownloadTemplate("blank")}
-              >
-                <SpreadsheetIcon className="size-3.5" aria-hidden="true" />
-                <span>Download Blank Template (.xlsx)</span>
-              </Button>
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                loading={downloading === "prefilled"}
-                onClick={() => void handleDownloadTemplate("prefilled")}
-              >
-                <DownloadIcon className="size-3.5" aria-hidden="true" />
-                <span>Download Prefilled Company Data (.xlsx)</span>
-              </Button>
-              {entityType !== "vouchers" && (
+              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Template depth">
                 <Button
                   type="button"
-                  variant="tertiary"
                   size="sm"
-                  loading={downloading === "csv"}
-                  onClick={() => void handleDownloadTemplate("csv")}
+                  variant={templateDepth === "basic" ? "primary" : "secondary"}
+                  onClick={() => setTemplateDepth("basic")}
                 >
-                  <span>CSV sample</span>
+                  Basic Mode ({activeCatalogSpec.basicColumns.length} cols)
                 </Button>
-              )}
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={templateDepth === "advanced" ? "primary" : "secondary"}
+                  onClick={() => setTemplateDepth("advanced")}
+                >
+                  Advanced Mode ({activeCatalogSpec.advancedColumns.length} cols)
+                </Button>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  loading={downloading === "blank"}
+                  onClick={() => void handleDownloadTemplate("blank")}
+                >
+                  <SpreadsheetIcon className="size-3.5" aria-hidden="true" />
+                  <span>Download Blank Template (.xlsx)</span>
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  loading={downloading === "prefilled"}
+                  onClick={() => void handleDownloadTemplate("prefilled")}
+                >
+                  <DownloadIcon className="size-3.5" aria-hidden="true" />
+                  <span>Download Prefilled Company Data (.xlsx)</span>
+                </Button>
+                {canDownloadCsv && (
+                  <Button
+                    type="button"
+                    variant="tertiary"
+                    size="sm"
+                    loading={downloading === "csv"}
+                    onClick={() => void handleDownloadTemplate("csv")}
+                  >
+                    <span>CSV sample</span>
+                  </Button>
+                )}
+              </div>
+              <Button
+                type="button"
+                variant="tertiary"
+                size="sm"
+                onClick={() => setIncludeSampleRows((v) => !v)}
+              >
+                {includeSampleRows ? "Samples: Included" : "Samples: Blank only"}
+              </Button>
             </div>
           </div>
 

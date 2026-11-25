@@ -102,6 +102,7 @@ import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
 import { toastManager } from "@indisoftpro/ui/components/ui/toast";
 import { formatInr } from "@/modules/transactions/components/entry-flow/indian-states";
 import { ProfitCentrePicker } from "@/components/patterns/centre-picker";
+import { UniversalImportDialog } from "@/components/import/universal-import-dialog";
 import { useShell } from "@/components/shell/shell-context";
 import {
   bulkUpdateCostCentresAction,
@@ -896,6 +897,13 @@ export function CentresWorkspace({
           >
             Setup wizard
           </Button>
+          <UniversalImportDialog
+            entityType={
+              dimension === "cost_centre" ? "cost_centres" : "profit_centres"
+            }
+            triggerLabel="Import (.xlsx)"
+            onSuccess={() => router.refresh()}
+          />
           <Button
             type="button"
             variant="secondary"

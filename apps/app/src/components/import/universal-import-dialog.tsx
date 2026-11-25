@@ -24,7 +24,20 @@ export interface UniversalImportDialogProps {
 const ENTITY_LABELS: Record<MappableEntityType, string> = {
   parties: "Parties (Customers & Suppliers)",
   items: "Stock Items & Services",
+  goods: "Stock Items (Physical Goods)",
+  services: "Services (SAC Master)",
+  units: "Units of Measurement",
+  stock_groups: "Stock Groups",
+  stock_categories: "Stock Categories",
+  godowns: "Godowns & Warehouses",
+  account_groups: "Account Groups",
+  ledgers: "Ledgers / Chart of Accounts",
   opening_balances: "Ledger Opening Balances",
+  tax_hsn: "Tax / HSN & SAC Masters",
+  price_lists: "Price Lists",
+  cost_centres: "Cost Centres",
+  profit_centres: "Profit Centres",
+  opening_stock: "Opening Stock Balances",
   vouchers: "Vouchers & Entries",
 };
 

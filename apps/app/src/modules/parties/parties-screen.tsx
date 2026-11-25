@@ -24,6 +24,7 @@ import type {
 import { AccountGroupPicker } from "@/components/patterns/account-group-picker";
 import { EntityCombobox } from "@/components/patterns/entity-combobox";
 import { IndianStateCombobox } from "@/components/patterns/indian-state-combobox";
+import { UniversalImportDialog } from "@/components/import/universal-import-dialog";
 import {
   ColumnManager,
   usePersistedTableColumns,
@@ -1083,6 +1084,11 @@ export function PartiesScreen({
               >
                 Verify GSTINs
               </Button>
+              <UniversalImportDialog
+                entityType="parties"
+                triggerLabel="Smart Import"
+                onSuccess={() => router.refresh()}
+              />
               <Button
                 size="sm"
                 variant="secondary"

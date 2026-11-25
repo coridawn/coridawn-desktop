@@ -1,0 +1,1123 @@
+import Decimal from "decimal.js";
+import { eq } from "drizzle-orm";
+import type {
+  MappableEntityType,
+  TransformRowsResult,
+} from "@indisoftpro/importers";
+import { sortHierarchicalImportRows } from "@indisoftpro/importers";
+import { GODOWN_TYPES, type GodownType, type ReportScope } from "@indisoftpro/contracts";
+import { createSql, schema, withTenantTx } from "@indisoftpro/db";
+import {
+  createAccountGroup,
+  createLedger,
+  listAccountMasters,
+  setLedgerOpeningBalance,
+} from "@indisoftpro/services/accounts";
+import {
+  createCostCategory,
+  createCostCentre,
+  createProfitCentre,
+  listCostCategories,
+  listCostCentres,
+  listProfitCentres,
+} from "@indisoftpro/services/cpc";
+import { createPartyService } from "@indisoftpro/services/parties";
+import {
+  createStockMasters,
+  syncOpeningStockByGodown,
+} from "@indisoftpro/services/stock";
+
+const dbSql = createSql();
+
+export function parseImportBoolean(raw: string | undefined, fallback: boolean): boolean {
+  const s = (raw ?? "").trim().toLowerCase();
+  if (!s) return fallback;
+  if (s === "yes" || s === "true" || s === "1" || s === "y") return true;
+  if (s === "no" || s === "false" || s === "0" || s === "n") return false;
+  return fallback;
+}
+
+export async function loadCompanyTemplateLookups(scope: ReportScope) {
+  const stockMasters = createStockMasters();
+  const [
+    accountGroups,
+    units,
+    stockGroups,
+    stockCategories,
+    godowns,
+    costCentres,
+    profitCentres,
+  ] = await Promise.all([
+    listAccountMasters(scope).catch(() => []),
+    stockMasters.listUnits(scope).catch(() => []),
+    stockMasters.listStockGroups(scope).catch(() => []),
+    stockMasters.listStockCategories(scope).catch(() => []),
+    stockMasters.listGodowns(scope).catch(() => []),
+    listCostCentres(scope).catch(() => []),
+    listProfitCentres(scope).catch(() => []),
+  ]);
+
+  const ledgers = accountGroups.flatMap((g) => g.ledgers.map((l) => l.name));
+
+  return {
+    accountGroupsList: accountGroups,
+    unitsList: units,
+    stockGroupsList: stockGroups,
+    stockCategoriesList: stockCategories,
+    godownsList: godowns,
+    costCentresList: costCentres,
+    profitCentresList: profitCentres,
+    context: {
+      accountGroups: accountGroups.map((g) => g.name),
+      stockGroups: stockGroups.map((g) => g.name),
+      stockCategories: stockCategories.map((c) => c.name),
+      units: units.map((u) => u.symbol || u.name),
+      godowns: godowns
+        .filter((g) => g.allowDirectStock && g.isActive)
+        .map((g) => g.name),
+      costCentres: costCentres.map((c) => c.name),
+      profitCentres: profitCentres.map((p) => p.name),
+      ledgers: Array.from(new Set(ledgers)).slice(0, 300),
+    },
+  };
+}
+
+export async function buildPrefilledRowsForMaster(
+  scope: ReportScope,
+  entityType: MappableEntityType,
+): Promise<string[][] | undefined> {
+  const stockMasters = createStockMasters();
+  const partyService = createPartyService();
+
+  if (entityType === "parties") {
+    const parties = await partyService.listParties(scope).catch(() => []);
+    return parties.slice(0, 500).map((p) => [
+      p.name,
+      p.side === "creditor" ? "Sundry Creditors" : "Sundry Debtors",
+      p.gstin ?? "",
+      p.pan ?? "",
+      p.phone ?? "",
+      p.email ?? "",
+      "",
+      p.openingBalance ?? "0.00",
+      p.openingBalanceType ?? "Dr",
+    ]);
+  }
+  if (entityType === "units") {
+    const units = await stockMasters.listUnits(scope).catch(() => []);
+    return units.slice(0, 500).map((u) => [
+      u.name,
+      u.symbol ?? u.name,
+      u.uqc ?? "OTH",
+      u.isSimple ? "simple" : "compound",
+      String(u.decimalPlaces),
+      u.baseUnit ?? "",
+      u.conversion ?? "",
+      u.additionalUnit ?? "",
+      u.isActive ? "Yes" : "No",
+    ]);
+  }
+  if (entityType === "stock_groups") {
+    const groups = await stockMasters.listStockGroups(scope).catch(() => []);
+    return groups
+      .filter((g) => !g.isPrimary)
+      .slice(0, 500)
+      .map((g) => [
+        g.name,
+        g.parentName ?? "",
+        g.alias ?? "",
+        g.shouldQuantitiesBeAdded ? "Yes" : "No",
+        g.defaultHsnSac ?? "",
+        g.defaultGstTaxability ?? "applicable",
+        g.defaultGstRate ?? "",
+        g.defaultValuationMethod ?? "weighted_average",
+        g.isActive ? "Yes" : "No",
+      ]);
+  }
+  if (entityType === "stock_categories") {
+    const cats = await stockMasters.listStockCategories(scope).catch(() => []);
+    return cats.slice(0, 500).map((c) => [
+      c.name,
+      c.parentName ?? "",
+      c.alias ?? "",
+      c.description ?? "",
+      c.isActive ? "Yes" : "No",
+    ]);
+  }
+  if (entityType === "godowns") {
+    const godowns = await stockMasters.listGodowns(scope).catch(() => []);
+    return godowns.slice(0, 500).map((g) => [
+      g.name,
+      g.code ?? "",
+      g.alias ?? "",
+      g.parentName ?? "",
+      g.godownType,
+      g.allowDirectStock ? "Yes" : "No",
+      g.includeInStockReports ? "Yes" : "No",
+      g.includeInAvailableStock ? "Yes" : "No",
+      g.rollupToParentReports ? "Yes" : "No",
+      g.isDefault ? "Yes" : "No",
+      g.branchGstin ?? "",
+      g.address ?? "",
+      g.city ?? "",
+      g.stateCode ?? "",
+      g.pincode ?? "",
+      g.managerName ?? "",
+      g.contactPhone ?? "",
+      g.isActive ? "Yes" : "No",
+    ]);
+  }
+  if (entityType === "items" || entityType === "goods" || entityType === "services") {
+    const [items, units, groups] = await Promise.all([
+      stockMasters.listItems(scope).catch(() => []),
+      stockMasters.listUnits(scope).catch(() => []),
+      stockMasters.listStockGroups(scope).catch(() => []),
+    ]);
+    const unitById = new Map(units.map((u) => [u.id, u.symbol || u.name]));
+    const groupById = new Map(groups.map((g) => [g.id, g.name]));
+    const filtered =
+      entityType === "goods"
+        ? items.filter((i) => i.itemType !== "service")
+        : entityType === "services"
+          ? items.filter((i) => i.itemType === "service")
+          : items;
+    return filtered.slice(0, 500).map((it) => [
+      it.name,
+      (it.unitId ? unitById.get(it.unitId) : undefined) ?? "NOS",
+      (it.stockGroupId ? groupById.get(it.stockGroupId) : undefined) ?? "Primary",
+      it.hsnSac ?? "",
+      it.gstRate ?? "0",
+      it.sellingPrice ?? "0.00",
+      it.buyingPrice ?? it.openingRate ?? "0.00",
+      it.openingQuantity ?? "0",
+      "",
+    ]);
+  }
+  if (entityType === "opening_balances" || entityType === "ledgers") {
+    const accountGroups = await listAccountMasters(scope).catch(() => []);
+    const out: string[][] = [];
+    for (const g of accountGroups) {
+      for (const l of g.ledgers) {
+        if (out.length >= 500) break;
+        out.push([
+          l.name,
+          g.name,
+          l.openingBalance ?? "0.00",
+          l.openingBalanceType ?? "Dr",
+        ]);
+      }
+    }
+    return out;
+  }
+  if (entityType === "account_groups") {
+    const accountGroups = await listAccountMasters(scope).catch(() => []);
+    const byId = new Map(accountGroups.map((g) => [g.id, g.name]));
+    return accountGroups.slice(0, 500).map((g) => [
+      g.name,
+      g.parentId ? (byId.get(g.parentId) ?? "") : "",
+      g.nature,
+    ]);
+  }
+  if (entityType === "cost_centres") {
+    const ccs = await listCostCentres(scope).catch(() => []);
+    const byId = new Map(ccs.map((c) => [c.id, c.name]));
+    return ccs.slice(0, 500).map((c) => [
+      c.name,
+      c.categoryName ?? "Primary Cost Category",
+      c.parentId ? (byId.get(c.parentId) ?? "") : "",
+    ]);
+  }
+  if (entityType === "profit_centres") {
+    const pcs = await listProfitCentres(scope).catch(() => []);
+    const byId = new Map(pcs.map((p) => [p.id, p.name]));
+    return pcs.slice(0, 500).map((p) => [
+      p.name,
+      p.parentId ? (byId.get(p.parentId) ?? "") : "",
+    ]);
+  }
+  return undefined;
+}
+
+const HIERARCHICAL_ENTITIES = new Set<MappableEntityType>([
+  "godowns",
+  "stock_groups",
+  "stock_categories",
+  "account_groups",
+  "cost_centres",
+  "profit_centres",
+]);
+
+export async function loadExistingNamesAndValidateHierarchy(
+  scope: ReportScope,
+  entityType: MappableEntityType,
+  validation: TransformRowsResult,
+): Promise<{ existingNames: string[]; validation: TransformRowsResult }> {
+  const stockMasters = createStockMasters();
+  let existingNames: string[] = [];
+
+  if (entityType === "parties") {
+    const parties = await createPartyService().listParties(scope).catch(() => []);
+    existingNames = parties.map((p) => p.name.trim().toLowerCase());
+  } else if (entityType === "items" || entityType === "goods" || entityType === "services") {
+    const items = await stockMasters.listItems(scope).catch(() => []);
+    existingNames = items.map((i) => i.name.trim().toLowerCase());
+  } else if (entityType === "units") {
+    const units = await stockMasters.listUnits(scope).catch(() => []);
+    existingNames = units.map((u) => u.name.trim().toLowerCase());
+  } else if (entityType === "stock_groups") {
+    const groups = await stockMasters.listStockGroups(scope).catch(() => []);
+    existingNames = groups.map((g) => g.name.trim().toLowerCase());
+  } else if (entityType === "stock_categories") {
+    const cats = await stockMasters.listStockCategories(scope).catch(() => []);
+    existingNames = cats.map((c) => c.name.trim().toLowerCase());
+  } else if (entityType === "godowns") {
+    const godowns = await stockMasters.listGodowns(scope).catch(() => []);
+    existingNames = godowns.map((g) => g.name.trim().toLowerCase());
+  } else if (entityType === "opening_balances" || entityType === "ledgers") {
+    const groups = await listAccountMasters(scope).catch(() => []);
+    existingNames = groups.flatMap((g) => g.ledgers.map((l) => l.name.trim().toLowerCase()));
+  } else if (entityType === "account_groups") {
+    const groups = await listAccountMasters(scope).catch(() => []);
+    existingNames = groups.map((g) => g.name.trim().toLowerCase());
+  } else if (entityType === "cost_centres") {
+    const ccs = await listCostCentres(scope).catch(() => []);
+    existingNames = ccs.map((c) => c.name.trim().toLowerCase());
+  } else if (entityType === "profit_centres") {
+    const pcs = await listProfitCentres(scope).catch(() => []);
+    existingNames = pcs.map((p) => p.name.trim().toLowerCase());
+  }
+
+  let nextValidation = validation;
+
+  // Cycle check on preview for hierarchical masters
+  if (HIERARCHICAL_ENTITIES.has(entityType) && validation.validRows.length > 0) {
+    const sorted = sortHierarchicalImportRows(
+      validation.validRows.map((r) => ({
+        rowNumber: r.rowNumber,
+        name: r.values["name"] ?? "",
+        parentName: (r.values["parentName"] ?? "").trim() || null,
+        payload: r,
+      })),
+    );
+    if (sorted.cycleRows.length > 0) {
+      const cycleRowNums = new Map(sorted.cycleRows.map((c) => [c.rowNumber, c.reason]));
+      const keptValid = [];
+      const movedInvalid = [...validation.invalidRows];
+      for (const r of validation.validRows) {
+        const reason = cycleRowNums.get(r.rowNumber);
+        if (reason) {
+          movedInvalid.push({
+            ...r,
+            errors: [...r.errors, reason],
+          });
+        } else {
+          keptValid.push(r);
+        }
+      }
+      nextValidation = {
+        ...validation,
+        validRows: keptValid,
+        invalidRows: movedInvalid,
+      };
+    }
+  }
+
+  // Container godown check during preview for goods / items / opening_stock
+  if (
+    (entityType === "goods" || entityType === "items" || entityType === "opening_stock") &&
+    nextValidation.validRows.length > 0
+  ) {
+    const godowns = await stockMasters.listGodowns(scope).catch(() => []);
+    const byName = new Map(godowns.map((g) => [g.name.trim().toLowerCase(), g]));
+    const keptValid = [];
+    const movedInvalid = [...nextValidation.invalidRows];
+    for (const r of nextValidation.validRows) {
+      const gName = (r.values["godownName"] ?? r.values["godown"] ?? "").trim();
+      const matched = gName ? byName.get(gName.toLowerCase()) : undefined;
+      if (matched && (!matched.allowDirectStock || !matched.isActive)) {
+        movedInvalid.push({
+          ...r,
+          errors: [
+            ...r.errors,
+            `Row ${r.rowNumber}: Godown "${matched.name}" is container-only or inactive and cannot hold direct stock.`,
+          ],
+        });
+      } else {
+        keptValid.push(r);
+      }
+    }
+    nextValidation = {
+      ...nextValidation,
+      validRows: keptValid,
+      invalidRows: movedInvalid,
+    };
+  }
+
+  return { existingNames, validation: nextValidation };
+}
+
+export interface MasterCommitResult {
+  created: number;
+  updated: number;
+  skipped: number;
+  warnings: string[];
+  createdItemIds: string[];
+  createdAccountIds: string[];
+}
+
+export async function commitExtendedMasterRows(params: {
+  scope: ReportScope;
+  entityType: MappableEntityType;
+  validRows: TransformRowsResult["validRows"];
+  duplicateMode: "skip" | "update" | "create";
+  jobId: string;
+}): Promise<MasterCommitResult> {
+  const { scope, entityType, validRows, duplicateMode, jobId } = params;
+  const stockMasters = createStockMasters();
+  let created = 0;
+  let updated = 0;
+  let skipped = 0;
+  const warnings: string[] = [];
+  const createdItemIds: string[] = [];
+  const createdAccountIds: string[] = [];
+
+  if (entityType === "units") {
+    const existingUnits = await stockMasters.listUnits(scope);
+    const byKey = new Map<string, (typeof existingUnits)[number]>();
+    for (const u of existingUnits) {
+      byKey.set(u.name.trim().toLowerCase(), u);
+      if (u.symbol) byKey.set(u.symbol.trim().toLowerCase(), u);
+    }
+
+    // Simple units first, compound units second
+    const ordered = [...validRows].sort((a, b) => {
+      const aComp = (a.values["unitType"] ?? "simple") === "compound" ? 1 : 0;
+      const bComp = (b.values["unitType"] ?? "simple") === "compound" ? 1 : 0;
+      return aComp - bComp;
+    });
+
+    for (const row of ordered) {
+      const name = (row.values["name"] ?? "").trim();
+      const symbol = (row.values["symbol"] || name).trim().toUpperCase();
+      if (!name) continue;
+      const isSimple = (row.values["unitType"] ?? "simple") !== "compound";
+      const dp = Number.parseInt(row.values["decimalPlaces"] || "2", 10);
+      const baseSym = (row.values["baseUnit"] ?? "").trim().toLowerCase();
+      const secSym = (row.values["secondaryUnit"] ?? "").trim().toLowerCase();
+      const existing = byKey.get(name.toLowerCase()) ?? byKey.get(symbol.toLowerCase());
+
+      if (existing) {
+        if (duplicateMode === "skip") {
+          skipped += 1;
+          continue;
+        }
+        if (duplicateMode === "update") {
+          await stockMasters.updateUnit(scope, existing.id, {
+            name,
+            symbol,
+            uqc: row.values["uqc"] || "OTH",
+            decimalPlaces: Number.isNaN(dp) ? 2 : dp,
+            isActive: parseImportBoolean(row.values["isActive"], true),
+          });
+          updated += 1;
+          continue;
+        }
+      }
+
+      const createdUnit = await stockMasters.createUnit(scope, {
+        name: existing && duplicateMode === "create" ? `${name} (${row.rowNumber})` : name,
+        symbol,
+        uqc: row.values["uqc"] || "OTH",
+        isSimple,
+        decimalPlaces: Number.isNaN(dp) ? 2 : dp,
+        baseUnitId: baseSym ? byKey.get(baseSym)?.id ?? null : null,
+        secondaryUnitId: secSym ? byKey.get(secSym)?.id ?? null : null,
+        baseUnit: row.values["baseUnit"] || null,
+        additionalUnit: row.values["secondaryUnit"] || null,
+        conversion: row.values["conversion"] || null,
+        isActive: parseImportBoolean(row.values["isActive"], true),
+      });
+      byKey.set(createdUnit.name.trim().toLowerCase(), createdUnit);
+      if (createdUnit.symbol) {
+        byKey.set(createdUnit.symbol.trim().toLowerCase(), createdUnit);
+      }
+      created += 1;
+    }
+  } else if (entityType === "stock_groups") {
+    const existingGroups = await stockMasters.listStockGroups(scope);
+    const byName = new Map(existingGroups.map((g) => [g.name.trim().toLowerCase(), g]));
+    const topo = sortHierarchicalImportRows(
+      validRows.map((r) => ({
+        rowNumber: r.rowNumber,
+        name: r.values["name"] ?? "",
+        parentName: (r.values["parentName"] ?? "").trim() || null,
+        payload: r,
+      })),
+    );
+    if (topo.cycleRows.length > 0) {
+      throw new Error(topo.cycleRows[0]!.reason);
+    }
+
+    for (const node of topo.ordered) {
+      const row = node.payload;
+      const name = node.name.trim();
+      if (!name) continue;
+      const parentId = node.parentName
+        ? byName.get(node.parentName.trim().toLowerCase())?.id ?? null
+        : null;
+      const existing = byName.get(name.toLowerCase());
+      const groupPayload = {
+        name,
+        parentId,
+        alias: row.values["alias"] || null,
+        shouldQuantitiesBeAdded: parseImportBoolean(
+          row.values["shouldQuantitiesBeAdded"],
+          true,
+        ),
+        defaultHsnSac: row.values["defaultHsnSac"] || null,
+        defaultGstTaxability: row.values["defaultGstTaxability"] || null,
+        defaultGstRate: row.values["defaultGstRate"] || null,
+        defaultValuationMethod: row.values["defaultValuationMethod"] || null,
+        isActive: parseImportBoolean(row.values["isActive"], true),
+      };
+      if (existing) {
+        if (duplicateMode === "skip") {
+          skipped += 1;
+          continue;
+        }
+        if (duplicateMode === "update") {
+          const updatedGroup = await stockMasters.updateStockGroup(
+            scope,
+            existing.id,
+            groupPayload,
+          );
+          byName.set(name.toLowerCase(), updatedGroup);
+          updated += 1;
+          continue;
+        }
+      }
+      const createdGroup = await stockMasters.createStockGroup(scope, {
+        ...groupPayload,
+        name:
+          existing && duplicateMode === "create"
+            ? `${name} (${row.rowNumber})`
+            : name,
+      });
+      byName.set(createdGroup.name.trim().toLowerCase(), createdGroup);
+      created += 1;
+    }
+  } else if (entityType === "stock_categories") {
+    const existingCats = await stockMasters.listStockCategories(scope);
+    const byName = new Map(existingCats.map((c) => [c.name.trim().toLowerCase(), c]));
+    const topo = sortHierarchicalImportRows(
+      validRows.map((r) => ({
+        rowNumber: r.rowNumber,
+        name: r.values["name"] ?? "",
+        parentName: (r.values["parentName"] ?? "").trim() || null,
+        payload: r,
+      })),
+    );
+    if (topo.cycleRows.length > 0) {
+      throw new Error(topo.cycleRows[0]!.reason);
+    }
+
+    for (const node of topo.ordered) {
+      const row = node.payload;
+      const name = node.name.trim();
+      if (!name) continue;
+      const parentId = node.parentName
+        ? byName.get(node.parentName.trim().toLowerCase())?.id ?? null
+        : null;
+      const existing = byName.get(name.toLowerCase());
+      const catPayload = {
+        name,
+        parentId,
+        alias: row.values["alias"] || null,
+        description: row.values["description"] || null,
+        isActive: parseImportBoolean(row.values["isActive"], true),
+      };
+      if (existing) {
+        if (duplicateMode === "skip") {
+          skipped += 1;
+          continue;
+        }
+        if (duplicateMode === "update") {
+          const updatedCat = await stockMasters.updateStockCategory(
+            scope,
+            existing.id,
+            catPayload,
+          );
+          byName.set(name.toLowerCase(), updatedCat);
+          updated += 1;
+          continue;
+        }
+      }
+      const createdCat = await stockMasters.createStockCategory(scope, {
+        ...catPayload,
+        name:
+          existing && duplicateMode === "create"
+            ? `${name} (${row.rowNumber})`
+            : name,
+      });
+      byName.set(createdCat.name.trim().toLowerCase(), createdCat);
+      created += 1;
+    }
+  } else if (entityType === "godowns") {
+    const existingGodowns = await stockMasters.listGodowns(scope);
+    const byName = new Map(
+      existingGodowns.map((g) => [g.name.trim().toLowerCase(), g]),
+    );
+    const topo = sortHierarchicalImportRows(
+      validRows.map((r) => ({
+        rowNumber: r.rowNumber,
+        name: r.values["name"] ?? "",
+        parentName: (r.values["parentName"] ?? "").trim() || null,
+        payload: r,
+      })),
+    );
+    if (topo.cycleRows.length > 0) {
+      throw new Error(topo.cycleRows[0]!.reason);
+    }
+
+    for (const node of topo.ordered) {
+      const row = node.payload;
+      const name = node.name.trim();
+      if (!name) continue;
+      const parentId = node.parentName
+        ? byName.get(node.parentName.trim().toLowerCase())?.id ?? null
+        : null;
+      const rawType = (row.values["godownType"] || "standard").toLowerCase();
+      const godownType: GodownType = GODOWN_TYPES.includes(rawType as GodownType)
+        ? (rawType as GodownType)
+        : "standard";
+      const existing = byName.get(name.toLowerCase());
+      const payload = {
+        name,
+        code: row.values["code"] || null,
+        alias: row.values["alias"] || null,
+        parentId,
+        godownType,
+        allowDirectStock:
+          godownType === "sub_godown_group"
+            ? false
+            : parseImportBoolean(row.values["allowDirectStock"], true),
+        includeInStockReports: parseImportBoolean(
+          row.values["includeInStockReports"],
+          godownType !== "third_party_with_us",
+        ),
+        includeInAvailableStock: parseImportBoolean(
+          row.values["includeInAvailableStock"],
+          godownType === "standard" || godownType === "sub_godown_group",
+        ),
+        rollupToParentReports: parseImportBoolean(
+          row.values["rollupToParentReports"],
+          true,
+        ),
+        isDefault: parseImportBoolean(row.values["isDefault"], false),
+        branchGstin: row.values["branchGstin"] || null,
+        address: row.values["address"] || null,
+        city: row.values["city"] || null,
+        stateCode: row.values["stateCode"] || null,
+        pincode: row.values["pincode"] || null,
+        managerName: row.values["managerName"] || null,
+        contactPhone: row.values["contactPhone"] || null,
+        isActive: parseImportBoolean(row.values["isActive"], true),
+      };
+      if (existing) {
+        if (duplicateMode === "skip") {
+          skipped += 1;
+          continue;
+        }
+        if (duplicateMode === "update") {
+          const updatedG = await stockMasters.updateGodown(
+            scope,
+            existing.id,
+            payload,
+          );
+          byName.set(name.toLowerCase(), updatedG);
+          updated += 1;
+          continue;
+        }
+      }
+      const createdG = await stockMasters.createGodown(scope, {
+        ...payload,
+        name:
+          existing && duplicateMode === "create"
+            ? `${name} (${row.rowNumber})`
+            : name,
+      });
+      byName.set(createdG.name.trim().toLowerCase(), createdG);
+      created += 1;
+    }
+  } else if (entityType === "account_groups") {
+    const groups = await listAccountMasters(scope);
+    const byName = new Map(
+      groups.map((g) => [
+        g.name.trim().toLowerCase(),
+        { id: g.id, nature: g.nature },
+      ]),
+    );
+    const topo = sortHierarchicalImportRows(
+      validRows.map((r) => ({
+        rowNumber: r.rowNumber,
+        name: r.values["name"] ?? "",
+        parentName: (r.values["parentName"] ?? "").trim() || null,
+        payload: r,
+      })),
+    );
+    if (topo.cycleRows.length > 0) {
+      throw new Error(topo.cycleRows[0]!.reason);
+    }
+
+    for (const node of topo.ordered) {
+      const row = node.payload;
+      const name = node.name.trim();
+      if (!name) continue;
+      if (byName.has(name.toLowerCase())) {
+        skipped += 1;
+        continue;
+      }
+      const parentEntry = node.parentName
+        ? byName.get(node.parentName.trim().toLowerCase())
+        : undefined;
+      const parentId = parentEntry?.id ?? groups[0]?.id;
+      if (!parentId) {
+        skipped += 1;
+        warnings.push(`Row ${row.rowNumber}: Could not resolve parent group for "${name}".`);
+        continue;
+      }
+      const createdAg = await createAccountGroup(scope, {
+        name,
+        parentId,
+        nature: row.values["nature"] || parentEntry?.nature,
+        code: row.values["code"] || null,
+        affectsGrossProfit: row.values["affectsGrossProfit"]
+          ? parseImportBoolean(row.values["affectsGrossProfit"], false)
+          : undefined,
+      });
+      byName.set(name.toLowerCase(), {
+        id: createdAg.id,
+        nature: createdAg.nature,
+      });
+      created += 1;
+    }
+  } else if (entityType === "ledgers") {
+    const groups = await listAccountMasters(scope);
+    const groupByName = new Map(
+      groups.map((g) => [g.name.trim().toLowerCase(), g.id]),
+    );
+    const ledgerByName = new Map<string, string>();
+    for (const g of groups) {
+      for (const l of g.ledgers) {
+        ledgerByName.set(l.name.trim().toLowerCase(), l.id);
+      }
+    }
+    const fallbackGroupId = groupByName.get("indirect expenses") ?? groups[0]?.id;
+    for (const row of validRows) {
+      const name = (row.values["name"] ?? "").trim();
+      if (!name) continue;
+      const gKey = (row.values["group"] ?? "").trim().toLowerCase();
+      const groupId = groupByName.get(gKey) ?? fallbackGroupId;
+      if (!groupId) {
+        skipped += 1;
+        continue;
+      }
+      const existingId = ledgerByName.get(name.toLowerCase());
+      const amount = row.values["openingBalance"] || "0.00";
+      const type = (row.values["drCr"] as "Dr" | "Cr") || "Dr";
+      if (existingId) {
+        if (duplicateMode === "skip") {
+          skipped += 1;
+          continue;
+        }
+        if (duplicateMode === "update") {
+          await setLedgerOpeningBalance(scope, {
+            accountId: existingId,
+            amount,
+            type,
+          });
+          updated += 1;
+          continue;
+        }
+      }
+      const createdName =
+        existingId && duplicateMode === "create"
+          ? `${name} (${row.rowNumber})`
+          : name;
+      const createdLedger = await createLedger(scope, {
+        name: createdName,
+        groupId,
+        openingBalance: amount,
+        openingBalanceType: type,
+      });
+      createdAccountIds.push(createdLedger.id);
+      ledgerByName.set(createdName.trim().toLowerCase(), createdLedger.id);
+      created += 1;
+    }
+  } else if (entityType === "tax_hsn") {
+    await withTenantTx(dbSql, scope.companyId, scope.userId, async (tx) => {
+      for (const row of validRows) {
+        const code = (row.values["code"] ?? "").trim();
+        const desc = (row.values["description"] ?? "").trim();
+        if (!code || !desc) continue;
+        const rate = row.values["gstRate"] || "0.00";
+        const cess = row.values["cessRate"] || "0.00";
+        const effFrom = /^\d{4}-\d{2}-\d{2}$/.test(row.values["effectiveFrom"] ?? "")
+          ? row.values["effectiveFrom"]!
+          : scope.period.from;
+        await tx.insert(schema.taxRate).values({
+          companyId: scope.companyId,
+          label: `${code} · ${desc}`.slice(0, 120),
+          hsnSac: code,
+          rate,
+          cess,
+          effectiveFrom: effFrom,
+          isReverseCharge: false,
+          verified: false,
+          devPlaceholder: false,
+          isActive: true,
+        });
+        created += 1;
+      }
+    });
+  } else if (entityType === "cost_centres") {
+    const [categories, existingCcs] = await Promise.all([
+      listCostCategories(scope),
+      listCostCentres(scope),
+    ]);
+    const catByName = new Map(categories.map((c) => [c.name.trim().toLowerCase(), c.id]));
+    const ccByName = new Map(existingCcs.map((c) => [c.name.trim().toLowerCase(), c.id]));
+    const topo = sortHierarchicalImportRows(
+      validRows.map((r) => ({
+        rowNumber: r.rowNumber,
+        name: r.values["name"] ?? "",
+        parentName: (r.values["parentName"] ?? "").trim() || null,
+        payload: r,
+      })),
+    );
+    if (topo.cycleRows.length > 0) throw new Error(topo.cycleRows[0]!.reason);
+
+    for (const node of topo.ordered) {
+      const row = node.payload;
+      const name = node.name.trim();
+      if (!name) continue;
+      if (ccByName.has(name.toLowerCase())) {
+        skipped += 1;
+        continue;
+      }
+      const catName = (row.values["categoryName"] || "Departments").trim();
+      let categoryId = catByName.get(catName.toLowerCase());
+      if (!categoryId) {
+        const catCode =
+          catName
+            .toUpperCase()
+            .replace(/[^A-Z0-9]+/g, "_")
+            .replace(/^_+|_+$/g, "")
+            .slice(0, 24) || "CATEGORY";
+        const createdCat = await createCostCategory(scope, {
+          code: catCode,
+          name: catName,
+        });
+        categoryId = createdCat.id;
+        catByName.set(catName.toLowerCase(), categoryId);
+      }
+      const parentId = node.parentName
+        ? ccByName.get(node.parentName.trim().toLowerCase()) ?? null
+        : null;
+      const createdCc = await createCostCentre(scope, {
+        name,
+        categoryId,
+        parentId,
+        code: row.values["code"] || undefined,
+      });
+      ccByName.set(name.toLowerCase(), createdCc.id);
+      created += 1;
+    }
+  } else if (entityType === "profit_centres") {
+    const existingPcs = await listProfitCentres(scope);
+    const pcByName = new Map(existingPcs.map((p) => [p.name.trim().toLowerCase(), p.id]));
+    const topo = sortHierarchicalImportRows(
+      validRows.map((r) => ({
+        rowNumber: r.rowNumber,
+        name: r.values["name"] ?? "",
+        parentName: (r.values["parentName"] ?? "").trim() || null,
+        payload: r,
+      })),
+    );
+    if (topo.cycleRows.length > 0) throw new Error(topo.cycleRows[0]!.reason);
+
+    for (const node of topo.ordered) {
+      const row = node.payload;
+      const name = node.name.trim();
+      if (!name) continue;
+      if (pcByName.has(name.toLowerCase())) {
+        skipped += 1;
+        continue;
+      }
+      const parentId = node.parentName
+        ? pcByName.get(node.parentName.trim().toLowerCase()) ?? null
+        : null;
+      const createdPc = await createProfitCentre(scope, {
+        name,
+        parentId,
+        code: row.values["code"] || undefined,
+      });
+      pcByName.set(name.toLowerCase(), createdPc.id);
+      created += 1;
+    }
+  } else if (entityType === "goods" || entityType === "services") {
+    const [existingItems, existingUnits, existingGroups, existingCats, existingGodowns] =
+      await Promise.all([
+        stockMasters.listItems(scope),
+        stockMasters.listUnits(scope),
+        stockMasters.listStockGroups(scope),
+        stockMasters.listStockCategories(scope),
+        stockMasters.listGodowns(scope),
+      ]);
+    const itemByName = new Map(
+      existingItems.map((it) => [it.name.trim().toLowerCase(), it]),
+    );
+    const unitBySymbol = new Map(
+      existingUnits.map((u) => [(u.symbol || u.name).trim().toUpperCase(), u]),
+    );
+    const groupByName = new Map(
+      existingGroups.map((g) => [g.name.trim().toLowerCase(), g]),
+    );
+    const catByName = new Map(
+      existingCats.map((c) => [c.name.trim().toLowerCase(), c]),
+    );
+    const godownByName = new Map(
+      existingGodowns.map((g) => [g.name.trim().toLowerCase(), g]),
+    );
+
+    for (const row of validRows) {
+      const name = (row.values["name"] ?? "").trim();
+      if (!name) continue;
+      const isService = entityType === "services" || row.values["itemType"] === "service";
+      const unitSymbol = (row.values["unit"] || (isService ? "HRS" : "NOS"))
+        .trim()
+        .toUpperCase();
+      let unit = unitBySymbol.get(unitSymbol) ?? existingUnits[0];
+      if (!unit) {
+        unit = await stockMasters.createUnit(scope, {
+          name: unitSymbol,
+          symbol: unitSymbol,
+          uqc: unitSymbol.slice(0, 3),
+          isSimple: true,
+        });
+        unitBySymbol.set(unitSymbol, unit);
+      }
+
+      const groupName = (row.values["group"] || "Primary").trim();
+      let group = groupByName.get(groupName.toLowerCase());
+      if (!group && groupName.toLowerCase() !== "primary") {
+        group = await stockMasters
+          .createStockGroup(scope, { name: groupName })
+          .catch(() => undefined);
+        if (group) groupByName.set(groupName.toLowerCase(), group);
+      }
+
+      const catName = (row.values["category"] ?? "").trim();
+      let category = catName ? catByName.get(catName.toLowerCase()) : undefined;
+      if (catName && !category) {
+        category = await stockMasters
+          .createStockCategory(scope, { name: catName })
+          .catch(() => undefined);
+        if (category) catByName.set(catName.toLowerCase(), category);
+      }
+
+      const godownName = (row.values["godown"] ?? "").trim();
+      const matchedGodown = godownName
+        ? godownByName.get(godownName.toLowerCase())
+        : undefined;
+      if (matchedGodown && (!matchedGodown.allowDirectStock || !matchedGodown.isActive)) {
+        throw new Error(
+          `Row ${row.rowNumber}: Cannot assign opening stock to container-only or inactive godown "${matchedGodown.name}".`,
+        );
+      }
+
+      const existing = itemByName.get(name.toLowerCase());
+      const itemInput = {
+        name,
+        sku: row.values["sku"] || null,
+        alias: row.values["alias"] || null,
+        description: row.values["description"] || null,
+        itemType: isService ? ("service" as const) : ("stock" as const),
+        stockGroupId: group?.id ?? null,
+        stockCategoryId: category?.id ?? null,
+        defaultGodownId: matchedGodown?.id ?? null,
+        unitId: unit.id,
+        hsnSac: row.values["hsnSac"] || null,
+        gstRate: row.values["gstRate"] || "0.00",
+        cessRate: row.values["cessRate"] || "0.00",
+        taxInclusive: parseImportBoolean(row.values["taxInclusive"], false),
+        isTaxInclusivePurchase: parseImportBoolean(
+          row.values["isTaxInclusivePurchase"],
+          false,
+        ),
+        reverseCharge: parseImportBoolean(row.values["reverseCharge"], false),
+        openingQuantity: isService ? "0.0000" : row.values["openingQty"] || "0.0000",
+        openingRate: row.values["openingRate"] || "0.00",
+        buyingPrice: row.values["openingRate"] || "0.00",
+        sellingPrice: row.values["sellingPrice"] || "0.00",
+        mrp: row.values["mrp"] || null,
+        barcode: row.values["barcode"] || null,
+        isBatchWise: parseImportBoolean(row.values["isBatchWise"], false),
+        trackExpiry: parseImportBoolean(row.values["trackExpiry"], false),
+        isSerialWise: parseImportBoolean(row.values["isSerialWise"], false),
+        allowNegativeStock: parseImportBoolean(
+          row.values["allowNegativeStock"],
+          false,
+        ),
+        reorderLevel: row.values["reorderLevel"] || null,
+        godownId: matchedGodown?.id ?? null,
+        status: "active" as const,
+      };
+
+      if (existing) {
+        if (duplicateMode === "skip") {
+          skipped += 1;
+          continue;
+        }
+        if (duplicateMode === "update") {
+          await stockMasters.updateItem(scope, existing.id, itemInput);
+          updated += 1;
+          continue;
+        }
+      }
+      const createdItem = await stockMasters.createItem(scope, {
+        ...itemInput,
+        name:
+          existing && duplicateMode === "create"
+            ? `${name} (${row.rowNumber})`
+            : name,
+      });
+      createdItemIds.push(createdItem.id);
+      created += 1;
+    }
+  } else if (entityType === "price_lists") {
+    const items = await stockMasters.listItems(scope);
+    const itemByName = new Map(items.map((i) => [i.name.trim().toLowerCase(), i]));
+
+    await withTenantTx(dbSql, scope.companyId, scope.userId, async (tx) => {
+      const existingPls = await tx
+        .select({ id: schema.priceList.id, name: schema.priceList.name })
+        .from(schema.priceList)
+        .where(eq(schema.priceList.companyId, scope.companyId));
+      const plByName = new Map(
+        existingPls.map((p) => [p.name.trim().toLowerCase(), p.id]),
+      );
+
+      for (const row of validRows) {
+        const levelName = (row.values["priceLevel"] ?? "").trim();
+        const itemName = (row.values["itemName"] ?? "").trim();
+        if (!levelName || !itemName) continue;
+        let plId = plByName.get(levelName.toLowerCase());
+        if (!plId) {
+          const [insPl] = await tx
+            .insert(schema.priceList)
+            .values({
+              companyId: scope.companyId,
+              name: levelName,
+              applicableFrom: /^\d{4}-\d{2}-\d{2}$/.test(row.values["effectiveFrom"] ?? "")
+                ? row.values["effectiveFrom"]!
+                : scope.period.from,
+              isActive: true,
+              importJobId: jobId,
+            })
+            .returning({ id: schema.priceList.id });
+          plId = insPl!.id;
+          plByName.set(levelName.toLowerCase(), plId);
+        }
+        const matchedItem = itemByName.get(itemName.toLowerCase());
+        await tx.insert(schema.priceListLine).values({
+          companyId: scope.companyId,
+          priceListId: plId,
+          stockItemId: matchedItem?.id ?? null,
+          stockItemName: itemName,
+          rate: new Decimal(row.values["rate"] || "0").toFixed(2),
+          discountPercent: row.values["discountPercent"]
+            ? new Decimal(row.values["discountPercent"]).toFixed(2)
+            : null,
+          applicableFrom: /^\d{4}-\d{2}-\d{2}$/.test(row.values["effectiveFrom"] ?? "")
+            ? row.values["effectiveFrom"]!
+            : null,
+          importJobId: jobId,
+        });
+        created += 1;
+      }
+    });
+  } else if (entityType === "opening_stock") {
+    const [items, godowns] = await Promise.all([
+      stockMasters.listItems(scope),
+      stockMasters.listGodowns(scope),
+    ]);
+    const itemByName = new Map(items.map((i) => [i.name.trim().toLowerCase(), i]));
+    const godownByName = new Map(
+      godowns.map((g) => [g.name.trim().toLowerCase(), g]),
+    );
+
+    const byItemId = new Map<
+      string,
+      {
+        itemLabel: string;
+        defaultRate: string;
+        rows: Array<{ godownId: string | null; quantity: string; rate: string }>;
+      }
+    >();
+
+    for (const row of validRows) {
+      const itemName = (row.values["itemName"] ?? "").trim();
+      const godownName = (row.values["godownName"] ?? "").trim();
+      const item = itemByName.get(itemName.toLowerCase());
+      const godown = godownByName.get(godownName.toLowerCase());
+      if (!item) {
+        throw new Error(`Row ${row.rowNumber}: Item "${itemName}" was not found.`);
+      }
+      if (item.itemType === "service") {
+        throw new Error(
+          `Row ${row.rowNumber}: Cannot import opening stock for Service item "${item.name}".`,
+        );
+      }
+      if (!godown) {
+        throw new Error(`Row ${row.rowNumber}: Godown "${godownName}" was not found.`);
+      }
+      if (!godown.allowDirectStock || !godown.isActive) {
+        throw new Error(
+          `Row ${row.rowNumber}: Godown "${godown.name}" is container-only or inactive and cannot hold stock.`,
+        );
+      }
+      const entry = byItemId.get(item.id) ?? {
+        itemLabel: item.name,
+        defaultRate: row.values["rate"] || "0.00",
+        rows: [],
+      };
+      entry.rows.push({
+        godownId: godown.id,
+        quantity: row.values["quantity"] || "0",
+        rate: row.values["rate"] || "0.00",
+      });
+      byItemId.set(item.id, entry);
+    }
+
+    for (const [stockItemId, payload] of byItemId) {
+      await syncOpeningStockByGodown(scope, {
+        stockItemId,
+        itemLabel: payload.itemLabel,
+        defaultRate: payload.defaultRate,
+        date: scope.period.from,
+        rows: payload.rows,
+      });
+      updated += payload.rows.length;
+    }
+  }
+
+  return {
+    created,
+    updated,
+    skipped,
+    warnings,
+    createdItemIds,
+    createdAccountIds,
+  };
+}

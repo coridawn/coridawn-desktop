@@ -23,9 +23,16 @@ import {
   type ImportTemplateKind,
   type MappableEntityType,
   type NormalizedCsvRow,
+  type TemplateDepth,
   type TemplatePopulationMode,
   type TransformRowsResult,
 } from "@indisoftpro/importers";
+import {
+  buildPrefilledRowsForMaster,
+  commitExtendedMasterRows,
+  loadCompanyTemplateLookups,
+  loadExistingNamesAndValidateHierarchy,
+} from "./universal-master-commits";
 import { normaliseHeader } from "@indisoftpro/services";
 import {
   createLedger,
@@ -600,71 +607,18 @@ export interface UniversalImportPreviewData {
 export async function downloadSmartXlsxTemplateAction(
   entityType: MappableEntityType,
   mode: TemplatePopulationMode = "blank",
+  templateDepth: TemplateDepth = "basic",
+  includeSampleRows = true,
 ): Promise<ActionResult<{ filename: string; base64: string }>> {
   const gate = await readGate();
   if (!gate.ok) return { ok: false, error: gate.error };
 
   try {
-    const stockMasters = createStockMasters();
-    const partyService = createPartyService();
-    const [accountGroups, units, godowns] = await Promise.all([
-      listAccountMasters(gate.scope).catch(() => []),
-      stockMasters.listUnits(gate.scope).catch(() => []),
-      stockMasters.listGodowns(gate.scope).catch(() => []),
-    ]);
-
-    let existingRows: string[][] | undefined;
-    if (mode === "prefilled") {
-      if (entityType === "parties") {
-        const parties = await partyService
-          .listParties(gate.scope)
-          .catch(() => []);
-        existingRows = parties.slice(0, 500).map((p) => [
-          p.name,
-          p.side === "creditor" ? "Sundry Creditors" : "Sundry Debtors",
-          p.gstin ?? "",
-          p.pan ?? "",
-          p.phone ?? "",
-          p.email ?? "",
-          "",
-          p.openingBalance ?? "0.00",
-          p.openingBalanceType ?? "Dr",
-        ]);
-      } else if (entityType === "items") {
-        const items = await stockMasters.listItems(gate.scope).catch(() => []);
-        const unitNameById = new Map(units.map((u) => [u.id, u.symbol || u.name]));
-        const groupNameById = new Map(
-          (await stockMasters.listStockGroups(gate.scope).catch(() => [])).map(
-            (g) => [g.id, g.name],
-          ),
-        );
-        existingRows = items.slice(0, 500).map((it) => [
-          it.name,
-          it.alias ?? "",
-          (it.stockGroupId ? groupNameById.get(it.stockGroupId) : undefined) ??
-            "Primary",
-          (it.unitId ? unitNameById.get(it.unitId) : undefined) ?? "NOS",
-          it.hsnSac ?? "",
-          it.gstRate ?? "0",
-          it.openingQuantity ?? "0",
-          it.openingRate ?? "0.00",
-          it.sellingPrice ?? "0.00",
-        ]);
-      } else if (entityType === "opening_balances") {
-        existingRows = [];
-        for (const g of accountGroups) {
-          for (const l of g.ledgers) {
-            if (existingRows.length >= 500) break;
-            existingRows.push([
-              l.name,
-              g.name,
-              l.openingBalance ?? "0.00",
-              l.openingBalanceType ?? "Dr",
-            ]);
-          }
-        }
-      }
-    }
+    const lookups = await loadCompanyTemplateLookups(gate.scope);
+    const existingRows =
+      mode === "prefilled"
+        ? await buildPrefilledRowsForMaster(gate.scope, entityType)
+        : undefined;
 
     const companyName =
       gate.tenant.tradeName || gate.tenant.legalName || "Your Company";
@@ -673,10 +627,10 @@ export async function downloadSmartXlsxTemplateAction(
       {
         companyName,
         mode,
+        templateDepth,
+        includeSampleRows,
         existingRows,
-        accountGroups: accountGroups.map((g) => g.name),
-        units: units.map((u) => u.symbol || u.name),
-        godowns: godowns.map((g) => g.name),
+        ...lookups.context,
       },
     );
 
@@ -844,23 +798,12 @@ export async function previewUniversalImportAction(input: {
       columnMap: mapping.columnMap,
     });
 
-    let existingNames: string[] = [];
-    if (input.entityType === "parties") {
-      const parties = await createPartyService()
-        .listParties(gate.scope)
-        .catch(() => []);
-      existingNames = parties.map((p) => p.name.trim().toLowerCase());
-    } else if (input.entityType === "items") {
-      const items = await createStockMasters()
-        .listItems(gate.scope)
-        .catch(() => []);
-      existingNames = items.map((it) => it.name.trim().toLowerCase());
-    } else if (input.entityType === "opening_balances") {
-      const groups = await listAccountMasters(gate.scope).catch(() => []);
-      existingNames = groups.flatMap((g) =>
-        g.ledgers.map((l) => l.name.trim().toLowerCase()),
+    const { existingNames, validation: enrichedValidation } =
+      await loadExistingNamesAndValidateHierarchy(
+        gate.scope,
+        input.entityType,
+        validation,
       );
-    }
 
     return {
       ok: true,
@@ -873,7 +816,7 @@ export async function previewUniversalImportAction(input: {
         sampleRows: readResult.sampleRows,
         totalRows: readResult.totalRows,
         mapping,
-        validation,
+        validation: enrichedValidation,
         existingNames,
         presets,
       },
@@ -1401,6 +1344,20 @@ export async function commitUniversalImportAction(input: {
           }
         },
       );
+    } else {
+      const extResult = await commitExtendedMasterRows({
+        scope: gate.scope,
+        entityType: input.entityType,
+        validRows: transformed.validRows,
+        duplicateMode,
+        jobId,
+      });
+      created += extResult.created;
+      updated += extResult.updated;
+      skipped += extResult.skipped;
+      warnings.push(...extResult.warnings);
+      createdItemIds.push(...extResult.createdItemIds);
+      createdAccountIds.push(...extResult.createdAccountIds);
     }
 
     // Stamp importJobId & merge tallyMeta for Undo batch traceability + finalize job

@@ -829,11 +829,23 @@ export function AccountsScreen({
 
         <div className="flex flex-wrap items-center gap-2">
           {canWrite && (
-            <UniversalImportDialog
-              entityType="opening_balances"
-              triggerLabel="Import"
-              onSuccess={() => router.refresh()}
-            />
+            <>
+              <UniversalImportDialog
+                entityType="account_groups"
+                triggerLabel="Import groups"
+                onSuccess={() => router.refresh()}
+              />
+              <UniversalImportDialog
+                entityType="ledgers"
+                triggerLabel="Import ledgers"
+                onSuccess={() => router.refresh()}
+              />
+              <UniversalImportDialog
+                entityType="opening_balances"
+                triggerLabel="Import balances"
+                onSuccess={() => router.refresh()}
+              />
+            </>
           )}
           <Button
             disabled={isPending}

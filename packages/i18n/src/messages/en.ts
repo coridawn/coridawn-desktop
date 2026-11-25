@@ -26,6 +26,20 @@ export const en = {
     signUp: "Create account",
     email: "Email",
   },
+  mastersImport: {
+    importEverythingTitle: "Import Everything",
+    basicMode: "Basic Mode",
+    advancedMode: "Advanced Mode",
+    includeSampleRows: "Include sample rows",
+    downloadTemplate: "Download Template (.xlsx)",
+    downloadPrefilled: "Prefilled (.xlsx)",
+    downloadErrors: "Download Error Rows (.xlsx)",
+    quickAddGoods: "Goods (Physical stock)",
+    quickAddService: "Service (SAC / No stock)",
+    treeView: "Tree",
+    tableView: "Table",
+    includeExcludedGodowns: "Include quarantine / third-party",
+  },
 } as const;
 
 type Widen<T> = {
