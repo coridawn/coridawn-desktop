@@ -184,6 +184,21 @@ const RAW_MANIFEST: NavEntry[] = [
     shortcut: "G H",
   },
 
+  // 1b. Work Hub — leaf
+  {
+    id: "work",
+    kind: "page",
+    title: "Work Hub",
+    description: "Team tasks, daily catch-up items, and live progress board.",
+    href: "/work",
+    icon: "clipboard",
+    section: "main",
+    group: "business",
+    aliases: ["tasks", "kanban", "board", "workhub", "my day"],
+    keywords: ["work", "tasks", "kanban", "todo", "my day", "team"],
+    shortcut: "G W",
+  },
+
   // 2. Sales — presentation: secondary, landing = Invoices
   {
     id: "sales",

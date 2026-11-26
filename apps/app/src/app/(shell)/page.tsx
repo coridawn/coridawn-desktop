@@ -6,6 +6,9 @@ import { loadDashboard, parsePeriodSelection } from "@/lib/dashboard-data";
 import { getSetupChecklistAction } from "./automation/actions";
 import { getHomeCanvasStateAction } from "./canvas-actions";
 import { createBillingService } from "@indisoftpro/services";
+import { createSql } from "@indisoftpro/db";
+import { listWorkHubWorkspace } from "@indisoftpro/services/work-hub";
+import { reportScope } from "@/lib/tenant-context";
 import { HomeView } from "./home-view";
 
 export const metadata: Metadata = {
@@ -13,6 +16,7 @@ export const metadata: Metadata = {
 };
 
 const ACCOUNTS_URL = process.env.ACCOUNTS_URL ?? "http://localhost:3001";
+const sql = createSql();
 
 export default async function HomePage({
   searchParams,
@@ -36,14 +40,25 @@ export default async function HomePage({
     period: resolvedSearch?.period ?? "this_month",
   });
 
-  const [dashboardData, checklistRes, canvasRes, subRes] = await Promise.all([
-    loadDashboard(tenantRes.tenant, period),
-    getSetupChecklistAction(),
-    getHomeCanvasStateAction(),
-    createBillingService()
-      .getSubscription(tenantRes.tenant.companyId)
-      .catch(() => null),
-  ]);
+  const today = new Date().toISOString().slice(0, 10);
+  const workPeriod = { key: "custom" as const, from: today, to: today };
+  const [dashboardData, checklistRes, canvasRes, subRes, workRes] =
+    await Promise.all([
+      loadDashboard(tenantRes.tenant, period),
+      getSetupChecklistAction(),
+      getHomeCanvasStateAction(),
+      createBillingService()
+        .getSubscription(tenantRes.tenant.companyId)
+        .catch(() => null),
+      listWorkHubWorkspace(
+        sql,
+        reportScope(tenantRes.tenant, workPeriod),
+        tenantRes.tenant.role,
+      ).catch(() => null),
+    ]);
+
+  const myDayTasks =
+    workRes?.tasks.filter((t) => t.status !== "done").slice(0, 6) ?? [];
 
   const companyName = tenantRes.tenant.companyName;
   const userName = (user?.name ? user.name.split(" ")[0] : "there") || "there";
@@ -62,6 +77,8 @@ export default async function HomePage({
         dashboardData={dashboardData}
         checklist={checklistRes.ok ? checklistRes.data : undefined}
         initialCanvasState={canvasRes.ok ? canvasRes.data : undefined}
+        initialMyDayTasks={myDayTasks}
+        canWriteWorkTasks={workRes?.canWrite ?? true}
       />
     </main>
   );

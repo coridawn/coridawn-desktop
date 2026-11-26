@@ -125,7 +125,9 @@ import {
   type HomeCanvasState,
 } from "@indisoftpro/services/dashboard/types";
 import type { CpcDashboardWidgets } from "@indisoftpro/services/cpc";
+import type { WorkTaskDto } from "@indisoftpro/contracts";
 import type { DashboardData, GstLiabilityPoint } from "@/lib/dashboard-data";
+import { HomeMyDayCard } from "@/modules/work/home-my-day-card";
 
 interface HomeViewProps {
   companyName: string;
@@ -138,6 +140,8 @@ interface HomeViewProps {
   dashboardData: DashboardData;
   checklist?: ChecklistItem[];
   initialCanvasState?: HomeCanvasState;
+  initialMyDayTasks?: WorkTaskDto[];
+  canWriteWorkTasks?: boolean;
   isLoading?: boolean;
   loadError?: string | null;
   onRetry?: () => void;
@@ -1221,6 +1225,8 @@ export function HomeView({
   dashboardData,
   checklist = [],
   initialCanvasState,
+  initialMyDayTasks = [],
+  canWriteWorkTasks = true,
   isLoading = false,
   loadError = null,
   onRetry,
@@ -2138,6 +2144,14 @@ export function HomeView({
           cpcEnabled={cpcEnabled}
           cpcWidgets={cpcWidgets}
           onAskIndi={handleSendPrompt}
+        />
+      </div>
+
+      {/* Work Hub "My day" card */}
+      <div className="mt-6 w-full">
+        <HomeMyDayCard
+          initialTasks={initialMyDayTasks}
+          canWrite={canWriteWorkTasks}
         />
       </div>
 

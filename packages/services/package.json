@@ -21,6 +21,7 @@
     "./transactions/document-viewmodel": "./src/transactions/document-viewmodel.ts",
     "./stock": "./src/stock/index.ts",
     "./duplicates": "./src/duplicates/index.ts",
+    "./work-hub": "./src/work-hub/index.ts",
     "./procurement": "./src/procurement/index.ts",
     "./charges": "./src/charges/index.ts",
     "./parties": "./src/parties/index.ts",

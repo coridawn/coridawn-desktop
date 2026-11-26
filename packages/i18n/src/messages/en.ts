@@ -127,6 +127,22 @@ export const en = {
     clearSelection: "Clear selection",
     addTagPlaceholder: "Add tag and press Enter…",
   },
+  workHub: {
+    title: "Work Hub",
+    subtitle: "Team board, daily auto-tasks, and live workspace sync.",
+    myDay: "My day",
+    boardView: "Board",
+    listView: "List",
+    teamView: "Team",
+    syncAutoTasks: "Sync catch-up",
+    quickAddPlaceholder: "Add a task for the team…",
+    addTask: "Add task",
+    conflictBanner: "Updated by a teammate — refreshed to latest version.",
+    readOnlyNote: "Read-only access: viewing team tasks.",
+    openBoard: "Open Work Hub",
+    noTasksTitle: "All caught up",
+    noTasksBody: "No matching tasks right now. Create a task or sync daily signals.",
+  },
 } as const;
 
 type Widen<T> = {
