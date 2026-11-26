@@ -493,12 +493,13 @@ export function createIndiFailoverUiStream(
 
 /**
  * Transcribes spoken audio (en-IN / hi-IN) via Vertex Gemini multimodal model
- * as fallback when browser Web Speech API is unavailable.
+ * with Indian accounting vocabulary hints for noisy shops & Indian-accent Hinglish.
  */
 export async function transcribeAudioWithIndi(input: {
   audioBytes: Uint8Array;
   mimeType: string;
   language?: string;
+  vocabularyHints?: string[];
 }): Promise<{ transcript: string; modelId: string }> {
   const fast = await resolveIndiModel("fast");
   if (!fast || fast.providerLabel !== "vertex") {
@@ -510,6 +511,24 @@ export async function transcribeAudioWithIndi(input: {
       ? "Hindi or Hinglish (Devanagari or Roman as spoken)"
       : "Indian English or Hinglish";
 
+  const baseTerms = [
+    "GST",
+    "GSTR-1",
+    "GSTR-3B",
+    "HSN",
+    "SAC",
+    "Tally",
+    "godown",
+    "sundries",
+    "challan",
+    "paise",
+    "lakh",
+    "crore",
+  ];
+  const mergedVocab = [...baseTerms, ...(input.vocabularyHints ?? [])]
+    .slice(0, 35)
+    .join(", ");
+
   const res = await generateText({
     model: fast.model,
     providerOptions: fast.providerOptions as never,
@@ -519,7 +538,7 @@ export async function transcribeAudioWithIndi(input: {
         content: [
           {
             type: "text",
-            text: `Transcribe this spoken business accounting query verbatim in ${langHint}. Return ONLY the transcript text with punctuation, no commentary.`,
+            text: `Transcribe this spoken Indian business accounting query verbatim in ${langHint}. Ignore background shop/fan noise. Domain vocabulary & entity names likely spoken: ${mergedVocab}. Return ONLY the cleaned transcript text with punctuation, no commentary.`,
           },
           {
             type: "file",

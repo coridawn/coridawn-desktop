@@ -20,3 +20,4 @@ export * from "./cpc";
 export * from "./studio";
 export * from "./billwise";
 export * from "./sales-order";
+export * from "./copilot-feedback";

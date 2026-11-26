@@ -20,9 +20,14 @@ import {
   collectLiveDomPageContext,
   collectLiveDomTableRecords,
 } from "./live-dom-context";
+import { AiMemoryDialog } from "./ai-memory-dialog";
 import { ClarificationDock } from "./clarification-dock";
 import { StagedChangesCard } from "./staged-changes-card";
 import { TodoPlanCard } from "./todo-plan-card";
+import {
+  startNoiseResilientVoiceCapture,
+  type VoiceCaptureHandle,
+} from "./voice-engine";
 import { useWorkspaceReview } from "./workspace-review-context";
 import {
   Attachment,
@@ -66,6 +71,8 @@ import {
   ClockIcon,
   EditIcon,
   ExternalLinkIcon,
+  MicIcon,
+  SlidersIcon,
   SparklesIcon,
   TrashIcon,
   UploadIcon,
@@ -170,10 +177,20 @@ export function IndiWorkspace({
   const requestBodyRef = React.useRef<Record<string, unknown>>({});
 
   const [recentsOpen, setRecentsOpen] = React.useState(false);
+  const [memoryOpen, setMemoryOpen] = React.useState(false);
   const [dismissedClarificationMsgId, setDismissedClarificationMsgId] =
     React.useState<string | null>(null);
   const [topSpacerPx, setTopSpacerPx] = React.useState(0);
   const [userScrolledUp, setUserScrolledUp] = React.useState(false);
+
+  // Realtime Noise-Resilient Voice Mode state
+  const [voiceState, setVoiceState] = React.useState<
+    "idle" | "listening" | "processing"
+  >("idle");
+  const [voiceLevel, setVoiceLevel] = React.useState(0);
+  const [voiceInterim, setVoiceInterim] = React.useState("");
+  const [voiceError, setVoiceError] = React.useState<string | null>(null);
+  const voiceHandleRef = React.useRef<VoiceCaptureHandle | null>(null);
 
   requestBodyRef.current = {
     chatId,
@@ -513,7 +530,7 @@ export function IndiWorkspace({
     }
   };
 
-  const handleAudioTranscribe = async (blob: Blob): Promise<string> => {
+  const handleAudioTranscribe = React.useCallback(async (blob: Blob): Promise<string> => {
     const form = new FormData();
     form.append("audio", blob, "recording.webm");
     const res = await fetch("/api/assistant/transcribe", {
@@ -522,7 +539,43 @@ export function IndiWorkspace({
     });
     const json = (await res.json()) as { ok?: boolean; transcript?: string };
     return json.ok && json.transcript ? json.transcript : "";
-  };
+  }, []);
+
+  const toggleLiveVoice = React.useCallback(async () => {
+    if (voiceState !== "idle") {
+      if (voiceHandleRef.current) {
+        await voiceHandleRef.current.stop();
+        voiceHandleRef.current = null;
+      }
+      return;
+    }
+    setVoiceError(null);
+    setVoiceInterim("");
+    try {
+      voiceHandleRef.current = await startNoiseResilientVoiceCapture({
+        language: "en-IN",
+        autoSendOnSilence: true,
+        onTranscribeAudio: handleAudioTranscribe,
+        callbacks: {
+          onLevel: setVoiceLevel,
+          onInterimText: setVoiceInterim,
+          onStateChange: setVoiceState,
+          onError: setVoiceError,
+          onFinalText: (text) => {
+            setVoiceInterim("");
+            void handleSubmitText(text);
+          },
+        },
+      });
+    } catch (err) {
+      setVoiceState("idle");
+      setVoiceError(
+        err instanceof Error
+          ? err.message
+          : "Microphone access unavailable.",
+      );
+    }
+  }, [handleAudioTranscribe, handleSubmitText, voiceState]);
 
   const loadHistoryList = async () => {
     setLoadingHistory(true);
@@ -897,6 +950,19 @@ export function IndiWorkspace({
                 type="button"
                 size="icon"
                 variant="tertiary"
+                aria-label="AI Memory & Preferences"
+                data-testid="ai-memory-btn"
+                onClick={() => setMemoryOpen(true)}
+              >
+                <SlidersIcon className="size-4" aria-hidden="true" />
+              </Button>
+            )}
+
+            {!showHistory && (
+              <Button
+                type="button"
+                size="icon"
+                variant="tertiary"
                 aria-label="View conversation history"
                 onClick={() => {
                   setShowHistory(true);
@@ -1159,6 +1225,7 @@ export function IndiWorkspace({
                 >
                   <IndiMessageItem
                     message={msg}
+                    conversationId={chatId}
                     questionForFeedback={prevUser}
                     isStreaming={
                       isBusy &&
@@ -1174,6 +1241,16 @@ export function IndiWorkspace({
                     onRegenerate={
                       msg.role === "assistant" && idx === messages.length - 1
                         ? () => void regenerate()
+                        : undefined
+                    }
+                    onRetryWithCorrection={
+                      msg.role === "assistant"
+                        ? (correction) => {
+                            const baseQ = prevUser
+                              ? `${prevUser}\nCorrection from user: ${correction}`
+                              : correction;
+                            void handleSubmitText(baseQ);
+                          }
                         : undefined
                     }
                     onToolApproval={(approvalId, approved) =>
@@ -1283,8 +1360,52 @@ export function IndiWorkspace({
             </Suggestions>
           )}
 
-          <PromptInput
-            value={input}
+          {(voiceState !== "idle" || voiceError) && (
+            <div
+              data-testid="copilot-voice-bar"
+              className="flex items-center justify-between gap-2 rounded-control border border-ai/30 bg-ai/8 px-2.5 py-1.5 text-xs"
+            >
+              <div className="flex min-w-0 flex-1 items-center gap-2">
+                <span className="flex items-center gap-0.5" aria-hidden="true">
+                  {[0.5, 0.9, 0.7, 1].map((mult, idx) => (
+                    <span
+                      key={idx}
+                      className="inline-block h-3 w-0.5 rounded-full bg-ai transition-transform motion-reduce:transition-none"
+                      style={{
+                        transform: `scaleY(${Math.max(0.25, Math.min(1, voiceLevel * mult + 0.2))})`,
+                      }}
+                    />
+                  ))}
+                </span>
+                <span className="truncate font-medium text-foreground">
+                  {voiceError
+                    ? voiceError
+                    : voiceState === "processing"
+                      ? "Refining noisy audio…"
+                      : voiceInterim || "Listening (noise filter active)…"}
+                </span>
+              </div>
+              <Button
+                type="button"
+                size="sm"
+                variant="tertiary"
+                onClick={() => {
+                  setVoiceError(null);
+                  if (voiceHandleRef.current) {
+                    voiceHandleRef.current.cancel();
+                    voiceHandleRef.current = null;
+                  }
+                }}
+              >
+                Mute / Stop
+              </Button>
+            </div>
+          )}
+
+          <div className="flex items-end gap-1.5">
+            <div className="min-w-0 flex-1">
+              <PromptInput
+                value={input}
             onChange={setInput}
             onSearchMentions={async (q) => {
               const res = await fetch(
@@ -1352,8 +1473,27 @@ export function IndiWorkspace({
             pending={isBusy || uploading}
             textareaRef={textareaRef}
           />
+            </div>
+            <Button
+              type="button"
+              size="icon"
+              variant={voiceState !== "idle" ? "primary" : "secondary"}
+              aria-label={
+                voiceState !== "idle"
+                  ? "Stop Live Voice Mode"
+                  : "Start Live Voice Mode"
+              }
+              data-testid="copilot-live-voice-btn"
+              onClick={() => void toggleLiveVoice()}
+              className="mb-1 shrink-0 rounded-full"
+            >
+              <MicIcon className="size-4" aria-hidden="true" />
+            </Button>
+          </div>
         </div>
       )}
+
+      <AiMemoryDialog open={memoryOpen} onOpenChange={setMemoryOpen} />
 
       {/* Destructive Thread Delete Confirmation */}
       <AlertDialog

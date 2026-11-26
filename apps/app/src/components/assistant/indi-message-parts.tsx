@@ -50,6 +50,7 @@ import {
   NavigationActionCard,
 } from "@indisoftpro/ui/components/ai";
 import { Button } from "@indisoftpro/ui/components/ui/button";
+import { Input } from "@indisoftpro/ui/components/ui/input";
 import {
   CheckIcon,
   CopyIcon,
@@ -439,24 +440,33 @@ function renderInsightBlocks(
 
 export function IndiMessageItem({
   message,
+  conversationId,
   questionForFeedback,
   isStreaming,
   hideInlineClarification = false,
   onRegenerate,
+  onRetryWithCorrection,
   onToolApproval,
   onSelectQuestionOption,
 }: {
   message: UIMessage<IndiMessageMetadata>;
+  conversationId?: string | null;
   questionForFeedback?: string;
   isStreaming?: boolean;
   hideInlineClarification?: boolean;
   onRegenerate?: () => void;
+  onRetryWithCorrection?: (correctionText: string) => void;
   onToolApproval: (approvalId: string, approved: boolean) => void;
   onSelectQuestionOption?: (promptText: string) => void;
 }) {
   const router = useRouter();
   const [copied, setCopied] = React.useState(false);
   const [feedback, setFeedback] = React.useState<"up" | "down" | null>(null);
+  const [selectedReason, setSelectedReason] = React.useState<string | null>(
+    null,
+  );
+  const [feedbackNote, setFeedbackNote] = React.useState("");
+  const [feedbackSaved, setFeedbackSaved] = React.useState(false);
 
   const parts = message.parts ?? [];
 
@@ -478,17 +488,30 @@ export function IndiMessageItem({
     setTimeout(() => setCopied(false), 1800);
   };
 
-  const sendFeedback = async (sentiment: "up" | "down") => {
+  const sendFeedback = async (
+    sentiment: "up" | "down",
+    reasonCode?: string,
+    note?: string,
+  ) => {
     setFeedback(sentiment);
+    if (reasonCode) setSelectedReason(reasonCode);
     await fetch("/api/assistant/feedback", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
+        conversationId: conversationId ?? null,
         messageId: message.id,
         question: questionForFeedback ?? "Assistant turn",
         sentiment,
+        reasonCode,
+        note,
+        traceSnapshot: {
+          modelId: message.metadata?.modelId,
+          provider: message.metadata?.provider,
+        },
       }),
     }).catch(() => {});
+    setFeedbackSaved(true);
   };
 
   return (
@@ -893,50 +916,139 @@ export function IndiMessageItem({
         {message.role === "assistant" &&
           !isStreaming &&
           textContent.trim().length > 0 && (
-            <MessageActions>
-              <MessageAction
-                tooltip={copied ? "Copied" : "Copy answer"}
-                label="Copy answer"
-                onClick={() => void handleCopy()}
-              >
-                {copied ? (
-                  <CheckIcon
-                    className="size-3.5 text-success"
-                    aria-hidden="true"
-                  />
-                ) : (
-                  <CopyIcon className="size-3.5" aria-hidden="true" />
-                )}
-              </MessageAction>
-
-              {onRegenerate && (
+            <div className="flex flex-col gap-2">
+              <MessageActions>
                 <MessageAction
-                  tooltip="Regenerate"
-                  label="Regenerate answer"
-                  onClick={onRegenerate}
+                  tooltip={copied ? "Copied" : "Copy answer"}
+                  label="Copy answer"
+                  onClick={() => void handleCopy()}
                 >
-                  <RefreshCwIcon className="size-3.5" aria-hidden="true" />
+                  {copied ? (
+                    <CheckIcon
+                      className="size-3.5 text-success"
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <CopyIcon className="size-3.5" aria-hidden="true" />
+                  )}
                 </MessageAction>
+
+                {onRegenerate && (
+                  <MessageAction
+                    tooltip="Regenerate"
+                    label="Regenerate answer"
+                    onClick={onRegenerate}
+                  >
+                    <RefreshCwIcon className="size-3.5" aria-hidden="true" />
+                  </MessageAction>
+                )}
+
+                <MessageAction
+                  tooltip="Helpful"
+                  label="Mark helpful"
+                  onClick={() => void sendFeedback("up", "helpful")}
+                  className={feedback === "up" ? "text-success" : undefined}
+                >
+                  <ThumbsUpIcon className="size-3.5" aria-hidden="true" />
+                </MessageAction>
+
+                <MessageAction
+                  tooltip="Not helpful"
+                  label="Mark not helpful"
+                  data-testid="copilot-thumbs-down-btn"
+                  onClick={() => void sendFeedback("down")}
+                  className={feedback === "down" ? "text-destructive" : undefined}
+                >
+                  <ThumbsDownIcon className="size-3.5" aria-hidden="true" />
+                </MessageAction>
+
+                {feedback === "up" && feedbackSaved && (
+                  <span className="text-xs text-muted-foreground">
+                    Thanks — saved
+                  </span>
+                )}
+              </MessageActions>
+
+              {feedback === "down" && (
+                <div
+                  data-testid="copilot-feedback-drawer"
+                  className="flex flex-col gap-2 rounded-control border border-border bg-surface-subdued p-2.5"
+                >
+                  <div className="flex flex-wrap gap-1.5">
+                    {(
+                      [
+                        { code: "inaccurate_numbers", label: "Inaccurate numbers" },
+                        { code: "wrong_action", label: "Wrong action" },
+                        { code: "misunderstood", label: "Misunderstood" },
+                        { code: "too_wordy", label: "Too wordy" },
+                        { code: "other", label: "Other" },
+                      ] as const
+                    ).map((chip) => (
+                      <Button
+                        key={chip.code}
+                        type="button"
+                        size="sm"
+                        variant={
+                          selectedReason === chip.code ? "primary" : "secondary"
+                        }
+                        onClick={() =>
+                          void sendFeedback("down", chip.code, feedbackNote)
+                        }
+                      >
+                        {chip.label}
+                      </Button>
+                    ))}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <Input
+                      value={feedbackNote}
+                      onChange={(e) => setFeedbackNote(e.target.value)}
+                      placeholder="Optional 1-line correction or preference…"
+                      size="sm"
+                      className="flex-1"
+                      aria-label="Feedback correction note"
+                    />
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      onClick={() =>
+                        void sendFeedback(
+                          "down",
+                          selectedReason ?? "other",
+                          feedbackNote,
+                        )
+                      }
+                    >
+                      Save note
+                    </Button>
+                    {onRetryWithCorrection && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="primary"
+                        data-testid="copilot-retry-correction-btn"
+                        onClick={() => {
+                          const correction =
+                            feedbackNote.trim() ||
+                            (selectedReason
+                              ? `Correction feedback (${selectedReason.replace(/_/g, " ")})`
+                              : "Please revise and be concise and accurate.");
+                          void sendFeedback(
+                            "down",
+                            selectedReason ?? "other",
+                            correction,
+                          );
+                          onRetryWithCorrection(correction);
+                        }}
+                      >
+                        Retry with correction
+                      </Button>
+                    )}
+                  </div>
+                </div>
               )}
-
-              <MessageAction
-                tooltip="Helpful"
-                label="Mark helpful"
-                onClick={() => void sendFeedback("up")}
-                className={feedback === "up" ? "text-success" : undefined}
-              >
-                <ThumbsUpIcon className="size-3.5" aria-hidden="true" />
-              </MessageAction>
-
-              <MessageAction
-                tooltip="Not helpful"
-                label="Mark not helpful"
-                onClick={() => void sendFeedback("down")}
-                className={feedback === "down" ? "text-destructive" : undefined}
-              >
-                <ThumbsDownIcon className="size-3.5" aria-hidden="true" />
-              </MessageAction>
-            </MessageActions>
+            </div>
           )}
       </MessageContent>
     </Message>

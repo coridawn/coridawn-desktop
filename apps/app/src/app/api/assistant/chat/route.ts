@@ -27,6 +27,7 @@ import {
   getMonthlyAiUsage,
   listAiAttachmentsByIds,
   listUserCompanies,
+  listUserPreferenceMemories,
   persistAssistantChatTurn,
   readWorkspaceSnapshot,
   recordMonthlyAiUsage,
@@ -205,6 +206,7 @@ export async function POST(request: Request) {
     monthlyUsage,
     workspaceSnapshot,
     authorizedCompanies,
+    preferenceMemories,
   ] = await Promise.all([
     lastUserText && isHowToOrHelp
       ? searchHelpDocsHybrid(lastUserText, { limit: 3, useEmbeddings: false })
@@ -220,6 +222,7 @@ export async function POST(request: Request) {
     })),
     readWorkspaceSnapshot(scope, tenant.role).catch(() => null),
     listUserCompanies(tenant.userId).catch(() => []),
+    listUserPreferenceMemories(scope).catch(() => []),
   ]);
 
   if (monthlyUsage.tokensUsed >= DEFAULT_MONTHLY_TOKEN_BUDGET) {
@@ -280,6 +283,7 @@ export async function POST(request: Request) {
       role: c.role,
       gstin: c.gstin,
     })),
+    userPreferences: preferenceMemories.map((m) => m.value),
     confirmedNotes: notes.map((n) => n.text),
     helpHits: helpSearch.hits,
     mentions,
