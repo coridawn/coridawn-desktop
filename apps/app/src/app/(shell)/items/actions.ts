@@ -145,10 +145,11 @@ export async function saveItemAction(
   itemId?: string,
 ): Promise<GateResult<StockItemRow>> {
   const gate = await writeGate();
+  const withAck: ItemInput = { ...input, enforceSoftAck: true };
   const res = await attempt(gate, "save that item", (scope) =>
     itemId
-      ? masters.updateItem(scope, itemId, input)
-      : masters.createItem(scope, input),
+      ? masters.updateItem(scope, itemId, withAck)
+      : masters.createItem(scope, withAck),
   );
   if (res.ok) revalidateInventoryPaths();
   return res;
@@ -160,7 +161,10 @@ export async function saveItemWithMissingMastersAction(params: {
 }): Promise<GateResult<CreateItemWithMissingMastersResult>> {
   const gate = await writeGate();
   const res = await attempt(gate, "save item and missing masters", (scope) =>
-    masters.createItemWithMissingMasters(scope, params),
+    masters.createItemWithMissingMasters(scope, {
+      ...params,
+      item: { ...params.item, enforceSoftAck: true },
+    }),
   );
   if (res.ok) revalidateInventoryPaths();
   return res;
@@ -221,16 +225,19 @@ export async function saveUnitAction(
     additionalUnit?: string | null;
     conversion?: string | null;
     isActive?: boolean;
+    acknowledgeSimilar?: boolean;
+    acknowledgedMatchIds?: string[];
   },
   unitId?: string,
 ): Promise<GateResult<UnitRow | null>> {
   const gate = await writeGate();
+  const withAck = { ...input, enforceSoftAck: true };
   const res = await attempt(gate, "save that unit", async (scope) => {
     if (unitId) {
-      await masters.updateUnit(scope, unitId, input);
+      await masters.updateUnit(scope, unitId, withAck);
       return null;
     }
-    return masters.createUnit(scope, input);
+    return masters.createUnit(scope, withAck);
   });
   if (res.ok) revalidateInventoryPaths();
   return res;
@@ -269,14 +276,17 @@ export async function saveGodownAction(
     managerName?: string | null;
     contactPhone?: string | null;
     isActive?: boolean;
+    acknowledgeSimilar?: boolean;
+    acknowledgedMatchIds?: string[];
   },
   godownId?: string,
 ): Promise<GateResult<GodownRow>> {
   const gate = await writeGate();
+  const withAck = { ...input, enforceSoftAck: true };
   const res = await attempt(gate, "save that godown", (scope) =>
     godownId
-      ? masters.updateGodown(scope, godownId, input)
-      : masters.createGodown(scope, input),
+      ? masters.updateGodown(scope, godownId, withAck)
+      : masters.createGodown(scope, withAck),
   );
   if (res.ok) revalidateInventoryPaths();
   return res;
@@ -306,14 +316,17 @@ export async function saveStockGroupAction(
     isActive?: boolean;
     defaultCostCentreId?: string | null;
     defaultProfitCentreId?: string | null;
+    acknowledgeSimilar?: boolean;
+    acknowledgedMatchIds?: string[];
   },
   groupId?: string,
 ): Promise<GateResult<StockGroupRow>> {
   const gate = await writeGate();
+  const withAck = { ...input, enforceSoftAck: true };
   const res = await attempt(gate, "save that group", (scope) =>
     groupId
-      ? masters.updateStockGroup(scope, groupId, input)
-      : masters.createStockGroup(scope, input),
+      ? masters.updateStockGroup(scope, groupId, withAck)
+      : masters.createStockGroup(scope, withAck),
   );
   if (res.ok) revalidateInventoryPaths();
   return res;
@@ -338,14 +351,17 @@ export async function saveStockCategoryAction(
     alias?: string | null;
     description?: string | null;
     isActive?: boolean;
+    acknowledgeSimilar?: boolean;
+    acknowledgedMatchIds?: string[];
   },
   categoryId?: string,
 ): Promise<GateResult<StockCategoryRow>> {
   const gate = await writeGate();
+  const withAck = { ...input, enforceSoftAck: true };
   const res = await attempt(gate, "save that category", (scope) =>
     categoryId
-      ? masters.updateStockCategory(scope, categoryId, input)
-      : masters.createStockCategory(scope, input),
+      ? masters.updateStockCategory(scope, categoryId, withAck)
+      : masters.createStockCategory(scope, withAck),
   );
   if (res.ok) revalidateInventoryPaths();
   return res;

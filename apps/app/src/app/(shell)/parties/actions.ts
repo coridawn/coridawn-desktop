@@ -143,7 +143,7 @@ export async function savePartyAction(
 ): Promise<GateResult<PartyRow>> {
   const gate = await writeGate("master:write");
   return attempt(gate, "save that party", (scope) =>
-    service.updateParty(scope, accountId, input),
+    service.updateParty(scope, accountId, { ...input, enforceSoftAck: true }),
   );
 }
 
@@ -153,7 +153,7 @@ export async function createPartyAction(
 ): Promise<GateResult<PartyRow>> {
   const gate = await writeGate("master:write");
   return attempt(gate, "create that party", (scope) =>
-    service.createParty(scope, side, input),
+    service.createParty(scope, side, { ...input, enforceSoftAck: true }),
   );
 }
 

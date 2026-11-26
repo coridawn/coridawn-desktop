@@ -18,6 +18,7 @@
     "db:migrate": "pnpm --filter @indisoftpro/db db:migrate && pnpm db:migrate:lanes && pnpm exec tsx scripts/seed-hsn.ts",
     "db:migrate:lanes": "node packages/db/scripts/migrate-lanes.mjs",
     "db:check": "pnpm exec tsx scripts/db-check.ts",
+    "duplicates:report": "tsx scripts/duplicates-report.ts",
     "prod:readiness": "pnpm exec tsx scripts/prod-readiness.ts",
     "qa:up": "node scripts/qa.mjs up",
     "qa:reset": "node scripts/qa.mjs reset",

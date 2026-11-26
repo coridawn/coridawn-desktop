@@ -102,10 +102,12 @@ export async function createLedgerAction(input: {
   profitCentreModeOverride?: "none" | "optional" | "mandatory" | null;
   defaultCostCentreId?: string | null;
   defaultProfitCentreId?: string | null;
+  acknowledgeSimilar?: boolean;
+  acknowledgedMatchIds?: string[];
 }): Promise<GateResult<{ id: string }>> {
   const gate = await writeGate("master:write");
   return attempt(gate, "create that account", (scope) =>
-    createLedger(scope, input),
+    createLedger(scope, { ...input, enforceSoftAck: true }),
   );
 }
 
@@ -121,10 +123,12 @@ export async function updateLedgerAction(input: {
   profitCentreModeOverride?: "none" | "optional" | "mandatory" | null;
   defaultCostCentreId?: string | null;
   defaultProfitCentreId?: string | null;
+  acknowledgeSimilar?: boolean;
+  acknowledgedMatchIds?: string[];
 }): Promise<GateResult<void>> {
   const gate = await writeGate("master:write");
   return attempt(gate, "update that account", (scope) =>
-    updateLedger(scope, input),
+    updateLedger(scope, { ...input, enforceSoftAck: true }),
   );
 }
 

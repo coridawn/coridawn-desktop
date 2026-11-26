@@ -47,7 +47,8 @@ import {
 import { Switch } from "@indisoftpro/ui/components/ui/switch";
 import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
 import { cn } from "@indisoftpro/ui/lib/utils";
-import { DuplicateNameWarning } from "@/components/patterns/duplicate-name-warning";
+import { DuplicateHint } from "@/components/duplicates/duplicate-hint";
+import { useDuplicateCheck } from "@/components/duplicates/use-duplicate-check";
 import {
   GodownOpeningStockGrid,
   createEmptyOpeningRow,
@@ -258,6 +259,12 @@ export function QuickItemServiceDialog({
   const [standardCost, setStandardCost] = React.useState("");
   const [mrp, setMrp] = React.useState("");
   const [barcode, setBarcode] = React.useState("");
+
+  const duplicateCheck = useDuplicateCheck({
+    entity: "stock_item",
+    candidate: { name, sku, alias, barcode },
+    enabled: open,
+  });
 
   // Tax & GST state
   const [hsnSac, setHsnSac] = React.useState("");
@@ -576,6 +583,14 @@ export function QuickItemServiceDialog({
       setErrorMessage("Enter an item or service name.");
       return;
     }
+    if (!duplicateCheck.canSubmit) {
+      setErrorMessage(
+        duplicateCheck.hard.length > 0
+          ? "Resolve the duplicate match before saving."
+          : "Tick Keep both to confirm creating a similar item.",
+      );
+      return;
+    }
     if (itemType === "stock" && hsnSac.trim().startsWith("99")) {
       setErrorMessage(
         "Goods cannot have a Services Accounting Code (SAC 99xxxx). Provide a valid goods HSN (Chapters 01–97).",
@@ -684,9 +699,12 @@ export function QuickItemServiceDialog({
                 rate: r.rate.trim() || standardCost.trim() || "0",
               }))
             : undefined,
+        acknowledgeSimilar: duplicateCheck.acknowledged,
+        acknowledgedMatchIds: duplicateCheck.acknowledgedMatchIds,
       });
 
       if (!res.ok) {
+        duplicateCheck.applyServerDuplicateError(res.code, res.duplicateMatches);
         setErrorMessage(res.error);
         return;
       }
@@ -711,7 +729,7 @@ export function QuickItemServiceDialog({
   const handleFormKeyDown = (e: React.KeyboardEvent<HTMLFormElement>) => {
     if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
       e.preventDefault();
-      if (!isSubmitting && name.trim()) {
+      if (!isSubmitting && name.trim() && duplicateCheck.canSubmit) {
         void submitForm(e.shiftKey && enableSaveAndAnother);
       }
     }
@@ -826,7 +844,11 @@ export function QuickItemServiceDialog({
                       : "e.g. Annual Maintenance Contract"
                   }
                 />
-                <DuplicateNameWarning entity="item" name={name} />
+                <DuplicateHint
+                  state={duplicateCheck}
+                  compact
+                  onFocusRename={() => nameInputRef.current?.focus()}
+                />
               </div>
 
               <div className="flex flex-col gap-1.5 sm:col-span-4">
@@ -1877,7 +1899,9 @@ export function QuickItemServiceDialog({
                   variant="secondary"
                   size="sm"
                   loading={isSubmitting}
-                  disabled={isSubmitting || !name.trim()}
+                  disabled={
+                    isSubmitting || !name.trim() || !duplicateCheck.canSubmit
+                  }
                   onClick={() => void submitForm(true)}
                 >
                   Save &amp; another
@@ -1888,7 +1912,9 @@ export function QuickItemServiceDialog({
                 size="sm"
                 variant="primary"
                 loading={isSubmitting}
-                disabled={isSubmitting || !name.trim()}
+                disabled={
+                  isSubmitting || !name.trim() || !duplicateCheck.canSubmit
+                }
               >
                 Save to catalog
               </Button>

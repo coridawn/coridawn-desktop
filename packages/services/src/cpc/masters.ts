@@ -1343,6 +1343,12 @@ export async function createCostCentreInTx(
     );
   }
 
+  await tx.execute(sql`
+    SELECT pg_advisory_xact_lock(
+      hashtext(${scope.companyId} || ':cost_centre:' || ${input.parentId ?? "root"} || ':' || lower(btrim(${input.name})))
+    )
+  `);
+
   const dupSibling = await tx.execute<{ id: string }>(sql`
     SELECT id::text FROM cost_centre
     WHERE company_id = ${scope.companyId}::uuid
@@ -1579,6 +1585,12 @@ export async function updateCostCentreInTx(
   }
 
   // Sibling uniqueness check
+  await tx.execute(sql`
+    SELECT pg_advisory_xact_lock(
+      hashtext(${scope.companyId} || ':cost_centre:' || ${nextParentId ?? "root"} || ':' || lower(btrim(${nextName})))
+    )
+  `);
+
   const dupSibling = await tx.execute<{ id: string }>(sql`
     SELECT id::text FROM cost_centre
     WHERE company_id = ${scope.companyId}::uuid
@@ -2092,6 +2104,12 @@ export async function createProfitCentreInTx(
     depth = p.depth + 1;
     parentName = p.name;
   }
+
+  await tx.execute(sql`
+    SELECT pg_advisory_xact_lock(
+      hashtext(${scope.companyId} || ':profit_centre:' || ${input.parentId ?? "root"} || ':' || lower(btrim(${input.name})))
+    )
+  `);
 
   const dupSibling = await tx.execute<{ id: string }>(sql`
     SELECT id::text FROM profit_centre

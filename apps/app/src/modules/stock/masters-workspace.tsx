@@ -1319,7 +1319,7 @@ export function MastersWorkspace({
                 saving={pending}
                 serverError={error}
                 onCancel={() => setFormOpen(false)}
-                onSubmit={async (vals) => {
+                onSubmit={async (vals, dupAck) => {
                   setError(null);
                   startTransition(async () => {
                     const res = await saveUnitAction(
@@ -1335,6 +1335,7 @@ export function MastersWorkspace({
                         additionalUnit: vals.additionalUnit,
                         conversion: vals.conversion,
                         isActive: vals.isActive,
+                        ...dupAck,
                       },
                       editingUnit?.id,
                     );
@@ -1356,7 +1357,7 @@ export function MastersWorkspace({
                 saving={pending}
                 serverError={error}
                 onCancel={() => setFormOpen(false)}
-                onSubmit={async (vals) => {
+                onSubmit={async (vals, dupAck) => {
                   setError(null);
                   startTransition(async () => {
                     const res = await saveStockGroupAction(
@@ -1370,6 +1371,7 @@ export function MastersWorkspace({
                         defaultGstRate: vals.defaultGstRate,
                         defaultValuationMethod: vals.defaultValuationMethod,
                         isActive: vals.isActive,
+                        ...dupAck,
                       },
                       editingGroup?.id,
                     );
@@ -1391,7 +1393,7 @@ export function MastersWorkspace({
                 saving={pending}
                 serverError={error}
                 onCancel={() => setFormOpen(false)}
-                onSubmit={async (vals) => {
+                onSubmit={async (vals, dupAck) => {
                   setError(null);
                   startTransition(async () => {
                     const res = await saveStockCategoryAction(
@@ -1402,6 +1404,7 @@ export function MastersWorkspace({
                         alias: vals.alias,
                         description: vals.description,
                         isActive: vals.isActive,
+                        ...dupAck,
                       },
                       editingCategory?.id,
                     );
@@ -1424,7 +1427,7 @@ export function MastersWorkspace({
                 saving={pending}
                 serverError={error}
                 onCancel={() => setFormOpen(false)}
-                onSubmit={async (vals) => {
+                onSubmit={async (vals, dupAck) => {
                   setError(null);
                   startTransition(async () => {
                     const res = await saveGodownAction(
@@ -1448,6 +1451,7 @@ export function MastersWorkspace({
                         managerName: vals.managerName,
                         contactPhone: vals.contactPhone,
                         isActive: vals.isActive,
+                        ...dupAck,
                       },
                       editingGodown?.id,
                     );

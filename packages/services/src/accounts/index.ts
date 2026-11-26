@@ -13,6 +13,7 @@ import {
   type ReportScope,
 } from "@indisoftpro/contracts";
 import { createAndPostVoucher } from "@indisoftpro/kernel";
+import { enforceDuplicatesInTx } from "../duplicates/guard";
 
 const pgClient = createSql();
 
@@ -1284,6 +1285,9 @@ export async function createLedger(
     openingBalance?: string;
     openingBalanceType?: "Dr" | "Cr";
     asOfDate?: string | null;
+    acknowledgeSimilar?: boolean;
+    acknowledgedMatchIds?: string[];
+    enforceSoftAck?: boolean;
   },
 ): Promise<{ id: string }> {
   const input = createLedgerInputSchema.parse(rawInput);
@@ -1372,15 +1376,17 @@ export async function createLedger(
         targetGroup.normal_balance ??
         defaultNormalForNature(targetGroup.nature);
 
-      const existing = await tx.execute<{ id: string; name: string }>(sql`
-        SELECT id, name FROM account WHERE company_id = ${scope.companyId}::uuid
-      `);
-      const dup = checkDuplicateName(name, existing);
-      if (dup.exact) {
-        throw new Error(
-          `Ledger "${dup.exact.name}" already exists in your Chart of Accounts.`,
-        );
-      }
+      const ledgerDup = await enforceDuplicatesInTx(
+        tx,
+        scope,
+        "ledger",
+        { name, code },
+        {
+          acknowledgeSimilar: rawInput.acknowledgeSimilar,
+          acknowledgedMatchIds: rawInput.acknowledgedMatchIds,
+          enforceSoftAck: rawInput.enforceSoftAck,
+        },
+      );
       const rows = await tx.execute<{ id: string }>(sql`
         INSERT INTO account
           (company_id, account_group_id, name, code, schedule_iii_head, opening_balance,
@@ -1401,6 +1407,7 @@ export async function createLedger(
       `);
       const created = rows[0];
       if (!created) throw new Error("The account could not be created.");
+      await ledgerDup.logOverride(created.id);
       await rebuildLedgerBalance(tx, scope.companyId, created.id);
       await recordAuditLogInTx(tx, {
         companyId: scope.companyId,
@@ -1440,6 +1447,9 @@ export async function updateLedger(
     profitCentreModeOverride?: "none" | "optional" | "mandatory" | null;
     defaultCostCentreId?: string | null;
     defaultProfitCentreId?: string | null;
+    acknowledgeSimilar?: boolean;
+    acknowledgedMatchIds?: string[];
+    enforceSoftAck?: boolean;
   },
 ): Promise<void> {
   assertUuid(input.id, "account");
@@ -1498,6 +1508,19 @@ export async function updateLedger(
     if (account.is_system || account.is_predefined) {
       throw new Error("Predefined accounts cannot be edited here.");
     }
+    await enforceDuplicatesInTx(
+      tx,
+      scope,
+      "ledger",
+      { name, code: code ?? null },
+      {
+        excludeId: input.id,
+        createdRecordId: input.id,
+        acknowledgeSimilar: input.acknowledgeSimilar,
+        acknowledgedMatchIds: input.acknowledgedMatchIds,
+        enforceSoftAck: input.enforceSoftAck,
+      },
+    );
     await tx.execute(sql`
       UPDATE account
       SET name = ${name},

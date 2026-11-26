@@ -55,3 +55,16 @@ The previous gamification attempt (`feat/gamification` in `D:\wt-gamify`) is arc
 1. **Normalized Alternate Unit Conversions Table:** Add `item_unit_conversion(item, alt_unit, base_unit, factor)` (`1 alt = factor × base`, factor > 0, up to 6 decimals, circular/duplicate guards, multiple alternate units per item). Confirm whether posting/stock valuation reports need UI exposure or conversion plumbing (if kernel/valuation changes would be required, report and confirm with founder first).
 2. **Hierarchy Refinement:** Lift `MAX_MASTER_HIERARCHY_DEPTH = 6` to unlimited depth, enforce unique sibling names per parent (coordinated with M1 Duplicate Guard), add clean `full_path` helper using ` > ` separator alongside internal UUID path.
 3. **Dynamic Catalog Workbook Spec:** Upgrade ExcelJS templates to match M3 spec (`README`, `Items`, `Stock Groups`, `Stock Categories`, `Units`, `Unit Conversions`, `Godowns`, veryHidden `Lists` with dynamic `=Lists!$A$2:INDEX(...)` named ranges, veryHidden `_meta` signature/version/mode/company-hash with tamper/foreign-template rejection, live `Level` & `Full path` (`>`) formulas on group/category sheets, Excel `COUNTIF` duplicate conditional formatting, catalog-version hash caching, and round-trip edit/import flow through M2's inline review grid).
+
+---
+
+## 4. M1 Duplicate Guard Core Findings & Measurements
+
+- **Pre-migration `duplicates:report` Audit:**
+  - `indisoftpro_test`: `5` companies, `duplicateGroupCount: 0` -> `11/11` partial unique indexes activated.
+  - `hisab_qa` (`QA_MODE=1`): `31` companies, `duplicateGroupCount: 1` (`unit.symbol` `NOS` in `Stock Tenancy Other 1795697717610` between `Numbers (Nos)` and `Nos (Nos)`) -> `10/11` indexes activated cleanly; `ux_unit_company_norm_symbol_active` recorded as `pending_cleanup` in `duplicate_index_status` without failing migration, surfaced on `/settings/duplicates`.
+- **Normalization & Unit Nuance:** `public.norm_dup_key` and `normalizeMasterNameKey` normalize NFKC, Devanagari digits (`०-९` -> `0-9`), `&` -> `and`, `<number> <unit>` joins (`50 kg` -> `50kg`), and strip punctuation, while preserving distinct CBIC unit names (`Numbers` vs `Pieces`) as non-colliding. Standalone unit token equivalence runs only in item similarity (`normalizeDuplicateText`) where size-variant detection (`extractSizeVariantTokens`) classifies `PVC Pipe 20mm` vs `25mm` into `variant_similar` (soft warning).
+- **Index Inventory (`202611261910_workhub_m1-duplicate-guard.sql`):**
+  - `pg_trgm 1.6` GIN trigram indexes on normalized expressions across `stock_item`, `stock_group`, `stock_category`, `unit`, `godown`, `account`, `cost_centre`, and `profit_centre`.
+  - Conditional partial unique indexes (`WHERE is_active` / `!is_archived` / `status = 'active'`) with `duplicate_index_status` telemetry and `duplicate_override_log` guarded by `ENABLE + FORCE ROW LEVEL SECURITY` (`GRANT ... TO "app"`).
+- **Verified Warm Latency (`checkDuplicates`, 50 runs on `indisoftpro_test`):** `p50 = 20.2 ms`, `p95 = 25.2 ms` (target budget: `p95 < 80 ms`).

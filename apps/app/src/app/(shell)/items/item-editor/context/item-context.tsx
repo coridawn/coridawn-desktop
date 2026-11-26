@@ -24,6 +24,10 @@ import {
   type ItemTabId,
 } from "@indisoftpro/contracts";
 import type { HsnSuggestion, StockItemRow } from "@indisoftpro/services/stock";
+import {
+  useDuplicateCheck,
+  type DuplicateCheckState,
+} from "@/components/duplicates/use-duplicate-check";
 import { useAssistantPageContext } from "@/components/shell/ai-panel-context";
 import { useAiFormAutofill } from "@/hooks/use-ai-form-autofill";
 import type { MissingMasterCandidate } from "@/lib/ai/form-autofill-engine";
@@ -59,6 +63,7 @@ interface ItemContextValue {
   restoreDraft: () => void;
   autosaveStatus: "idle" | "saving" | "saved";
   lastSavedAt: string | null;
+  duplicateCheck: DuplicateCheckState;
 }
 
 export function missingMasterKey(m: MissingMasterCandidate): string {
@@ -290,6 +295,16 @@ export function ItemContextProvider({
     "idle" | "saving" | "saved"
   >("idle");
   const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
+
+  const duplicateCheck = useDuplicateCheck({
+    entity: "stock_item",
+    candidate: {
+      name: state.data.name,
+      alias: state.data.alias,
+      barcode: state.data.barcode,
+    },
+    excludeId: item?.id ?? null,
+  });
 
   // Check for saved draft on mount
   useEffect(() => {
@@ -735,6 +750,16 @@ export function ItemContextProvider({
       addAnother?: boolean;
     }): Promise<boolean> => {
       if (saveInFlightRef.current || savedNewItemRef.current) return false;
+      if (!duplicateCheck.canSubmit) {
+        dispatch({
+          type: "SET_SAVE_ERROR",
+          error:
+            duplicateCheck.hard.length > 0
+              ? "Resolve the duplicate match before saving."
+              : "Tick Keep both to confirm creating a similar item.",
+        });
+        return false;
+      }
       saveInFlightRef.current = true;
       dispatch({ type: "SET_SAVING", isSaving: true });
       dispatch({ type: "SET_SAVE_ERROR", error: null });
@@ -867,6 +892,8 @@ export function ItemContextProvider({
           variants: validData.variants || [],
           bomComponents: validData.bomComponents || [],
           suppliers: validData.suppliers || [],
+          acknowledgeSimilar: duplicateCheck.acknowledged,
+          acknowledgedMatchIds: duplicateCheck.acknowledgedMatchIds,
         };
 
         const stockMissingMasters = activeMissingMasters.filter(
@@ -888,6 +915,10 @@ export function ItemContextProvider({
             missingMasters: stockMissingMasters,
           });
           if (!res.ok) {
+            duplicateCheck.applyServerDuplicateError(
+              res.code,
+              res.duplicateMatches,
+            );
             dispatch({ type: "SET_SAVE_ERROR", error: res.error });
             return false;
           }
@@ -895,6 +926,10 @@ export function ItemContextProvider({
         } else {
           const res = await saveItemAction(payload, item?.id);
           if (!res.ok) {
+            duplicateCheck.applyServerDuplicateError(
+              res.code,
+              res.duplicateMatches,
+            );
             dispatch({ type: "SET_SAVE_ERROR", error: res.error });
             return false;
           }
@@ -941,7 +976,15 @@ export function ItemContextProvider({
         }
       }
     },
-    [state.data, item, isNew, draftKey, router, activeMissingMasters],
+    [
+      state.data,
+      item,
+      isNew,
+      draftKey,
+      router,
+      activeMissingMasters,
+      duplicateCheck,
+    ],
   );
 
   return (
@@ -961,6 +1004,7 @@ export function ItemContextProvider({
         restoreDraft,
         autosaveStatus,
         lastSavedAt,
+        duplicateCheck,
       }}
     >
       {children}

@@ -28,6 +28,11 @@ import {
   type ReportScope,
   type TaxCalculationType,
 } from "@indisoftpro/contracts";
+import {
+  DuplicateGuardError,
+  enforceDuplicatesInTx,
+  type DuplicateMatch,
+} from "@indisoftpro/services/duplicates";
 import { type Permission } from "@indisoftpro/services/security";
 import {
   reverseBillAllocationsInTx,
@@ -193,7 +198,13 @@ async function releaseBankMatchesForVoucher(
 
 export type ServerActionResult<T> =
   | { ok: true; data: T }
-  | { ok: false; error: string; code: string; details?: unknown };
+  | {
+      ok: false;
+      error: string;
+      code: string;
+      details?: unknown;
+      duplicateMatches?: DuplicateMatch[];
+    };
 
 interface TenantContext {
   userId: string;
@@ -840,6 +851,8 @@ export interface QuickCreateItemInput {
     quantity: string;
     rate?: string;
   }>;
+  acknowledgeSimilar?: boolean;
+  acknowledgedMatchIds?: string[];
 }
 
 export async function quickCreateItemAction(
@@ -1050,6 +1063,23 @@ export async function quickCreateItemAction(
             ).toFixed(4)
           : null;
 
+      const dupGuard = await enforceDuplicatesInTx(
+        tx,
+        { companyId, userId },
+        "stock_item",
+        {
+          name: trimmedName,
+          sku: input.sku?.trim() || null,
+          alias: input.alias?.trim() || null,
+          barcode: input.barcode?.trim() || null,
+        },
+        {
+          acknowledgeSimilar: input.acknowledgeSimilar,
+          acknowledgedMatchIds: input.acknowledgedMatchIds,
+          enforceSoftAck: true,
+        },
+      );
+
       // 3. Insert stock_item
       const inserted = await tx.execute<{
         id: string;
@@ -1189,6 +1219,7 @@ export async function quickCreateItemAction(
       `);
 
       const r = inserted[0]!;
+      await dupGuard.logOverride(r.id);
 
       if (
         taxCalculationType === "on_item_rate_slab" &&
@@ -1272,6 +1303,14 @@ export async function quickCreateItemAction(
 
     return { ok: true, data: newItem };
   } catch (err) {
+    if (err instanceof DuplicateGuardError) {
+      return {
+        ok: false,
+        error: err.message,
+        code: err.code,
+        duplicateMatches: err.matches,
+      };
+    }
     return {
       ok: false,
       error: messageOf(err, "Failed to create item"),

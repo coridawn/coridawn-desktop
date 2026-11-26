@@ -31,7 +31,7 @@ interface StepItem {
 }
 
 export function RightGuidePanel() {
-  const { state, dispatch, saveForm } = useItemEditor();
+  const { state, dispatch, saveForm, duplicateCheck } = useItemEditor();
   const { data, activeTab, activeGuideStepId, isSaving } = state;
 
   const [advancedMode, setAdvancedMode] = React.useState(false);
@@ -287,7 +287,7 @@ export function RightGuidePanel() {
               type="button"
               variant="tertiary"
               onClick={() => saveForm()}
-              disabled={isSaving}
+              disabled={isSaving || !duplicateCheck.canSubmit}
               className="flex-1 rounded-none border-0 bg-transparent text-background hover:bg-foreground/90 font-medium text-xs h-9 justify-center"
               loading={isSaving}
             >

@@ -47,6 +47,7 @@ import {
   SelectValue,
 } from "@indisoftpro/ui/components/ui/select";
 import type { StockGroupRow } from "@indisoftpro/services/stock";
+import { DuplicateHint } from "@/components/duplicates/duplicate-hint";
 import { useItemEditor, missingMasterKey } from "../context/item-context";
 import { Checkbox } from "@indisoftpro/ui/components/ui/checkbox";
 import { CurrencyInput } from "@indisoftpro/ui/components/patterns/currency-input";
@@ -128,6 +129,7 @@ export function OverviewTab() {
     missingMasters,
     skippedMissingKeys,
     toggleMissingMaster,
+    duplicateCheck,
   } = useItemEditor();
   const { data, errors, provenance, activeGuideStepId } = state;
   const [createdGroups, setCreatedGroups] = React.useState<
@@ -335,6 +337,7 @@ export function OverviewTab() {
                 {errors.name}
               </span>
             )}
+            <DuplicateHint state={duplicateCheck} />
           </div>
 
           {/* SKU and lifecycle status */}

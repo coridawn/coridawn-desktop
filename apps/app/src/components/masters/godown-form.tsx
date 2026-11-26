@@ -28,6 +28,8 @@ import {
 } from "@indisoftpro/ui/components/ui/select";
 import { Switch } from "@indisoftpro/ui/components/ui/switch";
 import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
+import { DuplicateHint } from "@/components/duplicates/duplicate-hint";
+import { useDuplicateCheck } from "@/components/duplicates/use-duplicate-check";
 
 export interface GodownFormProps {
   initial?: GodownRow | null;
@@ -36,7 +38,10 @@ export interface GodownFormProps {
   saving?: boolean;
   serverError?: string | null;
   submitLabel?: string;
-  onSubmit: (values: GodownFormParsed) => Promise<void> | void;
+  onSubmit: (
+    values: GodownFormParsed,
+    dupAck?: { acknowledgeSimilar: boolean; acknowledgedMatchIds: string[] },
+  ) => Promise<void> | void;
   onCancel?: () => void;
 }
 
@@ -84,6 +89,15 @@ export function GodownForm({
   const [fieldErrors, setFieldErrors] = React.useState<Record<string, string>>(
     {},
   );
+  const duplicateCheck = useDuplicateCheck({
+    entity: "godown",
+    candidate: {
+      name: values.name,
+      code: values.code,
+      alias: values.alias,
+    },
+    excludeId: initial?.id ?? null,
+  });
 
   React.useEffect(() => {
     setValues(
@@ -172,7 +186,11 @@ export function GodownForm({
       return;
     }
     setFieldErrors({});
-    await onSubmit(parsed.data);
+    if (!duplicateCheck.canSubmit) return;
+    await onSubmit(parsed.data, {
+      acknowledgeSimilar: duplicateCheck.acknowledged,
+      acknowledgedMatchIds: duplicateCheck.acknowledgedMatchIds,
+    });
   };
 
   return (
@@ -196,6 +214,7 @@ export function GodownForm({
           {fieldErrors.name && (
             <span className="text-xs text-destructive">{fieldErrors.name}</span>
           )}
+          <DuplicateHint state={duplicateCheck} compact />
         </div>
 
         <div className="flex flex-col gap-1.5">
@@ -514,7 +533,12 @@ export function GodownForm({
             Cancel
           </Button>
         )}
-        <Button type="submit" size="sm" disabled={saving} loading={saving}>
+        <Button
+          type="submit"
+          size="sm"
+          disabled={saving || !duplicateCheck.canSubmit}
+          loading={saving}
+        >
           {submitLabel ?? (initial ? "Save changes" : "Create godown")}
         </Button>
       </div>

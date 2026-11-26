@@ -22,6 +22,8 @@ import {
   SelectValue,
 } from "@indisoftpro/ui/components/ui/select";
 import { Switch } from "@indisoftpro/ui/components/ui/switch";
+import { DuplicateHint } from "@/components/duplicates/duplicate-hint";
+import { useDuplicateCheck } from "@/components/duplicates/use-duplicate-check";
 
 export interface StockUnitFormProps {
   initial?: UnitRow | null;
@@ -29,7 +31,10 @@ export interface StockUnitFormProps {
   saving?: boolean;
   serverError?: string | null;
   submitLabel?: string;
-  onSubmit: (values: StockUnitParsed) => Promise<void> | void;
+  onSubmit: (
+    values: StockUnitParsed,
+    dupAck?: { acknowledgeSimilar: boolean; acknowledgedMatchIds: string[] },
+  ) => Promise<void> | void;
   onCancel?: () => void;
 }
 
@@ -63,6 +68,14 @@ export function StockUnitForm({
   const [fieldErrors, setFieldErrors] = React.useState<Record<string, string>>(
     {},
   );
+  const duplicateCheck = useDuplicateCheck({
+    entity: "unit",
+    candidate: {
+      name: values.name,
+      symbol: values.symbol,
+    },
+    excludeId: initial?.id ?? null,
+  });
 
   React.useEffect(() => {
     setValues(
@@ -127,7 +140,11 @@ export function StockUnitForm({
       return;
     }
     setFieldErrors({});
-    await onSubmit(parsed.data);
+    if (!duplicateCheck.canSubmit) return;
+    await onSubmit(parsed.data, {
+      acknowledgeSimilar: duplicateCheck.acknowledged,
+      acknowledgedMatchIds: duplicateCheck.acknowledgedMatchIds,
+    });
   };
 
   const baseLabel = values.baseUnit || values.symbol || "Primary";
@@ -163,6 +180,7 @@ export function StockUnitForm({
           {fieldErrors.name && (
             <span className="text-xs text-destructive">{fieldErrors.name}</span>
           )}
+          <DuplicateHint state={duplicateCheck} compact />
         </div>
 
         <div className="flex flex-col gap-1.5">
@@ -397,7 +415,12 @@ export function StockUnitForm({
             Cancel
           </Button>
         )}
-        <Button type="submit" size="sm" disabled={saving} loading={saving}>
+        <Button
+          type="submit"
+          size="sm"
+          disabled={saving || !duplicateCheck.canSubmit}
+          loading={saving}
+        >
           {submitLabel ?? (initial ? "Save changes" : "Create unit")}
         </Button>
       </div>

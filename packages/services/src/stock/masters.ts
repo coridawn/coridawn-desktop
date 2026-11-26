@@ -8,7 +8,6 @@ import {
 } from "@indisoftpro/db";
 import { reverseVoucher } from "@indisoftpro/kernel";
 import {
-  checkDuplicateName,
   GODOWN_TYPE_PRESETS,
   normalizeUqcCode,
   type GodownType,
@@ -34,6 +33,7 @@ import {
   type GodownOpeningBalanceInput,
   type GodownOpeningBalanceRow,
 } from "./postings";
+import { enforceDuplicatesInTx } from "../duplicates/guard";
 
 const pgClient = createSql();
 
@@ -303,6 +303,9 @@ export type ItemInput = {
   variants?: ItemVariantRow[];
   bomComponents?: ItemBomLineRow[];
   suppliers?: ItemSupplierRow[];
+  acknowledgeSimilar?: boolean;
+  acknowledgedMatchIds?: string[];
+  enforceSoftAck?: boolean;
 };
 
 export type MissingMasterCreateInput =
@@ -759,6 +762,9 @@ export interface StockMasters {
       additionalUnit?: string | null;
       conversion?: string | null;
       isActive?: boolean;
+      acknowledgeSimilar?: boolean;
+      acknowledgedMatchIds?: string[];
+      enforceSoftAck?: boolean;
     },
   ): Promise<UnitRow>;
   updateUnit(
@@ -770,6 +776,9 @@ export interface StockMasters {
       uqc?: string | null;
       decimalPlaces?: number;
       isActive?: boolean;
+      acknowledgeSimilar?: boolean;
+      acknowledgedMatchIds?: string[];
+      enforceSoftAck?: boolean;
     },
   ): Promise<void>;
   deleteUnit(
@@ -804,6 +813,9 @@ export interface StockMasters {
       isActive?: boolean;
       defaultCostCentreId?: string | null;
       defaultProfitCentreId?: string | null;
+      acknowledgeSimilar?: boolean;
+      acknowledgedMatchIds?: string[];
+      enforceSoftAck?: boolean;
     },
   ): Promise<GodownRow>;
   updateGodown(
@@ -833,6 +845,9 @@ export interface StockMasters {
       isActive?: boolean;
       defaultCostCentreId?: string | null;
       defaultProfitCentreId?: string | null;
+      acknowledgeSimilar?: boolean;
+      acknowledgedMatchIds?: string[];
+      enforceSoftAck?: boolean;
     },
   ): Promise<GodownRow>;
   deleteGodown(
@@ -855,6 +870,9 @@ export interface StockMasters {
       isActive?: boolean;
       defaultCostCentreId?: string | null;
       defaultProfitCentreId?: string | null;
+      acknowledgeSimilar?: boolean;
+      acknowledgedMatchIds?: string[];
+      enforceSoftAck?: boolean;
     },
   ): Promise<StockGroupRow>;
   updateStockGroup(
@@ -872,6 +890,9 @@ export interface StockMasters {
       isActive?: boolean;
       defaultCostCentreId?: string | null;
       defaultProfitCentreId?: string | null;
+      acknowledgeSimilar?: boolean;
+      acknowledgedMatchIds?: string[];
+      enforceSoftAck?: boolean;
     },
   ): Promise<StockGroupRow>;
   deleteStockGroup(
@@ -889,6 +910,9 @@ export interface StockMasters {
       alias?: string | null;
       description?: string | null;
       isActive?: boolean;
+      acknowledgeSimilar?: boolean;
+      acknowledgedMatchIds?: string[];
+      enforceSoftAck?: boolean;
     },
   ): Promise<StockCategoryRow>;
   updateStockCategory(
@@ -901,6 +925,9 @@ export interface StockMasters {
       alias?: string | null;
       description?: string | null;
       isActive?: boolean;
+      acknowledgeSimilar?: boolean;
+      acknowledgedMatchIds?: string[];
+      enforceSoftAck?: boolean;
     },
   ): Promise<StockCategoryRow>;
   deleteStockCategory(
@@ -1124,18 +1151,22 @@ export function createStockMasters(): StockMasters {
         `)
       : [];
 
-    const existingItems = await tx.execute<{
-      id: string;
-      name: string;
-    }>(sql`
-      SELECT id, name FROM stock_item WHERE company_id = ${scope.companyId}::uuid
-    `);
-    const dup = checkDuplicateName(name, existingItems);
-    if (dup.exact) {
-      throw new Error(
-        `An item named "${dup.exact.name}" already exists in your catalog.`,
-      );
-    }
+    const dupGuard = await enforceDuplicatesInTx(
+      tx,
+      scope,
+      "stock_item",
+      {
+        name,
+        sku: input.sku ?? null,
+        alias: input.alias ?? null,
+        barcode: input.barcode ?? null,
+      },
+      {
+        acknowledgeSimilar: input.acknowledgeSimilar,
+        acknowledgedMatchIds: input.acknowledgedMatchIds,
+        enforceSoftAck: input.enforceSoftAck,
+      },
+    );
     const alias = await reserveItemAlias(tx, scope.companyId, input.alias);
     const rows = await tx.execute<{ id: string }>(sql`
       INSERT INTO stock_item (
@@ -1254,6 +1285,7 @@ export function createStockMasters(): StockMasters {
       RETURNING id
     `);
     const id = one(rows, "The item").id;
+    await dupGuard.logOverride(id);
 
     if (input.variants && input.variants.length > 0) {
       for (const v of input.variants) {
@@ -1774,6 +1806,25 @@ export function createStockMasters(): StockMasters {
         scope.companyId,
         scope.userId,
         async (tx) => {
+          await enforceDuplicatesInTx(
+            tx,
+            scope,
+            "stock_item",
+            {
+              name,
+              sku: input.sku !== undefined ? input.sku : current.sku,
+              alias: input.alias !== undefined ? input.alias : current.alias,
+              barcode:
+                input.barcode !== undefined ? input.barcode : current.barcode,
+            },
+            {
+              excludeId: stockItemId,
+              createdRecordId: stockItemId,
+              acknowledgeSimilar: input.acknowledgeSimilar,
+              acknowledgedMatchIds: input.acknowledgedMatchIds,
+              enforceSoftAck: input.enforceSoftAck,
+            },
+          );
           const alias = await reserveItemAlias(
             tx,
             scope.companyId,
@@ -2438,6 +2489,18 @@ export function createStockMasters(): StockMasters {
             }
           }
 
+          const unitDup = await enforceDuplicatesInTx(
+            tx,
+            scope,
+            "unit",
+            { name, symbol },
+            {
+              acknowledgeSimilar: input.acknowledgeSimilar,
+              acknowledgedMatchIds: input.acknowledgedMatchIds,
+              enforceSoftAck: input.enforceSoftAck,
+            },
+          );
+
           const created = await tx.execute<UnitRow>(sql`
             INSERT INTO unit (
               company_id, name, symbol, uqc, is_simple, decimal_places,
@@ -2463,13 +2526,15 @@ export function createStockMasters(): StockMasters {
                       is_active AS "isActive",
                       0 AS "usageCount"
           `);
+          const createdUnitRow = one(created, "The unit");
+          await unitDup.logOverride(createdUnitRow.id);
           await writeAudit(tx, scope, {
             action: "create",
             entityType: "unit",
-            entityId: one(created, "The unit").id,
+            entityId: createdUnitRow.id,
             changes: { after: { name, symbol, uqc: rawUqc, isSimple } },
           });
-          return one(created, "The unit");
+          return createdUnitRow;
         },
       );
       return row;
@@ -2500,9 +2565,10 @@ export function createStockMasters(): StockMasters {
           const [lockedUnit] = await tx.execute<{
             id: string;
             name: string;
+            symbol: string | null;
             decimal_places: number;
           }>(sql`
-            SELECT id::text, name, decimal_places
+            SELECT id::text, name, symbol, decimal_places
             FROM unit
             WHERE company_id = ${scope.companyId}::uuid AND id = ${unitId}::uuid
             FOR UPDATE
@@ -2534,6 +2600,26 @@ export function createStockMasters(): StockMasters {
               "Cannot reduce decimal precision on a unit that is already in use.",
             );
           }
+
+          await enforceDuplicatesInTx(
+            tx,
+            scope,
+            "unit",
+            {
+              name: nextName ?? lockedUnit.name,
+              symbol:
+                input.symbol !== undefined
+                  ? input.symbol?.trim() || null
+                  : lockedUnit.symbol,
+            },
+            {
+              excludeId: unitId,
+              createdRecordId: unitId,
+              acknowledgeSimilar: input.acknowledgeSimilar,
+              acknowledgedMatchIds: input.acknowledgedMatchIds,
+              enforceSoftAck: input.enforceSoftAck,
+            },
+          );
 
           await tx.execute(sql`
             UPDATE unit
@@ -2743,6 +2829,22 @@ export function createStockMasters(): StockMasters {
             resolvedParentId,
           );
 
+          const gdDup = await enforceDuplicatesInTx(
+            tx,
+            scope,
+            "godown",
+            {
+              name,
+              code,
+              alias: input.alias?.trim() || null,
+            },
+            {
+              acknowledgeSimilar: input.acknowledgeSimilar,
+              acknowledgedMatchIds: input.acknowledgedMatchIds,
+              enforceSoftAck: input.enforceSoftAck,
+            },
+          );
+
           const created = await tx.execute<GodownRow>(sql`
             INSERT INTO godown (
               company_id, name, code, parent_id, parent_name, depth, alias,
@@ -2799,6 +2901,7 @@ export function createStockMasters(): StockMasters {
             UPDATE godown SET hierarchy_path = ${realPath} WHERE id = ${createdRow.id}::uuid
           `);
           createdRow.hierarchyPath = realPath;
+          await gdDup.logOverride(createdRow.id);
 
           // Auto-enable multi_godown_enabled when a company creates its 2nd+ godown
           const gdCount = await tx.execute<{ cnt: number }>(sql`
@@ -2861,11 +2964,13 @@ export function createStockMasters(): StockMasters {
           const allGodowns = await tx.execute<{
             id: string;
             name: string;
+            code: string | null;
+            alias: string | null;
             parentId: string | null;
             allowDirectStock: boolean;
             isDefault: boolean;
           }>(sql`
-            SELECT id::text, name, parent_id::text AS "parentId",
+            SELECT id::text, name, code, alias, parent_id::text AS "parentId",
                    COALESCE(allow_direct_stock, true) AS "allowDirectStock",
                    COALESCE(is_default, false) AS "isDefault"
             FROM godown
@@ -2940,6 +3045,30 @@ export function createStockMasters(): StockMasters {
               );
             }
           }
+
+          await enforceDuplicatesInTx(
+            tx,
+            scope,
+            "godown",
+            {
+              name: input.name !== undefined ? input.name.trim() : locked.name,
+              code:
+                input.code !== undefined
+                  ? input.code?.trim() || null
+                  : locked.code,
+              alias:
+                input.alias !== undefined
+                  ? input.alias?.trim() || null
+                  : locked.alias,
+            },
+            {
+              excludeId: godownId,
+              createdRecordId: godownId,
+              acknowledgeSimilar: input.acknowledgeSimilar,
+              acknowledgedMatchIds: input.acknowledgedMatchIds,
+              enforceSoftAck: input.enforceSoftAck,
+            },
+          );
 
           const updated = await tx.execute<GodownRow>(sql`
             UPDATE godown
@@ -3190,6 +3319,22 @@ export function createStockMasters(): StockMasters {
             input.parentId ?? null,
           );
 
+          const sgDup = await enforceDuplicatesInTx(
+            tx,
+            scope,
+            "stock_group",
+            {
+              name,
+              alias,
+              parentId: input.parentId ?? null,
+            },
+            {
+              acknowledgeSimilar: input.acknowledgeSimilar,
+              acknowledgedMatchIds: input.acknowledgedMatchIds,
+              enforceSoftAck: input.enforceSoftAck,
+            },
+          );
+
           const created = await tx.execute<StockGroupRow>(sql`
             INSERT INTO stock_group (
               company_id, name, parent_id, parent_name, depth, alias,
@@ -3233,6 +3378,7 @@ export function createStockMasters(): StockMasters {
             UPDATE stock_group SET hierarchy_path = ${realPath} WHERE id = ${createdRow.id}::uuid
           `);
           createdRow.hierarchyPath = realPath;
+          await sgDup.logOverride(createdRow.id);
           await writeAudit(tx, scope, {
             action: "create",
             entityType: "stock_group",
@@ -3281,6 +3427,24 @@ export function createStockMasters(): StockMasters {
           const nextParentName = nextParentId
             ? (allGroups.find((g) => g.id === nextParentId)?.name ?? null)
             : null;
+
+          await enforceDuplicatesInTx(
+            tx,
+            scope,
+            "stock_group",
+            {
+              name: input.name !== undefined ? input.name.trim() : locked.name,
+              alias: input.alias !== undefined ? input.alias?.trim() || null : undefined,
+              parentId: nextParentId ?? null,
+            },
+            {
+              excludeId: groupId,
+              createdRecordId: groupId,
+              acknowledgeSimilar: input.acknowledgeSimilar,
+              acknowledgedMatchIds: input.acknowledgedMatchIds,
+              enforceSoftAck: input.enforceSoftAck,
+            },
+          );
 
           const updated = await tx.execute<StockGroupRow>(sql`
             UPDATE stock_group
@@ -3517,6 +3681,22 @@ export function createStockMasters(): StockMasters {
             resolvedParentId,
           );
 
+          const scDup = await enforceDuplicatesInTx(
+            tx,
+            scope,
+            "stock_category",
+            {
+              name,
+              alias,
+              parentId: resolvedParentId,
+            },
+            {
+              acknowledgeSimilar: input.acknowledgeSimilar,
+              acknowledgedMatchIds: input.acknowledgedMatchIds,
+              enforceSoftAck: input.enforceSoftAck,
+            },
+          );
+
           const created = await tx.execute<StockCategoryRow>(sql`
             INSERT INTO stock_category (
               company_id, name, parent_id, parent_name, depth, description, alias, is_active
@@ -3538,6 +3718,7 @@ export function createStockMasters(): StockMasters {
             UPDATE stock_category SET hierarchy_path = ${realPath} WHERE id = ${item.id}::uuid
           `);
           item.hierarchyPath = realPath;
+          await scDup.logOverride(item.id);
           await writeAudit(tx, scope, {
             action: "create",
             entityType: "stock_category",
@@ -3592,6 +3773,24 @@ export function createStockMasters(): StockMasters {
             allCategories,
             categoryId,
             nextParentId ?? null,
+          );
+
+          await enforceDuplicatesInTx(
+            tx,
+            scope,
+            "stock_category",
+            {
+              name: input.name !== undefined ? input.name.trim() : locked.name,
+              alias: input.alias !== undefined ? input.alias?.trim() || null : undefined,
+              parentId: nextParentId ?? null,
+            },
+            {
+              excludeId: categoryId,
+              createdRecordId: categoryId,
+              acknowledgeSimilar: input.acknowledgeSimilar,
+              acknowledgedMatchIds: input.acknowledgedMatchIds,
+              enforceSoftAck: input.enforceSoftAck,
+            },
           );
 
           const updated = await tx.execute<StockCategoryRow>(sql`

@@ -29,8 +29,15 @@ import { useItemEditor } from "../context/item-context";
 export function EditorHeader() {
   const router = useRouter();
   const [discardOpen, setDiscardOpen] = React.useState(false);
-  const { state, dispatch, isNew, saveForm, autosaveStatus, lastSavedAt } =
-    useItemEditor();
+  const {
+    state,
+    dispatch,
+    isNew,
+    saveForm,
+    autosaveStatus,
+    lastSavedAt,
+    duplicateCheck,
+  } = useItemEditor();
 
   const handleBackClick = (e: React.MouseEvent) => {
     if (state.dirty) {
@@ -148,7 +155,7 @@ export function EditorHeader() {
               variant="secondary"
               size="sm"
               onClick={() => saveForm({ addAnother: true })}
-              disabled={state.isSaving}
+              disabled={state.isSaving || !duplicateCheck.canSubmit}
               className="hidden h-8 text-xs sm:inline-flex"
             >
               Save & add another
@@ -158,6 +165,7 @@ export function EditorHeader() {
           <Button
             type="button"
             onClick={() => saveForm()}
+            disabled={state.isSaving || !duplicateCheck.canSubmit}
             loading={state.isSaving}
             size="sm"
             className="h-8 gap-1.5 px-4 text-xs font-medium"

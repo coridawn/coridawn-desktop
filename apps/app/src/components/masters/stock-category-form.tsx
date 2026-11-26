@@ -21,6 +21,8 @@ import {
 } from "@indisoftpro/ui/components/ui/select";
 import { Switch } from "@indisoftpro/ui/components/ui/switch";
 import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
+import { DuplicateHint } from "@/components/duplicates/duplicate-hint";
+import { useDuplicateCheck } from "@/components/duplicates/use-duplicate-check";
 
 export interface StockCategoryFormProps {
   initial?: StockCategoryRow | null;
@@ -28,7 +30,10 @@ export interface StockCategoryFormProps {
   saving?: boolean;
   serverError?: string | null;
   submitLabel?: string;
-  onSubmit: (values: StockCategoryFormParsed) => Promise<void> | void;
+  onSubmit: (
+    values: StockCategoryFormParsed,
+    dupAck?: { acknowledgeSimilar: boolean; acknowledgedMatchIds: string[] },
+  ) => Promise<void> | void;
   onCancel?: () => void;
 }
 
@@ -58,6 +63,15 @@ export function StockCategoryForm({
   const [fieldErrors, setFieldErrors] = React.useState<Record<string, string>>(
     {},
   );
+  const duplicateCheck = useDuplicateCheck({
+    entity: "stock_category",
+    candidate: {
+      name: values.name,
+      alias: values.alias,
+      parentId: values.parentId,
+    },
+    excludeId: initial?.id ?? null,
+  });
 
   React.useEffect(() => {
     setValues(
@@ -105,7 +119,11 @@ export function StockCategoryForm({
       return;
     }
     setFieldErrors({});
-    await onSubmit(parsed.data);
+    if (!duplicateCheck.canSubmit) return;
+    await onSubmit(parsed.data, {
+      acknowledgeSimilar: duplicateCheck.acknowledged,
+      acknowledgedMatchIds: duplicateCheck.acknowledgedMatchIds,
+    });
   };
 
   return (
@@ -128,6 +146,7 @@ export function StockCategoryForm({
         {fieldErrors.name && (
           <span className="text-xs text-destructive">{fieldErrors.name}</span>
         )}
+        <DuplicateHint state={duplicateCheck} compact />
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
@@ -215,7 +234,12 @@ export function StockCategoryForm({
             Cancel
           </Button>
         )}
-        <Button type="submit" size="sm" disabled={saving} loading={saving}>
+        <Button
+          type="submit"
+          size="sm"
+          disabled={saving || !duplicateCheck.canSubmit}
+          loading={saving}
+        >
           {submitLabel ?? (initial ? "Save changes" : "Create category")}
         </Button>
       </div>

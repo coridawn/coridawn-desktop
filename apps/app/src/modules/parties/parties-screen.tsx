@@ -7,7 +7,8 @@ import { useRouter } from "next/navigation";
 import Decimal from "decimal.js";
 import { TDS_TCS_RULES } from "@indisoftpro/tax";
 import { validatePartyCandidate } from "@indisoftpro/validation";
-import { DuplicateNameWarning } from "@/components/patterns/duplicate-name-warning";
+import { DuplicateHint } from "@/components/duplicates/duplicate-hint";
+import { useDuplicateCheck } from "@/components/duplicates/use-duplicate-check";
 import { FormIssue } from "@/components/patterns/form-issue";
 import { CpcAnalysisDefaultsSection } from "@/components/patterns/cpc-defaults-fields";
 import {
@@ -1393,6 +1394,17 @@ export function EditPartyDialog({
     },
   });
 
+  const duplicateCheck = useDuplicateCheck({
+    entity: "party",
+    candidate: {
+      name: form.name,
+      gstin: form.gstin,
+      pan: form.pan,
+    },
+    excludeId: party?.accountId ?? null,
+    enabled: open,
+  });
+
   const gstinAutofill = useGstinAutofill({
     value: form.gstin ?? "",
     excludeAccountId: party?.accountId,
@@ -1637,20 +1649,36 @@ export function EditPartyDialog({
       setError("Please enter the party name.");
       return;
     }
+    if (!duplicateCheck.canSubmit) {
+      setError(
+        duplicateCheck.hard.length > 0
+          ? "Resolve the duplicate match before saving."
+          : "Tick Keep both to confirm creating a similar party.",
+      );
+      return;
+    }
     startTransition(async () => {
       const result = party
         ? await savePartyAction(party.accountId, {
             ...form,
             creditLimit: (form.creditLimit ?? "").trim() || null,
             gstin: (form.gstin ?? "").trim() || null,
+            acknowledgeSimilar: duplicateCheck.acknowledged,
+            acknowledgedMatchIds: duplicateCheck.acknowledgedMatchIds,
           })
         : await createPartyAction(formSide, {
             ...form,
             name: form.name ?? "",
             creditLimit: (form.creditLimit ?? "").trim() || null,
             gstin: (form.gstin ?? "").trim() || null,
+            acknowledgeSimilar: duplicateCheck.acknowledged,
+            acknowledgedMatchIds: duplicateCheck.acknowledgedMatchIds,
           });
       if (!result.ok) {
+        duplicateCheck.applyServerDuplicateError(
+          result.code,
+          result.duplicateMatches,
+        );
         setError(result.error);
         return;
       }
@@ -1829,13 +1857,7 @@ export function EditPartyDialog({
                   value={form.name ?? ""}
                   onChange={(e) => set({ name: e.target.value })}
                 />
-                {!party && (
-                  <DuplicateNameWarning
-                    entity="party"
-                    side={formSide}
-                    name={form.name ?? ""}
-                  />
-                )}
+                <DuplicateHint state={duplicateCheck} compact />
               </div>
             </Row>
             <Row label="Contact person" id="party-contact-person">
@@ -2266,7 +2288,11 @@ export function EditPartyDialog({
           >
             Cancel
           </Button>
-          <Button disabled={isPending} size="sm" onClick={save}>
+          <Button
+            disabled={isPending || !duplicateCheck.canSubmit}
+            size="sm"
+            onClick={save}
+          >
             {party ? "Save party" : "Create party"}
           </Button>
         </DialogFooter>

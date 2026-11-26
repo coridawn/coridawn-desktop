@@ -12,6 +12,10 @@ import {
   assertCompanyWriteAllowed,
   assertPlanFeature,
 } from "@indisoftpro/services";
+import {
+  DuplicateGuardError,
+  type DuplicateMatch,
+} from "@indisoftpro/services/duplicates";
 
 /** This financial year up to today — the window masters and stock are read on. */
 export function thisFy(): Period {
@@ -120,7 +124,13 @@ export async function writeGate(
 
 /** The shape every lane action returns: data, or a message the screen can show. */
 export type GateResult<T> =
-  { ok: true; data: T } | { ok: false; error: string; code: string };
+  | { ok: true; data: T }
+  | {
+      ok: false;
+      error: string;
+      code: string;
+      duplicateMatches?: DuplicateMatch[];
+    };
 
 /** Runs one service call under a passed gate, turning throws into readable errors. */
 export async function attempt<T>(
@@ -132,6 +142,14 @@ export async function attempt<T>(
   try {
     return { ok: true, data: await work(gate.scope, gate.tenant) };
   } catch (err) {
+    if (err instanceof DuplicateGuardError) {
+      return {
+        ok: false,
+        error: err.message,
+        code: err.code,
+        duplicateMatches: err.matches,
+      };
+    }
     return {
       ok: false,
       error: err instanceof Error ? err.message : `Could not ${what}.`,

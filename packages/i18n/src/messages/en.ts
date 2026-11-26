@@ -65,6 +65,32 @@ export const en = {
     retryWithCorrection: "Retry with correction",
     aiMemoryTitle: "AI Memory & Preferences",
   },
+  duplicates: {
+    checking: "Checking for duplicates…",
+    hardBlockTitle: "Already exists in your books",
+    softWarningTitle: "Similar record found",
+    variantNoticeTitle: "Possible size or variant sibling",
+    hardBlockBody: "A matching master with this {field} is already saved ({label}).",
+    softWarningBody: "This looks close to {label}. Review before creating a duplicate.",
+    openExisting: "Open existing",
+    useExisting: "Use existing",
+    renameAction: "Rename",
+    keepBothCheckbox: "Yes, this is a distinct item — keep both",
+    resolvePageTitle: "Resolve Duplicates",
+    resolvePageSubtitle:
+      "Clean up pre-existing duplicate records and verify active unique indexes across your masters.",
+    indexHealthTitle: "Unique Index Status",
+    indexActive: "Active",
+    indexPendingCleanup: "Needs Cleanup",
+    duplicateGroupsTitle: "Duplicate Groups",
+    noDuplicatesTitle: "No duplicates found",
+    noDuplicatesBody:
+      "All active stock items, units, groups, godowns, parties, and ledgers are unique.",
+    renameAndSave: "Rename",
+    deactivate: "Deactivate",
+    mergeIntoPrimary: "Merge into first",
+    resolveErrorRetry: "Retry",
+  },
 } as const;
 
 type Widen<T> = {

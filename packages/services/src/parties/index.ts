@@ -9,7 +9,6 @@ import {
 } from "@indisoftpro/db";
 import { validateGstin, isValidPan, resolvePartyPan } from "@indisoftpro/tax";
 import {
-  checkDuplicateName,
   type AgeingBucket,
   type IsoDate,
   type Money,
@@ -17,6 +16,7 @@ import {
   type ReportScope,
 } from "@indisoftpro/contracts";
 import { rebuildLedgerBalance } from "../accounts";
+import { enforceDuplicatesInTx } from "../duplicates/guard";
 import { createReportQueries } from "../report-queries";
 import {
   parsePartyImport,
@@ -162,6 +162,11 @@ export interface PartyInput {
   defaultProfitCentreId?: string | null;
   billWiseEnabled?: boolean;
   notes?: string | null;
+  code?: string | null;
+  alias?: string | null;
+  acknowledgeSimilar?: boolean;
+  acknowledgedMatchIds?: string[];
+  enforceSoftAck?: boolean;
 }
 
 export type ReminderDraft = {
@@ -789,25 +794,28 @@ export function createPartyService(): PartyService {
             side,
             input.groupId,
           );
-          const existingAccounts = await tx.execute<{
-            id: string;
-            name: string;
-          }>(sql`
-            SELECT id, name
-            FROM account
-            WHERE company_id = ${scope.companyId}::uuid
-          `);
-          const dupCheck = checkDuplicateName(name, existingAccounts);
-          if (dupCheck.exact) {
-            throw new Error(
-              `"${dupCheck.exact.name}" already exists in your books.`,
-            );
-          }
           const explicitPan = input.pan?.trim().toUpperCase() || null;
           if (explicitPan && !isValidPan(explicitPan)) {
             throw new Error("PAN must be in AAAAA0000A format.");
           }
           const derivedPan = explicitPan ?? resolvePartyPan({ gstin });
+          const partyDup = await enforceDuplicatesInTx(
+            tx,
+            scope,
+            "party",
+            {
+              name,
+              gstin,
+              pan: derivedPan,
+              code: input.code ?? null,
+              alias: input.alias ?? null,
+            },
+            {
+              acknowledgeSimilar: input.acknowledgeSimilar,
+              acknowledgedMatchIds: input.acknowledgedMatchIds,
+              enforceSoftAck: input.enforceSoftAck,
+            },
+          );
           const derivedStateCode =
             input.stateCode?.trim() || (gstin ? gstin.slice(0, 2) : null);
           const ledgerKind = side === "creditor" ? "supplier" : "customer";
@@ -851,6 +859,7 @@ export function createPartyService(): PartyService {
             RETURNING id
           `);
           const id = one(created, "The party").id;
+          await partyDup.logOverride(id);
           await rebuildLedgerBalance(tx, scope.companyId, id);
           await audit(tx, scope, {
             action: "create",
@@ -952,6 +961,29 @@ export function createPartyService(): PartyService {
                   input.groupId,
                 )
               : row.account_group_id;
+
+          await enforceDuplicatesInTx(
+            tx,
+            scope,
+            "party",
+            {
+              name,
+              gstin,
+              pan:
+                input.pan === undefined
+                  ? row.pan
+                  : input.pan?.trim().toUpperCase() || resolvePartyPan({ gstin }),
+              code: input.code ?? null,
+              alias: input.alias ?? null,
+            },
+            {
+              excludeId: accountId,
+              createdRecordId: accountId,
+              acknowledgeSimilar: input.acknowledgeSimilar,
+              acknowledgedMatchIds: input.acknowledgedMatchIds,
+              enforceSoftAck: input.enforceSoftAck,
+            },
+          );
 
           await tx.execute(sql`
           UPDATE account SET

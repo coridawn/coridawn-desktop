@@ -70,7 +70,8 @@ import {
 import { Skeleton } from "@indisoftpro/ui/components/ui/skeleton";
 import { Switch } from "@indisoftpro/ui/components/ui/switch";
 import type { AnalysisMode } from "@indisoftpro/services/cpc";
-import { DuplicateNameWarning } from "@/components/patterns/duplicate-name-warning";
+import { DuplicateHint } from "@/components/duplicates/duplicate-hint";
+import { useDuplicateCheck } from "@/components/duplicates/use-duplicate-check";
 import { useAiFormAutofill } from "@/hooks/use-ai-form-autofill";
 import { CpcAnalysisDefaultsSection } from "@/components/patterns/cpc-defaults-fields";
 import {
@@ -514,6 +515,8 @@ export function AccountsScreen({
     profitCentreModeOverride?: AnalysisMode | null;
     defaultCostCentreId?: string | null;
     defaultProfitCentreId?: string | null;
+    acknowledgeSimilar?: boolean;
+    acknowledgedMatchIds?: string[];
   }) {
     setError(null);
     const target = editing ?? movingLedger;
@@ -1787,6 +1790,8 @@ function GroupDialog({
     profitCentreMode?: AnalysisMode;
     defaultCostCentreId?: string | null;
     defaultProfitCentreId?: string | null;
+    acknowledgeSimilar?: boolean;
+    acknowledgedMatchIds?: string[];
   }) => void;
 }) {
   const [name, setName] = useState(group?.name ?? "");
@@ -2062,6 +2067,8 @@ function LedgerDialog({
     profitCentreModeOverride?: AnalysisMode | null;
     defaultCostCentreId?: string | null;
     defaultProfitCentreId?: string | null;
+    acknowledgeSimilar?: boolean;
+    acknowledgedMatchIds?: string[];
   }) => void;
 }) {
   const fyStart = useMemo(() => defaultIndianFyRange().fromDate, []);
@@ -2134,6 +2141,13 @@ function LedgerDialog({
     },
   });
 
+  const duplicateCheck = useDuplicateCheck({
+    entity: "ledger",
+    candidate: { name, code },
+    excludeId: ledger?.id ?? null,
+    enabled: open && !moveOnly,
+  });
+
   useEffect(() => {
     if (!ledger && selectedGroup) {
       setOpeningBalanceType(
@@ -2182,7 +2196,8 @@ function LedgerDialog({
                 value={name}
                 onChange={(event) => setName(event.target.value)}
               />
-              {!ledger && <DuplicateNameWarning entity="account" name={name} />}
+              {!ledger && <DuplicateHint state={duplicateCheck} compact />}
+              {ledger && <DuplicateHint state={duplicateCheck} compact />}
             </div>
           )}
 
@@ -2368,7 +2383,12 @@ function LedgerDialog({
             Cancel
           </Button>
           <Button
-            disabled={isPending || !groupId || !name.trim()}
+            disabled={
+              isPending ||
+              !groupId ||
+              !name.trim() ||
+              (!moveOnly && !duplicateCheck.canSubmit)
+            }
             size="sm"
             data-testid="save-account-btn"
             onClick={() =>
@@ -2387,6 +2407,8 @@ function LedgerDialog({
                     ? openingBalanceType
                     : undefined,
                 asOfDate: !ledger ? asOfDate : undefined,
+                acknowledgeSimilar: duplicateCheck.acknowledged,
+                acknowledgedMatchIds: duplicateCheck.acknowledgedMatchIds,
                 ...(moveOnly || selectedGroup?.isPartyGroup
                   ? {}
                   : {

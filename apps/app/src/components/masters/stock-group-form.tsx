@@ -26,6 +26,8 @@ import {
   SelectValue,
 } from "@indisoftpro/ui/components/ui/select";
 import { Switch } from "@indisoftpro/ui/components/ui/switch";
+import { DuplicateHint } from "@/components/duplicates/duplicate-hint";
+import { useDuplicateCheck } from "@/components/duplicates/use-duplicate-check";
 
 export interface StockGroupFormProps {
   initial?: StockGroupRow | null;
@@ -33,7 +35,10 @@ export interface StockGroupFormProps {
   saving?: boolean;
   serverError?: string | null;
   submitLabel?: string;
-  onSubmit: (values: StockGroupFormParsed) => Promise<void> | void;
+  onSubmit: (
+    values: StockGroupFormParsed,
+    dupAck?: { acknowledgeSimilar: boolean; acknowledgedMatchIds: string[] },
+  ) => Promise<void> | void;
   onCancel?: () => void;
 }
 
@@ -72,6 +77,16 @@ export function StockGroupForm({
   const [fieldErrors, setFieldErrors] = React.useState<Record<string, string>>(
     {},
   );
+  const duplicateCheck = useDuplicateCheck({
+    entity: "stock_group",
+    candidate: {
+      name: values.name,
+      alias: values.alias,
+      parentId: values.parentId,
+    },
+    excludeId: initial?.id ?? null,
+    enabled: !initial?.isPrimary,
+  });
 
   React.useEffect(() => {
     setValues(
@@ -133,7 +148,11 @@ export function StockGroupForm({
       return;
     }
     setFieldErrors({});
-    await onSubmit(parsed.data);
+    if (!duplicateCheck.canSubmit) return;
+    await onSubmit(parsed.data, {
+      acknowledgeSimilar: duplicateCheck.acknowledged,
+      acknowledgedMatchIds: duplicateCheck.acknowledgedMatchIds,
+    });
   };
 
   const effectiveHsn = values.defaultHsnSac?.trim() || inherited.hsnSac;
@@ -164,6 +183,7 @@ export function StockGroupForm({
         {fieldErrors.name && (
           <span className="text-xs text-destructive">{fieldErrors.name}</span>
         )}
+        <DuplicateHint state={duplicateCheck} compact />
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
@@ -394,7 +414,12 @@ export function StockGroupForm({
             Cancel
           </Button>
         )}
-        <Button type="submit" size="sm" disabled={saving} loading={saving}>
+        <Button
+          type="submit"
+          size="sm"
+          disabled={saving || !duplicateCheck.canSubmit}
+          loading={saving}
+        >
           {submitLabel ?? (initial ? "Save changes" : "Create stock group")}
         </Button>
       </div>
