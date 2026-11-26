@@ -10,15 +10,17 @@ import {
 } from "@indisoftpro/validation/masters";
 import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
 import { Button } from "@indisoftpro/ui/components/ui/button";
+import {
+  FormCard,
+  FormCardBody,
+  FormCardHeader,
+} from "@indisoftpro/ui/components/ui/form-card";
+import {
+  HierarchicalCombobox,
+  buildHierarchicalOptions,
+} from "@indisoftpro/ui/components/ui/hierarchical-combobox";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
-import {
-  Select,
-  SelectItem,
-  SelectPopup,
-  SelectTrigger,
-  SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
 import { Switch } from "@indisoftpro/ui/components/ui/switch";
 import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
 import { DuplicateHint } from "@/components/duplicates/duplicate-hint";
@@ -36,8 +38,6 @@ export interface StockCategoryFormProps {
   ) => Promise<void> | void;
   onCancel?: () => void;
 }
-
-const NONE_VALUE = "__none__";
 
 export function StockCategoryForm({
   initial,
@@ -99,6 +99,10 @@ export function StockCategoryForm({
       }),
     [categories, initial],
   );
+  const parentTreeOptions = React.useMemo(
+    () => buildHierarchicalOptions(parentCandidates),
+    [parentCandidates],
+  );
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -134,93 +138,94 @@ export function StockCategoryForm({
         </Alert>
       )}
 
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="category-name">Category name *</Label>
-        <Input
-          id="category-name"
-          disabled={saving}
-          value={values.name}
-          onChange={(e) => setValues({ ...values, name: e.target.value })}
-          placeholder="e.g. Fast-Moving / Brand A"
+      <FormCard>
+        <FormCardHeader
+          title="Category identity & hierarchy"
+          description="Group items by brand, grade, or product line across any depth."
         />
-        {fieldErrors.name && (
-          <span className="text-xs text-destructive">{fieldErrors.name}</span>
-        )}
-        <DuplicateHint state={duplicateCheck} compact />
-      </div>
+        <FormCardBody>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="category-name">Category name *</Label>
+            <Input
+              id="category-name"
+              disabled={saving}
+              value={values.name}
+              onChange={(e) => setValues({ ...values, name: e.target.value })}
+              placeholder="e.g. Fast-Moving / Brand A"
+            />
+            {fieldErrors.name && (
+              <span className="text-xs text-destructive">{fieldErrors.name}</span>
+            )}
+            <DuplicateHint state={duplicateCheck} compact />
+          </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="category-parent">Parent category (optional)</Label>
-          <Select
-            disabled={saving}
-            value={values.parentId ?? NONE_VALUE}
-            onValueChange={(val) => {
-              const nextId = !val || val === NONE_VALUE ? null : val;
-              const parentObj = parentCandidates.find((c) => c.id === nextId);
-              setValues({
-                ...values,
-                parentId: nextId,
-                parentName: parentObj?.name ?? null,
-              });
-            }}
-          >
-            <SelectTrigger id="category-parent">
-              <SelectValue placeholder="Top-level (Primary)" />
-            </SelectTrigger>
-            <SelectPopup>
-              <SelectItem value={NONE_VALUE}>Top-level (Primary)</SelectItem>
-              {parentCandidates.map((c) => (
-                <SelectItem key={c.id} value={c.id}>
-                  {"— ".repeat(Math.max(0, (c.depth ?? 1) - 1))}
-                  {c.name}
-                </SelectItem>
-              ))}
-            </SelectPopup>
-          </Select>
-        </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="category-parent">Parent category (optional)</Label>
+              <HierarchicalCombobox
+                id="category-parent"
+                disabled={saving}
+                options={parentTreeOptions}
+                value={values.parentId ?? null}
+                onValueChange={(nextId) => {
+                  const parentObj = parentCandidates.find((c) => c.id === nextId);
+                  setValues({
+                    ...values,
+                    parentId: nextId,
+                    parentName: parentObj?.name ?? null,
+                  });
+                }}
+                clearable
+                showPathInTrigger
+                pathSeparator=" > "
+                placeholder="Top-level (Primary)"
+                searchPlaceholder="Search parent category..."
+              />
+            </div>
 
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="category-alias">Alias (optional)</Label>
-          <Input
-            id="category-alias"
-            disabled={saving}
-            value={values.alias ?? ""}
-            onChange={(e) => setValues({ ...values, alias: e.target.value })}
-            placeholder="Short code or brand tag"
-          />
-        </div>
-      </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="category-alias">Alias (optional)</Label>
+              <Input
+                id="category-alias"
+                disabled={saving}
+                value={values.alias ?? ""}
+                onChange={(e) => setValues({ ...values, alias: e.target.value })}
+                placeholder="Short code or brand tag"
+              />
+            </div>
+          </div>
 
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="category-desc">Description (optional)</Label>
-        <Textarea
-          id="category-desc"
-          disabled={saving}
-          rows={2}
-          value={values.description ?? ""}
-          onChange={(e) =>
-            setValues({ ...values, description: e.target.value })
-          }
-          placeholder="Brand, grade, size, or season notes"
-        />
-      </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="category-desc">Description (optional)</Label>
+            <Textarea
+              id="category-desc"
+              disabled={saving}
+              rows={2}
+              value={values.description ?? ""}
+              onChange={(e) =>
+                setValues({ ...values, description: e.target.value })
+              }
+              placeholder="Brand, grade, size, or season notes"
+            />
+          </div>
 
-      {initial && (
-        <div className="flex items-center justify-between gap-2">
-          <Label htmlFor="category-active" className="cursor-pointer">
-            Active
-          </Label>
-          <Switch
-            id="category-active"
-            disabled={saving}
-            checked={values.isActive ?? true}
-            onCheckedChange={(checked) =>
-              setValues({ ...values, isActive: checked })
-            }
-          />
-        </div>
-      )}
+          {initial && (
+            <div className="flex items-center justify-between gap-2">
+              <Label htmlFor="category-active" className="cursor-pointer">
+                Active
+              </Label>
+              <Switch
+                id="category-active"
+                disabled={saving}
+                checked={values.isActive ?? true}
+                onCheckedChange={(checked) =>
+                  setValues({ ...values, isActive: checked })
+                }
+              />
+            </div>
+          )}
+        </FormCardBody>
+      </FormCard>
 
       <div className="flex justify-end gap-2 pt-2">
         {onCancel && (

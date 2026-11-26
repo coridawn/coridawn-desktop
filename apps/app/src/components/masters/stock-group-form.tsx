@@ -15,7 +15,15 @@ import {
 import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Card, CardPanel } from "@indisoftpro/ui/components/patterns";
+import {
+  FormCard,
+  FormCardBody,
+  FormCardHeader,
+} from "@indisoftpro/ui/components/ui/form-card";
+import {
+  HierarchicalCombobox,
+  buildHierarchicalOptions,
+} from "@indisoftpro/ui/components/ui/hierarchical-combobox";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
 import {
@@ -42,7 +50,6 @@ export interface StockGroupFormProps {
   onCancel?: () => void;
 }
 
-const NONE_VALUE = "__none__";
 const INHERIT_VALUE = "__inherit__";
 
 export function StockGroupForm({
@@ -123,6 +130,10 @@ export function StockGroupForm({
       }),
     [groups, initial],
   );
+  const parentTreeOptions = React.useMemo(
+    () => buildHierarchicalOptions(parentCandidates),
+    [parentCandidates],
+  );
 
   const inherited = React.useMemo(
     () => resolveInheritedGroupDefaults(groups, values.parentId ?? null),
@@ -171,93 +182,96 @@ export function StockGroupForm({
         </Alert>
       )}
 
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="group-name">Group name *</Label>
-        <Input
-          id="group-name"
-          disabled={saving || Boolean(initial?.isPrimary)}
-          value={values.name}
-          onChange={(e) => setValues({ ...values, name: e.target.value })}
-          placeholder="e.g. Raw Materials"
+      <FormCard>
+        <FormCardHeader
+          title="Group identity & hierarchy"
+          description="Place under Primary or any parent group with unlimited nesting."
         />
-        {fieldErrors.name && (
-          <span className="text-xs text-destructive">{fieldErrors.name}</span>
-        )}
-        <DuplicateHint state={duplicateCheck} compact />
-      </div>
+        <FormCardBody>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="group-name">Group name *</Label>
+            <Input
+              id="group-name"
+              disabled={saving || Boolean(initial?.isPrimary)}
+              value={values.name}
+              onChange={(e) => setValues({ ...values, name: e.target.value })}
+              placeholder="e.g. Raw Materials"
+            />
+            {fieldErrors.name && (
+              <span className="text-xs text-destructive">{fieldErrors.name}</span>
+            )}
+            <DuplicateHint state={duplicateCheck} compact />
+          </div>
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="group-parent">Under parent group</Label>
-          <Select
-            disabled={saving || Boolean(initial?.isPrimary)}
-            value={values.parentId ?? NONE_VALUE}
-            onValueChange={(val) =>
-              setValues({
-                ...values,
-                parentId: !val || val === NONE_VALUE ? null : val,
-              })
-            }
-          >
-            <SelectTrigger id="group-parent">
-              <SelectValue placeholder="Primary (top-level)" />
-            </SelectTrigger>
-            <SelectPopup>
-              <SelectItem value={NONE_VALUE}>Primary (top-level)</SelectItem>
-              {parentCandidates.map((g) => (
-                <SelectItem key={g.id} value={g.id}>
-                  {"— ".repeat(Math.max(0, (g.depth ?? 1) - 1))}
-                  {g.name}
-                </SelectItem>
-              ))}
-            </SelectPopup>
-          </Select>
-        </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="group-parent">Under parent group</Label>
+              <HierarchicalCombobox
+                id="group-parent"
+                disabled={saving || Boolean(initial?.isPrimary)}
+                options={parentTreeOptions}
+                value={values.parentId ?? null}
+                onValueChange={(val) =>
+                  setValues({
+                    ...values,
+                    parentId: val,
+                  })
+                }
+                clearable
+                showPathInTrigger
+                pathSeparator=" > "
+                placeholder="Primary (top-level)"
+                searchPlaceholder="Search parent group..."
+              />
+            </div>
 
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="group-alias">Alias (optional)</Label>
-          <Input
-            id="group-alias"
-            disabled={saving}
-            value={values.alias ?? ""}
-            onChange={(e) => setValues({ ...values, alias: e.target.value })}
-            placeholder="e.g. RM"
-          />
-        </div>
-      </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="group-alias">Alias (optional)</Label>
+              <Input
+                id="group-alias"
+                disabled={saving}
+                value={values.alias ?? ""}
+                onChange={(e) => setValues({ ...values, alias: e.target.value })}
+                placeholder="e.g. RM"
+              />
+            </div>
+          </div>
 
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex flex-col gap-0.5">
-          <Label htmlFor="group-add-qty" className="cursor-pointer">
-            Should quantities of items be added?
-          </Label>
-          <span className="text-xs text-muted-foreground">
-            Turn on when items in this group share comparable units (e.g., all in
-            PCS or KGS) so Stock Summary shows a group total quantity.
-          </span>
-        </div>
-        <Switch
-          id="group-add-qty"
-          disabled={saving}
-          checked={values.shouldQuantitiesBeAdded ?? true}
-          onCheckedChange={(checked) =>
-            setValues({ ...values, shouldQuantitiesBeAdded: checked })
-          }
-        />
-      </div>
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex flex-col gap-0.5">
+              <Label htmlFor="group-add-qty" className="cursor-pointer">
+                Should quantities of items be added?
+              </Label>
+              <span className="text-xs text-muted-foreground">
+                Turn on when items in this group share comparable units (e.g., all in
+                PCS or KGS) so Stock Summary shows a group total quantity.
+              </span>
+            </div>
+            <Switch
+              id="group-add-qty"
+              disabled={saving}
+              checked={values.shouldQuantitiesBeAdded ?? true}
+              onCheckedChange={(checked) =>
+                setValues({ ...values, shouldQuantitiesBeAdded: checked })
+              }
+            />
+          </div>
+        </FormCardBody>
+      </FormCard>
 
-      <Card>
-        <CardPanel className="flex flex-col gap-3">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              GST & Valuation Defaults (Inherited by child items)
-            </span>
-            {inherited.sourceGroupName && (
+      <FormCard>
+        <FormCardHeader
+          title="GST & valuation defaults"
+          description="Inherited automatically by child stock items unless overridden."
+          badge={
+            inherited.sourceGroupName ? (
               <Badge variant="info-light">
                 Inherits from {inherited.sourceGroupName}
               </Badge>
-            )}
-          </div>
+            ) : undefined
+          }
+        />
+        <FormCardBody>
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
@@ -399,8 +413,8 @@ export function StockGroupForm({
               )}
             </div>
           )}
-        </CardPanel>
-      </Card>
+        </FormCardBody>
+      </FormCard>
 
       <div className="flex justify-end gap-2 pt-2">
         {onCancel && (

@@ -83,6 +83,22 @@ export const customFieldRowSchema = z.object({
 });
 export type CustomFieldRow = z.infer<typeof customFieldRowSchema>;
 
+export const itemUnitConversionFormRowSchema = z.object({
+  altUnitId: z.string().uuid("Select an alternate unit"),
+  factor: z.string().refine((val) => {
+    try {
+      const dec = new Decimal(val.trim());
+      return dec.isFinite() && dec.gt(0) && dec.decimalPlaces() <= 6;
+    } catch {
+      return false;
+    }
+  }, "Conversion factor must be > 0 with up to 6 decimals"),
+  sortOrder: z.number().int().nonnegative().default(0),
+});
+export type ItemUnitConversionFormRow = z.infer<
+  typeof itemUnitConversionFormRowSchema
+>;
+
 export const PACKED_DIMENSIONS_CUSTOM_FIELD_KEY =
   "__indisoftpro_packed_dimensions";
 
@@ -134,6 +150,7 @@ export const itemFormSchema = z
     altUnitName: z.string().trim().nullable().optional(),
     altUnit: z.string().trim().nullable().optional(),
     altConversion: decimalString(true).nullable().optional(),
+    unitConversions: z.array(itemUnitConversionFormRowSchema).default([]),
     defaultSalesUnit: z.string().nullable().optional(),
     defaultPurchaseUnit: z.string().nullable().optional(),
     packedDimensions: packedDimensionsSchema,
@@ -1084,6 +1101,7 @@ export function createDefaultItemFormData(options?: {
     altUnitName: null,
     altUnit: null,
     altConversion: null,
+    unitConversions: [],
     defaultSalesUnit: null,
     defaultPurchaseUnit: null,
     packedDimensions: { length: "", width: "", height: "", unit: "cm" },

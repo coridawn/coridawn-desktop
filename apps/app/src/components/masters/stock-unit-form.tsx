@@ -12,6 +12,11 @@ import {
 import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
+import {
+  FormCard,
+  FormCardBody,
+  FormCardHeader,
+} from "@indisoftpro/ui/components/ui/form-card";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
 import {
@@ -167,112 +172,136 @@ export function StockUnitForm({
         </Alert>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="unit-name">Unit name *</Label>
-          <Input
-            id="unit-name"
-            disabled={saving || inUse}
-            value={values.name}
-            onChange={(e) => setValues({ ...values, name: e.target.value })}
-            placeholder="e.g. Pieces or Box of 12 Pcs"
-          />
-          {fieldErrors.name && (
-            <span className="text-xs text-destructive">{fieldErrors.name}</span>
-          )}
-          <DuplicateHint state={duplicateCheck} compact />
-        </div>
+      <FormCard>
+        <FormCardHeader
+          title="Unit identity & GST UQC"
+          description="Official GST UQC mapping and decimal precision (0–4 places)."
+        />
+        <FormCardBody>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="unit-name">Unit name *</Label>
+              <Input
+                id="unit-name"
+                disabled={saving || inUse}
+                value={values.name}
+                onChange={(e) => setValues({ ...values, name: e.target.value })}
+                placeholder="e.g. Pieces or Box of 12 Pcs"
+              />
+              {fieldErrors.name && (
+                <span className="text-xs text-destructive">{fieldErrors.name}</span>
+              )}
+              <DuplicateHint state={duplicateCheck} compact />
+            </div>
 
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="unit-symbol">Short symbol</Label>
-          <Input
-            id="unit-symbol"
-            disabled={saving}
-            value={values.symbol ?? ""}
-            onChange={(e) => setValues({ ...values, symbol: e.target.value })}
-            placeholder="e.g. PCS or BOX"
-          />
-        </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="unit-symbol">Short symbol</Label>
+              <Input
+                id="unit-symbol"
+                disabled={saving}
+                value={values.symbol ?? ""}
+                onChange={(e) => setValues({ ...values, symbol: e.target.value })}
+                placeholder="e.g. PCS or BOX"
+              />
+            </div>
 
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="unit-uqc">GST UQC code *</Label>
-          <Select
-            disabled={saving}
-            value={values.uqc ?? "NOS"}
-            onValueChange={(val) => {
-              if (val) {
-                const entry = GST_UQC_CODES.find((c) => c.code === val);
-                setValues((prev) => ({
-                  ...prev,
-                  uqc: val,
-                  decimalPlaces:
-                    !initial && entry ? entry.defaultDecimals : prev.decimalPlaces,
-                }));
-              }
-            }}
-          >
-            <SelectTrigger id="unit-uqc">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectPopup>
-              {GST_UQC_CODES.map((entry) => (
-                <SelectItem key={entry.code} value={entry.code}>
-                  {entry.label}
-                </SelectItem>
-              ))}
-            </SelectPopup>
-          </Select>
-          {fieldErrors.uqc && (
-            <span className="text-xs text-destructive">{fieldErrors.uqc}</span>
-          )}
-        </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="unit-uqc">GST UQC code *</Label>
+              <Select
+                disabled={saving}
+                value={values.uqc ?? "NOS"}
+                onValueChange={(val) => {
+                  if (val) {
+                    const entry = GST_UQC_CODES.find((c) => c.code === val);
+                    setValues((prev) => ({
+                      ...prev,
+                      uqc: val,
+                      decimalPlaces:
+                        !initial && entry ? entry.defaultDecimals : prev.decimalPlaces,
+                    }));
+                  }
+                }}
+              >
+                <SelectTrigger id="unit-uqc">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectPopup>
+                  {GST_UQC_CODES.map((entry) => (
+                    <SelectItem key={entry.code} value={entry.code}>
+                      {entry.label}
+                    </SelectItem>
+                  ))}
+                </SelectPopup>
+              </Select>
+              {fieldErrors.uqc && (
+                <span className="text-xs text-destructive">{fieldErrors.uqc}</span>
+              )}
+            </div>
 
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="unit-dp">Decimal places (0–4)</Label>
-          <Select
-            disabled={saving || inUse}
-            value={String(values.decimalPlaces ?? 2)}
-            onValueChange={(val) => {
-              if (val !== null) {
-                setValues({ ...values, decimalPlaces: Number(val) });
-              }
-            }}
-          >
-            <SelectTrigger id="unit-dp">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectPopup>
-              {["0", "1", "2", "3", "4"].map((dp) => (
-                <SelectItem key={dp} value={dp}>
-                  {dp} decimal {dp === "1" ? "place" : "places"}
-                </SelectItem>
-              ))}
-            </SelectPopup>
-          </Select>
-        </div>
-      </div>
-
-      {!initial && (
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex flex-col gap-0.5">
-            <Label htmlFor="unit-compound" className="cursor-pointer">
-              Compound unit
-            </Label>
-            <span className="text-xs text-muted-foreground">
-              Express one pack or box as a fixed ratio of another unit (e.g. 1
-              BOX = 12 PCS).
-            </span>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="unit-dp">Decimal places (0–4)</Label>
+              <Select
+                disabled={saving || inUse}
+                value={String(values.decimalPlaces ?? 2)}
+                onValueChange={(val) => {
+                  if (val !== null) {
+                    setValues({ ...values, decimalPlaces: Number(val) });
+                  }
+                }}
+              >
+                <SelectTrigger id="unit-dp">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectPopup>
+                  {["0", "1", "2", "3", "4"].map((dp) => (
+                    <SelectItem key={dp} value={dp}>
+                      {dp} decimal {dp === "1" ? "place" : "places"}
+                    </SelectItem>
+                  ))}
+                </SelectPopup>
+              </Select>
+            </div>
           </div>
-          <Switch
-            id="unit-compound"
-            disabled={saving}
-            checked={!values.isSimple}
-            onCheckedChange={(checked) =>
-              setValues({ ...values, isSimple: !checked })
-            }
-          />
-        </div>
-      )}
+
+          {!initial && (
+            <div className="flex items-center justify-between gap-3 border-t border-border pt-3">
+              <div className="flex flex-col gap-0.5">
+                <Label htmlFor="unit-compound" className="cursor-pointer">
+                  Compound unit
+                </Label>
+                <span className="text-xs text-muted-foreground">
+                  Express one pack or box as a fixed ratio of another unit (e.g. 1
+                  BOX = 12 PCS).
+                </span>
+              </div>
+              <Switch
+                id="unit-compound"
+                disabled={saving}
+                checked={!values.isSimple}
+                onCheckedChange={(checked) =>
+                  setValues({ ...values, isSimple: !checked })
+                }
+              />
+            </div>
+          )}
+
+          {initial && (
+            <div className="flex items-center justify-between gap-2 border-t border-border pt-3">
+              <Label htmlFor="unit-active" className="cursor-pointer">
+                Active
+              </Label>
+              <Switch
+                id="unit-active"
+                disabled={saving}
+                checked={values.isActive ?? true}
+                onCheckedChange={(checked) =>
+                  setValues({ ...values, isActive: checked })
+                }
+              />
+            </div>
+          )}
+        </FormCardBody>
+      </FormCard>
 
       {!values.isSimple && !initial && (
         <div className="flex flex-col gap-3">
@@ -384,22 +413,6 @@ export function StockUnitForm({
               {fieldErrors.conversion || fieldErrors.additionalUnit}
             </span>
           )}
-        </div>
-      )}
-
-      {initial && (
-        <div className="flex items-center justify-between gap-2">
-          <Label htmlFor="unit-active" className="cursor-pointer">
-            Active
-          </Label>
-          <Switch
-            id="unit-active"
-            disabled={saving}
-            checked={values.isActive ?? true}
-            onCheckedChange={(checked) =>
-              setValues({ ...values, isActive: checked })
-            }
-          />
         </div>
       )}
 

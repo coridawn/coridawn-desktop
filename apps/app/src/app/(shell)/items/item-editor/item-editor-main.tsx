@@ -1,11 +1,33 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
+import Decimal from "decimal.js";
+import { getMessages, isLocale } from "@indisoftpro/i18n";
+import { Badge } from "@indisoftpro/ui/components/reui/badge";
+import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
 import { Button } from "@indisoftpro/ui/components/ui/button";
+import { ContextualSaveBar } from "@indisoftpro/ui/components/ui/contextual-save-bar";
 import {
+  FormCard,
+  FormCardBody,
+  FormCardHeader,
+} from "@indisoftpro/ui/components/ui/form-card";
+import {
+  FormPage,
+  FormPageAside,
+  FormPageGrid,
+  FormPageHeader,
+  FormPageMain,
+} from "@indisoftpro/ui/components/ui/form-page";
+import {
+  ArrowLeftIcon,
   SparklesIcon,
-  TriangleAlertIcon,
 } from "@indisoftpro/ui/components/ui/icons";
+import {
+  SegmentedControl,
+  SegmentedControlItem,
+} from "@indisoftpro/ui/components/ui/segmented-control";
 import { OverviewTab } from "./components/overview-tab";
 import { AccountingTab } from "./components/tabs/accounting-tab";
 import { AdditionalTab } from "./components/tabs/additional-tab";
@@ -16,59 +38,217 @@ import { SalesTab } from "./components/tabs/sales-tab";
 import { TaxTab } from "./components/tabs/tax-tab";
 import { VariantsBomTab } from "./components/tabs/variants-bom-tab";
 import { RightGuidePanel } from "./components/right-guide-panel";
+import { TabNavigation } from "./components/tab-navigation";
 import { useItemEditor } from "./context/item-context";
 
 export function ItemEditorMain() {
-  const { state, restoreDraft, discardDraft } = useItemEditor();
-  const { activeTab, draftAvailable, saveError } = state;
+  const locale =
+    typeof document !== "undefined" && isLocale(document.documentElement.lang)
+      ? document.documentElement.lang
+      : "en";
+  const m = getMessages(locale);
+  const {
+    state,
+    dispatch,
+    bundle,
+    isNew,
+    restoreDraft,
+    discardDraft,
+    saveForm,
+    resetForm,
+    justSaved,
+    duplicateCheck,
+  } = useItemEditor();
+  const { activeTab, draftAvailable, saveError, data } = state;
+
+  const selectedUnit = bundle.units.find((u) => u.id === data.unitId);
+  const selectedGroup = bundle.groups.find((g) => g.id === data.stockGroupId);
+  const selectedCategory = bundle.categories.find(
+    (c) => c.id === data.stockCategoryId,
+  );
+
+  const marginSummary = React.useMemo(() => {
+    try {
+      const sell = data.sellingPrice ? new Decimal(data.sellingPrice) : null;
+      const buy = data.buyingPrice ? new Decimal(data.buyingPrice) : null;
+      if (!sell || !buy || sell.lte(0)) return null;
+      const profit = sell.minus(buy);
+      const pct = profit.div(sell).times(100);
+      return {
+        profit: profit.toFixed(2),
+        pct: pct.toFixed(1),
+        positive: profit.gte(0),
+      };
+    } catch {
+      return null;
+    }
+  }, [data.sellingPrice, data.buyingPrice]);
 
   return (
-    <div className="flex min-h-[calc(100vh-4rem)] flex-col bg-background">
-      {/* Unsaved draft banner if available */}
+    <div className="flex min-h-0 flex-col bg-background">
+      <ContextualSaveBar
+        dirty={state.dirty}
+        saving={state.isSaving}
+        justSaved={justSaved}
+        disabled={!duplicateCheck.canSubmit}
+        disabledReason={
+          duplicateCheck.hard.length > 0
+            ? "Resolve duplicate match before saving."
+            : undefined
+        }
+        message={m.formSystem.unsavedChanges}
+        savedMessage={m.formSystem.saved}
+        saveLabel={isNew ? "Save item" : m.formSystem.save}
+        discardLabel={m.formSystem.discard}
+        savingLabel={m.formSystem.saving}
+        saveError={saveError}
+        onSave={() => saveForm({ stayOnPage: !isNew })}
+        onDiscard={resetForm}
+      />
+
+      {/* Unsaved draft recovery banner if available */}
       {draftAvailable && (
-        <div className="flex items-center justify-between gap-3 border-b border-amber-500/30 bg-amber-500/10 px-4 py-2 text-xs text-amber-800 dark:text-amber-300">
-          <div className="flex items-center gap-2">
-            <SparklesIcon className="size-4 shrink-0 text-amber-600 dark:text-amber-400" />
-            <span>
-              Unsaved draft from{" "}
-              <strong>
-                {new Date(draftAvailable.timestamp).toLocaleTimeString([], {
-                  hour: "2-digit",
-                  minute: "2-digit",
-                })}
-              </strong>{" "}
-              found for this item.
-            </span>
-          </div>
-          <div className="flex items-center gap-2">
+        <div className="mx-auto mt-4 w-full max-w-6xl px-4 sm:px-6">
+          <Alert variant="warning">
+            <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2 text-xs">
+                <SparklesIcon aria-hidden="true" className="size-4 shrink-0" />
+                <span>
+                  Unsaved draft from{" "}
+                  <strong>
+                    {new Date(draftAvailable.timestamp).toLocaleTimeString([], {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}
+                  </strong>{" "}
+                  found for this item.
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={discardDraft}
+                >
+                  {m.formSystem.discard}
+                </Button>
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="sm"
+                  onClick={restoreDraft}
+                >
+                  Restore draft
+                </Button>
+              </div>
+            </AlertDescription>
+          </Alert>
+        </div>
+      )}
+
+      <FormPage>
+        <FormPageHeader
+          backAction={
             <Button
-              type="button"
               variant="secondary"
-              size="sm"
-              onClick={discardDraft}
+              size="icon"
+              render={<Link href="/items" aria-label="Back to items" />}
             >
-              Discard
+              <ArrowLeftIcon className="size-4" aria-hidden="true" />
             </Button>
-            <Button type="button" size="sm" onClick={restoreDraft}>
-              Restore draft
-            </Button>
-          </div>
-        </div>
-      )}
+          }
+          title={data.name.trim() || (isNew ? "New item" : "Edit item")}
+          subtitle={
+            isNew
+              ? "Configure identity, GST classification, units, and pricing."
+              : "Update catalog details, alternate units, and statutory GST rules."
+          }
+          badge={
+            <Badge
+              variant={
+                data.status === "active"
+                  ? "success-light"
+                  : data.status === "draft"
+                    ? "warning-light"
+                    : "secondary"
+              }
+              className="capitalize"
+            >
+              {data.status}
+            </Badge>
+          }
+          metadata={
+            <>
+              {selectedGroup ? (
+                <span>Group: {selectedGroup.fullPath || selectedGroup.name}</span>
+              ) : null}
+              {selectedUnit ? (
+                <span>Base unit: {selectedUnit.symbol || selectedUnit.name}</span>
+              ) : null}
+              {data.gstRate ? <span>GST: {data.gstRate}%</span> : null}
+            </>
+          }
+          actions={
+            <>
+              <SegmentedControl size="sm">
+                <SegmentedControlItem
+                  data-checked={data.itemType === "stock" ? "" : undefined}
+                  onClick={() =>
+                    dispatch({ type: "SET_ITEM_TYPE", itemType: "stock" })
+                  }
+                >
+                  Stock
+                </SegmentedControlItem>
+                <SegmentedControlItem
+                  data-checked={data.itemType === "service" ? "" : undefined}
+                  onClick={() =>
+                    dispatch({ type: "SET_ITEM_TYPE", itemType: "service" })
+                  }
+                >
+                  Service
+                </SegmentedControlItem>
+                <SegmentedControlItem
+                  data-checked={data.itemType === "non-stock" ? "" : undefined}
+                  onClick={() =>
+                    dispatch({ type: "SET_ITEM_TYPE", itemType: "non-stock" })
+                  }
+                >
+                  Non-stock
+                </SegmentedControlItem>
+              </SegmentedControl>
+              {isNew ? (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  disabled={state.isSaving || !duplicateCheck.canSubmit}
+                  onClick={() => void saveForm({ addAnother: true })}
+                >
+                  Save &amp; add another
+                </Button>
+              ) : null}
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                loading={state.isSaving}
+                disabled={state.isSaving || !duplicateCheck.canSubmit}
+                onClick={() => void saveForm()}
+                data-testid="item-header-save"
+              >
+                {isNew ? "Save item" : m.formSystem.save}
+              </Button>
+            </>
+          }
+        />
 
-      {/* Global save error banner if any */}
-      {saveError && (
-        <div className="flex items-center gap-2 border-b border-destructive/30 bg-destructive/10 px-4 py-2 text-xs text-destructive">
-          <TriangleAlertIcon className="size-4 shrink-0" />
-          <span>{saveError}</span>
+        <div className="min-w-0 overflow-hidden rounded-card border border-border bg-card">
+          <TabNavigation />
         </div>
-      )}
 
-      {/* Main body: container-responsive layout with Form on Left and Guide Panel on Right (stacks when Indi panel opens) */}
-      <div className="flex-1 px-4 py-4 @3xl/main:px-6 @5xl/main:px-13">
-        <div className="mx-auto flex max-w-7xl flex-col gap-6 @5xl/main:flex-row">
-          {/* Main content area */}
-          <main className="min-w-0 flex-1">
+        <FormPageGrid>
+          <FormPageMain>
             {activeTab === "overview" && <OverviewTab />}
             {activeTab === "sales" && <SalesTab />}
             {activeTab === "purchasing" && <PurchasingTab />}
@@ -78,16 +258,62 @@ export function ItemEditorMain() {
             {activeTab === "variants" && <VariantsBomTab />}
             {activeTab === "compliance" && <ComplianceTab />}
             {activeTab === "additional" && <AdditionalTab />}
-          </main>
+          </FormPageMain>
 
-          {/* Right Guide Panel: stays side-docked when container >= 1024px, docks cleanly below when Indi is open */}
-          <div className="w-full shrink-0 @5xl/main:w-80">
-            <div className="sticky top-6">
-              <RightGuidePanel />
-            </div>
-          </div>
-        </div>
-      </div>
+          <FormPageAside>
+            <FormCard>
+              <FormCardHeader
+                title="Live summary"
+                description="Snapshot synced with GST & unit rules."
+              />
+              <FormCardBody className="gap-3">
+                <div className="flex items-center justify-between gap-2 text-sm">
+                  <span className="text-muted-foreground">Type</span>
+                  <span className="font-medium capitalize text-foreground">
+                    {data.itemType}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-2 text-sm">
+                  <span className="text-muted-foreground">Group</span>
+                  <span className="truncate font-medium text-foreground">
+                    {selectedGroup?.fullPath ||
+                      selectedGroup?.name ||
+                      "Not selected"}
+                  </span>
+                </div>
+                {selectedCategory ? (
+                  <div className="flex items-center justify-between gap-2 text-sm">
+                    <span className="text-muted-foreground">Category</span>
+                    <span className="truncate font-medium text-foreground">
+                      {selectedCategory.fullPath || selectedCategory.name}
+                    </span>
+                  </div>
+                ) : null}
+                <div className="flex items-center justify-between gap-2 text-sm tabular-nums">
+                  <span className="text-muted-foreground">Alternate units</span>
+                  <span className="font-medium text-foreground">
+                    {data.unitConversions.length} configured
+                  </span>
+                </div>
+                {marginSummary ? (
+                  <div className="flex items-center justify-between gap-2 border-t border-border pt-2 text-sm tabular-nums">
+                    <span className="text-muted-foreground">Gross margin</span>
+                    <Badge
+                      variant={
+                        marginSummary.positive ? "success-light" : "warning-light"
+                      }
+                    >
+                      ₹{marginSummary.profit} ({marginSummary.pct}%)
+                    </Badge>
+                  </div>
+                ) : null}
+              </FormCardBody>
+            </FormCard>
+
+            <RightGuidePanel />
+          </FormPageAside>
+        </FormPageGrid>
+      </FormPage>
     </div>
   );
 }

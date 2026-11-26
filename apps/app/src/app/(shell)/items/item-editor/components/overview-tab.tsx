@@ -3,12 +3,14 @@
 import * as React from "react";
 import Decimal from "decimal.js";
 import { cn } from "@indisoftpro/ui/lib/utils";
+import { getMessages, isLocale } from "@indisoftpro/i18n";
 import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@indisoftpro/ui/components/patterns";
+  FormCard,
+  FormCardBody,
+  FormCardCollapsible,
+  FormCardHeader,
+} from "@indisoftpro/ui/components/ui/form-card";
+import { InlineTable } from "@indisoftpro/ui/components/ui/inline-table";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { HsnSacCombobox } from "@/components/patterns/hsn-sac-combobox";
 import { validateItemCandidate } from "@indisoftpro/validation";
@@ -18,21 +20,12 @@ import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import {
-  Combobox,
-  ComboboxActionRow,
-  ComboboxEmpty,
-  ComboboxInput,
-  ComboboxItem,
-  ComboboxList,
-  ComboboxPopup,
-} from "@indisoftpro/ui/components/ui/combobox";
-import {
   DimensionInput,
   type DimensionValue,
 } from "@indisoftpro/ui/components/ui/dimension-input";
 import {
   HierarchicalCombobox,
-  type HierarchicalOption,
+  buildHierarchicalOptions,
 } from "@indisoftpro/ui/components/ui/hierarchical-combobox";
 import {
   CheckIcon,
@@ -46,10 +39,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@indisoftpro/ui/components/ui/select";
-import type { StockGroupRow } from "@indisoftpro/services/stock";
 import { DuplicateHint } from "@/components/duplicates/duplicate-hint";
 import { useItemEditor, missingMasterKey } from "../context/item-context";
 import { Checkbox } from "@indisoftpro/ui/components/ui/checkbox";
+import { Switch } from "@indisoftpro/ui/components/ui/switch";
 import { CurrencyInput } from "@indisoftpro/ui/components/patterns/currency-input";
 import { NumericInput } from "@indisoftpro/ui/components/patterns/numeric-input";
 import { MasterPickerCombobox } from "./master-picker-combobox";
@@ -66,62 +59,13 @@ const ITEM_STATUSES = [
   { value: "draft", label: "Draft", tone: "warning" as const },
   { value: "archived", label: "Archived", tone: "neutral" as const },
 ];
-const OVERVIEW_GUIDE_STEP_IDS = new Set([
-  "basic-details",
-  "unit-of-measure",
-  "pricing",
-  "gst-tax",
-]);
-
-function buildStockGroupOptions(
-  groups: StockGroupRow[],
-): HierarchicalOption<StockGroupRow>[] {
-  const groupsById = new Map(groups.map((group) => [group.id, group]));
-  const childrenByParentId = new Map<string, StockGroupRow[]>();
-
-  for (const group of groups) {
-    if (!group.parentId || !groupsById.has(group.parentId)) continue;
-    const siblings = childrenByParentId.get(group.parentId) ?? [];
-    siblings.push(group);
-    childrenByParentId.set(group.parentId, siblings);
-  }
-
-  const visited = new Set<string>();
-  const buildOption = (
-    group: StockGroupRow,
-    ancestors: Set<string>,
-  ): HierarchicalOption<StockGroupRow> => {
-    visited.add(group.id);
-    const nextAncestors = new Set(ancestors).add(group.id);
-    const children = (childrenByParentId.get(group.id) ?? [])
-      .filter((child) => !nextAncestors.has(child.id))
-      .sort((a, b) => a.name.localeCompare(b.name))
-      .map((child) => buildOption(child, nextAncestors));
-
-    return {
-      id: group.id,
-      label: group.name,
-      data: group,
-      ...(children.length ? { children } : {}),
-    };
-  };
-
-  const roots = groups.filter(
-    (group) =>
-      !group.parentId ||
-      group.parentId === group.id ||
-      !groupsById.has(group.parentId),
-  );
-  const options = roots.map((group) => buildOption(group, new Set()));
-
-  for (const group of groups) {
-    if (!visited.has(group.id)) options.push(buildOption(group, new Set()));
-  }
-
-  return options;
-}
 
 export function OverviewTab() {
+  const locale =
+    typeof document !== "undefined" && isLocale(document.documentElement.lang)
+      ? document.documentElement.lang
+      : "en";
+  const m = getMessages(locale);
   const {
     state,
     dispatch,
@@ -131,7 +75,7 @@ export function OverviewTab() {
     toggleMissingMaster,
     duplicateCheck,
   } = useItemEditor();
-  const { data, errors, provenance, activeGuideStepId } = state;
+  const { data, errors, provenance } = state;
   const [createdGroups, setCreatedGroups] = React.useState<
     typeof bundle.groups
   >([]);
@@ -144,7 +88,6 @@ export function OverviewTab() {
   const [categoryCreateError, setCategoryCreateError] = React.useState<
     string | null
   >(null);
-  const [categoryQuery, setCategoryQuery] = React.useState("");
   const groups = React.useMemo(
     () => [...bundle.groups, ...createdGroups],
     [bundle.groups, createdGroups],
@@ -154,35 +97,26 @@ export function OverviewTab() {
     [bundle.categories, createdCategories],
   );
   const stockGroupOptions = React.useMemo(
-    () => buildStockGroupOptions(groups),
+    () => buildHierarchicalOptions(groups),
     [groups],
   );
-  const categoryOptions = React.useMemo(
-    () => [
-      { id: "__none__", name: "(None / General)" },
-      ...categories.map(({ id, name }) => ({ id, name })),
-    ],
+  const stockCategoryOptions = React.useMemo(
+    () => buildHierarchicalOptions(categories),
     [categories],
   );
-  const selectedCategory =
-    categoryOptions.find((option) =>
-      data.stockCategoryId
-        ? option.id === data.stockCategoryId
-        : option.id === "__none__",
-    ) ?? null;
+  const altUnitChoices = React.useMemo(
+    () =>
+      bundle.units.filter(
+        (u) => u.isActive && u.id !== (data.unitId ?? ""),
+      ),
+    [bundle.units, data.unitId],
+  );
   const packedDimensions: DimensionValue = data.packedDimensions ?? {
     length: "",
     width: "",
     height: "",
     unit: "cm",
   };
-  const guideStepForCard =
-    activeGuideStepId === "opening-balance" ? "pricing" : activeGuideStepId;
-  const activeOverviewGuideStepId = OVERVIEW_GUIDE_STEP_IDS.has(
-    guideStepForCard,
-  )
-    ? guideStepForCard
-    : "basic-details";
 
   const isService = data.itemType === "service";
 
@@ -212,9 +146,8 @@ export function OverviewTab() {
     }
   }, [data.openingQuantity]);
 
-  // Selected base and alt unit names
+  // Selected base unit
   const baseUnit = bundle.units.find((u) => u.id === data.unitId);
-  const altUnitName = data.altUnit?.trim();
 
   // Create handlers for quick-add dialogs
   const handleCreateGroup = async (name: string) => {
@@ -243,20 +176,6 @@ export function OverviewTab() {
       return res.data.id;
     }
     throw new Error(res.ok ? "Failed to save category" : res.error);
-  };
-
-  const createCategoryFromQuery = async () => {
-    const name = categoryQuery.trim();
-    if (!name) return;
-    setCategoryCreateError(null);
-    try {
-      await handleCreateCategory(name);
-      setCategoryQuery("");
-    } catch (error) {
-      setCategoryCreateError(
-        error instanceof Error ? error.message : "Failed to save category",
-      );
-    }
   };
 
   const handleCreateUnit = async (
@@ -293,25 +212,61 @@ export function OverviewTab() {
     throw new Error(res.ok ? "Failed to save godown" : res.error);
   };
 
+  const updateConversionRow = (
+    idx: number,
+    patch: Partial<(typeof data.unitConversions)[number]>,
+  ) => {
+    const next = data.unitConversions.map((row, i) =>
+      i === idx ? { ...row, ...patch } : row,
+    );
+    dispatch({
+      type: "SET_FIELD",
+      field: "unitConversions",
+      value: next,
+    });
+  };
+
+  const addConversionRow = () => {
+    const usedIds = new Set(data.unitConversions.map((c) => c.altUnitId));
+    const candidate = altUnitChoices.find((u) => !usedIds.has(u.id));
+    if (!candidate) return;
+    const next = [
+      ...data.unitConversions,
+      {
+        altUnitId: candidate.id,
+        factor: "1.000000",
+        sortOrder: data.unitConversions.length,
+      },
+    ];
+    dispatch({
+      type: "SET_FIELD",
+      field: "unitConversions",
+      value: next,
+    });
+  };
+
+  const removeConversionRow = (idx: number) => {
+    const next = data.unitConversions
+      .filter((_, i) => i !== idx)
+      .map((row, i) => ({ ...row, sortOrder: i }));
+    dispatch({
+      type: "SET_FIELD",
+      field: "unitConversions",
+      value: next,
+    });
+  };
+
   return (
-    <div className="grid grid-cols-1 gap-y-8 gap-x-6 @3xl/main:grid-cols-2">
+    <div className="flex flex-col gap-6">
       {/* ------------------------------------------------------------------ */}
       {/* Card 1: Item Identity                                              */}
       {/* ------------------------------------------------------------------ */}
-      <Card id="card-identity" className="border-0 shadow-none">
-        <CardHeader className="p-0 pb-1!">
-          <CardTitle className="flex items-center text-sm font-semibold text-foreground">
-            Item Identity
-          </CardTitle>
-        </CardHeader>
-        <CardContent
-          className={cn(
-            "@container/card flex flex-col gap-3 rounded-2xl bg-card p-4 shadow",
-            activeOverviewGuideStepId === "basic-details"
-              ? "ring-2 ring-brand"
-              : undefined,
-          )}
-        >
+      <FormCard id="card-identity">
+        <FormCardHeader
+          title="Item identity & classification"
+          description="Core name, SKU, stock group hierarchy, and category."
+        />
+        <FormCardBody className="@container/card">
           {/* Title */}
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="item-name" className="text-foreground">
@@ -458,56 +413,39 @@ export function OverviewTab() {
               )}
             </div>
 
-            {/* Searchable category picker */}
+            {/* Hierarchical category picker */}
             <div className="flex flex-col gap-1.5">
               <div className="flex items-center justify-between">
                 <Label htmlFor="item-category" className="text-foreground">
                   Category
                 </Label>
               </div>
-              <Combobox
-                inputValue={categoryQuery}
-                items={categoryOptions}
-                itemToStringLabel={(option) => option.name}
-                onInputValueChange={setCategoryQuery}
-                onValueChange={(option) => {
+              <HierarchicalCombobox
+                id="item-category"
+                onCreate={(name) => {
+                  setCategoryCreateError(null);
+                  void handleCreateCategory(name).catch((error: unknown) => {
+                    setCategoryCreateError(
+                      error instanceof Error
+                        ? error.message
+                        : "Failed to save category",
+                    );
+                  });
+                }}
+                onValueChange={(id) => {
                   setCategoryCreateError(null);
                   dispatch({
                     type: "SET_FIELD",
                     field: "stockCategoryId",
-                    value:
-                      option && option.id !== "__none__" ? option.id : null,
+                    value: id,
                   });
                 }}
-                value={selectedCategory}
-              >
-                <ComboboxInput
-                  aria-label="Category"
-                  id="item-category"
-                  placeholder="(None / General)"
-                  showClear
-                />
-                <ComboboxPopup>
-                  <ComboboxEmpty className="p-0 text-left">
-                    {categoryQuery.trim() ? (
-                      <ComboboxActionRow
-                        onClick={() => void createCategoryFromQuery()}
-                      >
-                        Add category: {categoryQuery.trim()}
-                      </ComboboxActionRow>
-                    ) : (
-                      "No categories found"
-                    )}
-                  </ComboboxEmpty>
-                  <ComboboxList>
-                    {(option) => (
-                      <ComboboxItem key={option.id} value={option}>
-                        {option.name}
-                      </ComboboxItem>
-                    )}
-                  </ComboboxList>
-                </ComboboxPopup>
-              </Combobox>
+                options={stockCategoryOptions}
+                placeholder="(None / General)"
+                searchPlaceholder="Search categories..."
+                showPathInTrigger
+                value={data.stockCategoryId}
+              />
               {categoryCreateError && (
                 <span className="text-xs font-medium text-destructive">
                   {categoryCreateError}
@@ -561,26 +499,18 @@ export function OverviewTab() {
               </AlertDescription>
             </Alert>
           )}
-        </CardContent>
-      </Card>
+        </FormCardBody>
+      </FormCard>
 
       {/* ------------------------------------------------------------------ */}
-      {/* Card 2: Units of Measure                                           */}
+      {/* Card 2: Units of Measure & Alternate Unit Conversions              */}
       {/* ------------------------------------------------------------------ */}
-      <Card id="card-units" className="border-0 shadow-none">
-        <CardHeader className="p-0 pb-1!">
-          <CardTitle className="flex items-center text-sm font-semibold text-foreground">
-            Units of Measure
-          </CardTitle>
-        </CardHeader>
-        <CardContent
-          className={cn(
-            "@container/card flex flex-col gap-3 rounded-2xl bg-card p-4 shadow",
-            activeOverviewGuideStepId === "unit-of-measure"
-              ? "ring-2 ring-brand"
-              : undefined,
-          )}
-        >
+      <FormCard id="card-units">
+        <FormCardHeader
+          title="Units & alternate conversions"
+          description="Primary UQC unit plus optional alternate unit ratios (1 alt = factor × base)."
+        />
+        <FormCardBody className="@container/card">
           {/* Base Unit with Combobox + Dialog */}
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="item-unit" className="text-foreground">
@@ -635,69 +565,124 @@ export function OverviewTab() {
             )}
           </div>
 
-          {/* Alternate Unit & Conversion */}
-          <div className="grid grid-cols-1 gap-3 @[21rem]/card:grid-cols-2">
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="item-alt-unit" className="text-foreground">
-                Alternate unit
-              </Label>
-              <Input
-                id="item-alt-unit"
-                name="altUnit"
-                placeholder="e.g. Box, Carton"
-                value={data.altUnit || ""}
-                onChange={(e) =>
-                  dispatch({
-                    type: "SET_FIELD",
-                    field: "altUnit",
-                    value: e.target.value || null,
-                  })
-                }
-                className="h-9 text-xs sm:text-sm"
-              />
-            </div>
-
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="item-conversion" className="text-foreground">
-                Conversion factor
-              </Label>
-              <NumericInput
-                id="item-conversion"
-                name="altConversion"
-                placeholder="e.g. 10.000000"
-                value={data.altConversion || ""}
-                onChange={(val) =>
-                  dispatch({
-                    type: "SET_FIELD",
-                    field: "altConversion",
-                    value: val,
-                  })
-                }
-                suffix={baseUnit ? baseUnit.symbol || baseUnit.name : undefined}
-                className="h-9 text-xs sm:text-sm"
-              />
-            </div>
-          </div>
-
-          {/* Unit Equality Preview */}
-          {altUnitName && data.altConversion && baseUnit && (
-            <div className="flex items-center gap-2 rounded-lg bg-muted/60 p-2.5 text-xs text-muted-foreground">
-              <CheckIcon className="size-4 text-success" />
-              <span>
-                1 {altUnitName} ={" "}
-                <strong className="text-foreground">
-                  {data.altConversion} {baseUnit.symbol || baseUnit.name}
-                </strong>
+          {/* Alternate Unit Conversions InlineTable (M3 Normalized Conversions) */}
+          <div className="flex flex-col gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <Label className="text-foreground">Alternate unit conversions</Label>
+              <span className="text-xs text-muted-foreground">
+                Up to 6 decimal places
               </span>
             </div>
-          )}
+            <InlineTable
+              rows={data.unitConversions}
+              getRowKey={(row, idx) => `${row.altUnitId || "row"}-${idx}`}
+              onAddRow={
+                altUnitChoices.length > data.unitConversions.length
+                  ? addConversionRow
+                  : undefined
+              }
+              addRowLabel={m.formSystem.addRow}
+              onRemoveRow={removeConversionRow}
+              removeRowLabel={m.formSystem.removeRow}
+              emptyTitle="No alternate units configured"
+              emptyDescription="Map secondary packaging units (e.g. 1 Box = 12 Nos) for catalog & Excel round-trip."
+              emptyActionLabel="Add alternate unit"
+              disabled={!data.unitId || altUnitChoices.length === 0}
+              columns={[
+                {
+                  key: "altUnitId",
+                  header: "Alternate unit",
+                  renderCell: (row, idx) => {
+                    const takenByOthers = new Set(
+                      data.unitConversions
+                        .filter((_, i) => i !== idx)
+                        .map((c) => c.altUnitId),
+                    );
+                    const rowChoices = altUnitChoices.filter(
+                      (u) => u.id === row.altUnitId || !takenByOthers.has(u.id),
+                    );
+                    return (
+                      <Select
+                        items={rowChoices.map((u) => ({
+                          value: u.id,
+                          label: u.symbol ? `${u.name} (${u.symbol})` : u.name,
+                        }))}
+                        value={row.altUnitId}
+                        onValueChange={(val) => {
+                          if (val) updateConversionRow(idx, { altUnitId: val });
+                        }}
+                      >
+                        <SelectTrigger
+                          aria-label={`Alternate unit row ${idx + 1}`}
+                          size="sm"
+                        >
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectPopup>
+                          {rowChoices.map((u) => (
+                            <SelectItem key={u.id} value={u.id}>
+                              {u.symbol ? `${u.name} (${u.symbol})` : u.name}
+                            </SelectItem>
+                          ))}
+                        </SelectPopup>
+                      </Select>
+                    );
+                  },
+                },
+                {
+                  key: "factor",
+                  header: `Factor (× ${baseUnit?.symbol || baseUnit?.name || "Base"})`,
+                  renderCell: (row, idx) => (
+                    <NumericInput
+                      aria-label={`Conversion factor row ${idx + 1}`}
+                      placeholder="e.g. 12.000000"
+                      value={row.factor}
+                      onChange={(val) =>
+                        updateConversionRow(idx, { factor: val || "" })
+                      }
+                      suffix={
+                        baseUnit ? baseUnit.symbol || baseUnit.name : undefined
+                      }
+                      className="h-8 text-xs tabular-nums"
+                    />
+                  ),
+                },
+                {
+                  key: "preview",
+                  header: "Equation",
+                  renderCell: (row) => {
+                    const alt = bundle.units.find((u) => u.id === row.altUnitId);
+                    return (
+                      <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground tabular-nums">
+                        <CheckIcon
+                          aria-hidden="true"
+                          className="size-3.5 text-success"
+                        />
+                        <span>
+                          1 {alt?.symbol || alt?.name || "Alt"} ={" "}
+                          <strong className="text-foreground">
+                            {row.factor || "—"}
+                          </strong>{" "}
+                          {baseUnit?.symbol || baseUnit?.name || "Base"}
+                        </span>
+                      </span>
+                    );
+                  },
+                },
+              ]}
+            />
+          </div>
 
           {!isService && (
-            <div className="flex flex-col gap-1.5 border-t border-border/50 pt-3">
-              <Label className="text-foreground">Packed dimensions</Label>
-              <p className="text-xs text-muted-foreground">
-                Enter length, width, and height for shipping or storage.
-              </p>
+            <FormCardCollapsible
+              title="Packed dimensions (optional)"
+              description="Length, width, and height for shipping or storage."
+              defaultOpen={Boolean(
+                packedDimensions.length ||
+                  packedDimensions.width ||
+                  packedDimensions.height,
+              )}
+            >
               <DimensionInput
                 aria-label="Packed dimensions"
                 id="packed-dimensions"
@@ -710,28 +695,20 @@ export function OverviewTab() {
                 }
                 value={packedDimensions}
               />
-            </div>
+            </FormCardCollapsible>
           )}
-        </CardContent>
-      </Card>
+        </FormCardBody>
+      </FormCard>
 
       {/* ------------------------------------------------------------------ */}
       {/* Card 3: Pricing & Opening Stock                                    */}
       {/* ------------------------------------------------------------------ */}
-      <Card id="card-pricing" className="border-0 shadow-none">
-        <CardHeader className="p-0 pb-1!">
-          <CardTitle className="flex items-center text-sm font-semibold text-foreground">
-            Pricing & Valuation
-          </CardTitle>
-        </CardHeader>
-        <CardContent
-          className={cn(
-            "@container/card flex flex-col gap-3 rounded-2xl bg-card p-4 shadow",
-            activeOverviewGuideStepId === "pricing"
-              ? "ring-2 ring-brand"
-              : undefined,
-          )}
-        >
+      <FormCard id="card-pricing">
+        <FormCardHeader
+          title="Pricing & opening stock"
+          description="Selling price, purchase cost, and optional opening stock balance."
+        />
+        <FormCardBody className="@container/card">
           <div className="grid grid-cols-1 gap-3 @[20rem]/card:grid-cols-2">
             {/* Selling Price with CurrencyInput matching image 5 */}
             <div className="flex flex-col gap-1.5">
@@ -914,32 +891,26 @@ export function OverviewTab() {
               )}
             </div>
           )}
-        </CardContent>
-      </Card>
+        </FormCardBody>
+      </FormCard>
 
       {/* ------------------------------------------------------------------ */}
       {/* Card 4: Indian GST Intelligence                                    */}
       {/* ------------------------------------------------------------------ */}
-      <Card id="card-gst" className="border-0 shadow-none">
-        <CardHeader className="p-0 pb-1!">
-          <CardTitle className="flex items-center justify-between text-sm font-semibold text-foreground">
-            <span>Indian GST Intelligence</span>
-            {(isHsnAi || isGstAi) && (
+      <FormCard id="card-gst">
+        <FormCardHeader
+          title="Indian GST intelligence"
+          description="HSN/SAC classification, taxability, CGST/SGST/IGST rate, and statutory flags."
+          badge={
+            isHsnAi || isGstAi ? (
               <Badge variant="ai-light">
                 <SparklesIcon className="size-3" />
                 <span>AI Auto-filled</span>
               </Badge>
-            )}
-          </CardTitle>
-        </CardHeader>
-        <CardContent
-          className={cn(
-            "@container/card flex flex-col gap-3 rounded-2xl bg-card p-4 shadow",
-            activeOverviewGuideStepId === "gst-tax"
-              ? "ring-2 ring-brand"
-              : undefined,
-          )}
-        >
+            ) : undefined
+          }
+        />
+        <FormCardBody className="@container/card">
           {/* HSN/SAC Code with AI Surface & Border State */}
           <div className="flex flex-col gap-1.5">
             <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
@@ -1173,12 +1144,7 @@ export function OverviewTab() {
                         value: rate,
                       })
                     }
-                    className={cn(
-                      "tabular-nums font-medium",
-                      isSelected &&
-                        isGstAi &&
-                        "bg-ai text-white hover:bg-ai/90",
-                    )}
+                    className="tabular-nums font-medium"
                   >
                     {rate}%
                   </Button>
@@ -1203,31 +1169,130 @@ export function OverviewTab() {
                     });
                   }
                 }}
-                className={cn(
-                  "w-24 font-sans tabular-nums",
-                  isGstAi &&
-                    !STANDARD_GST_RATES.includes(data.gstRate || "") && [
-                      "border-ai/60 bg-ai-surface/50",
-                    ],
-                )}
+                className="w-24 font-sans tabular-nums"
               />
             </div>
           </div>
 
+          <FormCardCollapsible
+            title="Additional GST & compliance options"
+            description="Tax-inclusive pricing, compensation cess %, reverse charge, and ITC eligibility."
+            defaultOpen={Boolean(
+              data.taxInclusive ||
+                data.reverseCharge ||
+                (data.cessRate && Number(data.cessRate) > 0) ||
+                data.itcEligibility !== "eligible",
+            )}
+          >
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-muted/30 px-3 py-2">
+                <div className="flex flex-col gap-0.5">
+                  <Label htmlFor="overview-tax-inclusive" className="text-sm">
+                    Tax-inclusive selling price
+                  </Label>
+                  <span className="text-xs text-muted-foreground">
+                    Rate already includes GST
+                  </span>
+                </div>
+                <Switch
+                  id="overview-tax-inclusive"
+                  checked={data.taxInclusive}
+                  onCheckedChange={(checked) =>
+                    dispatch({
+                      type: "SET_FIELD",
+                      field: "taxInclusive",
+                      value: checked,
+                    })
+                  }
+                />
+              </div>
+
+              <div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-muted/30 px-3 py-2">
+                <div className="flex flex-col gap-0.5">
+                  <Label htmlFor="overview-rcm" className="text-sm">
+                    Reverse charge (RCM)
+                  </Label>
+                  <span className="text-xs text-muted-foreground">
+                    Tax paid by recipient under RCM
+                  </span>
+                </div>
+                <Switch
+                  id="overview-rcm"
+                  checked={data.reverseCharge}
+                  onCheckedChange={(checked) =>
+                    dispatch({
+                      type: "SET_FIELD",
+                      field: "reverseCharge",
+                      value: checked,
+                    })
+                  }
+                />
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="overview-cess-rate">GST Cess (%)</Label>
+                <NumericInput
+                  id="overview-cess-rate"
+                  placeholder="0.00"
+                  value={data.cessRate || "0.00"}
+                  onChange={(val) =>
+                    dispatch({
+                      type: "SET_FIELD",
+                      field: "cessRate",
+                      value: val || "0.00",
+                    })
+                  }
+                  suffix="%"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="overview-itc">ITC eligibility</Label>
+                <Select
+                  value={data.itcEligibility}
+                  items={[
+                    { value: "eligible", label: "Eligible for ITC" },
+                    { value: "ineligible", label: "Ineligible (Sec 17(5))" },
+                    { value: "blocked", label: "Blocked credit" },
+                  ]}
+                  onValueChange={(next) => {
+                    if (next) {
+                      dispatch({
+                        type: "SET_FIELD",
+                        field: "itcEligibility",
+                        value: next as "eligible" | "ineligible" | "blocked",
+                      });
+                    }
+                  }}
+                >
+                  <SelectTrigger id="overview-itc">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectPopup>
+                    <SelectItem value="eligible">Eligible for ITC</SelectItem>
+                    <SelectItem value="ineligible">
+                      Ineligible (Sec 17(5))
+                    </SelectItem>
+                    <SelectItem value="blocked">Blocked credit</SelectItem>
+                  </SelectPopup>
+                </Select>
+              </div>
+            </div>
+          </FormCardCollapsible>
+
           {/* AI Banner or Review Needed Banner */}
           {isHsnAi || isGstAi ? (
-            <div className="flex items-start gap-2 rounded-lg bg-ai-surface/40 p-2.5 text-xs text-foreground">
-              <SparklesIcon className="mt-0.5 size-4 shrink-0 text-ai" />
-              <div>
-                <span className="font-semibold text-ai">
+            <Alert variant="info">
+              <AlertDescription className="text-xs text-foreground">
+                <span className="font-semibold text-foreground">
                   AI Tariff Suggestion:
                 </span>{" "}
                 HSN <strong>{data.hsnSac}</strong> and{" "}
                 <strong>{data.gstRate}% GST</strong> were automatically matched
                 from your item description. Click any rate or edit the code to
                 override.
-              </div>
-            </div>
+              </AlertDescription>
+            </Alert>
           ) : !data.gstRate || !data.hsnSac ? (
             <Alert variant="warning">
               <AlertDescription className="text-foreground">
@@ -1249,8 +1314,8 @@ export function OverviewTab() {
               }).issues
             }
           />
-        </CardContent>
-      </Card>
+        </FormCardBody>
+      </FormCard>
     </div>
   );
 }

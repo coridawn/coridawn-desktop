@@ -36,6 +36,8 @@ import {
   SelectPopup,
   SelectTrigger,
   SelectValue,
+  selectTriggerIconClassName,
+  selectTriggerVariants,
 } from "@indisoftpro/ui/components/ui/select";
 
 export interface MasterOption {
@@ -159,63 +161,40 @@ export function MasterPickerCombobox({
     <>
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger
-          render={
-            variant === "pill" ? (
-              <Button
-                id={id}
-                disabled={disabled}
-                className={cn(
-                  "inline-flex h-8 items-center gap-1.5 rounded-full border border-border/80 bg-surface-secondary px-3 py-1 text-xs font-medium text-foreground outline-none transition-colors",
-                  // focus: 2px focus border (1px border + 1px inset ring) + 3px halo
-                  "has-focus-visible:border-focus has-focus-visible:inset-ring-1 has-focus-visible:inset-ring-focus",
-                  "has-focus-visible:ring-3 has-focus-visible:ring-focus/15",
-                  // invalid
-                  "has-aria-invalid:border-destructive/36",
-                  "has-focus-visible:has-aria-invalid:border-destructive/64 has-focus-visible:has-aria-invalid:inset-ring-destructive/64 has-focus-visible:has-aria-invalid:ring-destructive/16",
-                  "disabled:pointer-events-none disabled:opacity-50",
-                  className,
-                )}
-              >
-                <span className="truncate max-w-45">
-                  {selectedOption ? selectedOption.name : placeholder}
-                </span>
-                <ChevronsUpDownIcon className="size-4 text-muted-foreground shrink-0" />
-              </Button>
-            ) : (
-              <Button
-                id={id}
-                disabled={disabled}
-                data-ai={ai ? "true" : undefined}
-                className={cn(
-                  "relative inline-flex h-9 w-full min-w-0 select-none items-center justify-between gap-2 rounded-lg border border-input bg-card px-3 text-left text-sm text-foreground outline-none transition-colors",
-                  // focus: 2px focus border (1px border + 1px inset ring) + 3px halo
-                  "has-focus-visible:border-focus has-focus-visible:inset-ring-1 has-focus-visible:inset-ring-focus",
-                  "has-focus-visible:ring-3 has-focus-visible:ring-focus/15",
-                  // invalid
-                  "has-aria-invalid:border-destructive/36",
-                  "has-focus-visible:has-aria-invalid:border-destructive/64 has-focus-visible:has-aria-invalid:inset-ring-destructive/64 has-focus-visible:has-aria-invalid:ring-destructive/16",
-                  "disabled:pointer-events-none disabled:opacity-50",
-                  ai && "bg-ai-field-bg shadow-input-ai",
-                  error &&
-                    "border-destructive focus-visible:border-destructive focus-visible:ring-destructive/20",
-                  className,
-                )}
-              >
-                <span
-                  className={cn(
-                    "truncate flex-1 font-normal",
-                    !selectedOption && "text-muted-foreground",
-                  )}
-                >
-                  {selectedOption
-                    ? `${selectedOption.name}${selectedOption.symbol ? ` (${selectedOption.symbol})` : ""}`
-                    : placeholder}
-                </span>
-                <ChevronsUpDownIcon className="size-4 text-muted-foreground shrink-0" />
-              </Button>
-            )
-          }
-        />
+          id={id}
+          disabled={disabled}
+          aria-invalid={error ? true : undefined}
+          data-ai={ai ? "true" : undefined}
+          className={selectTriggerVariants({
+            variant: variant === "pill" ? "soft" : "outline",
+            className: cn(
+              variant === "pill" ? "w-fit rounded-full" : "w-full",
+              ai && "bg-ai-field-bg shadow-input-ai",
+              error && "border-destructive",
+              className,
+            ),
+          })}
+        >
+          <span
+            className={cn(
+              "truncate font-normal",
+              variant === "pill" ? "max-w-45" : "flex-1",
+              !selectedOption && "text-muted-foreground",
+            )}
+          >
+            {selectedOption
+              ? variant === "pill"
+                ? selectedOption.name
+                : `${selectedOption.name}${selectedOption.symbol ? ` (${selectedOption.symbol})` : ""}`
+              : placeholder}
+          </span>
+          <ChevronsUpDownIcon
+            className={cn(
+              selectTriggerIconClassName,
+              "text-muted-foreground shrink-0",
+            )}
+          />
+        </PopoverTrigger>
 
         <PopoverContent
           align="start"
@@ -254,7 +233,7 @@ export function MasterPickerCombobox({
           </div>
 
           {/* Options List */}
-          <div className="max-h-60 overflow-y-auto p-1 space-y-0.5">
+          <div className="flex max-h-60 flex-col gap-0.5 overflow-y-auto p-1">
             {/* Optional None selection */}
             {!required && (
               <Button

@@ -6,14 +6,7 @@ import { cn } from "@indisoftpro/ui/lib/utils";
 import { Switch } from "@indisoftpro/ui/components/ui/switch";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import {
-  Menu,
-  MenuPopup,
-  MenuItem,
-  MenuTrigger,
-} from "@indisoftpro/ui/components/ui/menu";
-import {
   CheckCircleIcon,
-  ChevronDownIcon,
   CircleDashed2Icon,
   CornerDownRightIcon,
 } from "@indisoftpro/ui/components/ui/icons";
@@ -31,8 +24,8 @@ interface StepItem {
 }
 
 export function RightGuidePanel() {
-  const { state, dispatch, saveForm, duplicateCheck } = useItemEditor();
-  const { data, activeTab, activeGuideStepId, isSaving } = state;
+  const { state, dispatch } = useItemEditor();
+  const { data, activeTab, activeGuideStepId } = state;
 
   const [advancedMode, setAdvancedMode] = React.useState(false);
 
@@ -206,7 +199,7 @@ export function RightGuidePanel() {
 
   return (
     <aside className="w-full shrink-0 @5xl/main:w-80 x-mt-7.5 flex flex-col gap-3">
-      <div className="space-y-1 flex flex-col gap-1">
+      <div className="flex flex-col gap-1">
         <div className="flex items-center justify-between gap-2 w-full">
           <span className="text-label text-muted-foreground">Status</span>
 
@@ -278,44 +271,6 @@ export function RightGuidePanel() {
               </Button>
             );
           })}
-        </div>
-
-        {/* Split Action Save Button matching image 1 */}
-        <div className="mt-3">
-          <div className="flex w-full items-center rounded-lg bg-foreground text-background shadow-(--p-shadow-100) overflow-hidden">
-            <Button
-              type="button"
-              variant="tertiary"
-              onClick={() => saveForm()}
-              disabled={isSaving || !duplicateCheck.canSubmit}
-              className="flex-1 rounded-none border-0 bg-transparent text-background hover:bg-foreground/90 font-medium text-xs h-9 justify-center"
-              loading={isSaving}
-            >
-              Save & Publish
-            </Button>
-
-            <Menu>
-              <MenuTrigger
-                className="flex size-9 items-center justify-center border-0 bg-transparent text-background hover:bg-foreground/90 outline-none cursor-pointer"
-                aria-label="More save options"
-              >
-                <ChevronDownIcon className="inset-0 size-4" />
-              </MenuTrigger>
-              <MenuPopup
-                align="end"
-                side="top"
-                sideOffset={6}
-                className="w-48 z-50"
-              >
-                <MenuItem onClick={() => saveForm({ stayOnPage: true })}>
-                  Save as Draft
-                </MenuItem>
-                <MenuItem onClick={() => saveForm({ addAnother: true })}>
-                  Save & Add Another
-                </MenuItem>
-              </MenuPopup>
-            </Menu>
-          </div>
         </div>
       </div>
     </aside>

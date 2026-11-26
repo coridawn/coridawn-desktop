@@ -189,6 +189,18 @@ export function itemEditorReducer(
       };
     }
 
+    case "RESET_FORM": {
+      return {
+        ...state,
+        dirty: false,
+        isSaving: false,
+        saveError: null,
+        errors: {},
+        data: action.data,
+        provenance: action.provenance ?? state.provenance,
+      };
+    }
+
     case "SET_DRAFT_AVAILABLE": {
       return {
         ...state,

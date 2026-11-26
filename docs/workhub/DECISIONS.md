@@ -100,3 +100,22 @@ The previous gamification attempt (`feat/gamification` in `D:\wt-gamify`) is arc
   - `@indisoftpro/importers` ExcelJS dynamic workbook benchmark: cold Basic ~`1.20s`, cold Advanced ~`1.05s`, cacheHit verified, full export->edit->verify->map round-trip ~`3.72s`.
   - M3 Next.js client chunk baseline (`apps/app/.next/static/chunks`): `177` JS chunks, `2362.9 KB` total gzipped.
   - Resolved 5 pre-M3 legacy/M1 suite interactions cleanly without weakening M1 duplicate guards: updated 3 legacy unit test setups (`master-delete-guards`, `stock-tenancy`, `stock-valuation`) that duplicated seeded `"Numbers"`/`"Box"` units, added `normalizePartyLegalNameKey` for corporate legal-suffix deduplication (`Pvt. Ltd.` vs `Limited`), updated `charges-tdstcs-landed-cost.test.ts:140` per M1 `& -> " and "` rule, and added deterministic `ORDER BY` in `golden-tax.test.ts:56`.
+
+---
+
+## 7. M4 — Polaris v2 Form System, Item Editor Pilot & Master Form Rollout
+
+- **Reusable Polaris v2 Primitives (`packages/ui/src/components/ui/`):**
+  - Added `form-page.tsx` (`FormPage`, `FormPageHeader` with `backAction` slot and anchor fallback, `FormPageGrid`, `FormPageMain`, `FormPageAside` with single 2-column responsive layout `grid-cols-1 lg:grid-cols-[minmax(0,1fr)_20rem]`).
+  - Added `form-card.tsx` (`FormCard`, `FormCardHeader`, `FormCardBody`, `FormCardFooter`, `FormCardCollapsible` over Base UI `Collapsible`).
+  - Added `contextual-save-bar.tsx` (`ContextualSaveBar` with `Cmd/Ctrl+S` save binding, `beforeunload` dirty guard, inline `Alert` Retry, `role="status"` live announcements).
+  - Added `inline-table.tsx` (`InlineTable` over `@indisoftpro/ui` `Table` with horizontal scroll container for 390px viewports and structured empty-state CTA).
+  - Exported shared `buildHierarchicalOptions` in `hierarchical-combobox.tsx`.
+- **Stock Item Pilot & Rollout:**
+  - Extended `itemFormSchema` / `ItemFormData` (`packages/contracts/src/item-registry.ts`) with `itemUnitConversionFormRowSchema` (`unitConversions`) so alternate-unit packaging ratios persist cleanly through `item-context.tsx` -> `saveItemAction`.
+  - Refactored `/items/new` and `/items/[itemId]?edit=true` (`ItemEditorMain`, `OverviewTab`, `RightGuidePanel`, `MasterPickerCombobox`) onto `FormPage` + `FormCard` + `ContextualSaveBar` + `InlineTable` + `HierarchicalCombobox` (`pathSeparator=" > "`), plus collapsible Packed Dimensions and Additional GST & Compliance sections.
+  - Rolled out `FormCard` / `FormCardCollapsible` / `HierarchicalCombobox` to `QuickItemServiceDialog`, `StockGroupForm`, `StockCategoryForm`, `GodownForm`, `StockUnitForm`, `MastersWorkspace` hierarchy columns (`fullPath`), and `EditPartyDialog` (`parties-screen.tsx`).
+- **Visual Design QA & Client Bundle Measurement:**
+  - **Polish Pass #1:** Replaced invalid `Button` `outline` variants + `nativeButton` props on `MasterPickerCombobox` with valid `@indisoftpro/ui` props, switched `Live summary` / `Inventory` borders to semantic tokens, and fixed mobile card overflow at 390px.
+  - **Polish Pass #2:** Upgraded `MasterPickerCombobox` `<PopoverTrigger>` to use `selectTriggerVariants` + `selectTriggerIconClassName` directly (matching `HierarchicalCombobox` / `SelectTrigger` borders, dark mode surface, and right-aligned chevron), updated `Live summary` empty group fallback from `"Primary"` to `"Not selected"`, and fixed 2 ReUI `space-y-*` check hits.
+  - **Client JS Gzip Delta:** `apps/app/.next/static/chunks` measured `177` JS chunks (`8144.3 KB` raw / `2366.1 KB` gzipped vs `wh-m3` `2362.9 KB` gzipped = `+3.2 KB` total gzipped delta across all chunks).

@@ -16,7 +16,16 @@ import {
 import { IndianStateCombobox } from "@/components/patterns/indian-state-combobox";
 import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
 import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Card, CardPanel } from "@indisoftpro/ui/components/patterns";
+import {
+  FormCard,
+  FormCardBody,
+  FormCardCollapsible,
+  FormCardHeader,
+} from "@indisoftpro/ui/components/ui/form-card";
+import {
+  HierarchicalCombobox,
+  buildHierarchicalOptions,
+} from "@indisoftpro/ui/components/ui/hierarchical-combobox";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
 import {
@@ -44,8 +53,6 @@ export interface GodownFormProps {
   ) => Promise<void> | void;
   onCancel?: () => void;
 }
-
-const NONE_VALUE = "__none__";
 
 export function GodownForm({
   initial,
@@ -143,6 +150,10 @@ export function GodownForm({
       }),
     [godowns, initial],
   );
+  const parentTreeOptions = React.useMemo(
+    () => buildHierarchicalOptions(parentCandidates),
+    [parentCandidates],
+  );
 
   const selectedType = (values.godownType ?? "standard") as GodownType;
   const activePreset = GODOWN_TYPE_PRESETS[selectedType];
@@ -201,95 +212,97 @@ export function GodownForm({
         </Alert>
       )}
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="godown-name">Godown name *</Label>
-          <Input
-            id="godown-name"
-            disabled={saving}
-            value={values.name}
-            onChange={(e) => setValues({ ...values, name: e.target.value })}
-            placeholder="e.g. Pune Main Warehouse"
-          />
-          {fieldErrors.name && (
-            <span className="text-xs text-destructive">{fieldErrors.name}</span>
-          )}
-          <DuplicateHint state={duplicateCheck} compact />
-        </div>
+      <FormCard>
+        <FormCardHeader
+          title="Godown identity & hierarchy"
+          description="Warehouse, rack, job-worker site, or pure grouping container."
+        />
+        <FormCardBody>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="godown-name">Godown name *</Label>
+              <Input
+                id="godown-name"
+                disabled={saving}
+                value={values.name}
+                onChange={(e) => setValues({ ...values, name: e.target.value })}
+                placeholder="e.g. Pune Main Warehouse"
+              />
+              {fieldErrors.name && (
+                <span className="text-xs text-destructive">{fieldErrors.name}</span>
+              )}
+              <DuplicateHint state={duplicateCheck} compact />
+            </div>
 
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="godown-code">Short code</Label>
-          <Input
-            id="godown-code"
-            disabled={saving}
-            value={values.code ?? ""}
-            onChange={(e) => setValues({ ...values, code: e.target.value })}
-            placeholder="e.g. WH-PNQ-01"
-          />
-        </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="godown-code">Short code</Label>
+              <Input
+                id="godown-code"
+                disabled={saving}
+                value={values.code ?? ""}
+                onChange={(e) => setValues({ ...values, code: e.target.value })}
+                placeholder="e.g. WH-PNQ-01"
+              />
+            </div>
 
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="godown-parent">Parent godown</Label>
-          <Select
-            disabled={saving}
-            value={values.parentId ?? NONE_VALUE}
-            onValueChange={(val) => {
-              const nextId = !val || val === NONE_VALUE ? null : val;
-              const parentObj = parentCandidates.find((g) => g.id === nextId);
-              setValues({
-                ...values,
-                parentId: nextId,
-                parentName: parentObj?.name ?? null,
-              });
-            }}
-          >
-            <SelectTrigger id="godown-parent">
-              <SelectValue placeholder="Top-level (Primary)" />
-            </SelectTrigger>
-            <SelectPopup>
-              <SelectItem value={NONE_VALUE}>Top-level (Primary)</SelectItem>
-              {parentCandidates.map((g) => (
-                <SelectItem key={g.id} value={g.id}>
-                  {"— ".repeat(Math.max(0, (g.depth ?? 1) - 1))}
-                  {g.name}
-                </SelectItem>
-              ))}
-            </SelectPopup>
-          </Select>
-        </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="godown-parent">Parent godown</Label>
+              <HierarchicalCombobox
+                id="godown-parent"
+                disabled={saving}
+                options={parentTreeOptions}
+                value={values.parentId ?? null}
+                onValueChange={(nextId) => {
+                  const parentObj = parentCandidates.find((g) => g.id === nextId);
+                  setValues({
+                    ...values,
+                    parentId: nextId,
+                    parentName: parentObj?.name ?? null,
+                  });
+                }}
+                clearable
+                showPathInTrigger
+                pathSeparator=" > "
+                placeholder="Top-level (Primary)"
+                searchPlaceholder="Search parent godown..."
+              />
+            </div>
 
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="godown-type">Godown classification</Label>
-          <Select
-            disabled={saving}
-            value={selectedType}
-            onValueChange={(val) => {
-              if (val) handleTypeChange(val as GodownType);
-            }}
-          >
-            <SelectTrigger id="godown-type">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectPopup>
-              {GODOWN_TYPES.map((t) => (
-                <SelectItem key={t} value={t}>
-                  {GODOWN_TYPE_PRESETS[t].label}
-                </SelectItem>
-              ))}
-            </SelectPopup>
-          </Select>
-        </div>
-      </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="godown-type">Godown classification</Label>
+              <Select
+                disabled={saving}
+                value={selectedType}
+                onValueChange={(val) => {
+                  if (val) handleTypeChange(val as GodownType);
+                }}
+              >
+                <SelectTrigger id="godown-type">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectPopup>
+                  {GODOWN_TYPES.map((t) => (
+                    <SelectItem key={t} value={t}>
+                      {GODOWN_TYPE_PRESETS[t].label}
+                    </SelectItem>
+                  ))}
+                </SelectPopup>
+              </Select>
+            </div>
+          </div>
 
-      <Alert variant={selectedType === "standard" ? "info" : "warning"}>
-        <AlertDescription>{activePreset.description}</AlertDescription>
-      </Alert>
+          <Alert variant={selectedType === "standard" ? "info" : "warning"}>
+            <AlertDescription>{activePreset.description}</AlertDescription>
+          </Alert>
+        </FormCardBody>
+      </FormCard>
 
-      <Card>
-        <CardPanel className="flex flex-col gap-3">
-          <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            Reporting & Inventory Rules
-          </span>
+      <FormCard>
+        <FormCardHeader
+          title="Reporting & inventory rules"
+          description="Control direct stock posting, sellable availability, and parent rollups."
+        />
+        <FormCardBody>
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="flex items-center justify-between gap-2">
@@ -410,10 +423,22 @@ export function GodownForm({
               />
             </div>
           </div>
-        </CardPanel>
-      </Card>
+        </FormCardBody>
+      </FormCard>
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      <FormCardCollapsible
+        title="Dispatch address, GSTIN & manager (optional)"
+        description="Branch GSTIN, PIN code for E-Way Bill dispatch, and contact details."
+        defaultOpen={Boolean(
+          values.branchGstin ||
+            values.city ||
+            values.pincode ||
+            values.address ||
+            values.managerName ||
+            values.contactPhone,
+        )}
+      >
+        <div className="grid gap-3 sm:grid-cols-2">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="godown-state">Dispatch State / UT</Label>
           <IndianStateCombobox
@@ -520,6 +545,7 @@ export function GodownForm({
           placeholder="Plot, industrial estate, landmark"
         />
       </div>
+      </FormCardCollapsible>
 
       <div className="flex justify-end gap-2 pt-2">
         {onCancel && (

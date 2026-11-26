@@ -104,6 +104,64 @@ export interface HierarchicalComboboxProps<T = unknown> extends VariantProps<
 /*  Tree helpers                                                               */
 /* -------------------------------------------------------------------------- */
 
+export interface FlatHierarchyNode {
+  id: string;
+  name: string;
+  parentId?: string | null;
+  alias?: string | null;
+  code?: string | null;
+  fullPath?: string | null;
+}
+
+/**
+ * Builds nested HierarchicalOption[] from flat parent-linked master rows,
+ * safely breaking any malformed cycles and preserving alias/code search keywords.
+ */
+export function buildHierarchicalOptions<T extends FlatHierarchyNode>(
+  rows: readonly T[],
+): HierarchicalOption<T>[] {
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  const childrenByParentId = new Map<string, T[]>();
+
+  for (const row of rows) {
+    if (!row.parentId || !byId.has(row.parentId)) continue;
+    const list = childrenByParentId.get(row.parentId) ?? [];
+    list.push(row);
+    childrenByParentId.set(row.parentId, list);
+  }
+
+  const visited = new Set<string>();
+  const buildNode = (row: T, ancestors: Set<string>): HierarchicalOption<T> => {
+    visited.add(row.id);
+    const nextAncestors = new Set(ancestors).add(row.id);
+    const children = (childrenByParentId.get(row.id) ?? [])
+      .filter((child) => !nextAncestors.has(child.id))
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .map((child) => buildNode(child, nextAncestors));
+    const keywords = [row.alias, row.code, row.fullPath]
+      .filter((v): v is string => Boolean(v && v.trim()));
+    return {
+      id: row.id,
+      label: row.name,
+      ...(row.fullPath && row.fullPath !== row.name
+        ? { description: row.fullPath }
+        : {}),
+      ...(keywords.length ? { keywords } : {}),
+      data: row,
+      ...(children.length ? { children } : {}),
+    };
+  };
+
+  const roots = rows
+    .filter((r) => !r.parentId || r.parentId === r.id || !byId.has(r.parentId))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  const options = roots.map((r) => buildNode(r, new Set()));
+  for (const r of rows) {
+    if (!visited.has(r.id)) options.push(buildNode(r, new Set()));
+  }
+  return options;
+}
+
 interface IndexEntry<T> {
   option: HierarchicalOption<T>;
   /** Root → … → option (inclusive). */

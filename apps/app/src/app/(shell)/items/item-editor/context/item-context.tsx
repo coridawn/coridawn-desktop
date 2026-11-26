@@ -59,6 +59,8 @@ interface ItemContextValue {
     stayOnPage?: boolean;
     addAnother?: boolean;
   }) => Promise<boolean>;
+  resetForm: () => void;
+  justSaved: boolean;
   discardDraft: () => Promise<void>;
   restoreDraft: () => void;
   autosaveStatus: "idle" | "saving" | "saved";
@@ -128,6 +130,11 @@ function itemToFormData(
     altUnitName: item.altUnit || null,
     altUnit: item.altUnit || null,
     altConversion: item.altConversion || null,
+    unitConversions: (item.unitConversions ?? []).map((conv, idx) => ({
+      altUnitId: conv.altUnitId,
+      factor: conv.factor,
+      sortOrder: conv.sortOrder ?? idx,
+    })),
     packedDimensions,
     hsnSac: item.hsnSac || null,
     sellingPrice: item.sellingPrice || null,
@@ -290,11 +297,20 @@ export function ItemContextProvider({
   });
   const saveInFlightRef = useRef(false);
   const savedNewItemRef = useRef(false);
+  const initialSnapshotRef = useRef<ItemFormData>(initialData);
 
+  const [justSaved, setJustSaved] = useState(false);
+  const justSavedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [autosaveStatus, setAutosaveStatus] = useState<
     "idle" | "saving" | "saved"
   >("idle");
   const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (justSavedTimerRef.current) clearTimeout(justSavedTimerRef.current);
+    };
+  }, []);
 
   const duplicateCheck = useDuplicateCheck({
     entity: "stock_item",
@@ -743,6 +759,16 @@ export function ItemContextProvider({
     }
   }, [state.draftAvailable]);
 
+  const initialProvenanceRef = useRef<Record<string, FieldProvenance>>(initialProvenance);
+
+  const resetForm = useCallback(() => {
+    dispatch({
+      type: "RESET_FORM",
+      data: initialSnapshotRef.current,
+      provenance: initialProvenanceRef.current,
+    });
+  }, []);
+
   // Primary Save Action
   const saveForm = useCallback(
     async (options?: {
@@ -822,6 +848,10 @@ export function ItemContextProvider({
               ]
             : []),
         ];
+        const firstConv = validData.unitConversions[0];
+        const firstConvUnit = firstConv
+          ? bundle.units.find((u) => u.id === firstConv.altUnitId)
+          : undefined;
         const payload = {
           name: validData.name,
           alias: validData.alias || null,
@@ -829,8 +859,17 @@ export function ItemContextProvider({
           stockGroupId: validData.stockGroupId || null,
           stockCategoryId: validData.stockCategoryId || null,
           unitId: validData.unitId || null,
-          altUnit: validData.altUnit || null,
-          altConversion: validData.altConversion || null,
+          altUnit:
+            validData.altUnit ||
+            firstConvUnit?.symbol ||
+            firstConvUnit?.name ||
+            null,
+          altConversion: validData.altConversion || firstConv?.factor || null,
+          unitConversions: validData.unitConversions.map((c, idx) => ({
+            altUnitId: c.altUnitId,
+            factor: c.factor,
+            sortOrder: idx,
+          })),
           hsnSac: validData.hsnSac || null,
           sellingPrice: validData.sellingPrice || null,
           buyingPrice: validData.buyingPrice || null,
@@ -949,7 +988,11 @@ export function ItemContextProvider({
           );
         }
 
+        initialSnapshotRef.current = validData;
         dispatch({ type: "MARK_CLEAN" });
+        setJustSaved(true);
+        if (justSavedTimerRef.current) clearTimeout(justSavedTimerRef.current);
+        justSavedTimerRef.current = setTimeout(() => setJustSaved(false), 3000);
         if (isNew) savedNewItemRef.current = true;
 
         if (options?.addAnother) {
@@ -978,6 +1021,7 @@ export function ItemContextProvider({
     },
     [
       state.data,
+      bundle.units,
       item,
       isNew,
       draftKey,
@@ -1000,6 +1044,8 @@ export function ItemContextProvider({
         toggleMissingMaster,
         aiAutofillLoading: itemAi.loading,
         saveForm,
+        resetForm,
+        justSaved,
         discardDraft,
         restoreDraft,
         autosaveStatus,

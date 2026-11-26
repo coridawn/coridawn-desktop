@@ -16,7 +16,7 @@ import {
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
 import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Card, CardPanel } from "@indisoftpro/ui/components/patterns";
+import { FormCard, FormCardBody } from "@indisoftpro/ui/components/ui/form-card";
 import { DateField } from "@indisoftpro/ui/components/patterns/date-field";
 import {
   Dialog,
@@ -1047,8 +1047,8 @@ export function QuickItemServiceDialog({
             </div>
 
             {/* 3. Dedicated Indian GST & Tax Details */}
-            <Card>
-              <CardPanel className="flex flex-col gap-3">
+            <FormCard>
+              <FormCardBody className="gap-3 pt-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-semibold text-foreground">
@@ -1468,13 +1468,13 @@ export function QuickItemServiceDialog({
                     </div>
                   </div>
                 )}
-              </CardPanel>
-            </Card>
+              </FormCardBody>
+            </FormCard>
 
             {/* 4. Opening stock (Goods only — excludes container/inactive godowns) */}
             {itemType === "stock" && (
-              <Card>
-                <CardPanel className="flex flex-col gap-2">
+              <FormCard>
+                <FormCardBody className="gap-2 pt-4">
                   {hiddenContainerCount > 0 && (
                     <p className="text-xs text-muted-foreground">
                       Container-only &amp; inactive godowns ({hiddenContainerCount})
@@ -1489,8 +1489,8 @@ export function QuickItemServiceDialog({
                     unitLabel={unit}
                     compact
                   />
-                </CardPanel>
-              </Card>
+                </FormCardBody>
+              </FormCard>
             )}
 
             {/* 5. Collapsible More Details */}

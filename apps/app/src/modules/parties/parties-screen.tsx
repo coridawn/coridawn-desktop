@@ -34,6 +34,12 @@ import {
 import { Switch } from "@indisoftpro/ui/components/ui/switch";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
+import {
+  FormCard,
+  FormCardBody,
+  FormCardCollapsible,
+  FormCardHeader,
+} from "@indisoftpro/ui/components/ui/form-card";
 import { DateText } from "@indisoftpro/ui/components/ui/date-text";
 import {
   Dialog,
@@ -1700,9 +1706,9 @@ export function EditPartyDialog({
         </DialogHeader>
         <div className="flex flex-col gap-4 overflow-y-auto p-6 pt-2 max-h-[70vh]">
           {error && (
-            <p role="alert" className="text-sm text-destructive">
-              {error}
-            </p>
+            <Alert variant="error">
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
           )}
           {(() => {
             const partyValidation = validatePartyCandidate({
@@ -1723,6 +1729,13 @@ export function EditPartyDialog({
               />
             ) : null;
           })()}
+
+          <FormCard>
+            <FormCardHeader
+              title="Identity & classification"
+              description="Party legal/trade name, ledger group, GSTIN, and state."
+            />
+            <FormCardBody>
 
           {!party && (
             <div className="grid gap-4 sm:grid-cols-2">
@@ -1974,6 +1987,14 @@ export function EditPartyDialog({
                 onChange={(e) => set({ phone: e.target.value })}
               />
             </Row>
+            <Row label="Address" id="party-address">
+              <Input
+                id="party-address"
+                ai={aiAutofill.isAiField("address")}
+                value={form.address ?? ""}
+                onChange={(e) => set({ address: e.target.value })}
+              />
+            </Row>
             <Row label="Credit limit" id="party-credit-limit">
               <Input
                 id="party-credit-limit"
@@ -2001,6 +2022,23 @@ export function EditPartyDialog({
                 }
               />
             </Row>
+          </div>
+            </FormCardBody>
+          </FormCard>
+
+          <FormCardCollapsible
+            title="Bank, PAN, MSME & TDS/TCS compliance (optional)"
+            description="PAN, Udyam Sec. 43B(h), bank beneficiary, TDS/TCS defaults, and bill-wise tracking."
+            defaultOpen={Boolean(
+              party ||
+                form.pan ||
+                form.bankAccountNumber ||
+                form.msmeNumber ||
+                form.defaultTdsSection ||
+                form.defaultTcsSection,
+            )}
+          >
+          <div className="grid gap-4 sm:grid-cols-2">
             <Row label="Bank name" id="party-bank-name">
               <Input
                 id="party-bank-name"
@@ -2065,14 +2103,6 @@ export function EditPartyDialog({
                   </p>
                 )}
               </div>
-            </Row>
-            <Row label="Address" id="party-address">
-              <Input
-                id="party-address"
-                ai={aiAutofill.isAiField("address")}
-                value={form.address ?? ""}
-                onChange={(e) => set({ address: e.target.value })}
-              />
             </Row>
             <Row label="PAN" id="party-pan">
               <div className="flex flex-col gap-1 w-full">
@@ -2279,6 +2309,7 @@ export function EditPartyDialog({
             }
             helperText="Pre-fills bills and payments for this party when item or line selection is not specified."
           />
+          </FormCardCollapsible>
         </div>
         <DialogFooter>
           <Button

@@ -82,6 +82,11 @@ export type ItemEditorAction =
     }
   | { type: "DISCARD_DRAFT" }
   | {
+      type: "RESET_FORM";
+      data: ItemFormData;
+      provenance?: Record<string, FieldProvenance>;
+    }
+  | {
       type: "SET_DRAFT_AVAILABLE";
       draft: { data: ItemFormData; timestamp: number } | null;
     }

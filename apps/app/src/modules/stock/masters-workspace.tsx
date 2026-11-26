@@ -375,13 +375,16 @@ export function MastersWorkspace({
       },
       {
         id: "parent",
-        accessorFn: (g) => g.parentName ?? "",
-        header: "Under parent",
-        size: 180,
-        minSize: 130,
+        accessorFn: (g) => g.fullPath ?? g.parentName ?? "",
+        header: "Hierarchy path",
+        size: 220,
+        minSize: 150,
         cell: ({ row }) => (
-          <span className="block truncate text-muted-foreground">
-            {row.original.parentName ?? "Primary"}
+          <span
+            className="block truncate text-muted-foreground"
+            title={row.original.fullPath ?? row.original.parentName ?? "Primary"}
+          >
+            {row.original.fullPath || row.original.parentName || "Primary"}
           </span>
         ),
       },
@@ -513,13 +516,16 @@ export function MastersWorkspace({
       },
       {
         id: "parentName",
-        accessorFn: (c) => c.parentName ?? "",
-        header: "Parent category",
-        size: 180,
-        minSize: 130,
+        accessorFn: (c) => c.fullPath ?? c.parentName ?? "",
+        header: "Hierarchy path",
+        size: 220,
+        minSize: 150,
         cell: ({ row }) => (
-          <span className="block truncate text-muted-foreground">
-            {row.original.parentName ?? "Primary"}
+          <span
+            className="block truncate text-muted-foreground"
+            title={row.original.fullPath ?? row.original.parentName ?? "Primary"}
+          >
+            {row.original.fullPath || row.original.parentName || "Primary"}
           </span>
         ),
       },
@@ -617,13 +623,16 @@ export function MastersWorkspace({
       },
       {
         id: "parent",
-        accessorFn: (g) => g.parentName ?? "",
-        header: "Parent",
-        size: 150,
-        minSize: 110,
+        accessorFn: (g) => g.fullPath ?? g.parentName ?? "",
+        header: "Location path",
+        size: 190,
+        minSize: 130,
         cell: ({ row }) => (
-          <span className="block truncate text-muted-foreground">
-            {row.original.parentName ?? "Primary"}
+          <span
+            className="block truncate text-muted-foreground"
+            title={row.original.fullPath ?? row.original.parentName ?? "Primary"}
+          >
+            {row.original.fullPath || row.original.parentName || "Primary"}
           </span>
         ),
       },
