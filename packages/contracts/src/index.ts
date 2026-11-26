@@ -12,3 +12,4 @@ export * from "./masters-hierarchy";
 export * from "./hierarchy-utils";
 export * from "./work-hub";
 export * from "./sidekick-pal";
+export * from "./work-score";

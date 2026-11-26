@@ -1,7 +1,12 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
-import type { AssistLevel, UserAssistPrefDto } from "@indisoftpro/contracts";
+import type {
+  AssistLevel,
+  UserAssistPrefDto,
+  WorkScorePayloadDto,
+  WorkScorePrefDto,
+} from "@indisoftpro/contracts";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import type { GateResult } from "@/lib/tenant-gate";
 import {
@@ -23,6 +28,12 @@ export function AiSettings({
     updatedAt: null,
   });
   const [palSaving, setPalSaving] = useState(false);
+  const [scorePref, setScorePref] = useState<WorkScorePrefDto>({
+    showXpUi: true,
+    pulseOptIn: false,
+    updatedAt: null,
+  });
+  const [scoreSaving, setScoreSaving] = useState(false);
   const canManage = initial.ok && initial.data.canManage;
 
   useEffect(() => {
@@ -32,7 +43,36 @@ export function AiSettings({
         if (data?.pref) setPalPref(data.pref);
       })
       .catch(() => {});
+    fetch("/api/work/score", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: WorkScorePayloadDto | null) => {
+        if (data?.pref) setScorePref(data.pref);
+      })
+      .catch(() => {});
   }, []);
+
+  async function saveScorePref(patch: {
+    showXpUi?: boolean;
+    pulseOptIn?: boolean;
+  }) {
+    setScoreSaving(true);
+    try {
+      const res = await fetch("/api/work/score", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(patch),
+      });
+      if (res.ok) {
+        const data = (await res.json()) as { pref?: WorkScorePrefDto };
+        if (data.pref) {
+          setScorePref(data.pref);
+          window.dispatchEvent(new CustomEvent("indisoftpro:work-score-updated"));
+        }
+      }
+    } finally {
+      setScoreSaving(false);
+    }
+  }
 
   async function savePalPref(patch: {
     assistLevel?: AssistLevel;
@@ -166,6 +206,44 @@ export function AiSettings({
             </Button>
           </div>
         )}
+      </section>
+
+      <div>
+        <h3 className="font-semibold text-base">
+          Business Score &amp; Work Progress
+        </h3>
+        <p className="text-muted-foreground text-sm">
+          Business Score summarizes operational health only. You can hide XP and
+          badges anytime, or opt into Team Pulse when enabled for your workspace.
+        </p>
+      </div>
+      <section className="rounded-lg border bg-card p-4 flex flex-wrap items-center gap-2">
+        <Button
+          type="button"
+          size="sm"
+          disabled={scoreSaving}
+          data-testid="score-pref-show-xp"
+          variant={scorePref.showXpUi ? "primary" : "secondary"}
+          onClick={() => void saveScorePref({ showXpUi: !scorePref.showXpUi })}
+        >
+          {scorePref.showXpUi
+            ? "XP & badges: Shown (click to hide)"
+            : "XP & badges: Hidden (click to show)"}
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          disabled={scoreSaving}
+          data-testid="score-pref-pulse"
+          variant={scorePref.pulseOptIn ? "primary" : "secondary"}
+          onClick={() =>
+            void saveScorePref({ pulseOptIn: !scorePref.pulseOptIn })
+          }
+        >
+          {scorePref.pulseOptIn
+            ? "Team Pulse: Opted in"
+            : "Team Pulse: Opted out"}
+        </Button>
       </section>
     </section>
   );

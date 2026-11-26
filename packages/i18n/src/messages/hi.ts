@@ -163,4 +163,15 @@ export const hi: Messages = {
     levelQuiet: "शांत",
     levelHelpful: "सहायक",
   },
+  workScore: {
+    title: "बिज़नेस स्कोर",
+    loading: "गणना हो रही है…",
+    refreshScore: "बिज़नेस स्कोर रीफ़्रेश करें",
+    gstExcluded: "GST लागू नहीं (अपंजीकृत)",
+    notApplicable: "लागू नहीं",
+    building: "डेटा एकत्र हो रहा है",
+    badgesLabel: "प्राप्त बैज",
+    preferencesLink: "स्कोर प्राथमिकताएं",
+    teamPulse: "टीम पल्स",
+  },
 };

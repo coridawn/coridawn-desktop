@@ -68,7 +68,7 @@ test.describe("Stock Group Unfiltered Table Fix & Copilot Overhaul", () => {
       ).toBeVisible();
 
       await page.getByRole("button", { name: "Table", exact: true }).click();
-      await expect(page.getByText("QA Unfiltered Group 11")).toBeVisible({
+      await expect(page.getByText("QA Unfiltered Group 11").first()).toBeVisible({
         timeout: 10_000,
       });
 
@@ -82,13 +82,13 @@ test.describe("Stock Group Unfiltered Table Fix & Copilot Overhaul", () => {
         .getByRole("button", { name: /Create stock group|Save/i })
         .click();
       await expect(groupDialog).toBeHidden({ timeout: 10_000 });
-      await expect(page.getByText("QA Instant Visible Group")).toBeVisible({
+      await expect(page.getByText("QA Instant Visible Group").first()).toBeVisible({
         timeout: 10_000,
       });
 
       await page.reload({ waitUntil: "networkidle" });
       await page.getByRole("button", { name: "Table", exact: true }).click();
-      await expect(page.getByText("QA Instant Visible Group")).toBeVisible({
+      await expect(page.getByText("QA Instant Visible Group").first()).toBeVisible({
         timeout: 10_000,
       });
 

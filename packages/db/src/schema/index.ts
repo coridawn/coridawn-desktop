@@ -24,3 +24,4 @@ export * from "./copilot-feedback";
 export * from "./duplicates";
 export * from "./work-hub";
 export * from "./sidekick-pal";
+export * from "./work-score";

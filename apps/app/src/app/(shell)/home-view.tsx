@@ -128,6 +128,7 @@ import type { CpcDashboardWidgets } from "@indisoftpro/services/cpc";
 import type { WorkTaskDto } from "@indisoftpro/contracts";
 import type { DashboardData, GstLiabilityPoint } from "@/lib/dashboard-data";
 import { HomeMyDayCard } from "@/modules/work/home-my-day-card";
+import { BusinessScoreCard } from "@/modules/work/business-score-card";
 
 interface HomeViewProps {
   companyName: string;
@@ -2147,12 +2148,13 @@ export function HomeView({
         />
       </div>
 
-      {/* Work Hub "My day" card */}
-      <div className="mt-6 w-full">
+      {/* Work Hub "My day" card + Business Score summary */}
+      <div className="mt-6 flex w-full flex-col gap-4">
         <HomeMyDayCard
           initialTasks={initialMyDayTasks}
           canWrite={canWriteWorkTasks}
         />
+        <BusinessScoreCard compact />
       </div>
 
       {/* Onboarding front-and-center on new/empty workspaces */}

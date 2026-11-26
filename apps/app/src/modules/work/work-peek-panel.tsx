@@ -19,6 +19,7 @@ import {
   MessageSquareIcon,
   TrashIcon,
 } from "@indisoftpro/ui/components/ui/icons";
+import { DateField } from "@indisoftpro/ui/components/ui/date-field";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
 import {
@@ -323,13 +324,12 @@ export function WorkPeekPanel({
                       Due date
                     </span>
                   </Label>
-                  <Input
+                  <DateField
                     id="peek-task-due"
-                    type="date"
                     disabled={!canWrite}
                     value={task.dueDate ?? ""}
-                    onChange={(e) => {
-                      const next = e.target.value || null;
+                    onChange={(val) => {
+                      const next = val.trim() || null;
                       if (next !== task.dueDate) {
                         void onUpdateTask(task.id, {
                           version: task.version,

@@ -25,6 +25,7 @@ import {
   type WorkTaskUpdateInput,
 } from "@indisoftpro/contracts";
 import { normalizeRole } from "../security/rbac";
+import { awardVerifiedXp } from "../work-score/xp-rules";
 import { toIstDate } from "./ist-date";
 
 export class WorkHubPermissionError extends Error {
@@ -353,7 +354,10 @@ export async function updateWorkTask(
     );
   }
 
-  return withTenantTx(db, scope.companyId, scope.userId, async (tx) => {
+  let becameDoneTaskId: string | null = null;
+  let completedAssigneeOrActorId = scope.userId;
+
+  const updatedDto = await withTenantTx(db, scope.companyId, scope.userId, async (tx) => {
     const memberMap = await loadCompanyMembersInTx(tx, scope.companyId);
     const [existing] = await tx
       .select()
@@ -429,6 +433,8 @@ export async function updateWorkTask(
     let nextCompletedAt = existing.completedAt;
     if (nextStatus === "done" && existing.status !== "done") {
       nextCompletedAt = new Date();
+      becameDoneTaskId = existing.id;
+      completedAssigneeOrActorId = existing.assigneeId ?? scope.userId;
     } else if (nextStatus !== "done" && existing.status === "done") {
       nextCompletedAt = null;
     }
@@ -517,6 +523,18 @@ export async function updateWorkTask(
     const countMap = new Map([[taskId, Number(commentRows[0]?.cnt ?? 0)]]);
     return toWorkTaskDto(updated, memberMap, countMap);
   });
+
+  if (becameDoneTaskId) {
+    await awardVerifiedXp(db, {
+      companyId: scope.companyId,
+      userId: completedAssigneeOrActorId,
+      eventKey: `task_done:${becameDoneTaskId}`,
+      sourceType: "task_completed",
+      sourceRef: becameDoneTaskId,
+    }).catch(() => {});
+  }
+
+  return updatedDto;
 }
 
 export async function deleteWorkTask(

@@ -161,6 +161,17 @@ export const en = {
     levelQuiet: "Quiet",
     levelHelpful: "Helpful",
   },
+  workScore: {
+    title: "Business Score",
+    loading: "Calculating…",
+    refreshScore: "Refresh Business Score",
+    gstExcluded: "GST excluded (unregistered)",
+    notApplicable: "Not applicable",
+    building: "Building history",
+    badgesLabel: "Badges earned",
+    preferencesLink: "Score preferences",
+    teamPulse: "Team Pulse",
+  },
 } as const;
 
 type Widen<T> = {

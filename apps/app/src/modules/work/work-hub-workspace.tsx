@@ -76,6 +76,7 @@ import {
 } from "@indisoftpro/ui/components/ui/tabs";
 import { cn } from "@indisoftpro/ui/lib/utils";
 import { WorkPeekPanel } from "./work-peek-panel";
+import { BusinessScoreCard } from "./business-score-card";
 import { subscribeWorkRealtime } from "./work-realtime-client";
 
 const COLUMNS: Array<{ status: WorkTaskStatus; label: string }> = [
@@ -473,6 +474,9 @@ export function WorkHubWorkspace({
           ...prev,
           tasks: prev.tasks.map((t) => (t.id === taskId ? data.task! : t)),
         }));
+      }
+      if (patch.status === "done") {
+        window.dispatchEvent(new CustomEvent("indisoftpro:work-score-updated"));
       }
       setPeekRefreshNonce((n) => n + 1);
     } catch (err) {
@@ -1197,6 +1201,8 @@ export function WorkHubWorkspace({
           </div>
         </>
       )}
+
+      <BusinessScoreCard />
 
       <WorkPeekPanel
         task={peekTask}
