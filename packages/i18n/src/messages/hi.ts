@@ -112,4 +112,21 @@ export const hi: Messages = {
     emptyBody: "अन्य पंक्तियाँ देखने के लिए फ़िल्टर या खोज बदलें।",
     errorRetry: "पुनः जांचें",
   },
+  catalogWorkbook: {
+    exportCatalog: "कैटलॉग निर्यात करें (.xlsx)",
+    downloadCatalogTemplate: "डायनेमिक कैटलॉग टेम्पलेट (.xlsx)",
+    invalidMetaError: "वर्कबुक सिग्नेचर सत्यापन विफल। कृपया आधिकारिक Indisoftpro टेम्पलेट डाउनलोड करें।",
+  },
+  formSystem: {
+    unsavedChanges: "असहेजे गए बदलाव",
+    saving: "सहेजा जा रहा है…",
+    saved: "सभी बदलाव सहेजे गए",
+    discard: "छोड़ें",
+    save: "सहेजें",
+    addRow: "पंक्ति जोड़ें",
+    removeRow: "हटाएं",
+    searchHierarchy: "खोजें या चुनें…",
+    clearSelection: "चयन साफ़ करें",
+    addTagPlaceholder: "टैग जोड़ें और Enter दबाएं…",
+  },
 };

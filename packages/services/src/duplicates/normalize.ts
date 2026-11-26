@@ -55,6 +55,35 @@ const STANDALONE_UNIT_MAP: Record<string, string> = {
   packets: "pack",
 };
 
+const PARTY_LEGAL_SUFFIX_TOKENS = new Set([
+  "pvt",
+  "private",
+  "ltd",
+  "limited",
+  "llp",
+  "opc",
+  "inc",
+  "corp",
+  "corporation",
+]);
+
+/**
+ * Normalizes party/organization names by removing standalone corporate constitution
+ * suffixes (Pvt, Private, Ltd, Limited, LLP, OPC, Inc, Corp, Corporation) so
+ * "Apex Logistics Pvt. Ltd." matches "apex logistics limited", while keeping
+ * distinct trade words ("Traders", "Enterprises", branch suffixes, etc.).
+ */
+export function normalizePartyLegalNameKey(
+  raw: string | null | undefined,
+): string {
+  const base = normalizeMasterNameKey(raw);
+  if (!base) return "";
+  const tokens = base
+    .split(" ")
+    .filter((tok) => tok.length > 0 && !PARTY_LEGAL_SUFFIX_TOKENS.has(tok));
+  return (tokens.length > 0 ? tokens : base.split(" ")).join(" ");
+}
+
 export function normalizeMasterNameKey(raw: string | null | undefined): string {
   if (!raw) return "";
   let text = raw

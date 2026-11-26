@@ -1,0 +1,110 @@
+import { describe, expect, it } from "vitest";
+import {
+  HIERARCHY_PATH_SEPARATOR,
+  assertNoHierarchyCycleAndDepth,
+  buildFullHierarchyPath,
+  buildFullPathMap,
+  convertAltToBaseQty,
+  convertBaseToAltQty,
+  parseHierarchyPathSegments,
+  validateItemUnitConversions,
+} from "../index";
+
+describe("M3 pure hierarchy depth, full_path, and alternate-unit conversion math", () => {
+  it("supports unlimited hierarchy depth while rejecting self/descendant cycles", () => {
+    const chain = [
+      { id: "1", name: "Electrical", parentId: null },
+      { id: "2", name: "Switchgear", parentId: "1" },
+      { id: "3", name: "MCB", parentId: "2" },
+      { id: "4", name: "Three Pole", parentId: "3" },
+      { id: "5", name: "32A", parentId: "4" },
+      { id: "6", name: "Curve C", parentId: "5" },
+      { id: "7", name: "Industrial", parentId: "6" },
+    ];
+
+    const res = assertNoHierarchyCycleAndDepth(chain, "8", "7");
+    expect(res.depth).toBe(8);
+    expect(res.hierarchyPath).toBe("1/2/3/4/5/6/7/8");
+
+    expect(() => assertNoHierarchyCycleAndDepth(chain, "2", "2")).toThrow(
+      /own parent/i,
+    );
+    expect(() => assertNoHierarchyCycleAndDepth(chain, "2", "6")).toThrow(
+      /circular/i,
+    );
+
+    const pathMap = buildFullPathMap(chain);
+    expect(HIERARCHY_PATH_SEPARATOR).toBe(" > ");
+    expect(pathMap.get("4")).toBe("Electrical > Switchgear > MCB > Three Pole");
+    expect(buildFullHierarchyPath(chain, "7")).toBe(
+      "Electrical > Switchgear > MCB > Three Pole > 32A > Curve C > Industrial",
+    );
+    expect(parseHierarchyPathSegments("Electrical > Switchgear > MCB")).toEqual([
+      "Electrical",
+      "Switchgear",
+      "MCB",
+    ]);
+  });
+
+  it("validates alternate unit conversion factors (1 alt = factor × base) and edge cases", () => {
+    const valid = validateItemUnitConversions("pcs-id", [
+      { altUnitId: "box-id", factor: "12.5" },
+      { altUnitId: "carton-id", factor: "0.000001" },
+    ]);
+    expect(valid).toEqual([
+      {
+        altUnitId: "box-id",
+        baseUnitId: "pcs-id",
+        factor: "12.500000",
+        sortOrder: 0,
+      },
+      {
+        altUnitId: "carton-id",
+        baseUnitId: "pcs-id",
+        factor: "0.000001",
+        sortOrder: 1,
+      },
+    ]);
+
+    expect(convertAltToBaseQty("3", "12.500000", 4)).toBe("37.5000");
+    expect(convertBaseToAltQty("25", "12.500000", 4)).toBe("2.0000");
+
+    expect(() =>
+      validateItemUnitConversions("pcs-id", [
+        { altUnitId: "pcs-id", factor: "12" },
+      ]),
+    ).toThrow(/cannot be the same/i);
+
+    expect(() =>
+      validateItemUnitConversions("pcs-id", [
+        { altUnitId: "box-id", factor: "0" },
+      ]),
+    ).toThrow(/positive number/i);
+
+    expect(() =>
+      validateItemUnitConversions("pcs-id", [
+        { altUnitId: "box-id", factor: "-5" },
+      ]),
+    ).toThrow(/positive number/i);
+
+    expect(() =>
+      validateItemUnitConversions("pcs-id", [
+        { altUnitId: "box-id", factor: "1.1234567" },
+      ]),
+    ).toThrow(/6 decimal places/i);
+
+    expect(() =>
+      validateItemUnitConversions("pcs-id", [
+        { altUnitId: "box-id", factor: "12" },
+        { altUnitId: "box-id", factor: "24" },
+      ]),
+    ).toThrow(/only once/i);
+
+    expect(() =>
+      validateItemUnitConversions("pcs-id", [
+        { altUnitId: "box-id", baseUnitId: "ctn-id", factor: "12" },
+        { altUnitId: "ctn-id", baseUnitId: "box-id", factor: "0.083333" },
+      ]),
+    ).toThrow(/circular/i);
+  });
+});

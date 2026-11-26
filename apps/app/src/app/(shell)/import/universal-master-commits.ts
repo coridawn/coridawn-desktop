@@ -1,6 +1,8 @@
 import Decimal from "decimal.js";
 import { eq } from "drizzle-orm";
 import type {
+  CatalogWorkbookContext,
+  CatalogWorkbookMode,
   MappableEntityType,
   TransformRowsResult,
 } from "@indisoftpro/importers";
@@ -28,7 +30,11 @@ import {
 import { createPartyService } from "@indisoftpro/services/parties";
 import {
   createStockMasters,
+  parseHierarchyPathSegments,
   syncOpeningStockByGodown,
+  type StockCategoryRow,
+  type StockGroupRow,
+  type UnitRow,
 } from "@indisoftpro/services/stock";
 
 const dbSql = createSql();
@@ -39,6 +45,237 @@ export function parseImportBoolean(raw: string | undefined, fallback: boolean): 
   if (s === "yes" || s === "true" || s === "1" || s === "y") return true;
   if (s === "no" || s === "false" || s === "0" || s === "n") return false;
   return fallback;
+}
+
+export async function resolveOrCreateGroupPath(
+  scope: ReportScope,
+  stockMasters: ReturnType<typeof createStockMasters>,
+  existingGroups: StockGroupRow[],
+  rawPath: string | null | undefined,
+): Promise<StockGroupRow | undefined> {
+  const segments = parseHierarchyPathSegments(rawPath);
+  if (segments.length === 0) return undefined;
+
+  let parentId: string | null = null;
+  let current: StockGroupRow | undefined;
+  for (const seg of segments) {
+    const segLower = seg.toLowerCase();
+    let match = existingGroups.find(
+      (g) =>
+        g.name.trim().toLowerCase() === segLower &&
+        ((g.parentId ?? null) === parentId || (segments.length === 1 && !parentId)),
+    );
+    if (!match && segLower !== "primary") {
+      match = await stockMasters
+        .createStockGroup(scope, { name: seg, parentId })
+        .catch(() =>
+          existingGroups.find(
+            (g) =>
+              g.name.trim().toLowerCase() === segLower &&
+              (g.parentId ?? null) === parentId,
+          ),
+        );
+      if (match) existingGroups.push(match);
+    }
+    if (!match) return current;
+    current = match;
+    parentId = match.id;
+  }
+  return current;
+}
+
+export async function resolveOrCreateCategoryPath(
+  scope: ReportScope,
+  stockMasters: ReturnType<typeof createStockMasters>,
+  existingCategories: StockCategoryRow[],
+  rawPath: string | null | undefined,
+): Promise<StockCategoryRow | undefined> {
+  const segments = parseHierarchyPathSegments(rawPath);
+  if (segments.length === 0) return undefined;
+
+  let parentId: string | null = null;
+  let current: StockCategoryRow | undefined;
+  for (const seg of segments) {
+    const segLower = seg.toLowerCase();
+    let match = existingCategories.find(
+      (c) =>
+        c.name.trim().toLowerCase() === segLower &&
+        ((c.parentId ?? null) === parentId || (segments.length === 1 && !parentId)),
+    );
+    if (!match) {
+      match = await stockMasters
+        .createStockCategory(scope, { name: seg, parentId })
+        .catch(() =>
+          existingCategories.find(
+            (c) =>
+              c.name.trim().toLowerCase() === segLower &&
+              (c.parentId ?? null) === parentId,
+          ),
+        );
+      if (match) existingCategories.push(match);
+    }
+    if (!match) return current;
+    current = match;
+    parentId = match.id;
+  }
+  return current;
+}
+
+export function extractUnitConversionsFromImportRow(
+  values: Record<string, string>,
+  unitBySymbol: Map<string, UnitRow>,
+  baseUnitId: string,
+): Array<{ altUnitId: string; factor: string; sortOrder: number }> | undefined {
+  const out: Array<{ altUnitId: string; factor: string; sortOrder: number }> = [];
+  const pairs: ReadonlyArray<readonly [string, string]> = [
+    ["altUnit1", "altFactor1"],
+    ["altUnit2", "altFactor2"],
+  ];
+  for (let idx = 0; idx < pairs.length; idx += 1) {
+    const [uKey, fKey] = pairs[idx]!;
+    const rawSym = (values[uKey] ?? "").trim().toUpperCase();
+    const rawFac = (values[fKey] ?? "").trim();
+    if (!rawSym || !rawFac) continue;
+    const altUnit = unitBySymbol.get(rawSym);
+    if (!altUnit || altUnit.id === baseUnitId) continue;
+    out.push({ altUnitId: altUnit.id, factor: rawFac, sortOrder: idx });
+  }
+  return out.length > 0 ? out : undefined;
+}
+
+export async function buildCatalogWorkbookContextForCompany(
+  scope: ReportScope,
+  companyName: string,
+  options: { mode: CatalogWorkbookMode; populated: boolean },
+): Promise<CatalogWorkbookContext> {
+  const stockMasters = createStockMasters();
+  const [groups, categories, units, godowns, costCentres, profitCentres] =
+    await Promise.all([
+      stockMasters.listStockGroups(scope),
+      stockMasters.listStockCategories(scope),
+      stockMasters.listUnits(scope),
+      stockMasters.listGodowns(scope),
+      listCostCentres(scope).catch(() => []),
+      listProfitCentres(scope).catch(() => []),
+    ]);
+
+  const [existingItems, existingConvs] = options.populated
+    ? await Promise.all([
+        stockMasters.listItems(scope),
+        stockMasters.listAllItemUnitConversions(scope),
+      ])
+    : [[], []];
+
+  const groupPathById = new Map(groups.map((g) => [g.id, g.fullPath || g.name]));
+  const catPathById = new Map(categories.map((c) => [c.id, c.fullPath || c.name]));
+  const unitSymById = new Map(units.map((u) => [u.id, u.symbol || u.name]));
+  const godownNameById = new Map(godowns.map((g) => [g.id, g.name]));
+  const ccNameById = new Map(costCentres.map((c) => [c.id, c.name]));
+  const pcNameById = new Map(profitCentres.map((p) => [p.id, p.name]));
+
+  const convsByItem = new Map<string, typeof existingConvs>();
+  for (const cv of existingConvs) {
+    const list = convsByItem.get(cv.itemId) ?? [];
+    list.push(cv);
+    convsByItem.set(cv.itemId, list);
+  }
+
+  return {
+    companyId: scope.companyId,
+    companyName,
+    mode: options.mode,
+    populated: options.populated,
+    stockGroups: groups
+      .filter((g) => !g.isPrimary)
+      .map((g) => ({
+        name: g.name,
+        parentName: g.parentName ?? null,
+        fullPath: g.fullPath ?? g.name,
+      })),
+    stockCategories: categories.map((c) => ({
+      name: c.name,
+      parentName: c.parentName ?? null,
+      fullPath: c.fullPath ?? c.name,
+    })),
+    units: units.map((u) => ({
+      name: u.name,
+      symbol: u.symbol || u.name,
+      uqc: u.uqc,
+      decimalPlaces: u.decimalPlaces,
+      isSimple: u.isSimple,
+    })),
+    godowns: godowns.map((g) => ({
+      name: g.name,
+      parentName: g.parentName ?? null,
+      godownType: g.godownType,
+      allowDirectStock: g.allowDirectStock,
+    })),
+    costCentres: costCentres.map((c) => c.name),
+    profitCentres: profitCentres.map((p) => p.name),
+    existingItems: existingItems.map((it) => {
+      const cvs = convsByItem.get(it.id) ?? [];
+      return {
+        name: it.name,
+        itemType: it.itemType === "service" ? "service" : "goods",
+        groupPath:
+          (it.stockGroupId ? groupPathById.get(it.stockGroupId) : undefined) ??
+          it.stockGroupName ??
+          "Primary",
+        categoryPath:
+          (it.stockCategoryId ? catPathById.get(it.stockCategoryId) : undefined) ??
+          it.stockCategoryName ??
+          "",
+        baseUnitSymbol:
+          (it.unitId ? unitSymById.get(it.unitId) : undefined) ??
+          it.unitSymbol ??
+          "NOS",
+        sellingPrice: it.sellingPrice ?? "0.00",
+        buyingPrice: it.buyingPrice ?? it.openingRate ?? "0.00",
+        hsnSac: it.hsnSac ?? "",
+        gstRate: it.gstRate ?? "0",
+        openingQuantity: it.openingQuantity ?? "0",
+        openingRate: it.openingRate ?? "0.00",
+        godownName: it.defaultGodownId
+          ? godownNameById.get(it.defaultGodownId) ?? ""
+          : "",
+        sku: it.sku ?? "",
+        alias: it.alias ?? "",
+        brand: it.brand ?? "",
+        barcode: it.barcode ?? "",
+        altUnit1: cvs[0]?.altUnitSymbol ?? cvs[0]?.altUnitName ?? "",
+        altFactor1: cvs[0]?.factor ?? "",
+        altUnit2: cvs[1]?.altUnitSymbol ?? cvs[1]?.altUnitName ?? "",
+        altFactor2: cvs[1]?.factor ?? "",
+        reorderMin: it.minStockLevel ?? it.reorderLevel ?? "",
+        reorderMax: it.maxStockLevel ?? "",
+        batchTracking: it.isBatchWise,
+        expiryTracking: it.trackExpiry,
+        cessRate: it.cessRate ?? "0",
+        taxability: it.taxability ?? "applicable",
+        taxInclusive: Boolean(it.taxInclusive),
+        reverseCharge: Boolean(it.reverseCharge),
+        itcEligibility: it.itcEligibility ?? "eligible",
+        defaultCostCentre: it.defaultCostCentreId
+          ? ccNameById.get(it.defaultCostCentreId) ?? ""
+          : "",
+        defaultProfitCentre: it.defaultProfitCentreId
+          ? pcNameById.get(it.defaultProfitCentreId) ?? ""
+          : "",
+        mrp: it.mrp ?? "",
+        description: it.description ?? "",
+      };
+    }),
+    existingConversions: existingConvs.map((cv) => {
+      const item = existingItems.find((i) => i.id === cv.itemId);
+      return {
+        itemName: item?.name ?? "",
+        itemSku: item?.sku ?? null,
+        altUnitSymbol: cv.altUnitSymbol || cv.altUnitName,
+        baseUnitSymbol: cv.baseUnitSymbol || cv.baseUnitName,
+        factor: cv.factor,
+      };
+    }),
+  };
 }
 
 export async function loadCompanyTemplateLookups(scope: ReportScope) {
@@ -1035,15 +1272,19 @@ export async function commitExtendedMasterRows(params: {
     const itemByName = new Map(
       existingItems.map((it) => [it.name.trim().toLowerCase(), it]),
     );
-    const unitBySymbol = new Map(
-      existingUnits.map((u) => [(u.symbol || u.name).trim().toUpperCase(), u]),
+    const itemBySku = new Map(
+      existingItems
+        .filter((it) => it.sku?.trim())
+        .map((it) => [it.sku!.trim().toLowerCase(), it]),
     );
-    const groupByName = new Map(
-      existingGroups.map((g) => [g.name.trim().toLowerCase(), g]),
-    );
-    const catByName = new Map(
-      existingCats.map((c) => [c.name.trim().toLowerCase(), c]),
-    );
+    const unitBySymbol = new Map<string, UnitRow>();
+    for (const u of existingUnits) {
+      if (u.symbol?.trim()) unitBySymbol.set(u.symbol.trim().toUpperCase(), u);
+      if (u.name?.trim()) {
+        const nameKey = u.name.trim().toUpperCase();
+        if (!unitBySymbol.has(nameKey)) unitBySymbol.set(nameKey, u);
+      }
+    }
     const godownByName = new Map(
       existingGodowns.map((g) => [g.name.trim().toLowerCase(), g]),
     );
@@ -1066,23 +1307,19 @@ export async function commitExtendedMasterRows(params: {
         unitBySymbol.set(unitSymbol, unit);
       }
 
-      const groupName = (row.values["group"] || "Primary").trim();
-      let group = groupByName.get(groupName.toLowerCase());
-      if (!group && groupName.toLowerCase() !== "primary") {
-        group = await stockMasters
-          .createStockGroup(scope, { name: groupName })
-          .catch(() => undefined);
-        if (group) groupByName.set(groupName.toLowerCase(), group);
-      }
+      const group = await resolveOrCreateGroupPath(
+        scope,
+        stockMasters,
+        existingGroups,
+        row.values["group"] || "Primary",
+      );
 
-      const catName = (row.values["category"] ?? "").trim();
-      let category = catName ? catByName.get(catName.toLowerCase()) : undefined;
-      if (catName && !category) {
-        category = await stockMasters
-          .createStockCategory(scope, { name: catName })
-          .catch(() => undefined);
-        if (category) catByName.set(catName.toLowerCase(), category);
-      }
+      const category = await resolveOrCreateCategoryPath(
+        scope,
+        stockMasters,
+        existingCats,
+        row.values["category"],
+      );
 
       const godownName = (row.values["godown"] ?? "").trim();
       const matchedGodown = godownName
@@ -1094,7 +1331,15 @@ export async function commitExtendedMasterRows(params: {
         );
       }
 
-      const existing = itemByName.get(name.toLowerCase());
+      const skuKey = (row.values["sku"] ?? "").trim().toLowerCase();
+      const existing =
+        (skuKey ? itemBySku.get(skuKey) : undefined) ??
+        itemByName.get(name.toLowerCase());
+      const unitConversions = extractUnitConversionsFromImportRow(
+        row.values,
+        unitBySymbol,
+        unit.id,
+      );
       const policy = resolveImportRowPolicy({
         resolution: rowResolutions?.[row.rowNumber],
         existingId: existing?.id,
@@ -1108,12 +1353,14 @@ export async function commitExtendedMasterRows(params: {
         name,
         sku: row.values["sku"] || null,
         alias: row.values["alias"] || null,
+        brand: row.values["brand"] || null,
         description: row.values["description"] || null,
         itemType: isService ? ("service" as const) : ("stock" as const),
         stockGroupId: group?.id ?? null,
         stockCategoryId: category?.id ?? null,
         defaultGodownId: matchedGodown?.id ?? null,
         unitId: unit.id,
+        unitConversions,
         hsnSac: row.values["hsnSac"] || null,
         gstRate: row.values["gstRate"] || "0.00",
         cessRate: row.values["cessRate"] || "0.00",
@@ -1136,7 +1383,9 @@ export async function commitExtendedMasterRows(params: {
           row.values["allowNegativeStock"],
           false,
         ),
-        reorderLevel: row.values["reorderLevel"] || null,
+        reorderLevel: row.values["reorderMin"] || row.values["reorderLevel"] || null,
+        minStockLevel: row.values["reorderMin"] || null,
+        maxStockLevel: row.values["reorderMax"] || null,
         godownId: matchedGodown?.id ?? null,
         status: "active" as const,
         enforceSoftAck: policy.enforceSoftAck,
@@ -1156,6 +1405,9 @@ export async function commitExtendedMasterRows(params: {
         });
         createdItemIds.push(createdItem.id);
         itemByName.set(createdItem.name.trim().toLowerCase(), createdItem);
+        if (createdItem.sku) {
+          itemBySku.set(createdItem.sku.trim().toLowerCase(), createdItem);
+        }
         created += 1;
       } catch (err) {
         if (!captureRowError(row.rowNumber, name, err)) throw err;

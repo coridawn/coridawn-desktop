@@ -16,10 +16,14 @@ import {
   UniversalFileReader,
   exportVouchersToTallyXml,
   fetchGoogleSheetCsv,
+  generateCatalogWorkbookXlsx,
   generateImportErrorReportXlsx,
   generateRichExcelTemplateXlsx,
   getImportTemplateCsv,
+  isCatalogWorkbookXlsx,
+  verifyAndParseCatalogWorkbook,
   type AutoMappingResult,
+  type CatalogWorkbookMode,
   type ImportTemplateKind,
   type MappableEntityType,
   type NormalizedCsvRow,
@@ -28,11 +32,15 @@ import {
   type TransformRowsResult,
 } from "@indisoftpro/importers";
 import {
+  buildCatalogWorkbookContextForCompany,
   buildPrefilledRowsForMaster,
   commitExtendedMasterRows,
+  extractUnitConversionsFromImportRow,
   loadCompanyTemplateLookups,
   loadExistingNamesAndValidateHierarchy,
   resolveImportRowPolicy,
+  resolveOrCreateCategoryPath,
+  resolveOrCreateGroupPath,
 } from "./universal-master-commits";
 import { normaliseHeader } from "@indisoftpro/services";
 import {
@@ -622,6 +630,47 @@ export interface UniversalImportPreviewData {
   presets: UniversalImportPresetRow[];
 }
 
+export async function downloadCatalogWorkbookAction(input: {
+  mode: CatalogWorkbookMode;
+  populated?: boolean;
+}): Promise<
+  ActionResult<{ filename: string; base64: string; catalogHash: string; cacheHit: boolean }>
+> {
+  const gate = await readGate();
+  if (!gate.ok) return { ok: false, error: gate.error };
+
+  try {
+    const companyName =
+      gate.tenant.tradeName || gate.tenant.legalName || "Your Company";
+    const ctx = await buildCatalogWorkbookContextForCompany(
+      gate.scope,
+      companyName,
+      {
+        mode: input.mode,
+        populated: Boolean(input.populated),
+      },
+    );
+    const out = await generateCatalogWorkbookXlsx(ctx);
+    return {
+      ok: true,
+      data: {
+        filename: out.filename,
+        base64: out.buffer.toString("base64"),
+        catalogHash: out.catalogHash,
+        cacheHit: out.cacheHit,
+      },
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      error:
+        err instanceof Error
+          ? err.message
+          : "Could not generate dynamic catalog workbook.",
+    };
+  }
+}
+
 export async function downloadSmartXlsxTemplateAction(
   entityType: MappableEntityType,
   mode: TemplatePopulationMode = "blank",
@@ -933,6 +982,27 @@ export async function previewUniversalImportAction(input: {
       sampleLimit: 20,
     });
 
+    // If this is a M3 Dynamic Catalog workbook (_meta present OR README + Items sheets), verify signature/company hash strictly
+    const catalogWarnings: string[] = [];
+    if (
+      effectiveFilename.toLowerCase().endsWith(".xlsx") &&
+      (await isCatalogWorkbookXlsx(rawBuffer))
+    ) {
+      const parsedCat = await verifyAndParseCatalogWorkbook(rawBuffer, {
+        expectedCompanyId: gate.scope.companyId,
+      });
+      if (parsedCat.missingGroupPaths.length > 0) {
+        catalogWarnings.push(
+          `Will auto-create ${parsedCat.missingGroupPaths.length} typed stock group path(s) (${parsedCat.missingGroupPaths.slice(0, 3).join(", ")}).`,
+        );
+      }
+      if (parsedCat.missingCategoryPaths.length > 0) {
+        catalogWarnings.push(
+          `Will auto-create ${parsedCat.missingCategoryPaths.length} typed category path(s) (${parsedCat.missingCategoryPaths.slice(0, 3).join(", ")}).`,
+        );
+      }
+    }
+
     const presets = await withTenantTx(
       dbSql,
       gate.scope.companyId,
@@ -984,6 +1054,12 @@ export async function previewUniversalImportAction(input: {
         input.entityType,
         validation,
       );
+    if (catalogWarnings.length > 0) {
+      enrichedValidation.warnings = [
+        ...catalogWarnings,
+        ...enrichedValidation.warnings,
+      ];
+    }
 
     return {
       ok: true,
@@ -1309,13 +1385,20 @@ export async function commitUniversalImportAction(input: {
       }
     } else if (input.entityType === "items") {
       const stockMasters = createStockMasters();
-      const [existingItems, existingUnits, existingGroups] = await Promise.all([
-        stockMasters.listItems(gate.scope),
-        stockMasters.listUnits(gate.scope),
-        stockMasters.listStockGroups(gate.scope),
-      ]);
+      const [existingItems, existingUnits, existingGroups, existingCats] =
+        await Promise.all([
+          stockMasters.listItems(gate.scope),
+          stockMasters.listUnits(gate.scope),
+          stockMasters.listStockGroups(gate.scope),
+          stockMasters.listStockCategories(gate.scope),
+        ]);
       const itemByName = new Map(
         existingItems.map((it) => [it.name.trim().toLowerCase(), it]),
+      );
+      const itemBySku = new Map(
+        existingItems
+          .filter((it) => it.sku?.trim())
+          .map((it) => [it.sku!.trim().toLowerCase(), it]),
       );
       const unitBySymbol = new Map(
         existingUnits.map((u) => [
@@ -1323,35 +1406,47 @@ export async function commitUniversalImportAction(input: {
           u,
         ]),
       );
-      const groupByName = new Map(
-        existingGroups.map((g) => [g.name.trim().toLowerCase(), g]),
-      );
 
       for (const row of transformed.validRows) {
         const name = (row.values["name"] ?? "").trim();
         if (!name) continue;
-        const unitSymbol = (row.values["unit"] || "NOS").trim().toUpperCase();
+        const isServiceRow = row.values["itemType"] === "service";
+        const unitSymbol = (row.values["unit"] || (isServiceRow ? "HRS" : "NOS"))
+          .trim()
+          .toUpperCase();
         let unit = unitBySymbol.get(unitSymbol) ?? existingUnits[0];
         if (!unit) {
           unit = await stockMasters.createUnit(gate.scope, {
             name: unitSymbol,
             symbol: unitSymbol,
-            uqc: unitSymbol,
+            uqc: unitSymbol.slice(0, 3),
             isSimple: true,
           });
           unitBySymbol.set(unitSymbol, unit);
         }
 
-        const groupName = (row.values["group"] || "Primary").trim();
-        let group = groupByName.get(groupName.toLowerCase());
-        if (!group && groupName.toLowerCase() !== "primary") {
-          group = await stockMasters
-            .createStockGroup(gate.scope, { name: groupName })
-            .catch(() => undefined);
-          if (group) groupByName.set(groupName.toLowerCase(), group);
-        }
+        const group = await resolveOrCreateGroupPath(
+          gate.scope,
+          stockMasters,
+          existingGroups,
+          row.values["group"] || "Primary",
+        );
+        const category = await resolveOrCreateCategoryPath(
+          gate.scope,
+          stockMasters,
+          existingCats,
+          row.values["category"],
+        );
 
-        const existing = itemByName.get(name.toLowerCase());
+        const skuKey = (row.values["sku"] ?? "").trim().toLowerCase();
+        const existing =
+          (skuKey ? itemBySku.get(skuKey) : undefined) ??
+          itemByName.get(name.toLowerCase());
+        const unitConversions = extractUnitConversionsFromImportRow(
+          row.values,
+          unitBySymbol,
+          unit.id,
+        );
         const policy = resolveImportRowPolicy({
           resolution: rowResolutions?.[row.rowNumber],
           existingId: existing?.id,
@@ -1363,12 +1458,26 @@ export async function commitUniversalImportAction(input: {
         }
         const itemInput = {
           name,
-          alias: row.values["sku"] || null,
+          sku: row.values["sku"] || null,
+          alias: row.values["alias"] || row.values["sku"] || null,
+          brand: row.values["brand"] || null,
+          barcode: row.values["barcode"] || null,
+          description: row.values["description"] || null,
+          itemType: isServiceRow ? ("service" as const) : ("stock" as const),
           stockGroupId: group?.id ?? null,
+          stockCategoryId: category?.id ?? null,
           unitId: unit.id,
+          unitConversions,
           hsnSac: row.values["hsnSac"] || null,
           gstRate: row.values["gstRate"] || "0.00",
-          openingQuantity: row.values["openingQty"] || "0.0000",
+          cessRate: row.values["cessRate"] || "0.00",
+          reorderLevel: row.values["reorderMin"] || null,
+          minStockLevel: row.values["reorderMin"] || null,
+          maxStockLevel: row.values["reorderMax"] || null,
+          mrp: row.values["mrp"] || null,
+          openingQuantity: isServiceRow
+            ? "0.0000"
+            : row.values["openingQty"] || "0.0000",
           openingRate: row.values["openingRate"] || "0.00",
           buyingPrice: row.values["openingRate"] || "0.00",
           sellingPrice: row.values["sellingPrice"] || "0.00",
@@ -1394,6 +1503,9 @@ export async function commitUniversalImportAction(input: {
           });
           createdItemIds.push(createdItem.id);
           itemByName.set(createdItem.name.trim().toLowerCase(), createdItem);
+          if (createdItem.sku) {
+            itemBySku.set(createdItem.sku.trim().toLowerCase(), createdItem);
+          }
           created += 1;
         } catch (err) {
           if (err instanceof DuplicateGuardError) {

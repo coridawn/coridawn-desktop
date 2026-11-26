@@ -649,6 +649,42 @@ export const itemSupplier = pgTable(
   ],
 );
 
+/** Normalized alternate unit conversions per item: 1 alt_unit = factor * base_unit */
+export const itemUnitConversion = pgTable(
+  "item_unit_conversion",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => company.id, { onDelete: "cascade" }),
+    itemId: uuid("item_id")
+      .notNull()
+      .references(() => stockItem.id, { onDelete: "cascade" }),
+    altUnitId: uuid("alt_unit_id")
+      .notNull()
+      .references(() => unit.id, { onDelete: "restrict" }),
+    baseUnitId: uuid("base_unit_id")
+      .notNull()
+      .references(() => unit.id, { onDelete: "restrict" }),
+    factor: numeric("factor", { precision: 18, scale: 6 }).notNull(),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (table) => [
+    index("idx_item_unit_conversion_company_item").on(
+      table.companyId,
+      table.itemId,
+      table.sortOrder,
+    ),
+    unique("uq_item_unit_conversion_company_item_alt").on(
+      table.companyId,
+      table.itemId,
+      table.altUnitId,
+    ),
+  ],
+);
+
 /** Value/rate-slab GST schedule for items priced on MRP or unit rate slabs. */
 export const itemTaxSlab = pgTable(
   "item_tax_slab",

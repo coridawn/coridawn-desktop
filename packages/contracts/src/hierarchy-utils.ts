@@ -1,5 +1,10 @@
 import Decimal from "decimal.js";
-import { MAX_MASTER_HIERARCHY_DEPTH, type ItemTaxSlabInput } from "./masters-hierarchy";
+import {
+  HIERARCHY_PATH_SEPARATOR,
+  MAX_MASTER_HIERARCHY_DEPTH,
+  itemUnitFactorSchema,
+  type ItemTaxSlabInput,
+} from "./masters-hierarchy";
 
 export interface HierarchyNodeInput {
   id: string;
@@ -47,11 +52,12 @@ export function assertNoHierarchyCycleAndDepth<T extends HierarchyNodeInput>(
       };
       maxSubtreeDepth = measureDown(targetId, 1, new Set());
     }
-    if (maxSubtreeDepth > maxDepth) {
-      throw new Error(
-        `Hierarchy depth cannot exceed ${maxDepth} levels.`,
-      );
-    }
+  if (
+    Number.isFinite(maxDepth) &&
+    maxSubtreeDepth > maxDepth
+  ) {
+    throw new Error(`Hierarchy depth cannot exceed ${maxDepth} levels.`);
+  }
     return {
       depth: 1,
       hierarchyPath: targetId ?? "",
@@ -85,7 +91,7 @@ export function assertNoHierarchyCycleAndDepth<T extends HierarchyNodeInput>(
   }
 
   const depth = chain.length + 1;
-  if (depth > maxDepth) {
+  if (Number.isFinite(maxDepth) && depth > maxDepth) {
     throw new Error(
       `Hierarchy depth (${depth}) exceeds the maximum allowed ${maxDepth} levels.`,
     );
@@ -110,7 +116,7 @@ export function assertNoHierarchyCycleAndDepth<T extends HierarchyNodeInput>(
       return maxOffset;
     };
     const subtreeOffset = measureSubtreeHeight(targetId, 0, new Set());
-    if (depth + subtreeOffset > maxDepth) {
+    if (Number.isFinite(maxDepth) && depth + subtreeOffset > maxDepth) {
       throw new Error(
         `Moving this node would push a child sub-branch to depth ${depth + subtreeOffset} (max ${maxDepth} levels).`,
       );
@@ -381,4 +387,177 @@ export function resolveRateSlabForUnitPrice<T extends ItemTaxSlabInput>(
     }
   }
   return sorted[sorted.length - 1] ?? null;
+}
+
+/**
+ * Builds deterministic human-readable hierarchy paths (e.g. `Electronics > Cables > Copper`)
+ * for all nodes in a master tree using `separator` (`" > "` by default).
+ */
+export function buildFullPathMap<T extends HierarchyNodeInput>(
+  nodes: readonly T[],
+  separator = HIERARCHY_PATH_SEPARATOR,
+): Map<string, string> {
+  const byId = new Map(nodes.map((n) => [n.id, n]));
+  const result = new Map<string, string>();
+
+  for (const node of nodes) {
+    const segments: string[] = [];
+    const seen = new Set<string>();
+    let cur: T | undefined = node;
+    while (cur && !seen.has(cur.id)) {
+      seen.add(cur.id);
+      segments.unshift(cur.name.trim());
+      cur = cur.parentId ? byId.get(cur.parentId) : undefined;
+    }
+    result.set(node.id, segments.join(separator));
+  }
+
+  return result;
+}
+
+/**
+ * Computes the human-readable full path for a single node (e.g. `Primary > Electricals > Wires`).
+ */
+export function buildFullHierarchyPath<T extends HierarchyNodeInput>(
+  nodes: readonly T[],
+  targetId: string,
+  separator = HIERARCHY_PATH_SEPARATOR,
+): string {
+  const map = buildFullPathMap(nodes, separator);
+  return map.get(targetId) ?? "";
+}
+
+/**
+ * Splits a user-entered or spreadsheet hierarchy path into ordered segment names.
+ */
+export function parseHierarchyPathSegments(
+  rawPath: string | null | undefined,
+  separator = HIERARCHY_PATH_SEPARATOR,
+): string[] {
+  if (!rawPath) return [];
+  return rawPath
+    .split(separator.trim())
+    .map((s) => s.trim())
+    .filter((s) => s.length > 0);
+}
+
+export interface ItemUnitConversionCandidate {
+  altUnitId: string;
+  baseUnitId?: string | null;
+  factor: string;
+  sortOrder?: number;
+}
+
+/**
+ * Validates normalized item alternate-unit conversions:
+ * - Explicit semantics: `1 alt_unit = factor × base_unit`
+ * - `factor > 0` with at most 6 decimal places
+ * - No self-conversion (`altUnitId !== baseUnitId`)
+ * - No duplicate `altUnitId` rows on the same item
+ * - No circular conversion chains
+ */
+export function validateItemUnitConversions(
+  itemBaseUnitId: string | null | undefined,
+  candidates: readonly ItemUnitConversionCandidate[],
+): Array<{ altUnitId: string; baseUnitId: string; factor: string; sortOrder: number }> {
+  if (candidates.length === 0) return [];
+  if (!itemBaseUnitId) {
+    throw new Error(
+      "Select a Base Unit on the item before defining alternate unit conversions.",
+    );
+  }
+
+  const seenAltIds = new Set<string>();
+  const edges = new Map<string, string>();
+  const normalized: Array<{
+    altUnitId: string;
+    baseUnitId: string;
+    factor: string;
+    sortOrder: number;
+  }> = [];
+
+  for (let idx = 0; idx < candidates.length; idx += 1) {
+    const row = candidates[idx]!;
+    const altId = row.altUnitId?.trim();
+    const rowBaseId = (row.baseUnitId?.trim() || itemBaseUnitId).trim();
+    if (!altId) {
+      throw new Error("Choose an alternate unit for each conversion row.");
+    }
+    if (altId === itemBaseUnitId || altId === rowBaseId) {
+      throw new Error(
+        "Alternate unit cannot be the same as the item's base unit.",
+      );
+    }
+    if (seenAltIds.has(altId)) {
+      throw new Error(
+        "Each alternate unit can appear only once per item conversion list.",
+      );
+    }
+    seenAltIds.add(altId);
+
+    const parsedFactor = itemUnitFactorSchema.safeParse(String(row.factor ?? "").trim());
+    if (!parsedFactor.success) {
+      throw new Error(
+        parsedFactor.error.issues[0]?.message ??
+          "Conversion factor must be greater than 0 with up to 6 decimal places.",
+      );
+    }
+    const factorDec = new Decimal(parsedFactor.data);
+    if (!factorDec.isFinite() || factorDec.lte(0) || factorDec.decimalPlaces() > 6) {
+      throw new Error(
+        "Conversion factor must be greater than 0 with up to 6 decimal places.",
+      );
+    }
+
+    // Cycle check in unit conversion edges (in case chained baseUnitIds are passed)
+    edges.set(altId, rowBaseId);
+    const chain = new Set<string>([altId]);
+    let walk: string | undefined = rowBaseId;
+    while (walk) {
+      if (chain.has(walk)) {
+        throw new Error(
+          "Circular unit conversion detected between alternate and base units.",
+        );
+      }
+      chain.add(walk);
+      walk = edges.get(walk);
+    }
+
+    normalized.push({
+      altUnitId: altId,
+      baseUnitId: rowBaseId,
+      factor: factorDec.toFixed(6),
+      sortOrder: row.sortOrder ?? idx,
+    });
+  }
+
+  return normalized;
+}
+
+/** Converts an alternate-unit quantity into base-unit quantity (`qty * factor`, `1 alt = factor × base`). */
+export function convertAltToBaseQty(
+  altQty: string | number,
+  factor: string | number,
+  precision = 6,
+): string {
+  const q = new Decimal(altQty || "0");
+  const f = new Decimal(factor || "0");
+  if (!f.isFinite() || f.lte(0)) {
+    throw new Error("Conversion factor must be > 0.");
+  }
+  return q.times(f).toFixed(precision);
+}
+
+/** Converts a base-unit quantity into alternate-unit quantity (`qty / factor`, `1 alt = factor × base`). */
+export function convertBaseToAltQty(
+  baseQty: string | number,
+  factor: string | number,
+  precision = 6,
+): string {
+  const q = new Decimal(baseQty || "0");
+  const f = new Decimal(factor || "0");
+  if (!f.isFinite() || f.lte(0)) {
+    throw new Error("Conversion factor must be > 0.");
+  }
+  return q.div(f).toFixed(precision);
 }

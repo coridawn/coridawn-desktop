@@ -81,3 +81,22 @@ The previous gamification attempt (`feat/gamification` in `D:\wt-gamify`) is arc
   - Provides bucket filter chips, `"Show only rows needing attention"` toggle, keyboard-friendly inline editing (`Enter` commits & re-validates, `Tab` moves next, `Escape` reverts), per-row/bulk resolution actions (never permitting `create_anyway` on hard blocks), and ExcelJS issues download (`generateImportErrorReportXlsx`).
 - **Idempotent Authoritative Commit & Undo:**
   - `commitUniversalImportAction` hashes `importJobId` into `import_job.source_hash` so duplicate submits return an idempotent replay, re-enforces M1 hard blocks server-side via `enforceDuplicatesInTx`, records soft-ack overrides to `duplicate_override_log`, and preserves existing `rollbackImportJobAction` undo metadata.
+
+---
+
+## 6. M3 Stock Master Structure, Kernel Guardrail & Dynamic Excel Workbooks
+
+- **Schema & Alternate-Unit Model (`202611262100_workhub_m3-item-unit-conversions.sql`):**
+  - Added normalized `item_unit_conversion(id, company_id, item_id, alt_unit_id, base_unit_id, factor, sort_order)` with `ENABLE + FORCE ROW LEVEL SECURITY`, `GRANT SELECT, INSERT, UPDATE, DELETE TO "app"`, `CHECK (factor > 0)` with `numeric(18,6)` precision, `CHECK (alt_unit_id <> base_unit_id)`, and `UNIQUE (company_id, item_id, alt_unit_id)`.
+  - Explicit direction: `1 alt_unit = factor × base_unit` (up to 6 decimals), validated by pure `validateItemUnitConversions` alongside `convertAltToBaseQty` / `convertBaseToAltQty` (`decimal.js`, zero floats).
+- **Hierarchy Refinement (`packages/contracts` + `packages/services/src/stock/masters.ts`):**
+  - Lifted default `MAX_MASTER_HIERARCHY_DEPTH` to unlimited depth while preserving optional explicit max-depth checks and self/ancestor/descendant cycle detection.
+  - Added shared `buildFullPathMap` / `buildFullHierarchyPath` / `parseHierarchyPathSegments` using `" > "` separator (`fullPath` exposed on `StockGroupRow`, `StockCategoryRow`, and `GodownRow`), with audited parent moves in `audit_log`.
+- **Kernel Guardrail Verification (No Kernel/Valuation Edits):**
+  - Audited `packages/kernel/src/**`, `packages/services/src/stock/postings.ts`, `packages/services/src/stock/valuation.ts`, and `packages/db/src/schema/inventory.ts`.
+  - Finding: `voucher_stock_line`, `stock_movement`, `stock/postings.ts`, and `stock/valuation.ts` store and value stock strictly in base `quantity` / `unit_symbol` without alternate-unit conversion columns or line-level conversion arithmetic (`convertAltQtyToPrimary` exists only as a pure math helper in `packages/contracts/src/hierarchy-utils.ts`).
+  - Decision: M3 delivers `item_unit_conversion` storage, validation, UI, and Excel round-trip cleanly without altering accounting or inventory valuation kernel semantics; voucher line alternate-unit conversion remains an explicit future step pending founder sign-off.
+- **M3 Measurements & Legacy Gate Alignment:**
+  - `@indisoftpro/importers` ExcelJS dynamic workbook benchmark: cold Basic ~`1.20s`, cold Advanced ~`1.05s`, cacheHit verified, full export->edit->verify->map round-trip ~`3.72s`.
+  - M3 Next.js client chunk baseline (`apps/app/.next/static/chunks`): `177` JS chunks, `2362.9 KB` total gzipped.
+  - Resolved 5 pre-M3 legacy/M1 suite interactions cleanly without weakening M1 duplicate guards: updated 3 legacy unit test setups (`master-delete-guards`, `stock-tenancy`, `stock-valuation`) that duplicated seeded `"Numbers"`/`"Box"` units, added `normalizePartyLegalNameKey` for corporate legal-suffix deduplication (`Pvt. Ltd.` vs `Limited`), updated `charges-tdstcs-landed-cost.test.ts:140` per M1 `& -> " and "` rule, and added deterministic `ORDER BY` in `golden-tax.test.ts:56`.

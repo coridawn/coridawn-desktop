@@ -2,13 +2,14 @@ import {
   normalizeCompactKey,
   normalizeIdentifierKey,
   normalizeMasterNameKey,
+  normalizePartyLegalNameKey,
 } from "./normalize";
 import type { DuplicateCandidate, DuplicateEntityType } from "./types";
 
 export interface DuplicateKeyRule {
   field: keyof Omit<DuplicateCandidate, "parentId">;
   label: string;
-  normalizer: "master_name" | "compact_name" | "identifier";
+  normalizer: "master_name" | "party_name" | "compact_name" | "identifier";
 }
 
 export interface DuplicatePolicyConfig {
@@ -28,6 +29,7 @@ export function normalizeByMode(
   if (!val) return "";
   if (mode === "identifier") return normalizeIdentifierKey(val);
   if (mode === "compact_name") return normalizeCompactKey(val);
+  if (mode === "party_name") return normalizePartyLegalNameKey(val);
   return normalizeMasterNameKey(val);
 }
 
@@ -113,7 +115,7 @@ export const DUPLICATE_POLICY_REGISTRY: Record<
   party: {
     entity: "party",
     scope: "company",
-    hardKeys: [{ field: "name", label: "Party name", normalizer: "master_name" }],
+    hardKeys: [{ field: "name", label: "Party name", normalizer: "party_name" }],
     // Multi-branch Indian businesses legitimately share GSTIN (branch/vertical ledgers) & PAN
     softKeys: [
       { field: "gstin", label: "GSTIN", normalizer: "identifier" },

@@ -111,13 +111,16 @@ beforeAll(async () => {
     await seedCompanyMasters({ tx, companyId });
   });
 
-  unitId = (
-    await masters.createUnit(scope, {
-      name: "Numbers",
-      symbol: "Nos",
-      isSimple: true,
-    })
-  ).id;
+  const seededUnits = await masters.listUnits(scope);
+  unitId =
+    seededUnits.find((u) => u.symbol === "Nos" || u.name === "Numbers")?.id ??
+    (
+      await masters.createUnit(scope, {
+        name: "Numbers",
+        symbol: "Nos",
+        isSimple: true,
+      })
+    ).id;
   mainId = (await masters.createGodown(scope, { name: "Main Godown" })).id;
   depotId = (await masters.createGodown(scope, { name: "Depot Godown" })).id;
 

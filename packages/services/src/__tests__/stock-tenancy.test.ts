@@ -83,7 +83,8 @@ beforeAll(async () => {
   };
 
   const theirUnit = await masters.createUnit(theirs, {
-    name: "Nos",
+    name: "Crate",
+    symbol: "CRT",
     isSimple: true,
   });
   const theirItem = await masters.createItem(theirs, {

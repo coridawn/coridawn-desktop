@@ -16,6 +16,7 @@ import {
   type ItemSupplierRow,
   type ItemTaxSlabInput,
   type ItemTaxSlabRow,
+  type ItemUnitConversionRow,
   type ItemVariantRow,
   type Money,
   type Quantity,
@@ -24,8 +25,11 @@ import {
 } from "@indisoftpro/contracts";
 import {
   assertNoHierarchyCycleAndDepth,
+  buildFullPathMap,
   buildHierarchyTree,
   validateCompoundUnitGraph,
+  validateItemUnitConversions,
+  type ItemUnitConversionCandidate,
 } from "./hierarchy";
 import {
   postOpeningStock,
@@ -133,6 +137,7 @@ export type StockItemRow = {
   variants?: ItemVariantRow[];
   bomComponents?: ItemBomLineRow[];
   suppliers?: ItemSupplierRow[];
+  unitConversions?: ItemUnitConversionRow[];
   /** How many stock rows or movements already reference this item. */
   usageCount: number;
 };
@@ -160,6 +165,7 @@ export type GodownRow = {
   parentId: string | null;
   parentName: string | null;
   hierarchyPath: string;
+  fullPath?: string;
   depth: number;
   alias: string | null;
   isDefault: boolean;
@@ -190,6 +196,7 @@ export type StockGroupRow = {
   parentId: string | null;
   parentName: string | null;
   hierarchyPath: string;
+  fullPath?: string;
   depth: number;
   alias: string | null;
   isPrimary: boolean;
@@ -210,6 +217,7 @@ export type StockCategoryRow = {
   parentId: string | null;
   parentName: string | null;
   hierarchyPath: string;
+  fullPath?: string;
   depth: number;
   description: string | null;
   alias: string | null;
@@ -303,6 +311,7 @@ export type ItemInput = {
   variants?: ItemVariantRow[];
   bomComponents?: ItemBomLineRow[];
   suppliers?: ItemSupplierRow[];
+  unitConversions?: ItemUnitConversionCandidate[];
   acknowledgeSimilar?: boolean;
   acknowledgedMatchIds?: string[];
   enforceSoftAck?: boolean;
@@ -747,6 +756,20 @@ export interface StockMasters {
     stockItemId: string,
   ): Promise<{ blocked: true; reason: string } | { blocked: false }>;
 
+  listItemUnitConversions(
+    scope: ReportScope,
+    stockItemId: string,
+  ): Promise<ItemUnitConversionRow[]>;
+  listAllItemUnitConversions(
+    scope: ReportScope,
+  ): Promise<ItemUnitConversionRow[]>;
+  replaceItemUnitConversions(
+    scope: ReportScope,
+    stockItemId: string,
+    baseUnitId: string | null,
+    conversions: readonly ItemUnitConversionCandidate[],
+  ): Promise<ItemUnitConversionRow[]>;
+
   listUnits(scope: ReportScope): Promise<UnitRow[]>;
   createUnit(
     scope: ReportScope,
@@ -998,6 +1021,98 @@ function mapUnit(row: UnitSqlRow): UnitRow {
 }
 
 export function createStockMasters(): StockMasters {
+  async function readItemUnitConversionsInTx(
+    tx: Tx,
+    companyId: string,
+    stockItemId?: string,
+  ): Promise<ItemUnitConversionRow[]> {
+    const itemFilter = stockItemId
+      ? sql`AND iuc.item_id = ${stockItemId}::uuid`
+      : sql``;
+    const rows = await tx.execute<{
+      id: string;
+      item_id: string;
+      alt_unit_id: string;
+      alt_unit_name: string;
+      alt_unit_symbol: string | null;
+      base_unit_id: string;
+      base_unit_name: string;
+      base_unit_symbol: string | null;
+      factor: string;
+      sort_order: number;
+    }>(sql`
+      SELECT iuc.id::text, iuc.item_id::text,
+             iuc.alt_unit_id::text, au.name AS alt_unit_name, au.symbol AS alt_unit_symbol,
+             iuc.base_unit_id::text, bu.name AS base_unit_name, bu.symbol AS base_unit_symbol,
+             iuc.factor::text, iuc.sort_order
+      FROM item_unit_conversion iuc
+      JOIN unit au ON au.id = iuc.alt_unit_id AND au.company_id = iuc.company_id
+      JOIN unit bu ON bu.id = iuc.base_unit_id AND bu.company_id = iuc.company_id
+      WHERE iuc.company_id = ${companyId}::uuid
+        ${itemFilter}
+      ORDER BY iuc.sort_order ASC, au.name ASC
+    `);
+    return rows.map((r) => ({
+      id: r.id,
+      itemId: r.item_id,
+      altUnitId: r.alt_unit_id,
+      altUnitName: r.alt_unit_name,
+      altUnitSymbol: r.alt_unit_symbol,
+      baseUnitId: r.base_unit_id,
+      baseUnitName: r.base_unit_name,
+      baseUnitSymbol: r.base_unit_symbol,
+      factor: r.factor,
+      sortOrder: Number(r.sort_order ?? 0),
+    }));
+  }
+
+  async function syncItemUnitConversionsInTx(
+    tx: Tx,
+    scope: ReportScope,
+    stockItemId: string,
+    baseUnitId: string | null | undefined,
+    conversions: readonly ItemUnitConversionCandidate[],
+  ): Promise<ItemUnitConversionRow[]> {
+    await tx.execute(sql`
+      DELETE FROM item_unit_conversion
+      WHERE company_id = ${scope.companyId}::uuid
+        AND item_id = ${stockItemId}::uuid
+    `);
+    const normalized = validateItemUnitConversions(baseUnitId, conversions);
+    if (normalized.length === 0) return [];
+
+    const unitIds = Array.from(
+      new Set(normalized.flatMap((c) => [c.altUnitId, c.baseUnitId])),
+    );
+    const validUnits = await tx.execute<{ id: string }>(sql`
+      SELECT id::text FROM unit
+      WHERE company_id = ${scope.companyId}::uuid
+        AND id IN (${sql.join(
+          unitIds.map((u) => sql`${u}::uuid`),
+          sql`, `,
+        )})
+    `);
+    const validSet = new Set(validUnits.map((u) => u.id));
+    for (const row of normalized) {
+      if (!validSet.has(row.altUnitId) || !validSet.has(row.baseUnitId)) {
+        throw new Error("Referenced alternate or base unit does not exist in this company.");
+      }
+    }
+
+    for (const row of normalized) {
+      await tx.execute(sql`
+        INSERT INTO item_unit_conversion (
+          company_id, item_id, alt_unit_id, base_unit_id, factor, sort_order
+        ) VALUES (
+          ${scope.companyId}::uuid, ${stockItemId}::uuid,
+          ${row.altUnitId}::uuid, ${row.baseUnitId}::uuid,
+          ${row.factor}::numeric, ${row.sortOrder}
+        )
+      `);
+    }
+    return readItemUnitConversionsInTx(tx, scope.companyId, stockItemId);
+  }
+
   async function readItem(
     tx: Tx,
     companyId: string,
@@ -1010,8 +1125,8 @@ export function createStockMasters(): StockMasters {
     if (!rows[0]) return null;
     const base = mapItem(rows[0]);
 
-    // Load child tables: variants, BOM lines, suppliers, tax slabs
-    const [variants, bomLines, suppliers, taxSlabs] = await Promise.all([
+    // Load child tables: variants, BOM lines, suppliers, tax slabs, unit conversions
+    const [variants, bomLines, suppliers, taxSlabs, unitConversions] = await Promise.all([
       tx.execute<{
         id: string;
         title: string;
@@ -1075,6 +1190,7 @@ export function createStockMasters(): StockMasters {
         WHERE company_id = ${companyId}::uuid AND stock_item_id = ${stockItemId}::uuid
         ORDER BY min_rate_paise ASC
       `),
+      readItemUnitConversionsInTx(tx, companyId, stockItemId),
     ]);
 
     base.variants = variants.map((v) => ({
@@ -1121,6 +1237,8 @@ export function createStockMasters(): StockMasters {
       cessRate: ts.cess_rate,
       effectiveFrom: ts.effective_from,
     }));
+
+    base.unitConversions = unitConversions;
 
     return base;
   }
@@ -1358,6 +1476,16 @@ export function createStockMasters(): StockMasters {
           )
         `);
       }
+    }
+
+    if (input.unitConversions && input.unitConversions.length > 0) {
+      await syncItemUnitConversionsInTx(
+        tx,
+        scope,
+        id,
+        input.unitId ?? null,
+        input.unitConversions,
+      );
     }
 
     await writeAudit(tx, scope, {
@@ -2099,6 +2227,16 @@ export function createStockMasters(): StockMasters {
             }
           }
 
+          if (input.unitConversions !== undefined) {
+            await syncItemUnitConversionsInTx(
+              tx,
+              scope,
+              stockItemId,
+              input.unitId !== undefined ? input.unitId : current.unitId,
+              input.unitConversions,
+            );
+          }
+
           await writeAudit(tx, scope, {
             action: "update",
             entityType: "stock_item",
@@ -2360,6 +2498,57 @@ export function createStockMasters(): StockMasters {
             changes: { before: { name: lockedItem.name } },
           });
           return { blocked: false };
+        },
+      );
+    },
+
+    async listItemUnitConversions(scope, stockItemId) {
+      return withTenantTx(pgClient, scope.companyId, scope.userId, (tx) =>
+        readItemUnitConversionsInTx(tx, scope.companyId, stockItemId),
+      );
+    },
+
+    async listAllItemUnitConversions(scope) {
+      return withTenantTx(pgClient, scope.companyId, scope.userId, (tx) =>
+        readItemUnitConversionsInTx(tx, scope.companyId),
+      );
+    },
+
+    async replaceItemUnitConversions(scope, stockItemId, baseUnitId, conversions) {
+      return withTenantTx(
+        pgClient,
+        scope.companyId,
+        scope.userId,
+        async (tx) => {
+          const [locked] = await tx.execute<{ id: string; unit_id: string | null }>(sql`
+            SELECT id::text, unit_id::text
+            FROM stock_item
+            WHERE company_id = ${scope.companyId}::uuid
+              AND id = ${stockItemId}::uuid
+            FOR UPDATE
+          `);
+          if (!locked) throw new Error("Stock item not found.");
+          const effectiveBase = baseUnitId ?? locked.unit_id;
+          const rows = await syncItemUnitConversionsInTx(
+            tx,
+            scope,
+            stockItemId,
+            effectiveBase,
+            conversions,
+          );
+          await writeAudit(tx, scope, {
+            action: "update",
+            entityType: "item_unit_conversion",
+            entityId: stockItemId,
+            changes: {
+              after: rows.map((r) => ({
+                altUnitId: r.altUnitId,
+                baseUnitId: r.baseUnitId,
+                factor: r.factor,
+              })),
+            },
+          });
+          return rows;
         },
       );
     },
@@ -2715,40 +2904,49 @@ export function createStockMasters(): StockMasters {
     },
 
     async listGodowns(scope) {
-      return withTenantTx(pgClient, scope.companyId, scope.userId, (tx) =>
-        tx.execute<GodownRow>(sql`
-          SELECT g.id, g.name, g.code,
-                 g.parent_id::text AS "parentId",
-                 COALESCE(pg.name, g.parent_name) AS "parentName",
-                 g.hierarchy_path AS "hierarchyPath",
-                 COALESCE(g.depth, 1) AS depth,
-                 g.alias,
-                 COALESCE(g.is_default, false) AS "isDefault",
-                 COALESCE(g.is_primary, false) AS "isPrimary",
-                 COALESCE(g.godown_type, 'standard') AS "godownType",
-                 COALESCE(g.allow_direct_stock, true) AS "allowDirectStock",
-                 COALESCE(g.include_in_stock_reports, true) AS "includeInStockReports",
-                 COALESCE(g.include_in_available_stock, true) AS "includeInAvailableStock",
-                 COALESCE(g.rollup_to_parent_reports, true) AS "rollupToParentReports",
-                 g.branch_gstin_id::text AS "branchGstinId",
-                 g.branch_gstin AS "branchGstin",
-                 g.address, g.city, g.state_code AS "stateCode", g.pincode,
-                 g.manager_name AS "managerName", g.contact_phone AS "contactPhone",
-                 COALESCE(g.is_active, true) AS "isActive",
-                 g.default_cost_centre_id::text AS "defaultCostCentreId",
-                 g.default_profit_centre_id::text AS "defaultProfitCentreId",
-                 (SELECT COUNT(*) FROM stock_movement m
-                   WHERE m.company_id = g.company_id AND m.godown_id = g.id)::int
-                 AS "usageCount",
-                 (SELECT COUNT(*) FROM godown ch
-                   WHERE ch.company_id = g.company_id AND ch.parent_id = g.id)::int
-                 AS "childCount"
-          FROM godown g
-            LEFT JOIN godown pg ON pg.id = g.parent_id AND pg.company_id = g.company_id
-          WHERE g.company_id = ${scope.companyId}::uuid
-          ORDER BY COALESCE(g.depth, 1) ASC, g.name ASC
-        `),
+      const rows = await withTenantTx(
+        pgClient,
+        scope.companyId,
+        scope.userId,
+        (tx) =>
+          tx.execute<GodownRow>(sql`
+            SELECT g.id, g.name, g.code,
+                   g.parent_id::text AS "parentId",
+                   COALESCE(pg.name, g.parent_name) AS "parentName",
+                   g.hierarchy_path AS "hierarchyPath",
+                   COALESCE(g.depth, 1) AS depth,
+                   g.alias,
+                   COALESCE(g.is_default, false) AS "isDefault",
+                   COALESCE(g.is_primary, false) AS "isPrimary",
+                   COALESCE(g.godown_type, 'standard') AS "godownType",
+                   COALESCE(g.allow_direct_stock, true) AS "allowDirectStock",
+                   COALESCE(g.include_in_stock_reports, true) AS "includeInStockReports",
+                   COALESCE(g.include_in_available_stock, true) AS "includeInAvailableStock",
+                   COALESCE(g.rollup_to_parent_reports, true) AS "rollupToParentReports",
+                   g.branch_gstin_id::text AS "branchGstinId",
+                   g.branch_gstin AS "branchGstin",
+                   g.address, g.city, g.state_code AS "stateCode", g.pincode,
+                   g.manager_name AS "managerName", g.contact_phone AS "contactPhone",
+                   COALESCE(g.is_active, true) AS "isActive",
+                   g.default_cost_centre_id::text AS "defaultCostCentreId",
+                   g.default_profit_centre_id::text AS "defaultProfitCentreId",
+                   (SELECT COUNT(*) FROM stock_movement m
+                     WHERE m.company_id = g.company_id AND m.godown_id = g.id)::int
+                   AS "usageCount",
+                   (SELECT COUNT(*) FROM godown ch
+                     WHERE ch.company_id = g.company_id AND ch.parent_id = g.id)::int
+                   AS "childCount"
+            FROM godown g
+              LEFT JOIN godown pg ON pg.id = g.parent_id AND pg.company_id = g.company_id
+            WHERE g.company_id = ${scope.companyId}::uuid
+            ORDER BY COALESCE(g.depth, 1) ASC, g.name ASC
+          `),
       );
+      const pathMap = buildFullPathMap(rows);
+      return rows.map((r) => ({
+        ...r,
+        fullPath: pathMap.get(r.id) ?? r.name,
+      }));
     },
 
     async createGodown(scope, input) {
@@ -3177,7 +3375,17 @@ export function createStockMasters(): StockMasters {
             action: "update",
             entityType: "godown",
             entityId: godownId,
-            changes: { after: input },
+            changes: {
+              after: input,
+              ...(locked.parentId !== (nextParentId ?? null)
+                ? {
+                    parentMoved: {
+                      fromParentId: locked.parentId,
+                      toParentId: nextParentId ?? null,
+                    },
+                  }
+                : {}),
+            },
           });
           return one(updated, "Godown");
         },
@@ -3262,30 +3470,39 @@ export function createStockMasters(): StockMasters {
     },
 
     async listStockGroups(scope) {
-      return withTenantTx(pgClient, scope.companyId, scope.userId, (tx) =>
-        tx.execute<StockGroupRow>(sql`
-          SELECT gr.id, gr.name, gr.parent_id AS "parentId",
-                 gr.parent_name AS "parentName",
-                 gr.hierarchy_path AS "hierarchyPath",
-                 COALESCE(gr.depth, 1) AS depth,
-                 gr.alias,
-                 gr.is_primary AS "isPrimary",
-                 COALESCE(gr.should_quantities_be_added, true) AS "shouldQuantitiesBeAdded",
-                 gr.default_hsn_sac AS "defaultHsnSac",
-                 gr.default_gst_taxability AS "defaultGstTaxability",
-                 gr.default_gst_rate::text AS "defaultGstRate",
-                 gr.default_valuation_method AS "defaultValuationMethod",
-                 COALESCE(gr.is_active, true) AS "isActive",
-                 gr.default_cost_centre_id::text AS "defaultCostCentreId",
-                 gr.default_profit_centre_id::text AS "defaultProfitCentreId",
-                 (SELECT COUNT(*) FROM stock_item i
-                   WHERE i.company_id = gr.company_id
-                     AND i.stock_group_id = gr.id)::int AS "itemCount"
-          FROM stock_group gr
-          WHERE gr.company_id = ${scope.companyId}::uuid
-          ORDER BY COALESCE(gr.depth, 1) ASC, gr.parent_name NULLS FIRST, gr.name ASC
-        `),
+      const rows = await withTenantTx(
+        pgClient,
+        scope.companyId,
+        scope.userId,
+        (tx) =>
+          tx.execute<StockGroupRow>(sql`
+            SELECT gr.id, gr.name, gr.parent_id AS "parentId",
+                   gr.parent_name AS "parentName",
+                   gr.hierarchy_path AS "hierarchyPath",
+                   COALESCE(gr.depth, 1) AS depth,
+                   gr.alias,
+                   gr.is_primary AS "isPrimary",
+                   COALESCE(gr.should_quantities_be_added, true) AS "shouldQuantitiesBeAdded",
+                   gr.default_hsn_sac AS "defaultHsnSac",
+                   gr.default_gst_taxability AS "defaultGstTaxability",
+                   gr.default_gst_rate::text AS "defaultGstRate",
+                   gr.default_valuation_method AS "defaultValuationMethod",
+                   COALESCE(gr.is_active, true) AS "isActive",
+                   gr.default_cost_centre_id::text AS "defaultCostCentreId",
+                   gr.default_profit_centre_id::text AS "defaultProfitCentreId",
+                   (SELECT COUNT(*) FROM stock_item i
+                     WHERE i.company_id = gr.company_id
+                       AND i.stock_group_id = gr.id)::int AS "itemCount"
+            FROM stock_group gr
+            WHERE gr.company_id = ${scope.companyId}::uuid
+            ORDER BY COALESCE(gr.depth, 1) ASC, gr.parent_name NULLS FIRST, gr.name ASC
+          `),
       );
+      const pathMap = buildFullPathMap(rows);
+      return rows.map((r) => ({
+        ...r,
+        fullPath: pathMap.get(r.id) ?? r.name,
+      }));
     },
 
     async createStockGroup(scope, input) {
@@ -3552,7 +3769,17 @@ export function createStockMasters(): StockMasters {
             action: "update",
             entityType: "stock_group",
             entityId: groupId,
-            changes: { after: input },
+            changes: {
+              after: input,
+              ...(locked.parentId !== (nextParentId ?? null)
+                ? {
+                    parentMoved: {
+                      fromParentId: locked.parentId,
+                      toParentId: nextParentId ?? null,
+                    },
+                  }
+                : {}),
+            },
           });
           return one(updated, "Stock group");
         },
@@ -3618,25 +3845,34 @@ export function createStockMasters(): StockMasters {
     },
 
     async listStockCategories(scope) {
-      return withTenantTx(pgClient, scope.companyId, scope.userId, (tx) =>
-        tx.execute<StockCategoryRow>(sql`
-          SELECT sc.id, sc.name,
-                 sc.parent_id::text AS "parentId",
-                 COALESCE(psc.name, sc.parent_name) AS "parentName",
-                 sc.hierarchy_path AS "hierarchyPath",
-                 COALESCE(sc.depth, 1) AS depth,
-                 sc.description,
-                 sc.alias,
-                 COALESCE(sc.is_active, true) AS "isActive",
-                 (SELECT COUNT(*) FROM stock_item i
-                   WHERE i.company_id = sc.company_id
-                     AND i.stock_category_id = sc.id)::int AS "itemCount"
-          FROM stock_category sc
-            LEFT JOIN stock_category psc ON psc.id = sc.parent_id AND psc.company_id = sc.company_id
-          WHERE sc.company_id = ${scope.companyId}::uuid
-          ORDER BY COALESCE(sc.depth, 1) ASC, sc.name ASC
-        `),
+      const rows = await withTenantTx(
+        pgClient,
+        scope.companyId,
+        scope.userId,
+        (tx) =>
+          tx.execute<StockCategoryRow>(sql`
+            SELECT sc.id, sc.name,
+                   sc.parent_id::text AS "parentId",
+                   COALESCE(psc.name, sc.parent_name) AS "parentName",
+                   sc.hierarchy_path AS "hierarchyPath",
+                   COALESCE(sc.depth, 1) AS depth,
+                   sc.description,
+                   sc.alias,
+                   COALESCE(sc.is_active, true) AS "isActive",
+                   (SELECT COUNT(*) FROM stock_item i
+                     WHERE i.company_id = sc.company_id
+                       AND i.stock_category_id = sc.id)::int AS "itemCount"
+            FROM stock_category sc
+              LEFT JOIN stock_category psc ON psc.id = sc.parent_id AND psc.company_id = sc.company_id
+            WHERE sc.company_id = ${scope.companyId}::uuid
+            ORDER BY COALESCE(sc.depth, 1) ASC, sc.name ASC
+          `),
       );
+      const pathMap = buildFullPathMap(rows);
+      return rows.map((r) => ({
+        ...r,
+        fullPath: pathMap.get(r.id) ?? r.name,
+      }));
     },
 
     async createStockCategory(scope, input) {
@@ -3846,7 +4082,17 @@ export function createStockMasters(): StockMasters {
             action: "update",
             entityType: "stock_category",
             entityId: categoryId,
-            changes: { after: input },
+            changes: {
+              after: input,
+              ...(locked.parentId !== (nextParentId ?? null)
+                ? {
+                    parentMoved: {
+                      fromParentId: locked.parentId,
+                      toParentId: nextParentId ?? null,
+                    },
+                  }
+                : {}),
+            },
           });
           return one(updated, "Stock category");
         },

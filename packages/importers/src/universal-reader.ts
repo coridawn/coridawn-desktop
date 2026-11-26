@@ -83,9 +83,15 @@ function stripTemplateBannerAndHintRows(matrix: string[][]): {
   ) {
     dataStartIdx += 1;
   }
+  const rowsAfterHint = matrix.slice(dataStartIdx);
+  const filteredRows =
+    rowsAfterHint.length > 0 &&
+    /^example:/i.test(rowsAfterHint[0]?.[0]?.trim() ?? "")
+      ? rowsAfterHint.slice(1)
+      : rowsAfterHint;
   return {
     headers,
-    rows: matrix.slice(dataStartIdx),
+    rows: filteredRows,
   };
 }
 
@@ -262,8 +268,10 @@ function parseXlsxBuffer(
   const sheets = selectableDefs.map((s) => s.name);
   const preferredDefault =
     selectableDefs.find((s) => s.name.toLowerCase() === "data entry") ??
+    selectableDefs.find((s) => s.name.toLowerCase() === "items") ??
     selectableDefs.find(
       (s) =>
+        s.name.toLowerCase() !== "readme" &&
         s.name.toLowerCase() !== "start here" &&
         s.name.toLowerCase() !== "field guide & rules" &&
         s.name.toLowerCase() !== "reference lists" &&

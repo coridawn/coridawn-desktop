@@ -54,8 +54,8 @@ describe("Wave 1B: Single-Tx FOR UPDATE master delete & archive FK guards", () =
     stockGroupId = sg.id;
 
     const u = await masters.createUnit(scope, {
-      name: "BOX",
-      symbol: "BOX",
+      name: "Carton",
+      symbol: "CTN",
       isSimple: true,
       decimalPlaces: 0,
     });

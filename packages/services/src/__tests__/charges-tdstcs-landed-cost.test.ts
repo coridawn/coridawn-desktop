@@ -137,7 +137,7 @@ describe("Charges, Duplicate Safety, Statutory TDS/TCS, Service Vouchers & Lande
 
     await expect(
       createLedger(scope(), {
-        name: "freight & charges",
+        name: "  freight - charges ",
         groupId: (
           await sql<{ id: string }>`
           SELECT id FROM account_group WHERE company_id = ${companyId}::uuid AND reserved_key = 'direct_expenses' LIMIT 1

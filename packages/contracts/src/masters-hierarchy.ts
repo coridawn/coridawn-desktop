@@ -1,6 +1,8 @@
+import Decimal from "decimal.js";
 import { z } from "zod";
 
-export const MAX_MASTER_HIERARCHY_DEPTH = 6;
+export const HIERARCHY_PATH_SEPARATOR = " > ";
+export const MAX_MASTER_HIERARCHY_DEPTH = Number.POSITIVE_INFINITY;
 
 export const GODOWN_TYPES = [
   "standard",
@@ -192,4 +194,52 @@ export function normalizeUqcCode(raw: string | null | undefined): string | null 
   if (OFFICIAL_GST_UQC_CODE_SET.has(prefix)) return prefix;
   if (/^[A-Z]{3}$/.test(prefix)) return prefix;
   return null;
+}
+
+export const itemUnitFactorSchema = z
+  .string()
+  .trim()
+  .min(1, "Conversion factor is required.")
+  .refine(
+    (val) => {
+      try {
+        const dec = new Decimal(val);
+        return dec.isFinite() && dec.gt(0) && dec.decimalPlaces() <= 6;
+      } catch {
+        return false;
+      }
+    },
+    {
+      message:
+        "Conversion factor must be a positive number > 0 with at most 6 decimal places.",
+    },
+  );
+
+export const itemUnitConversionInputSchema = z
+  .object({
+    altUnitId: z.string().uuid("Select a valid alternate unit."),
+    baseUnitId: z.string().uuid("Select a valid base unit."),
+    factor: itemUnitFactorSchema,
+    sortOrder: z.number().int().min(0).default(0),
+  })
+  .refine((row) => row.altUnitId !== row.baseUnitId, {
+    message: "Alternate unit and base unit cannot be the same unit.",
+    path: ["altUnitId"],
+  });
+
+export type ItemUnitConversionInput = z.infer<
+  typeof itemUnitConversionInputSchema
+>;
+
+export interface ItemUnitConversionRow {
+  id: string;
+  itemId: string;
+  altUnitId: string;
+  altUnitName: string;
+  altUnitSymbol: string | null;
+  baseUnitId: string;
+  baseUnitName: string;
+  baseUnitSymbol: string | null;
+  factor: string;
+  sortOrder: number;
 }

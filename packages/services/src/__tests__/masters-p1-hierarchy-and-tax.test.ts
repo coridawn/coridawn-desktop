@@ -39,8 +39,11 @@ describe("Phase 1 Pure Hierarchy, Unit Math & Tax Slab Engine", () => {
     ).toThrow(/circular/i);
 
     expect(() =>
-      assertNoHierarchyCycleAndDepth(nodes, "n7", "n6"),
+      assertNoHierarchyCycleAndDepth(nodes, "n7", "n6", 6),
     ).toThrow(/maximum.*6/i);
+
+    const deepUnbounded = assertNoHierarchyCycleAndDepth(nodes, "n7", "n6");
+    expect(deepUnbounded.depth).toBe(7);
 
     const ok = assertNoHierarchyCycleAndDepth(nodes, "n7", "n5");
     expect(ok.depth).toBe(6);

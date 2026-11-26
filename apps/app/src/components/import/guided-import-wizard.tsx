@@ -63,6 +63,7 @@ import {
 } from "@indisoftpro/ui/components/ui/icons";
 import {
   commitUniversalImportAction,
+  downloadCatalogWorkbookAction,
   downloadImportErrorReportAction,
   downloadImportIssuesXlsxAction,
   downloadImportTemplateAction,
@@ -303,6 +304,28 @@ export function GuidedImportWizard({
           res.data.csv,
           "text/csv;charset=utf-8",
         );
+        return;
+      }
+
+      if (entityType === "items" || entityType === "goods") {
+        const catRes = await downloadCatalogWorkbookAction({
+          mode: templateDepth,
+          populated: mode === "prefilled",
+        });
+        if (!catRes.ok) {
+          setError(catRes.error);
+          return;
+        }
+        downloadBase64File(
+          catRes.data.filename,
+          catRes.data.base64,
+          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        );
+        toastManager.add({
+          type: "success",
+          title: `${templateDepth === "advanced" ? "Advanced" : "Basic"} dynamic catalog downloaded`,
+          description: `Saved ${catRes.data.filename} with README, Items, Stock Groups, Categories, Units, Godowns & dynamic Lists.`,
+        });
         return;
       }
 

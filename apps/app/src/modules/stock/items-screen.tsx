@@ -25,6 +25,7 @@ import {
   DialogTitle,
 } from "@indisoftpro/ui/components/ui/dialog";
 import {
+  DownloadIcon,
   PlusIcon,
   PackageIcon,
 } from "@indisoftpro/ui/components/ui/icons";
@@ -83,6 +84,8 @@ import {
   setItemActiveAction,
   type MastersBundle,
 } from "@/app/(shell)/items/actions";
+import { downloadCatalogWorkbookAction } from "@/app/(shell)/import/actions";
+import { toastManager } from "@indisoftpro/ui/components/ui/toast";
 import { isServiceItem, isLowStock, isOutOfStock } from "./item-predicates";
 import {
   ColumnManager,
@@ -678,6 +681,43 @@ export function ItemsScreen({
         actions={
           canWrite && (
             <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                variant="secondary"
+                size="md"
+                onClick={async () => {
+                  const res = await downloadCatalogWorkbookAction({
+                    mode: "advanced",
+                    populated: true,
+                  });
+                  if (!res.ok) {
+                    setError(res.error);
+                    return;
+                  }
+                  const bin = atob(res.data.base64);
+                  const arr = new Uint8Array(bin.length);
+                  for (let i = 0; i < bin.length; i += 1) arr[i] = bin.charCodeAt(i);
+                  const blob = new Blob([arr], {
+                    type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                  });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement("a");
+                  a.href = url;
+                  a.download = res.data.filename;
+                  document.body.appendChild(a);
+                  a.click();
+                  a.remove();
+                  URL.revokeObjectURL(url);
+                  toastManager.add({
+                    type: "success",
+                    title: "Catalog exported",
+                    description: `Downloaded ${res.data.filename} (Advanced 33-col workbook).`,
+                  });
+                }}
+              >
+                <DownloadIcon aria-hidden="true" />
+                Export catalog
+              </Button>
               <UniversalImportDialog
                 entityType="items"
                 triggerLabel="Import"

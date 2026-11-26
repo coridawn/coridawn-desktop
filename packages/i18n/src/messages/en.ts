@@ -110,6 +110,23 @@ export const en = {
     emptyBody: "Adjust your filter chips or search query to inspect other rows.",
     errorRetry: "Retry check",
   },
+  catalogWorkbook: {
+    exportCatalog: "Export catalog (.xlsx)",
+    downloadCatalogTemplate: "Download dynamic catalog (.xlsx)",
+    invalidMetaError: "Workbook signature verification failed. Download an official Indisoftpro template.",
+  },
+  formSystem: {
+    unsavedChanges: "Unsaved changes",
+    saving: "Saving…",
+    saved: "All changes saved",
+    discard: "Discard",
+    save: "Save",
+    addRow: "Add row",
+    removeRow: "Remove",
+    searchHierarchy: "Search or select…",
+    clearSelection: "Clear selection",
+    addTagPlaceholder: "Add tag and press Enter…",
+  },
 } as const;
 
 type Widen<T> = {

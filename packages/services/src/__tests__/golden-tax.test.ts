@@ -58,6 +58,13 @@ beforeAll(async () => {
     JOIN account_group g ON g.id = a.account_group_id
     WHERE a.company_id = ${companyId}::uuid
       AND (g.reserved_key = 'sales_accounts' OR lower(a.name) IN ('sales', 'sales account'))
+    ORDER BY
+      CASE
+        WHEN a.name = 'Sales Account' THEN 0
+        WHEN lower(a.name) = 'sales' THEN 1
+        ELSE 2
+      END,
+      a.name ASC
   `;
   salesLedgerId = ledgers[0]!.id;
 

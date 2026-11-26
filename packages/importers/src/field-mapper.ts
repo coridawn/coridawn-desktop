@@ -280,24 +280,40 @@ export const ENTITY_TARGET_FIELDS: Record<
       required: false,
       aliases: [
         "sku",
+        "skuitemcode",
         "itemcode",
         "productcode",
         "code",
         "partno",
         "partnumber",
-        "barcode",
-        "alias",
       ],
     },
     {
+      key: "alias",
+      label: "Alias",
+      required: false,
+      aliases: ["alias", "shortname"],
+    },
+    {
+      key: "brand",
+      label: "Brand",
+      required: false,
+      aliases: ["brand", "make", "manufacturer"],
+    },
+    {
+      key: "barcode",
+      label: "Barcode",
+      required: false,
+      aliases: ["barcode", "ean", "upc", "gtin"],
+    },
+    {
       key: "group",
-      label: "Stock Group / Category",
+      label: "Stock Group",
       required: false,
       aliases: [
         "group",
         "stockgroup",
         "itemgroup",
-        "category",
         "parent",
         "under",
         "productgroup",
@@ -316,6 +332,30 @@ export const ENTITY_TARGET_FIELDS: Record<
         "measure",
         "uqc",
       ],
+    },
+    {
+      key: "altUnit1",
+      label: "Alternate Unit 1",
+      required: false,
+      aliases: ["alternateunit1", "altunit1", "alternateunit"],
+    },
+    {
+      key: "altFactor1",
+      label: "Alt 1 Factor",
+      required: false,
+      aliases: ["alt1factor", "altfactor1", "factor1", "conversionfactor"],
+    },
+    {
+      key: "altUnit2",
+      label: "Alternate Unit 2",
+      required: false,
+      aliases: ["alternateunit2", "altunit2"],
+    },
+    {
+      key: "altFactor2",
+      label: "Alt 2 Factor",
+      required: false,
+      aliases: ["alt2factor", "altfactor2", "factor2"],
     },
     {
       key: "hsnSac",
@@ -399,7 +439,31 @@ export const ENTITY_TARGET_FIELDS: Record<
       key: "category",
       label: "Stock Category",
       required: false,
-      aliases: ["stockcategory", "brand", "grade"],
+      aliases: ["category", "stockcategory", "grade"],
+    },
+    {
+      key: "reorderMin",
+      label: "Reorder Min",
+      required: false,
+      aliases: ["reordermin", "minstocklevel", "minimumlevel", "reorderlevel"],
+    },
+    {
+      key: "reorderMax",
+      label: "Reorder Max",
+      required: false,
+      aliases: ["reordermax", "maxstocklevel", "maximumlevel"],
+    },
+    {
+      key: "batchTracking",
+      label: "Batch Tracking",
+      required: false,
+      aliases: ["batchtracking", "isbatchwise", "trackbatches"],
+    },
+    {
+      key: "expiryTracking",
+      label: "Expiry Tracking",
+      required: false,
+      aliases: ["expirytracking", "trackexpiry"],
     },
     {
       key: "taxability",
@@ -417,7 +481,43 @@ export const ENTITY_TARGET_FIELDS: Record<
       key: "taxInclusive",
       label: "Sales Incl. Tax",
       required: false,
-      aliases: ["salesincltax", "taxinclusive", "inclusiveoftax"],
+      aliases: ["salesincltax", "salesrateincltax", "taxinclusive", "inclusiveoftax"],
+    },
+    {
+      key: "reverseCharge",
+      label: "Reverse Charge (RCM)",
+      required: false,
+      aliases: ["reversechargercm", "reversecharge", "rcm"],
+    },
+    {
+      key: "itcEligibility",
+      label: "ITC Eligibility",
+      required: false,
+      aliases: ["itceligibility", "itc"],
+    },
+    {
+      key: "defaultCostCentre",
+      label: "Default Cost Centre",
+      required: false,
+      aliases: ["defaultcostcentre", "costcentre"],
+    },
+    {
+      key: "defaultProfitCentre",
+      label: "Default Profit Centre",
+      required: false,
+      aliases: ["defaultprofitcentre", "profitcentre"],
+    },
+    {
+      key: "mrp",
+      label: "MRP",
+      required: false,
+      aliases: ["mrp", "maxretailprice"],
+    },
+    {
+      key: "description",
+      label: "Description",
+      required: false,
+      aliases: ["description", "notes"],
     },
     {
       key: "godown",
@@ -680,12 +780,17 @@ export const ENTITY_TARGET_FIELDS: Record<
     { key: "isActive", label: "Active", required: false, aliases: ["active", "isactive"] },
   ],
   goods: [
-    { key: "name", label: "Item Name", required: true, aliases: ["itemname", "name", "productname", "stockitem"] },
-    { key: "sku", label: "SKU / Part No", required: false, aliases: ["sku", "skupartno", "partno", "itemcode"] },
+    { key: "name", label: "Item Name", required: true, aliases: ["itemname", "name", "productname", "title", "stockitem"] },
+    { key: "sku", label: "SKU / Item Code", required: false, aliases: ["skuitemcode", "sku", "skupartno", "partno", "itemcode", "code", "partnumber"] },
     { key: "alias", label: "Alias", required: false, aliases: ["alias"] },
     { key: "group", label: "Stock Group", required: false, aliases: ["stockgroup", "group", "under"] },
-    { key: "category", label: "Stock Category", required: false, aliases: ["stockcategory", "category", "brand"] },
+    { key: "category", label: "Stock Category", required: false, aliases: ["stockcategory", "category"] },
+    { key: "brand", label: "Brand", required: false, aliases: ["brand", "make", "manufacturer"] },
     { key: "unit", label: "Primary Unit", required: true, aliases: ["primaryunit", "unit", "uom", "baseunit"] },
+    { key: "altUnit1", label: "Alternate Unit 1", required: false, aliases: ["alternateunit1", "altunit1"] },
+    { key: "altFactor1", label: "Alt 1 Factor", required: false, aliases: ["alt1factor", "altfactor1", "factor1", "conversionfactor"] },
+    { key: "altUnit2", label: "Alternate Unit 2", required: false, aliases: ["alternateunit2", "altunit2"] },
+    { key: "altFactor2", label: "Alt 2 Factor", required: false, aliases: ["alt2factor", "altfactor2", "factor2"] },
     { key: "alternateUnit", label: "Alternate Unit", required: false, aliases: ["alternateunit", "altunit"] },
     { key: "altUnitNumerator", label: "Alt Numerator", required: false, aliases: ["altnumerator", "altnumeratorprimaryqty"] },
     { key: "altUnitDenominator", label: "Alt Denominator", required: false, aliases: ["altdenominator", "altdenominatoraltqty"] },
@@ -706,6 +811,8 @@ export const ENTITY_TARGET_FIELDS: Record<
     { key: "godown", label: "Godown", required: false, aliases: ["godown", "warehouse", "location"] },
     { key: "openingQty", label: "Opening Qty", required: false, aliases: ["openingqty", "qty", "openingquantity"] },
     { key: "reorderLevel", label: "Reorder Level", required: false, aliases: ["reorderlevel"] },
+    { key: "reorderMin", label: "Reorder Min", required: false, aliases: ["reordermin", "minstock", "minlevel"] },
+    { key: "reorderMax", label: "Reorder Max", required: false, aliases: ["reordermax", "maxstock", "maxlevel"] },
     { key: "isBatchWise", label: "Track Batches", required: false, aliases: ["trackbatches", "isbatchwise"] },
     { key: "trackExpiry", label: "Track Expiry", required: false, aliases: ["trackexpiry"] },
     { key: "isSerialWise", label: "Track Serials", required: false, aliases: ["trackserials", "isserialwise"] },
@@ -940,8 +1047,11 @@ export class FieldMappingEngine {
           candidates.push({
             colIdx,
             fieldKey: field.key,
-            score: 1.0,
-            tier: "exact",
+            // Preserve legacy "MRP" -> sellingPrice fuzzy match when no dedicated Selling Price column is present
+            score:
+              field.key === "mrp" && normHeader === "mrp" ? 0.72 : 1.0,
+            tier:
+              field.key === "mrp" && normHeader === "mrp" ? "high" : "exact",
             reason: `Exact header match (${field.label})`,
           });
           continue;
@@ -1174,6 +1284,35 @@ export class FieldMappingEngine {
           rowErrors.push(
             `Row ${rowNumber}: Service SAC code "${hsn}" must start with 99.`,
           );
+        }
+        for (const [uKey, fKey, label] of [
+          ["altUnit1", "altFactor1", "Alt 1 Factor"],
+          ["altUnit2", "altFactor2", "Alt 2 Factor"],
+        ] as const) {
+          const altU = (values[uKey] ?? "").trim();
+          const altF = (values[fKey] ?? "").trim();
+          if (altU || altF) {
+            if (!altU || !altF) {
+              rowErrors.push(
+                `Row ${rowNumber}: Both ${label} and Alternate Unit must be provided together.`,
+              );
+            } else {
+              try {
+                const dec = new Decimal(altF);
+                if (!dec.isFinite() || dec.lte(0) || dec.decimalPlaces() > 6) {
+                  rowErrors.push(
+                    `Row ${rowNumber}: ${label} must be > 0 with at most 6 decimal places.`,
+                  );
+                } else {
+                  values[fKey] = dec.toFixed(6);
+                }
+              } catch {
+                rowErrors.push(
+                  `Row ${rowNumber}: ${label} "${altF}" is not a valid decimal.`,
+                );
+              }
+            }
+          }
         }
       } else if (params.entityType === "units") {
         values["symbol"] = (values["symbol"] || values["name"] || "").toUpperCase();

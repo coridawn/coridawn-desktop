@@ -6,6 +6,7 @@ import {
   normalizeCompactKey,
   normalizeIdentifierKey,
   normalizeMasterNameKey,
+  normalizePartyLegalNameKey,
 } from "./normalize";
 import { scoreNameSimilarity } from "./similarity";
 import {
@@ -65,6 +66,8 @@ async function fetchCandidatesFromDb(
 ): Promise<{ rows: RawDuplicateCandidateRow[]; engine: "pg_trgm" | "in_process" }> {
   const trgmReady = await isPgTrgmAvailable(tx);
   const normName = normalizeMasterNameKey(candidate.name);
+  const normPartyName =
+    entity === "party" ? normalizePartyLegalNameKey(candidate.name) : "";
   const normAlias = normalizeMasterNameKey(candidate.alias);
   const normSku = normalizeIdentifierKey(candidate.sku);
   const normBarcode = normalizeIdentifierKey(candidate.barcode);
@@ -200,6 +203,9 @@ async function fetchCandidatesFromDb(
         const clauses = [
           normName
             ? sql`(public.norm_dup_key(name) % ${normName} OR public.norm_dup_key(name) = ${normName})`
+            : null,
+          normPartyName && normPartyName !== normName
+            ? sql`(public.norm_dup_key(name) % ${normPartyName} OR public.norm_dup_key(name) LIKE ${`${normPartyName}%`})`
             : null,
           normGstin
             ? sql`public.norm_dup_id(COALESCE(gstin, '')) = ${normGstin}`

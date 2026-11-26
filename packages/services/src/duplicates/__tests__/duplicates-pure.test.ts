@@ -143,6 +143,63 @@ describe("M1 Duplicate Guard — Pure Normalization & Similarity", () => {
     expect(evaluatedSameParent.hard).toHaveLength(1);
   });
 
+  it("blocks corporate legal suffix variants on party names without false-blocking trade words", () => {
+    const sameCorp = evaluateDuplicateRows(
+      "party",
+      { name: "apex logistics limited" },
+      [
+        {
+          id: "44444444-4444-4444-8444-444444444444",
+          name: "Apex Logistics Pvt. Ltd.",
+          sku: null,
+          alias: null,
+          barcode: null,
+          symbol: null,
+          code: null,
+          gstin: null,
+          pan: null,
+          parent_id: null,
+          is_active: true,
+        },
+      ],
+    );
+    expect(sameCorp.hard).toHaveLength(1);
+
+    const distinctTradeWords = evaluateDuplicateRows(
+      "party",
+      { name: "Sharma Enterprises" },
+      [
+        {
+          id: "55555555-5555-4555-8555-555555555555",
+          name: "Sharma Traders",
+          sku: null,
+          alias: null,
+          barcode: null,
+          symbol: null,
+          code: null,
+          gstin: null,
+          pan: null,
+          parent_id: null,
+          is_active: true,
+        },
+        {
+          id: "66666666-6666-4666-8666-666666666666",
+          name: "Reliance Retail Mumbai HQ",
+          sku: null,
+          alias: null,
+          barcode: null,
+          symbol: null,
+          code: null,
+          gstin: null,
+          pan: null,
+          parent_id: null,
+          is_active: true,
+        },
+      ],
+    );
+    expect(distinctTradeWords.hard).toHaveLength(0);
+  });
+
   it("property: similarity score is always bounded [0, 1] and symmetric", () => {
     fc.assert(
       fc.property(fc.string({ maxLength: 40 }), fc.string({ maxLength: 40 }), (a, b) => {
