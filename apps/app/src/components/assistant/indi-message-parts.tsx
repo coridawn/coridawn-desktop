@@ -697,7 +697,10 @@ export function IndiMessageItem({
                 );
               }
 
-              if (toolName === "manage_todo_plan") {
+              if (
+                toolName === "manage_todo_plan" ||
+                toolName.startsWith("stage_draft_")
+              ) {
                 return null;
               }
 

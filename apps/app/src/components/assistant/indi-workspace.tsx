@@ -14,13 +14,16 @@ import {
   type CopilotClarificationPayload,
   type CopilotTodoPlanPayload,
   type IndiEffortLevel,
+  type StagedWorkspaceChange,
 } from "@indisoftpro/ai";
 import {
   collectLiveDomPageContext,
   collectLiveDomTableRecords,
 } from "./live-dom-context";
 import { ClarificationDock } from "./clarification-dock";
+import { StagedChangesCard } from "./staged-changes-card";
 import { TodoPlanCard } from "./todo-plan-card";
+import { useWorkspaceReview } from "./workspace-review-context";
 import {
   Attachment,
   AttachmentInfo,
@@ -108,6 +111,14 @@ export function IndiWorkspace({
   onClosePanel,
 }: IndiWorkspaceProps) {
   const { pageContext, preset, clearPreset } = useAiPanel();
+  const {
+    stagedChanges,
+    pendingVerificationPrompt,
+    registerStagedChanges,
+    startReview,
+    discardAll,
+    clearVerificationPrompt,
+  } = useWorkspaceReview();
 
   const [chatSessionId, setChatSessionId] = React.useState<string>(
     () => initialChatId ?? crypto.randomUUID(),
@@ -410,6 +421,57 @@ export function IndiWorkspace({
       void handleSubmitText(preset);
     }
   }, [clearPreset, handleSubmitText, isBusy, preset]);
+
+  // Extract staged Workspace Changes emitted by stage_draft_* tool calls or stream parts
+  React.useEffect(() => {
+    const collected: StagedWorkspaceChange[] = [];
+    for (const msg of messages) {
+      if (msg.role !== "assistant") continue;
+      for (const rawPart of msg.parts ?? []) {
+        const part = rawPart as {
+          type?: string;
+          toolName?: string;
+          state?: string;
+          output?: unknown;
+          data?: unknown;
+        };
+        if (part.type === "data-indi-staged-change" && part.data) {
+          collected.push(part.data as StagedWorkspaceChange);
+        } else {
+          const tName =
+            part.type === "dynamic-tool"
+              ? part.toolName
+              : part.type?.replace(/^tool-/, "");
+          if (
+            tName?.startsWith("stage_draft_") &&
+            part.state === "output-available" &&
+            part.output &&
+            typeof part.output === "object" &&
+            (part.output as { kind?: string }).kind === "staged_workspace_change"
+          ) {
+            collected.push(part.output as StagedWorkspaceChange);
+          }
+        }
+      }
+    }
+    if (collected.length > 0) {
+      registerStagedChanges(collected);
+    }
+  }, [messages, registerStagedChanges]);
+
+  // Trigger automatic post-save verification turn once user confirms Workspace Review
+  React.useEffect(() => {
+    if (pendingVerificationPrompt && !isBusy) {
+      const prompt = pendingVerificationPrompt;
+      clearVerificationPrompt();
+      void handleSubmitText(prompt);
+    }
+  }, [
+    clearVerificationPrompt,
+    handleSubmitText,
+    isBusy,
+    pendingVerificationPrompt,
+  ]);
 
   const handleUploadFile = async (file: File) => {
     if (!file || uploading) return;
@@ -1187,9 +1249,17 @@ export function IndiWorkspace({
         </div>
       )}
 
-      {/* Docked Clarification Card & Collision-Free Composer */}
+      {/* Docked Staged Changes, Clarification Card & Collision-Free Composer */}
       {!showHistory && (
         <div className="relative z-30 flex shrink-0 flex-col gap-2 border-t border-border/60 bg-page-bg px-3 pb-3.5 pt-2.5 pe-4 pb-safe-bottom">
+          {stagedChanges.length > 0 && (
+            <StagedChangesCard
+              changes={stagedChanges}
+              onStartReview={startReview}
+              onDiscardAll={discardAll}
+            />
+          )}
+
           {activeClarification && (
             <ClarificationDock
               clarification={activeClarification.payload}

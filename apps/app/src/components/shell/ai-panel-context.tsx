@@ -41,6 +41,9 @@ export const AiPanelContext = createContext<AiPanelContextValue>({
   registerScreenContext: () => {},
 });
 
+import { WorkspaceReviewProvider } from "@/components/assistant/workspace-review-context";
+import { WorkspaceReviewFrame } from "@/components/assistant/workspace-review-frame";
+
 export function AssistantContextProvider({
   children,
   value,
@@ -49,7 +52,12 @@ export function AssistantContextProvider({
   value: AiPanelContextValue;
 }) {
   return (
-    <AiPanelContext.Provider value={value}>{children}</AiPanelContext.Provider>
+    <AiPanelContext.Provider value={value}>
+      <WorkspaceReviewProvider>
+        {children}
+        <WorkspaceReviewFrame />
+      </WorkspaceReviewProvider>
+    </AiPanelContext.Provider>
   );
 }
 
