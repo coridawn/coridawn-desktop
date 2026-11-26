@@ -1,0 +1,57 @@
+# Work Hub Mission Decisions (`feat/workhub`)
+
+**Branch:** `feat/workhub` (branched from merged `main` at `ed020dde` / tag `main-pre-workhub`)  
+**Created:** 2026-11-26  
+**Status:** M0 Initialized (awaiting `GO M1`)
+
+---
+
+## 1. Strategic Pivot & Milestone Order (Value per Cost)
+
+The previous gamification attempt (`feat/gamification` in `D:\wt-gamify`) is archived untouched. This branch builds a leaner, higher-utility product in strict milestone order:
+
+| Milestone | Deliverable | Key Gate / Decision |
+| :--- | :--- | :--- |
+| **M0** | Repo hygiene, dev-overlay fixes, QA DB 60/60 reset, full serial gates, local merge of `fix/production-readiness` into `main`, fresh `feat/workhub` branch | STOP & report; wait for `GO M1` |
+| **M1** | **Duplicate Guard Core** (`packages/services/src/duplicates/`, `pg_advisory_xact_lock`, partial unique indexes post `duplicates:report`, `DuplicateHint`, `POST /api/duplicates/check`) | Deterministic SQL (`pg_trgm` if available else in-process ≤20k), 0 LLM tokens, p95 < 80 ms |
+| **M2** | **Import Review with Inline Fixing** (server dry-run report, virtualized DataGrid inline cell edit + filter chips + bulk actions, idempotent `import_job_id`) | 20k rows validated < 10 s; STOP & report with screenshots; wait for `GO M3` |
+| **M3** | **Stock Master Structure + Dynamic Excel Templates** (built incrementally on `masters-p0..final`) | Dynamic `Lists`/`_meta` workbook, `item_unit_conversion`, round-trip tests |
+| **M4** | **Shopify-Grade Polaris v2 Form System** (`FormPage`, `FormCard`, `ContextualSaveBar`, `InlineTable`; pilot on `/items/new` + `/items/[itemId]`, quick create, party/master forms) | STOP & report with 1440/1024/390 light+dark screenshots; wait for `GO M5` |
+| **M5** | **Work Hub Team Board** (`/work` Kanban + List + Peek panel + Owner Team counts view + Home `My day` card + deterministic daily Catch-Up auto-tasks + SSE realtime ≤ 2 s) | RLS FORCE + RBAC + concurrent drag tests |
+| **M6** | **Sidekick Pal** (floating non-nosy helper over M1–M5 & Copilot, `assist-registry.ts`, strict field denylist + PII redaction, `ai_assist_log` without content) | Local checks first; LLM on click/high confidence |
+| **M7** | **Verified Points, Business Score (0–1000), Badges & Hidden Team Pulse (`TEAM_PULSE_ENABLED=false`)** | Pure engine ported from gamification archive; zero old Play UI ported |
+
+---
+
+## 2. Standing Architectural & Engineering Constraints
+
+- **Git & Remotes:** Never push (`AGENTS.md`); commit cleanly at every milestone end, tag `wh-m<N>`, and create `D:\backups\indisoftpro-wh-m<N>.bundle --all`.
+- **Database & Security:** Isolated dev/QA Postgres only (`indisoftpro_test` / `hisab_qa`); `pg_dump` to `D:\backups\` before every migration; strictly additive timestamped lane migrations in `packages/db/migrations/`; `ENABLE + FORCE ROW LEVEL SECURITY` + `GRANT ... TO "app"` + `app:app` non-`BYPASSRLS` cross-tenant IDOR tests on every company table.
+- **Duplicate Guard Invariants (M1–M2):**
+  - Hard keys enforced inside transaction with `pg_advisory_xact_lock(hash(company, entity, normalizedKey))`.
+  - Pre-migration `duplicates:report` required before adding partial unique indexes (`WHERE is_active`) so companies with existing duplicates never fail deploy (queue "Resolve duplicates" flow instead of deleting rows).
+  - Soft duplicates require `acknowledgeSimilar: true` + matched IDs, logged to append-only `duplicate_override_log`.
+- **UI & Design Tokens:** Polaris v2 look using existing semantic CSS tokens (`globals.css`), `@indisoftpro/ui` primitives, `Hugeicons` via `@indisoftpro/ui/components/ui/icons` (with non-chrome fill/duotone isolated), no raw hex, no arbitrary `px`, no `transition-all`, no `asChild`, `en` + `hi` i18n, mobile `390px` zero horizontal overflow, zero console errors, zero Next dev-overlay issues.
+- **Reference Screenshots Location:** `docs/design-refs/` does not exist in the repo; existing Shopify/PostHog/ERP design references reside in `docs/reference/shopify/` and `docs/reference/`.
+
+---
+
+## 3. M3 Overlap & Gap Audit (Against Merged `fix/production-readiness` / `masters-p0..final`)
+
+`fix/production-readiness` (merged into `main` at `ed020dde`) already includes `masters-p0` (`4734d3e2`) through `masters-final` (`0e0fbb1f`). (`D:\wt-masters` only holds `masters-p0`.) **M3 will NOT re-implement existing functionality** — it will build only the missing pieces below:
+
+### Already Implemented in `main` (Reuse As-Is)
+- `packages/db/src/schema/inventory.ts` & migrations `202611261010` / `202611261020`:
+  - `stock_group` (`parent_id`, `parent_name`, `hierarchy_path`, `depth`, `alias`, `is_primary`, `should_quantities_be_added`, `default_hsn_sac`, `default_gst_taxability`, `default_gst_rate`, `default_valuation_method`, `is_active`, `default_cost_centre_id`, `default_profit_centre_id`).
+  - `stock_category` (`parent_id`, `parent_name`, `hierarchy_path`, `depth`, `description`, `alias`, `is_active`).
+  - `godown` (`parent_id`, `hierarchy_path`, `depth`, `godown_type`, `allow_direct_stock`, `include_in_stock_reports`, `include_in_available_stock`, `rollup_to_parent_reports`, `branch_gstin`, `city`, `pincode`, `manager_name`, `contact_phone`, `is_active`).
+  - `unit` (`name`, `symbol`, `uqc`, `is_simple`, `decimal_places`, `base_unit_id`, `secondary_unit_id`, `conversion`, `is_active`) + 45 CBIC UQCs (`packages/contracts/src/masters-hierarchy.ts`).
+  - `stock_item` fields: `sku`, `alias`, `brand`, `barcode`, `item_type`, `hsn_sac`, `hsn_description`, `gst_rate`, `gst_supply_type`, `taxability`, `cess_rate`, `cess_per_unit_paise`, `tax_calculation_type`, `tax_inclusive`, `is_tax_inclusive_purchase`, `reverse_charge`, `itc_eligibility`, `reorder_level`, `reorder_qty`, `min_stock_level`, `max_stock_level`, `is_batch_wise`, `track_expiry`, `default_cost_centre_id`, `default_profit_centre_id`, `alternate_unit_id`, `alt_conversion`, `alt_unit_numerator`, `alt_unit_denominator`.
+  - `item_tax_slab` table with RLS FORCE.
+- `packages/services/src/stock/hierarchy.ts` & `masters.ts`: parent/child cycle detection, descendant `hierarchy_path` cascade updates, group GST/valuation inheritance resolution.
+- `packages/importers/src/exceljs-templates.ts` & `master-catalog.ts`: multi-sheet Basic/Advanced ExcelJS export (`Data Entry`, `Field Guide & Rules`, `Reference Lists`, veryHidden `_Lookups`).
+
+### Missing / To Add in M3
+1. **Normalized Alternate Unit Conversions Table:** Add `item_unit_conversion(item, alt_unit, base_unit, factor)` (`1 alt = factor × base`, factor > 0, up to 6 decimals, circular/duplicate guards, multiple alternate units per item). Confirm whether posting/stock valuation reports need UI exposure or conversion plumbing (if kernel/valuation changes would be required, report and confirm with founder first).
+2. **Hierarchy Refinement:** Lift `MAX_MASTER_HIERARCHY_DEPTH = 6` to unlimited depth, enforce unique sibling names per parent (coordinated with M1 Duplicate Guard), add clean `full_path` helper using ` > ` separator alongside internal UUID path.
+3. **Dynamic Catalog Workbook Spec:** Upgrade ExcelJS templates to match M3 spec (`README`, `Items`, `Stock Groups`, `Stock Categories`, `Units`, `Unit Conversions`, `Godowns`, veryHidden `Lists` with dynamic `=Lists!$A$2:INDEX(...)` named ranges, veryHidden `_meta` signature/version/mode/company-hash with tamper/foreign-template rejection, live `Level` & `Full path` (`>`) formulas on group/category sheets, Excel `COUNTIF` duplicate conditional formatting, catalog-version hash caching, and round-trip edit/import flow through M2's inline review grid).
