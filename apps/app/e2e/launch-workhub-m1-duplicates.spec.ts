@@ -16,7 +16,7 @@ const SCREENSHOT_DIR = path.resolve(
 );
 
 test.describe("M1 Duplicate Guard Live UI & Enforcement", () => {
-  test("quick item, full item editor, party GSTIN soft override & /settings/duplicates work across light/dark/mobile with zero errors", async ({
+  test("quick item, full item editor, party GSTIN soft override & /settings/duplicates work in light mode & mobile with zero errors", async ({
     page,
   }) => {
     test.setTimeout(120_000);
@@ -96,22 +96,18 @@ test.describe("M1 Duplicate Guard Live UI & Enforcement", () => {
       await quickDialog.getByRole("button", { name: "Save to catalog" }).click();
       await expect(quickDialog).toBeHidden({ timeout: 15_000 });
 
-      // 4. Full item editor /items/new -> hard duplicate block + dark mode screenshot
-      await page.emulateMedia({ colorScheme: "dark" });
+      // 4. Full item editor /items/new -> hard duplicate block screenshot (light mode)
       await page.goto(`${appBaseUrl()}/items/new`, { waitUntil: "networkidle" });
       await page.getByLabel(/Item title/i).fill("Copper Busbar 20mm Pipe");
       await expect(
         page.getByText("Already exists in your books"),
       ).toBeVisible({ timeout: 8_000 });
-      await expect(
-        page.getByRole("button", { name: "Save & Publish" }),
-      ).toBeDisabled();
+      await expect(page.getByTestId("item-header-save")).toBeDisabled();
       await page.screenshot({
-        path: path.join(SCREENSHOT_DIR, "item-editor-hard-block-dark.png"),
+        path: path.join(SCREENSHOT_DIR, "item-editor-hard-block-light.png"),
       });
 
       // 5. /parties -> soft duplicate GSTIN warning + Keep both succeeds
-      await page.emulateMedia({ colorScheme: "light" });
       await page.goto(`${appBaseUrl()}/parties`, { waitUntil: "networkidle" });
       const sharedGstin = "27AABCU9603R1ZN";
 
@@ -150,7 +146,7 @@ test.describe("M1 Duplicate Guard Live UI & Enforcement", () => {
       await partyDialog.getByRole("button", { name: "Create party" }).click();
       await expect(partyDialog).toBeHidden({ timeout: 15_000 });
 
-      // 6. /settings/duplicates -> Light, Dark, and Mobile 390px
+      // 6. /settings/duplicates -> Desktop Light and Mobile 390px
       await page.goto(`${appBaseUrl()}/settings/duplicates`, {
         waitUntil: "networkidle",
       });
@@ -162,12 +158,6 @@ test.describe("M1 Duplicate Guard Live UI & Enforcement", () => {
         path: path.join(SCREENSHOT_DIR, "resolve-duplicates-light.png"),
       });
 
-      await page.emulateMedia({ colorScheme: "dark" });
-      await page.screenshot({
-        path: path.join(SCREENSHOT_DIR, "resolve-duplicates-dark.png"),
-      });
-
-      await page.emulateMedia({ colorScheme: "light" });
       await page.setViewportSize({ width: 390, height: 844 });
       await page.waitForTimeout(200);
       const hasOverflow = await page.evaluate(

@@ -201,7 +201,7 @@ export function BillWiseReportsView({
                   Overdue (by due date)
                 </CardTitle>
               </CardHeader>
-              <CardContent className="text-lg font-semibold tabular-nums text-red-700 dark:text-red-400">
+              <CardContent className="text-lg font-semibold tabular-nums text-red-700">
                 <Money value={paiseToDecimalString(totalOverdue)} />
               </CardContent>
             </Card>

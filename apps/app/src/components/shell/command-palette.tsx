@@ -900,10 +900,6 @@ export function CommandPalette({
         toggleCollapsed();
         return;
       }
-      if (item.actionId === "theme.toggle") {
-        document.documentElement.classList.toggle("dark");
-        return;
-      }
       if (item.actionId === "company.switch") {
         router.push("/choose");
         return;

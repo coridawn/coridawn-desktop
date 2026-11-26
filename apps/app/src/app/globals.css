@@ -19,14 +19,6 @@ html[data-contrast="high"] {
   --ring: var(--focus);
 }
 
-html.dark[data-contrast="high"],
-html[data-contrast="high"] .dark {
-  --border: var(--p-color-border-hover);
-  --input: var(--p-color-input-border-hover);
-  --muted-foreground: var(--foreground);
-  --ring: var(--focus);
-}
-
 html[data-density="compact"] [data-slot="data-grid"] td,
 html[data-density="compact"] [data-slot="data-grid"] th {
   padding-top: 0.25rem;

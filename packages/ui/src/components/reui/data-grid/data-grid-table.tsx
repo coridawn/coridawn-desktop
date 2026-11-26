@@ -1981,8 +1981,7 @@ function DataGridTableFootRow({ children }: { children: ReactNode }) {
     <tr
       data-slot="data-grid-table-foot-row"
       className={cn(
-        props.tableLayout?.footerBackground &&
-          "bg-grid-header-bg dark:bg-[color:var(--data-grid-surface,var(--data-grid-card-surface,var(--background)))]",
+        props.tableLayout?.footerBackground && "bg-grid-header-bg",
         props.tableLayout?.rowBorder && footRowBottomBorderClasses,
         props.tableLayout?.cellBorder && "*:last:border-e-0",
         // The fill foot cell is the :last child when there are no end-pinned
@@ -2059,14 +2058,13 @@ function DataGridTableFootRowCell<TData extends object = Record<string, unknown>
       className={cn(
         "text-secondary-foreground/80 overflow-hidden text-ellipsis whitespace-nowrap align-middle font-medium bg-card",
         spacing,
-        props.tableLayout?.footerBackground &&
-          "bg-grid-header-bg dark:bg-[color:var(--data-grid-surface,var(--data-grid-card-surface,var(--background)))]",
+        props.tableLayout?.footerBackground && "bg-grid-header-bg",
         props.tableLayout?.cellBorder && "border-e border-grid-border",
         canPin &&
           cn(
             "data-pinned:isolate",
             props.tableLayout?.footerBackground
-              ? "data-pinned:bg-grid-header-bg dark:data-pinned:bg-[color:var(--data-grid-surface,var(--data-grid-card-surface,var(--background)))]"
+              ? "data-pinned:bg-grid-header-bg"
               : "data-pinned:bg-card",
             "[&[data-pinned=start][data-last-col=start]]:shadow-[inset_calc(-1px*var(--data-grid-dir,1))_0_0_0_var(--grid-border)] in-data-[scroll-start]:[&[data-pinned=start][data-last-col=start]]:shadow-[inset_calc(-1px*var(--data-grid-dir,1))_0_0_0_var(--grid-border),_4px_0_8px_-2px_rgba(0,0,0,0.06)]",
             "[&[data-pinned=end][data-last-col=end]]:shadow-[inset_calc(1px*var(--data-grid-dir,1))_0_0_0_var(--grid-border)] in-data-[scroll-end]:[&[data-pinned=end][data-last-col=end]]:shadow-[inset_calc(1px*var(--data-grid-dir,1))_0_0_0_var(--grid-border),_-4px_0_8px_-2px_rgba(0,0,0,0.06)]",
@@ -2276,12 +2274,11 @@ function DataGridTableBodyRow<TData extends object>({
         props.tableLayout?.rowsPinnable &&
           isRowPinned &&
           "bg-muted/30 hover:bg-muted/50",
-        pinnedBoundary === "top" &&
-          "[&>td]:shadow-[0_2px_0_rgba(0,0,0,0.03)] dark:[&>td]:shadow-[0_2px_0_rgba(255,255,255,0.06)]",
+        pinnedBoundary === "top" && "[&>td]:shadow-[0_2px_0_rgba(0,0,0,0.03)]",
         // A bottom-pinned row borders scrolled content along its TOP edge,
         // so its separator shadow casts upward.
         pinnedBoundary === "bottom" &&
-          "[&>td]:shadow-[0_-2px_0_rgba(0,0,0,0.03)] dark:[&>td]:shadow-[0_-2px_0_rgba(255,255,255,0.06)]",
+          "[&>td]:shadow-[0_-2px_0_rgba(0,0,0,0.03)]",
         props.tableLayout?.rowsPinnable &&
           isRowPinned &&
           props.tableClassNames?.rowPinned,

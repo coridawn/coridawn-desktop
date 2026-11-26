@@ -36,9 +36,7 @@
 @media print {
   :root,
   html,
-  body,
-  .dark,
-  [data-theme="dark"] {
+  body {
     --background: #ffffff !important;
     --foreground: #09090b !important;
     --card: #ffffff !important;

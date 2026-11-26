@@ -119,3 +119,13 @@ The previous gamification attempt (`feat/gamification` in `D:\wt-gamify`) is arc
   - **Polish Pass #1:** Replaced invalid `Button` `outline` variants + `nativeButton` props on `MasterPickerCombobox` with valid `@indisoftpro/ui` props, switched `Live summary` / `Inventory` borders to semantic tokens, and fixed mobile card overflow at 390px.
   - **Polish Pass #2:** Upgraded `MasterPickerCombobox` `<PopoverTrigger>` to use `selectTriggerVariants` + `selectTriggerIconClassName` directly (matching `HierarchicalCombobox` / `SelectTrigger` borders, dark mode surface, and right-aligned chevron), updated `Live summary` empty group fallback from `"Primary"` to `"Not selected"`, and fixed 2 ReUI `space-y-*` check hits.
   - **Client JS Gzip Delta:** `apps/app/.next/static/chunks` measured `177` JS chunks (`8144.3 KB` raw / `2366.1 KB` gzipped vs `wh-m3` `2362.9 KB` gzipped = `+3.2 KB` total gzipped delta across all chunks).
+
+---
+
+## 8. Pre-M5 — Light-Mode-Only Decision & Dark Theme Removal
+
+- **Product Decision:** Indisoftpro is strictly **light-theme only** for the foreseeable future (`color-scheme: light` locked on `:root`, zero user-facing theme toggle, zero `.dark` runtime CSS variable blocks). The dark charcoal left navigation rail (`surface="dark"` on `primary-sidebar.tsx`, `section-sidebar.tsx`, and `star-toggle.tsx`) is an intentional light-mode navigation chrome element and is retained.
+- **Removed Plumbing & Tokens:**
+  - Removed `theme.toggle` command-palette action (`nav-manifest.ts`, `command-palette.tsx`).
+  - Removed `@custom-variant dark` and both `.dark { ... }` CSS override blocks from `packages/ui/src/styles/globals.css`, `html.dark[data-contrast="high"]` selectors from `apps/app/src/app/globals.css`, `.dark` print selector from `packages/ui/src/styles/print.css`, and runtime `.dark` chart theme generation from `packages/ui/src/components/ui/chart.tsx` (`ChartPaletteStudio` and `chart-palette.test.ts` updated for light-card verification).
+  - Cleaned `dark:*` utilities from `apps/app`, `apps/accounts`, and `@indisoftpro/ui` primitives; updated M1/M2/M4 Playwright specs to test light mode (desktop 1440/1024 + mobile 390px).

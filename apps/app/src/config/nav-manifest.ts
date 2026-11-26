@@ -1630,15 +1630,6 @@ const RAW_MANIFEST: NavEntry[] = [
     keywords: ["switch company", "change company", "workspace"],
   },
   {
-    id: "action.theme.toggle",
-    kind: "action",
-    title: "Toggle theme",
-    description: "Switch between light and dark appearance.",
-    actionId: "theme.toggle",
-    icon: "moon",
-    keywords: ["theme", "dark mode", "light mode", "appearance"],
-  },
-  {
     id: "action.sidebar.toggle",
     kind: "action",
     title: "Toggle sidebar",

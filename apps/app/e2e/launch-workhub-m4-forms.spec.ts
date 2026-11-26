@@ -17,20 +17,6 @@ const SCREENSHOT_DIR = path.resolve(
   "../../docs/workhub/screens/m4",
 );
 
-async function setColorScheme(page: Page, scheme: "light" | "dark") {
-  await page.emulateMedia({ colorScheme: scheme });
-  await page.evaluate((mode) => {
-    const root = document.documentElement;
-    if (mode === "dark") {
-      root.classList.add("dark");
-      root.style.colorScheme = "dark";
-    } else {
-      root.classList.remove("dark");
-      root.style.colorScheme = "light";
-    }
-  }, scheme);
-}
-
 async function assertNoHorizontalOverflow(page: Page) {
   const overflow = await page.evaluate(() => ({
     scrollWidth: document.documentElement.scrollWidth,
@@ -40,7 +26,7 @@ async function assertNoHorizontalOverflow(page: Page) {
 }
 
 test.describe("M4 Polaris v2 Form System — Item Pilot & Master Rollout", () => {
-  test("verifies ContextualSaveBar, Discard, Cmd/Ctrl+S, M3 InlineTable alt conversions, master forms, and captures 1440/1024/390 light/dark screenshots", async ({
+  test("verifies ContextualSaveBar, Discard, Cmd/Ctrl+S, M3 InlineTable alt conversions, master forms, and captures 1440/1024/390 light screenshots", async ({
     page,
   }) => {
     test.setTimeout(150_000);
@@ -102,51 +88,28 @@ test.describe("M4 Polaris v2 Form System — Item Pilot & Master Rollout", () =>
       await expect(nameInput).toHaveValue("");
       await expect(saveBar).toBeHidden();
 
-      // Capture /items/new at 1440, 1024, 390 in light & dark
-      await setColorScheme(page, "light");
+      // Capture /items/new at 1440, 1024, 390 in light mode
       await page.setViewportSize({ width: 1440, height: 900 });
       await page.screenshot({
         path: path.join(SCREENSHOT_DIR, "items-new-1440-light.png"),
         fullPage: true,
       });
 
-      await setColorScheme(page, "dark");
-      await page.screenshot({
-        path: path.join(SCREENSHOT_DIR, "items-new-1440-dark.png"),
-        fullPage: true,
-      });
-
       await page.setViewportSize({ width: 1024, height: 900 });
-      await setColorScheme(page, "light");
       await page.screenshot({
         path: path.join(SCREENSHOT_DIR, "items-new-1024-light.png"),
         fullPage: true,
       });
 
-      await setColorScheme(page, "dark");
-      await page.screenshot({
-        path: path.join(SCREENSHOT_DIR, "items-new-1024-dark.png"),
-        fullPage: true,
-      });
-
       await page.setViewportSize({ width: 390, height: 844 });
-      await setColorScheme(page, "light");
       await assertNoHorizontalOverflow(page);
       await page.screenshot({
         path: path.join(SCREENSHOT_DIR, "items-new-390-light.png"),
         fullPage: true,
       });
 
-      await setColorScheme(page, "dark");
-      await assertNoHorizontalOverflow(page);
-      await page.screenshot({
-        path: path.join(SCREENSHOT_DIR, "items-new-390-dark.png"),
-        fullPage: true,
-      });
-
       // Reset to 1440 light for functional persistence checks
       await page.setViewportSize({ width: 1440, height: 900 });
-      await setColorScheme(page, "light");
 
       // 2. Fill full item form + Stock group + Base unit + M3 InlineTable alt conversion + Ctrl+S
       await nameInput.fill("M4 Copper Tube 18mm");

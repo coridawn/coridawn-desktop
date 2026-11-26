@@ -304,7 +304,7 @@ export function RatesScreen({
   return (
     <div className="flex flex-col gap-4">
       {unverified.length > 0 && (
-        <div className="flex items-start gap-2 rounded-lg border border-amber-500/20 bg-amber-500/10 px-4 py-3 text-xs text-amber-800 dark:text-amber-300">
+        <div className="flex items-start gap-2 rounded-lg border border-amber-500/20 bg-amber-500/10 px-4 py-3 text-xs text-amber-800">
           <AlertTriangleIcon aria-hidden="true" className="size-4 shrink-0" />
           <span>
             Rates not verified. {unverified.length} rate

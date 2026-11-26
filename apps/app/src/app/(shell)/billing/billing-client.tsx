@@ -385,7 +385,7 @@ export function BillingClient({
                   className="p-3 rounded-xl bg-surface-subdued border border-border/60 flex items-center gap-2"
                 >
                   {enabled ? (
-                    <CheckCircle2Icon className="size-4 text-success-foreground dark:text-success shrink-0" />
+                    <CheckCircle2Icon className="size-4 text-success-foreground shrink-0" />
                   ) : (
                     <LockIcon className="size-4 text-muted-foreground shrink-0" />
                   )}
@@ -423,7 +423,7 @@ export function BillingClient({
               <span className="font-medium text-foreground">
                 Vouchers & Journals
               </span>
-              <span className="font-semibold text-success-foreground dark:text-success">
+              <span className="font-semibold text-success-foreground">
                 Unlimited
               </span>
             </div>
@@ -509,7 +509,7 @@ export function BillingClient({
           recurring transaction guidelines. Subscriptions can be paused,
           changed, or canceled at any time with zero lock-in or penalties.
         </p>
-        <div className="flex items-center gap-2 pt-1 text-xs text-success-foreground dark:text-success font-medium">
+        <div className="flex items-center gap-2 pt-1 text-xs text-success-foreground font-medium">
           <LockIcon className="size-4 shrink-0" aria-hidden="true" />
           <span>
             Statutory Compliant · 256-bit TLS Encryption · Zero Card Data Stored
@@ -543,7 +543,7 @@ export function BillingClient({
           </p>
 
           {cancelSuccess && (
-            <div className="p-2.5 rounded-lg border border-success/15 bg-success/10 text-success-foreground text-xs font-medium flex items-center gap-1.5 dark:border-success/25 dark:bg-success/15 dark:text-success">
+            <div className="p-2.5 rounded-lg border border-success/15 bg-success/10 text-success-foreground text-xs font-medium flex items-center gap-1.5">
               <CheckIcon className="size-4 shrink-0" />
               <span>
                 Subscription scheduled for cancellation at period end.

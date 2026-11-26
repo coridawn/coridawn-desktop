@@ -91,7 +91,6 @@ function rgbToHex(r: number, g: number, b: number): string {
 }
 
 const LIGHT_CARD_SURFACE = rgbToHex(255, 255, 255);
-const DARK_CARD_SURFACE = rgbToHex(24, 24, 27);
 
 describe("Central chart palette tokens and WCAG >= 3:1 contrast", () => {
   const globalsCss = fs
@@ -119,24 +118,6 @@ describe("Central chart palette tokens and WCAG >= 3:1 contrast", () => {
       expect(
         ratio,
         `Light mode --${token} (${hex}) contrast vs light card surface was ${ratio.toFixed(2)}:1 (< 3.0:1)`,
-      ).toBeGreaterThanOrEqual(3.0);
-      uniqueHex.add(hex!);
-    }
-
-    expect(uniqueHex.size).toBe(REQUIRED_TOKENS.length);
-  });
-
-  it("satisfies WCAG >= 3.0:1 non-text contrast in dark mode against zinc dark card surface", () => {
-    const darkVars = extractCssVarsFromBlock(globalsCss, ".dark {");
-    const uniqueHex = new Set<string>();
-
-    for (const token of REQUIRED_TOKENS) {
-      const hex = darkVars[token];
-      expect(hex, `Missing .dark --${token}`).toBeDefined();
-      const ratio = contrastRatio(hex!, DARK_CARD_SURFACE);
-      expect(
-        ratio,
-        `Dark mode --${token} (${hex}) contrast vs dark card surface was ${ratio.toFixed(2)}:1 (< 3.0:1)`,
       ).toBeGreaterThanOrEqual(3.0);
       uniqueHex.add(hex!);
     }

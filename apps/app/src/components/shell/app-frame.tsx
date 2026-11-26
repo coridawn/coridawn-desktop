@@ -439,7 +439,7 @@ function AppFrameContent({
                         >
                           <div className="flex items-center gap-2 font-medium">
                             <AlertTriangleIcon
-                              className="size-3.5 shrink-0 text-warning-foreground dark:text-warning"
+                              className="size-3.5 shrink-0 text-warning-foreground"
                               aria-hidden="true"
                             />
                             <span>

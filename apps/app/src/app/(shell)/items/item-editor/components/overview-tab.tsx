@@ -979,7 +979,7 @@ export function OverviewTab() {
                 className={cn(
                   "font-sans tabular-nums transition-colors",
                   isHsnAi && [
-                    "border-ai/60 bg-ai-surface/50 dark:bg-ai-surface/20",
+                    "border-ai/60 bg-ai-surface/50",
                     "focus-visible:border-ai focus-visible:ring-ai/20",
                   ],
                 )}

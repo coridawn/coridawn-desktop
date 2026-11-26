@@ -122,7 +122,7 @@ export function AssistantPanel() {
                 variant="tertiary"
                 size="sm"
                 onClick={() => handleFocusField("hsnSac", "overview")}
-                className="h-auto w-full justify-between px-0 py-0.5 text-left text-xs font-normal text-amber-600 dark:text-amber-400 hover:bg-transparent hover:underline"
+                className="h-auto w-full justify-between px-0 py-0.5 text-left text-xs font-normal text-amber-600 hover:bg-transparent hover:underline"
               >
                 <span>• HSN / SAC code missing</span>
                 <span className="text-xs text-muted-foreground">
@@ -136,7 +136,7 @@ export function AssistantPanel() {
                 variant="tertiary"
                 size="sm"
                 onClick={() => handleFocusField("gstRate", "overview")}
-                className="h-auto w-full justify-between px-0 py-0.5 text-left text-xs font-normal text-amber-600 dark:text-amber-400 hover:bg-transparent hover:underline"
+                className="h-auto w-full justify-between px-0 py-0.5 text-left text-xs font-normal text-amber-600 hover:bg-transparent hover:underline"
               >
                 <span>• GST tax rate not set</span>
                 <span className="text-xs text-muted-foreground">

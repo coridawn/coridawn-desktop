@@ -67,7 +67,7 @@ export function GradientPlanCard({
                     <CheckCircle2Icon className="size-4 shrink-0 text-emerald-500" />
                   ) : isInProgress ? (
                     <div className="relative flex size-4 shrink-0 items-center justify-center">
-                      <div className="size-3.5 rounded-full border-2 border-purple-600 bg-purple-100 dark:bg-purple-950/50" />
+                      <div className="size-3.5 rounded-full border-2 border-purple-600 bg-purple-100" />
                       <div className="absolute size-1.5 rounded-full bg-purple-600 animate-pulse" />
                     </div>
                   ) : (

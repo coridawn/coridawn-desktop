@@ -19,7 +19,7 @@ const SCREENSHOT_DIR = path.resolve(
 );
 
 test.describe("M2 Import Review with Virtualized Inline Fixing", () => {
-  test("dry-run classifies 5 buckets, inline editing revalidates to ready, issues .xlsx downloads, commit & undo work across light/dark/mobile", async ({
+  test("dry-run classifies 5 buckets, inline editing revalidates to ready, issues .xlsx downloads, commit & undo work on desktop & mobile", async ({
     page,
   }) => {
     test.setTimeout(120_000);
@@ -143,15 +143,7 @@ test.describe("M2 Import Review with Virtualized Inline Fixing", () => {
       ]);
       expect(download.suggestedFilename()).toContain(".xlsx");
 
-      // Dark mode & mobile 390px visual check on Step 4
-      await page.emulateMedia({ colorScheme: "dark" });
-      await page.evaluate(() => document.documentElement.classList.add("dark"));
-      await page.waitForTimeout(150);
-      await page.screenshot({
-        path: path.join(SCREENSHOT_DIR, "import-review-step4-dark.png"),
-      });
-      await page.evaluate(() => document.documentElement.classList.remove("dark"));
-      await page.emulateMedia({ colorScheme: "light" });
+      // Mobile 390px visual check on Step 4 (light-mode only)
       await page.setViewportSize({ width: 390, height: 844 });
       await page.waitForTimeout(200);
       const overflow = await page.evaluate(
