@@ -87,5 +87,61 @@ describe("Indi v2 SDK Tool Schemas & Draft Approval Gate", () => {
     )) as { kind: string; steps: unknown[] };
     expect(planOut.kind).toBe("execution_plan");
     expect(planOut.steps).toHaveLength(2);
+
+    const todoOut = (await tools.manage_todo_plan.execute!(
+      {
+        title: "To-dos",
+        items: [
+          {
+            id: "t1",
+            label: "Inspect GST & Stock Groups",
+            status: "in_progress",
+            subtasks: [
+              { id: "st1", label: "Verify HSN codes", status: "done" },
+            ],
+          },
+        ],
+      },
+      ctx,
+    )) as { kind: string; items: unknown[] };
+    expect(todoOut.kind).toBe("todo_plan");
+    expect(todoOut.items).toHaveLength(1);
+
+    const stagedOut = (await tools.stage_draft_item.execute!(
+      {
+        name: "Copper Winding Wire",
+        itemType: "stock",
+        hsnSac: "8544",
+        gstRate: "18",
+        sellingPrice: "650.00",
+      },
+      ctx,
+    )) as { kind: string; entityType: string; status: string };
+    expect(stagedOut.kind).toBe("staged_workspace_change");
+    expect(stagedOut.entityType).toBe("stock_item");
+    expect(stagedOut.status).toBe("ready");
+
+    const sanitizedQ = (await tools.ask_clarifying_question.execute!(
+      {
+        question: "Should I use `draft_invoice` or a quote?",
+        options: [
+          { label: "Sales invoice", promptValue: "Prepare `draft_invoice` for Paras Traders" },
+          { label: "Quotation", promptValue: "Prepare a quotation for Paras Traders" },
+        ],
+      },
+      ctx,
+    )) as { question: string; options: Array<{ promptValue: string }> };
+    expect(sanitizedQ.question).not.toContain("draft_invoice");
+    expect(sanitizedQ.options[0]?.promptValue).not.toContain("draft_invoice");
+  });
+
+  it("refuses viewer staging mutations", async () => {
+    const tools = createIndiSdkTools(scope, { role: "viewer" });
+    await expect(
+      tools.stage_draft_item.execute!(
+        { name: "Blocked Item", itemType: "stock", gstRate: "18" },
+        { toolCallId: "tc-3", messages: [], context: {} },
+      ),
+    ).rejects.toThrow(/read-only/i);
   });
 });

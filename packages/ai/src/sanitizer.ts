@@ -59,6 +59,47 @@ const INTERNAL_LEAK_REGEX = new RegExp(
   "gi",
 );
 
+const INTERNAL_TOOL_SLUGS = [
+  "draft_invoice",
+  "create_invoice_draft",
+  "create_item_draft",
+  "record_receipt_draft",
+  "stage_draft_item",
+  "stage_draft_party",
+  "stage_draft_stock_group",
+  "stage_draft_invoice",
+  "ask_clarifying_question",
+  "manage_todo_plan",
+  "delegate_subagent",
+  "verify_committed_changes",
+  "search_stock_groups",
+  "read_company_settings",
+  "list_my_companies",
+  "get_cross_company_summary",
+  "compare_my_companies",
+  "search_accounting_records",
+  "generate_financial_report",
+  "get_business_snapshot",
+  "suggest_hsn_sac",
+  "render_chart",
+] as const;
+
+const INTERNAL_TOOL_SLUG_REGEX = new RegExp(
+  "`?(?:" + INTERNAL_TOOL_SLUGS.join("|") + ")`?",
+  "gi",
+);
+
+/**
+ * Replaces accidental internal snake_case tool slugs (`draft_invoice`, `stage_draft_item`, etc.)
+ * with human-friendly phrasing so raw implementation tokens never leak into chat bubbles.
+ */
+export function sanitizeToolSlugLeakage(text: string): string {
+  if (!text || typeof text !== "string") return text;
+  return text.replace(INTERNAL_TOOL_SLUG_REGEX, (match) =>
+    match.replace(/`/g, "").replace(/_/g, " "),
+  );
+}
+
 export function containsRawUuid(value: string): boolean {
   if (!value) return false;
   UUID_REGEX.lastIndex = 0;
@@ -74,6 +115,7 @@ export function stripUuidsFromText(text: string): string {
   let cleaned = text.replace(UUID_ROUTE_SEGMENT_REGEX, "/$1");
   cleaned = cleaned.replace(UUID_REGEX, "").replace(/[ \t]{2,}/g, " ");
   cleaned = cleaned.replace(INTERNAL_LEAK_REGEX, "");
+  cleaned = sanitizeToolSlugLeakage(cleaned);
   return cleaned.trim();
 }
 
@@ -87,6 +129,7 @@ export function stripUuidsFromDelta(delta: string): string {
   let cleaned = delta.replace(UUID_ROUTE_SEGMENT_REGEX, "/$1");
   cleaned = cleaned.replace(UUID_REGEX, "");
   cleaned = cleaned.replace(INTERNAL_LEAK_REGEX, "");
+  cleaned = sanitizeToolSlugLeakage(cleaned);
   return cleaned;
 }
 
@@ -192,7 +235,7 @@ export function sanitizeForAssistant<T>(payload: T, depth = 0): T {
       if (containsRawUuid(val) && !val.startsWith("/")) {
         continue;
       }
-      out[key] = stripUuidsFromText(val);
+      out[key] = sanitizeToolSlugLeakage(stripUuidsFromText(val));
     } else if (typeof val === "object" && val !== null) {
       out[key] = sanitizeForAssistant(val, depth + 1);
     } else {

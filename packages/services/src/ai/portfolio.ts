@@ -16,17 +16,33 @@ export type CompanyOverview = {
 
 export type PortfolioOverview = {
   companies: CompanyOverview[];
+  unauthorizedRequestedIds: string[];
   totals: { sales: Money; profit: Money; receivable: Money; payable: Money };
   overlaps: OverlapReport;
 };
 
-/** Every company's key numbers, each read in its own tenant transaction. */
+/**
+ * Every company's key numbers, strictly scoped to active `membership` rows for `userId`.
+ * Any requested `companyIds` not belonging to `userId` are rejected cleanly without touching those tenants.
+ */
 export async function portfolioOverview(
   userId: string,
   from: string,
   to: string,
+  requestedCompanyIds?: string[],
 ): Promise<PortfolioOverview> {
-  const companies = await listUserCompanies(userId);
+  const authorized = await listUserCompanies(userId);
+  const authorizedSet = new Set(authorized.map((c) => c.companyId));
+  const unauthorizedRequestedIds = (requestedCompanyIds ?? []).filter(
+    (id) => !authorizedSet.has(id),
+  );
+  const filterSet =
+    requestedCompanyIds && requestedCompanyIds.length > 0
+      ? new Set(requestedCompanyIds.filter((id) => authorizedSet.has(id)))
+      : null;
+  const companies = filterSet
+    ? authorized.filter((c) => filterSet.has(c.companyId))
+    : authorized;
   const rows: CompanyOverview[] = [];
   let sales = new Decimal(0);
   let profit = new Decimal(0);
@@ -62,6 +78,7 @@ export async function portfolioOverview(
 
   return {
     companies: rows,
+    unauthorizedRequestedIds,
     totals: {
       sales: sales.toFixed(2),
       profit: profit.toFixed(2),

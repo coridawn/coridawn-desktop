@@ -6,9 +6,16 @@ import {
   getCurrentIstDate,
   resolveIndianPeriod,
   sanitizeForAssistant,
+  sanitizeToolSlugLeakage,
   type ToolName,
 } from "@indisoftpro/ai";
+import { listUserCompanies } from "./companies";
 import { createAiExecutor } from "./executor";
+import { portfolioOverview } from "./portfolio";
+import {
+  readCompanySettingsSummary,
+  verifyCommittedWorkspaceEntity,
+} from "./workspace-vision";
 import { createStockMasters } from "../stock/masters";
 import { suggestHsnAndTax } from "../stock/hsn-suggestions";
 import { createPartyService } from "../parties/index";
@@ -437,13 +444,16 @@ export function createIndiSdkTools(
 
     ask_clarifying_question: tool({
       description:
-        "Ask the user a structured clarifying question with 2 to 5 clickable option pills when details are missing or ambiguous.",
+        "Ask the user a structured clarifying question with 2 to 5 clickable option pills when details are missing or ambiguous. Option prompt values must be plain natural English/Hinglish phrases, never internal snake_case tool names.",
       inputSchema: z.object({
         question: z.string().min(1).max(240),
         contextHint: z.string().max(240).optional(),
+        allowCustomInput: z.boolean().optional(),
+        dismissible: z.boolean().optional(),
         options: z
           .array(
             z.object({
+              id: z.string().max(40).optional(),
               label: z.string().min(1).max(60),
               promptValue: z.string().min(1).max(200),
               description: z.string().max(120).optional(),
@@ -453,14 +463,73 @@ export function createIndiSdkTools(
           .max(5),
       }),
       execute: async (input) => {
+        const cleanedOptions = input.options.map((opt, idx) => ({
+          id: opt.id ?? `opt-${idx + 1}`,
+          label: sanitizeToolSlugLeakage(opt.label),
+          promptValue: sanitizeToolSlugLeakage(opt.promptValue),
+          description: opt.description
+            ? sanitizeToolSlugLeakage(opt.description)
+            : undefined,
+        }));
         const out = sanitizeForAssistant({
-          kind: "clarifying_question",
-          question: input.question,
-          contextHint: input.contextHint,
-          options: input.options,
+          kind: "clarifying_question" as const,
+          question: sanitizeToolSlugLeakage(input.question),
+          contextHint: input.contextHint
+            ? sanitizeToolSlugLeakage(input.contextHint)
+            : undefined,
+          allowCustomInput: input.allowCustomInput ?? true,
+          dismissible: input.dismissible ?? true,
+          options: cleanedOptions,
         });
         options.onTrace?.({
           tool: "ask_clarifying_question",
+          input,
+          status: "ok",
+          output: out,
+        });
+        return out;
+      },
+    }),
+
+    manage_todo_plan: tool({
+      description:
+        "Create or update a collapsible To-dos checklist (tasks + sub-tasks) pinned inside the Copilot panel for multi-step goals.",
+      inputSchema: z.object({
+        title: z.string().min(1).max(120).default("To-dos"),
+        items: z
+          .array(
+            z.object({
+              id: z.string().min(1).max(40),
+              label: z.string().min(1).max(160),
+              status: z
+                .enum(["pending", "in_progress", "done", "blocked"])
+                .default("pending"),
+              subagent: z.string().max(60).optional(),
+              subtasks: z
+                .array(
+                  z.object({
+                    id: z.string().min(1).max(40),
+                    label: z.string().min(1).max(140),
+                    status: z
+                      .enum(["pending", "in_progress", "done", "blocked"])
+                      .default("pending"),
+                  }),
+                )
+                .max(6)
+                .optional(),
+            }),
+          )
+          .min(1)
+          .max(10),
+      }),
+      execute: async (input) => {
+        const out = sanitizeForAssistant({
+          kind: "todo_plan" as const,
+          title: input.title,
+          items: input.items,
+        });
+        options.onTrace?.({
+          tool: "manage_todo_plan",
           input,
           status: "ok",
           output: out,
@@ -503,11 +572,401 @@ export function createIndiSdkTools(
       },
     }),
 
+    search_stock_groups: tool({
+      description:
+        "Search or list Stock Groups with parent hierarchy, quantity-summation flags, and default GST/HSN inheritance.",
+      inputSchema: z.object({
+        search: z.string().max(120).optional(),
+      }),
+      execute: async (input) => {
+        const rows = await stockMasters.listStockGroups(scope);
+        const q = (input.search ?? "").trim().toLowerCase();
+        const filtered = q
+          ? rows.filter(
+              (g) =>
+                g.name.toLowerCase().includes(q) ||
+                (g.parentName ?? "").toLowerCase().includes(q) ||
+                (g.alias ?? "").toLowerCase().includes(q),
+            )
+          : rows;
+        const out = sanitizeForAssistant({
+          totalCount: filtered.length,
+          groups: filtered.slice(0, 50).map((g) => ({
+            name: g.name,
+            parentName: g.parentName ?? "Primary",
+            depth: g.depth,
+            shouldQuantitiesBeAdded: g.shouldQuantitiesBeAdded,
+            defaultGstRate: g.defaultGstRate,
+            defaultHsnSac: g.defaultHsnSac,
+            itemCount: g.itemCount,
+            isActive: g.isActive,
+          })),
+        });
+        options.onTrace?.({
+          tool: "search_stock_groups",
+          input,
+          status: "ok",
+          output: out,
+        });
+        return out;
+      },
+    }),
+
+    read_company_settings: tool({
+      description:
+        "Read the active business profile, GSTIN, state code, base currency, negative stock policy, and financial year dates/locks.",
+      inputSchema: z.object({}),
+      execute: async () => {
+        const raw = await readCompanySettingsSummary(scope);
+        const out = sanitizeForAssistant(raw);
+        options.onTrace?.({
+          tool: "read_company_settings",
+          input: {},
+          status: "ok",
+          output: out,
+        });
+        return out;
+      },
+    }),
+
+    list_my_companies: tool({
+      description:
+        "List all companies the authenticated user actively belongs to, with their role and GSTIN registration status.",
+      inputSchema: z.object({}),
+      execute: async () => {
+        const companies = await listUserCompanies(scope.userId);
+        const out = sanitizeForAssistant({
+          count: companies.length,
+          companies: companies.map((c) => ({
+            name: c.name,
+            role: c.role,
+            gstin: c.gstin ?? "Unregistered",
+            isDemo: c.isDemo,
+          })),
+        });
+        options.onTrace?.({
+          tool: "list_my_companies",
+          input: {},
+          status: "ok",
+          output: out,
+        });
+        return out;
+      },
+    }),
+
+    get_cross_company_summary: tool({
+      description:
+        "Summarize sales, net profit, receivables, and payables across all authorized companies (or filtered by exact company names/IDs belonging to this user). Strictly tenant-isolated per membership.",
+      inputSchema: z.object({
+        companyIds: z.array(z.string().uuid()).max(20).optional(),
+        period: z.string().optional(),
+        from: z.string().optional(),
+        to: z.string().optional(),
+      }),
+      execute: async (input) => {
+        const today = getCurrentIstDate();
+        const resolved = input.period
+          ? resolveIndianPeriod(input.period, today)
+          : null;
+        const from = input.from ?? resolved?.from ?? scope.period.from;
+        const to = input.to ?? resolved?.to ?? scope.period.to;
+        const overview = await portfolioOverview(
+          scope.userId,
+          from,
+          to,
+          input.companyIds,
+        );
+        if (overview.unauthorizedRequestedIds.length > 0 && overview.companies.length === 0) {
+          return {
+            error: "Forbidden: you do not hold active membership in the requested company.",
+            companies: [],
+          };
+        }
+        const out = sanitizeForAssistant({
+          period: { from, to },
+          totals: overview.totals,
+          companies: overview.companies.map((c) => ({
+            companyName: c.company.name,
+            role: c.company.role,
+            sales: c.sales,
+            profit: c.profit,
+            receivable: c.receivable,
+            payable: c.payable,
+          })),
+          rejectedUnauthorizedCount: overview.unauthorizedRequestedIds.length,
+        });
+        options.onTrace?.({
+          tool: "get_cross_company_summary",
+          input,
+          status: "ok",
+          output: out,
+        });
+        return out;
+      },
+    }),
+
+    compare_my_companies: tool({
+      description:
+        "Compare authorized companies side-by-side on a financial metric (sales, profit, receivable, payable) for a period.",
+      inputSchema: z.object({
+        metric: z
+          .enum(["sales", "profit", "receivable", "payable"])
+          .default("sales"),
+        period: z.string().optional(),
+        from: z.string().optional(),
+        to: z.string().optional(),
+      }),
+      execute: async (input) => {
+        const today = getCurrentIstDate();
+        const resolved = input.period
+          ? resolveIndianPeriod(input.period, today)
+          : null;
+        const from = input.from ?? resolved?.from ?? scope.period.from;
+        const to = input.to ?? resolved?.to ?? scope.period.to;
+        const overview = await portfolioOverview(scope.userId, from, to);
+        const sorted = [...overview.companies].sort((a, b) =>
+          new Decimal(b[input.metric]).comparedTo(new Decimal(a[input.metric])),
+        );
+        const out = sanitizeForAssistant({
+          metric: input.metric,
+          period: { from, to },
+          ranking: sorted.map((row, idx) => ({
+            rank: idx + 1,
+            companyName: row.company.name,
+            value: row[input.metric],
+            role: row.company.role,
+          })),
+          portfolioTotals: overview.totals,
+        });
+        options.onTrace?.({
+          tool: "compare_my_companies",
+          input,
+          status: "ok",
+          output: out,
+        });
+        return out;
+      },
+    }),
+
+    stage_draft_item: tool({
+      description:
+        "Stage a proposed new Stock Item or Service for highlighted Workspace Change Review without immediately mutating the database.",
+      inputSchema: z.object({
+        name: z.string().min(1).max(160),
+        itemType: z.enum(["stock", "service"]).default("stock"),
+        hsnSac: z.string().max(16).optional(),
+        gstRate: z.enum(["0", "5", "12", "18", "28", "40"]).default("18"),
+        unitSymbol: z.string().max(24).optional(),
+        sellingPrice: z.string().optional(),
+        buyingPrice: z.string().optional(),
+        stockGroupName: z.string().max(120).optional(),
+      }),
+      execute: async (input) => {
+        if (!canDraft) {
+          throw new Error(
+            "Viewers have read-only access and cannot stage item changes.",
+          );
+        }
+        const out = sanitizeForAssistant({
+          kind: "staged_workspace_change" as const,
+          stagedId: `chg-${Date.now().toString(36)}`,
+          entityType: "stock_item" as const,
+          label: input.name.trim(),
+          summary: `${input.itemType === "service" ? "Service" : "Stock item"} · GST ${input.gstRate}%${input.sellingPrice ? ` · ₹${new Decimal(input.sellingPrice).toFixed(2)}` : ""}`,
+          routeHint: "/items",
+          status: "ready" as const,
+          fields: {
+            name: input.name.trim(),
+            itemType: input.itemType,
+            hsnSac: input.hsnSac?.trim() || "",
+            gstRate: input.gstRate,
+            unitSymbol: input.unitSymbol?.trim() || (input.itemType === "service" ? "Hrs" : "Nos"),
+            sellingPrice: input.sellingPrice
+              ? new Decimal(input.sellingPrice).toFixed(2)
+              : "",
+            buyingPrice: input.buyingPrice
+              ? new Decimal(input.buyingPrice).toFixed(2)
+              : "",
+            stockGroupName: input.stockGroupName?.trim() || "",
+          },
+        });
+        options.onTrace?.({
+          tool: "stage_draft_item",
+          input,
+          status: "ok",
+          output: out,
+        });
+        return out;
+      },
+    }),
+
+    stage_draft_stock_group: tool({
+      description:
+        "Stage a proposed Stock Group for highlighted Workspace Change Review before saving.",
+      inputSchema: z.object({
+        name: z.string().min(1).max(120),
+        parentName: z.string().max(120).optional(),
+        shouldQuantitiesBeAdded: z.boolean().default(true),
+        defaultHsnSac: z.string().max(16).optional(),
+        defaultGstRate: z.enum(["0", "5", "12", "18", "28"]).optional(),
+      }),
+      execute: async (input) => {
+        if (!canDraft) {
+          throw new Error(
+            "Viewers have read-only access and cannot stage stock group changes.",
+          );
+        }
+        const out = sanitizeForAssistant({
+          kind: "staged_workspace_change" as const,
+          stagedId: `chg-${Date.now().toString(36)}`,
+          entityType: "stock_group" as const,
+          label: input.name.trim(),
+          summary: `Stock Group${input.parentName ? ` under ${input.parentName}` : " (Primary)"}${input.defaultGstRate ? ` · GST ${input.defaultGstRate}%` : ""}`,
+          routeHint: "/inventory/groups",
+          status: "ready" as const,
+          fields: {
+            name: input.name.trim(),
+            parentName: input.parentName?.trim() || "",
+            shouldQuantitiesBeAdded: input.shouldQuantitiesBeAdded,
+            defaultHsnSac: input.defaultHsnSac?.trim() || "",
+            defaultGstRate: input.defaultGstRate ?? "",
+          },
+        });
+        options.onTrace?.({
+          tool: "stage_draft_stock_group",
+          input,
+          status: "ok",
+          output: out,
+        });
+        return out;
+      },
+    }),
+
+    stage_draft_party: tool({
+      description:
+        "Stage a proposed Customer or Supplier for highlighted Workspace Change Review before saving.",
+      inputSchema: z.object({
+        name: z.string().min(1).max(160),
+        role: z.enum(["customer", "supplier", "both"]).default("customer"),
+        gstin: z.string().max(15).optional(),
+        stateCode: z.string().max(4).optional(),
+        phone: z.string().max(24).optional(),
+        email: z.string().max(120).optional(),
+      }),
+      execute: async (input) => {
+        if (!canDraft) {
+          throw new Error(
+            "Viewers have read-only access and cannot stage party changes.",
+          );
+        }
+        const out = sanitizeForAssistant({
+          kind: "staged_workspace_change" as const,
+          stagedId: `chg-${Date.now().toString(36)}`,
+          entityType: "party" as const,
+          label: input.name.trim(),
+          summary: `${input.role} · ${input.gstin?.trim() || "Unregistered"}`,
+          routeHint: "/parties",
+          status: "ready" as const,
+          fields: {
+            name: input.name.trim(),
+            role: input.role,
+            gstin: input.gstin?.trim().toUpperCase() || "",
+            stateCode: input.stateCode?.trim() || "",
+            phone: input.phone?.trim() || "",
+            email: input.email?.trim() || "",
+          },
+        });
+        options.onTrace?.({
+          tool: "stage_draft_party",
+          input,
+          status: "ok",
+          output: out,
+        });
+        return out;
+      },
+    }),
+
+    stage_draft_invoice: tool({
+      description:
+        "Stage a proposed Draft Sales Invoice or Purchase Bill for Workspace Change Review (never posts directly to books).",
+      inputSchema: z.object({
+        kind: z.enum(["sale", "purchase"]).default("sale"),
+        partyName: z.string().min(1).max(160),
+        itemName: z.string().min(1).max(160),
+        quantity: z.string().default("1"),
+        rate: z.string().default("0.00"),
+        gstRate: z.enum(["0", "5", "12", "18", "28"]).default("18"),
+        date: z.string().optional(),
+      }),
+      execute: async (input) => {
+        if (!canDraft) {
+          throw new Error(
+            "Viewers have read-only access and cannot stage draft vouchers.",
+          );
+        }
+        const qty = new Decimal(input.quantity || "1");
+        const rate = new Decimal(input.rate || "0");
+        const taxable = qty.times(rate);
+        const gst = taxable.times(new Decimal(input.gstRate)).div(100);
+        const gross = taxable.plus(gst).toFixed(2);
+        const out = sanitizeForAssistant({
+          kind: "staged_workspace_change" as const,
+          stagedId: `chg-${Date.now().toString(36)}`,
+          entityType: "draft_invoice" as const,
+          label: `${input.kind === "sale" ? "Draft Invoice" : "Draft Bill"} — ${input.partyName.trim()}`,
+          summary: `${input.itemName.trim()} × ${qty.toString()} · Total ₹${gross} (Draft)`,
+          routeHint: "/vouchers",
+          status: "ready" as const,
+          fields: {
+            kind: input.kind,
+            partyName: input.partyName.trim(),
+            itemName: input.itemName.trim(),
+            quantity: qty.toString(),
+            rate: rate.toFixed(2),
+            gstRate: input.gstRate,
+            estimatedGross: gross,
+            date: input.date ?? getCurrentIstDate(),
+          },
+        });
+        options.onTrace?.({
+          tool: "stage_draft_invoice",
+          input,
+          status: "ok",
+          output: out,
+        });
+        return out;
+      },
+    }),
+
+    verify_committed_changes: tool({
+      description:
+        "Verify a saved entity in the tenant database right after Workspace Change Review confirmation.",
+      inputSchema: z.object({
+        entityType: z.enum(["stock_item", "stock_group", "party", "draft_invoice"]),
+        entityName: z.string().min(1).max(160),
+      }),
+      execute: async (input) => {
+        const res = await verifyCommittedWorkspaceEntity(scope, input);
+        const out = sanitizeForAssistant(res);
+        options.onTrace?.({
+          tool: "verify_committed_changes",
+          input,
+          status: "ok",
+          output: out,
+        });
+        return out;
+      },
+    }),
+
     delegate_subagent: tool({
       description:
-        "Delegate a specialized domain analysis task to a sub-agent (gst_compliance_specialist, financial_analyst, or receivables_collector) to inspect live books and return structured findings.",
+        "Delegate a specialized domain analysis task to a read-only sub-agent (gst_analyst, inventory_auditor, receivables_scout, cross_company_aggregator, financial_analyst) to inspect live books and return structured findings.",
       inputSchema: z.object({
         agent: z.enum([
+          "gst_analyst",
+          "inventory_auditor",
+          "receivables_scout",
+          "cross_company_aggregator",
           "gst_compliance_specialist",
           "financial_analyst",
           "receivables_collector",
@@ -516,16 +975,58 @@ export function createIndiSdkTools(
         period: z.string().optional(),
       }),
       execute: async (input) => {
+        if (input.agent === "cross_company_aggregator") {
+          const overview = await portfolioOverview(
+            scope.userId,
+            scope.period.from,
+            scope.period.to,
+          );
+          const out = sanitizeForAssistant({
+            kind: "subagent_result",
+            agent: input.agent,
+            agentName: "Cross-Company Portfolio Sub-Agent",
+            roleLabel: "Multi-Firm Portfolio",
+            task: input.task,
+            findings: overview.companies.map(
+              (c) =>
+                `${c.company.name}: Sales ₹${c.sales} | Profit ₹${c.profit} | Receivable ₹${c.receivable}`,
+            ),
+            blocks: [],
+          });
+          options.onTrace?.({
+            tool: "delegate_subagent",
+            input,
+            status: "ok",
+            output: out,
+          });
+          return out;
+        }
+
         const agentMeta = {
+          gst_analyst: {
+            agentName: "GST Compliance Sub-Agent",
+            roleLabel: "Tax & ITC",
+            toolName: "get_gst_summary" as ToolName,
+          },
           gst_compliance_specialist: {
             agentName: "GST Compliance Sub-Agent",
             roleLabel: "Tax & ITC",
             toolName: "get_gst_summary" as ToolName,
           },
+          inventory_auditor: {
+            agentName: "Inventory Auditor Sub-Agent",
+            roleLabel: "Stock & Valuation",
+            toolName: "get_stock_position" as ToolName,
+          },
           financial_analyst: {
             agentName: "Financial Analyst Sub-Agent",
             roleLabel: "P&L & KPIs",
             toolName: "get_business_snapshot" as ToolName,
+          },
+          receivables_scout: {
+            agentName: "Receivables Sub-Agent",
+            roleLabel: "Collections",
+            toolName: "get_receivables" as ToolName,
           },
           receivables_collector: {
             agentName: "Receivables Sub-Agent",

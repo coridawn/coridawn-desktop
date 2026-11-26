@@ -26,7 +26,9 @@ import {
   createIndiSdkTools,
   getMonthlyAiUsage,
   listAiAttachmentsByIds,
+  listUserCompanies,
   persistAssistantChatTurn,
+  readWorkspaceSnapshot,
   recordMonthlyAiUsage,
   type AiUserRole,
 } from "@indisoftpro/services/ai";
@@ -125,18 +127,22 @@ export async function POST(request: Request) {
 
   // Resolve/create persistent chat thread upfront
   let chatId = body.chatId;
+  let chatTitle: string | undefined;
   if (chatId && /^[0-9a-f-]{36}$/i.test(chatId)) {
     const existing = await chats.get(scope, chatId);
     if (!existing) chatId = undefined;
+    else chatTitle = existing.chat.title;
   } else {
     chatId = undefined;
   }
   if (!chatId && lastUserText) {
+    const generatedTitle = generateConversationTitle(lastUserText);
     const created = await chats.create(scope, {
       scope: "company",
-      title: generateConversationTitle(lastUserText),
+      title: generatedTitle,
     });
     chatId = created.id;
+    chatTitle = generatedTitle;
   }
 
   // Zero-LLM fast path (<10ms) for greetings, identity, refusals, pure navigation
@@ -191,22 +197,30 @@ export async function POST(request: Request) {
       lastUserText,
     );
 
-  // Parallel pre-fetch: help docs only when relevant (<20ms BM25), saved notes, attachments, and monthly usage check
-  const [helpSearch, notes, storedAttachments, monthlyUsage] =
-    await Promise.all([
-      lastUserText && isHowToOrHelp
-        ? searchHelpDocsHybrid(lastUserText, { limit: 3, useEmbeddings: false })
-        : Promise.resolve({ hits: [], elapsedMs: 0, usedVector: false }),
-      notesStore.list(scope).catch(() => []),
-      attachmentIds.length > 0
-        ? listAiAttachmentsByIds(scope, attachmentIds)
-        : Promise.resolve([]),
-      getMonthlyAiUsage(scope).catch(() => ({
-        monthKey: "",
-        tokensUsed: 0,
-        requestCount: 0,
-      })),
-    ]);
+  // Parallel pre-fetch: help docs only when relevant (<20ms BM25), saved notes, workspace counts, companies, attachments, and monthly usage
+  const [
+    helpSearch,
+    notes,
+    storedAttachments,
+    monthlyUsage,
+    workspaceSnapshot,
+    authorizedCompanies,
+  ] = await Promise.all([
+    lastUserText && isHowToOrHelp
+      ? searchHelpDocsHybrid(lastUserText, { limit: 3, useEmbeddings: false })
+      : Promise.resolve({ hits: [], elapsedMs: 0, usedVector: false }),
+    notesStore.list(scope).catch(() => []),
+    attachmentIds.length > 0
+      ? listAiAttachmentsByIds(scope, attachmentIds)
+      : Promise.resolve([]),
+    getMonthlyAiUsage(scope).catch(() => ({
+      monthKey: "",
+      tokensUsed: 0,
+      requestCount: 0,
+    })),
+    readWorkspaceSnapshot(scope, tenant.role).catch(() => null),
+    listUserCompanies(tenant.userId).catch(() => []),
+  ]);
 
   if (monthlyUsage.tokensUsed >= DEFAULT_MONTHLY_TOKEN_BUDGET) {
     return NextResponse.json(
@@ -259,6 +273,13 @@ export async function POST(request: Request) {
     gstin: tenant.gstin,
     pageContext,
     includePageContext,
+    workspaceSnapshot,
+    authorizedCompanies: authorizedCompanies.map((c) => ({
+      id: c.companyId,
+      name: c.name,
+      role: c.role,
+      gstin: c.gstin,
+    })),
     confirmedNotes: notes.map((n) => n.text),
     helpHits: helpSearch.hits,
     mentions,
@@ -331,6 +352,7 @@ export async function POST(request: Request) {
     tools,
     tier,
     effortLevel,
+    chatTitle,
     requestSignal: request.signal,
     metadataContext: {
       sources,
@@ -361,7 +383,7 @@ export async function POST(request: Request) {
     },
   });
 
-  return toIndiUiMessageResponse(stream, { chatId });
+  return toIndiUiMessageResponse(stream, { chatId, chatTitle });
 }
 
 export async function GET(request: Request) {

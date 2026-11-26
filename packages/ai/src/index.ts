@@ -30,6 +30,7 @@ export * from "./sanitizer";
 export * from "./knowledge/app-atlas";
 export * from "./sdk/redaction";
 export * from "./sdk/intent-router";
+export * from "./copilot-types";
 export type {
   IndiEffortLevel,
   IndiModelConfig,

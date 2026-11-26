@@ -10,7 +10,10 @@ import {
   type UIMessageChunk,
 } from "ai";
 import { sanitizeModelDisclosure } from "../assistant.identity";
-import { stripUuidsFromDelta } from "../sanitizer";
+import {
+  sanitizeToolSlugLeakage,
+  stripUuidsFromDelta,
+} from "../sanitizer";
 import {
   FULL_STREAM_TIMEOUT_MS,
   resolveIndiModel,
@@ -97,7 +100,9 @@ export function createSafeDeltaFilter() {
     }
 
     if (!output) return "";
-    return stripUuidsFromDelta(sanitizeModelDisclosure(output));
+    return sanitizeToolSlugLeakage(
+      stripUuidsFromDelta(sanitizeModelDisclosure(output)),
+    );
   };
 }
 
@@ -108,6 +113,7 @@ export interface StreamIndiWithFailoverOptions {
   tier: "fast" | "smart";
   effortLevel?: IndiEffortLevel;
   requestSignal?: AbortSignal;
+  chatTitle?: string;
   metadataContext: {
     sources: IndiSourceItem[];
     actionCard?: IndiActionCardData;
@@ -170,6 +176,13 @@ export function createIndiFailoverUiStream(
       // Always open the UI message stream with `start` BEFORE emitting source or action parts
       writer.write({ type: "start" });
 
+      if (options.chatTitle) {
+        writer.write({
+          type: "data-indi-title",
+          data: { title: options.chatTitle },
+        });
+      }
+
       for (const src of options.metadataContext.sources) {
         writer.write({
           type: "source-url",
@@ -210,11 +223,40 @@ export function createIndiFailoverUiStream(
             system: options.system,
             messages: modelMessages,
             tools: options.tools,
-            stopWhen: stepCountIs(5),
+            stopWhen: stepCountIs(6),
             temperature: 0.2,
             maxRetries: 0,
             abortSignal: attemptAbort.signal,
             providerOptions: candidate.providerOptions as never,
+            experimental_repairToolCall: async ({
+              toolCall,
+              inputSchema,
+              error,
+            }) => {
+              const targetTool = options.tools[toolCall.toolName];
+              if (!targetTool) return null;
+              try {
+                const repaired = await generateText({
+                  model: candidate.model,
+                  system:
+                    "Fix the JSON arguments for the tool call so it strictly satisfies the schema and validation error. Return ONLY valid JSON matching the schema.",
+                  prompt: `Tool: ${toolCall.toolName}\nInvalid input: ${toolCall.input}\nError: ${error.message}\nJSON Schema: ${JSON.stringify(inputSchema({ toolName: toolCall.toolName }))}`,
+                });
+                const cleanedJson = repaired.text
+                  .trim()
+                  .replace(/^```(?:json)?\s*/i, "")
+                  .replace(/\s*```$/i, "");
+                JSON.parse(cleanedJson);
+                return {
+                  type: "tool-call" as const,
+                  toolCallId: toolCall.toolCallId,
+                  toolName: toolCall.toolName,
+                  input: cleanedJson,
+                };
+              } catch {
+                return null;
+              }
+            },
           });
 
           const rawStream = result.toUIMessageStream({
@@ -316,6 +358,27 @@ export function createIndiFailoverUiStream(
               }
               if (ttftMs === -1) ttftMs = Date.now() - startedAt;
               writer.write(chunk);
+
+              if (chunk.type === "tool-output-available") {
+                const payload = chunk.output as
+                  | Record<string, unknown>
+                  | undefined;
+                if (payload && typeof payload === "object") {
+                  if (payload.kind === "todo_plan") {
+                    writer.write({ type: "data-indi-todo", data: payload });
+                  } else if (payload.kind === "clarifying_question") {
+                    writer.write({
+                      type: "data-indi-clarification",
+                      data: payload,
+                    });
+                  } else if (payload.kind === "staged_workspace_change") {
+                    writer.write({
+                      type: "data-indi-staged-change",
+                      data: payload,
+                    });
+                  }
+                }
+              }
               return;
             }
 
@@ -530,13 +593,14 @@ export function createZeroLlmIndiResponse(input: {
 
 export function toIndiUiMessageResponse(
   stream: ReadableStream<UIMessageChunk>,
-  options?: { chatId?: string },
+  options?: { chatId?: string; chatTitle?: string },
 ): Response {
   return createUIMessageStreamResponse({
     stream,
     headers: {
       "Cache-Control": "no-cache, no-transform",
       ...(options?.chatId ? { "X-Indi-Chat-Id": options.chatId } : {}),
+      ...(options?.chatTitle ? { "X-Indi-Chat-Title": options.chatTitle } : {}),
     },
   });
 }
