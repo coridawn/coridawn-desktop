@@ -160,14 +160,17 @@ function AppFrameContent({
     mobileDrawerOpen,
     setMobileDrawerOpen,
   } = useShell();
-  const [open, setOpen] = useState(() => {
-    if (typeof window === "undefined") return false;
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
     try {
-      return localStorage.getItem("indisoftpro_ai_panel_open") === "true";
+      if (localStorage.getItem("indisoftpro_ai_panel_open") === "true") {
+        setOpen(true);
+      }
     } catch {
-      return false;
+      // ignore
     }
-  });
+  }, []);
   const [preset, setPreset] = useState<string | null>(null);
   const [screenOverrides, setScreenOverrides] = useState<
     Record<string, Partial<PageContextSnapshot>>
@@ -246,9 +249,7 @@ function AppFrameContent({
   }, [handleSetOpen]);
 
   const [aiPanelWidth, setAiPanelWidth] = useState(360);
-  const [viewportWidth, setViewportWidth] = useState<number>(() =>
-    typeof window === "undefined" ? 1440 : window.innerWidth,
-  );
+  const [viewportWidth, setViewportWidth] = useState<number>(1440);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const userPreferredSidebarOpenRef = useRef(true);
   const autoCollapsedRef = useRef(false);

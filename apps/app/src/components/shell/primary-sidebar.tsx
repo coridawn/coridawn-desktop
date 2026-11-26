@@ -98,6 +98,7 @@ function RailFlyoutItem({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
+        nativeButton={false}
         render={
           <Link
             href={destHref}
