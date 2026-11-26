@@ -12,3 +12,4 @@ export * from "./sdk-tools";
 export * from "./usage";
 export * from "./workspace-vision";
 export * from "./feedback-memory";
+export * from "./sidekick-pal";

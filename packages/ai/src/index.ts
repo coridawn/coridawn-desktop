@@ -27,6 +27,7 @@ export * from "./assistant.identity";
 export * from "./title-generator";
 export * from "./voucher-parser";
 export * from "./sanitizer";
+export * from "./assist-registry";
 export * from "./knowledge/app-atlas";
 export * from "./sdk/redaction";
 export * from "./sdk/intent-router";

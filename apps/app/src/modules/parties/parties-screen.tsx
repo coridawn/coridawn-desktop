@@ -1866,6 +1866,7 @@ export function EditPartyDialog({
               <div className="flex flex-col gap-1.5 w-full">
                 <Input
                   id="party-name"
+                  data-assist-field="party.name"
                   ai={aiAutofill.isAiField("name")}
                   value={form.name ?? ""}
                   onChange={(e) => set({ name: e.target.value })}
@@ -1885,6 +1886,10 @@ export function EditPartyDialog({
                 <div className="flex items-center gap-1.5">
                   <Input
                     id="party-gstin"
+                    data-assist-field="party.gstin"
+                    data-assist-context={JSON.stringify({
+                      partyName: form.name ?? "",
+                    })}
                     maxLength={15}
                     loading={gstinAutofill.loading}
                     invalid={gstinAutofill.status === "invalid"}

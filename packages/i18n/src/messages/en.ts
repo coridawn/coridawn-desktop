@@ -143,6 +143,24 @@ export const en = {
     noTasksTitle: "All caught up",
     noTasksBody: "No matching tasks right now. Create a task or sync daily signals.",
   },
+  sidekickPal: {
+    label: "Sidekick Pal",
+    localHint: "Local hint",
+    aiDraft: "AI draft",
+    useIt: "Use it",
+    undo: "Undo",
+    undoAvailable: "Applied — Undo",
+    applied: "Value applied to field.",
+    notNow: "Not now",
+    dontSuggestAgain: "Don't suggest this again",
+    hideSession: "Hide for session",
+    checkField: "Check active field",
+    readyOnField: "Ready on active field.",
+    idlePrompt: "Focus an item or party field for optional hints.",
+    levelOff: "Off",
+    levelQuiet: "Quiet",
+    levelHelpful: "Helpful",
+  },
 } as const;
 
 type Widen<T> = {

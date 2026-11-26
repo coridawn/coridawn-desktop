@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
+import type { AssistLevel, UserAssistPrefDto } from "@indisoftpro/contracts";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import type { GateResult } from "@/lib/tenant-gate";
 import {
@@ -16,7 +17,49 @@ export function AiSettings({
   const [pending, startTransition] = useTransition();
   const [config, setConfig] = useState(initial.ok ? initial.data.config : null);
   const [error, setError] = useState(initial.ok ? null : initial.error);
+  const [palPref, setPalPref] = useState<UserAssistPrefDto>({
+    assistLevel: "quiet",
+    mutedKeys: [],
+    updatedAt: null,
+  });
+  const [palSaving, setPalSaving] = useState(false);
   const canManage = initial.ok && initial.data.canManage;
+
+  useEffect(() => {
+    fetch("/api/assistant/pal", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { pref?: UserAssistPrefDto } | null) => {
+        if (data?.pref) setPalPref(data.pref);
+      })
+      .catch(() => {});
+  }, []);
+
+  async function savePalPref(patch: {
+    assistLevel?: AssistLevel;
+    resetMuted?: boolean;
+  }) {
+    setPalSaving(true);
+    try {
+      const res = await fetch("/api/assistant/pal", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(patch),
+      });
+      if (res.ok) {
+        const data = (await res.json()) as { pref?: UserAssistPrefDto };
+        if (data.pref) {
+          setPalPref(data.pref);
+          window.dispatchEvent(
+            new CustomEvent("indisoftpro:pal-pref-updated", {
+              detail: data.pref,
+            }),
+          );
+        }
+      }
+    } finally {
+      setPalSaving(false);
+    }
+  }
 
   function updateConsent(enabled: boolean) {
     setError(null);
@@ -80,6 +123,49 @@ export function AiSettings({
             {error}
           </p>
         ) : null}
+      </section>
+
+      <div>
+        <h3 className="font-semibold text-base">Sidekick Pal</h3>
+        <p className="text-muted-foreground text-sm">
+          Choose how Sidekick Pal offers optional field hints on item and party
+          forms. Duplicate detection stays active even when Sidekick Pal is off.
+        </p>
+      </div>
+      <section className="rounded-lg border bg-card p-4 flex flex-col items-start gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          {(["off", "quiet", "helpful"] as const).map((lvl) => (
+            <Button
+              key={lvl}
+              type="button"
+              size="sm"
+              disabled={palSaving}
+              data-testid={`pal-setting-${lvl}`}
+              variant={palPref.assistLevel === lvl ? "primary" : "secondary"}
+              onClick={() => void savePalPref({ assistLevel: lvl })}
+            >
+              {lvl === "off"
+                ? "Off"
+                : lvl === "quiet"
+                  ? "Quiet (local hints)"
+                  : "Helpful (auto-expand & AI drafts)"}
+            </Button>
+          ))}
+        </div>
+        {palPref.mutedKeys.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+            <span>Muted fields: {palPref.mutedKeys.join(", ")}</span>
+            <Button
+              type="button"
+              size="sm"
+              variant="tertiary"
+              disabled={palSaving}
+              onClick={() => void savePalPref({ resetMuted: true })}
+            >
+              Reset muted fields
+            </Button>
+          </div>
+        )}
       </section>
     </section>
   );

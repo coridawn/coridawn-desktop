@@ -275,6 +275,7 @@ export function OverviewTab() {
             <Input
               id="item-name"
               name="name"
+              data-assist-field="item.name"
               placeholder="e.g. Chrome Steel Ball Bearing 6204ZZ"
               value={data.name}
               onChange={(e) =>
@@ -929,7 +930,11 @@ export function OverviewTab() {
                 6 or 8 digits standard
               </span>
             </div>
-            <div className="relative">
+            <div
+              className="relative"
+              data-assist-field="item.hsnSac"
+              data-assist-context={JSON.stringify({ itemName: data.name ?? "" })}
+            >
               <HsnSacCombobox
                 id="item-hsn"
                 name="hsnSac"

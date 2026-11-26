@@ -27,6 +27,7 @@ import type { ShellPrefs } from "@/lib/shell-preferences";
 import type { BillingSummary } from "@/modules/billing/types";
 import { AiPanel } from "./ai-panel";
 import { CommandPalette } from "./command-palette";
+import { SidekickPal } from "@/components/assistant/sidekick-pal";
 import { FavoritesProvider, useFavorites } from "./favorites-context";
 import { KeyboardShortcutsModal } from "./modals/keyboard-shortcuts-modal";
 import { StarredManagerModal } from "./modals/starred-manager-modal";
@@ -473,6 +474,7 @@ function AppFrameContent({
               </div>
 
               <CommandPalette initialTenant={initialTenant} />
+              <SidekickPal />
               <StarredManagerModal />
               <KeyboardShortcutsModal />
             </SidebarProvider>

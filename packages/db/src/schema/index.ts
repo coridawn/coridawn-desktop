@@ -23,3 +23,4 @@ export * from "./sales-order";
 export * from "./copilot-feedback";
 export * from "./duplicates";
 export * from "./work-hub";
+export * from "./sidekick-pal";
