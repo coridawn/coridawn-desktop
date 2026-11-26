@@ -3,7 +3,9 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { sanitizeToolSlugLeakage } from "@indisoftpro/ai";
 import type { DynamicToolUIPart, ToolUIPart, UIMessage } from "ai";
+import { StreamingMarkdown } from "./streaming-markdown";
 import {
   Attachment,
   AttachmentInfo,
@@ -26,7 +28,6 @@ import {
   MessageAction,
   MessageActions,
   MessageContent,
-  MessageResponse,
   Reasoning,
   ReasoningContent,
   ReasoningTrigger,
@@ -440,6 +441,7 @@ export function IndiMessageItem({
   message,
   questionForFeedback,
   isStreaming,
+  hideInlineClarification = false,
   onRegenerate,
   onToolApproval,
   onSelectQuestionOption,
@@ -447,6 +449,7 @@ export function IndiMessageItem({
   message: UIMessage<IndiMessageMetadata>;
   questionForFeedback?: string;
   isStreaming?: boolean;
+  hideInlineClarification?: boolean;
   onRegenerate?: () => void;
   onToolApproval: (approvalId: string, approved: boolean) => void;
   onSelectQuestionOption?: (promptText: string) => void;
@@ -567,12 +570,11 @@ export function IndiMessageItem({
                       );
                     }
                     return (
-                      <MessageResponse
+                      <StreamingMarkdown
                         key={`${message.id}-md-${sIdx}`}
-                        isAnimating={isLastText}
-                      >
-                        {seg.text}
-                      </MessageResponse>
+                        text={seg.text}
+                        isStreaming={isLastText}
+                      />
                     );
                   })}
                 </div>
@@ -695,6 +697,10 @@ export function IndiMessageItem({
                 );
               }
 
+              if (toolName === "manage_todo_plan") {
+                return null;
+              }
+
               if (
                 toolName === "ask_clarifying_question" &&
                 toolPart.state === "output-available" &&
@@ -702,13 +708,14 @@ export function IndiMessageItem({
                 typeof outObj.question === "string" &&
                 Array.isArray(outObj.options)
               ) {
+                if (hideInlineClarification) return null;
                 return (
                   <IndiQuestionCard
                     key={`${message.id}-tool-${idx}`}
-                    question={outObj.question}
+                    question={sanitizeToolSlugLeakage(outObj.question)}
                     contextHint={
                       typeof outObj.contextHint === "string"
-                        ? outObj.contextHint
+                        ? sanitizeToolSlugLeakage(outObj.contextHint)
                         : undefined
                     }
                     options={outObj.options as ClarifyingQuestionOption[]}
@@ -845,7 +852,9 @@ export function IndiMessageItem({
           })}
 
         {message.role === "user" && textContent && (
-          <div className="whitespace-pre-wrap text-sm">{textContent}</div>
+          <div className="whitespace-pre-wrap text-sm">
+            {sanitizeToolSlugLeakage(textContent)}
+          </div>
         )}
 
         {message.role === "assistant" && actionParts.length > 0 && (

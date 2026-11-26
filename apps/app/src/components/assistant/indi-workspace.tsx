@@ -11,22 +11,23 @@ import {
 import {
   APP_ROUTE_ATLAS,
   getStarterSuggestionsForRoute,
+  type CopilotClarificationPayload,
+  type CopilotTodoPlanPayload,
   type IndiEffortLevel,
 } from "@indisoftpro/ai";
 import {
   collectLiveDomPageContext,
   collectLiveDomTableRecords,
 } from "./live-dom-context";
+import { ClarificationDock } from "./clarification-dock";
+import { TodoPlanCard } from "./todo-plan-card";
 import {
   Attachment,
   AttachmentInfo,
   AttachmentPreview,
   AttachmentRemove,
   Attachments,
-  Conversation,
-  ConversationContent,
   ConversationEmptyState,
-  ConversationScrollButton,
   PromptInput,
   Shimmer,
   Suggestion,
@@ -46,11 +47,19 @@ import {
 } from "@indisoftpro/ui/components/ui/alert-dialog";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Input } from "@indisoftpro/ui/components/ui/input";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@indisoftpro/ui/components/ui/popover";
 import { Skeleton } from "@indisoftpro/ui/components/ui/skeleton";
 import { Spinner } from "@indisoftpro/ui/components/ui/spinner";
 import {
+  ArrowDownIcon,
   CheckIcon,
+  ChevronDownIcon,
   ChevronLeftIcon,
+  ChevronsLeftIcon,
   ClockIcon,
   EditIcon,
   ExternalLinkIcon,
@@ -84,6 +93,8 @@ export interface IndiWorkspaceProps {
   initialChatId?: string | null;
   initialMessages?: UIMessage<IndiMessageMetadata>[];
   initialHistory?: HistoryItem[];
+  isExpanded?: boolean;
+  onToggleExpand?: () => void;
   onClosePanel?: () => void;
 }
 
@@ -92,6 +103,8 @@ export function IndiWorkspace({
   initialChatId = null,
   initialMessages = [],
   initialHistory = [],
+  isExpanded = false,
+  onToggleExpand,
   onClosePanel,
 }: IndiWorkspaceProps) {
   const { pageContext, preset, clearPreset } = useAiPanel();
@@ -138,9 +151,18 @@ export function IndiWorkspace({
 
   const fileInputRef = React.useRef<HTMLInputElement | null>(null);
   const textareaRef = React.useRef<HTMLTextAreaElement | null>(null);
+  const scrollViewportRef = React.useRef<HTMLDivElement | null>(null);
+  const activeUserMsgRef = React.useRef<HTMLDivElement | null>(null);
+  const lastScrolledUserIdRef = React.useRef<string | null>(null);
   const sendClockRef = React.useRef<number | null>(null);
   const firstTokenClockRef = React.useRef<number | null>(null);
   const requestBodyRef = React.useRef<Record<string, unknown>>({});
+
+  const [recentsOpen, setRecentsOpen] = React.useState(false);
+  const [dismissedClarificationMsgId, setDismissedClarificationMsgId] =
+    React.useState<string | null>(null);
+  const [topSpacerPx, setTopSpacerPx] = React.useState(0);
+  const [userScrolledUp, setUserScrolledUp] = React.useState(false);
 
   requestBodyRef.current = {
     chatId,
@@ -168,7 +190,9 @@ export function IndiWorkspace({
         fetch: async (url, init) => {
           const res = await fetch(url, init);
           const headerChatId = res.headers.get("X-Indi-Chat-Id");
+          const headerChatTitle = res.headers.get("X-Indi-Chat-Title");
           if (headerChatId) setChatId(headerChatId);
+          if (headerChatTitle) setChatTitle(headerChatTitle);
           return res;
         },
       }),
@@ -218,6 +242,116 @@ export function IndiWorkspace({
   });
 
   const isBusy = status === "submitted" || status === "streaming";
+
+  const lastUserMessageId = React.useMemo(() => {
+    const rev = [...messages].reverse().find((m) => m.role === "user");
+    return rev?.id ?? null;
+  }, [messages]);
+
+  // Top-anchor active user turn when a new user message is added
+  React.useLayoutEffect(() => {
+    if (!lastUserMessageId || lastUserMessageId === lastScrolledUserIdRef.current) {
+      return;
+    }
+    const viewport = scrollViewportRef.current;
+    const userNode = activeUserMsgRef.current;
+    if (!viewport || !userNode) return;
+
+    lastScrolledUserIdRef.current = lastUserMessageId;
+    setUserScrolledUp(false);
+
+    const vpHeight = viewport.clientHeight;
+    const bubbleHeight = userNode.offsetHeight;
+    const nextSpacer = Math.max(0, vpHeight - bubbleHeight - 36);
+    setTopSpacerPx(nextSpacer);
+
+    const reducedMotion =
+      typeof window !== "undefined" &&
+      (window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+        document.documentElement.dataset.reducedMotion === "reduce");
+
+    requestAnimationFrame(() => {
+      const targetTop = Math.max(0, userNode.offsetTop - 12);
+      viewport.scrollTo({
+        top: targetTop,
+        behavior: reducedMotion ? "auto" : "smooth",
+      });
+    });
+  }, [lastUserMessageId]);
+
+  const activeTodoPlan = React.useMemo<CopilotTodoPlanPayload | null>(() => {
+    for (let i = messages.length - 1; i >= 0; i--) {
+      const msg = messages[i];
+      if (msg?.role !== "assistant") continue;
+      for (let j = (msg.parts?.length ?? 0) - 1; j >= 0; j--) {
+        const part = msg.parts[j] as {
+          type?: string;
+          toolName?: string;
+          state?: string;
+          output?: unknown;
+          data?: unknown;
+        };
+        if (part?.type === "data-indi-todo" && part.data) {
+          return part.data as CopilotTodoPlanPayload;
+        }
+        const tName =
+          part?.type === "dynamic-tool"
+            ? part.toolName
+            : part?.type?.replace(/^tool-/, "");
+        if (
+          tName === "manage_todo_plan" &&
+          part?.state === "output-available" &&
+          part.output &&
+          typeof part.output === "object" &&
+          (part.output as { kind?: string }).kind === "todo_plan"
+        ) {
+          return part.output as CopilotTodoPlanPayload;
+        }
+      }
+    }
+    return null;
+  }, [messages]);
+
+  const activeClarification = React.useMemo<{
+    messageId: string;
+    payload: CopilotClarificationPayload;
+  } | null>(() => {
+    const latest = messages[messages.length - 1];
+    if (!latest || latest.role !== "assistant") return null;
+    if (dismissedClarificationMsgId === latest.id) return null;
+    for (let j = (latest.parts?.length ?? 0) - 1; j >= 0; j--) {
+      const part = latest.parts[j] as {
+        type?: string;
+        toolName?: string;
+        state?: string;
+        output?: unknown;
+        data?: unknown;
+      };
+      if (part?.type === "data-indi-clarification" && part.data) {
+        return {
+          messageId: latest.id,
+          payload: part.data as CopilotClarificationPayload,
+        };
+      }
+      const tName =
+        part?.type === "dynamic-tool"
+          ? part.toolName
+          : part?.type?.replace(/^tool-/, "");
+      if (
+        tName === "ask_clarifying_question" &&
+        part?.state === "output-available" &&
+        part.output &&
+        typeof part.output === "object" &&
+        Array.isArray((part.output as { options?: unknown }).options)
+      ) {
+        return {
+          messageId: latest.id,
+          payload: part.output as CopilotClarificationPayload,
+        };
+      }
+    }
+    return null;
+  }, [dismissedClarificationMsgId, messages]);
 
   // Capture TTFT on first streamed assistant delta/part
   React.useEffect(() => {
@@ -582,45 +716,141 @@ export function IndiWorkspace({
       )}
 
       {/* Header */}
-      <div className="flex shrink-0 flex-col">
+      <div className="flex shrink-0 flex-col border-b border-border/60">
         <div className="flex h-12 items-center justify-between gap-2 px-3">
           <div className="flex min-w-0 items-center gap-1.5">
-            <Button
-              type="button"
-              size="icon"
-              variant="tertiary"
-              aria-label={
-                showHistory ? "Back to chat" : "View conversation history"
-              }
-              onClick={() => {
-                const next = !showHistory;
-                setShowHistory(next);
-                if (next) void loadHistoryList();
-              }}
-            >
-              {showHistory ? (
-                <ChevronLeftIcon className="size-4" aria-hidden="true" />
-              ) : (
-                <ClockIcon className="size-4" aria-hidden="true" />
-              )}
-            </Button>
-
-            <span
-              data-testid="ai-panel-title"
-              className="truncate text-sm font-semibold text-foreground"
-            >
-              {showHistory
-                ? "Conversations"
-                : chatTitle || "Indisoftpro Copilot"}
-            </span>
+            {showHistory ? (
+              <>
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="tertiary"
+                  aria-label="Back to chat"
+                  onClick={() => setShowHistory(false)}
+                >
+                  <ChevronLeftIcon className="size-4" aria-hidden="true" />
+                </Button>
+                <span
+                  data-testid="ai-panel-title"
+                  className="truncate text-sm font-semibold text-foreground"
+                >
+                  Conversations
+                </span>
+              </>
+            ) : (
+              <Popover
+                open={recentsOpen}
+                onOpenChange={(next) => {
+                  setRecentsOpen(next);
+                  if (next) void loadHistoryList();
+                }}
+              >
+                <PopoverTrigger
+                  render={
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="tertiary"
+                      data-testid="ai-panel-title"
+                      className="max-w-52 justify-start gap-1.5 px-2 font-semibold text-foreground"
+                    />
+                  }
+                >
+                  <span className="truncate">
+                    {chatTitle || "Indisoftpro Copilot"}
+                  </span>
+                  <ChevronDownIcon
+                    className="size-3.5 shrink-0 text-muted-foreground"
+                    aria-hidden="true"
+                  />
+                </PopoverTrigger>
+                <PopoverContent align="start" className="w-72 p-2">
+                  <div className="flex flex-col gap-2">
+                    <div className="flex items-center justify-between gap-2 px-1">
+                      <span className="text-xs font-semibold text-foreground">
+                        Recent conversations
+                      </span>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="tertiary"
+                        onClick={() => {
+                          setRecentsOpen(false);
+                          setShowHistory(true);
+                          void loadHistoryList();
+                        }}
+                      >
+                        Manage all
+                      </Button>
+                    </div>
+                    <Input
+                      value={historySearch}
+                      onChange={(e) => setHistorySearch(e.target.value)}
+                      placeholder="Filter chats…"
+                      size="sm"
+                      aria-label="Filter recent chats"
+                    />
+                    <div className="flex max-h-56 flex-col gap-0.5 overflow-y-auto">
+                      {loadingHistory ? (
+                        <div className="flex flex-col gap-1.5 py-2">
+                          <Skeleton className="h-7 w-full" />
+                          <Skeleton className="h-7 w-full" />
+                        </div>
+                      ) : filteredHistory.length === 0 ? (
+                        <p className="py-4 text-center text-xs text-muted-foreground">
+                          No conversations yet.
+                        </p>
+                      ) : (
+                        filteredHistory.slice(0, 10).map((item) => (
+                          <Button
+                            key={item.id}
+                            type="button"
+                            size="sm"
+                            variant="tertiary"
+                            onClick={() => {
+                              setRecentsOpen(false);
+                              void openThread(item.id);
+                            }}
+                            className="w-full justify-between text-left"
+                          >
+                            <span className="truncate font-medium text-foreground">
+                              {item.title}
+                            </span>
+                            <span className="shrink-0 text-xs text-muted-foreground">
+                              {new Date(item.updatedAt).toLocaleDateString("en-IN")}
+                            </span>
+                          </Button>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                </PopoverContent>
+              </Popover>
+            )}
           </div>
 
-          <div className="flex shrink-0 items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-1">
+            {!showHistory && (
+              <Button
+                type="button"
+                size="icon"
+                variant="tertiary"
+                aria-label="View conversation history"
+                onClick={() => {
+                  setShowHistory(true);
+                  void loadHistoryList();
+                }}
+              >
+                <ClockIcon className="size-4" aria-hidden="true" />
+              </Button>
+            )}
+
             <Button
               type="button"
               size="icon"
               variant="tertiary"
               aria-label="New chat"
+              data-testid="ai-new-chat-btn"
               onClick={() => {
                 setChatId(null);
                 setChatSessionId(crypto.randomUUID());
@@ -629,12 +859,30 @@ export function IndiWorkspace({
                 setInput("");
                 setPendingFiles([]);
                 setMentions([]);
+                setTopSpacerPx(0);
+                lastScrolledUserIdRef.current = null;
                 clearError();
                 setShowHistory(false);
               }}
             >
               <EditIcon className="size-4" aria-hidden="true" />
             </Button>
+
+            {variant === "panel" && onToggleExpand && (
+              <Button
+                type="button"
+                size="icon"
+                variant="tertiary"
+                aria-label={isExpanded ? "Compact width" : "Expand width"}
+                data-testid="ai-expand-width-btn"
+                onClick={onToggleExpand}
+              >
+                <ChevronsLeftIcon
+                  className={isExpanded ? "size-4 rotate-180" : "size-4"}
+                  aria-hidden="true"
+                />
+              </Button>
+            )}
 
             {variant === "panel" && (
               <Button
@@ -662,6 +910,12 @@ export function IndiWorkspace({
             )}
           </div>
         </div>
+
+        {!showHistory && activeTodoPlan && (
+          <div className="px-3 pb-2.5 pt-1">
+            <TodoPlanCard plan={activeTodoPlan} />
+          </div>
+        )}
       </div>
 
       {/* Hidden Ctrl+Shift+D Debug Overlay */}
@@ -778,8 +1032,20 @@ export function IndiWorkspace({
           )}
         </div>
       ) : (
-        <Conversation>
-          <ConversationContent className="h-full  ">
+        <div className="relative flex min-h-0 flex-1 flex-col">
+          <div
+            ref={scrollViewportRef}
+            data-testid="copilot-chat-viewport"
+            role="log"
+            onScroll={() => {
+              const el = scrollViewportRef.current;
+              if (!el) return;
+              const distFromBottom =
+                el.scrollHeight - el.scrollTop - el.clientHeight;
+              setUserScrolledUp(distFromBottom > 120);
+            }}
+            className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-3 sm:p-4"
+          >
             {messages.length === 0 && !isBusy && (
               <ConversationEmptyState
                 data-testid="indi-empty-state"
@@ -821,26 +1087,39 @@ export function IndiWorkspace({
                       .join("\n")
                   : undefined;
 
+              const isLatestUserTurn = msg.id === lastUserMessageId;
               return (
-                <IndiMessageItem
+                <div
                   key={msg.id}
-                  message={msg}
-                  questionForFeedback={prevUser}
-                  isStreaming={
-                    isBusy &&
-                    idx === messages.length - 1 &&
-                    msg.role === "assistant"
-                  }
-                  onRegenerate={
-                    msg.role === "assistant" && idx === messages.length - 1
-                      ? () => void regenerate()
-                      : undefined
-                  }
-                  onToolApproval={(approvalId, approved) =>
-                    void addToolApprovalResponse({ id: approvalId, approved })
-                  }
-                  onSelectQuestionOption={(val) => void handleSubmitText(val)}
-                />
+                  ref={isLatestUserTurn ? activeUserMsgRef : undefined}
+                  data-turn-role={msg.role}
+                  className="flex flex-col"
+                >
+                  <IndiMessageItem
+                    message={msg}
+                    questionForFeedback={prevUser}
+                    isStreaming={
+                      isBusy &&
+                      idx === messages.length - 1 &&
+                      msg.role === "assistant"
+                    }
+                    hideInlineClarification={
+                      Boolean(
+                        activeClarification &&
+                          activeClarification.messageId === msg.id,
+                      )
+                    }
+                    onRegenerate={
+                      msg.role === "assistant" && idx === messages.length - 1
+                        ? () => void regenerate()
+                        : undefined
+                    }
+                    onToolApproval={(approvalId, approved) =>
+                      void addToolApprovalResponse({ id: approvalId, approved })
+                    }
+                    onSelectQuestionOption={(val) => void handleSubmitText(val)}
+                  />
+                </div>
               );
             })}
 
@@ -877,15 +1156,52 @@ export function IndiWorkspace({
                 </AlertDescription>
               </Alert>
             )}
-          </ConversationContent>
-          <ConversationScrollButton />
-        </Conversation>
+
+            {messages.length > 0 && topSpacerPx > 0 && (
+              <div
+                aria-hidden="true"
+                data-testid="copilot-top-anchor-spacer"
+                style={{ minHeight: `${topSpacerPx}px` }}
+              />
+            )}
+          </div>
+
+          {userScrolledUp && (
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              data-testid="copilot-jump-latest"
+              onClick={() => {
+                const el = scrollViewportRef.current;
+                if (!el) return;
+                setUserScrolledUp(false);
+                el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+              }}
+              className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full shadow-popover"
+            >
+              <ArrowDownIcon className="size-3.5" aria-hidden="true" />
+              <span>Jump to latest</span>
+            </Button>
+          )}
+        </div>
       )}
 
-      {/* Composer */}
+      {/* Docked Clarification Card & Collision-Free Composer */}
       {!showHistory && (
-        <div className="flex shrink-0 flex-col gap-2 p-3 pb-safe-bottom">
-          {followUpSuggestions.length > 0 && (
+        <div className="relative z-30 flex shrink-0 flex-col gap-2 border-t border-border/60 bg-page-bg px-3 pb-3.5 pt-2.5 pe-4 pb-safe-bottom">
+          {activeClarification && (
+            <ClarificationDock
+              clarification={activeClarification.payload}
+              disabled={isBusy}
+              onSelect={(naturalText) => void handleSubmitText(naturalText)}
+              onDismiss={() =>
+                setDismissedClarificationMsgId(activeClarification.messageId)
+              }
+            />
+          )}
+
+          {followUpSuggestions.length > 0 && !activeClarification && (
             <Suggestions>
               {followUpSuggestions.map((s) => (
                 <Suggestion

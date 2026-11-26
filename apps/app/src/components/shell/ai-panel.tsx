@@ -211,7 +211,12 @@ export function AiPanel({
         className="hidden md:block absolute bottom-0 left-0 z-30 h-3 w-3 touch-none cursor-nesw-resize"
       />
 
-      <IndiWorkspace variant="panel" onClosePanel={() => setOpen(false)} />
+      <IndiWorkspace
+        variant="panel"
+        isExpanded={widthPx >= 520}
+        onToggleExpand={() => setWidthPx(widthPx >= 520 ? 360 : 560)}
+        onClosePanel={() => setOpen(false)}
+      />
     </aside>
   );
 }
