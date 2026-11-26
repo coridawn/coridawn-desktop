@@ -32,8 +32,18 @@ import {
   commitExtendedMasterRows,
   loadCompanyTemplateLookups,
   loadExistingNamesAndValidateHierarchy,
+  resolveImportRowPolicy,
 } from "./universal-master-commits";
 import { normaliseHeader } from "@indisoftpro/services";
+import {
+  DuplicateGuardError,
+  reviewImportDataset,
+  revalidateImportRow,
+  type ImportReviewInputRow,
+  type ImportReviewResult,
+  type ImportReviewRowItem,
+  type ImportRowResolutionChoice,
+} from "@indisoftpro/services/duplicates";
 import {
   createLedger,
   listAccountMasters,
@@ -438,10 +448,14 @@ export async function rollbackImportJobAction(jobId: string): Promise<
           Array.isArray(metaObj.createdItemIds) &&
           metaObj.createdItemIds.length > 0
         ) {
+          const itemIdsList = sql.join(
+            metaObj.createdItemIds.map((id) => sql`${id}::uuid`),
+            sql`, `,
+          );
           await tx.execute(sql`
             DELETE FROM stock_item si
             WHERE si.company_id = ${gate.scope.companyId}::uuid
-              AND si.id = ANY(${metaObj.createdItemIds}::uuid[])
+              AND si.id IN (${itemIdsList})
               AND NOT EXISTS (
                 SELECT 1 FROM voucher_stock_line vsl WHERE vsl.stock_item_id = si.id
               )
@@ -468,10 +482,14 @@ export async function rollbackImportJobAction(jobId: string): Promise<
           Array.isArray(metaObj.createdAccountIds) &&
           metaObj.createdAccountIds.length > 0
         ) {
+          const acctIdsList = sql.join(
+            metaObj.createdAccountIds.map((id) => sql`${id}::uuid`),
+            sql`, `,
+          );
           const extraRes = await tx.execute<{ id: string }>(sql`
             DELETE FROM account a
             WHERE a.company_id = ${gate.scope.companyId}::uuid
-              AND a.id = ANY(${metaObj.createdAccountIds}::uuid[])
+              AND a.id IN (${acctIdsList})
               AND a.is_system = false
               AND a.is_predefined = false
               AND NOT EXISTS (
@@ -709,6 +727,168 @@ export async function validateImportRowsAction(input: {
   }
 }
 
+export async function reviewUniversalImportAction(input: {
+  entityType: MappableEntityType;
+  rows: string[][];
+  columnMap: Record<string, number>;
+}): Promise<ActionResult<{ importJobId: string; review: ImportReviewResult }>> {
+  const gate = await readGate();
+  if (!gate.ok) return { ok: false, error: gate.error };
+
+  try {
+    const capped = input.rows.slice(0, 25_000);
+    const transformed = FieldMappingEngine.transformRows({
+      entityType: input.entityType,
+      rows: capped,
+      columnMap: input.columnMap,
+    });
+
+    const validByRowNum = new Map(
+      transformed.validRows.map((r) => [r.rowNumber, r]),
+    );
+    const invalidByRowNum = new Map(
+      transformed.invalidRows.map((r) => [r.rowNumber, r]),
+    );
+
+    const reviewRows: ImportReviewInputRow[] = [];
+    for (let idx = 0; idx < capped.length; idx += 1) {
+      const rowNumber = idx + 2;
+      const vRow = validByRowNum.get(rowNumber);
+      const iRow = invalidByRowNum.get(rowNumber);
+      const values: Record<string, string> = vRow ? { ...vRow.values } : {};
+      if (!vRow) {
+        for (const [key, colIdx] of Object.entries(input.columnMap)) {
+          if (colIdx >= 0) {
+            values[key] = (capped[idx]?.[colIdx] ?? "").trim();
+          }
+        }
+      }
+      reviewRows.push({
+        rowIndex: idx,
+        rowNumber,
+        values,
+        rawCells: capped[idx] ?? [],
+        errors: iRow?.errors ?? [],
+        warnings: vRow?.warnings ?? [],
+      });
+    }
+
+    const review = await reviewImportDataset(gate.scope, {
+      entityType: input.entityType,
+      rows: reviewRows,
+      companyHandle: gate.tenant.handle,
+    });
+
+    return {
+      ok: true,
+      data: {
+        importJobId: crypto.randomUUID(),
+        review,
+      },
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      error:
+        err instanceof Error
+          ? err.message
+          : "Could not run dry-run import review.",
+    };
+  }
+}
+
+export async function revalidateImportRowAction(input: {
+  entityType: MappableEntityType;
+  rowIndex: number;
+  rowNumber: number;
+  rawCells: string[];
+  columnMap: Record<string, number>;
+  peerRows: Array<{ rowNumber: number; values: Record<string, string> }>;
+}): Promise<ActionResult<ImportReviewRowItem>> {
+  const gate = await readGate();
+  if (!gate.ok) return { ok: false, error: gate.error };
+
+  try {
+    const single = FieldMappingEngine.transformRows({
+      entityType: input.entityType,
+      rows: [input.rawCells],
+      columnMap: input.columnMap,
+    });
+    const vRow = single.validRows[0];
+    const iRow = single.invalidRows[0];
+    const values: Record<string, string> = vRow ? { ...vRow.values } : {};
+    if (!vRow) {
+      for (const [key, colIdx] of Object.entries(input.columnMap)) {
+        if (colIdx >= 0) {
+          values[key] = (input.rawCells[colIdx] ?? "").trim();
+        }
+      }
+    }
+    const item = await revalidateImportRow(gate.scope, {
+      entityType: input.entityType,
+      row: {
+        rowIndex: input.rowIndex,
+        rowNumber: input.rowNumber,
+        values,
+        rawCells: input.rawCells,
+        errors: iRow?.errors ?? [],
+        warnings: vRow?.warnings ?? [],
+      },
+      peerRows: input.peerRows,
+      companyHandle: gate.tenant.handle,
+    });
+    return { ok: true, data: item };
+  } catch (err) {
+    return {
+      ok: false,
+      error:
+        err instanceof Error ? err.message : "Could not re-validate edited row.",
+    };
+  }
+}
+
+export async function downloadImportIssuesXlsxAction(input: {
+  entityType: MappableEntityType;
+  headers: string[];
+  rows: Array<{
+    rowNumber: number;
+    values: string[];
+    bucket: string;
+    reasons: string[];
+    matchedExisting?: string | null;
+  }>;
+}): Promise<ActionResult<{ filename: string; base64: string }>> {
+  const gate = await readGate();
+  if (!gate.ok) return { ok: false, error: gate.error };
+
+  try {
+    const { filename, buffer } = await generateImportErrorReportXlsx({
+      entityType: input.entityType,
+      headers: input.headers,
+      invalidRows: input.rows.map((r) => ({
+        rowNumber: r.rowNumber,
+        values: r.values,
+        errors: r.reasons,
+        status: r.bucket,
+        matchedExisting: r.matchedExisting ?? null,
+      })),
+    });
+    return {
+      ok: true,
+      data: {
+        filename,
+        base64: buffer.toString("base64"),
+      },
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      error:
+        err instanceof Error ? err.message : "Could not export issue rows.",
+    };
+  }
+}
+
 function decodeImportPayload(input: {
   filename?: string;
   text?: string;
@@ -791,7 +971,7 @@ export async function previewUniversalImportAction(input: {
       presetMap: activePreset?.columnMap,
     });
 
-    const cappedRows = readResult.rows.slice(0, 2500);
+    const cappedRows = readResult.rows.slice(0, 25_000);
     const validation = FieldMappingEngine.transformRows({
       entityType: input.entityType,
       rows: cappedRows,
@@ -843,6 +1023,8 @@ export async function commitUniversalImportAction(input: {
   rows?: string[][];
   columnMap: Record<string, number>;
   duplicateMode?: "skip" | "update" | "create";
+  rowResolutions?: Record<number, ImportRowResolutionChoice>;
+  importJobId?: string;
   savePresetName?: string;
   batchKey?: string;
   existingJobId?: string;
@@ -889,15 +1071,16 @@ export async function commitUniversalImportAction(input: {
       columnMap: input.columnMap,
     });
 
-    if (transformed.validRows.length === 0) {
+    if (transformed.validRows.length === 0 && !input.rowResolutions) {
       throw new Error(
         transformed.invalidRows[0]?.errors[0] ??
           "No valid rows found after applying column mapping.",
       );
     }
 
-    const sourceHash = input.batchKey
-      ? crypto.createHash("sha256").update(input.batchKey).digest("hex")
+    const idempotencyToken = input.importJobId || input.batchKey;
+    const sourceHash = idempotencyToken
+      ? crypto.createHash("sha256").update(idempotencyToken).digest("hex")
       : undefined;
 
     // Idempotent batch key check on initial chunk
@@ -942,10 +1125,19 @@ export async function commitUniversalImportAction(input: {
     }
 
     const duplicateMode = input.duplicateMode ?? "skip";
+    const rowResolutions = input.rowResolutions;
+    const rawRowsByNumber = new Map<number, string[]>(
+      rawRows.map((cells, idx) => [idx + 2, cells]),
+    );
     let created = 0;
     let updated = 0;
     let skipped = 0;
     const warnings = [...transformed.warnings];
+    const commitErrorRows: Array<{
+      rowNumber: number;
+      values: string[];
+      errors: string[];
+    }> = [];
     const createdAccountIds: string[] = [];
     const createdItemIds: string[] = [];
     const createdVoucherIds: string[] = [];
@@ -1052,45 +1244,68 @@ export async function commitUniversalImportAction(input: {
             : ("debtor" as const);
 
         const existing = byName.get(name.toLowerCase());
-        if (existing) {
-          if (duplicateMode === "skip") {
-            skipped += 1;
-            continue;
-          }
-          if (duplicateMode === "update") {
-            await partyService.updateParty(gate.scope, existing.accountId, {
+        const policy = resolveImportRowPolicy({
+          resolution: rowResolutions?.[row.rowNumber],
+          existingId: existing?.accountId,
+          duplicateMode,
+        });
+        if (policy.action === "skip") {
+          skipped += 1;
+          continue;
+        }
+        try {
+          if (policy.action === "update" && policy.targetId) {
+            await partyService.updateParty(gate.scope, policy.targetId, {
               name,
               gstin: row.values["gstin"] || null,
               pan: row.values["pan"] || null,
               phone: row.values["phone"] || null,
               email: row.values["email"] || null,
               address: row.values["address"] || null,
-              stateCode: existing.stateCode,
+              stateCode: existing?.stateCode ?? null,
               openingBalance: row.values["openingBalance"] || "0.00",
               openingBalanceType:
                 (row.values["drCr"] as "Dr" | "Cr") || "Dr",
+              enforceSoftAck: policy.enforceSoftAck,
+              acknowledgeSimilar: policy.acknowledgeSimilar,
+              acknowledgedMatchIds: policy.acknowledgedMatchIds,
             });
             updated += 1;
             continue;
           }
-        }
 
-        const uniqueName =
-          existing && duplicateMode === "create"
+          const uniqueName = policy.autoRename
             ? `${name} (${row.rowNumber})`
             : name;
-        const createdParty = await partyService.createParty(gate.scope, side, {
-          name: uniqueName,
-          gstin: row.values["gstin"] || null,
-          pan: row.values["pan"] || null,
-          phone: row.values["phone"] || null,
-          email: row.values["email"] || null,
-          address: row.values["address"] || null,
-          openingBalance: row.values["openingBalance"] || "0.00",
-          openingBalanceType: (row.values["drCr"] as "Dr" | "Cr") || "Dr",
-        });
-        createdAccountIds.push(createdParty.accountId);
-        created += 1;
+          const createdParty = await partyService.createParty(gate.scope, side, {
+            name: uniqueName,
+            gstin: row.values["gstin"] || null,
+            pan: row.values["pan"] || null,
+            phone: row.values["phone"] || null,
+            email: row.values["email"] || null,
+            address: row.values["address"] || null,
+            openingBalance: row.values["openingBalance"] || "0.00",
+            openingBalanceType: (row.values["drCr"] as "Dr" | "Cr") || "Dr",
+            enforceSoftAck: policy.enforceSoftAck,
+            acknowledgeSimilar: policy.acknowledgeSimilar,
+            acknowledgedMatchIds: policy.acknowledgedMatchIds,
+          });
+          createdAccountIds.push(createdParty.accountId);
+          byName.set(createdParty.name.trim().toLowerCase(), createdParty);
+          created += 1;
+        } catch (err) {
+          if (err instanceof DuplicateGuardError) {
+            skipped += 1;
+            commitErrorRows.push({
+              rowNumber: row.rowNumber,
+              values: rawRowsByNumber.get(row.rowNumber) ?? [name],
+              errors: [err.message],
+            });
+            warnings.push(`Row ${row.rowNumber}: ${err.message}`);
+            continue;
+          }
+          throw err;
+        }
       }
     } else if (input.entityType === "items") {
       const stockMasters = createStockMasters();
@@ -1137,6 +1352,15 @@ export async function commitUniversalImportAction(input: {
         }
 
         const existing = itemByName.get(name.toLowerCase());
+        const policy = resolveImportRowPolicy({
+          resolution: rowResolutions?.[row.rowNumber],
+          existingId: existing?.id,
+          duplicateMode,
+        });
+        if (policy.action === "skip") {
+          skipped += 1;
+          continue;
+        }
         const itemInput = {
           name,
           alias: row.values["sku"] || null,
@@ -1149,30 +1373,41 @@ export async function commitUniversalImportAction(input: {
           buyingPrice: row.values["openingRate"] || "0.00",
           sellingPrice: row.values["sellingPrice"] || "0.00",
           status: "active" as const,
+          enforceSoftAck: policy.enforceSoftAck,
+          acknowledgeSimilar: policy.acknowledgeSimilar,
+          acknowledgedMatchIds: policy.acknowledgedMatchIds,
         };
 
-        if (existing) {
-          if (duplicateMode === "skip") {
-            skipped += 1;
-            continue;
-          }
-          if (duplicateMode === "update") {
-            await stockMasters.updateItem(gate.scope, existing.id, itemInput);
+        try {
+          if (policy.action === "update" && policy.targetId) {
+            await stockMasters.updateItem(gate.scope, policy.targetId, itemInput);
             updated += 1;
             continue;
           }
-        }
 
-        const createName =
-          existing && duplicateMode === "create"
+          const createName = policy.autoRename
             ? `${name} (${row.rowNumber})`
             : name;
-        const createdItem = await stockMasters.createItem(gate.scope, {
-          ...itemInput,
-          name: createName,
-        });
-        createdItemIds.push(createdItem.id);
-        created += 1;
+          const createdItem = await stockMasters.createItem(gate.scope, {
+            ...itemInput,
+            name: createName,
+          });
+          createdItemIds.push(createdItem.id);
+          itemByName.set(createdItem.name.trim().toLowerCase(), createdItem);
+          created += 1;
+        } catch (err) {
+          if (err instanceof DuplicateGuardError) {
+            skipped += 1;
+            commitErrorRows.push({
+              rowNumber: row.rowNumber,
+              values: rawRowsByNumber.get(row.rowNumber) ?? [name],
+              errors: [err.message],
+            });
+            warnings.push(`Row ${row.rowNumber}: ${err.message}`);
+            continue;
+          }
+          throw err;
+        }
       }
     } else if (input.entityType === "opening_balances") {
       const groups = await listAccountMasters(gate.scope);
@@ -1351,6 +1586,8 @@ export async function commitUniversalImportAction(input: {
         validRows: transformed.validRows,
         duplicateMode,
         jobId,
+        rowResolutions,
+        rawRowsByNumber,
       });
       created += extResult.created;
       updated += extResult.updated;
@@ -1358,6 +1595,7 @@ export async function commitUniversalImportAction(input: {
       warnings.push(...extResult.warnings);
       createdItemIds.push(...extResult.createdItemIds);
       createdAccountIds.push(...extResult.createdAccountIds);
+      commitErrorRows.push(...extResult.errorRows);
     }
 
     // Stamp importJobId & merge tallyMeta for Undo batch traceability + finalize job
@@ -1368,24 +1606,36 @@ export async function commitUniversalImportAction(input: {
       gate.scope.userId,
       async (tx) => {
         if (createdAccountIds.length > 0) {
+          const acctIdsList = sql.join(
+            createdAccountIds.map((id) => sql`${id}::uuid`),
+            sql`, `,
+          );
           await tx.execute(sql`
             UPDATE account SET import_job_id = ${jobId}::uuid
             WHERE company_id = ${gate.scope.companyId}::uuid
-              AND id = ANY(${createdAccountIds}::uuid[])
+              AND id IN (${acctIdsList})
           `);
         }
         if (createdItemIds.length > 0) {
+          const itemIdsList = sql.join(
+            createdItemIds.map((id) => sql`${id}::uuid`),
+            sql`, `,
+          );
           await tx.execute(sql`
             UPDATE stock_item SET import_job_id = ${jobId}::uuid
             WHERE company_id = ${gate.scope.companyId}::uuid
-              AND id = ANY(${createdItemIds}::uuid[])
+              AND id IN (${itemIdsList})
           `);
         }
         if (createdVoucherIds.length > 0) {
+          const voucherIdsList = sql.join(
+            createdVoucherIds.map((id) => sql`${id}::uuid`),
+            sql`, `,
+          );
           await tx.execute(sql`
             UPDATE voucher SET import_job_id = ${jobId}::uuid
             WHERE company_id = ${gate.scope.companyId}::uuid
-              AND id = ANY(${createdVoucherIds}::uuid[])
+              AND id IN (${voucherIdsList})
           `);
         }
 
@@ -1480,11 +1730,14 @@ export async function commitUniversalImportAction(input: {
         updated,
         skipped,
         warnings,
-        errorRows: transformed.invalidRows.map((inv) => ({
-          rowNumber: inv.rowNumber,
-          values: rawRows[inv.rowNumber - 2] ?? [],
-          errors: inv.errors,
-        })),
+        errorRows: [
+          ...transformed.invalidRows.map((inv) => ({
+            rowNumber: inv.rowNumber,
+            values: rawRows[inv.rowNumber - 2] ?? [],
+            errors: inv.errors,
+          })),
+          ...commitErrorRows,
+        ],
       },
     };
   } catch (err) {

@@ -21,6 +21,10 @@ import {
   listCostCentres,
   listProfitCentres,
 } from "@indisoftpro/services/cpc";
+import {
+  DuplicateGuardError,
+  type ImportRowResolutionChoice,
+} from "@indisoftpro/services/duplicates";
 import { createPartyService } from "@indisoftpro/services/parties";
 import {
   createStockMasters,
@@ -363,6 +367,87 @@ export interface MasterCommitResult {
   warnings: string[];
   createdItemIds: string[];
   createdAccountIds: string[];
+  errorRows: Array<{ rowNumber: number; values: string[]; errors: string[] }>;
+}
+
+export function resolveImportRowPolicy(params: {
+  resolution?: ImportRowResolutionChoice;
+  existingId?: string | null;
+  duplicateMode: "skip" | "update" | "create";
+}): {
+  action: "skip" | "update" | "create";
+  targetId: string | null;
+  enforceSoftAck: boolean;
+  acknowledgeSimilar: boolean;
+  acknowledgedMatchIds?: string[];
+  autoRename: boolean;
+} {
+  const { resolution, existingId, duplicateMode } = params;
+  if (resolution) {
+    if (resolution.action === "skip") {
+      return {
+        action: "skip",
+        targetId: null,
+        enforceSoftAck: false,
+        acknowledgeSimilar: false,
+        autoRename: false,
+      };
+    }
+    if (resolution.action === "update_existing") {
+      const targetId = resolution.matchedId ?? existingId ?? null;
+      return {
+        action: targetId ? "update" : "skip",
+        targetId,
+        enforceSoftAck: false,
+        acknowledgeSimilar: false,
+        autoRename: false,
+      };
+    }
+    return {
+      action: "create",
+      targetId: null,
+      enforceSoftAck: true,
+      acknowledgeSimilar: resolution.action === "create_anyway",
+      acknowledgedMatchIds: resolution.acknowledgedMatchIds,
+      autoRename: false,
+    };
+  }
+
+  if (existingId) {
+    if (duplicateMode === "skip") {
+      return {
+        action: "skip",
+        targetId: existingId,
+        enforceSoftAck: false,
+        acknowledgeSimilar: false,
+        autoRename: false,
+      };
+    }
+    if (duplicateMode === "update") {
+      return {
+        action: "update",
+        targetId: existingId,
+        enforceSoftAck: false,
+        acknowledgeSimilar: false,
+        autoRename: false,
+      };
+    }
+    return {
+      action: "create",
+      targetId: null,
+      enforceSoftAck: false,
+      acknowledgeSimilar: false,
+      autoRename: true,
+    };
+  }
+
+  return {
+    action: "create",
+    targetId: null,
+    enforceSoftAck: false,
+    acknowledgeSimilar: false,
+    autoRename: false,
+  };
 }
 
 export async function commitExtendedMasterRows(params: {
@@ -371,8 +456,18 @@ export async function commitExtendedMasterRows(params: {
   validRows: TransformRowsResult["validRows"];
   duplicateMode: "skip" | "update" | "create";
   jobId: string;
+  rowResolutions?: Record<number, ImportRowResolutionChoice>;
+  rawRowsByNumber?: Map<number, string[]>;
 }): Promise<MasterCommitResult> {
-  const { scope, entityType, validRows, duplicateMode, jobId } = params;
+  const {
+    scope,
+    entityType,
+    validRows,
+    duplicateMode,
+    jobId,
+    rowResolutions,
+    rawRowsByNumber,
+  } = params;
   const stockMasters = createStockMasters();
   let created = 0;
   let updated = 0;
@@ -380,6 +475,25 @@ export async function commitExtendedMasterRows(params: {
   const warnings: string[] = [];
   const createdItemIds: string[] = [];
   const createdAccountIds: string[] = [];
+  const errorRows: Array<{
+    rowNumber: number;
+    values: string[];
+    errors: string[];
+  }> = [];
+
+  const captureRowError = (rowNumber: number, fallbackLabel: string, err: unknown): boolean => {
+    if (err instanceof DuplicateGuardError) {
+      skipped += 1;
+      errorRows.push({
+        rowNumber,
+        values: rawRowsByNumber?.get(rowNumber) ?? [fallbackLabel],
+        errors: [err.message],
+      });
+      warnings.push(`Row ${rowNumber}: ${err.message}`);
+      return true;
+    }
+    return false;
+  };
 
   if (entityType === "units") {
     const existingUnits = await stockMasters.listUnits(scope);
@@ -405,43 +519,57 @@ export async function commitExtendedMasterRows(params: {
       const baseSym = (row.values["baseUnit"] ?? "").trim().toLowerCase();
       const secSym = (row.values["secondaryUnit"] ?? "").trim().toLowerCase();
       const existing = byKey.get(name.toLowerCase()) ?? byKey.get(symbol.toLowerCase());
+      const policy = resolveImportRowPolicy({
+        resolution: rowResolutions?.[row.rowNumber],
+        existingId: existing?.id,
+        duplicateMode,
+      });
 
-      if (existing) {
-        if (duplicateMode === "skip") {
-          skipped += 1;
-          continue;
-        }
-        if (duplicateMode === "update") {
-          await stockMasters.updateUnit(scope, existing.id, {
+      if (policy.action === "skip") {
+        skipped += 1;
+        continue;
+      }
+
+      try {
+        if (policy.action === "update" && policy.targetId) {
+          await stockMasters.updateUnit(scope, policy.targetId, {
             name,
             symbol,
             uqc: row.values["uqc"] || "OTH",
             decimalPlaces: Number.isNaN(dp) ? 2 : dp,
             isActive: parseImportBoolean(row.values["isActive"], true),
+            enforceSoftAck: policy.enforceSoftAck,
+            acknowledgeSimilar: policy.acknowledgeSimilar,
+            acknowledgedMatchIds: policy.acknowledgedMatchIds,
           });
           updated += 1;
           continue;
         }
-      }
 
-      const createdUnit = await stockMasters.createUnit(scope, {
-        name: existing && duplicateMode === "create" ? `${name} (${row.rowNumber})` : name,
-        symbol,
-        uqc: row.values["uqc"] || "OTH",
-        isSimple,
-        decimalPlaces: Number.isNaN(dp) ? 2 : dp,
-        baseUnitId: baseSym ? byKey.get(baseSym)?.id ?? null : null,
-        secondaryUnitId: secSym ? byKey.get(secSym)?.id ?? null : null,
-        baseUnit: row.values["baseUnit"] || null,
-        additionalUnit: row.values["secondaryUnit"] || null,
-        conversion: row.values["conversion"] || null,
-        isActive: parseImportBoolean(row.values["isActive"], true),
-      });
-      byKey.set(createdUnit.name.trim().toLowerCase(), createdUnit);
-      if (createdUnit.symbol) {
-        byKey.set(createdUnit.symbol.trim().toLowerCase(), createdUnit);
+        const createdUnit = await stockMasters.createUnit(scope, {
+          name: policy.autoRename ? `${name} (${row.rowNumber})` : name,
+          symbol,
+          uqc: row.values["uqc"] || "OTH",
+          isSimple,
+          decimalPlaces: Number.isNaN(dp) ? 2 : dp,
+          baseUnitId: baseSym ? byKey.get(baseSym)?.id ?? null : null,
+          secondaryUnitId: secSym ? byKey.get(secSym)?.id ?? null : null,
+          baseUnit: row.values["baseUnit"] || null,
+          additionalUnit: row.values["secondaryUnit"] || null,
+          conversion: row.values["conversion"] || null,
+          isActive: parseImportBoolean(row.values["isActive"], true),
+          enforceSoftAck: policy.enforceSoftAck,
+          acknowledgeSimilar: policy.acknowledgeSimilar,
+          acknowledgedMatchIds: policy.acknowledgedMatchIds,
+        });
+        byKey.set(createdUnit.name.trim().toLowerCase(), createdUnit);
+        if (createdUnit.symbol) {
+          byKey.set(createdUnit.symbol.trim().toLowerCase(), createdUnit);
+        }
+        created += 1;
+      } catch (err) {
+        if (!captureRowError(row.rowNumber, name, err)) throw err;
       }
-      created += 1;
     }
   } else if (entityType === "stock_groups") {
     const existingGroups = await stockMasters.listStockGroups(scope);
@@ -466,6 +594,15 @@ export async function commitExtendedMasterRows(params: {
         ? byName.get(node.parentName.trim().toLowerCase())?.id ?? null
         : null;
       const existing = byName.get(name.toLowerCase());
+      const policy = resolveImportRowPolicy({
+        resolution: rowResolutions?.[row.rowNumber],
+        existingId: existing?.id,
+        duplicateMode,
+      });
+      if (policy.action === "skip") {
+        skipped += 1;
+        continue;
+      }
       const groupPayload = {
         name,
         parentId,
@@ -479,32 +616,30 @@ export async function commitExtendedMasterRows(params: {
         defaultGstRate: row.values["defaultGstRate"] || null,
         defaultValuationMethod: row.values["defaultValuationMethod"] || null,
         isActive: parseImportBoolean(row.values["isActive"], true),
+        enforceSoftAck: policy.enforceSoftAck,
+        acknowledgeSimilar: policy.acknowledgeSimilar,
+        acknowledgedMatchIds: policy.acknowledgedMatchIds,
       };
-      if (existing) {
-        if (duplicateMode === "skip") {
-          skipped += 1;
-          continue;
-        }
-        if (duplicateMode === "update") {
+      try {
+        if (policy.action === "update" && policy.targetId) {
           const updatedGroup = await stockMasters.updateStockGroup(
             scope,
-            existing.id,
+            policy.targetId,
             groupPayload,
           );
           byName.set(name.toLowerCase(), updatedGroup);
           updated += 1;
           continue;
         }
+        const createdGroup = await stockMasters.createStockGroup(scope, {
+          ...groupPayload,
+          name: policy.autoRename ? `${name} (${row.rowNumber})` : name,
+        });
+        byName.set(createdGroup.name.trim().toLowerCase(), createdGroup);
+        created += 1;
+      } catch (err) {
+        if (!captureRowError(row.rowNumber, name, err)) throw err;
       }
-      const createdGroup = await stockMasters.createStockGroup(scope, {
-        ...groupPayload,
-        name:
-          existing && duplicateMode === "create"
-            ? `${name} (${row.rowNumber})`
-            : name,
-      });
-      byName.set(createdGroup.name.trim().toLowerCase(), createdGroup);
-      created += 1;
     }
   } else if (entityType === "stock_categories") {
     const existingCats = await stockMasters.listStockCategories(scope);
@@ -529,38 +664,45 @@ export async function commitExtendedMasterRows(params: {
         ? byName.get(node.parentName.trim().toLowerCase())?.id ?? null
         : null;
       const existing = byName.get(name.toLowerCase());
+      const policy = resolveImportRowPolicy({
+        resolution: rowResolutions?.[row.rowNumber],
+        existingId: existing?.id,
+        duplicateMode,
+      });
+      if (policy.action === "skip") {
+        skipped += 1;
+        continue;
+      }
       const catPayload = {
         name,
         parentId,
         alias: row.values["alias"] || null,
         description: row.values["description"] || null,
         isActive: parseImportBoolean(row.values["isActive"], true),
+        enforceSoftAck: policy.enforceSoftAck,
+        acknowledgeSimilar: policy.acknowledgeSimilar,
+        acknowledgedMatchIds: policy.acknowledgedMatchIds,
       };
-      if (existing) {
-        if (duplicateMode === "skip") {
-          skipped += 1;
-          continue;
-        }
-        if (duplicateMode === "update") {
+      try {
+        if (policy.action === "update" && policy.targetId) {
           const updatedCat = await stockMasters.updateStockCategory(
             scope,
-            existing.id,
+            policy.targetId,
             catPayload,
           );
           byName.set(name.toLowerCase(), updatedCat);
           updated += 1;
           continue;
         }
+        const createdCat = await stockMasters.createStockCategory(scope, {
+          ...catPayload,
+          name: policy.autoRename ? `${name} (${row.rowNumber})` : name,
+        });
+        byName.set(createdCat.name.trim().toLowerCase(), createdCat);
+        created += 1;
+      } catch (err) {
+        if (!captureRowError(row.rowNumber, name, err)) throw err;
       }
-      const createdCat = await stockMasters.createStockCategory(scope, {
-        ...catPayload,
-        name:
-          existing && duplicateMode === "create"
-            ? `${name} (${row.rowNumber})`
-            : name,
-      });
-      byName.set(createdCat.name.trim().toLowerCase(), createdCat);
-      created += 1;
     }
   } else if (entityType === "godowns") {
     const existingGodowns = await stockMasters.listGodowns(scope);
@@ -591,6 +733,15 @@ export async function commitExtendedMasterRows(params: {
         ? (rawType as GodownType)
         : "standard";
       const existing = byName.get(name.toLowerCase());
+      const policy = resolveImportRowPolicy({
+        resolution: rowResolutions?.[row.rowNumber],
+        existingId: existing?.id,
+        duplicateMode,
+      });
+      if (policy.action === "skip") {
+        skipped += 1;
+        continue;
+      }
       const payload = {
         name,
         code: row.values["code"] || null,
@@ -622,32 +773,30 @@ export async function commitExtendedMasterRows(params: {
         managerName: row.values["managerName"] || null,
         contactPhone: row.values["contactPhone"] || null,
         isActive: parseImportBoolean(row.values["isActive"], true),
+        enforceSoftAck: policy.enforceSoftAck,
+        acknowledgeSimilar: policy.acknowledgeSimilar,
+        acknowledgedMatchIds: policy.acknowledgedMatchIds,
       };
-      if (existing) {
-        if (duplicateMode === "skip") {
-          skipped += 1;
-          continue;
-        }
-        if (duplicateMode === "update") {
+      try {
+        if (policy.action === "update" && policy.targetId) {
           const updatedG = await stockMasters.updateGodown(
             scope,
-            existing.id,
+            policy.targetId,
             payload,
           );
           byName.set(name.toLowerCase(), updatedG);
           updated += 1;
           continue;
         }
+        const createdG = await stockMasters.createGodown(scope, {
+          ...payload,
+          name: policy.autoRename ? `${name} (${row.rowNumber})` : name,
+        });
+        byName.set(createdG.name.trim().toLowerCase(), createdG);
+        created += 1;
+      } catch (err) {
+        if (!captureRowError(row.rowNumber, name, err)) throw err;
       }
-      const createdG = await stockMasters.createGodown(scope, {
-        ...payload,
-        name:
-          existing && duplicateMode === "create"
-            ? `${name} (${row.rowNumber})`
-            : name,
-      });
-      byName.set(createdG.name.trim().toLowerCase(), createdG);
-      created += 1;
     }
   } else if (entityType === "account_groups") {
     const groups = await listAccountMasters(scope);
@@ -725,34 +874,43 @@ export async function commitExtendedMasterRows(params: {
       const existingId = ledgerByName.get(name.toLowerCase());
       const amount = row.values["openingBalance"] || "0.00";
       const type = (row.values["drCr"] as "Dr" | "Cr") || "Dr";
-      if (existingId) {
-        if (duplicateMode === "skip") {
-          skipped += 1;
-          continue;
-        }
-        if (duplicateMode === "update") {
+      const policy = resolveImportRowPolicy({
+        resolution: rowResolutions?.[row.rowNumber],
+        existingId,
+        duplicateMode,
+      });
+      if (policy.action === "skip") {
+        skipped += 1;
+        continue;
+      }
+      try {
+        if (policy.action === "update" && policy.targetId) {
           await setLedgerOpeningBalance(scope, {
-            accountId: existingId,
+            accountId: policy.targetId,
             amount,
             type,
           });
           updated += 1;
           continue;
         }
-      }
-      const createdName =
-        existingId && duplicateMode === "create"
+        const createdName = policy.autoRename
           ? `${name} (${row.rowNumber})`
           : name;
-      const createdLedger = await createLedger(scope, {
-        name: createdName,
-        groupId,
-        openingBalance: amount,
-        openingBalanceType: type,
-      });
-      createdAccountIds.push(createdLedger.id);
-      ledgerByName.set(createdName.trim().toLowerCase(), createdLedger.id);
-      created += 1;
+        const createdLedger = await createLedger(scope, {
+          name: createdName,
+          groupId,
+          openingBalance: amount,
+          openingBalanceType: type,
+          enforceSoftAck: policy.enforceSoftAck,
+          acknowledgeSimilar: policy.acknowledgeSimilar,
+          acknowledgedMatchIds: policy.acknowledgedMatchIds,
+        });
+        createdAccountIds.push(createdLedger.id);
+        ledgerByName.set(createdName.trim().toLowerCase(), createdLedger.id);
+        created += 1;
+      } catch (err) {
+        if (!captureRowError(row.rowNumber, name, err)) throw err;
+      }
     }
   } else if (entityType === "tax_hsn") {
     await withTenantTx(dbSql, scope.companyId, scope.userId, async (tx) => {
@@ -937,6 +1095,15 @@ export async function commitExtendedMasterRows(params: {
       }
 
       const existing = itemByName.get(name.toLowerCase());
+      const policy = resolveImportRowPolicy({
+        resolution: rowResolutions?.[row.rowNumber],
+        existingId: existing?.id,
+        duplicateMode,
+      });
+      if (policy.action === "skip") {
+        skipped += 1;
+        continue;
+      }
       const itemInput = {
         name,
         sku: row.values["sku"] || null,
@@ -972,28 +1139,27 @@ export async function commitExtendedMasterRows(params: {
         reorderLevel: row.values["reorderLevel"] || null,
         godownId: matchedGodown?.id ?? null,
         status: "active" as const,
+        enforceSoftAck: policy.enforceSoftAck,
+        acknowledgeSimilar: policy.acknowledgeSimilar,
+        acknowledgedMatchIds: policy.acknowledgedMatchIds,
       };
 
-      if (existing) {
-        if (duplicateMode === "skip") {
-          skipped += 1;
-          continue;
-        }
-        if (duplicateMode === "update") {
-          await stockMasters.updateItem(scope, existing.id, itemInput);
+      try {
+        if (policy.action === "update" && policy.targetId) {
+          await stockMasters.updateItem(scope, policy.targetId, itemInput);
           updated += 1;
           continue;
         }
+        const createdItem = await stockMasters.createItem(scope, {
+          ...itemInput,
+          name: policy.autoRename ? `${name} (${row.rowNumber})` : name,
+        });
+        createdItemIds.push(createdItem.id);
+        itemByName.set(createdItem.name.trim().toLowerCase(), createdItem);
+        created += 1;
+      } catch (err) {
+        if (!captureRowError(row.rowNumber, name, err)) throw err;
       }
-      const createdItem = await stockMasters.createItem(scope, {
-        ...itemInput,
-        name:
-          existing && duplicateMode === "create"
-            ? `${name} (${row.rowNumber})`
-            : name,
-      });
-      createdItemIds.push(createdItem.id);
-      created += 1;
     }
   } else if (entityType === "price_lists") {
     const items = await stockMasters.listItems(scope);
@@ -1119,5 +1285,6 @@ export async function commitExtendedMasterRows(params: {
     warnings,
     createdItemIds,
     createdAccountIds,
+    errorRows,
   };
 }

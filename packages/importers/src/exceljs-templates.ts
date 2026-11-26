@@ -327,11 +327,13 @@ export interface ErrorReportRowInput {
   values: string[];
   errors: string[];
   warnings?: string[];
+  status?: string;
+  matchedExisting?: string | null;
 }
 
 /**
- * Generates an annotated Excel (.xlsx) error report highlighting invalid rows
- * so accountants can correct errors in Excel and re-upload seamlessly.
+ * Generates an annotated Excel (.xlsx) error & issues report highlighting rows
+ * needing attention so accountants can fix them in Excel and re-upload cleanly.
  */
 export async function generateImportErrorReportXlsx(params: {
   entityType: MappableEntityType;
@@ -346,9 +348,11 @@ export async function generateImportErrorReportXlsx(params: {
     views: [{ state: "frozen", ySplit: 1 }],
   });
 
+  const hasStatus = params.invalidRows.some((r) => Boolean(r.status));
   const allHeaders = [
     "Source Row #",
-    "Validation Errors",
+    ...(hasStatus ? ["Issue Status", "Matched Existing"] : []),
+    hasStatus ? "Validation Errors / Reasons" : "Validation Errors",
     ...params.headers.map((h) => sanitizeImportedCell(h)),
   ];
   const headerRow = sheet.addRow(allHeaders);
@@ -362,8 +366,10 @@ export async function generateImportErrorReportXlsx(params: {
     };
   });
 
+  const leadCount = hasStatus ? 4 : 2;
   allHeaders.forEach((_, idx) => {
-    sheet.getColumn(idx + 1).width = idx === 1 ? 42 : idx === 0 ? 14 : 22;
+    sheet.getColumn(idx + 1).width =
+      idx === leadCount - 1 ? 42 : idx === 0 ? 14 : idx < leadCount ? 26 : 22;
   });
 
   for (const row of params.invalidRows) {
@@ -373,6 +379,12 @@ export async function generateImportErrorReportXlsx(params: {
       "Needs attention";
     const rowCells = [
       String(row.rowNumber),
+      ...(hasStatus
+        ? [
+            sanitizeImportedCell(row.status ?? ""),
+            sanitizeImportedCell(row.matchedExisting ?? ""),
+          ]
+        : []),
       sanitizeImportedCell(errorMsg),
       ...params.headers.map((_, colIdx) =>
         sanitizeImportedCell(row.values[colIdx] ?? ""),
@@ -380,14 +392,14 @@ export async function generateImportErrorReportXlsx(params: {
     ];
     const added = sheet.addRow(rowCells);
     added.eachCell((cell, colNum) => {
-      if (colNum <= 2) {
+      if (colNum <= leadCount) {
         cell.fill = {
           type: "pattern",
           pattern: "solid",
           fgColor: { argb: "FFFEE2E2" },
         };
         cell.font = {
-          bold: colNum === 2,
+          bold: colNum === leadCount || colNum === 2,
           color: { argb: "FF991B1B" },
         };
       }
@@ -396,7 +408,9 @@ export async function generateImportErrorReportXlsx(params: {
 
   const raw = await workbook.xlsx.writeBuffer();
   return {
-    filename: `indisoftpro-${params.entityType}-error-report.xlsx`,
+    filename: hasStatus
+      ? `indisoftpro-${params.entityType}-issues-report.xlsx`
+      : `indisoftpro-${params.entityType}-error-report.xlsx`,
     buffer: Buffer.from(raw),
   };
 }

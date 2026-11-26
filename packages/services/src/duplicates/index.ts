@@ -4,3 +4,4 @@ export * from "./similarity";
 export * from "./duplicate-policy";
 export * from "./guard";
 export * from "./resolve";
+export * from "./import-review";

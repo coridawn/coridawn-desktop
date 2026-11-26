@@ -68,3 +68,16 @@ The previous gamification attempt (`feat/gamification` in `D:\wt-gamify`) is arc
   - `pg_trgm 1.6` GIN trigram indexes on normalized expressions across `stock_item`, `stock_group`, `stock_category`, `unit`, `godown`, `account`, `cost_centre`, and `profit_centre`.
   - Conditional partial unique indexes (`WHERE is_active` / `!is_archived` / `status = 'active'`) with `duplicate_index_status` telemetry and `duplicate_override_log` guarded by `ENABLE + FORCE ROW LEVEL SECURITY` (`GRANT ... TO "app"`).
 - **Verified Warm Latency (`checkDuplicates`, 50 runs on `indisoftpro_test`):** `p50 = 20.2 ms`, `p95 = 25.2 ms` (target budget: `p95 < 80 ms`).
+
+---
+
+## 5. M2 Import Review with Inline Fixing Architecture
+
+- **Dry-Run 5-Bucket Classifier (`packages/services/src/duplicates/import-review.ts`):**
+  - Preloads active existing records for the company once per review call (`withTenantTx`), builds `O(1)` normalized hard-key/soft-key Maps plus a frequency-bounded token/trigram inverted index (`cap <= 12` candidate comparisons per row) instead of `O(N × M)` pairwise scanning.
+  - Classifies up to 25,000 rows deterministically into `ready`, `exact_duplicate_existing`, `duplicate_in_file`, `similar_existing`, and `invalid`, with single-row re-validation (`revalidateImportRow`) on inline edits.
+- **Virtualized Review DataGrid (`ImportReviewGrid` + `useVirtualizer`):**
+  - Reuses existing `@tanstack/react-table` and `@tanstack/react-virtual` (`packages/ui/src/hooks/use-virtualizer.ts`, zero new npm dependencies) inside `GuidedImportWizard` Step 4.
+  - Provides bucket filter chips, `"Show only rows needing attention"` toggle, keyboard-friendly inline editing (`Enter` commits & re-validates, `Tab` moves next, `Escape` reverts), per-row/bulk resolution actions (never permitting `create_anyway` on hard blocks), and ExcelJS issues download (`generateImportErrorReportXlsx`).
+- **Idempotent Authoritative Commit & Undo:**
+  - `commitUniversalImportAction` hashes `importJobId` into `import_job.source_hash` so duplicate submits return an idempotent replay, re-enforces M1 hard blocks server-side via `enforceDuplicatesInTx`, records soft-ack overrides to `duplicate_override_log`, and preserves existing `rollbackImportJobAction` undo metadata.

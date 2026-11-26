@@ -91,6 +91,25 @@ export const en = {
     mergeIntoPrimary: "Merge into first",
     resolveErrorRetry: "Retry",
   },
+  importReview: {
+    summaryReady: "Ready",
+    summaryExactDup: "Exact duplicate",
+    summaryInFileDup: "Duplicate in file",
+    summarySimilar: "Similar existing",
+    summaryInvalid: "Needs fix",
+    filterAttentionOnly: "Show only rows needing attention",
+    bulkSkipExact: "Skip all exact duplicates",
+    bulkUpdateExact: "Update all exact duplicates",
+    bulkAcceptSimilar: "Accept all similar",
+    downloadIssues: "Download issues as .xlsx",
+    actionCreate: "Create",
+    actionSkip: "Skip",
+    actionUpdateExisting: "Update existing",
+    actionCreateAnyway: "Create anyway",
+    emptyTitle: "No matching rows",
+    emptyBody: "Adjust your filter chips or search query to inspect other rows.",
+    errorRetry: "Retry check",
+  },
 } as const;
 
 type Widen<T> = {

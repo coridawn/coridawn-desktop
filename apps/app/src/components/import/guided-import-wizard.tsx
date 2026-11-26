@@ -57,7 +57,6 @@ import {
   CheckCircle2Icon,
   CheckIcon,
   DownloadIcon,
-  RefreshCwIcon,
   SpreadsheetIcon,
   UndoIcon,
   UploadIcon,
@@ -65,17 +64,26 @@ import {
 import {
   commitUniversalImportAction,
   downloadImportErrorReportAction,
+  downloadImportIssuesXlsxAction,
   downloadImportTemplateAction,
   downloadSmartXlsxTemplateAction,
   previewUniversalImportAction,
+  revalidateImportRowAction,
+  reviewUniversalImportAction,
   rollbackImportJobAction,
   validateImportRowsAction,
   type UniversalImportPreviewData,
 } from "@/app/(shell)/import/actions";
+import { ImportReviewGrid } from "@/components/import/import-review-grid";
+import type {
+  ImportReviewResult,
+  ImportReviewRowItem,
+  ImportReviewSummaryCounts,
+  ImportRowResolutionChoice,
+} from "@indisoftpro/services/duplicates";
 import { useCompanyHref } from "@/lib/company-urls";
 
 type WizardStep = 1 | 2 | 3 | 4 | 5 | 6;
-type ReviewFilter = "all" | "valid" | "errors" | "duplicates";
 
 const HUB_STEP_LABELS: Array<{ step: WizardStep; num: number; title: string }> = [
   { step: 1, num: 1, title: "Source & template" },
@@ -223,9 +231,7 @@ export function GuidedImportWizard({
   const [selectedSheet, setSelectedSheet] = React.useState<string>("");
   const [selectedPresetId, setSelectedPresetId] = React.useState<string>("");
   const [savePresetName, setSavePresetName] = React.useState<string>("");
-  const [duplicateMode, setDuplicateMode] = React.useState<
-    "update" | "skip" | "create"
-  >("update");
+  const duplicateMode = "skip" as const;
 
   const [preview, setPreview] =
     React.useState<UniversalImportPreviewData | null>(null);
@@ -233,8 +239,14 @@ export function GuidedImportWizard({
   const [columnMap, setColumnMap] = React.useState<Record<string, number>>({});
   const [validation, setValidation] =
     React.useState<TransformRowsResult | null>(null);
-  const [reviewFilter, setReviewFilter] = React.useState<ReviewFilter>("all");
-  const [reviewPage, setReviewPage] = React.useState(0);
+  const [reviewResult, setReviewResult] =
+    React.useState<ImportReviewResult | null>(null);
+  const [reviewJobId, setReviewJobId] = React.useState<string>("");
+  const [rowResolutions, setRowResolutions] = React.useState<
+    Record<number, ImportRowResolutionChoice>
+  >({});
+  const [reviewLoading, setReviewLoading] = React.useState(false);
+  const [reviewError, setReviewError] = React.useState<string | null>(null);
 
   const [templateDepth, setTemplateDepth] =
     React.useState<TemplateDepth>("basic");
@@ -365,7 +377,9 @@ export function GuidedImportWizard({
       setSelectedSheet(res.data.selectedSheet);
       setColumnMap(res.data.mapping.columnMap);
       setValidation(res.data.validation);
-      setReviewPage(0);
+      setReviewResult(null);
+      setRowResolutions({});
+      setReviewJobId("");
 
       if (opts?.advanceToStep3) {
         setStep(3);
@@ -379,47 +393,162 @@ export function GuidedImportWizard({
     }
   }
 
+  function recomputeReviewCounts(
+    rowsList: ImportReviewRowItem[],
+  ): ImportReviewSummaryCounts {
+    const counts: ImportReviewSummaryCounts = {
+      total: rowsList.length,
+      ready: 0,
+      exact_duplicate_existing: 0,
+      duplicate_in_file: 0,
+      similar_existing: 0,
+      invalid: 0,
+      needingAttention: 0,
+    };
+    for (const r of rowsList) {
+      counts[r.bucket] += 1;
+      if (r.bucket !== "ready") counts.needingAttention += 1;
+    }
+    return counts;
+  }
+
   async function runServerValidation(
     nextRows: string[][] = editedRows,
     nextMap: Record<string, number> = columnMap,
   ): Promise<TransformRowsResult | null> {
     setBusy(true);
+    setReviewLoading(true);
     setError(null);
+    setReviewError(null);
     try {
-      const res = await validateImportRowsAction({
-        entityType,
-        rows: nextRows,
-        columnMap: nextMap,
-      });
-      if (!res.ok) {
-        setError(res.error);
+      const [valRes, revRes] = await Promise.all([
+        validateImportRowsAction({
+          entityType,
+          rows: nextRows,
+          columnMap: nextMap,
+        }),
+        reviewUniversalImportAction({
+          entityType,
+          rows: nextRows,
+          columnMap: nextMap,
+        }),
+      ]);
+      if (!valRes.ok) {
+        setError(valRes.error);
         return null;
       }
-      setValidation(res.data);
-      return res.data;
+      setValidation(valRes.data);
+      if (revRes.ok) {
+        setReviewResult(revRes.data.review);
+        setReviewJobId(revRes.data.importJobId);
+        const initResolutions: Record<number, ImportRowResolutionChoice> = {};
+        for (const r of revRes.data.review.rows) {
+          initResolutions[r.rowNumber] = {
+            action: r.defaultResolution,
+            matchedId: r.matches[0]?.id ?? null,
+          };
+        }
+        setRowResolutions(initResolutions);
+      } else {
+        setReviewError(revRes.error);
+      }
+      return valRes.data;
     } finally {
       setBusy(false);
+      setReviewLoading(false);
     }
   }
 
   async function handleGoToReviewStep() {
     const res = await runServerValidation(editedRows, columnMap);
     if (res) {
-      setReviewFilter(res.invalidRows.length > 0 ? "errors" : "all");
-      setReviewPage(0);
       setStep(4);
     }
   }
 
-  function handleCellChange(rowIndex: number, colIndex: number, value: string) {
-    setEditedRows((prev) => {
-      const next = [...prev];
-      const clonedRow = [...(next[rowIndex] ?? [])];
-      while (clonedRow.length <= colIndex) clonedRow.push("");
-      clonedRow[colIndex] = value;
-      next[rowIndex] = clonedRow;
-      return next;
+  async function handleCellCommit(
+    rowIndex: number,
+    colIndex: number,
+    value: string,
+  ) {
+    const nextRows = editedRows.map((row, idx) => {
+      if (idx !== rowIndex) return row;
+      const cloned = [...row];
+      while (cloned.length <= colIndex) cloned.push("");
+      cloned[colIndex] = value;
+      return cloned;
     });
+    setEditedRows(nextRows);
+
+    const rowNumber = rowIndex + 2;
+    const rawCells = nextRows[rowIndex] ?? [];
+    const peerRows = (reviewResult?.rows ?? [])
+      .filter((r) => r.rowNumber !== rowNumber)
+      .map((r) => ({ rowNumber: r.rowNumber, values: r.values }));
+
+    const res = await revalidateImportRowAction({
+      entityType,
+      rowIndex,
+      rowNumber,
+      rawCells,
+      columnMap,
+      peerRows,
+    });
+    if (!res.ok) {
+      setReviewError(res.error);
+      return;
+    }
+    const updatedItem = res.data;
+    setReviewResult((prev) => {
+      if (!prev) return prev;
+      const updatedRows = prev.rows.map((r) =>
+        r.rowNumber === rowNumber ? updatedItem : r,
+      );
+      return {
+        ...prev,
+        rows: updatedRows,
+        counts: recomputeReviewCounts(updatedRows),
+      };
+    });
+    setRowResolutions((prev) => ({
+      ...prev,
+      [rowNumber]: {
+        action: updatedItem.defaultResolution,
+        matchedId: updatedItem.matches[0]?.id ?? null,
+      },
+    }));
+  }
+
+  async function handleDownloadReviewIssuesXlsx() {
+    if (!preview || !reviewResult) return;
+    const issueRows = reviewResult.rows.filter((r) => r.bucket !== "ready");
+    if (issueRows.length === 0) return;
+
+    setDownloading("error-report");
+    try {
+      const res = await downloadImportIssuesXlsxAction({
+        entityType,
+        headers: preview.headers,
+        rows: issueRows.map((r) => ({
+          rowNumber: r.rowNumber,
+          values: r.rawCells,
+          bucket: r.bucket,
+          reasons: r.reasons,
+          matchedExisting: r.matches[0]?.label ?? null,
+        })),
+      });
+      if (!res.ok) {
+        setError(res.error);
+        return;
+      }
+      downloadBase64File(
+        res.data.filename,
+        res.data.base64,
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      );
+    } finally {
+      setDownloading(null);
+    }
   }
 
   async function handleDownloadErrorReport(
@@ -458,21 +587,15 @@ export function GuidedImportWizard({
 
   async function handleStartChunkedImport() {
     if (!preview || !canWrite) return;
-    const latestValidation =
-      (await runServerValidation(editedRows, columnMap)) ?? validation;
-    if (!latestValidation || latestValidation.validRows.length === 0) {
-      setError("Fix at least one valid row before starting import.");
-      return;
-    }
-
     setStep(5);
     setError(null);
-    const totalValid = editedRows.length;
-    setProgressTotal(totalValid);
+    const totalRowsToProcess = editedRows.length;
+    setProgressTotal(totalRowsToProcess);
     setProgressCount(0);
 
     const chunkSize = 100;
-    const batchKey = `${entityType}:${file?.name ?? googleSheetUrl}:${Date.now()}`;
+    const batchKey =
+      reviewJobId || `${entityType}:${file?.name ?? googleSheetUrl}:${Date.now()}`;
     let activeJobId: string | undefined;
     let totalCreated = 0;
     let totalUpdated = 0;
@@ -490,14 +613,18 @@ export function GuidedImportWizard({
         const chunkRows = editedRows.slice(start, end);
         const isFinalChunk = end >= editedRows.length;
 
-        const chunkValidation = FieldMappingEngineHintCheck(
-          latestValidation,
-          start,
-          end,
-        );
-        if (chunkValidation.validInSlice === 0 && !isFinalChunk) {
-          setProgressCount(end);
-          continue;
+        const chunkResolutions: Record<number, ImportRowResolutionChoice> = {};
+        if (reviewResult) {
+          for (let i = start; i < end; i += 1) {
+            const rowNum = i + 2;
+            const revItem = reviewResult.rows[i];
+            if (revItem) {
+              chunkResolutions[rowNum] = rowResolutions[rowNum] ?? {
+                action: revItem.defaultResolution,
+                matchedId: revItem.matches[0]?.id ?? null,
+              };
+            }
+          }
         }
 
         const res = await commitUniversalImportAction({
@@ -510,6 +637,8 @@ export function GuidedImportWizard({
           rows: chunkRows,
           columnMap,
           duplicateMode,
+          rowResolutions: reviewResult ? chunkResolutions : undefined,
+          importJobId: reviewJobId || undefined,
           savePresetName:
             start === 0 && savePresetName.trim()
               ? savePresetName.trim()
@@ -585,63 +714,24 @@ export function GuidedImportWizard({
     setPreview(null);
     setEditedRows([]);
     setValidation(null);
+    setReviewResult(null);
+    setRowResolutions({});
+    setReviewJobId("");
     setImportResult(null);
     setError(null);
+    setReviewError(null);
   }
 
-  // Derived review table sets
-  const existingSet = React.useMemo(
-    () => new Set(preview?.existingNames ?? []),
-    [preview?.existingNames],
-  );
-  const nameColIdx =
-    columnMap["name"] ?? columnMap["accountName"] ?? columnMap["partyName"];
-
-  const invalidByRowNumber = React.useMemo(() => {
-    const map = new Map<number, string[]>();
-    for (const inv of validation?.invalidRows ?? []) {
-      map.set(inv.rowNumber, inv.errors);
-    }
-    return map;
-  }, [validation?.invalidRows]);
-
-  const filteredRowIndices = React.useMemo(() => {
-    const out: number[] = [];
-    for (let i = 0; i < editedRows.length; i += 1) {
-      const rowNum = i + 2;
-      const hasError = invalidByRowNumber.has(rowNum);
-      const keyVal =
-        nameColIdx !== undefined
-          ? (editedRows[i]?.[nameColIdx] ?? "").trim().toLowerCase()
-          : "";
-      const isDup = Boolean(keyVal && existingSet.has(keyVal));
-      if (reviewFilter === "errors" && !hasError) continue;
-      if (reviewFilter === "valid" && hasError) continue;
-      if (reviewFilter === "duplicates" && !isDup) continue;
-      out.push(i);
-    }
-    return out;
-  }, [editedRows, invalidByRowNumber, nameColIdx, existingSet, reviewFilter]);
-
-  const PAGE_SIZE = 25;
-  const pageCount = Math.max(1, Math.ceil(filteredRowIndices.length / PAGE_SIZE));
-  const safePage = Math.min(reviewPage, pageCount - 1);
-  const pageRowIndices = filteredRowIndices.slice(
-    safePage * PAGE_SIZE,
-    (safePage + 1) * PAGE_SIZE,
-  );
-
-  const validCount = validation?.validRows.length ?? 0;
-  const invalidCount = validation?.invalidRows.length ?? 0;
-  const duplicateCount = React.useMemo(() => {
-    if (nameColIdx === undefined) return 0;
+  const commitCount = React.useMemo(() => {
+    if (!reviewResult) return validation?.validRows.length ?? 0;
     let count = 0;
-    for (const r of editedRows) {
-      const v = (r[nameColIdx] ?? "").trim().toLowerCase();
-      if (v && existingSet.has(v)) count += 1;
+    for (const r of reviewResult.rows) {
+      const action =
+        rowResolutions[r.rowNumber]?.action ?? r.defaultResolution;
+      if (action !== "skip") count += 1;
     }
     return count;
-  }, [editedRows, nameColIdx, existingSet]);
+  }, [reviewResult, rowResolutions, validation?.validRows.length]);
 
   return (
     <div className="flex flex-col gap-6">
@@ -1370,190 +1460,69 @@ export function GuidedImportWizard({
         </div>
       )}
 
-      {/* Step 4: Interactive Inline-Editable Review & Fix Grid */}
-      {step === 4 && preview && (
+      {/* Step 4: Interactive Virtualized Inline-Editable Review & Fix Grid */}
+      {step === 4 && preview && reviewResult && (
         <div className="flex flex-col gap-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <Tabs
-              value={reviewFilter}
-              onValueChange={(v) => {
-                if (
-                  v === "all" ||
-                  v === "valid" ||
-                  v === "errors" ||
-                  v === "duplicates"
-                ) {
-                  setReviewFilter(v);
-                  setReviewPage(0);
+          <ImportReviewGrid
+            rows={reviewResult.rows}
+            counts={reviewResult.counts}
+            targetFields={preview.mapping.targetFields}
+            columnMap={columnMap}
+            resolutions={rowResolutions}
+            loading={reviewLoading}
+            error={reviewError}
+            downloadingIssues={downloading === "error-report"}
+            onRetryReview={() => void runServerValidation(editedRows, columnMap)}
+            onCellCommit={(rowIdx, colIdx, val) =>
+              void handleCellCommit(rowIdx, colIdx, val)
+            }
+            onResolutionChange={(rowNumber, choice) =>
+              setRowResolutions((prev) => ({
+                ...prev,
+                [rowNumber]: choice,
+              }))
+            }
+            onBulkSkipExact={() =>
+              setRowResolutions((prev) => {
+                const next = { ...prev };
+                for (const r of reviewResult.rows) {
+                  if (r.bucket === "exact_duplicate_existing") {
+                    next[r.rowNumber] = { action: "skip" };
+                  }
                 }
-              }}
-            >
-              <TabsList>
-                <TabsTrigger value="all">All ({editedRows.length})</TabsTrigger>
-                <TabsTrigger value="valid">Valid ({validCount})</TabsTrigger>
-                <TabsTrigger value="errors">
-                  Needs fix ({invalidCount})
-                </TabsTrigger>
-                <TabsTrigger value="duplicates">
-                  Duplicates ({duplicateCount})
-                </TabsTrigger>
-              </TabsList>
-            </Tabs>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                loading={busy}
-                onClick={() => void runServerValidation(editedRows, columnMap)}
-              >
-                <RefreshCwIcon className="size-3.5" aria-hidden="true" />
-                <span>Re-validate edits</span>
-              </Button>
-              {invalidCount > 0 && (
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  loading={downloading === "error-report"}
-                  onClick={() => void handleDownloadErrorReport()}
-                >
-                  <DownloadIcon className="size-3.5" aria-hidden="true" />
-                  <span>Error report (.xlsx)</span>
-                </Button>
-              )}
-            </div>
-          </div>
-
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="wizard-dup-mode" className="text-xs">
-                Duplicate resolution policy
-              </Label>
-              <Select
-                value={duplicateMode}
-                items={[
-                  { value: "update", label: "Update existing records" },
-                  { value: "skip", label: "Skip duplicates" },
-                  { value: "create", label: "Create new with row suffix" },
-                ]}
-                onValueChange={(v) => {
-                  if (v === "update" || v === "skip" || v === "create") {
-                    setDuplicateMode(v);
+                return next;
+              })
+            }
+            onBulkUpdateExact={() =>
+              setRowResolutions((prev) => {
+                const next = { ...prev };
+                for (const r of reviewResult.rows) {
+                  if (r.bucket === "exact_duplicate_existing" && r.matches[0]?.id) {
+                    next[r.rowNumber] = {
+                      action: "update_existing",
+                      matchedId: r.matches[0].id,
+                    };
                   }
-                }}
-              >
-                <SelectTrigger id="wizard-dup-mode">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="update">Update existing records</SelectItem>
-                  <SelectItem value="skip">Skip duplicates</SelectItem>
-                  <SelectItem value="create">Create new with row suffix</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Row</TableHead>
-                <TableHead>Status</TableHead>
-                {preview.mapping.targetFields.slice(0, 6).map((f) => (
-                  <TableHead key={f.key}>{f.label}</TableHead>
-                ))}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {pageRowIndices.map((rowIdx) => {
-                const rowNum = rowIdx + 2;
-                const rowErrors = invalidByRowNumber.get(rowNum) ?? [];
-                const keyVal =
-                  nameColIdx !== undefined
-                    ? (editedRows[rowIdx]?.[nameColIdx] ?? "").trim().toLowerCase()
-                    : "";
-                const isDup = Boolean(keyVal && existingSet.has(keyVal));
-
-                return (
-                  <TableRow key={rowNum}>
-                    <TableCell className="tabular-nums text-xs text-muted-foreground">
-                      {rowNum}
-                    </TableCell>
-                    <TableCell>
-                      {rowErrors.length > 0 ? (
-                        <div className="flex flex-col gap-1">
-                          <Badge variant="destructive-light">Needs fix</Badge>
-                          <p className="text-xs text-destructive">
-                            {rowErrors[0]}
-                          </p>
-                        </div>
-                      ) : isDup ? (
-                        <Badge variant="warning-light">Duplicate</Badge>
-                      ) : (
-                        <Badge variant="success-light">Valid</Badge>
-                      )}
-                    </TableCell>
-                    {preview.mapping.targetFields.slice(0, 6).map((f) => {
-                      const colIdx = columnMap[f.key];
-                      const cellVal =
-                        colIdx !== undefined && colIdx >= 0
-                          ? (editedRows[rowIdx]?.[colIdx] ?? "")
-                          : "";
-                      return (
-                        <TableCell key={f.key}>
-                          {colIdx !== undefined && colIdx >= 0 ? (
-                            <Input
-                              aria-label={`${f.label} row ${rowNum}`}
-                              value={cellVal}
-                              onChange={(e) =>
-                                handleCellChange(rowIdx, colIdx, e.target.value)
-                              }
-                              size="sm"
-                            />
-                          ) : (
-                            <span className="text-xs text-muted-foreground">—</span>
-                          )}
-                        </TableCell>
-                      );
-                    })}
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-
-          {pageCount > 1 && (
-            <div className="flex items-center justify-between text-xs text-muted-foreground">
-              <span>
-                Page {safePage + 1} of {pageCount} ({filteredRowIndices.length}{" "}
-                rows)
-              </span>
-              <div className="flex gap-2">
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  disabled={safePage === 0}
-                  onClick={() => setReviewPage((p) => Math.max(0, p - 1))}
-                >
-                  Previous
-                </Button>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  disabled={safePage >= pageCount - 1}
-                  onClick={() =>
-                    setReviewPage((p) => Math.min(pageCount - 1, p + 1))
+                }
+                return next;
+              })
+            }
+            onBulkAcceptSimilar={() =>
+              setRowResolutions((prev) => {
+                const next = { ...prev };
+                for (const r of reviewResult.rows) {
+                  if (r.bucket === "similar_existing") {
+                    next[r.rowNumber] = {
+                      action: "create_anyway",
+                      acknowledgedMatchIds: r.matches.map((m) => m.id),
+                    };
                   }
-                >
-                  Next
-                </Button>
-              </div>
-            </div>
-          )}
+                }
+                return next;
+              })
+            }
+            onDownloadIssues={() => void handleDownloadReviewIssuesXlsx()}
+          />
 
           <div className="flex items-center justify-between pt-2">
             <Button
@@ -1567,11 +1536,11 @@ export function GuidedImportWizard({
             <Button
               type="button"
               variant="primary"
-              disabled={!canWrite || validCount === 0 || busy}
+              disabled={!canWrite || commitCount === 0 || busy}
               onClick={() => void handleStartChunkedImport()}
             >
               <UploadIcon className="size-4" aria-hidden="true" />
-              <span>Import {validCount} Valid Rows</span>
+              <span>Import {commitCount} Valid Rows</span>
             </Button>
           </div>
         </div>
@@ -1676,17 +1645,4 @@ export function GuidedImportWizard({
       )}
     </div>
   );
-}
-
-function FieldMappingEngineHintCheck(
-  validation: TransformRowsResult,
-  sliceStartZeroBased: number,
-  sliceEndZeroBased: number,
-) {
-  const minRowNum = sliceStartZeroBased + 2;
-  const maxRowNum = sliceEndZeroBased + 1;
-  const validInSlice = validation.validRows.filter(
-    (r) => r.rowNumber >= minRowNum && r.rowNumber <= maxRowNum,
-  ).length;
-  return { validInSlice };
 }
