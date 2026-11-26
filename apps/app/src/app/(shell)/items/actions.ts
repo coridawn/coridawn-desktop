@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import Decimal from "decimal.js";
 import {
   createStockMasters,
@@ -33,6 +34,16 @@ import {
 
 const masters = createStockMasters();
 const valuation = createStockValuation();
+
+function revalidateInventoryPaths() {
+  revalidatePath("/", "layout");
+  revalidatePath("/items");
+  revalidatePath("/stock");
+  revalidatePath("/inventory/groups");
+  revalidatePath("/inventory/categories");
+  revalidatePath("/inventory/godowns");
+  revalidatePath("/inventory/units");
+}
 
 /** Everything the items screen needs, loaded in one round trip. */
 export type MastersBundle = {
@@ -134,11 +145,13 @@ export async function saveItemAction(
   itemId?: string,
 ): Promise<GateResult<StockItemRow>> {
   const gate = await writeGate();
-  return attempt(gate, "save that item", (scope) =>
+  const res = await attempt(gate, "save that item", (scope) =>
     itemId
       ? masters.updateItem(scope, itemId, input)
       : masters.createItem(scope, input),
   );
+  if (res.ok) revalidateInventoryPaths();
+  return res;
 }
 
 export async function saveItemWithMissingMastersAction(params: {
@@ -146,9 +159,11 @@ export async function saveItemWithMissingMastersAction(params: {
   missingMasters: MissingMasterCreateInput[];
 }): Promise<GateResult<CreateItemWithMissingMastersResult>> {
   const gate = await writeGate();
-  return attempt(gate, "save item and missing masters", (scope) =>
+  const res = await attempt(gate, "save item and missing masters", (scope) =>
     masters.createItemWithMissingMasters(scope, params),
   );
+  if (res.ok) revalidateInventoryPaths();
+  return res;
 }
 
 export async function setItemActiveAction(
@@ -156,10 +171,12 @@ export async function setItemActiveAction(
   isActive: boolean,
 ): Promise<GateResult<null>> {
   const gate = await writeGate();
-  return attempt(gate, "change that item", async (scope) => {
+  const res = await attempt(gate, "change that item", async (scope) => {
     await masters.setItemActive(scope, itemId, isActive);
     return null;
   });
+  if (res.ok) revalidateInventoryPaths();
+  return res;
 }
 
 export async function bulkUpdateHsnGstAction(input: {
@@ -168,7 +185,7 @@ export async function bulkUpdateHsnGstAction(input: {
   gstRate?: string | null;
 }): Promise<GateResult<{ updatedCount: number }>> {
   const gate = await writeGate();
-  return attempt(
+  const res = await attempt(
     gate,
     "update HSN and GST for selected items",
     async (scope) => {
@@ -176,15 +193,19 @@ export async function bulkUpdateHsnGstAction(input: {
       return { updatedCount };
     },
   );
+  if (res.ok) revalidateInventoryPaths();
+  return res;
 }
 
 export async function deleteItemAction(
   itemId: string,
 ): Promise<GateResult<DeleteOutcome>> {
   const gate = await writeGate();
-  return attempt(gate, "delete that item", async (scope) =>
+  const res = await attempt(gate, "delete that item", async (scope) =>
     asOutcome(await masters.deleteItem(scope, itemId)),
   );
+  if (res.ok && !res.data.blocked) revalidateInventoryPaths();
+  return res;
 }
 
 export async function saveUnitAction(
@@ -204,22 +225,26 @@ export async function saveUnitAction(
   unitId?: string,
 ): Promise<GateResult<UnitRow | null>> {
   const gate = await writeGate();
-  return attempt(gate, "save that unit", async (scope) => {
+  const res = await attempt(gate, "save that unit", async (scope) => {
     if (unitId) {
       await masters.updateUnit(scope, unitId, input);
       return null;
     }
     return masters.createUnit(scope, input);
   });
+  if (res.ok) revalidateInventoryPaths();
+  return res;
 }
 
 export async function deleteUnitAction(
   unitId: string,
 ): Promise<GateResult<DeleteOutcome>> {
   const gate = await writeGate();
-  return attempt(gate, "delete that unit", async (scope) =>
+  const res = await attempt(gate, "delete that unit", async (scope) =>
     asOutcome(await masters.deleteUnit(scope, unitId)),
   );
+  if (res.ok && !res.data.blocked) revalidateInventoryPaths();
+  return res;
 }
 
 export async function saveGodownAction(
@@ -248,20 +273,24 @@ export async function saveGodownAction(
   godownId?: string,
 ): Promise<GateResult<GodownRow>> {
   const gate = await writeGate();
-  return attempt(gate, "save that godown", (scope) =>
+  const res = await attempt(gate, "save that godown", (scope) =>
     godownId
       ? masters.updateGodown(scope, godownId, input)
       : masters.createGodown(scope, input),
   );
+  if (res.ok) revalidateInventoryPaths();
+  return res;
 }
 
 export async function deleteGodownAction(
   godownId: string,
 ): Promise<GateResult<DeleteOutcome>> {
   const gate = await writeGate();
-  return attempt(gate, "delete that godown", async (scope) =>
+  const res = await attempt(gate, "delete that godown", async (scope) =>
     asOutcome(await masters.deleteGodown(scope, godownId)),
   );
+  if (res.ok && !res.data.blocked) revalidateInventoryPaths();
+  return res;
 }
 
 export async function saveStockGroupAction(
@@ -281,20 +310,24 @@ export async function saveStockGroupAction(
   groupId?: string,
 ): Promise<GateResult<StockGroupRow>> {
   const gate = await writeGate();
-  return attempt(gate, "save that group", (scope) =>
+  const res = await attempt(gate, "save that group", (scope) =>
     groupId
       ? masters.updateStockGroup(scope, groupId, input)
       : masters.createStockGroup(scope, input),
   );
+  if (res.ok) revalidateInventoryPaths();
+  return res;
 }
 
 export async function deleteStockGroupAction(
   groupId: string,
 ): Promise<GateResult<DeleteOutcome>> {
   const gate = await writeGate();
-  return attempt(gate, "delete that group", async (scope) =>
+  const res = await attempt(gate, "delete that group", async (scope) =>
     asOutcome(await masters.deleteStockGroup(scope, groupId)),
   );
+  if (res.ok && !res.data.blocked) revalidateInventoryPaths();
+  return res;
 }
 
 export async function saveStockCategoryAction(
@@ -309,20 +342,24 @@ export async function saveStockCategoryAction(
   categoryId?: string,
 ): Promise<GateResult<StockCategoryRow>> {
   const gate = await writeGate();
-  return attempt(gate, "save that category", (scope) =>
+  const res = await attempt(gate, "save that category", (scope) =>
     categoryId
       ? masters.updateStockCategory(scope, categoryId, input)
       : masters.createStockCategory(scope, input),
   );
+  if (res.ok) revalidateInventoryPaths();
+  return res;
 }
 
 export async function deleteStockCategoryAction(
   categoryId: string,
 ): Promise<GateResult<DeleteOutcome>> {
   const gate = await writeGate();
-  return attempt(gate, "delete that category", async (scope) =>
+  const res = await attempt(gate, "delete that category", async (scope) =>
     asOutcome(await masters.deleteStockCategory(scope, categoryId)),
   );
+  if (res.ok && !res.data.blocked) revalidateInventoryPaths();
+  return res;
 }
 
 /** One item: its master, its level in every godown, and its movement history. */
@@ -407,7 +444,7 @@ export async function duplicateItemAction(
   itemId: string,
 ): Promise<GateResult<StockItemRow>> {
   const gate = await writeGate();
-  return attempt(gate, "duplicate that item", async (scope) => {
+  const res = await attempt(gate, "duplicate that item", async (scope) => {
     const original = await masters.getItem(scope, itemId);
     if (!original) throw new Error("Original item not found");
     const duplicateInput: ItemInput = {
@@ -479,6 +516,8 @@ export async function duplicateItemAction(
     };
     return masters.createItem(scope, duplicateInput);
   });
+  if (res.ok) revalidateInventoryPaths();
+  return res;
 }
 
 export async function getGodownStockSummaryAction(): Promise<

@@ -50,6 +50,7 @@ import {
   type DataGridFeatures,
 } from "@indisoftpro/ui/components/reui/data-grid/data-grid";
 import { DataGridScrollArea } from "@indisoftpro/ui/components/reui/data-grid/data-grid-scroll-area";
+import { DataGridPagination } from "@indisoftpro/ui/components/reui/data-grid/data-grid-pagination";
 import { DataGridTable } from "@indisoftpro/ui/components/reui/data-grid/data-grid-table";
 import { SceneHeader } from "@/components/shell/scene-header";
 import {
@@ -111,6 +112,7 @@ export function MastersWorkspace({
   const [viewMode, setViewMode] = useState<"tree" | "table">("tree");
   const [unitFilter, setUnitFilter] = useState<string>("all");
   const [batchFilter, setBatchFilter] = useState<string>("all");
+  const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 50 });
   const [error, setError] = useState<string | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [editingUnit, setEditingUnit] = useState<UnitRow | null>(null);
@@ -829,29 +831,73 @@ export function MastersWorkspace({
     [hrefFor],
   );
 
+  const activeRowCount =
+    activeTab === "units"
+      ? filteredUnits.length
+      : activeTab === "groups"
+        ? filteredGroups.length
+        : activeTab === "categories"
+          ? filteredCategories.length
+          : activeTab === "godowns"
+            ? filteredGodowns.length
+            : filteredBatches.length;
+
+  const effectivePagination = {
+    ...pagination,
+    pageIndex: Math.min(
+      pagination.pageIndex,
+      Math.max(Math.ceil(activeRowCount / pagination.pageSize) - 1, 0),
+    ),
+  };
+
+  const handlePaginationChange = (
+    updater:
+      | { pageIndex: number; pageSize: number }
+      | ((prev: { pageIndex: number; pageSize: number }) => {
+          pageIndex: number;
+          pageSize: number;
+        }),
+  ) => {
+    setPagination(() =>
+      typeof updater === "function" ? updater(effectivePagination) : updater,
+    );
+  };
+
   const unitTable = useTable({
     features: dataGridFeatures,
     data: filteredUnits,
     columns: unitColumns,
     getRowId: (r) => r.id,
+    autoResetPageIndex: false,
+    state: { pagination: effectivePagination },
+    onPaginationChange: handlePaginationChange,
   });
   const groupTable = useTable({
     features: dataGridFeatures,
     data: filteredGroups,
     columns: groupColumns,
     getRowId: (r) => r.id,
+    autoResetPageIndex: false,
+    state: { pagination: effectivePagination },
+    onPaginationChange: handlePaginationChange,
   });
   const categoryTable = useTable({
     features: dataGridFeatures,
     data: filteredCategories,
     columns: categoryColumns,
     getRowId: (r) => r.id,
+    autoResetPageIndex: false,
+    state: { pagination: effectivePagination },
+    onPaginationChange: handlePaginationChange,
   });
   const godownTable = useTable({
     features: dataGridFeatures,
     data: filteredGodowns,
     columns: godownColumns,
     getRowId: (r) => r.id,
+    autoResetPageIndex: false,
+    state: { pagination: effectivePagination },
+    onPaginationChange: handlePaginationChange,
   });
   const batchTable = useTable({
     features: dataGridFeatures,
@@ -859,6 +905,9 @@ export function MastersWorkspace({
     columns: batchColumns,
     getRowId: (b, idx) =>
       `${b.stockItemId}-${b.batchName ?? "none"}-${b.godownId ?? "none"}-${idx}`,
+    autoResetPageIndex: false,
+    state: { pagination: effectivePagination },
+    onPaginationChange: handlePaginationChange,
   });
 
   const metaByTab = {
@@ -946,7 +995,10 @@ export function MastersWorkspace({
       {activeTab === "batches" && (
         <SavedViewTabs
           value={batchFilter}
-          onValueChange={setBatchFilter}
+          onValueChange={(next) => {
+            setBatchFilter(next);
+            setPagination((p) => ({ ...p, pageIndex: 0 }));
+          }}
           storageKey="inventory-batches"
           tabs={[
             { id: "all", label: "All batches", count: batches.length },
@@ -967,7 +1019,10 @@ export function MastersWorkspace({
       {activeTab === "units" && (
         <SavedViewTabs
           value={unitFilter}
-          onValueChange={setUnitFilter}
+          onValueChange={(next) => {
+            setUnitFilter(next);
+            setPagination((p) => ({ ...p, pageIndex: 0 }));
+          }}
           storageKey="inventory-units"
           tabs={[
             { id: "all", label: "All units", count: units.length },
@@ -989,7 +1044,10 @@ export function MastersWorkspace({
         <div className="min-w-0 flex-1">
           <DataToolbar
             search={search}
-            onSearchChange={setSearch}
+            onSearchChange={(next) => {
+              setSearch(next);
+              setPagination((p) => ({ ...p, pageIndex: 0 }));
+            }}
             searchPlaceholder={`Search ${metaByTab.title.toLowerCase()}...`}
           />
         </div>
@@ -1048,6 +1106,9 @@ export function MastersWorkspace({
               <DataGridScrollArea>
                 <DataGridTable />
               </DataGridScrollArea>
+              <div className="border-t border-border px-3.5">
+                <DataGridPagination sizes={[25, 50, 100, 250]} />
+              </div>
             </DataGrid>
           </DataGridContainer>
         ))}
@@ -1096,6 +1157,9 @@ export function MastersWorkspace({
               <DataGridScrollArea>
                 <DataGridTable />
               </DataGridScrollArea>
+              <div className="border-t border-border px-3.5">
+                <DataGridPagination sizes={[25, 50, 100, 250]} />
+              </div>
             </DataGrid>
           </DataGridContainer>
         ))}
@@ -1144,6 +1208,9 @@ export function MastersWorkspace({
               <DataGridScrollArea>
                 <DataGridTable />
               </DataGridScrollArea>
+              <div className="border-t border-border px-3.5">
+                <DataGridPagination sizes={[25, 50, 100, 250]} />
+              </div>
             </DataGrid>
           </DataGridContainer>
         ))}
@@ -1193,6 +1260,9 @@ export function MastersWorkspace({
               <DataGridScrollArea>
                 <DataGridTable />
               </DataGridScrollArea>
+              <div className="border-t border-border px-3.5">
+                <DataGridPagination sizes={[25, 50, 100, 250]} />
+              </div>
             </DataGrid>
           </DataGridContainer>
         ))}
@@ -1219,6 +1289,9 @@ export function MastersWorkspace({
               <DataGridScrollArea>
                 <DataGridTable />
               </DataGridScrollArea>
+              <div className="border-t border-border px-3.5">
+                <DataGridPagination sizes={[25, 50, 100, 250]} />
+              </div>
             </DataGrid>
           </DataGridContainer>
         ))}

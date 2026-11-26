@@ -429,5 +429,20 @@ describe("Phase 1 DB Integration: Godown Hierarchy, Container Blocks, Report Vis
     // Tenant isolation via service API
     const groupsInCoB = await stockMasters.listStockGroups(scopeB());
     expect(groupsInCoB.some((g) => g.id === gRoot.id || g.id === gSub.id)).toBe(false);
+
+    // Unfiltered parity for > 12 stock groups (root + nested child groups immediately listed)
+    const createdExtra: string[] = [];
+    for (let i = 1; i <= 12; i++) {
+      const created = await stockMasters.createStockGroup(scopeA(), {
+        name: `BatchGroup-${String(i).padStart(2, "0")}`,
+        parentId: i % 2 === 0 ? gRoot.id : null,
+      });
+      createdExtra.push(created.id);
+    }
+    const allCoAGroups = await stockMasters.listStockGroups(scopeA());
+    for (const id of createdExtra) {
+      expect(allCoAGroups.some((g) => g.id === id)).toBe(true);
+    }
+    expect(allCoAGroups.length).toBeGreaterThanOrEqual(14);
   });
 });
