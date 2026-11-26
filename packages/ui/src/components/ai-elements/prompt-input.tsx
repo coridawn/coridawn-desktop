@@ -388,7 +388,7 @@ export function PromptInput({
         </div>
       )}
 
-      <InputGroup className="flex-col items-stretch overflow-hidden rounded-card bg-card shadow-sm">
+      <InputGroup className="w-full min-w-0 flex-col items-stretch overflow-hidden rounded-card bg-card shadow-sm">
         {(attachmentSlot || mentions.length > 0 || interimVoice) && (
           <div className="flex flex-wrap items-center gap-1.5 px-2.5 py-1.5">
             {attachmentSlot}
@@ -431,9 +431,9 @@ export function PromptInput({
 
         <InputGroupAddon
           align="block-end"
-          className="justify-between px-1.5 py-1.5"
+          className="min-w-0 flex-wrap justify-between gap-1 px-1.5 py-1.5"
         >
-          <div className="flex items-center gap-1">
+          <div className="flex min-w-0 flex-wrap items-center gap-1">
             {onEffortLevelChange && (
               <Popover open={effortOpen} onOpenChange={setEffortOpen}>
                 <PopoverTrigger
