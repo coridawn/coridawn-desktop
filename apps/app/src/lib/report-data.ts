@@ -4,8 +4,10 @@ import { createSql, schema, withTenantTx } from "@indisoftpro/db";
 import {
   systemClock,
   type AgeingBucket,
+  type LedgerReport,
   type Period,
   type ReportScope,
+  type TrialBalanceRow,
 } from "@indisoftpro/contracts";
 import { createReportQueries, resolvePeriod } from "@indisoftpro/services";
 import {
@@ -102,6 +104,8 @@ export type ReportPage = {
   selectedGroupId: string | null;
   includeSubgroups: boolean;
   letterhead: Letterhead | null;
+  ledgerReport?: LedgerReport | null;
+  trialBalanceRows?: TrialBalanceRow[];
 };
 
 export type ReportLoad =
@@ -295,6 +299,8 @@ async function build(
   stats: ReportStat[];
   notice: string | null;
   total: Decimal | null;
+  ledgerReport?: LedgerReport | null;
+  trialBalanceRows?: TrialBalanceRow[];
 }> {
   if (report === "stock-summary") {
     const values = await stock.listStockValues(scope, {
@@ -898,6 +904,53 @@ async function build(
       ],
       notice: null,
       total: null,
+      ledgerReport: ledger,
+    };
+  }
+
+  if (report === "chart-of-accounts") {
+    const tb = await reports.getTrialBalance(scope, scope.period.to);
+    return {
+      grids: [
+        {
+          caption: `Chart of Accounts as at ${formatDate(scope.period.to)}`,
+          columns: [
+            col("Account"),
+            col("Group"),
+            col("Nature"),
+            num("Closing Dr"),
+            num("Closing Cr"),
+          ],
+          rows: tb.rows.map((row) => ({
+            id: row.accountId,
+            group: row.groupName,
+            cells: [
+              { text: row.accountName, href: ledgerHref(row.accountId) },
+              { text: row.groupName, muted: true },
+              { text: row.nature },
+              side(row.closingDr),
+              side(row.closingCr),
+            ],
+          })),
+          footer: [
+            { text: "Total", strong: true },
+            { text: "" },
+            { text: "" },
+            total(tb.totalDebit),
+            total(tb.totalCredit),
+          ],
+        },
+      ],
+      stats: [
+        { label: "Accounts", value: String(tb.rows.length) },
+        { label: "Total Dr", value: money(tb.totalDebit) },
+        { label: "Total Cr", value: money(tb.totalCredit) },
+      ],
+      notice: !tb.isBalanced
+        ? "Debits and credits do not match, so a posted entry is out of balance."
+        : null,
+      total: new Decimal(tb.totalDebit),
+      trialBalanceRows: tb.rows,
     };
   }
 
@@ -1835,6 +1888,8 @@ export async function loadReport(
       selectedGroupId,
       includeSubgroups,
       letterhead,
+      ledgerReport: built.ledgerReport ?? null,
+      trialBalanceRows: built.trialBalanceRows,
     },
   };
 }

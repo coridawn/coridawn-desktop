@@ -71,6 +71,14 @@ export const reportCatalogue: ReportDefinition[] = [
     group: "Books",
   },
   {
+    id: "chart-of-accounts",
+    name: "Chart of accounts",
+    description:
+      "Hierarchical account groups and ledgers with rolled-up opening, period, and closing balances.",
+    kind: "table",
+    group: "Books",
+  },
+  {
     id: "cash-bank",
     name: "Cash and bank book",
     description: "Money in and out of cash and bank accounts.",

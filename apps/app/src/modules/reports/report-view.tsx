@@ -54,6 +54,10 @@ import { InfoBanner } from "@/components/patterns/info-banner";
 import { FilterBar } from "@/components/patterns/filter-bar";
 import { AccountGroupPicker } from "@/components/patterns/account-group-picker";
 import { SceneHeader } from "@/components/shell/scene-header";
+import { CoaSummaryStrip } from "@/modules/accounts/coa-summary-strip";
+import { CoaTreeTable } from "@/modules/accounts/coa-tree-table";
+import type { CoaRootBucket } from "@indisoftpro/services/reports/coa-tree";
+import { LedgerReportView } from "./ledger-report-view";
 import type { PeriodSelection } from "@/lib/dashboard-data";
 import type {
   Letterhead,
@@ -648,6 +652,7 @@ export function ReportView({
   } = page;
   const router = useRouter();
   const pathname = usePathname();
+  const [coaNature, setCoaNature] = useState<"all" | CoaRootBucket>("all");
   const canFilterByGroup =
     GROUP_FILTERABLE_REPORTS.has(model.id) && accountGroups.length > 0;
 
@@ -887,7 +892,7 @@ export function ReportView({
                   )}
                 </div>
               )}
-              {model.id === "ledger" && ledgers.length > 0 && (
+              {model.id === "ledger" && !page.ledgerReport && ledgers.length > 0 && (
                 <Select
                   onValueChange={(account) => {
                     if (account) push({ account });
@@ -928,6 +933,28 @@ export function ReportView({
           icon={BarChart3Icon}
           title={`${model.name} is not built yet`}
         />
+      ) : model.id === "ledger" ? (
+        <LedgerReportView
+          page={page}
+          selection={selection}
+          onNavigate={(next) => push(next)}
+        />
+      ) : model.id === "chart-of-accounts" ? (
+        <div className="flex flex-col gap-4">
+          <CoaSummaryStrip
+            groups={accountGroups}
+            trialBalanceRows={page.trialBalanceRows}
+            activeNature={coaNature}
+            onSelectNature={setCoaNature}
+          />
+          <CoaTreeTable
+            groups={accountGroups}
+            trialBalanceRows={page.trialBalanceRows}
+            activeNature={coaNature}
+            onSelectNature={setCoaNature}
+            showPeriodColumns
+          />
+        </div>
       ) : model.empty ? (
         <EmptyScene
           description={`Nothing was posted between ${range}. Change the period, or record an entry.`}

@@ -9,6 +9,7 @@
     "./reports": "./src/report-queries.ts",
     "./analytics": "./src/analytics/index.ts",
     "./reports/registers": "./src/reports/registers.ts",
+    "./reports/coa-tree": "./src/reports/coa-tree.ts",
     "./reports/studio": "./src/reports/studio.ts",
     "./reports/studio-types": "./src/reports/studio-types.ts",
     "./reports/sql-engine": "./src/reports/sql-engine.ts",

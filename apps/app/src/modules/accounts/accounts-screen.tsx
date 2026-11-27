@@ -99,7 +99,9 @@ import {
   updateLedgerAction,
 } from "@/app/(shell)/accounts/actions";
 import { CoaSummaryStrip } from "./coa-summary-strip";
+import { CoaTreeTable } from "./coa-tree-table";
 import { FlatLedgerGrid } from "./flat-ledger-grid";
+import type { CoaRootBucket } from "@indisoftpro/services/reports/coa-tree";
 import { UniversalImportDialog } from "@/components/import/universal-import-dialog";
 import {
   LedgerVouchersSheet,
@@ -107,7 +109,7 @@ import {
 } from "./ledger-vouchers-sheet";
 
 type EditingLedger = LedgerRow & { groupId: string };
-type NatureFilter = "all" | "assets" | "liabilities" | "income" | "expenses";
+type NatureFilter = "all" | CoaRootBucket;
 
 function natureDotClass(nature: string): string {
   switch (nature.toLowerCase()) {
@@ -146,8 +148,8 @@ function groupMatchesNatureFilter(
   if (filter === "all") return true;
   const n = groupNature.toLowerCase();
   if (filter === "assets") return n === "asset" || n === "assets";
-  if (filter === "liabilities")
-    return n === "liability" || n === "liabilities" || n === "equity";
+  if (filter === "liabilities") return n === "liability" || n === "liabilities";
+  if (filter === "equity") return n === "equity" || n === "capital";
   if (filter === "income") return n === "income";
   if (filter === "expenses") return n === "expense" || n === "expenses";
   return n === filter;
@@ -176,7 +178,9 @@ export function AccountsScreen({
   const [treeSearch, setTreeSearch] = useState("");
   const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
   const [includeSubgroups, setIncludeSubgroups] = useState(true);
-  const [viewMode, setViewMode] = useState<"grouped" | "flat">("grouped");
+  const [viewMode, setViewMode] = useState<"grouped" | "flat" | "tree">(
+    "grouped",
+  );
   const [showArchived, setShowArchived] = useState(false);
   const [collapsedGroupIds, setCollapsedGroupIds] = useState<Set<string>>(
     () => new Set(),
@@ -1218,6 +1222,15 @@ export function AccountsScreen({
                     <BookOpenIcon aria-hidden="true" className="size-3.5" />
                     Flat
                   </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={viewMode === "tree" ? "secondary" : "tertiary"}
+                    onClick={() => setViewMode("tree")}
+                  >
+                    <ListTreeIcon aria-hidden="true" className="size-3.5" />
+                    Tree report
+                  </Button>
                 </div>
               </div>
             </div>
@@ -1276,46 +1289,55 @@ export function AccountsScreen({
             </div>
           </FramePanel>
 
-          <FlatLedgerGrid
-            groups={rightPaneGroups}
-            allGroups={groups}
-            viewMode={viewMode}
-            canWrite={canWrite}
-            onViewVouchers={setDrillTarget}
-            onEditOpeningBalance={(ledger) => {
-              setError(null);
-              setOpeningBalanceEditing(ledger);
-            }}
-            onEdit={(ledger, groupId) => {
-              setError(null);
-              setEditing({ ...ledger, groupId });
-            }}
-            onMoveToGroup={(ledger, groupId) => {
-              setError(null);
-              setMovingLedger({ ...ledger, groupId });
-            }}
-            onDelete={(ledger) => {
-              setError(null);
-              setDeleting(ledger);
-            }}
-            onToggleArchive={canWrite ? toggleArchive : undefined}
-            onMerge={(ledger, groupId) => {
-              const group = groups.find(
-                (candidate) => candidate.id === groupId,
-              );
-              const target = group?.ledgers.find(
-                (candidate) =>
-                  candidate.id !== ledger.id &&
-                  !candidate.isSystem &&
-                  !candidate.isPredefined,
-              );
-              if (!target) return;
-              setError(null);
-              setMerging(ledger);
-              setMergeTargetId(target.id);
-            }}
-            onCreateAccount={canWrite ? () => setAdding(true) : undefined}
-          />
+          {viewMode === "tree" ? (
+            <CoaTreeTable
+              groups={activeGroups}
+              activeNature={natureFilter}
+              onSelectNature={setNatureFilter}
+              showPeriodColumns={false}
+            />
+          ) : (
+            <FlatLedgerGrid
+              groups={rightPaneGroups}
+              allGroups={groups}
+              viewMode={viewMode}
+              canWrite={canWrite}
+              onViewVouchers={setDrillTarget}
+              onEditOpeningBalance={(ledger) => {
+                setError(null);
+                setOpeningBalanceEditing(ledger);
+              }}
+              onEdit={(ledger, groupId) => {
+                setError(null);
+                setEditing({ ...ledger, groupId });
+              }}
+              onMoveToGroup={(ledger, groupId) => {
+                setError(null);
+                setMovingLedger({ ...ledger, groupId });
+              }}
+              onDelete={(ledger) => {
+                setError(null);
+                setDeleting(ledger);
+              }}
+              onToggleArchive={canWrite ? toggleArchive : undefined}
+              onMerge={(ledger, groupId) => {
+                const group = groups.find(
+                  (candidate) => candidate.id === groupId,
+                );
+                const target = group?.ledgers.find(
+                  (candidate) =>
+                    candidate.id !== ledger.id &&
+                    !candidate.isSystem &&
+                    !candidate.isPredefined,
+                );
+                if (!target) return;
+                setError(null);
+                setMerging(ledger);
+                setMergeTargetId(target.id);
+              }}
+              onCreateAccount={canWrite ? () => setAdding(true) : undefined}
+            />
+          )}
         </div>
       </div>
 

@@ -3,20 +3,26 @@
 import { useMemo } from "react";
 import Link from "next/link";
 import Decimal from "decimal.js";
+import type { TrialBalanceRow } from "@indisoftpro/contracts";
 import type { AccountGroupRow } from "@indisoftpro/services/accounts";
+import {
+  buildCoaTreeWithRollups,
+  type CoaRootBucket,
+  type CoaRootSummary,
+} from "@indisoftpro/services/reports/coa-tree";
 import { FramePanel } from "@indisoftpro/ui/components/ui/frame";
 import { Money } from "@indisoftpro/ui/components/ui/money";
 import {
   BookOpenIcon,
   ExternalLinkIcon,
+  FileTextIcon,
+  ScaleIcon,
   TrendingUpIcon,
   WalletIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 
-type NatureBucket = "assets" | "liabilities" | "income" | "expenses";
-
 const BUCKETS: readonly {
-  key: NatureBucket;
+  key: CoaRootBucket;
   label: string;
   normalSide: "Dr" | "Cr";
   icon: typeof WalletIcon;
@@ -33,9 +39,17 @@ const BUCKETS: readonly {
   },
   {
     key: "liabilities",
-    label: "Liabilities & Capital",
+    label: "Liabilities",
     normalSide: "Cr",
-    icon: BookOpenIcon,
+    icon: FileTextIcon,
+    href: "/reports/balance-sheet",
+    statementLabel: "Balance Sheet",
+  },
+  {
+    key: "equity",
+    label: "Equity",
+    normalSide: "Cr",
+    icon: ScaleIcon,
     href: "/reports/balance-sheet",
     statementLabel: "Balance Sheet",
   },
@@ -44,7 +58,7 @@ const BUCKETS: readonly {
     label: "Income",
     normalSide: "Cr",
     icon: TrendingUpIcon,
-    href: "/reports/profit-and-loss",
+    href: "/reports/profit-loss",
     statementLabel: "Profit & Loss",
   },
   {
@@ -52,78 +66,39 @@ const BUCKETS: readonly {
     label: "Expenses",
     normalSide: "Dr",
     icon: BookOpenIcon,
-    href: "/reports/profit-and-loss",
+    href: "/reports/profit-loss",
     statementLabel: "Profit & Loss",
   },
 ];
 
 export function CoaSummaryStrip({
   groups,
+  trialBalanceRows,
+  summaries: summariesProp,
   activeNature = "all",
   onSelectNature,
 }: {
   groups: AccountGroupRow[];
-  activeNature?: "all" | NatureBucket;
-  onSelectNature?: (bucket: "all" | NatureBucket) => void;
+  trialBalanceRows?: TrialBalanceRow[];
+  summaries?: Record<CoaRootBucket, CoaRootSummary>;
+  activeNature?: "all" | CoaRootBucket;
+  onSelectNature?: (bucket: "all" | CoaRootBucket) => void;
 }) {
-  const totals = useMemo(() => {
-    const signed: Record<NatureBucket, Decimal> = {
-      assets: new Decimal(0),
-      liabilities: new Decimal(0),
-      income: new Decimal(0),
-      expenses: new Decimal(0),
-    };
-    const counts: Record<NatureBucket, number> = {
-      assets: 0,
-      liabilities: 0,
-      income: 0,
-      expenses: 0,
-    };
-
-    for (const group of groups) {
-      const nature = group.nature.toLowerCase();
-      const bucket: NatureBucket =
-        nature === "asset" || nature === "assets"
-          ? "assets"
-          : nature === "liability" ||
-              nature === "liabilities" ||
-              nature === "equity"
-            ? "liabilities"
-            : nature === "income"
-              ? "income"
-              : "expenses";
-
-      for (const ledger of group.ledgers) {
-        counts[bucket] += 1;
-        const amount = new Decimal(
-          ledger.netBalance ?? ledger.openingBalance ?? "0",
-        );
-        const side = ledger.netBalanceType ?? ledger.openingBalanceType;
-        // Sign balances relative to Dr (+Dr, -Cr), then convert per normal side
-        signed[bucket] = signed[bucket].plus(
-          side === "Cr" ? amount.neg() : amount,
-        );
-      }
-    }
-
-    return { signed, counts };
-  }, [groups]);
+  const summaries = useMemo(() => {
+    if (summariesProp) return summariesProp;
+    return buildCoaTreeWithRollups(groups, { trialBalanceRows }).summaries;
+  }, [groups, trialBalanceRows, summariesProp]);
 
   return (
     <section
       aria-label="Chart of Accounts summary"
-      className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4"
+      className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5"
     >
       {BUCKETS.map((bucket) => {
         const Icon = bucket.icon;
-        const raw = totals.signed[bucket.key];
-        const normalSigned = bucket.normalSide === "Cr" ? raw.neg() : raw;
-        const displaySide = raw.isZero()
-          ? bucket.normalSide
-          : raw.isNegative()
-            ? "Cr"
-            : "Dr";
-        const count = totals.counts[bucket.key];
+        const summary = summaries[bucket.key];
+        const normalSigned = new Decimal(summary.normalSignedAmount || "0");
+        const count = summary.ledgerCount;
         const isSelected = activeNature === bucket.key;
         return (
           <FramePanel
@@ -142,7 +117,7 @@ export function CoaSummaryStrip({
                   onSelectNature?.(isSelected ? "all" : bucket.key);
                 }
               }}
-              className="flex w-full cursor-pointer flex-col items-stretch gap-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md"
+              className="flex w-full cursor-pointer flex-col items-stretch gap-2 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-medium text-muted-foreground">
@@ -157,16 +132,16 @@ export function CoaSummaryStrip({
                 <Money
                   value={normalSigned.abs().toFixed(2)}
                   alignRight={false}
-                  className="text-base font-semibold text-foreground"
+                  className="text-base font-semibold text-foreground tabular-nums"
                 />
-                <span className="text-xs text-muted-foreground tabular-nums">
-                  {displaySide} · {count} {count === 1 ? "ledger" : "ledgers"}
+                <span className="shrink-0 whitespace-nowrap text-xs text-muted-foreground tabular-nums">
+                  {summary.displaySide} · {count}
                 </span>
               </div>
             </div>
             <Link
               href={bucket.href}
-              className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline w-fit"
+              className="inline-flex w-fit items-center gap-1 text-xs font-medium text-primary hover:underline"
             >
               <span>{bucket.statementLabel}</span>
               <ExternalLinkIcon aria-hidden="true" className="size-3" />
