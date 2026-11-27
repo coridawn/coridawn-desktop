@@ -28,6 +28,9 @@ export interface ItemAutofillCandidate {
   sellingPrice?: string | null;
   isBatchWise?: boolean;
   isSerialWise?: boolean;
+  trackExpiry?: boolean;
+  shelfLifeDays?: number | null;
+  defaultGodownId?: string | null;
 }
 
 export interface SupplierAutofillResult {
@@ -90,6 +93,8 @@ export interface ItemAutofillResult {
   gstRate: string;
   isBatchWise: boolean;
   isSerialWise: boolean;
+  trackExpiry: boolean;
+  shelfLifeDays: number | null;
   autofilledFields: string[];
 }
 
@@ -135,8 +140,10 @@ export function autofillItemLine(
     unitSymbol,
     rate,
     gstRate,
-    isBatchWise: Boolean(item.isBatchWise),
+    isBatchWise: Boolean(item.isBatchWise || item.trackExpiry),
     isSerialWise: Boolean(item.isSerialWise),
+    trackExpiry: Boolean(item.trackExpiry),
+    shelfLifeDays: item.shelfLifeDays ?? null,
     autofilledFields,
   };
 }
@@ -230,6 +237,7 @@ export interface PrefilledGrnLine {
   rate: string;
   batchName: string;
   serialNumber: string;
+  manufacturingDate: string;
   expiryDate: string;
   godownId: string;
   poGodownId: string;
@@ -239,6 +247,8 @@ export interface PrefilledGrnLine {
   allocationsJson: ProcurementAllocationEntry[] | null;
   isBatchWise: boolean;
   isSerialWise: boolean;
+  trackExpiry?: boolean;
+  shelfLifeDays?: number | null;
 }
 
 /**
@@ -249,7 +259,12 @@ export function buildGrnLinesFromPo(
   po: PurchaseOrderDetail,
   itemsById: ReadonlyMap<
     string,
-    { isBatchWise?: boolean; isSerialWise?: boolean }
+    {
+      isBatchWise?: boolean;
+      isSerialWise?: boolean;
+      trackExpiry?: boolean;
+      shelfLifeDays?: number | null;
+    }
   >,
   fallbackGodownId: string,
   godownNameById?: ReadonlyMap<string, string>,
@@ -280,6 +295,7 @@ export function buildGrnLinesFromPo(
         rate: l.rate,
         batchName: "",
         serialNumber: "",
+        manufacturingDate: "",
         expiryDate: "",
         godownId: poGodownId || fallbackGodownId,
         poGodownId,
@@ -287,8 +303,10 @@ export function buildGrnLinesFromPo(
         costCentreId: l.costCentreId ?? po.costCentreId ?? null,
         profitCentreId: l.profitCentreId ?? po.profitCentreId ?? null,
         allocationsJson: l.allocationsJson ?? null,
-        isBatchWise: Boolean(master?.isBatchWise),
+        isBatchWise: Boolean(master?.isBatchWise || master?.trackExpiry),
         isSerialWise: Boolean(master?.isSerialWise),
+        trackExpiry: Boolean(master?.trackExpiry),
+        shelfLifeDays: master?.shelfLifeDays ?? null,
       };
     });
 }

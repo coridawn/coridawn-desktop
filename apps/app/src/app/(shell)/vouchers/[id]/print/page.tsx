@@ -298,7 +298,24 @@ export default async function VoucherPrintPage({
                       {idx + 1}
                     </TableCell>
                     <TableCell className="py-2 pr-4 font-medium">
-                      {line.description}
+                      <div>{line.description}</div>
+                      {(line.batchName ||
+                        line.manufacturingDate ||
+                        line.expiryDate ||
+                        line.godownName) && (
+                        <div className="mt-0.5 text-xs font-normal text-neutral-600 tabular-nums">
+                          {[
+                            line.godownName ? `Godown: ${line.godownName}` : null,
+                            line.batchName ? `Batch: ${line.batchName}` : null,
+                            line.manufacturingDate
+                              ? `Mfg: ${line.manufacturingDate}`
+                              : null,
+                            line.expiryDate ? `Exp: ${line.expiryDate}` : null,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </div>
+                      )}
                     </TableCell>
                     <TableCell className="py-2 pr-4 text-center tabular-nums text-neutral-600">
                       {line.hsnSac ?? "—"}
@@ -702,7 +719,24 @@ export default async function VoucherPrintPage({
                       {idx + 1}
                     </TableCell>
                     <TableCell className="py-2 pr-4 font-medium">
-                      {line.description}
+                      <div>{line.description}</div>
+                      {(line.batchName ||
+                        line.manufacturingDate ||
+                        line.expiryDate ||
+                        line.godownName) && (
+                        <div className="mt-0.5 text-xs font-normal text-neutral-600 tabular-nums">
+                          {[
+                            line.godownName ? `Godown: ${line.godownName}` : null,
+                            line.batchName ? `Batch: ${line.batchName}` : null,
+                            line.manufacturingDate
+                              ? `Mfg: ${line.manufacturingDate}`
+                              : null,
+                            line.expiryDate ? `Exp: ${line.expiryDate}` : null,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </div>
+                      )}
                     </TableCell>
                     <TableCell className="py-2 pr-4 text-center tabular-nums text-neutral-600">
                       {line.hsnSac ?? "—"}

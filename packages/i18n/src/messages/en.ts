@@ -210,6 +210,24 @@ export const en = {
     applySelected: "Apply selected",
     retry: "Retry",
   },
+  workhubBatchGodown: {
+    godownLabel: "Godown",
+    selectGodown: "Select godown",
+    multipleGodowns: "Multiple godowns",
+    batchNoLabel: "Batch / Lot #",
+    mfgDateLabel: "Mfg date",
+    expiryDateLabel: "Expiry date",
+    expiryBeforeMfgError: "Expiry date cannot be earlier than manufacturing date",
+    pickFefoBatch: "Pick batch (FEFO)",
+    fefoNoBatches: "No stocked batches found",
+    fefoRetry: "Retry",
+    fefoManualHint: "Or enter batch details manually",
+    expired: "Expired",
+    expiringSoon: "Expiring soon",
+    active: "Active",
+    noExpiry: "No expiry",
+    addBatchTracking: "+ Batch / Expiry",
+  },
 } as const;
 
 type Widen<T> = {

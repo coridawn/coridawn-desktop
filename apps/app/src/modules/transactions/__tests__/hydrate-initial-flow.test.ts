@@ -299,6 +299,8 @@ function baseVoucherDetail(
         godownName: "Main godown",
         batchName: null,
         serialNumber: null,
+        manufacturingDate: null,
+        expiryDate: null,
         quantity: "1.0000",
         billedQuantity: "1.0000",
         unitSymbol: "Pcs",

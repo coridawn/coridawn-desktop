@@ -999,6 +999,15 @@ export function EntryFlowForm({
           rate: l.rate,
           discount: l.discount,
           accountId: defaultLedger,
+          batchName: l.batchName ?? null,
+          manufacturingDate:
+            (l as { manufacturingDate?: string | null }).manufacturingDate ??
+            null,
+          expiryDate: l.expiryDate ?? null,
+          godownId: l.godownId ?? null,
+          godownOverridden: Boolean(
+            l.godownId && l.godownId !== selectedGodownId,
+          ),
           profitCentreId: l.profitCentreId ?? payload.profitCentreId ?? null,
           costCentreAllocations: fallbackAllocs,
         };
@@ -1028,6 +1037,7 @@ export function EntryFlowForm({
       flow.party,
       stockItems,
       taxRates,
+      selectedGodownId,
     ],
   );
 
@@ -1319,6 +1329,13 @@ export function EntryFlowForm({
 
   const handleGodownChange = useCallback((nextId: string) => {
     setSelectedGodownId(nextId);
+    setItems((prev) =>
+      prev.map((line) =>
+        line.godownOverridden
+          ? line
+          : { ...line, godownId: nextId || null },
+      ),
+    );
     try {
       window.localStorage.setItem("isp:lastGodownId", nextId);
     } catch {
@@ -1340,18 +1357,24 @@ export function EntryFlowForm({
           .map((line) => {
             const item = allStockItems.find((s) => s.id === line.stockItemId);
             if (item?.itemType === "service") return null;
+            const lineGodown =
+              (line.godownId
+                ? godowns.find((g) => g.id === line.godownId)
+                : null) ?? chosenGodown;
             return {
               stockItemId: line.stockItemId as string,
               stockItemName: item?.name ?? line.description,
-              godownId: chosenGodown?.id ?? null,
-              godownName: chosenGodown?.name ?? null,
+              godownId: lineGodown?.id ?? null,
+              godownName: lineGodown?.name ?? null,
               quantity: new Decimal(line.quantity || "0").toFixed(4),
               unitSymbol: item?.baseUnit ?? null,
               rate: new Decimal(line.rate || "0").toFixed(2),
               amount: lineAmount(line).toFixed(2),
               direction,
               batchName: line.batchName?.trim() || null,
+              manufacturingDate: line.manufacturingDate?.trim() || null,
               expiryDate: line.expiryDate?.trim() || null,
+              godownOverridden: Boolean(line.godownOverridden),
             };
           })
           .filter((s): s is NonNullable<typeof s> => s !== null);
@@ -2695,6 +2718,9 @@ export function EntryFlowForm({
                     onRetryStockItems={() => router.refresh()}
                     templateId={styleConfig.templateId}
                     cpcContext={cpcContext}
+                    godowns={godowns}
+                    selectedGodownId={selectedGodownId}
+                    multiGodownEnabled={isMultiGodown}
                   />
                 </div>
               </Paper>
@@ -3514,6 +3540,9 @@ export function EntryFlowForm({
                       stockItemsError={stockItemsError}
                       onRetryStockItems={() => router.refresh()}
                       templateId={styleConfig.templateId}
+                      godowns={godowns}
+                      selectedGodownId={selectedGodownId}
+                      multiGodownEnabled={isMultiGodown}
                     />
                   </div>
                 ) : (
@@ -3627,6 +3656,9 @@ export function EntryFlowForm({
                         onRetryStockItems={() => router.refresh()}
                         templateId={styleConfig.templateId}
                         cpcContext={cpcContext}
+                        godowns={godowns}
+                        selectedGodownId={selectedGodownId}
+                        multiGodownEnabled={isMultiGodown}
                       />
                     </div>
                   </div>

@@ -178,6 +178,7 @@ export interface GrnLineInput {
   rate?: string;
   batchName?: string | null;
   serialNumber?: string | null;
+  manufacturingDate?: IsoDate | null;
   expiryDate?: IsoDate | null;
   notes?: string | null;
 }
@@ -225,6 +226,7 @@ export interface GrnLineRow {
   rate: Money;
   batchName: string | null;
   serialNumber: string | null;
+  manufacturingDate: IsoDate | null;
   expiryDate: IsoDate | null;
   notes: string | null;
 }

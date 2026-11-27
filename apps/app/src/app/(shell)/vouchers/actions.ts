@@ -39,7 +39,11 @@ import {
   syncBillWiseForPostedVoucherInTx,
 } from "@indisoftpro/services/billwise";
 import { reversePurchaseBillProcurementInTx } from "@indisoftpro/services/procurement";
-import { reverseVoucherStockMovementsInTx } from "@indisoftpro/services/stock";
+import {
+  createStockValuation,
+  reverseVoucherStockMovementsInTx,
+  type BatchExpiryRow,
+} from "@indisoftpro/services/stock";
 import { readGate, writeGate } from "@/lib/tenant-gate";
 import {
   createDraftVoucher,
@@ -77,6 +81,9 @@ export type StockItemOption = {
   expenseAccountId: string | null;
   allowNegativeStock: boolean;
   isBatchWise?: boolean;
+  trackExpiry?: boolean;
+  shelfLifeDays?: number | null;
+  defaultGodownId?: string | null;
   isSerialWise?: boolean;
   currentStock: string;
   isActive: boolean;
@@ -87,6 +94,8 @@ type GodownOption = {
   name: string;
   allowDirectStock?: boolean;
   isActive?: boolean;
+  parentId?: string | null;
+  hierarchyPath?: string | null;
 };
 export type UnitOption = {
   id: string;
@@ -627,6 +636,9 @@ export async function getInventoryMastersAction(
         expenseAccountId: string | null;
         allowNegativeStock: boolean;
         isBatchWise: boolean;
+        trackExpiry: boolean;
+        shelfLifeDays: number | null;
+        defaultGodownId: string | null;
         isSerialWise: boolean;
         currentStock: string;
         isActive: boolean;
@@ -646,6 +658,9 @@ export async function getInventoryMastersAction(
           i.expense_account_id AS "expenseAccountId",
           COALESCE(i.allow_negative_stock, false) AS "allowNegativeStock",
           COALESCE(i.is_batch_wise, false) AS "isBatchWise",
+          COALESCE(i.track_expiry, false) AS "trackExpiry",
+          i.shelf_life_days AS "shelfLifeDays",
+          i.default_godown_id::text AS "defaultGodownId",
           COALESCE(i.is_serial_wise, false) AS "isSerialWise",
           i.is_active AS "isActive",
           i.reorder_level::text AS "reorderLevel",
@@ -680,6 +695,9 @@ export async function getInventoryMastersAction(
         expenseAccountId: r.expenseAccountId,
         allowNegativeStock: r.allowNegativeStock,
         isBatchWise: r.isBatchWise,
+        trackExpiry: r.trackExpiry,
+        shelfLifeDays: r.shelfLifeDays ?? null,
+        defaultGodownId: r.defaultGodownId ?? null,
         isSerialWise: r.isSerialWise,
         currentStock:
           r.itemType === "service" ? "0.0000" : r.currentStock || "0.0000",
@@ -702,6 +720,8 @@ export async function getInventoryMastersAction(
             name: schema.godown.name,
             allowDirectStock: schema.godown.allowDirectStock,
             isActive: schema.godown.isActive,
+            parentId: schema.godown.parentId,
+            hierarchyPath: schema.godown.hierarchyPath,
           })
           .from(schema.godown)
           .where(eq(schema.godown.companyId, companyId)),
@@ -1622,6 +1642,45 @@ export async function addVoucherCommentAction(
       ok: false,
       error: messageOf(err, "Failed to record comment"),
       code: "COMMENT_FAILED",
+    };
+  }
+}
+
+export type FefoBatchOption = BatchExpiryRow;
+
+/**
+ * Lists batches for an item ordered FEFO (earliest expiry date first)
+ * with remaining quantity > 0 for outward voucher entry pickers.
+ */
+export async function listFefoBatchesForItemAction(
+  stockItemId: string,
+  options?: { godownId?: string | null; asOf?: string },
+): Promise<ServerActionResult<FefoBatchOption[]>> {
+  const trimmedItemId = stockItemId.trim();
+  if (!trimmedItemId) return { ok: true, data: [] };
+  const gate = await readGate();
+  if (!gate.ok) {
+    return {
+      ok: false,
+      error: gate.error,
+      code: gate.code ?? "AUTH_ERROR",
+    };
+  }
+  try {
+    const valuation = createStockValuation();
+    const rows = await valuation.listBatchExpirySummary(gate.scope, {
+      stockItemId: trimmedItemId,
+      godownId: options?.godownId,
+      asOf: options?.asOf as IsoDate | undefined,
+      includeExcludedGodowns: true,
+    });
+    const positive = rows.filter((r) => Number(r.quantity) > 0);
+    return { ok: true, data: positive };
+  } catch (err) {
+    return {
+      ok: false,
+      error: messageOf(err, "Failed to load FEFO batches"),
+      code: "FEFO_BATCH_LOAD_FAILED",
     };
   }
 }

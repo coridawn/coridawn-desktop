@@ -41,6 +41,7 @@ import {
   type TaxResult,
 } from "@indisoftpro/contracts";
 import {
+  assertGodownAllowsDirectPostingInTx,
   capitalizeLandedCostInTx,
   cogsContraInTx,
   issueRate,
@@ -257,8 +258,10 @@ export interface FlowSubmission {
     amount: string;
     direction: "in" | "out";
     batchName?: string | null;
+    manufacturingDate?: string | null;
     expiryDate?: string | null;
     serialNumber?: string | null;
+    godownOverridden?: boolean;
   }>;
   procurement?: PurchaseBillProcurementLink | null;
 }
@@ -1928,6 +1931,104 @@ export function createTransactionService(deps?: {
     }));
   }
 
+  function findMatchingStockSourceIndex(
+    stock: FlowSubmission["stock"],
+    usedIndices: Set<number>,
+    row: {
+      stock_item_id: string | null;
+      godown_id: string | null;
+      batch_name: string | null;
+      quantity: string | null;
+    },
+  ): number {
+    if (!row.stock_item_id) return -1;
+    const sameQty = (a: string | null | undefined, b: string | null | undefined) => {
+      try {
+        return new Decimal(a || "0").eq(new Decimal(b || "0"));
+      } catch {
+        return false;
+      }
+    };
+    const checks: Array<(s: FlowSubmission["stock"][number]) => boolean> = [
+      (s) =>
+        s.stockItemId === row.stock_item_id &&
+        (s.godownId ?? null) === (row.godown_id ?? null) &&
+        (s.batchName?.trim() || null) === (row.batch_name?.trim() || null) &&
+        sameQty(s.quantity, row.quantity),
+      (s) =>
+        s.stockItemId === row.stock_item_id &&
+        (s.godownId ?? null) === (row.godown_id ?? null) &&
+        (s.batchName?.trim() || null) === (row.batch_name?.trim() || null),
+      (s) =>
+        s.stockItemId === row.stock_item_id &&
+        (s.godownId ?? null) === (row.godown_id ?? null),
+      (s) => s.stockItemId === row.stock_item_id,
+    ];
+    for (const pred of checks) {
+      const idx = stock.findIndex((s, i) => !usedIndices.has(i) && pred(s));
+      if (idx !== -1) return idx;
+    }
+    return -1;
+  }
+
+  /** Persists additive batch manufacturing/expiry dates onto kernel-inserted voucher_stock_line rows in the same tx. */
+  async function syncVoucherStockLineDatesInTx(
+    tx: Tx,
+    companyId: string,
+    voucherId: string,
+    submission: FlowSubmission,
+  ): Promise<void> {
+    if (submission.isServiceVoucher || submission.stock.length === 0) return;
+    const hasDates = submission.stock.some(
+      (s) => Boolean(s.manufacturingDate) || Boolean(s.expiryDate),
+    );
+    if (!hasDates) return;
+    const rows = await tx.execute<{
+      id: string;
+      stock_item_id: string | null;
+      godown_id: string | null;
+      batch_name: string | null;
+      quantity: string | null;
+    }>(
+      sql`
+        SELECT id::text AS id,
+               stock_item_id::text AS stock_item_id,
+               godown_id::text AS godown_id,
+               batch_name,
+               quantity::text AS quantity
+        FROM voucher_stock_line
+        WHERE company_id = ${companyId}::uuid AND voucher_id = ${voucherId}::uuid
+        ORDER BY id
+      `,
+    );
+    const usedIndices = new Set<number>();
+    for (const row of rows) {
+      const matchIdx = findMatchingStockSourceIndex(
+        submission.stock,
+        usedIndices,
+        row,
+      );
+      if (matchIdx === -1) continue;
+      usedIndices.add(matchIdx);
+      const src = submission.stock[matchIdx]!;
+      const mfg = src.manufacturingDate?.trim() || null;
+      const exp = src.expiryDate?.trim() || null;
+      if (!mfg && !exp) continue;
+      if (mfg && exp && exp < mfg) {
+        throw new Error(
+          `Expiry date (${exp}) cannot be earlier than manufacturing date (${mfg}) for "${src.stockItemName}".`,
+        );
+      }
+      await tx.execute(sql`
+        UPDATE voucher_stock_line
+        SET manufacturing_date = ${mfg ? sql`${mfg}::date` : sql`NULL`},
+            expiry_date = ${exp ? sql`${exp}::date` : sql`NULL`}
+        WHERE company_id = ${companyId}::uuid
+          AND id = ${row.id}::uuid
+      `);
+    }
+  }
+
   /** Records stock through the contract, in the same transaction as the posting. */
   async function recordStock(
     tx: Tx,
@@ -1941,9 +2042,20 @@ export function createTransactionService(deps?: {
     derivedLines?: VoucherLineInput[],
   ): Promise<void> {
     if (submission.isServiceVoucher || submission.stock.length === 0) return;
-    const rows = await tx.execute<{ id: string; stock_item_id: string | null }>(
+    const rows = await tx.execute<{
+      id: string;
+      stock_item_id: string | null;
+      godown_id: string | null;
+      batch_name: string | null;
+      quantity: string | null;
+    }>(
       sql`
-        SELECT id, stock_item_id FROM voucher_stock_line
+        SELECT id,
+               stock_item_id,
+               godown_id::text AS godown_id,
+               batch_name,
+               quantity::text AS quantity
+        FROM voucher_stock_line
         WHERE company_id = ${scope.companyId} AND voucher_id = ${voucherId}
         ORDER BY id
       `,
@@ -1952,9 +2064,10 @@ export function createTransactionService(deps?: {
     const usedDerivedIdx = new Set<number>();
     for (const row of rows) {
       if (!row.stock_item_id) continue;
-      const matchIdx = submission.stock.findIndex(
-        (s, idx) =>
-          !usedIndices.has(idx) && s.stockItemId === row.stock_item_id,
+      const matchIdx = findMatchingStockSourceIndex(
+        submission.stock,
+        usedIndices,
+        row,
       );
       if (matchIdx === -1) continue;
       usedIndices.add(matchIdx);
@@ -2040,6 +2153,8 @@ export function createTransactionService(deps?: {
         date: submission.date,
         batchName: source.batchName ?? null,
         serialNumber: source.serialNumber ?? null,
+        manufacturingDate:
+          (source.manufacturingDate as IsoDate | null | undefined) ?? null,
         expiryDate: (source.expiryDate as IsoDate | null | undefined) ?? null,
         idempotencyKey: `${voucherId}:${row.id}`,
       };
@@ -2257,12 +2372,22 @@ export function createTransactionService(deps?: {
 
     const resolvedStock = await Promise.all(
       submission.stock.map(async (s, idx) => {
+        if (
+          s.manufacturingDate &&
+          s.expiryDate &&
+          s.expiryDate < s.manufacturingDate
+        ) {
+          throw new Error(
+            `Expiry date (${s.expiryDate}) cannot be earlier than manufacturing date (${s.manufacturingDate}) for "${s.stockItemName}".`,
+          );
+        }
+
         let nextGodownId = s.godownId || null;
         let nextGodownName = s.godownName || null;
 
-        // Inherit godown from linked GRN line if present
+        // Inherit godown from linked GRN line when no explicit line godown was chosen
         const matchedProc = procLines[idx];
-        if (matchedProc?.grnLineId) {
+        if (matchedProc?.grnLineId && !s.godownOverridden && !nextGodownId) {
           const grnGd = await tx.execute<{
             godown_id: string | null;
             godown_name: string | null;
@@ -2293,6 +2418,14 @@ export function createTransactionService(deps?: {
           }
         } else if (nextGodownId && !nextGodownName) {
           nextGodownName = godownNameById.get(nextGodownId) ?? null;
+        }
+
+        if (nextGodownId) {
+          await assertGodownAllowsDirectPostingInTx(
+            tx,
+            scope.companyId,
+            nextGodownId,
+          );
         }
 
         if (nextGodownId !== s.godownId || nextGodownName !== s.godownName) {
@@ -2414,6 +2547,13 @@ export function createTransactionService(deps?: {
         toVoucherInput(scope, effectiveSubmission, derivedLines, list, "post"),
       );
     }
+
+    await syncVoucherStockLineDatesInTx(
+      tx,
+      scope.companyId,
+      voucher.id,
+      effectiveSubmission,
+    );
 
     if (options?.referenceId) {
       await tx.execute(sql`
@@ -3217,9 +3357,21 @@ export function createTransactionService(deps?: {
           );
           if (voucherId) {
             await updateDraftVoucher(tx, voucherId, input);
+            await syncVoucherStockLineDatesInTx(
+              tx,
+              scope.companyId,
+              voucherId,
+              submission,
+            );
             return { voucherId };
           }
           const created = await createDraftVoucher(tx, input);
+          await syncVoucherStockLineDatesInTx(
+            tx,
+            scope.companyId,
+            created.voucher.id,
+            submission,
+          );
           return { voucherId: created.voucher.id };
         },
       );

@@ -350,7 +350,7 @@ async function insertMovement(
   return inserted.length > 0;
 }
 
-async function assertGodownAllowsDirectPostingInTx(
+export async function assertGodownAllowsDirectPostingInTx(
   tx: Tx,
   companyId: string,
   godownId: string | null | undefined,
@@ -886,6 +886,15 @@ export async function recordStockMovementInTx(
   );
 
   const config = await provision(tx, scope);
+  if (
+    movement.manufacturingDate &&
+    movement.expiryDate &&
+    movement.expiryDate < movement.manufacturingDate
+  ) {
+    throw new Error(
+      `Expiry date (${movement.expiryDate}) cannot be earlier than manufacturing date (${movement.manufacturingDate}).`,
+    );
+  }
   const quantity = new Decimal(movement.quantity);
   const label = options?.itemLabel ?? "item";
 
@@ -935,6 +944,7 @@ export async function recordStockMovementInTx(
       deliveryNoteId: movement.deliveryNoteId ?? null,
       batchName: movement.batchName ?? null,
       serialNumber: movement.serialNumber ?? null,
+      manufacturingDate: movement.manufacturingDate ?? null,
       expiryDate: movement.expiryDate ?? null,
       idempotencyKey: movement.idempotencyKey,
     });
@@ -979,6 +989,7 @@ export async function recordStockMovementInTx(
     deliveryNoteId: movement.deliveryNoteId ?? null,
     batchName: movement.batchName ?? null,
     serialNumber: movement.serialNumber ?? null,
+    manufacturingDate: movement.manufacturingDate ?? null,
     expiryDate: movement.expiryDate ?? null,
     idempotencyKey: movement.idempotencyKey,
   });

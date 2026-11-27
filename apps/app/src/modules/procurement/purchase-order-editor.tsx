@@ -839,6 +839,11 @@ export function PurchaseOrderEditor({
                   <th className="px-2 py-2.5 text-left font-medium min-w-64">
                     Item
                   </th>
+                  {(isMultiGodown || masters.godowns.length > 1) && (
+                    <th className="px-2 py-2.5 text-left font-medium min-w-44">
+                      Godown
+                    </th>
+                  )}
                   <th className="px-2 py-2.5 text-left font-medium w-28">
                     HSN / SAC
                   </th>
@@ -930,6 +935,28 @@ export function PurchaseOrderEditor({
                           )}
                         </div>
                       </td>
+                      {(isMultiGodown || masters.godowns.length > 1) && (
+                        <td className="px-2 py-2 min-w-44">
+                          <GodownPicker
+                            id={`po-line-godown-${idx}`}
+                            godowns={masters.godowns}
+                            value={line.godownId || deliveryGodownId}
+                            onValueChange={(nextGodownId) => {
+                              setIsDirty(true);
+                              setLines((p) =>
+                                p.map((x, i) =>
+                                  i === idx
+                                    ? { ...x, godownId: nextGodownId }
+                                    : x,
+                                ),
+                              );
+                            }}
+                            placeholder="Select godown"
+                            allowClear={false}
+                            disabled={isLockedForEdit}
+                          />
+                        </td>
+                      )}
                       <td className="px-2 py-2 w-28">
                         <Input
                           aria-label={`Row ${idx + 1} HSN`}

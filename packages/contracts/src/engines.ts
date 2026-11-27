@@ -163,6 +163,7 @@ export const stockMovementSchema = z.object({
   deliveryNoteId: z.string().uuid().optional().nullable(),
   batchName: z.string().optional().nullable(),
   serialNumber: z.string().optional().nullable(),
+  manufacturingDate: isoDateSchema.optional().nullable(),
   expiryDate: isoDateSchema.optional().nullable(),
   direction: z.enum(["in", "out"]),
   quantity: quantitySchema,

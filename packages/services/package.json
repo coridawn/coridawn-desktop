@@ -20,6 +20,7 @@
     "./transactions/document-engine": "./src/transactions/document-engine.ts",
     "./transactions/document-viewmodel": "./src/transactions/document-viewmodel.ts",
     "./stock": "./src/stock/index.ts",
+    "./stock/batch-utils": "./src/stock/batch-utils.ts",
     "./duplicates": "./src/duplicates/index.ts",
     "./work-hub": "./src/work-hub/index.ts",
     "./work-score": "./src/work-score/index.ts",

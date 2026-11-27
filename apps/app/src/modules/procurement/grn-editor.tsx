@@ -42,6 +42,10 @@ import {
   autofillItemLine,
   buildGrnLinesFromPo,
 } from "@/lib/procurement/autofill";
+import {
+  isExpiryBeforeMfg,
+  suggestExpiryFromMfg,
+} from "@indisoftpro/services/stock/batch-utils";
 import { toIsoDateLocal } from "@indisoftpro/ui/components/patterns/date-field";
 import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
@@ -101,12 +105,15 @@ type GrnLineState = {
   rate: string;
   batchName: string;
   serialNumber: string;
+  manufacturingDate: string;
   expiryDate: string;
   godownId: string;
   poGodownId: string;
   poGodownName: string;
   isBatchWise: boolean;
   isSerialWise: boolean;
+  trackExpiry?: boolean;
+  shelfLifeDays?: number | null;
   costCentreId: string | null;
   profitCentreId: string | null;
   allocationsJson: ProcurementAllocationEntry[] | null;
@@ -145,6 +152,7 @@ function emptyGrnLine(godownId: string): GrnLineState {
     rate: "0.00",
     batchName: "",
     serialNumber: "",
+    manufacturingDate: "",
     expiryDate: "",
     godownId,
     poGodownId: "",
@@ -154,6 +162,8 @@ function emptyGrnLine(godownId: string): GrnLineState {
     allocationsJson: null,
     isBatchWise: false,
     isSerialWise: false,
+    trackExpiry: false,
+    shelfLifeDays: null,
   };
 }
 
@@ -267,6 +277,7 @@ export function GrnEditor({
           rate: l.rate,
           batchName: l.batchName ?? "",
           serialNumber: l.serialNumber ?? "",
+          manufacturingDate: l.manufacturingDate ?? "",
           expiryDate: l.expiryDate ?? "",
           godownId: l.godownId ?? initialGrn.godownId ?? "",
           poGodownId: "",
@@ -274,8 +285,16 @@ export function GrnEditor({
           costCentreId: l.costCentreId ?? initialGrn.costCentreId ?? null,
           profitCentreId: l.profitCentreId ?? initialGrn.profitCentreId ?? null,
           allocationsJson: l.allocationsJson ?? null,
-          isBatchWise: Boolean(master?.isBatchWise || l.batchName),
+          isBatchWise: Boolean(
+            master?.isBatchWise ||
+              master?.trackExpiry ||
+              l.batchName ||
+              l.manufacturingDate ||
+              l.expiryDate,
+          ),
           isSerialWise: Boolean(master?.isSerialWise || l.serialNumber),
+          trackExpiry: Boolean(master?.trackExpiry),
+          shelfLifeDays: master?.shelfLifeDays ?? null,
         };
       });
     }
@@ -514,6 +533,8 @@ export function GrnEditor({
               rate: filled.rate,
               isBatchWise: filled.isBatchWise,
               isSerialWise: filled.isSerialWise,
+              trackExpiry: filled.trackExpiry,
+              shelfLifeDays: filled.shelfLifeDays,
             }
           : l,
       ),
@@ -623,6 +644,9 @@ export function GrnEditor({
       if (diag.missingRejectionReason) {
         return `Row ${i + 1} (${l.itemName}): Enter a rejection reason when rejected > 0.`;
       }
+      if (isExpiryBeforeMfg(l.manufacturingDate, l.expiryDate)) {
+        return `Row ${i + 1} (${l.itemName}): Expiry date cannot be earlier than manufacturing date.`;
+      }
     }
     return null;
   }, [
@@ -676,6 +700,9 @@ export function GrnEditor({
             rate: l.rate,
             batchName: l.batchName.trim() || null,
             serialNumber: l.serialNumber.trim() || null,
+            manufacturingDate: l.manufacturingDate
+              ? (l.manufacturingDate as IsoDate)
+              : null,
             expiryDate: l.expiryDate ? (l.expiryDate as IsoDate) : null,
             costCentreId: l.costCentreId || costCentreId || null,
             profitCentreId: l.profitCentreId || profitCentreId || null,
@@ -1197,9 +1224,15 @@ export function GrnEditor({
                   const diag = rowDiagnostics[idx]!;
                   const showTracking =
                     line.isBatchWise ||
+                    line.trackExpiry ||
                     line.isSerialWise ||
                     line.showTrackingOverride ||
-                    Boolean(line.batchName || line.serialNumber);
+                    Boolean(
+                      line.batchName ||
+                        line.serialNumber ||
+                        line.manufacturingDate ||
+                        line.expiryDate,
+                    );
 
                   return (
                     <tr key={line.key} className="align-top">
@@ -1367,41 +1400,100 @@ export function GrnEditor({
                             />
                           )}
                           {showTracking ? (
-                            <div className="grid grid-cols-2 gap-1.5">
-                              <Input
-                                aria-label={`Row ${idx + 1} batch number`}
-                                size="sm"
-                                placeholder="Batch #"
-                                value={line.batchName}
-                                onChange={(e) => {
-                                  setIsDirty(true);
-                                  setLines((p) =>
-                                    p.map((x, i) =>
-                                      i === idx
-                                        ? { ...x, batchName: e.target.value }
-                                        : x,
-                                    ),
-                                  );
-                                }}
-                                disabled={isReadOnly}
-                              />
-                              <Input
-                                aria-label={`Row ${idx + 1} serial number`}
-                                size="sm"
-                                placeholder="Serial #"
-                                value={line.serialNumber}
-                                onChange={(e) => {
-                                  setIsDirty(true);
-                                  setLines((p) =>
-                                    p.map((x, i) =>
-                                      i === idx
-                                        ? { ...x, serialNumber: e.target.value }
-                                        : x,
-                                    ),
-                                  );
-                                }}
-                                disabled={isReadOnly}
-                              />
+                            <div className="flex flex-col gap-1.5">
+                              <div className="grid grid-cols-2 gap-1.5">
+                                <Input
+                                  aria-label={`Row ${idx + 1} batch number`}
+                                  size="sm"
+                                  placeholder="Batch #"
+                                  value={line.batchName}
+                                  onChange={(e) => {
+                                    setIsDirty(true);
+                                    setLines((p) =>
+                                      p.map((x, i) =>
+                                        i === idx
+                                          ? { ...x, batchName: e.target.value }
+                                          : x,
+                                      ),
+                                    );
+                                  }}
+                                  disabled={isReadOnly}
+                                />
+                                <Input
+                                  aria-label={`Row ${idx + 1} serial number`}
+                                  size="sm"
+                                  placeholder="Serial #"
+                                  value={line.serialNumber}
+                                  onChange={(e) => {
+                                    setIsDirty(true);
+                                    setLines((p) =>
+                                      p.map((x, i) =>
+                                        i === idx
+                                          ? {
+                                              ...x,
+                                              serialNumber: e.target.value,
+                                            }
+                                          : x,
+                                      ),
+                                    );
+                                  }}
+                                  disabled={isReadOnly}
+                                />
+                              </div>
+                              <div className="grid grid-cols-2 gap-1.5">
+                                <DateField
+                                  ariaLabel={`Row ${idx + 1} manufacturing date`}
+                                  placeholder="Mfg date"
+                                  value={line.manufacturingDate}
+                                  onChange={(val) => {
+                                    setIsDirty(true);
+                                    setLines((p) =>
+                                      p.map((x, i) => {
+                                        if (i !== idx) return x;
+                                        const nextMfg = val ?? "";
+                                        const suggestedExp =
+                                          !x.expiryDate && x.shelfLifeDays
+                                            ? suggestExpiryFromMfg(
+                                                nextMfg,
+                                                x.shelfLifeDays,
+                                              ) ?? ""
+                                            : x.expiryDate;
+                                        return {
+                                          ...x,
+                                          manufacturingDate: nextMfg,
+                                          expiryDate: suggestedExp,
+                                        };
+                                      }),
+                                    );
+                                  }}
+                                  disabled={isReadOnly}
+                                />
+                                <DateField
+                                  ariaLabel={`Row ${idx + 1} expiry date`}
+                                  placeholder="Expiry date"
+                                  value={line.expiryDate}
+                                  onChange={(val) => {
+                                    setIsDirty(true);
+                                    setLines((p) =>
+                                      p.map((x, i) =>
+                                        i === idx
+                                          ? { ...x, expiryDate: val ?? "" }
+                                          : x,
+                                      ),
+                                    );
+                                  }}
+                                  disabled={isReadOnly}
+                                />
+                              </div>
+                              {isExpiryBeforeMfg(
+                                line.manufacturingDate,
+                                line.expiryDate,
+                              ) && (
+                                <p role="alert" className="text-xs text-destructive">
+                                  Expiry date cannot be earlier than manufacturing
+                                  date.
+                                </p>
+                              )}
                             </div>
                           ) : (
                             !isReadOnly && (

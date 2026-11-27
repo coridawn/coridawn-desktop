@@ -54,6 +54,16 @@ import {
 } from "./stock-item-options";
 import { DateField } from "@indisoftpro/ui/components/patterns/date-field";
 import { Input } from "@indisoftpro/ui/components/ui/input";
+import { getMessages, isLocale } from "@indisoftpro/i18n";
+import {
+  isExpiryBeforeMfg,
+  suggestExpiryFromMfg,
+} from "@indisoftpro/services/stock/batch-utils";
+import {
+  GodownPicker,
+  type GodownOption,
+} from "@/components/patterns/godown-picker";
+import { FefoBatchPicker } from "./FefoBatchPicker";
 
 export interface LineTableProps {
   lines: FlowLine[];
@@ -72,6 +82,9 @@ export interface LineTableProps {
   templateId?: string;
   aiFilledLines?: boolean;
   cpcContext?: CpcEntryContext | null;
+  godowns?: GodownOption[];
+  selectedGodownId?: string | null;
+  multiGodownEnabled?: boolean;
   className?: string;
 }
 
@@ -129,8 +142,22 @@ export function LineTable({
   templateId = "modern-gst-a4",
   aiFilledLines = false,
   cpcContext,
+  godowns = [],
+  selectedGodownId = null,
+  multiGodownEnabled = false,
   className,
 }: LineTableProps) {
+  const locale =
+    typeof document !== "undefined" && isLocale(document.documentElement.lang)
+      ? document.documentElement.lang
+      : "en";
+  const m = getMessages(locale).workhubBatchGodown;
+  const [trackingExpandedKeys, setTrackingExpandedKeys] = React.useState<
+    Record<string, boolean>
+  >({});
+  const isOutboundFlow = flowId === "sale" || flowId === "purchase-return";
+  const showLineGodown =
+    (multiGodownEnabled || godowns.length > 1) && godowns.length > 0;
   const canonicalTemplate = normalizeTemplateId(templateId);
   const isThermal = canonicalTemplate === "thermal-pos-80mm";
   const isClassic = canonicalTemplate === "classic-tally-gst";
@@ -467,20 +494,20 @@ export function LineTable({
                 {isMinimal ? "Deliverable & Scope" : "Item & Description"}
               </TableHead>
               {!isMinimal && (
-                <TableHead className="w-24 whitespace-nowrap text-left text-th text-paper-label">
+                <TableHead className="w-20 whitespace-nowrap text-left text-th text-paper-label">
                   HSN / SAC
                 </TableHead>
               )}
-              <TableHead className="w-24 text-right text-th text-paper-label">
+              <TableHead className="w-16 text-right text-th text-paper-label">
                 {isMinimal ? "Qty / Hrs" : "Qty"}
               </TableHead>
-              <TableHead className="w-28 text-right text-th text-paper-label">
+              <TableHead className="w-24 text-right text-th text-paper-label">
                 Rate
               </TableHead>
-              <TableHead className="w-24 text-center text-th text-paper-label">
+              <TableHead className="w-20 text-center text-th text-paper-label">
                 GST %
               </TableHead>
-              <TableHead className="w-32 text-right text-th text-paper-label">
+              <TableHead className="w-24 text-right text-th text-paper-label">
                 Amount
               </TableHead>
               {cpcContext?.enabled && (
@@ -488,7 +515,7 @@ export function LineTable({
                   Cost / Profit
                 </TableHead>
               )}
-              <TableHead className="w-16 text-right text-th text-paper-label voucher-no-print" />
+              <TableHead className="w-12 text-right text-th text-paper-label voucher-no-print" />
             </TableRow>
           </TableHeader>
 
@@ -543,7 +570,7 @@ export function LineTable({
                   </TableCell>
 
                   {/* 2. Item & Description */}
-                  <TableCell className="align-top py-2.5 min-w-55">
+                  <TableCell className="align-top py-2.5 min-w-44">
                     <div className="flex flex-col gap-1">
                       <div className="flex items-start gap-1 min-w-0">
                         <InlineCombobox
@@ -619,33 +646,164 @@ export function LineTable({
                       )}
 
                       {(selectedItem?.isBatchWise ||
+                        selectedItem?.trackExpiry ||
                         Boolean(line.batchName) ||
-                        Boolean(line.expiryDate)) && (
-                        <div className="mt-1 grid grid-cols-2 gap-1.5 voucher-no-print">
-                          <Input
-                            size="sm"
-                            aria-label={`Line ${idx + 1} batch number`}
-                            placeholder="Batch / Lot #"
-                            value={line.batchName ?? ""}
-                            onChange={(e) =>
-                              handleUpdateLine(idx, {
-                                batchName: e.target.value || null,
-                              })
-                            }
-                            className="h-7 text-xs tabular-nums"
-                          />
-                          <DateField
-                            aria-label={`Line ${idx + 1} expiry date`}
-                            value={line.expiryDate ?? ""}
-                            onChange={(val) =>
-                              handleUpdateLine(idx, {
-                                expiryDate: val || null,
-                              })
-                            }
-                            className="h-7 text-xs tabular-nums"
-                          />
+                        Boolean(line.manufacturingDate) ||
+                        Boolean(line.expiryDate) ||
+                        Boolean(trackingExpandedKeys[line.key])) && (
+                        <div className="mt-1 flex flex-col gap-1.5 voucher-no-print">
+                          {isOutboundFlow && selectedItem?.id && (
+                            <FefoBatchPicker
+                              stockItemId={selectedItem.id}
+                              godownId={line.godownId ?? selectedGodownId}
+                              selectedBatchName={line.batchName}
+                              onSelectBatch={(batch) => {
+                                const pickedGodownId = batch.godownId ?? null;
+                                handleUpdateLine(idx, {
+                                  batchName: batch.batchName ?? null,
+                                  manufacturingDate:
+                                    batch.manufacturingDate ?? null,
+                                  expiryDate: batch.expiryDate ?? null,
+                                  ...(pickedGodownId
+                                    ? {
+                                        godownId: pickedGodownId,
+                                        godownOverridden: Boolean(
+                                          selectedGodownId &&
+                                            pickedGodownId !== selectedGodownId,
+                                        ),
+                                      }
+                                    : {}),
+                                });
+                              }}
+                            />
+                          )}
+                          <div className="flex flex-col gap-1.5">
+                            <div className="grid grid-cols-1 gap-1.5">
+                              <Input
+                                size="sm"
+                                aria-label={`Line ${idx + 1} batch number`}
+                                placeholder={m.batchNoLabel}
+                                value={line.batchName ?? ""}
+                                onChange={(e) =>
+                                  handleUpdateLine(idx, {
+                                    batchName: e.target.value || null,
+                                  })
+                                }
+                                className="h-7 text-xs tabular-nums"
+                              />
+                              <div className="flex items-center gap-1.5">
+                                <span className="w-7 shrink-0 text-xs text-muted-foreground">
+                                  Mfg
+                                </span>
+                                <DateField
+                                  ariaLabel={`Line ${idx + 1} manufacturing date`}
+                                  placeholder={m.mfgDateLabel}
+                                  value={line.manufacturingDate ?? ""}
+                                  onChange={(val) => {
+                                    const nextMfg = val || null;
+                                    const suggestedExp =
+                                      !line.expiryDate &&
+                                      selectedItem?.shelfLifeDays
+                                        ? suggestExpiryFromMfg(
+                                            nextMfg,
+                                            selectedItem.shelfLifeDays,
+                                          )
+                                        : undefined;
+                                    handleUpdateLine(idx, {
+                                      manufacturingDate: nextMfg,
+                                      ...(suggestedExp !== undefined
+                                        ? { expiryDate: suggestedExp }
+                                        : {}),
+                                    });
+                                  }}
+                                  className="h-7 flex-1 text-xs tabular-nums"
+                                />
+                              </div>
+                              <div className="flex items-center gap-1.5">
+                                <span className="w-7 shrink-0 text-xs text-muted-foreground">
+                                  Exp
+                                </span>
+                                <DateField
+                                  ariaLabel={`Line ${idx + 1} expiry date`}
+                                  placeholder={m.expiryDateLabel}
+                                  value={line.expiryDate ?? ""}
+                                  onChange={(val) =>
+                                    handleUpdateLine(idx, {
+                                      expiryDate: val || null,
+                                    })
+                                  }
+                                  className="h-7 flex-1 text-xs tabular-nums"
+                                />
+                              </div>
+                            </div>
+                          </div>
+                          {isExpiryBeforeMfg(
+                            line.manufacturingDate,
+                            line.expiryDate,
+                          ) && (
+                            <p
+                              role="alert"
+                              className="text-xs font-medium text-destructive"
+                            >
+                              {m.expiryBeforeMfgError}
+                            </p>
+                          )}
                         </div>
                       )}
+
+                      {selectedItem &&
+                        selectedItem.itemType !== "service" &&
+                        (showLineGodown ||
+                          (!selectedItem.isBatchWise &&
+                            !selectedItem.trackExpiry &&
+                            !line.batchName &&
+                            !line.manufacturingDate &&
+                            !line.expiryDate &&
+                            !trackingExpandedKeys[line.key])) && (
+                          <div className="mt-1 flex flex-wrap items-center gap-1.5 voucher-no-print">
+                            {showLineGodown && (
+                              <div className="min-w-36 max-w-52">
+                                <GodownPicker
+                                  id={`line-${idx}-godown`}
+                                  godowns={godowns}
+                                  value={line.godownId ?? selectedGodownId ?? ""}
+                                  onValueChange={(nextGodownId) =>
+                                    handleUpdateLine(idx, {
+                                      godownId: nextGodownId || null,
+                                      godownOverridden: Boolean(
+                                        nextGodownId &&
+                                          nextGodownId !== selectedGodownId,
+                                      ),
+                                    })
+                                  }
+                                  placeholder={m.selectGodown}
+                                  size="xs"
+                                />
+                              </div>
+                            )}
+                            {!selectedItem.isBatchWise &&
+                              !selectedItem.trackExpiry &&
+                              !line.batchName &&
+                              !line.manufacturingDate &&
+                              !line.expiryDate &&
+                              !trackingExpandedKeys[line.key] && (
+                                <Button
+                                  type="button"
+                                  variant="tertiary"
+                                  size="sm"
+                                  onClick={() =>
+                                    setTrackingExpandedKeys((prev) => ({
+                                      ...prev,
+                                      [line.key]: true,
+                                    }))
+                                  }
+                                  className="text-xs text-muted-foreground"
+                                >
+                                  {m.addBatchTracking}
+                                </Button>
+                              )}
+                          </div>
+                        )}
 
                       {/* Inline Polaris AI HSN + GST Suggestion Pill */}
                       {hsnSuggestion && (
@@ -696,7 +854,7 @@ export function LineTable({
                         onSelectEntry={(entry) =>
                           handleSelectHsnEntry(idx, line, entry)
                         }
-                        className="w-28 text-caption text-paper-muted"
+                        className="w-20 text-caption text-paper-muted"
                       />
                     </TableCell>
                   )}

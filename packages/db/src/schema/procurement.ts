@@ -219,6 +219,7 @@ export const grnLine = pgTable(
       .default("0.00"),
     batchName: text("batch_name"),
     serialNumber: text("serial_number"),
+    manufacturingDate: date("manufacturing_date"),
     expiryDate: date("expiry_date"),
     notes: text("notes"),
     createdAt: timestamp("created_at").notNull().defaultNow(),

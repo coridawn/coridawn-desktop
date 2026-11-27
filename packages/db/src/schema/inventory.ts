@@ -478,6 +478,8 @@ export const voucherStockLine = pgTable("voucher_stock_line", {
   godownName: text("godown_name"),
   batchName: text("batch_name"),
   serialNumber: text("serial_number"),
+  manufacturingDate: date("manufacturing_date"),
+  expiryDate: date("expiry_date"),
   quantity: numeric("quantity", { precision: 18, scale: 4 })
     .notNull()
     .default("0.0000"),

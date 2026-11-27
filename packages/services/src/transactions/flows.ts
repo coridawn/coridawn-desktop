@@ -355,7 +355,10 @@ export interface FlowLine {
   costCentreAllocations?: FlowCostCentreAllocationInput[];
   templateId?: string | null;
   batchName?: string | null;
+  manufacturingDate?: string | null;
   expiryDate?: string | null;
+  godownId?: string | null;
+  godownOverridden?: boolean;
 }
 
 export function emptyLine(accountId: string, key: string): FlowLine {

@@ -264,6 +264,9 @@ export function hydrateFlowStateFromVoucher(params: {
         return amt.gt(0);
       });
 
+      const firstGodownId = stockLines.find((s) => s.godownId)?.godownId ?? null;
+      selectedGodownId = firstGodownId;
+
       items = stockLines.map((s, idx) => {
         const key = `init-line-${idx + 1}`;
         const matchedItem =
@@ -315,14 +318,21 @@ export function hydrateFlowStateFromVoucher(params: {
           discount: new Decimal(s.discount || "0").toFixed(2),
           stockItemId: matchedItem?.id ?? s.stockItemId ?? null,
           taxRateId: taxOpt?.id ?? null,
+          batchName: s.batchName ?? null,
+          manufacturingDate:
+            (s as { manufacturingDate?: string | null }).manufacturingDate ??
+            null,
+          expiryDate: s.expiryDate ?? null,
+          godownId: s.godownId ?? null,
+          godownOverridden: Boolean(
+            s.godownId && firstGodownId && s.godownId !== firstGodownId,
+          ),
           profitCentreId: matchedVl?.profitCentreId ?? null,
           costCentreAllocations: matchedVl
             ? allocsByLineId.get(matchedVl.id)
             : undefined,
         };
       });
-
-      selectedGodownId = stockLines.find((s) => s.godownId)?.godownId ?? null;
     } else {
       const valueLines = lines.filter((l) => {
         if (cashAccountIds.has(l.accountId) || isTaxOrAuxiliaryLine(l)) {

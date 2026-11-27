@@ -17,6 +17,7 @@ import {
   type ReportScope,
 } from "@indisoftpro/contracts";
 import {
+  assertGodownAllowsDirectPostingInTx,
   postStockJournal,
   resolveCompanyGodownPolicy,
 } from "../stock/postings";
@@ -859,6 +860,13 @@ export async function createPurchaseOrder(
           "Selected delivery godown does not belong to this company.",
         );
       }
+      if (resolvedDeliveryGodownId) {
+        await assertGodownAllowsDirectPostingInTx(
+          tx,
+          scope.companyId,
+          resolvedDeliveryGodownId,
+        );
+      }
       if (
         !godownPolicy.isMultiGodown &&
         !resolvedDeliveryGodownId &&
@@ -918,6 +926,13 @@ export async function createPurchaseOrder(
         if (lineGodownId && !validGodownIds.has(lineGodownId)) {
           throw new Error(
             `Selected godown for "${item.raw.itemName}" does not belong to this company.`,
+          );
+        }
+        if (lineGodownId) {
+          await assertGodownAllowsDirectPostingInTx(
+            tx,
+            scope.companyId,
+            lineGodownId,
           );
         }
         await tx.insert(schema.purchaseOrderLine).values({
@@ -1061,6 +1076,13 @@ export async function updatePurchaseOrder(
         "Selected delivery godown does not belong to this company.",
       );
     }
+    if (resolvedHeaderGodownId) {
+      await assertGodownAllowsDirectPostingInTx(
+        tx,
+        scope.companyId,
+        resolvedHeaderGodownId,
+      );
+    }
     for (const item of computedLines) {
       const targetLineGodown =
         item.raw.godownId || resolvedHeaderGodownId || null;
@@ -1072,6 +1094,13 @@ export async function updatePurchaseOrder(
       if (targetLineGodown && !validGodownIds.has(targetLineGodown)) {
         throw new Error(
           `Selected godown for "${item.raw.itemName}" does not belong to this company.`,
+        );
+      }
+      if (targetLineGodown) {
+        await assertGodownAllowsDirectPostingInTx(
+          tx,
+          scope.companyId,
+          targetLineGodown,
         );
       }
     }
@@ -1566,6 +1595,7 @@ export async function getGrn(
       rate: string;
       batch_name: string | null;
       serial_number: string | null;
+      manufacturing_date: string | null;
       expiry_date: string | null;
       notes: string | null;
     }>(sql`
@@ -1575,7 +1605,7 @@ export async function getGrn(
              gl.cost_centre_id::text, gl.profit_centre_id::text, gl.allocations_json,
              gl.received_qty::text, gl.accepted_qty::text, gl.rejected_qty::text,
              gl.rejection_reason, gl.billed_qty::text, gl.rate::text,
-             gl.batch_name, gl.serial_number, gl.expiry_date::text, gl.notes
+             gl.batch_name, gl.serial_number, gl.manufacturing_date::text, gl.expiry_date::text, gl.notes
       FROM grn_line gl
       LEFT JOIN godown gd ON gd.id = gl.godown_id
       WHERE gl.company_id = ${scope.companyId}::uuid AND gl.grn_id = ${grnId}::uuid
@@ -1658,6 +1688,7 @@ export async function getGrn(
         rate: moneyStr(dec(l.rate)),
         batchName: l.batch_name,
         serialNumber: l.serial_number,
+        manufacturingDate: l.manufacturing_date as IsoDate | null,
         expiryDate: l.expiry_date as IsoDate | null,
         notes: l.notes,
       })),
@@ -1906,6 +1937,22 @@ export async function createGrn(
             `Selected godown for "${line.itemName}" does not belong to this company.`,
           );
         }
+        if (targetGodownId) {
+          await assertGodownAllowsDirectPostingInTx(
+            tx,
+            scope.companyId,
+            targetGodownId,
+          );
+        }
+        if (
+          line.manufacturingDate &&
+          line.expiryDate &&
+          line.expiryDate < line.manufacturingDate
+        ) {
+          throw new Error(
+            `Expiry date (${line.expiryDate}) cannot be earlier than manufacturing date (${line.manufacturingDate}) for "${line.itemName}".`,
+          );
+        }
 
         const targetCostCentreId =
           line.costCentreId ?? input.costCentreId ?? poLineCostCentreId ?? null;
@@ -2007,6 +2054,7 @@ export async function createGrn(
         purchaseOrderId: string | null;
         batchName: string | null;
         serialNumber: string | null;
+        manufacturingDate: string | null;
         expiryDate: string | null;
       }> = [];
 
@@ -2033,6 +2081,7 @@ export async function createGrn(
             rate: moneyStr(item.rate),
             batchName: item.raw.batchName?.trim() || null,
             serialNumber: item.raw.serialNumber?.trim() || null,
+            manufacturingDate: item.raw.manufacturingDate || null,
             expiryDate: item.raw.expiryDate || null,
             notes: item.raw.notes?.trim() || null,
           })
@@ -2050,6 +2099,7 @@ export async function createGrn(
           purchaseOrderId: item.resolvedLinePoId || input.purchaseOrderId || null,
           batchName: item.raw.batchName?.trim() || null,
           serialNumber: item.raw.serialNumber?.trim() || null,
+          manufacturingDate: item.raw.manufacturingDate || null,
           expiryDate: item.raw.expiryDate || null,
         });
       }
@@ -2086,7 +2136,7 @@ export async function createGrn(
           INSERT INTO stock_movement (
             company_id, stock_item_id, godown_id, direction, kind,
             quantity, rate, value, occurred_on, voucher_id,
-            purchase_order_id, grn_id, batch_name, serial_number, expiry_date,
+            purchase_order_id, grn_id, batch_name, serial_number, manufacturing_date, expiry_date,
             reference_note, idempotency_key
           )
           VALUES (
@@ -2104,6 +2154,7 @@ export async function createGrn(
             ${createdGrn!.id}::uuid,
             ${gl.batchName ?? null},
             ${gl.serialNumber ?? null},
+            ${gl.manufacturingDate ? sql`${gl.manufacturingDate}::date` : sql`NULL`},
             ${gl.expiryDate ? sql`${gl.expiryDate}::date` : sql`NULL`},
             ${`GRN ${grnNumber}${input.supplierChallanNo ? ` · Challan ${input.supplierChallanNo}` : ""}`},
             ${`grn:${gl.id}`}
@@ -2320,6 +2371,7 @@ export async function listBillableProcurementSources(
       godown_id: string | null;
       godown_name: string | null;
       batch_name: string | null;
+      manufacturing_date: string | null;
       expiry_date: string | null;
       cost_centre_id: string | null;
       profit_centre_id: string | null;
@@ -2337,8 +2389,8 @@ export async function listBillableProcurementSources(
              gl.id::text AS grn_line_id, gl.purchase_order_line_id::text,
              gl.stock_item_id::text, gl.item_name,
              COALESCE(pol.hsn_sac, si.hsn_sac) AS hsn_sac,
-             gl.unit_symbol, gl.godown_id::text, gd.name AS godown_name,
-             gl.batch_name, gl.expiry_date::text,
+             gl.unit_symbol, COALESCE(gl.godown_id, g.godown_id)::text AS godown_id, gd.name AS godown_name,
+             gl.batch_name, gl.manufacturing_date::text, gl.expiry_date::text,
              COALESCE(gl.cost_centre_id, g.cost_centre_id, pol.cost_centre_id, po.cost_centre_id)::text AS cost_centre_id,
              COALESCE(gl.profit_centre_id, g.profit_centre_id, pol.profit_centre_id, po.profit_centre_id)::text AS profit_centre_id,
              COALESCE(gl.allocations_json, pol.allocations_json) AS allocations_json,
@@ -2408,7 +2460,7 @@ export async function listBillableProcurementSources(
         godownId: r.godown_id,
         godownName: r.godown_name,
         batchName: r.batch_name,
-        manufacturingDate: null,
+        manufacturingDate: (r.manufacturing_date as IsoDate | null) ?? null,
         expiryDate: (r.expiry_date as IsoDate | null) ?? null,
         costCentreId: r.cost_centre_id,
         profitCentreId: r.profit_centre_id,

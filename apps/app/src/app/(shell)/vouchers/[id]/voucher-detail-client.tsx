@@ -577,47 +577,76 @@ export function VoucherDetailClient({
                 <span className="font-medium text-foreground">
                   {voucher.voucherType.replace(/_/g, " ").toUpperCase()}
                 </span>
-                {getVoucherSectionVisibility(voucher.voucherType).godown &&
-                  stockLines[0]?.godownName && (
-                    <span>{stockLines[0].godownName}</span>
-                  )}
+                {getVoucherSectionVisibility(voucher.voucherType).godown && (() => {
+                  const distinctGodowns = Array.from(
+                    new Set(
+                      stockLines
+                        .map((s) => s.godownName)
+                        .filter((g): g is string => Boolean(g)),
+                    ),
+                  );
+                  if (distinctGodowns.length === 0) return null;
+                  return (
+                    <span>
+                      {distinctGodowns.length > 1
+                        ? "Multiple godowns"
+                        : distinctGodowns[0]}
+                    </span>
+                  );
+                })()}
               </div>
 
               {stockLines.length > 0 ? (
                 <div className="divide-y divide-border">
-                  {stockLines.map((s) => (
-                    <div
-                      key={s.id}
-                      className="flex items-center justify-between gap-3 px-3.5 py-3 text-xs"
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-surface-secondary border border-border text-text-secondary">
-                          <PackageIcon className="size-4" />
-                        </span>
-                        <div className="min-w-0">
-                          <p className="font-semibold text-foreground truncate">
-                            {s.stockItemName}
-                          </p>
-                          <span className="inline-flex items-center rounded bg-surface-secondary px-1.5 py-0.5 text-xs font-medium text-text-secondary mt-0.5">
-                            {s.godownName ? `${s.godownName} • ` : ""}
-                            {s.unitSymbol || "Nos"}
+                  {stockLines.map((s) => {
+                    const extraDates = [
+                      s.batchName ? `Batch: ${s.batchName}` : null,
+                      (s as { manufacturingDate?: string | null }).manufacturingDate
+                        ? `Mfg: ${(s as { manufacturingDate?: string | null }).manufacturingDate}`
+                        : null,
+                      s.expiryDate ? `Exp: ${s.expiryDate}` : null,
+                    ].filter(Boolean);
+                    return (
+                      <div
+                        key={s.id}
+                        className="flex items-center justify-between gap-3 px-3.5 py-3 text-xs"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-surface-secondary border border-border text-text-secondary">
+                            <PackageIcon className="size-4" />
+                          </span>
+                          <div className="min-w-0">
+                            <p className="font-semibold text-foreground truncate">
+                              {s.stockItemName}
+                            </p>
+                            <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
+                              <span className="inline-flex items-center rounded bg-surface-secondary px-1.5 py-0.5 text-xs font-medium text-text-secondary">
+                                {s.godownName ? `${s.godownName} · ` : ""}
+                                {s.unitSymbol || "Nos"}
+                              </span>
+                              {extraDates.length > 0 && (
+                                <span className="inline-flex items-center rounded bg-surface-secondary px-1.5 py-0.5 text-xs font-medium text-text-secondary tabular-nums">
+                                  {extraDates.join(" · ")}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-4 shrink-0 tabular-nums">
+                          <span className="text-text-secondary">
+                            {formatINR(s.rate)} ×{" "}
+                            <span className="inline-flex items-center justify-center rounded bg-surface-secondary px-1.5 py-0.5 font-semibold text-foreground">
+                              {s.quantity}
+                            </span>
+                          </span>
+                          <span className="w-24 text-right font-semibold text-foreground">
+                            {formatINR(s.amount)}
                           </span>
                         </div>
                       </div>
-
-                      <div className="flex items-center gap-4 shrink-0 tabular-nums">
-                        <span className="text-text-secondary">
-                          {formatINR(s.rate)} ×{" "}
-                          <span className="inline-flex items-center justify-center rounded bg-surface-secondary px-1.5 py-0.5 font-semibold text-foreground">
-                            {s.quantity}
-                          </span>
-                        </span>
-                        <span className="w-24 text-right font-semibold text-foreground">
-                          {formatINR(s.amount)}
-                        </span>
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               ) : (
                 <div className="divide-y divide-border">

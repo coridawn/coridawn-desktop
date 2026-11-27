@@ -16,6 +16,9 @@ export interface PickerStockItem {
   itemType: string | null;
   isBatchWise: boolean;
   isSerialWise: boolean;
+  trackExpiry?: boolean;
+  shelfLifeDays?: number | null;
+  defaultGodownId?: string | null;
 }
 
 export interface ItemPickerProps {

@@ -81,6 +81,9 @@ export interface DocumentStockLineInput {
   stockItemName: string;
   godownId?: string | null;
   godownName?: string | null;
+  batchName?: string | null;
+  manufacturingDate?: string | null;
+  expiryDate?: string | null;
   quantity: string;
   unitSymbol?: string | null;
   rate: string;
@@ -147,6 +150,9 @@ export interface DocumentLineItemVM {
   taxAmount: string;
   lineTotal: string;
   godownName: string | null;
+  batchName?: string | null;
+  manufacturingDate?: string | null;
+  expiryDate?: string | null;
 }
 
 export interface DocumentHsnSummaryVM {
@@ -633,6 +639,9 @@ export function buildVoucherDocumentViewModel(
         taxAmount: lineTax.toFixed(2),
         lineTotal: cl ? cl.lineTotal : new Decimal(sl.amount || "0").toFixed(2),
         godownName: sl.godownName ?? null,
+        batchName: sl.batchName ?? null,
+        manufacturingDate: sl.manufacturingDate ?? null,
+        expiryDate: sl.expiryDate ?? null,
       });
     }
 
@@ -672,6 +681,9 @@ export function buildVoucherDocumentViewModel(
           : "0.00",
         lineTotal: entry.amount.toFixed(2),
         godownName: null,
+        batchName: null,
+        manufacturingDate: null,
+        expiryDate: null,
       });
     }
     if (revenueOrExpenseLines.length === 0) {

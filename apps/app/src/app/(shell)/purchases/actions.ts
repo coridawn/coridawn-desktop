@@ -70,8 +70,18 @@ export type ProcurementMastersBundle = {
     itemType: string | null;
     isBatchWise: boolean;
     isSerialWise: boolean;
+    trackExpiry: boolean;
+    shelfLifeDays: number | null;
+    defaultGodownId: string | null;
   }>;
-  godowns: Array<{ id: string; name: string }>;
+  godowns: Array<{
+    id: string;
+    name: string;
+    allowDirectStock: boolean;
+    isActive: boolean;
+    parentId: string | null;
+    hierarchyPath: string | null;
+  }>;
   settings: ProcurementSettings;
 };
 
@@ -109,8 +119,18 @@ export async function getProcurementMastersAction(): Promise<
         itemType: i.itemType ?? "stock",
         isBatchWise: Boolean(i.isBatchWise),
         isSerialWise: Boolean(i.isSerialWise),
+        trackExpiry: Boolean(i.trackExpiry),
+        shelfLifeDays: i.shelfLifeDays ?? null,
+        defaultGodownId: i.defaultGodownId ?? null,
       })),
-      godowns: godowns.map((g) => ({ id: g.id, name: g.name })),
+      godowns: godowns.map((g) => ({
+        id: g.id,
+        name: g.name,
+        allowDirectStock: g.allowDirectStock !== false,
+        isActive: g.isActive !== false,
+        parentId: g.parentId ?? null,
+        hierarchyPath: g.hierarchyPath ?? g.fullPath ?? null,
+      })),
       settings,
     };
   });
