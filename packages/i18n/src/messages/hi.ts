@@ -205,4 +205,11 @@ export const hi: Messages = {
     adjustReorderButton: "रीऑर्डर बदलें",
     createPoButton: "PO बनाएं",
   },
+  workhubPicker: {
+    importTitle: "परचेज़ ऑर्डर या GRN से आयात करें",
+    clearAll: "सभी साफ़ करें",
+    clearFilters: "फ़िल्टर हटाएं",
+    applySelected: "चयनित लागू करें",
+    retry: "पुनः प्रयास करें",
+  },
 };

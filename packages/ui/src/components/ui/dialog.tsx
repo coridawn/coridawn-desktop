@@ -61,15 +61,27 @@ export function DialogViewport({
   );
 }
 
+const DIALOG_SIZE_CLASSES = {
+  sm: "max-w-md",
+  md: "max-w-xl",
+  lg: "max-w-3xl",
+  xl: "max-w-5xl",
+  full: "max-w-7xl",
+} as const;
+
+export type DialogSize = keyof typeof DIALOG_SIZE_CLASSES;
+
 export function DialogPopup({
   className,
   children,
+  size = "md",
   showCloseButton = true,
   bottomStickOnMobile = true,
   closeProps,
   portalProps,
   ...props
 }: DialogPrimitive.Popup.Props & {
+  size?: DialogSize;
   showCloseButton?: boolean;
   bottomStickOnMobile?: boolean;
   closeProps?: DialogPrimitive.Close.Props;
@@ -86,7 +98,8 @@ export function DialogPopup({
       >
         <DialogPrimitive.Popup
           className={cn(
-            "relative row-start-2 flex max-h-full min-h-0 w-full min-w-0 max-w-[36rem] origin-center flex-col rounded-modal bg-surface text-foreground opacity-[calc(1-var(--nested-dialogs))] shadow-dialog outline-none transition-[scale,opacity,translate] duration-normal ease-standard will-change-transform data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-opacity sm:scale-[calc(1-0.1*var(--nested-dialogs))] motion-safe:sm:data-ending-style:scale-98 motion-safe:sm:data-starting-style:scale-98",
+            "relative row-start-2 flex max-h-full min-h-0 w-full min-w-0 origin-center flex-col overflow-hidden rounded-modal bg-surface text-foreground opacity-[calc(1-var(--nested-dialogs))] shadow-dialog outline-none transition-[scale,opacity,translate] duration-normal ease-standard will-change-transform data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-opacity sm:scale-[calc(1-0.1*var(--nested-dialogs))] motion-safe:sm:data-ending-style:scale-98 motion-safe:sm:data-starting-style:scale-98",
+            DIALOG_SIZE_CLASSES[size],
             bottomStickOnMobile &&
               "max-sm:max-w-none max-sm:origin-bottom max-sm:rounded-t-modal max-sm:rounded-b-none max-sm:border-t max-sm:border-border motion-safe:max-sm:data-ending-style:translate-y-4 motion-safe:max-sm:data-starting-style:translate-y-4",
             className,
@@ -98,9 +111,9 @@ export function DialogPopup({
           {showCloseButton && (
             <DialogPrimitive.Close
               aria-label="Close"
-              className="absolute top-4 end-4 z-10 size-control-sm shadow-100 rounded-full bg-surface text-muted-foreground hover:bg-surface-hover hover:text-foreground"
+              className="absolute top-3.5 end-4 z-10 size-control-sm rounded-full bg-fill-secondary text-muted-foreground transition-colors hover:bg-fill-secondary-hover hover:text-foreground"
               data-slot="dialog-close"
-              render={<Button size="icon" variant="secondary" />}
+              render={<Button size="icon" variant="tertiary" />}
               {...closeProps}
             >
               <XIcon className="size-4" />
@@ -119,7 +132,7 @@ export function DialogHeader({
 }: useRender.ComponentProps<"div">): React.ReactElement {
   const defaultProps = {
     className: cn(
-      "flex flex-col gap-1.5 px-card-pad pt-card-pad pb-2 in-[[data-slot=dialog-popup]:has([data-slot=dialog-close])]:pe-14",
+      "flex shrink-0 flex-col gap-1 border-b border-border-subdued bg-surface px-card-pad pt-card-pad pb-3 in-[[data-slot=dialog-popup]:has([data-slot=dialog-close])]:pe-14",
       className,
     ),
     "data-slot": "dialog-header",
@@ -132,24 +145,59 @@ export function DialogHeader({
   });
 }
 
+export function DialogToolbar({
+  className,
+  render,
+  ...props
+}: useRender.ComponentProps<"div">): React.ReactElement {
+  const defaultProps = {
+    className: cn(
+      "shrink-0 border-b border-border-subdued bg-surface px-card-pad py-3",
+      className,
+    ),
+    "data-slot": "dialog-toolbar",
+  };
+
+  return useRender({
+    defaultTagName: "div",
+    props: mergeProps<"div">(defaultProps, props),
+    render,
+  });
+}
+
 export function DialogFooter({
   className,
   variant = "default",
+  summary,
+  children,
   render,
   ...props
 }: useRender.ComponentProps<"div"> & {
   variant?: "default" | "divided";
+  summary?: React.ReactNode;
 }): React.ReactElement {
+  const content = summary ? (
+    <div className="flex w-full flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
+      <div className="min-w-0 text-xs text-muted-foreground">{summary}</div>
+      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center">
+        {children}
+      </div>
+    </div>
+  ) : (
+    children
+  );
+
   const defaultProps = {
     className: cn(
-      "flex flex-col-reverse gap-2 px-card-pad sm:flex-row sm:items-center sm:justify-end sm:rounded-b-[calc(var(--radius-modal)-1px)]",
+      "flex shrink-0 flex-col-reverse gap-2 px-card-pad sm:flex-row sm:items-center sm:justify-end sm:rounded-b-[calc(var(--radius-modal)-1px)]",
       variant === "default" &&
-        "pt-3 pb-card-pad in-[[data-slot=dialog-popup]:has([data-slot=dialog-panel])]:pt-2",
+        "border-t border-border-subdued bg-surface py-3 in-[[data-slot=dialog-popup]:has([data-slot=dialog-panel])]:pt-3",
       variant === "divided" &&
-        "border-t border-border-subdued bg-surface-secondary/50 py-3",
+        "border-t border-border-subdued bg-surface-secondary/60 py-3",
       className,
     ),
     "data-slot": "dialog-footer",
+    children: content,
   };
 
   return useRender({

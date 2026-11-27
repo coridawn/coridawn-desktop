@@ -2305,6 +2305,7 @@ export async function listBillableProcurementSources(
       grn_id: string;
       grn_number: string;
       grn_date: string;
+      grn_updated_at: string;
       grn_status: string;
       supplier_account_id: string;
       supplier_name: string;
@@ -2317,6 +2318,9 @@ export async function listBillableProcurementSources(
       hsn_sac: string | null;
       unit_symbol: string | null;
       godown_id: string | null;
+      godown_name: string | null;
+      batch_name: string | null;
+      expiry_date: string | null;
       cost_centre_id: string | null;
       profit_centre_id: string | null;
       allocations_json: ProcurementAllocationEntry[] | null;
@@ -2327,13 +2331,14 @@ export async function listBillableProcurementSources(
       gst_rate: string;
       discount: string;
     }>(sql`
-      SELECT g.id::text AS grn_id, g.grn_number, g.grn_date::text, g.status AS grn_status,
+      SELECT g.id::text AS grn_id, g.grn_number, g.grn_date::text, g.updated_at::text AS grn_updated_at, g.status AS grn_status,
              g.supplier_account_id::text, g.supplier_name,
              g.purchase_order_id::text, po.po_number,
              gl.id::text AS grn_line_id, gl.purchase_order_line_id::text,
              gl.stock_item_id::text, gl.item_name,
              COALESCE(pol.hsn_sac, si.hsn_sac) AS hsn_sac,
-             gl.unit_symbol, gl.godown_id::text,
+             gl.unit_symbol, gl.godown_id::text, gd.name AS godown_name,
+             gl.batch_name, gl.expiry_date::text,
              COALESCE(gl.cost_centre_id, g.cost_centre_id, pol.cost_centre_id, po.cost_centre_id)::text AS cost_centre_id,
              COALESCE(gl.profit_centre_id, g.profit_centre_id, pol.profit_centre_id, po.profit_centre_id)::text AS profit_centre_id,
              COALESCE(gl.allocations_json, pol.allocations_json) AS allocations_json,
@@ -2345,6 +2350,7 @@ export async function listBillableProcurementSources(
              COALESCE(pol.discount, 0)::text AS discount
       FROM goods_receipt_note g
       JOIN grn_line gl ON gl.grn_id = g.id
+      LEFT JOIN godown gd ON gd.id = COALESCE(gl.godown_id, g.godown_id)
       LEFT JOIN purchase_order po ON po.id = g.purchase_order_id
       LEFT JOIN purchase_order_line pol ON pol.id = gl.purchase_order_line_id
       LEFT JOIN stock_item si ON si.id = gl.stock_item_id
@@ -2365,20 +2371,25 @@ export async function listBillableProcurementSources(
           id: r.grn_id,
           number: r.grn_number,
           date: r.grn_date as IsoDate,
+          updatedAt: r.grn_updated_at,
           status: r.grn_status,
           supplierAccountId: r.supplier_account_id,
           supplierName: r.supplier_name,
           purchaseOrderId: r.purchase_order_id,
           poNumber: r.po_number,
+          orderedQtyTotal: "0.0000" as Quantity,
+          receivedQtyTotal: "0.0000" as Quantity,
+          billedQtyTotal: "0.0000" as Quantity,
           totalBillableQty: "0.0000" as Quantity,
+          godownNames: [],
           lines: [],
         };
         bySource.set(key, src);
       }
-      const remaining = Decimal.max(
-        ZERO,
-        dec(r.received_qty).minus(r.billed_qty),
-      );
+      const ordered = dec(r.ordered_qty);
+      const received = dec(r.received_qty);
+      const billed = dec(r.billed_qty);
+      const remaining = Decimal.max(ZERO, received.minus(billed));
       const line: BillableProcurementLine = {
         sourceType: "grn",
         sourceId: r.grn_id,
@@ -2395,25 +2406,36 @@ export async function listBillableProcurementSources(
         hsnSac: r.hsn_sac,
         unitSymbol: r.unit_symbol,
         godownId: r.godown_id,
+        godownName: r.godown_name,
+        batchName: r.batch_name,
+        manufacturingDate: null,
+        expiryDate: (r.expiry_date as IsoDate | null) ?? null,
         costCentreId: r.cost_centre_id,
         profitCentreId: r.profit_centre_id,
         allocationsJson: r.allocations_json,
-        orderedQty: qtyStr(dec(r.ordered_qty)),
-        receivedQty: qtyStr(dec(r.received_qty)),
-        previouslyBilledQty: qtyStr(dec(r.billed_qty)),
+        orderedQty: qtyStr(ordered),
+        receivedQty: qtyStr(received),
+        previouslyBilledQty: qtyStr(billed),
         remainingBillableQty: qtyStr(remaining),
         rate: moneyStr(dec(r.rate)),
         gstRate: dec(r.gst_rate).toFixed(2),
         discount: moneyStr(dec(r.discount)),
       };
       src.lines.push(line);
+      src.orderedQtyTotal = qtyStr(dec(src.orderedQtyTotal).plus(ordered));
+      src.receivedQtyTotal = qtyStr(dec(src.receivedQtyTotal).plus(received));
+      src.billedQtyTotal = qtyStr(dec(src.billedQtyTotal).plus(billed));
       src.totalBillableQty = qtyStr(dec(src.totalBillableQty).plus(remaining));
+      if (r.godown_name && !src.godownNames.includes(r.godown_name)) {
+        src.godownNames.push(r.godown_name);
+      }
     }
 
     const poRows = await tx.execute<{
       po_id: string;
       po_number: string;
       po_date: string;
+      po_updated_at: string;
       po_status: string;
       supplier_account_id: string;
       supplier_name: string;
@@ -2423,6 +2445,7 @@ export async function listBillableProcurementSources(
       hsn_sac: string | null;
       unit_symbol: string | null;
       godown_id: string | null;
+      godown_name: string | null;
       cost_centre_id: string | null;
       profit_centre_id: string | null;
       allocations_json: ProcurementAllocationEntry[] | null;
@@ -2433,11 +2456,12 @@ export async function listBillableProcurementSources(
       gst_rate: string;
       discount: string;
     }>(sql`
-      SELECT po.id::text AS po_id, po.po_number, po.po_date::text, po.status AS po_status,
+      SELECT po.id::text AS po_id, po.po_number, po.po_date::text, po.updated_at::text AS po_updated_at, po.status AS po_status,
              po.supplier_account_id::text, po.supplier_name,
              pol.id::text AS po_line_id,
              pol.stock_item_id::text, pol.item_name, pol.hsn_sac,
              pol.unit_symbol, COALESCE(pol.godown_id, po.delivery_godown_id)::text AS godown_id,
+             gd.name AS godown_name,
              COALESCE(pol.cost_centre_id, po.cost_centre_id)::text AS cost_centre_id,
              COALESCE(pol.profit_centre_id, po.profit_centre_id)::text AS profit_centre_id,
              pol.allocations_json,
@@ -2445,6 +2469,7 @@ export async function listBillableProcurementSources(
              pol.rate::text, pol.gst_rate::text, pol.discount::text
       FROM purchase_order po
       JOIN purchase_order_line pol ON pol.purchase_order_id = po.id
+      LEFT JOIN godown gd ON gd.id = COALESCE(pol.godown_id, po.delivery_godown_id)
       WHERE po.company_id = ${scope.companyId}::uuid
         AND po.status IN ('approved', 'partially_received', 'fully_received')
         AND pol.ordered_qty > pol.billed_qty
@@ -2461,20 +2486,25 @@ export async function listBillableProcurementSources(
           id: r.po_id,
           number: r.po_number,
           date: r.po_date as IsoDate,
+          updatedAt: r.po_updated_at,
           status: r.po_status,
           supplierAccountId: r.supplier_account_id,
           supplierName: r.supplier_name,
           purchaseOrderId: r.po_id,
           poNumber: r.po_number,
+          orderedQtyTotal: "0.0000" as Quantity,
+          receivedQtyTotal: "0.0000" as Quantity,
+          billedQtyTotal: "0.0000" as Quantity,
           totalBillableQty: "0.0000" as Quantity,
+          godownNames: [],
           lines: [],
         };
         bySource.set(key, src);
       }
-      const remaining = Decimal.max(
-        ZERO,
-        dec(r.ordered_qty).minus(r.billed_qty),
-      );
+      const ordered = dec(r.ordered_qty);
+      const received = dec(r.received_qty);
+      const billed = dec(r.billed_qty);
+      const remaining = Decimal.max(ZERO, ordered.minus(billed));
       const line: BillableProcurementLine = {
         sourceType: "po",
         sourceId: r.po_id,
@@ -2491,19 +2521,29 @@ export async function listBillableProcurementSources(
         hsnSac: r.hsn_sac,
         unitSymbol: r.unit_symbol,
         godownId: r.godown_id,
+        godownName: r.godown_name,
+        batchName: null,
+        manufacturingDate: null,
+        expiryDate: null,
         costCentreId: r.cost_centre_id,
         profitCentreId: r.profit_centre_id,
         allocationsJson: r.allocations_json,
-        orderedQty: qtyStr(dec(r.ordered_qty)),
-        receivedQty: qtyStr(dec(r.received_qty)),
-        previouslyBilledQty: qtyStr(dec(r.billed_qty)),
+        orderedQty: qtyStr(ordered),
+        receivedQty: qtyStr(received),
+        previouslyBilledQty: qtyStr(billed),
         remainingBillableQty: qtyStr(remaining),
         rate: moneyStr(dec(r.rate)),
         gstRate: dec(r.gst_rate).toFixed(2),
         discount: moneyStr(dec(r.discount)),
       };
       src.lines.push(line);
+      src.orderedQtyTotal = qtyStr(dec(src.orderedQtyTotal).plus(ordered));
+      src.receivedQtyTotal = qtyStr(dec(src.receivedQtyTotal).plus(received));
+      src.billedQtyTotal = qtyStr(dec(src.billedQtyTotal).plus(billed));
       src.totalBillableQty = qtyStr(dec(src.totalBillableQty).plus(remaining));
+      if (r.godown_name && !src.godownNames.includes(r.godown_name)) {
+        src.godownNames.push(r.godown_name);
+      }
     }
 
     return [...bySource.values()];

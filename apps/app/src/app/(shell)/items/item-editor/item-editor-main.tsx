@@ -10,7 +10,6 @@ import { ContextualSaveBar } from "@indisoftpro/ui/components/ui/contextual-save
 import {
   FormCard,
   FormCardBody,
-  FormCardHeader,
 } from "@indisoftpro/ui/components/ui/form-card";
 import {
   FormPage,
@@ -35,6 +34,19 @@ import { TaxTab } from "./components/tabs/tax-tab";
 import { VariantsBomTab } from "./components/tabs/variants-bom-tab";
 import { RightGuidePanel } from "./components/right-guide-panel";
 import { useItemEditor } from "./context/item-context";
+import {
+  Select,
+  SelectItem,
+  SelectPopup,
+  SelectTrigger,
+  SelectValue,
+} from "@indisoftpro/ui/components/ui/select";
+
+const ITEM_STATUSES = [
+  { value: "active", label: "Active", tone: "success" as const },
+  { value: "draft", label: "Draft", tone: "warning" as const },
+  { value: "archived", label: "Archived", tone: "neutral" as const },
+];
 
 export function ItemEditorMain() {
   const locale =
@@ -161,15 +173,15 @@ export function ItemEditorMain() {
           badge={
             <Badge
               variant={
-                data.status === "active"
-                  ? "success-light"
-                  : data.status === "draft"
-                    ? "warning-light"
-                    : "secondary"
+                data.itemType === "stock"
+                  ? "info-light"
+                  : data.itemType === "service"
+                    ? "secondary"
+                    : "neutral"
               }
               className="capitalize"
             >
-              {data.status}
+              {data.itemType}
             </Badge>
           }
           metadata={
@@ -258,16 +270,47 @@ export function ItemEditorMain() {
 
           <FormPageAside>
             <FormCard>
-              <FormCardHeader
-                title="Live summary"
-                description="Snapshot synced with GST & unit rules."
-              />
-              <FormCardBody className="gap-3">
+              <FormCardBody className="gap-3 shadow-none">
                 <div className="flex items-center justify-between gap-2 text-sm">
                   <span className="text-muted-foreground">Type</span>
-                  <span className="font-medium capitalize text-foreground">
-                    {data.itemType}
-                  </span>
+
+                  <Select
+                    items={ITEM_STATUSES.map(({ value, label }) => ({
+                      value,
+                      label,
+                    }))}
+                    onValueChange={(value) => {
+                      if (value) {
+                        dispatch({
+                          type: "SET_FIELD",
+                          field: "status",
+                          value,
+                        });
+                      }
+                    }}
+                    value={data.status}
+                  >
+                    <SelectTrigger
+                      size="sm"
+                      variant="pill"
+                      dot={
+                        ITEM_STATUSES.find(
+                          (status) => status.value === data.status,
+                        )?.tone
+                      }
+                      className="w-32"
+                      id="item-status"
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectPopup>
+                      {ITEM_STATUSES.map((status) => (
+                        <SelectItem key={status.value} value={status.value}>
+                          {status.label}
+                        </SelectItem>
+                      ))}
+                    </SelectPopup>
+                  </Select>
                 </div>
                 <div className="flex items-center justify-between gap-2 text-sm">
                   <span className="text-muted-foreground">Group</span>

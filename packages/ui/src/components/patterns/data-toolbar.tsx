@@ -188,6 +188,7 @@ export function DataToolbar({
       data-slot="data-toolbar"
       className={cn("flex flex-col gap-2 py-2", className)}
     >
+      {/* 2-Row Shopify Polaris Header: Row 1 Search + Sort/View Controls; Row 2 Filter Pills + Clear all */}
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex flex-1 flex-wrap items-center gap-2 min-w-[240px]">
           {onSearchChange && (
@@ -256,19 +257,10 @@ export function DataToolbar({
                 )}
             </div>
           )}
-
-          {filterFields && onFiltersChange && (
-            <Filters
-              fields={filterFields}
-              value={activeFilters}
-              onChange={onFiltersChange}
-              triggerRef={filterTriggerRef}
-            />
-          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
-          {/* Sort control menu (B4) */}
+          {/* Sort control menu (B4 — Polaris radio popover) */}
           {sortableColumns && sortableColumns.length > 0 && onSortsChange && (
             <Popover>
               <PopoverTrigger
@@ -279,12 +271,12 @@ export function DataToolbar({
                     variant="secondary"
                     aria-label="Sort options"
                   >
-                    <ArrowUpDownIcon className="size-3.5" />
+                    <ArrowUpDownIcon className="size-3.5 text-muted-foreground" />
                     <span>Sort</span>
                     {sorts.length > 0 && (
                       <span
                         data-qty=""
-                        className="ml-0.5 inline-flex items-center justify-center rounded-control bg-surface-selected px-1.5 text-badge font-semibold tabular-nums text-foreground"
+                        className="ml-0.5 inline-flex items-center justify-center rounded-full bg-surface-selected px-1.5 text-badge font-semibold tabular-nums text-foreground"
                       >
                         {sorts.length}
                       </span>
@@ -292,10 +284,10 @@ export function DataToolbar({
                   </Button>
                 }
               />
-              <PopoverPopup align="end" className="w-60 p-2.5">
-                <div className="flex items-center justify-between pb-1.5 border-b border-border">
+              <PopoverPopup align="end" className="w-60 p-2">
+                <div className="flex items-center justify-between border-b border-border-subdued px-1 pb-1.5">
                   <span className="text-xs font-semibold text-foreground">
-                    Sort by (Shift+Click headers for multi-sort)
+                    Sort by
                   </span>
                   {sorts.length > 0 && (
                     <Button
@@ -303,76 +295,57 @@ export function DataToolbar({
                       size="sm"
                       variant="tertiary"
                       onClick={() => onSortsChange([])}
+                      className="h-auto px-1 py-0.5 text-xs font-medium text-primary"
                     >
-                      Reset
+                      Clear
                     </Button>
                   )}
                 </div>
-                <div className="mt-1.5 flex flex-col gap-1">
-                  {sortableColumns.map((col) => {
+                <div className="mt-1.5 flex max-h-64 flex-col gap-0.5 overflow-y-auto">
+                  {sortableColumns.flatMap((col) => {
                     const activeSort = sorts.find((s) => s.columnId === col.id);
-                    return (
-                      <div
-                        key={col.id}
-                        className="flex items-center justify-between gap-1"
-                      >
-                        <span className="text-xs text-foreground truncate">
-                          {col.label}
-                        </span>
-                        <div className="flex items-center gap-1">
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant={
-                              activeSort?.direction === "asc"
-                                ? "primary"
-                                : "tertiary"
-                            }
-                            aria-label={`Sort ${col.label} ascending`}
-                            onClick={() =>
-                              onSortsChange(
-                                activeSort?.direction === "asc"
-                                  ? sorts.filter((s) => s.columnId !== col.id)
-                                  : [
-                                      ...sorts.filter(
-                                        (s) => s.columnId !== col.id,
-                                      ),
-                                      { columnId: col.id, direction: "asc" },
-                                    ],
-                              )
-                            }
+                    return (["desc", "asc"] as const).map((dir) => {
+                      const isSelected = activeSort?.direction === dir;
+                      const label =
+                        dir === "asc"
+                          ? `${col.label} (A–Z / oldest / lowest)`
+                          : `${col.label} (Z–A / newest / highest)`;
+                      return (
+                        <Button
+                          key={`${col.id}-${dir}`}
+                          type="button"
+                          size="sm"
+                          variant="tertiary"
+                          aria-label={`Sort ${col.label} ${dir === "asc" ? "ascending" : "descending"}`}
+                          onClick={() =>
+                            onSortsChange(
+                              isSelected
+                                ? []
+                                : [{ columnId: col.id, direction: dir }],
+                            )
+                          }
+                          className={cn(
+                            "justify-start gap-2.5 px-2 font-normal",
+                            isSelected && "font-medium text-foreground",
+                          )}
+                        >
+                          <span
+                            aria-hidden="true"
+                            className={cn(
+                              "flex size-4 shrink-0 items-center justify-center rounded-full border",
+                              isSelected
+                                ? "border-invert bg-invert"
+                                : "border-border bg-surface",
+                            )}
                           >
-                            <ArrowUpIcon className="size-3" />
-                            <span>Asc</span>
-                          </Button>
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant={
-                              activeSort?.direction === "desc"
-                                ? "primary"
-                                : "tertiary"
-                            }
-                            aria-label={`Sort ${col.label} descending`}
-                            onClick={() =>
-                              onSortsChange(
-                                activeSort?.direction === "desc"
-                                  ? sorts.filter((s) => s.columnId !== col.id)
-                                  : [
-                                      ...sorts.filter(
-                                        (s) => s.columnId !== col.id,
-                                      ),
-                                      { columnId: col.id, direction: "desc" },
-                                    ],
-                              )
-                            }
-                          >
-                            <ArrowDownIcon className="size-3" />
-                            <span>Desc</span>
-                          </Button>
-                        </div>
-                      </div>
-                    );
+                            {isSelected && (
+                              <span className="size-1.5 rounded-full bg-surface" />
+                            )}
+                          </span>
+                          <span className="truncate">{label}</span>
+                        </Button>
+                      );
+                    });
                   })}
                 </div>
               </PopoverPopup>
@@ -511,6 +484,18 @@ export function DataToolbar({
           {children}
         </div>
       </div>
+
+      {/* Row 2: Filter Pills strip + Clear all */}
+      {filterFields && filterFields.length > 0 && onFiltersChange && (
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Filters
+            fields={filterFields}
+            value={activeFilters}
+            onChange={onFiltersChange}
+            triggerRef={filterTriggerRef}
+          />
+        </div>
+      )}
 
       {/* Live tokenized search modifiers pill bar (B3) */}
       {parsedSearch.tokens.length > 0 && (

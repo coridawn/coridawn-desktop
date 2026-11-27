@@ -288,6 +288,10 @@ export interface BillableProcurementLine {
   hsnSac: string | null;
   unitSymbol: string | null;
   godownId: string | null;
+  godownName?: string | null;
+  batchName?: string | null;
+  manufacturingDate?: IsoDate | null;
+  expiryDate?: IsoDate | null;
   costCentreId?: string | null;
   profitCentreId?: string | null;
   allocationsJson?: ProcurementAllocationEntry[] | null;
@@ -305,6 +309,7 @@ export interface BillableProcurementSource {
   id: string;
   number: string;
   date: IsoDate;
+  updatedAt?: string;
   status: string;
   supplierAccountId: string;
   supplierName: string;
@@ -312,7 +317,11 @@ export interface BillableProcurementSource {
   poNumber: string | null;
   linkedPos?: Array<{ id: string; poNumber: string }>;
   poNumbers?: string[];
+  orderedQtyTotal: Quantity;
+  receivedQtyTotal: Quantity;
+  billedQtyTotal: Quantity;
   totalBillableQty: Quantity;
+  godownNames: string[];
   lines: BillableProcurementLine[];
 }
 

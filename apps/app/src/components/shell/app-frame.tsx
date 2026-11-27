@@ -48,6 +48,7 @@ import {
 } from "./dashboard-drawer";
 import { PageTopBarProvider, useOptionalPageTopBar } from "@indisoftpro/ui/components/ui/page-top-bar";
 import { FrameHeader } from "./frame-header";
+import { PageTransitionShell } from "./page-transition-shell";
 
 const DEFAULT_ACCOUNTS_URL =
   process.env.NEXT_PUBLIC_ACCOUNTS_URL ?? "http://localhost:3001";
@@ -505,7 +506,7 @@ function AppFrameMainContainer({
       }}
       className="@container/main min-w-0 flex-1 overflow-y-auto bg-page-bg print:h-auto print:overflow-visible print:bg-print-surface"
     >
-      {children}
+      <PageTransitionShell>{children}</PageTransitionShell>
     </div>
   );
 }

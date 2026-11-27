@@ -203,6 +203,13 @@ export const en = {
     adjustReorderButton: "Adjust reorder",
     createPoButton: "Create PO",
   },
+  workhubPicker: {
+    importTitle: "Import from Purchase Order or GRN",
+    clearAll: "Clear all",
+    clearFilters: "Clear filters",
+    applySelected: "Apply selected",
+    retry: "Retry",
+  },
 } as const;
 
 type Widen<T> = {

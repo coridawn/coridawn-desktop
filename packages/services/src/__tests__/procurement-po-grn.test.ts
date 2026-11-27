@@ -195,6 +195,24 @@ describe("Procurement: PO -> GRN -> Purchase Bill 3-Way Match", () => {
     expect(poAfterGrn1?.status).toBe("partially_received");
     expect(poAfterGrn1?.lines[0]?.pendingReceiveQty).toBe("5.0000");
 
+    // Wave 1 (wh-u1): enriched BillableProcurementSource totals & godowns
+    const billableSources = await listBillableProcurementSources(
+      ownerScope(),
+      supplierId,
+    );
+    const grnSrc = billableSources.find(
+      (s) => s.sourceType === "grn" && s.id === grn1.id,
+    );
+    expect(grnSrc).toBeDefined();
+    expect(grnSrc?.updatedAt).toBeTruthy();
+    expect(grnSrc?.orderedQtyTotal).toBe("10.0000");
+    expect(grnSrc?.receivedQtyTotal).toBe("5.0000");
+    expect(grnSrc?.billedQtyTotal).toBe("0.0000");
+    expect(grnSrc?.totalBillableQty).toBe("5.0000");
+    expect(grnSrc?.godownNames.length).toBeGreaterThanOrEqual(1);
+    expect(grnSrc?.lines[0]?.batchName).toBe("B-NOV-01");
+    expect(grnSrc?.lines[0]?.godownName).toBeTruthy();
+
     // Stock level is immediately 5.0000 @ 1000.00 = 5000.00
     const levelsAfterGrn1 = await stockValuation.getLevels(ownerScope(), {
       asOf: "2026-11-30" as IsoDate,

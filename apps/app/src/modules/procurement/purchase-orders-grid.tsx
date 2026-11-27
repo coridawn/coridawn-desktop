@@ -31,7 +31,10 @@ import { EmptyState } from "@indisoftpro/ui/components/patterns/states";
 import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
 import { FileTextIcon, PlusIcon } from "@indisoftpro/ui/components/ui/icons";
 import {
+  matchesFilterValue,
   serializeFormulaSafeCsv,
+  type ActiveFilter,
+  type FilterFieldDef,
   type SortSpec,
 } from "@indisoftpro/ui/lib/table-query";
 import {
@@ -77,7 +80,25 @@ export function PurchaseOrdersGrid({
 }) {
   const [tab, setTab] = useState("all");
   const [search, setSearch] = useState("");
+  const [activeFilters, setActiveFilters] = useState<ActiveFilter[]>([]);
   const [sorts, setSorts] = useState<SortSpec[]>([]);
+
+  const filterFields = useMemo<FilterFieldDef[]>(
+    () => [
+      {
+        id: "status",
+        label: "Status",
+        type: "status",
+        options: (Object.keys(PO_STATUS_LABEL) as PoStatus[]).map((st) => ({
+          value: st,
+          label: PO_STATUS_LABEL[st],
+        })),
+      },
+      { id: "poDate", label: "PO Date", type: "date" },
+      { id: "totalAmount", label: "Amount", type: "money" },
+    ],
+    [],
+  );
 
   const tabs: SavedViewTabItem[] = useMemo(
     () => [
@@ -122,6 +143,28 @@ export function PurchaseOrdersGrid({
         return false;
       }
       if (tab !== "all" && tab !== "open" && r.status !== tab) return false;
+      if (
+        activeFilters.length > 0 &&
+        !activeFilters.every((f) =>
+          matchesFilterValue(
+            f.fieldId === "status"
+              ? r.status
+              : f.fieldId === "poDate"
+                ? r.poDate
+                : f.fieldId === "totalAmount"
+                  ? r.totalAmount
+                  : r.poNumber,
+            f,
+            f.fieldId === "totalAmount"
+              ? "money"
+              : f.fieldId === "poDate"
+                ? "date"
+                : "status",
+          ),
+        )
+      ) {
+        return false;
+      }
       if (!q) return true;
       return (
         r.poNumber.toLowerCase().includes(q) ||
@@ -129,7 +172,7 @@ export function PurchaseOrdersGrid({
         (r.supplierGstin?.toLowerCase().includes(q) ?? false)
       );
     });
-  }, [rows, tab, search]);
+  }, [activeFilters, rows, tab, search]);
 
   const columns = useMemo<
     ColumnDef<DataGridFeatures, PurchaseOrderSummary, unknown>[]
@@ -352,9 +395,9 @@ export function PurchaseOrdersGrid({
         search={search}
         onSearchChange={setSearch}
         searchPlaceholder="Search PO number, supplier, GSTIN..."
-        filterFields={[]}
-        activeFilters={[]}
-        onFiltersChange={() => {}}
+        filterFields={filterFields}
+        activeFilters={activeFilters}
+        onFiltersChange={setActiveFilters}
         sortableColumns={[
           { id: "poDate", label: "PO Date" },
           { id: "poNumber", label: "PO #" },

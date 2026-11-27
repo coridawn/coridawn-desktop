@@ -659,10 +659,10 @@
   --radius-full: 9999px;
 
   /* Semantic Component Radii (concrete rem values for static @theme resolution) */
-  --radius-option: 0.375rem; /* 6px */
+  --radius-option: 0.5rem; /* 8px */
   --radius-control: 0.5rem; /* 8px */
   --radius-card: 0.75rem; /* 12px */
-  --radius-frame: 0.75rem; /* 12px */
+  --radius-frame: 1rem; /* 16px */
   --radius-popover: 0.75rem; /* 12px */
   --radius-modal: 1rem; /* 16px */
 
@@ -2563,4 +2563,59 @@
 
 .max-w-popover-mobile {
   max-width: calc(100vw - 1rem);
+}
+
+/* Wave 1 (wh-u1): Fluid inner page-content transitions (sidebar, top bar & AI panel remain static) */
+@keyframes page-content-enter-kf {
+  from {
+    opacity: 0;
+    transform: translateY(0.25rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.page-content-enter {
+  view-transition-name: page-content;
+  animation: page-content-enter-kf 150ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @keyframes page-content-enter-kf {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  .page-content-enter {
+    animation-duration: 100ms;
+  }
+}
+
+::view-transition-old(page-content) {
+  animation: 120ms cubic-bezier(0.22, 1, 0.36, 1) both fade-out;
+}
+
+::view-transition-new(page-content) {
+  animation: 150ms cubic-bezier(0.22, 1, 0.36, 1) both page-content-enter-kf;
+}
+
+@keyframes fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(page-content),
+  ::view-transition-new(page-content) {
+    animation: none;
+  }
 }

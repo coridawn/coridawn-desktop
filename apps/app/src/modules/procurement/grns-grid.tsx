@@ -28,7 +28,10 @@ import { EmptyState } from "@indisoftpro/ui/components/patterns/states";
 import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
 import { PackageIcon, PlusIcon } from "@indisoftpro/ui/components/ui/icons";
 import {
+  matchesFilterValue,
   serializeFormulaSafeCsv,
+  type ActiveFilter,
+  type FilterFieldDef,
   type SortSpec,
 } from "@indisoftpro/ui/lib/table-query";
 import {
@@ -70,7 +73,25 @@ export function GrnsGrid({
 }) {
   const [tab, setTab] = useState("all");
   const [search, setSearch] = useState("");
+  const [activeFilters, setActiveFilters] = useState<ActiveFilter[]>([]);
   const [sorts, setSorts] = useState<SortSpec[]>([]);
+
+  const filterFields = useMemo<FilterFieldDef[]>(
+    () => [
+      {
+        id: "status",
+        label: "Status",
+        type: "status",
+        options: (Object.keys(GRN_STATUS_LABEL) as GrnStatus[]).map((st) => ({
+          value: st,
+          label: GRN_STATUS_LABEL[st],
+        })),
+      },
+      { id: "grnDate", label: "GRN Date", type: "date" },
+      { id: "subtotal", label: "Value", type: "money" },
+    ],
+    [],
+  );
 
   const tabs: SavedViewTabItem[] = useMemo(
     () => [
@@ -106,6 +127,28 @@ export function GrnsGrid({
       )
         return false;
       if (tab !== "all" && tab !== "unbilled" && r.status !== tab) return false;
+      if (
+        activeFilters.length > 0 &&
+        !activeFilters.every((f) =>
+          matchesFilterValue(
+            f.fieldId === "status"
+              ? r.status
+              : f.fieldId === "grnDate"
+                ? r.grnDate
+                : f.fieldId === "subtotal"
+                  ? r.subtotal
+                  : r.grnNumber,
+            f,
+            f.fieldId === "subtotal"
+              ? "money"
+              : f.fieldId === "grnDate"
+                ? "date"
+                : "status",
+          ),
+        )
+      ) {
+        return false;
+      }
       if (!q) return true;
       return (
         r.grnNumber.toLowerCase().includes(q) ||
@@ -114,7 +157,7 @@ export function GrnsGrid({
         (r.supplierChallanNo?.toLowerCase().includes(q) ?? false)
       );
     });
-  }, [rows, tab, search]);
+  }, [activeFilters, rows, tab, search]);
 
   const columns = useMemo<ColumnDef<DataGridFeatures, GrnSummary, unknown>[]>(
     () => [
@@ -352,9 +395,9 @@ export function GrnsGrid({
         search={search}
         onSearchChange={setSearch}
         searchPlaceholder="Search GRN #, PO #, supplier, challan #..."
-        filterFields={[]}
-        activeFilters={[]}
-        onFiltersChange={() => {}}
+        filterFields={filterFields}
+        activeFilters={activeFilters}
+        onFiltersChange={setActiveFilters}
         sortableColumns={[
           { id: "grnDate", label: "Date" },
           { id: "grnNumber", label: "GRN #" },
