@@ -1,4 +1,5 @@
 import { formatINR } from "@indisoftpro/i18n";
+import type { CustomVoucherPayload } from "@indisoftpro/services/custom-document-types";
 import {
   Table,
   TableBody,
@@ -31,6 +32,7 @@ export interface VoucherSlipPrintProps {
   partyName?: string | null;
   reference?: string | null;
   narration?: string | null;
+  customFields?: CustomVoucherPayload | null;
   totalAmount: string;
   amountInWords: string;
   lines: VoucherSlipLine[];
@@ -44,6 +46,7 @@ export function VoucherSlipPrint({
   partyName,
   reference,
   narration,
+  customFields,
   totalAmount,
   amountInWords,
   lines,
@@ -159,6 +162,42 @@ export function VoucherSlipPrint({
             <span className="font-semibold">Narration:</span> {narration}
           </div>
         )}
+        {customFields &&
+          customFields.fieldsMeta &&
+          customFields.fieldsMeta.length > 0 && (
+            <div
+              data-testid="print-custom-fields"
+              className="mt-2 rounded border border-border p-2.5"
+            >
+              <div className="mb-1.5 text-xs font-bold uppercase tracking-wider text-foreground">
+                {customFields.documentTypeName || "Custom document fields"}
+              </div>
+              <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
+                {customFields.fieldsMeta.map((meta) => {
+                  const val = customFields.values?.[meta.key];
+                  if (
+                    val === undefined ||
+                    val === null ||
+                    String(val).trim() === ""
+                  ) {
+                    return null;
+                  }
+                  return (
+                    <div key={meta.key} className="flex justify-between gap-2">
+                      <span className="text-muted-foreground">{meta.label}:</span>
+                      <span className="font-semibold text-foreground">
+                        {typeof val === "boolean"
+                          ? val
+                            ? "Yes"
+                            : "No"
+                          : String(val)}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
       </div>
 
       <div

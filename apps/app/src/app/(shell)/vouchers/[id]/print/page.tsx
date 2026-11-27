@@ -775,12 +775,13 @@ export default async function VoucherPrintPage({
       {format === "voucher" && (
         <VoucherSlipPrint
           company={vm.company}
-          documentTitle={vm.documentTitle}
+          documentTitle={vm.voucherTypeName || vm.documentTitle}
           voucherNumber={vm.voucherNumber}
           date={vm.date}
           partyName={vm.party.accountId ? vm.party.name : null}
           reference={vm.referenceNo}
           narration={vm.narration}
+          customFields={vm.customFields}
           totalAmount={vm.totals.grandTotal}
           amountInWords={vm.totals.amountInWords}
           lines={vm.ledgerLines}

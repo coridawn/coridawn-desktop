@@ -35,7 +35,8 @@ export type PlanFeatureKey =
   | "delivery_notes"
   | "stock_reservations"
   | "so_approvals"
-  | "credit_control";
+  | "credit_control"
+  | "custom_document_types";
 
 export interface PlanFeatureLine {
   name: string;
@@ -118,6 +119,7 @@ export const PLAN_CATALOG: PlanCatalogEntry[] = [
       stock_reservations: false,
       so_approvals: false,
       credit_control: false,
+      custom_document_types: false,
     },
     features: [
       {
@@ -193,6 +195,7 @@ export const PLAN_CATALOG: PlanCatalogEntry[] = [
       stock_reservations: true,
       so_approvals: false,
       credit_control: false,
+      custom_document_types: false,
     },
     features: [
       {
@@ -270,6 +273,7 @@ export const PLAN_CATALOG: PlanCatalogEntry[] = [
       stock_reservations: true,
       so_approvals: true,
       credit_control: true,
+      custom_document_types: true,
     },
     features: [
       {
@@ -289,6 +293,10 @@ export const PLAN_CATALOG: PlanCatalogEntry[] = [
         name: "Visual Report Studio + Dedicated CA Audit Packs",
         included: true,
         highlight: true,
+      },
+      {
+        name: "Custom Document Types & Drag-and-Drop Form Builder",
+        included: true,
       },
       {
         name: "Guarded SQL Report Studio & Consolidated Group View",
@@ -347,6 +355,7 @@ export const PLAN_CATALOG: PlanCatalogEntry[] = [
       stock_reservations: true,
       so_approvals: true,
       credit_control: true,
+      custom_document_types: true,
     },
     features: [
       {
@@ -357,6 +366,10 @@ export const PLAN_CATALOG: PlanCatalogEntry[] = [
         name: "Guarded SQL Report Studio against reporting views",
         included: true,
         highlight: true,
+      },
+      {
+        name: "Custom Document Types & Drag-and-Drop Form Builder",
+        included: true,
       },
       {
         name: "Multi-Company Consolidated Financials & Inter-Company Views",

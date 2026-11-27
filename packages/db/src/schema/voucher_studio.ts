@@ -196,3 +196,50 @@ export const aiSuggestionFeedback = pgTable(
     ),
   ],
 );
+
+/**
+ * Paid-plan user-defined Custom Document Types with 12-col layout JSON & posting rules.
+ */
+export const customDocumentType = pgTable(
+  "custom_document_type",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => company.id, { onDelete: "cascade" }),
+    code: text("code").notNull(),
+    name: text("name").notNull(),
+    description: text("description"),
+    category: text("category").notNull().default("accounting"), // 'accounting' | 'inventory' | 'memo'
+    baseVoucherType: text("base_voucher_type").notNull().default("journal"), // 'journal' | 'payment' | 'receipt' | 'sales' | 'purchase'
+    prefix: text("prefix").notNull().default("CDOC"),
+    numberingFormat: text("numbering_format")
+      .notNull()
+      .default("{PREFIX}-{FY}-{SEQ:4}"),
+    iconName: text("icon_name").notNull().default("file-text"),
+    layoutJson: jsonb("layout_json")
+      .notNull()
+      .default({ columns: 12, fields: [] }),
+    postingRulesJson: jsonb("posting_rules_json").notNull().default({
+      mode: "double_entry",
+      defaultDebitAccountId: null,
+      defaultCreditAccountId: null,
+      allowAccountOverride: true,
+      amountFieldKey: "amount",
+    }),
+    status: text("status").notNull().default("active"), // 'draft' | 'active' | 'archived'
+    createdBy: text("created_by").notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (table) => [
+    unique("uq_custom_document_type_company_code").on(
+      table.companyId,
+      table.code,
+    ),
+    index("idx_custom_document_type_company_status").on(
+      table.companyId,
+      table.status,
+    ),
+  ],
+);

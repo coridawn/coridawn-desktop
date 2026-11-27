@@ -192,6 +192,8 @@ function baseVoucherDetail(
       serviceMilestoneLabel: null,
       defaultCostCentreId: null,
       defaultProfitCentreId: null,
+      customDocumentTypeId: null,
+      customFieldsJson: null,
       createdAt: new Date("2026-11-15T00:00:00Z"),
       updatedAt: new Date("2026-11-15T00:00:00Z"),
       ...overrides,

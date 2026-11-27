@@ -151,6 +151,87 @@ export async function requireFeature(
   }
 }
 
+export class EntitlementError extends Error {
+  readonly status = 403 as const;
+  readonly code = "PLAN_UPGRADE_REQUIRED" as const;
+  readonly featureKey: PlanFeatureKey;
+
+  constructor(featureKey: PlanFeatureKey, message: string) {
+    super(message);
+    this.name = "EntitlementError";
+    this.featureKey = featureKey;
+  }
+}
+
+export async function checkCustomDocumentTypesEntitlement(
+  companyId: string,
+): Promise<{
+  allowed: boolean;
+  reason?: string;
+  planName: string;
+  isTrial: boolean;
+  status: string;
+}> {
+  if (!isBillingFlagEnabled()) {
+    return {
+      allowed: true,
+      planName: "scale",
+      isTrial: false,
+      status: "active",
+    };
+  }
+
+  const ent = await getEntitlements(companyId);
+  if (ent.isWriteBlocked) {
+    return {
+      allowed: false,
+      reason:
+        "Subscription locked in read-only mode. Renew a paid Pro or Scale plan to create and post custom document types.",
+      planName: ent.planName,
+      isTrial: ent.isTrial,
+      status: ent.status,
+    };
+  }
+  if (ent.isTrial || ent.status !== "active") {
+    return {
+      allowed: false,
+      reason:
+        "Custom document types require an active paid Pro or Scale plan (not available on free or trial plans).",
+      planName: ent.planName,
+      isTrial: ent.isTrial,
+      status: ent.status,
+    };
+  }
+  if (!ent.features.custom_document_types) {
+    return {
+      allowed: false,
+      reason: `Custom document types are not included in the ${ent.planDisplayName} plan. Upgrade to Pro or Scale to unlock.`,
+      planName: ent.planName,
+      isTrial: ent.isTrial,
+      status: ent.status,
+    };
+  }
+  return {
+    allowed: true,
+    planName: ent.planName,
+    isTrial: ent.isTrial,
+    status: ent.status,
+  };
+}
+
+export async function assertCustomDocumentTypesEntitled(
+  companyId: string,
+): Promise<void> {
+  const res = await checkCustomDocumentTypesEntitlement(companyId);
+  if (!res.allowed) {
+    throw new EntitlementError(
+      "custom_document_types",
+      res.reason ??
+        "Custom document types require an active paid Pro or Scale subscription.",
+    );
+  }
+}
+
 export async function assertPlanFeature(
   companyId: string,
   featureKey: PlanFeatureKey,

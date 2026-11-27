@@ -8,11 +8,15 @@ import {
   type VoucherDocumentViewModel,
 } from "@indisoftpro/services/transactions/document-viewmodel";
 
+import type { CustomVoucherPayload } from "@indisoftpro/services/custom-document-types";
+
 const dbSql = createSql();
 
 export type LoadedVoucherDocument = VoucherDocumentViewModel & {
   upiQrDataUrl: string | null;
   referenceNo?: string | null;
+  voucherTypeName?: string | null;
+  customFields?: CustomVoucherPayload | null;
   ledgerLines: Array<{
     id: string;
     accountName: string;
@@ -195,6 +199,8 @@ export async function loadVoucherDocumentViewModel(params: {
       return {
         ...vm,
         referenceNo: voucher.referenceNo ?? null,
+        voucherTypeName: voucher.voucherTypeName ?? null,
+        customFields: (voucher.customFieldsJson as CustomVoucherPayload | null) ?? null,
         ledgerLines,
       };
     }
@@ -219,6 +225,8 @@ export async function loadVoucherDocumentViewModel(params: {
     return {
       ...detailed,
       referenceNo: voucher.referenceNo ?? null,
+      voucherTypeName: voucher.voucherTypeName ?? null,
+      customFields: (voucher.customFieldsJson as CustomVoucherPayload | null) ?? null,
       ledgerLines,
     };
   });

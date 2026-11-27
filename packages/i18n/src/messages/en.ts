@@ -257,6 +257,31 @@ export const en = {
     closingCol: "Closing",
     varianceLabel: "Trial balance variance",
   },
+  workhubCustomDocs: {
+    title: "Custom document types",
+    subtitle:
+      "Design bespoke accounting documents with drag-and-drop 12-column grids and automatic ledger postings.",
+    newType: "New document type",
+    editType: "Edit document type",
+    upgradeTitle: "Upgrade to unlock Custom Document Types",
+    upgradeDescription:
+      "Custom document types and the drag-and-drop form builder are included on paid Pro and Scale plans.",
+    upgradeCta: "View paid plans",
+    stepIdentity: "1. Identity & numbering",
+    stepLayout: "2. 12-column grid builder",
+    stepPosting: "3. Posting rules & preview",
+    saveActivate: "Save & activate",
+    starterTemplates: "Starter templates",
+    fieldPalette: "Field palette",
+    gridCanvas: "12-column layout canvas",
+    fieldInspector: "Field inspector",
+    debitAccount: "Debit account",
+    creditAccount: "Credit account",
+    allowOverride: "Allow override when recording vouchers",
+    postDocument: "Post custom document",
+    customFieldsHeading: "Custom document fields",
+    createEntry: "New entry",
+  },
 } as const;
 
 type Widen<T> = {

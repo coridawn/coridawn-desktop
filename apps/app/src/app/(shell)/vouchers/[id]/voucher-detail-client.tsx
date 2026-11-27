@@ -504,6 +504,80 @@ export function VoucherDetailClient({
             </div>
           )}
 
+          {(() => {
+            const rawCustom = (
+              voucher as typeof voucher & {
+                customFieldsJson?: {
+                  documentTypeName?: string;
+                  values?: Record<string, unknown>;
+                  fieldsMeta?: Array<{
+                    key: string;
+                    label: string;
+                    type: string;
+                  }>;
+                } | null;
+              }
+            ).customFieldsJson;
+            const entries =
+              rawCustom?.values && typeof rawCustom.values === "object"
+                ? (rawCustom.fieldsMeta ??
+                    Object.keys(rawCustom.values).map((k) => ({
+                      key: k,
+                      label: k,
+                      type: "text",
+                    }))
+                  )
+                    .map((meta) => ({
+                      key: meta.key,
+                      label: meta.label,
+                      value: rawCustom.values?.[meta.key],
+                    }))
+                    .filter(
+                      (item) =>
+                        item.value !== undefined &&
+                        item.value !== null &&
+                        String(item.value).trim() !== "",
+                    )
+                : [];
+            if (entries.length === 0) return null;
+            return (
+              <section
+                data-testid="voucher-custom-fields"
+                className="rounded-lg border border-border bg-card p-4 space-y-3"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-foreground">
+                    {rawCustom?.documentTypeName
+                      ? `${rawCustom.documentTypeName} details`
+                      : "Custom document fields"}
+                  </span>
+                  <Badge variant="outline" size="xs">
+                    Custom document
+                  </Badge>
+                </div>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {entries.map((entry) => (
+                    <div
+                      key={entry.key}
+                      className="flex flex-col gap-0.5 rounded-md border border-border bg-surface-secondary/40 px-3 py-2 text-xs"
+                    >
+                      <span className="text-muted-foreground">
+                        {entry.label}
+                      </span>
+                      <span className="font-medium text-foreground">
+                        {typeof entry.value === "boolean"
+                          ? entry.value
+                            ? "Yes"
+                            : "No"
+                          : String(entry.value)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            );
+          })()}
+
           {/* Stacked Card 1: Items / Fulfilment (Twins 10 & 11) */}
           <section className="rounded-lg border border-border bg-card p-4 space-y-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">

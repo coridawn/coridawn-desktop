@@ -1377,6 +1377,26 @@ const RAW_MANIFEST: NavEntry[] = [
     keywords: ["plans", "billing", "subscription", "upgrade", "payment method"],
     aliases: ["subscription", "plans"],
   },
+  {
+    id: "settings.document-types",
+    kind: "setting",
+    title: "Document types",
+    description:
+      "Paid-plan custom vouchers & forms built with a 12-column drag-and-drop designer.",
+    href: "/settings/document-types",
+    icon: "file-text",
+    section: "settings",
+    group: "Money",
+    requires: "settings.write",
+    keywords: [
+      "custom document types",
+      "custom voucher",
+      "petty cash",
+      "form builder",
+      "templates",
+    ],
+    aliases: ["document-types", "custom-documents"],
+  },
 
   // Group: "Data & connections"
   {

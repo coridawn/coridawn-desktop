@@ -1,10 +1,21 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { systemClock } from "@indisoftpro/contracts";
+import {
+  checkCustomDocumentTypesEntitlement,
+  resolvePeriod,
+} from "@indisoftpro/services";
+import {
+  listCustomDocumentTypes,
+  type CustomDocumentTypeRecord,
+} from "@indisoftpro/services/custom-document-types";
 import {
   ENTRY_FLOWS,
   resolveEntryFlow,
 } from "@indisoftpro/services/transactions/flows";
+import { reportScope, resolveTenant } from "@/lib/tenant-context";
+import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import {
   getFlowAccountsAction,
   getCompanyInvoiceProfileAction,
@@ -16,7 +27,9 @@ import { EntryFlowForm } from "@/modules/transactions/entry-flow-form";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import {
   ArrowRightIcon,
+  FileTextIcon,
   ReceiptIcon,
+  SlidersIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { SceneHeader } from "@/components/shell/scene-header";
 
@@ -44,6 +57,26 @@ export default async function NewVoucherPage({
   const flow = resolveEntryFlow(rawTypeOrFlow);
 
   if (!flow) {
+    let customDocs: CustomDocumentTypeRecord[] = [];
+    let isCustomEntitled = false;
+    const tenantRes = await resolveTenant();
+    if (tenantRes.ok) {
+      const ent = await checkCustomDocumentTypesEntitlement(
+        tenantRes.tenant.companyId,
+      );
+      isCustomEntitled = ent.allowed;
+      if (isCustomEntitled) {
+        const scope = reportScope(
+          tenantRes.tenant,
+          resolvePeriod(systemClock, "this_fy"),
+        );
+        customDocs = await listCustomDocumentTypes(scope, {
+          status: "active",
+          requireEntitled: true,
+        });
+      }
+    }
+
     return (
       <main className="mx-auto flex w-full max-w-5xl flex-col gap-5 p-6">
         <SceneHeader
@@ -79,6 +112,61 @@ export default async function NewVoucherPage({
             </li>
           ))}
         </ul>
+
+        <section className="flex flex-col gap-3 border-t border-border pt-4">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold text-foreground">
+              Custom document types
+            </h2>
+            <Button
+              size="sm"
+              variant="tertiary"
+              render={<Link href="/settings/document-types" />}
+            >
+              <SlidersIcon aria-hidden="true" className="size-3.5" />
+              <span className="truncate">Manage document types</span>
+            </Button>
+          </div>
+          {customDocs.length > 0 ? (
+            <ul className="grid gap-3 sm:grid-cols-2">
+              {customDocs.map((doc) => (
+                <li key={doc.id}>
+                  <Button
+                    variant="secondary"
+                    className="h-auto w-full justify-start gap-3 p-4 text-left"
+                    render={<Link href={`/vouchers/custom/${doc.code}/new`} />}
+                  >
+                    <FileTextIcon
+                      className="size-5 shrink-0 text-muted-foreground"
+                      aria-hidden="true"
+                    />
+                    <span className="flex min-w-0 flex-col gap-1">
+                      <span className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                        <span className="truncate">{doc.name}</span>
+                        <Badge variant="outline" size="xs">
+                          {doc.prefix}
+                        </Badge>
+                      </span>
+                      <span className="truncate text-xs font-normal text-muted-foreground">
+                        {doc.description || `Posts as ${doc.baseVoucherType}`}
+                      </span>
+                    </span>
+                    <ArrowRightIcon
+                      className="ml-auto size-4 shrink-0 text-muted-foreground"
+                      aria-hidden="true"
+                    />
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-xs text-muted-foreground">
+              {isCustomEntitled
+                ? "Create your first custom document type in Settings → Document types."
+                : "Custom document types are available on paid Pro and Scale plans."}
+            </p>
+          )}
+        </section>
       </main>
     );
   }

@@ -224,6 +224,8 @@ export const voucher = pgTable(
     serviceMilestoneLabel: text("service_milestone_label"),
     defaultCostCentreId: uuid("default_cost_centre_id"),
     defaultProfitCentreId: uuid("default_profit_centre_id"),
+    customDocumentTypeId: uuid("custom_document_type_id"),
+    customFieldsJson: jsonb("custom_fields_json"),
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
   },
